@@ -1623,14 +1623,14 @@ jobs:
   #   * a manual dispatch on any other branch:
   #     `gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos`.
   #
-  # Whatever happens here, the images, the release and the beta are published:
-  # only `release` and `windows-beta` need it, and those wait for the end of
-  # this job, not for a success. GitHub is often short of macOS runners and
-  # cancels a job that got none within 15 minutes. So this one is queued as
-  # soon as the staged files are there, beside the tests, and
-  # desktop-macos-retry queues once more. Like desktop-payload it publishes
-  # nothing: its image leaves the run only through `release` and
-  # `windows-beta`, which need the whole gate.
+  # Whatever happens here, the images and the beta are published, and a release
+  # without the disk image is kept as a draft. Only `release` and
+  # `windows-beta` need this job, and they wait for its end, not for a success.
+  # GitHub is often short of macOS runners and cancels a job that got none
+  # within 15 minutes. So this one is queued as soon as the staged files are
+  # there, beside the tests, and three more jobs below queue again, one after
+  # the other. Like desktop-payload it publishes nothing: its image leaves the
+  # run only through `release` and `windows-beta`, which need the whole gate.
   #
   # The image is signed ad hoc, with no certificate and no secret
   # (desktop/MACOS.md).
@@ -1703,7 +1703,7 @@ jobs:
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: desktop-macos-smoke-logs
-          # The second try's, over the first's.
+          # A later try's, over an earlier one's.
           overwrite: true
           path: ~/monize smoke data/logs/
           if-no-files-found: ignore
@@ -1727,13 +1727,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The same once more when the first try got no runner or failed. A release
-  # cannot be given its Mac download later, so this is worth the wait.
+  # The same again, up to three times, while no try has succeeded. A published
+  # release cannot be given its Mac download later, so this is worth the wait:
+  # up to 15 minutes for each try that gets no runner.
   #
-  # The `if:` repeats the first try's conditions and asks for anything but a
-  # success. It cannot name what it is waiting for: a job that got no runner is
-  # shown as cancelled, but its result here is neither 'cancelled' nor
-  # 'failure' (run 51720790212 skipped this job over that).
+  # Each `if:` repeats the first try's conditions and asks for anything but a
+  # success from every try before it (one that was not needed is skipped, which
+  # is no success either). It cannot name what it is waiting for: a job that got
+  # no runner is shown as cancelled, but its result here is neither 'cancelled'
+  # nor 'failure' (run 51720790212 skipped the second try over that).
   desktop-macos-retry:
     name: Desktop macOS Disk Image (second try)
     runs-on: macos-15
@@ -1743,6 +1745,58 @@ jobs:
       needs.desktop.result == 'success' && needs.desktop-payload.result == 'success' &&
       (github.ref == 'refs/heads/main' || inputs.branch_desktop != 'windows') &&
       needs.desktop-macos.result != 'success'
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: desktop
+    steps: *desktop-macos-steps
+
+  desktop-macos-third:
+    name: Desktop macOS Disk Image (third try)
+    runs-on: macos-15
+    needs:
+      [
+        desktop,
+        version,
+        desktop-payload,
+        desktop-macos,
+        desktop-macos-retry,
+      ]
+    if: >-
+      !cancelled() &&
+      needs.desktop.result == 'success' && needs.desktop-payload.result == 'success' &&
+      (github.ref == 'refs/heads/main' || inputs.branch_desktop != 'windows') &&
+      needs.desktop-macos.result != 'success' &&
+      needs.desktop-macos-retry.result != 'success'
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: desktop
+    steps: *desktop-macos-steps
+
+  desktop-macos-fourth:
+    name: Desktop macOS Disk Image (fourth try)
+    runs-on: macos-15
+    needs:
+      [
+        desktop,
+        version,
+        desktop-payload,
+        desktop-macos,
+        desktop-macos-retry,
+        desktop-macos-third,
+      ]
+    if: >-
+      !cancelled() &&
+      needs.desktop.result == 'success' && needs.desktop-payload.result == 'success' &&
+      (github.ref == 'refs/heads/main' || inputs.branch_desktop != 'windows') &&
+      needs.desktop-macos.result != 'success' &&
+      needs.desktop-macos-retry.result != 'success' &&
+      needs.desktop-macos-third.result != 'success'
     timeout-minutes: 30
     permissions:
       contents: read
@@ -1997,10 +2051,13 @@ jobs:
     # default would skip this job after every leg had passed. A failed or
     # skipped need still stops the release.
     #
-    # The two macOS jobs are not named there: this waits for them to end,
-    # however they end. A Mac failure never stops a release, and a published
-    # release takes no more files (they are immutable here), so what is not
-    # there when it is created never will be.
+    # The macOS jobs are not named there: this waits for them to end, however
+    # they end. A published release takes no more files (they are immutable
+    # here), so one without the disk image is not published: it is created as a
+    # draft and this job fails, which holds back publish-chart too. "Re-run
+    # failed jobs" tries the Mac again and then publishes the release with
+    # everything in it. To publish without the Mac instead, publish the draft
+    # by hand and re-run this job alone, for the chart.
     needs:
       [
         prepare-release,
@@ -2008,6 +2065,8 @@ jobs:
         desktop-windows,
         desktop-macos,
         desktop-macos-retry,
+        desktop-macos-third,
+        desktop-macos-fourth,
       ]
     if: >-
       !cancelled() &&
@@ -2018,10 +2077,12 @@ jobs:
     permissions:
       contents: write # to push the version-bump commit and create the GitHub release
     steps:
-      # "Re-run failed jobs" after a macOS build that got no runner runs this
-      # job again too, and publish-chart after it. A published release cannot
-      # be changed, so then there is nothing left to do here, and that is a
-      # success.
+      # What an earlier attempt of this run left. A published release cannot be
+      # changed, so then there is nothing left to do here, and that is a
+      # success. A draft held for the macOS disk image has its version bump on
+      # main already: `target` is that commit, and its notes are kept, with
+      # whatever was changed in them since. A draft that names a branch is
+      # somebody's own and is left alone.
       - name: Look for the release
         id: existing
         env:
@@ -2029,10 +2090,24 @@ jobs:
           REPO: ${{ github.repository }}
           VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
-          DRAFT=$(gh release view "v${VERSION}" --repo "$REPO" --json isDraft --jq .isDraft 2> /dev/null || true)
-          if [ "$DRAFT" = false ]; then
+          FOUND="$RUNNER_TEMP/found-release.json"
+          if ! gh release view "v${VERSION}" --repo "$REPO" \
+            --json isDraft,databaseId,targetCommitish,body > "$FOUND" 2> "$FOUND.err"; then
+            # Only "there is none" may be read as that.
+            grep -q 'release not found' "$FOUND.err" || { cat "$FOUND.err" >&2; exit 1; }
+            exit 0
+          fi
+          TARGET=$(jq -r .targetCommitish "$FOUND")
+          if [ "$(jq -r .isDraft "$FOUND")" = false ]; then
             echo "::notice::v${VERSION} is already published and cannot be changed. A macOS disk image built now goes out with the next beta or release."
             echo "published=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]; then
+            jq -r .body "$FOUND" > "$RUNNER_TEMP/draft-notes.md"
+            {
+              echo "draft=$(jq -r .databaseId "$FOUND")"
+              echo "target=$TARGET"
+              echo "notes=$RUNNER_TEMP/draft-notes.md"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       # persist-credentials is intentionally left at its default (true) here:
@@ -2053,7 +2128,7 @@ jobs:
           persist-credentials: true
 
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
-        if: steps.existing.outputs.published != 'true'
+        if: steps.existing.outputs.published != 'true' && steps.existing.outputs.draft == ''
         with:
           node-version: 24
           package-manager-cache: false
@@ -2062,7 +2137,7 @@ jobs:
       # lockstep) and commit it. Deterministic: the version was decided in
       # prepare-release.
       - name: Bump version
-        if: steps.existing.outputs.published != 'true'
+        if: steps.existing.outputs.published != 'true' && steps.existing.outputs.draft == ''
         env:
           VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
@@ -2079,7 +2154,8 @@ jobs:
       # authenticated with RELEASE_TOKEN (admin PAT, wired in via the checkout
       # above), so it bypasses the required status check rather than forging one.
       - name: Commit version bump
-        if: steps.existing.outputs.published != 'true'
+        id: bump
+        if: steps.existing.outputs.published != 'true' && steps.existing.outputs.draft == ''
         env:
           VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
@@ -2089,12 +2165,13 @@ jobs:
           git commit -m "chore: bump version to ${VERSION} [skip ci]"
           git pull --rebase
           git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # Resolve the release notes body. Precedence: the `release_notes` input,
       # then a committed docs/release-notes/<version>.md, then GitHub's
       # auto-generated notes. The input is read via env to avoid injection.
       - name: Resolve release notes
-        if: steps.existing.outputs.published != 'true'
+        if: steps.existing.outputs.published != 'true' && steps.existing.outputs.draft == ''
         id: notes
         env:
           VERSION: ${{ needs.prepare-release.outputs.version }}
@@ -2155,7 +2232,8 @@ jobs:
       - name: Download the macOS disk image
         if: >-
           steps.existing.outputs.published != 'true' &&
-          (needs.desktop-macos.result == 'success' || needs.desktop-macos-retry.result == 'success')
+          (needs.desktop-macos.result == 'success' || needs.desktop-macos-retry.result == 'success' ||
+          needs.desktop-macos-third.result == 'success' || needs.desktop-macos-fourth.result == 'success')
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -2163,12 +2241,17 @@ jobs:
           name: monize-macos-disk-image
           path: ${{ runner.temp }}/macos
 
+      # The tag goes on the bump commit. A draft has no tag until it is
+      # published, and without a target it would get whatever main holds then.
       - name: Create GitHub release
         if: steps.existing.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           VERSION: ${{ needs.prepare-release.outputs.version }}
-          NOTES_PATH: ${{ steps.notes.outputs.path }}
+          NOTES_PATH: ${{ steps.existing.outputs.notes || steps.notes.outputs.path }}
+          TARGET: ${{ steps.existing.outputs.target || steps.bump.outputs.sha }}
+          HELD_DRAFT: ${{ steps.existing.outputs.draft }}
           DIR: ${{ runner.temp }}/windows-installer
           MAC_DIR: ${{ runner.temp }}/macos
         run: |
@@ -2177,23 +2260,28 @@ jobs:
             "$DIR/Monize-Setup-${VERSION}.exe.blockmap"
             "$DIR/latest.yml"
           )
+          OPTIONS=(--repo "$REPO" --target "$TARGET" --title "v${VERSION}")
+          if [ -n "$NOTES_PATH" ]; then
+            OPTIONS+=(--notes-file "$NOTES_PATH")
+          else
+            OPTIONS+=(--generate-notes)
+          fi
           # Both or neither: the feed must never name an image that is not there.
           IMAGE="Monize-${VERSION}-arm64.dmg"
           if [ -f "$MAC_DIR/$IMAGE" ] && grep -qx "path: ${IMAGE}" "$MAC_DIR/latest-mac.yml"; then
             ASSETS+=("$MAC_DIR/$IMAGE" "$MAC_DIR/latest-mac.yml")
           else
-            echo "::warning::v${VERSION} has no macOS disk image: the build for macOS failed or got no runner. The release cannot be given one later; the next beta or release brings it."
+            if [ -z "$HELD_DRAFT" ]; then
+              gh release create "v${VERSION}" --draft "${OPTIONS[@]}" "${ASSETS[@]}"
+            fi
+            echo "::error::v${VERSION} is held as a draft: it has no macOS disk image, because every try at the build failed or got no runner. Within 7 days, re-run the failed jobs to try again and publish it. To release without the Mac, publish the draft by hand, then re-run this job alone for the Helm chart."
+            exit 1
           fi
-          if [ -n "$NOTES_PATH" ]; then
-            gh release create "v${VERSION}" \
-              --title "v${VERSION}" \
-              --notes-file "$NOTES_PATH" \
-              "${ASSETS[@]}"
-          else
-            gh release create "v${VERSION}" \
-              --title "v${VERSION}" \
-              --generate-notes \
-              "${ASSETS[@]}"
+          gh release create "v${VERSION}" "${OPTIONS[@]}" "${ASSETS[@]}"
+          # Last, and by its id: had the draft been published by hand meanwhile,
+          # the line above would have failed on the tag.
+          if [ -n "$HELD_DRAFT" ]; then
+            gh api --method DELETE "repos/${REPO}/releases/${HELD_DRAFT}"
           fi
 
   # Publishes the Helm chart to GHCR as an OCI artifact
@@ -2493,7 +2581,7 @@ jobs:
   #
   # The macOS disk image goes out in the same step when desktop-macos made one.
   # This repository's releases are immutable: once published, one takes no more
-  # files, so the image cannot follow later. This job therefore waits for both
+  # files, so the image cannot follow later. This job therefore waits for the
   # macOS jobs to end, however they end, and asks only the Windows build for a
   # success. When a re-run then does bring the image, the beta is published
   # again with everything in it and the run's attempt added to the tag
@@ -2509,7 +2597,15 @@ jobs:
   windows-beta:
     name: Publish Beta
     runs-on: ubuntu-latest
-    needs: [prepare-preview, desktop-windows, desktop-macos, desktop-macos-retry]
+    needs:
+      [
+        prepare-preview,
+        desktop-windows,
+        desktop-macos,
+        desktop-macos-retry,
+        desktop-macos-third,
+        desktop-macos-fourth,
+      ]
     if: >-
       !cancelled() &&
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_type == 'post-merge' &&
@@ -2527,7 +2623,9 @@ jobs:
       # A Mac failure never holds up the beta: without these files it is a
       # Windows beta.
       - name: Download the macOS disk image
-        if: needs.desktop-macos.result == 'success' || needs.desktop-macos-retry.result == 'success'
+        if: >-
+          needs.desktop-macos.result == 'success' || needs.desktop-macos-retry.result == 'success' ||
+          needs.desktop-macos-third.result == 'success' || needs.desktop-macos-fourth.result == 'success'
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

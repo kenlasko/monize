@@ -3,7 +3,8 @@ import { join } from "path";
 
 /**
  * macOS runners are scarce and builds for macOS are new, so nothing that
- * happens to one may hold up an image, the Windows application or a release
+ * happens to one may hold up an image or a beta, and a release that has no
+ * disk image is held as a draft, not published without it
  * (`docs/future-plans/macos-app.md`, M3). The workflow is where that is true.
  */
 const workflow = readFileSync(
@@ -24,14 +25,27 @@ const needsOf = (text: string): readonly string[] =>
   /\n {4}needs:\s*(\[[^\]]*\]|.+)/.exec(text)?.[1].match(/[a-z][a-z0-9-]*/g) ??
   [];
 
+/** Every try at the macOS build, in the order they run. */
+const MAC_TRIES = [
+  "desktop-macos",
+  "desktop-macos-retry",
+  "desktop-macos-third",
+  "desktop-macos-fourth",
+];
+
+/** One step of a job, by its name. */
+const stepOf = (job: string, name: string): string =>
+  (jobs.get(job) ?? "")
+    .split(/\n {6}- /)
+    .find((step) => step.startsWith(`name: ${name}\n`)) ?? "";
+
 describe("the CI workflow", () => {
   it("is read correctly here", () => {
     expect(needsOf(jobs.get("release") ?? "")).toEqual([
       "prepare-release",
       "build-and-push",
       "desktop-windows",
-      "desktop-macos",
-      "desktop-macos-retry",
+      ...MAC_TRIES,
     ]);
     expect(needsOf(jobs.get("desktop-payload") ?? "")).toEqual(["version"]);
     expect(needsOf(jobs.get("prepare-preview") ?? "")).toContain("e2e-tests");
@@ -66,13 +80,12 @@ describe("the CI workflow", () => {
   it("lets a release and a beta wait for macOS, for its end, not its success", () => {
     const waiting = [...jobs].filter(
       ([id, text]) =>
-        id !== "desktop-macos-retry" &&
+        !MAC_TRIES.includes(id) &&
         needsOf(text).some((need) => need.startsWith("desktop-macos")),
     );
     expect(waiting.map(([id]) => id)).toEqual(["release", "windows-beta"]);
     for (const [, text] of waiting) {
-      expect(needsOf(text)).toContain("desktop-macos");
-      expect(needsOf(text)).toContain("desktop-macos-retry");
+      for (const id of MAC_TRIES) expect(needsOf(text)).toContain(id);
       const [job, steps] = text.split("\n    steps:\n");
       const condition = job.slice(job.indexOf("\n    if: "));
       expect(condition).toContain("!cancelled()");
@@ -80,10 +93,9 @@ describe("the CI workflow", () => {
       const download = steps
         .split(/\n {6}- /)
         .find((step) => step.startsWith("name: Download the macOS disk image"));
-      expect(download).toContain("needs.desktop-macos.result == 'success' ||");
-      expect(download).toContain(
-        "needs.desktop-macos-retry.result == 'success'",
-      );
+      for (const id of MAC_TRIES) {
+        expect(download).toContain(`needs.${id}.result == 'success'`);
+      }
       expect(download).toContain("\n        continue-on-error: true\n");
       expect(download).toContain("\n        timeout-minutes: ");
       expect(steps).toMatch(/ASSETS\+=\([^)]*IMAGE/);
@@ -91,23 +103,79 @@ describe("the CI workflow", () => {
     }
   });
 
-  it("tries macOS a second time with the same steps", () => {
-    const first = jobs.get("desktop-macos") ?? "";
-    const second = jobs.get("desktop-macos-retry") ?? "";
-    expect(first).toContain("\n    steps: &desktop-macos-steps\n");
-    expect(second).toContain("\n    steps: *desktop-macos-steps\n");
-    // A job that got no runner reports neither 'cancelled' nor 'failure'.
-    expect(second).toContain("needs.desktop-macos.result != 'success'\n");
-    expect(second).not.toContain("needs.desktop-macos.result ==");
-    for (const need of needsOf(first)) expect(needsOf(second)).toContain(need);
-    // Everything the steps read has to be a direct need of both.
-    const read = new Set(
-      [...first.matchAll(/needs\.([a-z-]+)\./g)].map(([, need]) => need),
+  it.each(
+    MAC_TRIES.slice(1).map((id, index) => [id, MAC_TRIES.slice(0, index + 1)]),
+  )(
+    "tries macOS again in %s, after %j and with the same steps",
+    (id, before) => {
+      const first = jobs.get("desktop-macos") ?? "";
+      const again = jobs.get(id as string) ?? "";
+      expect(first).toContain("\n    steps: &desktop-macos-steps\n");
+      expect(again).toContain("\n    steps: *desktop-macos-steps\n");
+      // A job that got no runner reports neither 'cancelled' nor 'failure'. All
+      // of the tries before are asked: one that was not needed is skipped, and
+      // the next would otherwise take that for a miss.
+      for (const earlier of before) {
+        expect(needsOf(again)).toContain(earlier);
+        expect(again).toContain(`needs.${earlier}.result != 'success'`);
+        expect(again).not.toContain(`needs.${earlier}.result ==`);
+      }
+      for (const need of needsOf(first)) expect(needsOf(again)).toContain(need);
+      // Everything the steps read has to be a direct need of both.
+      const read = new Set(
+        [...first.matchAll(/needs\.([a-z-]+)\./g)].map(([, need]) => need),
+      );
+      for (const need of read) {
+        expect(needsOf(first)).toContain(need);
+        expect(needsOf(again)).toContain(need);
+      }
+    },
+  );
+
+  it("holds a release without the disk image as a draft, and fails", () => {
+    const create = stepOf("release", "Create GitHub release");
+    const without = /\n {10}else\n( {12}if \[ -z[\s\S]*?)\n {10}fi\n/.exec(
+      create,
+    )?.[1];
+    expect(without).toContain('gh release create "v${VERSION}" --draft ');
+    // The failure keeps publish-chart back and is what a re-run picks up.
+    expect(without).toMatch(/\n {12}exit 1$/);
+    expect(create.match(/--draft/g)).toHaveLength(1);
+    expect(jobs.get("publish-chart")).toContain(
+      "needs.release.result == 'success'",
     );
-    for (const need of read) {
-      expect(needsOf(first)).toContain(need);
-      expect(needsOf(second)).toContain(need);
+  });
+
+  // GitHub tags a draft when it is published, by then maybe days later.
+  it("tags the bump commit, also when a draft is published later", () => {
+    expect(stepOf("release", "Commit version bump")).toContain(
+      'echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"',
+    );
+    const create = stepOf("release", "Create GitHub release");
+    expect(create).toContain(
+      "TARGET: ${{ steps.existing.outputs.target || steps.bump.outputs.sha }}",
+    );
+    expect(create).toContain('OPTIONS=(--repo "$REPO" --target "$TARGET" ');
+  });
+
+  it("bumps the version once, however often a held release is tried", () => {
+    for (const name of ["Bump version", "Commit version bump"]) {
+      expect(stepOf("release", name)).toContain(
+        "&& steps.existing.outputs.draft == ''\n",
+      );
     }
+  });
+
+  it("removes a held draft only after the release is out", () => {
+    const create = stepOf("release", "Create GitHub release");
+    const published = create.indexOf(
+      'gh release create "v${VERSION}" "${OPTIONS[@]}"',
+    );
+    const removed = create.indexOf("gh api --method DELETE");
+    expect(published).toBeGreaterThan(0);
+    expect(removed).toBeGreaterThan(published);
+    expect(create).toContain('releases/${HELD_DRAFT}"');
+    expect(create).not.toContain("gh release delete");
   });
 
   // A re-run for the Mac runs `release` again after it has published.
