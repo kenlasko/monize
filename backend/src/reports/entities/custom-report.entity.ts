@@ -156,6 +156,11 @@ export enum TransferMeasure {
  */
 export enum PivotField {
   CATEGORY = "CATEGORY",
+  /**
+   * The category tree under Income and Expenses, closing on Net income
+   * (docs/specs/custom-report-pivot.md section 8).
+   */
+  INCOME_EXPENSE = "INCOME_EXPENSE",
   CATEGORY_GROUP = "CATEGORY_GROUP",
   PAYEE = "PAYEE",
   ACCOUNT = "ACCOUNT",

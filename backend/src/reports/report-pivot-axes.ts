@@ -44,6 +44,14 @@ interface KeyInfo {
   sortKey?: string;
 }
 
+/**
+ * The configuration of an axis one field groups by. Income and expenses is
+ * laid over category axes by `createIncomeExpenseAxis`.
+ */
+export type FieldAxisConfig = Omit<PivotAxisConfig, "field"> & {
+  field: Exclude<PivotField, PivotField.INCOME_EXPENSE>;
+};
+
 /** The context an axis reads labels and ancestry from. */
 export interface PivotAxisContext {
   categoryMap: ReadonlyMap<string, Category>;
@@ -119,7 +127,7 @@ export interface PivotAxis {
  * every report run builds its own and nothing outlives the request.
  */
 export function createPivotAxis(
-  config: PivotAxisConfig,
+  config: FieldAxisConfig,
   ctx: PivotAxisContext,
 ): PivotAxis {
   const info = new Map<string, KeyInfo>();
