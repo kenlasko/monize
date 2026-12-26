@@ -457,7 +457,7 @@ Two things still stop a close, because they would change the balance after the a
 - **Securities.** An investment account must hold no securities. Sell them or transfer them to another account first. Any cash left in the account can stay.
 - **Future-dated transactions.** A transaction dated after today would change the balance on that date. Delete or void it first.
 
-Closed accounts are hidden from transaction dropdowns and from the account list's default **Active** view, and appear under the **Closed** filter, but their historical data is preserved for reporting. Click **Reopen** to make an account active again. Closing or reopening an investment account acts on both of its ledgers.
+Closed accounts are hidden from transaction dropdowns and from the account list's default **Active** view, and appear under the **Closed** filter, but their historical data is preserved for reporting. A transaction that already uses a closed account still shows it when you open the transaction, including the account an investment trade was paid from or into. Click **Reopen** to make an account active again. Closing or reopening an investment account acts on both of its ledgers.
 
 ### Deleting Accounts
 

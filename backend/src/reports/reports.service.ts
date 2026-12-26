@@ -552,7 +552,8 @@ export class ReportsService {
 
     if (
       pivot
-        ? pivotFields.includes(PivotField.CATEGORY)
+        ? pivotFields.includes(PivotField.CATEGORY) ||
+          pivotFields.includes(PivotField.INCOME_EXPENSE)
         : report.groupBy === GroupByType.CATEGORY
     ) {
       const categories = await withScopedDb(this.dataSource, (m) =>

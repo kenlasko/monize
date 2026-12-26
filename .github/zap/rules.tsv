@@ -44,7 +44,8 @@
 # owns, and the profile is refetched from the API on load. That claim is about
 # the source, so frontend/src/store/persisted-storage.guard.test.ts pins the
 # pre-login footprint and fails when a store widens it or a new one appears --
-# this line cannot outlive what it was written for.
+# this line cannot outlive what it was written for. The desktop app's window also
+# keeps the sign-in email (docs/frontend/shell-contract.md); a browser never does.
 120000	IGNORE	(Information in Browser localStorage - non-identifying zustand persist envelopes, pinned by persisted-storage.guard.test.ts)
 # Keyword match on public documentation and dependency comments. The hand-written
 # sw.js remains checked for TODO/FIXME/XXX/HACK/BUG notes. OpenCV.js and the pdf.js

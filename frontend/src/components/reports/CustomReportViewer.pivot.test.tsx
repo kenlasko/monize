@@ -157,4 +157,106 @@ describe('CustomReportViewer pivot table', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Swap rows and columns' }));
     expect(screen.getByText('Project / Category')).toBeInTheDocument();
   });
+
+  it('keeps the headers, the row names and the closing line in view as the table scrolls', async () => {
+    await act(async () => {
+      render(<CustomReportViewer reportId="rpt-1" />);
+    });
+    const table = await screen.findByTestId('pivot-table');
+    expect(screen.getByTestId('pivot-scroll')).toHaveClass('overflow-auto', 'max-h-[75dvh]');
+    // Each pinned cell paints its own background, or the rows show through it.
+    for (const cell of table.querySelectorAll('thead th')) {
+      expect(cell).toHaveClass('sticky', '-top-px', 'bg-white');
+    }
+    for (const cell of table.querySelectorAll('tbody th')) expect(cell).toHaveClass('sticky', '-left-px');
+    for (const cell of table.querySelectorAll('tfoot th, tfoot td')) {
+      expect(cell).toHaveClass('sticky', '-bottom-px', 'bg-gray-50');
+    }
+  });
+
+  describe('by Income and expenses', () => {
+    const drill = (types: string[], ids: string[]) => ({ categoryTypes: types, heldCategoryIds: ids });
+    const figures = (income: number, expense: number, net: number) => ({
+      income: { value: income, count: 1 },
+      expense: { value: expense, count: 1 },
+      [`expense/${C_FUEL}`]: { value: expense, count: 1 },
+      net: { value: net, count: 2 },
+      transfer: { value: -400, count: 1 },
+    });
+
+    beforeEach(() => {
+      const month = { key: '2026-01', label: 'Jan 2026', depth: 0, drill: { startDate: '2026-01-01', endDate: '2026-01-31' } };
+      const rowTotals = figures(3000, 1500, 1500);
+      mockExecute.mockResolvedValue({
+        reportId: 'rpt-1',
+        name: 'Trips',
+        viewType: 'PIVOT_TABLE',
+        groupBy: 'NONE',
+        data: [],
+        summary: { total: 1100, knownTotal: 1100, count: 3, average: 366.67 },
+        currency: 'EUR',
+        missingCurrencies: [],
+        excludedCount: 0,
+        timeframe: { label: 'Last 12 months', startDate: '2026-01-01', endDate: '2026-12-31' },
+        pivot: {
+          rows: {
+            field: 'INCOME_EXPENSE',
+            overlapping: false,
+            headers: [
+              { key: 'income', label: 'Income', depth: 0, subtotal: true, special: 'income', drill: drill(['income'], [C_TRANSPORT]) },
+              { key: 'expense', label: 'Expenses', depth: 0, subtotal: true, special: 'expense', drill: drill(['expense'], [C_FUEL]) },
+              { key: `expense/${C_FUEL}`, label: 'Fuel', depth: 1, drill: { categoryId: C_FUEL } },
+              { key: 'net', label: 'Net income', depth: 0, special: 'netIncome', drill: drill(['income', 'expense'], [C_TRANSPORT, C_FUEL]) },
+              { key: 'transfer', label: 'Transfers', depth: 0, subtotal: true, special: 'transfers', drill: { categoryTypes: ['transfer'] } },
+            ],
+            total: { key: 'total', label: 'Overall total', depth: 0, special: 'overallTotal', drill: {} },
+          },
+          columns: { field: 'MONTH', overlapping: false, headers: [month] },
+          cells: Object.fromEntries(Object.entries(rowTotals).map(([key, figure]) => [key, { '2026-01': figure }])),
+          rowTotals,
+          columnTotals: { '2026-01': { value: 1100, count: 3 } },
+          grandTotal: { value: 1100, count: 3 },
+          percentOf: 'NONE',
+        },
+      });
+    });
+
+    it('reads as an income statement: Income, Expenses, Net income, Transfers, Overall total', async () => {
+      await act(async () => {
+        render(<CustomReportViewer reportId="rpt-1" />);
+      });
+      const table = await screen.findByTestId('pivot-table');
+      expect(within(table).getByText('Income and expenses / Month')).toBeInTheDocument();
+      const lines = Array.from(table.querySelectorAll('tbody tr, tfoot tr')).map((row) => [
+        // The name without the fold arrow beside it.
+        row.querySelector('th')?.textContent?.replace(/^[▸▾]/, ''),
+        row.querySelector('td')?.textContent,
+      ]);
+      expect(lines).toEqual([
+        ['Income', '€3000.00'],
+        ['Expenses', '€1500.00'],
+        ['Fuel', '€1500.00'],
+        ['Net income', '€1500.00'],
+        ['Transfers', '€-400.00'],
+        ['Overall total', '€1100.00'],
+      ]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse Expenses' }));
+      expect(within(table).queryByText('Fuel')).toBeNull();
+      expect(within(table).getByText('Net income')).toBeInTheDocument();
+    });
+
+    it("opens a section as its type, and names the closing line in the total's link", async () => {
+      await act(async () => {
+        render(<CustomReportViewer reportId="rpt-1" />);
+      });
+      fireEvent.click(await screen.findByRole('button', { name: 'Show the transactions in Net income, Jan 2026: €1500.00' }));
+      const params = new URLSearchParams(String(mockPush.mock.calls[0][0]).split('?')[1]);
+      expect(params.get('categoryIds')).toBe('income,expense');
+      expect(params.get('endDate')).toBe('2026-01-31');
+      expect(
+        screen.getByRole('button', { name: 'Show the transactions in Overall total, Jan 2026: €1100.00' }),
+      ).toBeInTheDocument();
+    });
+  });
 });

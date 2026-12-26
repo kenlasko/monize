@@ -548,6 +548,14 @@ describe('InvestmentRegisterPanel', () => {
       );
     });
 
+    // Issue #3308: a row funded from a since-closed account names it, so the
+    // form needs closed accounts to show it.
+    it('asks for closed accounts too', async () => {
+      await renderPanel(brokerage, cash);
+
+      expect(accountsApi.getAll).toHaveBeenCalledWith(true);
+    });
+
     // A failed lookup is not an empty list. Passing `[]` would tell the form the
     // user has no other accounts; leaving it undefined keeps its own fallback.
     it('supplies no account list at all when the lookup fails', async () => {

@@ -38,7 +38,7 @@ vi.mock('@/lib/transactions', () => ({
 
 vi.mock('@/lib/accounts', () => ({
   accountsApi: {
-    getAll: (..._args: unknown[]) => mockGetAllAccounts(),
+    getAll: (...args: unknown[]) => mockGetAllAccounts(...args),
   },
 }));
 
@@ -575,6 +575,20 @@ describe('useInvestmentData – accountId URL filter', () => {
     await act(async () => { await new Promise(res => setTimeout(res, 0)); });
 
     expect(result.current.selectedAccountIds).toEqual(['broker-1']);
+  });
+
+  // Issue #3308: without them, an old trade's form cannot show the closed
+  // account that funded it.
+  it('asks for closed accounts too in the list the trade form reads', async () => {
+    const closed = { ...cashAccount, id: 'closed-1', isClosed: true };
+    mockGetInvestmentAccounts.mockResolvedValue([brokerageAccount, cashAccount]);
+    mockGetAllAccounts.mockImplementation(async (includeInactive?: boolean) =>
+      includeInactive ? [brokerageAccount, closed] : [brokerageAccount]);
+
+    const { result } = renderHook(() => useInvestmentData());
+    await act(async () => { await new Promise(res => setTimeout(res, 0)); });
+
+    expect(result.current.allAccounts.map((a) => a.id)).toEqual(['broker-1', 'closed-1']);
   });
 
   it('cleans up the URL after applying the accountId filter', async () => {

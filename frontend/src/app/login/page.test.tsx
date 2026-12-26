@@ -69,6 +69,7 @@ vi.mock('@/components/auth/TwoFactorVerify', () => ({
 
 // Import mocked modules to control them
 import { authApi } from '@/lib/auth';
+import { REMEMBERED_SIGN_IN_EMAIL_KEY } from '@/lib/remembered-sign-in-email';
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -399,10 +400,102 @@ describe('LoginPage', () => {
     });
   });
 
-  it('renders remember me checkbox', async () => {
+  it('renders the keep-me-signed-in checkbox, unticked', async () => {
     render(<LoginPage />);
     await waitFor(() => {
-      expect(screen.getByLabelText(/remember me/i)).toBeInTheDocument();
+      expect(screen.getByLabelText('Keep me signed in')).not.toBeChecked();
+    });
+  });
+
+  describe('the remembered sign-in email', () => {
+    const user = { id: 'u1', email: 'test@example.com', role: 'user', mustChangePassword: false };
+    const asDesktopApp = () => {
+      window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.2.3' };
+    };
+    const kept = () => window.localStorage.getItem(REMEMBERED_SIGN_IN_EMAIL_KEY);
+
+    afterEach(() => {
+      delete window.__MONIZE_SHELL__;
+    });
+
+    /** Fills the form, leaves the box as `keep`, and submits. */
+    const signIn = async (keep: boolean) => {
+      render(<LoginPage />);
+      await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
+      const box = screen.getByLabelText('Keep me signed in') as HTMLInputElement;
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+        fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
+        if (box.checked !== keep) fireEvent.click(box);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+      });
+      await waitFor(() => expect(authApi.login).toHaveBeenCalled());
+    };
+
+    it('is kept by the desktop app, and never the password', async () => {
+      asDesktopApp();
+      (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ user });
+      await signIn(true);
+      await waitFor(() => expect(mockLogin).toHaveBeenCalled());
+      expect(kept()).toBe('test@example.com');
+      expect(JSON.stringify({ ...window.localStorage })).not.toContain('password123');
+    });
+
+    it('is never kept in a browser, whatever the box says', async () => {
+      (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ user });
+      await signIn(true);
+      await waitFor(() => expect(mockLogin).toHaveBeenCalled());
+      expect(kept()).toBeNull();
+    });
+
+    it('fills in the form, ticks the box and focuses the password', async () => {
+      asDesktopApp();
+      window.localStorage.setItem(REMEMBERED_SIGN_IN_EMAIL_KEY, 'test@example.com');
+      render(<LoginPage />);
+      await waitFor(() => expect(screen.getByLabelText(/email/i)).toHaveValue('test@example.com'));
+      expect(screen.getByLabelText('Keep me signed in')).toBeChecked();
+      expect(screen.getByLabelText(/password/i)).toHaveValue('');
+      expect(screen.getByLabelText(/password/i)).toHaveFocus();
+    });
+
+    it('is ignored in a browser that somehow holds one', async () => {
+      window.localStorage.setItem(REMEMBERED_SIGN_IN_EMAIL_KEY, 'test@example.com');
+      render(<LoginPage />);
+      await waitFor(() => expect(screen.getByLabelText(/email/i)).toHaveValue(''));
+      expect(screen.getByLabelText('Keep me signed in')).not.toBeChecked();
+    });
+
+    it('is forgotten by a sign-in with the box unticked', async () => {
+      asDesktopApp();
+      window.localStorage.setItem(REMEMBERED_SIGN_IN_EMAIL_KEY, 'other@example.com');
+      (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ user });
+      await signIn(false);
+      await waitFor(() => expect(mockLogin).toHaveBeenCalled());
+      expect(kept()).toBeNull();
+    });
+
+    it('is left alone by a rejected sign-in', async () => {
+      asDesktopApp();
+      window.localStorage.setItem(REMEMBERED_SIGN_IN_EMAIL_KEY, 'other@example.com');
+      (authApi.login as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('no'));
+      await signIn(true);
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(kept()).toBe('other@example.com');
+    });
+
+    it('waits for the second factor', async () => {
+      asDesktopApp();
+      (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ requires2FA: true, tempToken: 'temp' });
+      await signIn(true);
+      await waitFor(() => expect(screen.getByTestId('verify-2fa')).toBeInTheDocument());
+      expect(kept()).toBeNull();
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('verify-2fa'));
+      });
+      await waitFor(() => expect(mockLogin).toHaveBeenCalled());
+      expect(kept()).toBe('test@example.com');
     });
   });
 

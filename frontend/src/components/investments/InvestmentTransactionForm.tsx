@@ -94,7 +94,7 @@ import {
   useTransactionSubmitMode,
 } from '@/hooks/useTransactionSubmitMode';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
-import { accountSelectOption } from '@/lib/account-utils';
+import { rowAccountOptions } from './row-account-options';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { useForeignCurrencyLabel } from '@/hooks/useMainAccountName';
 import { RecentInvestmentTransactionsPopover } from './RecentInvestmentTransactionsPopover';
@@ -188,7 +188,12 @@ type InvestmentTransactionFormData = z.infer<ReturnType<typeof buildInvestmentTr
 
 interface InvestmentTransactionFormProps {
   accounts: Account[];
-  allAccounts?: Account[];  // All accounts for funding dropdown (if not provided, uses accounts)
+  /**
+   * Every account, closed ones included, for the funding dropdown (if not
+   * provided, uses `accounts`). The form offers a closed one only on a row that
+   * names it, so a host never filters them out (issue #3308).
+   */
+  allAccounts?: Account[];
   transaction?: InvestmentTransaction;
   /**
    * A row to copy into a NEW entry (the register's Duplicate). The form is in
@@ -353,6 +358,14 @@ function deriveSplitOldSharesDefault(
 }
 
 /**
+ * The account a copy takes from a row: its own, or none when that account has
+ * since closed, so the person picks where the new entry goes (issue #3308).
+ */
+function copiedAccountId(source: InvestmentTransaction): string {
+  return source.account?.isClosed ? '' : source.accountId;
+}
+
+/**
  * What a new entry copies from an existing row, shared by Duplicate and the
  * history button's quick-fill so the two cannot copy different things.
  *
@@ -369,7 +382,9 @@ function copiedFieldsFrom(source: InvestmentTransaction) {
   return {
     action: (isTransferLeg ? 'TRANSFER' : source.action) as InvestmentFormAction,
     securityId: source.securityId || source.security?.id || '',
-    fundingAccountId: isTransferLeg ? '' : source.fundingAccountId || '',
+    // A new entry cannot post to a closed account, so it starts on the default.
+    fundingAccountId:
+      isTransferLeg || source.fundingAccount?.isClosed ? '' : source.fundingAccountId || '',
     quantity: amountOnly ? undefined : (source.quantity ?? undefined),
     // An amount-only action keeps its gross in the price field. A copy takes
     // its source's fees and taxes as lines of its own
@@ -604,9 +619,9 @@ function InvestmentTransactionFormFields({
             // A transfer is entered from its source: the OUT leg's account is
             // the source, the IN leg's the destination; the other side is read
             // from the paired leg once it loads.
-            accountId: duplicateFrom.action === 'TRANSFER_IN' ? '' : duplicateFrom.accountId,
+            accountId: duplicateFrom.action === 'TRANSFER_IN' ? '' : copiedAccountId(duplicateFrom),
             destinationAccountId:
-              duplicateFrom.action === 'TRANSFER_IN' ? duplicateFrom.accountId : '',
+              duplicateFrom.action === 'TRANSFER_IN' ? copiedAccountId(duplicateFrom) : '',
             transactionDate: userToday,
             exchangeRate: undefined,
             status: TransactionStatus.UNRECONCILED,
@@ -690,11 +705,12 @@ function InvestmentTransactionFormFields({
   // Derive currency from selected account
   const accountCurrency = useMemo(() => {
     if (watchedAccountId) {
-      const account = accounts.find(a => a.id === watchedAccountId);
+      const account =
+        accounts.find(a => a.id === watchedAccountId) ?? accountsById.get(watchedAccountId);
       if (account) return account.currencyCode;
     }
     return defaultCurrency;
-  }, [watchedAccountId, accounts, defaultCurrency]);
+  }, [watchedAccountId, accounts, accountsById, defaultCurrency]);
 
   // Resolve the cash account that will actually receive/provide the funds.
   // For BUY/SELL with a funding account override, or for dividend/interest/
@@ -936,6 +952,8 @@ function InvestmentTransactionFormFields({
   // The rate the stock row posted its cash at, which an edit keeps until the
   // pair or the date changes. The option row itself carries no conversion.
   const [stockLegRate, setStockLegRate] = useState<number | null>(null);
+  // The stock row itself, for the closed accounts it stores (issue #3308).
+  const [stockLeg, setStockLeg] = useState<InvestmentTransaction | null>(null);
   useEffect(() => {
     if (!needsStockLeg || !transaction?.linkedTransactionId) return;
     let cancelled = false;
@@ -943,6 +961,7 @@ function InvestmentTransactionFormFields({
       .getTransaction(transaction.linkedTransactionId)
       .then((leg) => {
         if (cancelled) return;
+        setStockLeg(leg);
         setValue('settlementAccountId', leg.accountId);
         setValue('fundingAccountId', leg.fundingAccountId || '');
         const stockCommission = Number(leg.commission);
@@ -1449,7 +1468,7 @@ function InvestmentTransactionFormFields({
         if (cancelled) return;
         setValue(
           duplicateFrom.action === 'TRANSFER_OUT' ? 'destinationAccountId' : 'accountId',
-          linked.accountId,
+          copiedAccountId(linked),
         );
       })
       .catch((error) => {
@@ -1484,7 +1503,7 @@ function InvestmentTransactionFormFields({
     // With no account chosen the list spans every account, so the picked row
     // names one; a transfer's IN leg names the destination, not the source.
     if (!getValues('accountId') && source.action !== 'TRANSFER_IN') {
-      setValue('accountId', source.accountId, dirty);
+      setValue('accountId', copiedAccountId(source), dirty);
     }
     setValue('action', copied.action, dirty);
     setValue('securityId', copied.securityId, dirty);
@@ -1929,15 +1948,48 @@ function InvestmentTransactionFormFields({
         { value: 'TRANSFER', label: t('transactionForm.actionTransfer') },
       ];
 
-  // Brokerage accounts eligible as a transfer destination: exclude the source
-  // and any closed account (a closed account shouldn't receive new shares),
-  // but keep the currently-selected destination visible when editing a transfer
-  // that already points at a since-closed account.
-  const destinationAccounts = brokerageAccounts.filter(
-    (a) =>
-      a.id !== watchedAccountId &&
-      (!a.isClosed || a.id === watchedDestinationAccountId),
-  );
+  // The accounts the opened row stores. Each picker below keeps its own on
+  // offer whatever its status, and offers no other closed account.
+  const rowIsPairedTransferIn = hasLinkedLeg && transaction?.action === 'TRANSFER_IN';
+  const rowSourceId = rowIsPairedTransferIn ? transferLinkedLeg?.accountId : transaction?.accountId;
+  const rowDestinationId = rowIsPairedTransferIn ? transaction?.accountId : transferLinkedLeg?.accountId;
+  const rowAccounts = [transaction, transferLinkedLeg, stockLeg].flatMap((row) => [
+    row?.account,
+    row?.fundingAccount,
+  ]);
+  const fundingKeepIds = [
+    transaction?.fundingAccountId,
+    stockLeg?.fundingAccountId,
+    watchedFundingAccountId,
+  ];
+  const brokerageLabel = (a: Account) => foreignCurrencyLabel(a.name, a.currencyCode);
+  const brokerageOptionsKeeping = (...keepIds: (string | null | undefined)[]) =>
+    rowAccountOptions({
+      candidates: brokerageAccounts,
+      accountsById,
+      keepIds,
+      rowAccounts,
+      labelFor: brokerageLabel,
+    });
+  const fundingOptions = rowAccountOptions({
+    candidates: fundingAccounts,
+    accountsById,
+    keepIds: fundingKeepIds,
+    rowAccounts,
+    labelFor: (a) => a.name,
+  });
+  const cashDestinationOptions = rowAccountOptions({
+    candidates: cashDestinationAccountsList,
+    accountsById,
+    keepIds: fundingKeepIds,
+    rowAccounts,
+    labelFor: brokerageLabel,
+  });
+  // A transfer cannot go to the account it leaves.
+  const destinationOptions = brokerageOptionsKeeping(
+    rowDestinationId,
+    watchedDestinationAccountId,
+  ).filter((option) => option.value !== watchedAccountId);
 
   const splitPreview = useMemo(() => {
     if (!isSplit || !splitHoldingAt || splitRatio <= 0) return null;
@@ -2035,9 +2087,7 @@ function InvestmentTransactionFormFields({
             value={watchedAccountId || ''}
             options={[
               { value: '', label: t('transactionForm.selectAccount') },
-              ...brokerageAccounts.map((a) =>
-                accountSelectOption(a, foreignCurrencyLabel(a.name, a.currencyCode)),
-              ),
+              ...brokerageOptionsKeeping(rowSourceId, watchedAccountId),
             ]}
             {...register('accountId')}
           />
@@ -2122,7 +2172,7 @@ function InvestmentTransactionFormFields({
           value={watchedFundingAccountId || ''}
           options={[
             { value: '', label: t('transactionForm.linkedCashDefault') },
-            ...fundingAccounts.map((a) => accountSelectOption(a, a.name)),
+            ...fundingOptions,
           ]}
           {...register('fundingAccountId')}
         />
@@ -2135,9 +2185,7 @@ function InvestmentTransactionFormFields({
           value={watchedFundingAccountId || ''}
           options={[
             { value: '', label: t('transactionForm.linkedCashDefault') },
-            ...cashDestinationAccountsList.map((a) =>
-              accountSelectOption(a, foreignCurrencyLabel(a.name, a.currencyCode)),
-            ),
+            ...cashDestinationOptions,
           ]}
           {...register('fundingAccountId')}
         />
@@ -2162,9 +2210,7 @@ function InvestmentTransactionFormFields({
           }
           options={[
             { value: '', label: t('transactionForm.selectAccount') },
-            ...destinationAccounts.map((a) =>
-              accountSelectOption(a, foreignCurrencyLabel(a.name, a.currencyCode)),
-            ),
+            ...destinationOptions,
           ]}
         />
       )}
@@ -2352,8 +2398,10 @@ function InvestmentTransactionFormFields({
             onChange={(e) =>
               setValue('settlementAccountId', e.target.value, { shouldDirty: true })
             }
-            options={brokerageAccounts.map((a) =>
-              accountSelectOption(a, foreignCurrencyLabel(a.name, a.currencyCode)),
+            options={brokerageOptionsKeeping(
+              transaction?.accountId,
+              stockLeg?.accountId,
+              watchedSettlementAccountId || watchedAccountId,
             )}
           />
           <AccountSelect
@@ -2367,7 +2415,7 @@ function InvestmentTransactionFormFields({
             value={watchedFundingAccountId || ''}
             options={[
               { value: '', label: t('transactionForm.linkedCashDefault') },
-              ...fundingAccounts.map((a) => accountSelectOption(a, a.name)),
+              ...fundingOptions,
             ]}
             {...register('fundingAccountId')}
           />

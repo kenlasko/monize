@@ -2279,9 +2279,12 @@ Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable /
                     row changes), CategoriesService.reassignCategoryRows (a
                     category delete with reassign and the reassign route),
                     PayeesService.mergePayees and
-                    PayeeAutoMergeService.applyGroup (issue #2709).
+                    PayeeAutoMergeService.applyGroup (issue #2709), and
+                    confirmProvisionalLeg (a banking or investment file
+                    confirming an estimated transfer leg, issue #3302).
                     undoTransactionUpdate, undoBulkUpdate,
-                    updateEmbeddedSplitParent and reassignCategoryRows
+                    updateEmbeddedSplitParent, reassignCategoryRows and
+                    confirmProvisionalLeg
                     receive an ambient EntityManager
                     rather than opening their own withScopedDb, so the guard scans
                     them with a `beforeWrite` marker -- the assertion must precede
@@ -3072,7 +3075,9 @@ Statement           Whether a transaction's amount is the importer's estimate
 Source of truth     transactions.amount_is_provisional (migration
                     20261125132236_transactions_amount_is_provisional.sql).
 Enforcement         The importer's pending lookups match the column
-                    (import-regular-processor.service.ts PROVISIONAL_LEG_SQL),
+                    (PROVISIONAL_LEG_SQL in import-provisional-leg.ts for a
+                    banking file, RecordedLeg.provisional in
+                    investment-transfer-match.ts for an investment file),
                     and so do the report readers (INV-FX-002). The importer
                     writes a provisional leg's description as the file's memo.
                     Migration
@@ -3213,15 +3218,20 @@ Statement           When the amount is confirmed the estimate is replaced and
                     the flag and moves no amount, rate or balance.
 Source of truth     transactions.amount and amount_is_provisional;
                     accounts.current_balance.
-Enforcement         ImportRegularProcessorService.matchPendingTransfer (one
-                    UPDATE, atomic balance delta); TransactionsService
+Enforcement         confirmProvisionalLeg (import-provisional-leg.ts: one
+                    UPDATE, atomic balance delta), called by the banking
+                    importer's matchPendingTransfer and by the investment
+                    importer's settleCrossCurrencyTransfer, which row-locks
+                    the legs it chooses from and refuses a row that fits
+                    several (issue #3302); TransactionsService
                     confirmAmount, a conditional UPDATE ... WHERE
                     amount_is_provisional inside one withScopedDb
                     transaction, so a second or a concurrent confirm refuses
                     and writes nothing; owner only (no @AllowDelegate).
 Test                provisional-amount-confirm.integration.spec.ts rows 9 and
-                    10; import-qif-plain-transfer.integration.spec.ts and
-                    import-qif-split-transfer.integration.spec.ts.
+                    10; import-qif-plain-transfer.integration.spec.ts,
+                    import-qif-split-transfer.integration.spec.ts and
+                    import-qif-investment-transfer.integration.spec.ts.
 Status              enforced.
 ```
 
@@ -4467,7 +4477,10 @@ Statement           A transfer leg appears in a report only as a NAMED FLOW, and
                       leg (docs/specs/transfer-categories.md section 7);
                     - a custom report's transfer measure (Outgoing,
                       Incoming or Net), which reads transfer legs only
-                      (docs/specs/transfer-categories.md section 8).
+                      (docs/specs/transfer-categories.md section 8);
+                    - the Transfers section of a pivot table's Income and
+                      expenses field, after its Net income line
+                      (docs/specs/custom-report-pivot.md section 8).
                     Each leg counts once, by its own account and its own sign.
                     Without one of those two, a report excludes transfers
                     exactly as before. Transfers never enter income, expenses or
@@ -4488,7 +4501,11 @@ Enforcement         Every income/expense query keeps t.is_transfer = false and
                     group, outside income, expenses and balance
                     (monthly-category-breakdown.service.ts); a transfer
                     measure replaces the report's direction and reads legs
-                    only (reports.service.ts, report-config.ts).
+                    only (reports.service.ts, report-config.ts). A pivot
+                    table's Income and expenses field files every leg under
+                    Transfers whatever category it holds, before it reads
+                    the category's type (createSectionOf in
+                    backend/src/reports/report-pivot-income-expense.ts).
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
@@ -4501,6 +4518,10 @@ Required tests      income-reports.service.spec.ts: a parity spec proves the
                     transfer-category-reads.integration.spec.ts: the
                     breakdown's Transfer category rows leave income,
                     expenses and balance at zero.
+                    report-pivot-income-expense.spec.ts and
+                    report-custom-pivot.integration.spec.ts: a whole
+                    transfer and a split's transfer line move the Overall
+                    total and not Net income.
 Status              enforced
 ```
 
@@ -5131,6 +5152,10 @@ Statement           A custom report's pivot table adds each posting line once
                     cells a one-axis report uses (INV-REPORT-004), and a
                     figure a missing rate or the row limit left partial is
                     withheld with its known part (docs/specs/custom-report-pivot.md).
+                    An Income and expenses axis reads an expense as a cost and
+                    closes on Net income, the same grand total by another name;
+                    a total narrowed to one side has no net, and its sections
+                    add up to the Total in the ledger's sign.
 Source of truth     The report's posting lines (netLinesOf).
 Enforcement         buildPivot (backend/src/reports/report-pivot.ts) keeps one
                     net-cell set per figure kind (cells, row totals, column
@@ -5143,7 +5168,7 @@ Failure response    -- a report answers; past 2000 rows or 200 columns it
 Required tests      Unit: report-pivot.spec.ts "shows a posting under every
                     matching tag but counts it once in every total", "puts
                     each split line under its own project", "lays out the
-                    issue's example".
+                    issue's example"; report-pivot-income-expense.spec.ts.
 Status              enforced
 ```
 

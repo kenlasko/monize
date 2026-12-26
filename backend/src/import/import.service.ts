@@ -81,6 +81,7 @@ import { isExternalIdConflict } from "../transactions/transaction-external-id";
 import { ImportEntityCreatorService } from "./import-entity-creator.service";
 import { ImportPostProcessingService } from "./import-post-processing.service";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
+import { indexInvestmentTransfers } from "./investment-transfer-match";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
 import { orderByDateStable } from "../common/date-order.util";
 import { Security } from "../securities/entities/security.entity";
@@ -508,6 +509,19 @@ export class ImportService {
           }
         }
 
+        // Both sides of a transfer between two investment accounts may be in
+        // this file, in blocks imported one after the other, so its cash
+        // transfers are indexed before the first (issue #3302).
+        const investmentTransfers = indexInvestmentTransfers(
+          result.accountBlocks.flatMap((block) => {
+            const cashAccountId = accountNameToId.get(block.accountName);
+            return block.accountType === "INVESTMENT" && cashAccountId
+              ? [{ cashAccountId, rows: block.transactions }]
+              : [];
+          }),
+          accountMap,
+        );
+
         // Step 6: Import transactions per account block
         for (const block of result.accountBlocks) {
           let accountId = accountNameToId.get(block.accountName);
@@ -587,6 +601,7 @@ export class ImportService {
             // A QIF file carries no bank ids.
             heldExternalIds: new Map(),
             importRules,
+            investmentTransfers,
           };
 
           // The parse left these records out; the result names them.
@@ -1744,6 +1759,19 @@ export class ImportService {
           account,
           importResult,
         );
+
+        // Every account a row can name is in `accountMap` by now.
+        if (isInvestment) {
+          ctx.investmentTransfers = indexInvestmentTransfers(
+            [
+              {
+                cashAccountId: account.linkedAccountId ?? accountId,
+                rows: result.transactions,
+              },
+            ],
+            accountMap,
+          );
+        }
 
         // Create or resolve tags from QIF data
         await this.resolveImportTags(manager, userId, result, ctx.tagMap);

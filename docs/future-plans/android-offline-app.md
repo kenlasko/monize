@@ -411,7 +411,7 @@ fallback is a `loadUrl` after bridge initialisation, documented.
 `frontend/src/lib/native-shell.ts` exports `isNativeShell()`
 (`window.Capacitor?.isNativePlatform?.() === true`), used by the Wallet
 section, the connectivity watcher and the login page, which defaults
-"Remember me" on when native so the refresh token lasts `REMEMBER_ME_DAYS`.
+"Keep me signed in" on when native so the refresh token lasts `REMEMBER_ME_DAYS`.
 
 ### 6.3 CSP for the native user agent
 

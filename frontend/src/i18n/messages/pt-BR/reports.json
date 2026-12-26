@@ -2548,6 +2548,11 @@
     "drill": "Mostrar as transações em {where}: {amount}",
     "drillAll": "Mostrar todas as transações do relatório: {amount}",
     "special": {
+      "income": "Receitas",
+      "expense": "Despesas",
+      "transfers": "Transferências",
+      "netIncome": "Resultado líquido",
+      "overallTotal": "Total geral",
       "uncategorized": "Não Categorizado",
       "noCategory": "Sem categoria",
       "noGroup": "Sem grupo",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Categoria",
+      "INCOME_EXPENSE": "Receitas e despesas",
       "CATEGORY_GROUP": "Grupo de categorias",
       "PAYEE": "Beneficiário",
       "ACCOUNT": "Conta",
@@ -2599,6 +2605,7 @@
       "incomplete": "Escolha um campo diferente para as linhas e para as colunas, e uma chave de etiqueta quando for necessária.",
       "metric": "Uma tabela dinâmica mostra um total, uma contagem ou uma média.",
       "help": "Cada célula é o valor da respectiva linha e coluna. Os totais contam cada transação uma só vez, e uma categoria com subcategorias mostra um subtotal que você pode recolher.",
+      "incomeExpenseHelp": "Primeiro vêm as receitas e depois as despesas, cada uma com suas categorias abaixo. Um total dos dois lados mostra também o resultado líquido: as receitas menos as despesas, com as despesas em valores positivos. As transferências não contam em nenhum dos lados e aparecem à parte quando o relatório as inclui.",
       "layout": "Layout",
       "layoutList": "Lista de posições",
       "layoutPivot": "Tabela dinâmica",
