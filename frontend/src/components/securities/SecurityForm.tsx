@@ -934,9 +934,12 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         </div>
       )}
 
-      {/* Symbol + Lookup / Clear buttons */}
-      <div className="flex gap-2 items-end">
-        <div className="flex-1">
+      {/* Symbol and ISIN share a line at 1/4 and 3/4. The lookup controls stand
+          beside them where the dialog is wide enough, and on the next line
+          otherwise. They hang from the top, under a label's space, so the hint
+          or an error below a field does not move them. */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:gap-2">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-2">
           <Input
             label={t('form.symbolLabel')}
             {...register('symbol')}
@@ -944,36 +947,53 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
             placeholder={t('form.symbolPlaceholder')}
             className="uppercase"
           />
+          <div className="col-span-3">
+            <Input
+              label={t('form.isinLabel')}
+              {...register('isin')}
+              error={errors.isin?.message}
+              placeholder="US0378331005"
+              className="uppercase"
+            />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {t('form.isinHint')}
+            </p>
+          </div>
         </div>
         {/* A bond of a listed country is filled from its kind, never looked up. */}
         {!hideExchange && (
-          <div className="flex gap-1.5">
-            <LookupProviderSelect value={lookupProvider} onChange={setLookupProvider} />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleLookup}
-              disabled={isLookingUp}
-              className="mb-[1px] relative"
-            >
-              <span className={isLookingUp ? 'invisible' : ''}>{t('form.lookupButton')}</span>
-              {isLookingUp && (
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <LoadingSpinner size="sm" fullContainer={false} />
-                </span>
-              )}
-            </Button>
-            {hasLookupResult && (
+          <div>
+            <div className="hidden lg:block">
+              <LabelSpacer />
+            </div>
+            <div className="flex gap-1.5">
+              <LookupProviderSelect value={lookupProvider} onChange={setLookupProvider} />
               <Button
                 type="button"
-                variant="ghost"
-                onClick={handleClear}
-                className="mb-[1px] text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                title={security ? t('form.revertTitle') : t('form.clearTitle')}
+                variant="outline"
+                onClick={handleLookup}
+                disabled={isLookingUp}
+                className="mb-[1px] relative"
               >
-                {security ? t('form.revertButton') : t('form.clearButton')}
+                <span className={isLookingUp ? 'invisible' : ''}>{t('form.lookupButton')}</span>
+                {isLookingUp && (
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <LoadingSpinner size="sm" fullContainer={false} />
+                  </span>
+                )}
               </Button>
-            )}
+              {hasLookupResult && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleClear}
+                  className="mb-[1px] text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  title={security ? t('form.revertTitle') : t('form.clearTitle')}
+                >
+                  {security ? t('form.revertButton') : t('form.clearButton')}
+                </Button>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -1000,19 +1020,6 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         error={errors.name?.message}
         placeholder={t('form.namePlaceholder')}
       />
-
-      <div>
-        <Input
-          label={t('form.isinLabel')}
-          {...register('isin')}
-          error={errors.isin?.message}
-          placeholder="US0378331005"
-          className="uppercase"
-        />
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          {t('form.isinHint')}
-        </p>
-      </div>
 
       {!hideExchange && (
         <QuoteProviderSelect

@@ -316,6 +316,25 @@ describe('SecurityForm', () => {
       });
     };
 
+    it('shares the symbol line at 1/4 and 3/4, with the lookup controls after both', async () => {
+      await act(async () => {
+        render(<SecurityForm onSubmit={onSubmit} onCancel={onCancel} />);
+      });
+      const symbol = screen.getByLabelText('Symbol');
+      const line = symbol.closest('.grid')!;
+      expect(line).toHaveClass('grid-cols-4');
+      expect(line).toContainElement(isinField());
+      expect(isinField().closest('.col-span-3')?.parentElement).toBe(line);
+      const lookup = screen.getByRole('button', { name: 'Lookup' });
+      expect(line).not.toContainElement(lookup);
+      // Stacked below the fields on a phone, beside them on a desktop.
+      expect(line.parentElement).toHaveClass('flex-col', 'lg:flex-row');
+      expect(line.parentElement).toContainElement(lookup);
+      expect(
+        isinField().compareDocumentPosition(lookup) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it('sends a typed ISIN in its stored spelling', async () => {
       render(<SecurityForm security={createSecurity()} onSubmit={onSubmit} onCancel={onCancel} />);
       await typeInto('ISIN', 'us03 7833 1005');
