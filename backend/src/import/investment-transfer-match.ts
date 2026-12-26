@@ -21,8 +21,8 @@ import { TransactionStatus } from "../transactions/entities/transaction-status.e
  * (`pairFileTransfers`), and the ledger, when an earlier file or account block
  * wrote an estimate for this account (`planTransfer`). Both pair through
  * `pairSides`: rows of one date and one pair of accounts belong together when
- * each side holds a single amount, or when a row fits exactly one amount of the
- * other side at the day's market rate. Anything else is not guessed.
+ * each side holds a single amount, or when the day's market rate leaves one
+ * ledger they can make. Anything else is not guessed.
  *
  * Everything here is pure; `import-investment-processor.service.ts` reads the
  * ledger and writes.
@@ -200,9 +200,14 @@ export function ownSideOf(
 /**
  * Pair the rows of two sides, each row once and equal amounts in order.
  *
- * With one amount on each side every pairing is the same pairing. Otherwise a
- * row is paired only when it fits exactly one amount of the other side and
- * that amount fits only its own; `fits` is `null` when no rate can tell.
+ * With one amount on each side every pairing is the same pairing. Otherwise
+ * the amounts that fit one another are taken as a group, and a group is paired
+ * only when every way to pair it writes the same ledger: when one side of it
+ * holds a single amount, on at least as many rows as the other. Two payments
+ * of 100 received as 73 and 74 are such a group; 100 and 102 against 73 and 74
+ * are not. The rule is per group, not per side, so a transfer that is settled
+ * and gone cannot change the answer for the ones that are left. `fits` is
+ * `null` when no rate can tell.
  */
 function pairSides<L, R>(
   lefts: readonly L[],
@@ -219,17 +224,27 @@ function pairSides<L, R>(
 
   const leftSizes = [...new Set(lefts.map(sizeOfLeft))];
   const rightSizes = [...new Set(rights.map(sizeOfRight))];
+  const rightsFor = (left: number) => rightSizes.filter((r) => fits(left, r));
+  const leftsFor = (right: number) => leftSizes.filter((l) => fits(l, right));
+
   return leftSizes.flatMap((left) => {
-    const candidates = rightSizes.filter((right) => fits(left, right));
-    if (candidates.length !== 1) return [];
-    const [right] = candidates;
-    if (leftSizes.some((other) => other !== left && fits(other, right))) {
-      return [];
-    }
-    return zip(
-      lefts.filter((row) => sizeOfLeft(row) === left),
-      rights.filter((row) => sizeOfRight(row) === right),
-    );
+    const groupRights = rightsFor(left);
+    if (groupRights.length === 0) return [];
+    const groupLefts = leftsFor(groupRights[0]);
+    // Each group once, at its first amount.
+    if (groupLefts[0] !== left) return [];
+    const closed =
+      groupLefts.every((l) => rightsFor(l).length === groupRights.length) &&
+      groupRights.every((r) => leftsFor(r).length === groupLefts.length);
+    if (!closed) return [];
+
+    const ls = lefts.filter((row) => groupLefts.includes(sizeOfLeft(row)));
+    const rs = rights.filter((row) => groupRights.includes(sizeOfRight(row)));
+    const sameLedger =
+      (groupLefts.length === 1 && groupRights.length === 1) ||
+      (groupLefts.length === 1 && ls.length >= rs.length) ||
+      (groupRights.length === 1 && rs.length >= ls.length);
+    return sameLedger ? zip(ls, rs) : [];
   });
 }
 
@@ -318,19 +333,30 @@ export function planTransfer<L extends RecordedLeg>(
   };
 
   // A stated amount the account already holds. An estimate is not one, even
-  // when it is equal: the row is what confirms it. A leg on the row's own side
-  // of VOID is it before one on the other, which the person has since voided.
-  const claimRecorded = (row: StatedTransfer, sameState: boolean) =>
-    claim(
-      (l) =>
-        !l.provisional &&
-        sameSize(l.amount, row.amount) &&
-        (!sameState || l.isVoid === row.isVoid),
+  // when it is equal: the row is what confirms it. Of several equal legs a row
+  // is the one whose other side is its partner's amount, then one on its own
+  // side of VOID, before one the person has since voided.
+  const isPartners = (row: StatedTransfer, leg: L) => {
+    const partner = filePairs.partnerOf.get(row);
+    return (
+      !!partner &&
+      leg.otherAmount !== null &&
+      sameSize(leg.otherAmount, partner.amount)
     );
-  for (const sameState of [true, false]) {
+  };
+  const preferences: ((row: StatedTransfer, leg: L) => boolean)[] = [
+    (row, leg) => leg.isVoid === row.isVoid && isPartners(row, leg),
+    (row, leg) => leg.isVoid === row.isVoid,
+    () => true,
+  ];
+  for (const preferred of preferences) {
     for (const row of rows) {
       if (plans.has(row)) continue;
-      if (claimRecorded(row, sameState)) plans.set(row, { kind: "recorded" });
+      const leg = claim(
+        (l) =>
+          !l.provisional && sameSize(l.amount, row.amount) && preferred(row, l),
+      );
+      if (leg) plans.set(row, { kind: "recorded" });
     }
   }
 
@@ -340,12 +366,10 @@ export function planTransfer<L extends RecordedLeg>(
   for (const row of rows) {
     const partner = filePairs.partnerOf.get(row);
     if (!partner || plans.has(row)) continue;
-    const isPartners = (l: L) =>
-      l.otherAmount !== null && sameSize(l.otherAmount, partner.amount);
-    const estimate = claim((l) => l.provisional && isPartners(l));
+    const estimate = claim((l) => l.provisional && isPartners(row, l));
     if (estimate) {
       plans.set(row, { kind: "confirm", leg: estimate });
-    } else if (claim((l) => !l.provisional && isPartners(l))) {
+    } else if (claim((l) => !l.provisional && isPartners(row, l))) {
       plans.set(row, { kind: "unmatched" });
     } else {
       plans.set(row, { kind: "pair", partner });

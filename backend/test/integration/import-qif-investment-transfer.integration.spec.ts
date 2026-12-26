@@ -10,6 +10,7 @@ import {
   createTestUserDirect,
   EnforcedIntegrationHarness,
 } from "../helpers/integration-setup";
+import { holdLock, waitForLockWaiters } from "../helpers/race";
 
 /**
  * A cash transfer between two investment accounts in different currencies
@@ -124,12 +125,16 @@ describe("QIF investment transfers across currencies (integration)", () => {
 
   /** One file holding an account block for each entry, in order. */
   const importBoth = (...blocks: [Code, number[]][]) =>
+    importBlocksOf(
+      blocks.map(([code, amounts]) => [code, rows(code, amounts)]),
+    );
+  const importBlocksOf = (blocks: [Code, string][]) =>
     withUserContext(userId, () =>
       importer.importQifMultiAccountFile(userId, {
         content: blocks
           .map(
-            ([code, amounts]) =>
-              `!Account\nNExample ${code}\nTInvst\n^\n!Type:Invst\n${rows(code, amounts)}`,
+            ([code, content]) =>
+              `!Account\nNExample ${code}\nTInvst\n^\n!Type:Invst\n${content}`,
           )
           .join(""),
         currencyCode: "CAD",
@@ -309,6 +314,149 @@ describe("QIF investment transfers across currencies (integration)", () => {
       expect([result.imported, result.errors]).toEqual([0, 1]);
       expect(await transfers()).toEqual(["-100 -> 75"]);
       expect(await balances()).toEqual({ CAD: -100, USD: 75 });
+    });
+  });
+
+  describe("when Quicken writes both sides as XOut, the receiving one negative", () => {
+    // USD pays 100 and CAD receives 135: `XOut T100` and `XOut T-135`.
+    const xout = (code: Code, amount: number) =>
+      `D2/12'24\nNXOut\nT${amount}.00\nL[Example ${OTHER[code]}]\n$${amount}.00\n^\n`;
+    const importBlocks = (...blocks: [Code, number][]) =>
+      importBlocksOf(
+        blocks.map(([code, amount]) => [code, xout(code, amount)]),
+      );
+    const orders: [string, [Code, number], [Code, number]][] = [
+      ["receiving account first", ["CAD", -135], ["USD", 100]],
+      ["paying account first", ["USD", 100], ["CAD", -135]],
+    ];
+
+    it.each(orders)(
+      "records one transfer from one file, without a rate, %s",
+      async (_label, first, second) => {
+        const file = () => importBlocks(first, second);
+        const result = await file();
+
+        expect([result.imported, result.errors]).toEqual([1, 0]);
+        expect(await transfers()).toEqual(["135 -> -100"]);
+        expect(await balances()).toEqual({ CAD: 135, USD: -100 });
+        await expectNoChange(file);
+      },
+    );
+
+    it.each(orders)(
+      "records one transfer from two files, %s",
+      async (_label, first, second) => {
+        await storeRate();
+        const importFirst = () => importRows(first[0], xout(...first));
+        const importSecond = () => importRows(second[0], xout(...second));
+        await importFirst();
+        await importSecond();
+
+        expect(await transfers()).toEqual(["135 -> -100"]);
+        expect(await balances()).toEqual({ CAD: 135, USD: -100 });
+        await expectNoChange(importFirst);
+        await expectNoChange(importSecond);
+      },
+    );
+
+    it("records one transfer between accounts in one currency", async () => {
+      await db.query(
+        `UPDATE accounts SET currency_code = 'CAD' WHERE currency_code = 'USD'`,
+      );
+      const file = () => importBlocks(["CAD", -100], ["USD", 100]);
+      const result = await file();
+
+      expect([result.imported, result.skipped]).toEqual([1, 1]);
+      const held: { balance: number }[] = await db.query(
+        `SELECT current_balance::float8 AS balance FROM accounts
+          WHERE account_sub_type = 'INVESTMENT_CASH' ORDER BY name`,
+      );
+      expect(held.map((account) => account.balance)).toEqual([100, -100]);
+      await expectNoChange(file);
+    });
+  });
+
+  describe("two equal payments received as slightly different amounts", () => {
+    it("pairs them from one file: either pairing is the same ledger", async () => {
+      await storeRate();
+      const file = () => importBoth(["CAD", [100, 100]], ["USD", [73, 74]]);
+      const result = await file();
+
+      expect(result.errors).toBe(0);
+      expect(await transfers()).toHaveLength(2);
+      expect(await balances()).toEqual({ CAD: -200, USD: 147 });
+      await expectNoChange(file);
+    });
+
+    it("confirms both estimates from the other account's own file", async () => {
+      await storeRate();
+      await importOne("CAD", [100, 100]);
+      const result = await importOne("USD", [73, 74]);
+
+      expect([result.imported, result.errors]).toEqual([2, 0]);
+      expect(await balances()).toEqual({ CAD: -200, USD: 147 });
+      expect((await legs()).some((leg) => leg.estimated)).toBe(false);
+      await expectNoChange(() => importOne("USD", [74, 73]));
+    });
+  });
+
+  describe("while another session changes the transfer", () => {
+    /** The CAD account's own bank file, stating the estimated leg. */
+    const importBank = () =>
+      withUserContext(userId, () =>
+        importer.importQifFile(userId, {
+          content: "!Type:Bank\nD02/12/2024\nT-100.00\nL[Example USD]\n^\n",
+          accountId: cash.CAD,
+          categoryMappings: [],
+          accountMappings: [
+            { originalName: "Example USD", accountId: cash.USD },
+          ],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+    /** Import the bank file while another session holds, then commits, `sql`. */
+    const importDuring = async (sql: string) => {
+      const session = await holdLock(db, sql, [userId]);
+      let settled = false;
+      const running = importBank().finally(() => {
+        settled = true;
+      });
+      try {
+        await waitForLockWaiters(db, 1, { stop: () => settled });
+      } finally {
+        await session.release();
+      }
+      return running;
+    };
+
+    beforeEach(async () => {
+      await storeRate();
+      await importOne("USD", [73]);
+      expect(await transfers()).toEqual(["~-97.3333 -> 73"]);
+    });
+
+    it("does not overwrite an amount the person confirmed meanwhile", async () => {
+      const result = await importDuring(
+        `UPDATE transactions SET amount_is_provisional = false
+          WHERE user_id = $1 AND amount_is_provisional`,
+      );
+
+      expect([result.imported, result.errors]).toEqual([0, 1]);
+      expect(result.errorMessages[0]).toContain("changed by another request");
+      expect(await transfers()).toEqual(["-97.3333 -> 73"]);
+      expect(await balances()).toEqual({ CAD: -97.3333, USD: 73 });
+    });
+
+    it("takes the settlement rate from the other leg as it now stands", async () => {
+      const result = await importDuring(
+        `UPDATE transactions SET amount = 80
+          WHERE user_id = $1 AND currency_code = 'USD'`,
+      );
+
+      expect(result.errors).toBe(0);
+      const [cad, usd] = await legs();
+      expect([cad.amount, cad.rate]).toEqual([-100, 1]);
+      expect([usd.amount, usd.rate]).toEqual([80, 0.8]);
     });
   });
 

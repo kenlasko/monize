@@ -176,6 +176,40 @@ describe("investment transfer matching", () => {
       );
     });
 
+    it.each([
+      ["two equal payments received differently", [100, 100], [73, 74], 2],
+      ["different payments received equally", [100, 102], [73, 73], 2],
+      ["one more equal payment than receipts", [100, 100, 100], [73, 74], 2],
+      ["fewer equal payments than receipts", [100, 100], [73, 74, 74.5], 0],
+      ["two amounts on each side", [100, 102], [73, 74], 0],
+    ])(
+      "pairs only what every pairing writes alike: %s",
+      async (_label, paid, received, paired) => {
+        const out = paid.map((amount) => xout(amount));
+        const index = indexOf(
+          out,
+          received.map((amount) => xin(amount)),
+        );
+        const { partnerOf } = await filePairsOf(
+          index,
+          index.byRow.get(out[0])!,
+          "usd",
+          async () => 0.75,
+        );
+        expect(partnerOf.size).toBe(paired * 2);
+        expect(new Set(partnerOf.values()).size).toBe(paired * 2);
+      },
+    );
+
+    it("does not take another row's recorded transfer when equal rows have different partners", async () => {
+      // Only the second payment was written: the first is still to be.
+      const out = [xout(100), xout(100)];
+      const index = indexOf(out, [xin(73), xin(74)]);
+      expect(
+        await plansFor(index, out, "usd", [stated("second", -100, 74)]),
+      ).toEqual(["pair 73", "recorded"]);
+    });
+
     it("asks for the rate once for the whole group", async () => {
       const out = [xout(100), xout(200)];
       const index = indexOf(out, [xin(73), xin(146)]);
@@ -355,6 +389,48 @@ describe("investment transfer matching", () => {
         ]),
       ).toEqual(["confirm b", "confirm a"]);
     });
+
+    /** Every order of `items`. */
+    const ordersOf = <T>(items: readonly T[]): T[][] =>
+      items.length < 2
+        ? [[...items]]
+        : items.flatMap((item, i) =>
+            ordersOf([...items.slice(0, i), ...items.slice(i + 1)]).map(
+              (rest) => [item, ...rest],
+            ),
+          );
+
+    it.each([
+      ["equal estimates", [73, 74], [75, 75], [73, 74]],
+      [
+        "another transfer beside them",
+        [73, 74, 146],
+        [75, 75, 150],
+        [73, 74, 146],
+      ],
+      ["a surplus estimate", [73, 74], [75, 75, 75], [73, 74]],
+      ["too few estimates", [73, 74, 74.5], [75, 75], []],
+      ["one group in doubt", [73, 74, 146], [75, 76.5, 150], [146]],
+    ])(
+      "confirms the same rows in whatever order they are written: %s",
+      async (_label, amounts, estimated, expected) => {
+        for (const order of ordersOf(amounts)) {
+          const rows = order.map((amount) => xin(amount));
+          let legs = estimated.map((amount, i) => estimate(`e${i}`, amount));
+          const done: number[] = [];
+          for (const row of rows) {
+            const [plan] = await plansFor(alone(rows), [row], "cad", legs);
+            if (!plan.startsWith("confirm ")) continue;
+            const id = plan.slice("confirm ".length);
+            legs = legs.map((leg) =>
+              leg.id === id ? stated(id, row.amount) : leg,
+            );
+            done.push(row.amount);
+          }
+          expect(done.sort((a, b) => a - b)).toEqual(expected);
+        }
+      },
+    );
 
     it("gives the same answer once the rows before it are written", async () => {
       // 73 was confirmed first; 120 must not then take the last estimate for
