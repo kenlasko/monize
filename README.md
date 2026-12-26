@@ -321,7 +321,7 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 - Email verification at registration
 - New passwords checked against known breaches (Have I Been Pwned)
 - JWT-based session management with httpOnly cookies
-- "Remember Me" option with configurable extended session duration (default 30 days)
+- "Keep me signed in" option with configurable extended session duration (default 30 days)
 - TOTP two-factor authentication with trusted device support
 - Personal access tokens (PAT) for API and MCP access
 - Admin user management with role-based access (admin/user); administrators can create users with an invite link, a set password or a one-time generated password
@@ -713,7 +713,7 @@ npm run dev
 | `AI_QUERY_MAX_TOOL_RESULT_CHARS` | Characters kept from one tool result, centrally managed provider only | `50000` |
 | `AI_QUERY_MAX_OUTPUT_TOKENS` | Tokens per model response, thinking included, for the assistant, insights, forecast and trivia; centrally managed provider only. Unset, Ollama has no limit | `4096` |
 | `JWT_EXPIRATION` | JWT token expiration time | `15m` |
-| `REMEMBER_ME_DAYS` | Duration for "Remember Me" sessions (days) | `30` |
+| `REMEMBER_ME_DAYS` | Duration of "Keep me signed in" sessions (days) | `30` |
 | `DISABLE_HTTPS_HEADERS` | Disable HSTS and COOP headers and the `Secure` cookie flag. Required (`true`) when Monize is reached over plain HTTP (see [Plain HTTP](#plain-http)) | `false` |
 | `DEMO_MODE` | Enable demo mode with sample data | `false` |
 | `BACKUP_CONTAINER_DIR` | Container folder automatic backups are written to (each user gets a `<ab>/<cd>/<user-id>/` folder underneath it) | `/data/backups` |

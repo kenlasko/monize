@@ -20,6 +20,7 @@ vi.mock('@/lib/errors', () => ({
 }));
 
 import { userSettingsApi } from '@/lib/user-settings';
+import { REMEMBERED_SIGN_IN_EMAIL_KEY } from '@/lib/remembered-sign-in-email';
 import toast from 'react-hot-toast';
 
 const mockUser: User = {
@@ -86,6 +87,30 @@ describe('ProfileSection', () => {
       expect(toast.success).toHaveBeenCalledWith('Profile updated successfully');
       expect(mockOnUserUpdated).toHaveBeenCalledWith(updatedUser);
     });
+  });
+
+  it.each([
+    { name: 'follows a change', kept: 'Test@example.com', saved: { email: 'new@example.com' }, left: 'new@example.com' },
+    {
+      name: 'waits for a change that needs confirming',
+      kept: 'test@example.com',
+      saved: { email: 'test@example.com', pendingEmail: 'new@example.com' },
+      left: 'test@example.com',
+    },
+    { name: 'leaves another account alone', kept: 'other@example.com', saved: { email: 'new@example.com' }, left: 'other@example.com' },
+  ])('the desktop sign-in email $name', async ({ kept, saved, left }) => {
+    window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.2.3' };
+    window.localStorage.setItem(REMEMBERED_SIGN_IN_EMAIL_KEY, kept);
+    (userSettingsApi.updateProfile as ReturnType<typeof vi.fn>).mockResolvedValue({ ...mockUser, ...saved });
+
+    render(<ProfileSection user={mockUser} onUserUpdated={mockOnUserUpdated} />);
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByLabelText('Current Password'), { target: { value: 'MyPass123!' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Save Profile' }));
+
+    await waitFor(() => expect(mockOnUserUpdated).toHaveBeenCalled());
+    expect(window.localStorage.getItem(REMEMBERED_SIGN_IN_EMAIL_KEY)).toBe(left);
+    delete window.__MONIZE_SHELL__;
   });
 
   it('shows error toast when updateProfile fails', async () => {

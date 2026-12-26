@@ -565,18 +565,27 @@ When a request limit stops a preview or a sync, the message says which one: Moni
 
 ---
 
-## Remember Me
+<a id="remember-me"></a>
+## Keep Me Signed In
 
-The login page includes a **Remember me** checkbox that extends your session duration from the default 1 day to a configurable period (default 30 days).
+The sign-in page includes a **Keep me signed in** checkbox that extends your session duration from the default 1 day to a configurable period (default 30 days).
+
+Closing the browser or quitting the Windows or macOS app does not end the session: open Monize again within that time and you are still signed in. **Signing out does end it**, whether or not the box was ticked, and the next visit asks for your password again.
+
+### The desktop app remembers your email address
+
+In a browser, the browser's own password manager can fill in the sign-in page. The Windows and macOS apps have none, so there a sign-in with **Keep me signed in** ticked also remembers your email address, and fills it in the next time you sign in on that computer. Your password is never stored.
+
+To make the app forget the address, sign in once with the box cleared. Monize in a browser never stores it, and that includes **Open in browser** and your other devices.
 
 ### How It Works
 
-| Setting | Without Remember Me | With Remember Me |
+| Setting | Box cleared | Box ticked |
 |---------|--------------------|--------------------|
 | **Access token** | 15 minutes | 15 minutes |
 | **Refresh token** | 1 day | 30 days (configurable) |
 
-- When "Remember Me" is checked, the refresh token cookie is set with a longer expiry
+- When the box is ticked, the refresh token cookie is set with a longer expiry
 - The access token still expires every 15 minutes and is silently refreshed using the refresh token
 - Both tokens rotate on refresh (old tokens are revoked)
 - Tokens are stored as httpOnly cookies and are never accessible to JavaScript
@@ -593,7 +602,7 @@ If not set or set to an invalid value, the default is 30 days.
 
 ### 2FA Integration
 
-When two-factor authentication is enabled, the "Remember Me" preference is preserved through the 2FA verification step. After entering your TOTP code, the extended session duration is applied as expected.
+When two-factor authentication is enabled, the "Keep me signed in" choice is preserved through the 2FA verification step. After entering your TOTP code, the extended session duration is applied as expected.
 
 ---
 
@@ -997,7 +1006,7 @@ Monize implements comprehensive security measures:
 | **Password Breach Check** | HaveIBeenPwned k-anonymity API on registration and password reset |
 | **Account Lockout** | 5 failed attempts triggers lockout with exponential backoff, capped at 4 hours |
 | **Access Tokens** | JWT with 15-minute expiry |
-| **Refresh Tokens** | Rotating tokens with family-based replay detection. 1 day by default, or `REMEMBER_ME_DAYS` (default 30) with Remember Me. |
+| **Refresh Tokens** | Rotating tokens with family-based replay detection. 1 day by default, or `REMEMBER_ME_DAYS` (default 30) with "Keep me signed in". |
 | **TOTP Encryption** | Per-user unique salt (not shared secret) |
 | **2FA Backup Codes** | 12 single-use codes, bcrypt-hashed, generated on 2FA setup |
 | **Trusted Devices** | 14-day device trust, SHA-256 hashed, revocable |

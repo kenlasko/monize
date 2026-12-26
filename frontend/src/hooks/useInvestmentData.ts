@@ -235,7 +235,9 @@ export function useInvestmentData() {
   const loadAllAccounts = useCallback(() => {
     const fetchAccounts = async () => {
       try {
-        const accountsData = await accountsApi.getAll();
+        // Closed accounts too: an old trade's form shows the closed account
+        // that funded it (issue #3308).
+        const accountsData = await accountsApi.getAll(true);
         setAllAccounts(accountsData);
         rememberAccounts({ allAccounts: accountsData });
       } catch (error) {

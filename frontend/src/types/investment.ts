@@ -783,6 +783,7 @@ export interface InvestmentTransaction {
   fundingAccount: {
     id: string;
     name: string;
+    isClosed?: boolean;
   } | null;
   createdAt: string;
   updatedAt: string;

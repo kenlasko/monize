@@ -236,11 +236,12 @@ export function InvestmentRegisterPanel({
   // purchase is as often paid for out of a chequing account or another
   // brokerage's cash. The Investments page hands the same form the full list;
   // the detail page passed only the two accounts it had, so the picker offered
-  // nothing but the linked cash account (issue #1191).
+  // nothing but the linked cash account (issue #1191). Closed accounts are
+  // asked for too: the form shows one only on a row that names it (issue #3308).
   useEffect(() => {
     let cancelled = false;
     accountsApi
-      .getAll()
+      .getAll(true)
       .then((accounts) => {
         if (!cancelled) setAllAccounts(accounts);
       })

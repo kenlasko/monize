@@ -30,8 +30,8 @@ import { MONEY_SCALE, roundMoney } from "../common/round.util";
 const CONFIRMED_AMOUNT_SQL = "t.amount_is_provisional = false";
 
 /** The account a transfer line names, by name and then case-insensitively. */
-function transferAccountIdOf(
-  ctx: ImportContext,
+export function transferAccountIdOf(
+  ctx: Pick<ImportContext, "accountMap">,
   transferAccount: string,
 ): string | undefined {
   const exact = ctx.accountMap.get(transferAccount) ?? undefined;

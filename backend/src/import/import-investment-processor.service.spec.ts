@@ -1,4 +1,5 @@
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
+import { indexInvestmentTransfers } from "./investment-transfer-match";
 import { ImportContext, bondStateOf } from "./import-context";
 import {
   InvestmentAction,
@@ -133,6 +134,34 @@ describe("ImportInvestmentProcessorService", () => {
       heldExternalIds: new Map(),
       ...overrides,
     };
+  };
+
+  /** The index the import service builds over the rows it is about to process. */
+  const indexRows = (ctx: ImportContext, ...rows: unknown[]) => {
+    ctx.investmentTransfers = indexInvestmentTransfers(
+      [{ cashAccountId: ctx.account.linkedAccountId ?? ctx.accountId, rows }],
+      ctx.accountMap,
+    );
+  };
+
+  /** Answers `recordedLegs` with the legs the account already holds. */
+  const answerRecordedLegs = (ctx: ImportContext, legs: unknown[]) => {
+    const qb: Record<string, jest.Mock> = {
+      getMany: jest.fn().mockResolvedValue(legs),
+      // The leg being confirmed, read again once locked.
+      getOne: jest.fn().mockResolvedValue(legs[0] ?? null),
+    };
+    for (const step of [
+      "innerJoinAndSelect",
+      "leftJoinAndSelect",
+      "where",
+      "andWhere",
+      "orderBy",
+      "addOrderBy",
+    ]) {
+      qb[step] = jest.fn().mockReturnThis();
+    }
+    managerOf(ctx).createQueryBuilder.mockReturnValue(qb);
   };
 
   beforeEach(() => {
@@ -2635,86 +2664,238 @@ describe("ImportInvestmentProcessorService", () => {
   });
 
   describe("XIn / XOut cash transfers", () => {
-    it("converts the counterpart into the target account's currency (P5-003)", async () => {
-      // USD investment account transferring to a CAD chequing account: the
-      // counterpart lives in the target, so it is denominated there. It used
-      // to be written as `-cashAmount` -- a USD number -- labelled CAD, equal
-      // magnitudes across two currencies with no conversion.
-      const accountMap = new Map<string, string | null>();
-      accountMap.set("Chequing CAD", "acc-cad");
-      const ctx = makeContext({ accountMap });
-      exchangeRateService.getRateForDate.mockResolvedValue(1.35);
-
-      managerOf(ctx).findOne.mockImplementation((_entity: any, opts: any) => {
-        if (opts?.where?.id === "acc-cad") {
-          return Promise.resolve({
-            id: "acc-cad",
-            currencyCode: "CAD",
-            currentBalance: 0,
-          });
-        }
-        return Promise.resolve(null);
-      });
-
-      await service.processTransaction(ctx, {
+    describe("into an account in another currency", () => {
+      const cadRow = (over: object = {}) => ({
         action: "XOut",
         date: "2025-01-15",
         amount: 1000,
         payee: "Transfer",
         isTransfer: true,
         transferAccount: "Chequing CAD",
+        ...over,
+      });
+      const cadContext = (legs: unknown[] = []) => {
+        const ctx = makeContext({
+          accountMap: new Map([["Chequing CAD", "acc-cad"]]),
+        });
+        managerOf(ctx).findOne.mockImplementation((_entity: any, opts: any) =>
+          Promise.resolve(
+            opts?.where?.id === "acc-cad"
+              ? { id: "acc-cad", name: "Chequing CAD", currencyCode: "CAD" }
+              : null,
+          ),
+        );
+        answerRecordedLegs(ctx, legs);
+        return { ctx };
+      };
+      const savedRows = (ctx: ImportContext) =>
+        managerOf(ctx).save.mock.calls.map((call) => call[0]);
+
+      it("converts the counterpart into the target account's currency, as an estimate (P5-003)", async () => {
+        // The counterpart lives in the target, so it is denominated there. It
+        // used to be written as `-cashAmount` -- a USD number -- labelled CAD.
+        const { ctx } = cadContext();
+        exchangeRateService.getRateForDate.mockResolvedValue(1.35);
+        const row = cadRow();
+        indexRows(ctx, row);
+
+        await service.processTransaction(ctx, row);
+
+        const [own, linked] = savedRows(ctx);
+        expect(own).toMatchObject({ accountId, amount: -1000 });
+        expect(own.amountIsProvisional).toBeUndefined();
+        // -(-1000) * 1.35: converted into CAD, with the rate on the row.
+        expect(linked).toMatchObject({
+          accountId: "acc-cad",
+          amount: 1350,
+          currencyCode: "CAD",
+          exchangeRate: 1.35,
+          amountIsProvisional: true,
+          linkedTransactionId: own.id,
+        });
+        expect(ctx.importResult.imported).toBe(1);
       });
 
-      const saveCalls = managerOf(ctx).save.mock.calls;
-      const linkedTxSave = saveCalls.find(
-        (call: any) => call[0]?.accountId === "acc-cad",
-      );
-      expect(linkedTxSave).toBeDefined();
-      // -(-1000) * 1.35: converted into CAD, with the rate on the row.
-      expect(linkedTxSave[0].amount).toBe(1350);
-      expect(linkedTxSave[0].currencyCode).toBe("CAD");
-      expect(linkedTxSave[0].exchangeRate).toBe(1.35);
-    });
+      it("refuses the row before writing anything when the pair has no rate", async () => {
+        const { ctx } = cadContext();
+        const row = cadRow();
+        indexRows(ctx, row);
 
-    it("skips the counterpart with a warning when the pair has no rate, instead of mislabelling it", async () => {
-      const accountMap = new Map<string, string | null>();
-      accountMap.set("Chequing THB", "acc-thb");
-      const ctx = makeContext({ accountMap });
-      exchangeRateService.getRateForDate.mockResolvedValue(null);
-      exchangeRateService.getLatestRate.mockResolvedValue(null);
+        await expect(service.processTransaction(ctx, row)).rejects.toThrow(
+          /No exchange rate for USD -> CAD on 2025-01-15/,
+        );
 
-      managerOf(ctx).findOne.mockImplementation((_entity: any, opts: any) => {
-        if (opts?.where?.id === "acc-thb") {
-          return Promise.resolve({
-            id: "acc-thb",
-            currencyCode: "THB",
-            currentBalance: 0,
+        expect(savedRows(ctx)).toEqual([]);
+        expect(ctx.importResult.imported).toBe(0);
+      });
+
+      it("writes a zero transfer's other leg as a stated zero, with no rate", async () => {
+        const { ctx } = cadContext();
+        managerOf(ctx).createQueryBuilder.mockReturnValue(
+          makeMockQueryBuilder(),
+        );
+        const row = cadRow({ amount: 0 });
+        indexRows(ctx, row);
+
+        await service.processTransaction(ctx, row);
+
+        const [, linked] = savedRows(ctx);
+        expect(linked).toMatchObject({
+          accountId: "acc-cad",
+          amount: 0,
+          currencyCode: "CAD",
+        });
+        expect(linked.amountIsProvisional).toBeUndefined();
+      });
+
+      it.each([
+        ["the row being written is void", { void: true }, {}, "VOID", "VOID"],
+        [
+          "only the other row is void",
+          { reconciled: true },
+          { void: true },
+          "RECONCILED",
+          "UNRECONCILED",
+        ],
+        [
+          "each account has its own cleared state",
+          { reconciled: true },
+          { cleared: true },
+          "RECONCILED",
+          "CLEARED",
+        ],
+      ])(
+        "writes both stated legs when %s",
+        async (_label, ownFlags, otherFlags, ownStatus, otherStatus) => {
+          const { ctx } = cadContext();
+          ctx.accountMap.set("Investment Account", accountId);
+          const row = cadRow({ ...ownFlags });
+          const other = {
+            ...cadRow({ ...otherFlags }),
+            action: "XIn",
+            amount: 1340,
+            memo: "arrived",
+            payee: "",
+            transferAccount: "Investment Account",
+          };
+          ctx.investmentTransfers = indexInvestmentTransfers(
+            [
+              { cashAccountId: accountId, rows: [row] },
+              { cashAccountId: "acc-cad", rows: [other] },
+            ],
+            ctx.accountMap,
+          );
+
+          await service.processTransaction(ctx, row);
+
+          const [own, linked] = savedRows(ctx);
+          expect(own).toMatchObject({
+            amount: -1000,
+            exchangeRate: 1,
+            status: ownStatus,
           });
-        }
-        return Promise.resolve(null);
-      });
-
-      await service.processTransaction(ctx, {
-        action: "XOut",
-        date: "2025-01-15",
-        amount: 1000,
-        payee: "Transfer",
-        isTransfer: true,
-        transferAccount: "Chequing THB",
-      });
-
-      // The cash leg stands alone; no row in the target and no balance moved
-      // there by a number in the wrong currency.
-      const saveCalls = managerOf(ctx).save.mock.calls;
-      const linkedTxSave = saveCalls.find(
-        (call: any) => call[0]?.accountId === "acc-thb",
+          expect(linked).toMatchObject({
+            amount: 1340,
+            exchangeRate: 1.34,
+            status: otherStatus,
+            description: "arrived",
+            payeeName: "Transfer",
+          });
+          expect(exchangeRateService.getRateForDate).not.toHaveBeenCalled();
+        },
       );
-      expect(linkedTxSave).toBeUndefined();
-      expect(
-        (ctx.importResult.warnings ?? []).some((w: string) =>
-          w.includes("USD -> THB"),
-        ),
-      ).toBe(true);
+
+      it("replaces an estimate under a row lock and moves the balance by the difference only", async () => {
+        const { ctx } = cadContext([
+          {
+            id: "leg-1",
+            accountId,
+            amount: -950,
+            amountIsProvisional: true,
+            status: "UNRECONCILED",
+            payeeName: "Old payee",
+            linkedTransaction: { id: "leg-2", amount: 1340, isSplit: false },
+          },
+        ]);
+        const row = cadRow({ memo: "sent", payee: "", cleared: true });
+        indexRows(ctx, row);
+
+        await service.processTransaction(ctx, row);
+
+        const statements: [string, unknown[]][] =
+          managerOf(ctx).query.mock.calls;
+        const locks = statements.filter(([sql]) => sql.includes("FOR UPDATE"));
+        expect(locks[0][1]).toEqual([["leg-1", "leg-2"], ctx.userId]);
+        expect(savedRows(ctx)).toEqual([]);
+        expect(managerOf(ctx).update.mock.calls.map((c) => c.slice(1))).toEqual(
+          [
+            [
+              "leg-1",
+              expect.objectContaining({
+                amount: -1000,
+                amountIsProvisional: false,
+                exchangeRate: 1,
+                status: "CLEARED",
+                description: "sent",
+                payeeName: "Old payee",
+              }),
+            ],
+            ["leg-2", { exchangeRate: 1.34 }],
+          ],
+        );
+        expect(
+          statements
+            .filter(([sql]) => sql.includes("SET current_balance"))
+            .map(([, params]) => params),
+        ).toEqual([[-50, accountId]]);
+        expect(ctx.importResult.imported).toBe(1);
+      });
+
+      it("skips a row the account already holds", async () => {
+        const { ctx } = cadContext([
+          {
+            id: "leg-1",
+            amount: -1000,
+            amountIsProvisional: false,
+            linkedTransaction: { id: "leg-2", amount: 1340 },
+          },
+        ]);
+        const row = cadRow();
+        indexRows(ctx, row);
+
+        await service.processTransaction(ctx, row);
+
+        expect(savedRows(ctx)).toEqual([]);
+        expect(ctx.importResult.skippedRows[0].reason).toBe(
+          "duplicateTransfer",
+        );
+      });
+
+      it("refuses, naming the transfer, a row that fits several estimates", async () => {
+        const { ctx } = cadContext(
+          [-990, -1010].map((amount, i) => ({
+            id: `leg-${i}`,
+            amount,
+            amountIsProvisional: true,
+            linkedTransaction: { id: `other-${i}`, amount: 1340 + i },
+          })),
+        );
+        const row = cadRow();
+        indexRows(ctx, row);
+
+        await expect(service.processTransaction(ctx, row)).rejects.toThrow(
+          'The transfer of 1,000.00 USD from "Investment Account" to "Chequing CAD" on 2025-01-15 was not imported',
+        );
+        expect(savedRows(ctx)).toEqual([]);
+        expect(managerOf(ctx).update).not.toHaveBeenCalled();
+      });
+
+      it("fails loudly on a row the import service did not index", async () => {
+        const { ctx } = cadContext();
+        await expect(service.processTransaction(ctx, cadRow())).rejects.toThrow(
+          /missing from the import's index/,
+        );
+      });
     });
 
     it("XIn creates a cash transaction and a linked transaction in the transfer account", async () => {
@@ -2779,7 +2960,7 @@ describe("ImportInvestmentProcessorService", () => {
       expect(ctx.affectedAccountIds.has("acc-chequing")).toBe(true);
     });
 
-    it("XOut creates a cash transaction and a linked transaction in the transfer account", async () => {
+    it("XOut with a negative amount naming an account is money arriving from it (#3302)", async () => {
       const accountMap = new Map<string, string | null>();
       accountMap.set("Savings", "acc-savings");
       const ctx = makeContext({ accountMap });
@@ -2799,7 +2980,7 @@ describe("ImportInvestmentProcessorService", () => {
         action: "XOut",
         date: "2025-01-20",
         amount: -500,
-        payee: "Withdrawal",
+        payee: "Deposit",
         isTransfer: true,
         transferAccount: "Savings",
       };
@@ -2811,13 +2992,13 @@ describe("ImportInvestmentProcessorService", () => {
       const saveCalls = managerOf(ctx).save.mock.calls;
       const cashTxSave = saveCalls.find(
         (call: any) =>
-          call[0]?.accountId === accountId && call[0]?.amount === -500,
+          call[0]?.accountId === accountId && call[0]?.amount === 500,
       );
       expect(cashTxSave).toBeDefined();
 
       const linkedTxSave = saveCalls.find(
         (call: any) =>
-          call[0]?.accountId === "acc-savings" && call[0]?.amount === 500,
+          call[0]?.accountId === "acc-savings" && call[0]?.amount === -500,
       );
       expect(linkedTxSave).toBeDefined();
     });

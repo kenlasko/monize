@@ -26,6 +26,24 @@
   --color-income: #10b981;
   --color-expense: #ef4444;
 
+  /* Status text (income, warnings, errors) at the steps components write in
+     light mode. Tailwind reads `--text-color-*` before `--color-*` for text
+     utilities only, so a step set here moves the text and leaves the fills,
+     borders and charts of the same step alone. These are the stock values, for
+     dark mode and dark blocks; light mode darkens them below. */
+  --text-color-green-600: var(--color-green-600);
+  --text-color-green-700: var(--color-green-700);
+  --text-color-emerald-600: var(--color-emerald-600);
+  --text-color-emerald-700: var(--color-emerald-700);
+  --text-color-amber-600: var(--color-amber-600);
+  --text-color-amber-700: var(--color-amber-700);
+  --text-color-yellow-600: var(--color-yellow-600);
+  --text-color-yellow-700: var(--color-yellow-700);
+  --text-color-orange-600: var(--color-orange-600);
+  --text-color-orange-700: var(--color-orange-700);
+  --text-color-red-600: var(--color-red-600);
+  --text-color-red-700: var(--color-red-700);
+
   /* The card shadow.
      
      Tailwind v4 trap, verified against the compiled output rather than
@@ -148,6 +166,32 @@
 }
 .dark {
   --ui-card-border: var(--color-gray-700);
+}
+
+/* Status text on light paper, held at 4.5:1 by src/test/theme-contrast.test.ts.
+   The stock 600 step is about 3:1 on white (red apart), and the tinted paper
+   of the other palettes takes the 700 step under as well. So the text moves
+   down the ramp: one step on the default palette, two on every other (red,
+   darker to begin with, one). `.ui-invert` puts the stock steps back. */
+html:not(.dark) {
+  --text-color-green-600: var(--color-green-700);
+  --text-color-emerald-600: var(--color-emerald-700);
+  --text-color-amber-600: var(--color-amber-700);
+  --text-color-yellow-600: var(--color-yellow-700);
+  --text-color-orange-600: var(--color-orange-700);
+}
+html[data-theme]:not(.dark) {
+  --text-color-green-600: var(--color-green-800);
+  --text-color-green-700: var(--color-green-800);
+  --text-color-emerald-600: var(--color-emerald-800);
+  --text-color-emerald-700: var(--color-emerald-800);
+  --text-color-amber-600: var(--color-amber-800);
+  --text-color-amber-700: var(--color-amber-800);
+  --text-color-yellow-600: var(--color-yellow-800);
+  --text-color-yellow-700: var(--color-yellow-800);
+  --text-color-orange-600: var(--color-orange-800);
+  --text-color-orange-700: var(--color-orange-800);
+  --text-color-red-600: var(--color-red-700);
 }
 
 /* Flash colours (amber-50 / amber-400 in light, amber-900@30% / amber-500 in

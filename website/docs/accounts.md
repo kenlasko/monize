@@ -456,7 +456,7 @@ An investment account can be closed with securities still in it. They stay in th
 
 One thing still stops a close, because it would change the account after it is closed: a **future-dated transaction**. Delete or void it first.
 
-Closed accounts are hidden from transaction dropdowns and from the account list's default **Active** view, and appear under the **Closed** filter, but their historical data is preserved for reporting. Click **Reopen** to make an account active again. Closing or reopening an investment account acts on both of its ledgers.
+Closed accounts are hidden from transaction dropdowns and from the account list's default **Active** view, and appear under the **Closed** filter, but their historical data is preserved for reporting. A transaction that already uses a closed account still shows it when you open the transaction, including the account an investment trade was paid from or into. Click **Reopen** to make an account active again. Closing or reopening an investment account acts on both of its ledgers.
 
 ### Deleting Accounts
 

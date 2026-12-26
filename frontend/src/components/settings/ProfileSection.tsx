@@ -13,6 +13,7 @@ import { userSettingsApi } from '@/lib/user-settings';
 import { useAuthStore } from '@/store/authStore';
 import { User, UpdateProfileData } from '@/types/auth';
 import { getErrorMessage } from '@/lib/errors';
+import { replaceRememberedSignInEmail } from '@/lib/remembered-sign-in-email';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 const buildProfileSchema = (t: (key: string) => string) => z.object({
@@ -90,6 +91,8 @@ export function ProfileSection({ user, onUserUpdated }: ProfileSectionProps) {
       }
 
       const updatedUser = await userSettingsApi.updateProfile(data);
+      // A change waiting for confirmation comes back with the address unchanged.
+      replaceRememberedSignInEmail(user.email, updatedUser.email);
       onUserUpdated(updatedUser);
       setUser(updatedUser);
       setValue('currentPassword', '');
