@@ -43,6 +43,7 @@ import { userSettingsApi } from '@/lib/user-settings';
 import { authApi } from '@/lib/auth';
 import { endSignOut, isSigningOut } from '@/lib/logout-state';
 import toast from 'react-hot-toast';
+import { REMEMBERED_SIGN_IN_EMAIL_KEY } from '@/lib/remembered-sign-in-email';
 
 const localUser: User = {
   id: '123',
@@ -134,6 +135,28 @@ describe('DangerZoneSection', () => {
         expect(userSettingsApi.deleteAccount).toHaveBeenCalledWith({ password: 'mypass' });
         expect(toast.success).toHaveBeenCalledWith('Account deleted');
       });
+    });
+
+    // The address outlives a sign-out, so the deletion has to forget it itself.
+    // A downgraded account still signs in with it.
+    it.each([
+      { downgraded: false, left: null },
+      { downgraded: true, left: 'me@example.com' },
+    ])('leaves $left as the remembered sign-in email when downgraded is $downgraded', async ({ downgraded, left }) => {
+      window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.2.3' };
+      window.localStorage.setItem(REMEMBERED_SIGN_IN_EMAIL_KEY, 'me@example.com');
+      (userSettingsApi.deleteAccount as ReturnType<typeof vi.fn>).mockResolvedValue({ downgraded });
+
+      render(<DangerZoneSection user={localUser} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }));
+      fireEvent.change(screen.getByPlaceholderText('Type DELETE'), { target: { value: 'DELETE' } });
+      fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'mypass' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
+
+      await waitFor(() => expect(authState.logout).toHaveBeenCalled());
+      expect(window.localStorage.getItem(REMEMBERED_SIGN_IN_EMAIL_KEY)).toBe(left);
+      delete window.__MONIZE_SHELL__;
     });
 
     // Only the header sign-out holds a device. A deleted or downgraded account

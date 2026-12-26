@@ -24,6 +24,7 @@ const KEPT_KEYS: ReadonlySet<string> = new Set([
   'monize:whats-new-login-pending',
   'monize:weak-jwt-secret-banner-dismissed',
   'postLoginReturnTo',
+  'monize-sign-in-email',
   // Display settings
   'monize-theme',
   'monize-color-theme',

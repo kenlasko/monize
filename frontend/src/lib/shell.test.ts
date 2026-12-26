@@ -8,6 +8,7 @@ import {
   publishNotificationsToShell,
   pushUnavailableShell,
   receivesNotificationsNatively,
+  remembersSignInEmail,
   supportsDeepLinks,
 } from './shell';
 
@@ -67,6 +68,16 @@ describe('shell', () => {
     it('opens external links natively and supports deep links', () => {
       expect(opensExternalLinksNatively()).toBe(true);
       expect(supportsDeepLinks()).toBe(true);
+    });
+  });
+
+  describe('the sign-in email', () => {
+    it('is kept by the desktop app only, never by a browser or capacitor', () => {
+      expect(remembersSignInEmail()).toBe(false);
+      window.__MONIZE_SHELL__ = { kind: 'capacitor', version: '7.0.0' };
+      expect(remembersSignInEmail()).toBe(false);
+      window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.2.3' };
+      expect(remembersSignInEmail()).toBe(true);
     });
   });
 
