@@ -41,6 +41,7 @@ interface Fixture {
     security_id: string;
     price_date: string;
     close_price: string;
+    source?: string;
   }>;
   securities?: Array<{
     id: string;
@@ -83,6 +84,9 @@ const isReplayQuery = (sql: string): boolean =>
  */
 const isNearestRead = (sql: string): boolean =>
   sql.includes("CROSS JOIN LATERAL");
+/** The write-off read: the newest close that is a price or a person's zero. */
+const isWriteOffRead = (sql: string): boolean =>
+  isNearestRead(sql) && sql.includes("sp.source = $3");
 const isBoundedPriceRead = (sql: string): boolean =>
   sql.includes("FROM security_prices") && !isNearestRead(sql);
 const isBoundedRateRead = (sql: string): boolean =>
@@ -133,6 +137,25 @@ describe("AccountBalancesReportService", () => {
       }
       if (isReplayQuery(sql)) {
         return fixture.investmentTransactions ?? [];
+      }
+      if (isWriteOffRead(sql)) {
+        const [securityIds, date, manual] = params as [
+          string[],
+          string,
+          string,
+        ];
+        return securityIds.flatMap((securityId) =>
+          (fixture.prices ?? [])
+            .filter(
+              (row) =>
+                row.security_id === securityId &&
+                row.price_date <= date &&
+                (Number(row.close_price) > 0 ||
+                  (Number(row.close_price) === 0 && row.source === manual)),
+            )
+            .sort((a, b) => b.price_date.localeCompare(a.price_date))
+            .slice(0, 1),
+        );
       }
       if (isNearestRead(sql) && sql.includes("FROM security_prices")) {
         const [securityIds, date] = params as [string[], string];
@@ -2038,6 +2061,143 @@ describe("AccountBalancesReportService", () => {
       });
     });
 
+    // Issue #3316: the zero a person records for a worthless security is a
+    // price, unlike the zero above, and it stands until a newer close.
+    describe("a security written off at a manual zero", () => {
+      const row = (
+        id: string,
+        date: string,
+        close: string,
+        source: string,
+      ) => ({
+        security_id: id,
+        price_date: date,
+        close_price: close,
+        source,
+      });
+      const mixed = {
+        ...heldOne,
+        investmentTransactions: [
+          {
+            account_id: "acc-b",
+            security_id: "sec-a",
+            action: "BUY",
+            quantity: "100",
+          },
+          {
+            account_id: "acc-b",
+            security_id: "sec-b",
+            action: "BUY",
+            quantity: "50",
+          },
+        ],
+        securities: [
+          { id: "sec-a", currency_code: "CAD" },
+          { id: "sec-b", currency_code: "CAD" },
+        ],
+      };
+      const prices = [
+        row("sec-a", "2025-06-02", "10", "yahoo_finance"),
+        row("sec-a", "2026-02-27", "10", "yahoo_finance"),
+        row("sec-b", "2025-05-30", "2", "yahoo_finance"),
+        row("sec-b", "2025-06-10", "0.0000000000", "manual"),
+      ];
+
+      it("counts as a known zero long after it was recorded", async () => {
+        program({ ...mixed, prices });
+        const result = await service.getBalancesAsOf("user-1", "2026-03-01");
+        expect(result.accounts[0]).toMatchObject({
+          marketValue: 1000,
+          knownMarketValueSubtotal: 1000,
+          unpricedHoldingsCount: 0,
+          pricesComplete: true,
+          valuationComplete: true,
+          // It stands on the date, so it is not a price from another day.
+          approximatedPriceCount: 0,
+        });
+        expect(securityPrices.ensurePricesForDate).not.toHaveBeenCalled();
+      });
+
+      it("does not reach back before the day it was recorded", async () => {
+        program({ ...mixed, prices });
+        const result = await service.getBalancesAsOf("user-1", "2025-06-05");
+        expect(result.accounts[0].marketValue).toBe(1100);
+      });
+
+      // The zero is the nearer neighbour here, and still not a price for a day
+      // before it.
+      it("does not outrank an older price for a day before it", async () => {
+        program({
+          ...heldOne,
+          prices: [
+            row("sec-1", "2026-01-30", "2", "yahoo_finance"),
+            row("sec-1", "2026-03-02", "0", "manual"),
+          ],
+        });
+        const result = await service.getBalancesAsOf("user-1", "2026-03-01");
+        expect(result.accounts[0]).toMatchObject({
+          marketValue: 20,
+          approximatedPriceCount: 1,
+        });
+      });
+
+      it("is not displaced by a close recorded after the report's date", async () => {
+        program({
+          ...heldOne,
+          prices: [
+            row("sec-1", "2026-01-30", "0", "manual"),
+            row("sec-1", "2026-03-02", "3", "yahoo_finance"),
+          ],
+        });
+        const result = await service.getBalancesAsOf("user-1", "2026-03-01");
+        expect(result.accounts[0].marketValue).toBe(0);
+      });
+
+      // A sale at 0 stores a close of 0 under its own source.
+      it("is not hidden by a later zero nobody recorded", async () => {
+        program({
+          ...heldOne,
+          prices: [
+            row("sec-1", "2025-06-10", "0", "manual"),
+            row("sec-1", "2025-07-01", "0", "sell"),
+          ],
+        });
+        const result = await service.getBalancesAsOf("user-1", "2026-03-01");
+        expect(result.accounts[0]).toMatchObject({
+          marketValue: 0,
+          valuationComplete: true,
+        });
+      });
+
+      it("gives way to a newer close", async () => {
+        program({
+          ...heldOne,
+          prices: [
+            row("sec-1", "2025-12-01", "0", "manual"),
+            row("sec-1", "2026-02-01", "3", "yahoo_finance"),
+          ],
+        });
+        const result = await service.getBalancesAsOf("user-1", "2026-03-01");
+        expect(result.accounts[0]).toMatchObject({
+          marketValue: 30,
+          approximatedPriceCount: 1,
+        });
+      });
+
+      it("leaves a provider's stale zero unpriced", async () => {
+        program({
+          ...heldOne,
+          prices: [row("sec-1", "2026-02-01", "0", "yahoo_finance")],
+        });
+        const result = await service.getBalancesAsOf("user-1", "2026-03-01");
+        expect(result.accounts[0]).toMatchObject({
+          marketValue: null,
+          unpricedHoldingsCount: 1,
+          pricesComplete: false,
+        });
+      });
+    });
+
     it("presents an account currency at the closest rate and names the day it was struck", async () => {
       program({
         accounts: [cheque, usdSavings],
@@ -2265,7 +2425,9 @@ describe("AccountBalancesReportService", () => {
       expect(
         query.mock.calls.filter(
           ([sql]: [string]) =>
-            isNearestRead(sql) && sql.includes("FROM security_prices"),
+            isNearestRead(sql) &&
+            !isWriteOffRead(sql) &&
+            sql.includes("FROM security_prices"),
         ),
       ).toHaveLength(1);
     });

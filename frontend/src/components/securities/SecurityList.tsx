@@ -223,7 +223,7 @@ const SecurityRow = memo(function SecurityRow({
   const t = useTranslations('securities');
   const tc = useTranslations('common');
 
-  const value = securityPositionValue(shares, security.lastPrice);
+  const value = securityPositionValue(shares, security.lastPrice, security.isWrittenOff);
 
   // Phone + Normal density: one wrapped card per row instead of the tier
   // table's twelve cells (see the `wrapped` prop). It is a LAYOUT mode, not a

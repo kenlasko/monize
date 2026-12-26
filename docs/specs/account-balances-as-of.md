@@ -114,6 +114,7 @@ Per the contract, a total is `null` unless every component is known.
 | Condition | `marketValue` | `knownMarketValueSubtotal` | flags |
 |---|---|---|---|
 | every position priced and converted | the total | same number | `valuationComplete: true` |
+| a held position is written off at a zero a person recorded at or before `d` | the total, with that position at `0` | same number | complete, and not approximated (section 4.3) |
 | a held position has no accepted close for `d`, but the database holds one for another date | the total, at the closest close | same number | `approximatedPriceCount > 0`, `pricesComplete: true` |
 | a held position has no stored close at **any** date | `null` | sum of the priced ones | `unpricedHoldingsCount > 0`, `pricesComplete: false` |
 | a position's currency has no accepted rate to the account's currency, but one exists for another date | the total, at the closest rate | same number | `approximatedRatePairs` names the pair, `fxComplete: true` |
@@ -200,7 +201,8 @@ question and take the same answer (section 7.2).
   arrived, where the later one is a price `d` could not have known.
 - **It invents nothing.** A security with no stored close at *any* date, and a
   row whose close is zero or negative, leave the position unpriced and the total
-  `null` exactly as section 4 says. This fills a gap in *coverage*, never a gap
+  `null` exactly as section 4 says. (The zero a person recorded never gets this
+  far: section 4.3.) This fills a gap in *coverage*, never a gap
   in the world.
 - **The figure is known, and it is not a measurement of `d`.** So
   `pricesComplete` and `valuationComplete` stay `true` -- every component has a
@@ -216,6 +218,29 @@ silently wearing `d`'s heading. Section 2.1's ban on an unbounded
 nearest-observation lookup applies outside that module; this door lives inside
 it, and returns the observation's **date** with its value so no caller can
 present one as the other.
+
+### 4.3 A security written off at zero
+
+A zero that a **person** recorded is a price: the security is worthless, and the
+position is worth a known `0` (issue #3316). `writtenOffSecurities`
+(`backend/src/common/time-series/written-off-close.ts`) answers it for the
+securities `closeAt` could not, before anything is fetched or approximated:
+
+- **What makes it a write-off is the row**: the newest close at or before `d`,
+  passing over zeros of any other source (a provider's, a sale at 0), is `0`
+  with `source = 'manual'`. The security's `is_active` and
+  `skip_price_updates` are not read; they describe it today, not on the day of
+  the observation.
+- **It has no age bound**, because worthless does not go stale. It stands until
+  a newer close supersedes it, which is how the portfolio and net worth
+  (`positionCloseAsOf`) already read it.
+- **It never values a day before its own**, even where it is the closest
+  observation: that day keeps its earlier price.
+- **Any other stale zero still says nothing** and leaves the position unpriced
+  as section 4.2 says.
+
+The Securities page reads the same answer: the list sends `isWrittenOff`, and
+`securityPositionValue` takes a latest close of 0 as a value only when it is set.
 
 ## 5. Shape
 
@@ -268,6 +293,8 @@ payload without the date that produced it cannot be told from the previous one
 | same, plus SPLIT ratio 2 on 2026-02-01 | 2026-03-01 | 0 | 440 |
 | same, but no close on or before the date | 2026-01-04 | 0 | `null` |
 | same, last close 2025-09-30 (outside the window) | 2026-03-01 | 0 | `null` |
+| BUY 100 of A (close 10) and 50 of B (close 2 on 2025-05-30, manual close 0 on 2025-06-10) | 2025-06-05 | 0 | 1100 |
+| same | 2026-03-01 | 0 | 1000 |
 | BUY 10 @ 20 USD in a CAD account, no USD->CAD rate | any | 0 | `null` |
 | opening 100, first transaction 2026-01-10 | 2026-01-09 | 0 (absent) | n/a |
 | same | 2026-01-10 | 150 | n/a |
@@ -419,6 +446,10 @@ The backend spec must cover, at minimum:
    stored close at any date, and one whose only close is non-positive, stay
    unpriced with the total `null`; the lookup runs only for what the window and
    the provider both failed to answer, and at the *market* date.
+6c. Section 4.3: a manual zero counts as a known `0` long after its date, is not
+   counted as approximated and is not fetched; it does not value an earlier day,
+   is not displaced by a close struck after `d`, and gives way to a newer one;
+   a provider's stale zero stays unpriced.
 10b. Section 7.2: a pair with no accepted rate for the date is converted at the
    closest stored rate and named in `approximatedDisplayRates` with the day it
    was struck, including one stored only in the reverse direction; a pair with

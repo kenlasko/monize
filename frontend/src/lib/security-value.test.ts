@@ -35,6 +35,15 @@ describe('securityPositionValue', () => {
     expect(securityPositionValue(10, Number.NaN)).toBeNull();
   });
 
+  it('is a known zero when the security is written off', () => {
+    expect(securityPositionValue(50, 0, true)).toBe(0);
+    expect(securityPositionValue(50, '0.0000000000', true)).toBe(0);
+    expect(securityPositionValue(50, 0, false)).toBeNull();
+    // A missing or negative price says nothing either way.
+    expect(securityPositionValue(50, null, true)).toBeNull();
+    expect(securityPositionValue(50, -1, true)).toBeNull();
+  });
+
   it('values a short position at its negative worth', () => {
     expect(securityPositionValue(-4, 25)).toBe(-100);
   });

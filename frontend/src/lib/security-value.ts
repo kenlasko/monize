@@ -18,7 +18,9 @@ import { roundMoney } from './format';
  *   share count passed through: a holding whose price never arrived is a value
  *   nobody knows, and rendering it as zero states that the position is
  *   worthless. "Usable" is `usableClose`'s rule -- a positive finite number;
- *   0, a negative and NaN are all "no price".
+ *   0, a negative and NaN are all "no price". The one exception is a 0 the
+ *   server marks `isWrittenOff`: a person recorded the security as worthless,
+ *   so the position is a known zero, as the balances report values it.
  *
  * Shares and price are read defensively because both cross the wire: a decimal
  * column arrives as a string from some endpoints, and an older backend sends no
@@ -27,13 +29,17 @@ import { roundMoney } from './format';
 export function securityPositionValue(
   shares: number | string | null | undefined,
   lastPrice: number | string | null | undefined,
+  isWrittenOff?: boolean,
 ): number | null {
   const quantity = Number(shares);
   // A share count that will not read as a number is treated as none held, which
   // is what the Shares column beside it already prints for the same input.
   if (!Number.isFinite(quantity) || quantity === 0) return 0;
 
+  // Tested before `Number`: `Number(null)` and `Number('')` are both 0.
+  if (lastPrice === null || lastPrice === undefined || lastPrice === '') return null;
   const price = Number(lastPrice);
+  if (price === 0 && isWrittenOff === true) return 0;
   if (!Number.isFinite(price) || price <= 0) return null;
 
   return roundMoney(quantity * price);

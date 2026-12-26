@@ -154,6 +154,11 @@ export interface Security {
    */
   lastPrice?: number | null;
   /**
+   * A person recorded a close of 0 for this security, so a `lastPrice` of 0 is
+   * its value and not a missing price. Absent means no information.
+   */
+  isWrittenOff?: boolean;
+  /**
    * Option details (docs/specs/stock-options.md, 6.1). Present only on an
    * `OPTION` or `EMPLOYEE_OPTION` security and null on every other; optional
    * for the rolling-deploy reason `lastPrice` is.

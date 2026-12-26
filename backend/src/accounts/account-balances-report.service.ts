@@ -22,6 +22,7 @@ import {
   nearestClosesFor,
   nearestRatesFor,
 } from "../common/time-series/nearest-observation";
+import { writtenOffSecurities } from "../common/time-series/written-off-close";
 import { todayYMD } from "../common/date-utils";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -1100,6 +1101,10 @@ export class AccountBalancesReportService {
    *
    * The query is bounded on both sides for the same reason -- it loads exactly
    * the window `closeAt` can accept, so the door and the read agree.
+   *
+   * What the window leaves unanswered may still be known: a security a person
+   * has written off at zero stays worth zero (`writtenOffSecurities`), so it is
+   * neither fetched nor approximated.
    */
   private async closingPricesAsOf(
     securityIds: string[],
@@ -1136,6 +1141,13 @@ export class AccountBalancesReportService {
       const close = closeAt(points, asOfDate);
       if (close !== null) prices.set(securityId, close);
     }
+
+    const writtenOff = await writtenOffSecurities(
+      (sql, params) => this.scopedQuery(sql, params),
+      securityIds.filter((id) => !prices.has(id)),
+      asOfDate,
+    );
+    for (const securityId of writtenOff) prices.set(securityId, 0);
     return prices;
   }
 

@@ -957,16 +957,23 @@ describe('SecuritiesPage', () => {
   });
 
   it('sorts by value, keeping a security with no price last in both directions', async () => {
-    // Two priced securities plus one held position the server could not price.
-    // Its value is unknown, so it belongs at neither end of an ascending sort.
+    // Two priced securities, two written off at zero, and one held position the
+    // server could not price. A write-off is a known 0 and sorts as one; the
+    // unpriced value is unknown, so it belongs at neither end of an ascending sort.
+    // One write-off is fetched first and one later, so the sort meets a write-off
+    // on each side of its comparison.
     mockGetSecurities.mockResolvedValueOnce([
+      { id: 's6', symbol: 'DEAD', name: 'Defunct Co', securityType: 'STOCK', exchange: 'NYSE', currencyCode: 'USD', isActive: true, isFavourite: false, skipPriceUpdates: true, lastPrice: 0, isWrittenOff: true, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
       { id: 's1', symbol: 'AAPL', name: 'Apple Inc.', securityType: 'STOCK', exchange: 'NASDAQ', currencyCode: 'USD', isActive: true, isFavourite: false, skipPriceUpdates: false, lastPrice: 10, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
       { id: 's2', symbol: 'XEQT', name: 'iShares Core Equity', securityType: 'ETF', exchange: 'TSX', currencyCode: 'CAD', isActive: true, isFavourite: false, skipPriceUpdates: false, lastPrice: 100, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
+      { id: 's5', symbol: 'GONE', name: 'Worthless Co', securityType: 'STOCK', exchange: 'NYSE', currencyCode: 'USD', isActive: true, isFavourite: false, skipPriceUpdates: true, lastPrice: 0, isWrittenOff: true, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
       { id: 's4', symbol: 'ZZZ', name: 'Unpriced Co', securityType: 'STOCK', exchange: 'NYSE', currencyCode: 'USD', isActive: true, isFavourite: false, skipPriceUpdates: false, lastPrice: null, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
     ]);
     mockGetHoldings.mockResolvedValueOnce([
       { id: 'h1', accountId: 'a1', securityId: 's1', quantity: 10, averageCost: 5, security: {}, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
       { id: 'h2', accountId: 'a1', securityId: 's2', quantity: 3, averageCost: 90, security: {}, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
+      { id: 'h4', accountId: 'a1', securityId: 's5', quantity: 50, averageCost: 2, security: {}, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
+      { id: 'h5', accountId: 'a1', securityId: 's6', quantity: 50, averageCost: 2, security: {}, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
       { id: 'h3', accountId: 'a1', securityId: 's4', quantity: 4, averageCost: 1, security: {}, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
     ]);
     render(<SecuritiesPage />);
@@ -979,12 +986,13 @@ describe('SecuritiesPage', () => {
 
     await act(async () => { fireEvent.click(screen.getByTestId('sort-value')); });
     await waitFor(() => expect(screen.getByTestId('sort-field')).toHaveTextContent('value'));
-    // AAPL is 10 x 10 = 100, XEQT is 3 x 100 = 300, ZZZ has no price at all.
-    expect(rendered()).toEqual(['AAPL', 'XEQT', 'ZZZ']);
+    // AAPL is 10 x 10 = 100, XEQT is 3 x 100 = 300, DEAD and GONE are a known 0,
+    // ZZZ has no price at all.
+    expect(rendered()).toEqual(['DEAD', 'GONE', 'AAPL', 'XEQT', 'ZZZ']);
 
     await act(async () => { fireEvent.click(screen.getByTestId('sort-value')); });
     await waitFor(() => expect(screen.getByTestId('sort-direction')).toHaveTextContent('desc'));
-    expect(rendered()).toEqual(['XEQT', 'AAPL', 'ZZZ']);
+    expect(rendered()).toEqual(['XEQT', 'AAPL', 'DEAD', 'GONE', 'ZZZ']);
   });
 
   describe('refresh prices', () => {

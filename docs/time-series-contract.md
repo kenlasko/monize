@@ -181,6 +181,12 @@ that date through to the user. The bound above is what tells such a caller the
 date has no price in the first place; the substitution is explicit, marked, and
 after the fact.
 
+Beside it, `backend/src/common/time-series/written-off-close.ts` answers "had a
+person written this security off by then": the newest close at or before the date,
+passing over zeros of any other source, is a zero with `source = 'manual'`. The age bound does not apply because
+worthless does not go stale; every other zero stays a row that says nothing
+(`docs/specs/account-balances-as-of.md` section 4.3).
+
 A second deliberate exception is **point-in-time position valuation**, and it
 is a different question from a period boundary. A holding you still own is worth
 its latest accepted close carried forward until a newer one supersedes it, with
