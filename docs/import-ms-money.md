@@ -27,10 +27,11 @@ recurring bills included. So do Money 2000 and 2001 recurring bills, which those
 versions keep the same way: the pending next occurrence becomes the bill's next
 due date, not a transaction. A scheduled payment Money recorded with no account to
 pay from (Money 99 can leave a scheduled loan payment that way) cannot become a
-bill and is listed as skipped. An investment account's "Other income" and "Other expenses" arrive as ordinary
-categorized transactions in its cash account, because Monize has no investment
-action for either, and employee stock option grants, vesting and expiry are not
-imported. A CD, which Money 99 buys by amount, arrives as units worth 1 each.
+bill and is listed as skipped. An investment account's "Other income" and "Other expenses" arrive as investment
+transactions of their own, Other Income and Other Expense; an other expense is
+one fee line of its whole amount, which keeps its Expense category. Employee
+stock option grants, vesting and expiry are imported too, as records that move
+no cash and no shares. A CD, which Money 99 buys by amount, arrives as units worth 1 each.
 Money 99 keeps only the latest exchange rate for each currency, so a trade of a
 security quoted in another currency, made before that rate's date, is converted
 at the market exchange rate for its date instead, and listed so you can check
@@ -218,10 +219,13 @@ than your base one can therefore show a cost basis that differs from what you
 paid in the original currency. The verification report flags these, and the share
 counts themselves are unaffected.
 
-**Two Money codes are still unconfirmed.** Money's `act` 5 and 14 (a
+**Some Money codes are still unconfirmed.** Money's `act` 5 and 14 (a
 reinvestment variant and a cash corporate action) have never appeared in any file
-available to this project, so their handling is inferred. Any transaction mapped
-through one carries a note in the report rather than being silently accepted.
+available to this project, and `act` 7, 10, 24, 26 and 30 (Other Expense, Reinvest
+Interest, short- and long-term capital-gain distributions paid to cash, and Redeem
+CD/Bond) are known only by name, so their handling is inferred. Any transaction
+mapped through one of these codes carries a note in the report rather than being
+silently accepted.
 
 **Securities sharing a symbol.** Money allows two funds with the same ticker.
 Monize's symbols are unique per user, so the second gets a suffix (`VOO-2`) and a

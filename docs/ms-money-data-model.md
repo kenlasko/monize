@@ -423,7 +423,7 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | 7 | Other Expense | ? | — | MISC_EXPENSE + warning, amount from `TRN.amt` |
 | 9 | Reinvested distribution | yes | **0 of 1,020** | REINVEST |
 | 10 | Reinvest Interest | ? | — | REINVEST_INTEREST + warning |
-| 12 | Add Shares: units credited to a plan account | yes | **0 of 92** | REINVEST + warning |
+| 12 | Add Shares: units credited to a plan account | yes | **0 of 92** | ADD_SHARES, priced at `TRN.amt` / `qty`; unpriced when `amt` is 0 |
 | 13 | Remove shares / close lots | yes | — | REMOVE_SHARES |
 | 14 | Cash corporate action | **no** | — | CAPITAL_GAIN + warning |
 | 15 | Add shares / open lots | yes | — | ADD_SHARES, or TRANSFER_IN when paired |
@@ -437,8 +437,9 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | -1 | Regular non-investment transaction | no | — | — |
 
 `act` 5 and 14 have never been observed in any available file; 12 has been
-observed, and issue #1149 supplies Money's own name for it ("Add Shares") --
-Monize keeps mapping it to REINVEST so the stated value survives as cost basis.
+observed, and issue #1149 supplies Money's own name for it ("Add Shares"). It
+maps to ADD_SHARES with no warning, and its price keeps the stated value as cost
+basis (see "`act` 12 credits units that no cash pays for" below).
 The `act` 10 / 24 / 26 / 27 / 29 / 30 family was named by issue #1149's reporter
 against Money's own register (the labels match Money's QIF vocabulary --
 `ReinvInt`, `CGShort`, `CGLong`, `ReinvSh`, `ReinvLg`). Issue #2962 measured
@@ -455,9 +456,11 @@ mapping. `act` 4 is the code that
 graduated: its cash-only shape was measured on both Money Plus files, issue
 #1149 named it (Money's "Interest" activity, `IntInc` in QIF), and it now maps
 to INTEREST -- it imported as DIVIDEND while the name was unknown, which
-misfiled it for tax purposes. `act` 17, 18 and 20 occur in real files but open
-and close no lot and have no name, so nothing says what they do to a position:
-they stay unmapped and their rows are skipped and counted.
+misfiled it for tax purposes. `act` 17, 18 and 20 open and close no lot and were
+skipped until issue #3166 named them: an employee stock option's grant, vest and
+expiry, which import as OPTION_GRANT, OPTION_VEST and OPTION_EXPIRE and move no
+cash and no shares. The option and short-sale codes this table leaves out are in
+`backend/src/import/mny/model/mny-actions.ts`.
 
 Money's register displays these cash distributions positive while `TRN.amt`
 stores them with the file-side sign convention (the one that stores a BUY
