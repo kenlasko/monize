@@ -79,9 +79,15 @@ export class TriviaPoolBuilder {
     const places = await reportPlacesOf(this.dataSource, currency);
     const portfolio = await this.loadPortfolio(userId);
     // Closed accounts too: a closed asset still carrying a value ranks, as it
-    // counts in net worth. The portfolio flag reads the open accounts.
+    // counts in net worth. The portfolio flag reads the accounts the
+    // portfolio values: the open ones and a closed one still holding something.
     const allAccounts = await this.accountsService.findAll(userId, true);
-    const accounts = allAccounts.filter((a) => !a.isClosed);
+    const valuedAccountIds = new Set(
+      (portfolio?.holdingsByAccount ?? []).flatMap((a) => [
+        a.accountId,
+        a.cashAccountId,
+      ]),
+    );
 
     // The window and rank of each rotating family, chosen before any read.
     const picks = pickAll(userId, today);
@@ -100,9 +106,11 @@ export class TriviaPoolBuilder {
         months,
         portfolio,
         otherAssets: this.otherAssets(allAccounts, currency),
-        portfolioInNetWorth: !accounts.some(
+        portfolioInNetWorth: !allAccounts.some(
           (a) =>
-            a.accountType === AccountType.INVESTMENT && a.excludeFromNetWorth,
+            a.accountType === AccountType.INVESTMENT &&
+            a.excludeFromNetWorth &&
+            (!a.isClosed || valuedAccountIds.has(a.id)),
         ),
       }),
       // Spending, income, records and warranties: the rest of Monize.

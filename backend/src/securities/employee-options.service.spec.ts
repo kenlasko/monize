@@ -148,6 +148,14 @@ function makeHarness() {
   };
 }
 
+// Its own two queries would shift the ones these specs answer in order; the
+// closed-account refusal is proved against PostgreSQL in
+// test/integration/account-close-holdings.integration.spec.ts.
+const closedLedgers = { verify: jest.fn() };
+jest.mock("./closed-ledger-guard", () => ({
+  beginClosedLedgerGuard: jest.fn(async () => closedLedgers),
+}));
+
 describe("EmployeeOptionsService", () => {
   beforeEach(() => jest.clearAllMocks());
 

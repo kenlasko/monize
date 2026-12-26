@@ -1110,6 +1110,29 @@ describe("MonthlyComparisonService", () => {
         mockPortfolioService.getMonthOverMonthMovers.mockResolvedValue([]);
       });
 
+      // A closed account that still holds something keeps counting (#3299).
+      it("reports a closed account still holding something, and not an empty one", async () => {
+        mockAccountsRepo.find.mockResolvedValue([
+          { ...brokerage("held", "Old RRSP"), isClosed: true },
+          { ...brokerage("empty", "Old TFSA"), isClosed: true },
+        ]);
+        mockDataSource.query.mockImplementation(async (sql: string) =>
+          sql.includes("a.id = ANY") ? [{ id: "held" }] : [],
+        );
+        mockPeriodResultService.getPeriodResult.mockResolvedValue(
+          periodResult(),
+        );
+
+        const result = await service.getMonthlyComparison(
+          mockUserId,
+          "2026-01",
+        );
+
+        expect(
+          result.investments.accountPerformance.map((a) => a.accountId),
+        ).toEqual(["held"]);
+      });
+
       it("reports the invested part's trailing-year return, not a ratio of month-end balances", async () => {
         // The defect: an account holding $500 of shares a year ago that was
         // then funded with $22,000 of purchases read (22500/500)^(12/12)-1 =

@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Tài khoản nguồn và đích phải khác nhau",
     "bothAccountsMustBeInvestment": "Cả hai tài khoản phải là loại ĐẦU TƯ",
     "destinationAccountClosed": "Tài khoản đích đã đóng",
+    "closedAccountShares": "Thao tác này sẽ thay đổi các khoản đầu tư trong tài khoản đã đóng. Hãy mở lại tài khoản trước.",
     "actionNotAllowedInSplit": "Hành động đầu tư {{ action }} không được phép trong giao tác chia nhỏ",
     "embeddedSplitRequiresBrokerage": "Các phần chia nhỏ đầu tư nhúng yêu cầu tài khoản INVESTMENT_BROKERAGE",
     "transactionSplitNotFound": "Không tìm thấy phần chia giao tác {{ splitId }} cho cập nhật đầu tư nhúng",

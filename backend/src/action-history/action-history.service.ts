@@ -16,6 +16,7 @@ import {
   restoredSeries,
 } from "../bonds/bond-series-resolver";
 import { beginBondWriteGuard } from "../bonds/bond-write-guard";
+import { beginClosedLedgerGuard } from "../securities/closed-ledger-guard";
 import { assertSecuritiesActiveIn } from "../securities/inactive-security.util";
 import { findBondLinkProblem } from "../securities/bond-link.util";
 import { ActionHistory } from "./entities/action-history.entity";
@@ -2342,6 +2343,7 @@ export class ActionHistoryService {
       );
     }
 
+    const closedLedgers = await beginClosedLedgerGuard(manager, action.userId);
     // The legs as they are now, read before either is rewritten: their current
     // accounts join the holdings rebuild, their current securities the bond
     // guard's before-state.
@@ -2426,6 +2428,7 @@ export class ActionHistoryService {
     // and the transaction of the undo rolls back with it.
     await bondGuard.verify(legs.map((leg) => leg.id));
     await grantGuard.verify();
+    await closedLedgers.verify();
     return moved;
   }
 
@@ -2477,6 +2480,7 @@ export class ActionHistoryService {
       ...legs.map((leg) => leg.accountId),
       ...(await exerciseLegAccountIds(manager, action.userId, legs)),
     ]);
+    const closedLedgers = await beginClosedLedgerGuard(manager, action.userId);
     const lockedLegs = new Map<
       string,
       Awaited<ReturnType<typeof lockUnchangedInvestmentRow>>
@@ -2581,6 +2585,7 @@ export class ActionHistoryService {
 
     await bondGuard.verify();
     await grantGuard.verify();
+    await closedLedgers.verify();
     return [...moved];
   }
 
@@ -2603,6 +2608,7 @@ export class ActionHistoryService {
     // section 8), each with the cash row and lines it carried.
     const groupLegs = (before.linkedGroupLegs ?? []) as Record<string, any>[];
 
+    const closedLedgers = await beginClosedLedgerGuard(manager, action.userId);
     await assertSecuritiesActiveIn(manager, action.userId, [
       before.securityId,
       linkedLeg?.securityId,
@@ -2726,6 +2732,7 @@ export class ActionHistoryService {
       ...groupLegs.map((leg) => leg.id),
     ]);
     await grantGuard.verify();
+    await closedLedgers.verify();
     return [...moved];
   }
 
@@ -3501,20 +3508,24 @@ export class ActionHistoryService {
         [accountId],
       );
     }
-    // The net-worth exclusion is one decision for the pair in the same way.
+    // The net-worth exclusion is one decision for the pair in the same way. An
+    // undo gives the partner back what the edit found on it, which can differ:
+    // a cash half excluded on its own before the pair was kept in step.
     if (
       action.beforeData?.excludeFromNetWorth !== undefined &&
       action.beforeData.excludeFromNetWorth !==
         action.afterData?.excludeFromNetWorth
     ) {
       await manager.query(
-        `UPDATE accounts p SET exclude_from_net_worth = a.exclude_from_net_worth
+        `UPDATE accounts p
+            SET exclude_from_net_worth =
+                COALESCE($2::boolean, a.exclude_from_net_worth)
            FROM accounts a
           WHERE a.id = $1
             AND a.account_type = 'INVESTMENT'
             AND p.id = a.linked_account_id
             AND p.user_id = a.user_id`,
-        [accountId],
+        [accountId, action.beforeData.pairedExcludeFromNetWorth ?? null],
       );
     }
     // A change is a value difference: the two snapshots may hold one amount

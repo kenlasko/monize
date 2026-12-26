@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "ソース口座と振替先口座は異なる必要があります",
     "bothAccountsMustBeInvestment": "両方の口座は INVESTMENT タイプでなければなりません",
     "destinationAccountClosed": "振替先口座は閉鎖されています",
+    "closedAccountShares": "この操作を行うと、閉鎖済みの口座で保有している投資が変わります。先に口座を再開してください。",
     "actionNotAllowedInSplit": "投資アクション {{ action }} は分割取引内では許可されていません",
     "embeddedSplitRequiresBrokerage": "埋め込み投資分割には INVESTMENT_BROKERAGE 口座が必要です",
     "transactionSplitNotFound": "埋め込み投資更新のための取引分割 {{ splitId }} が見つかりません",

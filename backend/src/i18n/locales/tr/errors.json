@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Kaynak ve hedef hesaplar farklı olmalıdır",
     "bothAccountsMustBeInvestment": "Her iki hesap da YATIRİM türünde olmalıdır",
     "destinationAccountClosed": "Hedef hesap kapalı",
+    "closedAccountShares": "Bu işlem, kapalı bir hesaptaki yatırımları değiştirir. Önce hesabı yeniden açın.",
     "actionNotAllowedInSplit": "{{ action }} yatırım eylemi bölünmüş işlem içinde kullanılamaz",
     "embeddedSplitRequiresBrokerage": "Gömülü yatırım bölümleri INVESTMENT_BROKERAGE hesabı gerektirir",
     "transactionSplitNotFound": "Gömülü yatırım güncellemesi için {{ splitId }} işlem bölümü bulunamadı",

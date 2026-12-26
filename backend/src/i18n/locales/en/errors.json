@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Source and destination accounts must be different",
     "bothAccountsMustBeInvestment": "Both accounts must be of type INVESTMENT",
     "destinationAccountClosed": "Destination account is closed",
+    "closedAccountShares": "This would change the investments held in a closed account. Reopen the account first.",
     "actionNotAllowedInSplit": "Investment action {{ action }} is not allowed inside a split transaction",
     "embeddedSplitRequiresBrokerage": "Embedded investment splits require an INVESTMENT_BROKERAGE account",
     "transactionSplitNotFound": "Transaction split {{ splitId }} not found for embedded investment update",

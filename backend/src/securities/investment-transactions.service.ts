@@ -40,6 +40,7 @@ import {
   assertMirrorLegVoidTransitionMutable,
 } from "../transactions/void-status-transition.util";
 import { assertStatusChangeAccountsOpen } from "../transactions/closed-account-status.util";
+import { beginClosedLedgerGuard } from "./closed-ledger-guard";
 import { assertReconciledRowsMutable } from "../transactions/reconciled-lock.util";
 import { investmentRowHasEffect } from "./investment-row-effects.util";
 import { resolveInvestmentCashLegText } from "./investment-cash-payee.util";
@@ -1751,6 +1752,7 @@ export class InvestmentTransactionsService {
         ...(options.lockAccountIds ?? []),
         ...(await exerciseLegAccountIds(manager, userId, [createDto])),
       ]);
+      const closedLedgers = await beginClosedLedgerGuard(manager, userId);
 
       // The categories the row names are the caller's own and of the type
       // their holder takes (INV-CHARGE-004), under the category owner's shared
@@ -1936,6 +1938,7 @@ export class InvestmentTransactionsService {
       await bondGuard.verify([saved.id]);
 
       await options.afterWrite?.(manager, saved.id);
+      await closedLedgers.verify();
 
       return saved.id;
     });
@@ -3933,6 +3936,7 @@ export class InvestmentTransactionsService {
             { securityId: dto.securityId },
           ])),
         ]);
+        const closedLedgers = await beginClosedLedgerGuard(manager, userId);
 
         await assertSecuritiesActiveIn(manager, userId, [dto.securityId]);
 
@@ -4062,6 +4066,7 @@ export class InvestmentTransactionsService {
         );
 
         await bondGuard.verify([outId, inId]);
+        await closedLedgers.verify();
 
         return { outId, inId };
       },
@@ -4747,6 +4752,7 @@ export class InvestmentTransactionsService {
     await this.lockEmbeddedHoldingScopes(manager, userId, [
       parentTransactionId,
     ]);
+    const closedLedgers = await beginClosedLedgerGuard(manager, userId);
 
     const affectedAccountIds = new Set<string>();
 
@@ -4851,6 +4857,7 @@ export class InvestmentTransactionsService {
     ]);
 
     await bondGuard.verify(changedRowIds);
+    await closedLedgers.verify();
 
     return affectedAccountIds;
   }
@@ -5771,6 +5778,7 @@ export class InvestmentTransactionsService {
           ])),
         ].filter((id): id is string => !!id),
       );
+      const closedLedgers = await beginClosedLedgerGuard(manager, userId);
       for (const leg of [editedLeg, linkedLeg].sort((a, b) =>
         a.id.localeCompare(b.id),
       )) {
@@ -6036,6 +6044,7 @@ export class InvestmentTransactionsService {
       );
 
       await bondGuard.verify([editedLeg.id, linkedLeg.id]);
+      await closedLedgers.verify();
     });
 
     for (const accId of affectedAccountIds) {
@@ -6130,6 +6139,7 @@ export class InvestmentTransactionsService {
         manager,
         await this.readStatusHoldingScopeAccountIds(manager, userId, id),
       );
+      const closedLedgers = await beginClosedLedgerGuard(manager, userId);
 
       const locked = await lockInvestmentTransactionRow(manager, id, userId);
       if (!locked) {
@@ -6335,6 +6345,7 @@ export class InvestmentTransactionsService {
       await grantGuard.verify();
 
       await bondGuard.verify(legs.map((leg) => leg.id));
+      await closedLedgers.verify();
 
       return {
         affectedAccountIds,
@@ -6604,6 +6615,7 @@ export class InvestmentTransactionsService {
           ])),
         ].filter((id): id is string => !!id),
       );
+      const closedLedgers = await beginClosedLedgerGuard(manager, userId);
       // The categories the request names are the caller's own and of the type
       // their holder takes (INV-CHARGE-004), under the category owner's shared
       // lock: after the holdings lock, before the row lock (spec 7.5).
@@ -7196,6 +7208,7 @@ export class InvestmentTransactionsService {
       await grantGuard.verify();
 
       await bondGuard.verify([saved.id]);
+      await closedLedgers.verify();
 
       return saved.id;
     });
@@ -7450,6 +7463,7 @@ export class InvestmentTransactionsService {
         ...affectedAccountIds,
         ...(await exerciseLegAccountIds(manager, userId, legsToRemove)),
       ]);
+      const closedLedgers = await beginClosedLedgerGuard(manager, userId);
       // Each leg is removed with the cash row it carries now, so it must still
       // be the row read above: a delete behind a concurrent edit would reverse
       // a cash row the edit already replaced and leave the new one without an
@@ -7558,6 +7572,7 @@ export class InvestmentTransactionsService {
       await grantGuard.verify();
 
       await bondGuard.verify();
+      await closedLedgers.verify();
     });
 
     if (transaction.action === InvestmentAction.SPLIT) {

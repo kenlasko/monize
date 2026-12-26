@@ -469,6 +469,20 @@ describe('DashboardPage', () => {
     });
   });
 
+  it('sets hasInvestments for a closed account the valuation still covers', async () => {
+    mockGetAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'Old Brokerage', accountType: 'INVESTMENT', isClosed: true },
+    ]);
+    mockGetPortfolioValuation.mockResolvedValue({
+      holdings: [],
+      holdingsByAccount: [{ accountId: 'acc-1', holdings: [] }],
+    });
+    render(<DashboardPage />);
+    await waitFor(() => {
+      expect(screen.getByTestId('top-movers')).toHaveTextContent('has-investments');
+    });
+  });
+
   it('triggers auto price refresh when investment accounts exist', async () => {
     mockGetAccounts.mockResolvedValue([
       { id: 'acc-1', name: 'Brokerage', accountType: 'INVESTMENT', isClosed: false },

@@ -23,6 +23,7 @@ import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import { applyPayeeFilter } from "./payee-filter";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { createBondWriteGuard } from "../bonds/bond-write-guard";
+import { beginClosedLedgerGuard } from "../securities/closed-ledger-guard";
 import {
   RemovedPosition,
   TransactionSplitService,
@@ -1201,6 +1202,7 @@ export class TransactionBulkUpdateService {
       const removedBySplitCleanup = new Set<string>();
       const removedPositions: RemovedPosition[] = [];
       const bondGuard = createBondWriteGuard(m, userId);
+      const closedLedgers = await beginClosedLedgerGuard(m, userId);
       for (const parentId of [...lockedParents.keys()].sort()) {
         for (const acc of await this.splitService.deleteSplitSideEffects(
           parentId,
@@ -1211,6 +1213,7 @@ export class TransactionBulkUpdateService {
         }
       }
       await bondGuard.verify();
+      await closedLedgers.verify();
       await this.splitService.assertRemovedLinesCovered(
         m,
         userId,

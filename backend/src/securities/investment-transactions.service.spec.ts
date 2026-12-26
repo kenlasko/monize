@@ -3296,7 +3296,7 @@ describe("InvestmentTransactionsService", () => {
       expect(mockQueryRunner.manager.save).toHaveBeenCalled();
 
       expect(mockQueryRunner.manager.query).not.toHaveBeenCalledWith(
-        expect.stringContaining("is_closed = true"),
+        expect.stringMatching(/SELECT 1 FROM accounts[^]*is_closed = true/),
         expect.anything(),
       );
     });

@@ -94,7 +94,10 @@ import {
   assertCategoryOwned,
   assertPayeeOwned,
 } from "../common/owned-references.util";
-import { lockAccountsForBalanceWrite } from "../common/db/locks";
+import {
+  lockAccountsForBalanceWrite,
+  lockHoldingScope,
+} from "../common/db/locks";
 import { affectedRowCount } from "../common/db/query-result";
 import {
   LEDGER_MOVEMENT_PREDICATE,
@@ -1807,6 +1810,7 @@ export class AccountsService {
         // A value difference, not the field being sent: the form resends it.
         const netWorthExclusionChanged =
           account.excludeFromNetWorth !== before.excludeFromNetWorth;
+        let pairedExclusionBefore: boolean | undefined;
         const nameChanged = updateAccountDto.name !== undefined;
         const linkedAccount =
           (currencyChanged ||
@@ -1883,6 +1887,7 @@ export class AccountsService {
             linkedChanged = true;
           }
           if (netWorthExclusionChanged) {
+            pairedExclusionBefore = linkedAccount.excludeFromNetWorth;
             linkedAccount.excludeFromNetWorth = account.excludeFromNetWorth;
             linkedChanged = true;
           }
@@ -1905,7 +1910,14 @@ export class AccountsService {
           }
         }
 
-        return { savedAccount: saved, beforeData: before };
+        return {
+          savedAccount: saved,
+          // Not a column of this row: what the other half held, for the undo.
+          beforeData:
+            pairedExclusionBefore === undefined
+              ? before
+              : { ...before, pairedExcludeFromNetWorth: pairedExclusionBefore },
+        };
       },
     );
 
@@ -2027,6 +2039,20 @@ export class AccountsService {
     // M19: Use pessimistic_write lock to prevent race condition
     // between balance check and close
     return withScopedDb(this.dataSource, async (m) => {
+      // The holdings lock of both halves, before any row lock
+      // (`common/db/locks.ts`): a trade being written now commits first and is
+      // seen by the checks below, and one that waits finds the account closed
+      // (`beginClosedLedgerGuard`). The unlocked read only names the halves.
+      const [named]: Array<{ type: string; linkedId: string | null }> =
+        await m.query(
+          `SELECT account_type AS type, linked_account_id AS "linkedId"
+             FROM accounts WHERE id = $1 AND user_id = $2`,
+          [id, userId],
+        );
+      if (named?.type === AccountType.INVESTMENT) {
+        await lockHoldingScope(m, named.linkedId ? [id, named.linkedId] : [id]);
+      }
+
       const account = await m.findOne(Account, {
         where: { id, userId },
         lock: { mode: "pessimistic_write" },

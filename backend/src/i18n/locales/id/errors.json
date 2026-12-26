@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Akun sumber dan tujuan harus berbeda",
     "bothAccountsMustBeInvestment": "Kedua akun harus bertipe INVESTMENT",
     "destinationAccountClosed": "Akun tujuan sudah ditutup",
+    "closedAccountShares": "Ini akan mengubah investasi dalam akun yang sudah ditutup. Buka kembali akun tersebut terlebih dahulu.",
     "actionNotAllowedInSplit": "Tindakan investasi {{ action }} tidak diizinkan di dalam transaksi terbagi",
     "embeddedSplitRequiresBrokerage": "Pembagian investasi tertanam memerlukan akun INVESTMENT_BROKERAGE",
     "transactionSplitNotFound": "Pembagian transaksi {{ splitId }} tidak ditemukan untuk pembaruan investasi tertanam",

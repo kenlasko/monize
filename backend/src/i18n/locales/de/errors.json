@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Quell- und Zielkonto müssen verschieden sein",
     "bothAccountsMustBeInvestment": "Beide Konten müssen vom Typ INVESTMENT sein",
     "destinationAccountClosed": "Zielkonto ist geschlossen",
+    "closedAccountShares": "Dadurch würden sich die Anlagen in einem geschlossenen Konto ändern. Öffnen Sie das Konto zuerst wieder.",
     "actionNotAllowedInSplit": "Investmentaktion {{ action }} ist innerhalb einer Buchungsteil-Buchung nicht zulässig",
     "embeddedSplitRequiresBrokerage": "Eingebettete Investmentteile erfordern ein INVESTMENT_BROKERAGE-Konto",
     "transactionSplitNotFound": "Buchungsteil {{ splitId }} nicht gefunden für eingebettete Investment-Aktualisierung",

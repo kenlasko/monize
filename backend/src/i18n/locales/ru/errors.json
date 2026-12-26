@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Исходный и целевой счета должны быть разными",
     "bothAccountsMustBeInvestment": "Оба счёта должны быть типа INVESTMENT",
     "destinationAccountClosed": "Целевой счёт закрыт",
+    "closedAccountShares": "Это изменит инвестиции на закрытом счёте. Сначала откройте счёт заново.",
     "actionNotAllowedInSplit": "Инвестиционное действие {{ action }} не разрешено внутри разделённой проводки",
     "embeddedSplitRequiresBrokerage": "Встроенные инвестиционные разделения требуют счёт INVESTMENT_BROKERAGE",
     "transactionSplitNotFound": "Часть проводки {{ splitId }} не найдена для обновления встроенной инвестиционной проводки",

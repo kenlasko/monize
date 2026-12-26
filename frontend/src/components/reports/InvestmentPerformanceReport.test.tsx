@@ -241,8 +241,8 @@ const fullPortfolio = {
     },
   ],
   holdingsByAccount: [
-    { accountId: 'acc-1', totalMarketValue: 10000, cashBalance: 500, totalCostBasis: 9000 },
-    { accountId: 'acc-2', totalMarketValue: 5000, cashBalance: 0, totalCostBasis: 4750 },
+    { accountId: 'acc-1', accountName: 'TFSA', totalMarketValue: 10000, cashBalance: 500, totalCostBasis: 9000 },
+    { accountId: 'acc-2', accountName: 'RRSP', totalMarketValue: 5000, cashBalance: 0, totalCostBasis: 4750 },
   ],
   allocation: [
     { name: 'Equities', value: 15000, percentage: 80, color: '#3b82f6' },
@@ -390,7 +390,7 @@ describe('InvestmentPerformanceReport', () => {
   });
 
   it('handles unknown account in expansion mapping', async () => {
-    mockGetPortfolioSummary.mockResolvedValue(fullPortfolio);
+    mockGetPortfolioSummary.mockResolvedValue({ ...fullPortfolio, holdingsByAccount: [] });
     mockGetInvestmentAccounts.mockResolvedValue([]);
     render(<InvestmentPerformanceReport />);
     await waitFor(() => {
@@ -411,6 +411,7 @@ describe('InvestmentPerformanceReport', () => {
         { id: 'h1', accountId: 'a1', securityId: 's1', symbol: 'AAA', name: 'Alpha', currencyCode: 'USD', securityType: 'STOCK', quantity: 10, averageCost: 50, costBasis: 500, currentPrice: 100, marketValue: 1000, gainLoss: 500, gainLossPercent: 100 },
         { id: 'h2', accountId: 'a1', securityId: 's2', symbol: 'BBB', name: 'Bravo', currencyCode: 'USD', securityType: 'ETF', quantity: 5, averageCost: 80, costBasis: 400, currentPrice: 90, marketValue: 450, gainLoss: 50, gainLossPercent: 12.5 },
       ],
+      holdingsByAccount: [],
       allocation: [],
       totalPortfolioValue: 1450,
       totalCostBasis: 900,
@@ -529,6 +530,24 @@ describe('InvestmentPerformanceReport', () => {
       const props = lastReturnChartProps();
       expect(props.accountIdList).toEqual(['acc-1', 'acc-2']);
       expect((props.accountName as (id: string) => string)('acc-2')).toBe('RRSP');
+    });
+
+    it('draws and names a closed account the summary still covers', async () => {
+      mockGetPortfolioSummary.mockResolvedValue({
+        ...fullPortfolio,
+        holdingsByAccount: [
+          { accountId: 'acc-old', accountName: 'Old TFSA', totalMarketValue: 10, holdings: [] },
+        ],
+      });
+      render(<InvestmentPerformanceReport />);
+      const button = await screen.findByRole('button', { name: 'By account' });
+      await act(async () => {
+        fireEvent.click(button);
+      });
+      await screen.findByTestId('return-chart');
+      const props = lastReturnChartProps();
+      expect(props.accountIdList).toEqual(['acc-1', 'acc-2', 'acc-old']);
+      expect((props.accountName as (id: string) => string)('acc-old')).toBe('Old TFSA');
     });
 
     it('draws only the filtered accounts when the filter names some', async () => {

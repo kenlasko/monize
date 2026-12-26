@@ -10,6 +10,7 @@ import {
   BOUNDARY_LAG_DAYS,
   withLeadDays,
 } from "../common/time-series/price-boundary.util";
+import { beginClosedLedgerGuard } from "./closed-ledger-guard";
 import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { lockHoldingScope } from "../common/db/locks";
@@ -356,6 +357,7 @@ export class EmployeeOptionsService {
 
     return withScopedDb(this.dataSource, async (m) => {
       await lockHoldingScope(m, [dto.accountId]);
+      const closedLedgers = await beginClosedLedgerGuard(m, userId);
       await assertEmployeeOptionAccount(m, userId, dto.accountId);
       await assertUnderlyingSecurity(m, userId, null, dto.underlyingSecurityId);
       const underlying = await m.getRepository(Security).findOneOrFail({
@@ -435,6 +437,7 @@ export class EmployeeOptionsService {
         );
         vestTransactionIds.push(vest.id);
       }
+      await closedLedgers.verify();
       return {
         securityId: security.id,
         grantTransactionId: grant.id,
@@ -508,6 +511,7 @@ export class EmployeeOptionsService {
     const settlementAccountId = dto.settlementAccountId || dto.accountId;
     const written = await withScopedDb(this.dataSource, async (m) => {
       await lockHoldingScope(m, [dto.accountId, settlementAccountId]);
+      const closedLedgers = await beginClosedLedgerGuard(m, userId);
       const plan = await resolveEmployeeExercise(m, userId, request);
       await fitInvestmentCategories(m, userId, {
         charges: plan.withholding
@@ -654,6 +658,7 @@ export class EmployeeOptionsService {
         [plan.settlementAccountId],
         [plan.underlyingSecurityId],
       );
+      await closedLedgers.verify();
       return { plan, exerciseId: exercise.id, legIds: legs.map((l) => l.id) };
     });
 

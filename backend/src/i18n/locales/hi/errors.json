@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "स्रोत और गंतव्य खाते अलग होने चाहिए",
     "bothAccountsMustBeInvestment": "दोनों खाते INVESTMENT प्रकार के होने चाहिए",
     "destinationAccountClosed": "गंतव्य खाता बंद है",
+    "closedAccountShares": "इससे बंद खाते में रखे निवेश बदल जाएँगे। पहले खाता फिर से खोलें।",
     "actionNotAllowedInSplit": "निवेश क्रिया {{ action }} विभाजित लेनदेन के अंदर अनुमत नहीं है",
     "embeddedSplitRequiresBrokerage": "एम्बेडेड निवेश विभाजन के लिए INVESTMENT_BROKERAGE खाता आवश्यक है",
     "transactionSplitNotFound": "एम्बेडेड निवेश अपडेट के लिए लेनदेन विभाजन {{ splitId }} नहीं मिला",

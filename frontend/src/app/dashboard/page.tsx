@@ -353,17 +353,20 @@ function DashboardContent() {
         // each widget that reads accounts show its own failed state.
         if (accountsData === null) return;
 
-        const investmentAccounts = accountsData.filter(
-          (a: Account) => a.accountType === 'INVESTMENT' && !a.isClosed,
+        const allInvestmentAccounts = accountsData.filter(
+          (a: Account) => a.accountType === 'INVESTMENT',
         );
+        const investmentAccounts = allInvestmentAccounts.filter((a) => !a.isClosed);
         // A linked pair is one investment account, not two.
         const investmentAccountCount = countLogicalAccounts(investmentAccounts);
         const hasInvestmentAccounts = investmentAccountCount > 0;
         setHasInvestments(hasInvestmentAccounts);
 
         // Load investment data directly so it appears even when price refresh is
-        // skipped (outside market hours, cooldown active, etc.)
-        if (hasInvestmentAccounts) {
+        // skipped (outside market hours, cooldown active, etc.). A closed
+        // account may still hold securities, which only the valuation knows, so
+        // it is asked for whenever there is any investment account at all.
+        if (allInvestmentAccounts.length > 0) {
           setInvestmentSummaryLoading(true);
           Promise.all([
             investmentsApi.getTopMovers().catch(() => [] as TopMover[]),
@@ -372,6 +375,9 @@ function DashboardContent() {
             .then(([moversData, portfolio]) => {
               setTopMovers(moversData);
               setPortfolioValuation(portfolio);
+              if (!hasInvestmentAccounts) {
+                setHasInvestments((portfolio?.holdingsByAccount.length ?? 0) > 0);
+              }
             })
             .finally(() => setInvestmentSummaryLoading(false));
         } else {

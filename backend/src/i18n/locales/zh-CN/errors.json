@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "来源账户和目标账户必须不同",
     "bothAccountsMustBeInvestment": "两个账户类型都必须为 INVESTMENT",
     "destinationAccountClosed": "目标账户已关闭",
+    "closedAccountShares": "此操作会更改已关闭账户中持有的投资。请先重新打开该账户。",
     "actionNotAllowedInSplit": "投资操作 {{ action }} 不允许在拆分交易中使用",
     "embeddedSplitRequiresBrokerage": "嵌入式投资拆分需要 INVESTMENT_BROKERAGE 账户",
     "transactionSplitNotFound": "嵌入式投资更新时未找到交易拆分项 {{ splitId }}",

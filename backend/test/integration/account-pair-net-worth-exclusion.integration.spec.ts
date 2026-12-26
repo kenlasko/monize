@@ -95,6 +95,25 @@ describe("Net-worth exclusion of an investment pair (integration)", () => {
     expect(await flags()).toEqual({ brokerage: true, cash: true });
   });
 
+  it("gives the cash half back its own exclusion when undone", async () => {
+    // As a user could store it before the halves were kept in step.
+    await db.query(
+      `UPDATE accounts SET exclude_from_net_worth = true WHERE id = $1`,
+      [cashId],
+    );
+    await asUser(() =>
+      accounts.update(userId, brokerageId, { excludeFromNetWorth: true }),
+    );
+    await settlePendingHistoryWrites();
+
+    await asUser(() => history.undo(userId));
+    expect(await flags()).toEqual({ brokerage: false, cash: true });
+
+    await settlePendingHistoryWrites();
+    await asUser(() => history.redo(userId));
+    expect(await flags()).toEqual({ brokerage: true, cash: true });
+  });
+
   describe("the migration that heals pairs saved before", () => {
     const heal = async () => {
       const dir = join(__dirname, "../../../database/migrations");

@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Bron- en doelrekeningen moeten verschillend zijn",
     "bothAccountsMustBeInvestment": "Beide rekeningen moeten van het type INVESTMENT zijn",
     "destinationAccountClosed": "Doelrekening is gesloten",
+    "closedAccountShares": "Dit zou de beleggingen in een gesloten rekening wijzigen. Heropen eerst de rekening.",
     "actionNotAllowedInSplit": "Beleggingsactie {{ action }} is niet toegestaan in een splitsingstransactie",
     "embeddedSplitRequiresBrokerage": "Ingebedde beleggingssplitsingen vereisen een INVESTMENT_BROKERAGE-rekening",
     "transactionSplitNotFound": "Transactiesplitsing {{ splitId }} niet gevonden voor ingebedde beleggingsupdate",

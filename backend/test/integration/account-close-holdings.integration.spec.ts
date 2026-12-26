@@ -6,7 +6,13 @@ import { AccountsService } from "@/accounts/accounts.service";
 import { Account } from "@/accounts/entities/account.entity";
 import { addDaysYMD, todayYMD } from "@/common/date-utils";
 import { withSystemContext, withUserContext } from "@/common/db/with-context";
+import {
+  ActionHistoryService,
+  settlePendingHistoryWrites,
+} from "@/action-history/action-history.service";
 import { ExchangeRateService } from "@/currencies/exchange-rate.service";
+import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
+import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
 import { PortfolioService } from "@/securities/portfolio.service";
 import {
   cleanTables,
@@ -40,6 +46,7 @@ describe("Closing an investment account over its holdings (integration)", () => 
   });
 
   afterAll(async () => {
+    await settlePendingHistoryWrites();
     await module.close();
   });
 
@@ -185,5 +192,132 @@ describe("Closing an investment account over its holdings (integration)", () => 
     expect(refusal).toBeInstanceOf(BadRequestException);
     expect((refusal as Error).message).toContain("It has 1 transaction(s)");
     expect((await account()).isClosed).toBe(false);
+  });
+
+  /**
+   * What a closed account holds keeps counting, so its shares must not move:
+   * the cash check cannot see an entry with no cash side.
+   */
+  describe("its shares are held still until it is reopened", () => {
+    const REFUSAL = /investments held in a closed account/;
+    let trades: InvestmentTransactionsService;
+    let history: ActionHistoryService;
+    let securityId: string;
+    let openId: string;
+    let addedId: string;
+
+    const add = (over: Record<string, unknown> = {}) =>
+      asUser(() =>
+        trades.create(userId, {
+          accountId,
+          securityId,
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: todayYMD(),
+          quantity: 10,
+          price: 5,
+          ...over,
+        } as never),
+      );
+    const ledger = () =>
+      db.query(
+        `SELECT account_id, action, quantity::float AS quantity, status
+           FROM investment_transactions ORDER BY account_id, action`,
+      );
+    const held = async () => {
+      const rows = await db.query(
+        `SELECT quantity::float AS quantity FROM holdings
+          WHERE account_id = $1 AND security_id = $2`,
+        [accountId, securityId],
+      );
+      return rows[0]?.quantity ?? 0;
+    };
+
+    beforeEach(async () => {
+      trades = module.get(InvestmentTransactionsService, { strict: false });
+      history = module.get(ActionHistoryService, { strict: false });
+      openId = (
+        await createTestAccount(db, userId, {
+          name: "Other brokerage",
+          accountType: "INVESTMENT",
+        })
+      ).id;
+      const [{ id }] = await db.query(
+        `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
+         VALUES ($1, 'AAPL', 'AAPL', 'STOCK', 'USD') RETURNING id`,
+        [userId],
+      );
+      securityId = id;
+      addedId = (await add()).id;
+      await settlePendingHistoryWrites();
+      await close();
+    });
+
+    it.each([
+      ["adding shares", () => add({ quantity: 1 })],
+      [
+        "removing shares",
+        () => add({ action: InvestmentAction.REMOVE_SHARES, quantity: 1 }),
+      ],
+      [
+        "a split",
+        () => add({ action: InvestmentAction.SPLIT, quantity: 2, price: 0 }),
+      ],
+      [
+        "a transfer to an open account",
+        () =>
+          asUser(() =>
+            trades.transferSecurity(userId, {
+              fromAccountId: accountId,
+              toAccountId: openId,
+              securityId,
+              transactionDate: todayYMD(),
+              quantity: 4,
+              costPerShare: 5,
+            } as never),
+          ),
+      ],
+      [
+        "changing a quantity",
+        () => asUser(() => trades.update(userId, addedId, { quantity: 7 })),
+      ],
+      [
+        "moving the entry to an open account",
+        () =>
+          asUser(() => trades.update(userId, addedId, { accountId: openId })),
+      ],
+      [
+        "deleting the entry",
+        () => asUser(() => trades.remove(userId, addedId)),
+      ],
+      [
+        "undoing the entry",
+        async () => {
+          await asUser(() => history.undo(userId));
+        },
+      ],
+    ])("refuses %s, writing nothing", async (_name, write) => {
+      const before = await ledger();
+
+      await expect(write()).rejects.toThrow(REFUSAL);
+
+      expect(await ledger()).toEqual(before);
+      expect(await held()).toBe(10);
+    });
+
+    it("still takes a description, and the entry once reopened", async () => {
+      await asUser(() =>
+        trades.update(userId, addedId, { description: "Left by a transfer" }),
+      );
+      expect(await held()).toBe(10);
+
+      await asUser(() => accounts.reopen(userId, accountId));
+      await add({ quantity: 1 });
+      expect(await held()).toBe(11);
+    });
+
+    it("leaves writes in other accounts alone", async () => {
+      await add({ accountId: openId });
+      expect(await held()).toBe(10);
+    });
   });
 });

@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "As contas de origem e destino devem ser diferentes",
     "bothAccountsMustBeInvestment": "Ambas as contas devem ser do tipo INVESTMENT",
     "destinationAccountClosed": "A conta de destino está encerrada",
+    "closedAccountShares": "Isso alteraria os investimentos de uma conta encerrada. Reabra a conta primeiro.",
     "actionNotAllowedInSplit": "A ação de investimento {{ action }} não é permitida dentro de uma transação dividida",
     "embeddedSplitRequiresBrokerage": "As divisões de investimento incorporadas requerem uma conta INVESTMENT_BROKERAGE",
     "transactionSplitNotFound": "Divisão de transação {{ splitId }} não encontrada para atualização de investimento incorporado",

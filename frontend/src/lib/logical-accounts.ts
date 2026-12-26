@@ -177,9 +177,11 @@ function combinedValueFor(
   // account only while it still holds something (`loadValuedInvestmentAccounts`),
   // so a closed one absent from an answer that arrived has no holdings to
   // value: a settled answer, and its value is the cash it was closed with.
-  // With no answer, or one that names it as unpriced, it is unknown.
+  // With no answer, or one that names it as unpriced, it is unknown. So is an
+  // account shared with this reader: the answer covers only their own accounts.
   if (
     primary.isClosed &&
+    primary.isJoint !== true &&
     portfolio !== undefined &&
     portfolio.unavailable !== true &&
     !holdingsValuationIncomplete(

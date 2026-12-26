@@ -308,6 +308,22 @@ describe('buildLogicalAccounts', () => {
       expect(result.combinedValue).toBe(0);
     });
 
+    // The portfolio covers the reader's own accounts, so its silence about one
+    // shared with them says nothing about what that account holds.
+    it('is unknown for a closed account shared by someone else', () => {
+      const [brokerage, cash] = pair('TFSA', {
+        cash: { currentBalance: 40, isClosed: true, isJoint: true },
+      });
+
+      const [result] = buildLogicalAccounts(
+        [{ ...brokerage, isClosed: true, isJoint: true }, cash],
+        strip,
+        portfolio({ 'other-brok': 5 }),
+      );
+
+      expect(result.combinedValue).toBeNull();
+    });
+
     it('adds a standalone account own balance to its market value', () => {
       const standalone = account('solo', {
         accountType: 'INVESTMENT',

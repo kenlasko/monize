@@ -222,7 +222,7 @@ The Balance always stays in view. On a narrower window the columns to its left m
 
 Click an account to open its transactions. Investment accounts open their [detail page](#account-detail-pages), and so does every account if you choose **Show its dashboard** under **Default Account View** in [Settings -> Preferences](settings-and-security.md#preferences). **Details** always opens the detail page.
 
-**Close** is only available when the account's balance is zero, and **Delete** only for accounts with no transactions that no bill or deposit uses (see [Deleting Accounts](#deleting-accounts)).
+**Close** works whatever the account still holds (see [Closing Accounts](#closing-accounts)), and **Delete** is available only for accounts with no transactions that no bill or deposit uses (see [Deleting Accounts](#deleting-accounts)).
 
 ### Summary Card
 
@@ -452,7 +452,7 @@ When an account is no longer active (e.g., you closed a bank account), you can c
 
 An account does not have to be at zero to close. If it still has a balance (a few cents of interest you never moved, or an amount still owed on a card you cancelled), the dialog shows the balance. That balance stays in the closed account and keeps counting toward your net worth, the summary cards on the Accounts page and credit utilization. A closed card's credit limit no longer counts, so a balance still owed on it shows as fully used credit and raises your overall utilization. A closed account cannot be edited, so if you do not want its balance counted, edit the account and turn on **Exclude from net worth** before you close it. To change the balance later, reopen the account, record the transaction, and close it again.
 
-An investment account can be closed with securities still in it. They stay in the closed account along with any cash, and keep counting toward your net worth and your portfolio totals at their current market price. To leave them out of net worth, turn on **Exclude from net worth** before you close the account.
+An investment account can be closed with securities still in it. They stay in the closed account along with any cash, and keep counting toward your net worth and your portfolio totals at their current market price. To leave them out of net worth, turn on **Exclude from net worth** before you close the account. The shares stay as they were until you reopen the account: an entry that would add, remove, split or transfer them is refused.
 
 One thing still stops a close, because it would change the account after it is closed: a **future-dated transaction**. Delete or void it first.
 

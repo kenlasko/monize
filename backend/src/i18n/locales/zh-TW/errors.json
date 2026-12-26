@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "來源和目的科目必須不同",
     "bothAccountsMustBeInvestment": "兩個科目的類型都必須為 INVESTMENT",
     "destinationAccountClosed": "目的科目已關閉",
+    "closedAccountShares": "此操作會變更已關閉帳戶中持有的投資。請先重新開啟該帳戶。",
     "actionNotAllowedInSplit": "分割交易中不允許投資操作 {{ action }}",
     "embeddedSplitRequiresBrokerage": "內嵌投資分割需要 INVESTMENT_BROKERAGE 科目",
     "transactionSplitNotFound": "找不到內嵌投資更新的交易分割 {{ splitId }}",

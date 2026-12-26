@@ -2,6 +2,7 @@ import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { getEffectiveTimezoneOfUser } from "../../common/users-by-timezone.util";
 import { AccountsService } from "../../accounts/accounts.service";
+import { AccountType } from "../../accounts/entities/account.entity";
 import { NetWorthService } from "../../net-worth/net-worth.service";
 import { PortfolioService } from "../../securities/portfolio.service";
 import type { UserPreference } from "../../users/entities/user-preference.entity";
@@ -10,6 +11,7 @@ import {
   fullDailyInput,
   fullLedgerInput,
   fullLedgerLoad,
+  fullTriviaFactsInput,
 } from "./__fixtures__/trivia-pool.fixture";
 import { TriviaCalendarLoader } from "./trivia-calendar.loader";
 import { TriviaDailyLoader } from "./trivia-daily.loader";
@@ -140,6 +142,41 @@ describe("TriviaPoolBuilder", () => {
     await expect(
       builder.build(userId, prefs, { today: "2026-11-19", mode: "page" }),
     ).resolves.not.toHaveLength(0);
+  });
+
+  describe("the investments' share of net worth", () => {
+    // A closed account the portfolio still values is in the numerator, so its
+    // exclusion takes the share away; an empty closed one is in neither.
+    it.each([
+      ["a closed account it values", "a1", false],
+      ["a closed account holding nothing", "gone", true],
+    ])("with %s excluded from net worth", async (_name, id, stated) => {
+      const input = fullTriviaFactsInput();
+      netWorth.getMonthlyNetWorthWithAggregates.mockResolvedValue(
+        input.months as never,
+      );
+      portfolio.getPortfolioSummary.mockResolvedValue(input.portfolio as never);
+      accounts.findAll.mockResolvedValue([
+        {
+          id,
+          name: "Old RRSP",
+          accountType: AccountType.INVESTMENT,
+          currencyCode: "CAD",
+          currentBalance: 0,
+          isClosed: true,
+          excludeFromNetWorth: true,
+        },
+      ] as never);
+
+      const facts = await builder.build(userId, prefs, {
+        today: "2026-11-19",
+        mode: "page",
+      });
+
+      expect(facts.some((f) => f.id === "investmentsShareOfAssets")).toBe(
+        stated,
+      );
+    });
   });
 
   describe("the warranty countdown", () => {

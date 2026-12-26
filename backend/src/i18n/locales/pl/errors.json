@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Konto źródłowe i docelowe muszą być różne",
     "bothAccountsMustBeInvestment": "Oba konta muszą być typu INVESTMENT",
     "destinationAccountClosed": "Konto docelowe jest zamknięte",
+    "closedAccountShares": "To zmieniłoby inwestycje na zamkniętym koncie. Najpierw otwórz konto ponownie.",
     "actionNotAllowedInSplit": "Operacja inwestycyjna {{ action }} nie jest dozwolona wewnątrz transakcji podzielonej",
     "embeddedSplitRequiresBrokerage": "Osadzone podziały inwestycyjne wymagają konta INVESTMENT_BROKERAGE",
     "transactionSplitNotFound": "Nie znaleziono podziału transakcji {{ splitId }} dla aktualizacji osadzonej inwestycji",

@@ -896,6 +896,7 @@
     "sourceDestMustDiffer": "Рахунки-джерело та призначення мають бути різними",
     "bothAccountsMustBeInvestment": "Обидва рахунки мають бути типу INVESTMENT",
     "destinationAccountClosed": "Рахунок призначення закрито",
+    "closedAccountShares": "Це змінить інвестиції на закритому рахунку. Спочатку відкрийте рахунок знову.",
     "actionNotAllowedInSplit": "Інвестиційна дія {{ action }} не дозволена всередині розбитої операції",
     "embeddedSplitRequiresBrokerage": "Вбудовані інвестиційні розбиття вимагають рахунок INVESTMENT_BROKERAGE",
     "transactionSplitNotFound": "Розбиття операції {{ splitId }} не знайдено для вбудованого інвестиційного оновлення",
