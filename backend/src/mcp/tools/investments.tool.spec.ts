@@ -252,6 +252,22 @@ describe("McpInvestmentsTools", () => {
       );
     });
 
+    it("passes on the request for an ID when an open and a closed account share a name", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read" });
+      const error =
+        'Choose an account ID for "RRSP". Open: acc-open. Closed: acc-closed.';
+      accountsService.resolveAccountFilter.mockResolvedValue({ error });
+
+      const result = await handlers["get_portfolio_summary"](
+        { accountNames: ["RRSP"] },
+        ctx,
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain(error);
+      expect(portfolioService.getLlmSummary).not.toHaveBeenCalled();
+    });
+
     it("returns the country and asset-class look-through when asked", async () => {
       ctx.setUser({ userId: "u1", scopes: "read" });
       portfolioService.getLlmSummary.mockResolvedValue({

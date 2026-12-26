@@ -6909,6 +6909,32 @@ describe("AccountsService", () => {
       expect(service.findAll).toHaveBeenCalledWith("user-1", true);
     });
 
+    it("asks for an ID when an open and a closed account share a name", async () => {
+      const open = "3e52e1f3-34ba-4fc0-b9c0-ee835d666bd0";
+      const closed = "e247d997-a631-43c0-84de-ea53937f4211";
+      jest.spyOn(service, "findAll").mockResolvedValue([
+        { id: open, name: "RRSP", isClosed: false },
+        { id: closed, name: "RRSP", isClosed: true },
+      ] as never);
+
+      const ambiguous = await service.resolveAccountFilter(
+        "user-1",
+        ["RRSP"],
+        "historical",
+      );
+      expect(ambiguous.accountIds).toBeUndefined();
+      expect(ambiguous.error).toBe(
+        `Choose an account ID for "RRSP". Open: ${open}. Closed: ${closed}.`,
+      );
+
+      const byId = await service.resolveAccountFilter(
+        "user-1",
+        [closed],
+        "historical",
+      );
+      expect(byId).toEqual({ accountIds: [closed] });
+    });
+
     it("returns a did-you-mean error when a name does not match", async () => {
       jest.spyOn(service, "findAll").mockResolvedValue([
         { id: "a1", name: "Checking", currencyCode: "USD" },

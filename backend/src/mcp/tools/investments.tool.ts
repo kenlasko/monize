@@ -177,7 +177,7 @@ export class McpInvestmentsTools {
             .array(z.string().max(100))
             .max(50)
             .optional()
-            .describe("Investment account names. Omit for all of them."),
+            .describe("Names or IDs, closed accounts too. Omit for all."),
           includeLookThrough: booleanArg()
             .optional()
             .describe("Cash counts in asset class only. Costs an extra pass."),
