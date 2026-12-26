@@ -191,9 +191,11 @@ export class McpInvestmentsTools {
         if (check.error) return check.result;
 
         try {
+          // Closed accounts too: the summary lists one that still holds something.
           const accountFilter = await this.accountsService.resolveAccountFilter(
             user.userId,
             args.accountNames,
+            "historical",
           );
           if (accountFilter.error) return toolError(accountFilter.error);
           const accountIds = accountFilter.accountIds;

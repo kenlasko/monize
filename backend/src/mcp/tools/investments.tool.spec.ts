@@ -239,9 +239,12 @@ describe("McpInvestmentsTools", () => {
       });
 
       await handlers["get_portfolio_summary"]({ accountNames: ["RRSP"] }, ctx);
-      expect(accountsService.resolveAccountFilter).toHaveBeenCalledWith("u1", [
-        "RRSP",
-      ]);
+      // Closed accounts too: the summary lists one that still holds something.
+      expect(accountsService.resolveAccountFilter).toHaveBeenCalledWith(
+        "u1",
+        ["RRSP"],
+        "historical",
+      );
       expect(portfolioService.getLlmSummary).toHaveBeenCalledWith(
         "u1",
         ["acc-1"],

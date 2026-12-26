@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "fs";
+import { join } from "path";
 import { BadRequestException } from "@nestjs/common";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
@@ -194,6 +196,50 @@ describe("Closing an investment account over its holdings (integration)", () => 
     expect(refusal).toBeInstanceOf(BadRequestException);
     expect((refusal as Error).message).toContain("It has 1 transaction(s)");
     expect((await account()).isClosed).toBe(false);
+  });
+
+  it("closes over an option's future vesting dates, which move no shares", async () => {
+    const securityId = await hold("AAPL", 3, 12.5);
+    await db.query(
+      `INSERT INTO investment_transactions
+         (user_id, account_id, security_id, action, transaction_date, quantity, total_amount, status)
+       VALUES ($1, $2, $3, 'OPTION_VEST', $4, 100, 0, 'UNRECONCILED')`,
+      [userId, accountId, securityId, addDaysYMD(todayYMD(), 365)],
+    );
+
+    await close();
+
+    expect((await account()).isClosed).toBe(true);
+  });
+
+  it("drops the movement alert's baseline once, keeping the threshold", async () => {
+    const dir = join(__dirname, "../../../database/migrations");
+    const file = readdirSync(dir).find((name) =>
+      name.endsWith("_portfolio_alert_rebaseline_closed_accounts.sql"),
+    )!;
+    const run = () => db.query(readFileSync(join(dir, file), "utf8"));
+    const state = async () =>
+      (
+        await db.query(
+          `SELECT move_alert_percent::float AS threshold,
+                  baseline_value::float AS baseline
+             FROM notification_portfolio_state WHERE user_id = $1`,
+          [userId],
+        )
+      )[0];
+    await db.query(
+      `INSERT INTO notification_portfolio_state
+         (user_id, move_alert_percent, baseline_value, baseline_currency, baseline_captured_on)
+       VALUES ($1, 5, 1000, 'USD', $2)`,
+      [userId, todayYMD()],
+    );
+
+    await run();
+    expect(await state()).toEqual({ threshold: 5, baseline: 1000 });
+
+    await close();
+    await run();
+    expect(await state()).toEqual({ threshold: 5, baseline: null });
   });
 
   /**

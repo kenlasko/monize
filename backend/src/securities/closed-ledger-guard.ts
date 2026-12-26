@@ -1,7 +1,10 @@
 import { BadRequestException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import { tr } from "../i18n/translate";
-import { SHARE_MOVING_ACTIONS } from "./investment-replay.util";
+import {
+  INVESTMENT_REPLAY_ORDER_SQL,
+  SHARE_MOVING_ACTIONS,
+} from "./investment-replay.util";
 
 /** The refusal of a write that would change the shares a closed account holds. */
 export function closedAccountSharesError(): BadRequestException {
@@ -16,11 +19,11 @@ export function closedAccountSharesError(): BadRequestException {
 /**
  * Each investment account of the user with a digest of the ledger rows its
  * share counts are folded from: which security, what happened, how many, and
- * when, in the order the holdings replay reads them (`INVESTMENT_REPLAY_ORDER`:
- * a purchase before a stock split is not the same as after it). Rows one save
- * wrote share `created_at`, and their ids change when they are written again,
- * so a tie is broken by what the row says. A VOID row counts for nothing, and
- * a dividend or a fee moves no shares.
+ * when. Saving a split parent writes its investment rows again, later than the
+ * day's other rows, so their order counts only where it changes the result: each
+ * row carries how many stock splits and expirations the holdings replay reads up
+ * to it (`INVESTMENT_REPLAY_ORDER_SQL`). A VOID row counts for nothing, and a
+ * dividend or a fee moves no shares.
  */
 async function readShareLedgers(
   m: EntityManager,
@@ -30,16 +33,20 @@ async function readShareLedgers(
   const rows: Array<{ id: string; ledger: string }> = await m.query(
     `SELECT a.id,
             COALESCE((
-              SELECT md5(string_agg(
-                       concat_ws('|', it.security_id, it.action,
-                                 it.transaction_date, it.quantity),
-                       ',' ORDER BY it.security_id, it.transaction_date,
-                                    it.created_at, it.action, it.quantity))
-                FROM investment_transactions it
-               WHERE it.account_id = a.id
-                 AND it.security_id IS NOT NULL
-                 AND it.action::text = ANY($2::text[])
-                 AND it.status != 'VOID'), '') AS ledger
+              SELECT md5(string_agg(entry, ',' ORDER BY entry))
+                FROM (
+                  SELECT concat_ws('|', it.security_id, it.transaction_date,
+                           it.action, it.quantity,
+                           count(*) FILTER (
+                             WHERE it.action::text IN ('SPLIT', 'EXPIRATION')
+                           ) OVER (PARTITION BY it.security_id
+                                   ORDER BY ${INVESTMENT_REPLAY_ORDER_SQL})
+                         ) AS entry
+                    FROM investment_transactions it
+                   WHERE it.account_id = a.id
+                     AND it.security_id IS NOT NULL
+                     AND it.action::text = ANY($2::text[])
+                     AND it.status != 'VOID') moves), '') AS ledger
        FROM accounts a
       WHERE a.user_id = $1
         AND a.account_type = 'INVESTMENT'

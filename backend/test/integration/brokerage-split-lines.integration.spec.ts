@@ -319,6 +319,31 @@ describe("Brokerage lines of a split (integration)", () => {
     expect(await shares(brokerB, fund)).toBe(8);
   });
 
+  it("takes a resent line whose new place in the day changes no share count", async () => {
+    const created = await createSplit(chequingId, -600, [
+      buy(brokerA, etf, 6, 100),
+    ]);
+    await asUser(() =>
+      investments.create(userId, {
+        accountId: brokerA,
+        securityId: etf,
+        action: InvestmentAction.ADD_SHARES,
+        transactionDate: DAY,
+        quantity: 2,
+        price: 100,
+      } as never),
+    );
+    await asUser(() => accounts.close(userId, brokerA));
+
+    await asUser(() =>
+      transactions.update(userId, created.id, {
+        payeeName: "Broker plan",
+        splits: [buy(brokerA, etf, 6, 100)],
+      } as never),
+    );
+    expect(await shares(brokerA, etf)).toBe(8);
+  });
+
   // The replacement writes the purchase again, after the stock split that used
   // to follow it, and the replay would then hold 6 shares instead of 12.
   it("refuses a resent line that would replay in another order in a closed brokerage", async () => {

@@ -94,6 +94,7 @@ import {
   assertCategoryOwned,
   assertPayeeOwned,
 } from "../common/owned-references.util";
+import { SHARE_MOVING_ACTIONS } from "../securities/investment-replay.util";
 import {
   lockAccountsForBalanceWrite,
   lockHoldingScope,
@@ -2117,7 +2118,8 @@ export class AccountsService {
 
       // The same rule for shares: a future-dated investment row is applied to
       // the holdings when its date arrives, and one with no cash side (a
-      // transfer, an added or removed share) is in no row counted above.
+      // transfer, an added or removed share) is in no row counted above. An
+      // option's future vesting dates move no shares, so they do not count.
       if (account.accountType === AccountType.INVESTMENT) {
         const [pendingShares]: { n: number }[] = await m.query(
           `SELECT count(*)::int AS n
@@ -2125,8 +2127,14 @@ export class AccountsService {
             WHERE account_id = ANY($1)
               AND user_id = $2
               AND status != 'VOID'
+              AND action::text = ANY($4::text[])
               AND transaction_date > $3`,
-          [halves.map((half) => half.id), userId, todayYMD()],
+          [
+            halves.map((half) => half.id),
+            userId,
+            todayYMD(),
+            SHARE_MOVING_ACTIONS,
+          ],
         );
         if (pendingShares.n > 0) throw futureRowsError(pendingShares.n);
       }

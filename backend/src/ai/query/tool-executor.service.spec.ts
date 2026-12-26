@@ -1792,6 +1792,17 @@ describe("ToolExecutorService", () => {
       expect(result.summary).not.toContain(".00");
     });
 
+    it("get_portfolio_summary finds a closed account by name, as it lists one", async () => {
+      await service.execute(userId, "get_portfolio_summary", {
+        accountNames: ["Checking"],
+      });
+      expect(accounts.resolveAccountFilter).toHaveBeenCalledWith(
+        userId,
+        ["Checking"],
+        "historical",
+      );
+    });
+
     it("get_portfolio_summary requests the look-through when asked", async () => {
       portfolio.getLlmSummary.mockResolvedValueOnce({
         holdingCount: 1,
