@@ -180,7 +180,7 @@ export function WarrantyClaimList({ warrantyId, today, onChanged, readOnly = fal
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                    className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300"
                     onClick={() => setDeleteTarget(claim)}
                   >
                     {tc('actions.delete')}

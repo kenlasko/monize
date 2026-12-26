@@ -218,7 +218,7 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
             to: accountCurrency,
             date: watchedDate ? formatDate(watchedDate) : watchedDate,
           })}{' '}
-          <HelpLink link="currencyRateHistory" className="underline hover:text-amber-800 dark:hover:text-amber-200">
+          <HelpLink link="currencyRateHistory" className="underline hover:text-amber-900 dark:hover:text-amber-200">
             {th('learnMore')}
           </HelpLink>
         </span>
