@@ -1230,6 +1230,9 @@ jobs:
     needs: version
     permissions:
       contents: read
+    outputs:
+      # The steps for the Mac may fail without failing this job.
+      macos: ${{ steps.upload-macos.outcome }}
     steps:
       # The revision the gate tests and the images are built from (REL-003).
       - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
@@ -1298,6 +1301,7 @@ jobs:
         working-directory: desktop
         run: npm run stage -- --platform darwin --skip-postgres --require-webp
       - name: Upload the staged macOS files
+        id: upload-macos
         if: steps.stage-macos.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 10
@@ -2062,6 +2066,7 @@ jobs:
       [
         prepare-release,
         build-and-push,
+        desktop-payload,
         desktop-windows,
         desktop-macos,
         desktop-macos-retry,
@@ -2080,9 +2085,9 @@ jobs:
       # What an earlier attempt of this run left. A published release cannot be
       # changed, so then there is nothing left to do here, and that is a
       # success. A draft held for the macOS disk image has its version bump on
-      # main already: `target` is that commit, and its notes are kept, with
-      # whatever was changed in them since. A draft that names a branch is
-      # somebody's own and is left alone.
+      # main and its tag already, and its notes are kept, with whatever was
+      # changed in them since. A draft without a tag is somebody's own and is
+      # left alone.
       - name: Look for the release
         id: existing
         env:
@@ -2092,20 +2097,19 @@ jobs:
         run: |
           FOUND="$RUNNER_TEMP/found-release.json"
           if ! gh release view "v${VERSION}" --repo "$REPO" \
-            --json isDraft,databaseId,targetCommitish,body > "$FOUND" 2> "$FOUND.err"; then
+            --json isDraft,databaseId,body > "$FOUND" 2> "$FOUND.err"; then
             # Only "there is none" may be read as that.
             grep -q 'release not found' "$FOUND.err" || { cat "$FOUND.err" >&2; exit 1; }
             exit 0
           fi
-          TARGET=$(jq -r .targetCommitish "$FOUND")
+          TAGGED=$(gh api "repos/${REPO}/git/matching-refs/tags/v${VERSION}" --jq '.[].ref')
           if [ "$(jq -r .isDraft "$FOUND")" = false ]; then
             echo "::notice::v${VERSION} is already published and cannot be changed. A macOS disk image built now goes out with the next beta or release."
             echo "published=true" >> "$GITHUB_OUTPUT"
-          elif [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]; then
+          elif grep -qxF "refs/tags/v${VERSION}" <<< "$TAGGED"; then
             jq -r .body "$FOUND" > "$RUNNER_TEMP/draft-notes.md"
             {
               echo "draft=$(jq -r .databaseId "$FOUND")"
-              echo "target=$TARGET"
               echo "notes=$RUNNER_TEMP/draft-notes.md"
             } >> "$GITHUB_OUTPUT"
           fi
@@ -2241,8 +2245,11 @@ jobs:
           name: monize-macos-disk-image
           path: ${{ runner.temp }}/macos
 
-      # The tag goes on the bump commit. A draft has no tag until it is
-      # published, and without a target it would get whatever main holds then.
+      # The tag goes on the bump commit, and is pushed before the release is
+      # made. GitHub would otherwise tag a draft only when it is published, on
+      # whatever main holds then; and GITHUB_TOKEN may not have it tag an older
+      # commit once a workflow file has changed on main. The push uses
+      # RELEASE_TOKEN, from the checkout above.
       - name: Create GitHub release
         if: steps.existing.outputs.published != 'true'
         env:
@@ -2250,8 +2257,9 @@ jobs:
           REPO: ${{ github.repository }}
           VERSION: ${{ needs.prepare-release.outputs.version }}
           NOTES_PATH: ${{ steps.existing.outputs.notes || steps.notes.outputs.path }}
-          TARGET: ${{ steps.existing.outputs.target || steps.bump.outputs.sha }}
+          BUMP_SHA: ${{ steps.bump.outputs.sha }}
           HELD_DRAFT: ${{ steps.existing.outputs.draft }}
+          MAC_STAGED: ${{ needs.desktop-payload.outputs.macos }}
           DIR: ${{ runner.temp }}/windows-installer
           MAC_DIR: ${{ runner.temp }}/macos
         run: |
@@ -2260,11 +2268,14 @@ jobs:
             "$DIR/Monize-Setup-${VERSION}.exe.blockmap"
             "$DIR/latest.yml"
           )
-          OPTIONS=(--repo "$REPO" --target "$TARGET" --title "v${VERSION}")
+          OPTIONS=(--repo "$REPO" --verify-tag --title "v${VERSION}")
           if [ -n "$NOTES_PATH" ]; then
             OPTIONS+=(--notes-file "$NOTES_PATH")
           else
             OPTIONS+=(--generate-notes)
+          fi
+          if ! git ls-remote --exit-code origin "refs/tags/v${VERSION}" > /dev/null; then
+            git push origin "${BUMP_SHA}:refs/tags/v${VERSION}"
           fi
           # Both or neither: the feed must never name an image that is not there.
           IMAGE="Monize-${VERSION}-arm64.dmg"
@@ -2274,7 +2285,11 @@ jobs:
             if [ -z "$HELD_DRAFT" ]; then
               gh release create "v${VERSION}" --draft "${OPTIONS[@]}" "${ASSETS[@]}"
             fi
-            echo "::error::v${VERSION} is held as a draft: it has no macOS disk image, because every try at the build failed or got no runner. Within 7 days, re-run the failed jobs to try again and publish it. To release without the Mac, publish the draft by hand, then re-run this job alone for the Helm chart."
+            RETRY="Within 7 days, re-run the failed jobs to try again and publish it."
+            if [ "$MAC_STAGED" != success ]; then
+              RETRY="Re-running the failed jobs cannot help: Desktop Payload did not stage the files for macOS."
+            fi
+            echo "::error::v${VERSION} is held as a draft: it has no macOS disk image. ${RETRY} To release without the Mac, publish the draft by hand, then re-run this job alone for the Helm chart."
             exit 1
           fi
           gh release create "v${VERSION}" "${OPTIONS[@]}" "${ASSETS[@]}"

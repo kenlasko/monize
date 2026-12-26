@@ -44,6 +44,7 @@ describe("the CI workflow", () => {
     expect(needsOf(jobs.get("release") ?? "")).toEqual([
       "prepare-release",
       "build-and-push",
+      "desktop-payload",
       "desktop-windows",
       ...MAC_TRIES,
     ]);
@@ -146,16 +147,33 @@ describe("the CI workflow", () => {
     );
   });
 
-  // GitHub tags a draft when it is published, by then maybe days later.
-  it("tags the bump commit, also when a draft is published later", () => {
+  // Left to GitHub, a draft is tagged when it is published, maybe days later,
+  // and GITHUB_TOKEN may not tag an older commit once a workflow has changed.
+  it("pushes the tag, on the bump commit, before it makes the release", () => {
     expect(stepOf("release", "Commit version bump")).toContain(
       'echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"',
     );
     const create = stepOf("release", "Create GitHub release");
-    expect(create).toContain(
-      "TARGET: ${{ steps.existing.outputs.target || steps.bump.outputs.sha }}",
+    expect(create).toContain("BUMP_SHA: ${{ steps.bump.outputs.sha }}\n");
+    const pushed = create.indexOf(
+      'git push origin "${BUMP_SHA}:refs/tags/v${VERSION}"',
     );
-    expect(create).toContain('OPTIONS=(--repo "$REPO" --target "$TARGET" ');
+    expect(pushed).toBeGreaterThan(0);
+    expect(pushed).toBeLessThan(create.indexOf("gh release create"));
+    expect(create).toContain("--verify-tag");
+    expect(create).not.toContain("--target");
+  });
+
+  it("says when a re-run cannot bring the image", () => {
+    expect(jobs.get("desktop-payload")).toContain(
+      "macos: ${{ steps.upload-macos.outcome }}\n",
+    );
+    expect(
+      stepOf("desktop-payload", "Upload the staged macOS files"),
+    ).toContain("\n        id: upload-macos\n");
+    expect(stepOf("release", "Create GitHub release")).toContain(
+      "MAC_STAGED: ${{ needs.desktop-payload.outputs.macos }}\n",
+    );
   });
 
   it("bumps the version once, however often a held release is tried", () => {
