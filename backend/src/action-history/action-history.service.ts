@@ -2343,7 +2343,6 @@ export class ActionHistoryService {
       );
     }
 
-    const closedLedgers = await beginClosedLedgerGuard(manager, action.userId);
     // The legs as they are now, read before either is rewritten: their current
     // accounts join the holdings rebuild, their current securities the bond
     // guard's before-state.
@@ -2357,6 +2356,15 @@ export class ActionHistoryService {
         }),
       );
     }
+    // The holdings lock before the first row lock, as every investment write
+    // takes it (`common/db/locks.ts`), so a close cannot commit in between.
+    await lockHoldingScope(manager, [
+      ...legs.map((leg) => leg.accountId as string),
+      ...[...currentLegs.values()].flatMap((leg) =>
+        leg ? [leg.accountId] : [],
+      ),
+    ]);
+    const closedLedgers = await beginClosedLedgerGuard(manager, action.userId);
     // An undo or redo is a write of the rows like any other: refused while
     // either security is deactivated (#2323).
     await assertSecuritiesActiveIn(manager, action.userId, [
@@ -2608,6 +2616,17 @@ export class ActionHistoryService {
     // section 8), each with the cash row and lines it carried.
     const groupLegs = (before.linkedGroupLegs ?? []) as Record<string, any>[];
 
+    // The holdings lock before the first row lock, as every investment write
+    // takes it (`common/db/locks.ts`): the cash row below locks `accounts`.
+    const restoredLegs = [
+      before,
+      ...(linkedLeg ? [linkedLeg] : []),
+      ...groupLegs,
+    ];
+    await lockHoldingScope(manager, [
+      ...restoredLegs.map((leg) => leg.accountId as string),
+      ...(await exerciseLegAccountIds(manager, action.userId, restoredLegs)),
+    ]);
     const closedLedgers = await beginClosedLedgerGuard(manager, action.userId);
     await assertSecuritiesActiveIn(manager, action.userId, [
       before.securityId,

@@ -1446,7 +1446,7 @@ describe('PortfolioValueReport', () => {
           pricesComplete: true,
           unpricedSecurityIds: [],
           cashComplete: false,
-          unknownCashAccountIds: ['acc-old'],
+          unknownCashAccountIds: ['acc-old-cash'],
         },
       ]);
       mockGetPortfolioSummary.mockResolvedValue({
@@ -1454,6 +1454,7 @@ describe('PortfolioValueReport', () => {
         holdingsByAccount: [
           {
             accountId: 'acc-old',
+            cashAccountId: 'acc-old-cash',
             accountName: 'Old TFSA',
             currencyCode: 'CAD',
             totalMarketValue: 10,

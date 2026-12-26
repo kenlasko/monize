@@ -952,7 +952,9 @@ export function PortfolioValueReport() {
       // in the account list, which offers only the open ones.
       const name =
         accounts.find((a) => a.id === accountId)?.name ??
-        portfolio?.holdingsByAccount.find((a) => a.accountId === accountId)?.accountName;
+        portfolio?.holdingsByAccount.find(
+          (a) => a.accountId === accountId || a.cashAccountId === accountId,
+        )?.accountName;
       return name
         ? mainAccountName(name)
         : t('portfolioValue.incompleteUnknownAccount');

@@ -319,6 +319,35 @@ describe("Brokerage lines of a split (integration)", () => {
     expect(await shares(brokerB, fund)).toBe(8);
   });
 
+  // The replacement writes the purchase again, after the stock split that used
+  // to follow it, and the replay would then hold 6 shares instead of 12.
+  it("refuses a resent line that would replay in another order in a closed brokerage", async () => {
+    const created = await createSplit(chequingId, -600, [
+      buy(brokerA, etf, 6, 100),
+    ]);
+    await asUser(() =>
+      investments.create(userId, {
+        accountId: brokerA,
+        securityId: etf,
+        action: InvestmentAction.SPLIT,
+        transactionDate: DAY,
+        quantity: 2,
+      } as never),
+    );
+    expect(await shares(brokerA, etf)).toBe(12);
+    await asUser(() => accounts.close(userId, brokerA));
+
+    await expect(
+      asUser(() =>
+        transactions.update(userId, created.id, {
+          payeeName: "Broker plan",
+          splits: [buy(brokerA, etf, 6, 100)],
+        } as never),
+      ),
+    ).rejects.toThrow(/investments held in a closed account/);
+    expect(await shares(brokerA, etf)).toBe(12);
+  });
+
   it("follows an edit of the trade itself into the bank account that paid", async () => {
     await createSplit(chequingId, -1000, debitOrder());
     const [{ id }] = await db.query(

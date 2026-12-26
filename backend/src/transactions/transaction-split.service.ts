@@ -1173,7 +1173,7 @@ export class TransactionSplitService {
       // and holds closed accounts' shares over the whole replacement.
       const closedLedgers = bond?.bondGuard
         ? null
-        : await beginClosedLedgerGuard(m, userId);
+        : await beginClosedLedgerGuard(m, userId, { unlocked: true });
       await bondGuard.track(
         splits.map((s) => s.investmentTransaction?.securityId),
       );
@@ -1940,7 +1940,9 @@ export class TransactionSplitService {
         if (split.investmentTransaction.accountId) {
           affectedAccountIds.add(split.investmentTransaction.accountId);
         }
-        const closedLedgers = await beginClosedLedgerGuard(m, userId);
+        const closedLedgers = await beginClosedLedgerGuard(m, userId, {
+          unlocked: true,
+        });
         await this.investmentTransactionsService.reverseAndRemoveEmbedded(
           m,
           userId,

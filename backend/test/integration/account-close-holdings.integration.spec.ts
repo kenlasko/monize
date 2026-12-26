@@ -5,12 +5,14 @@ import { AccountsModule } from "@/accounts/accounts.module";
 import { AccountsService } from "@/accounts/accounts.service";
 import { Account } from "@/accounts/entities/account.entity";
 import { addDaysYMD, todayYMD } from "@/common/date-utils";
+import { withScopedDb } from "@/common/db/scoped-db";
 import { withSystemContext, withUserContext } from "@/common/db/with-context";
 import {
   ActionHistoryService,
   settlePendingHistoryWrites,
 } from "@/action-history/action-history.service";
 import { ExchangeRateService } from "@/currencies/exchange-rate.service";
+import { beginClosedLedgerGuard } from "@/securities/closed-ledger-guard";
 import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
 import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
 import { PortfolioService } from "@/securities/portfolio.service";
@@ -313,6 +315,46 @@ describe("Closing an investment account over its holdings (integration)", () => 
       await asUser(() => accounts.reopen(userId, accountId));
       await add({ quantity: 1 });
       expect(await held()).toBe(11);
+    });
+
+    it("still takes a dividend paid into an open account", async () => {
+      await db.query(
+        `INSERT INTO currencies (code, name, symbol, decimal_places)
+         VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT (code) DO NOTHING`,
+      );
+      const bank = await createTestAccount(db, userId, { name: "Bank" });
+      await add({
+        action: InvestmentAction.DIVIDEND,
+        fundingAccountId: bank.id,
+        quantity: undefined,
+        price: undefined,
+        totalAmount: 25,
+      });
+      expect(await held()).toBe(10);
+      expect(await ledger()).toHaveLength(2);
+    });
+
+    it("sees an account that closed after the write had started", async () => {
+      await asUser(() => accounts.reopen(userId, accountId));
+
+      const write = asUser(() =>
+        withScopedDb(db, async (m) => {
+          const guard = await beginClosedLedgerGuard(m, userId, {
+            unlocked: true,
+          });
+          // On another connection, so it commits while this one is open.
+          await db.query(`UPDATE accounts SET is_closed = true WHERE id = $1`, [
+            accountId,
+          ]);
+          await m.query(`DELETE FROM investment_transactions WHERE id = $1`, [
+            addedId,
+          ]);
+          await guard.verify();
+        }),
+      );
+
+      await expect(write).rejects.toThrow(REFUSAL);
+      expect(await ledger()).toHaveLength(1);
     });
 
     it("leaves writes in other accounts alone", async () => {

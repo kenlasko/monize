@@ -360,26 +360,30 @@ function DashboardContent() {
         // A linked pair is one investment account, not two.
         const investmentAccountCount = countLogicalAccounts(investmentAccounts);
         const hasInvestmentAccounts = investmentAccountCount > 0;
-        setHasInvestments(hasInvestmentAccounts);
+        // A closed account may still hold securities, which only the valuation
+        // knows, so a user with no open one waits for its answer below.
+        const onlyClosed = !hasInvestmentAccounts && allInvestmentAccounts.length > 0;
+        if (!onlyClosed) setHasInvestments(hasInvestmentAccounts);
 
         // Load investment data directly so it appears even when price refresh is
-        // skipped (outside market hours, cooldown active, etc.). A closed
-        // account may still hold securities, which only the valuation knows, so
-        // it is asked for whenever there is any investment account at all.
+        // skipped (outside market hours, cooldown active, etc.)
         if (allInvestmentAccounts.length > 0) {
           setInvestmentSummaryLoading(true);
-          Promise.all([
+          const loadPortfolio = Promise.all([
             investmentsApi.getTopMovers().catch(() => [] as TopMover[]),
             investmentsApi.getPortfolioValuation().catch(() => null),
           ])
             .then(([moversData, portfolio]) => {
               setTopMovers(moversData);
               setPortfolioValuation(portfolio);
-              if (!hasInvestmentAccounts) {
-                setHasInvestments((portfolio?.holdingsByAccount.length ?? 0) > 0);
+              // A valuation that failed says nothing about what is held: the
+              // portfolio widgets then show their own failed state.
+              if (onlyClosed) {
+                setHasInvestments(portfolio === null || portfolio.holdingsByAccount.length > 0);
               }
             })
             .finally(() => setInvestmentSummaryLoading(false));
+          if (onlyClosed) await loadPortfolio;
         } else {
           setInvestmentSummaryLoading(false);
         }

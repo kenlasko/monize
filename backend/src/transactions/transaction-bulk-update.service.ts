@@ -1202,7 +1202,9 @@ export class TransactionBulkUpdateService {
       const removedBySplitCleanup = new Set<string>();
       const removedPositions: RemovedPosition[] = [];
       const bondGuard = createBondWriteGuard(m, userId);
-      const closedLedgers = await beginClosedLedgerGuard(m, userId);
+      const closedLedgers = await beginClosedLedgerGuard(m, userId, {
+        unlocked: true,
+      });
       for (const parentId of [...lockedParents.keys()].sort()) {
         for (const acc of await this.splitService.deleteSplitSideEffects(
           parentId,

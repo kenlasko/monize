@@ -357,7 +357,6 @@ export class EmployeeOptionsService {
 
     return withScopedDb(this.dataSource, async (m) => {
       await lockHoldingScope(m, [dto.accountId]);
-      const closedLedgers = await beginClosedLedgerGuard(m, userId);
       await assertEmployeeOptionAccount(m, userId, dto.accountId);
       await assertUnderlyingSecurity(m, userId, null, dto.underlyingSecurityId);
       const underlying = await m.getRepository(Security).findOneOrFail({
@@ -437,7 +436,6 @@ export class EmployeeOptionsService {
         );
         vestTransactionIds.push(vest.id);
       }
-      await closedLedgers.verify();
       return {
         securityId: security.id,
         grantTransactionId: grant.id,

@@ -1,6 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import { tr } from "../i18n/translate";
+import { SHARE_MOVING_ACTIONS } from "./investment-replay.util";
 
 /** The refusal of a write that would change the shares a closed account holds. */
 export function closedAccountSharesError(): BadRequestException {
@@ -13,13 +14,18 @@ export function closedAccountSharesError(): BadRequestException {
 }
 
 /**
- * Each closed investment account of the user, with a digest of the ledger rows
- * its share counts are folded from: which security, what happened, how many,
- * and when. VOID rows count for nothing, so they are left out.
+ * Each investment account of the user with a digest of the ledger rows its
+ * share counts are folded from: which security, what happened, how many, and
+ * when, in the order the holdings replay reads them (`INVESTMENT_REPLAY_ORDER`:
+ * a purchase before a stock split is not the same as after it). Rows one save
+ * wrote share `created_at`, and their ids change when they are written again,
+ * so a tie is broken by what the row says. A VOID row counts for nothing, and
+ * a dividend or a fee moves no shares.
  */
-async function readClosedLedgers(
+async function readShareLedgers(
   m: EntityManager,
   userId: string,
+  scope: "closed" | "all",
 ): Promise<Map<string, string>> {
   const rows: Array<{ id: string; ledger: string }> = await m.query(
     `SELECT a.id,
@@ -28,21 +34,22 @@ async function readClosedLedgers(
                        concat_ws('|', it.security_id, it.action,
                                  it.transaction_date, it.quantity),
                        ',' ORDER BY it.security_id, it.transaction_date,
-                                    it.action, it.quantity))
+                                    it.created_at, it.action, it.quantity))
                 FROM investment_transactions it
                WHERE it.account_id = a.id
                  AND it.security_id IS NOT NULL
+                 AND it.action::text = ANY($2::text[])
                  AND it.status != 'VOID'), '') AS ledger
        FROM accounts a
       WHERE a.user_id = $1
         AND a.account_type = 'INVESTMENT'
-        AND a.is_closed = true`,
-    [userId],
+        AND (a.is_closed = true OR $3::boolean)`,
+    [userId, SHARE_MOVING_ACTIONS, scope === "all"],
   );
   return new Map(rows.map((row) => [row.id, row.ledger]));
 }
 
-/** Throws when the write moved shares in an account that was closed. */
+/** Throws when the write moved shares in an account that is closed. */
 export interface ClosedLedgerGuard {
   verify(): Promise<void>;
 }
@@ -57,25 +64,33 @@ export interface ClosedLedgerGuard {
  * or transferring shares moves no cash, and a trade paid from another account
  * moves only that account's.
  *
- * `begin` before the write, after `lockHoldingScope`; `verify` after it, in the
- * same transaction, so a refusal rolls the write back. `AccountsService.close`
- * takes the same lock, so an account cannot close between the two. Comparing
- * the ledger, rather than refusing every write that names the account, keeps an
- * edit that moves no shares possible (a description, or a split parent whose
- * Brokerage line is rebuilt as it was).
+ * `begin` before the write, `verify` after it, in the same transaction, so a
+ * refusal rolls the write back. `AccountsService.close` takes the holdings
+ * lock, so an account cannot close between the two when `begin` runs after
+ * `lockHoldingScope`. A path that reaches its holdings lock only while it
+ * writes passes `unlocked`: every account is read, so one closed in between is
+ * still compared. Comparing the ledger, rather than refusing every write that
+ * names the account, keeps an edit that moves no shares possible (a
+ * description, a dividend paid elsewhere, or a split parent whose Brokerage
+ * line is rebuilt as it was).
  */
 export async function beginClosedLedgerGuard(
   m: EntityManager,
   userId: string,
+  options: { readonly unlocked?: boolean } = {},
 ): Promise<ClosedLedgerGuard> {
-  const before = await readClosedLedgers(m, userId);
+  const before = await readShareLedgers(
+    m,
+    userId,
+    options.unlocked ? "all" : "closed",
+  );
   return {
     async verify() {
       if (before.size === 0) return;
-      const after = await readClosedLedgers(m, userId);
-      for (const [accountId, ledger] of before) {
-        const now = after.get(accountId);
-        if (now !== undefined && now !== ledger) {
+      const closedNow = await readShareLedgers(m, userId, "closed");
+      for (const [accountId, ledger] of closedNow) {
+        const was = before.get(accountId);
+        if (was !== undefined && was !== ledger) {
           throw closedAccountSharesError();
         }
       }
