@@ -1165,7 +1165,7 @@ describe('CustomReportForm', () => {
       fireEvent.change(screen.getByLabelText('Rows'), { target: { value: 'INCOME_EXPENSE' } });
       expect(screen.getByLabelText('Category Type')).toHaveValue('ALL');
       expect(screen.getByLabelText('Direction')).toHaveValue('BOTH');
-      expect(screen.getByText(/the last line is Net income/)).toBeInTheDocument();
+      expect(screen.getByText(/A total over both sides also shows Net income/)).toBeInTheDocument();
 
       // A type chosen afterwards stands through later layout changes.
       fireEvent.change(screen.getByLabelText('Category Type'), { target: { value: 'INCOME' } });

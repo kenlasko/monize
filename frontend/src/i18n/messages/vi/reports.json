@@ -2605,7 +2605,7 @@
       "incomplete": "Hãy chọn trường khác nhau cho hàng và cột, và chọn khóa thẻ khi cần.",
       "metric": "Bảng tổng hợp hiển thị tổng, số lượng hoặc giá trị trung bình.",
       "help": "Mỗi ô là số liệu của hàng và cột tương ứng. Tổng chỉ tính mỗi giao dịch một lần, và danh mục có danh mục con sẽ hiển thị một tổng phụ mà bạn có thể thu gọn.",
-      "incomeExpenseHelp": "Thu nhập đứng trước, rồi đến chi phí, mỗi phần có các danh mục bên dưới, và dòng cuối cùng là thu nhập ròng: thu nhập trừ chi phí. Chi phí hiển thị dưới dạng số tiền dương. Các khoản chuyển tiền không tính vào phần nào và được liệt kê riêng khi báo cáo bao gồm chúng.",
+      "incomeExpenseHelp": "Thu nhập đứng trước, rồi đến chi phí, mỗi phần có các danh mục bên dưới. Tổng của cả hai phía còn hiển thị thu nhập ròng: thu nhập trừ chi phí, trong đó chi phí là số tiền dương. Các khoản chuyển tiền không tính vào phía nào và được liệt kê riêng khi báo cáo bao gồm chúng.",
       "layout": "Bố cục",
       "layoutList": "Danh sách khoản nắm giữ",
       "layoutPivot": "Bảng tổng hợp",

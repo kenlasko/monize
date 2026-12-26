@@ -2605,7 +2605,7 @@
       "incomplete": "Satırlar ve sütunlar için farklı alanlar seçin; gereken yerde bir etiket anahtarı da seçin.",
       "metric": "Pivot tablo bir toplam, bir sayı veya bir ortalama gösterir.",
       "help": "Her hücre, kendi satırının ve sütununun değeridir. Toplamlar her işlemi yalnızca bir kez sayar; alt kategorileri olan bir kategori, daraltabileceğiniz bir ara toplam gösterir.",
-      "incomeExpenseHelp": "Önce gelir, ardından giderler gelir; her birinin kategorileri altında yer alır ve son satır net gelirdir: gelirden giderler çıkarılır. Giderler pozitif tutarlar olarak gösterilir. Transferler ikisine de dahil edilmez ve rapor bunları içeriyorsa ayrı olarak listelenir.",
+      "incomeExpenseHelp": "Önce gelir, ardından giderler listelenir; her birinin kategorileri altında yer alır. Her iki tarafı kapsayan bir toplam net geliri de gösterir: gelirden giderler çıkarılır ve giderler pozitif tutarlar olarak görünür. Transferler iki tarafa da dahil edilmez ve rapor bunları içeriyorsa ayrı olarak listelenir.",
       "layout": "Düzen",
       "layoutList": "Varlık listesi",
       "layoutPivot": "Pivot tablo",

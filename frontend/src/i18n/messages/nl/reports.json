@@ -2605,7 +2605,7 @@
       "incomplete": "Kies een ander veld voor de rijen en de kolommen, en een labelsleutel waar die nodig is.",
       "metric": "Een draaitabel toont een totaal, een aantal of een gemiddelde.",
       "help": "Elke cel is het cijfer voor zijn rij en kolom. Totalen tellen elke transactie één keer, en een categorie met subcategorieën toont een subtotaal dat je kunt samenvouwen.",
-      "incomeExpenseHelp": "Eerst komen de inkomsten, dan de uitgaven, elk met de bijbehorende categorieën eronder, en de laatste regel is netto-inkomsten: inkomsten min uitgaven. Uitgaven worden als positieve bedragen getoond. Overboekingen tellen bij geen van beide mee en staan apart als het rapport ze bevat.",
+      "incomeExpenseHelp": "Eerst komen de inkomsten, dan de uitgaven, elk met de bijbehorende categorieën eronder. Een totaal over beide kanten toont ook de netto-inkomsten: inkomsten min uitgaven, met uitgaven als positieve bedragen. Overboekingen tellen aan geen van beide kanten mee en staan apart als het rapport ze bevat.",
       "layout": "Indeling",
       "layoutList": "Lijst met posities",
       "layoutPivot": "Draaitabel",

@@ -2605,7 +2605,7 @@
       "incomplete": "Choisissez un champ différent pour les lignes et pour les colonnes, et une clé d'étiquette lorsqu'elle est nécessaire.",
       "metric": "Un tableau croisé dynamique affiche un total, un nombre ou une moyenne.",
       "help": "Chaque cellule est le chiffre de sa ligne et de sa colonne. Les totaux comptent chaque transaction une seule fois, et une catégorie avec des sous-catégories affiche un sous-total que vous pouvez réduire.",
-      "incomeExpenseHelp": "Les revenus viennent en premier, puis les dépenses, chacun avec ses catégories en dessous, et la dernière ligne est le revenu net : les revenus moins les dépenses. Les dépenses s’affichent en montants positifs. Les virements ne comptent ni dans les uns ni dans les autres et sont présentés à part lorsque le rapport les inclut.",
+      "incomeExpenseHelp": "Les revenus viennent en premier, puis les dépenses, chacun avec ses catégories en dessous. Un total portant sur les deux côtés affiche aussi le revenu net : les revenus moins les dépenses, celles-ci en montants positifs. Les virements ne comptent d’aucun côté et sont présentés à part lorsque le rapport les inclut.",
       "layout": "Disposition",
       "layoutList": "Liste des positions",
       "layoutPivot": "Tableau croisé dynamique",

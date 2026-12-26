@@ -2605,7 +2605,7 @@
       "incomplete": "Choose a different field for the rows and the columns, and a tag key where one is needed.",
       "metric": "A pivot table shows a total, a count or an average.",
       "help": "Each cell is the figure for its row and column. Totals count each transaction once, and a category with subcategories shows a subtotal you can fold.",
-      "incomeExpenseHelp": "Income comes first, then Expenses, each with its categories under it, and the last line is Net income: income less expenses. Expenses show as positive amounts. Transfers count in neither and are listed on their own when the report includes them.",
+      "incomeExpenseHelp": "Income comes first, then Expenses, each with its categories under it. A total over both sides also shows Net income: income less expenses, with expenses as positive amounts. Transfers count on neither side and are listed on their own when the report includes them.",
       "layout": "Layout",
       "layoutList": "Holdings list",
       "layoutPivot": "Pivot table",
