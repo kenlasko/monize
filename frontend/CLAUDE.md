@@ -112,7 +112,7 @@ npm run docs:build         # Regenerate the user docs (website/docs/) from their
 | Push, service worker, Web Share Target | `docs/frontend/pwa-push-share.md` |
 | Native shells (Electron, Capacitor): shell detection, deep links, external links, push availability | `docs/frontend/shell-contract.md` |
 | Tests, mocks, harness | `docs/frontend/testing.md` and `docs/testing-contract.md` |
-| Theme, palettes, chart colours | `docs/frontend/theming.md` |
+| Theme, palettes, chart, status colours | `docs/frontend/theming.md` |
 
 Do not invent or duplicate financial semantics in a component. Where a figure is derived, the derivation lives once in `lib/` and every surface reads it; `docs/frontend/financial-figures.md` names the helper for each one.
 

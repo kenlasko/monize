@@ -201,7 +201,7 @@ export function AccountDetailShell({
               <button
                 type="button"
                 onClick={onRetry}
-                className="text-sm font-medium text-red-600 hover:text-red-700 dark:text-red-400"
+                className="text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400"
               >
                 {t('error.retry')}
               </button>

@@ -31,7 +31,7 @@ export function HttpWarningBanner({ httpsHeadersActive }: HttpWarningBannerProps
       })}
       <button
         onClick={() => setDismissed(true)}
-        className="ml-3 text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-200 underline text-xs"
+        className="ml-3 text-amber-600 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200 underline text-xs"
         aria-label={t('httpWarningBanner.dismissAriaLabel')}
       >
         {t('httpWarningBanner.dismiss')}

@@ -67,7 +67,7 @@ html[data-ui-style='folio'] .ui-register-money {
   font-variant-numeric: tabular-nums;
 }
 html[data-ui-style='folio'] .ui-register-deposit {
-  color: var(--color-green-700);
+  color: var(--text-color-green-700);
   font-weight: 500;
 }
 html.dark[data-ui-style='folio'] .ui-register-deposit {
