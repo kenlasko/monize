@@ -56,6 +56,12 @@ test('seeds the showcase data', async ({ browser }) => {
   await test.step('budget', () => seedBudget(api, thisMonth, preferences.defaultCurrency ?? 'CAD'));
   await test.step('calendar day notes', () => seedDayNotes(api, showcaseMonth()));
 
+  // The demo seeder splits a holding into equal purchases and rounds them down,
+  // so its trades hold fewer shares than its holdings do. The snapshots replay
+  // the trades and the account list reads the holdings: rebuilt, both show one
+  // net worth.
+  await test.step('holdings from their trades', () => api.post('/holdings/rebuild'));
+
   // The balance snapshots are derived from the ledger and the exchange rates;
   // recalculating after the seed makes them use both.
   await test.step('net worth snapshots', () => api.post('/net-worth/recalculate'));

@@ -1,11 +1,16 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
-import { apiFor, waitForReady } from "../readme/session";
+import {
+  apiFor,
+  open,
+  scrollUnderHeader,
+  waitForReady,
+} from "../readme/session";
 import { loadIds, type Ids } from "../readme/ids";
 import { docShot, openDocsSession } from "./capture";
 
-// website/docs/transactions.md: on a phone, the register narrowed to one
-// account hands the header "Transactions - <account>" and the account menu
-// once the page title scrolls away. Nothing is saved.
+// website/docs/transactions.md: on a phone the register is a list of cards, and
+// narrowed to one account it hands the header "Transactions - <account>" and
+// the account menu once the page title scrolls away. Nothing is saved.
 
 let context: BrowserContext;
 let page: Page;
@@ -34,6 +39,16 @@ test.beforeEach(() => {
 
 test.afterAll(async () => {
   await context.close();
+});
+
+// Also the marketing page's picture of the phone layout (website/index.html).
+test("transactions-phone-list", async () => {
+  await open(page, "/transactions");
+  const tagged = page.getByText("Coffee run").first();
+  await expect(tagged).toBeVisible();
+  // Leave room above for the rest of the card: the tag is its last line.
+  await scrollUnderHeader(page, tagged, 72);
+  await docShot(page, "transactions-phone-list");
 });
 
 test("transactions-phone-header", async () => {
