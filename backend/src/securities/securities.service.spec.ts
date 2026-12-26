@@ -884,6 +884,35 @@ describe("SecuritiesService", () => {
       expect(result[0].lastPriceSource).toBeNull();
     });
 
+    it("marks a latest close of 0 as a write-off only when the write-off read says so", async () => {
+      const zero = (id: string) => ({
+        security_id: id,
+        source: "sell",
+        close_price: "0.0000000000",
+      });
+      securitiesRepository.find.mockResolvedValue([
+        mockSecurity,
+        { ...mockSecurity, id: "sec-2" },
+        { ...mockSecurity, id: "sec-3" },
+      ]);
+      scopedManager.query
+        .mockResolvedValueOnce([
+          zero("sec-1"),
+          zero("sec-2"),
+          { security_id: "sec-3", source: "manual", close_price: "5" },
+        ])
+        .mockResolvedValueOnce([{ security_id: "sec-1", close_price: "0" }]);
+
+      const result = await service.findAll("user-1");
+
+      expect(result.map((s) => s.isWrittenOff)).toEqual([true, false, false]);
+      // Only the zeros are asked about.
+      expect(scopedManager.query.mock.calls[1][1][0]).toEqual([
+        "sec-1",
+        "sec-2",
+      ]);
+    });
+
     it("reports no price when the stored close cannot be read as a number", async () => {
       securitiesRepository.find.mockResolvedValue([mockSecurity]);
       scopedManager.query.mockResolvedValueOnce([

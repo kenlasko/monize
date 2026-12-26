@@ -623,6 +623,7 @@ You can add, edit, and delete individual price entries for any security. This is
 - Securities no provider can price (e.g., private funds, GICs)
 - Correcting incorrect price data
 - Adding NAV prices for mutual funds
+- Writing off a security that has become worthless: add a price of **0** on the date it lost its value. From that date the holding counts as worth zero, and earlier dates keep their earlier prices. You do not need to record a sale. Also turn on **Disable automatic price updates** for the security, because any newer price replaces the 0
 
 To manage prices:
 1. Open the security's detail page and its **Price history** tab

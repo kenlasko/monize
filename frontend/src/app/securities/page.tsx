@@ -343,8 +343,8 @@ function SecuritiesContent() {
       // so it answers before the direction is applied rather than after.
       if (sortField === 'value') {
         return compareSecurityValues(
-          securityPositionValue(holdings[a.id] || 0, a.lastPrice),
-          securityPositionValue(holdings[b.id] || 0, b.lastPrice),
+          securityPositionValue(holdings[a.id] || 0, a.lastPrice, a.isWrittenOff),
+          securityPositionValue(holdings[b.id] || 0, b.lastPrice, b.isWrittenOff),
           sortDirection,
         );
       }

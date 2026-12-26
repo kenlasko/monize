@@ -87,6 +87,7 @@ import {
   readerToday,
   USER_DATED_PRICE_SOURCES,
 } from "./latest-price.util";
+import { writtenOffSecurities } from "../common/time-series/written-off-close";
 import {
   DailyPriceChange,
   PricePoint,
@@ -96,14 +97,17 @@ import {
 /**
  * A security decorated with what its most recent price row says.
  *
- * Both fields are null when the security has no prices at all. `lastPrice` is
+ * Both `last*` fields are null when the security has no prices at all. `lastPrice` is
  * the quoted close in the security's **own** currency -- nothing here converts,
  * so the securities list can multiply it by the shares held without a rate, and
- * a null is "no price", never a zero to multiply through.
+ * a null is "no price", never a zero to multiply through. `isWrittenOff` is
+ * what makes a `lastPrice` of 0 a value: a person recorded the security as
+ * worthless (`writtenOffSecurities`).
  */
 export type SecurityWithLatestPrice = Security & {
   lastPriceSource: string | null;
   lastPrice: number | null;
+  isWrittenOff: boolean;
 };
 
 /** A single {name, weight} allocation slice; weight is a decimal 0-1. */
@@ -1020,18 +1024,32 @@ export class SecuritiesService {
   ): Promise<SecurityWithLatestPrice[]> {
     if (securities.length === 0) return [];
     const ids = securities.map((s) => s.id);
-    const rows: Array<{
-      security_id: string;
-      source: string | null;
-      close_price: string | number | null;
-    }> = await withScopedDb(this.dataSource, async (m) =>
-      m.query(
-        `SELECT DISTINCT ON (security_id) security_id, source, close_price
+    const { rows, writtenOff } = await withScopedDb(
+      this.dataSource,
+      async (m) => {
+        const today = await readerToday(m);
+        const rows: Array<{
+          security_id: string;
+          source: string | null;
+          close_price: string | number | null;
+        }> = await m.query(
+          `SELECT DISTINCT ON (security_id) security_id, source, close_price
          FROM security_prices
          WHERE security_id = ANY($1::uuid[]) AND ${notAfterTodaySql("$2", "$3")}
          ORDER BY security_id, price_date DESC, created_at DESC`,
-        [ids, await readerToday(m), USER_DATED_PRICE_SOURCES],
-      ),
+          [ids, today, USER_DATED_PRICE_SOURCES],
+        );
+        // Only a latest close of 0 can be a write-off, so nothing else is asked.
+        const zeroIds = rows
+          .filter((r) => r.close_price !== null && Number(r.close_price) === 0)
+          .map((r) => r.security_id);
+        const writtenOff = await writtenOffSecurities(
+          (sql, params) => m.query(sql, params),
+          zeroIds,
+          today,
+        );
+        return { rows, writtenOff };
+      },
     );
     const latestById = new Map(rows.map((r) => [r.security_id, r]));
     return securities.map((s) => {
@@ -1051,6 +1069,7 @@ export class SecuritiesService {
         ...s,
         lastPriceSource: latest?.source ?? null,
         lastPrice: Number.isFinite(close) ? close : null,
+        isWrittenOff: writtenOff.has(s.id),
       };
     });
   }

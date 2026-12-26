@@ -114,7 +114,8 @@ export async function nearestClosesFor(
       value: Number(row.close_price),
     };
     // A close of zero or less is not a price; it is a row that says nothing,
-    // and substituting it would report a held position as worthless.
+    // and substituting it would report a held position as worthless. The zero a
+    // person recorded is `writtenOffSecurities`, answered before this lookup.
     if (!Number.isFinite(point.value) || point.value <= 0) continue;
     const existing = candidates.get(row.security_id);
     if (existing) existing.push(point);
