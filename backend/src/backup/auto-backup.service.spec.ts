@@ -3506,6 +3506,32 @@ describe("AutoBackupService", () => {
       expect(mockBackupService.exportToBuffer).not.toHaveBeenCalled();
     });
 
+    it("stores the administrator's zone in the row its first claim creates", async () => {
+      // That row is the policy from then on, so the column's UTC default would
+      // move the schedule off the administrator's clock (#3321).
+      scoped.manager.query.mockImplementation((sql: string) => {
+        if (sql.includes("last_client_timezone")) {
+          return Promise.resolve([
+            { timezone: "Pacific/Auckland", last_client_timezone: null },
+          ]);
+        }
+        // Nothing saved: the conditional UPDATE finds no row to claim.
+        return Promise.resolve(
+          sql.includes("UPDATE auto_backup_policy")
+            ? [[], 0]
+            : [[{ id: true }], 1],
+        );
+      });
+
+      await service.runManualBackup(userId);
+
+      const insert = scoped.manager.query.mock.calls.find(([sql]) =>
+        (sql as string).includes("INSERT INTO auto_backup_policy"),
+      );
+      expect(insert?.[0]).toContain("timezone");
+      expect(insert?.[1]).toEqual([expect.any(String), "Pacific/Auckland"]);
+    });
+
     it("releases the claim when the run throws", async () => {
       storePolicy({ enabled: true, folderPath: root });
       mockBackupService.exportToBuffer.mockRejectedValue(
@@ -3617,6 +3643,37 @@ describe("AutoBackupService", () => {
       expect(params[5]).toBe("Pacific/Auckland");
       expect(params[9]).toEqual(new Date("2026-04-15T14:00:00Z"));
       expect(params[10]).toBe(true);
+    });
+
+    it("does not postpone a backup that is already due when the zone moves", async () => {
+      // An unsaved policy follows the administrator's browser. Re-arming a due
+      // row before the sweep reads it would skip the backup due this hour.
+      const due = createSettings({
+        enabled: true,
+        folderPath: root,
+        timezone: "Asia/Tokyo",
+        nextBackupAt: new Date("2026-04-15T09:00:00Z"),
+      });
+      due.userId = otherUserId;
+      administratorZones({
+        timezone: "Pacific/Auckland",
+        last_client_timezone: null,
+      });
+      mockUsersRepo.find.mockResolvedValue([{ id: otherUserId }]);
+      settingsFind({ managed: [due] });
+
+      await service.handleAutoBackupCron();
+
+      const update = scoped.manager.query.mock.calls.find(
+        ([sql]) =>
+          typeof sql === "string" &&
+          sql.includes("UPDATE auto_backup_settings") &&
+          sql.includes("retention_daily"),
+      );
+      const params = update?.[1] as unknown[];
+      // The new zone is written; the due slot is left for the sweep to claim.
+      expect(params[5]).toBe("Pacific/Auckland");
+      expect(params[10]).toBe(false);
     });
 
     it("keeps a saved policy's own zone whatever the administrator's is", async () => {

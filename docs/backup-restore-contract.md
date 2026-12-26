@@ -1208,7 +1208,9 @@ are that account's own. Three consequences worth stating:
   overwritten in exactly two cases, both of them an operator asking for
   something now: a disabled policy clears it, and a change to a
   **schedule-defining** field (`frequency`, `backupTime`, `timezone`) replaces
-  it. Neither can revert a claim into the past — the claim's whole property is
+  it (on the hourly tick, only when the row is not already due: a due row keeps
+  its slot, so an unsaved policy whose zone follows the administrator's browser
+  cannot postpone a backup owed now). Neither can revert a claim into the past — the claim's whole property is
   `next_backup_at > now` and `calculateNextBackupAt` returns a future slot, so
   one future value gives way to another. Every other drift (retention, folder)
   only fills in a row that has none (`COALESCE(next_backup_at, …)`). Carrying

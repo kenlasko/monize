@@ -1180,7 +1180,7 @@ export class AutoBackupService {
     // otherwise interleave two full passes over the same rows. The claim is a
     // conditional UPDATE on the policy singleton with its own staleness bound,
     // so a replica killed mid-run frees it and there is no unlock to forget.
-    const claim = await this.claimManualRun();
+    const claim = await this.claimManualRun(policy.timezone);
     if (!claim) {
       throw new ConflictException(
         tr(
@@ -1204,8 +1204,13 @@ export class AutoBackupService {
    * staleness bound is what makes a crashed holder recoverable without a
    * janitor: a claim older than `MANUAL_RUN_CLAIM_TTL_HOURS` is takeable,
    * because a fan-out that has been running for that long is not running.
+   *
+   * `timezone` is the policy's as `loadPolicy` resolved it. Taking the claim on
+   * a deployment that has never saved creates the policy row, and from then on
+   * that row is the policy: left to the column default, pressing the button
+   * would move the schedule from the administrator's clock to UTC (#3321).
    */
-  private async claimManualRun(): Promise<string | null> {
+  private async claimManualRun(timezone: string): Promise<string | null> {
     const token = randomUUID();
     const rows = await withSystemContext(() =>
       withScopedDb(this.dataSource, (manager) =>
@@ -1231,11 +1236,11 @@ export class AutoBackupService {
       withScopedDb(this.dataSource, (manager) =>
         manager.query(
           `INSERT INTO auto_backup_policy
-             (id, manual_run_claimed_at, manual_run_claim_token)
-           VALUES (true, CURRENT_TIMESTAMP, $1)
+             (id, manual_run_claimed_at, manual_run_claim_token, timezone)
+           VALUES (true, CURRENT_TIMESTAMP, $1, $2)
            ON CONFLICT (id) DO NOTHING
            RETURNING id`,
-          [token],
+          [token, timezone],
         ),
       ),
     );
@@ -2016,6 +2021,12 @@ export class AutoBackupService {
    * user-configurable gets brought into line. `lastBackup*` is never touched,
    * and `nextBackupAt` is only armed when absent or cleared when the policy is
    * off, so a reconciled account is not re-backed-up every hour.
+   *
+   * On the hourly tick a row that is already due keeps its slot even when the
+   * schedule moved: the sweep that follows runs it and advances it on the new
+   * schedule. An unsaved policy's zone follows the administrator's browser, so
+   * re-arming here would let a trip postpone a backup that was due now. Only a
+   * save (`known`) replaces a due slot, because an operator asked for that.
    */
   private async reconcileManagedUsers(
     now: Date,
@@ -2062,7 +2073,8 @@ export class AutoBackupService {
                 userId,
                 policy,
                 now,
-                SCHEDULE_FIELDS.some((key) => current[key] !== policy[key]),
+                SCHEDULE_FIELDS.some((key) => current[key] !== policy[key]) &&
+                  (known !== undefined || !this.isDue(current, now)),
               )
             : this.insertManagedRow(userId, policy, now),
         );
@@ -2077,6 +2089,11 @@ export class AutoBackupService {
         );
       }
     }
+  }
+
+  /** Whether the sweep of this tick would pick the row up. */
+  private isDue(settings: AutoBackupSettings, now: Date): boolean {
+    return settings.nextBackupAt !== null && settings.nextBackupAt <= now;
   }
 
   /**
