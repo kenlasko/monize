@@ -313,8 +313,14 @@ test("split-transaction-cross-currency", async () => {
   const rest = dialog.locator("tbody tr").nth(1);
   const category = rest.getByPlaceholder("Select category...");
   await category.click();
-  await category.pressSequentially("Groceries");
-  await rest.getByText("Food: Groceries", { exact: true }).click();
+  // The field ignores typing for a moment after it opens.
+  await expect(async () => {
+    await category.fill("Groceries");
+    await expect(category).toHaveValue("Groceries", { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  // The list opens outside the row: take its highlighted match.
+  await category.press("Enter");
+  await expect(category).toHaveValue("Food: Groceries");
   await rest
     .getByRole("button", { name: "Add remaining to this split" })
     .click();

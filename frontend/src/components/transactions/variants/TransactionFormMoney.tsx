@@ -533,7 +533,7 @@ export function TransactionFormMoney({
         )}
         {mode !== 'transfer' && slots.createdAtSlot}
 
-        {!selectedIsJoint && <TransactionTagKeyFields model={model} />}
+        {!selectedIsJoint && <TransactionTagKeyFields model={model} className="gap-3" />}
         {tagsAndStatus}
 
         <TransactionFormAttachments

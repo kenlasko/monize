@@ -57,7 +57,7 @@ In either mode, **Split** opens the split lines in a window of their own: **OK**
 | **Amount** | Yes | The transaction amount (negative for expenses, positive for income). The **+/-** button flips the sign, the calculator button works out a figure for you, and the currency button beside it lets you enter the amount [in another currency](#foreign-currency-transactions) |
 | **Reference Number** | No | Cheque number, confirmation number, or another reference. Keep a shop's order number here: [Email Receipts](email-receipts.md) uses it to match shipping emails to the purchase for [delivery tracking](deliveries.md). The **?** beside the field says so |
 | **Description** | No | Additional notes; links in it become clickable. One line to start; it grows to show every line of a longer note |
-| **Tags** | No | One or more [tags](tags.md) for flexible labelling; the tags you used most recently are listed first. **Status** sits beside it |
+| **Tags** | No | One or more [tags](tags.md) for flexible labelling; the tags you used most recently are listed first. If you use key:value tags, [each key has its own field](tags.md#a-field-for-each-key) above it. **Status** sits beside it |
 | **Status** | No | Unreconciled, Cleared, Reconciled, or Void |
 | **Attachments** | No | Receipts, invoices, and other files (see [Attachments](#attachments)) |
 

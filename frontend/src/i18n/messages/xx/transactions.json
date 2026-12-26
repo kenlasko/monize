@@ -474,7 +474,7 @@
       "referenceNumber": "[XX-Cheque #, confirmation #...-XX]",
       "optionalDescription": "[XX-Optional description...-XX]",
       "selectTags": "[XX-Select tags...-XX]",
-      "selectTagValue": "[XX-Select a value...-XX]",
+      "selectTagValue": "[XX-Select...-XX]",
       "createNewTag": "[XX-Create new tag...-XX]"
     },
     "splitSection": {

@@ -68,7 +68,7 @@ Click **Delete** on a tag's row and confirm. When the tag is in use, the confirm
 ### Adding Tags to a Transaction
 
 1. Open the transaction form (create new or edit existing)
-2. In the **Tags** field, select one or more tags from the dropdown. The tags you used most recently are listed first.
+2. In the **Tags** field, select one or more tags from the dropdown. The tags you used most recently are listed first. If you use [key:value tags](#a-field-for-each-key), each key has a field of its own above it.
 3. Save the transaction
 
 Tags appear as coloured chips in the transaction form, showing the tag name and its colour, and as chips on the transaction's row in the register.
@@ -129,6 +129,20 @@ Other actions set the category, the payee or the description, or ask for an AI r
 Tags understand a **`key:value`** naming convention. Name a tag `country:poland`, `strategy:dividend`, or `account-owner:sam` and Monize treats the part before the colon as a **key** and the part after as its **value**. There is no migration and no separate data model -- it is simply a convention parsed from the tag name, so any tag you name this way works immediately, and tags without a colon behave exactly as before.
 
 Grouping tags under a shared key lets you slice your data by that key's values -- for example, tag several securities `country:poland`, `country:canada`, and `country:usa`, then chart how your portfolio splits across countries.
+
+### A Field for Each Key
+
+When your transactions carry `key:value` tags, the transaction form shows one dropdown per key, side by side, named after the key and listing only that key's values. With `Cost Centre:Family` and `Project:Holiday Japan`, for example, you choose **Family** under **Cost Centre** and **Holiday Japan** under **Project** instead of searching one long list for both.
+
+![The New Transaction form with a field for each tag key: Cost Centre set to Family, Project open on its own values, and Vehicle, above the Tags field](images/tags-key-fields.png)
+
+- There is nothing to switch on. A key gets its field once one of its tags is on a transaction dated today or earlier. Until then, and for a key you use only on securities, its tags stay in **Tags**.
+- Each field takes more than one value, and choosing in one never changes another.
+- The **Tags** field keeps every other tag, and **Create new tag...** A new tag such as `Project:Rome` appears, selected, in the **Project** field.
+- In the MS Money style's entry line in the register, the fields sit one under another, each with its key beside it.
+- If you have no `key:value` tags, the form has the **Tags** field alone, as before.
+
+Split lines, scheduled transactions and the bulk update keep a single tag list.
 
 ### Portfolio Allocation by Key
 

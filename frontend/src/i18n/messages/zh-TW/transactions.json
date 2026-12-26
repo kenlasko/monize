@@ -474,7 +474,7 @@
       "referenceNumber": "支票號碼、確認號碼...",
       "optionalDescription": "選填描述...",
       "selectTags": "選擇標籤...",
-      "selectTagValue": "選擇值...",
+      "selectTagValue": "選擇...",
       "createNewTag": "建立新標籤..."
     },
     "splitSection": {

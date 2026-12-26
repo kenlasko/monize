@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import type { TagKeyField } from '@/lib/tag-options';
+import { cn } from '@/lib/utils';
 import type { TransactionFormModel } from './useTransactionFormModel';
 
 type TagFieldsModel = Pick<
@@ -46,10 +47,17 @@ export function TagKeySelect({ model, field, hideLabel = false }: TagKeySelectPr
  * The key fields side by side, as many to a line as fit; nothing for a user
  * without `key:value` tags on a transaction.
  */
-export function TransactionTagKeyFields({ model }: { model: TagFieldsModel }) {
+export function TransactionTagKeyFields({
+  model,
+  className = 'gap-4',
+}: {
+  model: TagFieldsModel;
+  /** The host grid's own gap, so the fields line up with the ones around them. */
+  className?: string;
+}) {
   if (model.tagKeyFields.length === 0) return null;
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-3">
+    <div className={cn('grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]', className)}>
       {model.tagKeyFields.map((field) => (
         <TagKeySelect key={field.key} model={model} field={field} />
       ))}

@@ -474,7 +474,7 @@
       "referenceNumber": "수표 번호, 확인 번호...",
       "optionalDescription": "선택적 설명...",
       "selectTags": "태그 선택...",
-      "selectTagValue": "값 선택...",
+      "selectTagValue": "선택...",
       "createNewTag": "새 태그 만들기..."
     },
     "splitSection": {
