@@ -115,11 +115,11 @@ describe("Net-worth exclusion of an investment pair (integration)", () => {
   });
 
   describe("the migration that heals pairs saved before", () => {
-    const heal = async () => {
+    const heal = async (
+      migration = "_investment_pair_net_worth_exclusion.sql",
+    ) => {
       const dir = join(__dirname, "../../../database/migrations");
-      const file = readdirSync(dir).find((name) =>
-        name.endsWith("_investment_pair_net_worth_exclusion.sql"),
-      )!;
+      const file = readdirSync(dir).find((name) => name.endsWith(migration))!;
       await db.query(readFileSync(join(dir, file), "utf8"));
     };
     const store = (id: string, excluded: boolean) =>
@@ -133,6 +133,70 @@ describe("Net-worth exclusion of an investment pair (integration)", () => {
       await db.query(`UPDATE accounts SET is_closed = true`);
       await heal();
       expect(await flags()).toEqual({ brokerage: true, cash: true });
+    });
+
+    describe("for a grantee who excluded a shared brokerage", () => {
+      const JOINT = "_joint_pair_net_worth_exclusion.sql";
+      let granteeId: string;
+      let delegationId: string;
+
+      const share = (id: string, joint = true) =>
+        db.query(
+          `INSERT INTO account_delegate_grants
+             (delegation_id, account_id, can_read, is_joint)
+           VALUES ($1, $2, true, $3)`,
+          [delegationId, id, joint],
+        );
+      const exclude = (id: string) =>
+        db.query(
+          `INSERT INTO delegate_net_worth_exclusions (delegate_user_id, account_id)
+           VALUES ($1, $2)`,
+          [granteeId, id],
+        );
+      const excluded = async () =>
+        (
+          await db.query(
+            `SELECT account_id FROM delegate_net_worth_exclusions
+              WHERE delegate_user_id = $1`,
+            [granteeId],
+          )
+        )
+          .map((row: { account_id: string }) => row.account_id)
+          .sort();
+
+      beforeEach(async () => {
+        granteeId = (await createTestUserDirect(db)).id;
+        [{ id: delegationId }] = await db.query(
+          `INSERT INTO account_delegates (owner_user_id, delegate_user_id, status)
+           VALUES ($1, $2, 'active') RETURNING id`,
+          [userId, granteeId],
+        );
+        await share(brokerageId);
+      });
+
+      it("excludes the cash shared with them as joint too, once", async () => {
+        await share(cashId);
+        await exclude(brokerageId);
+        await heal(JOINT);
+        await heal(JOINT);
+        expect(await excluded()).toEqual([brokerageId, cashId].sort());
+        // The owner's own setting is another matter.
+        expect(await flags()).toEqual({ brokerage: false, cash: false });
+      });
+
+      it("leaves cash that is not shared as joint alone", async () => {
+        await share(cashId, false);
+        await exclude(brokerageId);
+        await heal(JOINT);
+        expect(await excluded()).toEqual([brokerageId]);
+      });
+
+      it("leaves the brokerage alone when only the cash is excluded", async () => {
+        await share(cashId);
+        await exclude(cashId);
+        await heal(JOINT);
+        expect(await excluded()).toEqual([cashId]);
+      });
     });
 
     it("leaves a brokerage alone when only its cash is excluded", async () => {

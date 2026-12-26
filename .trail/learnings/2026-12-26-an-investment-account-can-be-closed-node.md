@@ -23,7 +23,8 @@ Comparing rows without their replay order: saving a split again rewrites its row
 Reading only the accounts already closed when the write starts: a close that commits while a split delete waits for the lock was missed.
 
 ## Watch out
-A new investment write path has to take the guard; nothing scans for one that forgets it.
+A new investment write path has to take the guard; `closed-ledger-guard.guard.spec.ts` fails for one that forgets it, but cannot see SQL whose table name is computed.
+A repeat KMyMoney sync still writes to a closed account, because the sync was designed that way.
 A stock split on a closed account needs the account reopened first.
 The user's "delete all investment transactions" is not guarded on purpose.
 Holdings of 0.0001 shares or more still count as held; a smaller residue does not.
