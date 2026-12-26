@@ -445,7 +445,10 @@ A Transfer category may be chosen in a report's category filter and is a
 group of its own when grouping by category. It holds only transfer legs, so
 without Include transfers or a transfer measure it matches nothing; the
 builder turns Include transfers on when one is chosen, and the server does not
-infer it (a saved report means what it says).
+infer it (a saved report means what it says). The filter's *Transfers* entry
+(the `transfer` pseudo-id: every transfer leg, whatever category it holds)
+follows the same rule. Its *Uncategorized* entry matches what the Uncategorized
+category type matches, so never a transfer leg.
 
 With Include transfers and no measure, every report reads transfer legs as
 today: each leg is its own cell, judged by the report's direction, under the

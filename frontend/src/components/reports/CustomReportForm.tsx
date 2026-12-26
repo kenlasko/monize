@@ -42,6 +42,7 @@ import { PivotLayoutEditor, isPivotLayoutComplete } from '@/components/reports/P
 import { Account } from '@/types/account';
 import { Category, CategoryGroup } from '@/types/category';
 import { isTransferCategory } from '@/lib/category-type';
+import type { SpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { Payee } from '@/types/payee';
 import { Tag } from '@/types/tag';
 import { accountsApi } from '@/lib/accounts';
@@ -68,6 +69,9 @@ function isConditionFinished(condition: FilterCondition): boolean {
   if (condition.field === 'tagPattern') return activeTagMatchRules(condition.tagRules).length > 0;
   return Boolean(condition.value);
 }
+
+/** The category filter's Transfers entry. */
+const TRANSFERS_FILTER_ID: SpecialCategoryFilterId = 'transfer';
 
 /** Convert legacy flat filters to the new filterGroups format */
 function convertLegacyFilters(filters: CustomReport['filters']): FilterGroup[] {
@@ -277,21 +281,25 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   const watchMetric = useWatch({ control, name: 'metric' });
   const watchName = useWatch({ control, name: 'name' });
 
-  // A Transfer category holds transfer legs only, so a filter naming one
-  // matches nothing without them: choosing one turns Include transfers on
+  // A Transfer category holds transfer legs only, and so does the filter's
+  // Transfers entry, so a filter naming either matches nothing without them:
+  // choosing one turns Include transfers on
   // (docs/specs/transfer-categories.md section 8.1). The server does not infer
   // it; a saved report means what it says.
   const handleFilterGroupsChange = (groups: FilterGroup[]) => {
-    const transferIds = new Set(categories.filter(isTransferCategory).map((c) => c.id));
+    const transferIds = new Set<string>([
+      TRANSFERS_FILTER_ID,
+      ...categories.filter(isTransferCategory).map((c) => c.id),
+    ]);
     const before = new Set(
       filterGroups.flatMap((g) => g.conditions).filter((c) => c.field === 'category').flatMap((c) => [c.value].flat()),
     );
-    const namesNewTransferCategory = groups
+    const namesNewTransfers = groups
       .flatMap((g) => g.conditions)
       .filter((c) => c.field === 'category')
       .flatMap((c) => [c.value].flat())
       .some((id) => transferIds.has(id) && !before.has(id));
-    if (namesNewTransferCategory) setValue('includeTransfers', true, { shouldDirty: true });
+    if (namesNewTransfers) setValue('includeTransfers', true, { shouldDirty: true });
     setFilterGroups(groups);
   };
 

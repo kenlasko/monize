@@ -64,7 +64,7 @@ vi.mock('@/components/ui/ColorPicker', () => ({
 vi.mock('@/components/reports/FilterBuilder', () => ({
   FilterBuilder: ({ onChange }: any) => (
     <div data-testid="filter-builder">
-      {['cat-food', 'cat-savings'].map((id) => (
+      {['cat-food', 'cat-savings', 'uncategorized', 'transfer'].map((id) => (
         <button
           key={id}
           type="button"
@@ -514,6 +514,20 @@ describe('CustomReportForm', () => {
       expect(checkbox.checked).toBe(false);
       await act(async () => {
         fireEvent.click(screen.getByText('pick cat-savings'));
+      });
+      expect(checkbox.checked).toBe(true);
+    });
+
+    it('turns Include transfers on when a filter names Transfers, not Uncategorized', async () => {
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      await screen.findByLabelText('Transfer Measure');
+      const checkbox = screen.getByLabelText('Include transfers') as HTMLInputElement;
+      await act(async () => {
+        fireEvent.click(screen.getByText('pick uncategorized'));
+      });
+      expect(checkbox.checked).toBe(false);
+      await act(async () => {
+        fireEvent.click(screen.getByText('pick transfer'));
       });
       expect(checkbox.checked).toBe(true);
     });
