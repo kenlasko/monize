@@ -74,6 +74,13 @@ export const MNY_ACTION = {
   INTEREST: 4,
   /** Second reinvestment variant; the 3-versus-5 distinction is unconfirmed. */
   REINVEST_ALT: 5,
+  /**
+   * Money's "Other Expense" activity: cash out for a security, no shares
+   * moved. Named by the reporter of issue #3297 against Money's own register,
+   * in a file with 778 of them; Money 2000's equivalent is 13. Its neighbours
+   * 6 and 8 have no name and appear in no file here, so they stay unknown.
+   */
+  OTHER_EXPENSE: 7,
   /** Reinvested distribution: opens lots, and the cash never lands. */
   REINVEST: 9,
   /**
@@ -207,6 +214,7 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
   [MNY_ACTION.DIVIDEND, InvestmentAction.DIVIDEND],
   [MNY_ACTION.INTEREST, InvestmentAction.INTEREST],
   [MNY_ACTION.REINVEST_ALT, InvestmentAction.REINVEST],
+  [MNY_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
   [MNY_ACTION.REINVEST, InvestmentAction.REINVEST],
   // Money's activity vocabulary now exists 1:1 in Monize (issue #1149), so
   // nothing is collapsed: the income kind -- interest versus short- versus
@@ -265,8 +273,9 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
  * The `act` 10 / 24 / 26 / 30 distribution family is the converse: each is
  * named by issue #1149's reporter against Money's own register and
  * corroborated by Money's QIF vocabulary, but no file available here carries
- * one, so their `TRN_INV` shape and lot behaviour are unmeasured. Both kinds
- * are mapped and reported, which is the rule. Codes 17, 18 and 20 turned up
+ * one, so their `TRN_INV` shape and lot behaviour are unmeasured. `act` 7 is
+ * the same: issue #3297's reporter named it and no file here carries one. Both
+ * kinds are mapped and reported, which is the rule. Codes 17, 18 and 20 turned up
  * in real files with no lot and no name to explain them and were skipped
  * until the maintainer's file named them as employee stock option events
  * (issue #3166); 19, the exercise between them, left it when the options
@@ -280,6 +289,7 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
  */
 export const MNY_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set([
   MNY_ACTION.REINVEST_ALT,
+  MNY_ACTION.OTHER_EXPENSE,
   MNY_ACTION.CAPITAL_GAIN,
   MNY_ACTION.REINVEST_INTEREST,
   MNY_ACTION.ST_CAPITAL_GAINS_DIST,
@@ -295,13 +305,15 @@ export const MNY_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set([
  * `act` 3 and 4 are measured: every such row in both Money Plus files is
  * absent from `TRN_INV`. The `act` 24 / 26 cash capital-gain distributions
  * are inferred to share the shape -- they are cash payouts exactly like 3 and
- * 4, and no available file carries one to measure. Membership here only
+ * 4, and no available file carries one to measure. So is `act` 7, whose Money
+ * 2000 equivalent is measured without one. Membership here only
  * suppresses the missing-detail warning; a detail row, if a file does supply
  * one, is still read and used.
  */
 const CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
   MNY_ACTION.DIVIDEND,
   MNY_ACTION.INTEREST,
+  MNY_ACTION.OTHER_EXPENSE,
   MNY_ACTION.ST_CAPITAL_GAINS_DIST,
   MNY_ACTION.LT_CAPITAL_GAINS_DIST,
 ]);
@@ -363,8 +375,8 @@ export function isUnconfirmedInvestmentAction(
  * False for the actions that carry no `TRN_INV` row -- the cash distributions.
  * Both Money Plus files confirm the measured half: every `act` 3 and `act` 4
  * row is absent from `TRN_INV`, and every other action they contain has a row
- * there. The `act` 24 / 26 members are inferred from being the same kind of
- * cash payout; see `CASH_ONLY_ACTIONS`.
+ * there. The `act` 7, 24 and 26 members are inferred from moving cash and no
+ * shares; see `CASH_ONLY_ACTIONS`.
  */
 export function hasInvestmentDetail(
   act: number,

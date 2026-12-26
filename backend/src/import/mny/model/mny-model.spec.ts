@@ -203,6 +203,7 @@ describe("mapInvestmentAction", () => {
     [MNY_ACTION.REINVEST_INTEREST, InvestmentAction.REINVEST_INTEREST],
     [MNY_ACTION.CONTRIBUTION, InvestmentAction.ADD_SHARES],
     [MNY_ACTION.REINVEST_ALT, InvestmentAction.REINVEST],
+    [MNY_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
     [MNY_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
     [MNY_ACTION.ST_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_SHORT],
     [MNY_ACTION.LT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_LONG],
@@ -371,9 +372,10 @@ describe("mapInvestmentAction", () => {
     // nothing about it is assumed any more. So are 27 and 29: issue #2962's
     // Money Plus file stores them exactly as it stores act 9. The rest of the
     // issue-#1149 family (10, 24, 26, 30) stays flagged until a file measures
-    // its TRN_INV shape.
+    // its TRN_INV shape, as is 7, which issue #3297's reporter named.
     expect([...MNY_UNCONFIRMED_ACTIONS].sort((a, b) => a - b)).toEqual([
       MNY_ACTION.REINVEST_ALT,
+      MNY_ACTION.OTHER_EXPENSE,
       MNY_ACTION.REINVEST_INTEREST,
       MNY_ACTION.CAPITAL_GAIN,
       MNY_ACTION.ST_CAPITAL_GAINS_DIST,
@@ -392,6 +394,9 @@ describe("mapInvestmentAction", () => {
     expect(
       hasInvestmentDetail(MNY_ACTION.LT_CAPITAL_GAINS_DIST, "moneyPlus"),
     ).toBe(false);
+    expect(hasInvestmentDetail(MNY_ACTION.OTHER_EXPENSE, "moneyPlus")).toBe(
+      false,
+    );
     expect(hasInvestmentDetail(MNY_ACTION.BUY, "moneyPlus")).toBe(true);
     expect(hasInvestmentDetail(MNY_ACTION.SELL, "moneyPlus")).toBe(true);
     // The reinvested distributions buy shares, so their detail is expected.

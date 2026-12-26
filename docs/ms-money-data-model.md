@@ -420,6 +420,7 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | 3 | Cash dividend | **no** | 1,090 of 1,090 | DIVIDEND, amount from `TRN.amt` |
 | 4 | Interest paid to cash | **no** | — | INTEREST, amount from `TRN.amt` |
 | 5 | Reinvest (variant) | yes | — | REINVEST + warning |
+| 7 | Other Expense | ? | — | MISC_EXPENSE + warning, amount from `TRN.amt` |
 | 9 | Reinvested distribution | yes | **0 of 1,020** | REINVEST |
 | 10 | Reinvest Interest | ? | — | REINVEST_INTEREST + warning |
 | 12 | Add Shares: units credited to a plan account | yes | **0 of 92** | REINVEST + warning |
@@ -446,7 +447,9 @@ reinvestment is (`grftt` 16, `TRN.amt` negative, a `TRN_INV` row with a nonzero
 `qty` and `dPrice`, no `TRN_XFER` link), every holding and balance they touched
 imported equal to Money's, and they left `MNY_UNCONFIRMED_ACTIONS`. No file
 measured here carries 10, 24, 26 or 30, so their `TRN_INV` shape is still marked
-`?` above. Those, and 5, 12 and 14, are listed in `MNY_UNCONFIRMED_ACTIONS`, so
+`?` above. Nor does one carry 7, which issue #3297's reporter named against
+Money's register in a Money Plus file with 778 of them; Money 2000's Other
+Expense is 13. Those, and 5 and 14, are listed in `MNY_UNCONFIRMED_ACTIONS`, so
 every transaction mapped through them carries a warning rather than a silent
 mapping. `act` 4 is the code that
 graduated: its cash-only shape was measured on both Money Plus files, issue
