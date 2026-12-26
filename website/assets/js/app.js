@@ -293,7 +293,8 @@ function loadReleases(){
   github('https://api.github.com/repos/kenlasko/monize/releases?per_page=6').then(function(list){
     if(!Array.isArray(list)) return;
     var full  = list.filter(function(r){ return !r.prerelease && !r.draft; });
-    var betas = list.filter(function(r){ return r.prerelease && /^v\d+\.\d+\.\d+-beta\.\d+(\.\d+)?$/.test(r.tag_name); });
+    /* desktop/src/ci-workflow.spec.ts reads this line, to hold it to the tags the build gives a beta. */
+    var betas = list.filter(function(rel){ return rel.prerelease && /^v\d+\.\d+\.\d+-beta\.\d+(\.\d+)?$/.test(rel.tag_name); });
     var win = newest(full,FILES.win), mac = newest(full,FILES.mac);
     var winBeta = newest(betas,FILES.win), macBeta = newest(betas,FILES.mac);
     if(win) offer('win','Download for Windows',win,'Version');
