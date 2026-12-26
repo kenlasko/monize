@@ -2963,7 +2963,7 @@ describe("ImportInvestmentProcessorService", () => {
       expect(ctx.affectedAccountIds.has("acc-chequing")).toBe(true);
     });
 
-    it("XOut creates a cash transaction and a linked transaction in the transfer account", async () => {
+    it("XOut with a negative amount naming an account is money arriving from it (#3302)", async () => {
       const accountMap = new Map<string, string | null>();
       accountMap.set("Savings", "acc-savings");
       const ctx = makeContext({ accountMap });
@@ -2983,7 +2983,7 @@ describe("ImportInvestmentProcessorService", () => {
         action: "XOut",
         date: "2025-01-20",
         amount: -500,
-        payee: "Withdrawal",
+        payee: "Deposit",
         isTransfer: true,
         transferAccount: "Savings",
       };
@@ -2995,13 +2995,13 @@ describe("ImportInvestmentProcessorService", () => {
       const saveCalls = managerOf(ctx).save.mock.calls;
       const cashTxSave = saveCalls.find(
         (call: any) =>
-          call[0]?.accountId === accountId && call[0]?.amount === -500,
+          call[0]?.accountId === accountId && call[0]?.amount === 500,
       );
       expect(cashTxSave).toBeDefined();
 
       const linkedTxSave = saveCalls.find(
         (call: any) =>
-          call[0]?.accountId === "acc-savings" && call[0]?.amount === 500,
+          call[0]?.accountId === "acc-savings" && call[0]?.amount === -500,
       );
       expect(linkedTxSave).toBeDefined();
     });

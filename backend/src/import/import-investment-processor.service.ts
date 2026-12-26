@@ -558,9 +558,8 @@ export class ImportInvestmentProcessorService {
       }
     }
 
-    // Quicken XOut uses positive amounts even though money is leaving the
-    // account; signed, the cash transaction decreases the source balance and
-    // matches the linked one the counterpart XIn entry creates.
+    // Signed as the cash account holds it, whatever sign the file gives the
+    // action, so it matches the linked row the counterpart entry creates.
     const cashAmount = qifCashTransferAmount(qifTx);
     // Shared derivation -- unlike the old inline ternary this honours a
     // source-flagged void, so a cancelled transfer never lands live.

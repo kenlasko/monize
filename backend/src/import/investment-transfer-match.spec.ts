@@ -97,15 +97,24 @@ describe("investment transfer matching", () => {
     it("signs each amount as its own account holds it", () => {
       const rows = [
         xout(100),
-        xout(-100),
         { ...xout(100), action: "WithdrwX" },
         { ...xout(-100), action: "Cash" },
+        { ...xout(-100), action: "XIn" },
       ];
       const index = indexOf(rows, []);
       expect(rows.map((row) => index.byRow.get(row)?.amount)).toEqual([
         -100, -100, -100, -100,
       ]);
       expect(index.groups.size).toBe(1);
+    });
+
+    it("pairs a negative XOut, money arriving, with the XOut that sends it", async () => {
+      const paid = xout(100);
+      const received = { ...xin(-135), action: "XOut" };
+      const index = indexOf([paid], [received]);
+      expect(index.byRow.get(received)?.amount).toBe(135);
+      expect(await plansFor(index, [paid], "usd")).toEqual(["pair 135"]);
+      expect(await plansFor(index, [received], "cad")).toEqual(["pair -100"]);
     });
 
     it.each([
