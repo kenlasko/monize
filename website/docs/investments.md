@@ -465,8 +465,8 @@ Click **+ New Security**, or **Edit** on a security's row, to open the security 
 | Field | Description |
 |-------|-------------|
 | **Symbol** | Ticker symbol (e.g., AAPL, VGRO.TO) |
-| **Name** | Full name (e.g., Apple Inc.) |
 | **ISIN** | The security's 12-character international code (ISO 6166), such as `US0378331005`. Optional. **Lookup** fills it in when the price provider reports it (London Stock Exchange and Deutsche Börse do). The last digit is checked, so a mistyped code is refused. The same fund listed on two exchanges has one ISIN, so several securities may share it |
+| **Name** | Full name (e.g., Apple Inc.) |
 | **Type** | Stock, ETF, Mutual Fund, Bond, Option, Employee stock option, Cryptocurrency, or Other. An option type adds its option details; see [Option Securities](#option-securities) |
 | **Exchange** | Stock exchange (NYSE, NASDAQ, TSX, etc.), filled in from the ticker |
 | **Currency** | The currency the security trades in |

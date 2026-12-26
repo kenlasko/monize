@@ -2548,6 +2548,11 @@
     "drill": "顯示 {where} 中的交易：{amount}",
     "drillAll": "顯示報表中的所有交易：{amount}",
     "special": {
+      "income": "收入",
+      "expense": "支出",
+      "transfers": "轉帳",
+      "netIncome": "淨收入",
+      "overallTotal": "整體總計",
       "uncategorized": "未分類",
       "noCategory": "無類別",
       "noGroup": "無群組",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "類別",
+      "INCOME_EXPENSE": "收入與支出",
       "CATEGORY_GROUP": "類別群組",
       "PAYEE": "收款人",
       "ACCOUNT": "帳戶",
@@ -2599,6 +2605,7 @@
       "incomplete": "列與欄請選擇不同的欄位，需要時還要選擇標籤鍵。",
       "metric": "樞紐分析表顯示合計、計數或平均值。",
       "help": "每個儲存格是其所在列與欄的數值。總計中每筆交易只計算一次，含有子類別的類別會顯示可收合的小計。",
+      "incomeExpenseHelp": "先列出收入，再列出支出，各自的類別列在其下。涵蓋收支兩方的總金額還會顯示淨收入，即收入減去支出，其中支出顯示為正數金額。轉帳不計入任何一方，報表包含轉帳時會單獨列出。",
       "layout": "版面配置",
       "layoutList": "持股清單",
       "layoutPivot": "樞紐分析表",

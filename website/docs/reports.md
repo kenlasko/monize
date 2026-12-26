@@ -490,7 +490,7 @@ A pivot table lays two fields out against each other, one down the side and one 
 
 | Setting | Options |
 |---------|---------|
-| **Rows** / **Columns** | Category, Category group, Payee, Account, Account type, Tag, Tag key, Year, Quarter, Month or Week. The two must differ, except two different tag keys |
+| **Rows** / **Columns** | Category, Income and expenses, Category group, Payee, Account, Account type, Tag, Tag key, Year, Quarter, Month or Week. The two must differ, except two different tag keys. **Income and expenses** already holds the categories, so it cannot be paired with **Category** |
 | **Tag key** | With **Tag key**, the key whose values become the headers: with tags named `Project:Trip A` and `Project:Trip B`, the key `Project` gives a **Trip A** and a **Trip B** header. Spellings that differ only in case or spacing (`project: Trip A`) share one header. A transaction with no value for the key sits under **No Project** |
 | **Order rows by** / **Order columns by** | Name (A to Z or Z to A) or Total (highest or lowest first), each axis on its own. Periods in name order run in date order; Uncategorized, Untagged and the other "none" headers always come last |
 | **Show percentages** | No percentage, or each figure as a percent of its row total, its column total or the grand total |
@@ -512,7 +512,25 @@ A transaction can carry more than one tag, so on a **Tag** or **Tag key** axis i
 
 When a figure needs an exchange rate Monize does not have, it shows as unknown with the part that could be converted beside it, and the report names the missing rate. A table with more than 2,000 rows or 200 columns is refused; choose a coarser field or narrow the filters.
 
+The table scrolls in its own area, about one screen high. The column headers, the first column and the closing line stay in view while the rest moves. This holds for every pivot table, investment ones included.
+
 Click a figure to open the Transactions page filtered by both its row and its column (a cell), by one of them (a total), or by the report alone (the grand total). **Untagged** opens the transactions with no tag. A header the Transactions page cannot filter by, such as **No payee**, a payee typed without being saved, or **No Project**, leaves its figures as plain text rather than opening a list with more in it than the figure. On the report, **Swap rows and columns** turns the table without editing it, and **Export** saves the table in the orientation you see as CSV, which opens in Excel, or as PDF, with every row, folded or not. With **Show percentages**, the CSV has a percentage column beside each column of figures.
+
+#### Income and Expenses Report
+
+Choose **Income and expenses** for the **Rows** or the **Columns** to lay the table out as an income statement: **Income** with its categories and subcategories, then **Expenses** with theirs, each with a subtotal you can fold, and **Net income** as the last line. Pair it with a period to compare months, quarters or years, or with **Account** or **Tag** to compare those. Choosing it sets the report's **Category Type** and **Direction** to include both sides.
+
+![An Income and expenses pivot table by month, closing on Net income](images/report-pivot-income-expenses.png)
+
+- **Expenses are positive amounts**, and **Net income** is income less expenses. A category that got back more than it spent shows a negative figure
+- **Uncategorized** transactions sit together on one row: under **Income** when they add up to money in over the report's period, under **Expenses** otherwise
+- **Transfers** count in neither. When the report includes them, they have a section of their own below **Net income**, and the table closes on an **Overall total** of the two. A transfer between two accounts that are both in the report cancels out and shows as zero
+- **Order rows by** sorts the categories within **Income** and within **Expenses**; Income always comes first
+- **Show percentages** takes a category as a share of its own section, so Fuel is a percentage of **Expenses**
+- With **Transaction Count** or **Average Amount** there is no **Net income** line, and the table closes on **Total**
+- When you narrow **Direction** or **Category Type** to one side, a **Total Amount** table also closes on **Total** instead of **Net income**. If it then holds more than one section, such as **Expenses** and **Transfers**, expenses show as negative amounts, so that the sections add up to the **Total**
+
+Click **Income**, **Expenses**, **Net income** or **Transfers** to open the transactions of that section. A dividend, a fee or a tax that you gave a category on an [investment transaction](investments.md#fees-and-taxes) counts in the figure, but the Transactions page does not list it, so there the list adds up to less.
 
 ### Viewing a Custom Report
 

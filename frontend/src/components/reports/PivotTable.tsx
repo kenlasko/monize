@@ -17,6 +17,38 @@ import {
   type PivotResult,
 } from '@/types/pivot';
 
+/**
+ * The table scrolls in its own box, both ways: a header cannot stick to the
+ * page from inside one that scrolls sideways. `isolate` keeps the cells'
+ * stacking order below the page's own header and menus. The scroll padding is
+ * about the pinned cells' size, so a figure reached with Tab stops beside them
+ * instead of under them.
+ */
+const SCROLL_CLASS =
+  'isolate max-h-[75dvh] overflow-auto scrollbar-slim scroll-pt-12 scroll-pb-16 sm:scroll-pl-64';
+
+/**
+ * Cells that stay put while the rest scrolls under them. Each paints its own
+ * opaque background, never its row's, and draws its own hairline: a collapsed
+ * border stays behind with the rows. The half of one that lies inside the cell
+ * (Folio rules a table top and bottom, Money every cell) goes with it and
+ * leaves a clear strip, so each cell sticks a pixel past the edge it holds.
+ */
+const PINNED_HEAD_CLASS =
+  'sticky -top-px bg-white dark:bg-gray-800 shadow-[0_1px_0_0_var(--color-gray-200)] dark:shadow-[0_1px_0_0_var(--color-gray-700)]';
+const PINNED_FOOT_CLASS =
+  'sticky -bottom-px bg-gray-50 dark:bg-gray-800 shadow-[0_-1px_0_0_var(--color-gray-200)] dark:shadow-[0_-1px_0_0_var(--color-gray-700)]';
+const PINNED_COLUMN_CLASS = 'sticky -left-px';
+
+/** A line of an income statement (Income, Expenses, Net income, Transfers), set apart from the categories under it. */
+const isStatementLine = ({ special }: PivotHeader): boolean =>
+  special === 'income' || special === 'expense' || special === 'transfers' || special === 'netIncome';
+
+const STATEMENT_LINE_CLASS = 'font-bold bg-gray-100 dark:bg-gray-700';
+
+/** Whether a column's figures sum others in the table, and so read in bold. */
+const isSumColumn = (column: PivotHeader): boolean => !!column.subtotal || isStatementLine(column);
+
 export interface PivotTableProps {
   pivot: PivotResult;
   /** A figure's value as the reader reads it (money, or a count). */
@@ -51,7 +83,8 @@ export interface PivotTableProps {
  * (docs/specs/custom-report-pivot.md section 6): the row field down the side,
  * indented under collapsible subtotals; the column field across the top;
  * row, column and grand totals in bold; a partial figure marked; a share of
- * the row, column or grand total under each figure when one is asked for.
+ * the row, column or grand total under each figure when one is asked for. The
+ * headers, the row names and the closing line stay in view as it scrolls.
  */
 export function PivotTable({
   pivot: original,
@@ -78,8 +111,19 @@ export function PivotTable({
   const rows = useMemo(() => visiblePivotHeaders(pivot.rows.headers, collapsed), [pivot, collapsed]);
   const columns = pivot.columns.headers;
   const showsShare = pivot.percentOf !== PivotPercentOf.NONE;
-  const { valueText, shareText, figureWithShare, rowLabel, columnLabel, corner, overlapNote, onExportCsv, onExportPdf } =
-    usePivotPresentation(pivot, { formatValue, headerLabel, fieldLabel }, { title, filename: exportFilename });
+  const {
+    valueText,
+    shareText,
+    figureWithShare,
+    rowLabel,
+    columnLabel,
+    totalRow,
+    totalColumn,
+    corner,
+    overlapNote,
+    onExportCsv,
+    onExportPdf,
+  } = usePivotPresentation(pivot, { formatValue, headerLabel, fieldLabel }, { title, filename: exportFilename });
 
   const toggle = (key: string) =>
     setCollapsed((current) => {
@@ -93,7 +137,7 @@ export function PivotTable({
     figure: PivotFigure | undefined,
     row: PivotHeader | undefined,
     column: PivotHeader | undefined,
-    emphasis: boolean,
+    className?: string,
   ) => {
     const content = figure ? (
       <>
@@ -109,7 +153,7 @@ export function PivotTable({
     return (
       <td
         key={column ? `c:${column.key}` : 'total'}
-        className={cn(TD_CLASS, 'whitespace-nowrap text-right', emphasis && 'font-semibold bg-gray-50 dark:bg-gray-800/60')}
+        className={cn(TD_CLASS, 'whitespace-nowrap text-right', className)}
       >
         {figure && onDrill && (canDrill?.(row, column) ?? true) ? (
           <button
@@ -153,35 +197,43 @@ export function PivotTable({
           {overlapNote}
         </p>
       )}
-      <div className="overflow-x-auto">
+      <div className={SCROLL_CLASS} data-testid="pivot-scroll">
         <table className={TABLE_CLASS} data-testid="pivot-table">
           <thead>
             <tr>
-              <th scope="col" className={cn(TH_CLASS, 'text-left sticky left-0 bg-white dark:bg-gray-800')}>
+              <th scope="col" className={cn(TH_CLASS, PINNED_HEAD_CLASS, PINNED_COLUMN_CLASS, 'z-30 text-left')}>
                 {corner}
               </th>
               {columns.map((column) => (
                 <th
                   key={column.key}
                   scope="col"
-                  className={cn(TH_CLASS, 'text-right whitespace-nowrap', column.subtotal && 'font-bold')}
+                  className={cn(TH_CLASS, PINNED_HEAD_CLASS, 'z-20 text-right whitespace-nowrap', isSumColumn(column) && 'font-bold')}
                 >
                   {columnLabel(column)}
                 </th>
               ))}
-              <th scope="col" className={cn(TH_CLASS, 'text-right font-bold')}>
-                {t('pivot.total')}
+              <th scope="col" className={cn(TH_CLASS, PINNED_HEAD_CLASS, 'z-20 text-right font-bold whitespace-nowrap')}>
+                {totalColumn}
               </th>
             </tr>
           </thead>
           <tbody className={TABLE_BODY_CLASS}>
             {rows.map((row) => {
               const isCollapsed = collapsed.has(row.key);
+              const statementLine = isStatementLine(row);
+              const lineClass = statementLine ? STATEMENT_LINE_CLASS : row.subtotal ? 'font-semibold' : undefined;
+              const sumClass = cn('font-semibold bg-gray-50 dark:bg-gray-800/60', lineClass);
               return (
-                <tr key={row.key} className={cn(row.subtotal && 'font-semibold')}>
+                <tr key={row.key}>
                   <th
                     scope="row"
-                    className={cn(TD_CLASS, 'text-left whitespace-nowrap sticky left-0 bg-white dark:bg-gray-800', row.subtotal ? 'font-semibold' : 'font-normal')}
+                    className={cn(
+                      TD_CLASS,
+                      PINNED_COLUMN_CLASS,
+                      'z-10 text-left font-normal whitespace-nowrap bg-white dark:bg-gray-800',
+                      lineClass,
+                    )}
                   >
                     <span className="flex items-center gap-1" style={{ paddingLeft: `${row.depth * 1.25}rem` }}>
                       {row.subtotal ? (
@@ -203,19 +255,31 @@ export function PivotTable({
                       <span className={cn(row.own && 'italic')}>{rowLabel(row)}</span>
                     </span>
                   </th>
-                  {columns.map((column) => figureCell(pivot.cells[row.key]?.[column.key], row, column, !!column.subtotal))}
-                  {figureCell(pivot.rowTotals[row.key], row, undefined, true)}
+                  {columns.map((column) =>
+                    figureCell(pivot.cells[row.key]?.[column.key], row, column, isSumColumn(column) ? sumClass : lineClass),
+                  )}
+                  {figureCell(pivot.rowTotals[row.key], row, pivot.columns.total, sumClass)}
                 </tr>
               );
             })}
           </tbody>
           <tfoot>
-            <tr className="bg-gray-50 dark:bg-gray-800 font-semibold">
-              <th scope="row" className={cn(TD_CLASS, 'text-left sticky left-0 bg-gray-50 dark:bg-gray-800')}>
-                {t('pivot.total')}
+            <tr className="font-semibold">
+              <th
+                scope="row"
+                className={cn(TD_CLASS, PINNED_FOOT_CLASS, PINNED_COLUMN_CLASS, 'z-30 text-left whitespace-nowrap')}
+              >
+                {totalRow}
               </th>
-              {columns.map((column) => figureCell(pivot.columnTotals[column.key], undefined, column, true))}
-              {figureCell(pivot.grandTotal ?? undefined, undefined, undefined, true)}
+              {columns.map((column) =>
+                figureCell(pivot.columnTotals[column.key], pivot.rows.total, column, cn(PINNED_FOOT_CLASS, 'z-20')),
+              )}
+              {figureCell(
+                pivot.grandTotal ?? undefined,
+                pivot.rows.total,
+                pivot.columns.total,
+                cn(PINNED_FOOT_CLASS, 'z-20'),
+              )}
             </tr>
           </tfoot>
         </table>

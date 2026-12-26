@@ -102,6 +102,14 @@ export function reportRegisterFilters(filters: ReportFilters | null | undefined)
   };
 }
 
+/**
+ * Whether a report filters by category at all, in a form the register can take
+ * ({@link reportRegisterFilters}) or not.
+ */
+export const reportNamesCategories = (filters: ReportFilters | null | undefined): boolean =>
+  (filters?.categoryIds ?? []).length > 0 ||
+  (filters?.filterGroups ?? []).some((group) => (group.conditions ?? []).some((c) => c.field === 'category'));
+
 /** The pseudo-id of the "No group" row and filter entry (backend `NO_CATEGORY_GROUP`). */
 const NO_GROUP_ID = 'none';
 
