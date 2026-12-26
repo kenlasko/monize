@@ -474,6 +474,7 @@
       "referenceNumber": "小切手番号、確認番号...",
       "optionalDescription": "任意の説明...",
       "selectTags": "タグを選択...",
+      "selectTagValue": "値を選択...",
       "createNewTag": "新しいタグを作成..."
     },
     "splitSection": {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTagOptions, RECENT_TAG_COUNT } from './tag-options';
+import { buildTagEntryFields, buildTagOptions, RECENT_TAG_COUNT } from './tag-options';
 import type { Tag, TagUsageMap } from '@/types/tag';
 
 const tag = (id: string, name: string): Tag => ({
@@ -92,5 +92,74 @@ describe('buildTagOptions', () => {
     buildTagOptions(tags, { a: { lastUsed: '2026-01-01', count: 1 } });
 
     expect(tags.map((t) => t.id)).toEqual(['b', 'a']);
+  });
+});
+
+describe('buildTagEntryFields', () => {
+  const used = { lastUsed: '2026-10-01', count: 1 };
+
+  it('is the plain picker, with no key field, for a user without key:value tags', () => {
+    const tags = [tag('1', 'Reimbursable'), tag('2', 'Date night')];
+    const usage: TagUsageMap = { 1: used };
+
+    expect(buildTagEntryFields(tags, usage)).toEqual({
+      keyFields: [],
+      tagOptions: buildTagOptions(tags, usage),
+    });
+  });
+
+  it('gives each key in use a field of its values, and leaves plain tags in Tags', () => {
+    const { keyFields, tagOptions } = buildTagEntryFields(
+      [
+        tag('japan', 'Project:Holiday Japan'),
+        tag('kitchen', 'Project:Kitchen'),
+        tag('family', 'Cost Centre:Family'),
+        tag('reimb', 'Reimbursable'),
+      ],
+      { kitchen: used, family: used },
+    );
+
+    expect(keyFields.map((f) => [f.key, labels(f.options)])).toEqual([
+      ['Cost Centre', ['Family']],
+      // The value never used is offered too, after the recent one.
+      ['Project', ['Kitchen', 'Holiday Japan']],
+    ]);
+    expect(labels(tagOptions)).toEqual(['Reimbursable']);
+  });
+
+  it('keeps a key no transaction uses in Tags, under its whole name', () => {
+    const { keyFields, tagOptions } = buildTagEntryFields(
+      [tag('pl', 'country:poland'), tag('japan', 'Project:Japan')],
+      { japan: used },
+    );
+
+    expect(keyFields.map((f) => f.key)).toEqual(['Project']);
+    expect(labels(tagOptions)).toEqual(['country:poland']);
+  });
+
+  it('joins spellings of one key that differ in case or spacing', () => {
+    const { keyFields, tagOptions } = buildTagEntryFields(
+      [tag('a', 'Project:Japan'), tag('b', 'project : Kitchen')],
+      { b: used },
+    );
+
+    expect(keyFields.map((f) => [f.key, labels(f.options)])).toEqual([
+      ['Project', ['Kitchen', 'Japan']],
+    ]);
+    expect(tagOptions).toEqual([]);
+  });
+
+  it('leaves a key with no value in Tags, which has no value to show', () => {
+    const { keyFields, tagOptions } = buildTagEntryFields([tag('a', 'trip:')], { a: used });
+
+    expect(keyFields).toEqual([]);
+    expect(labels(tagOptions)).toEqual(['trip:']);
+  });
+
+  it('gives no key a field while usage is unknown', () => {
+    const { keyFields, tagOptions } = buildTagEntryFields([tag('a', 'Project:Japan')], {});
+
+    expect(keyFields).toEqual([]);
+    expect(labels(tagOptions)).toEqual(['Project:Japan']);
   });
 });

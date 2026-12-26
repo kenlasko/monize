@@ -659,6 +659,27 @@ describe('TransactionForm, Money layout', () => {
     expect(transfer).toHaveAttribute('title', 'A transfer cannot be linked to a shared expense.');
   });
 
+  it('gives each key:value tag key a field beside Tags (issue #3300)', async () => {
+    mockTagsGetAll.mockResolvedValueOnce([
+      { id: 't-family', name: 'Cost Centre:Family' },
+      { id: 't-japan', name: 'Project:Holiday Japan' },
+      { id: 't-reimb', name: 'Reimbursable' },
+    ]);
+    mockTagsGetUsage.mockResolvedValueOnce({
+      't-family': { lastUsed: '2026-10-01', count: 1 },
+      't-japan': { lastUsed: '2026-10-01', count: 1 },
+    });
+    await renderMoney();
+
+    for (const [key, value] of [['Cost Centre', 'Family'], ['Project', 'Holiday Japan']]) {
+      const field = screen.getByRole('group', { name: key });
+      fireEvent.click(within(field).getByRole('button'));
+      fireEvent.click(screen.getByRole('checkbox', { name: value }));
+      expect(within(field).getByRole('button')).toHaveTextContent(value);
+    }
+    expect(screen.getByText('Select tags...')).toBeInTheDocument();
+  });
+
   it('posts a Withdrawal as a negative amount', async () => {
     await renderMoney();
     await typeAmount('25');
@@ -991,6 +1012,27 @@ describe('TransactionForm, Money inline line', () => {
     // Neither form's chrome: no tabs, no mode group.
     expect(screen.queryByRole('group', { name: 'Transaction type' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Transaction mode' })).not.toBeInTheDocument();
+  });
+
+  it('gives each key:value tag key a field beside Tags (issue #3300)', async () => {
+    mockTagsGetAll.mockResolvedValueOnce([
+      { id: 't-family', name: 'Cost Centre:Family' },
+      { id: 't-japan', name: 'Project:Holiday Japan' },
+      { id: 't-reimb', name: 'Reimbursable' },
+    ]);
+    mockTagsGetUsage.mockResolvedValueOnce({
+      't-family': { lastUsed: '2026-10-01', count: 1 },
+      't-japan': { lastUsed: '2026-10-01', count: 1 },
+    });
+    await renderLine();
+
+    for (const [key, value] of [['Cost Centre', 'Family'], ['Project', 'Holiday Japan']]) {
+      const field = screen.getByRole('group', { name: key });
+      fireEvent.click(within(field).getByRole('button'));
+      fireEvent.click(screen.getByRole('checkbox', { name: value }));
+      expect(within(field).getByRole('button')).toHaveTextContent(value);
+    }
+    expect(within(line()).getByRole('button', { name: 'Tags' })).toHaveTextContent('Select tags...');
   });
 
   it('posts a Payment as a negative amount and a Deposit as a positive one', async () => {

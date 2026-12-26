@@ -474,6 +474,7 @@
       "referenceNumber": "支票编号、确认编号...",
       "optionalDescription": "可选描述...",
       "selectTags": "选择标签...",
+      "selectTagValue": "选择值...",
       "createNewTag": "创建新标签..."
     },
     "splitSection": {

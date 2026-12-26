@@ -474,6 +474,7 @@
       "referenceNumber": "Номер чека, підтвердження №...",
       "optionalDescription": "Необов'язковий опис...",
       "selectTags": "Оберіть теги...",
+      "selectTagValue": "Оберіть значення...",
       "createNewTag": "Створити новий тег..."
     },
     "splitSection": {

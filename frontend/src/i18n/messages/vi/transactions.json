@@ -474,6 +474,7 @@
       "referenceNumber": "Số séc, số xác nhận...",
       "optionalDescription": "Mô tả tùy chọn...",
       "selectTags": "Chọn thẻ...",
+      "selectTagValue": "Chọn giá trị...",
       "createNewTag": "Tạo thẻ mới..."
     },
     "splitSection": {

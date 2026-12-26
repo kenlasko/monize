@@ -474,6 +474,7 @@
       "referenceNumber": "Nr czeku, nr potwierdzenia...",
       "optionalDescription": "Opcjonalny opis...",
       "selectTags": "Wybierz tagi...",
+      "selectTagValue": "Wybierz wartość...",
       "createNewTag": "Utwórz nowy tag..."
     },
     "splitSection": {

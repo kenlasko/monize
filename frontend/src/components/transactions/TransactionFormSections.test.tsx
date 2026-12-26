@@ -34,6 +34,7 @@ const makeModel = (overrides: Partial<TransactionFormModel> = {}) =>
     stagedAttachments: [],
     setStagedAttachments: vi.fn(),
     showWarrantiesLine: true,
+    tagKeyFields: [],
     tagOptions: [],
     selectedTagIds: [],
     setSelectedTagIds: vi.fn(),

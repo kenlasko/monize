@@ -6,7 +6,6 @@ import { TransactionStatus } from '@/types/transaction';
 import { Combobox } from '@/components/ui/Combobox';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
-import { MultiSelect } from '@/components/ui/MultiSelect';
 import { Select } from '@/components/ui/Select';
 import { FormActions } from '@/components/ui/FormActions';
 import { buttonClassName } from '@/components/ui/Button';
@@ -24,6 +23,7 @@ import { RecentTransactionsPopover } from '../RecentTransactionsPopover';
 import { TransferTransactionFields } from '../TransferTransactionFields';
 import { TransactionFormAttachments } from '../TransactionFormAttachments';
 import { TransactionFormDialogs } from '../TransactionFormDialogs';
+import { TransactionTagKeyFields, TransactionTagsSelect } from '../TransactionTagFields';
 import type { TransactionFormModel } from '../useTransactionFormModel';
 import { MoneySplitDialog, useMoneySplitDialog } from './MoneySplitDialog';
 
@@ -143,10 +143,6 @@ export function TransactionFormMoney({
     draftPayeeName,
     categoryOptions,
     transferCategoryOptions,
-    tagOptions,
-    selectedTagIds,
-    setSelectedTagIds,
-    setShowTagForm,
     handleModeChange,
     transferDisabledReason,
     handleAmountChange,
@@ -256,17 +252,7 @@ export function TransactionFormMoney({
 
   const tagsAndStatus = (
     <div className="grid grid-cols-2 gap-3">
-      {!selectedIsJoint && (
-        <MultiSelect
-          label={t('form.fields.tags')}
-          options={tagOptions}
-          value={selectedTagIds}
-          onChange={setSelectedTagIds}
-          placeholder={t('form.placeholders.selectTags')}
-          onCreateNew={() => setShowTagForm(true)}
-          createNewLabel={t('form.placeholders.createNewTag')}
-        />
-      )}
+      {!selectedIsJoint && <TransactionTagsSelect model={model} />}
       <div className={selectedIsJoint ? 'col-start-2' : undefined}>
         <Select
           label={t('form.fields.status')}
@@ -547,6 +533,7 @@ export function TransactionFormMoney({
         )}
         {mode !== 'transfer' && slots.createdAtSlot}
 
+        {!selectedIsJoint && <TransactionTagKeyFields model={model} />}
         {tagsAndStatus}
 
         <TransactionFormAttachments

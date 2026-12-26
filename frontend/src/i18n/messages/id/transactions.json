@@ -474,6 +474,7 @@
       "referenceNumber": "Nomor cek, nomor konfirmasi #...",
       "optionalDescription": "Keterangan opsional...",
       "selectTags": "Pilih tag...",
+      "selectTagValue": "Pilih nilai...",
       "createNewTag": "Buat tag baru..."
     },
     "splitSection": {
