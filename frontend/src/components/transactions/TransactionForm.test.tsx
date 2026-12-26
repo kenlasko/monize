@@ -6223,6 +6223,148 @@ describe('TransactionForm', () => {
     });
   });
 
+  describe('a field per key:value tag key (issue #3300)', () => {
+    beforeEach(() => {
+      mockTagsGetAll.mockResolvedValue([
+        ['t-family', 'Cost Centre:Family'],
+        ['t-work', 'Cost Centre:Work'],
+        ['t-japan', 'Project:Holiday Japan'],
+        ['t-poland', 'country:poland'],
+        ['t-reimb', 'Reimbursable'],
+      ].map(([id, name]) => ({ id, name, userId: 'user-1', color: null, icon: null, createdAt: '', updatedAt: '' })));
+      mockTagsGetUsage.mockResolvedValue({
+        't-family': { lastUsed: '2026-10-01', count: 1 },
+        't-japan': { lastUsed: '2026-10-01', count: 1 },
+      });
+    });
+    afterEach(() => {
+      mockTagsGetAll.mockResolvedValue([]);
+      mockTagsGetUsage.mockResolvedValue({});
+    });
+
+    const keyField = (key: string) => screen.findByRole('group', { name: key });
+    const pick = async (field: HTMLElement, value: string) => {
+      fireEvent.click(within(field).getByRole('button'));
+      fireEvent.click(await screen.findByRole('checkbox', { name: value }));
+      fireEvent.click(within(field).getByRole('button'));
+    };
+    const savedTagIds = async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      return [...mockUpdate.mock.calls[0][1].tagIds].sort();
+    };
+    const tagged = (...tags: [string, string][]) =>
+      createExistingTransaction({ tags: tags.map(([id, name]) => ({ id, name })) }) as any;
+
+    it('lists only the values of its key, and the rest in Tags', async () => {
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+
+      fireEvent.click(within(await keyField('Cost Centre')).getByRole('button'));
+      expect(screen.getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual(
+        expect.arrayContaining(['Family', 'Work']),
+      );
+      expect(screen.queryByRole('checkbox', { name: 'Holiday Japan' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: 'Reimbursable' })).not.toBeInTheDocument();
+      fireEvent.click(within(await keyField('Cost Centre')).getByRole('button'));
+
+      // country: is on no transaction, so it has no field of its own.
+      expect(screen.queryByRole('group', { name: 'country' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText('Select tags...'));
+      expect(screen.getByRole('checkbox', { name: 'country:poland' })).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'Reimbursable' })).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: /Family/ })).not.toBeInTheDocument();
+      expect(screen.getByText('Create new tag...')).toBeInTheDocument();
+    });
+
+    it('shows each stored tag in its own field and saves them all unchanged', async () => {
+      render(
+        <TransactionForm
+          transaction={tagged(
+            ['t-family', 'Cost Centre:Family'],
+            ['t-work', 'Cost Centre:Work'],
+            ['t-japan', 'Project:Holiday Japan'],
+            ['t-reimb', 'Reimbursable'],
+          )}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />,
+      );
+
+      expect(await keyField('Cost Centre')).toHaveTextContent('2 selected');
+      expect(await keyField('Project')).toHaveTextContent('Holiday Japan');
+      expect(screen.getByRole('button', { name: 'Reimbursable' })).toBeInTheDocument();
+      expect(await savedTagIds()).toEqual(['t-family', 't-japan', 't-reimb', 't-work']);
+    });
+
+    it("adds a key's value beside the tags the other fields hold", async () => {
+      render(
+        <TransactionForm
+          transaction={tagged(['t-family', 'Cost Centre:Family'], ['t-reimb', 'Reimbursable'])}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />,
+      );
+
+      await pick(await keyField('Project'), 'Holiday Japan');
+      expect(await savedTagIds()).toEqual(['t-family', 't-japan', 't-reimb']);
+    });
+
+    it('changes the Tags field without touching a key field', async () => {
+      render(
+        <TransactionForm
+          transaction={tagged(['t-family', 'Cost Centre:Family'], ['t-reimb', 'Reimbursable'])}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await keyField('Cost Centre');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reimbursable' }));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Reimbursable' }));
+      expect(await savedTagIds()).toEqual(['t-family']);
+    });
+
+    it('holds Tags until usage says which keys get a field', async () => {
+      let answer!: (usage: Record<string, { lastUsed: string; count: number }>) => void;
+      mockTagsGetUsage.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+
+      const tagsButton = () => screen.getByText('Select tags...').closest('button');
+      await waitFor(() => expect(tagsButton()).toBeDisabled());
+      await act(async () => answer({ 't-japan': { lastUsed: '2026-10-01', count: 1 } }));
+
+      expect(await keyField('Project')).toBeInTheDocument();
+      expect(tagsButton()).toBeEnabled();
+    });
+
+    it('falls back to the one Tags field when usage fails', async () => {
+      mockTagsGetUsage.mockRejectedValue(new Error('network'));
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+
+      await waitFor(() => expect(mockTagsGetUsage).toHaveBeenCalled());
+      await waitFor(() => expect(screen.getByText('Select tags...').closest('button')).toBeEnabled());
+      fireEvent.click(screen.getByText('Select tags...'));
+      expect(await screen.findByRole('checkbox', { name: 'Project:Holiday Japan' })).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Project' })).not.toBeInTheDocument();
+    });
+
+    it('selects a tag created from Tags in the field of its key', async () => {
+      mockTagCreate.mockResolvedValueOnce({ id: 't-rome', name: 'Project:Rome' });
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+      await keyField('Project');
+
+      fireEvent.click(screen.getByText('Select tags...'));
+      fireEvent.click(screen.getByText('Create new tag...'));
+      fireEvent.change(await screen.findByLabelText('Tag Name'), { target: { value: 'Project:Rome' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Create Tag/i }));
+      });
+
+      await waitFor(async () => expect(await keyField('Project')).toHaveTextContent('Rome'));
+      expect(screen.getByText('Select tags...')).toBeInTheDocument();
+    });
+  });
+
   describe('tag creation modal (coverage)', () => {
     it('opens the tag creation modal, creates a tag, and selects it', async () => {
       mockTagCreate.mockResolvedValueOnce({ id: 'tag-new', name: 'Vacation' });

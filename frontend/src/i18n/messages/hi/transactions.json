@@ -474,6 +474,7 @@
       "referenceNumber": "चेक #, पुष्टि #...",
       "optionalDescription": "वैकल्पिक विवरण...",
       "selectTags": "टैग चुनें...",
+      "selectTagValue": "चुनें...",
       "createNewTag": "नया टैग बनाएं..."
     },
     "splitSection": {

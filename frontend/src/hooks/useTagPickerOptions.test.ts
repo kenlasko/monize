@@ -35,22 +35,26 @@ describe('useTagPickerOptions', () => {
 
     const { result } = renderHook(() => useTagPickerOptions(TAGS));
     expect(labels(result.current.tagOptions)).toEqual(['Art', 'Holiday 2026']);
+    expect(result.current.usageSettled).toBe(false);
 
     await waitFor(() => expect(labels(result.current.tagOptions)).toEqual(['Holiday 2026', 'Art']));
     expect(result.current.tagUsage).toEqual(usage);
+    expect(result.current.usageSettled).toBe(true);
   });
 
   it('does not ask for usage while disabled, and asks once enabled', async () => {
     getUsage.mockResolvedValue({});
 
-    const { rerender } = renderHook(({ enabled }) => useTagPickerOptions(TAGS, enabled), {
+    const { result, rerender } = renderHook(({ enabled }) => useTagPickerOptions(TAGS, enabled), {
       initialProps: { enabled: false },
     });
     await act(async () => {});
     expect(getUsage).not.toHaveBeenCalled();
+    expect(result.current.usageSettled).toBe(false);
 
     rerender({ enabled: true });
     await waitFor(() => expect(getUsage).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.usageSettled).toBe(true));
   });
 
   it('logs a failed lookup and stays A-Z', async () => {
@@ -67,6 +71,9 @@ describe('useTagPickerOptions', () => {
       ),
     );
     expect(labels(result.current.tagOptions)).toEqual(['Art', 'Holiday 2026']);
+    // Settled all the same, or Tags would stay locked for a key:value user.
+    await waitFor(() => expect(result.current.usageSettled).toBe(true));
+    expect(result.current.tagUsage).toEqual({});
     consoleError.mockRestore();
   });
 });

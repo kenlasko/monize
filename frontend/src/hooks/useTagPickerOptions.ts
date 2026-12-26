@@ -16,17 +16,25 @@ export interface TagPickerOptions {
   tagOptions: MultiSelectOption[];
   /** The usage behind the order, for a `SplitEditor` in the same form, so it does not fetch again. */
   tagUsage: TagUsageMap;
+  /** Whether the usage lookup has answered or failed: `tagUsage` is final. */
+  usageSettled: boolean;
 }
 
 /**
  * Options for a picker that applies tags to a transaction. Usage is fetched
  * by itself whenever `enabled` turns true, so it never holds up the form's
- * other lookups, and a stale answer from an unmounted form is dropped. Usage
- * only orders the list, so a failed lookup is logged and leaves the picker
- * A-Z rather than failing the form.
+ * other lookups, and a stale answer from an unmounted form is dropped. A
+ * failed lookup is logged and leaves the picker A-Z rather than failing the
+ * form.
+ *
+ * The transaction form also reads `tagUsage` to choose which `key:value` keys
+ * get a field of their own (`buildTagEntryFields`), and holds its Tags field
+ * until `usageSettled`. A failed lookup settles too, with no usage, which
+ * leaves that form its single Tags field.
  */
 export function useTagPickerOptions(tags: Tag[], enabled = true): TagPickerOptions {
   const [tagUsage, setTagUsage] = useState<TagUsageMap>(NO_USAGE);
+  const [usageSettled, setUsageSettled] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -34,10 +42,13 @@ export function useTagPickerOptions(tags: Tag[], enabled = true): TagPickerOptio
     tagsApi
       .getUsage()
       .then((usage) => {
-        if (live) setTagUsage(usage);
+        if (!live) return;
+        setTagUsage(usage);
+        setUsageSettled(true);
       })
       .catch((error) => {
         logger.error('Tag usage lookup failed; the tag picker stays A-Z:', error);
+        if (live) setUsageSettled(true);
       });
     return () => {
       live = false;
@@ -45,5 +56,5 @@ export function useTagPickerOptions(tags: Tag[], enabled = true): TagPickerOptio
   }, [enabled]);
 
   const tagOptions = useMemo(() => buildTagOptions(tags, tagUsage), [tags, tagUsage]);
-  return { tagOptions, tagUsage };
+  return { tagOptions, tagUsage, usageSettled };
 }

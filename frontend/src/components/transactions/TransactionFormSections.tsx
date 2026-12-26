@@ -3,7 +3,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
-import { MultiSelect } from '@/components/ui/MultiSelect';
 import { Select } from '@/components/ui/Select';
 import { SharedExpenseSection } from '@/components/shared-expenses/SharedExpenseSection';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -12,9 +11,10 @@ import { cn } from '@/lib/utils';
 import { useTourStore } from '@/store/tourStore';
 import { TransactionStatus, type Transaction } from '@/types/transaction';
 import { TransactionFormAttachmentsField, TransactionFormWarrantiesField } from './TransactionFormAttachments';
+import { TransactionTagKeyFields, TransactionTagsSelect } from './TransactionTagFields';
 import type { TransactionFormModel } from './useTransactionFormModel';
 
-type SectionId = 'tags' | 'status' | 'attachments' | 'warranties' | 'shared';
+type SectionId = 'tagKeys' | 'tags' | 'status' | 'attachments' | 'warranties' | 'shared';
 
 interface Section {
   id: SectionId;
@@ -89,10 +89,7 @@ export function TransactionFormSections({
     actingAsDelegate,
     stagedAttachments,
     showWarrantiesLine,
-    tagOptions,
-    selectedTagIds,
-    setSelectedTagIds,
-    setShowTagForm,
+    tagKeyFields,
     register,
     hasUnsavedChanges,
   } = model;
@@ -108,20 +105,14 @@ export function TransactionFormSections({
   const sections: Section[] = [];
   // Tags are per-user, so a joint account's row shows Status alone.
   if (!selectedIsJoint) {
-    sections.push({
-      id: 'tags',
-      content: (
-        <MultiSelect
-          label={t('form.fields.tags')}
-          options={tagOptions}
-          value={selectedTagIds}
-          onChange={setSelectedTagIds}
-          placeholder={t('form.placeholders.selectTags')}
-          onCreateNew={() => setShowTagForm(true)}
-          createNewLabel={t('form.placeholders.createNewTag')}
-        />
-      ),
-    });
+    if (tagKeyFields.length > 0) {
+      sections.push({
+        id: 'tagKeys',
+        className: 'md:col-span-2',
+        content: <TransactionTagKeyFields model={model} />,
+      });
+    }
+    sections.push({ id: 'tags', content: <TransactionTagsSelect model={model} /> });
   }
   sections.push({
     id: 'status',

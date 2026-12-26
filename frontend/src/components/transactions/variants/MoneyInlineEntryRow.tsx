@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Transaction } from '@/types/transaction';
 import { Combobox } from '@/components/ui/Combobox';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
-import { MultiSelect } from '@/components/ui/MultiSelect';
 import { buttonClassName } from '@/components/ui/Button';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { payeePickerOptions } from '@/components/payees/withPayeeIcons';
@@ -15,6 +14,7 @@ import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { TransactionFormDialogs } from '../TransactionFormDialogs';
+import { TagKeySelect, TransactionTagsSelect } from '../TransactionTagFields';
 import type { TransactionFormModel } from '../useTransactionFormModel';
 import type { TransactionFormDraft } from '../transaction-form-draft';
 import { MoneySplitDialog, useMoneySplitDialog } from './MoneySplitDialog';
@@ -105,9 +105,7 @@ export function MoneyInlineEntryRow({
     selectedTagIds,
     draftPayeeName,
     categoryOptions,
-    tagOptions,
-    setSelectedTagIds,
-    setShowTagForm,
+    tagKeyFields,
     handleModeChange,
     handleAmountChange,
     handleSplitTotalChange,
@@ -479,17 +477,17 @@ export function MoneyInlineEntryRow({
 
       {!rowAccount?.isJoint && (
         <>
+          {tagKeyFields.map((field) => (
+            <Fragment key={field.key}>
+              {detailLabel(field.key)}
+              <div style={at(grid.payee)} className="ui-money-inline-cell">
+                <TagKeySelect model={model} field={field} hideLabel />
+              </div>
+            </Fragment>
+          ))}
           {detailLabel(t('form.fields.tags'))}
           <div style={at(grid.payee)} className="ui-money-inline-cell">
-            <MultiSelect
-              ariaLabel={t('form.fields.tags')}
-              options={tagOptions}
-              value={selectedTagIds}
-              onChange={setSelectedTagIds}
-              placeholder={t('form.placeholders.selectTags')}
-              onCreateNew={() => setShowTagForm(true)}
-              createNewLabel={t('form.placeholders.createNewTag')}
-            />
+            <TransactionTagsSelect model={model} hideLabel />
           </div>
         </>
       )}

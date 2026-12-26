@@ -38,6 +38,7 @@ import { Category } from '@/types/category';
 import { Account, TransferCandidate } from '@/types/account';
 import { Tag } from '@/types/tag';
 import { useTagPickerOptions } from '@/hooks/useTagPickerOptions';
+import { buildTagEntryFields, hasKeyValueTags } from '@/lib/tag-options';
 import { useContactLookupAvailable } from '@/hooks/useContactLookupAvailable';
 import { usePayeeContactLookup } from '@/hooks/usePayeeContactLookup';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
@@ -831,7 +832,14 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
 
   // Memoize tag options for multiselect
   // Tags are per-user, so the picker (and its usage lookup) is off on a joint account.
-  const { tagOptions, tagUsage } = useTagPickerOptions(tags, !selectedIsJoint);
+  const { tagUsage, usageSettled } = useTagPickerOptions(tags, !selectedIsJoint);
+  const { keyFields: tagKeyFields, tagOptions } = useMemo(
+    () => buildTagEntryFields(tags, tagUsage),
+    [tags, tagUsage],
+  );
+  // Usage decides which keys get a field, so until it answers a list opened
+  // now would lose rows under the reader's pointer.
+  const tagFieldsPending = !usageSettled && hasKeyValueTags(tags);
 
   // Handle mode changes
   const handleModeChange = (newMode: TransactionMode) => {
@@ -2216,6 +2224,8 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     effectivePayees,
     categoryOptions,
     transferCategoryOptions,
+    tagKeyFields,
+    tagFieldsPending,
     tagOptions,
     tagUsage,
     handleModeChange,

@@ -7,7 +7,9 @@ import {
 } from "@playwright/test";
 import { apiFor, scrollUnderHeader, waitForReady } from "../readme/session";
 import { STATE_FILE } from "../readme/settings";
-import { docShot, openDocsSession } from "./capture";
+import { E2E_DEFAULT_PASSWORD } from "../helpers/credentials";
+import { createAccount, createTag } from "../helpers/factories";
+import { docShot, openDocsSession, openFreshDocsUser } from "./capture";
 
 // website/docs/tags.md. The tags, the tagged transactions and the rules are
 // the showcase data readme/01-seed.spec.ts adds (readme/seed-tags-rules.ts).
@@ -124,4 +126,64 @@ test("tags-filtered-transactions", async () => {
   // The filter chip and the rows, below the monthly chart.
   await scrollUnderHeader(page, page.getByText("Favourites:"));
   await docShot(page, "tags-filtered-transactions");
+});
+
+// An account of its own: its tags are the guide's Cost Centre and Project
+// example, which the demo ledger's pictures should not gain.
+test("tags-key-fields", async ({ browser }) => {
+  const reader = await openFreshDocsUser(browser, {
+    email: "robin.lee@monize.example",
+    firstName: "Robin",
+    lastName: "Lee",
+    password: E2E_DEFAULT_PASSWORD,
+  });
+  try {
+    const own = await reader.context.newPage();
+    await own.goto("/dashboard");
+    const api = apiFor(own);
+    const account = await createAccount(api, { name: "Everyday Chequing" });
+    const tagIds: string[] = [];
+    for (const name of [
+      "Cost Centre:Family",
+      "Cost Centre:Home office",
+      "Project:Holiday Japan",
+      "Project:Kitchen",
+      "Vehicle:Camper van",
+      "Reimbursable",
+    ]) {
+      tagIds.push((await createTag(api, { name })).id);
+    }
+    // A key has its field once a transaction carries one of its tags.
+    await api.post("/transactions", {
+      accountId: account.id,
+      amount: -24,
+      currencyCode: "USD",
+      payeeName: "Corner Hardware",
+      transactionDate: "2026-01-15",
+      tagIds,
+    });
+
+    const dialog = own.getByRole("dialog", { name: "New Transaction" });
+    const project = dialog.getByRole("group", { name: "Project" });
+    await go(own, "/transactions");
+    await expect(async () => {
+      if ((await dialog.count()) === 0)
+        await own.getByRole("button", { name: "+ New Transaction" }).click();
+      await expect(project).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+
+    const costCentre = dialog
+      .getByRole("group", { name: "Cost Centre" })
+      .getByRole("button");
+    await costCentre.click();
+    await own.getByRole("checkbox", { name: "Family" }).check();
+    await costCentre.click();
+    // Project's list, open on its own values.
+    await project.getByRole("button").click();
+    await own.getByRole("checkbox", { name: "Holiday Japan" }).check();
+    await waitForReady(own);
+    await docShot(own, "tags-key-fields", dialog);
+  } finally {
+    await reader.close();
+  }
 });

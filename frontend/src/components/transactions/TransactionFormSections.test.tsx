@@ -34,6 +34,7 @@ const makeModel = (overrides: Partial<TransactionFormModel> = {}) =>
     stagedAttachments: [],
     setStagedAttachments: vi.fn(),
     showWarrantiesLine: true,
+    tagKeyFields: [],
     tagOptions: [],
     selectedTagIds: [],
     setSelectedTagIds: vi.fn(),
@@ -184,7 +185,15 @@ describe('TransactionFormSections', () => {
   });
 
   it('folds only Status for a joint account', () => {
-    render(<TransactionFormSections model={makeModel({ selectedIsJoint: true })} />);
+    // The reader's own key fields are still in the model when they move from
+    // their account to a joint one: tags are private, so none is drawn.
+    const tagKeyFields = [{ key: 'Project', options: [{ value: 't-japan', label: 'Japan' }] }];
+    const { unmount } = render(<TransactionFormSections model={makeModel({ tagKeyFields })} />);
+    expect(screen.getByRole('group', { name: 'Project' })).toBeVisible();
+    unmount();
+
+    render(<TransactionFormSections model={makeModel({ selectedIsJoint: true, tagKeyFields })} />);
+    expect(screen.queryByRole('group', { name: 'Project' })).toBeNull();
     expect(screen.queryByText('Tags')).toBeNull();
     expect(screen.queryByTestId('attachments')).toBeNull();
     expect(screen.getByLabelText('Status')).not.toBeVisible();
