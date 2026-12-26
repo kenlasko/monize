@@ -550,6 +550,32 @@ describe('AccountsPage', () => {
     });
   });
 
+  // Issue #3299: a closed brokerage's own balance is zero and its worth is its
+  // holdings, which the server's net worth still counts.
+  describe('a closed brokerage still holding securities', () => {
+    const closedBrokerage = { id: 'acc-9', name: 'Old Broker', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: true, canDelete: false };
+    const valued = { holdingsByAccount: [{ accountId: 'acc-9', totalMarketValue: 700, cashBalance: 0, unpricedHoldingsCount: 0 }] };
+
+    it('counts in net worth and not among the active accounts', async () => {
+      mockGetAll.mockResolvedValue([...mockAccounts, closedBrokerage]);
+      mockGetPortfolioValuation.mockResolvedValue(valued);
+      render(<AccountsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('summary-Net Worth')).toHaveTextContent('$13700.00');
+      });
+      expect(screen.getByTestId('summary-Total Active Accounts')).toHaveTextContent('4');
+    });
+
+    it('is left out when excluded from net worth', async () => {
+      mockGetAll.mockResolvedValue([...mockAccounts, { ...closedBrokerage, excludeFromNetWorth: true }]);
+      mockGetPortfolioValuation.mockResolvedValue(valued);
+      render(<AccountsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('summary-Net Worth')).toHaveTextContent('$13000.00');
+      });
+    });
+  });
+
   it('calculates total liabilities correctly', async () => {
     mockGetAll.mockResolvedValue(mockAccounts);
     render(<AccountsPage />);

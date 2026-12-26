@@ -228,7 +228,8 @@ function AccountsContent() {
   }, [portfolioValuation]);
 
   // How many positions each account holds, by quantity rather than value: a
-  // holding priced at zero still stops a close, so Close reads this count.
+  // holding priced at zero still stays in a closed account, so the close
+  // dialog reads this count.
   const heldPositionCounts = useMemo(() => {
     const map = new Map<string, number>();
     if (!portfolioValuation) return map;
@@ -279,8 +280,9 @@ function AccountsContent() {
   const summary = useMemo(() => {
     const activeAccounts = accounts.filter((a) => !a.isClosed);
     // The money cards sum every account whose balance still counts: the open
-    // ones and a closed account left holding a balance (`accountCarriesBalance`),
-    // which the server's net worth counts too. An account the user excluded
+    // ones and a closed account left holding a balance (`accountCarriesBalance`)
+    // or securities (a brokerage's own balance is always zero, so its
+    // contribution is asked; an unknown one marks the total partial), which the server's net worth counts too. An account the user excluded
     // from net worth contributes to none of the three money cards.
     // Assets - Liabilities is the Net Worth card beside them, so dropping the
     // account from one and not the others would leave the row unable to add
@@ -291,7 +293,9 @@ function AccountsContent() {
     // A joint account carries the grantee's own overlay in this same field,
     // so no separate branch is needed for it.
     const countedAccounts = accounts.filter(
-      (a) => accountCarriesBalance(a) && !a.excludeFromNetWorth,
+      (a) =>
+        !a.excludeFromNetWorth &&
+        (accountCarriesBalance(a) || contributedBalance(a) !== 0),
     );
     // The side follows what the balance is, not only the type: a liability in
     // credit is held, as the server's net worth series has it.

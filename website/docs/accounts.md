@@ -68,7 +68,7 @@ Monize supports 11 account types:
 | **Statement Dates** | Credit cards only: the **Due Date** and **Settlement Date** (day of the month) |
 | **Description** | Any additional notes about the account |
 | **Favourite** | Show the account on the Dashboard (the star button) |
-| **Exclude from Net Worth** | Leave the account out of net worth figures and reports |
+| **Exclude from Net Worth** | Leave the account out of net worth figures and reports. On an investment account this covers both its securities and its cash |
 | **Tax-advantaged** | Chequing, savings, investment, cash, crypto and other accounts only: mark a tax-advantaged account, such as an RRSP, IRA or HSA. The [Tax Summary](reports.md#tax-summary) counts a deductible transfer, such as a contribution, only when it moves money into one, never when it comes out of one. A [retirement plan](taxes.md#retirement-accounts) contribution kind with a tax treatment counts its contributions whether or not the account is marked. On an investment account both the cash and brokerage halves take the setting |
 
 4. Click **Create Account**
@@ -452,10 +452,9 @@ When an account is no longer active (e.g., you closed a bank account), you can c
 
 An account does not have to be at zero to close. If it still has a balance (a few cents of interest you never moved, or an amount still owed on a card you cancelled), the dialog shows the balance. That balance stays in the closed account and keeps counting toward your net worth, the summary cards on the Accounts page and credit utilization. A closed card's credit limit no longer counts, so a balance still owed on it shows as fully used credit and raises your overall utilization. A closed account cannot be edited, so if you do not want its balance counted, edit the account and turn on **Exclude from net worth** before you close it. To change the balance later, reopen the account, record the transaction, and close it again.
 
-Two things still stop a close, because they would change the balance after the account is closed:
+An investment account can be closed with securities still in it. They stay in the closed account along with any cash, and keep counting toward your net worth and your portfolio totals at their current market price. To leave them out of net worth, turn on **Exclude from net worth** before you close the account.
 
-- **Securities.** An investment account must hold no securities. Sell them or transfer them to another account first. Any cash left in the account can stay.
-- **Future-dated transactions.** A transaction dated after today would change the balance on that date. Delete or void it first.
+One thing still stops a close, because it would change the account after it is closed: a **future-dated transaction**. Delete or void it first.
 
 Closed accounts are hidden from transaction dropdowns and from the account list's default **Active** view, and appear under the **Closed** filter, but their historical data is preserved for reporting. Click **Reopen** to make an account active again. Closing or reopening an investment account acts on both of its ledgers.
 

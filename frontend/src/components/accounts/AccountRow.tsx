@@ -4,8 +4,6 @@ import { memo, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   gainLossColor,
-  moneyDecimalsForCurrency,
-  roundMoney,
   withCurrencyCode,
 } from '@/lib/format';
 import { Account, AccountType } from '@/types/account';
@@ -16,7 +14,7 @@ import { AccountLogo } from '@/components/accounts/shared/AccountLogo';
 import { RowActions } from '@/components/ui/row-actions/RowActions';
 import type { LongPressRowHandlers } from '@/hooks/useLongPress';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
-import { securitiesValueOf, type LogicalAccount } from '@/lib/logical-accounts';
+import { type LogicalAccount } from '@/lib/logical-accounts';
 import { LinkIcon } from '@heroicons/react/24/outline';
 import { splitMoneyFigure } from '@/lib/money-parts';
 import { Badge } from '@/components/ui/Badge';
@@ -32,11 +30,7 @@ export interface AccountActionLabels {
   edit: string;
   reconcile: string;
   close: string;
-  /** Why Close is unavailable: the account still holds securities. */
-  closeTitleDisabled: string;
-  closeTitleEnabled: string;
-  /** Why Close is unavailable when the value of its securities cannot be worked out. */
-  closeTitleUnknownValue?: string;
+  closeTitle: string;
   reopen: string;
   delete: string;
   includeInNetWorth?: string;
@@ -282,21 +276,6 @@ export function buildAccountActions(
   handlers: AccountActionHandlers,
   logical?: LogicalAccount,
 ): RowAction[] {
-  // A cash balance does not stop a close: it stays in the closed account,
-  // frozen, and keeps counting (the confirm dialog says so). Securities do:
-  // the server refuses an investment account that still holds a position, so
-  // the test is the value of its securities -- a brokerage's own
-  // `currentBalance` is always zero and says nothing about them.
-  const securities = logical ? securitiesValueOf(logical) : 0;
-  // An unknown value is not a zero one: Close stays unavailable, and says why.
-  const valueUnknown = securities === null;
-  const holdsSecurities =
-    securities === null ||
-    // At the account currency's own precision (INV-MONEY-001).
-    roundMoney(securities, moneyDecimalsForCurrency(account.currencyCode)) !== 0 ||
-    // A position priced at zero is worth nothing and still stops the close:
-    // the server counts holdings by quantity, not value.
-    (logical?.positionCount ?? 0) > 0;
   const reconcileTargetId = reconcileLedgerOf(account, logical)?.id ?? null;
   // A joint row is another user's account shown natively: the account object
   // itself (edit/close/reopen/delete) and reconciliation stay owner-only. The
@@ -355,12 +334,9 @@ export function buildAccountActions(
       tone: 'warning',
       onClick: () => handlers.onCloseClick(account),
       hidden: account.isClosed || isJoint || managed,
-      disabled: holdsSecurities,
-      title: valueUnknown
-        ? (labels.closeTitleUnknownValue ?? labels.closeTitleDisabled)
-        : holdsSecurities
-          ? labels.closeTitleDisabled
-          : labels.closeTitleEnabled,
+      // Never disabled for what the account holds: cash and securities both
+      // stay in a closed account, and the confirm dialog says so.
+      title: labels.closeTitle,
     },
     {
       key: 'reopen',

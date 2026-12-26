@@ -60,8 +60,8 @@ export interface LogicalAccount {
   /**
    * How many holdings with a non-zero quantity the entity's securities ledger
    * has, when the caller supplied `positionCounts`; absent otherwise. A count,
-   * not a value: a position priced at zero is still a position, and the server
-   * refuses to close an account holding one.
+   * not a value: a position priced at zero is still a position, and the close
+   * dialog says it stays in the account.
    */
   positionCount?: number;
 }
@@ -89,6 +89,11 @@ export interface LogicalAccountPortfolio {
    * Optional: omitted, `positionCount` is left out of every entity.
    */
   positionCounts?: ReadonlyMap<string, number>;
+  /**
+   * True when the request for these figures failed. The maps are then empty for
+   * want of an answer, so an absent account is unknown, a closed one included.
+   */
+  unavailable?: boolean;
 }
 
 /**
@@ -168,16 +173,23 @@ function combinedValueFor(
     return marketValue + cashComponent;
   }
 
-  // Nothing reported a value for these holdings. A closed account is one the
-  // app required to hold no securities first (a cash balance may stay), and
-  // the live portfolio deliberately does not report it: that is "no holdings
-  // to value", a settled answer -- not "could not value them" -- so it must
-  // not render as unknown. Its value is the cash it was closed with.
-  //
-  // A source that *does* report closed accounts -- the point-in-time report,
-  // which can be asked about a date before the account was emptied -- lands in
-  // the branch above instead, so this fallback never overrides a real figure.
-  if (primary.isClosed) return cashComponent;
+  // Nothing reported a value for these holdings. The server reports a closed
+  // account only while it still holds something (`loadValuedInvestmentAccounts`),
+  // so a closed one absent from an answer that arrived has no holdings to
+  // value: a settled answer, and its value is the cash it was closed with.
+  // With no answer, or one that names it as unpriced, it is unknown.
+  if (
+    primary.isClosed &&
+    portfolio !== undefined &&
+    portfolio.unavailable !== true &&
+    !holdingsValuationIncomplete(
+      holdingsAccountId,
+      portfolio.unpricedCounts,
+      portfolio.incompleteAccountIds,
+    )
+  ) {
+    return cashComponent;
+  }
 
   return null;
 }
@@ -291,6 +303,15 @@ export function securitiesValueOf(logical: LogicalAccount): number | null {
     logical.combinedValue - cashBalanceOf(logical),
     moneyDecimalsForCurrency(logical.primary.currencyCode),
   );
+}
+
+/**
+ * Whether the entity holds securities, or cannot be said not to. A position
+ * priced at zero counts (it is held, and worth nothing), and an unknown value
+ * is not a zero one.
+ */
+export function mayHoldSecurities(logical: LogicalAccount): boolean {
+  return securitiesValueOf(logical) !== 0 || (logical.positionCount ?? 0) > 0;
 }
 
 /**
