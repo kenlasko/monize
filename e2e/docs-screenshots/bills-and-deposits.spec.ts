@@ -100,6 +100,9 @@ async function estimateTheHydroBill(): Promise<void> {
       currencyCode: "CAD",
       transactionDate: date.toISOString().slice(0, 10),
       description: "Monthly electricity",
+      // Over a year old, so long since reconciled. Left uncleared, they fill the
+      // reconciling picture with rows marked "Missed".
+      status: "RECONCILED",
     });
   }
   // A payment website too (issue #2647), so the post dialog shows its link.
