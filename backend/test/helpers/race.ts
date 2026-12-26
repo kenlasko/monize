@@ -77,6 +77,12 @@ export function createBarrier(parties = 2, timeoutMs = 10_000): Barrier {
  * never the timing source. `stop` ends the wait early (both racers settled
  * before parking), so a racer that failed fast is reported as its own error
  * rather than as a timeout here.
+ *
+ * `blockedBy` counts only the backends that lock is holding up. Pass it when
+ * the setup ran a service that leaves work behind (an import's account
+ * recomputes queue on each other's `accounts` rows): one of those would
+ * otherwise end the wait before the racer has parked. Direct waiters only: a
+ * second backend queued on the same row waits on the first, not on the holder.
  */
 export async function waitForLockWaiters(
   dataSource: DataSource,
@@ -85,7 +91,13 @@ export async function waitForLockWaiters(
     attempts = 250,
     intervalMs = 20,
     stop = () => false,
-  }: { attempts?: number; intervalMs?: number; stop?: () => boolean } = {},
+    blockedBy,
+  }: {
+    attempts?: number;
+    intervalMs?: number;
+    stop?: () => boolean;
+    blockedBy?: HeldLock;
+  } = {},
 ): Promise<void> {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     if (stop()) return;
@@ -94,7 +106,9 @@ export async function waitForLockWaiters(
          FROM pg_stat_activity
         WHERE datname = current_database()
           AND state = 'active'
-          AND wait_event_type = 'Lock'`,
+          AND wait_event_type = 'Lock'
+          AND ($1::int IS NULL OR $1::int = ANY(pg_blocking_pids(pid)))`,
+      [blockedBy?.pid ?? null],
     );
     if (c >= expected) return;
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
@@ -106,6 +120,8 @@ export async function waitForLockWaiters(
 }
 
 export interface HeldLock {
+  /** The holding connection's backend, for `waitForLockWaiters`. */
+  readonly pid: number;
   /** Commits the holding transaction, releasing the lock. Idempotent. */
   release(): Promise<void>;
 }
@@ -120,9 +136,9 @@ export async function holdLock(
   sql: string,
   params: unknown[] = [],
 ): Promise<HeldLock> {
-  let signalHeld!: () => void;
+  let signalHeld!: (pid: number) => void;
   let failHeld!: (err: unknown) => void;
-  const held = new Promise<void>((resolve, reject) => {
+  const held = new Promise<number>((resolve, reject) => {
     signalHeld = resolve;
     failHeld = reject;
   });
@@ -134,7 +150,10 @@ export async function holdLock(
   const done = withSystemContext(() =>
     withScopedDb(dataSource, async (m) => {
       await m.query(sql, params);
-      signalHeld();
+      const [{ pid }]: { pid: number }[] = await m.query(
+        `SELECT pg_backend_pid() AS pid`,
+      );
+      signalHeld(pid);
       await canRelease;
     }),
   ).catch((err: unknown) => {
@@ -144,8 +163,9 @@ export async function holdLock(
   // Surfaced through `held` (before the lock) or `release` (after it).
   done.catch(() => undefined);
 
-  await held;
+  const pid = await held;
   return {
+    pid,
     release: async () => {
       letGo();
       await done;

@@ -422,7 +422,12 @@ describe("QIF investment transfers across currencies (integration)", () => {
         settled = true;
       });
       try {
-        await waitForLockWaiters(db, 1, { stop: () => settled });
+        // The setup's import is still recomputing balances in the background,
+        // and those recomputes wait on each other's locks too.
+        await waitForLockWaiters(db, 1, {
+          stop: () => settled,
+          blockedBy: session,
+        });
       } finally {
         await session.release();
       }

@@ -2,7 +2,13 @@ import { DataSource } from "typeorm";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withSystemContext } from "@/common/db/with-context";
 import { INTEGRATION_TYPEORM_OPTIONS } from "../helpers/integration-setup";
-import { createBarrier, openPeerDataSource, raceTwo } from "../helpers/race";
+import {
+  createBarrier,
+  holdLock,
+  openPeerDataSource,
+  raceTwo,
+  waitForLockWaiters,
+} from "../helpers/race";
 
 /**
  * The race helper's own proof (A26-M42, VER-002). A helper that silently
@@ -109,6 +115,34 @@ describe("race helper (integration)", () => {
     expect(outcome.fulfilled).toBe(1);
     expect(outcome.reasons).toEqual([new Error("refused")]);
     expect(await current()).toBe(1);
+  });
+
+  it("waits for a backend the named lock holds up, not for any blocked one", async () => {
+    await dataSource.query(`INSERT INTO race_helper_probe VALUES (2, 0)`);
+    const row = (id: number) =>
+      holdLock(
+        dataSource,
+        `SELECT n FROM race_helper_probe WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+    const unrelated = await row(2);
+    const bystander = row(2);
+    const held = await row(1);
+    let racer: ReturnType<typeof row> | undefined;
+    try {
+      await waitForLockWaiters(dataSource, 1);
+      await expect(
+        waitForLockWaiters(dataSource, 1, { attempts: 5, blockedBy: held }),
+      ).rejects.toThrow(/Timed out waiting for 1 lock-blocked backend/);
+
+      racer = row(1);
+      await waitForLockWaiters(dataSource, 1, { blockedBy: held });
+    } finally {
+      await held.release();
+      await unrelated.release();
+      await (await bystander).release();
+      await (await racer)?.release();
+    }
   });
 
   it("a barrier a peer never reaches fails by name instead of hanging", async () => {
