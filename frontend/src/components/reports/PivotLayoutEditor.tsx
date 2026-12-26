@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
+import { isSamePivotAxis } from '@/lib/pivot-table';
 import { PivotPercentOf, PivotSortBy, type PivotAxisConfig, type PivotSortDirection } from '@/types/pivot';
 
 export interface PivotLayoutValue<F extends string> {
@@ -84,9 +85,7 @@ export function PivotLayoutEditor<F extends string>({
     setAxis(which, { ...value[which], sortBy, sortDirection });
   };
 
-  const sameAxes =
-    value.rows.field === value.columns.field &&
-    (value.rows.tagKey ?? '').trim().toLowerCase() === (value.columns.tagKey ?? '').trim().toLowerCase();
+  const sameAxes = isSamePivotAxis(value.rows, value.columns);
 
   const axisControls = (which: 'rows' | 'columns') => {
     const axis = value[which];
@@ -180,8 +179,5 @@ export function swapPivotLayout<V extends PivotLayoutValue<string>>(value: V): V
 /** Whether a layout can be saved: two different axes, and a key where one is needed. */
 export function isPivotLayoutComplete<F extends string>(value: PivotLayoutValue<F>, tagKeyField?: F): boolean {
   const keyed = (axis: PivotAxisConfig<F>) => axis.field !== tagKeyField || !!axis.tagKey?.trim();
-  const same =
-    value.rows.field === value.columns.field &&
-    (value.rows.tagKey ?? '').trim().toLowerCase() === (value.columns.tagKey ?? '').trim().toLowerCase();
-  return keyed(value.rows) && keyed(value.columns) && !same;
+  return keyed(value.rows) && keyed(value.columns) && !isSamePivotAxis(value.rows, value.columns);
 }

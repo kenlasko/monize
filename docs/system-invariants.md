@@ -4467,7 +4467,10 @@ Statement           A transfer leg appears in a report only as a NAMED FLOW, and
                       leg (docs/specs/transfer-categories.md section 7);
                     - a custom report's transfer measure (Outgoing,
                       Incoming or Net), which reads transfer legs only
-                      (docs/specs/transfer-categories.md section 8).
+                      (docs/specs/transfer-categories.md section 8);
+                    - the Transfers section of a pivot table's Income and
+                      expenses field, after its Net income line
+                      (docs/specs/custom-report-pivot.md section 8).
                     Each leg counts once, by its own account and its own sign.
                     Without one of those two, a report excludes transfers
                     exactly as before. Transfers never enter income, expenses or
@@ -4488,7 +4491,11 @@ Enforcement         Every income/expense query keeps t.is_transfer = false and
                     group, outside income, expenses and balance
                     (monthly-category-breakdown.service.ts); a transfer
                     measure replaces the report's direction and reads legs
-                    only (reports.service.ts, report-config.ts).
+                    only (reports.service.ts, report-config.ts). A pivot
+                    table's Income and expenses field files every leg under
+                    Transfers whatever category it holds, before it reads
+                    the category's type (createSectionOf in
+                    backend/src/reports/report-pivot-income-expense.ts).
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
@@ -4501,6 +4508,10 @@ Required tests      income-reports.service.spec.ts: a parity spec proves the
                     transfer-category-reads.integration.spec.ts: the
                     breakdown's Transfer category rows leave income,
                     expenses and balance at zero.
+                    report-pivot-income-expense.spec.ts and
+                    report-custom-pivot.integration.spec.ts: a whole
+                    transfer and a split's transfer line move the Overall
+                    total and not Net income.
 Status              enforced
 ```
 
@@ -5131,6 +5142,10 @@ Statement           A custom report's pivot table adds each posting line once
                     cells a one-axis report uses (INV-REPORT-004), and a
                     figure a missing rate or the row limit left partial is
                     withheld with its known part (docs/specs/custom-report-pivot.md).
+                    An Income and expenses axis reads an expense as a cost and
+                    closes on Net income, the same grand total by another name;
+                    a total narrowed to one side has no net, and its sections
+                    add up to the Total in the ledger's sign.
 Source of truth     The report's posting lines (netLinesOf).
 Enforcement         buildPivot (backend/src/reports/report-pivot.ts) keeps one
                     net-cell set per figure kind (cells, row totals, column
@@ -5143,7 +5158,7 @@ Failure response    -- a report answers; past 2000 rows or 200 columns it
 Required tests      Unit: report-pivot.spec.ts "shows a posting under every
                     matching tag but counts it once in every total", "puts
                     each split line under its own project", "lays out the
-                    issue's example".
+                    issue's example"; report-pivot-income-expense.spec.ts.
 Status              enforced
 ```
 

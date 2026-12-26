@@ -2548,6 +2548,11 @@
     "drill": "{where} içindeki işlemleri göster: {amount}",
     "drillAll": "Raporun tüm işlemlerini göster: {amount}",
     "special": {
+      "income": "Gelir",
+      "expense": "Giderler",
+      "transfers": "Transferler",
+      "netIncome": "Net gelir",
+      "overallTotal": "Genel toplam",
       "uncategorized": "Kategorisiz",
       "noCategory": "Kategori yok",
       "noGroup": "Grup yok",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Kategori",
+      "INCOME_EXPENSE": "Gelir ve giderler",
       "CATEGORY_GROUP": "Kategori grubu",
       "PAYEE": "Alacaklı",
       "ACCOUNT": "Hesap",
@@ -2599,6 +2605,7 @@
       "incomplete": "Satırlar ve sütunlar için farklı alanlar seçin; gereken yerde bir etiket anahtarı da seçin.",
       "metric": "Pivot tablo bir toplam, bir sayı veya bir ortalama gösterir.",
       "help": "Her hücre, kendi satırının ve sütununun değeridir. Toplamlar her işlemi yalnızca bir kez sayar; alt kategorileri olan bir kategori, daraltabileceğiniz bir ara toplam gösterir.",
+      "incomeExpenseHelp": "Önce gelir, ardından giderler listelenir; her birinin kategorileri altında yer alır. Her iki tarafı kapsayan bir toplam net geliri de gösterir: gelirden giderler çıkarılır ve giderler pozitif tutarlar olarak görünür. Transferler iki tarafa da dahil edilmez ve rapor bunları içeriyorsa ayrı olarak listelenir.",
       "layout": "Düzen",
       "layoutList": "Varlık listesi",
       "layoutPivot": "Pivot tablo",

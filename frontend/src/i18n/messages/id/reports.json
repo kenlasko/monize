@@ -2548,6 +2548,11 @@
     "drill": "Tampilkan transaksi di {where}: {amount}",
     "drillAll": "Tampilkan semua transaksi dalam laporan: {amount}",
     "special": {
+      "income": "Pendapatan",
+      "expense": "Pengeluaran",
+      "transfers": "Transfer",
+      "netIncome": "Pendapatan bersih",
+      "overallTotal": "Total keseluruhan",
       "uncategorized": "Belum Dikategorikan",
       "noCategory": "Tanpa kategori",
       "noGroup": "Tanpa grup",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Kategori",
+      "INCOME_EXPENSE": "Pendapatan dan pengeluaran",
       "CATEGORY_GROUP": "Grup kategori",
       "PAYEE": "Penerima",
       "ACCOUNT": "Akun",
@@ -2599,6 +2605,7 @@
       "incomplete": "Pilih bidang yang berbeda untuk baris dan kolom, serta kunci tag jika diperlukan.",
       "metric": "Tabel pivot menampilkan total, jumlah, atau rata-rata.",
       "help": "Setiap sel adalah angka untuk baris dan kolomnya. Total menghitung tiap transaksi satu kali, dan kategori dengan subkategori menampilkan subtotal yang dapat Anda ciutkan.",
+      "incomeExpenseHelp": "Pendapatan ditampilkan lebih dulu, lalu pengeluaran, masing-masing dengan kategorinya di bawahnya. Total yang mencakup kedua sisi juga menampilkan pendapatan bersih: pendapatan dikurangi pengeluaran, dengan pengeluaran sebagai jumlah positif. Transfer tidak dihitung di sisi mana pun dan ditampilkan tersendiri jika laporan menyertakannya.",
       "layout": "Tata letak",
       "layoutList": "Daftar kepemilikan",
       "layoutPivot": "Tabel pivot",

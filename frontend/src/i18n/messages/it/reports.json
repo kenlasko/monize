@@ -2548,6 +2548,11 @@
     "drill": "Mostra le transazioni in {where}: {amount}",
     "drillAll": "Mostra tutte le transazioni del report: {amount}",
     "special": {
+      "income": "Entrate",
+      "expense": "Spese",
+      "transfers": "Trasferimenti",
+      "netIncome": "Reddito netto",
+      "overallTotal": "Totale complessivo",
       "uncategorized": "Senza categoria",
       "noCategory": "Nessuna categoria",
       "noGroup": "Nessun gruppo",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Categoria",
+      "INCOME_EXPENSE": "Entrate e spese",
       "CATEGORY_GROUP": "Gruppo di categorie",
       "PAYEE": "Beneficiario",
       "ACCOUNT": "Conto",
@@ -2599,6 +2605,7 @@
       "incomplete": "Scegli un campo diverso per le righe e per le colonne, e una chiave di etichetta dove serve.",
       "metric": "Una tabella pivot mostra un totale, un conteggio o una media.",
       "help": "Ogni cella è il valore della sua riga e colonna. I totali contano ogni transazione una sola volta e una categoria con sottocategorie mostra un subtotale che puoi comprimere.",
+      "incomeExpenseHelp": "Prima vengono le entrate, poi le spese, ciascuna con le proprie categorie sotto. Un totale su entrambi i lati mostra anche il reddito netto: le entrate meno le spese, con le spese come importi positivi. I trasferimenti non rientrano in nessuno dei due lati e sono elencati a parte quando il report li include.",
       "layout": "Layout",
       "layoutList": "Elenco delle posizioni",
       "layoutPivot": "Tabella pivot",

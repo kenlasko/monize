@@ -8,6 +8,8 @@
 /** A custom report's pivot axis field. */
 export enum PivotField {
   CATEGORY = 'CATEGORY',
+  /** The category tree under Income and Expenses, closing on Net income. */
+  INCOME_EXPENSE = 'INCOME_EXPENSE',
   CATEGORY_GROUP = 'CATEGORY_GROUP',
   PAYEE = 'PAYEE',
   ACCOUNT = 'ACCOUNT',
@@ -90,10 +92,28 @@ export interface PivotFigure {
   percentage?: number | null;
 }
 
-export type PivotSpecialKey = 'uncategorized' | 'noCategory' | 'noGroup' | 'noPayee' | 'untagged' | 'noValue';
+/** A header the client names: lines with nothing on an axis, and the lines of an Income and expenses axis. */
+export type PivotSpecialKey =
+  | 'income'
+  | 'expense'
+  | 'transfers'
+  | 'netIncome'
+  | 'overallTotal'
+  | 'uncategorized'
+  | 'noCategory'
+  | 'noGroup'
+  | 'noPayee'
+  | 'untagged'
+  | 'noValue';
 
 export interface PivotDrill {
   categoryId?: string;
+  /** A section's lines as the register's category filter pseudo-ids (`SPECIAL_CATEGORY_FILTER_IDS`), where those list them exactly. */
+  categoryTypes?: string[];
+  /** The categories those lines hold, for a report that filters by category itself or where the types are absent. */
+  heldCategoryIds?: string[];
+  /** On an Income and expenses axis: every line is a transfer leg (true), or none is (false). */
+  transfers?: boolean;
   categoryGroupId?: string;
   payeeId?: string;
   accountIds?: string[];
@@ -119,6 +139,8 @@ export interface PivotAxisResult<F extends string = string> {
   tagKey?: string;
   headers: PivotHeader[];
   overlapping: boolean;
+  /** The closing line's header (Net income, Overall total); absent, it is "Total". */
+  total?: PivotHeader;
 }
 
 export interface PivotResult<F extends string = string> {

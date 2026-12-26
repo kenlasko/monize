@@ -2548,6 +2548,11 @@
     "drill": "{where}의 거래 보기: {amount}",
     "drillAll": "보고서의 모든 거래 보기: {amount}",
     "special": {
+      "income": "수익",
+      "expense": "지출",
+      "transfers": "이체",
+      "netIncome": "순수익",
+      "overallTotal": "전체 합계",
       "uncategorized": "미분류",
       "noCategory": "카테고리 없음",
       "noGroup": "그룹 없음",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "카테고리",
+      "INCOME_EXPENSE": "수익 및 지출",
       "CATEGORY_GROUP": "카테고리 그룹",
       "PAYEE": "수취인",
       "ACCOUNT": "계정",
@@ -2599,6 +2605,7 @@
       "incomplete": "행과 열에 서로 다른 필드를 선택하고, 필요한 경우 태그 키도 선택하세요.",
       "metric": "피벗 테이블에는 합계, 개수 또는 평균이 표시됩니다.",
       "help": "각 셀은 해당 행과 열의 수치입니다. 합계는 각 거래를 한 번만 계산하며, 하위 카테고리가 있는 카테고리는 접을 수 있는 소계를 표시합니다.",
+      "incomeExpenseHelp": "수익이 먼저, 그다음 지출이 각각의 카테고리와 함께 표시됩니다. 양쪽을 모두 포함하는 합계에는 수익에서 지출을 뺀 순수익도 표시되며, 이때 지출은 양수 금액으로 표시됩니다. 이체는 어느 쪽에도 포함되지 않으며, 보고서에 포함된 경우 따로 표시됩니다.",
       "layout": "레이아웃",
       "layoutList": "보유 종목 목록",
       "layoutPivot": "피벗 테이블",

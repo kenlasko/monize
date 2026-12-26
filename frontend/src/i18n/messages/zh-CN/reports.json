@@ -2548,6 +2548,11 @@
     "drill": "显示 {where} 中的交易：{amount}",
     "drillAll": "显示报告中的所有交易：{amount}",
     "special": {
+      "income": "收入",
+      "expense": "支出",
+      "transfers": "转账",
+      "netIncome": "净收入",
+      "overallTotal": "总计",
       "uncategorized": "未分类",
       "noCategory": "无分类",
       "noGroup": "无分组",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "分类",
+      "INCOME_EXPENSE": "收入和支出",
       "CATEGORY_GROUP": "分类分组",
       "PAYEE": "收款人",
       "ACCOUNT": "账户",
@@ -2599,6 +2605,7 @@
       "incomplete": "行和列请选择不同的字段，需要时还要选择标签键。",
       "metric": "数据透视表显示合计、计数或平均值。",
       "help": "每个单元格是其所在行和列的数值。总计中每笔交易只计一次，包含子分类的分类会显示可折叠的小计。",
+      "incomeExpenseHelp": "先列出收入，再列出支出，各自的分类列在其下。涵盖收支两方的总金额还会显示净收入，即收入减去支出，其中支出显示为正数金额。转账不计入任何一方，报表包含转账时会单独列出。",
       "layout": "布局",
       "layoutList": "持仓列表",
       "layoutPivot": "数据透视表",

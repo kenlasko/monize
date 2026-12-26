@@ -3,15 +3,30 @@ import { MAX_FILTER_IDS } from '@/lib/payee-selection';
 import {
   categoryGroupsSearchTerm,
   MAX_TRANSACTION_SEARCH_LENGTH,
+  reportNamesCategories,
   reportRegisterFilters,
 } from '@/lib/custom-report-links';
 import type { ReportFilters, ReportTimeframe } from '@/types/custom-report';
 import {
+  PivotField,
   PivotPercentOf,
+  type PivotAxisConfig,
   type PivotFigure,
   type PivotHeader,
   type PivotResult,
 } from '@/types/pivot';
+
+/**
+ * Whether two axes group by the same thing, which leaves nothing to lay out:
+ * one field twice (two tag keys are two fields), or Category beside Income and
+ * expenses, which is the category tree again. The server's `validatePivotLayout`.
+ */
+export function isSamePivotAxis(a: PivotAxisConfig<string>, b: PivotAxisConfig<string>): boolean {
+  const groupedBy = ({ field }: PivotAxisConfig<string>) =>
+    field === PivotField.INCOME_EXPENSE ? PivotField.CATEGORY : field;
+  const key = ({ tagKey }: PivotAxisConfig<string>) => (tagKey ?? '').trim().toLowerCase();
+  return groupedBy(a) === groupedBy(b) && key(a) === key(b);
+}
 
 /**
  * The same table with rows and columns swapped, so a reader can turn it
@@ -84,10 +99,13 @@ const quoted = (name: string) => `"${name.replace(/\\/g, '\\\\').replace(/"/g, '
  * the Transactions register over the report's own filters and dates, narrowed
  * to what each header in `pinned` names (docs/specs/custom-report-pivot.md
  * section 4), the report's own tag filter kept. Untagged is the `-has:tag`
- * search term. A header the register
- * cannot narrow to (no payee, a payee known only by name, no value of a tag
- * key, no category of a transfer) gives null, so its figures do not link
- * rather than open a register that lists more than they hold. When two
+ * search term. A section of an Income and expenses axis pins its category
+ * types, or the categories its lines hold where the report already filters by
+ * category or a type would list another section's, and `is:transfer` or
+ * `-is:transfer` with them. A header the register cannot narrow to (no payee, a
+ * payee known only by name, no value of a tag key, no category of a transfer)
+ * gives null, so its figures do not link rather than open a register that
+ * lists more than they hold. When two
  * headers pin tags, the second becomes a `tag:=` search term, which the
  * register ANDs, as does a header's tags beside a report tag filter they are
  * not part of; two headers pinning accounts give the accounts both name.
@@ -107,7 +125,7 @@ export function pivotDrillDownHref(
   let accountIds = register.accountIds;
   let tagIds = register.tagIds;
   let tagsPinned = false;
-  const terms: string[] = register.search ? [register.search] : [];
+  const terms: string[] = [];
   let groupPinned: { id: string; name: string } | null = null;
   let startDate = timeframe.startDate;
   let endDate = timeframe.endDate;
@@ -121,6 +139,16 @@ export function pivotDrillDownHref(
       continue;
     }
     if (drill.categoryId) categoryIds = [drill.categoryId];
+    if (drill.categoryTypes || drill.heldCategoryIds) {
+      const ids = !drill.categoryTypes || reportNamesCategories(filters) ? drill.heldCategoryIds : drill.categoryTypes;
+      if (!ids || ids.length > MAX_FILTER_IDS) return null;
+      categoryIds = ids;
+    }
+    // A category is held by purchases and transfer legs alike; these two
+    // pseudo-ids already list one kind only.
+    if (drill.transfers !== undefined && !(categoryIds.length === 1 && ['transfer', 'uncategorized'].includes(categoryIds[0]))) {
+      terms.push(drill.transfers ? 'is:transfer' : '-is:transfer');
+    }
     if (drill.categoryGroupId) groupPinned = { id: drill.categoryGroupId, name: header.label };
     if (drill.payeeId) {
       payeeIds = [drill.payeeId];
@@ -159,9 +187,11 @@ export function pivotDrillDownHref(
 
   // The pinned group, else the report's saved ones, as one exact search term.
   const groups = groupPinned ? [groupPinned.id] : (filters?.categoryGroupIds ?? []);
+  // The report's own text goes last: a quote it leaves open runs to the end.
+  const own = register.search ? [register.search] : [];
   if (groups.length > 0) {
     const nameOf = (id: string) => (groupPinned?.id === id ? groupPinned.name : options.groupNames?.get(id));
-    const term = categoryGroupsSearchTerm(groups, nameOf, terms.join(' '));
+    const term = categoryGroupsSearchTerm(groups, nameOf, [...terms, ...own].join(' '));
     if (!term) return null;
     terms.push(term);
   }
@@ -169,7 +199,7 @@ export function pivotDrillDownHref(
   if (options.transferMeasure && (categoryIds.length === 0 || (categoryIds.length === 1 && categoryIds[0] === 'uncategorized'))) {
     categoryIds = ['transfer'];
   }
-  const search = terms.join(' ');
+  const search = [...terms, ...own].join(' ');
   if (search.length > MAX_TRANSACTION_SEARCH_LENGTH) return null;
 
   return buildTransactionsHref({
@@ -209,7 +239,9 @@ export function pivotDrillDownHrefs(
 /** What an export needs to say a pivot's headers and figures. */
 export interface PivotExportLabels {
   corner: string;
-  total: string;
+  /** The closing line's name, and the closing column's. */
+  totalRow: string;
+  totalColumn: string;
   rowLabel: (header: PivotHeader) => string;
   columnLabel: (header: PivotHeader) => string;
   /** The heading of the share column beside a figure column, when shares are exported in their own columns. */
@@ -239,12 +271,12 @@ export function pivotExportRows<T>(
     ...figures(pivot.rowTotals[row.key]),
   ]);
   const total = [
-    labels.total,
+    labels.totalRow,
     ...columns.flatMap((column) => figures(pivot.columnTotals[column.key])),
     ...figures(pivot.grandTotal ?? undefined),
   ];
   return {
-    headers: [labels.corner, ...columns.flatMap((column) => heading(labels.columnLabel(column))), ...heading(labels.total)],
+    headers: [labels.corner, ...columns.flatMap((column) => heading(labels.columnLabel(column))), ...heading(labels.totalColumn)],
     body,
     total,
   };
