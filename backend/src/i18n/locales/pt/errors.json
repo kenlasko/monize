@@ -61,7 +61,6 @@
     "changeCurrencyWithStatementBalances": "Esta conta tem extratos com um saldo registado. Limpe esses saldos ou elimine os extratos antes de alterar a sua moeda.",
     "alreadyClosed": "A conta já está encerrada",
     "closeWithFutureTransactions": "Não é possível fechar uma conta com transações com data futura. Tem {{ count }} transação(ões) com data posterior a hoje; elimine-as ou anule-as primeiro.",
-    "closeWithHoldings": "Não é possível fechar uma conta de investimento que ainda detém títulos ({{ symbols }}); venda-os ou transfira-os primeiro.",
     "notClosed": "A conta não está encerrada",
     "modifyBalanceClosed": "Não é possível modificar o saldo de uma conta encerrada",
     "inUse": "Não é possível eliminar a conta \"{{ name }}\": ainda é usada por {{ summary }}. Remova-os primeiro ou feche a conta em vez disso.",

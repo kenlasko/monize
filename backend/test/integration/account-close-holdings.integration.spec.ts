@@ -4,7 +4,10 @@ import { DataSource } from "typeorm";
 import { AccountsModule } from "@/accounts/accounts.module";
 import { AccountsService } from "@/accounts/accounts.service";
 import { Account } from "@/accounts/entities/account.entity";
-import { withUserContext } from "@/common/db/with-context";
+import { addDaysYMD, todayYMD } from "@/common/date-utils";
+import { withSystemContext, withUserContext } from "@/common/db/with-context";
+import { ExchangeRateService } from "@/currencies/exchange-rate.service";
+import { PortfolioService } from "@/securities/portfolio.service";
 import {
   cleanTables,
   createIntegrationModule,
@@ -13,11 +16,11 @@ import {
 import { createTestAccount } from "../helpers/test-factories";
 
 /**
- * #2271: an investment account whose Investments page read 0 holdings and
- * 0 cash could not be closed. A sell had left a residue under 0.0001 shares,
- * which the portfolio views do not count as a holding, while the close
- * refused any non-zero quantity. The close now asks the portfolio's own
- * "held" question and names what it refuses over.
+ * An investment account closes with securities still in it (issue #3299), as
+ * any other account closes with a balance, and what it holds keeps counting:
+ * the valuations over every account still see it, while the list of accounts
+ * to pick from does not. A residue under 0.0001 shares is not a holding
+ * (#2271), so an account left with one drops out.
  */
 describe("Closing an investment account over its holdings (integration)", () => {
   jest.setTimeout(60000);
@@ -25,6 +28,7 @@ describe("Closing an investment account over its holdings (integration)", () => 
   let module: TestingModule;
   let db: DataSource;
   let accounts: AccountsService;
+  let portfolio: PortfolioService;
   let userId: string;
   let accountId: string;
 
@@ -32,6 +36,7 @@ describe("Closing an investment account over its holdings (integration)", () => 
     module = await createIntegrationModule([AccountsModule]);
     db = module.get(DataSource);
     accounts = module.get(AccountsService);
+    portfolio = module.get(PortfolioService, { strict: false });
   });
 
   afterAll(async () => {
@@ -42,6 +47,8 @@ describe("Closing an investment account over its holdings (integration)", () => 
     await cleanTables(db, [
       "action_history",
       "holdings",
+      "investment_transactions",
+      "security_prices",
       "securities",
       "transaction_splits",
       "transactions",
@@ -57,7 +64,7 @@ describe("Closing an investment account over its holdings (integration)", () => 
     ).id;
   });
 
-  async function hold(symbol: string, quantity: number) {
+  async function hold(symbol: string, quantity: number, price?: number) {
     const [{ id }] = await db.query(
       `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
        VALUES ($1, $2, $2, 'STOCK', 'USD') RETURNING id`,
@@ -68,30 +75,115 @@ describe("Closing an investment account over its holdings (integration)", () => 
        VALUES ($1, $2, $3, 10)`,
       [accountId, id, quantity],
     );
+    if (price !== undefined) {
+      await db.query(
+        `INSERT INTO security_prices (security_id, price_date, close_price, source)
+         VALUES ($1, $2, $3, 'manual')`,
+        [id, todayYMD(), price],
+      );
+    }
+    return id as string;
   }
 
-  const close = () =>
-    withUserContext(userId, () => accounts.close(userId, accountId));
+  const asUser = <T>(fn: () => Promise<T>) => withUserContext(userId, fn);
+  const close = () => asUser(() => accounts.close(userId, accountId));
   const account = () => db.manager.findOneByOrFail(Account, { id: accountId });
 
-  it("closes over a residue the portfolio does not show as a holding", async () => {
-    await hold("DUST", 0.00005);
-    await hold("SHORTDUST", -0.00009999);
+  it("closes with securities in it, and they still count in the totals", async () => {
+    await hold("AAPL", 3, 12.5);
 
     await close();
 
     expect((await account()).isClosed).toBe(true);
+    const values = await asUser(() => portfolio.getAccountMarketValues(userId));
+    expect(values.get(accountId)?.marketValue).toBe(37.5);
+    const valuation = await asUser(() =>
+      portfolio.getPortfolioValuation(userId),
+    );
+    expect(valuation.holdingsByAccount.map((a) => a.accountId)).toEqual([
+      accountId,
+    ]);
+    expect(valuation.holdingsByAccount[0].totalMarketValue).toBe(37.5);
+    // The picker offers open accounts only.
+    expect(
+      await asUser(() => portfolio.getInvestmentAccounts(userId)),
+    ).toHaveLength(0);
   });
 
-  it("refuses while a position the portfolio shows is held, naming it, writing nothing", async () => {
-    await hold("DUST", 0.00005);
-    await hold("VTI", 0.0001);
-    await hold("AAPL", 3);
+  it("names a closed account's unpriced security rather than reading it as empty", async () => {
+    const securityId = await hold("NOPRICE", 3);
+
+    await close();
+
+    const values = await asUser(() => portfolio.getAccountMarketValues(userId));
+    expect(values.get(accountId)).toMatchObject({
+      marketValue: null,
+      pricesComplete: false,
+      unpricedSecurityIds: [securityId],
+    });
+  });
+
+  it("drops a closed account left with a residue the portfolio does not show", async () => {
+    await hold("DUST", 0.00005, 10);
+    await hold("SHORTDUST", -0.00009999, 10);
+
+    await close();
+
+    expect((await account()).isClosed).toBe(true);
+    const valuation = await asUser(() =>
+      portfolio.getPortfolioValuation(userId),
+    );
+    expect(valuation.holdingsByAccount).toEqual([]);
+  });
+
+  it("keeps asking for the rates its value converts at", async () => {
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('EUR', 'Euro', 'EUR', 2), ('CHF', 'Swiss franc', 'CHF', 2)
+       ON CONFLICT (code) DO NOTHING`,
+    );
+    const securityId = await hold("SAP", 3, 100);
+    await db.query(
+      `UPDATE securities SET currency_code = 'EUR' WHERE id = $1`,
+      [securityId],
+    );
+    await db.query(`UPDATE accounts SET currency_code = 'CHF' WHERE id = $1`, [
+      accountId,
+    ]);
+    const codesInUse = async () => {
+      const rates = module.get(ExchangeRateService, { strict: false });
+      const used = await withSystemContext(() =>
+        (
+          rates as unknown as {
+            currenciesInUse(): Promise<{ code: string }[]>;
+          }
+        ).currenciesInUse(),
+      );
+      return used.map((row) => row.code);
+    };
+
+    await close();
+    expect(await codesInUse()).toEqual(expect.arrayContaining(["CHF", "EUR"]));
+
+    await db.query(`UPDATE holdings SET quantity = 0`);
+    const emptied = await codesInUse();
+    expect(emptied).not.toContain("CHF");
+    expect(emptied).not.toContain("EUR");
+  });
+
+  it("refuses over a future-dated share movement, which has no cash row", async () => {
+    const securityId = await hold("AAPL", 3, 12.5);
+    await db.query(
+      `INSERT INTO investment_transactions
+         (user_id, account_id, security_id, action, transaction_date, quantity, price, total_amount, status)
+       VALUES ($1, $2, $3, 'REMOVE_SHARES', $4, 1, 0, 0, 'UNRECONCILED')`,
+      [userId, accountId, securityId, addDaysYMD(todayYMD(), 7)],
+    );
 
     const refusal = await close().catch((error: unknown) => error);
 
     expect(refusal).toBeInstanceOf(BadRequestException);
-    expect((refusal as Error).message).toContain("(AAPL, VTI)");
+    expect((refusal as Error).message).toContain("It has 1 transaction(s)");
     expect((await account()).isClosed).toBe(false);
   });
 });

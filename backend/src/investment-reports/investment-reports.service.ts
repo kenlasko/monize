@@ -26,11 +26,8 @@ import {
   InvestmentReportDataService,
   ComputedHolding,
 } from "./investment-report-data.service";
-import {
-  Account,
-  AccountType,
-  AccountSubType,
-} from "../accounts/entities/account.entity";
+import { AccountSubType } from "../accounts/entities/account.entity";
+import { loadValuedInvestmentAccounts } from "../securities/investment-scope.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { ALWAYS_INCLUDED_COLUMN } from "./investment-report-columns";
@@ -306,18 +303,17 @@ export class InvestmentReportsService {
   }
 
   /**
-   * Restrict the requested account IDs to the user's open holdings accounts
-   * (brokerage + standalone, excluding cash siblings). An empty request means
-   * "all holdings accounts".
+   * Restrict the requested account IDs to the user's holdings accounts
+   * (brokerage + standalone, excluding cash siblings) the portfolio's own
+   * totals cover: the open ones and a closed one still holding something. An
+   * empty request means "all holdings accounts".
    */
   private async resolveAccountIds(
     userId: string,
     requested: string[],
   ): Promise<string[]> {
     const accounts = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Account).find({
-        where: { userId, accountType: AccountType.INVESTMENT, isClosed: false },
-      }),
+      loadValuedInvestmentAccounts(m, userId),
     );
     const holdingsIds = accounts
       .filter(

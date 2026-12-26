@@ -296,7 +296,8 @@ export class ExchangeRateService implements OnModuleInit {
              SELECT a.user_id
              FROM securities s
              INNER JOIN holdings h ON h.security_id = s.id
-             INNER JOIN accounts a ON a.id = h.account_id AND a.is_closed = false
+             INNER JOIN accounts a ON a.id = h.account_id
+                AND ${accountCarriesBalanceSql("a")}
              INNER JOIN user_preferences up ON up.user_id = a.user_id
              WHERE s.currency_code != up.default_currency
                AND s.is_active = true
@@ -601,7 +602,8 @@ export class ExchangeRateService implements OnModuleInit {
          SELECT s.currency_code AS code
          FROM securities s
          INNER JOIN holdings h ON h.security_id = s.id
-         INNER JOIN accounts a ON a.id = h.account_id AND a.is_closed = false
+         INNER JOIN accounts a ON a.id = h.account_id
+                AND ${accountCarriesBalanceSql("a")}
          WHERE s.is_active = true AND h.quantity > 0
          UNION
          SELECT default_currency AS code FROM user_preferences
@@ -824,7 +826,8 @@ export class ExchangeRateService implements OnModuleInit {
           params,
         );
 
-        // Query 2: Security-level currencies (securities in a non-default currency held in active accounts)
+        // Query 2: Security-level currencies (securities in a non-default currency held in any
+        // account: a closed one still holding them is still valued)
         const securityRows: Array<{
           currency_code: string;
           earliest: string;
@@ -836,7 +839,8 @@ export class ExchangeRateService implements OnModuleInit {
                  AND it.status != 'VOID') AS earliest
        FROM securities s
        INNER JOIN holdings h ON h.security_id = s.id
-       INNER JOIN accounts a ON a.id = h.account_id AND a.is_closed = false
+       INNER JOIN accounts a ON a.id = h.account_id
+                AND ${accountCarriesBalanceSql("a")}
        WHERE s.currency_code != $1
          AND s.is_active = true
          AND h.quantity > 0

@@ -25,7 +25,6 @@ import {
   TransactionStatus,
 } from "../transactions/entities/transaction.entity";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
-import { HELD_QUANTITY_THRESHOLD } from "../securities/investment-replay.util";
 import { Institution } from "../institutions/entities/institution.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
@@ -4424,62 +4423,55 @@ describe("AccountsService", () => {
       ).toBe(250);
     });
 
-    const heldQuery = () =>
-      mockQueryRunner.query.mock.calls.find(
-        ([sql]: [string]) =>
-          typeof sql === "string" && sql.includes("FROM holdings h"),
-      );
-    const answerHeld = (symbols: string[]) => {
+    const answerFutureShares = (n: number) => {
       const fallback = mockQueryRunner.query.getMockImplementation();
       mockQueryRunner.query.mockImplementation(
         async (sql: string, params?: unknown[]) =>
-          typeof sql === "string" && sql.includes("FROM holdings h")
-            ? symbols.map((symbol) => ({ symbol }))
+          typeof sql === "string" &&
+          sql.includes("FROM investment_transactions")
+            ? [{ n }]
             : fallback?.(sql, params),
       );
     };
-
-    // A brokerage's current_balance is deliberately kept at 0, so the balance
-    // says nothing about the securities it holds: before this guard the
-    // server closed an account full of positions and reported success.
-    it("refuses to close an investment account that still holds securities, naming them", async () => {
-      mockQueryRunner.manager.findOne
-        .mockResolvedValueOnce(brokerageHalf())
-        .mockResolvedValueOnce(cashHalf());
-      answerHeld(["AAPL", "MSFT"]);
-
-      await expect(service.close("user-1", "brokerage-1")).rejects.toThrow(
-        /still holds securities \(AAPL, MSFT\)/,
+    const futureSharesQuery = () =>
+      mockQueryRunner.query.mock.calls.find(
+        ([sql]: [string]) =>
+          typeof sql === "string" &&
+          sql.includes("FROM investment_transactions"),
       );
-      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
-    });
 
-    it("looks for holdings across both halves, from whichever half is addressed", async () => {
-      mockQueryRunner.manager.findOne
-        .mockResolvedValueOnce(cashHalf())
-        .mockResolvedValueOnce(brokerageHalf());
-
-      await service.close("user-1", "cash-1");
-
-      const [, params] = heldQuery();
-      expect(params[0]).toEqual(["cash-1", "brokerage-1"]);
-    });
-
-    // #2271: a residue under 0.0001 shares is not on the Investments page,
-    // which then read 0 holdings over an account the server would not close.
-    // The close asks the portfolio's own "held" question, not "non-zero".
-    it("counts as held only what the portfolio shows, a quantity of at least 0.0001", async () => {
+    // Issue #3299: securities stop a close no more than cash does.
+    it("closes without asking what the account holds", async () => {
       mockQueryRunner.manager.findOne
         .mockResolvedValueOnce(brokerageHalf())
         .mockResolvedValueOnce(cashHalf());
 
       await service.close("user-1", "brokerage-1");
 
-      const [sql, params] = heldQuery();
-      expect(sql).toContain("ABS(h.quantity) >= $2");
-      expect(params[1]).toBe(HELD_QUANTITY_THRESHOLD);
-      expect(HELD_QUANTITY_THRESHOLD).toBe(0.0001);
+      expect(
+        mockQueryRunner.query.mock.calls.some(([sql]: [string]) =>
+          sql.includes("holdings"),
+        ),
+      ).toBe(false);
       expect(mockQueryRunner.manager.save).toHaveBeenCalledTimes(2);
+    });
+
+    // A share movement with no cash side is in no `transactions` row, and
+    // would move the closed account's holdings when its date arrives.
+    it("refuses over a future-dated share movement in either half, writing nothing", async () => {
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce(cashHalf())
+        .mockResolvedValueOnce(brokerageHalf());
+      answerFutureShares(2);
+
+      await expect(service.close("user-1", "cash-1")).rejects.toThrow(
+        /future-dated transactions. It has 2 transaction/,
+      );
+
+      const [sql, params] = futureSharesQuery();
+      expect(sql).toContain("status != 'VOID'");
+      expect(params[0]).toEqual(["cash-1", "brokerage-1"]);
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
     });
 
     it("closes a standalone investment account holding nothing", async () => {
@@ -4496,7 +4488,7 @@ describe("AccountsService", () => {
       expect(mockQueryRunner.manager.save).toHaveBeenCalledTimes(1);
     });
 
-    it("does not look for holdings when closing a non-investment account", async () => {
+    it("does not look for share movements when closing a non-investment account", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValueOnce({
         ...mockAccount,
         currentBalance: 0,
@@ -4504,7 +4496,7 @@ describe("AccountsService", () => {
 
       await service.close("user-1", "account-1");
 
-      expect(heldQuery()).toBeUndefined();
+      expect(futureSharesQuery()).toBeUndefined();
     });
   });
 

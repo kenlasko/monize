@@ -61,7 +61,6 @@
     "changeCurrencyWithStatementBalances": "此账户有已记录余额的对账单。更改其货币前，请清除这些余额或删除这些对账单。",
     "alreadyClosed": "账户已关闭",
     "closeWithFutureTransactions": "无法关闭包含未来日期交易的账户。该账户有 {{ count }} 笔日期晚于今天的交易；请先删除或作废这些交易。",
-    "closeWithHoldings": "无法关闭仍持有证券的投资账户（{{ symbols }}）；请先卖出或转出。",
     "notClosed": "账户未关闭",
     "modifyBalanceClosed": "无法修改已关闭账户的余额",
     "inUse": "无法删除账户“{{ name }}”：它仍被 {{ summary }} 使用。请先移除这些项目，或改为关闭该账户。",

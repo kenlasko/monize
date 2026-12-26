@@ -36,15 +36,19 @@ describe("accountCarriesBalance", () => {
 });
 
 describe("accountCarriesBalanceSql", () => {
-  it("qualifies both columns with the alias", () => {
+  // Issue #3299: a brokerage's current_balance is always 0, so one closed
+  // still holding securities counts by its holdings.
+  it("qualifies every column with the alias, holdings included", () => {
     expect(accountCarriesBalanceSql("a")).toBe(
-      "(a.is_closed = false OR a.current_balance <> 0)",
+      "(a.is_closed = false OR a.current_balance <> 0 OR EXISTS (SELECT 1 " +
+        "FROM holdings held WHERE held.account_id = a.id AND " +
+        "ABS(held.quantity) >= 0.0001))",
     );
   });
 
-  it("leaves the columns bare without an alias", () => {
-    expect(accountCarriesBalanceSql()).toBe(
-      "(is_closed = false OR current_balance <> 0)",
+  it("names the table without an alias, so the subquery's id is the account's", () => {
+    expect(accountCarriesBalanceSql()).toContain(
+      "held.account_id = accounts.id",
     );
   });
 });

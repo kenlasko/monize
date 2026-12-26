@@ -61,7 +61,6 @@
     "changeCurrencyWithStatementBalances": "Tài khoản này có sao kê đã ghi số dư. Hãy xóa các số dư đó hoặc xóa sao kê trước khi đổi tiền tệ của tài khoản.",
     "alreadyClosed": "Tài khoản đã được đóng",
     "closeWithFutureTransactions": "Không thể đóng tài khoản có giao dịch mang ngày trong tương lai. Tài khoản có {{ count }} giao dịch mang ngày sau hôm nay; hãy xóa hoặc hủy bỏ chúng trước.",
-    "closeWithHoldings": "Không thể đóng tài khoản đầu tư vẫn còn nắm giữ chứng khoán ({{ symbols }}); hãy bán hoặc chuyển đi trước.",
     "notClosed": "Tài khoản chưa được đóng",
     "modifyBalanceClosed": "Không thể sửa đổi số dư của tài khoản đã đóng",
     "inUse": "Không thể xóa tài khoản \"{{ name }}\": tài khoản vẫn đang được {{ summary }} sử dụng. Hãy gỡ các mục này trước, hoặc đóng tài khoản thay thế.",

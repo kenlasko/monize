@@ -1707,7 +1707,10 @@ describe("SectorWeightingService", () => {
       expect(result.byCountry.unclassifiedValue).toBe(1000);
     });
 
-    it("leaves a closed account's cash out unless the account is named", async () => {
+    // The unnamed scope is the portfolio summary's: which closed accounts it
+    // keeps is `loadValuedInvestmentAccounts`, held by
+    // test/integration/account-close-holdings.integration.spec.ts.
+    it("counts a closed account's cash with the portfolio's own scope", async () => {
       const closed = { ...cashAccount, linkedAccountId: null, isClosed: true };
       accountsRepo.find.mockResolvedValue([closed]);
       calcService.categoriseAccounts.mockReturnValue({
@@ -1721,7 +1724,7 @@ describe("SectorWeightingService", () => {
       const all = await service.getAssetClassWeightings("user-1");
       const named = await service.getAssetClassWeightings("user-1", ["acct-c"]);
 
-      expect(all.items).toEqual([]);
+      expect(all.totalPortfolioValue).toBe(250);
       expect(named.totalPortfolioValue).toBe(250);
     });
 

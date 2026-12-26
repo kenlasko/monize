@@ -61,7 +61,6 @@
     "changeCurrencyWithStatementBalances": "Esta cuenta tiene estados de cuenta con un saldo registrado. Borre esos saldos o elimine los estados de cuenta antes de cambiar su moneda.",
     "alreadyClosed": "La cuenta ya está cerrada",
     "closeWithFutureTransactions": "No se puede cerrar una cuenta con transacciones con fecha futura. Tiene {{ count }} transacción(es) con fecha posterior a hoy; elimínalas o anúlalas primero.",
-    "closeWithHoldings": "No se puede cerrar una cuenta de inversión que todavía tiene valores ({{ symbols }}); véndelos o transfiérelos primero.",
     "notClosed": "La cuenta no está cerrada",
     "modifyBalanceClosed": "No se puede modificar el saldo de una cuenta cerrada",
     "inUse": "No se puede eliminar la cuenta \"{{ name }}\": todavía la usan {{ summary }}. Quite primero estos elementos o cierre la cuenta en su lugar.",

@@ -29,6 +29,7 @@ import {
   canonicalAssetClassKey,
   isOtherAllocationName,
 } from "./security-enums";
+import { loadValuedInvestmentAccounts } from "./investment-scope.util";
 import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 export interface SectorWeightingItem {
@@ -450,9 +451,7 @@ export class SectorWeightingService {
       );
     } else {
       investmentAccounts = await withScopedDb(this.dataSource, (m) =>
-        m.getRepository(Account).find({
-          where: { userId, accountType: AccountType.INVESTMENT },
-        }),
+        loadValuedInvestmentAccounts(m, userId),
       );
     }
 
@@ -776,9 +775,7 @@ export class SectorWeightingService {
       );
     } else {
       investmentAccounts = await withScopedDb(this.dataSource, (m) =>
-        m.getRepository(Account).find({
-          where: { userId, accountType: AccountType.INVESTMENT },
-        }),
+        loadValuedInvestmentAccounts(m, userId),
       );
     }
 
@@ -818,11 +815,10 @@ export class SectorWeightingService {
         !isUnvaluedSecurity(h.security),
     );
 
-    // Unnamed, only open accounts count, as in the portfolio summary.
+    // Unnamed, the scope is the portfolio summary's
+    // (`loadValuedInvestmentAccounts`), so its cash is the summary's too.
     const cashAccounts = countsCash
-      ? [...categorised.cashAccounts, ...categorised.standaloneAccounts].filter(
-          (a) => named || !a.isClosed,
-        )
+      ? [...categorised.cashAccounts, ...categorised.standaloneAccounts]
       : [];
 
     if (holdings.length === 0 && cashAccounts.length === 0) {

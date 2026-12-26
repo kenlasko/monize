@@ -61,7 +61,6 @@
     "changeCurrencyWithStatementBalances": "Bu hesabın kayıtlı bakiyesi olan ekstreleri var. Para birimini değiştirmeden önce bu bakiyeleri temizleyin veya ekstreleri silin.",
     "alreadyClosed": "Hesap zaten kapalı",
     "closeWithFutureTransactions": "Gelecek tarihli işlemleri olan bir hesap kapatılamaz. Hesapta bugünden sonraki bir tarihe ait {{ count }} işlem var; önce bunları silin veya geçersiz kılın.",
-    "closeWithHoldings": "Hâlâ menkul kıymet bulunan bir yatırım hesabı kapatılamaz ({{ symbols }}); önce bunları satın veya devredin.",
     "notClosed": "Hesap kapalı değil",
     "modifyBalanceClosed": "Kapalı bir hesabın bakiyesi değiştirilemez",
     "inUse": "\"{{ name }}\" hesabı silinemez: hâlâ {{ summary }} tarafından kullanılıyor. Önce bunları kaldırın veya bunun yerine hesabı kapatın.",
