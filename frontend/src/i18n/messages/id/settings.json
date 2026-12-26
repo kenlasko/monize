@@ -766,7 +766,9 @@
     "frequencyLabel": "Frekuensi Pencadangan",
     "backupTimeLabel": "Waktu Pencadangan ({timezone})",
     "backupTimeHelpInterval": "Pencadangan pertama hari dimulai pada waktu ini ({timezone}). Pencadangan berikutnya mengikuti pada interval yang dikonfigurasi.",
-    "backupTimeHelpDaily": "Waktu hari untuk menjalankan pencadangan di zona waktu lokal Anda ({timezone}).",
+    "backupTimeHelpDaily": "Waktu hari untuk menjalankan pencadangan ({timezone}).",
+    "timezoneDiffers": "Jadwal ini berjalan di zona waktu {policyTimezone}, bukan zona waktu Anda ({userTimezone}).",
+    "useMyTimezone": "Gunakan zona waktu saya",
     "retention": {
       "heading": "Kebijakan Retensi",
       "description": "Konfigurasikan berapa banyak cadangan yang disimpan. Cadangan lama di luar batas ini dihapus secara otomatis.",

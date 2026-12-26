@@ -766,7 +766,9 @@
     "frequencyLabel": "Frequência dos Backups",
     "backupTimeLabel": "Hora do Backup ({timezone})",
     "backupTimeHelpInterval": "O primeiro backup do dia começa a esta hora ({timezone}). Os backups seguintes ocorrem no intervalo configurado.",
-    "backupTimeHelpDaily": "Hora do dia para executar o backup no fuso horário local ({timezone}).",
+    "backupTimeHelpDaily": "Hora do dia para executar o backup ({timezone}).",
+    "timezoneDiffers": "Este agendamento é executado em {policyTimezone}, e não no seu fuso horário ({userTimezone}).",
+    "useMyTimezone": "Usar meu fuso horário",
     "retention": {
       "heading": "Política de Retenção",
       "description": "Configure quantos backups deseja manter. Os backups mais antigos além desses limites são excluídos automaticamente.",

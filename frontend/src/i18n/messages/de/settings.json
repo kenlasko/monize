@@ -766,7 +766,9 @@
     "frequencyLabel": "Backup-Häufigkeit",
     "backupTimeLabel": "Backup-Zeit ({timezone})",
     "backupTimeHelpInterval": "Das erste Backup des Tages beginnt zu dieser Zeit ({timezone}). Nachfolgende Backups folgen im konfigurierten Intervall.",
-    "backupTimeHelpDaily": "Tageszeit für das Backup in Ihrer lokalen Zeitzone ({timezone}).",
+    "backupTimeHelpDaily": "Tageszeit für das Backup ({timezone}).",
+    "timezoneDiffers": "Dieser Zeitplan läuft in der Zeitzone {policyTimezone}, nicht in Ihrer Zeitzone ({userTimezone}).",
+    "useMyTimezone": "Meine Zeitzone verwenden",
     "retention": {
       "heading": "Aufbewahrungsrichtlinie",
       "description": "Konfigurieren Sie, wie viele Backups aufbewahrt werden sollen. Ältere Backups über diese Grenzen hinaus werden automatisch gelöscht.",

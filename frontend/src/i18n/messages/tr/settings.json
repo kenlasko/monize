@@ -766,7 +766,9 @@
     "frequencyLabel": "Yedekleme Sıklığı",
     "backupTimeLabel": "Yedekleme Saati ({timezone})",
     "backupTimeHelpInterval": "Günün ilk yedeklemesi bu saatte başlar ({timezone}). Sonraki yedeklemeler yapılandırılan aralıkta devam eder.",
-    "backupTimeHelpDaily": "Yerel saat diliminizde ({timezone}) yedeklemenin çalışacağı günün saati.",
+    "backupTimeHelpDaily": "Yedeklemenin çalışacağı günün saati ({timezone}).",
+    "timezoneDiffers": "Bu zamanlama sizin saat diliminizde ({userTimezone}) değil, {policyTimezone} saat diliminde çalışır.",
+    "useMyTimezone": "Saat dilimimi kullan",
     "retention": {
       "heading": "Saklama Politikası",
       "description": "Kaç yedeklemenin tutulacağını yapılandırın. Bu sınırların ötesindeki eski yedeklemeler otomatik olarak silinir.",

@@ -35,6 +35,7 @@ import { BackupEncryptionService } from "./backup-encryption.service";
 import { User } from "../users/entities/user.entity";
 import { DemoModeService } from "../common/demo-mode.service";
 import { withSystemContext, withUserContext } from "../common/db/with-context";
+import { getAdministratorTimezone } from "../common/users-by-timezone.util";
 import { UserMaintenanceService } from "../common/jobs/user-maintenance.service";
 import { SystemAlertService } from "../system-alerts/system-alert.service";
 import {
@@ -727,8 +728,12 @@ export class AutoBackupService {
    * the enrollment it replaces hardcoded `enabled: true` for them). A disabled
    * default would have turned automatic backups off for every such deployment
    * the moment the policy started being honoured.
+   *
+   * `timezone` is the administrator's own where one is known (`loadPolicy`), so
+   * the default 02:00 is their night and not UTC's, which is the middle of the
+   * afternoon in New Zealand (#3321).
    */
-  private defaultPolicy(): AutoBackupPolicy {
+  private defaultPolicy(timezone = "UTC"): AutoBackupPolicy {
     return {
       enabled: true,
       // Only where the store has a location somebody may choose. Writing an
@@ -738,7 +743,7 @@ export class AutoBackupService {
       folderPath: this.store.locationSelectable ? this.store.defaultBase : "",
       frequency: "daily",
       backupTime: "02:00",
-      timezone: "UTC",
+      timezone,
       retentionDaily: 7,
       retentionWeekly: 4,
       retentionMonthly: 6,
@@ -771,26 +776,35 @@ export class AutoBackupService {
    * This deployment's automatic-backup policy, and the row it came from.
    *
    * `row` is absent when nothing has ever been saved, in which case the policy
-   * is `defaultPolicy()` and nothing has been persisted.
+   * is `defaultPolicy()` on the administrator's clock and nothing has been
+   * persisted. The zone is resolved on every read rather than stored, so it is
+   * picked up as soon as an administrator's first request reports one, and the
+   * hourly reconcile re-arms accounts enrolled before that.
    *
-   * `withSystemContext` is not a bypass here -- `auto_backup_policy` is
-   * RLS-exempt, so there is no policy to bypass. It is what gives
-   * `withScopedDb` an ambient identity on the path that has none: the hourly
-   * cron, which runs under no request.
+   * `auto_backup_policy` is RLS-exempt, so for that read `withSystemContext`
+   * only gives `withScopedDb` an ambient identity on the path that has none: the
+   * hourly cron, which runs under no request. The time-zone read does need it:
+   * it reads the administrators' preference rows, whoever is asking.
    */
   private async loadPolicy(): Promise<{
     policy: AutoBackupPolicy;
     /** The stored row the policy came from, when there is one. */
     row?: AutoBackupPolicyRow;
   }> {
-    const row = await withSystemContext(() =>
-      this.scoped(AutoBackupPolicyRow, (repo) =>
-        repo.findOne({ where: { id: true } }),
-      ),
+    return withSystemContext(() =>
+      withScopedDb(this.dataSource, async (manager) => {
+        const row = await manager
+          .getRepository(AutoBackupPolicyRow)
+          .findOne({ where: { id: true } });
+        return row
+          ? { policy: this.policyFrom(row), row }
+          : {
+              policy: this.defaultPolicy(
+                await getAdministratorTimezone(manager),
+              ),
+            };
+      }),
     );
-    return row
-      ? { policy: this.policyFrom(row), row }
-      : { policy: this.defaultPolicy() };
   }
 
   /**

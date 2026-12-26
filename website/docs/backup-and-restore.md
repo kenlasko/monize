@@ -302,7 +302,7 @@ If the configured storage cannot be written to, the page says *"This deployment 
 | **Daily** | Backs up once per day at the configured time |
 | **Weekly** | Backs up once per week at the configured time |
 
-Set the **Backup Time** to control when backups run (24-hour format, e.g., `02:00` for 2 AM). The label shows the time zone it is interpreted in, which is the administrator's own time-zone preference. Backups start on the hour, so the minutes are not used.
+Set the **Backup Time** to control when backups run (24-hour format, e.g., `02:00` for 2 AM). The label shows the time zone it is interpreted in. Until a policy is saved, that is the administrator's own time zone. If the policy runs in a different time zone from yours, a note below the field says so, with a **Use my time zone** button that switches it; save the policy to apply the change. Backups start on the hour, so the minutes are not used.
 
 ### Retention Policy
 

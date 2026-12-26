@@ -1185,7 +1185,10 @@ are that account's own. Three consequences worth stating:
 - **A deployment that has never saved** runs on `defaultPolicy()`, which is
   **enabled**: the enrollment it replaces hardcoded `enabled: true` for managed
   users, so a disabled default would have switched automatic backups off for
-  every such deployment.
+  every such deployment. Its 02:00 is on the administrator's clock
+  (`getAdministratorTimezone`), falling back to UTC only while no active
+  administrator has a known zone. The screen shows a time beside the policy's
+  own `timezone`, whoever is viewing it, because that is the zone it runs in.
 - **Every active account, with no exception.** Two have been made here and both
   cost somebody their backups: first every administrator was excluded, so a
   second operator who never opened the screen was enrolled by nothing; then the

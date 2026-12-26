@@ -766,7 +766,9 @@
     "frequencyLabel": "Frecuencia de copia de seguridad",
     "backupTimeLabel": "Hora de copia de seguridad ({timezone})",
     "backupTimeHelpInterval": "La primera copia de seguridad del día comienza a esta hora ({timezone}). Las siguientes siguen el intervalo configurado.",
-    "backupTimeHelpDaily": "Hora del día para ejecutar la copia de seguridad en tu zona horaria local ({timezone}).",
+    "backupTimeHelpDaily": "Hora del día para ejecutar la copia de seguridad ({timezone}).",
+    "timezoneDiffers": "Esta programación se ejecuta en {policyTimezone}, no en tu zona horaria ({userTimezone}).",
+    "useMyTimezone": "Usar mi zona horaria",
     "retention": {
       "heading": "Política de retención",
       "description": "Configura cuántas copias de seguridad conservar. Las copias más antiguas que superen estos límites se eliminan automáticamente.",

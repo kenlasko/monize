@@ -766,7 +766,9 @@
     "frequencyLabel": "백업 빈도",
     "backupTimeLabel": "백업 시간 ({timezone})",
     "backupTimeHelpInterval": "하루의 첫 번째 백업이 이 시간에 시작됩니다 ({timezone}). 이후 백업은 구성된 간격으로 이어집니다.",
-    "backupTimeHelpDaily": "로컬 시간대 ({timezone})에서 백업을 실행할 시간입니다.",
+    "backupTimeHelpDaily": "백업을 실행할 시간입니다 ({timezone}).",
+    "timezoneDiffers": "이 일정은 사용자의 시간대({userTimezone})가 아닌 {policyTimezone} 시간대로 실행됩니다.",
+    "useMyTimezone": "내 시간대 사용",
     "retention": {
       "heading": "보존 정책",
       "description": "유지할 백업 수를 구성합니다. 이 한도를 초과한 오래된 백업은 자동으로 삭제됩니다.",
