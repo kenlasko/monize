@@ -374,7 +374,9 @@ function copiedFieldsFrom(source: InvestmentTransaction) {
   return {
     action: (isTransferLeg ? 'TRANSFER' : source.action) as InvestmentFormAction,
     securityId: source.securityId || source.security?.id || '',
-    fundingAccountId: isTransferLeg ? '' : source.fundingAccountId || '',
+    // A new entry cannot post to a closed account, so it starts on the default.
+    fundingAccountId:
+      isTransferLeg || source.fundingAccount?.isClosed ? '' : source.fundingAccountId || '',
     quantity: amountOnly ? undefined : (source.quantity ?? undefined),
     // An amount-only action keeps its gross in the price field. A copy takes
     // its source's fees and taxes as lines of its own
@@ -942,6 +944,8 @@ function InvestmentTransactionFormFields({
   // The rate the stock row posted its cash at, which an edit keeps until the
   // pair or the date changes. The option row itself carries no conversion.
   const [stockLegRate, setStockLegRate] = useState<number | null>(null);
+  // The stock row itself, for the closed accounts it stores (issue #3308).
+  const [stockLeg, setStockLeg] = useState<InvestmentTransaction | null>(null);
   useEffect(() => {
     if (!needsStockLeg || !transaction?.linkedTransactionId) return;
     let cancelled = false;
@@ -949,6 +953,7 @@ function InvestmentTransactionFormFields({
       .getTransaction(transaction.linkedTransactionId)
       .then((leg) => {
         if (cancelled) return;
+        setStockLeg(leg);
         setValue('settlementAccountId', leg.accountId);
         setValue('fundingAccountId', leg.fundingAccountId || '');
         const stockCommission = Number(leg.commission);
@@ -1940,7 +1945,15 @@ function InvestmentTransactionFormFields({
   const rowIsPairedTransferIn = hasLinkedLeg && transaction?.action === 'TRANSFER_IN';
   const rowSourceId = rowIsPairedTransferIn ? transferLinkedLeg?.accountId : transaction?.accountId;
   const rowDestinationId = rowIsPairedTransferIn ? transaction?.accountId : transferLinkedLeg?.accountId;
-  const rowAccounts = [transaction?.account, transaction?.fundingAccount, transferLinkedLeg?.account];
+  const rowAccounts = [transaction, transferLinkedLeg, stockLeg].flatMap((row) => [
+    row?.account,
+    row?.fundingAccount,
+  ]);
+  const fundingKeepIds = [
+    transaction?.fundingAccountId,
+    stockLeg?.fundingAccountId,
+    watchedFundingAccountId,
+  ];
   const brokerageLabel = (a: Account) => foreignCurrencyLabel(a.name, a.currencyCode);
   const brokerageOptionsKeeping = (...keepIds: (string | null | undefined)[]) =>
     rowAccountOptions({
@@ -1953,14 +1966,14 @@ function InvestmentTransactionFormFields({
   const fundingOptions = rowAccountOptions({
     candidates: fundingAccounts,
     accountsById,
-    keepIds: [transaction?.fundingAccountId, watchedFundingAccountId],
+    keepIds: fundingKeepIds,
     rowAccounts,
     labelFor: (a) => a.name,
   });
   const cashDestinationOptions = rowAccountOptions({
     candidates: cashDestinationAccountsList,
     accountsById,
-    keepIds: [transaction?.fundingAccountId, watchedFundingAccountId],
+    keepIds: fundingKeepIds,
     rowAccounts,
     labelFor: brokerageLabel,
   });
@@ -2379,6 +2392,7 @@ function InvestmentTransactionFormFields({
             }
             options={brokerageOptionsKeeping(
               transaction?.accountId,
+              stockLeg?.accountId,
               watchedSettlementAccountId || watchedAccountId,
             )}
           />

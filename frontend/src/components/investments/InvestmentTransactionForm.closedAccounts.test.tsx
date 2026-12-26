@@ -186,6 +186,36 @@ describe('InvestmentTransactionForm with closed accounts', () => {
     expect(getSelectByLabel('From Account')).toHaveValue('a1');
   });
 
+  it('starts a duplicate of a trade paid into a closed account on the default', async () => {
+    await renderForm({
+      duplicateFrom: row({ fundingAccount: { id: 'c2', name: 'Old Chequing', isClosed: true } }),
+    });
+
+    expect(getSelectByLabel('Funds To')).toHaveValue('');
+    expect(selectOptionValues(getSelectByLabel('Funds To'))).toEqual(['', 'c1']);
+  });
+
+  it('keeps the closed accounts an exercise settled in on offer after others were picked', async () => {
+    const leg = { quantity: 10, price: 20, linkedTransactionId: 'tx-opt' };
+    api.getTransaction.mockResolvedValue(
+      row({ ...leg, id: 'tx-stk', action: 'BUY', accountId: 'a2', linkedTransactionId: 'tx-opt', exerciseLeg: true }),
+    );
+    await renderForm({
+      transaction: row({
+        id: 'tx-opt', action: 'EXERCISE', linkedTransactionId: 'tx-stk', fundingAccountId: null, fundingAccount: null,
+      }),
+    });
+    await waitFor(() => expect(getSelectByLabel('Settle the stock in')).toHaveValue('a2'));
+    const cash = () => getSelectByLabel(/^(Funds From|Funds To|Cash account)/);
+    expect(cash()).toHaveValue('c2');
+
+    await act(async () => changeSelectByLabel('Settle the stock in', 'a1'));
+    await act(async () => { fireEvent.change(cash(), { target: { value: 'c1' } }); });
+
+    expect(selectOptionValues(getSelectByLabel('Settle the stock in'))).toEqual(['a2', 'a1']);
+    expect(selectOptionValues(cash())).toEqual(['', 'c1', 'c2']);
+  });
+
   it('offers no closed account to a new entry', async () => {
     await renderForm();
     expect(selectOptionValues(getSelectByLabel('Funds From'))).toEqual(['', 'c1']);
