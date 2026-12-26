@@ -12,7 +12,7 @@ Out of the box only this Mac can open it. You can let phones, tablets and other 
 
 | Channel | What it is | Where |
 |---------|------------|-------|
-| **Release** | The current Monize release. Recommended. The first with a macOS download is the one after 1.24.1; until it is out, use the beta. | [Latest release](https://github.com/kenlasko/monize/releases/latest): download `Monize-<version>-arm64.dmg` under **Assets** |
+| **Release** | The current Monize release. Recommended. | [Latest release](https://github.com/kenlasko/monize/releases/latest): download `Monize-<version>-arm64.dmg` under **Assets** |
 | **Beta** | A preview of the next release. Less tested, so [back up](#backups-and-disaster-recovery) first. | [Releases page](https://github.com/kenlasko/monize/releases): the release marked **Pre-release** and named **Windows/macOS beta**. Download `Monize-<version>-arm64.dmg` under **Assets** |
 
 Now and then the build for macOS fails, and a release or a beta comes out without a `.dmg` file. Take the newest release on the [Releases page](https://github.com/kenlasko/monize/releases) that has one.

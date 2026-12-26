@@ -801,11 +801,9 @@ The same for one Mac with an M1 chip or later and macOS 13 or later: a disk
 image with everything inside, and an icon in the menu bar.
 
 - **Download:** `Monize-<version>-arm64.dmg` from the
-  [latest release](https://github.com/kenlasko/monize/releases/latest). The
-  first release with one is the one after 1.24.1; until then, or to try the
-  next release, take it from the
-  [prerelease](https://github.com/kenlasko/monize/releases) named
-  "Windows/macOS beta".
+  [latest release](https://github.com/kenlasko/monize/releases/latest), or
+  from the [prerelease](https://github.com/kenlasko/monize/releases) named
+  "Windows/macOS beta" to try the next one.
 - **Install:** open it and drag Monize onto Applications. It is not signed
   with an Apple certificate yet, so macOS refuses the first start, and the
   first one after each update: allow it with Open Anyway in System Settings >

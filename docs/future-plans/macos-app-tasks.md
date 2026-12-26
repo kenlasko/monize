@@ -34,8 +34,8 @@ worked but these:
 - If the run warns that there is no macOS disk image, the release stays
   without one (`desktop/README.md`, "CI"). Start a beta to give people the
   same code for the Mac.
-- `website/docs/macos.md` and `README.md` say that the first release with a
-  macOS download is the one after 1.24.1. Take that out once it is published,
-  or correct it if that release went out without.
+- The home page, `website/docs/macos.md`, `README.md` and the 1.24.2 release
+  notes describe the Mac app as part of the full release. If 1.24.2 goes out
+  without the disk image, correct them.
 - A Mac with a beta is offered the release. "Check for updates" says that there
   is no download for it yet whenever `latest-mac.yml` is missing.
