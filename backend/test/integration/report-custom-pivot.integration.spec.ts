@@ -406,6 +406,8 @@ describe("custom report: pivot table (integration)", () => {
     /** Asserts that each linked line opens its own figure; returns the labels of those with no link. */
     async function compareWithRegister(pivot: PivotResult): Promise<string[]> {
       const { headers, total } = pivot.rows;
+      // Expenses read as costs beside a Net income, in the ledger's sign without.
+      const costs = total !== undefined;
       const unlinked: string[] = [];
       for (const header of [...headers, ...(total ? [total] : [])]) {
         if (!header.drill) {
@@ -416,7 +418,7 @@ describe("custom report: pivot table (integration)", () => {
           .value!;
         expect([header.label, await registerNet(header.drill)]).toEqual([
           header.label,
-          header.key.startsWith("expense") ? -figure : figure,
+          costs && header.key.startsWith("expense") ? -figure : figure,
         ]);
       }
       return unlinked;
@@ -488,13 +490,16 @@ describe("custom report: pivot table (integration)", () => {
           expenses.pivot!.rowTotals[h.key].value,
         ]),
       ).toEqual([
-        ["Expenses", 170],
-        ["Car", 100],
-        ["Fuel", 100],
-        ["Household", 70],
+        ["Expenses", -170],
+        ["Car", -100],
+        ["Fuel", -100],
+        ["Household", -70],
         ["Transfers", -405],
         ["Household", -405],
       ]);
+      // With no Net income to say how they combine, the sections add up.
+      expect(expenses.pivot!.rows.total).toBeUndefined();
+      expect(expenses.pivot!.grandTotal?.value).toBe(-575);
       // Car is listed with its subcategories, Rebate among them, as every
       // report's category link lists it.
       await dataSource.query(

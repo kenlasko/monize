@@ -527,7 +527,8 @@ Choose **Income and expenses** for the **Rows** or the **Columns** to lay the ta
 - **Transfers** count in neither. When the report includes them, they have a section of their own below **Net income**, and the table closes on an **Overall total** of the two. A transfer between two accounts that are both in the report cancels out and shows as zero
 - **Order rows by** sorts the categories within **Income** and within **Expenses**; Income always comes first
 - **Show percentages** takes a category as a share of its own section, so Fuel is a percentage of **Expenses**
-- With **Transaction Count** or **Average Amount**, or when you narrow **Direction** or **Category Type** to one side, there is no **Net income** line, and the table closes on **Total**
+- With **Transaction Count** or **Average Amount** there is no **Net income** line, and the table closes on **Total**
+- When you narrow **Direction** or **Category Type** to one side, a **Total Amount** table also closes on **Total** instead of **Net income**. If it then holds more than one section, such as **Expenses** and **Transfers**, expenses show as negative amounts, so that the sections add up to the **Total**
 
 Click **Income**, **Expenses**, **Net income** or **Transfers** to open the transactions of that section. A dividend, a fee or a tax that you gave a category on an [investment transaction](investments.md#fees-and-taxes) counts in the figure, but the Transactions page does not list it, so there the list adds up to less.
 

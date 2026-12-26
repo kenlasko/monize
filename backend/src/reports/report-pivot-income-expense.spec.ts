@@ -362,12 +362,74 @@ describe("pivot table: Income and expenses", () => {
         ]);
         // The headline is the report's own, in the ledger's sign.
         expect(summary.total).toBe(-3100);
-
-        const both = run(issueExample(), byMonth, config).pivot;
-        expect(both.rows.total).toBeUndefined();
-        expect(both.grandTotal?.value).toBe(3100);
       },
     );
+
+    /** Each column's top-level lines, added up as a reader would. */
+    const topLevelSums = (pivot: PivotResult) => {
+      const lines = table(pivot)
+        .slice(0, -1)
+        .filter(([depth]) => depth === 0);
+      return lines[0]
+        .slice(2)
+        .map((_, column) =>
+          lines.reduce((sum, line) => sum + Number(line[column + 2] ?? 0), 0),
+        );
+    };
+
+    it.each<[string, Partial<ReportConfig>]>([
+      ["one category type", { categoryType: ReportCategoryType.EXPENSE }],
+      ["one direction", { direction: DirectionFilter.OUTGOING }],
+    ])(
+      "adds expenses and transfers up to the Total of a report that reads %s",
+      (_name, config) => {
+        const { pivot } = run(
+          [
+            tx(-170, "c-household"),
+            tx(-5, "c-household", FEB, { isTransfer: true }),
+            tx(-400, "c-household", JAN, { isTransfer: true }),
+          ],
+          byMonth,
+          { includeTransfers: true, ...config },
+        );
+        expect(table(pivot)).toEqual([
+          [0, "Expenses", -170, undefined, -170],
+          [1, "Household", -170, undefined, -170],
+          [0, "Transfers", -400, -5, -405],
+          [1, "Household", -400, -5, -405],
+          [0, "Total", -570, -5, -575],
+        ]);
+        expect(topLevelSums(pivot)).toEqual([-570, -5, -575]);
+      },
+    );
+
+    it("adds a negative income line and expenses up to the Total of money out", () => {
+      const lines = [tx(-30, "c-pensions"), tx(-170, "c-household")];
+      const { pivot } = run(lines, byMonth, {
+        direction: DirectionFilter.OUTGOING,
+      });
+      expect(table(pivot)).toEqual([
+        [0, "Income", -30, -30],
+        [1, "Pensions", -30, -30],
+        [0, "Expenses", -170, -170],
+        [1, "Household", -170, -170],
+        [0, "Total", -200, -200],
+      ]);
+      expect(topLevelSums(pivot)).toEqual([-200, -200]);
+
+      // The same across the columns, whose Total is the last one.
+      const across = run(
+        lines,
+        {
+          rows: { field: PivotField.MONTH },
+          columns: { field: PivotField.INCOME_EXPENSE },
+        },
+        { direction: DirectionFilter.OUTGOING },
+      ).pivot;
+      expect(across.columnTotals.income.value).toBe(-30);
+      expect(across.columnTotals.expense.value).toBe(-170);
+      expect(across.rowTotals["2026-01"].value).toBe(-200);
+    });
 
     it("keeps Net income where both sides are read and only one has lines", () => {
       const { pivot } = run([tx(-200, "c-fuel")]);

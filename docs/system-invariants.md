@@ -5143,7 +5143,9 @@ Statement           A custom report's pivot table adds each posting line once
                     figure a missing rate or the row limit left partial is
                     withheld with its known part (docs/specs/custom-report-pivot.md).
                     An Income and expenses axis reads an expense as a cost and
-                    closes on Net income, the same grand total by another name.
+                    closes on Net income, the same grand total by another name;
+                    a total narrowed to one side has no net, and its sections
+                    add up to the Total in the ledger's sign.
 Source of truth     The report's posting lines (netLinesOf).
 Enforcement         buildPivot (backend/src/reports/report-pivot.ts) keeps one
                     net-cell set per figure kind (cells, row totals, column

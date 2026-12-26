@@ -150,7 +150,7 @@ const readsEveryCategoryType = (config: ReportConfig): boolean =>
 export interface PivotStatement {
   /** The section header a key is under, itself for a section or Net income. */
   sectionKeyOf(key: string): string;
-  /** Whether a key's figures are a cost, read as money out. */
+  /** Whether a key's figures are a cost, read as money out. Asked once every line is read. */
   isCost(key: string): boolean;
   /** The closing line's header, or `undefined` where it stays "Total". */
   totalHeader(): PivotHeader | undefined;
@@ -194,6 +194,14 @@ export function createIncomeExpenseAxis(
     transfer: new Set(),
   };
   const has = (section: PivotSection) => held[section].size > 0;
+  const costsAlone = () => has("expense") && !has("income") && !has("transfer");
+  /**
+   * Whether Expenses reads as a cost. Beside another section only Net income
+   * says how the two combine: a total without one keeps the ledger's sign, so
+   * its lines add up to the Total under them. An average adds up to nothing.
+   */
+  const expensesAreCosts = () =>
+    withNet || report.metric !== MetricType.TOTAL_AMOUNT || costsAlone();
   const keyIn = (section: PivotSection, key: string) =>
     `${section}${SECTION_SEPARATOR}${key}`;
   const innerKey = (key: string) =>
@@ -305,9 +313,8 @@ export function createIncomeExpenseAxis(
     },
     statement: {
       sectionKeyOf,
-      isCost: (key) => sectionKeyOf(key) === "expense",
-      isTotalCost: () =>
-        !withNet && has("expense") && !has("income") && !has("transfer"),
+      isCost: (key) => sectionKeyOf(key) === "expense" && expensesAreCosts(),
+      isTotalCost: () => !withNet && costsAlone(),
       totalHeader: () => {
         if (!withNet) return undefined;
         return has("transfer")

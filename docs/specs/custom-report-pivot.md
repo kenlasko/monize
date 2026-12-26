@@ -160,10 +160,10 @@ section with no line has no header.
 
 | # | Rule |
 |---|---|
-| S1 | **An expense is a cost.** Under a total or an average, every figure of the Expenses section reads as money out: positive, and negative where refunds exceed the spending. Income, Net income and Transfers keep the ledger's sign. A count has none. |
+| S1 | **An expense is a cost.** Under a total or an average, every figure of the Expenses section reads as money out: positive, and negative where refunds exceed the spending. Income, Net income and Transfers keep the ledger's sign. A count has none. The one exception is a total with no Net income line beside another section (S4). |
 | S2 | **Net income is Income less Expenses**, read from the lines of both, never from the rounded figures. |
 | S3 | **A transfer is in neither (INV-REPORT-003).** Without a transfer in the table the closing line is Net income. With one, Net income is a line of its own after Expenses, Transfers follow, and the closing line is the Overall total: Net income plus Transfers, the same grand total every other field gives. |
-| S4 | **Only a total over both sides has a net.** Under a count, an average or a transfer measure, and in a report that reads one direction or one category type, there is no Net income line and the closing line stays Total: one side is never shown under the name of both. A Total of Expenses alone reads as a cost, like the section. |
+| S4 | **Only a total over both sides has a net.** Under a count, an average or a transfer measure, and in a report that reads one direction or one category type, there is no Net income line and the closing line stays Total: one side is never shown under the name of both. A Total of Expenses alone reads as a cost, like the section. With another section beside it, nothing says how a cost and that section combine, so under a total Expenses keeps the ledger's sign and the sections add up to the Total: Expenses -170, Transfers -405, Total -575. |
 | S5 | **A share is of its own section.** Where another field takes a share of the column (or row) total or of the grand total across this axis, a header here takes it of its section's: Fuel is a part of Expenses, not of Net income. Net income is its own whole. |
 | S6 | Everything in section 3 holds: a section total counts a posting once, a partial figure is withheld with its known part, and each figure is rounded once. |
 
@@ -224,6 +224,7 @@ moves above a Transfers section and the table closes on the Overall total:
 | a refund above the spending; a child whose type differs from its parent's | unit |
 | an expense category on a transfer leg stays in Transfers | unit |
 | count, average, transfer measure, one direction, one category type: no net | unit |
+| one direction or one category type with several sections: they add up to the Total | unit, integration |
 | shares of a section, on either axis | unit |
 | a missing rate withholds the section, the net and nothing else | unit |
 | category types, Include transfers and a split transfer line from PostgreSQL | integration |
