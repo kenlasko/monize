@@ -184,6 +184,10 @@ describe('InvestmentTransactionForm with closed accounts', () => {
 
     await waitFor(() => expect(getSelectByLabel('To Account')).toHaveValue('a2'));
     expect(getSelectByLabel('From Account')).toHaveValue('a1');
+
+    // Resent unchanged, which the server accepts for a closed destination.
+    api.getHoldings.mockResolvedValue([]);
+    expect(await save()).toMatchObject({ accountId: 'a1', destinationAccountId: 'a2' });
   });
 
   it('starts a duplicate of a trade paid into a closed account on the default', async () => {
@@ -193,6 +197,67 @@ describe('InvestmentTransactionForm with closed accounts', () => {
 
     expect(getSelectByLabel('Funds To')).toHaveValue('');
     expect(selectOptionValues(getSelectByLabel('Funds To'))).toEqual(['', 'c1']);
+  });
+
+  const inClosedBrokerage = { accountId: 'a2', account: { id: 'a2', name: 'Old Brokerage', isClosed: true } };
+  const transferLeg = { quantity: 10, price: 20, fundingAccountId: null, fundingAccount: null };
+
+  it('leaves the account blank on a duplicate of a trade from a closed brokerage', async () => {
+    await renderForm({ duplicateFrom: row(inClosedBrokerage) });
+
+    expect(getSelectByLabel('Brokerage Account')).toHaveValue('');
+    expect(selectOptionValues(getSelectByLabel('Brokerage Account'))).toEqual(['', 'a1']);
+  });
+
+  it.each([
+    { opened: 'TRANSFER_OUT', closedSide: 'the other' },
+    { opened: 'TRANSFER_IN', closedSide: 'its own' },
+  ] as const)(
+    'leaves the destination blank on a duplicated $opened whose closed account is $closedSide',
+    async ({ opened }) => {
+      const out = row({ ...transferLeg, id: 'tx-out', action: 'TRANSFER_OUT', linkedTransactionId: 'tx-in' });
+      const into = row({
+        ...transferLeg, ...inClosedBrokerage, id: 'tx-in', action: 'TRANSFER_IN', linkedTransactionId: 'tx-out',
+      });
+      api.getTransaction.mockResolvedValue(opened === 'TRANSFER_OUT' ? into : out);
+      await renderForm({ duplicateFrom: opened === 'TRANSFER_OUT' ? out : into });
+
+      await waitFor(() => expect(getSelectByLabel('From Account')).toHaveValue('a1'));
+      expect(getSelectByLabel('To Account')).toHaveValue('');
+      expect(selectOptionValues(getSelectByLabel('To Account'))).not.toContain('a2');
+    },
+  );
+
+  it('leaves the source blank on a duplicated transfer out of a closed account', async () => {
+    api.getTransaction.mockResolvedValue(
+      row({ ...transferLeg, ...inClosedBrokerage, id: 'tx-out', action: 'TRANSFER_OUT', linkedTransactionId: 'tx-in' }),
+    );
+    await renderForm({
+      duplicateFrom: row({ ...transferLeg, id: 'tx-in', action: 'TRANSFER_IN', linkedTransactionId: 'tx-out' }),
+    });
+
+    await waitFor(() => expect(getSelectByLabel('To Account')).toHaveValue('a1'));
+    expect(getSelectByLabel('From Account')).toHaveValue('');
+    expect(selectOptionValues(getSelectByLabel('From Account'))).not.toContain('a2');
+  });
+
+  it('leaves the account blank when the history fills from a closed brokerage', async () => {
+    api.getTransactions.mockResolvedValue({
+      data: [row({ ...inClosedBrokerage, description: 'Sold out' })],
+      pagination: { page: 1, limit: 5, total: 1, totalPages: 1, hasMore: false },
+    } as any);
+    await renderForm();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Show recent transactions for this account' }));
+    });
+    const option = await screen.findByText('Sold out');
+    await act(async () => {
+      fireEvent.click(option);
+    });
+
+    expect(screen.getByLabelText('Transaction Type')).toHaveValue('SELL');
+    expect(getSelectByLabel('Brokerage Account')).toHaveValue('');
+    expect(selectOptionValues(getSelectByLabel('Brokerage Account'))).toEqual(['', 'a1']);
   });
 
   it('keeps the closed accounts an exercise settled in on offer after others were picked', async () => {

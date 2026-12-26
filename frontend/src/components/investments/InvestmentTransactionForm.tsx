@@ -358,6 +358,14 @@ function deriveSplitOldSharesDefault(
 }
 
 /**
+ * The account a copy takes from a row: its own, or none when that account has
+ * since closed, so the person picks where the new entry goes (issue #3308).
+ */
+function copiedAccountId(source: InvestmentTransaction): string {
+  return source.account?.isClosed ? '' : source.accountId;
+}
+
+/**
  * What a new entry copies from an existing row, shared by Duplicate and the
  * history button's quick-fill so the two cannot copy different things.
  *
@@ -611,9 +619,9 @@ function InvestmentTransactionFormFields({
             // A transfer is entered from its source: the OUT leg's account is
             // the source, the IN leg's the destination; the other side is read
             // from the paired leg once it loads.
-            accountId: duplicateFrom.action === 'TRANSFER_IN' ? '' : duplicateFrom.accountId,
+            accountId: duplicateFrom.action === 'TRANSFER_IN' ? '' : copiedAccountId(duplicateFrom),
             destinationAccountId:
-              duplicateFrom.action === 'TRANSFER_IN' ? duplicateFrom.accountId : '',
+              duplicateFrom.action === 'TRANSFER_IN' ? copiedAccountId(duplicateFrom) : '',
             transactionDate: userToday,
             exchangeRate: undefined,
             status: TransactionStatus.UNRECONCILED,
@@ -1460,7 +1468,7 @@ function InvestmentTransactionFormFields({
         if (cancelled) return;
         setValue(
           duplicateFrom.action === 'TRANSFER_OUT' ? 'destinationAccountId' : 'accountId',
-          linked.accountId,
+          copiedAccountId(linked),
         );
       })
       .catch((error) => {
@@ -1495,7 +1503,7 @@ function InvestmentTransactionFormFields({
     // With no account chosen the list spans every account, so the picked row
     // names one; a transfer's IN leg names the destination, not the source.
     if (!getValues('accountId') && source.action !== 'TRANSFER_IN') {
-      setValue('accountId', source.accountId, dirty);
+      setValue('accountId', copiedAccountId(source), dirty);
     }
     setValue('action', copied.action, dirty);
     setValue('securityId', copied.securityId, dirty);
