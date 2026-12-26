@@ -350,3 +350,53 @@ test("report-investment-builder", async () => {
   await top();
   await docShot(page, "report-investment-builder");
 });
+
+test("report-pivot-income-expenses", async () => {
+  const api = apiFor(page);
+  const report = await api.post<{ id: string }>("/reports/custom", {
+    name: "Income & Expenses",
+    viewType: "PIVOT_TABLE",
+    timeframeType: "LAST_6_MONTHS",
+    groupBy: "NONE",
+    filters: {},
+    config: {
+      metric: "TOTAL_AMOUNT",
+      direction: "BOTH",
+      categoryType: "ALL",
+      includeTransfers: false,
+      pivot: {
+        rows: { field: "INCOME_EXPENSE" },
+        columns: { field: "MONTH" },
+        percentOf: "NONE",
+      },
+    },
+  });
+  // Deleted again, so the other pictures' report lists stay the demo data's.
+  try {
+    await go(`/reports/custom/${report.id}`);
+    const table = page.getByTestId("pivot-table");
+    await expect(table.getByText("Net income")).toBeVisible({
+      timeout: 60_000,
+    });
+    // One category stays open, to show the subcategories; the rest fold.
+    const open = table.getByRole("button", { name: /^Collapse / });
+    const names = await open.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute("aria-label") ?? ""),
+    );
+    for (const name of names.slice(3)) {
+      await table.getByRole("button", { name, exact: true }).click();
+    }
+    // Folding a group below the fold scrolled the table's own box.
+    await page.getByTestId("pivot-scroll").evaluate((box) => {
+      box.scrollTop = 0;
+    });
+    await top();
+    await docShot(
+      page,
+      "report-pivot-income-expenses",
+      cardOf(page.getByTestId("pivot-scroll")),
+    );
+  } finally {
+    await api.delete(`/reports/custom/${report.id}`);
+  }
+});
