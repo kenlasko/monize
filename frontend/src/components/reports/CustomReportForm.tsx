@@ -113,6 +113,10 @@ function convertLegacyFilters(filters: CustomReport['filters']): FilterGroup[] {
 /** The metrics a pivot table's cells can show (the server's `validatePivotLayout`). */
 const PIVOT_METRICS: readonly MetricType[] = [MetricType.TOTAL_AMOUNT, MetricType.COUNT, MetricType.AVERAGE];
 
+/** Whether a layout is an income statement (`PivotField.INCOME_EXPENSE` on either axis). */
+const isIncomeExpenseLayout = ({ rows, columns }: PivotConfig): boolean =>
+  rows.field === PivotField.INCOME_EXPENSE || columns.field === PivotField.INCOME_EXPENSE;
+
 /** A new pivot's layout: categories down the side, months across. */
 const DEFAULT_PIVOT: PivotConfig = {
   rows: { field: PivotField.CATEGORY },
@@ -289,6 +293,17 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
       .some((id) => transferIds.has(id) && !before.has(id));
     if (namesNewTransferCategory) setValue('includeTransfers', true, { shouldDirty: true });
     setFilterGroups(groups);
+  };
+
+  // A new report reads expense categories only, which would leave Income empty:
+  // choosing the Income and expenses field asks for every type. Later choices
+  // of the type stand.
+  const handlePivotLayoutChange = (next: PivotConfig) => {
+    if (isIncomeExpenseLayout(next) && !isIncomeExpenseLayout(pivotLayout)) {
+      setValue('categoryType', ReportCategoryType.ALL, { shouldDirty: true });
+    }
+    setPivotLayout({ ...next, percentOf: next.percentOf ?? PivotPercentOf.NONE });
+    setPivotError(false);
   };
 
   useEffect(() => {
@@ -502,16 +517,13 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
           </h3>
           <PivotLayoutEditor
             value={pivotLayout}
-            onChange={(next) => {
-              setPivotLayout({ ...next, percentOf: next.percentOf ?? PivotPercentOf.NONE });
-              setPivotError(false);
-            }}
+            onChange={handlePivotLayoutChange}
             fields={Object.values(PivotField)}
             fieldLabel={(field) => t(`pivot.pivotField.${field}`)}
             tagKeyField={PivotField.TAG_KEY}
             tagKeys={tagKeys}
             allowPercent={watchMetric !== MetricType.AVERAGE}
-            help={t('pivot.form.help')}
+            help={t(isIncomeExpenseLayout(pivotLayout) ? 'pivot.form.incomeExpenseHelp' : 'pivot.form.help')}
           />
           {pivotError && (
             <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">

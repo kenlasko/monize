@@ -1155,6 +1155,29 @@ describe('CustomReportForm', () => {
       expect(mockOnSubmit.mock.calls[0][0]).toMatchObject({ config: { metric: 'TOTAL_AMOUNT' } });
     });
 
+    it('asks for every category type when the layout becomes Income and expenses', async () => {
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      fireEvent.change(await screen.findByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });
+      // A new report reads expenses only, which would leave Income empty.
+      expect(screen.getByLabelText('Category Type')).toHaveValue('EXPENSE');
+      fireEvent.change(screen.getByLabelText('Rows'), { target: { value: 'INCOME_EXPENSE' } });
+      expect(screen.getByLabelText('Category Type')).toHaveValue('ALL');
+      expect(screen.getByText(/the last line is Net income/)).toBeInTheDocument();
+
+      // A type chosen afterwards stands through later layout changes.
+      fireEvent.change(screen.getByLabelText('Category Type'), { target: { value: 'INCOME' } });
+      fireEvent.change(screen.getByLabelText('Columns'), { target: { value: 'QUARTER' } });
+      expect(screen.getByLabelText('Category Type')).toHaveValue('INCOME');
+
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Statement' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0].config).toMatchObject({
+        categoryType: 'INCOME',
+        pivot: { rows: { field: 'INCOME_EXPENSE' }, columns: { field: 'QUARTER' } },
+      });
+    });
+
     it('refuses one field on both axes without saving', async () => {
       render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
       fireEvent.change(await screen.findByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });

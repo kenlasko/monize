@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  isSamePivotAxis,
   pivotDrillDownHref,
   pivotDrillDownHrefs,
   pivotExportRows,
@@ -7,7 +8,7 @@ import {
   transposePivot,
   visiblePivotHeaders,
 } from './pivot-table';
-import { PivotPercentOf, type PivotHeader, type PivotResult } from '@/types/pivot';
+import { PivotField, PivotPercentOf, type PivotHeader, type PivotResult } from '@/types/pivot';
 
 const A1 = '11111111-1111-4111-8111-111111111111';
 const A2 = '11111111-1111-4111-8111-222222222222';
@@ -51,6 +52,21 @@ const pivot: PivotResult = {
   grandTotal: { value: 910, count: 6 },
   percentOf: PivotPercentOf.ROW,
 };
+
+describe('isSamePivotAxis', () => {
+  const axis = (field: PivotField, tagKey?: string) => ({ field, ...(tagKey ? { tagKey } : {}) });
+
+  it('tells two fields apart, and two tag keys', () => {
+    expect(isSamePivotAxis(axis(PivotField.MONTH), axis(PivotField.INCOME_EXPENSE))).toBe(false);
+    expect(isSamePivotAxis(axis(PivotField.TAG_KEY, 'Project'), axis(PivotField.TAG_KEY, 'Area'))).toBe(false);
+    expect(isSamePivotAxis(axis(PivotField.TAG_KEY, 'Project'), axis(PivotField.TAG_KEY, ' project'))).toBe(true);
+  });
+
+  it('reads Income and expenses as the category tree it is', () => {
+    expect(isSamePivotAxis(axis(PivotField.INCOME_EXPENSE), axis(PivotField.CATEGORY))).toBe(true);
+    expect(isSamePivotAxis(axis(PivotField.CATEGORY), axis(PivotField.INCOME_EXPENSE))).toBe(true);
+  });
+});
 
 describe('transposePivot', () => {
   it('swaps the axes, the cells, the totals and what a share is of', () => {
@@ -97,13 +113,13 @@ describe('pivotExportRows', () => {
   it('lists every row indented by depth, then the totals line', () => {
     const { headers, body, total } = pivotExportRows(
       pivot,
-      { corner: 'Category / Project', total: 'Total', rowLabel: (h) => h.label, columnLabel: (h) => h.label },
+      { corner: 'Category / Project', totalRow: 'Net income', totalColumn: 'Total', rowLabel: (h) => h.label, columnLabel: (h) => h.label },
       (figure) => figure?.value ?? '',
     );
     expect(headers).toEqual(['Category / Project', 'Trip A', 'Trip B', 'Total']);
     expect(body[0]).toEqual(['Transport', 120, 90, 210]);
     expect(body[1]).toEqual(['  Fuel', 100, '', '']);
-    expect(total).toEqual(['Total', 420, '', 910]);
+    expect(total).toEqual(['Net income', 420, '', 910]);
   });
 
   it('follows every figure column with its share when shares are exported', () => {
@@ -111,7 +127,8 @@ describe('pivotExportRows', () => {
       pivot,
       {
         corner: 'Category / Project',
-        total: 'Total',
+        totalRow: 'Total',
+        totalColumn: 'Total',
         rowLabel: (h) => h.label,
         columnLabel: (h) => h.label,
         shareLabel: (name) => `${name} (share)`,
@@ -234,6 +251,37 @@ describe('pivotDrillDownHref', () => {
     expect(
       pivotDrillDownHref(null, YEAR, [header('g1', { label: 'All*', drill: { categoryGroupId: 'g1' } })]),
     ).toBeNull();
+  });
+
+  describe('a section of an Income and expenses axis', () => {
+    const C2 = '22222222-2222-4222-8222-222222222222';
+    const expenses = header('expense', {
+      drill: { categoryTypes: ['expense', 'uncategorized'], heldCategoryIds: [C1, 'uncategorized'] },
+    });
+    const january = header('2026-01', { drill: { startDate: '2026-01-01', endDate: '2026-01-31' } });
+
+    it('opens every category of its types', () => {
+      const params = paramsOf(pivotDrillDownHref(null, YEAR, [expenses, january]));
+      expect(params.get('categoryIds')).toBe('expense,uncategorized');
+      expect(params.get('endDate')).toBe('2026-01-31');
+    });
+
+    it('stays inside a report that filters by category itself', () => {
+      const params = paramsOf(pivotDrillDownHref({ categoryIds: [C1, C2] }, YEAR, [expenses]));
+      expect(params.get('categoryIds')).toBe(`${C1},uncategorized`);
+    });
+
+    it('asks for whole types where the categories cannot be listed', () => {
+      const unnamed = header('transfer', { drill: { categoryTypes: ['transfer'] } });
+      expect(paramsOf(pivotDrillDownHref({ categoryIds: [C1] }, YEAR, [unnamed])).get('categoryIds')).toBe('transfer');
+    });
+
+    it("opens the report's own filters for the Overall total", () => {
+      const overall = header('total', { special: 'overallTotal', drill: {} });
+      const params = paramsOf(pivotDrillDownHref({ categoryIds: [C1] }, YEAR, [overall, january]));
+      expect(params.get('categoryIds')).toBe(C1);
+      expect(params.get('startDate')).toBe('2026-01-01');
+    });
   });
 
   it('works each pair of headers out once, by its order', () => {

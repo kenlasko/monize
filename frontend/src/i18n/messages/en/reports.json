@@ -2548,6 +2548,11 @@
     "drill": "Show the transactions in {where}: {amount}",
     "drillAll": "Show every transaction in the report: {amount}",
     "special": {
+      "income": "Income",
+      "expense": "Expenses",
+      "transfers": "Transfers",
+      "netIncome": "Net income",
+      "overallTotal": "Overall total",
       "uncategorized": "Uncategorized",
       "noCategory": "No category",
       "noGroup": "No group",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Category",
+      "INCOME_EXPENSE": "Income and expenses",
       "CATEGORY_GROUP": "Category group",
       "PAYEE": "Payee",
       "ACCOUNT": "Account",
@@ -2599,6 +2605,7 @@
       "incomplete": "Choose a different field for the rows and the columns, and a tag key where one is needed.",
       "metric": "A pivot table shows a total, a count or an average.",
       "help": "Each cell is the figure for its row and column. Totals count each transaction once, and a category with subcategories shows a subtotal you can fold.",
+      "incomeExpenseHelp": "Income comes first, then Expenses, each with its categories under it, and the last line is Net income: income less expenses. Expenses show as positive amounts. Transfers count in neither and are listed on their own when the report includes them.",
       "layout": "Layout",
       "layoutList": "Holdings list",
       "layoutPivot": "Pivot table",

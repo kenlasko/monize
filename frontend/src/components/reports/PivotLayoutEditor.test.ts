@@ -23,6 +23,7 @@ describe('isPivotLayoutComplete', () => {
   it('wants two different axes and a key where one is needed', () => {
     expect(isPivotLayoutComplete(layout, PivotField.TAG_KEY)).toBe(true);
     expect(isPivotLayoutComplete({ ...layout, columns: { field: PivotField.CATEGORY } }, PivotField.TAG_KEY)).toBe(false);
+    expect(isPivotLayoutComplete({ ...layout, columns: { field: PivotField.INCOME_EXPENSE } }, PivotField.TAG_KEY)).toBe(false);
     expect(isPivotLayoutComplete({ ...layout, columns: { field: PivotField.TAG_KEY } }, PivotField.TAG_KEY)).toBe(false);
     expect(
       isPivotLayoutComplete(

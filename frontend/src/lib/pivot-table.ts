@@ -7,11 +7,25 @@ import {
 } from '@/lib/custom-report-links';
 import type { ReportFilters, ReportTimeframe } from '@/types/custom-report';
 import {
+  PivotField,
   PivotPercentOf,
+  type PivotAxisConfig,
   type PivotFigure,
   type PivotHeader,
   type PivotResult,
 } from '@/types/pivot';
+
+/**
+ * Whether two axes group by the same thing, which leaves nothing to lay out:
+ * one field twice (two tag keys are two fields), or Category beside Income and
+ * expenses, which is the category tree again. The server's `validatePivotLayout`.
+ */
+export function isSamePivotAxis(a: PivotAxisConfig<string>, b: PivotAxisConfig<string>): boolean {
+  const groupedBy = ({ field }: PivotAxisConfig<string>) =>
+    field === PivotField.INCOME_EXPENSE ? PivotField.CATEGORY : field;
+  const key = ({ tagKey }: PivotAxisConfig<string>) => (tagKey ?? '').trim().toLowerCase();
+  return groupedBy(a) === groupedBy(b) && key(a) === key(b);
+}
 
 /**
  * The same table with rows and columns swapped, so a reader can turn it
@@ -84,7 +98,9 @@ const quoted = (name: string) => `"${name.replace(/\\/g, '\\\\').replace(/"/g, '
  * the Transactions register over the report's own filters and dates, narrowed
  * to what each header in `pinned` names (docs/specs/custom-report-pivot.md
  * section 4), the report's own tag filter kept. Untagged is the `-has:tag`
- * search term. A header the register
+ * search term. A section of an Income and expenses axis pins its category
+ * types, or the categories its lines hold where the report already filters by
+ * category, so the register is not widened past the report. A header the register
  * cannot narrow to (no payee, a payee known only by name, no value of a tag
  * key, no category of a transfer) gives null, so its figures do not link
  * rather than open a register that lists more than they hold. When two
@@ -121,6 +137,11 @@ export function pivotDrillDownHref(
       continue;
     }
     if (drill.categoryId) categoryIds = [drill.categoryId];
+    if (drill.categoryTypes) {
+      const held = drill.heldCategoryIds;
+      const narrows = categoryIds.length > 0 && held !== undefined && held.length <= MAX_FILTER_IDS;
+      categoryIds = narrows ? held : drill.categoryTypes;
+    }
     if (drill.categoryGroupId) groupPinned = { id: drill.categoryGroupId, name: header.label };
     if (drill.payeeId) {
       payeeIds = [drill.payeeId];
@@ -209,7 +230,9 @@ export function pivotDrillDownHrefs(
 /** What an export needs to say a pivot's headers and figures. */
 export interface PivotExportLabels {
   corner: string;
-  total: string;
+  /** The closing line's name, and the closing column's. */
+  totalRow: string;
+  totalColumn: string;
   rowLabel: (header: PivotHeader) => string;
   columnLabel: (header: PivotHeader) => string;
   /** The heading of the share column beside a figure column, when shares are exported in their own columns. */
@@ -239,12 +262,12 @@ export function pivotExportRows<T>(
     ...figures(pivot.rowTotals[row.key]),
   ]);
   const total = [
-    labels.total,
+    labels.totalRow,
     ...columns.flatMap((column) => figures(pivot.columnTotals[column.key])),
     ...figures(pivot.grandTotal ?? undefined),
   ];
   return {
-    headers: [labels.corner, ...columns.flatMap((column) => heading(labels.columnLabel(column))), ...heading(labels.total)],
+    headers: [labels.corner, ...columns.flatMap((column) => heading(labels.columnLabel(column))), ...heading(labels.totalColumn)],
     body,
     total,
   };

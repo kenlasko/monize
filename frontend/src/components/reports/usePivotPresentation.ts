@@ -44,6 +44,10 @@ export function usePivotPresentation(
   };
   const rowLabel = (header: PivotHeader) => (pivot ? headerLabel(pivot.rows, header) : header.label);
   const columnLabel = (header: PivotHeader) => (pivot ? headerLabel(pivot.columns, header) : header.label);
+  const totalLabel = (axis: PivotAxisResult | undefined) =>
+    axis?.total ? headerLabel(axis, axis.total) : t('pivot.total');
+  const totalRow = totalLabel(pivot?.rows);
+  const totalColumn = totalLabel(pivot?.columns);
   const corner = pivot
     ? t('pivot.corner', { rows: fieldLabel(pivot.rows), columns: fieldLabel(pivot.columns) })
     : '';
@@ -61,7 +65,8 @@ export function usePivotPresentation(
       pivot,
       {
         corner,
-        total: t('pivot.total'),
+        totalRow,
+        totalColumn,
         rowLabel,
         columnLabel,
         shareLabel: (name) => t('pivot.shareColumn', { name }),
@@ -78,7 +83,7 @@ export function usePivotPresentation(
     const text = (figure: PivotFigure | undefined) => figureWithShare(figure);
     const { headers, body, total } = pivotExportRows(
       pivot,
-      { corner, total: t('pivot.total'), rowLabel, columnLabel },
+      { corner, totalRow, totalColumn, rowLabel, columnLabel },
       text,
     );
     await exportToPdf({
@@ -89,5 +94,17 @@ export function usePivotPresentation(
     });
   };
 
-  return { valueText, shareText, figureWithShare, rowLabel, columnLabel, corner, overlapNote, onExportCsv, onExportPdf };
+  return {
+    valueText,
+    shareText,
+    figureWithShare,
+    rowLabel,
+    columnLabel,
+    totalRow,
+    totalColumn,
+    corner,
+    overlapNote,
+    onExportCsv,
+    onExportPdf,
+  };
 }
