@@ -279,6 +279,22 @@ describe('SecurityList', () => {
       expect(screen.getByTestId('unknown-amount')).toBeInTheDocument();
     });
 
+    it('shows a held security written off at zero as a known zero', () => {
+      const securities = [makeSecurity({ currencyCode: READER_CURRENCY, lastPrice: 0, isWrittenOff: true })];
+
+      render(<SecurityList securities={securities} holdings={{ s1: 10 }} onEdit={onEdit} onToggleActive={onToggleActive} onOpen={onOpen} />);
+      expect(screen.getByText(money(0, READER_CURRENCY))).toBeInTheDocument();
+      expect(screen.queryByTestId('unknown-amount')).not.toBeInTheDocument();
+    });
+
+    it('renders a zero price nobody recorded as a write-off as unknown', () => {
+      const securities = [makeSecurity({ currencyCode: READER_CURRENCY, lastPrice: 0, isWrittenOff: false })];
+
+      render(<SecurityList securities={securities} holdings={{ s1: 10 }} onEdit={onEdit} onToggleActive={onToggleActive} onOpen={onOpen} />);
+      expect(screen.getByTestId('unknown-amount')).toBeInTheDocument();
+      expect(screen.queryByText(money(0, READER_CURRENCY))).not.toBeInTheDocument();
+    });
+
     it('shows a measured zero for a security nobody holds, price or no price', () => {
       const securities = [makeSecurity({ currencyCode: READER_CURRENCY, lastPrice: null })];
 
