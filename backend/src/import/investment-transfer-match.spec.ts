@@ -337,6 +337,16 @@ describe("investment transfer matching", () => {
       ).toEqual(["recorded", "estimate"]);
     });
 
+    it("takes an estimate of exactly the row's amount before a merely close one", async () => {
+      const rows = [xin(76.5), xin(75)];
+      expect(
+        await plansFor(alone(rows), rows, "cad", [
+          estimate("a", 75),
+          estimate("b", 76.5),
+        ]),
+      ).toEqual(["confirm b", "confirm a"]);
+    });
+
     it("gives the same answer once the rows before it are written", async () => {
       // 73 was confirmed first; 120 must not then take the last estimate for
       // being the only one left.

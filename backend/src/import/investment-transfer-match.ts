@@ -352,6 +352,13 @@ export function planTransfer<L extends RecordedLeg>(
     }
   }
 
+  // An estimate at exactly the row's amount is its, whatever else is close.
+  for (const row of rows) {
+    if (plans.has(row)) continue;
+    const leg = claim((l) => l.provisional && sameSize(l.amount, row.amount));
+    if (leg) plans.set(row, { kind: "confirm", leg });
+  }
+
   // The rest are matched with the estimates that are left.
   const open = rows.filter((row) => !plans.has(row));
   const estimates = [...free].filter((leg) => leg.provisional);

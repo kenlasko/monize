@@ -356,6 +356,16 @@ describe("QIF investment transfers across currencies (integration)", () => {
       expect(await transfers()).toEqual(["-100 -> 73", "-200 -> 146"]);
     });
 
+    it("confirms estimates that turn out exact, however close they are to each other", async () => {
+      await storeRate();
+      await importOne("CAD", [100, 104]);
+      const result = await importOne("USD", [78, 75]);
+
+      expect([result.imported, result.errors]).toEqual([2, 0]);
+      expect(await transfers()).toEqual(["-100 -> 75", "-104 -> 78"]);
+      await expectNoChange(() => importOne("USD", [78, 75]));
+    });
+
     it.each([
       ["paying", "CAD", 100, "USD", 73, "-100 -> 75"],
       ["receiving", "USD", 73, "CAD", 100, "-97.3333 -> 73"],
