@@ -307,27 +307,33 @@ describe("QIF transfers dated differently by their two accounts (integration)", 
       expect(await balances()).toEqual({ Checking: -150, Visa: 140 });
     });
 
-    it("keeps a transfer that arrives with a split of the same total", async () => {
-      await importFile(
-        ...ordered([
-          block("Checking", mergedSplit(10), transfer(12, -90, "Visa")),
-          block(
-            "Visa",
-            transfer(12, 90, "Checking"),
-            transfer(12, 90, "Checking"),
-          ),
-        ]),
-      );
+    it.each([
+      ["sent on another day", 12],
+      ["sent the same day", 10],
+    ])(
+      "keeps a transfer that arrives with a split of the same total, %s",
+      async (_when, sent) => {
+        await importFile(
+          ...ordered([
+            block("Checking", mergedSplit(10), transfer(sent, -90, "Visa")),
+            block(
+              "Visa",
+              transfer(12, 90, "Checking"),
+              transfer(12, 90, "Checking"),
+            ),
+          ]),
+        );
 
-      expect(await ledger()).toEqual([
-        "Checking 10 -100",
-        "Checking 12 -90",
-        "Visa 12 40",
-        "Visa 12 50",
-        "Visa 12 90",
-      ]);
-      expect(await balances()).toEqual({ Checking: -190, Visa: 180 });
-    });
+        expect(await ledger()).toEqual([
+          "Checking 10 -100",
+          `Checking ${sent} -90`,
+          "Visa 12 40",
+          "Visa 12 50",
+          "Visa 12 90",
+        ]);
+        expect(await balances()).toEqual({ Checking: -190, Visa: 180 });
+      },
+    );
 
     it("keeps a transfer that arrives with a split's line of the same amount", async () => {
       await importFile(

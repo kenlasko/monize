@@ -162,6 +162,12 @@ export interface ImportContext {
    * Absent for a file that holds one account.
    */
   transferPartnerDates?: TransferPartnerDates;
+  /**
+   * The split parents whose total one row of a multi-account file was already
+   * taken for (Quicken merges a split's transfer lines into one row on the
+   * receiving side), so an equal transfer beside it is not taken for it too.
+   */
+  mergedSplitParents?: Set<string>;
   /** Created by the investment processor on its first row (see `ImportBondState`). */
   bond?: ImportBondState;
 }

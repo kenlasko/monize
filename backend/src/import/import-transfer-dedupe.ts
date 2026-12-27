@@ -243,6 +243,7 @@ export async function isQuickenMergedSplitTransfer(
     .getRawMany();
 
   for (const group of mergedGroups) {
+    if (ctx.mergedSplitParents?.has(group.parentId)) continue;
     // Compared at the storage scale: equal means the same figure at any
     // currency's precision, a coin's included.
     const total = roundMoney(Number(group.totalAmount), MONEY_SCALE);
@@ -252,6 +253,7 @@ export async function isQuickenMergedSplitTransfer(
         `Skipping Quicken merged split transfer: ${qifTx.amount} on ${qifTx.date} ` +
           `(sum of ${group.splitCount} split transfers from parent ${group.parentId})`,
       );
+      ctx.mergedSplitParents?.add(group.parentId);
       return true;
     }
   }
