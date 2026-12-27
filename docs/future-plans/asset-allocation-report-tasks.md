@@ -13,8 +13,7 @@
 - A task that needs a file it does not list stops and says so.
 - Every figure is the server's. The frontend formats; it does not sum or divide
   money.
-- Ask Dan before a push, a force-push, a rebase of a pushed branch, or a
-  database change. Dan opens the PRs.
+- A database change is outside this plan: stop and raise it first.
 
 **Definition of done for every task**
 
@@ -93,7 +92,7 @@ the payload is described there, and the English catalogue.
 - PR description: say plainly that existing By country and By asset class numbers
   change and why (requested by the maintainer), and give the two limits in plan
   3.1. Link #3280.
-- Dan runs the PR 1 checks in plan section 6.
+- The author runs the PR 1 checks in plan section 6.
 
 ## PR 2: the report
 
@@ -188,5 +187,5 @@ case in `e2e/tests/reports.spec.ts`.
 - Add screenshots.
 - Three code review passes.
 - PR description: say that existing figures do not change. Link #3280.
-- Dan runs the PR 2 checks in plan section 6.
+- The author runs the PR 2 checks in plan section 6.
 - Mark this list done and note both PRs.
