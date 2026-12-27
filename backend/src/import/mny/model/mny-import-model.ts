@@ -850,8 +850,8 @@ export interface MnyHoldingCheck {
   readonly symbol: string;
   /**
    * The file's own share count: Money's open lots, or KMyMoney's replay.
-   * Shares open lots say the account holds (`LOT` rows with no `htrnSell`), or
-   * the replay quantity for a security the file keeps no lot for at all -- CDs,
+   * Shares open lots say the account holds (`LOT` rows with one side empty;
+   * negative for a short), or the replay quantity for a security the file keeps no lot for at all -- CDs,
    * savings bonds and money-market funds, which Money records in `TRN_INV` but
    * tracks no tax lots for.
    */
