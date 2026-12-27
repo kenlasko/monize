@@ -1043,6 +1043,31 @@ export interface CreateSecurityDocumentData {
   notes?: string | null;
 }
 
+/** Where a split history entry came from. Mirrors the backend enum. */
+export type SecuritySplitSource = 'MANUAL' | 'MICROSOFT_MONEY';
+
+/**
+ * One split in a security's history: `newShares` held for every `oldShares`
+ * before it. A record only; no holding is multiplied by it. A split that
+ * changes shares is an investment transaction with the SPLIT action.
+ */
+export interface SecuritySplit {
+  id: string;
+  securityId: string;
+  splitDate: string;
+  newShares: number;
+  oldShares: number;
+  source: SecuritySplitSource;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SecuritySplitData {
+  splitDate: string;
+  newShares: number;
+  oldShares: number;
+}
+
 export interface SecurityDetail {
   security: Security;
   position: SecurityDetailPosition;

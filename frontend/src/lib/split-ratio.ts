@@ -1,3 +1,4 @@
+import { roundToDecimals } from '@/lib/format';
 import type { InvestmentAction } from '@/types/investment';
 
 /**
@@ -20,26 +21,29 @@ export function storedSplitRatio(
 /** Small denominators, probed in order for the most natural "N:M" reading. */
 const PROBED_DENOMINATORS = [1, 2, 3, 4, 5, 6, 8, 10];
 
-/** Four decimals at most, and no trailing zeros: 7, 1.333, 2.3333. */
-function trimShares(shares: number): string {
-  return Number.isInteger(shares) ? String(shares) : String(Number(shares.toFixed(4)));
-}
+/** A side no small denominator makes whole is shown to four decimals. */
+const RATIO_DISPLAY_DECIMALS = 4;
 
 /**
  * The ratio as "new:old": 2 -> "2:1", 0.5 -> "1:2", 1.5 -> "3:2", 20 -> "20:1".
  * "-" only when the row carries no ratio at all (nothing stored, or not a
- * positive number).
+ * positive number). `formatShares` is the reader's number format, from
+ * `useNumberFormat()`.
  */
-export function formatSplitRatio(quantity: number | string | null | undefined): string {
+export function formatSplitRatio(
+  quantity: number | string | null | undefined,
+  formatShares: (shares: number) => string,
+): string {
   const ratio = storedSplitRatio(quantity);
   if (ratio === null) return '-';
   for (const denominator of PROBED_DENOMINATORS) {
     const numerator = Math.round(ratio * denominator);
     if (numerator > 0 && Math.abs(ratio * denominator - numerator) < 1e-6) {
-      return `${numerator}:${denominator}`;
+      return `${formatShares(numerator)}:${formatShares(denominator)}`;
     }
   }
-  return ratio >= 1 ? `${trimShares(ratio)}:1` : `1:${trimShares(1 / ratio)}`;
+  const side = (shares: number) => formatShares(roundToDecimals(shares, RATIO_DISPLAY_DECIMALS));
+  return ratio >= 1 ? `${side(ratio)}:${side(1)}` : `${side(1)}:${side(1 / ratio)}`;
 }
 
 /**
@@ -51,6 +55,6 @@ export function tradeQuantityText(
   quantity: number | string | null | undefined,
   formatShares: (shares: number) => string,
 ): string {
-  if (action === 'SPLIT') return formatSplitRatio(quantity);
+  if (action === 'SPLIT') return formatSplitRatio(quantity, formatShares);
   return quantity === null || quantity === undefined ? '-' : formatShares(Number(quantity));
 }

@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "[XX-Split history-XX]",
+    "description": "[XX-A record of the splits this security has had. Your share counts already include them, so adding, editing or deleting one here changes no holding. To multiply the shares you hold, enter a Stock Split transaction on the Investments page.-XX]",
+    "add": "[XX-Add split-XX]",
+    "loadFailed": "[XX-Could not load the split history of this security-XX]",
+    "empty": "[XX-No splits recorded for this security.-XX]",
+    "columns": {
+      "date": "[XX-Date-XX]",
+      "ratio": "[XX-Ratio (new:old)-XX]",
+      "source": "[XX-Source-XX]",
+      "actions": "[XX-Actions-XX]"
+    },
+    "sources": {
+      "MANUAL": "[XX-Entered by hand-XX]",
+      "MICROSOFT_MONEY": "[XX-Microsoft Money-XX]"
+    },
+    "actions": {
+      "edit": "[XX-Edit-XX]",
+      "delete": "[XX-Delete-XX]"
+    },
+    "form": {
+      "addTitle": "[XX-Add split-XX]",
+      "editTitle": "[XX-Edit split-XX]",
+      "date": "[XX-Split date-XX]",
+      "newShares": "[XX-New shares-XX]",
+      "oldShares": "[XX-Old shares-XX]",
+      "ratioHint": "[XX-Enter the ratio as it was announced. For a 2-for-1 split use 2 new and 1 old; for a 1-for-2 reverse split use 1 new and 2 old.-XX]",
+      "create": "[XX-Add split-XX]",
+      "save": "[XX-Save split-XX]"
+    },
+    "validation": {
+      "dateRequired": "[XX-Enter the date of the split-XX]",
+      "sharesPositive": "[XX-Enter a number above zero-XX]",
+      "sharesTooLarge": "[XX-This number is too large-XX]"
+    },
+    "delete": {
+      "title": "[XX-Delete split?-XX]",
+      "message": "[XX-This removes the {ratio} split of {date} from the history. No share count changes.-XX]"
+    },
+    "toasts": {
+      "created": "[XX-Split added-XX]",
+      "updated": "[XX-Split updated-XX]",
+      "deleted": "[XX-Split deleted-XX]",
+      "saveFailed": "[XX-Could not save the split-XX]",
+      "deleteFailed": "[XX-Could not delete the split-XX]"
+    }
+  },
   "documents": {
     "title": "[XX-Documents-XX]",
     "add": "[XX-Add document-XX]",

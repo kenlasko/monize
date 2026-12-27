@@ -978,6 +978,7 @@
         "budgetCategoryMonths": "Budget monthly amounts",
         "investmentTransactionCharges": "Investment fees and taxes",
         "scheduledInvestmentCharges": "Scheduled investment fees and taxes",
+        "securitySplits": "Split history entries",
         "deletedTransactions": "Deleted transactions",
         "kmySyncFiles": "KMyMoney files synced",
         "kmySyncEntities": "KMyMoney sync links",

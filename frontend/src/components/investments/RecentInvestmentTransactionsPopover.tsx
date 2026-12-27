@@ -188,7 +188,7 @@ export function RecentInvestmentTransactionsPopover({
                       <span className="truncate">
                         {hasShares &&
                           (tx.action === 'SPLIT'
-                            ? formatSplitRatio(tx.quantity)
+                            ? formatSplitRatio(tx.quantity, formatShareQuantity)
                             : t('recentPopover.shares', {
                                 shares: formatShareQuantity(Number(tx.quantity)),
                               }))}

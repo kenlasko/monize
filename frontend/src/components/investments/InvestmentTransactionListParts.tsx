@@ -195,7 +195,7 @@ export function InvestmentSharesValue({
   return (
     <>
       {tx.action === 'SPLIT'
-        ? formatSplitRatio(tx.quantity)
+        ? formatSplitRatio(tx.quantity, formatQuantity)
         : formatQuantity(tx.quantity ?? 0)}
     </>
   );

@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Split history",
+    "description": "A record of the splits this security has had. Your share counts already include them, so adding, editing or deleting one here changes no holding. To multiply the shares you hold, enter a Stock Split transaction on the Investments page.",
+    "add": "Add split",
+    "loadFailed": "Could not load the split history of this security",
+    "empty": "No splits recorded for this security.",
+    "columns": {
+      "date": "Date",
+      "ratio": "Ratio (new:old)",
+      "source": "Source",
+      "actions": "Actions"
+    },
+    "sources": {
+      "MANUAL": "Entered by hand",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "form": {
+      "addTitle": "Add split",
+      "editTitle": "Edit split",
+      "date": "Split date",
+      "newShares": "New shares",
+      "oldShares": "Old shares",
+      "ratioHint": "Enter the ratio as it was announced. For a 2-for-1 split use 2 new and 1 old; for a 1-for-2 reverse split use 1 new and 2 old.",
+      "create": "Add split",
+      "save": "Save split"
+    },
+    "validation": {
+      "dateRequired": "Enter the date of the split",
+      "sharesPositive": "Enter a number above zero",
+      "sharesTooLarge": "This number is too large"
+    },
+    "delete": {
+      "title": "Delete split?",
+      "message": "This removes the {ratio} split of {date} from the history. No share count changes."
+    },
+    "toasts": {
+      "created": "Split added",
+      "updated": "Split updated",
+      "deleted": "Split deleted",
+      "saveFailed": "Could not save the split",
+      "deleteFailed": "Could not delete the split"
+    }
+  },
   "documents": {
     "title": "Documents",
     "add": "Add document",

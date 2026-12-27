@@ -71,6 +71,7 @@ const mockSetSecurityFavourite = vi.fn();
 const mockBackfillSecurityPrices = vi.fn();
 const mockGetSecurities = vi.fn();
 const mockGetSecurityDocuments = vi.fn();
+const mockGetSecuritySplits = vi.fn();
 const mockGetSecurityNews = vi.fn();
 const mockRefreshSelectedPrices = vi.fn();
 const mockGetSecurityBondValuation = vi.fn();
@@ -94,6 +95,7 @@ vi.mock('@/lib/investments', () => ({
     getSecurities: (...args: unknown[]) => mockGetSecurities(...args),
     getSecurityDocuments: (...args: unknown[]) =>
       mockGetSecurityDocuments(...args),
+    getSecuritySplits: (...args: unknown[]) => mockGetSecuritySplits(...args),
     getSecurityNews: (...args: unknown[]) => mockGetSecurityNews(...args),
     getSecurityBondValuation: (...args: unknown[]) =>
       mockGetSecurityBondValuation(...args),
@@ -237,6 +239,7 @@ describe('SecurityDetailPage', () => {
     ]);
     mockGetSecurities.mockResolvedValue([security]);
     mockGetSecurityDocuments.mockResolvedValue([]);
+    mockGetSecuritySplits.mockResolvedValue([]);
     mockGetSecurityNews.mockResolvedValue({ provider: 'yahoo', items: [] });
     mockGetSecurityTransactionHistory.mockResolvedValue({
       securityId: 'sec-1',
@@ -552,6 +555,17 @@ describe('SecurityDetailPage', () => {
       await waitFor(() =>
         expect(mockGetSecurityBondValuation).toHaveBeenCalledWith('sec-1', expect.any(String), undefined),
       );
+    });
+
+    it('has no split history: a bond does not split', async () => {
+      mockGetSecurityDetail.mockResolvedValue(detailFixture({ security: bondSecurity }));
+      await renderPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('tab', { name: 'Transactions' }));
+      });
+      await waitFor(() => expect(mockGetSecurityTransactionHistory).toHaveBeenCalled());
+      expect(screen.queryByRole('heading', { name: 'Split history' })).not.toBeInTheDocument();
+      expect(mockGetSecuritySplits).not.toHaveBeenCalled();
     });
 
     it('shows no card and sends no request when the security is not linked', async () => {
@@ -877,6 +891,17 @@ describe('SecurityDetailPage', () => {
       await waitFor(() =>
         expect(mockGetSecurityNews).toHaveBeenCalledWith('sec-1'),
       );
+    });
+
+    it('shows the split history under the transactions', async () => {
+      await renderPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('tab', { name: 'Transactions' }));
+      });
+      expect(
+        await screen.findByRole('heading', { name: 'Split history' }),
+      ).toBeInTheDocument();
+      expect(mockGetSecuritySplits).toHaveBeenCalledWith('sec-1');
     });
 
     it('loads the documents when that tab is opened', async () => {
