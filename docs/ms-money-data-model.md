@@ -422,6 +422,7 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | 5 | Reinvest (variant) | yes | — | REINVEST + warning |
 | 6 | Other Income | ? | — | MISC_INCOME + warning, amount from `TRN.amt` |
 | 7 | Other Expense | ? | — | MISC_EXPENSE + warning, amount from `TRN.amt` |
+| 8 | Return of Capital | **no** | 6 of 6 | RETURN_OF_CAPITAL, amount from `TRN.amt` |
 | 9 | Reinvested distribution | yes | **0 of 1,020** | REINVEST |
 | 10 | Reinvest Interest | ? | — | REINVEST_INTEREST + warning |
 | 12 | Add Shares: units credited to a plan account | yes | **0 of 92** | ADD_SHARES, priced at `TRN.amt` / `qty`; unpriced when `amt` is 0 |
@@ -459,9 +460,10 @@ found one on a second, real file (issue #3323). The same notes agree on 7.
 
 Codes 5, 6, 7, 10, 14, 24, 26 and 30 are listed in `MNY_UNCONFIRMED_ACTIONS`, so
 every transaction mapped through them carries a warning rather than a silent
-mapping. Code 8 is not one of them: the same notes name it Return of Capital, but
-Monize does not map it yet, so its rows are skipped and named in the report
-(`unknownInvestmentAction`).
+mapping. Code 8 is not one of them: `sample-moneyplus-regression.mny` has six,
+which Money's own register names Return of Capital. Each has a negative
+`TRN.amt`, no `TRN_INV` row and one `TRN_XFER` cash row, in the brokerage's cash
+or in another account.
 
 `act` 4 is the code that graduated: its cash-only shape was measured on both
 Money Plus files, issue #1149 named it (Money's "Interest" activity, `IntInc` in

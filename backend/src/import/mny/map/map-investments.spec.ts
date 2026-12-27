@@ -624,6 +624,49 @@ describe("mapInvestments", () => {
     });
 
     /**
+     * Money Plus's "Return of Capital": part of the holding's own cost coming
+     * back, so it carries no income category. Money leaves its INCOME or
+     * EXPENSE root on the row; one the user chose is reported as not held.
+     */
+    it.each([
+      ["Money's root", new Set([130]), []],
+      ["the user's own", new Set<number>(), ["investmentCategoryNotHeld"]],
+    ])(
+      "maps act=8 to RETURN_OF_CAPITAL, cash in and no income (%s category)",
+      (_label, categoryRoots, warnings) => {
+        const result = mapInvestments(
+          input({
+            categoryRoots,
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.RETURN_OF_CAPITAL,
+                  amount: -201.85,
+                  category: 130,
+                }),
+              ],
+            }),
+          }),
+        );
+
+        expect(result.skipped).toBe(0);
+        expect(result.transactions).toHaveLength(1);
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.RETURN_OF_CAPITAL,
+          securityHandle: 1,
+          quantity: null,
+          totalAmount: 201.85,
+          cashAmount: 201.85,
+          incomeCategoryHandle: null,
+        });
+        expect(result.warnings.map((warning) => warning.code)).toEqual(
+          warnings,
+        );
+      },
+    );
+
+    /**
      * Money Plus's "Other Expense" (issue #3297): cash out under the row's own
      * category, whatever sign Money stored, and no shares.
      */

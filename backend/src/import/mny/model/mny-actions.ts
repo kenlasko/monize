@@ -87,6 +87,13 @@ export const MNY_ACTION = {
    * in a file with 778 of them; Money 2000's equivalent is 13.
    */
   OTHER_EXPENSE: 7,
+  /**
+   * Money's "Return of Capital": cash in, no `TRN_INV` row, no lot, `TRN.amt`
+   * negative as a dividend's is. Measured on `sample-moneyplus-regression.mny`:
+   * six rows Money's own register names, each paired with its cash through
+   * `TRN_XFER`, one of them in a bank account. Money 2000's equivalent is 14.
+   */
+  RETURN_OF_CAPITAL: 8,
   /** Reinvested distribution: opens lots, and the cash never lands. */
   REINVEST: 9,
   /**
@@ -222,6 +229,7 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
   [MNY_ACTION.REINVEST_ALT, InvestmentAction.REINVEST],
   [MNY_ACTION.OTHER_INCOME, InvestmentAction.MISC_INCOME],
   [MNY_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
+  [MNY_ACTION.RETURN_OF_CAPITAL, InvestmentAction.RETURN_OF_CAPITAL],
   [MNY_ACTION.REINVEST, InvestmentAction.REINVEST],
   // Money's activity vocabulary now exists 1:1 in Monize (issue #1149), so
   // nothing is collapsed: the income kind -- interest versus short- versus
@@ -312,18 +320,19 @@ export const MNY_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set([
  * PR #192 issue 4.
  *
  * `act` 3 and 4 are measured: every such row in both Money Plus files is
- * absent from `TRN_INV`. The `act` 24 / 26 cash capital-gain distributions
- * are inferred to share the shape -- they are cash payouts exactly like 3 and
- * 4, and no available file carries one to measure. So are `act` 6 and 7,
- * whose Money 2000 equivalents are measured without one. Membership here only
- * suppresses the missing-detail warning; a detail row, if a file does supply
- * one, is still read and used.
+ * absent from `TRN_INV`. So is `act` 8, on the regression sample. The `act`
+ * 24 / 26 cash capital-gain distributions are inferred to share the shape --
+ * they are cash payouts exactly like 3 and 4, and no available file carries
+ * one to measure. So are `act` 6 and 7, whose Money 2000 equivalents are
+ * measured without one. Membership here only suppresses the missing-detail
+ * warning; a detail row, if a file does supply one, is still read and used.
  */
 const CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
   MNY_ACTION.DIVIDEND,
   MNY_ACTION.INTEREST,
   MNY_ACTION.OTHER_INCOME,
   MNY_ACTION.OTHER_EXPENSE,
+  MNY_ACTION.RETURN_OF_CAPITAL,
   MNY_ACTION.ST_CAPITAL_GAINS_DIST,
   MNY_ACTION.LT_CAPITAL_GAINS_DIST,
 ]);
@@ -383,8 +392,8 @@ export function isUnconfirmedInvestmentAction(
 
 /**
  * False for the actions that carry no `TRN_INV` row -- the cash distributions.
- * Both Money Plus files confirm the measured half: every `act` 3 and `act` 4
- * row is absent from `TRN_INV`, and every other action they contain has a row
+ * Files confirm the measured half: every `act` 3, `act` 4 and `act` 8 row is
+ * absent from `TRN_INV`, and every other action they contain has a row
  * there. The `act` 6, 7, 24 and 26 members are inferred from moving cash and
  * no shares; see `CASH_ONLY_ACTIONS`.
  */

@@ -205,6 +205,7 @@ describe("mapInvestmentAction", () => {
     [MNY_ACTION.REINVEST_ALT, InvestmentAction.REINVEST],
     [MNY_ACTION.OTHER_INCOME, InvestmentAction.MISC_INCOME],
     [MNY_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
+    [MNY_ACTION.RETURN_OF_CAPITAL, InvestmentAction.RETURN_OF_CAPITAL],
     [MNY_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
     [MNY_ACTION.ST_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_SHORT],
     [MNY_ACTION.LT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_LONG],
@@ -276,11 +277,12 @@ describe("mapInvestmentAction", () => {
     ).not.toBe(InvestmentAction.SELL);
   });
 
-  it.each([[8], [99]])("returns null for the unknown act %p", (act) => {
+  it.each([[11], [99]])("returns null for the unknown act %p", (act) => {
     // Skipped and warned about rather than guessed at. (10 sat in this list
     // until issue #1149 named it "Reinvest Interest"; 17, 18 and 20 until
     // the maintainer's file named them employee stock option events, #3166; 6
-    // until issue #3323 found it named "Other Income".)
+    // until issue #3323 found it named "Other Income"; 8 until the regression
+    // sample paired it with Money's "Return of Capital".)
     expect(mapInvestmentAction(act, "moneyPlus")).toBeNull();
   });
 
@@ -375,7 +377,8 @@ describe("mapInvestmentAction", () => {
     // Money Plus file stores them exactly as it stores act 9. The rest of the
     // issue-#1149 family (10, 24, 26, 30) stays flagged until a file measures
     // its TRN_INV shape, as are 6 and 7, which are known by name
-    // only (issues #3323 and #3297).
+    // only (issues #3323 and #3297). 8 is absent: the regression sample
+    // measures it and Money's own register names it.
     expect([...MNY_UNCONFIRMED_ACTIONS].sort((a, b) => a - b)).toEqual([
       MNY_ACTION.REINVEST_ALT,
       MNY_ACTION.OTHER_INCOME,
@@ -402,6 +405,9 @@ describe("mapInvestmentAction", () => {
       false,
     );
     expect(hasInvestmentDetail(MNY_ACTION.OTHER_EXPENSE, "moneyPlus")).toBe(
+      false,
+    );
+    expect(hasInvestmentDetail(MNY_ACTION.RETURN_OF_CAPITAL, "moneyPlus")).toBe(
       false,
     );
     expect(hasInvestmentDetail(MNY_ACTION.BUY, "moneyPlus")).toBe(true);

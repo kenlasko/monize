@@ -62,19 +62,8 @@ describe("the Money Plus regression file against Money's own reports", () => {
     "2024-04-30 TST_BOND_USD": InvestmentAction.REDEEM,
     "2024-05-19 TST_OPCAO_USD": InvestmentAction.EXERCISE,
   };
-  /** Return of Capital (act 8) and mid-term gains (25, 28): all skipped. */
-  const SKIPPED_MEMOS = [
-    "STK-06",
-    "IDX-06",
-    "MF-07",
-    "OTH-07",
-    "BND-06",
-    "V185",
-    "MF-15",
-    "OTH-15",
-    "MF-18",
-    "OTH-18",
-  ];
+  /** Mid-term gains (act 25, 28): all skipped. */
+  const SKIPPED_MEMOS = ["MF-15", "OTH-15", "MF-18", "OTH-18"];
 
   const securities = new Map(
     parsed.securities.securities.map((security) => [security.handle, security]),
@@ -118,12 +107,12 @@ describe("the Money Plus regression file against Money's own reports", () => {
         .filter((row) => row.account === account)
         .map((row) => row.amount),
     );
+  const accountKey = (account: string) =>
+    parsed.accounts.accounts.find(
+      ({ name }) => name === account.replace(" (Cash)", " - Cash"),
+    )?.key as string;
   const importedBalance = (account: string) =>
-    parsed.expectedBalances.get(
-      parsed.accounts.accounts.find(
-        ({ name }) => name === account.replace(" (Cash)", " - Cash"),
-      )?.key as string,
-    );
+    parsed.expectedBalances.get(accountKey(account));
 
   it("reads every dated row of both reports", () => {
     expect([register.length, reported.length]).toEqual([108, 133]);
@@ -137,6 +126,7 @@ describe("the Money Plus regression file against Money's own reports", () => {
     ["TESTE Banco USD 2", 1127.47],
     ["TESTE Invest BRL 1 (Cash)", 20712.84],
     ["TESTE Invest BRL 2 (Cash)", 20489.87],
+    [usd1, 42262.78],
     ["TESTE Invest USD 2 (Cash)", 30004],
   ])("ends %s at Money's %d", (account, total) => {
     expect([moneyTotal(account), importedBalance(account)]).toEqual([
@@ -150,7 +140,7 @@ describe("the Money Plus regression file against Money's own reports", () => {
       .filter((row) => !SKIPPED_MEMOS.includes(row.memo))
       .map(expectedRow);
 
-    expect(expected).toHaveLength(123);
+    expect(expected).toHaveLength(129);
     expect([...importedRows].sort()).toEqual([...expected].sort());
   });
 
@@ -180,10 +170,37 @@ describe("the Money Plus regression file against Money's own reports", () => {
     });
   });
 
+  // Return of Capital (act 8). V185 is paid straight into a bank account.
+  it.each([
+    ["STK-06", usd1, 100.12],
+    ["IDX-06", usd1, 100.27],
+    ["MF-07", usd1, 100.43],
+    ["OTH-07", "TESTE Invest BRL 1 (Cash)", 100.66],
+    ["BND-06", usd1, 101.11],
+    ["V185", "TESTE Banco USD 1", 201.85],
+  ])("returns %s's capital to %s", (memo, account, amount) => {
+    const trade = parsed.investments.transactions.find(
+      (entry) =>
+        entry.description === memo &&
+        entry.action === InvestmentAction.RETURN_OF_CAPITAL,
+    );
+
+    expect(trade).toMatchObject({
+      quantity: null,
+      totalAmount: amount,
+      cashAmount: amount,
+      cashAccountKey: accountKey(account),
+    });
+    expect(register).toContainEqual({
+      date: trade?.transactionDate,
+      account,
+      amount,
+    });
+  });
+
   describe("known defects", () => {
     // Plain, so a failure below is the import's and not a misread report.
     it("states Money's side of each", () => {
-      expect(moneyTotal(usd1)).toBe(42262.78);
       expect(
         reported
           .filter((row) => SKIPPED_MEMOS.includes(row.memo))
@@ -194,14 +211,7 @@ describe("the Money Plus regression file against Money's own reports", () => {
         "Mid-Term Cap Gains Dist",
         "Reinvest Mid-Term CG Dist",
         "Reinvest Mid-Term CG Dist",
-        ...Array<string>(6).fill("Return of Capital"),
       ]);
-      expect(importedBalance(usd1)).toBeDefined();
-    });
-
-    // V185 below debits cash it was never paid into.
-    it.failing("ends TESTE Invest USD 1 at Money's cash", () => {
-      expect(importedBalance(usd1)).toBe(moneyTotal(usd1));
     });
 
     it.failing.each(SKIPPED_MEMOS)("imports %s", (memo) => {
