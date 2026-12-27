@@ -105,7 +105,7 @@ describe('collapseLookThrough', () => {
       'Other',
     );
     expect(slices).toEqual([
-      { name: 'Other', value: 5, percentage: 0, isOther: true },
+      { id: 'other', name: 'Other', value: 5, percentage: 0, isOther: true },
     ]);
   });
 
