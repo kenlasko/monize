@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import {
   addMonths,
   differenceInDays,
@@ -29,13 +29,16 @@ import {
 } from '@/lib/scheduled-effective-amount';
 import { buildScheduledCalendarDays } from '@/lib/scheduled-calendar';
 import { ScheduledCalendarGrid } from '@/components/bills/ScheduledCalendarGrid';
+import { useReportData } from '@/hooks/useReportData';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
+import type { FutureTransaction } from '@/lib/forecast';
+import { loadFutureTransactions } from '@/lib/future-transactions';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { WidgetHeading } from './widget-meta';
 import { WidgetSegmentedControl } from './WidgetSegmentedControl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { UPCOMING_BILLS_DEFAULT, UpcomingBillsConfig } from './widget-config';
-import { alwaysListedIds, projectOverdrafts } from './overdraft-projection';
+import { alwaysListedIds, firstToOverdraw, projectOverdrafts } from './overdraft-projection';
 import { buildUpcomingStrip, fitOccurrences, upcomingOccurrences } from './upcoming-occurrences';
 import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
 import type { UpcomingBillRow, UpcomingBillsListProps } from './variants/upcoming-bills-view';
@@ -51,6 +54,9 @@ const UPCOMING_LIST_VARIANTS: StyleVariants<UpcomingBillsListProps> = {
   pebble: UpcomingBillsListPebble,
 };
 
+/** Stand-in while the rows load; stable so it does not rebuild the projection. */
+const NO_FUTURE_TRANSACTIONS: FutureTransaction[] = [];
+
 interface UpcomingBillsProps {
   scheduledTransactions: ScheduledTransaction[];
   accounts: Account[];
@@ -64,6 +70,7 @@ interface UpcomingBillsProps {
 
 export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxItems, error = false, accountsError = false }: UpcomingBillsProps) {
   const t = useTranslations('dashboard');
+  const format = useFormatter();
   const uiStyle = useUiStyle();
   const router = useRouter();
   const { formatDate } = useDateFormat();
@@ -82,11 +89,20 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   const today = useMemo(() => parseLocalDate(financialToday), [financialToday]);
   const accountMap = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts]);
 
+  // The transactions already entered for a later day. The balance leaves them
+  // out, and a warning that names a day needs them on theirs. Loaded once the
+  // dashboard's own data has, and again whenever it reloads, so the balances and
+  // the rows come from the same moment.
+  const { data: futureRows, error: futureError } = useReportData(
+    () => (isLoading ? Promise.resolve(null) : loadFutureTransactions('')),
+    [isLoading],
+  );
+
   // The projection comes before the list because it adds to it: a bill that
   // takes its account below zero is listed before its reminder window opens.
-  const overdrafts = useMemo(
-    () => projectOverdrafts(scheduledTransactions, accountMap, today),
-    [scheduledTransactions, accountMap, today],
+  const { overdrafts, unchecked } = useMemo(
+    () => projectOverdrafts(scheduledTransactions, accountMap, today, futureRows ?? NO_FUTURE_TRANSACTIONS),
+    [scheduledTransactions, accountMap, today, futureRows],
   );
   const alwaysListed = useMemo(
     () => alwaysListedIds(scheduledTransactions, overdrafts, today),
@@ -235,7 +251,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     </div>
   );
 
-  if (isLoading) {
+  // Before the rows arrive the list could still say "nothing upcoming" about an
+  // account that has some, so that account's reader waits for them.
+  const futurePending = futureRows === null && !futureError;
+
+  if (isLoading || (futurePending && unchecked.length > 0)) {
     return (
       <div className={`${CARD_CLASS} p-3 sm:p-6`}>
         <WidgetHeading id="upcoming-bills" href="/bills" className="mb-4">
@@ -263,6 +283,14 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     );
   }
 
+  // A missing warning reads as "covered", so an account nothing was worked out
+  // for is named.
+  const uncheckedNote = unchecked.length > 0 && (
+    <p role="alert" className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+      {t('upcomingBills.overdraftUnchecked', { accounts: format.list(unchecked, { type: 'conjunction' }) })}
+    </p>
+  );
+
   if (upcomingItems.length === 0) {
     return (
       <div className={`${CARD_CLASS} p-3 sm:p-6`}>
@@ -277,6 +305,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
         <p className="text-gray-500 dark:text-gray-400 text-sm">
           {showAll ? t('upcomingBills.emptyAll') : t('upcomingBills.empty')}
         </p>
+        {uncheckedNote}
       </div>
     );
   }
@@ -287,7 +316,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   // row -- a per-row amount needs no completeness flag, no cross-currency
   // conversion and no subtotal marking, which is why the widget no longer reads
   // exchange rates at all.
-  const visibleItems = fitOccurrences(upcomingItems, maxItems, alwaysListed);
+  const visibleItems = fitOccurrences(
+    upcomingItems,
+    maxItems,
+    firstToOverdraw(upcomingItems, overdrafts, alwaysListed),
+  );
   const hiddenCount = upcomingItems.length - visibleItems.length;
   const visibleRows: UpcomingBillRow[] = visibleItems.map((item) => {
     const dueDate = nextOccurrenceDueDate(item);
@@ -358,6 +391,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
           onShowAll: () => router.push('/bills'),
         })
       )}
+      {uncheckedNote}
     </div>
   );
 }

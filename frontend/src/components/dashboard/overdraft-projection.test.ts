@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
-import { alwaysListedIds, projectOverdrafts } from './overdraft-projection';
+import type { FutureTransaction } from '@/lib/forecast';
+import { alwaysListedIds, firstToOverdraw, projectOverdrafts } from './overdraft-projection';
 
 const TODAY = new Date(2026, 11, 27);
 
@@ -32,8 +33,19 @@ const schedule = (id: string, accountId: string, amount: number, nextDueDate: st
     ...over,
   }) as unknown as ScheduledTransaction;
 
-const project = (schedules: ScheduledTransaction[], accounts: Account[]) =>
-  projectOverdrafts(schedules, new Map(accounts.map((a) => [a.id, a])), TODAY);
+/** A transaction already entered for a later day. */
+const entered = (accountId: string, amount: number, date: string): FutureTransaction => ({
+  id: `${accountId}-${date}`,
+  accountId,
+  name: '',
+  amount,
+  date,
+});
+
+const projection = (schedules: ScheduledTransaction[], accounts: Account[], rows: FutureTransaction[] = []) =>
+  projectOverdrafts(schedules, new Map(accounts.map((a) => [a.id, a])), TODAY, rows);
+const project = (schedules: ScheduledTransaction[], accounts: Account[], rows: FutureTransaction[] = []) =>
+  projection(schedules, accounts, rows).overdrafts;
 
 describe('projectOverdrafts', () => {
   it('names the account and the balance the occurrence leaves there', () => {
@@ -74,6 +86,52 @@ describe('projectOverdrafts', () => {
     ]);
   });
 
+  it('never blames money coming in, or a reminder of nothing, for an account already below zero', () => {
+    const pay = schedule('pay', 'chq', 200, '2027-01-10');
+    const reminder = schedule('reminder', 'chq', 0, '2027-01-11');
+    const bill = schedule('bill', 'chq', -50, '2027-01-12');
+    const overdrafts = project([pay, reminder, bill], [account('chq', -500)]);
+    expect([...overdrafts.keys()]).toEqual(['bill']);
+    expect(overdrafts.get('bill')?.[0].balance).toBe(-350);
+  });
+
+  describe('with transactions already entered for a later day', () => {
+    const bill = schedule('bill', 'chq', -100, '2027-01-01');
+
+    it('leaves a payment entered for March out of the balance on Jan 1', () => {
+      const rows = [entered('chq', -3000, '2027-03-15')];
+      expect(project([bill], [account('chq', 1000, { futureTransactionsSum: -3000 })], rows).size).toBe(0);
+    });
+
+    it('does not let a later deposit hide an overdraft', () => {
+      const rows = [entered('chq', 5000, '2027-01-25')];
+      const overdrafts = project([bill], [account('chq', 40, { futureTransactionsSum: 5000 })], rows);
+      expect(overdrafts.get('bill')?.[0].balance).toBe(-60);
+    });
+
+    it('counts those of the days up to the bill, its own day included', () => {
+      const later = schedule('later', 'chq', -1, '2027-02-01');
+      const rows = [entered('chq', -30, '2026-12-30'), entered('chq', -30, '2027-01-01'), entered('chq', 5, '2027-01-01')];
+      const overdrafts = project([bill, later], [account('chq', 100, { futureTransactionsSum: -55 })], rows);
+      expect(overdrafts.get('bill')?.[0].balance).toBe(-55);
+    });
+
+    it('says nothing of an account whose rows are not all here, and names it as unchecked', () => {
+      const other = schedule('other', 'sav', -10, '2027-01-01');
+      const accounts = [account('chq', 0, { futureTransactionsSum: -3000 }), account('sav', 0)];
+      const partial = projection([bill, other], accounts, [entered('chq', -1000, '2027-03-15')]);
+      expect([...partial.overdrafts.keys()]).toEqual(['other']);
+      expect(partial.unchecked).toEqual(['Account chq']);
+      const complete = [entered('chq', -1000, '2027-03-15'), entered('chq', -2000, '2027-04-15')];
+      expect(projection([bill, other], accounts, complete).unchecked).toEqual([]);
+    });
+
+    it('does not name an account no schedule takes money from', () => {
+      const pay = schedule('pay', 'chq', 10, '2027-01-01');
+      expect(projection([pay], [account('chq', 0, { futureTransactionsSum: -5 })]).unchecked).toEqual([]);
+    });
+  });
+
   it('has nothing to project without an active schedule', () => {
     expect(project([], [account('chq', -5)]).size).toBe(0);
     expect(project([schedule('old', 'chq', -5, '2026-12-30', { isActive: false })], [account('chq', 0)]).size).toBe(0);
@@ -99,5 +157,18 @@ describe('alwaysListedIds', () => {
       }),
     ];
     expect(alwaysListedIds(bills, project(bills, [account('chq', 0)]), TODAY).size).toBe(0);
+  });
+});
+
+describe('firstToOverdraw', () => {
+  it('takes one occurrence for each account, the soonest', () => {
+    const bills = [
+      schedule('rent', 'chq', -10, '2027-01-02'),
+      schedule('gym', 'chq', -10, '2027-01-03'),
+      schedule('tax', 'sav', -10, '2027-01-04'),
+    ];
+    const overdrafts = project(bills, [account('chq', 0), account('sav', 0)]);
+    expect([...firstToOverdraw(bills, overdrafts, new Set(['rent', 'gym', 'tax']))]).toEqual(['rent', 'tax']);
+    expect([...firstToOverdraw(bills, overdrafts, new Set(['gym']))]).toEqual(['gym']);
   });
 });

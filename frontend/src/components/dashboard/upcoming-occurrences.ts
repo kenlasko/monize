@@ -49,19 +49,19 @@ export function upcomingOccurrences(
 
 /**
  * The occurrences that fit the list's `maxItems`, in their own order. Those in
- * `alwaysListed` take their places first, so a bill that overdraws an account is
+ * `reserved` take their places first, so the bill that overdraws an account is
  * not the one cut off behind "+N more"; the rest fill what is left, soonest
  * first.
  */
 export function fitOccurrences(
   occurrences: readonly ScheduledTransaction[],
   maxItems: number,
-  alwaysListed: ReadonlySet<string>,
+  reserved: ReadonlySet<string>,
 ): ScheduledTransaction[] {
   const kept = new Set(
     [
-      ...occurrences.filter((st) => alwaysListed.has(st.id)),
-      ...occurrences.filter((st) => !alwaysListed.has(st.id)),
+      ...occurrences.filter((st) => reserved.has(st.id)),
+      ...occurrences.filter((st) => !reserved.has(st.id)),
     ]
       .slice(0, maxItems)
       .map((st) => st.id),

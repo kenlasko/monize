@@ -174,6 +174,11 @@ function DayChips({ strip }: { strip: UpcomingStrip }) {
 export function UpcomingBillsListPebble({ rows, hiddenCount, strip, onOpen, onShowAll }: UpcomingBillsListProps) {
   const t = useTranslations('dashboard');
   const formatChartDate = useChartDateFormat();
+  // A weekday names a day only within the coming week; past it, "Friday" reads
+  // as this Friday.
+  const lastDayOfWeek = strip.days[6]?.date;
+  const dueDatePattern = (dueDate: string) =>
+    lastDayOfWeek !== undefined && dueDate > lastDayOfWeek ? 'MMM d' : 'EEEE';
   return (
     <>
       <DayChips strip={strip} />
@@ -192,7 +197,7 @@ export function UpcomingBillsListPebble({ rows, hiddenCount, strip, onOpen, onSh
                 <span className="text-gray-500 dark:text-gray-400">
                   {row.payee && t('upcomingBills.metaPayee', { payee: row.payee })}{' '}
                   {t('upcomingBills.metaWhen', {
-                    when: row.overdue ? row.dueLabel : formatChartDate(row.dueDate, 'EEEE'),
+                    when: row.overdue ? row.dueLabel : formatChartDate(row.dueDate, dueDatePattern(row.dueDate)),
                   })}
                 </span>
                 <OverdraftNotes notes={row.overdraftNotes} />

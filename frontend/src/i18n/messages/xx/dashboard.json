@@ -385,6 +385,7 @@
     "manual": "[XX-Manual-XX]",
     "overdraftOn": "[XX-Would take {account} to {balance} on {date}-XX]",
     "overdraftWhenPosted": "[XX-Would take {account} to {balance} when posted-XX]",
+    "overdraftUnchecked": "[XX-Couldn't load all the transactions already dated after today, so a bill that would overdraw {accounts} may not be marked. Reload the dashboard to try again.-XX]",
     "moreItems": "[XX-+{count} more-XX]",
     "overdue": "[XX-Overdue-XX]",
     "today": "[XX-Today-XX]",

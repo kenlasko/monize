@@ -168,7 +168,7 @@ The **Upcoming Bills & Deposits** widget shows your scheduled transactions that 
 - **Amount** of the occurrence
 - A **warning** when posting it would take an account below zero, saying which account, to what balance and on which day, for example "Would take Primary Chequing to -$2,099.10 on Jan 1"
 
-The warning counts scheduled transfers into the account, and other schedules due before the listed bill, even when they are not on the list. A schedule that repeats before that bill, such as a weekly transfer or bill, counts at every occurrence, but the warning shows only on the occurrence the list shows. On one day, money coming in (a deposit or a transfer in) counts before that day's bills.
+The warning counts scheduled transfers into the account, and other schedules due before the listed bill, even when they are not on the list. A schedule that repeats before that bill, such as a weekly transfer or bill, counts at every occurrence, but the warning shows only on the occurrence the list shows. On one day, money coming in (a deposit or a transfer in) counts before that day's bills. Transactions you have already entered with a later date count from that date on. If they could not all be loaded, the widget names the accounts it could not check, and those get no warning.
 
 ![The Upcoming Bills & Deposits widget](images/dashboard-upcoming-bills.png)
 
@@ -179,7 +179,7 @@ Two switches in the header change what the widget shows:
 
 ![The Upcoming Bills & Deposits widget in calendar view](images/dashboard-upcoming-bills-calendar.png)
 
-The list shows a few more entries than you have favourite accounts, with a **+N more** link to the rest. Entries due within a month that carry a warning get a place on it first. Click an entry to open it in [Bills & Deposits](bills-and-deposits.md), ready to post.
+The list shows a few more entries than you have favourite accounts, with a **+N more** link to the rest. For each account, the first entry due within a month that would take it below zero always gets a place on it. Click an entry to open it in [Bills & Deposits](bills-and-deposits.md), ready to post.
 
 This helps you anticipate upcoming cash flow needs and ensure sufficient funds are available.
 

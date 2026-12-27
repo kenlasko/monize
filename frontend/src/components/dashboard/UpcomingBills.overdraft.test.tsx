@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen } from '@/test/render';
+import { act, fireEvent, render, screen } from '@/test/render';
 import { UpcomingBills } from './UpcomingBills';
 
 /**
@@ -8,6 +8,10 @@ import { UpcomingBills } from './UpcomingBills';
  * days away overdrew its account.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+// Never answers unless a test says so: the rows then arrive outside `act`.
+const { loadFuture } = vi.hoisted(() => ({ loadFuture: vi.fn() }));
+vi.mock('@/lib/future-transactions', () => ({ loadFutureTransactions: loadFuture }));
 
 const { widgetConfig } = vi.hoisted(() => ({
   widgetConfig: { current: { scope: 'dueSoon', view: 'list' } },
@@ -63,6 +67,7 @@ describe('UpcomingBills: a bill that overdraws its account', () => {
     vi.setSystemTime(new Date(2026, 11, 27, 12));
     widgetConfig.current = { scope: 'dueSoon', view: 'list' };
     uiStyle.current = 'standard';
+    loadFuture.mockReset().mockReturnValue(new Promise(() => {}));
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -110,6 +115,54 @@ describe('UpcomingBills: a bill that overdraws its account', () => {
       expect.stringContaining('Mortgage'),
     ]);
     expect(screen.getByRole('button', { name: '+2 more' })).toBeInTheDocument();
+  });
+
+  it('gives a place to the first bill that overdraws an account, and the rest to the soonest', () => {
+    const overdue = bill('Card payment', -5, '2026-12-20', { accountId: 'other', settlementAccountId: 'other' });
+    const bills = ['2027-01-05', '2027-01-12', '2027-01-20'].map((date, n) => bill(`Bill ${n + 1}`, -50, date));
+    renderWidget([overdue, ...bills], chequing, 2);
+    expect(screen.getAllByRole('button', { name: /Bill|Card/ }).map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Card payment'),
+      expect.stringContaining('Bill 1'),
+    ]);
+  });
+
+  it('shows a date, not a weekday, for one past the coming week in the Pebble style', () => {
+    uiStyle.current = 'pebble';
+    renderWidget([bill('Gym', -50, '2027-01-02'), bill('Mortgage', -2100, '2027-01-22')]);
+    expect(screen.getByRole('button', { name: /^Gym · Saturday/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Mortgage · Jan 22/ })).toBeInTheDocument();
+  });
+
+  describe('when transactions are already entered for later days', () => {
+    const mortgage = bill('Mortgage', -2100, '2027-01-01');
+    const account = { ...chequing, currentBalance: 1000, futureTransactionsSum: -500 };
+    const settle = (rows: Promise<object[]>) => {
+      loadFuture.mockReturnValue(rows);
+      return act(async () => {
+        renderWidget([mortgage], account);
+      });
+    };
+
+    it('counts each on its own day', async () => {
+      await settle(Promise.resolve([{ id: 't', accountId: 'chq', name: '', amount: -500, date: '2027-03-15' }]));
+      expect(screen.getByText('Would take Primary Chequing to -$1,100.00 on Jan 1')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('waits for them before it says anything', () => {
+      renderWidget([mortgage], account);
+      expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Mortgage/)).not.toBeInTheDocument();
+    });
+
+    it('names the account it could not check when they fail to load', async () => {
+      await settle(Promise.reject(new Error('offline')));
+      expect(screen.getByText(EMPTY)).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /Couldn't load all the transactions already dated after today, so a bill that would overdraw Primary Chequing may not be marked/,
+      );
+    });
   });
 
   it('is on the calendar of the same scope too', () => {

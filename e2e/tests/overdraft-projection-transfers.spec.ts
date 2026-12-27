@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import type { ApiClient } from '../helpers/api';
 import { uniqueId } from '../helpers/api';
-import { createAccount, createScheduledTransaction } from '../helpers/factories';
+import { createAccount, createScheduledTransaction, createTransaction } from '../helpers/factories';
 
 // Dashboard Upcoming Bills projects each account's balance over the coming
 // occurrences. A scheduled transfer must credit its destination, or a bill the
@@ -56,7 +56,7 @@ async function seed(api: ApiClient, opts: SeedOptions) {
     nextDueDate: ymd(rentDays),
     reminderDaysBefore: rentReminder,
   });
-  return { rentName: rent.name, transferName, chequingName: chequing.name };
+  return { rentName: rent.name, transferName, chequingId: chequing.id, chequingName: chequing.name };
 }
 
 // The Upcoming Bills card: the innermost block holding both its heading and the
@@ -132,6 +132,26 @@ test.describe('Dashboard overdraft projection with transfers', () => {
     await expect(card.getByTestId(OVERDRAFT)).toHaveCount(1);
     await expect(card.getByText(transferName)).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('overdraft-before-reminder.png'), fullPage: true });
+  });
+
+  // The warning names a day, so a payment already entered for later counts from
+  // its own date: the one before the rent is in the balance, the one in two months is not.
+  // The accounts request sums both and the transactions request dates them; the
+  // card trusts neither unless they agree.
+  test('payments already entered for later days count on their own dates', async ({ authedPage: page, api }, testInfo) => {
+    const { rentName, chequingId, chequingName } = await seed(api, { transferAmount: 1000, rentDays: 9, rentReminder: 10 });
+    await createTransaction(api, { accountId: chequingId, amount: -650, transactionDate: ymd(3) });
+    await createTransaction(api, { accountId: chequingId, amount: -3000, transactionDate: ymd(60) });
+
+    await page.goto('/dashboard');
+    const card = widget(page, rentName);
+    await expect(card.getByText(rentName)).toBeVisible();
+    // 100 + 1000 - 650 - 500; with the later payment it would be -$3,050.00.
+    await expect(card.getByTestId(OVERDRAFT)).toHaveText(
+      new RegExp(`^Would take ${chequingName} to -\\$50\\.00 on `),
+    );
+    await expect(card.getByRole('alert')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('future-payments-dated.png'), fullPage: true });
   });
 
   // The projection expands every occurrence up to the last listed date: a

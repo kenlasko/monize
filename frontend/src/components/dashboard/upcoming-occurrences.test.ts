@@ -61,9 +61,9 @@ describe('upcomingOccurrences', () => {
 
 describe('fitOccurrences', () => {
   const list = ['a', 'b', 'c', 'd'].map((id) => schedule({ id }));
-  const fit = (max: number, always: string[]) => fitOccurrences(list, max, new Set(always)).map((s) => s.id);
+  const fit = (max: number, reserved: string[]) => fitOccurrences(list, max, new Set(reserved)).map((s) => s.id);
 
-  it('keeps the first ones, giving up the last of them for one always listed', () => {
+  it('keeps the first ones, giving up the last of them for one with a reserved place', () => {
     expect(fit(2, [])).toEqual(['a', 'b']);
     expect(fit(2, ['d'])).toEqual(['a', 'd']);
     expect(fit(2, ['b', 'c', 'd'])).toEqual(['b', 'c']);
