@@ -385,6 +385,7 @@
     "manual": "手動",
     "overdraftOn": "{date}將使{account}的餘額變為 {balance}",
     "overdraftWhenPosted": "過帳後將使{account}的餘額變為 {balance}",
+    "overdraftUnchecked": "無法載入日期晚於今天的全部交易，因此會使{accounts}餘額變為負數的帳單可能沒有標記。請重新載入儀表板後再試一次。",
     "moreItems": "+{count} 更多",
     "overdue": "已逾期",
     "today": "今天",

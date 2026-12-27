@@ -385,6 +385,7 @@
     "manual": "Manuel",
     "overdraftOn": "{account} bakiyesini {date} tarihinde {balance} yapar",
     "overdraftWhenPosted": "Kaydedildiğinde {account} bakiyesini {balance} yapar",
+    "overdraftUnchecked": "Bugünden sonraki bir tarihe sahip işlemlerin tümü yüklenemedi, bu nedenle {accounts} bakiyesini sıfırın altına düşürecek bir fatura işaretlenmemiş olabilir. Tekrar denemek için panoyu yeniden yükleyin.",
     "moreItems": "+{count} daha",
     "overdue": "Vadesi geçmiş",
     "today": "Bugün",

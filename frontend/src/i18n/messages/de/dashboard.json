@@ -385,6 +385,7 @@
     "manual": "Manuell",
     "overdraftOn": "Würde {account} am {date} auf {balance} bringen",
     "overdraftWhenPosted": "Würde {account} bei der Buchung auf {balance} bringen",
+    "overdraftUnchecked": "Nicht alle bereits nach heute datierten Buchungen konnten geladen werden, daher ist eine Rechnung, die {accounts} ins Minus bringen würde, möglicherweise nicht markiert. Laden Sie das Dashboard neu, um es erneut zu versuchen.",
     "moreItems": "+{count} weitere",
     "overdue": "Überfällig",
     "today": "Heute",

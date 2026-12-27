@@ -385,6 +385,7 @@
     "manual": "Manuale",
     "overdraftOn": "Porterebbe {account} a {balance} il {date}",
     "overdraftWhenPosted": "Porterebbe {account} a {balance} alla registrazione",
+    "overdraftUnchecked": "Impossibile caricare tutte le transazioni già datate dopo oggi, quindi una bolletta che manderebbe in rosso {accounts} potrebbe non essere segnalata. Ricarica la dashboard per riprovare.",
     "moreItems": "+{count} altri",
     "overdue": "Scaduta",
     "today": "Oggi",

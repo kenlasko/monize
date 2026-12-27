@@ -385,6 +385,7 @@
     "manual": "Ręczne",
     "overdraftOn": "{date} saldo konta {account} spadnie do {balance}",
     "overdraftWhenPosted": "Po zaksięgowaniu saldo konta {account} spadnie do {balance}",
+    "overdraftUnchecked": "Nie udało się wczytać wszystkich transakcji z datą późniejszą niż dzisiejsza, więc rachunek, po którym saldo {accounts} spadłoby poniżej zera, może nie być oznaczony. Odśwież pulpit, aby spróbować ponownie.",
     "moreItems": "+{count} więcej",
     "overdue": "Zaległe",
     "today": "Dzisiaj",

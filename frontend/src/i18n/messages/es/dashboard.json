@@ -385,6 +385,7 @@
     "manual": "Manual",
     "overdraftOn": "Dejaría {account} en {balance} el {date}",
     "overdraftWhenPosted": "Dejaría {account} en {balance} al registrarse",
+    "overdraftUnchecked": "No se pudieron cargar todas las transacciones con fecha posterior a hoy, por lo que puede que no esté marcada una factura que dejaría en negativo {accounts}. Recarga el panel para intentarlo de nuevo.",
     "moreItems": "+{count} más",
     "overdue": "Vencida",
     "today": "Hoy",

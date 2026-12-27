@@ -385,6 +385,7 @@
     "manual": "Thủ công",
     "overdraftOn": "Sẽ khiến số dư {account} còn {balance} vào {date}",
     "overdraftWhenPosted": "Sẽ khiến số dư {account} còn {balance} khi đăng",
+    "overdraftUnchecked": "Không thể tải hết các giao dịch đã ghi ngày sau hôm nay, vì vậy hóa đơn khiến {accounts} bị âm có thể không được đánh dấu. Hãy tải lại bảng điều khiển để thử lại.",
     "moreItems": "+{count} thêm",
     "overdue": "Quá hạn",
     "today": "Hôm nay",

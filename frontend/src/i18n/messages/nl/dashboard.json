@@ -385,6 +385,7 @@
     "manual": "Handmatig",
     "overdraftOn": "Zou {account} op {date} op {balance} brengen",
     "overdraftWhenPosted": "Zou {account} bij het boeken op {balance} brengen",
+    "overdraftUnchecked": "Niet alle transacties die al na vandaag gedateerd zijn konden worden geladen, dus een rekening die {accounts} onder nul zou brengen is mogelijk niet gemarkeerd. Laad het dashboard opnieuw om het nogmaals te proberen.",
     "moreItems": "+{count} meer",
     "overdue": "Achterstallig",
     "today": "Vandaag",

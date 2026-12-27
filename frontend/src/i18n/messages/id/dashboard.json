@@ -385,6 +385,7 @@
     "manual": "Manual",
     "overdraftOn": "Akan membuat saldo {account} menjadi {balance} pada {date}",
     "overdraftWhenPosted": "Akan membuat saldo {account} menjadi {balance} saat diposting",
+    "overdraftUnchecked": "Tidak dapat memuat semua transaksi yang sudah bertanggal setelah hari ini, sehingga tagihan yang akan membuat {accounts} minus mungkin tidak ditandai. Muat ulang dasbor untuk mencoba lagi.",
     "moreItems": "+{count} lagi",
     "overdue": "Lewat jatuh tempo",
     "today": "Hari ini",

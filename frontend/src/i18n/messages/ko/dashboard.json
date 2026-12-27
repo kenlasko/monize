@@ -385,6 +385,7 @@
     "manual": "수동",
     "overdraftOn": "{date}에 {account} 잔액이 {balance}이(가) 됩니다",
     "overdraftWhenPosted": "등록하면 {account} 잔액이 {balance}이(가) 됩니다",
+    "overdraftUnchecked": "오늘 이후 날짜의 거래를 모두 불러오지 못해 {accounts}의 잔액을 마이너스로 만드는 청구서가 표시되지 않았을 수 있습니다. 대시보드를 새로 고쳐 다시 시도해 주세요.",
     "moreItems": "+{count}개 더",
     "overdue": "연체",
     "today": "오늘",

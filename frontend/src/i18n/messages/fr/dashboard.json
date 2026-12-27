@@ -385,6 +385,7 @@
     "manual": "Manuel",
     "overdraftOn": "Ferait passer {account} à {balance} le {date}",
     "overdraftWhenPosted": "Ferait passer {account} à {balance} une fois enregistrée",
+    "overdraftUnchecked": "Impossible de charger toutes les transactions déjà datées après aujourd’hui : une facture qui mettrait {accounts} à découvert peut donc ne pas être signalée. Rechargez le tableau de bord pour réessayer.",
     "moreItems": "+{count} de plus",
     "overdue": "En retard",
     "today": "Aujourd'hui",

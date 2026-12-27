@@ -385,6 +385,7 @@
     "manual": "Manual",
     "overdraftOn": "Deixaria {account} com {balance} em {date}",
     "overdraftWhenPosted": "Deixaria {account} com {balance} ao ser lançada",
+    "overdraftUnchecked": "Não foi possível carregar todas as transações já datadas depois de hoje, então uma conta a pagar que deixaria {accounts} com saldo negativo pode não estar sinalizada. Recarregue o painel para tentar novamente.",
     "moreItems": "+{count} mais",
     "overdue": "Em atraso",
     "today": "Hoje",

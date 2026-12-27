@@ -385,6 +385,7 @@
     "manual": "手動",
     "overdraftOn": "{date}に{account}の残高が{balance}になります",
     "overdraftWhenPosted": "計上すると{account}の残高が{balance}になります",
+    "overdraftUnchecked": "今日より後の日付の取引をすべて読み込めなかったため、{accounts}の残高をマイナスにする請求に印が付いていない可能性があります。ダッシュボードを再読み込みしてもう一度お試しください。",
     "moreItems": "+{count} 件",
     "overdue": "期限超過",
     "today": "今日",

@@ -385,6 +385,7 @@
     "manual": "मैन्युअल",
     "overdraftOn": "{date} को {account} का शेष {balance} हो जाएगा",
     "overdraftWhenPosted": "पोस्ट होने पर {account} का शेष {balance} हो जाएगा",
+    "overdraftUnchecked": "आज के बाद की तारीख वाले सभी लेन-देन लोड नहीं हो सके, इसलिए हो सकता है कि {accounts} को शून्य से नीचे ले जाने वाला बिल चिह्नित न हो। फिर से प्रयास करने के लिए डैशबोर्ड पुनः लोड करें।",
     "moreItems": "+{count} और",
     "overdue": "अतिदेय",
     "today": "आज",
