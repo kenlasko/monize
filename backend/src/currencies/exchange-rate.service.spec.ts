@@ -2,7 +2,10 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { Test, TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
-import { ExchangeRateService } from "./exchange-rate.service";
+import {
+  ExchangeRateService,
+  LIVE_RATE_SHARE_MS,
+} from "./exchange-rate.service";
 import { ExchangeRate } from "./entities/exchange-rate.entity";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { Currency } from "./entities/currency.entity";
@@ -2191,6 +2194,57 @@ describe("ExchangeRateService", () => {
       const result = await service.getLiveRate("USD", "XYZ");
 
       expect(result).toBeNull();
+    });
+
+    it("asks the provider once for lookups of a pair made together or just after", async () => {
+      chain.live.mockResolvedValue(
+        observation("USD", "CAD", "2026-08-18", 1.372),
+      );
+
+      const together = await Promise.all([
+        service.getLiveRate("USD", "CAD"),
+        service.getLiveRate("USD", "CAD"),
+      ]);
+      const after = await service.getLiveRate("USD", "CAD");
+
+      expect([...together, after]).toEqual([1.372, 1.372, 1.372]);
+      expect(chain.live).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks again once the shared answer is older than its lifetime", async () => {
+      const now = jest.spyOn(Date, "now");
+      try {
+        const start = 1_800_000_000_000;
+        now.mockReturnValue(start);
+        chain.live.mockResolvedValueOnce(
+          observation("USD", "CAD", "2026-08-18", 1.372),
+        );
+        await service.getLiveRate("USD", "CAD");
+
+        now.mockReturnValue(start + LIVE_RATE_SHARE_MS);
+        chain.live.mockResolvedValueOnce(
+          observation("USD", "CAD", "2026-08-18", 1.38),
+        );
+
+        expect(await service.getLiveRate("USD", "CAD")).toBe(1.38);
+      } finally {
+        now.mockRestore();
+      }
+    });
+
+    it.each([
+      ["no answer", () => Promise.resolve(null)],
+      ["a failure", () => Promise.reject(new Error("rate limited"))],
+    ])("does not remember %s", async (_name, first) => {
+      exchangeRateRepository.find.mockResolvedValue([]);
+      chain.live.mockImplementationOnce(first);
+      expect(await service.getLiveRate("USD", "CAD")).toBeNull();
+
+      chain.live.mockResolvedValueOnce(
+        observation("USD", "CAD", "2026-08-18", 1.372),
+      );
+
+      expect(await service.getLiveRate("USD", "CAD")).toBe(1.372);
     });
   });
 

@@ -54,17 +54,17 @@ can differ from the portfolio summary is removed.
 
 Two limits to state in the PR description:
 
-- Separate requests can still fetch a live rate moments apart, so two charts can
-  differ by a rate movement. Within one response there is one rate.
+- Requests more than ten seconds apart can use different live rates, so two charts
+  can differ by a rate movement. Within one response there is one rate.
 - `getSectorWeightings`, behind the Sector Weightings report and widget, keeps
   the stored rate. It is a separate calculation and outside the agreed scope.
 
-**Cost.** A live rate is not cached between requests (checked in A1), so each of
-these requests asks the provider once per foreign currency held. The Investments
-page then asks three times per currency where it asked once: the summary, the
-country figures and the asset class figures. A portfolio in one currency asks
-nothing. The PR description raises this with the maintainer; no cache is added
-unasked.
+**Cost.** The Investments page now needs a live rate in three requests where it
+needed it in one: the summary, the country figures and the asset class figures.
+On the maintainer's review of PR 1, `getLiveRate` shares one provider quote per
+pair for ten seconds, so those requests cost one lookup per foreign currency
+between them. A failed lookup is not kept. A portfolio in one currency asks
+nothing.
 
 ### 3.2 Cash in By country
 
@@ -146,7 +146,7 @@ Other is corrected.
 
 ## 6. Testing by hand
 
-Dan tests each PR on his Docker setup before opening it. The test data differs
+The author tests each PR on a Docker setup before opening it. The test data differs
 from production, so check relationships rather than exact amounts.
 
 **PR 1**
