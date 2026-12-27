@@ -267,6 +267,33 @@ test("report-security-performance", async () => {
   await docShot(page, "report-security-performance");
 });
 
+test("report-asset-allocation", async () => {
+  // The demo funds carry no saved split; two are given one so the picture shows
+  // a class made of whole stocks and portions of funds.
+  const api = apiFor(page);
+  const splits: Record<string, { name: string; weight: number }[]> = {
+    VFV: [{ name: "Stocks", weight: 1 }],
+    XAW: [
+      { name: "Stocks", weight: 0.95 },
+      { name: "Cash", weight: 0.05 },
+    ],
+    VCN: [{ name: "Stocks", weight: 1 }],
+    ZAG: [{ name: "Bonds", weight: 1 }],
+  };
+  const securities =
+    await api.get<{ id: string; symbol: string }[]>("/securities");
+  for (const { id, symbol } of securities) {
+    if (splits[symbol])
+      await api.patch(`/securities/${id}`, { assetWeightings: splits[symbol] });
+  }
+  await openReport(
+    "asset-allocation?view=assetClass&slice=canonical:equity&accounts=all",
+    page.getByRole("table", { name: "Equities" }),
+  );
+  await top();
+  await docShot(page, "report-asset-allocation");
+});
+
 test("report-currency-exposure", async () => {
   await openReport("currency-exposure");
   await top();

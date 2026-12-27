@@ -55,6 +55,40 @@ test.describe('Investments', () => {
     await expect(accountHeader).toContainText('1 position');
   });
 
+  test('opens a slice of the allocation chart in the Asset Allocation report', async ({
+    authedPage: page,
+    api,
+  }) => {
+    const name = `Invest ${uniqueId()}`;
+    const pair = await createInvestmentAccountPair(api, { name });
+    const security = await createSecurity(api, { name: `Held ${uniqueId()}` });
+    await createInvestmentTransaction(api, {
+      accountId: pair.brokerageAccount.id,
+      fundingAccountId: pair.cashAccount.id,
+      securityId: security.id,
+      action: 'BUY',
+      quantity: 10,
+      price: 100,
+    });
+
+    await page.goto('/investments');
+    await page
+      .getByRole('list', { name: 'Asset Allocation' })
+      .getByRole('button', { name: new RegExp(security.symbol) })
+      .click({ timeout: 15000 });
+
+    // The report opens on that security and lists the account holding it.
+    await page.waitForURL(
+      new RegExp(`/reports/asset-allocation\\?.*slice=${security.id}.*accounts=all`),
+    );
+    const items = page.getByRole('table', { name: security.symbol });
+    await expect(items).toContainText(name, { timeout: 15000 });
+
+    // The slice is in the address, so a reload returns to it.
+    await page.reload();
+    await expect(items).toContainText(name, { timeout: 15000 });
+  });
+
   test('keeps holdings after a reload (persistence)', async ({
     authedPage: page,
     api,
