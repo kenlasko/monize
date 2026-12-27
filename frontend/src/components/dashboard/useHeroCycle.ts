@@ -23,10 +23,14 @@ interface UseHeroCycleOptions {
   settled: boolean;
 }
 
-/** Spread on the hero's root: how Auto knows the reader is using it. */
+/** Spread on the hero's root: how Auto knows the pointer is over it. */
 export interface HeroHoldProps {
   onPointerEnter: () => void;
   onPointerLeave: () => void;
+}
+
+/** Spread on what a change moves or acts on: the track of sets, and the dots. */
+export interface HeroFocusProps {
   onFocus: (event: FocusEvent<HTMLElement>) => void;
 }
 
@@ -41,6 +45,7 @@ interface HeroCycle {
   /** The reader picked a set: show it now, and stop alternating. */
   choose: (set: DashboardHeroSet) => void;
   holdProps: HeroHoldProps;
+  focusProps: HeroFocusProps;
 }
 
 /**
@@ -49,7 +54,10 @@ interface HeroCycle {
  * time, in either mode. On Auto that ends the alternating until the dashboard is
  * opened again: content that moves by itself has to be something the reader can
  * stop. It also never moves under them: a change due while the pointer is over
- * the hero or the focus is inside it is skipped until the next minute.
+ * the hero, or the keyboard focus is in a set or on the dots, is skipped until
+ * the next minute. Not the greeting beside them: leaving Customize puts the focus
+ * on its gear, and Auto would look broken to the reader who just chose it. Nor a
+ * focus a click left behind, which nobody sees and nothing takes away.
  */
 export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOptions): HeroCycle {
   const home: DashboardHeroSet = choice === 'auto' ? 'netWorth' : choice;
@@ -97,6 +105,11 @@ export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOp
       onPointerLeave: () => {
         pointerInside.current = false;
       },
+    }),
+    [],
+  );
+  const focusProps = useMemo<HeroFocusProps>(
+    () => ({
       // Where to look for the focus, not whether it is there: a control removed
       // while focused reports no blur, and would hold the hero for good.
       onFocus: (event) => {
@@ -111,7 +124,9 @@ export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOp
     const id = setInterval(() => {
       // A hidden tab keeps its place, and the reader comes back to what they left.
       if (document.visibilityState === 'hidden') return;
-      if (pointerInside.current || focusRoot.current?.contains(document.activeElement)) return;
+      const focused = document.activeElement;
+      const keyboardInside = focusRoot.current?.contains(focused) && focused?.matches(':focus-visible');
+      if (pointerInside.current || keyboardInside) return;
       goTo(active === 'netWorth' ? 'portfolio' : 'netWorth');
     }, HERO_CYCLE_MS);
     return () => clearInterval(id);
@@ -126,5 +141,5 @@ export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOp
   const mounted = new Set<DashboardHeroSet>([active, ...visited]);
   if (preloaded && canCycle) sets.forEach((set) => mounted.add(set));
 
-  return { sets, active, mounted, animate, choose, holdProps };
+  return { sets, active, mounted, animate, choose, holdProps, focusProps };
 }

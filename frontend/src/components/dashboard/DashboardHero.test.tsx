@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@/test/render';
 import { useContext } from 'react';
@@ -43,7 +44,7 @@ function GreetingProbe() {
   return <span data-testid="greeting-collapses">{String(useContext(CollapsingTitleContext))}</span>;
 }
 
-const renderHero = (over: { hasInvestments?: boolean; accountsFailed?: boolean } = {}) =>
+const renderHero = (over: { hasInvestments?: boolean; accountsFailed?: boolean; header?: ReactNode } = {}) =>
   render(
     <DashboardHero
       portfolioValuation={null}
@@ -52,7 +53,7 @@ const renderHero = (over: { hasInvestments?: boolean; accountsFailed?: boolean }
       accountsFailed={over.accountsFailed}
       isLoading={false}
       investmentSummaryLoading={false}
-      header={<h1>Good evening, Ken</h1>}
+      header={over.header ?? <h1>Good evening, Ken</h1>}
     />,
   );
 
@@ -251,6 +252,23 @@ describe('DashboardHero', () => {
     expect(onPortfolio()).toBe(false);
     expect(dot).toHaveFocus();
     act(() => dot.blur());
+    await advance(HERO_CYCLE_MS);
+    expect(onPortfolio()).toBe(true);
+  });
+
+  it('is not held by a focus in the greeting, where leaving Customize puts it', async () => {
+    renderHero({ header: <button type="button">Customize</button> });
+    act(() => screen.getByRole('button', { name: 'Customize' }).focus());
+    await advance(HERO_CYCLE_MS);
+    expect(onPortfolio()).toBe(true);
+  });
+
+  it('is not held by a focus a click left on a control', async () => {
+    renderHero();
+    const dot = screen.getByRole('button', { name: 'Show Portfolio value' });
+    act(() => dot.focus());
+    // jsdom has no notion of how the focus arrived.
+    vi.spyOn(dot, 'matches').mockImplementation((selector) => selector !== ':focus-visible');
     await advance(HERO_CYCLE_MS);
     expect(onPortfolio()).toBe(true);
   });

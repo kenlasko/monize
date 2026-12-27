@@ -28,7 +28,7 @@ export interface DashboardHeroFrameProps {
   /** Measures the greeting row (the Standard frame lifts the chart beside it). */
   headRef: (node: HTMLDivElement | null) => void;
   headSize: { width: number; height: number };
-  /** For the frame's root element: Auto does not change the set while it is in use. */
+  /** For the frame's root element: Auto does not change the set under the pointer. */
   holdProps: HeroHoldProps;
   /** The dots that choose a set, when there is more than one. */
   cycleControls: ReactNode;

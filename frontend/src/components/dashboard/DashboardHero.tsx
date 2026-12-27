@@ -101,7 +101,7 @@ export function DashboardHero({
   // The greeting row, measured: the chart rises beside it, and the figures are
   // never narrower than it, as when the greeting sat in their column.
   const [headRef, head] = useElementSize<HTMLDivElement>();
-  const { sets, active, mounted, animate, choose, holdProps } = useHeroCycle({
+  const { sets, active, mounted, animate, choose, holdProps, focusProps } = useHeroCycle({
     choice: config.set,
     hasInvestments: hasInvestments || accountsFailed,
     settled: !isLoading && !investmentSummaryLoading,
@@ -119,7 +119,12 @@ export function DashboardHero({
 
   const cycleControls =
     sets.length > 1 ? (
-      <div role="group" aria-label={t('hero.cycleControls')} className="mt-1 flex flex-shrink-0 sm:mt-1.5">
+      <div
+        role="group"
+        aria-label={t('hero.cycleControls')}
+        className="mt-1 flex flex-shrink-0 sm:mt-1.5"
+        {...focusProps}
+      >
         {sets.map((set) => (
           <button
             key={set}
@@ -144,7 +149,7 @@ export function DashboardHero({
   const track = (
     // Clipped sideways only: a clip on both axes would cut off the figures'
     // popovers below the track.
-    <div className="overflow-x-clip">
+    <div className="overflow-x-clip" {...focusProps}>
       <div
         data-testid="dashboard-hero-track"
         className={`flex ${animate ? 'transition-transform duration-500 ease-in-out motion-reduce:transition-none' : ''}`}
