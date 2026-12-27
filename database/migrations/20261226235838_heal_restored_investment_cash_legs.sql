@@ -18,12 +18,15 @@
 --     the real cash row, is in the brokerage's linked cash account. The
 --     investment row is pointed at the cash row and the brokerage-side row is
 --     deleted, as the earlier migration did (its header has the reasoning);
---   * a doubled entry: both rows are in one cash account. An edit of an entry
---     in the old format keeps the row transaction_id names (#2370), so it moved
---     the brokerage-side row into the cash account, beside the original cash
---     row, and the cash counts twice. No other writer links two rows of one
---     account. The named row holds what the edit wrote and stays; the original
---     is deleted.
+--   * a doubled entry: an edit of an entry in the old format keeps the row
+--     transaction_id names (#2370), so it moved the brokerage-side row beside
+--     the original cash row, and the cash counts twice. Both rows are then in
+--     one cash account, which no other writer produces; or, when the edit also
+--     chose a funding account, the named row is there and the original is in the
+--     brokerage's linked cash account. The latter is matched only when both
+--     amounts have one sign, since the sides of a real transfer have opposite
+--     ones. The named row holds what the edit wrote and stays; the original is
+--     deleted.
 --
 -- The row that stays is no longer a transfer; it takes the tags of the deleted
 -- one, and its category, payee, reference number and external id where it has
@@ -79,10 +82,15 @@ BEGIN
            AND a.account_sub_type = 'INVESTMENT_BROKERAGE'
            AND a.shared_expense_group_id IS NULL
            AND other.linked_transaction_id = named.id
-           AND CASE WHEN named.account_id <> it.account_id
-                    THEN other.account_id = named.account_id
-                    ELSE other.account_id = a.linked_account_id
+           AND CASE WHEN named.account_id = it.account_id
+                    THEN other.account_id = a.linked_account_id
                          AND other.account_id <> it.account_id
+                    WHEN other.account_id = named.account_id
+                    THEN true
+                    -- The sides of a real transfer have opposite signs.
+                    ELSE named.account_id = it.funding_account_id
+                         AND other.account_id = a.linked_account_id
+                         AND sign(named.amount) = sign(other.amount)
                END
            AND named.user_id = it.user_id
            AND named.is_transfer = true
@@ -96,7 +104,7 @@ BEGIN
            AND other.shared_expense_posting_id IS NULL
            AND NOT EXISTS (
                SELECT 1 FROM accounts ca
-                WHERE ca.id = other.account_id
+                WHERE ca.id IN (named.account_id, other.account_id)
                   AND ca.shared_expense_group_id IS NOT NULL)
            -- One investment row per pair.
            AND NOT EXISTS (
@@ -162,8 +170,11 @@ BEGIN
 
         -- The old importer kept the conversion rate on the cash row alone, so
         -- an edit that named none wrote the amount unconverted, at 1. The
-        -- original is then the only row that knows the rate.
-        IF h.doubled AND v_kept.exchange_rate = 1 AND v_gone.exchange_rate <> 1 THEN
+        -- original is then the only row that knows the rate. Rates into two
+        -- currencies say nothing about each other.
+        IF h.doubled AND v_kept.currency_code = v_gone.currency_code
+           AND v_kept.exchange_rate = 1 AND v_gone.exchange_rate <> 1
+        THEN
             outcome := 'rate';
             RETURN NEXT;
             CONTINUE;
@@ -200,7 +211,8 @@ BEGIN
          WHERE tt.transaction_id = v_gone.id
         ON CONFLICT DO NOTHING;
 
-        -- Before the update below: external_id is unique in an account.
+        -- Before the update below: external_id is unique in an account, and
+        -- means nothing in another one, where it may name a different row.
         DELETE FROM transactions t WHERE t.id = v_gone.id;
 
         -- What a person set on the row that goes stays where the other has
@@ -235,7 +247,9 @@ BEGIN
                category_id = v_category,
                payee_id = COALESCE(t.payee_id, v_gone.payee_id),
                reference_number = COALESCE(t.reference_number, v_gone.reference_number),
-               external_id = COALESCE(t.external_id, v_gone.external_id)
+               external_id = COALESCE(t.external_id,
+                                      CASE WHEN v_gone.account_id = v_kept.account_id
+                                           THEN v_gone.external_id END)
          WHERE t.id = v_kept.id;
 
         -- The deleted-transactions audit shows a replaced row as replaced, not

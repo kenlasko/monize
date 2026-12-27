@@ -391,6 +391,76 @@ describe("heal_imported_investment_cash_legs (integration, issue #3318)", () => 
     ]);
   });
 
+  const seedFunded = async (amounts: { named: number; other: number }) => {
+    const { id: funding } = await createTestAccount(dataSource, userId, {
+      name: "Chequing",
+      accountType: "CHEQUING",
+      currencyCode: "CAD",
+    });
+    const seeded = await seedPair(
+      { accountId: funding, amount: amounts.named },
+      { accountId: cashId, amount: amounts.other },
+    );
+    await dataSource.query(
+      "UPDATE investment_transactions SET funding_account_id = $2 WHERE id = $1",
+      [seeded.tradeId, funding],
+    );
+    return { ...seeded, funding };
+  };
+
+  it("repairs a doubled entry whose edit moved the cash to a funding account", async () => {
+    const { tradeId, namedId, otherId, funding } = await seedFunded({
+      named: -100,
+      other: -100,
+    });
+    await setBalances(-100, 0);
+
+    expect(await heal()).toEqual([
+      { investment_id: tradeId, outcome: "repaired" },
+    ]);
+    expect(await cashLegOf(tradeId)).toBe(namedId);
+    expect(await transactionOf(otherId)).toBeUndefined();
+    expect(await transactionOf(namedId)).toMatchObject({
+      account_id: funding,
+      is_transfer: false,
+      linked_transaction_id: null,
+      amount: -100,
+    });
+    const [{ balance }] = (await dataSource.query(
+      "SELECT current_balance::float AS balance FROM accounts WHERE id = $1",
+      [cashId],
+    )) as { balance: number }[];
+    expect(balance).toBe(0);
+  });
+
+  it("leaves a real transfer between the funding and the cash account", async () => {
+    const { namedId, otherId } = await seedFunded({ named: -100, other: 100 });
+
+    expect(await heal()).toEqual([]);
+    expect(await transactionOf(namedId)).toMatchObject({
+      linked_transaction_id: otherId,
+    });
+  });
+
+  it("does not carry an external id into another account, where it may be taken", async () => {
+    const { otherId, namedId } = await seedOldFormat();
+    const taken = await insertTransaction(cashId, 5, "UNRECONCILED", {
+      isTransfer: false,
+    });
+    await dataSource.query(
+      "UPDATE transactions SET external_id = 'ofx:1001' WHERE id IN ($1, $2)",
+      [namedId, taken],
+    );
+
+    expect((await heal()).map((r) => r.outcome)).toEqual(["repaired"]);
+    expect(
+      await dataSource.query(
+        "SELECT external_id FROM transactions WHERE id = $1",
+        [otherId],
+      ),
+    ).toEqual([{ external_id: null }]);
+  });
+
   const attach = (id: string) =>
     dataSource.query(
       `INSERT INTO transaction_attachments
