@@ -30,6 +30,7 @@ import type {
 } from '@/components/ui/Table';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
+import { useCountryLabel } from '@/hooks/useCountryLabel';
 import { useReportData } from '@/hooks/useReportData';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { ReportError } from '@/components/reports/ReportError';
@@ -224,6 +225,7 @@ export function GeographicAllocationReport() {
   const tCommon = useTranslations('common');
   const { formatCurrencyCompact: formatCurrency, formatCurrency: formatCurrencyFull, formatCurrencyAxis, formatPercent } = useNumberFormat();
   const { defaultCurrency, conversionToDefault } = useExchangeRates();
+  const countryLabel = useCountryLabel();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [securities, setSecurities] = useState<Security[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
@@ -362,7 +364,7 @@ export function GeographicAllocationReport() {
     if (!countryResp) return [];
     const total = countryResp.totalPortfolioValue ?? countryResp.knownSubtotal ?? 0;
     const rows: CountryRow[] = countryResp.items.map((item, idx) => ({
-      country: item.country,
+      country: countryLabel(item),
       marketValue: item.totalValue,
       percentage: item.percentage,
       color: COUNTRY_COLOURS[idx % COUNTRY_COLOURS.length],
@@ -380,7 +382,7 @@ export function GeographicAllocationReport() {
       });
     }
     return rows;
-  }, [countryResp, t]);
+  }, [countryResp, countryLabel, t]);
 
   // `null` until the country request has answered: not a portfolio of zero.
   // While the server withholds the total, the footer shows the known subtotal under
@@ -733,7 +735,8 @@ export function GeographicAllocationReport() {
             {t('geographicAllocation.countryAllocation')}
           </h3>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            {t('geographicAllocation.countryLookThroughNote')}
+            {t('geographicAllocation.countryLookThroughNote')}{' '}
+            {t('geographicAllocation.countryCashNote')}
           </p>
           <div style={{ width: '100%', height: 350 }}>
             <ResponsiveContainer minWidth={0}>

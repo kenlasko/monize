@@ -774,6 +774,7 @@
     "exchangeAllocation": "Exchange Allocation",
     "countryAllocation": "Country Allocation (look-through)",
     "countryLookThroughNote": "Country exposure looks through ETFs and funds using the manual country allocation set on each security. Individual stocks are placed by listing exchange; anything unclassified is shown as \"Other\".",
+    "countryCashNote": "Uninvested cash in your investment accounts counts as Cash.",
     "colRegion": "Region",
     "colExchange": "Exchange",
     "colCountry": "Country",

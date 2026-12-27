@@ -774,6 +774,7 @@
     "exchangeAllocation": "交易所配置",
     "countryAllocation": "国家/地区配置（穿透）",
     "countryLookThroughNote": "国家/地区敞口会使用每只证券上手动设置的国家/地区配置穿透 ETF 和基金。个股按上市交易所归类；未分类的部分显示为“其他”。",
+    "countryCashNote": "投资账户中未投资的现金计入“现金”。",
     "colRegion": "地区",
     "colExchange": "交易所",
     "colCountry": "国家",

@@ -19,6 +19,7 @@ import { HoldingWithMarketValue, Security } from '@/types/investment';
 import { investmentsApi } from '@/lib/investments';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
+import { useCountryLabel } from '@/hooks/useCountryLabel';
 import { useReportData } from '@/hooks/useReportData';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { chartSeriesColor } from '@/lib/chart-colors';
@@ -64,6 +65,7 @@ export function GeographicAllocationWidget({
   const tCommon = useTranslations('common');
   const { formatCurrency, formatCurrencyAxis, formatPercent } = useNumberFormat();
   const { conversionToDefault, defaultCurrency } = useExchangeRates();
+  const countryLabel = useCountryLabel();
   const { config, updateConfig } = useWidgetConfig<GeographicConfig>(
     widgetId,
     GEOGRAPHIC_ALLOCATION_DEFAULT,
@@ -139,12 +141,12 @@ export function GeographicAllocationWidget({
   const countrySlices = useMemo<SimpleSlice[]>(
     () =>
       (countryResp?.items ?? []).map((item, idx) => ({
-        name: item.country,
+        name: countryLabel(item),
         value: item.totalValue,
         percentage: item.percentage,
         color: chartSeriesColor(idx),
       })),
-    [countryResp],
+    [countryResp, countryLabel],
   );
 
   const configControls = (

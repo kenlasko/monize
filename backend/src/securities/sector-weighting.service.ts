@@ -50,7 +50,8 @@ export interface SectorWeightingItem {
 export interface WeightingCompleteness {
   /**
    * The value of what was priced and converted (holdings, plus account cash in
-   * the asset-class rollup): the base every percentage is a share of. Safe beside the gaps, never under a "total" caption.
+   * the look-through rollups): the base every percentage is a share of. Safe
+   * beside the gaps, never under a "total" caption.
    */
   knownSubtotal: number;
   /** True when every held position was priced AND converted. */
@@ -105,6 +106,8 @@ export interface SectorWeightingResult extends WeightingCompleteness {
 
 export interface CountryWeightingItem {
   country: string;
+  /** `cash` for uninvested account cash; null for a country or a typed name. */
+  countryKey: "cash" | null;
   directValue: number;
   etfValue: number;
   totalValue: number;
@@ -256,6 +259,9 @@ function foldInto(
   agg.addConverted(value);
   map.set(key, agg);
 }
+
+/** The bucket uninvested account cash joins, in either look-through view. */
+const ACCOUNT_CASH_BUCKET = ASSET_CLASS_LABELS.cash;
 
 @Injectable()
 export class SectorWeightingService {
@@ -626,6 +632,11 @@ export class SectorWeightingService {
    * supply it. Individual stocks are placed by their listing exchange via
    * `countryForExchange`. ETF/fund value beyond the manual weightings, and
    * stocks we can't map, fall into `unclassifiedValue` ("Other").
+   *
+   * A name is the reader's own, so a region ("Global") or a group ("Fixed") is
+   * a bucket like any country. Uninvested account cash is the `cash` bucket, so
+   * this view and the asset classes total the same money; a `securityIds`
+   * filter leaves it out.
    */
   async getCountryWeightings(
     userId: string,
@@ -638,6 +649,7 @@ export class SectorWeightingService {
       ...result,
       items: result.items.map(({ name, key, exact, ...rest }) => ({
         country: name,
+        countryKey: key,
         ...rest,
       })),
     };
@@ -648,8 +660,7 @@ export class SectorWeightingService {
     userId: string,
     accountIds?: string[],
     securityIds?: string[],
-    withLinkedPairs = false,
-  ): Promise<LookThroughResult<string>> {
+  ): Promise<LookThroughResult<"cash">> {
     const classify = (sec: Security) => {
       const isStock =
         sec.securityType === "STOCK" || sec.securityType === "Equity";
@@ -669,9 +680,12 @@ export class SectorWeightingService {
       accountIds,
       securityIds,
       classify,
-      undefined,
-      undefined,
-      withLinkedPairs,
+      // Cash is the one name with a meaning of its own here; every other is the
+      // reader's.
+      (name) =>
+        name.trim().toLowerCase() === ACCOUNT_CASH_BUCKET.toLowerCase()
+          ? { key: "cash", label: ACCOUNT_CASH_BUCKET }
+          : null,
     );
   }
 
@@ -735,7 +749,6 @@ export class SectorWeightingService {
         const key = canonicalAssetClassKey(name);
         return key ? { key, label: ASSET_CLASS_LABELS[key] } : null;
       },
-      ASSET_CLASS_LABELS.cash,
     );
   }
 
@@ -747,13 +760,13 @@ export class SectorWeightingService {
    * single `direct` bucket inferred from the security itself. Returning neither
    * -- or a null `direct` -- sends the whole position to `unclassifiedValue`.
    *
-   * `canonical`, when the dimension has a vocabulary, names the canonical
-   * bucket a name stands for; every name it recognises merges into that one
-   * bucket under its label, whatever the spelling. Any other name is keyed
-   * case-insensitively and reported under the first spelling seen, so
-   * free-text names that differ only in case are one row.
+   * `canonical` names the canonical bucket a name stands for; every name it
+   * recognises merges into that one bucket under its label, whatever the
+   * spelling. Any other name is keyed case-insensitively and reported under the
+   * first spelling seen, so free-text names that differ only in case are one
+   * row.
    */
-  private async computeLookThrough<K extends string = never>(
+  private async computeLookThrough<K extends string>(
     userId: string,
     accountIds: string[] | undefined,
     securityIds: string[] | undefined,
@@ -761,9 +774,7 @@ export class SectorWeightingService {
       slices?: { name: string; weight: number }[];
       direct?: string | null;
     },
-    canonical?: (name: string) => { key: K; label: string } | null,
-    accountCashBucket?: string,
-    withLinkedPairs = false,
+    canonical: (name: string) => { key: K; label: string } | null,
   ): Promise<LookThroughResult<K>> {
     let investmentAccounts: Account[];
     if (accountIds && accountIds.length > 0) {
@@ -782,11 +793,11 @@ export class SectorWeightingService {
       );
     }
 
-    const countsCash = !!accountCashBucket && !securityIds?.length;
+    const countsCash = !securityIds?.length;
     const named = !!accountIds?.length;
     // A named account brings its linked half, as the portfolio summary does, so
     // naming the cash side covers the pair's holdings as well as its cash.
-    if ((countsCash || withLinkedPairs) && named) {
+    if (countsCash && named) {
       investmentAccounts = await this.withLinkedAccounts(
         userId,
         investmentAccounts,
@@ -859,6 +870,15 @@ export class SectorWeightingService {
       userId,
     );
 
+    // The live rates the portfolio summary values with, so a foreign holding is
+    // worth the same in every allocation view; the stored rate is the fallback.
+    await this.portfolioCalculationService.primeLiveRates(
+      rateCache,
+      investmentAccounts,
+      categorised.holdingsAccountIds,
+      defaultCurrency,
+    );
+
     const places = await reportPlacesOf(this.dataSource, defaultCurrency);
     type Bucket = { name: string; key: K | null; value: FxAggregate };
     // "canonical:<key>" for a recognised name, "text:<lower-cased name>" for
@@ -872,7 +892,7 @@ export class SectorWeightingService {
       name: string,
       value: number | FxConversion | FxAggregate,
     ) => {
-      const match = canonical?.(name) ?? null;
+      const match = canonical(name);
       const mapKey = match
         ? `canonical:${match.key}`
         : `text:${name.trim().toLowerCase()}`;
@@ -938,9 +958,7 @@ export class SectorWeightingService {
       }
     }
 
-    if (accountCashBucket && cashAccounts.length > 0) {
-      // Summed as the portfolio summary sums it, but at the stored rate where
-      // the summary prefers a live one, so foreign cash can differ slightly.
+    if (cashAccounts.length > 0) {
       const { aggregate } =
         await this.portfolioCalculationService.computeTotalCashValue(
           cashAccounts,
@@ -953,7 +971,7 @@ export class SectorWeightingService {
       // Overdrafts net against deposits; a slice cannot be negative, so net
       // debt is left out, as the by-security allocation leaves it out.
       if (aggregate.sign > 0) {
-        add(directMap, accountCashBucket, aggregate);
+        add(directMap, ACCOUNT_CASH_BUCKET, aggregate);
       } else {
         // Its amount comes back out of `knownSubtotal`, the base of the shares;
         // its missing rates stay.
@@ -1040,13 +1058,12 @@ export class SectorWeightingService {
     accountIds?: string[],
   ): Promise<LlmLookThrough> {
     const [countries, assetClasses] = await Promise.all([
-      // Both cover the accounts the rest of the portfolio summary covers.
-      this.countryLookThrough(userId, accountIds, undefined, true),
+      this.countryLookThrough(userId, accountIds),
       this.assetClassLookThrough(userId, accountIds),
     ]);
 
-    // The asset-class rollup values the same holdings plus account cash, so its
-    // total and completeness cover everything either breakdown reads.
+    // Both rollups value the same accounts, holdings and cash, so one total and
+    // one completeness answer for either.
     const {
       totalPortfolioValue,
       knownSubtotal,

@@ -600,6 +600,45 @@ describe('AssetAllocationChart', () => {
       expect(screen.getByText('Canada')).toBeInTheDocument();
     });
 
+    const cashItem = {
+      country: 'Cash',
+      countryKey: 'cash',
+      directValue: 500,
+      etfValue: 0,
+      totalValue: 500,
+      percentage: 5,
+    };
+
+    it('names the cash bucket from its key, and leaves the other names as stored', async () => {
+      (investmentsApi.getCountryWeightings as any).mockResolvedValue({
+        ...countryResult,
+        items: [
+          { ...countryResult.items[0], country: 'Fixed', countryKey: null },
+          { ...cashItem, country: 'untranslated' },
+        ],
+      });
+
+      await renderChart({ allocation: securityAllocation, isLoading: false, accountIds: [] });
+      await act(async () => {
+        fireEvent.click(await screen.findByText('By country'));
+      });
+
+      expect(await screen.findByText('Fixed')).toBeInTheDocument();
+      expect(screen.getByText('Cash')).toBeInTheDocument();
+      expect(screen.queryByText('untranslated')).not.toBeInTheDocument();
+    });
+
+    it('does not offer by country for account cash alone', async () => {
+      (investmentsApi.getCountryWeightings as any).mockResolvedValue({
+        ...countryResult,
+        items: [cashItem],
+      });
+
+      await renderChart({ allocation: securityAllocation, isLoading: false, accountIds: [] });
+
+      expect(screen.queryByText('By country')).not.toBeInTheDocument();
+    });
+
     it('hides the by-country selector when there is no country data', async () => {
       await renderChart({ allocation: securityAllocation, isLoading: false, accountIds: [] });
       expect(screen.queryByText('By country')).not.toBeInTheDocument();

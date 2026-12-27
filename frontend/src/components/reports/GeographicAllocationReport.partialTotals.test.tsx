@@ -213,6 +213,20 @@ describe('GeographicAllocationReport partial totals', () => {
     expect(cell.querySelector('[data-testid="partial-total"]')).toBeNull();
   });
 
+  it('lists account cash in the country view and says it is counted', async () => {
+    await renderReport({
+      ...COUNTRY_WEIGHTINGS,
+      items: [
+        ...COUNTRY_WEIGHTINGS.items,
+        { country: 'untranslated', countryKey: 'cash', directValue: 500, etfValue: 0, totalValue: 500, percentage: 5 },
+      ],
+    } as typeof COUNTRY_WEIGHTINGS);
+    await switchView('By Country');
+
+    await waitFor(() => expect(screen.getByText('Cash')).toBeInTheDocument());
+    expect(screen.getByText(/Uninvested cash in your investment accounts/)).toBeInTheDocument();
+  });
+
   it('relabels the country footer from the server flag and names what is missing', async () => {
     const container = await renderReport({
       ...COUNTRY_WEIGHTINGS,

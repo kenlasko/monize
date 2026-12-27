@@ -1854,8 +1854,9 @@ describe("ToolExecutorService", () => {
       expect(portfolio.getLlmSummary).toHaveBeenCalledWith(userId, undefined, {
         includeLookThrough: true,
       });
-      expect(result.summary).toContain("1 country");
-      expect(result.summary).toContain("1 asset class");
+      expect(result.summary).toContain(
+        "Look-through: 1 by country, 1 by asset class, Cash included.",
+      );
     });
 
     it("get_portfolio_summary tells the model when the totals are incomplete", async () => {

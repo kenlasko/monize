@@ -373,7 +373,7 @@ Three opt-in widgets break down your holdings, each filterable to specific inves
 
 ![The Security Type Allocation widget](images/dashboard-security-type-allocation.png)
 
-- **Geographic Allocation** -- your holdings by **Region**, **Exchange**, or **Country**; region and exchange group each holding by where it is listed, while country looks inside funds
+- **Geographic Allocation** -- your holdings by **Region**, **Exchange**, or **Country**; region and exchange group each holding by where it is listed, while country looks inside funds and counts the uninvested cash in your investment accounts as **Cash**
 
 ![The Geographic Allocation widget](images/dashboard-geographic-allocation.png)
 

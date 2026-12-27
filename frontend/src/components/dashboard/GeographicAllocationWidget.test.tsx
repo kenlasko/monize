@@ -104,6 +104,23 @@ describe('GeographicAllocationWidget', () => {
     expect(screen.getByText('United States')).toBeInTheDocument();
   });
 
+  it('names the account cash slice from its key in the country view', async () => {
+    configState.current = { accountIds: [], view: 'country' };
+    getCountryWeightings.mockResolvedValue({
+      items: [
+        { country: 'Canada', countryKey: null, directValue: 700, etfValue: 0, totalValue: 700, percentage: 70 },
+        { country: 'untranslated', countryKey: 'cash', directValue: 300, etfValue: 0, totalValue: 300, percentage: 30 },
+      ],
+      totalPortfolioValue: 1000,
+      totalDirectValue: 1000,
+      totalEtfValue: 0,
+      unclassifiedValue: 0,
+    });
+    await renderWidget();
+    expect(screen.getByText('Canada')).toBeInTheDocument();
+    expect(screen.getByText('Cash')).toBeInTheDocument();
+  });
+
   it('asks for the valuation and the country weightings again when the dashboard refreshed prices', async () => {
     const widget = (refreshKey: number) => (
       <GeographicAllocationWidget accounts={[investmentAccount]} isLoading={false} refreshKey={refreshKey} />

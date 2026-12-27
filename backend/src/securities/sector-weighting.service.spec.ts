@@ -105,6 +105,7 @@ describe("SectorWeightingService", () => {
         .mockImplementation((amount) =>
           Promise.resolve(FxConversion.identity(amount)),
         ),
+      primeLiveRates: jest.fn().mockResolvedValue(undefined),
       valueBondHoldings: jest.fn().mockResolvedValue(new Map()),
       computeTotalCashValue: jest
         .fn()
@@ -1831,14 +1832,236 @@ describe("SectorWeightingService", () => {
       expect(result.totalPortfolioValue).toBeNull();
       expect(result.missingRatePairs).toEqual(["EUR->USD"]);
     });
+  });
 
-    it("leaves the country breakdown to the securities", async () => {
-      holdCashEtf();
-      cashOf(500);
+  describe("account cash and live rates in the look-through views", () => {
+    const brokerage = {
+      id: "acct-b",
+      userId: "user-1",
+      accountType: "INVESTMENT",
+      currencyCode: "USD",
+      linkedAccountId: "acct-c",
+      isClosed: false,
+    };
+    const cashAccount = {
+      ...brokerage,
+      id: "acct-c",
+      linkedAccountId: "acct-b",
+    };
+
+    const cashOf = (...balances: (number | null)[]) => {
+      const aggregate = new FxAggregate();
+      for (const balance of balances) {
+        if (balance === null) aggregate.add(null, "EUR", "USD");
+        else aggregate.addConverted(balance);
+      }
+      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+    };
+
+    const holdFund = (
+      countryWeightings: { name: string; weight: number }[],
+      extra: Partial<Security> = {},
+    ) => {
+      holdingsRepo.find.mockResolvedValue([
+        {
+          id: "h1",
+          accountId: "acct-b",
+          securityId: "sec-etf-1",
+          quantity: 10,
+          security: { ...mockEtfSecurity, countryWeightings, ...extra },
+        },
+      ]);
+      manager.query.mockResolvedValue([
+        { security_id: "sec-etf-1", close_price: "100" },
+      ]);
+    };
+
+    const slices = (items: { country: string; totalValue: number }[]) =>
+      items.map((i) => [i.country, i.totalValue]);
+
+    beforeEach(() => {
+      accountsRepo.find.mockResolvedValue([brokerage, cashAccount]);
+      calcService.categoriseAccounts.mockImplementation(
+        (accounts: { id: string }[]) => ({
+          cashAccounts: accounts.filter((a) => a.id === "acct-c"),
+          brokerageAccounts: accounts.filter((a) => a.id === "acct-b"),
+          standaloneAccounts: [],
+          holdingsAccountIds: accounts
+            .filter((a) => a.id === "acct-b")
+            .map((a) => a.id),
+        }),
+      );
+    });
+
+    it("draws account cash as a Cash slice beside the countries", async () => {
+      holdFund([{ name: "Canada", weight: 1 }]);
+      cashOf(250);
 
       const result = await service.getCountryWeightings("user-1");
 
+      expect(result.items).toEqual([
+        expect.objectContaining({
+          country: "Canada",
+          countryKey: null,
+          totalValue: 1000,
+          percentage: 80,
+        }),
+        expect.objectContaining({
+          country: "Cash",
+          countryKey: "cash",
+          totalValue: 250,
+          percentage: 20,
+        }),
+      ]);
+      expect(result.totalPortfolioValue).toBe(1250);
+    });
+
+    it("keeps countries, regions and the reader's own groups apart", async () => {
+      holdFund([
+        { name: "Canada", weight: 0.4 },
+        { name: "Global", weight: 0.3 },
+        { name: "Fixed", weight: 0.2 },
+        { name: "Emerging", weight: 0.1 },
+      ]);
+
+      const result = await service.getCountryWeightings("user-1");
+
+      expect(slices(result.items)).toEqual([
+        ["Canada", 400],
+        ["Global", 300],
+        ["Fixed", 200],
+        ["Emerging", 100],
+      ]);
+    });
+
+    it("joins account cash to a country the reader named Cash", async () => {
+      holdFund([
+        { name: "Canada", weight: 0.9 },
+        { name: " cash ", weight: 0.1 },
+      ]);
+      cashOf(250);
+
+      const result = await service.getCountryWeightings("user-1");
+
+      expect(slices(result.items)).toEqual([
+        ["Canada", 900],
+        ["Cash", 350],
+      ]);
+    });
+
+    it("nets an overdrawn account and draws no slice for net debt", async () => {
+      holdFund([{ name: "Canada", weight: 1 }]);
+
+      cashOf(300, -100);
+      const net = await service.getCountryWeightings("user-1");
+      cashOf(100, -300);
+      const debt = await service.getCountryWeightings("user-1");
+
+      expect(slices(net.items)).toEqual([
+        ["Canada", 1000],
+        ["Cash", 200],
+      ]);
+      expect(slices(debt.items)).toEqual([["Canada", 1000]]);
+      expect(debt.totalPortfolioValue).toBe(1000);
+      expect(debt.knownSubtotal).toBe(1000);
+    });
+
+    it("withholds the country total when cash has no exchange rate", async () => {
+      holdFund([{ name: "Canada", weight: 1 }]);
+      cashOf(250, null);
+
+      const result = await service.getCountryWeightings("user-1");
+
+      expect(result.totalPortfolioValue).toBeNull();
+      expect(result.knownSubtotal).toBe(1250);
+      expect(result.missingRatePairs).toEqual(["EUR->USD"]);
+    });
+
+    it.each(["acct-b", "acct-c"])(
+      "covers the pair when only %s is named",
+      async (id) => {
+        const [named, other] =
+          id === "acct-b" ? [brokerage, cashAccount] : [cashAccount, brokerage];
+        accountsRepo.find
+          .mockResolvedValueOnce([named])
+          .mockResolvedValueOnce([other]);
+        holdFund([{ name: "Canada", weight: 1 }]);
+        cashOf(250);
+
+        const result = await service.getCountryWeightings("user-1", [id]);
+
+        expect(result.totalPortfolioValue).toBe(1250);
+      },
+    );
+
+    it("leaves cash out when the caller asks about named securities", async () => {
+      holdFund([{ name: "Canada", weight: 1 }]);
+      cashOf(250);
+
+      const result = await service.getCountryWeightings("user-1", undefined, [
+        "sec-etf-1",
+      ]);
+
+      expect(slices(result.items)).toEqual([["Canada", 1000]]);
       expect(result.totalPortfolioValue).toBe(1000);
+    });
+
+    it("totals the same money by country and by asset class", async () => {
+      holdFund([{ name: "Canada", weight: 0.4 }], {
+        assetWeightings: [{ name: "Stocks", weight: 0.7 }],
+      });
+      cashOf(250.55);
+
+      const country = await service.getCountryWeightings("user-1");
+      const assetClass = await service.getAssetClassWeightings("user-1");
+
+      expect(country.totalPortfolioValue).toBe(1250.55);
+      expect(assetClass.totalPortfolioValue).toBe(1250.55);
+    });
+
+    it("values holdings and cash at the live rates the summary uses", async () => {
+      // The shared rate cache is what conversions read, so a rate primed into it
+      // before the first conversion is the one every figure uses.
+      calcService.primeLiveRates.mockImplementation(
+        async (rates: Map<string, number>) => {
+          rates.set("EUR->USD", 2);
+        },
+      );
+      const convert = (
+        amount: number,
+        from: string,
+        rates: Map<string, number>,
+      ) =>
+        from === "USD"
+          ? FxConversion.identity(amount)
+          : FxConversion.multiply(amount, rates.get(`${from}->USD`) ?? 1.5);
+      calcService.conversionToDefault.mockImplementation(
+        async (amount: number, from: string, _to: string, rates) =>
+          convert(amount, from, rates),
+      );
+      calcService.computeTotalCashValue.mockImplementation(
+        async (_accounts, _balances, _currency, rates) => {
+          const aggregate = new FxAggregate();
+          aggregate.addConverted(convert(100, "EUR", rates));
+          return { aggregate };
+        },
+      );
+      holdFund([{ name: "Canada", weight: 1 }], { currencyCode: "EUR" });
+
+      const country = await service.getCountryWeightings("user-1");
+      const assetClass = await service.getAssetClassWeightings("user-1");
+
+      expect(slices(country.items)).toEqual([
+        ["Canada", 2000],
+        ["Cash", 200],
+      ]);
+      expect(assetClass.totalPortfolioValue).toBe(2200);
+      expect(calcService.primeLiveRates).toHaveBeenCalledWith(
+        expect.any(Map),
+        [brokerage, cashAccount],
+        ["acct-b"],
+        "USD",
+      );
     });
   });
 

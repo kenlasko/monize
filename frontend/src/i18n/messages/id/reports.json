@@ -774,6 +774,7 @@
     "exchangeAllocation": "Alokasi Bursa",
     "countryAllocation": "Alokasi Negara (look-through)",
     "countryLookThroughNote": "Eksposur negara menelaah ETF dan reksa dana menggunakan alokasi negara manual yang diatur pada setiap sekuritas. Saham individu ditempatkan berdasarkan bursa pencatatannya; yang tidak terklasifikasi ditampilkan sebagai \"Lainnya\".",
+    "countryCashNote": "Uang tunai yang belum diinvestasikan di akun investasi Anda dihitung sebagai Tunai.",
     "colRegion": "Wilayah",
     "colExchange": "Bursa",
     "colCountry": "Negara",

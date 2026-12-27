@@ -774,6 +774,7 @@
     "exchangeAllocation": "取引所配分",
     "countryAllocation": "国別配分（ルックスルー）",
     "countryLookThroughNote": "国別エクスポージャーは、各銘柄に設定された手動の国別配分を用いてETFやファンドをルックスルーします。個別株は上場取引所に基づいて分類され、分類されないものは「その他」として表示されます。",
+    "countryCashNote": "投資口座内の未投資の現金は「現金」に含まれます。",
     "colRegion": "地域",
     "colExchange": "取引所",
     "colCountry": "国",
