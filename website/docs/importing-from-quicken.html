@@ -216,6 +216,14 @@ LFood:Groceries
 </ol>
 <figure><img src="/docs/images/import-multi-account-review.png" alt="Multi-Account QIF Import: the review of a full-file export" width="1600" height="1000" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-multi-account-review.light.png" alt="Multi-Account QIF Import: the review of a full-file export" width="1600" height="1000" loading="lazy" decoding="async" class="shot-light"/><figcaption>Multi-Account QIF Import: the review of a full-file export</figcaption></figure>
 <p>An account in the file that has the same name as one of your accounts is imported into it rather than created again (for an investment account, the &quot;<em>name</em> - Cash&quot; account counts too). Every other account is created, an investment account as its linked cash and brokerage pair.</p>
+<p>A transfer that left one account and reached the other a few days later is recorded once, and each account keeps the date in its own register. Monize pairs the two sides when both are in the file, have the same amount and currency and are no more than 7 days apart.</p>
+<p>Some transfers are still recorded twice:</p>
+<ul>
+<li>The two sides are more than 7 days apart.</li>
+<li>The two accounts are in different currencies and the dates differ.</li>
+<li>You import a file exported while a payment had left one account but not yet reached the other, and later import a newer file that holds both sides with different dates.</li>
+</ul>
+<p>To find them, list your transfers by choosing <strong>Transfers</strong> in the <a href="/docs/transactions#searching-and-filtering">category filter</a>, then delete the extra one.</p>
 <blockquote>
 <p><strong>Tip:</strong> Full-file import is the easiest way to migrate from Quicken. All transfers between accounts are automatically linked, and your complete category and tag hierarchy is preserved.</p>
 </blockquote>
@@ -296,7 +304,7 @@ LFood:Groceries
 <p><strong>Cause:</strong> Importing the same file twice, or transfer transactions appearing in both accounts.</p>
 <p><strong>Solution:</strong></p>
 <ul>
-<li>Monize skips the second side of a transfer that is already recorded when importing the other account</li>
+<li>Monize skips the second side of a transfer that is already recorded when importing the other account. In a file for each account, the two sides must have the same date; in a full-file export they can be up to 7 days apart</li>
 <li>If duplicates still appear, use the <strong>Duplicate Transaction Finder</strong> report</li>
 <li>For future imports, import all related files in a single bulk operation</li>
 </ul>

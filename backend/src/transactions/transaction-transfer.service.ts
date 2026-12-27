@@ -52,6 +52,7 @@ import { assertReconciledRowsMutable } from "./reconciled-lock.util";
 import { removeLockedTransactionLeg } from "./remove-transaction-leg";
 import { retotalSplitParent } from "./split-parent-total";
 import { transferLegColumns } from "./transfer-leg-columns";
+import { transferDateMove, withoutUnchangedDate } from "./transfer-leg-dates";
 import { autoTransferPayeeName } from "./transfer-payee-label.util";
 import { withSystemContext } from "../common/db/with-context";
 import {
@@ -1862,7 +1863,9 @@ export class TransactionTransferService {
       input.amount !== undefined
         ? roundMoney(input.amount, fromDecimals)
         : oldFromAmount;
-    const newDate = input.transactionDate ?? fromTransaction.transactionDate;
+    // The opened leg's date unless a new one is asked for: sent back as it is,
+    // it leaves each leg on its own date (`withoutUnchangedDate`).
+    const newDate = input.transactionDate ?? transaction.transactionDate;
     // When only the amount changes, scale the destination leg by the stored
     // exchange rate; when nothing money-related changes, keep the stored toAmount.
     // A transfer that holds no rate has nothing to scale by: it keeps its
@@ -1905,7 +1908,13 @@ export class TransactionTransferService {
           toTransaction.accountId,
         ),
         amount: newAmount,
-        transactionDate: String(newDate),
+        // The date the commit prices at: a new one, else the source leg's, or
+        // the opened leg's own when that is a split's transfer leg.
+        transactionDate: String(
+          withoutUnchangedDate({ transactionDate: newDate }, transaction)
+            .transactionDate ??
+            (splitLine ? transaction : fromTransaction).transactionDate,
+        ),
         places,
       });
       exchangeRate = fx.exchangeRate;
@@ -1993,7 +2002,7 @@ export class TransactionTransferService {
       // resends fields it does not change.
       changesFields:
         newAmount !== oldFromAmount ||
-        String(newDate) !== String(fromTransaction.transactionDate) ||
+        String(newDate) !== String(transaction.transactionDate) ||
         description !== (fromTransaction.description ?? null) ||
         payeeName !== (fromTransaction.payeeName ?? null) ||
         payeeId !== (fromTransaction.payeeId ?? null) ||
@@ -2191,7 +2200,7 @@ export class TransactionTransferService {
   async updateTransfer(
     userId: string,
     transactionId: string,
-    updateDto: Partial<UpdateTransferDto>,
+    requested: Partial<UpdateTransferDto>,
     findOne: (userId: string, id: string) => Promise<Transaction>,
     actor?: TransferActor,
     withinWrite?: TransferEditHook,
@@ -2204,6 +2213,8 @@ export class TransactionTransferService {
         tr("errors.transactions.notATransfer", "Transaction is not a transfer"),
       );
     }
+    // The two legs may hold different dates, and only a new one moves them.
+    const updateDto = withoutUnchangedDate(requested, transaction);
 
     // When this leg is the counterpart of a SPLIT transfer, its
     // linkedTransactionId points at the split PARENT (whose amount is the sum of
@@ -2332,10 +2343,10 @@ export class TransactionTransferService {
     });
     const newExchangeRate = updateFx.exchangeRate;
     const newToAmount = updateFx.toAmount;
-    const oldIsFuture = isTransactionInFuture(oldDate);
-    const newIsFuture = isTransactionInFuture(newDate);
-    const dateChanged = oldDate !== newDate;
-    const anyFuture = oldIsFuture || newIsFuture;
+    const { dateChanged, anyFuture } = transferDateMove(
+      [fromTransaction, toTransaction],
+      updateDto.transactionDate,
+    );
 
     const fromUpdateData = this.buildFromUpdateData(
       updateDto,
@@ -2435,7 +2446,8 @@ export class TransactionTransferService {
         lockedTo.amount === oldToAmount &&
         lockedFrom.accountId === oldFromAccountId &&
         lockedTo.accountId === oldToAccountId &&
-        lockedFrom.transactionDate === oldDate;
+        lockedFrom.transactionDate === oldDate &&
+        lockedTo.transactionDate === toTransaction.transactionDate;
       if (!unchanged) {
         throw new ConflictException(
           tr(
@@ -2886,9 +2898,10 @@ export class TransactionTransferService {
 
     const oldDate = fromTransaction.transactionDate;
     const newDate = updateDto.transactionDate ?? oldDate;
-    const dateChanged = oldDate !== newDate;
-    const anyFuture =
-      isTransactionInFuture(oldDate) || isTransactionInFuture(newDate);
+    const { dateChanged, anyFuture } = transferDateMove(
+      [fromTransaction, toTransaction],
+      updateDto.transactionDate,
+    );
 
     // The same authoritative resolver the same-owner paths use. This branch used
     // to work `newToAmount` out for itself -- an explicit destination amount

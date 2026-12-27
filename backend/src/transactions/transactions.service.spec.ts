@@ -8666,6 +8666,7 @@ describe("TransactionsService", () => {
           parentStatus: TransactionStatus.UNRECONCILED,
           carriedSeries: [],
           touchedSecurityIds: expect.any(Set),
+          legDates: [],
         },
         expect.any(Set),
       );

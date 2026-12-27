@@ -1,4 +1,5 @@
 import { Logger } from "@nestjs/common";
+import type { SelectQueryBuilder } from "typeorm";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { ImportContext } from "./import-context";
@@ -25,6 +26,73 @@ import { MONEY_SCALE, roundMoney } from "../common/round.util";
  * statement of the amount, so it goes on to confirm the leg
  * (`matchPendingTransfer`) instead of being skipped with the flag left set.
  */
+
+/**
+ * How the rows of a multi-account file account for its splits' transfer legs.
+ * Quicken can write the receiving side of the lines a split sends to one
+ * account as one row of their total, so a leg is stated by a row of its own or
+ * by the row of the total, never by both.
+ */
+export interface SettledSplitLegs {
+  /**
+   * The splits, by receiving account (`splitTotalKey`), with no row of their
+   * total left to find: it was found, or the pairing found none in the file.
+   * An equal transfer beside one is a transfer.
+   */
+  readonly totals: Set<string>;
+  /** The legs the row of a total states, so an equal row states another. */
+  readonly legsInTotals: Set<string>;
+}
+
+export const newSettledSplitLegs = (): SettledSplitLegs => ({
+  totals: new Set(),
+  legsInTotals: new Set(),
+});
+
+export const splitTotalKey = (parentId: string, accountId: string): string =>
+  `${parentId}|${accountId}`;
+
+/** Note how the other account states the leg a split's line was given. */
+export function settleSplitLeg(
+  ctx: ImportContext,
+  line: object,
+  leg: { id: string; parentId: string; accountId: string },
+): void {
+  const pairing = ctx.transferPairing;
+  if (!pairing || !ctx.settledSplitLegs) return;
+  if (pairing.receivedAsTotal.has(line)) {
+    ctx.settledSplitLegs.legsInTotals.add(leg.id);
+  } else if (pairing.partnerDates.has(line) || pairing.unpaired.has(line)) {
+    ctx.settledSplitLegs.totals.add(splitTotalKey(leg.parentId, leg.accountId));
+  }
+}
+
+/**
+ * The SQL condition under which `placeholder` stands for a split's line: the
+ * row the receiving account's own row wrote into the split's account before
+ * the split was read. In a multi-account file the pairing says which lines have
+ * such a row. For one that has none, a row this import wrote is another
+ * transfer, whose sending row it would delete; one of an earlier import may
+ * still be the line's. A line stated in a total has only the total's row.
+ */
+export function placeholderOfLine(ctx: ImportContext, line: object): string {
+  const pairing = ctx.transferPairing;
+  if (pairing?.receivedAsTotal.has(line)) return "FALSE";
+  return pairing?.unpaired.has(line)
+    ? "placeholder.created_at < :importStartTime"
+    : "placeholder.id IS NOT NULL";
+}
+
+/** `query`, over rows `t`, without the legs stated by the row of a total. */
+export function withoutLegsInTotals(
+  ctx: ImportContext,
+  query: SelectQueryBuilder<Transaction>,
+): SelectQueryBuilder<Transaction> {
+  const legIds = [...(ctx.settledSplitLegs?.legsInTotals ?? [])];
+  return legIds.length > 0
+    ? query.andWhere("t.id NOT IN (:...legIds)", { legIds })
+    : query;
+}
 
 /** A row whose amount a file has stated; a provisional estimate is not one. */
 const CONFIRMED_AMOUNT_SQL = "t.amount_is_provisional = false";
@@ -104,26 +172,32 @@ export async function isDuplicateTransfer(
       qifTx.transferAccount,
     );
     if (mappedTransferAccountId) {
-      const linkedCount = await ctx.manager
-        .createQueryBuilder(Transaction, "t")
-        .innerJoin(Transaction, "linked", "t.linked_transaction_id = linked.id")
-        .where("t.user_id = :userId", { userId: ctx.userId })
-        .andWhere("t.account_id = :accountId", {
-          accountId: ctx.accountId,
-        })
-        .andWhere("t.is_transfer = true")
-        .andWhere("t.transaction_date = :date", { date: qifTx.date })
-        .andWhere("t.amount = :amount", { amount: qifTx.amount })
-        .andWhere(CONFIRMED_AMOUNT_SQL)
-        .andWhere("linked.account_id = :linkedAccountId", {
-          linkedAccountId: mappedTransferAccountId,
-        })
-        .getCount();
+      const linkedCount = await withoutLegsInTotals(
+        ctx,
+        ctx.manager
+          .createQueryBuilder(Transaction, "t")
+          .innerJoin(
+            Transaction,
+            "linked",
+            "t.linked_transaction_id = linked.id",
+          )
+          .where("t.user_id = :userId", { userId: ctx.userId })
+          .andWhere("t.account_id = :accountId", {
+            accountId: ctx.accountId,
+          })
+          .andWhere("t.is_transfer = true")
+          .andWhere("t.transaction_date = :date", { date: qifTx.date })
+          .andWhere("t.amount = :amount", { amount: qifTx.amount })
+          .andWhere(CONFIRMED_AMOUNT_SQL)
+          .andWhere("linked.account_id = :linkedAccountId", {
+            linkedAccountId: mappedTransferAccountId,
+          }),
+      ).getCount();
       // A split-linked leg from that account is in the linked count when its
       // link points into that account (at its split's parent); one whose link
       // does not (cleared when the import relinked it from a placeholder, or
       // never set by a line added to an existing split) is counted here, once.
-      const unlinkedSplitCount = await ctx.manager
+      const unlinkedSplits = ctx.manager
         .createQueryBuilder(Transaction, "t")
         .innerJoin(
           TransactionSplit,
@@ -145,8 +219,11 @@ export async function isDuplicateTransfer(
         })
         .andWhere(
           "(linked.id IS NULL OR linked.account_id <> :transferAccountId)",
-        )
-        .getCount();
+        );
+      const unlinkedSplitCount = await withoutLegsInTotals(
+        ctx,
+        unlinkedSplits,
+      ).getCount();
       const existingCount = linkedCount + unlinkedSplitCount;
 
       // Always count every QIF entry with this signature, even when
@@ -243,6 +320,8 @@ export async function isQuickenMergedSplitTransfer(
     .getRawMany();
 
   for (const group of mergedGroups) {
+    const totalKey = splitTotalKey(group.parentId, ctx.accountId);
+    if (ctx.settledSplitLegs?.totals.has(totalKey)) continue;
     // Compared at the storage scale: equal means the same figure at any
     // currency's precision, a coin's included.
     const total = roundMoney(Number(group.totalAmount), MONEY_SCALE);
@@ -252,6 +331,7 @@ export async function isQuickenMergedSplitTransfer(
         `Skipping Quicken merged split transfer: ${qifTx.amount} on ${qifTx.date} ` +
           `(sum of ${group.splitCount} split transfers from parent ${group.parentId})`,
       );
+      ctx.settledSplitLegs?.totals.add(totalKey);
       return true;
     }
   }

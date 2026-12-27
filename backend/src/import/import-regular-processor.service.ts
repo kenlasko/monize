@@ -32,12 +32,15 @@ import {
   countTransferTurn,
   isDuplicateTransfer,
   isQuickenMergedSplitTransfer,
+  placeholderOfLine,
+  settleSplitLeg,
 } from "./import-transfer-dedupe";
 import {
   confirmProvisionalLeg,
   estimatedLegStatus,
   PROVISIONAL_LEG_SQL,
 } from "./import-provisional-leg";
+import { otherLegDate } from "./qif-transfer-pairing";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import {
   applyFxConversion,
@@ -642,6 +645,13 @@ export class ImportRegularProcessorService {
       "split",
     );
     const linkedAmount = leg.amount;
+    const linkedDate = otherLegDate(ctx, split, qifTx.date);
+    const settle = (id: string) =>
+      settleSplitLeg(ctx, split, {
+        id,
+        parentId: savedTx.id,
+        accountId: splitTransferAccountId,
+      });
 
     // Check for existing linked transaction
     // Exclude transactions already linked to the current transaction (savedTx)
@@ -651,23 +661,32 @@ export class ImportRegularProcessorService {
     // (non-split) placeholder in the current account. This prevents stealing
     // a linked transaction that already belongs to another split parent
     // transaction imported earlier in the same block.
+    // The placeholder stands for this row, so it is dated like it: two
+    // transfers of one amount can leave on different days and arrive on one,
+    // and the leg found on that day may be the other one's.
     const existingLinkedTx = await ctx.manager
       .createQueryBuilder(Transaction, "t")
       .leftJoin(
         Transaction,
         "placeholder",
-        "placeholder.id = t.linked_transaction_id AND placeholder.account_id = :currentAccountId AND placeholder.is_split = false",
-        { currentAccountId: ctx.accountId },
+        "placeholder.id = t.linked_transaction_id AND placeholder.account_id = :currentAccountId AND placeholder.is_split = false AND placeholder.transaction_date = :placeholderDate",
+        { currentAccountId: ctx.accountId, placeholderDate: qifTx.date },
       )
       .where("t.user_id = :userId", { userId: ctx.userId })
       .andWhere("t.account_id = :accountId", {
         accountId: splitTransferAccountId,
       })
-      .andWhere("t.transaction_date = :date", { date: qifTx.date })
+      .andWhere("t.transaction_date = :date", { date: linkedDate })
       .andWhere("t.amount = :amount", { amount: linkedAmount })
       .andWhere("t.is_transfer = true")
       .andWhere(
-        "(t.linked_transaction_id IS NULL OR placeholder.id IS NOT NULL)",
+        `(t.linked_transaction_id IS NULL OR ${placeholderOfLine(ctx, split)})`,
+        { importStartTime: ctx.importStartTime },
+      )
+      // A leg another split's line holds is unlinked too, once it was taken over
+      // from its placeholder (`linkExistingSplitTransfer`).
+      .andWhere(
+        "NOT EXISTS (SELECT 1 FROM transaction_splits held WHERE held.linked_transaction_id = t.id)",
       )
       .getOne();
 
@@ -678,6 +697,7 @@ export class ImportRegularProcessorService {
         savedSplit,
         existingLinkedTx,
       );
+      settle(existingLinkedTx.id);
       return;
     }
 
@@ -718,6 +738,7 @@ export class ImportRegularProcessorService {
           leg.decimals,
         );
       }
+      settle(pendingTransfer.id);
       return;
     }
 
@@ -725,7 +746,7 @@ export class ImportRegularProcessorService {
     const linkedSplitTx = ctx.manager.create(Transaction, {
       userId: ctx.userId,
       accountId: splitTransferAccountId,
-      transactionDate: qifTx.date,
+      transactionDate: linkedDate,
       amount: linkedAmount,
       // A plain transfer leg with no QIF payee is persisted blank (issue
       // #1214) -- the display resolves "Transfer from <account>" from the
@@ -744,6 +765,7 @@ export class ImportRegularProcessorService {
     });
 
     const savedLinkedSplitTx = await ctx.manager.save(linkedSplitTx);
+    settle(savedLinkedSplitTx.id);
 
     await ctx.manager.update(TransactionSplit, savedSplit.id, {
       linkedTransactionId: savedLinkedSplitTx.id,
@@ -1054,7 +1076,7 @@ export class ImportRegularProcessorService {
     const linkedTx = ctx.manager.create(Transaction, {
       userId: ctx.userId,
       accountId: transferAccountId,
-      transactionDate: qifTx.date,
+      transactionDate: otherLegDate(ctx, qifTx, qifTx.date),
       amount: leg.amount,
       payeeName: linkedPayeeName,
       description: qifTx.memo || null,

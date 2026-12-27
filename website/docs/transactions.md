@@ -488,6 +488,8 @@ Transfers move money between your accounts (e.g., from chequing to savings).
 
 Monize creates two linked transactions -- one in each account. The source account shows a withdrawal and the destination shows a deposit. Editing or deleting either side changes both.
 
+An imported transfer can have a different date in each account, when the money took a few days to arrive. Each side keeps its own date until you change it; a new date applies to both sides.
+
 You can also turn an existing transaction into a transfer, or a transfer back into a transaction, by switching its mode in the edit form and clicking **Convert to Transfer** (or **Convert to Transaction**).
 
 > [!NOTE]

@@ -82,6 +82,12 @@ import { ImportEntityCreatorService } from "./import-entity-creator.service";
 import { ImportPostProcessingService } from "./import-post-processing.service";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
 import { indexInvestmentTransfers } from "./investment-transfer-match";
+import {
+  newSettledSplitLegs,
+  splitTotalKey,
+  type SettledSplitLegs,
+} from "./import-transfer-dedupe";
+import { pairFileTransfers } from "./qif-transfer-pairing";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
 import { orderByDateStable } from "../common/date-order.util";
 import { Security } from "../securities/entities/security.entity";
@@ -522,6 +528,26 @@ export class ImportService {
           accountMap,
         );
 
+        const settledSplitLegs = newSettledSplitLegs();
+        // Each account dates its own side of a transfer, so the two sides are
+        // paired before the first row is written (issue #3336).
+        const transferPairing = pairFileTransfers(
+          result.accountBlocks.flatMap((block) => {
+            const accountId = accountNameToId.get(block.accountName);
+            return accountId
+              ? [
+                  {
+                    accountId,
+                    isInvestment: block.accountType === "INVESTMENT",
+                    rows: block.transactions,
+                  },
+                ]
+              : [];
+          }),
+          accountMap,
+          new Map(allUserAccounts.map((a) => [a.id, a.currencyCode])),
+        );
+
         // Step 6: Import transactions per account block
         for (const block of result.accountBlocks) {
           let accountId = accountNameToId.get(block.accountName);
@@ -602,6 +628,8 @@ export class ImportService {
             heldExternalIds: new Map(),
             importRules,
             investmentTransfers,
+            transferPairing,
+            settledSplitLegs,
           };
 
           // The parse left these records out; the result names them.
@@ -715,6 +743,7 @@ export class ImportService {
           affectedAccountIds,
           importStartTime,
           importResult,
+          settledSplitLegs,
         );
       });
     } catch (error) {
@@ -2184,7 +2213,9 @@ export class ImportService {
    * This handles the case where the merged transfer was imported before its
    * split counterparts (i.e., the receiving account block appeared first in
    * the QIF file). The isDuplicateTransfer check in ImportRegularProcessorService
-   * handles the reverse order.
+   * handles the reverse order. A split whose total is settled
+   * (`SettledSplitLegs`) has no merged row left to find, so an equal transfer
+   * beside it is kept.
    */
   private async cleanupMergedSplitTransfers(
     manager: EntityManager,
@@ -2192,6 +2223,7 @@ export class ImportService {
     affectedAccountIds: Set<string>,
     importStartTime: Date,
     importResult: ImportResultDto,
+    settled: SettledSplitLegs,
   ): Promise<void> {
     if (affectedAccountIds.size === 0) return;
 
@@ -2237,19 +2269,23 @@ export class ImportService {
     for (const candidate of candidates) {
       // Determine which account is the transfer target (the other side)
       let transferAccountId: string | null = null;
+      let sentOn: string | null = null;
       if (candidate.linked_transaction_id) {
         const linkedTx = await manager.findOne(Transaction, {
           where: { id: candidate.linked_transaction_id },
         });
         if (linkedTx) {
           transferAccountId = linkedTx.accountId;
+          sentOn = linkedTx.transactionDate;
         }
       }
       if (!transferAccountId) continue;
 
       // Find split-linked transactions in the same account, same date,
       // whose split parent is in the transfer account and is a split transaction.
-      const splitGroups: Array<{
+      // The merged row's other leg is dated like the split it repeats; a leg on
+      // another date is a transfer of its own that arrived on the same day.
+      const sameDateSplits: Array<{
         parentId: string;
         totalAmount: string;
         splitCount: string;
@@ -2268,12 +2304,19 @@ export class ImportService {
         .andWhere("parent.account_id = :transferAccountId", {
           transferAccountId,
         })
+        .andWhere("parent.transaction_date = :sentOn", { sentOn })
         .andWhere("parent.is_split = true")
         .select("parent.id", "parentId")
         .addSelect("SUM(st.amount)", "totalAmount")
         .addSelect("COUNT(*)", "splitCount")
         .groupBy("parent.id")
         .getRawMany();
+      const splitGroups = sameDateSplits.filter(
+        (group) =>
+          !settled.totals.has(
+            splitTotalKey(group.parentId, candidate.account_id),
+          ),
+      );
 
       let matched = false;
       for (const group of splitGroups) {
@@ -2339,6 +2382,9 @@ export class ImportService {
           ]);
           mergedCount++;
           matched = true;
+          settled.totals.add(
+            splitTotalKey(group.parentId, candidate.account_id),
+          );
 
           this.logger.log(
             `Deleted Quicken merged split transfer: ${candidate.amount} on ${candidate.transaction_date} ` +

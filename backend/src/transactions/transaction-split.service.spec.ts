@@ -3223,6 +3223,7 @@ describe("TransactionSplitService", () => {
           parentStatus: TransactionStatus.VOID,
           carriedSeries: [],
           touchedSecurityIds: expect.any(Set),
+          legDates: [],
         },
         expect.any(Set),
       );
@@ -4409,6 +4410,7 @@ describe("TransactionSplitService", () => {
           },
         ],
         touchedSecurityIds: expect.any(Set),
+        legDates: [],
       });
       const readOrder = mockQueryRunner.manager.query.mock.calls.findIndex(
         ([sql]: [string]) => String(sql).includes("it.transaction_split_id"),
