@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@/test/render';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { UpcomingBills } from './UpcomingBills';
-import dashboardMessages from '@/i18n/messages/en/dashboard.json';
 
 const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -57,13 +56,8 @@ function todayStr(): string {
 
 const defaultMaxItems = 20;
 
-/**
- * The warning's tooltip, read from the catalog the widget renders from rather
- * than retyped here: the assertion this replaced queried a title string that no
- * locale contains, so it could never have found the warning it claimed to rule
- * out.
- */
-const BELOW_ZERO_TITLE = dashboardMessages.upcomingBills.negativeBalanceWarning;
+/** The sentences naming the accounts the listed occurrences overdraw, in row order. */
+const overdraftNotes = () => screen.queryAllByTestId('upcoming-bill-overdraft').map((note) => note.textContent);
 
 describe('UpcomingBills', () => {
   beforeEach(() => {
@@ -711,7 +705,7 @@ describe('UpcomingBills', () => {
 
     // With the unknown item skipped and the projection stopped, no row claims a
     // measured overdraft.
-    expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    expect(overdraftNotes()).toHaveLength(0);
   });
 
   // ---- The below-zero warning ----
@@ -738,6 +732,7 @@ describe('UpcomingBills', () => {
     const accounts = [
       {
         id: 'acc-cash',
+        name: 'Chequing',
         accountType: 'CHECKING',
         currencyCode: 'CAD',
         currentBalance: 1000,
@@ -747,15 +742,15 @@ describe('UpcomingBills', () => {
 
     render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
 
-    expect(screen.getByRole('img', { name: BELOW_ZERO_TITLE })).toBeInTheDocument();
-    // What the mark means is visible text, not a hover-only title a phone cannot read.
-    expect(screen.getByText('Takes its account below zero')).toBeInTheDocument();
-    expect(screen.queryByTitle(BELOW_ZERO_TITLE)).not.toBeInTheDocument();
+    // The account, the balance and the day are visible text, not a mark with a
+    // hover-only title a phone cannot read.
+    expect(overdraftNotes()).toEqual([expect.stringMatching(/^Would take Chequing to \$-200\.00 on \w{3} \d{1,2}$/)]);
   });
 
   describe('a scheduled transfer credits its destination (issue #2365)', () => {
     const acct = (id: string, balance: number, extra: Record<string, unknown> = {}) => ({
       id,
+      name: id,
       accountType: 'CHECKING',
       currencyCode: 'CAD',
       currentBalance: balance,
@@ -784,12 +779,12 @@ describe('UpcomingBills', () => {
 
     it('does not flag a bill the transfer into the account covers', () => {
       renderWidget([transfer(-1000), rent], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
-      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      expect(overdraftNotes()).toHaveLength(0);
     });
 
     it('still flags a bill the transfer leaves uncovered', () => {
       renderWidget([transfer(-50), rent], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toHaveLength(1);
     });
 
     it('skips a cross-currency credit and keeps projecting the lower bound', () => {
@@ -803,7 +798,7 @@ describe('UpcomingBills', () => {
         [transfer(-1000), usdBill],
         [acct('acc-chq', 100, { currencyCode: 'USD' }), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
       );
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toHaveLength(1);
     });
 
     it('labels a split line in the schedule currency, not the effective one', () => {
@@ -822,7 +817,7 @@ describe('UpcomingBills', () => {
         [split, usdBill],
         [acct('acc-chq', 100, { currencyCode: 'USD' }), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
       );
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toHaveLength(1);
     });
 
     it('credits a transfer outside its own reminder window to a later listed bill', () => {
@@ -839,7 +834,7 @@ describe('UpcomingBills', () => {
       // The list still shows only what is inside its window.
       expect(screen.getByText('rent')).toBeInTheDocument();
       expect(screen.queryByText('xfer')).not.toBeInTheDocument();
-      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      expect(overdraftNotes()).toHaveLength(0);
     });
 
     it('credits the override lines when the next override turns a transfer into a split', () => {
@@ -858,7 +853,7 @@ describe('UpcomingBills', () => {
         ],
       );
       // The money went to acc-other, so the rent on acc-chq is uncovered.
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toHaveLength(1);
     });
 
     it('credits nothing when the override splits a plain transfer into category lines only', () => {
@@ -869,7 +864,7 @@ describe('UpcomingBills', () => {
         [overridden, rent],
         [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
       );
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toHaveLength(1);
     });
 
     describe('split line credits and the override', () => {
@@ -890,7 +885,7 @@ describe('UpcomingBills', () => {
           [lineSplit({ amount: -250, effectiveAmount: -250, effectiveCurrencyCode: 'CAD' }), bill],
           accounts(),
         );
-        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+        expect(overdraftNotes()).toHaveLength(1);
       });
 
       it('keeps the line credit when the override only moves the date of an estimated split', () => {
@@ -898,7 +893,7 @@ describe('UpcomingBills', () => {
           [lineSplit({ overrideDate: futureDateStr(1), effectiveAmount: -250, effectiveCurrencyCode: 'CAD' }), bill],
           accounts(),
         );
-        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+        expect(overdraftNotes()).toHaveLength(0);
       });
     });
 
@@ -909,14 +904,14 @@ describe('UpcomingBills', () => {
         [overridden, rent],
         [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
       );
-      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      expect(overdraftNotes()).toHaveLength(0);
     });
 
     it('applies a same-day deposit before the bill, whatever the list order', () => {
       const manualRent = schedule('rent', 'acc-chq', -500, 1, { autoPost: false });
       const salary = schedule('salary', 'acc-chq', 1000, 1, { autoPost: true });
       renderWidget([manualRent, salary], [acct('acc-chq', 100)]);
-      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      expect(overdraftNotes()).toHaveLength(0);
     });
 
     it('checks a same-day pull after the deposit', () => {
@@ -928,7 +923,7 @@ describe('UpcomingBills', () => {
       });
       const salary = schedule('salary', 'acc-chq', 1000, 1, { autoPost: true });
       renderWidget([pull, salary], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
-      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      expect(overdraftNotes()).toHaveLength(0);
     });
 
     it('credits the named brokerage row, not its linked cash account', () => {
@@ -946,7 +941,7 @@ describe('UpcomingBills', () => {
           acct('acc-cash', 100, { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH' }),
         ],
       );
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toHaveLength(1);
     });
 
     it('applies a same-day transfer credit before the bill, whatever the list order', () => {
@@ -955,18 +950,18 @@ describe('UpcomingBills', () => {
       const manualRent = schedule('rent', 'acc-chq', -500, 1, { autoPost: false });
       const payday = transfer(-1000, { autoPost: true });
       renderWidget([manualRent, payday], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
-      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      expect(overdraftNotes()).toHaveLength(0);
     });
 
     it('debits a bill outside its own reminder window that precedes a listed one', () => {
-      // 'hidden' is not listed (due in 2 days, reminder 0) but its money leaves
-      // before the listed bill, which is therefore the one that overdraws.
+      // 'hidden' is not listed (due in 2 days, reminder 0) and 100 still covers
+      // it, but its money leaves before the listed bill, which then overdraws.
       const first = schedule('first', 'acc-chq', -80, 1);
-      const hidden = schedule('hidden', 'acc-chq', -50, 2, { reminderDaysBefore: 0 });
+      const hidden = schedule('hidden', 'acc-chq', -15, 2, { reminderDaysBefore: 0 });
       const last = schedule('last', 'acc-chq', -10, 4, { reminderDaysBefore: 7 });
       renderWidget([first, hidden, last], [acct('acc-chq', 100)]);
       expect(screen.queryByText('hidden')).not.toBeInTheDocument();
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toEqual([expect.stringContaining('$-5.00')]);
     });
 
     describe('a schedule that recurs inside the projected window', () => {
@@ -979,7 +974,7 @@ describe('UpcomingBills', () => {
         // Counting only the next occurrence read 40 - 10 and flagged nothing.
         const wk = schedule('wk', 'acc-chq', -60, 1, weekly);
         renderWidget([wk, lastBill], [acct('acc-chq', 100)]);
-        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+        expect(overdraftNotes()).toHaveLength(1);
       });
 
       it('credits a weekly transfer at every occurrence that covers a listed bill', () => {
@@ -988,7 +983,7 @@ describe('UpcomingBills', () => {
         const bill = schedule('bill', 'acc-chq', -500, 10, { reminderDaysBefore: 14 });
         const payday = transfer(-300, { ...weekly });
         renderWidget([payday, bill], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
-        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+        expect(overdraftNotes()).toHaveLength(0);
       });
 
       it('applies an override that worsens only the second occurrence to that occurrence', () => {
@@ -1007,7 +1002,7 @@ describe('UpcomingBills', () => {
           ],
         });
         renderWidget([wk, lastBill], [acct('acc-chq', 100)]);
-        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+        expect(overdraftNotes()).toHaveLength(1);
       });
 
       it('flags the listed row of a weekly bill only for its own next occurrence', () => {
@@ -1015,7 +1010,7 @@ describe('UpcomingBills', () => {
         // is not the payment this row shows.
         const wk = schedule('wk', 'acc-chq', -200, 1, weekly);
         renderWidget([wk], [acct('acc-chq', 250)]);
-        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+        expect(overdraftNotes()).toHaveLength(0);
       });
 
       it('counts an overdue weekly bill once, as the list shows it once', () => {
@@ -1023,7 +1018,7 @@ describe('UpcomingBills', () => {
         // each missed week would read 100 - 180 and flag the row.
         const wk = schedule('wk', 'acc-chq', -60, -21, weekly);
         renderWidget([wk], [acct('acc-chq', 100)]);
-        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+        expect(overdraftNotes()).toHaveLength(0);
       });
 
       it('skips a repeat it cannot price and still flags the later bill', () => {
@@ -1041,7 +1036,7 @@ describe('UpcomingBills', () => {
         });
         const bill = schedule('bill', 'acc-chq', -500, 12, { reminderDaysBefore: 14 });
         renderWidget([wk, bill], [acct('acc-chq', 100)]);
-        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+        expect(overdraftNotes()).toHaveLength(1);
       });
 
       it('keeps an override on the second occurrence from changing the first', () => {
@@ -1060,7 +1055,7 @@ describe('UpcomingBills', () => {
           ],
         });
         renderWidget([wk, lastBill], [acct('acc-chq', 100)]);
-        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+        expect(overdraftNotes()).toHaveLength(0);
       });
     });
 
@@ -1069,7 +1064,7 @@ describe('UpcomingBills', () => {
         [transfer(900)],
         [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
       );
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toHaveLength(1);
     });
 
     it('an unknown credit does not stop the projection of later bills', () => {
@@ -1078,7 +1073,7 @@ describe('UpcomingBills', () => {
         [transfer(-1000, { effectiveAmount: null }), rent],
         [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
       );
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      expect(overdraftNotes()).toHaveLength(1);
     });
 
     it('credits the destination of a split schedule transfer line', () => {
@@ -1087,7 +1082,7 @@ describe('UpcomingBills', () => {
         splits: [{ amount: -1000, transferAccountId: 'acc-chq' }],
       });
       renderWidget([split, rent], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
-      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      expect(overdraftNotes()).toHaveLength(0);
     });
 
     it('skips a liability destination', () => {
@@ -1098,7 +1093,7 @@ describe('UpcomingBills', () => {
         [pull],
         [acct('acc-sav', 5000, { accountType: 'SAVINGS' }), acct('acc-card', -100, { accountType: 'CREDIT_CARD' })],
       );
-      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      expect(overdraftNotes()).toHaveLength(0);
     });
   });
 
@@ -1146,7 +1141,7 @@ describe('UpcomingBills', () => {
 
     render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
 
-    expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    expect(overdraftNotes()).toHaveLength(0);
   });
 
   it('still warns when the settlement account cannot cover the purchase', () => {
@@ -1181,6 +1176,7 @@ describe('UpcomingBills', () => {
       },
       {
         id: 'acc-cash',
+        name: 'Cash',
         accountType: 'INVESTMENT',
         accountSubType: 'INVESTMENT_CASH',
         currencyCode: 'CAD',
@@ -1191,7 +1187,7 @@ describe('UpcomingBills', () => {
 
     render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
 
-    expect(screen.getByRole('img', { name: BELOW_ZERO_TITLE })).toBeInTheDocument();
+    expect(overdraftNotes()).toEqual([expect.stringContaining('Would take Cash')]);
   });
 
   it('derives the settlement account from the linked cash account on an older backend', () => {
@@ -1236,7 +1232,7 @@ describe('UpcomingBills', () => {
 
     render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
 
-    expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    expect(overdraftNotes()).toHaveLength(0);
   });
 
   it('does not warn on an account a run of bills lands on exactly zero', () => {
@@ -1276,7 +1272,7 @@ describe('UpcomingBills', () => {
 
     render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
 
-    expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    expect(overdraftNotes()).toHaveLength(0);
   });
 
   it('withholds the warning when the occurrence is priced in another currency', () => {
@@ -1313,7 +1309,7 @@ describe('UpcomingBills', () => {
 
     render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
 
-    expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    expect(overdraftNotes()).toHaveLength(0);
   });
 
   it('prioritizes manual items over auto-post items on the same day', () => {

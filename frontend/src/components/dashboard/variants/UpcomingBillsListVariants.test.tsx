@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
 import { UpcomingBillsListFolio } from './UpcomingBillsListFolio';
 import { UpcomingBillsListPebble } from './UpcomingBillsListPebble';
+import { UpcomingBillsListStandard } from './UpcomingBillsListStandard';
 import type { UpcomingBillRow, UpcomingBillsListProps } from './upcoming-bills-view';
 
 const row = (over: Partial<UpcomingBillRow>): UpcomingBillRow => ({
@@ -19,7 +20,7 @@ const row = (over: Partial<UpcomingBillRow>): UpcomingBillRow => ({
   amountClass: 'text-red-600',
   manual: true,
   estimated: false,
-  overdraws: false,
+  overdraftNotes: [],
   ...over,
 });
 
@@ -35,13 +36,22 @@ const base = (onOpen = vi.fn(), onShowAll = vi.fn()): UpcomingBillsListProps => 
   rows: [
     row({}),
     row({ id: 'b', name: 'Salary', payee: null, kind: 'deposit', amountText: '+$2,250.00', manual: false, dueDate: '2026-11-22' }),
-    row({ id: 'c', name: 'Gift', payee: null, kind: 'transfer', amountText: null, manual: false, dueDate: '2026-11-22', overdraws: true }),
+    row({ id: 'c', name: 'Gift', payee: null, kind: 'transfer', amountText: null, manual: false, dueDate: '2026-11-22' }),
   ],
   hiddenCount: 7,
   strip: { days, scaleMax: 2250 },
   onOpen,
   onShowAll,
 });
+
+/** The same list, its transfer overdrawing an account. */
+const overdrawing = (): UpcomingBillsListProps => {
+  const props = base();
+  const rows = props.rows.map((r) =>
+    r.id === 'c' ? { ...r, overdraftNotes: ['Would take Chequing to -$80.00 on Nov 22'] } : r,
+  );
+  return { ...props, rows };
+};
 
 describe.each([
   ['Folio', UpcomingBillsListFolio],
@@ -62,10 +72,13 @@ describe.each([
     expect(buttons[2]).not.toHaveTextContent('$');
   });
 
-  it('marks an occurrence that overdraws its account, with the legend', () => {
-    render(<Variant {...base()} />);
-    expect(screen.getByRole('img', { name: /below zero/ })).toBeInTheDocument();
-    expect(screen.getByText('Takes its account below zero')).toBeInTheDocument();
+  it('says in the row itself which account an occurrence overdraws, and only there', () => {
+    render(<Variant {...overdrawing()} />);
+    // Part of the button's name, so it is read out with the row and not as a picture.
+    expect(
+      screen.getByRole('button', { name: /Gift.*Would take Chequing to -\$80\.00 on Nov 22/ }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByTestId('upcoming-bill-overdraft')).toHaveLength(1);
   });
 
   it('offers the occurrences beyond the list', () => {
@@ -89,6 +102,16 @@ describe.each([
   it('draws the two weeks under one accessible name', () => {
     render(<Variant {...base()} />);
     expect(screen.getByLabelText(/The next two weeks/)).toBeInTheDocument();
+  });
+});
+
+describe('UpcomingBillsListStandard', () => {
+  it('says in the row itself which account an occurrence overdraws', () => {
+    render(<UpcomingBillsListStandard {...overdrawing()} />);
+    expect(
+      screen.getByRole('button', { name: /Gift.*Would take Chequing to -\$80\.00 on Nov 22/ }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByTestId('upcoming-bill-overdraft')).toHaveLength(1);
   });
 });
 

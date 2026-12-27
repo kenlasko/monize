@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
-import { buildUpcomingStrip, upcomingOccurrences, UPCOMING_STRIP_DAYS } from './upcoming-occurrences';
+import { buildUpcomingStrip, fitOccurrences, upcomingOccurrences, UPCOMING_STRIP_DAYS } from './upcoming-occurrences';
 
 const today = new Date(2026, 10, 20);
 
@@ -41,6 +41,33 @@ describe('upcomingOccurrences', () => {
       false,
     );
     expect(list.map((s) => s.id)).toEqual(['soon']);
+  });
+
+  it('adds the ones always listed, in date order, but never an inactive one', () => {
+    const list = upcomingOccurrences(
+      [
+        schedule({ id: 'overdraws', nextDueDate: '2026-12-01' }),
+        schedule({ id: 'late', nextDueDate: '2026-11-28' }),
+        schedule({ id: 'soon' }),
+        schedule({ id: 'off', isActive: false }),
+      ],
+      today,
+      false,
+      new Set(['overdraws', 'off']),
+    );
+    expect(list.map((s) => s.id)).toEqual(['soon', 'overdraws']);
+  });
+});
+
+describe('fitOccurrences', () => {
+  const list = ['a', 'b', 'c', 'd'].map((id) => schedule({ id }));
+  const fit = (max: number, always: string[]) => fitOccurrences(list, max, new Set(always)).map((s) => s.id);
+
+  it('keeps the first ones, giving up the last of them for one always listed', () => {
+    expect(fit(2, [])).toEqual(['a', 'b']);
+    expect(fit(2, ['d'])).toEqual(['a', 'd']);
+    expect(fit(2, ['b', 'c', 'd'])).toEqual(['b', 'c']);
+    expect(fit(9, ['d'])).toEqual(['a', 'b', 'c', 'd']);
   });
 });
 

@@ -1,9 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import { OverdraftNotes } from './OverdraftNotes';
 import type { UpcomingBillsListProps } from './upcoming-bills-view';
 import { activateOnKey } from '@/components/ui/interactive-row';
 
@@ -28,7 +28,7 @@ export function UpcomingBillsListStandard({ rows, hiddenCount, onOpen, onShowAll
             }`}
           >
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <span className={`px-2 py-1 text-xs font-medium rounded ${row.dueClass}`}>{row.dueLabel}</span>
+              <span className={`flex-shrink-0 whitespace-nowrap px-2 py-1 text-xs font-medium rounded ${row.dueClass}`}>{row.dueLabel}</span>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-medium text-gray-900 dark:text-gray-100 truncate">{row.name}</span>
@@ -40,19 +40,10 @@ export function UpcomingBillsListStandard({ rows, hiddenCount, onOpen, onShowAll
                   )}
                 </div>
                 {row.payee && <div className="text-xs text-gray-500 dark:text-gray-400">{row.payee}</div>}
+                <OverdraftNotes notes={row.overdraftNotes} />
               </div>
             </div>
             <div className="flex items-center gap-1 ml-2">
-              {row.overdraws && (
-                // Named for a screen reader; the legend under the list says
-                // what the mark means, where a phone can read it too.
-                <ExclamationTriangleIcon
-                  role="img"
-                  aria-label={t('upcomingBills.negativeBalanceWarning')}
-                  aria-hidden={false}
-                  className="w-4 h-4 flex-shrink-0 text-amber-500 dark:text-amber-400"
-                />
-              )}
               <div className={`font-semibold ${row.amountClass} whitespace-nowrap text-right`}>
                 {row.amountText ?? <UnknownAmount />}
                 {/* The history estimate, said as one (issue #2096). */}
@@ -66,7 +57,6 @@ export function UpcomingBillsListStandard({ rows, hiddenCount, onOpen, onShowAll
           </div>
         ))}
       </div>
-      <NegativeBalanceLegend rows={rows} />
       {hiddenCount > 0 && (
         <button
           onClick={onShowAll}
@@ -76,17 +66,5 @@ export function UpcomingBillsListStandard({ rows, hiddenCount, onOpen, onShowAll
         </button>
       )}
     </>
-  );
-}
-
-/** What the warning mark means, under any list that shows one. */
-export function NegativeBalanceLegend({ rows }: { rows: UpcomingBillsListProps['rows'] }) {
-  const t = useTranslations('dashboard');
-  if (!rows.some((row) => row.overdraws)) return null;
-  return (
-    <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-      <ExclamationTriangleIcon aria-hidden="true" className="w-4 h-4 flex-shrink-0 text-amber-500 dark:text-amber-400" />
-      {t('upcomingBills.negativeBalanceLegend')}
-    </p>
   );
 }
