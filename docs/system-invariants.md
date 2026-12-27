@@ -91,7 +91,7 @@ implied.
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
-| INV-DELEGATION-002 | A linked investment half joins a figure only when the reader may open that account | enforced |
+| INV-DELEGATION-002 | A linked investment half joins a figure only when the reader may open that account | partial |
 | INV-FX-001 | An unavailable rate never becomes 1:1, a rate from after the date, or an unboundedly old one | partial |
 | INV-FX-002 | A row that carries its own exchange rate is converted at that rate on every surface | enforced |
 | INV-FX-003 | A currency pair is stored in one orientation | partial |
@@ -2295,6 +2295,13 @@ Enforcement         JwtStrategy.validate loads the granted account ids on every
                     from its own ledger rows (dividedBrokerageIds).
                     linked-pair-widening.guard.spec.ts fails a hand-written
                     widening in securities/ or net-worth/.
+Unenforced paths    GET /reports/investment-transactions/summary:
+                    InvestmentTransactionSummaryService.loadRows widens by hand
+                    and nothing narrows the accounts, so under the reports
+                    section a delegate's counts and volumes cover every
+                    investment account of the owner.
+                    GET /investment-transactions: a row carries its funding
+                    account whole (name and balance), readable or not.
 Concurrency scope   per request: a grant changed mid-request applies to the next
 Failure response    none: the figure covers the readable half
 Required tests      backend/test/integration/delegate-linked-half.integration.spec.ts
@@ -2303,16 +2310,13 @@ Required tests      backend/test/integration/delegate-linked-half.integration.sp
                     over one half), investment-scope.util.spec.ts,
                     portfolio.service.spec.ts (a grant added inside the memo's
                     minute), jwt.strategy.spec.ts,
-                    request-context.interceptor.spec.ts.
-Status              enforced
+                    request-context.interceptor.spec.ts. Missing: a case for
+                    each unenforced path.
+Status              partial
 ```
 
 The accounts a request names are narrowed separately, by each controller
-(`scopeIds`). Two reads are outside this entry and still show more than the
-grants: `GET /reports/investment-transactions/summary` narrows nothing, so under
-the `reports` section it counts the owner's rows whatever accounts were granted,
-and a row of `GET /investment-transactions` carries its funding account whole,
-readable or not.
+(`scopeIds`).
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 
