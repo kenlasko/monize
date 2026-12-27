@@ -199,6 +199,12 @@ export interface PivotConfig {
   rows: PivotAxisConfig;
   columns: PivotAxisConfig;
   percentOf?: PivotPercentOf;
+  /**
+   * Reconcile the tag key against the balances of the accounts the report
+   * names (docs/specs/custom-report-pivot.md section 9). Only with exactly one
+   * TAG_KEY axis; absent on every report saved before it, which reads as off.
+   */
+  reconcileAccounts?: boolean;
 }
 
 export interface ReportConfig {

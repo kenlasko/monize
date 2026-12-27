@@ -119,6 +119,9 @@ const reportConfig: JsonbHandler = (value) => {
           rows: pivotAxis(pivot.rows),
           columns: pivotAxis(pivot.columns),
           ...("percentOf" in pivot ? { percentOf: pivot.percentOf } : {}),
+          ...("reconcileAccounts" in pivot
+            ? { reconcileAccounts: pivot.reconcileAccounts }
+            : {}),
         }
       : null;
   }

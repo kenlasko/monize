@@ -35,6 +35,8 @@ import { customReportMeasure } from '@/lib/custom-report-measure';
 import { customReportDrillDownHref, savedGroupFilterBlocksDrill } from '@/lib/custom-report-links';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { PivotTable } from './PivotTable';
+import { PivotReconciliationBlock } from './PivotReconciliationBlock';
+import { usePivotReconciliation } from './usePivotReconciliation';
 import { pivotDrillDownHrefs } from '@/lib/pivot-table';
 import { pivotAxisLabel, pivotHeaderLabel } from '@/lib/pivot-labels';
 import { PivotField, type PivotHeader } from '@/types/pivot';
@@ -242,6 +244,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
         ? { ...summaryTotal, excludedCount: 1 }
         : null;
 
+  const reconciliation = usePivotReconciliation(result?.pivot?.reconciliation, result?.currency ?? defaultCurrency);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -391,6 +395,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               canDrill={(row, column) => pivotHref(row, column) !== null}
               title={report.name}
               exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
+              exportSection={reconciliation?.exportSection}
             />
           ) : !result.pivot && result.data.length > 0 ? (
             <ReportChart
@@ -418,6 +423,9 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               {t('customReportViewer.noData')}
             </div>
           )}
+
+          {/* Balances stand whether or not the period has a transaction. */}
+          {reconciliation && <PivotReconciliationBlock view={reconciliation} />}
 
           {/* Legend for pie/bar charts */}
           {(result.viewType === ReportViewType.PIE_CHART || result.viewType === ReportViewType.BAR_CHART) &&
