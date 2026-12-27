@@ -29,7 +29,7 @@ const MAY_NAME_IT: readonly string[] = [
   "import/mny/writers/write-security-splits.ts",
   // Whole-user copies and wipes.
   "backup/backup-format.ts",
-  "backup/export-table-queries.ts",
+  "backup/export-table-queries.security-records.ts",
   "backup/restore-plan.ts",
   "backup/restore-references.ts",
   "backup/restore-wipe.ts",
