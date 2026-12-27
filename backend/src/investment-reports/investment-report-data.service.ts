@@ -9,7 +9,6 @@ import {
 } from "../securities/entities/investment-transaction.entity";
 import { NON_VOID_INVESTMENT_STATUS } from "../securities/investment-row-effects.util";
 import {
-  acquisitionCost,
   applyActionToQuantity,
   baseInvestmentAction,
   HELD_QUANTITY_THRESHOLD,
@@ -49,6 +48,13 @@ import {
 import { addMonthsClamped } from "../common/recurrence";
 import { resolveDailyPriceChange } from "../securities/daily-change.util";
 import { isUnvaluedSecurity } from "../securities/unvalued-security.util";
+import {
+  annualizedReturnPercent,
+  PositionFlow,
+  positionFlowOf,
+  saleProceeds,
+  securityCurrencyAcquisitionCost,
+} from "./annualized-return.util";
 
 /**
  * The rows of a holdings computation and how complete their conversion was.
@@ -132,6 +138,8 @@ interface ReplayState {
    * credit its proceeds hold, as `replayPositionBasis` folds it.
    */
   short: boolean;
+  /** Every row's flow, in replay order: what the annualized return is solved over. */
+  flows: PositionFlow[];
   lastTransactionDate: string | null;
 }
 
@@ -194,30 +202,6 @@ function applyQuantity(
     tx.action,
     Number(tx.quantity) || 0,
   );
-}
-
-/**
- * What an acquisition cost in the **security's** currency.
- *
- * Every monetary column this report produces is denominated in the holding's
- * own currency (see the class comment), so the row's `exchangeRate` -- which
- * converts into the settlement account's currency -- must not be applied here.
- * The commission still belongs in the basis: it is part of what was paid.
- */
-function securityCurrencyAcquisitionCost(
-  tx: InvestmentTransaction,
-): number | null {
-  return acquisitionCost({
-    quantity: tx.quantity,
-    price: tx.price,
-    commission: tx.commission,
-    totalAmount: tx.totalAmount,
-    // An exercise's stock leg carries the option's basis (stock-options 6.3).
-    action: tx.action,
-    linkedTransactionId: tx.linkedTransactionId,
-    exerciseLeg: tx.exerciseLeg,
-    basisAdjustment: tx.basisAdjustment,
-  });
 }
 
 /**
@@ -529,6 +513,7 @@ export class InvestmentReportDataService {
           prices,
           asOfDate,
           periodStarts,
+          quantity,
           marketValue,
           knownBasis,
         ),
@@ -750,6 +735,7 @@ export class InvestmentReportDataService {
       basisKnown: true,
       realizedKnown: true,
       short: false,
+      flows: [],
       lastTransactionDate: null,
     };
   }
@@ -766,6 +752,7 @@ export class InvestmentReportDataService {
     state.commissions += commission;
     state.lastTransactionDate = tx.transactionDate;
     if (internalTransfer) return;
+    const basisBefore = state.basisKnown ? state.costBasis : null;
 
     switch (baseInvestmentAction(tx.action)) {
       case InvestmentAction.BUY:
@@ -920,6 +907,16 @@ export class InvestmentReportDataService {
         );
         break;
     }
+
+    state.flows.push(
+      positionFlowOf(
+        tx,
+        state.quantity,
+        basisBefore !== null && state.basisKnown
+          ? basisBefore - state.costBasis
+          : null,
+      ),
+    );
 
     if (Math.abs(state.quantity) <= HOLDING_QUANTITY_EPSILON) {
       state.quantity = 0;
@@ -1161,8 +1158,7 @@ export class InvestmentReportDataService {
       if (base === InvestmentAction.BUY) {
         amount = securityCurrencyAcquisitionCost(tx);
       } else if (base === InvestmentAction.SELL) {
-        const total = Number(tx.totalAmount);
-        amount = Number.isFinite(total) && total > 0 ? total : null;
+        amount = saleProceeds(tx);
       } else {
         const price = this.priceOnOrBefore(prices, tx.transactionDate);
         amount = price === null ? null : (Number(tx.quantity) || 0) * price;
@@ -1185,14 +1181,16 @@ export class InvestmentReportDataService {
    *   (current value + income + sales - beginning value - purchases)
    *   / (beginning value + day-weighted purchases - day-weighted sales),
    * flows taken inside the window. Income stays out of the denominator.
-   * "All dates" measures against cost basis (return since inception); the
-   * annualized column annualizes that figure over the holding period.
+   * "All dates" measures against cost basis (return since inception). The
+   * annualized column does not annualize that figure: it is the money-weighted
+   * rate (XIRR) of the position's own flows, `annualizedReturnPercent`.
    */
   private periodReturns(
     group: GroupRecord,
     prices: PriceRow[],
     asOfDate: string,
     periodStarts: Record<string, string>,
+    quantity: number,
     marketValue: number | null,
     costBasis: number | null,
   ): Record<string, number | null> {
@@ -1234,21 +1232,15 @@ export class InvestmentReportDataService {
       const allDates =
         ((marketValue + allIncome - costBasis) / costBasis) * 100;
       result.totalReturnAllDates = roundToDecimals(allDates, 4);
-
-      const firstDate = group.txs[0]?.transactionDate;
-      if (firstDate) {
-        const years =
-          (Date.parse(asOfDate) - Date.parse(firstDate)) /
-          (365.25 * 24 * 60 * 60 * 1000);
-        if (years >= 0.5) {
-          const growth = 1 + allDates / 100;
-          result.totalAnnualizedReturn =
-            growth > 0
-              ? roundToDecimals((Math.pow(growth, 1 / years) - 1) * 100, 4)
-              : -100;
-        }
-      }
     }
+
+    result.totalAnnualizedReturn = annualizedReturnPercent({
+      flows: group.state.flows,
+      quantity,
+      marketValue,
+      asOfDate,
+      closeOnOrBefore: (date) => this.priceOnOrBefore(prices, date),
+    });
 
     return result;
   }

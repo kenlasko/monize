@@ -1,7 +1,7 @@
 # Spec: per-security period returns in the investment reports
 
 Status: **accepted.** Scope from kenlasko/monize#1865 ("Investment report period
-returns: confirm the return method").
+returns: confirm the return method"); section 7 from kenlasko/monize#3319.
 
 Owner: investment-reports. Related: `docs/specs/portfolio-period-result.md` (the
 portfolio-level measure), `docs/financial-calculation-contract.md` (missing data,
@@ -53,7 +53,8 @@ return      = numerator / denominator * 100
 - REINVEST and RETURN_OF_CAPITAL are not flows. A reinvested dividend spends
   income the position earned; its shares are already in `MV`.
 
-"All dates" (against cost basis) and the annualized column are not changed.
+"All dates" (against cost basis) is not changed. The annualized column is
+section 7.
 
 ## 3. Why Modified Dietz
 
@@ -105,3 +106,78 @@ describe "period returns with share flows inside the window": no flows, flat
 purchase, flat sale, transfer in, mid-window purchase with a price rise, sale
 with a hand-computed value, non-positive denominator, flow on the as-of date,
 reinvested dividend, unvaluable flow.
+
+## 7. The annualized column
+
+Scope from kenlasko/monize#3319. `annualizedReturnPercent`
+(`backend/src/investment-reports/annualized-return.util.ts`) decides the column
+"Total Annualized Return" (`totalAnnualizedReturn`).
+
+### 7.1 The defect
+
+The column took "All dates", `(MV + income - cost basis) / cost basis`, and
+compounded it over the years since the first transaction. It ignored when a
+dividend, a later purchase or a sale happened, and a sale's realized gain was in
+neither term: a position bought for 1,000, half of it sold for 1,000 a year
+later and the rest worth 500, printed 0%.
+
+### 7.2 The measure
+
+The money-weighted rate (XIRR, actual days over 365) of the position's own
+flows, in the security's currency, over its whole history up to `asOf`, solved
+by `xirrAnnualRate` (`docs/specs/portfolio-period-result.md` section 11.4). It
+answers for one row what the portfolio's MWR answers for the whole.
+
+| Row | Flow on its date |
+| --- | --- |
+| BUY | minus its cost, fees included |
+| SELL, redemption | plus its proceeds, net of fees |
+| dividend, interest, capital gain, other income | plus the net received |
+| RETURN_OF_CAPITAL | plus its total |
+| other expense charged to the position | minus its total |
+| REINVEST, SPLIT | none |
+| transfer or share adjustment in / out | minus / plus the shares at the close on or before the date, whatever cost the row carries |
+| EXERCISE of a long option | plus the option basis it relieved, which the bought shares take in as cost |
+| the sale an exercised option made | its proceeds plus the option's `basisAdjustment` |
+| `asOf` | plus `MV` |
+
+In a row that combines accounts, a transfer whose two legs are both in the row
+is no flow. A position sold in full and bought again is one history: the time
+between holds no money and weighs nothing.
+
+### 7.3 Missing-data policy
+
+The column is `null`, never the old formula, when:
+
+1. there is no market value, or the position has no transactions;
+2. a flow cannot be valued (as section 4 rule 5, plus an exercise whose option
+   basis is unknown);
+3. the transactions do not add up to the quantity the row values, because the
+   other shares have no date they were paid for;
+4. the position was short at the end of any day: a short's money comes in before
+   it goes out, and the rate that solves it reads a gain as a loss;
+5. the first flow is under `MWR_MIN_ANNUALISED_WINDOW_DAYS` (30) before `asOf`;
+6. no single rate solves the schedule inside the solver's range (up to 1,000% a
+   year).
+
+An unknown cost basis alone does not withhold it: the rate needs dated flows,
+not a basis. Money that went in with nothing back and `MV` of 0 is a known
+-100%, the limit the solver's open bracket cannot reach.
+
+### 7.4 Truth table
+
+Held from 2021-01-01, `asOf` 2023-01-01 (730 days) unless stated.
+
+| Case | Old | XIRR |
+| --- | --- | --- |
+| BUY 1,000; dividend 500 on 2022-01-01; MV 1,000 | 22.49% | 28.0776% |
+| BUY 1,000; BUY 9,000 on 2022-07-01; MV 11,000 | 4.88% | 15.3142% |
+| BUY 1,000; half sold for 1,000 on 2022-01-01; MV 500 | 0% | 36.6025% |
+| 10 shares added with no cost, close 100; MV 1,210 | null | 10% |
+| the same with no close on or before the date | null | null |
+| BUY 1,000; MV 1,010 after 29 days / after 30 days | null | null / 12.87% |
+| BUY 1,000; MV 0 | -100% | -100% |
+
+Tests: `backend/src/investment-reports/annualized-return.util.spec.ts`, and
+describe "annualized return (#3319)" in
+`backend/src/investment-reports/investment-report-data.service.spec.ts`.
