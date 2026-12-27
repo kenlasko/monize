@@ -11,8 +11,8 @@ import { INSERT_CHUNK_SIZE, chunk } from "./chunk";
  * (`docs/specs/security-split-history.md` SSH-5). No holding changes.
  *
  * `ON CONFLICT DO NOTHING` on `uq_security_splits_security_date` keeps an entry
- * already stored for the date, so importing a file again adds nothing and a
- * correction the person made stays (SSH-3).
+ * already stored for the date, so importing a file again keeps a ratio the
+ * person corrected (SSH-3).
  */
 export async function writeSecuritySplits(
   manager: EntityManager,

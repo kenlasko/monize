@@ -66,11 +66,12 @@ describe("Security split history (integration)", () => {
     }
     throw new Error("Timed out waiting");
   };
-  /** The undo record is written after the delete answers. */
-  const deletionRecorded = () =>
+  /** The undo record is written after the create or delete answers. */
+  const recorded = (action: "create" | "delete") =>
     until(async () => {
       const rows = await dataSource.query(
-        `SELECT 1 FROM action_history WHERE entity_type = 'security' AND action = 'delete'`,
+        `SELECT 1 FROM action_history WHERE entity_type = 'security' AND action = $1`,
+        [action],
       );
       return rows.length > 0;
     });
@@ -278,12 +279,50 @@ describe("Security split history (integration)", () => {
     );
 
     await asUser(() => securities.remove(userId, securityId));
-    await deletionRecorded();
+    await recorded("delete");
     await asUser(() => history.undo(userId));
 
     expect(await asUser(() => splits.findAll(userId, securityId))).toEqual(
       before.map((entry) => expect.objectContaining(entry)),
     );
+
+    // An edit made since the undo is what the next one brings back.
+    await asUser(() =>
+      splits.update(userId, securityId, before[0].id, { newShares: 9 }),
+    );
+    await asUser(() => history.redo(userId));
+    expect(await dataSource.query(`SELECT id FROM security_splits`)).toEqual(
+      [],
+    );
+    await asUser(() => history.undo(userId));
+    expect(
+      (await asUser(() => splits.findAll(userId, securityId))).map((s) => [
+        s.splitDate,
+        s.newShares,
+      ]),
+    ).toEqual([
+      ["2020-08-31", 9],
+      ["2014-06-09", 7],
+    ]);
+  });
+
+  it("survives the undo and redo of the security's creation", async () => {
+    await recorded("create");
+    await asUser(() =>
+      splits.create(userId, securityId, split("2020-08-31", 4)),
+    );
+
+    await asUser(() => history.undo(userId));
+    expect(await dataSource.query(`SELECT id FROM securities`)).toEqual([]);
+    await asUser(() => history.redo(userId));
+
+    expect(
+      (await asUser(() => splits.findAll(userId, securityId))).map((s) => [
+        s.splitDate,
+        s.newShares,
+        s.source,
+      ]),
+    ).toEqual([["2020-08-31", 4, SecuritySplitSource.MANUAL]]);
   });
 
   it("does not bring back an entry deleted while an edit waits for it", async () => {

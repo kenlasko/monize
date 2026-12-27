@@ -1472,8 +1472,8 @@ Crash semantics     Each write is one row in one transaction; the import writes
 Failure response    409 Conflict, errors.securities.splitDateTaken
 Required tests      Source scan: security-splits.guard.spec.ts. PG integration:
                     an entry leaves the holding and the ledger as they were, a
-                    second entry on a date is refused, and a repeated import adds
-                    nothing (backend/test/integration/security-splits.integration.spec.ts).
+                    second entry on a date is refused, and a repeated import
+                    keeps the entry stored for each date (backend/test/integration/security-splits.integration.spec.ts).
 Status              enforced
 ```
 

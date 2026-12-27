@@ -118,7 +118,7 @@ describe('SupportBackupModal', () => {
     await open();
 
     await act(async () => {
-      fireEvent.click(screen.getByLabelText('Include security price and split history'));
+      fireEvent.click(screen.getByLabelText('Include security price history'));
     });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
@@ -147,7 +147,7 @@ describe('SupportBackupModal', () => {
 
     // Changing an input invalidates the rendered preview without any manual reset
     await act(async () => {
-      fireEvent.click(screen.getByLabelText('Include security price and split history'));
+      fireEvent.click(screen.getByLabelText('Include security price history'));
     });
     expect(screen.queryByText(/Biedronka/)).not.toBeInTheDocument();
   });

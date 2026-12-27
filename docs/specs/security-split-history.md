@@ -40,7 +40,9 @@ afterwards that the split had happened.
 - **SSH-3.** A security has at most one entry per date
   (`uq_security_splits_security_date`). A second one is refused with 409, and an
   import leaves an entry already stored for the date as it is, so importing the
-  same file again adds nothing and keeps a correction.
+  same file again keeps a corrected ratio. An entry moved to another date, or
+  deleted, no longer holds the file's date, and a second import adds the file's
+  split again; the history keeps no trace of what was removed.
 - **SSH-4.** `source` says where the entry came from: `MANUAL` or
   `MICROSOFT_MONEY`. Changing the date or the ratio of an imported entry makes
   it `MANUAL`, because the figures are no longer Money's.
@@ -50,7 +52,9 @@ afterwards that the split had happened.
   file still raises `securitySplitNotApplied`, because only there is it not
   measured that the trades already include the split.
 - **SSH-6.** Deleting a security deletes its entries; they do not block it. The
-  delete's undo record keeps them, so undoing the delete brings them back
+  delete's undo record keeps them, so undoing the delete brings them back, and a
+  replay that removes the security again (the redo of its delete, the undo of
+  its creation) records them as they are then
   (`backend/src/securities/security-split-undo.ts`).
 - **SSH-7.** Every surface that prints a `SPLIT` transaction's quantity prints
   its ratio (`frontend/src/lib/split-ratio.ts`), whatever the ratio is. The
@@ -71,11 +75,11 @@ afterwards that the split had happened.
 | Case | Where |
 | --- | --- |
 | Create, list newest first, edit, delete; another user's security refused | `backend/src/securities/security-splits.service.spec.ts` |
-| Undoing a security's delete brings its entries back | `backend/test/integration/security-splits.integration.spec.ts` |
+| Undoing a security's delete, or redoing its creation, brings its entries back | `backend/test/integration/security-splits.integration.spec.ts` |
 | A support backup leaves them out unless prices are included | `backend/src/backup/support-backup/support-backup.service.spec.ts` |
 | A second entry on one date is a 409 | same, and `backend/test/integration/security-splits.integration.spec.ts` |
 | An entry leaves the holding and the ledger as they were | `backend/test/integration/security-splits.integration.spec.ts` |
 | Money rows to entries, 1:1 and unusable rows left out | `backend/src/import/mny/map/map-investments.spec.ts` |
 | A real Money 99 file's two splits | `backend/src/import/mny/mny-parser.service.spec.ts` |
-| Importing twice adds nothing and keeps a correction | `backend/test/integration/security-splits.integration.spec.ts` |
+| Importing twice adds no second entry for a date and keeps a corrected ratio | `backend/test/integration/security-splits.integration.spec.ts` |
 | Ratios of 5, 10 and 20 for 1 are shown and prefilled | `frontend/src/lib/split-ratio.test.ts` and the component tests |

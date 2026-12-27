@@ -439,7 +439,7 @@ The dialog lets you shape the file:
 | Option | What it does |
 |--------|--------------|
 | **Sections to Include** | Investments, scheduled transactions, budgets, reports and projections, import column mappings, and auto-backup settings, each on or off |
-| **Include security price history** | Off by default: a full price series matches public market data and can identify a masked ticker. Turn it on only when the bug concerns prices or valuations. |
+| **Include security price history** | Off by default: a full price series matches public market data and can identify a masked ticker. Turn it on only when the bug concerns prices, splits or valuations. Each security's split history is included with it |
 | **Limit to specific accounts** | Leave all unchecked to include every account. Picking some also brings in the accounts and payees they refer to. |
 | **Date range (optional)** | Trims history outside the dates; opening balances are adjusted so the trimmed file still reconciles |
 | **Amount multiplier** | The hidden factor, any non-integer greater than 1. **Regenerate** picks a new one. Never share it. |

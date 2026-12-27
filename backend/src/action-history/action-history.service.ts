@@ -34,7 +34,10 @@ import {
   BUDGET_LINE_MONTH_COLUMNS,
   restoreBudgetChildren,
 } from "./budget-undo";
-import { restoreSplitHistory } from "../securities/security-split-undo";
+import {
+  restoreSplitHistory,
+  withCurrentSplitHistory,
+} from "../securities/security-split-undo";
 import {
   moveListedRows,
   movedRowsOf,
@@ -1188,8 +1191,25 @@ export class ActionHistoryService {
             tr("errors.actionHistory.nothingToUndo", "Nothing to undo"),
           );
         }
+        // Undoing a security's creation removes its split history with it: the
+        // entry records it, so a redo brings it back.
+        const afterData =
+          found.entityType === "security" &&
+          found.action === "create" &&
+          found.entityId
+            ? await withCurrentSplitHistory(
+                manager,
+                userId,
+                found.entityId,
+                found.afterData,
+              )
+            : null;
         const effects = await this.executeUndo(found, manager);
-        await manager.update(ActionHistory, found.id, { isUndone: true });
+        await manager.update(
+          ActionHistory,
+          found.id,
+          afterData ? { isUndone: true, afterData } : { isUndone: true },
+        );
         return { action: found, afterCommit: effects };
       },
     );
@@ -1229,7 +1249,7 @@ export class ActionHistoryService {
         }
         const { effects, beforeData } = await this.executeRedo(found, manager);
         // A delete's redo may refresh the entry's snapshot of retirement plan
-        // links (`redoPlanLinks`): written with the flag, in this transaction,
+        // links or split history (`redoPlanLinks`): written with the flag, in this transaction,
         // so the next undo restores what was there at redo time.
         await manager.update(
           ActionHistory,
