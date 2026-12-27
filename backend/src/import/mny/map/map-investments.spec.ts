@@ -744,9 +744,39 @@ describe("mapInvestments", () => {
       );
     });
 
+    // Mid-term (act 25), measured on sample-moneyplus-regression.mny: the same
+    // cash payout, under the row's own income category, and nothing to confirm.
+    it("maps the cash mid-term capital-gain distribution act=25", () => {
+      const result = mapInvestments(
+        input({
+          transactions: transactionData({
+            transactions: [
+              invRow({
+                handle: 1,
+                action: MNY_ACTION.MT_CAPITAL_GAINS_DIST,
+                amount: -100.51,
+                category: 135,
+              }),
+            ],
+          }),
+        }),
+      );
+
+      expect(result.transactions).toHaveLength(1);
+      expect(result.transactions[0]).toMatchObject({
+        action: InvestmentAction.CAPITAL_GAIN_MEDIUM,
+        quantity: null,
+        totalAmount: 100.51,
+        cashAmount: 100.51,
+        cashAccountKey: "acct-11",
+        incomeCategoryHandle: 135,
+      });
+      expect(result.warnings).toEqual([]);
+    });
+
     /**
      * Money's reinvested capital-gain distributions (issue #1149): short-term
-     * (act 27) and long-term (act 29) buy the distribution straight back into
+     * (act 27), mid-term (act 28) and long-term (act 29) buy the distribution straight back into
      * the security -- a value, a position, and no cash leg. Issue #2962's
      * Money Plus file stores them exactly like act 9, so they map without the
      * unconfirmed-action warning.
@@ -755,6 +785,10 @@ describe("mapInvestments", () => {
       [
         MNY_ACTION.REINVEST_ST_CAPITAL_GAINS,
         InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
+      ],
+      [
+        MNY_ACTION.REINVEST_MT_CAPITAL_GAINS,
+        InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
       ],
       [
         MNY_ACTION.REINVEST_LT_CAPITAL_GAINS,

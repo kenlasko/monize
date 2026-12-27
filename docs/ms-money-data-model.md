@@ -431,8 +431,10 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | 15 | Add shares / open lots | yes | — | ADD_SHARES, or TRANSFER_IN when paired |
 | 16 | Remove shares / close lots | yes | — | REMOVE_SHARES, or TRANSFER_OUT when paired |
 | 24 | S-Term Cap Gains Dist, paid to cash | ? | — | CAPITAL_GAIN_SHORT + warning |
+| 25 | Mid-Term Cap Gains Dist, paid to cash | **no** | 2 of 2 | CAPITAL_GAIN_MEDIUM, amount from `TRN.amt` |
 | 26 | L-Term Cap Gains Dist, paid to cash | ? | — | CAPITAL_GAIN_LONG + warning |
 | 27 | Reinvest S-Term CG Dist | yes | **0 of 7** | REINVEST_CAPITAL_GAIN_SHORT |
+| 28 | Reinvest Mid-Term CG Dist | yes | **0 of 2** | REINVEST_CAPITAL_GAIN_MEDIUM |
 | 29 | Reinvest L-Term CG Dist | yes | **0 of 4** | REINVEST_CAPITAL_GAIN_LONG |
 | 30 | Redeem CD/Bond | ? | — | REDEEM + warning; proceeds from `TRN.amt` less `TRN_INV.amtInt`, which becomes a linked INTEREST row |
 | 32 / 33 | Share transfer in / out | yes | — | TRANSFER_IN / TRANSFER_OUT |
@@ -463,7 +465,9 @@ every transaction mapped through them carries a warning rather than a silent
 mapping. Code 8 is not one of them: `sample-moneyplus-regression.mny` has six,
 which Money's own register names Return of Capital. Each has a negative
 `TRN.amt`, no `TRN_INV` row and one `TRN_XFER` cash row, in the brokerage's cash
-or in another account.
+or in another account. Nor are 25 and 28, which the same file and register name
+Mid-Term Cap Gains Dist and Reinvest Mid-Term CG Dist, two rows each: 25 is
+stored as 8 is, 28 as the `act` 27 and 29 reinvestments are.
 
 `act` 4 is the code that graduated: its cash-only shape was measured on both
 Money Plus files, issue #1149 named it (Money's "Interest" activity, `IntInc` in

@@ -12,9 +12,9 @@ import { MnyParserService } from "./mny-parser.service";
  * (discussion #3337): 133 investment rows of 25 activities over stocks, funds,
  * bonds, CDs, indexes and options, and eight cash registers in BRL and USD.
  *
- * A row the import is known to get wrong is an `it.failing` that states what
- * Money says. Fixing the defect turns it red: make it a plain `it` in that
- * same commit, and never change the figure to what the import produces.
+ * The import agrees with both. If a row is ever found to disagree, state what
+ * Money says in an `it.failing`, and make it a plain `it` in the commit that
+ * fixes it; never change the figure to what the import produces.
  */
 describe("the Money Plus regression file against Money's own reports", () => {
   const parsed = new MnyParserService().parse({
@@ -62,8 +62,6 @@ describe("the Money Plus regression file against Money's own reports", () => {
     "2024-04-30 TST_BOND_USD": InvestmentAction.REDEEM,
     "2024-05-19 TST_OPCAO_USD": InvestmentAction.EXERCISE,
   };
-  /** Mid-term gains (act 25, 28): all skipped. */
-  const SKIPPED_MEMOS = ["MF-15", "OTH-15", "MF-18", "OTH-18"];
 
   const securities = new Map(
     parsed.securities.securities.map((security) => [security.handle, security]),
@@ -135,12 +133,10 @@ describe("the Money Plus regression file against Money's own reports", () => {
     ]);
   });
 
-  it("imports every other investment row as Money's activity and quantity", () => {
-    const expected = reported
-      .filter((row) => !SKIPPED_MEMOS.includes(row.memo))
-      .map(expectedRow);
+  it("imports every investment row as Money's activity and quantity", () => {
+    const expected = reported.map(expectedRow);
 
-    expect(expected).toHaveLength(129);
+    expect(expected).toHaveLength(133);
     expect([...importedRows].sort()).toEqual([...expected].sort());
   });
 
@@ -170,6 +166,29 @@ describe("the Money Plus regression file against Money's own reports", () => {
     });
   });
 
+  it("knows every activity code in the file", () => {
+    expect(
+      parsed.investments.warnings.filter(
+        ({ code }) => code === "unknownInvestmentAction",
+      ),
+    ).toEqual([]);
+    expect(parsed.investments.skipped).toBe(0);
+  });
+
+  // Mid-term gains: act 25 pays cash, act 28 buys shares and moves none.
+  it.each([
+    ["MF-15", InvestmentAction.CAPITAL_GAIN_MEDIUM, null, 100.51, 100.51],
+    ["OTH-15", InvestmentAction.CAPITAL_GAIN_MEDIUM, null, 100.74, 100.74],
+    ["MF-18", InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM, 2.54, 25.4, 0],
+    ["OTH-18", InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM, 2.77, 27.7, 0],
+  ])("imports %s as %s", (memo, action, quantity, total, cash) => {
+    expect(
+      parsed.investments.transactions.find(
+        (entry) => entry.description === memo && entry.action === action,
+      ),
+    ).toMatchObject({ quantity, totalAmount: total, cashAmount: cash });
+  });
+
   // Return of Capital (act 8). V185 is paid straight into a bank account.
   it.each([
     ["STK-06", usd1, 100.12],
@@ -195,30 +214,6 @@ describe("the Money Plus regression file against Money's own reports", () => {
       date: trade?.transactionDate,
       account,
       amount,
-    });
-  });
-
-  describe("known defects", () => {
-    // Plain, so a failure below is the import's and not a misread report.
-    it("states Money's side of each", () => {
-      expect(
-        reported
-          .filter((row) => SKIPPED_MEMOS.includes(row.memo))
-          .map((row) => row.activity)
-          .sort(),
-      ).toEqual([
-        "Mid-Term Cap Gains Dist",
-        "Mid-Term Cap Gains Dist",
-        "Reinvest Mid-Term CG Dist",
-        "Reinvest Mid-Term CG Dist",
-      ]);
-    });
-
-    it.failing.each(SKIPPED_MEMOS)("imports %s", (memo) => {
-      const row = reported.find((entry) => entry.memo === memo);
-      expect(importedRows).toContain(
-        expectedRow(row as (typeof reported)[number]),
-      );
     });
   });
 });

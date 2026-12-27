@@ -109,7 +109,7 @@ index option exercise. Each row's memo names its case (`STK-01`, `BND-02`).
 for byte: the investment report's totals and commissions are in BRL whatever the
 row's currency, and the account report's amounts are in the account's currency
 whatever its heading says. `mny-regression-fixture.spec.ts` compares the import
-with both, and lists what the import still gets wrong as `it.failing`.
+with both, row by row and balance by balance.
 
 `sample-moneyplus-regression.mny`, `sample-money2000-de.mny` and
 `sample-money2000-de-investments.mny` are not byte-identical to their authors'

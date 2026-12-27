@@ -164,6 +164,12 @@ export const MNY_ACTION = {
    */
   ST_CAPITAL_GAINS_DIST: 24,
   /**
+   * Money's "Mid-Term Cap Gains Dist": cash in, no `TRN_INV` row, no lot.
+   * Measured on `sample-moneyplus-regression.mny`, where Money's own register
+   * names both rows. Money 2000's equivalent is 7.
+   */
+  MT_CAPITAL_GAINS_DIST: 25,
+  /**
    * Money's "L-Term Cap Gains Dist": a long-term capital-gain distribution
    * paid out to a cash account. Issue #1149; QIF `CGLong`.
    */
@@ -176,6 +182,11 @@ export const MNY_ACTION = {
    * cash counterpart.
    */
   REINVEST_ST_CAPITAL_GAINS: 27,
+  /**
+   * Money's "Reinvest Mid-Term CG Dist": the mid-term twin of `act` 27, stored
+   * the same way and opening a lot. Measured as `act` 25 is, on two rows.
+   */
+  REINVEST_MT_CAPITAL_GAINS: 28,
   /**
    * Money's "Reinvest L-Term CG Dist": the long-term twin of `act` 27, and
    * stored the same way. Issue #1149; QIF `ReinvLg`.
@@ -253,10 +264,15 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
   [MNY_ACTION.OPTION_EXERCISE, InvestmentAction.OPTION_EXERCISE],
   [MNY_ACTION.OPTION_EXPIRE, InvestmentAction.OPTION_EXPIRE],
   [MNY_ACTION.ST_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_SHORT],
+  [MNY_ACTION.MT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_MEDIUM],
   [MNY_ACTION.LT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_LONG],
   [
     MNY_ACTION.REINVEST_ST_CAPITAL_GAINS,
     InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
+  ],
+  [
+    MNY_ACTION.REINVEST_MT_CAPITAL_GAINS,
+    InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
   ],
   [
     MNY_ACTION.REINVEST_LT_CAPITAL_GAINS,
@@ -320,12 +336,13 @@ export const MNY_UNCONFIRMED_ACTIONS: ReadonlySet<number> = new Set([
  * PR #192 issue 4.
  *
  * `act` 3 and 4 are measured: every such row in both Money Plus files is
- * absent from `TRN_INV`. So is `act` 8, on the regression sample. The `act`
- * 24 / 26 cash capital-gain distributions are inferred to share the shape --
- * they are cash payouts exactly like 3 and 4, and no available file carries
- * one to measure. So are `act` 6 and 7, whose Money 2000 equivalents are
- * measured without one. Membership here only suppresses the missing-detail
- * warning; a detail row, if a file does supply one, is still read and used.
+ * absent from `TRN_INV`. So are `act` 8 and 25, on the regression sample. The
+ * `act` 24 / 26 cash capital-gain distributions are inferred to share the
+ * shape -- they are cash payouts exactly like 3 and 4, and no available file
+ * carries one to measure. So are `act` 6 and 7, whose Money 2000 equivalents
+ * are measured without one. Membership here only suppresses the
+ * missing-detail warning; a detail row, if a file does supply one, is still
+ * read and used.
  */
 const CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
   MNY_ACTION.DIVIDEND,
@@ -334,6 +351,7 @@ const CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
   MNY_ACTION.OTHER_EXPENSE,
   MNY_ACTION.RETURN_OF_CAPITAL,
   MNY_ACTION.ST_CAPITAL_GAINS_DIST,
+  MNY_ACTION.MT_CAPITAL_GAINS_DIST,
   MNY_ACTION.LT_CAPITAL_GAINS_DIST,
 ]);
 
@@ -392,7 +410,7 @@ export function isUnconfirmedInvestmentAction(
 
 /**
  * False for the actions that carry no `TRN_INV` row -- the cash distributions.
- * Files confirm the measured half: every `act` 3, `act` 4 and `act` 8 row is
+ * Files confirm the measured half: every `act` 3, 4, 8 and 25 row is
  * absent from `TRN_INV`, and every other action they contain has a row
  * there. The `act` 6, 7, 24 and 26 members are inferred from moving cash and
  * no shares; see `CASH_ONLY_ACTIONS`.

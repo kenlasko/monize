@@ -208,10 +208,15 @@ describe("mapInvestmentAction", () => {
     [MNY_ACTION.RETURN_OF_CAPITAL, InvestmentAction.RETURN_OF_CAPITAL],
     [MNY_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
     [MNY_ACTION.ST_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_SHORT],
+    [MNY_ACTION.MT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_MEDIUM],
     [MNY_ACTION.LT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_LONG],
     [
       MNY_ACTION.REINVEST_ST_CAPITAL_GAINS,
       InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
+    ],
+    [
+      MNY_ACTION.REINVEST_MT_CAPITAL_GAINS,
+      InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
     ],
     [
       MNY_ACTION.REINVEST_LT_CAPITAL_GAINS,
@@ -377,8 +382,8 @@ describe("mapInvestmentAction", () => {
     // Money Plus file stores them exactly as it stores act 9. The rest of the
     // issue-#1149 family (10, 24, 26, 30) stays flagged until a file measures
     // its TRN_INV shape, as are 6 and 7, which are known by name
-    // only (issues #3323 and #3297). 8 is absent: the regression sample
-    // measures it and Money's own register names it.
+    // only (issues #3323 and #3297). 8, 25 and 28 are absent: the
+    // regression sample measures them and Money's own register names them.
     expect([...MNY_UNCONFIRMED_ACTIONS].sort((a, b) => a - b)).toEqual([
       MNY_ACTION.REINVEST_ALT,
       MNY_ACTION.OTHER_INCOME,
@@ -407,6 +412,12 @@ describe("mapInvestmentAction", () => {
     expect(hasInvestmentDetail(MNY_ACTION.OTHER_EXPENSE, "moneyPlus")).toBe(
       false,
     );
+    expect(
+      hasInvestmentDetail(MNY_ACTION.MT_CAPITAL_GAINS_DIST, "moneyPlus"),
+    ).toBe(false);
+    expect(
+      hasInvestmentDetail(MNY_ACTION.REINVEST_MT_CAPITAL_GAINS, "moneyPlus"),
+    ).toBe(true);
     expect(hasInvestmentDetail(MNY_ACTION.RETURN_OF_CAPITAL, "moneyPlus")).toBe(
       false,
     );
