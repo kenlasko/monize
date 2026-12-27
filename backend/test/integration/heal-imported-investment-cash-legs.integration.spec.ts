@@ -451,6 +451,45 @@ describe("heal_imported_investment_cash_legs (integration, issue #3318)", () => 
     });
   });
 
+  /** The edit wrote the cash at 1; the original was converted at 1.37. */
+  const seedDoubledAtOne = async (securityCurrency: string) => {
+    const seeded = await seedDoubled({}, { named: 100, other: 137 });
+    await dataSource.query(
+      "UPDATE transactions SET exchange_rate = 1.37 WHERE id = $1",
+      [seeded.otherId],
+    );
+    const [{ id: security }] = (await dataSource.query(
+      `INSERT INTO securities (user_id, symbol, name, currency_code)
+       VALUES ($1, 'ACME', 'Acme', $2) RETURNING id`,
+      [userId, securityCurrency],
+    )) as { id: string }[];
+    await dataSource.query(
+      "UPDATE investment_transactions SET security_id = $2 WHERE id = $1",
+      [seeded.tradeId, security],
+    );
+    await setBalances(237, 0);
+    return seeded;
+  };
+
+  it("repairs a doubled entry at a rate of 1 when its security is in the cash account's currency", async () => {
+    const { tradeId, namedId, otherId } = await seedDoubledAtOne("CAD");
+
+    expect(await heal()).toEqual([
+      { investment_id: tradeId, outcome: "repaired" },
+    ]);
+    expect(await cashLegOf(tradeId)).toBe(namedId);
+    expect(await transactionOf(otherId)).toBeUndefined();
+    expect(await balances()).toEqual({ cash: 100, brokerage: 0 });
+  });
+
+  it("leaves a doubled entry at a rate of 1 when its security is in another currency", async () => {
+    const { tradeId, otherId } = await seedDoubledAtOne("USD");
+
+    expect(await heal()).toEqual([{ investment_id: tradeId, outcome: "rate" }]);
+    expect(await transactionOf(otherId)).toBeDefined();
+    expect(await balances()).toEqual({ cash: 237, brokerage: 0 });
+  });
+
   it("leaves a doubled entry whose cash went unconverted into a third currency", async () => {
     const { tradeId, namedId, otherId } = await seedFunded({
       named: -100,

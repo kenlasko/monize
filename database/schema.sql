@@ -8155,6 +8155,7 @@ BEGIN
                it.user_id AS owner_id,
                it.status = 'VOID' AS trade_void,
                named.account_id <> it.account_id AS doubled,
+               s.currency_code AS security_currency,
                COALESCE(s.currency_code, a.currency_code) AS trade_currency,
                named AS named_row,
                other AS other_row
@@ -8255,9 +8256,13 @@ BEGIN
 
         -- The old importer kept the conversion rate on the cash row alone, so
         -- an edit that named none wrote the amount unconverted, at 1. The
-        -- original is then the only row that knows a rate. Rows in two
-        -- currencies do not share one, so there the trade's currency decides.
+        -- original is then the only row that knows a rate. 1 is the real rate
+        -- when the security is in the cash row's currency, as after an edit that
+        -- changed the security. An entry with no security does not say what its
+        -- amount was in: the original's rate decides, or for rows in two
+        -- currencies, which share none, the brokerage's currency.
         IF h.doubled AND v_kept.exchange_rate = 1
+           AND h.security_currency IS DISTINCT FROM v_kept.currency_code
            AND (CASE WHEN v_kept.currency_code = v_gone.currency_code
                      THEN v_gone.exchange_rate <> 1
                      ELSE v_kept.currency_code <> h.trade_currency
