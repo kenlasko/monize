@@ -22,10 +22,10 @@
 --     transaction_id names (#2370), so it moved the brokerage-side row beside
 --     the original cash row, and the cash counts twice. Both rows are then in
 --     one cash account, which no other writer produces; or, when the edit also
---     chose a funding account, the named row is there and the original is in the
---     brokerage's linked cash account. The latter is matched only when both
---     amounts have one sign, since the sides of a real transfer have opposite
---     ones. The named row holds what the edit wrote and stays; the original is
+--     chose a funding account or another brokerage, in two. The latter is
+--     matched only when both amounts have one sign: the sides of a real transfer
+--     have opposite ones, and a Money import can have a trade name one of them.
+--     The named row holds what the edit wrote and stays; the original is
 --     deleted.
 --
 -- The row that stays is no longer a transfer; it takes the tags of the deleted
@@ -42,8 +42,8 @@
 -- to the row that would go ('attached'), when the trade and the cash row
 -- disagree about VOID in a way the rows do not settle ('void'), when a
 -- reconciled cash row would be voided or deleted ('reconciled'), or when a
--- doubled entry's edit wrote its cash at a rate of 1 where the original holds
--- the real one ('rate').
+-- doubled entry's edit wrote its cash at a rate of 1 that is not the real one
+-- ('rate').
 --
 -- Rollout: a pod of the previous release reads and writes the repaired shape,
 -- which is the one it writes itself. The matched rows are locked before they
@@ -72,12 +72,14 @@ BEGIN
                it.user_id AS owner_id,
                it.status = 'VOID' AS trade_void,
                named.account_id <> it.account_id AS doubled,
+               COALESCE(s.currency_code, a.currency_code) AS trade_currency,
                named AS named_row,
                other AS other_row
           FROM investment_transactions it
           JOIN accounts a ON a.id = it.account_id
           JOIN transactions named ON named.id = it.transaction_id
           JOIN transactions other ON other.id = named.linked_transaction_id
+          LEFT JOIN securities s ON s.id = it.security_id
          WHERE (p_user_id IS NULL OR it.user_id = p_user_id)
            AND a.account_sub_type = 'INVESTMENT_BROKERAGE'
            AND a.shared_expense_group_id IS NULL
@@ -87,9 +89,9 @@ BEGIN
                          AND other.account_id <> it.account_id
                     WHEN other.account_id = named.account_id
                     THEN true
-                    -- The sides of a real transfer have opposite signs.
-                    ELSE named.account_id = it.funding_account_id
-                         AND other.account_id = a.linked_account_id
+                    -- The sides of a real transfer have opposite signs, and a
+                    -- Money import can have a trade name one of them.
+                    ELSE named.amount <> 0
                          AND sign(named.amount) = sign(other.amount)
                END
            AND named.user_id = it.user_id
@@ -170,10 +172,13 @@ BEGIN
 
         -- The old importer kept the conversion rate on the cash row alone, so
         -- an edit that named none wrote the amount unconverted, at 1. The
-        -- original is then the only row that knows the rate. Rates into two
-        -- currencies say nothing about each other.
-        IF h.doubled AND v_kept.currency_code = v_gone.currency_code
-           AND v_kept.exchange_rate = 1 AND v_gone.exchange_rate <> 1
+        -- original is then the only row that knows a rate. Rows in two
+        -- currencies do not share one, so there the trade's currency decides.
+        IF h.doubled AND v_kept.exchange_rate = 1
+           AND (CASE WHEN v_kept.currency_code = v_gone.currency_code
+                     THEN v_gone.exchange_rate <> 1
+                     ELSE v_kept.currency_code <> h.trade_currency
+                END)
         THEN
             outcome := 'rate';
             RETURN NEXT;

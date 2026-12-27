@@ -433,6 +433,41 @@ describe("heal_imported_investment_cash_legs (integration, issue #3318)", () => 
     expect(balance).toBe(0);
   });
 
+  it("repairs a doubled entry whose edit moved the trade to another brokerage", async () => {
+    const second = await seedAccounts(userId);
+    const { tradeId, namedId, otherId } = await seedPair(
+      { accountId: second.cash, amount: 100 },
+      { accountId: cashId, amount: 100 },
+      { brokerage: second.brokerage },
+    );
+
+    expect(await heal()).toEqual([
+      { investment_id: tradeId, outcome: "repaired" },
+    ]);
+    expect(await transactionOf(otherId)).toBeUndefined();
+    expect(await transactionOf(namedId)).toMatchObject({
+      account_id: second.cash,
+      linked_transaction_id: null,
+    });
+  });
+
+  it("leaves a doubled entry whose cash went unconverted into a third currency", async () => {
+    const { tradeId, namedId, otherId } = await seedFunded({
+      named: -100,
+      other: -137,
+    });
+    await dataSource.query(
+      `UPDATE transactions SET
+         currency_code = CASE id WHEN $1::uuid THEN 'EUR' ELSE currency_code END,
+         exchange_rate = CASE id WHEN $1::uuid THEN 1 ELSE 1.37 END
+       WHERE id IN ($1, $2)`,
+      [namedId, otherId],
+    );
+
+    expect(await heal()).toEqual([{ investment_id: tradeId, outcome: "rate" }]);
+    expect(await transactionOf(otherId)).toBeDefined();
+  });
+
   it("leaves a real transfer between the funding and the cash account", async () => {
     const { namedId, otherId } = await seedFunded({ named: -100, other: 100 });
 
