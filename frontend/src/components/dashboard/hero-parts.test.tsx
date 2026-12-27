@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@/test/render';
 import { createPortal } from 'react-dom';
 import {
-  HEADLINE_MASK,
+  HERO_FIGURE_MASK,
   HeroHeadline,
   HeroPanelActiveContext,
 } from './hero-parts';
@@ -17,7 +17,9 @@ vi.mock('@/hooks/useCollapsingHeaderTitle', async (importOriginal) => ({
   },
 }));
 
-const collapsed = { title: 'Net worth', figure: '$1.00' };
+const collapsed = { title: 'Net worth', figure: '$1.00', change: { text: '1.2%', up: true } };
+const HIDE = 'Hide the amounts in this section';
+const SHOW = 'Show the amounts in this section';
 
 describe('HeroHeadline', () => {
   beforeEach(() => {
@@ -66,28 +68,29 @@ describe('HeroHeadline masked', () => {
     renderHeadline();
     expect(screen.getByTestId('dashboard-hero-headline')).toHaveTextContent('$1.00');
     expect(screen.queryByTestId('dashboard-hero-mask')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hide Net worth' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: HIDE })).toBeInTheDocument();
   });
 
   it('masks, in the app header too, without the red that would say it is negative', () => {
     renderHeadline(true);
     const headline = screen.getByTestId('dashboard-hero-headline');
-    expect(headline).toHaveTextContent(HEADLINE_MASK);
+    expect(headline).toHaveTextContent(HERO_FIGURE_MASK);
     expect(headline).not.toHaveTextContent('$1.00');
     expect(headline.className).not.toContain('text-red-600');
-    expect(collapsingTitle).toHaveBeenLastCalledWith({ ...collapsed, figure: HEADLINE_MASK, figurePartial: false });
+    // The change beside the header's figure is an amount too.
+    expect(collapsingTitle).toHaveBeenLastCalledWith({ title: 'Net worth', figure: HERO_FIGURE_MASK, figurePartial: false });
   });
 
   it('reveals from the eye, and hides again from the eye, in this browser', () => {
     renderHeadline(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Show Net worth' }));
+    fireEvent.click(screen.getByRole('button', { name: SHOW }));
     const headline = screen.getByTestId('dashboard-hero-headline');
     expect(headline).toHaveTextContent('$1.00');
     expect(headline.className).toContain('text-red-600');
     expect(collapsingTitle).toHaveBeenLastCalledWith(collapsed);
     expect(useHeroMaskStore.getState().hidden).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hide Net worth' }));
+    fireEvent.click(screen.getByRole('button', { name: HIDE }));
     expect(screen.getByTestId('dashboard-hero-mask')).toBeInTheDocument();
     expect(useHeroMaskStore.getState().hidden).toBe(true);
   });
@@ -97,7 +100,7 @@ describe('HeroHeadline masked', () => {
     fireEvent.click(screen.getByTestId('dashboard-hero-mask'));
     expect(screen.getByTestId('dashboard-hero-headline')).toHaveTextContent('$1.00');
     fireEvent.click(screen.getByText('$1.00'));
-    expect(screen.getByTestId('dashboard-hero-headline')).toHaveTextContent(HEADLINE_MASK);
+    expect(screen.getByTestId('dashboard-hero-headline')).toHaveTextContent(HERO_FIGURE_MASK);
   });
 
   it('leaves a control inside the figure to its own tap', () => {
@@ -120,9 +123,9 @@ describe('HeroHeadline masked', () => {
         </HeroHeadline>
       </>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Hide Net worth' }));
+    fireEvent.click(screen.getAllByRole('button', { name: HIDE })[0]);
     expect(screen.getAllByTestId('dashboard-hero-mask')).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Show Portfolio value' }));
+    fireEvent.click(screen.getAllByRole('button', { name: SHOW })[1]);
     expect(screen.queryByTestId('dashboard-hero-mask')).not.toBeInTheDocument();
   });
 });

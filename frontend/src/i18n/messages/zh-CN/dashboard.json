@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {手动支付} other {自动入账}}",
       "record": "{kind, select, deposit {记录存款} transfer {记录转账} reminder {记录} other {记录付款}}"
     },
-    "revealFigure": "显示{name}",
-    "hideFigure": "隐藏{name}"
+    "showAmounts": "显示此区域的金额",
+    "hideAmounts": "隐藏此区域的金额",
+    "amountHidden": "（金额已隐藏）",
+    "historyLabelHidden": "按月净资产，金额已隐藏"
   },
   "trivia": {
     "title": "趣闻",
@@ -381,8 +383,9 @@
     "empty": "在提醒窗口内没有逾期或即将到来的账单、存款或转账。",
     "postTransaction": "过账此交易",
     "manual": "手动",
-    "negativeBalanceWarning": "此交易将导致账户余额低于零",
-    "negativeBalanceLegend": "会使账户余额低于零",
+    "overdraftOn": "{date}将使{account}的余额变为 {balance}",
+    "overdraftWhenPosted": "过账后将使{account}的余额变为 {balance}",
+    "overdraftUnchecked": "无法加载日期晚于今天的全部交易，因此会使{accounts}余额变为负数的账单可能没有标记。请重新加载仪表板后重试。",
     "moreItems": "+{count} 条",
     "overdue": "已逾期",
     "today": "今天",
@@ -571,10 +574,10 @@
     },
     "hero": {
       "title": "仪表板概览区",
-      "description": "问候语下方的开场数据和图表:显示您的净资产、您的投资组合,或选择“自动”每分钟在两者之间切换。",
+      "description": "问候语下方的开场数据和图表:显示您的净资产、您的投资组合,或选择“自动”每分钟在两者之间切换，直到您自行切换为止。",
       "show": "显示仪表板概览区",
       "maskHeadline": "每次访问开始时隐藏金额",
-      "maskHeadlineScope": "即使上次显示过，净资产和投资组合价值每次打开时都会隐藏。点击金额旁的眼睛图标可随时隐藏或显示。仅适用于此浏览器，因此手机可以隐藏，而电脑仍然显示。",
+      "maskHeadlineScope": "即使上次显示过，概览区的所有金额每次打开时都会隐藏：大号金额、其周围的数字以及图表上的数值。下方的小组件仍会显示各自的金额。点击大号金额旁的眼睛图标可随时隐藏或显示。仅适用于此浏览器，因此手机可以隐藏，而电脑仍然显示。",
       "range": "图表",
       "set": "显示",
       "sets": {

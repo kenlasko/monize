@@ -124,8 +124,26 @@ export function HeroCaption({ children }: { children: ReactNode }) {
   );
 }
 
-/** What stands in the headline figure's place while it is masked. */
-export const HEADLINE_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022';
+/** What stands in a figure's place while the hero's amounts are hidden. */
+export const HERO_FIGURE_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022';
+
+/**
+ * One figure of the hero, masked while the eye hides them. Every amount and
+ * return around the headline goes through this, in every style, along with the
+ * marker and the reason a figure carries; the headline masks itself because it
+ * is also what the eye and a tap act on.
+ */
+export function HeroFigure({ children }: { children: ReactNode }) {
+  const t = useTranslations('dashboard');
+  const hidden = useHeroMaskStore((s) => s.hidden);
+  if (!hidden) return children;
+  return (
+    <span data-testid="dashboard-hero-figure-mask">
+      <span aria-hidden="true">{HERO_FIGURE_MASK}</span>
+      <span className="sr-only">{t('hero.amountHidden')}</span>
+    </span>
+  );
+}
 
 /**
  * A tap on the revealed figure masks it again, unless it landed on a control
@@ -142,9 +160,9 @@ function tapOwnedElsewhere(event: MouseEvent<HTMLElement>): boolean {
 
 /**
  * The hero's headline figure, with the eye beside it that hides or shows it.
- * Hidden or shown is this browser's (`useHeroMaskStore`), one flag for both
- * sets, so hiding net worth hides the portfolio value too; a tap on the figure
- * or its mask does what the eye does.
+ * Hidden or shown is this browser's (`useHeroMaskStore`), one flag for every
+ * amount in both sets (`HeroFigure`, the charts); a tap on the figure or its
+ * mask does what the eye does.
  */
 export function HeroHeadline({
   negative,
@@ -163,9 +181,12 @@ export function HeroHeadline({
   const active = useContext(HeroPanelActiveContext);
   const masked = useHeroMaskStore((s) => s.hidden);
   const setHidden = useHeroMaskStore((s) => s.setHidden);
-  // The header repeats the figure, so it repeats the mask too; the partial
-  // marker would say something about a figure the reader has not opened.
-  const offered = masked ? { ...collapsed, figure: HEADLINE_MASK, figurePartial: false } : collapsed;
+  // The header repeats the figure, so it repeats the mask too, without the
+  // change beside it; the partial marker would say something about a figure the
+  // reader has not opened.
+  const offered = masked
+    ? { ...collapsed, figure: HERO_FIGURE_MASK, figurePartial: false, change: undefined }
+    : collapsed;
   const ref = useCollapsingHeaderTitle<HTMLDivElement>(active ? offered : null);
 
   const hideOnTap = (event: MouseEvent<HTMLElement>) => {
@@ -178,7 +199,7 @@ export function HeroHeadline({
   // marker's info button sits inside it.
   const figure = masked ? (
     <span onClick={() => setHidden(false)} className="cursor-pointer" data-testid="dashboard-hero-mask">
-      <span aria-hidden="true">{HEADLINE_MASK}</span>
+      <span aria-hidden="true">{HERO_FIGURE_MASK}</span>
     </span>
   ) : (
     <span onClick={hideOnTap} className="cursor-pointer" data-testid="dashboard-hero-revealed">
@@ -201,8 +222,8 @@ export function HeroHeadline({
         <button
           type="button"
           onClick={() => setHidden(!masked)}
-          aria-label={t(masked ? 'hero.revealFigure' : 'hero.hideFigure', { name: collapsed.title })}
-          title={t(masked ? 'hero.revealFigure' : 'hero.hideFigure', { name: collapsed.title })}
+          aria-label={t(masked ? 'hero.showAmounts' : 'hero.hideAmounts')}
+          title={t(masked ? 'hero.showAmounts' : 'hero.hideAmounts')}
           data-testid="dashboard-hero-eye"
           className="flex-shrink-0 rounded-md p-1 text-gray-400 transition-colors hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:text-gray-500 dark:hover:text-gray-300"
         >
@@ -229,8 +250,17 @@ export function HeroSubFigures({ children }: { children: ReactNode }) {
 /**
  * A signed figure beside the headline: green rising, red falling, the arrow
  * decoration only (the caller's text says the direction, or the sign does).
+ * Hidden, neither the arrow nor the colour is left to say it.
  */
 export function HeroPill({ up, children }: { up: boolean; children: ReactNode }) {
+  const hidden = useHeroMaskStore((s) => s.hidden);
+  if (hidden) {
+    return (
+      <HeroPillUnknown>
+        <HeroFigure>{children}</HeroFigure>
+      </HeroPillUnknown>
+    );
+  }
   return (
     <span
       data-testid="dashboard-hero-pill"
@@ -293,6 +323,8 @@ function HeroTooltip({
  * chart's dismissable bubbles. A dismissal is keyed by the value it marked, so
  * a new extreme (another window, a new point) shows its bubble again; it is not
  * persisted. Values are plotted as given, never rounded to whole units.
+ * `hideAmounts` leaves the line and its dates, and nothing that reads a value:
+ * no bubbles, no tooltip.
  */
 export function HeroAreaChart({
   points,
@@ -300,12 +332,15 @@ export function HeroAreaChart({
   gradientId,
   formatTick,
   formatTooltipKey,
+  hideAmounts = false,
 }: {
   points: HeroChartPoint[];
   currency: string;
   gradientId: string;
   formatTick: (key: string) => string;
   formatTooltipKey: (key: string) => string;
+  /** The dashboard hero's eye; the investment account page's chart has none. */
+  hideAmounts?: boolean;
 }) {
   const tc = useTranslations('common');
   const { formatCurrency, formatCurrencyAxis, formatCurrencyFlag } = useNumberFormat();
@@ -366,22 +401,24 @@ export function HeroAreaChart({
           tickFormatter={formatTick}
         />
         <YAxis hide domain={yDomain} tickFormatter={(v: number) => formatCurrencyAxis(v, currency)} />
-        <Tooltip
-          content={
-            <HeroTooltip
-              formatValue={(v) => formatCurrency(v, currency)}
-              formatKey={formatTooltipKey}
-            />
-          }
-          cursor={{ stroke: chartColors.grid, strokeDasharray: '3 4' }}
-        />
+        {!hideAmounts && (
+          <Tooltip
+            content={
+              <HeroTooltip
+                formatValue={(v) => formatCurrency(v, currency)}
+                formatKey={formatTooltipKey}
+              />
+            }
+            cursor={{ stroke: chartColors.grid, strokeDasharray: '3 4' }}
+          />
+        )}
         <Area
           type="monotone"
           dataKey="value"
           stroke={chartColors.primary}
           strokeWidth={2.25}
           fill={`url(#${gradientId})`}
-          dot={renderFlagDots}
+          dot={hideAmounts ? false : renderFlagDots}
           activeDot={ChartActiveDot}
           isAnimationActive={false}
         />

@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {płacone ręcznie} other {księgowane automatycznie}}",
       "record": "{kind, select, deposit {Zapisz wpłatę} transfer {Zapisz przelew} reminder {Zapisz} other {Zapisz płatność}}"
     },
-    "revealFigure": "Pokaż: {name}",
-    "hideFigure": "Ukryj: {name}"
+    "showAmounts": "Pokaż kwoty w tej sekcji",
+    "hideAmounts": "Ukryj kwoty w tej sekcji",
+    "amountHidden": "(kwota ukryta)",
+    "historyLabelHidden": "Wartość netto według miesięcy, kwoty ukryte"
   },
   "trivia": {
     "title": "Ciekawostki",
@@ -381,8 +383,9 @@
     "empty": "Brak zaległych lub nadchodzących rachunków, wpłat czy przelewów w ich oknach przypomnień.",
     "postTransaction": "Zaksięguj tę transakcję",
     "manual": "Ręczne",
-    "negativeBalanceWarning": "Ta transakcja spowoduje, że saldo konta spadnie poniżej zera",
-    "negativeBalanceLegend": "Obniża saldo konta poniżej zera",
+    "overdraftOn": "{date} saldo konta {account} spadnie do {balance}",
+    "overdraftWhenPosted": "Po zaksięgowaniu saldo konta {account} spadnie do {balance}",
+    "overdraftUnchecked": "Nie udało się wczytać wszystkich transakcji z datą późniejszą niż dzisiejsza, więc rachunek, po którym saldo {accounts} spadłoby poniżej zera, może nie być oznaczony. Odśwież pulpit, aby spróbować ponownie.",
     "moreItems": "+{count} więcej",
     "overdue": "Zaległe",
     "today": "Dzisiaj",
@@ -571,10 +574,10 @@
     },
     "hero": {
       "title": "Nagłówek pulpitu",
-      "description": "Pierwsze liczby i wykres pod powitaniem: Twoja wartość netto, Twój portfel lub Auto, które co minutę przełącza je między sobą.",
+      "description": "Pierwsze liczby i wykres pod powitaniem: Twoja wartość netto, Twój portfel lub Auto, które co minutę przełącza je między sobą, dopóki nie przełączysz ich samodzielnie.",
       "show": "Pokaż nagłówek pulpitu",
       "maskHeadline": "Ukrywaj kwoty na początku każdej wizyty",
-      "maskHeadlineScope": "Wartość netto i wartość portfela otwierają się za każdym razem ukryte, nawet jeśli ostatnio je pokazano. Oko obok kwoty ukrywa ją lub pokazuje w dowolnej chwili. Dotyczy tylko tej przeglądarki, więc telefon może je ukrywać, a komputer pokazywać.",
+      "maskHeadlineScope": "Wszystkie kwoty w nagłówku otwierają się za każdym razem ukryte, nawet jeśli ostatnio je pokazano: duża kwota, liczby wokół niej i wartości na wykresie. Widżety poniżej nadal pokazują swoje kwoty. Oko obok dużej kwoty ukrywa je lub pokazuje w dowolnej chwili. Dotyczy tylko tej przeglądarki, więc telefon może je ukrywać, a komputer pokazywać.",
       "range": "Wykres",
       "set": "Pokaż",
       "sets": {

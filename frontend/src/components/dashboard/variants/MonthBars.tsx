@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { computeMinMaxFlagIndices } from '@/components/investments/portfolio-chart-utils';
 import type { HeroChartPoint } from '../hero-parts';
 
@@ -14,7 +15,8 @@ const HEIGHT = 232;
  * The Pebble hero's history: a rounded bar per month from zero, the current
  * month in the accent, the highest, lowest and latest named above their bars.
  * Drawn for a dark block (the hero inverts), so its fills are the ramp steps
- * a light card would use, which the inversion turns around.
+ * a light card would use, which the inversion turns around. While the hero's
+ * amounts are hidden the bars and their months stay, and no value is named.
  */
 export function MonthBars({
   points,
@@ -27,6 +29,7 @@ export function MonthBars({
 }) {
   const t = useTranslations('dashboard');
   const { formatCurrencyAxis, formatCurrencyFlag } = useNumberFormat();
+  const hideAmounts = useHeroMaskStore((s) => s.hidden);
   const known = points.flatMap((p) => (p.value === null ? [] : [p.value]));
   if (points.length === 0 || known.length === 0) return null;
 
@@ -41,8 +44,9 @@ export function MonthBars({
   const last = points.length - 1;
   const labelEvery = Math.ceil(points.length / 13);
   const latest = points[last].value;
-  const summary =
-    flags.show && latest !== null
+  const summary = hideAmounts
+    ? t('hero.historyLabelHidden')
+    : flags.show && latest !== null
       ? t('hero.historyLabel', {
           high: formatCurrencyFlag(points[flags.maxIndex].value ?? 0, currency),
           low: formatCurrencyFlag(points[flags.minIndex].value ?? 0, currency),
@@ -61,7 +65,8 @@ export function MonthBars({
         const height = Math.max(Math.abs(y0 - yv), barWidth);
         const barTop = point.value >= 0 ? y0 - height : y0;
         const isLast = i === last;
-        const named = isLast || (flags.show && (i === flags.maxIndex || i === flags.minIndex));
+        const named =
+          !hideAmounts && (isLast || (flags.show && (i === flags.maxIndex || i === flags.minIndex)));
         return (
           <g key={point.key}>
             <rect

@@ -1,4 +1,4 @@
-import { addDays, differenceInDays, format } from 'date-fns';
+import { addDays, differenceInDays, differenceInMonths, format } from 'date-fns';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { parseLocalDate } from '@/lib/utils';
 import {
@@ -13,19 +13,21 @@ import type { UpcomingStrip, UpcomingStripDay } from './variants/upcoming-bills-
  * The scheduled occurrences the dashboard lists, in the order it lists them:
  * active schedules only, by next due date, manual ones first on a shared day so
  * they survive truncation. Under `showAll` every active schedule's next
- * occurrence is in; otherwise only what is overdue or inside its own reminder
- * window. Written once so the Upcoming Bills widget and the hero's "next up"
- * card can never disagree about which occurrence comes next.
+ * occurrence is in; otherwise what is overdue or inside its own reminder window,
+ * plus the schedules in `alwaysListed` (the ones that overdraw an account).
+ * Written once so the Upcoming Bills widget and the hero's "next up" card can
+ * never disagree about which occurrence comes next.
  */
 export function upcomingOccurrences(
   scheduledTransactions: readonly ScheduledTransaction[],
   today: Date,
   showAll: boolean,
+  alwaysListed: ReadonlySet<string> = new Set(),
 ): ScheduledTransaction[] {
   return scheduledTransactions
     .filter((st) => {
       if (!st.isActive) return false;
-      if (showAll) return true;
+      if (showAll || alwaysListed.has(st.id)) return true;
       const dueDate = parseLocalDate(nextOccurrenceDueDate(st));
       const daysUntil = differenceInDays(dueDate, today);
       // Include overdue items (daysUntil < 0) and items within their reminder window
@@ -43,6 +45,36 @@ export function upcomingOccurrences(
       if (aAuto && !bAuto) return 1;
       return 0;
     });
+}
+
+/**
+ * The occurrences that fit the list's `maxItems`, in their own order. Those in
+ * `reserved` take their places first, so the bill that overdraws an account is
+ * not the one cut off behind "+N more"; the rest fill what is left, soonest
+ * first.
+ */
+export function fitOccurrences(
+  occurrences: readonly ScheduledTransaction[],
+  maxItems: number,
+  reserved: ReadonlySet<string>,
+): ScheduledTransaction[] {
+  const kept = new Set(
+    [
+      ...occurrences.filter((st) => reserved.has(st.id)),
+      ...occurrences.filter((st) => !reserved.has(st.id)),
+    ]
+      .slice(0, maxItems)
+      .map((st) => st.id),
+  );
+  return occurrences.filter((st) => kept.has(st.id));
+}
+
+/**
+ * How a due date is written in a row's text: with its year once it is far enough
+ * off that the day and month alone would read as the coming one.
+ */
+export function dueDatePattern(dueDate: string, today: Date): 'MMM d' | 'MMM d, yyyy' {
+  return differenceInMonths(parseLocalDate(dueDate), today) >= 11 ? 'MMM d, yyyy' : 'MMM d';
 }
 
 /** How many days the dashboard's two-week strip covers, today included. */

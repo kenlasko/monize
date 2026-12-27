@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import {
   addMonths,
   differenceInDays,
@@ -10,8 +10,7 @@ import {
   subMonths,
 } from 'date-fns';
 import { CalendarDaysIcon, ListBulletIcon } from '@heroicons/react/24/outline';
-import { ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
-import { scheduleOccurrenceSlots } from '@/lib/forecast';
+import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -26,22 +25,20 @@ import {
   nextOccurrenceAutoPosts,
   nextOccurrenceDueDate,
   nextOccurrenceEffectiveAmount,
-  occurrenceEffectiveAmount,
-  occurrenceTransferCredits,
-  estimatedOccurrenceAmount,
   occurrenceFollowsEstimate,
-  occurrenceSettlementAccountId,
 } from '@/lib/scheduled-effective-amount';
-import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { buildScheduledCalendarDays } from '@/lib/scheduled-calendar';
 import { ScheduledCalendarGrid } from '@/components/bills/ScheduledCalendarGrid';
+import { useReportData } from '@/hooks/useReportData';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
+import { loadEveryFutureTransaction } from '@/lib/future-transactions';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { WidgetHeading } from './widget-meta';
 import { WidgetSegmentedControl } from './WidgetSegmentedControl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { UPCOMING_BILLS_DEFAULT, UpcomingBillsConfig } from './widget-config';
-import { buildUpcomingStrip, upcomingOccurrences } from './upcoming-occurrences';
+import { alwaysListedIds, firstToOverdraw, projectOverdrafts } from './overdraft-projection';
+import { buildUpcomingStrip, dueDatePattern, fitOccurrences, upcomingOccurrences } from './upcoming-occurrences';
 import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
 import type { UpcomingBillRow, UpcomingBillsListProps } from './variants/upcoming-bills-view';
 import { UpcomingBillsListStandard } from './variants/UpcomingBillsListStandard';
@@ -56,25 +53,6 @@ const UPCOMING_LIST_VARIANTS: StyleVariants<UpcomingBillsListProps> = {
   pebble: UpcomingBillsListPebble,
 };
 
-/**
- * What one occurrence of `st` on `date` would post: its own override's amount,
- * else the schedule's. A later occurrence of an estimated schedule follows the
- * estimate for its own month (`null`, unknown, when the estimate holds none).
- */
-function occurrencePriced(
-  st: ScheduledTransaction,
-  override: ScheduledTransactionOverride | null | undefined,
-  date: string,
-  isNext: boolean,
-) {
-  const priced = occurrenceEffectiveAmount(st, override);
-  if (isNext || !occurrenceFollowsEstimate(st, override)) return priced;
-  const estimate = estimatedOccurrenceAmount(st, date);
-  return estimate === undefined ? priced : { ...priced, amount: estimate };
-}
-
-const LIABILITY_TYPES = new Set(['CREDIT_CARD', 'LOAN', 'MORTGAGE', 'LINE_OF_CREDIT']);
-
 interface UpcomingBillsProps {
   scheduledTransactions: ScheduledTransaction[];
   accounts: Account[];
@@ -88,6 +66,7 @@ interface UpcomingBillsProps {
 
 export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxItems, error = false, accountsError = false }: UpcomingBillsProps) {
   const t = useTranslations('dashboard');
+  const format = useFormatter();
   const uiStyle = useUiStyle();
   const router = useRouter();
   const { formatDate } = useDateFormat();
@@ -103,182 +82,46 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   const financialToday = useFinancialToday();
   const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(parseLocalDate(financialToday)));
 
-  // Active bills, deposits, transfers and reminders. Under `dueSoon` the list is
-  // what is overdue plus what has entered its own reminder window; under `all`
-  // it is every active schedule's next occurrence, however far off.
   const today = useMemo(() => parseLocalDate(financialToday), [financialToday]);
-  const showAll = config.scope === 'all';
-  const upcomingItems = useMemo(
-    () => upcomingOccurrences(scheduledTransactions, today, showAll),
-    [scheduledTransactions, today, showAll],
+  const accountMap = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts]);
+
+  // The transactions already entered for a later day. The balance leaves them
+  // out, and a warning that names a day needs them on theirs. Loaded once the
+  // dashboard's own data has, and again with every new set of balances or a new
+  // day, so the balances and the rows come from the same moment.
+  const {
+    data,
+    dataKey,
+    error: futureError,
+  } = useReportData(
+    () => (isLoading ? Promise.resolve(null) : loadEveryFutureTransaction()),
+    [isLoading, accounts, financialToday],
+    { requestKey: financialToday },
+  );
+  // `null` until they are known: a failed load is not an account without any,
+  // and yesterday's rows are not today's.
+  const futureRows = futureError || dataKey !== financialToday ? null : data;
+
+  // The projection comes before the list because it adds to it: a bill that
+  // takes its account below zero is listed before its reminder window opens.
+  const { overdrafts, unchecked } = useMemo(
+    () => projectOverdrafts(scheduledTransactions, accountMap, today, futureRows),
+    [scheduledTransactions, accountMap, today, futureRows],
+  );
+  const alwaysListed = useMemo(
+    () => alwaysListedIds(scheduledTransactions, overdrafts, today),
+    [scheduledTransactions, overdrafts, today],
   );
 
-  // Build a map of account ID -> Account for quick lookups
-  const accountMap = useMemo(() => {
-    const map = new Map<string, Account>();
-    for (const acc of accounts) {
-      map.set(acc.id, acc);
-    }
-    return map;
-  }, [accounts]);
-
-  // Compute which upcoming items will cause a non-liability account balance to go negative.
-  // Uses running balances per account, processing items in date order (which they already are).
-  const negativeBalanceItems = useMemo(() => {
-    // The projection reads every occurrence of every active schedule up to the
-    // last date the list shows, not the list itself: the list filters each
-    // schedule by its own reminder window and shows only its next occurrence,
-    // while a weekly transfer or bill inside that window moves the money more
-    // than once, and a transfer outside its window still moves the money a
-    // listed bill is paid from. Each occurrence is priced with its own
-    // override (INV-OCCURRENCE-003).
-    const lastListed = upcomingItems.reduce((max, it) => {
-      const d = nextOccurrenceDueDate(it);
-      return d > max ? d : max;
-    }, '');
-    interface Projected {
-      item: ScheduledTransaction;
-      date: string;
-      override: ScheduledTransactionOverride | null | undefined;
-      /** The occurrence the list shows for this schedule; only it carries the row's warning. */
-      isNext: boolean;
-    }
-    const projected: Projected[] = [];
-    if (lastListed) {
-      const end = parseLocalDate(lastListed);
-      const start = today <= end ? today : end;
-      for (const item of upcomingOccurrences(scheduledTransactions, today, true)) {
-        const cursorSlot = String(item.nextDueDate).split('T')[0];
-        // A row without a frequency cannot be stepped; it keeps its one next occurrence.
-        const slots = item.frequency ? scheduleOccurrenceSlots(item, start, end) : [];
-        for (const { date, slotDate } of slots) {
-          const isNext = slotDate === cursorSlot;
-          projected.push({
-            item,
-            date,
-            isNext,
-            override:
-              isNext
-                ? item.nextOverride
-                : item.futureOverrides?.find((o) => o.originalDate.split('T')[0] === slotDate),
-          });
-        }
-        // The next occurrence the list shows, when the expander left it out
-        // because it is overdue: one debit, as the list shows one.
-        const nextDate = nextOccurrenceDueDate(item);
-        if (nextDate <= lastListed && !slots.some((o) => o.slotDate === cursorSlot)) {
-          projected.push({ item, date: nextDate, isNext: true, override: item.nextOverride });
-        }
-      }
-    }
-    // Grouped by day, in date order; within a day the occurrences the list
-    // shows come first, in list order, then the repeats of other schedules.
-    const byDate = new Map<string, Projected[]>();
-    for (const p of [...projected.filter((q) => q.isNext), ...projected.filter((q) => !q.isNext)]) {
-      const day = byDate.get(p.date);
-      if (day) day.push(p);
-      else byDate.set(p.date, [p]);
-    }
-    const dates = [...byDate.keys()].sort();
-    const result = new Set<string>();
-    // Running balance per settlement account: currentBalance + futureTransactionsSum
-    const runningBalances = new Map<string, number>();
-    /** Accounts whose projection hit an unknown amount and cannot continue. */
-    const unknown = new Set<string>();
-
-    // The movements of one due date apply inflows first (a transfer credit, a
-    // deposit), then outflows (a bill, a pull), each in list order, so a payday
-    // and a bill on the same day give the end-of-day balance. The projected set
-    // includes bills outside their own reminder window (up to the last listed
-    // date): their money really leaves, so they debit even when unlisted.
-    interface Move {
-      item: ScheduledTransaction;
-      /** See `Projected.isNext`. */
-      isNext: boolean;
-      account: Account;
-      /** The signed change, `null` when it cannot be stated (the account is then unknown). */
-      delta: number | null;
-      /** A credit flags only when it lowers the balance; a settlement flags whenever it ends below zero. */
-      isCredit: boolean;
-    }
-    const movesOf = ({ item, date, override, isNext }: Projected): Move[] => {
-      const moves: Move[] = [];
-      // A transfer credits its destination, which the server posts on the named
-      // account itself (no redirect to a brokerage's linked cash account). A
-      // liability destination is skipped like a liability source. A credit that
-      // is unknown or in another currency is an inflow this widget cannot state:
-      // it is skipped, never marks the destination unknown, so the projection
-      // stays the lower bound it was before transfers were credited.
-      const priced = occurrencePriced(item, override, date, isNext);
-      for (const credit of occurrenceTransferCredits(item, override, priced)) {
-        const destination = accountMap.get(credit.destinationId);
-        if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;
-        if (credit.amount === null || credit.currencyCode !== destination.currencyCode) continue;
-        moves.push({ item, isNext, account: destination, delta: credit.amount, isCredit: true });
-      }
-      // The account the cash actually moves through, which for an investment
-      // schedule is the settlement account and not `accountId` (the brokerage).
-      // Charging the brokerage warned that a purchase would overdraw it while
-      // the funding account covering the trade to the cent went unprojected
-      // (issue #1247).
-      const settlementAccountId = occurrenceSettlementAccountId(item, accountMap);
-      const account = settlementAccountId ? accountMap.get(settlementAccountId) : undefined;
-      // Skip liability accounts - they normally carry negative balances
-      if (!account || LIABILITY_TYPES.has(account.accountType)) return moves;
-      const { amount, currencyCode } = priced;
-      // An amount and its currency are one value. Converting here would invent a
-      // rate this widget holds no table for, and adding the bare number would
-      // compare foreign units against this balance, so a mismatch is unknown.
-      moves.push({
-        item,
-        isNext,
-        account,
-        delta: amount === null || currencyCode !== account.currencyCode ? null : amount,
-        isCredit: false,
-      });
-      return moves;
-    };
-    const apply = ({ item, isNext, account, delta, isCredit }: Move) => {
-      // The account currency's money precision: four for fiat, a coin's eight.
-      const decimals = moneyDecimalsForCurrency(account.currencyCode);
-      if (!runningBalances.has(account.id)) {
-        runningBalances.set(
-          account.id,
-          roundMoney(
-            (Number(account.currentBalance) || 0) + (Number(account.futureTransactionsSum) || 0),
-            decimals,
-          ),
-        );
-      }
-      // A running balance built from an unknown amount is not a smaller
-      // balance, it is an unknown one -- so the projection stops for that
-      // account rather than carrying on as if the item cost nothing and
-      // flagging (or clearing) the rows after it (issue #1247).
-      if (delta === null) {
-        // A repeat of a schedule that cannot be priced is skipped, as an unknown
-        // credit is: the projection stays the lower bound it was before repeats
-        // were counted, instead of stopping and clearing a later warning.
-        if (!isNext) return;
-        unknown.add(account.id);
-        return;
-      }
-      if (unknown.has(account.id)) return;
-      // Money precision, not float precision: a balance and the amount that
-      // empties it are both stored at the currency's money precision, and only
-      // the rounded difference is one. An unrounded sum lands a fraction of a
-      // unit below zero and warns about an account that ends at exactly zero.
-      const newBalance = roundMoney(runningBalances.get(account.id)! + delta, decimals);
-      runningBalances.set(account.id, newBalance);
-      if (newBalance < 0 && (!isCredit || delta < 0) && isNext) result.add(item.id);
-    };
-    for (const date of dates) {
-      const moves = (byDate.get(date) ?? []).flatMap(movesOf);
-      const isInflow = (m: Move) => m.delta !== null && m.delta > 0;
-      moves.filter(isInflow).forEach(apply);
-      moves.filter((m) => !isInflow(m)).forEach(apply);
-    }
-    return result;
-  }, [upcomingItems, scheduledTransactions, today, accountMap]);
+  // Active bills, deposits, transfers and reminders. Under `dueSoon` the list is
+  // what is overdue, what has entered its own reminder window, and what overdraws
+  // an account; under `all` it is every active schedule's next occurrence,
+  // however far off.
+  const showAll = config.scope === 'all';
+  const upcomingItems = useMemo(
+    () => upcomingOccurrences(scheduledTransactions, today, showAll, alwaysListed),
+    [scheduledTransactions, today, showAll, alwaysListed],
+  );
 
   // The two weeks from today as the Folio and Pebble styles draw them: the
   // same scoped occurrences as the list, placed on their own due dates.
@@ -351,6 +194,16 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     };
   };
 
+  // Which account the occurrence overdraws, by how much and when. An overdue one
+  // has no day to name: it moves the money when it is posted.
+  const getOverdraftNotes = (item: ScheduledTransaction, dueDate: string): string[] =>
+    (overdrafts.get(item.id) ?? []).map(({ name, currencyCode, balance }) => {
+      const values = { account: name, balance: formatCurrency(balance, currencyCode) };
+      return isOverdue(dueDate)
+        ? t('upcomingBills.overdraftWhenPosted', values)
+        : t('upcomingBills.overdraftOn', { ...values, date: formatChartDate(dueDate, dueDatePattern(dueDate, today)) });
+    });
+
   const goToPost = (id: string) => {
     router.push(`/bills?postBillId=${encodeURIComponent(id)}`);
   };
@@ -402,7 +255,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     </div>
   );
 
-  if (isLoading) {
+  // Until the rows arrive a bill may yet turn out to overdraw its account: the
+  // list shows what it has, but does not say that nothing is upcoming.
+  const futurePending = futureRows === null && !futureError;
+
+  if (isLoading || (futurePending && unchecked.length > 0 && upcomingItems.length === 0)) {
     return (
       <div className={`${CARD_CLASS} p-3 sm:p-6`}>
         <WidgetHeading id="upcoming-bills" href="/bills" className="mb-4">
@@ -430,6 +287,14 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     );
   }
 
+  // A missing warning reads as "covered", so an account whose later transactions
+  // failed to load is named.
+  const uncheckedNote = futureError && unchecked.length > 0 && (
+    <p role="alert" className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+      {t('upcomingBills.overdraftUnchecked', { accounts: format.list(unchecked, { type: 'conjunction' }) })}
+    </p>
+  );
+
   if (upcomingItems.length === 0) {
     return (
       <div className={`${CARD_CLASS} p-3 sm:p-6`}>
@@ -444,6 +309,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
         <p className="text-gray-500 dark:text-gray-400 text-sm">
           {showAll ? t('upcomingBills.emptyAll') : t('upcomingBills.empty')}
         </p>
+        {uncheckedNote}
       </div>
     );
   }
@@ -454,7 +320,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   // row -- a per-row amount needs no completeness flag, no cross-currency
   // conversion and no subtotal marking, which is why the widget no longer reads
   // exchange rates at all.
-  const visibleItems = upcomingItems.slice(0, maxItems);
+  const visibleItems = fitOccurrences(
+    upcomingItems,
+    maxItems,
+    firstToOverdraw(upcomingItems, overdrafts, alwaysListed),
+  );
   const hiddenCount = upcomingItems.length - visibleItems.length;
   const visibleRows: UpcomingBillRow[] = visibleItems.map((item) => {
     const dueDate = nextOccurrenceDueDate(item);
@@ -474,7 +344,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       amountClass: amountDisplay.className,
       manual: !nextOccurrenceAutoPosts(item),
       estimated: occurrenceFollowsEstimate(item, item.nextOverride),
-      overdraws: negativeBalanceItems.has(item.id),
+      overdraftNotes: getOverdraftNotes(item, dueDate),
     };
   });
 
@@ -525,6 +395,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
           onShowAll: () => router.push('/bills'),
         })
       )}
+      {uncheckedNote}
     </div>
   );
 }

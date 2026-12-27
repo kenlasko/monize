@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl';
 import { MoneyFigure } from '@/components/ui/MoneyFigure';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
+import { HERO_FIGURE_MASK } from '../hero-parts';
 import type { HeroNextUp } from './dashboard-hero-view';
 
 const PILL =
@@ -14,10 +16,16 @@ const PILL =
  * The Pebble hero's accent card: the next scheduled occurrence, its amount
  * set large, and the way to record it. The accent is a fill under dark ink in
  * both modes (the companion palette's lime; any palette's light accent step).
+ *
+ * The amount is hidden with the hero's others, but its dots are a button that
+ * shows them all again: the eye is beside the headline, and a set that is loading
+ * or could not be loaded draws none.
  */
 export function HeroNextUpCard({ nextUp }: { nextUp: HeroNextUp }) {
   const t = useTranslations('dashboard');
   const formatChartDate = useChartDateFormat();
+  const hidden = useHeroMaskStore((s) => s.hidden);
+  const setHidden = useHeroMaskStore((s) => s.setHidden);
   const headingId = `hero-next-up-${nextUp.id}`;
   return (
     <section
@@ -34,7 +42,17 @@ export function HeroNextUpCard({ nextUp }: { nextUp: HeroNextUp }) {
           : t('hero.nextUp.meta', { manual: String(nextUp.manual) })}
       </p>
       <p className="ui-display-figure mt-auto pt-6 text-6xl font-bold leading-none tracking-tight">
-        {nextUp.amount === null ? (
+        {hidden ? (
+          <button
+            type="button"
+            onClick={() => setHidden(false)}
+            aria-label={t('hero.showAmounts')}
+            title={t('hero.showAmounts')}
+            className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+          >
+            <span aria-hidden="true">{HERO_FIGURE_MASK}</span>
+          </button>
+        ) : nextUp.amount === null ? (
           <UnknownAmount />
         ) : (
           <MoneyFigure amount={Math.abs(nextUp.amount)} currencyCode={nextUp.currencyCode} display />

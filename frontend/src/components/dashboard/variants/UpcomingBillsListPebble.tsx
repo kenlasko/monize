@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
@@ -10,7 +9,9 @@ import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { SCHEDULED_KIND_AMOUNT_CLASSES, type ScheduledKind } from '@/lib/scheduled-kind';
-import { NegativeBalanceLegend } from './UpcomingBillsListStandard';
+import { parseLocalDate } from '@/lib/utils';
+import { dueDatePattern } from '../upcoming-occurrences';
+import { OverdraftNotes } from './OverdraftNotes';
 import type { UpcomingBillsListProps, UpcomingStrip, UpcomingStripDay, UpcomingStripItem } from './upcoming-bills-view';
 
 /** The signed, formatted amount a strip item shows, `unknownLabel` when it cannot be worked out. */
@@ -175,6 +176,14 @@ function DayChips({ strip }: { strip: UpcomingStrip }) {
 export function UpcomingBillsListPebble({ rows, hiddenCount, strip, onOpen, onShowAll }: UpcomingBillsListProps) {
   const t = useTranslations('dashboard');
   const formatChartDate = useChartDateFormat();
+  // A weekday names a day only within the coming week; past it, "Friday" reads
+  // as this Friday.
+  const [firstDay] = strip.days;
+  const lastDayOfWeek = strip.days[6];
+  const dayPattern = (dueDate: string) =>
+    lastDayOfWeek && dueDate > lastDayOfWeek.date
+      ? dueDatePattern(dueDate, parseLocalDate(firstDay.date))
+      : 'EEEE';
   return (
     <>
       <DayChips strip={strip} />
@@ -185,7 +194,7 @@ export function UpcomingBillsListPebble({ rows, hiddenCount, strip, onOpen, onSh
               type="button"
               onClick={() => onOpen(row.id)}
               title={t('upcomingBills.postTransaction')}
-              className="flex min-h-12 w-full items-center gap-3 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="flex min-h-12 w-full items-center gap-3 rounded-xl py-1.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <KindDot kind={row.kind} />
               <span className="min-w-0 flex-1">
@@ -193,18 +202,11 @@ export function UpcomingBillsListPebble({ rows, hiddenCount, strip, onOpen, onSh
                 <span className="text-gray-500 dark:text-gray-400">
                   {row.payee && t('upcomingBills.metaPayee', { payee: row.payee })}{' '}
                   {t('upcomingBills.metaWhen', {
-                    when: row.overdue ? row.dueLabel : formatChartDate(row.dueDate, 'EEEE'),
+                    when: row.overdue ? row.dueLabel : formatChartDate(row.dueDate, dayPattern(row.dueDate)),
                   })}
                 </span>
+                <OverdraftNotes notes={row.overdraftNotes} />
               </span>
-              {row.overdraws && (
-                <ExclamationTriangleIcon
-                  role="img"
-                  aria-label={t('upcomingBills.negativeBalanceWarning')}
-                  aria-hidden={false}
-                  className="h-4 w-4 flex-shrink-0 text-amber-500 dark:text-amber-400"
-                />
-              )}
               <span className={`whitespace-nowrap text-right font-semibold ${row.amountClass}`}>
                 {row.amountText ?? <UnknownAmount />}
                 {row.estimated && (
@@ -217,7 +219,6 @@ export function UpcomingBillsListPebble({ rows, hiddenCount, strip, onOpen, onSh
           </li>
         ))}
       </ul>
-      <NegativeBalanceLegend rows={rows} />
       {hiddenCount > 0 && (
         <button
           type="button"

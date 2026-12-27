@@ -2,12 +2,14 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import type { ApiClient } from '../helpers/api';
 import { uniqueId } from '../helpers/api';
-import { createAccount, createScheduledTransaction } from '../helpers/factories';
+import { createAccount, createScheduledTransaction, createTransaction } from '../helpers/factories';
 
 // Dashboard Upcoming Bills projects each account's balance over the coming
 // occurrences. A scheduled transfer must credit its destination, or a bill the
 // transfer covers is flagged as an overdraft (issue #2365).
-const WARNING = 'This transaction will cause the account balance to go below zero';
+
+// The sentence under a row: "Would take <account> to <balance> on <day>".
+const OVERDRAFT = 'upcoming-bill-overdraft';
 
 function ymd(daysAhead: number): string {
   const d = new Date();
@@ -54,7 +56,7 @@ async function seed(api: ApiClient, opts: SeedOptions) {
     nextDueDate: ymd(rentDays),
     reminderDaysBefore: rentReminder,
   });
-  return { rentName: rent.name, transferName };
+  return { rentName: rent.name, transferName, chequingId: chequing.id, chequingName: chequing.name };
 }
 
 // The Upcoming Bills card: the innermost block holding both its heading and the
@@ -76,17 +78,20 @@ test.describe('Dashboard overdraft projection with transfers', () => {
     const card = widget(page, rentName);
     await expect(card.getByText(rentName)).toBeVisible();
     await expect(card.getByText(transferName)).toBeVisible();
-    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(0);
+    await expect(card.getByTestId(OVERDRAFT)).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('transfer-covers-rent.png'), fullPage: true });
   });
 
   test('a transfer too small to cover the bill still warns', async ({ authedPage: page, api }, testInfo) => {
-    const { rentName } = await seed(api, { transferAmount: 50 });
+    const { rentName, chequingName } = await seed(api, { transferAmount: 50 });
 
     await page.goto('/dashboard');
     const card = widget(page, rentName);
     await expect(card.getByText(rentName)).toBeVisible();
-    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(1);
+    // 100 + 50 - 500, on the account the rent is paid from.
+    await expect(card.getByTestId(OVERDRAFT)).toHaveText(
+      new RegExp(`^Would take ${chequingName} to -\\$350\\.00 on `),
+    );
     await page.screenshot({ path: testInfo.outputPath('transfer-too-small.png'), fullPage: true });
   });
 
@@ -106,8 +111,45 @@ test.describe('Dashboard overdraft projection with transfers', () => {
     await expect(card.getByText(rentName)).toBeVisible();
     // The list still shows only what is inside its window.
     await expect(card.getByText(transferName)).toHaveCount(0);
-    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(0);
+    await expect(card.getByTestId(OVERDRAFT)).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('transfer-outside-window.png'), fullPage: true });
+  });
+
+  // "Due soon" is the default scope: a bill that overdraws its account is on it
+  // before its reminder window opens.
+  test('a bill that overdraws its account is listed before its reminder window', async ({ authedPage: page, api }, testInfo) => {
+    const { rentName, transferName } = await seed(api, {
+      transferAmount: 50,
+      transferDays: 5,
+      transferReminder: 1,
+      rentDays: 9,
+      rentReminder: 1,
+    });
+
+    await page.goto('/dashboard');
+    const card = widget(page, rentName);
+    await expect(card.getByText(rentName)).toBeVisible();
+    await expect(card.getByTestId(OVERDRAFT)).toHaveCount(1);
+    await expect(card.getByText(transferName)).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('overdraft-before-reminder.png'), fullPage: true });
+  });
+
+  // The warning names a day, so a payment already entered for later counts from
+  // its own date: the one before the rent is in the balance, the one in two months is not.
+  test('payments already entered for later days count on their own dates', async ({ authedPage: page, api }, testInfo) => {
+    const { rentName, chequingId, chequingName } = await seed(api, { transferAmount: 1000, rentDays: 9, rentReminder: 10 });
+    await createTransaction(api, { accountId: chequingId, amount: -650, transactionDate: ymd(3) });
+    await createTransaction(api, { accountId: chequingId, amount: -3000, transactionDate: ymd(60) });
+
+    await page.goto('/dashboard');
+    const card = widget(page, rentName);
+    await expect(card.getByText(rentName)).toBeVisible();
+    // 100 + 1000 - 650 - 500; with the later payment it would be -$3,050.00.
+    await expect(card.getByTestId(OVERDRAFT)).toHaveText(
+      new RegExp(`^Would take ${chequingName} to -\\$50\\.00 on `),
+    );
+    await expect(card.getByRole('alert')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('future-payments-dated.png'), fullPage: true });
   });
 
   // The projection expands every occurrence up to the last listed date: a
@@ -126,7 +168,7 @@ test.describe('Dashboard overdraft projection with transfers', () => {
     const card = widget(page, rentName);
     await expect(card.getByText(rentName)).toBeVisible();
     // 100 + 300 (day 2) + 300 (day 9) covers 500; the first credit alone does not.
-    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(0);
+    await expect(card.getByTestId(OVERDRAFT)).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('weekly-transfer-covers-rent.png'), fullPage: true });
   });
 
@@ -155,7 +197,7 @@ test.describe('Dashboard overdraft projection with transfers', () => {
     const card = widget(page, rent.name);
     await expect(card.getByText(weekly.name)).toBeVisible();
     // 100 - 60 (day 2) - 60 (day 9) is below zero before the bill on day 12.
-    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(1);
+    await expect(card.getByTestId(OVERDRAFT)).toHaveCount(1);
     await page.screenshot({ path: testInfo.outputPath('weekly-bill-overdraws.png'), fullPage: true });
   });
 });

@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {pago manualmente} other {lançado automaticamente}}",
       "record": "{kind, select, deposit {Registar depósito} transfer {Registar transferência} reminder {Registá-lo} other {Registar pagamento}}"
     },
-    "revealFigure": "Mostrar {name}",
-    "hideFigure": "Ocultar {name}"
+    "showAmounts": "Mostrar os valores desta secção",
+    "hideAmounts": "Ocultar os valores desta secção",
+    "amountHidden": "(valor oculto)",
+    "historyLabelHidden": "Património líquido por mês, valores ocultos"
   },
   "trivia": {
     "title": "Curiosidades",
@@ -381,8 +383,9 @@
     "empty": "Sem faturas, depósitos ou transferências em atraso ou próximos dentro dos seus períodos de lembrete.",
     "postTransaction": "Lançar esta transação",
     "manual": "Manual",
-    "negativeBalanceWarning": "Esta transação irá colocar o saldo da conta abaixo de zero",
-    "negativeBalanceLegend": "Deixa a conta abaixo de zero",
+    "overdraftOn": "Deixaria {account} com {balance} em {date}",
+    "overdraftWhenPosted": "Deixaria {account} com {balance} ao ser lançada",
+    "overdraftUnchecked": "Não foi possível carregar todas as transações já datadas depois de hoje, pelo que uma conta a pagar que deixaria {accounts} com saldo negativo pode não estar assinalada. Recarregue o painel para tentar novamente.",
     "moreItems": "+{count} mais",
     "overdue": "Em atraso",
     "today": "Hoje",
@@ -571,10 +574,10 @@
     },
     "hero": {
       "title": "Destaque do painel",
-      "description": "Os números iniciais e o gráfico por baixo da saudação: o seu património líquido, a sua carteira ou Auto para alternar entre ambos a cada minuto.",
+      "description": "Os números iniciais e o gráfico por baixo da saudação: o seu património líquido, a sua carteira ou Auto para alternar entre ambos a cada minuto até que mude por si.",
       "show": "Mostrar o destaque do painel",
       "maskHeadline": "Ocultar os valores no início de cada visita",
-      "maskHeadlineScope": "O património líquido e o valor da carteira abrem ocultos de cada vez, mesmo que os tenha mostrado da última vez. O olho ao lado de um valor oculta-o ou mostra-o a qualquer momento. Aplica-se apenas a este navegador, para que um telemóvel os possa ocultar enquanto um computador os mostra.",
+      "maskHeadlineScope": "Todos os valores do destaque abrem ocultos de cada vez, mesmo que os tenha mostrado da última vez: o valor grande, os números à volta dele e os valores do gráfico. Os widgets abaixo continuam a mostrar os seus. O olho ao lado do valor grande oculta-os ou mostra-os a qualquer momento. Aplica-se apenas a este navegador, para que um telemóvel os possa ocultar enquanto um computador os mostra.",
       "range": "Gráfico",
       "set": "Mostrar",
       "sets": {

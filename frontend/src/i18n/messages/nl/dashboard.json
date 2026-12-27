@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {handmatig betaald} other {wordt automatisch geboekt}}",
       "record": "{kind, select, deposit {Storting vastleggen} transfer {Overboeking vastleggen} reminder {Vastleggen} other {Betaling vastleggen}}"
     },
-    "revealFigure": "{name} tonen",
-    "hideFigure": "{name} verbergen"
+    "showAmounts": "Bedragen in dit gedeelte tonen",
+    "hideAmounts": "Bedragen in dit gedeelte verbergen",
+    "amountHidden": "(bedrag verborgen)",
+    "historyLabelHidden": "Nettovermogen per maand, bedragen verborgen"
   },
   "trivia": {
     "title": "Weetjes",
@@ -381,8 +383,9 @@
     "empty": "Geen achterstallige of aankomende facturen, stortingen of overboekingen binnen de herinneringsvensters.",
     "postTransaction": "Deze transactie boeken",
     "manual": "Handmatig",
-    "negativeBalanceWarning": "Deze transactie zorgt ervoor dat het rekeningsaldo onder nul komt",
-    "negativeBalanceLegend": "Brengt de rekening onder nul",
+    "overdraftOn": "Zou {account} op {date} op {balance} brengen",
+    "overdraftWhenPosted": "Zou {account} bij het boeken op {balance} brengen",
+    "overdraftUnchecked": "Niet alle transacties die al na vandaag gedateerd zijn konden worden geladen, dus een rekening die {accounts} onder nul zou brengen is mogelijk niet gemarkeerd. Laad het dashboard opnieuw om het nogmaals te proberen.",
     "moreItems": "+{count} meer",
     "overdue": "Achterstallig",
     "today": "Vandaag",
@@ -571,10 +574,10 @@
     },
     "hero": {
       "title": "Dashboardkop",
-      "description": "De openingscijfers en de grafiek onder de begroeting: je nettovermogen, je portefeuille of Auto om elke minuut tussen beide af te wisselen.",
+      "description": "De openingscijfers en de grafiek onder de begroeting: je nettovermogen, je portefeuille of Auto om elke minuut tussen beide af te wisselen tot je zelf wisselt.",
       "show": "Dashboardkop tonen",
       "maskHeadline": "Bedragen bij het begin van elk bezoek verbergen",
-      "maskHeadlineScope": "Nettovermogen en portefeuillewaarde openen elke keer verborgen, ook als je ze de vorige keer hebt getoond. Het oog naast een bedrag verbergt of toont het op elk moment. Geldt alleen voor deze browser, zodat een telefoon ze kan verbergen terwijl een computer ze toont.",
+      "maskHeadlineScope": "Alle bedragen in de dashboardkop openen elke keer verborgen, ook als je ze de vorige keer hebt getoond: het grote bedrag, de cijfers eromheen en de waarden in de grafiek. De widgets eronder blijven hun bedragen tonen. Het oog naast het grote bedrag verbergt of toont ze op elk moment. Geldt alleen voor deze browser, zodat een telefoon ze kan verbergen terwijl een computer ze toont.",
       "range": "Grafiek",
       "set": "Tonen",
       "sets": {

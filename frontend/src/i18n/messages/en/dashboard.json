@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {paid by hand} other {posts automatically}}",
       "record": "{kind, select, deposit {Record deposit} transfer {Record transfer} reminder {Record it} other {Record payment}}"
     },
-    "revealFigure": "Show {name}",
-    "hideFigure": "Hide {name}"
+    "showAmounts": "Show the amounts in this section",
+    "hideAmounts": "Hide the amounts in this section",
+    "amountHidden": "(amount hidden)",
+    "historyLabelHidden": "Net worth by month, amounts hidden"
   },
   "trivia": {
     "title": "Trivia",
@@ -381,8 +383,9 @@
     "empty": "No overdue or upcoming bills, deposits, or transfers within their reminder windows.",
     "postTransaction": "Post this transaction",
     "manual": "Manual",
-    "negativeBalanceWarning": "This transaction will cause the account balance to go below zero",
-    "negativeBalanceLegend": "Takes its account below zero",
+    "overdraftOn": "Would take {account} to {balance} on {date}",
+    "overdraftWhenPosted": "Would take {account} to {balance} when posted",
+    "overdraftUnchecked": "Couldn't load all the transactions already dated after today, so a bill that would overdraw {accounts} may not be marked. Reload the dashboard to try again.",
     "moreItems": "+{count} more",
     "overdue": "Overdue",
     "today": "Today",
@@ -571,10 +574,10 @@
     },
     "hero": {
       "title": "Dashboard hero",
-      "description": "The opening figures and chart under the greeting: your net worth, your portfolio, or Auto to alternate between them every minute.",
+      "description": "The opening figures and chart under the greeting: your net worth, your portfolio, or Auto to alternate between them every minute until you switch between them yourself.",
       "show": "Show the dashboard hero",
       "maskHeadline": "Hide the figures at the start of every visit",
-      "maskHeadlineScope": "Net worth and the portfolio value open hidden each time, even if you showed them last time. The eye beside a figure hides or shows it at any time. Applies to this browser only, so a phone can hide them while a computer shows them.",
+      "maskHeadlineScope": "Every amount in the hero opens hidden each time, even if you showed them last time: the large figure, the figures around it and the values on the chart. The widgets below keep showing theirs. The eye beside the large figure hides or shows them at any time. Applies to this browser only, so a phone can hide them while a computer shows them.",
       "range": "Chart",
       "set": "Show",
       "sets": {

@@ -21,6 +21,7 @@ const base: DashboardHeroFrameProps = {
   header: <h1>Good morning, Demo</h1>,
   headRef: () => {},
   headSize: { width: 300, height: 40 },
+  holdProps: { onPointerEnter: () => {}, onPointerLeave: () => {} },
   cycleControls: null,
   track: <div data-testid="track" />,
   nextUp,

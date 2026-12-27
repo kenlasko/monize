@@ -1,12 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { chartColors } from '@/lib/chart-colors';
-import { NegativeBalanceLegend } from './UpcomingBillsListStandard';
+import { OverdraftNotes } from './OverdraftNotes';
 import { DayDetailButton } from './UpcomingBillsListPebble';
 import {
   stripBarHeight,
@@ -130,15 +129,8 @@ export function UpcomingBillsListFolio({ rows, hiddenCount, strip, onOpen, onSho
                       {t('upcomingBills.metaManual')}
                     </span>
                   )}
+                  <OverdraftNotes notes={row.overdraftNotes} />
                 </span>
-                {row.overdraws && (
-                  <ExclamationTriangleIcon
-                    role="img"
-                    aria-label={t('upcomingBills.negativeBalanceWarning')}
-                    aria-hidden={false}
-                    className="h-4 w-4 flex-shrink-0 self-center text-amber-500 dark:text-amber-400"
-                  />
-                )}
                 <span className={`whitespace-nowrap text-right ${row.amountClass}`}>
                   {row.amountText ?? <UnknownAmount />}
                   {row.estimated && (
@@ -152,7 +144,6 @@ export function UpcomingBillsListFolio({ rows, hiddenCount, strip, onOpen, onSho
           );
         })}
       </ul>
-      <NegativeBalanceLegend rows={rows} />
       {hiddenCount > 0 && (
         <div className="pt-3 text-[13px]">
           <button

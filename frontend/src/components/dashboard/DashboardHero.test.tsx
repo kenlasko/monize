@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@/test/render';
 import { useContext } from 'react';
@@ -43,7 +44,7 @@ function GreetingProbe() {
   return <span data-testid="greeting-collapses">{String(useContext(CollapsingTitleContext))}</span>;
 }
 
-const renderHero = (over: { hasInvestments?: boolean; accountsFailed?: boolean } = {}) =>
+const renderHero = (over: { hasInvestments?: boolean; accountsFailed?: boolean; header?: ReactNode } = {}) =>
   render(
     <DashboardHero
       portfolioValuation={null}
@@ -52,7 +53,7 @@ const renderHero = (over: { hasInvestments?: boolean; accountsFailed?: boolean }
       accountsFailed={over.accountsFailed}
       isLoading={false}
       investmentSummaryLoading={false}
-      header={<h1>Good evening, Ken</h1>}
+      header={over.header ?? <h1>Good evening, Ken</h1>}
     />,
   );
 
@@ -182,18 +183,94 @@ describe('DashboardHero', () => {
     expect(screen.queryByTestId('portfolio-hero')).not.toBeInTheDocument();
   });
 
-  it('moves on the pager at once, and gives the new set its full minute', async () => {
+  const pick = (name: string) =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name }));
+    });
+
+  it('moves on the pager at once, and stops alternating from then on', async () => {
     renderHero();
     await advance(HERO_CYCLE_MS - 1000);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Show Portfolio value' }));
-    });
+    await pick('Show Portfolio value');
     expect(onPortfolio()).toBe(true);
     expect(screen.getByRole('button', { name: 'Show Portfolio value' })).toHaveAttribute('aria-pressed', 'true');
-    await advance(HERO_CYCLE_MS - 1000);
+    await act(async () => (document.activeElement as HTMLElement | null)?.blur());
+    await advance(HERO_CYCLE_MS * 5);
     expect(onPortfolio()).toBe(true);
-    await advance(1000);
+    // The pager still answers, and still does not start it again.
+    await pick('Show Net worth');
+    await advance(HERO_CYCLE_MS * 5);
     expect(onPortfolio()).toBe(false);
+  });
+
+  it('stops on a pick of the set already showing: the way to say "stay here"', async () => {
+    renderHero();
+    await pick('Show Net worth');
+    await advance(HERO_CYCLE_MS * 3);
+    expect(onPortfolio()).toBe(false);
+  });
+
+  it('alternates again once Hero Settings chooses Auto anew', async () => {
+    const { rerender } = renderHero();
+    await pick('Show Net worth');
+    const again = () =>
+      rerender(
+        <DashboardHero
+          portfolioValuation={null}
+          investmentAccounts={[]}
+          hasInvestments
+          isLoading={false}
+          investmentSummaryLoading={false}
+          header={<h1>Good evening, Ken</h1>}
+        />,
+      );
+    prefs.current = { 'dashboard-hero': { set: 'portfolio' } };
+    again();
+    prefs.current = { 'dashboard-hero': { set: 'auto' } };
+    again();
+    await advance(HERO_CYCLE_MS);
+    expect(onPortfolio()).toBe(true);
+  });
+
+  it.each(['standard', 'pebble'] as const)('does not change under the pointer (%s)', async (style) => {
+    uiStyle.current = style;
+    renderHero();
+    const root = screen.getByTestId('dashboard-hero-root');
+    fireEvent.pointerEnter(root);
+    await advance(HERO_CYCLE_MS * 3);
+    expect(onPortfolio()).toBe(false);
+    fireEvent.pointerLeave(root);
+    await advance(HERO_CYCLE_MS);
+    expect(onPortfolio()).toBe(true);
+  });
+
+  it('does not change while the focus is inside it, which would drop the focus to the page', async () => {
+    renderHero();
+    const dot = screen.getByRole('button', { name: 'Show Portfolio value' });
+    act(() => dot.focus());
+    await advance(HERO_CYCLE_MS * 3);
+    expect(onPortfolio()).toBe(false);
+    expect(dot).toHaveFocus();
+    act(() => dot.blur());
+    await advance(HERO_CYCLE_MS);
+    expect(onPortfolio()).toBe(true);
+  });
+
+  it('is not held by a focus in the greeting, where leaving Customize puts it', async () => {
+    renderHero({ header: <button type="button">Customize</button> });
+    act(() => screen.getByRole('button', { name: 'Customize' }).focus());
+    await advance(HERO_CYCLE_MS);
+    expect(onPortfolio()).toBe(true);
+  });
+
+  it('is not held by a focus a click left on a control', async () => {
+    renderHero();
+    const dot = screen.getByRole('button', { name: 'Show Portfolio value' });
+    act(() => dot.focus());
+    // jsdom has no notion of how the focus arrived.
+    vi.spyOn(dot, 'matches').mockImplementation((selector) => selector !== ':focus-visible');
+    await advance(HERO_CYCLE_MS);
+    expect(onPortfolio()).toBe(true);
   });
 
   it('stays on a chosen set, and still answers the pager', async () => {

@@ -6,6 +6,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 import { chartColors } from '@/lib/chart-colors';
 import { CHART_GRID_PROPS, CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { ChartActiveDot } from '@/components/ui/ChartActiveDot';
 import {
   computeMinMaxFlagIndices,
@@ -22,7 +23,9 @@ interface StepDotProps {
 /**
  * The Folio hero's history: net worth as a stepped ink line, a month held
  * flat until the next, its highest and lowest months named in words beside
- * their step and the latest month marked in the accent.
+ * their step and the latest month marked in the accent. While the hero's amounts
+ * are hidden, the line and its months stay and every value goes, the accessible
+ * summary's and the tooltip's included.
  */
 export function NetWorthStepChart({
   points,
@@ -37,6 +40,7 @@ export function NetWorthStepChart({
 }) {
   const t = useTranslations('dashboard');
   const { formatCurrency, formatCurrencyFlag } = useNumberFormat();
+  const hideAmounts = useHeroMaskStore((s) => s.hidden);
   const values = useMemo(() => points.map((p) => p.value ?? Number.NaN), [points]);
   const flags = useMemo(() => computeMinMaxFlagIndices(values), [values]);
   const yDomain = useMemo(
@@ -47,8 +51,9 @@ export function NetWorthStepChart({
   const latest = last >= 0 ? points[last].value : null;
   const high = flags.show ? points[flags.maxIndex].value : null;
   const low = flags.show ? points[flags.minIndex].value : null;
-  const summary =
-    high !== null && low !== null && latest !== null
+  const summary = hideAmounts
+    ? t('hero.historyLabelHidden')
+    : high !== null && low !== null && latest !== null
       ? t('hero.historyLabel', {
           high: formatCurrencyFlag(high, currency),
           low: formatCurrencyFlag(low, currency),
@@ -63,9 +68,11 @@ export function NetWorthStepChart({
     if (index === last) {
       return (
         <g key={`d-${index}`}>
-          <text x={cx} y={cy - 14} textAnchor="end" fontSize={12} className="fill-gray-900 dark:fill-gray-100">
-            {formatCurrencyFlag(value, currency)}
-          </text>
+          {!hideAmounts && (
+            <text x={cx} y={cy - 14} textAnchor="end" fontSize={12} className="fill-gray-900 dark:fill-gray-100">
+              {formatCurrencyFlag(value, currency)}
+            </text>
+          )}
           <circle
             cx={cx}
             cy={cy}
@@ -79,7 +86,7 @@ export function NetWorthStepChart({
     }
     // A flag sits after its step (the line holds the month flat to the right)
     // and on the side away from the line: above the high, below the low.
-    if (flags.show && (index === flags.maxIndex || index === flags.minIndex)) {
+    if (!hideAmounts && flags.show && (index === flags.maxIndex || index === flags.minIndex)) {
       const isHigh = index === flags.maxIndex;
       const nearEnd = index > points.length * 0.7;
       return (
@@ -115,21 +122,23 @@ export function NetWorthStepChart({
             tickFormatter={formatTick}
           />
           <YAxis hide domain={yDomain} />
-          <Tooltip
-            content={({ active, payload }) => {
-              const point = (payload?.[0] as { payload?: HeroChartPoint } | undefined)?.payload;
-              if (!active || !point || point.value === null) return null;
-              return (
-                <div className={CHART_TOOLTIP_CLASS}>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{formatTooltipKey(point.key)}</p>
-                  <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    {formatCurrency(point.value, currency)}
-                  </p>
-                </div>
-              );
-            }}
-            cursor={{ stroke: chartColors.grid, strokeDasharray: '3 4' }}
-          />
+          {!hideAmounts && (
+            <Tooltip
+              content={({ active, payload }) => {
+                const point = (payload?.[0] as { payload?: HeroChartPoint } | undefined)?.payload;
+                if (!active || !point || point.value === null) return null;
+                return (
+                  <div className={CHART_TOOLTIP_CLASS}>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{formatTooltipKey(point.key)}</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                      {formatCurrency(point.value, currency)}
+                    </p>
+                  </div>
+                );
+              }}
+              cursor={{ stroke: chartColors.grid, strokeDasharray: '3 4' }}
+            />
+          )}
           <Line
             type="stepAfter"
             dataKey="value"

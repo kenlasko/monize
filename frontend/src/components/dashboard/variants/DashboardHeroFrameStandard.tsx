@@ -13,6 +13,7 @@ export function DashboardHeroFrameStandard({
   header,
   headRef,
   headSize,
+  holdProps,
   cycleControls,
   track,
   ornament,
@@ -22,6 +23,7 @@ export function DashboardHeroFrameStandard({
     <div
       className={className}
       data-testid="dashboard-hero-root"
+      {...holdProps}
       style={{ '--hero-head-h': `${headSize.height}px`, '--hero-figures-min': `${headSize.width}px` } as CSSProperties}
     >
       {ornament}

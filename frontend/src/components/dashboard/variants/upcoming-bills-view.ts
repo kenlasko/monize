@@ -4,7 +4,7 @@ import type { ScheduledKind } from '@/lib/scheduled-kind';
 /**
  * One occurrence in the Upcoming Bills list, as every style draws it. The
  * owner (`UpcomingBills`) derives all of it -- which occurrence, its amount,
- * its kind, whether it overdraws its account -- so a style only lays it out.
+ * its kind, which account it overdraws -- so a style only lays it out.
  */
 export interface UpcomingBillRow {
   id: string;
@@ -26,8 +26,11 @@ export interface UpcomingBillRow {
   manual: boolean;
   /** The amount follows the history estimate. */
   estimated: boolean;
-  /** Posting it takes its account below zero. */
-  overdraws: boolean;
+  /**
+   * One sentence per account posting it leaves below zero, naming the account,
+   * the balance and the day; empty when it overdraws none.
+   */
+  overdraftNotes: readonly string[];
 }
 
 /** One occurrence placed on the two-week strip. */

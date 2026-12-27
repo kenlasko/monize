@@ -3,14 +3,19 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   futureTransactionsStartDate,
+  loadEveryFutureTransaction,
   loadFutureTransactions,
   toFutureTransactions,
 } from './future-transactions';
 import type { Transaction } from '@/types/transaction';
 
 const mockGetAll = vi.fn();
+const mockGetAllPages = vi.fn();
 vi.mock('@/lib/transactions', () => ({
-  transactionsApi: { getAll: (...a: unknown[]) => mockGetAll(...a) },
+  transactionsApi: {
+    getAll: (...a: unknown[]) => mockGetAll(...a),
+    getAllPages: (...a: unknown[]) => mockGetAllPages(...a),
+  },
 }));
 
 const row = (overrides: Partial<Transaction>): Transaction =>
@@ -69,6 +74,16 @@ describe('future-transactions', () => {
       limit: 200,
     });
     expect(result).toHaveLength(1);
+  });
+
+  it('walks every page, brokerage accounts included, for a caller that needs them all', async () => {
+    mockGetAllPages.mockResolvedValue([row({ id: 'a' }), row({ id: 'b', status: 'VOID' as Transaction['status'] })]);
+    const result = await loadEveryFutureTransaction();
+    expect(mockGetAllPages).toHaveBeenCalledWith({
+      startDate: futureTransactionsStartDate(),
+      includeInvestmentBrokerage: true,
+    });
+    expect(result.map((t) => t.id)).toEqual(['a']);
   });
 });
 

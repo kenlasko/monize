@@ -26,6 +26,7 @@ import type { DashboardHeroConfig } from './widget-config';
 import type { Account } from '@/types/account';
 import { buildAccountFilterLabel } from '@/lib/account-utils';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 import {
   HeroAreaChart,
   HeroChartSkeleton,
@@ -87,6 +88,7 @@ export function PortfolioHero({
   const tInvestments = useTranslations('investments');
   const withheldReason = useWithheldReason();
   const uiStyle = useUiStyle();
+  const hideAmounts = useHeroMaskStore((state) => state.hidden);
   const mainAccountName = useMainAccountName();
   const { formatCurrency, formatSignedPercent, defaultCurrency } = useNumberFormat();
   const formatChartDate = useChartDateFormat();
@@ -299,6 +301,7 @@ export function PortfolioHero({
       points={points}
       currency={defaultCurrency}
       gradientId="dashboardHeroPortfolio"
+      hideAmounts={hideAmounts}
       formatTick={(key) =>
         intraday
           ? formatChartDate(new Date(key), range === '1d' ? 'HH:mm' : 'MMM d')
