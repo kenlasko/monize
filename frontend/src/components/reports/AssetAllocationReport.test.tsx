@@ -14,20 +14,31 @@ vi.mock('next/navigation', async (original) => ({
 const api = vi.hoisted(() => ({ getAllocationBreakdown: vi.fn(), getInvestmentAccounts: vi.fn() }));
 vi.mock('@/lib/investments', () => ({ investmentsApi: api }));
 
+const autoRefresh = vi.hoisted(() => ({ fire: () => {} }));
+vi.mock('@/hooks/useOnAutoPriceRefresh', () => ({
+  useOnAutoPriceRefresh: (callback: () => void) => {
+    autoRefresh.fire = callback;
+  },
+}));
+
 const exportToCsv = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/csv-export', () => ({ exportToCsv }));
 const exportToPdf = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/pdf-export', () => ({ exportToPdf }));
 
 // The donut is covered by its own tests; here only what a slice does matters.
+const donutSlices = vi.hoisted(() => ({ seen: [] as unknown[] }));
 vi.mock('@/components/dashboard/DonutCalloutChart', () => ({
-  DonutCalloutChart: ({ slices }: { slices: { key: string; name: string; onClick?: () => void }[] }) => (
-    <div data-testid="donut">
-      {slices.map((s) => (
-        <button key={s.key} type="button" onClick={s.onClick}>{`donut ${s.name}`}</button>
-      ))}
-    </div>
-  ),
+  DonutCalloutChart: ({ slices }: { slices: { key: string; name: string; onClick?: () => void }[] }) => {
+    donutSlices.seen.push(slices);
+    return (
+      <div data-testid="donut">
+        {slices.map((s) => (
+          <button key={s.key} type="button" onClick={s.onClick}>{`donut ${s.name}`}</button>
+        ))}
+      </div>
+    );
+  },
 }));
 
 const ID1 = '11111111-1111-4111-8111-111111111111';
@@ -163,6 +174,16 @@ describe('AssetAllocationReport', () => {
     expect(address()).not.toContain('slice=');
   });
 
+  it('leaves the donut drawn as it was when a row opens', async () => {
+    await renderReport('view=assetClass');
+    const drawn = donutSlices.seen.at(-1);
+
+    await click(sliceButton(/^Cash/));
+
+    expect(screen.getByText('Chequing')).toBeInTheDocument();
+    expect(donutSlices.seen.at(-1)).toBe(drawn);
+  });
+
   it('opens Other into what is not classified, with the reason', async () => {
     await renderReport('view=assetClass&slice=other&accounts=all');
 
@@ -259,6 +280,17 @@ describe('AssetAllocationReport', () => {
     expect(screen.queryByText(/No investment holdings/)).toBeNull();
     await click(screen.getByRole('button', { name: /try again|retry/i }));
     await waitFor(() => expect(screen.getByText('XEQ')).toBeInTheDocument());
+  });
+
+  it('asks again when prices refreshed, and keeps the figures if that fails', async () => {
+    await renderReport();
+    api.getAllocationBreakdown.mockRejectedValueOnce(new Error('down'));
+
+    await act(async () => autoRefresh.fire());
+
+    expect(api.getAllocationBreakdown).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('XEQ')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /try again|retry/i })).toBeNull();
   });
 
   it('says so when there is nothing to show', async () => {

@@ -274,7 +274,7 @@ describe("AllocationBreakdownService", () => {
     const { slices } = await read(
       "security",
       [
-        { symbol: "XEQ", worth: 600, account: "TFSA" },
+        { symbol: "XEQ", worth: 600, account: "TFSA - Brokerage" },
         { symbol: "XEQ", worth: 600, account: "RRSP" },
         { symbol: "BND", worth: 300, account: "RRSP" },
       ],

@@ -16,9 +16,10 @@ import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { SEGMENTED_TOOLBAR_GROUP_CLASS, toolbarSegmentClass } from '@/components/ui/segmented-control';
 import { useAssetClassLabel } from '@/hooks/useAssetClassLabel';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useOnAutoPriceRefresh } from '@/hooks/useOnAutoPriceRefresh';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { useReportData } from '@/hooks/useReportData';
-import { allocationHref, parseAllocationLink } from '@/lib/allocation-link';
+import { allocationHref, parseAllocationLink, type AllocationLink } from '@/lib/allocation-link';
 import { allocationRows, type AllocationRow } from '@/lib/allocation-rows';
 import { exportToCsv, type CsvValue } from '@/lib/csv-export';
 import { investmentsApi } from '@/lib/investments';
@@ -46,7 +47,8 @@ export function AssetAllocationReport() {
   const bucketLabel = useAssetClassLabel();
 
   // The address says what to open. It is read once: from then on the report
-  // holds the state and writes it back, so a refresh or Back returns to it.
+  // holds the state and writes each change back, so a refresh or Back returns
+  // to it.
   const searchParams = useSearchParams();
   const [link, setLink] = useState(() => parseAllocationLink(searchParams));
   const { view, slice: openSlice } = link;
@@ -57,13 +59,15 @@ export function AssetAllocationReport() {
   const accountIds = link.accountIds ?? rememberedIds;
 
   const update = useCallback(
-    (change: Partial<typeof link>) => {
-      const next = { ...link, ...change };
-      setLink(next);
-      window.history.replaceState(null, '', allocationHref(next));
-    },
-    [link],
+    (change: Partial<AllocationLink>) => setLink((current) => ({ ...current, ...change })),
+    [],
   );
+  const written = useRef(link);
+  useEffect(() => {
+    if (written.current === link) return;
+    written.current = link;
+    window.history.replaceState(null, '', allocationHref(link));
+  }, [link]);
 
   useEffect(() => {
     investmentsApi
@@ -78,7 +82,9 @@ export function AssetAllocationReport() {
     [requestKey],
     { requestKey },
   );
-  // An answer to another view or account filter is not shown under this one.
+  useOnAutoPriceRefresh(reload);
+  // An answer to another view or account filter is not shown under this one. A
+  // reload of the same one that fails leaves it: it is an older valuation still.
   const breakdown = dataKey === requestKey ? data : null;
 
   const sliceLabel = useCallback(
@@ -115,7 +121,25 @@ export function AssetAllocationReport() {
   const holdsSlice = (row: AllocationRow) =>
     row.id === openSlice || row.smaller.some((s) => s.id === openSlice);
   const openRow = rows.find(holdsSlice) ?? null;
-  const drawnRows = rows.filter((row) => row.value > 0);
+  const drawnRows = useMemo(() => rows.filter((row) => row.value > 0), [rows]);
+  // Kept while the rows are the same: a new list makes the donut draw itself
+  // again, which it must not do each time a row is opened.
+  const donutSlices = useMemo(
+    () =>
+      drawnRows.map((row) => ({
+        key: row.id,
+        name: row.label,
+        value: row.percentage,
+        amount: row.value,
+        fullName: row.detail ?? row.label,
+        color: row.color,
+        onClick: () => {
+          scrollTo.current = row.id;
+          update({ slice: row.id });
+        },
+      })),
+    [drawnRows, update],
+  );
 
   const currencyCode = breakdown?.currencyCode ?? '';
   const isPartial = breakdown?.valuationComplete === false;
@@ -282,13 +306,13 @@ export function AssetAllocationReport() {
               onRefreshComplete={reload}
               onExportCsv={handleExportCsv}
               onExportPdf={handleExportPdf}
-              disabled={!breakdown || isLoading || !!error || rows.length === 0}
+              disabled={!breakdown || isLoading || rows.length === 0}
             />
           }
         />
       </div>
 
-      {error ? (
+      {error && !breakdown ? (
         <ReportError onRetry={reload} />
       ) : !breakdown ? (
         <div className={`${CARD_CLASS} p-6 space-y-4`} data-testid="allocation-loading">
@@ -318,20 +342,9 @@ export function AssetAllocationReport() {
               </p>
             )}
             {drawnRows.length > 0 && (
-              <div className="flex min-h-[420px] flex-col">
+              <div className="flex min-h-[260px] flex-col sm:min-h-[420px]">
                 <DonutCalloutChart
-                  slices={drawnRows.map((row) => ({
-                    key: row.id,
-                    name: row.label,
-                    value: row.percentage,
-                    amount: row.value,
-                    fullName: row.detail ?? row.label,
-                    color: row.color,
-                    onClick: () => {
-                      scrollTo.current = row.id;
-                      update({ slice: row.id });
-                    },
-                  }))}
+                  slices={donutSlices}
                   view="callouts"
                   label={tInvestments('assetAllocation.title')}
                   formatValue={(share, slice) =>

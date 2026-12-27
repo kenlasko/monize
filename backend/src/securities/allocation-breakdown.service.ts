@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { stripBrokerageSuffix } from "../accounts/account-name.util";
 import { FxAggregate, shareOf } from "../common/fx-aggregate";
 import { roundToDecimals } from "../common/round.util";
 import {
@@ -164,7 +165,10 @@ function accountRow(
     kind: source.kind === "cashAccount" ? "cashAccount" : "account",
     id,
     symbol: null,
-    name: accounts.get(id)?.name ?? "",
+    name:
+      source.kind === "cashAccount"
+        ? source.account.name
+        : stripBrokerageSuffix(accounts.get(id)?.name ?? ""),
     value,
     fullValue,
     weight,
