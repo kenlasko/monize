@@ -30,7 +30,7 @@ import type {
 } from '@/components/ui/Table';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
-import { useCountryLabel } from '@/hooks/useCountryLabel';
+import { countryBucketId, useCountryLabel } from '@/hooks/useCountryLabel';
 import { useReportData } from '@/hooks/useReportData';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { ReportError } from '@/components/reports/ReportError';
@@ -59,6 +59,7 @@ type GeoExchangeSortField = 'exchange' | 'country' | 'count' | 'marketValue' | '
 type GeoCountrySortField = 'country' | 'marketValue' | 'percentage';
 
 interface CountryRow {
+  id: string;
   country: string;
   marketValue: number;
   percentage: number;
@@ -271,7 +272,8 @@ export function GeographicAllocationReport() {
 
   // Country look-through breakdown (server-side: splits ETFs/funds across their
   // manual country allocation, places stocks by listing exchange, "Other" =
-  // unclassified remainder). Cheap + cached, so fetched alongside the summary.
+  // unclassified remainder). Fetched alongside the summary so switching view is
+  // instant; the server values it at live exchange rates.
   const {
     data: countryResp,
     isLoading: countryLoading,
@@ -364,6 +366,7 @@ export function GeographicAllocationReport() {
     if (!countryResp) return [];
     const total = countryResp.totalPortfolioValue ?? countryResp.knownSubtotal ?? 0;
     const rows: CountryRow[] = countryResp.items.map((item, idx) => ({
+      id: countryBucketId(item),
       country: countryLabel(item),
       marketValue: item.totalValue,
       percentage: item.percentage,
@@ -371,6 +374,7 @@ export function GeographicAllocationReport() {
     }));
     if (countryResp.unclassifiedValue > 0.0001) {
       rows.push({
+        id: 'other',
         country: t('geographicAllocation.other'),
         marketValue: countryResp.unclassifiedValue,
         // The server's share, divided from the unrounded sums; dividing the
@@ -752,7 +756,7 @@ export function GeographicAllocationReport() {
                   paddingAngle={2}
                 >
                   {countryData.map((entry) => (
-                    <Cell key={entry.country} fill={entry.color} />
+                    <Cell key={entry.id} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip formatter={(value) => formatCurrencyFull(Number(value), defaultCurrency)} />
@@ -798,7 +802,7 @@ export function GeographicAllocationReport() {
               <tbody role="rowgroup" className="block divide-y divide-gray-200 dark:divide-gray-700 sm:table-row-group">
                 {sortedCountryData.map((item) => (
                   <tr
-                    key={item.country}
+                    key={item.id}
                     role="row"
                     className={`${ROW_GRID} hover:bg-gray-50 dark:hover:bg-gray-700/50 sm:table-row sm:p-0`}
                   >

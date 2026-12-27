@@ -227,6 +227,22 @@ describe('GeographicAllocationReport partial totals', () => {
     expect(screen.getByText(/Uninvested cash in your investment accounts/)).toBeInTheDocument();
   });
 
+  it('keeps a typed name that reads like the cash label as its own row', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await renderReport({
+      ...COUNTRY_WEIGHTINGS,
+      items: [
+        { country: 'Cash', countryKey: null, directValue: 900, etfValue: 0, totalValue: 900, percentage: 9 },
+        { country: 'untranslated', countryKey: 'cash', directValue: 500, etfValue: 0, totalValue: 500, percentage: 5 },
+      ],
+    });
+    await switchView('By Country');
+
+    await waitFor(() => expect(screen.getAllByText('Cash')).toHaveLength(2));
+    expect(errors.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([]);
+    errors.mockRestore();
+  });
+
   it('relabels the country footer from the server flag and names what is missing', async () => {
     const container = await renderReport({
       ...COUNTRY_WEIGHTINGS,
