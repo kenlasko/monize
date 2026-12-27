@@ -131,11 +131,12 @@ answers for one row what the portfolio's MWR answers for the whole.
 | Row | Flow on its date |
 | --- | --- |
 | BUY | minus its cost, fees included |
-| SELL, redemption | plus its proceeds, net of fees |
+| SELL, redemption | plus its proceeds, net of fees; minus the difference where the fees were larger |
 | dividend, interest, capital gain, other income | plus the net received |
 | RETURN_OF_CAPITAL | plus its total |
 | other expense charged to the position | minus its total |
-| REINVEST, SPLIT | none |
+| REINVEST | none; minus its cost when the position never held a share before it, since nothing had earned it |
+| SPLIT | none |
 | transfer or share adjustment in / out | minus / plus the shares at the close on or before the date, whatever cost the row carries |
 | EXERCISE of a long option | plus the option basis it relieved, which the bought shares take in as cost |
 | the sale an exercised option made | its proceeds plus the option's `basisAdjustment` |
@@ -151,7 +152,7 @@ The column is `null`, never the old formula, when:
 
 1. there is no market value, or the position has no transactions;
 2. a flow cannot be valued (as section 4 rule 5, plus an exercise whose option
-   basis is unknown);
+   basis is unknown, and a stored close of zero, which is no price);
 3. the transactions do not add up to the quantity the row values, because the
    other shares have no date they were paid for;
 4. the position was short at the end of any day: a short's money comes in before
@@ -161,7 +162,8 @@ The column is `null`, never the old formula, when:
    year).
 
 An unknown cost basis alone does not withhold it: the rate needs dated flows,
-not a basis. Money that went in with nothing back and `MV` of 0 is a known
+not a basis. Money that went in with nothing back and `MV` of 0 (each day
+netted) is a known
 -100%, the limit the solver's open bracket cannot reach.
 
 ### 7.4 Truth table

@@ -25,8 +25,11 @@ function row(over: Partial<InvestmentTransaction>): InvestmentTransaction {
 }
 
 describe("positionFlowOf", () => {
-  const cashOf = (over: Partial<InvestmentTransaction>, relieved = 0) =>
-    positionFlowOf(row(over), 10, relieved).cash;
+  const cashOf = (
+    over: Partial<InvestmentTransaction>,
+    relieved = 0,
+    everHeld = true,
+  ) => positionFlowOf(row(over), 10, relieved, everHeld).cash;
 
   it("puts a purchase in at its total, fees included", () => {
     expect(cashOf({ quantity: 10, price: 100, totalAmount: 1005 })).toBe(-1005);
@@ -59,6 +62,26 @@ describe("positionFlowOf", () => {
     expect(cashOf({ action: InvestmentAction.SELL, quantity: 5 })).toBeNull();
   });
 
+  it("counts a sale whose fee exceeded its price as money put in", () => {
+    expect(
+      cashOf({
+        action: InvestmentAction.SELL,
+        quantity: 1,
+        totalAmount: -4.99,
+      }),
+    ).toBe(-4.99);
+  });
+
+  it("pays for a reinvestment no earlier shares could have earned", () => {
+    const opening = {
+      action: InvestmentAction.REINVEST,
+      quantity: 100,
+      price: 10,
+    };
+    expect(cashOf(opening, 0, false)).toBe(-1000);
+    expect(cashOf({ ...opening, price: null }, 0, false)).toBeNull();
+  });
+
   it("counts an expense charged to the position as money put in", () => {
     expect(
       cashOf({ action: InvestmentAction.MISC_EXPENSE, totalAmount: 12 }),
@@ -74,7 +97,7 @@ describe("positionFlowOf", () => {
 
   it("leaves a share movement to be valued at a close", () => {
     const shares = (action: InvestmentAction) =>
-      positionFlowOf(row({ action, quantity: 5 }), 10, null);
+      positionFlowOf(row({ action, quantity: 5 }), 10, null, true);
     expect(shares(InvestmentAction.ADD_SHARES)).toMatchObject({
       cash: 0,
       shares: 5,
@@ -88,7 +111,8 @@ describe("positionFlowOf", () => {
   it("carries an exercised option's cost out of the option and into the sale", () => {
     expect(cashOf({ action: InvestmentAction.EXERCISE }, 100)).toBe(100);
     expect(
-      positionFlowOf(row({ action: InvestmentAction.EXERCISE }), 1, null).cash,
+      positionFlowOf(row({ action: InvestmentAction.EXERCISE }), 1, null, true)
+        .cash,
     ).toBeNull();
     // A long put exercised at 90 for a 5 premium: the sale came to 85.
     expect(
@@ -159,6 +183,8 @@ describe("annualizedReturnPercent", () => {
       date === "2021-01-01" ? 100 : null;
     expect(rate(flows, 1210, { closeOnOrBefore })).toBeCloseTo(10, 4);
     expect(rate(flows, 1210)).toBeNull();
+    // A stored zero is not a price the shares moved at.
+    expect(rate(flows, 1210, { closeOnOrBefore: () => 0 })).toBeNull();
   });
 
   it("starts at 30 days", () => {
@@ -173,6 +199,17 @@ describe("annualizedReturnPercent", () => {
 
   it("is -100% when everything put in was lost", () => {
     expect(rate([flow("2021-01-01", -1000)], 0)).toBe(-100);
+    // Half sold back the same day: the day still only put money in.
+    expect(rate([flow("2021-01-01", -1000), flow("2021-01-01", 500)], 0)).toBe(
+      -100,
+    );
+  });
+
+  it("is unknown past the 1,000% a year the solver searches", () => {
+    // 1.25^(365/30) - 1 is about 1,410%.
+    expect(
+      rate([flow("2021-01-01", -1000)], 1250, { asOfDate: "2021-01-31" }),
+    ).toBeNull();
   });
 
   it("solves a position worth nothing that paid something back", () => {
@@ -212,6 +249,17 @@ describe("annualizedReturnPercent", () => {
         quantity: -10,
       }),
     ).toBeNull();
+    // Nor is a rounding residue the report would not call held.
+    expect(
+      rate(
+        [
+          flow("2021-01-01", -1000),
+          flow("2022-01-01", 1100, { quantityAfter: -0.00001 }),
+          flow("2022-01-01", -1100),
+        ],
+        1210,
+      ),
+    ).toBeCloseTo(10, 4);
     // A same-day sale entered before its purchase is not a short.
     expect(
       rate(

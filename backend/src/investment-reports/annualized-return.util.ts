@@ -7,7 +7,6 @@ import {
   baseInvestmentAction,
   exerciseProceedsAdjustment,
   HELD_QUANTITY_THRESHOLD,
-  HOLDING_QUANTITY_EPSILON,
   investedFlowKind,
   investmentIncomeReceived,
   isExerciseOrAssignment,
@@ -17,6 +16,7 @@ import {
   FIAT_MONEY_DECIMALS,
   moneyUnits,
   roundToDecimals,
+  sumMoney,
 } from "../common/round.util";
 import { daysBetween } from "../common/time-series/price-boundary.util";
 import { xirrAnnualRate, XirrFlow } from "../common/time-series/xirr.util";
@@ -80,11 +80,13 @@ export function saleProceeds(tx: InvestmentTransaction): number | null {
  * The flow of one row. `basisRelieved` is what the row took off a known cost
  * basis, `null` when the basis is unknown; only an exercise reads it, because
  * the option's cost moves into the shares it bought rather than being lost.
+ * `everHeld` is whether the position held shares at any time before the row.
  */
 export function positionFlowOf(
   tx: InvestmentTransaction,
   quantityAfter: number,
   basisRelieved: number | null,
+  everHeld: boolean,
 ): PositionFlow {
   const flow = (cash: number | null, shares = 0): PositionFlow => ({
     date: tx.transactionDate,
@@ -100,11 +102,21 @@ export function positionFlowOf(
       return flow(cost === null ? null : -cost);
     }
     case InvestmentAction.SELL: {
-      const proceeds = saleProceeds(tx);
+      // A fee above the price makes a sale cost money: stated, so known.
+      const total = Number(tx.totalAmount);
+      const proceeds = total < 0 ? total : saleProceeds(tx);
       const adjustment = exerciseProceedsAdjustment(tx);
       return flow(
         proceeds === null || adjustment === null ? null : proceeds + adjustment,
       );
+    }
+    case InvestmentAction.REINVEST: {
+      // A reinvestment spends what the position earned on the same day, so it
+      // is no money in and none out. Shares nothing earlier could have earned
+      // (a ledger that opens on one) were paid for from outside.
+      if (everHeld) return flow(0);
+      const cost = securityCurrencyAcquisitionCost(tx);
+      return flow(cost === null ? null : -cost);
     }
     case InvestmentAction.RETURN_OF_CAPITAL:
       return flow(returnOfCapitalAmount({ totalAmount: tx.totalAmount }));
@@ -121,8 +133,7 @@ export function positionFlowOf(
     case "income":
       return flow(investmentIncomeReceived(tx));
     default:
-      // A reinvestment spends what the position earned on the same day, so it
-      // is no money in and none out; a split moves no value.
+      // A split moves no value.
       return flow(0);
   }
 }
@@ -147,24 +158,31 @@ export function annualizedReturnPercent(input: {
   const replayed = flows[flows.length - 1].quantityAfter;
   if (Math.abs(replayed - quantity) >= HELD_QUANTITY_THRESHOLD) return null;
 
-  const dated: { date: string; amount: number }[] = [];
+  // Netted per day, as the solver reads them.
+  const byDay = new Map<string, number[]>();
   for (const [i, flow] of flows.entries()) {
     // A position short at a day's end holds somebody else's money: its sale
     // comes before its cost, and the rate that solves it reads a gain as a
     // loss. Judged at the day's end, so a same-day sale entered before its
-    // purchase is not one.
+    // purchase is not one, and past the residue the report calls not held.
     const endsDay = flows[i + 1]?.date !== flow.date;
-    if (endsDay && flow.quantityAfter < -HOLDING_QUANTITY_EPSILON) return null;
+    if (endsDay && flow.quantityAfter <= -HELD_QUANTITY_THRESHOLD) return null;
 
     if (flow.cash === null) return null;
     let amount = flow.cash;
     if (flow.shares !== 0) {
       const close = closeOnOrBefore(flow.date);
-      if (close === null) return null;
+      // A stored zero is no price for shares that moved.
+      if (close === null || close <= 0) return null;
       amount -= flow.shares * close;
     }
-    if (amount !== 0) dated.push({ date: flow.date, amount });
+    if (amount !== 0) {
+      byDay.set(flow.date, [...(byDay.get(flow.date) ?? []), amount]);
+    }
   }
+  const dated = [...byDay.entries()]
+    .map(([date, amounts]) => ({ date, amount: sumMoney(amounts) }))
+    .filter(({ amount }) => amount !== 0);
   if (dated.length === 0) return null;
 
   const start = dated[0].date;

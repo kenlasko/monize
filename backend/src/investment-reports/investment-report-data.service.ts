@@ -915,6 +915,7 @@ export class InvestmentReportDataService {
         basisBefore !== null && state.basisKnown
           ? basisBefore - state.costBasis
           : null,
+        state.flows.some((flow) => flow.quantityAfter > 0),
       ),
     );
 
