@@ -1,4 +1,3 @@
-import { daysBetweenYMD } from "../common/date-utils";
 import { MONEY_SCALE, roundMoney, sumMoney } from "../common/round.util";
 import { TransactionStatus } from "../transactions/entities/transaction-status.enum";
 import type { ImportContext } from "./import-context";
@@ -9,6 +8,7 @@ import {
 } from "./qif-cash-transfer-action";
 import type { QifSplit, QifTransaction } from "./qif-parser";
 import { statusFromQifFlags } from "./qif-status.util";
+import { matchSides } from "./qif-transfer-matching";
 
 /**
  * How a multi-account QIF file's transfers find their other side when the two
@@ -34,13 +34,6 @@ export const TRANSFER_PAIR_WINDOW_DAYS = 7;
 
 /** The gaps sides are paired within, in turn: equal dates before any other. */
 const WINDOWS = [0, TRANSFER_PAIR_WINDOW_DAYS] as const;
-
-/**
- * The most steps one set of equal transfers is searched for its closest pairs.
- * Past it (thousands of equal transfers within days of each other) they are
- * paired oldest first, which pairs as many and only gives up the closest dates.
- */
-const MAX_SEARCH_STEPS = 2_000_000;
 
 /** One account block of the file. */
 export interface TransferPairingBlock {
@@ -74,6 +67,8 @@ interface TransferSide {
   /** Signed as `accountId` holds it. */
   readonly amount: number;
   readonly isVoid: boolean;
+  /** Whether a split states it, as one line or as the total of several. */
+  readonly isSplitLine: boolean;
 }
 
 /** The transfers of one amount and direction between two accounts, by date. */
@@ -101,12 +96,15 @@ export function otherLegDate(
  * can be, and of the ways to do that the one with the closest dates, so a
  * weekly transfer that posts four days late is not paired with the week before.
  *
- * A split's transfer line is a side of its own. Quicken can write the receiving
- * side of several lines as one row of their total, so the lines a split sends
- * to one account are paired with such a row when they do not all have a row of
- * their own. A row that only one of them equals is then another transfer's, and
- * so is a row of the total whose other side has another date, if the split has
- * the row's own.
+ * A split's transfer line is a side of its own, and its other side is a whole
+ * row: every split writes the legs of its lines itself, so a line of one split
+ * is never paired with a line of another.
+ *
+ * Quicken can write the receiving side of several lines as one row of their
+ * total, so the lines a split sends to one account are paired with such a row
+ * when they do not all have a row of their own. A row that only one of them
+ * equals is then another transfer's, and so is a row of the total whose other
+ * side has another date, if the split has the row's own.
  */
 export function pairFileTransfers(
   blocks: readonly TransferPairingBlock[],
@@ -209,6 +207,7 @@ function sidesOf(
             date: row.date,
             amount: amount || 0,
             isVoid: statusFromQifFlags(row) === TransactionStatus.VOID,
+            isSplitLine: line !== row,
           },
         ];
       };
@@ -282,11 +281,7 @@ function recordPairs(
   windowDays: number,
 ): void {
   if (first.length === 0 || second.length === 0) return;
-  const pairs = matchByDate(
-    first.map((side) => side.date),
-    second.map((side) => side.date),
-    windowDays,
-  );
+  const pairs = matchSides(first, second, windowDays);
   const note = (
     sides: readonly TransferSide[],
     partners: ReadonlyMap<number, string>,
@@ -303,6 +298,7 @@ function recordPairs(
  * The partners, with those of one date moved to its first sides. Equal sides of
  * one date are interchangeable here, but the importer's duplicate count skips
  * the first of them, so the ones left without a partner have to come last.
+ * Whole rows precede split lines, and a row may have any partner a line may.
  */
 function pairedFirst(
   sides: readonly TransferSide[],
@@ -316,98 +312,4 @@ function pairedFirst(
     if (date !== undefined) placed.push([next++, date]);
   }
   return placed;
-}
-
-/**
- * Pair two ascending lists of dates: as many pairs as there can be with no two
- * dates more than `windowDays` apart, and the fewest days apart
- * in total. Answers index pairs.
- *
- * Pairs never need to cross (uncrossing two makes neither gap larger than the
- * larger one was), so the best answer for the rest of both lists depends only
- * on where each has got to. For one entry of `first` only the entries of
- * `second` within the window are a real choice, which keeps the search as wide
- * as the window and not as the file.
- */
-export function matchByDate(
-  first: readonly string[],
-  second: readonly string[],
-  windowDays: number = TRANSFER_PAIR_WINDOW_DAYS,
-  maxSteps: number = MAX_SEARCH_STEPS,
-): [number, number][] {
-  const day = (date: string) => daysBetweenYMD("1970-01-01", date);
-  const a = first.map(day);
-  const b = second.map(day);
-
-  // The entries of `second` within the window of a[i]: from[i] up to to[i].
-  const from: number[] = [];
-  const to: number[] = [];
-  let steps = 0;
-  for (let i = 0, low = 0, high = 0; i < a.length; i++) {
-    while (low < b.length && b[low] < a[i] - windowDays) low++;
-    while (high < b.length && b[high] <= a[i] + windowDays) {
-      high++;
-    }
-    from.push(low);
-    to.push(high);
-    steps += high - low + 1;
-  }
-  if (steps > maxSteps) return matchOldestFirst(from, to);
-
-  // One more pair is worth more than every day the others could save.
-  const pairValue = windowDays * Math.min(a.length, b.length) + 1;
-  const choices: Uint8Array[] = new Array(a.length);
-  // Best value of the lists from (i + 1, j) on, for j from from[i + 1].
-  let after = [0];
-  let afterFrom = b.length;
-  for (let i = a.length - 1; i >= 0; i--) {
-    const width = to[i] - from[i];
-    const best: number[] = new Array(width + 1);
-    const choice = new Uint8Array(width + 1);
-    const later = (j: number) => after[Math.max(j - afterFrom, 0)];
-    best[width] = later(to[i]);
-    choice[width] = SKIP_FIRST;
-    for (let k = width - 1; k >= 0; k--) {
-      const j = from[i] + k;
-      const paired = pairValue - Math.abs(a[i] - b[j]) + later(j + 1);
-      best[k] = Math.max(paired, later(j), best[k + 1]);
-      choice[k] =
-        best[k] === paired
-          ? PAIR
-          : best[k] === later(j)
-            ? SKIP_FIRST
-            : SKIP_SECOND;
-    }
-    choices[i] = choice;
-    after = best;
-    afterFrom = from[i];
-  }
-
-  const pairs: [number, number][] = [];
-  for (let i = 0, j = 0; i < a.length;) {
-    j = Math.max(j, from[i]);
-    const choice = choices[i][j - from[i]];
-    if (choice === PAIR) pairs.push([i, j]);
-    if (choice !== SKIP_SECOND) i++;
-    if (choice !== SKIP_FIRST) j++;
-  }
-  return pairs;
-}
-
-const SKIP_FIRST = 0;
-const SKIP_SECOND = 1;
-const PAIR = 2;
-
-/** Pair each entry with the oldest one still free in its window. */
-function matchOldestFirst(
-  from: readonly number[],
-  to: readonly number[],
-): [number, number][] {
-  const pairs: [number, number][] = [];
-  let next = 0;
-  for (const [i, low] of from.entries()) {
-    next = Math.max(next, low);
-    if (next < to[i]) pairs.push([i, next++]);
-  }
-  return pairs;
 }

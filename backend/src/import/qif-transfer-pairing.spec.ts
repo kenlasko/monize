@@ -1,113 +1,5 @@
 import { parseQifFull, QifTransaction } from "./qif-parser";
-import {
-  matchByDate,
-  otherLegDate,
-  pairFileTransfers,
-  TRANSFER_PAIR_WINDOW_DAYS,
-} from "./qif-transfer-pairing";
-
-/** January 2024, or past it: day 32 is February 1. */
-const day = (n: number) =>
-  new Date(Date.UTC(2024, 0, n)).toISOString().slice(0, 10);
-
-describe("matchByDate", () => {
-  const match = (first: number[], second: number[], maxSteps?: number) =>
-    matchByDate(
-      first.map(day),
-      second.map(day),
-      TRANSFER_PAIR_WINDOW_DAYS,
-      maxSteps,
-    ).map(([i, j]) => [first[i], second[j]]);
-
-  it.each<[string, number[], number[], number[][]]>([
-    ["one date", [10], [10], [[10, 10]]],
-    ["a later receipt", [10], [12], [[10, 12]]],
-    ["an earlier receipt", [12], [10], [[12, 10]]],
-    ["the last day of the window", [10], [17], [[10, 17]]],
-    ["a day past the window", [10], [18], []],
-    ["nothing on one side", [10], [], []],
-  ])("pairs %s", (_label, first, second, expected) => {
-    expect(match(first, second)).toEqual(expected);
-  });
-
-  it("pairs every weekly payment that posts four days late with its own receipt", () => {
-    // The 5th is nearer the 8th than the 1st: nearest first would pair those
-    // two and leave the 1st and the last receipt without a partner.
-    expect(match([1, 8, 15], [5, 12, 19])).toEqual([
-      [1, 5],
-      [8, 12],
-      [15, 19],
-    ]);
-  });
-
-  it("prefers the closest dates when a side has no partner", () => {
-    expect(match([5, 10], [10])).toEqual([[10, 10]]);
-    expect(match([10], [4, 11, 15])).toEqual([[10, 11]]);
-  });
-
-  it("does not trade a pair for a closer date", () => {
-    expect(match([1, 8], [8, 15])).toEqual([
-      [1, 8],
-      [8, 15],
-    ]);
-  });
-
-  it("agrees with trying every pairing", () => {
-    // Every pairing of two short lists, by brute force.
-    const bestOf = (a: number[], b: number[]): [number, number] => {
-      if (a.length === 0) return [0, 0];
-      const [head, ...rest] = a;
-      let best = bestOf(rest, b);
-      for (const [j, other] of b.entries()) {
-        const gap = Math.abs(head - other);
-        if (gap > TRANSFER_PAIR_WINDOW_DAYS) continue;
-        const [pairs, days] = bestOf(
-          rest,
-          b.filter((_, k) => k !== j),
-        );
-        if (
-          pairs + 1 > best[0] ||
-          (pairs + 1 === best[0] && days + gap < best[1])
-        ) {
-          best = [pairs + 1, days + gap];
-        }
-      }
-      return best;
-    };
-    // A fixed linear congruential sequence: the same lists on every run.
-    let seed = 3336;
-    const next = (below: number) => {
-      seed = (seed * 1103515245 + 12345) % 2147483648;
-      return Math.floor((seed / 2147483648) * below);
-    };
-    const list = () =>
-      Array.from({ length: next(6) }, () => 1 + next(28)).sort((x, y) => x - y);
-    for (let run = 0; run < 300; run++) {
-      const [a, b] = [list(), list()];
-      const pairs = match(a, b);
-      const days = pairs.reduce((sum, [x, y]) => sum + Math.abs(x - y), 0);
-      expect({ a, b, best: [pairs.length, days] }).toEqual({
-        a,
-        b,
-        best: bestOf(a, b),
-      });
-      // Oldest first gives up the closest dates, never a pair.
-      expect(match(a, b, 0)).toHaveLength(pairs.length);
-    }
-  });
-
-  it("answers for years of one daily transfer, and for thousands on one day", () => {
-    const daily = Array.from({ length: 5000 }, (_, i) => day(i + 1));
-    // One receipt is missing; every other row still pairs with its own day.
-    const received = daily.filter((_, i) => i !== 2500);
-    const pairs = matchByDate(daily, received);
-    expect(pairs).toHaveLength(4999);
-    expect(pairs.every(([i, j]) => daily[i] === received[j])).toBe(true);
-
-    const oneDay = new Array<string>(20000).fill(day(1));
-    expect(matchByDate(oneDay, oneDay)).toHaveLength(20000);
-  });
-});
+import { otherLegDate, pairFileTransfers } from "./qif-transfer-pairing";
 
 describe("pairFileTransfers", () => {
   const IDS = { Checking: "acc-1", Visa: "acc-2", Savings: "acc-3" } as const;
@@ -476,6 +368,75 @@ describe("pairFileTransfers", () => {
         "2024-01-12 > 2024-01-10",
       ]);
     });
+
+    it("never pairs two split lines with each other", () => {
+      const lines = split(10, [
+        ["[Visa]", -50],
+        ["Food", -10],
+      ]);
+      const checking = block("Checking", "Bank", [lines]);
+      const visa = block("Visa", "CCard", [
+        split(10, [
+          ["[Checking]", 50],
+          ["Fees", 5],
+        ]),
+      ]);
+      const found = pairing([checking, visa]);
+      expect(found.partnerDates.size).toBe(0);
+      expect(found.unpaired.size).toBe(2);
+    });
+
+    it("gives each account's split line a row, not the other's split line", () => {
+      // Closest first would pair the two lines, and the two rows.
+      const checking = block("Checking", "Bank", [
+        split(10, [
+          ["[Visa]", -50],
+          ["Food", -10],
+        ]),
+        row(15, -50, "Visa"),
+      ]);
+      const visa = block("Visa", "CCard", [
+        split(11, [
+          ["[Checking]", 50],
+          ["Fees", 10],
+        ]),
+        row(14, 50, "Checking"),
+      ]);
+      const dates = pair([checking, visa]);
+      expect(dates.get(checking.rows[0].splits[0])).toBe("2024-01-14");
+      expect(dates.get(checking.rows[1])).toBe("2024-01-11");
+      expect(dates.get(visa.rows[0].splits[0])).toBe("2024-01-15");
+      expect(dates.get(visa.rows[1])).toBe("2024-01-10");
+    });
+
+    it("finds a split's total although another split has the same lines", () => {
+      const checking = block("Checking", "Bank", [
+        row(5, -90, "Visa"),
+        split(6, [
+          ["[Visa]", -50],
+          ["[Visa]", -40],
+          ["Food", -10],
+        ]),
+      ]);
+      const visa = block("Visa", "CCard", [
+        split(5, [
+          ["[Checking]", 50],
+          ["[Checking]", 40],
+          ["Fees", 10],
+        ]),
+      ]);
+      const found = pairing([checking, visa]);
+      const [ofChecking, ofVisa] = [checking.rows[1], visa.rows[0]].map((r) =>
+        r.splits.slice(0, 2),
+      );
+      expect(dated(checking.rows, found.partnerDates)[0]).toBe(
+        "2024-01-05 > 2024-01-05",
+      );
+      expect(ofVisa.every((line) => found.receivedAsTotal.has(line))).toBe(
+        true,
+      );
+      expect(ofChecking.every((line) => found.unpaired.has(line))).toBe(true);
+    });
   });
 });
 
@@ -484,13 +445,13 @@ describe("otherLegDate", () => {
     const line = {};
     const ctx = {
       transferPairing: {
-        partnerDates: new Map([[line, day(12)]]),
+        partnerDates: new Map([[line, "2024-01-12"]]),
         receivedAsTotal: new Set<object>(),
         unpaired: new Set<object>(),
       },
     };
-    expect(otherLegDate(ctx, line, day(10))).toBe(day(12));
-    expect(otherLegDate(ctx, {}, day(10))).toBe(day(10));
-    expect(otherLegDate({}, line, day(10))).toBe(day(10));
+    expect(otherLegDate(ctx, line, "2024-01-10")).toBe("2024-01-12");
+    expect(otherLegDate(ctx, {}, "2024-01-10")).toBe("2024-01-10");
+    expect(otherLegDate({}, line, "2024-01-10")).toBe("2024-01-10");
   });
 });
