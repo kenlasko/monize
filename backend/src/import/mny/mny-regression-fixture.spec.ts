@@ -189,6 +189,19 @@ describe("the Money Plus regression file against Money's own reports", () => {
     ).toMatchObject({ quantity, totalAmount: total, cashAmount: cash });
   });
 
+  // Issue #3349: the shares held after every row of Money's report. A skipped
+  // reinvestment left them 2.54 and 2.77 short.
+  it.each([
+    ["TST_FUNDO_USD", 1039.12],
+    ["TST_OTHER_BRL", 1065.05],
+  ])("holds %s at %d shares", (name, shares) => {
+    const check = parsed.holdingChecks.find(
+      (entry) => securities.get(entry.securityHandle)?.name === name,
+    );
+
+    expect(check).toMatchObject({ replayQuantity: shares, matches: true });
+  });
+
   // Return of Capital (act 8). V185 is paid straight into a bank account.
   it.each([
     ["STK-06", usd1, 100.12],
