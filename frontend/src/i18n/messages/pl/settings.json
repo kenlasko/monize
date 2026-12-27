@@ -766,7 +766,9 @@
     "frequencyLabel": "Częstotliwość kopii zapasowych",
     "backupTimeLabel": "Godzina kopii zapasowej ({timezone})",
     "backupTimeHelpInterval": "Pierwsza kopia zapasowa dnia rozpoczyna się o tej godzinie ({timezone}). Kolejne kopie są tworzone w skonfigurowanym odstępie.",
-    "backupTimeHelpDaily": "Godzina wykonania kopii zapasowej w Twojej lokalnej strefie czasowej ({timezone}).",
+    "backupTimeHelpDaily": "Godzina wykonania kopii zapasowej ({timezone}).",
+    "timezoneDiffers": "Ten harmonogram działa w strefie czasowej {policyTimezone}, a nie w Twojej ({userTimezone}).",
+    "useMyTimezone": "Użyj mojej strefy czasowej",
     "retention": {
       "heading": "Zasady przechowywania",
       "description": "Skonfiguruj, ile kopii zapasowych zachować. Starsze kopie przekraczające te limity są automatycznie usuwane.",

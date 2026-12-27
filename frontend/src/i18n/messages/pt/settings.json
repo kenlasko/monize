@@ -766,7 +766,9 @@
     "frequencyLabel": "Frequência das Cópias de Segurança",
     "backupTimeLabel": "Hora da Cópia de Segurança ({timezone})",
     "backupTimeHelpInterval": "A primeira cópia de segurança do dia começa a esta hora ({timezone}). As cópias seguintes ocorrem no intervalo configurado.",
-    "backupTimeHelpDaily": "Hora do dia para executar a cópia de segurança no fuso horário local ({timezone}).",
+    "backupTimeHelpDaily": "Hora do dia para executar a cópia de segurança ({timezone}).",
+    "timezoneDiffers": "Este agendamento é executado em {policyTimezone}, e não no seu fuso horário ({userTimezone}).",
+    "useMyTimezone": "Utilizar o meu fuso horário",
     "retention": {
       "heading": "Política de Retenção",
       "description": "Configure quantas cópias de segurança pretende manter. As cópias mais antigas além destes limites são eliminadas automaticamente.",

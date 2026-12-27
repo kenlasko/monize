@@ -766,7 +766,9 @@
     "frequencyLabel": "Fréquence de sauvegarde",
     "backupTimeLabel": "Heure de sauvegarde ({timezone})",
     "backupTimeHelpInterval": "La première sauvegarde de la journée commence à cette heure ({timezone}). Les sauvegardes suivantes s'effectuent à l'intervalle configuré.",
-    "backupTimeHelpDaily": "Heure de la journée pour exécuter la sauvegarde dans votre fuseau horaire local ({timezone}).",
+    "backupTimeHelpDaily": "Heure de la journée pour exécuter la sauvegarde ({timezone}).",
+    "timezoneDiffers": "Cette planification s'exécute dans le fuseau horaire {policyTimezone}, et non dans le vôtre ({userTimezone}).",
+    "useMyTimezone": "Utiliser mon fuseau horaire",
     "retention": {
       "heading": "Politique de rétention",
       "description": "Configurez le nombre de sauvegardes à conserver. Les sauvegardes plus anciennes au-delà de ces limites sont automatiquement supprimées.",

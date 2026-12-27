@@ -766,7 +766,9 @@
     "frequencyLabel": "Tần suất sao lưu",
     "backupTimeLabel": "Thời gian sao lưu ({timezone})",
     "backupTimeHelpInterval": "Lần sao lưu đầu tiên trong ngày bắt đầu vào giờ này ({timezone}). Các lần sao lưu tiếp theo diễn ra theo khoảng thời gian đã cấu hình.",
-    "backupTimeHelpDaily": "Thời gian trong ngày để chạy sao lưu theo múi giờ địa phương của bạn ({timezone}).",
+    "backupTimeHelpDaily": "Thời gian trong ngày để chạy sao lưu ({timezone}).",
+    "timezoneDiffers": "Lịch này chạy theo múi giờ {policyTimezone}, không phải múi giờ của bạn ({userTimezone}).",
+    "useMyTimezone": "Dùng múi giờ của tôi",
     "retention": {
       "heading": "Chính sách lưu giữ",
       "description": "Cấu hình số lượng bản sao lưu cần giữ. Các bản sao lưu cũ hơn vượt quá các giới hạn này sẽ tự động bị xóa.",

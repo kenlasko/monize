@@ -766,7 +766,9 @@
     "frequencyLabel": "バックアップ頻度",
     "backupTimeLabel": "バックアップ時刻（{timezone}）",
     "backupTimeHelpInterval": "その日の最初のバックアップはこの時刻（{timezone}）に開始されます。以降のバックアップは設定した間隔に従います。",
-    "backupTimeHelpDaily": "ローカルタイムゾーン（{timezone}）でバックアップを実行する時刻。",
+    "backupTimeHelpDaily": "バックアップを実行する時刻（{timezone}）。",
+    "timezoneDiffers": "このスケジュールは、お使いのタイムゾーン（{userTimezone}）ではなく {policyTimezone} で実行されます。",
+    "useMyTimezone": "自分のタイムゾーンを使用",
     "retention": {
       "heading": "保持ポリシー",
       "description": "保持するバックアップ数を設定します。この制限を超えた古いバックアップは自動的に削除されます。",
