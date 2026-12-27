@@ -35,7 +35,7 @@
 | A1 | Live rate in the shared calculation | 1 | A0 | [x] |
 | A2 | Cash in By country, backend | 1 | A1 | [x] |
 | A3 | Readers of the country figures | 1 | A2 | [x] |
-| A4 | User guide, translations, acceptance | 1 | A3 | [x] built; Dan to test |
+| A4 | User guide, translations, acceptance | 1 | A3 | [x] |
 | B1 | Record contributions in the shared calculation | 2 | PR 1 merged | [ ] |
 | B2 | Breakdown service and endpoint | 2 | B1 | [ ] |
 | B3 | Shared access and integration tests | 2 | B2 | [ ] |

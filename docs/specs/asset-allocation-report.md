@@ -1,7 +1,8 @@
 # Asset Allocation report, phase 1: drill-down
 
 Status: **direction agreed by the maintainer on 2026-12-26**, with D5 changed to
-his answer. No decision is open. Nothing here is built.
+his answer. No decision is open. Section 7.1 (the existing charts) is built; the
+report is not.
 Discussion: [#3280](https://github.com/kenlasko/monize/discussions/3280)
 (`approved-to-build`; standalone report agreed there).
 Builds on: [#3282](https://github.com/kenlasko/monize/pull/3282) (account cash
