@@ -951,6 +951,8 @@
     "symbolCharacters": "Symbol może zawierać tylko litery, cyfry, kropki lub myślniki",
     "noUpdateFields": "Podaj co najmniej jedno pole do zmiany.",
     "documentNotFound": "Nie znaleziono dokumentu",
+    "splitNotFound": "Nie znaleziono splitu",
+    "splitDateTaken": "Historia zawiera już split z tą datą. Edytuj tamten wpis.",
     "selectionNotFound": "Nie znaleziono jednego lub więcej wybranych papierów wartościowych",
     "comparisonSelectionEmpty": "Wybierz co najmniej jeden papier wartościowy lub indeks giełdowy do porównania",
     "exchangeRateNotPositive": "Kurs wymiany musi być większy od zera",

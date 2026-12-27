@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Eliminar valor",
-      "message": "¿Estás seguro de que deseas eliminar \"{symbol}\"? Todo el historial de precios también se eliminará. Esta acción no se puede deshacer.",
+      "message": "¿Estás seguro de que deseas eliminar \"{symbol}\"? Su historial de precios y su historial de divisiones también se eliminarán. Esta acción no se puede deshacer.",
       "confirmLabel": "Eliminar",
       "cancelLabel": "Cancelar"
     }

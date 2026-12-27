@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "Miesięczne kwoty budżetów",
         "investmentTransactionCharges": "Opłaty i podatki inwestycyjne",
         "scheduledInvestmentCharges": "Zaplanowane opłaty i podatki inwestycyjne",
+        "securitySplits": "Wpisy w historii splitów",
         "deletedTransactions": "Usunięte transakcje",
         "kmySyncFiles": "Zsynchronizowane pliki KMyMoney",
         "kmySyncEntities": "Powiązania synchronizacji KMyMoney",

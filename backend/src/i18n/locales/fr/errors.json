@@ -951,6 +951,8 @@
     "symbolCharacters": "Le symbole ne doit contenir que des lettres, chiffres, points ou tirets",
     "noUpdateFields": "Indiquez au moins un champ à modifier.",
     "documentNotFound": "Document introuvable",
+    "splitNotFound": "Division introuvable",
+    "splitDateTaken": "L'historique contient déjà une division à cette date. Modifiez plutôt celle-ci.",
     "selectionNotFound": "Un ou plusieurs des titres sélectionnés sont introuvables",
     "comparisonSelectionEmpty": "Sélectionnez au moins un titre ou un indice de marché à comparer",
     "exchangeRateNotPositive": "Le taux de change doit être supérieur à zéro",

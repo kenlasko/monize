@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "분할 이력",
+    "description": "이 종목에서 있었던 주식 분할의 기록입니다. 주식수에는 이미 반영되어 있으므로 여기에서 추가, 편집 또는 삭제해도 보유 자산은 바뀌지 않습니다. 보유 주식수를 늘리려면 투자 페이지에서 \"주식 분할\" 거래를 입력하세요.",
+    "add": "분할 추가",
+    "loadFailed": "이 종목의 분할 이력을 불러올 수 없습니다",
+    "empty": "이 종목에 기록된 분할이 없습니다.",
+    "columns": {
+      "date": "날짜",
+      "ratio": "비율",
+      "source": "출처",
+      "actions": "작업"
+    },
+    "sources": {
+      "MANUAL": "직접 입력",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "편집",
+      "delete": "삭제"
+    },
+    "form": {
+      "addTitle": "분할 추가",
+      "editTitle": "분할 편집",
+      "date": "분할 날짜",
+      "newShares": "신주",
+      "oldShares": "구주",
+      "ratioHint": "공표된 비율을 입력하세요. 2대1 분할은 신주 2, 구주 1을, 1대2 역분할은 신주 1, 구주 2를 사용합니다.",
+      "create": "분할 추가",
+      "save": "분할 저장"
+    },
+    "validation": {
+      "dateRequired": "분할 날짜를 입력하세요",
+      "sharesPositive": "0보다 큰 수를 입력하세요",
+      "sharesTooLarge": "수가 너무 큽니다"
+    },
+    "delete": {
+      "title": "분할을 삭제할까요?",
+      "message": "{date}의 {ratio} 분할을 이력에서 삭제합니다. 주식수는 바뀌지 않습니다."
+    },
+    "toasts": {
+      "created": "분할을 추가했습니다",
+      "updated": "분할을 수정했습니다",
+      "deleted": "분할을 삭제했습니다",
+      "saveFailed": "분할을 저장할 수 없습니다",
+      "deleteFailed": "분할을 삭제할 수 없습니다"
+    }
+  },
   "documents": {
     "title": "문서",
     "add": "문서 추가",

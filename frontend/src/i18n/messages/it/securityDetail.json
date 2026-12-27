@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Storico dei frazionamenti",
+    "description": "Un registro dei frazionamenti azionari di questo titolo. Il numero di azioni li include già, quindi aggiungerne, modificarne o eliminarne uno qui non cambia alcuna posizione. Per moltiplicare le azioni che possiedi, registra un'operazione \"Suddivisione azionaria\" nella pagina Investimenti.",
+    "add": "Aggiungi frazionamento",
+    "loadFailed": "Impossibile caricare lo storico dei frazionamenti di questo titolo",
+    "empty": "Nessun frazionamento registrato per questo titolo.",
+    "columns": {
+      "date": "Data",
+      "ratio": "Rapporto",
+      "source": "Origine",
+      "actions": "Azioni"
+    },
+    "sources": {
+      "MANUAL": "Inserito a mano",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Modifica",
+      "delete": "Elimina"
+    },
+    "form": {
+      "addTitle": "Aggiungi frazionamento",
+      "editTitle": "Modifica frazionamento",
+      "date": "Data del frazionamento",
+      "newShares": "Nuove azioni",
+      "oldShares": "Vecchie azioni",
+      "ratioHint": "Inserisci il rapporto come annunciato. Per un frazionamento 2 a 1 usa 2 nuove e 1 vecchia; per un raggruppamento 1 a 2 usa 1 nuova e 2 vecchie.",
+      "create": "Aggiungi frazionamento",
+      "save": "Salva frazionamento"
+    },
+    "validation": {
+      "dateRequired": "Inserisci la data del frazionamento",
+      "sharesPositive": "Inserisci un numero maggiore di zero",
+      "sharesTooLarge": "Questo numero è troppo grande"
+    },
+    "delete": {
+      "title": "Eliminare il frazionamento?",
+      "message": "Il frazionamento {ratio} del {date} viene rimosso dallo storico. Nessun numero di azioni cambia."
+    },
+    "toasts": {
+      "created": "Frazionamento aggiunto",
+      "updated": "Frazionamento aggiornato",
+      "deleted": "Frazionamento eliminato",
+      "saveFailed": "Impossibile salvare il frazionamento",
+      "deleteFailed": "Impossibile eliminare il frazionamento"
+    }
+  },
   "documents": {
     "title": "Documenti",
     "add": "Aggiungi documento",

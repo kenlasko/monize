@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Eliminar Título",
-      "message": "Tem a certeza de que pretende eliminar \"{symbol}\"? Todo o histórico de cotações também será eliminado. Esta ação não pode ser desfeita.",
+      "message": "Tem a certeza de que pretende eliminar \"{symbol}\"? O histórico de cotações e o histórico de desdobramentos também serão eliminados. Esta ação não pode ser desfeita.",
       "confirmLabel": "Eliminar",
       "cancelLabel": "Cancelar"
     }

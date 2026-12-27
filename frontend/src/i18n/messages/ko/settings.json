@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "예산 월별 금액",
         "investmentTransactionCharges": "투자 수수료 및 세금",
         "scheduledInvestmentCharges": "예약된 투자 수수료 및 세금",
+        "securitySplits": "분할 이력 항목",
         "deletedTransactions": "삭제된 거래",
         "kmySyncFiles": "동기화된 KMyMoney 파일",
         "kmySyncEntities": "KMyMoney 동기화 연결",

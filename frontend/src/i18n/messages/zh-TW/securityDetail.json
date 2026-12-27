@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "股票分割歷史",
+    "description": "該證券歷次股票分割的記錄。您的股數已包含這些分割，因此在此新增、編輯或刪除都不會改變任何持倉。如需按比例增加您持有的股數，請在「投資」頁面輸入一筆「股票分割」交易。",
+    "add": "新增分割",
+    "loadFailed": "無法載入該證券的股票分割歷史",
+    "empty": "該證券沒有分割記錄。",
+    "columns": {
+      "date": "日期",
+      "ratio": "比例",
+      "source": "來源",
+      "actions": "操作"
+    },
+    "sources": {
+      "MANUAL": "手動輸入",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "編輯",
+      "delete": "刪除"
+    },
+    "form": {
+      "addTitle": "新增分割",
+      "editTitle": "編輯分割",
+      "date": "分割日期",
+      "newShares": "新股數",
+      "oldShares": "舊股數",
+      "ratioHint": "請按公告輸入比例。2 比 1 分割請輸入新股 2、舊股 1；1 比 2 反向分割請輸入新股 1、舊股 2。",
+      "create": "新增分割",
+      "save": "儲存分割"
+    },
+    "validation": {
+      "dateRequired": "請輸入分割日期",
+      "sharesPositive": "請輸入大於零的數字",
+      "sharesTooLarge": "該數字過大"
+    },
+    "delete": {
+      "title": "刪除該分割？",
+      "message": "這會從歷史中移除 {date} 的 {ratio} 分割。股數不會改變。"
+    },
+    "toasts": {
+      "created": "已新增分割",
+      "updated": "已更新分割",
+      "deleted": "已刪除分割",
+      "saveFailed": "無法儲存該分割",
+      "deleteFailed": "無法刪除該分割"
+    }
+  },
   "documents": {
     "title": "文件",
     "add": "新增文件",

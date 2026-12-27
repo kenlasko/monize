@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "Số tiền hàng tháng của ngân sách",
         "investmentTransactionCharges": "Phí và thuế đầu tư",
         "scheduledInvestmentCharges": "Phí và thuế đầu tư theo lịch",
+        "securitySplits": "Mục lịch sử tách cổ phiếu",
         "deletedTransactions": "Giao dịch đã xóa",
         "kmySyncFiles": "Tệp KMyMoney đã đồng bộ",
         "kmySyncEntities": "Liên kết đồng bộ KMyMoney",

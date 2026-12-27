@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Wertpapier löschen",
-      "message": "Möchten Sie \"{symbol}\" wirklich löschen? Der gesamte Kursverlauf wird ebenfalls gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "message": "Möchten Sie \"{symbol}\" wirklich löschen? Der Kursverlauf und der Split-Verlauf werden ebenfalls gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirmLabel": "Löschen",
       "cancelLabel": "Abbrechen"
     }

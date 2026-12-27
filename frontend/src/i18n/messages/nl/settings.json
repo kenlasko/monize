@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "Maandbedragen van budgetten",
         "investmentTransactionCharges": "Beleggingskosten en -belastingen",
         "scheduledInvestmentCharges": "Geplande beleggingskosten en -belastingen",
+        "securitySplits": "Items in de splitsingsgeschiedenis",
         "deletedTransactions": "Verwijderde transacties",
         "kmySyncFiles": "Gesynchroniseerde KMyMoney-bestanden",
         "kmySyncEntities": "KMyMoney-synchronisatiekoppelingen",

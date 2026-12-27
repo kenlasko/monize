@@ -951,6 +951,8 @@
     "symbolCharacters": "Il simbolo deve contenere solo lettere, cifre, punti o trattini",
     "noUpdateFields": "Fornisci almeno un campo da modificare.",
     "documentNotFound": "Documento non trovato",
+    "splitNotFound": "Frazionamento non trovato",
+    "splitDateTaken": "Lo storico contiene già un frazionamento in questa data. Modifica quello.",
     "selectionNotFound": "Uno o più titoli selezionati non sono stati trovati",
     "comparisonSelectionEmpty": "Seleziona almeno un titolo o un indice di mercato da confrontare",
     "exchangeRateNotPositive": "Il tasso di cambio deve essere maggiore di zero",

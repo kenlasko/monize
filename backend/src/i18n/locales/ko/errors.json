@@ -951,6 +951,8 @@
     "symbolCharacters": "심볼은 문자, 숫자, 점 또는 대시만 포함해야 합니다",
     "noUpdateFields": "변경할 항목을 하나 이상 입력하세요.",
     "documentNotFound": "문서를 찾을 수 없습니다",
+    "splitNotFound": "분할을 찾을 수 없습니다",
+    "splitDateTaken": "이 날짜의 분할이 이미 이력에 있습니다. 해당 항목을 편집하세요.",
     "selectionNotFound": "선택한 증권 중 하나 이상을 찾을 수 없습니다",
     "comparisonSelectionEmpty": "비교할 증권 또는 시장 지수를 하나 이상 선택하세요",
     "exchangeRateNotPositive": "환율은 0보다 커야 합니다",

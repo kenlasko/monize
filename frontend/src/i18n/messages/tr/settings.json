@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "Bütçe aylık tutarları",
         "investmentTransactionCharges": "Yatırım ücretleri ve vergileri",
         "scheduledInvestmentCharges": "Planlanmış yatırım ücretleri ve vergileri",
+        "securitySplits": "Bölünme geçmişi kayıtları",
         "deletedTransactions": "Silinen işlemler",
         "kmySyncFiles": "Eşitlenen KMyMoney dosyaları",
         "kmySyncEntities": "KMyMoney eşitleme bağlantıları",

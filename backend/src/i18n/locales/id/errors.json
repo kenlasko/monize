@@ -951,6 +951,8 @@
     "symbolCharacters": "Simbol hanya boleh mengandung huruf, angka, titik, atau tanda hubung",
     "noUpdateFields": "Berikan setidaknya satu kolom untuk diubah.",
     "documentNotFound": "Dokumen tidak ditemukan",
+    "splitNotFound": "Pemecahan tidak ditemukan",
+    "splitDateTaken": "Riwayat pemecahan sudah memiliki entri pada tanggal ini. Ubah entri itu saja.",
     "selectionNotFound": "Satu atau beberapa efek yang dipilih tidak ditemukan",
     "comparisonSelectionEmpty": "Pilih setidaknya satu efek atau indeks pasar untuk dibandingkan",
     "exchangeRateNotPositive": "Nilai tukar harus lebih besar dari nol",

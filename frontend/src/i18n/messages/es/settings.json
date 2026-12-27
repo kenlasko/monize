@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "Importes mensuales del presupuesto",
         "investmentTransactionCharges": "Comisiones e impuestos de inversión",
         "scheduledInvestmentCharges": "Comisiones e impuestos de inversión programados",
+        "securitySplits": "Entradas del historial de divisiones",
         "deletedTransactions": "Transacciones eliminadas",
         "kmySyncFiles": "Archivos de KMyMoney sincronizados",
         "kmySyncEntities": "Vínculos de sincronización de KMyMoney",

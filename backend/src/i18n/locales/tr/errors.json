@@ -951,6 +951,8 @@
     "symbolCharacters": "Sembol yalnızca harf, rakam, nokta veya tire içerebilir",
     "noUpdateFields": "Değiştirmek için en az bir alan girin.",
     "documentNotFound": "Belge bulunamadı",
+    "splitNotFound": "Bölünme bulunamadı",
+    "splitDateTaken": "Bölünme geçmişinde bu tarihte zaten bir bölünme var. Onun yerine o kaydı düzenleyin.",
     "selectionNotFound": "Seçilen menkul kıymetlerden biri veya birkaçı bulunamadı",
     "comparisonSelectionEmpty": "Karşılaştırmak için en az bir menkul kıymet veya piyasa endeksi seçin",
     "exchangeRateNotPositive": "Döviz kuru sıfırdan büyük olmalıdır",

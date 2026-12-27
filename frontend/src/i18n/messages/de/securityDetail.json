@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Split-Verlauf",
+    "description": "Ein Verzeichnis der Splits dieses Wertpapiers. Ihre Stückzahlen enthalten sie bereits. Einen Eintrag hinzuzufügen, zu bearbeiten oder zu löschen ändert daher keine Position. Um die gehaltenen Anteile zu vervielfachen, erfassen Sie auf der Seite „Investitionen“ eine Buchung vom Typ „Aktienteilung“.",
+    "add": "Split hinzufügen",
+    "loadFailed": "Der Split-Verlauf dieses Wertpapiers konnte nicht geladen werden",
+    "empty": "Für dieses Wertpapier sind keine Splits erfasst.",
+    "columns": {
+      "date": "Datum",
+      "ratio": "Verhältnis",
+      "source": "Quelle",
+      "actions": "Aktionen"
+    },
+    "sources": {
+      "MANUAL": "Manuell erfasst",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Bearbeiten",
+      "delete": "Löschen"
+    },
+    "form": {
+      "addTitle": "Split hinzufügen",
+      "editTitle": "Split bearbeiten",
+      "date": "Datum des Splits",
+      "newShares": "Neue Anteile",
+      "oldShares": "Alte Anteile",
+      "ratioHint": "Geben Sie das Verhältnis so ein, wie es angekündigt wurde. Für einen 2-für-1-Split verwenden Sie 2 neue und 1 alten; für einen umgekehrten 1-für-2-Split 1 neuen und 2 alte.",
+      "create": "Split hinzufügen",
+      "save": "Split speichern"
+    },
+    "validation": {
+      "dateRequired": "Geben Sie das Datum des Splits ein",
+      "sharesPositive": "Geben Sie eine Zahl über null ein",
+      "sharesTooLarge": "Diese Zahl ist zu groß"
+    },
+    "delete": {
+      "title": "Split löschen?",
+      "message": "Der Split {ratio} vom {date} wird aus dem Verlauf entfernt. Keine Stückzahl ändert sich."
+    },
+    "toasts": {
+      "created": "Split hinzugefügt",
+      "updated": "Split aktualisiert",
+      "deleted": "Split gelöscht",
+      "saveFailed": "Der Split konnte nicht gespeichert werden",
+      "deleteFailed": "Der Split konnte nicht gelöscht werden"
+    }
+  },
   "documents": {
     "title": "Dokumente",
     "add": "Dokument hinzufügen",

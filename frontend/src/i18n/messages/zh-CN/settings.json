@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "预算月度金额",
         "investmentTransactionCharges": "投资费用和税费",
         "scheduledInvestmentCharges": "计划的投资费用和税费",
+        "securitySplits": "拆股历史条目",
         "deletedTransactions": "已删除的交易",
         "kmySyncFiles": "已同步的 KMyMoney 文件",
         "kmySyncEntities": "KMyMoney 同步映射",

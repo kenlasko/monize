@@ -951,6 +951,8 @@
     "symbolCharacters": "シンボルは文字、数字、ドット、またはダッシュのみ使用できます",
     "noUpdateFields": "変更するフィールドを少なくとも1つ指定してください。",
     "documentNotFound": "ドキュメントが見つかりません",
+    "splitNotFound": "株式分割が見つかりません",
+    "splitDateTaken": "この日付の分割はすでに履歴にあります。その項目を編集してください。",
     "selectionNotFound": "選択された銘柄のうち1つ以上が見つかりませんでした",
     "comparisonSelectionEmpty": "比較する銘柄または市場指数を1つ以上選択してください",
     "exchangeRateNotPositive": "為替レートはゼロより大きい値である必要があります",

@@ -601,7 +601,7 @@
     "unconfirmedInvestmentAction": "{count, plural, other {# 筆投資交易}}使用了語意靠推斷而非有文件佐證的 Money 動作，請與 Money 核對。",
     "missingInvestmentDetail": "{count, plural, other {# 筆投資交易}}在檔案中沒有股數明細，僅依其現金金額匯入。",
     "investmentAccountMismatch": "{count, plural, other {# 筆投資交易}}位於非投資帳戶中，已略過。",
-    "securitySplitNotApplied": "檔案中記錄了{count, plural, other {# 次分割}}，但未套用於股數，因為 Money 本身也不套用。請對照您的對帳單核對持倉。",
+    "securitySplitNotApplied": "檔案中的{count, plural, other {# 次分割}}會記入相應證券的股票分割歷史，不改變股數，因為 Money 本身也不套用。請對照您的對帳單核對持倉。",
     "holdingsMismatch": "{count, plural, other {# 項持倉}}與 Money 檔案記錄的股數不符。",
     "billTemplateMissing": "{count, plural, other {# 個定期帳單}}在檔案中沒有範本交易，已略過。",
     "unusableBill": "{count, plural, other {# 個定期帳單}}沒有帳戶、可用日期或可辨識的重複週期，已略過。",

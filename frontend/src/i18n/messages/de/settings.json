@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "Monatsbeträge des Budgets",
         "investmentTransactionCharges": "Anlagegebühren und -steuern",
         "scheduledInvestmentCharges": "Geplante Anlagegebühren und -steuern",
+        "securitySplits": "Einträge im Split-Verlauf",
         "deletedTransactions": "Gelöschte Transaktionen",
         "kmySyncFiles": "Synchronisierte KMyMoney-Dateien",
         "kmySyncEntities": "KMyMoney-Synchronisierungszuordnungen",

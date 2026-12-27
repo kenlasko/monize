@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Usuń papier wartościowy",
-      "message": "Czy na pewno chcesz usunąć \"{symbol}\"? Cała historia cen również zostanie usunięta. Tej operacji nie można cofnąć.",
+      "message": "Czy na pewno chcesz usunąć \"{symbol}\"? Historia cen i historia splitów również zostaną usunięte. Tej operacji nie można cofnąć.",
       "confirmLabel": "Usuń",
       "cancelLabel": "Anuluj"
     }

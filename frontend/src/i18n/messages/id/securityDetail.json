@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Riwayat pemecahan",
+    "description": "Catatan pemecahan saham yang pernah dialami efek ini. Jumlah lembar Anda sudah memperhitungkannya, jadi menambah, mengubah, atau menghapus satu entri di sini tidak mengubah kepemilikan apa pun. Untuk melipatgandakan lembar yang Anda miliki, catat transaksi \"Pemecahan Saham\" di halaman Investasi.",
+    "add": "Tambah pemecahan",
+    "loadFailed": "Riwayat pemecahan efek ini tidak dapat dimuat",
+    "empty": "Belum ada pemecahan yang tercatat untuk efek ini.",
+    "columns": {
+      "date": "Tanggal",
+      "ratio": "Rasio",
+      "source": "Sumber",
+      "actions": "Tindakan"
+    },
+    "sources": {
+      "MANUAL": "Dimasukkan manual",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Ubah",
+      "delete": "Hapus"
+    },
+    "form": {
+      "addTitle": "Tambah pemecahan",
+      "editTitle": "Ubah pemecahan",
+      "date": "Tanggal pemecahan",
+      "newShares": "Lembar baru",
+      "oldShares": "Lembar lama",
+      "ratioHint": "Masukkan rasio seperti yang diumumkan. Untuk pemecahan 2-untuk-1 gunakan 2 baru dan 1 lama; untuk pemecahan balik 1-untuk-2 gunakan 1 baru dan 2 lama.",
+      "create": "Tambah pemecahan",
+      "save": "Simpan pemecahan"
+    },
+    "validation": {
+      "dateRequired": "Masukkan tanggal pemecahan",
+      "sharesPositive": "Masukkan angka di atas nol",
+      "sharesTooLarge": "Angka ini terlalu besar"
+    },
+    "delete": {
+      "title": "Hapus pemecahan?",
+      "message": "Ini menghapus pemecahan {ratio} tanggal {date} dari riwayat. Tidak ada jumlah lembar yang berubah."
+    },
+    "toasts": {
+      "created": "Pemecahan ditambahkan",
+      "updated": "Pemecahan diperbarui",
+      "deleted": "Pemecahan dihapus",
+      "saveFailed": "Pemecahan tidak dapat disimpan",
+      "deleteFailed": "Pemecahan tidak dapat dihapus"
+    }
+  },
   "documents": {
     "title": "Dokumen",
     "add": "Tambah dokumen",

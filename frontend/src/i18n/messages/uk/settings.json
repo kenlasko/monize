@@ -969,6 +969,7 @@
         "budgetCategoryMonths": "Щомісячні суми бюджету",
         "investmentTransactionCharges": "Комісії та податки за інвестиціями",
         "scheduledInvestmentCharges": "Заплановані комісії та податки за інвестиціями",
+        "securitySplits": "Записи історії дроблень",
         "deletedTransactions": "Видалені транзакції",
         "kmySyncFiles": "Синхронізовані файли KMyMoney",
         "kmySyncEntities": "Зв'язки синхронізації KMyMoney",

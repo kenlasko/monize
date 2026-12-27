@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Waardepapier verwijderen",
-      "message": "Weet je zeker dat je \"{symbol}\" wilt verwijderen? Alle koershistorie wordt ook verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "message": "Weet je zeker dat je \"{symbol}\" wilt verwijderen? De koershistorie en de splitsingsgeschiedenis worden ook verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "confirmLabel": "Verwijderen",
       "cancelLabel": "Annuleren"
     }

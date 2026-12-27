@@ -951,6 +951,8 @@
     "symbolCharacters": "O símbolo deve conter apenas letras, dígitos, pontos ou hífens",
     "noUpdateFields": "Informe pelo menos um campo para alterar.",
     "documentNotFound": "Documento não encontrado",
+    "splitNotFound": "Desdobramento não encontrado",
+    "splitDateTaken": "O histórico já tem um desdobramento nesta data. Edite esse em vez de adicionar outro.",
     "selectionNotFound": "Um ou mais dos ativos selecionados não foram encontrados",
     "comparisonSelectionEmpty": "Selecione pelo menos um ativo ou índice de mercado para comparar",
     "exchangeRateNotPositive": "A taxa de câmbio deve ser maior que zero",
