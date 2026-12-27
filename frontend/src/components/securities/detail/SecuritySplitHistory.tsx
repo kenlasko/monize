@@ -23,6 +23,9 @@ interface SecuritySplitHistoryProps {
   security: Security;
 }
 
+/** Narrow enough on a phone for the four columns to fit beside each other. */
+const CELL_PADDING = 'px-2 py-2 sm:px-3';
+
 /** The dialog the card has open: adding, editing one entry, or none. */
 type SplitDialog = { split?: SecuritySplit } | null;
 
@@ -102,19 +105,17 @@ export function SecuritySplitHistory({ security }: SecuritySplitHistoryProps) {
 
   return (
     <Card as="section" padding="sm" aria-label={t('splits.title')}>
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            {t('splits.title')}
-          </h3>
-          <p className="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
-            {t('splits.description')}
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          {t('splits.title')}
+        </h3>
         <Button size="sm" className="shrink-0" onClick={() => setDialog({})}>
           {t('splits.add')}
         </Button>
       </div>
+      <p className="mb-3 mt-2 max-w-4xl text-sm text-gray-500 dark:text-gray-400">
+        {t('splits.description')}
+      </p>
 
       {request.error ? (
         <div role="alert" className="space-y-3">
@@ -136,10 +137,10 @@ export function SecuritySplitHistory({ security }: SecuritySplitHistoryProps) {
           <table className={TABLE_CLASS}>
             <thead className="bg-gray-50 dark:bg-gray-900">
               <tr>
-                <Th scope="col" className="px-3 py-2">{t('splits.columns.date')}</Th>
-                <Th scope="col" className="px-3 py-2">{t('splits.columns.ratio')}</Th>
-                <Th scope="col" className="px-3 py-2">{t('splits.columns.source')}</Th>
-                <Th scope="col" align="right" className="px-3 py-2">
+                <Th scope="col" className={CELL_PADDING}>{t('splits.columns.date')}</Th>
+                <Th scope="col" className={CELL_PADDING}>{t('splits.columns.ratio')}</Th>
+                <Th scope="col" className={CELL_PADDING}>{t('splits.columns.source')}</Th>
+                <Th scope="col" align="right" className={CELL_PADDING}>
                   {t('splits.columns.actions')}
                 </Th>
               </tr>
@@ -147,10 +148,10 @@ export function SecuritySplitHistory({ security }: SecuritySplitHistoryProps) {
             <tbody className={TABLE_BODY_CLASS}>
               {splits.map((split) => (
                 <tr key={split.id} className={HOVER_ROW_ON_CARD}>
-                  <Td className="whitespace-nowrap px-3 py-2">{formatDate(split.splitDate)}</Td>
-                  <Td className="whitespace-nowrap px-3 py-2 tabular-nums">{ratioText(split)}</Td>
-                  <Td className="px-3 py-2">{t(`splits.sources.${split.source}`)}</Td>
-                  <Td align="right" className="px-3 py-2">
+                  <Td className={`whitespace-nowrap ${CELL_PADDING}`}>{formatDate(split.splitDate)}</Td>
+                  <Td className={`whitespace-nowrap tabular-nums ${CELL_PADDING}`}>{ratioText(split)}</Td>
+                  <Td className={CELL_PADDING}>{t(`splits.sources.${split.source}`)}</Td>
+                  <Td align="right" className={CELL_PADDING}>
                     <RowActions actions={actionsFor(split)} density="compact" />
                   </Td>
                 </tr>

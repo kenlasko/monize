@@ -214,7 +214,7 @@
     "empty": "[XX-No splits recorded for this security.-XX]",
     "columns": {
       "date": "[XX-Date-XX]",
-      "ratio": "[XX-Ratio (new:old)-XX]",
+      "ratio": "[XX-Ratio-XX]",
       "source": "[XX-Source-XX]",
       "actions": "[XX-Actions-XX]"
     },
