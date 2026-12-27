@@ -36,8 +36,8 @@ import { MONEY_SCALE, roundMoney } from "../common/round.util";
 export interface SettledSplitLegs {
   /**
    * The splits, by receiving account (`splitTotalKey`), with no row of their
-   * total left to find: it was found, or the lines have rows of their own. An
-   * equal transfer beside one is a transfer.
+   * total left to find: it was found, or the pairing found none in the file.
+   * An equal transfer beside one is a transfer.
    */
   readonly totals: Set<string>;
   /** The legs the row of a total states, so an equal row states another. */
@@ -58,13 +58,28 @@ export function settleSplitLeg(
   line: object,
   leg: { id: string; parentId: string; accountId: string },
 ): void {
-  if (ctx.transferPairing?.receivedAsTotal.has(line)) {
-    ctx.settledSplitLegs?.legsInTotals.add(leg.id);
-  } else if (ctx.transferPairing?.partnerDates.has(line)) {
-    ctx.settledSplitLegs?.totals.add(
-      splitTotalKey(leg.parentId, leg.accountId),
-    );
+  if (!ctx.transferPairing || !ctx.settledSplitLegs) return;
+  if (ctx.transferPairing.receivedAsTotal.has(line)) {
+    ctx.settledSplitLegs.legsInTotals.add(leg.id);
+  } else {
+    ctx.settledSplitLegs.totals.add(splitTotalKey(leg.parentId, leg.accountId));
   }
+}
+
+/**
+ * The SQL condition under which `placeholder` stands for a split's line: the
+ * row the receiving account's own row wrote into the split's account before
+ * the split was read. In a multi-account file the pairing says which lines have
+ * such a row. For one that has none, a row this import wrote is another
+ * transfer, whose sending row it would delete; one of an earlier import may
+ * still be the line's. A line stated in a total has only the total's row.
+ */
+export function placeholderOfLine(ctx: ImportContext, line: object): string {
+  const pairing = ctx.transferPairing;
+  if (pairing?.receivedAsTotal.has(line)) return "FALSE";
+  return !pairing || pairing.partnerDates.has(line)
+    ? "placeholder.id IS NOT NULL"
+    : "placeholder.created_at < :importStartTime";
 }
 
 /** `query`, over rows `t`, without the legs stated by the row of a total. */

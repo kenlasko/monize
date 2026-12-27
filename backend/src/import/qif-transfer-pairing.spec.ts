@@ -364,22 +364,56 @@ describe("pairFileTransfers", () => {
       ]);
     });
 
-    it("pairs a total of the same date before rows of its lines on other dates", () => {
+    const mergedLines = split(10, [
+      ["[Visa]", -50],
+      ["[Visa]", -40],
+    ]);
+
+    it("does not take a row of the total from its transfer while each line has its own", () => {
       const checking = block("Checking", "Bank", [
-        split(10, [
-          ["[Visa]", -50],
-          ["[Visa]", -40],
-        ]),
+        row(8, -90, "Visa"),
+        mergedLines,
       ]);
       const visa = block("Visa", "CCard", [
         row(10, 90, "Checking"),
-        row(12, 50, "Checking"),
-        row(13, 40, "Checking"),
+        row(10, 50, "Checking"),
+        row(12, 40, "Checking"),
       ]);
       expect(dated(visa.rows, pair([checking, visa]))).toEqual([
+        "2024-01-10 > 2024-01-08",
         "2024-01-10 > 2024-01-10",
-        "2024-01-12 > none",
-        "2024-01-13 > none",
+        "2024-01-12 > 2024-01-10",
+      ]);
+    });
+
+    it("finds a later total although one line has a row of the same date", () => {
+      const checking = block("Checking", "Bank", [mergedLines]);
+      const visa = block("Visa", "CCard", [
+        row(10, 50, "Checking"),
+        row(12, 90, "Checking"),
+      ]);
+      expect(dated(visa.rows, pair([checking, visa]))).toEqual([
+        "2024-01-10 > none",
+        "2024-01-12 > 2024-01-10",
+      ]);
+    });
+
+    it("pairs a total with its own date before a transfer of another date", () => {
+      const checking = block("Checking", "Bank", [
+        row(8, -90, "Visa"),
+        mergedLines,
+      ]);
+      const one = block("Visa", "CCard", [row(10, 90, "Checking")]);
+      expect(dated(one.rows, pair([checking, one]))).toEqual([
+        "2024-01-10 > 2024-01-10",
+      ]);
+      const two = block("Visa", "CCard", [
+        row(10, 90, "Checking"),
+        row(12, 90, "Checking"),
+      ]);
+      expect(dated(two.rows, pair([checking, two]))).toEqual([
+        "2024-01-10 > 2024-01-10",
+        "2024-01-12 > 2024-01-08",
       ]);
     });
 

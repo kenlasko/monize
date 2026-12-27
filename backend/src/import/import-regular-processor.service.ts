@@ -32,6 +32,7 @@ import {
   countTransferTurn,
   isDuplicateTransfer,
   isQuickenMergedSplitTransfer,
+  placeholderOfLine,
   settleSplitLeg,
 } from "./import-transfer-dedupe";
 import {
@@ -663,7 +664,6 @@ export class ImportRegularProcessorService {
     // The placeholder stands for this row, so it is dated like it: two
     // transfers of one amount can leave on different days and arrive on one,
     // and the leg found on that day may be the other one's.
-    // A line stated in the row of a total has no placeholder of its own.
     const existingLinkedTx = await ctx.manager
       .createQueryBuilder(Transaction, "t")
       .leftJoin(
@@ -680,9 +680,13 @@ export class ImportRegularProcessorService {
       .andWhere("t.amount = :amount", { amount: linkedAmount })
       .andWhere("t.is_transfer = true")
       .andWhere(
-        ctx.transferPairing?.receivedAsTotal.has(split)
-          ? "t.linked_transaction_id IS NULL"
-          : "(t.linked_transaction_id IS NULL OR placeholder.id IS NOT NULL)",
+        `(t.linked_transaction_id IS NULL OR ${placeholderOfLine(ctx, split)})`,
+        { importStartTime: ctx.importStartTime },
+      )
+      // A leg another split's line holds is unlinked too, once it was taken over
+      // from its placeholder (`linkExistingSplitTransfer`).
+      .andWhere(
+        "NOT EXISTS (SELECT 1 FROM transaction_splits held WHERE held.linked_transaction_id = t.id)",
       )
       .getOne();
 

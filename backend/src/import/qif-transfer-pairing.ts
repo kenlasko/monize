@@ -32,6 +32,9 @@ import { statusFromQifFlags } from "./qif-status.util";
 /** How many calendar days apart, either way, the two sides of a transfer may be. */
 export const TRANSFER_PAIR_WINDOW_DAYS = 7;
 
+/** The gaps sides are paired within, in turn: equal dates before any other. */
+const WINDOWS = [0, TRANSFER_PAIR_WINDOW_DAYS] as const;
+
 /**
  * The most steps one set of equal transfers is searched for its closest pairs.
  * Past it (thousands of equal transfers within days of each other) they are
@@ -95,7 +98,9 @@ export function otherLegDate(
  * A split's transfer line is a side of its own. Quicken can write the receiving
  * side of several lines as one row of their total, so the lines a split sends
  * to one account are paired with such a row when they do not all have a row of
- * their own. A row that only one of them equals is then another transfer's.
+ * their own. A row that only one of them equals is then another transfer's, and
+ * so is a row of the total whose other side has another date, if the split has
+ * the row's own.
  */
 export function pairFileTransfers(
   blocks: readonly TransferPairingBlock[],
@@ -115,52 +120,34 @@ export function pairFileTransfers(
     .flatMap(mergedSides)
     .filter((side) => side.lines.length > 1);
 
-  const partnerDates = new Map<object, string>();
-  const receivedAsTotal = new Set<object>();
-  for (const windowDays of [0, TRANSFER_PAIR_WINDOW_DAYS]) {
-    const isOpen = (side: TransferSide) =>
-      side.lines.every((line) => !partnerDates.has(line));
-    const found = pairWithin(windowDays, {
-      single: single.filter(isOpen),
-      totals: totals.filter(isOpen),
-      rows: plain.filter(isOpen),
-    });
-    for (const [line, date] of found.partnerDates) partnerDates.set(line, date);
-    for (const line of found.receivedAsTotal) receivedAsTotal.add(line);
-  }
-  return { partnerDates, receivedAsTotal };
-}
-
-/**
- * Pair sides at most `windowDays` apart: `single` with each other, and the
- * `totals` of splits with `rows` where a line of theirs is left over.
- *
- * Settling a total frees the row a line of it was paired with alone, so the
- * rest is then paired again without it.
- */
-function pairWithin(
-  windowDays: number,
-  {
-    single,
-    totals,
-    rows,
-  }: Record<"single" | "totals" | "rows", readonly TransferSide[]>,
-): TransferPairing {
+  // Settling a total frees the rows its lines, or its own row, were paired with
+  // before, so everything else is then paired again without them.
   const receivedAsTotal = new Map<object, string>();
   for (;;) {
     const partnerDates = new Map(receivedAsTotal);
-    const isOpen = (side: TransferSide) =>
-      side.lines.some((line) => !partnerDates.has(line));
-    for (const { first, second } of groupSides(single.filter(isOpen))) {
-      recordPairs(partnerDates, first, second, windowDays);
+    for (const windowDays of WINDOWS) {
+      const open = single.filter((side) => !partnerDates.has(side.lines[0]));
+      for (const { first, second } of groupSides(open)) {
+        recordPairs(partnerDates, first, second, windowDays);
+      }
     }
     const settled = receivedAsTotal.size;
-    pairTotals(
-      receivedAsTotal,
-      totals.filter(isOpen),
-      rows.filter(isOpen),
-      windowDays,
+    const lacksRows = totals.filter((side) =>
+      side.lines.some((line) => !partnerDates.has(line)),
     );
+    for (const windowDays of WINDOWS) {
+      pairTotals(
+        receivedAsTotal,
+        lacksRows.filter((side) => !receivedAsTotal.has(side.lines[0])),
+        plain.filter(({ lines: [row], date }) => {
+          const partner = partnerDates.get(row);
+          const isFree =
+            partner === undefined || (windowDays === 0 && partner !== date);
+          return isFree && !receivedAsTotal.has(row);
+        }),
+        windowDays,
+      );
+    }
     if (receivedAsTotal.size === settled) {
       return { partnerDates, receivedAsTotal: new Set(receivedAsTotal.keys()) };
     }

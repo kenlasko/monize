@@ -428,6 +428,70 @@ describe("QIF transfers dated differently by their two accounts (integration)", 
       });
     });
 
+    it.each([
+      ["one line of a split", 50],
+      ["the total of a split", 90],
+    ])(
+      "keeps a transfer that equals %s with no other side",
+      async (_what, amount) => {
+        await importFile(
+          ...ordered([
+            block("Checking", transfer(10, -amount, "Visa"), mergedSplit(10)),
+            block("Visa", transfer(10, 7, "Checking")),
+          ]),
+        );
+
+        expect((await ledger()).sort()).toEqual(
+          [
+            "Checking 10 -100",
+            `Checking 10 -${amount}`,
+            "Checking 10 -7",
+            "Visa 10 40",
+            "Visa 10 50",
+            `Visa 10 ${amount}`,
+            "Visa 10 7",
+          ].sort(),
+        );
+        expect(await balances()).toEqual({
+          Checking: -107 - amount,
+          Visa: 97 + amount,
+        });
+      },
+    );
+
+    it("gives two splits that arrive on one day a leg each", async () => {
+      const oneLine = (day: number) =>
+        record(
+          `D1/${day}'24`,
+          "T-60.00",
+          "LFood",
+          "SFood",
+          "$-10.00",
+          "S[Visa]",
+          "$-50.00",
+        );
+      await importFile(
+        ...ordered([
+          block("Checking", oneLine(9), oneLine(10), mergedSplit(11)),
+          block(
+            "Visa",
+            ...[50, 50, 90].map((amount) => transfer(12, amount, "Checking")),
+          ),
+        ]),
+      );
+
+      expect(await ledger()).toEqual([
+        "Checking 9 -60",
+        "Checking 10 -60",
+        "Checking 11 -100",
+        "Visa 12 40",
+        "Visa 12 50",
+        "Visa 12 50",
+        "Visa 12 50",
+      ]);
+      expect(await balances()).toEqual({ Checking: -220, Visa: 190 });
+    });
+
     it("keeps a transfer that arrives with a split's line of the same amount", async () => {
       await importFile(
         ...ordered([
