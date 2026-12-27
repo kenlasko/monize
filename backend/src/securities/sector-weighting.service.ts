@@ -260,6 +260,13 @@ function foldInto(
   map.set(key, agg);
 }
 
+/** The live rates to value a set of accounts with, fetched or already shared. */
+type LiveRates = (
+  accounts: Account[],
+  holdingsAccountIds: string[],
+  defaultCurrency: string,
+) => Promise<FxRateCache>;
+
 /** The bucket uninvested account cash joins, in either look-through view. */
 const ACCOUNT_CASH_BUCKET = ASSET_CLASS_LABELS.cash;
 
@@ -660,6 +667,7 @@ export class SectorWeightingService {
     userId: string,
     accountIds?: string[],
     securityIds?: string[],
+    liveRates?: LiveRates,
   ): Promise<LookThroughResult<"cash">> {
     const classify = (sec: Security) => {
       const isStock =
@@ -686,6 +694,7 @@ export class SectorWeightingService {
         name.trim().toLowerCase() === ACCOUNT_CASH_BUCKET.toLowerCase()
           ? { key: "cash", label: ACCOUNT_CASH_BUCKET }
           : null,
+      liveRates,
     );
   }
 
@@ -731,6 +740,7 @@ export class SectorWeightingService {
     userId: string,
     accountIds?: string[],
     securityIds?: string[],
+    liveRates?: LiveRates,
   ): Promise<LookThroughResult<AssetClassKey>> {
     return this.computeLookThrough(
       userId,
@@ -749,6 +759,7 @@ export class SectorWeightingService {
         const key = canonicalAssetClassKey(name);
         return key ? { key, label: ASSET_CLASS_LABELS[key] } : null;
       },
+      liveRates,
     );
   }
 
@@ -775,6 +786,7 @@ export class SectorWeightingService {
       direct?: string | null;
     },
     canonical: (name: string) => { key: K; label: string } | null,
+    liveRates: LiveRates = (...scope) => this.fetchLiveRates(...scope),
   ): Promise<LookThroughResult<K>> {
     let investmentAccounts: Account[];
     if (accountIds && accountIds.length > 0) {
@@ -860,7 +872,6 @@ export class SectorWeightingService {
       priceMap,
     );
 
-    const rateCache: FxRateCache = new Map();
     const agg = new FxAggregate();
     const unpriced = new Map<string, string>();
     // Totals are shown in the reader's reporting currency, not whichever
@@ -872,8 +883,7 @@ export class SectorWeightingService {
 
     // The live rates the portfolio summary values with, so a foreign holding is
     // worth the same in every allocation view; the stored rate is the fallback.
-    await this.portfolioCalculationService.primeLiveRates(
-      rateCache,
+    const rateCache = await liveRates(
       investmentAccounts,
       categorised.holdingsAccountIds,
       defaultCurrency,
@@ -1044,6 +1054,15 @@ export class SectorWeightingService {
     return [...accounts, ...linked];
   }
 
+  /** A rate cache holding the live rate of every currency the accounts use. */
+  private async fetchLiveRates(
+    ...scope: Parameters<LiveRates>
+  ): Promise<FxRateCache> {
+    const rates: FxRateCache = new Map();
+    await this.portfolioCalculationService.primeLiveRates(rates, ...scope);
+    return rates;
+  }
+
   /**
    * Both look-through breakdowns in the compact shape the AI Assistant and MCP
    * `get_portfolio_summary` tools return. Shared by the two surfaces (CLAUDE.md
@@ -1057,13 +1076,18 @@ export class SectorWeightingService {
     userId: string,
     accountIds?: string[],
   ): Promise<LlmLookThrough> {
+    // One lookup for both: were each to make its own, one could fail and leave
+    // the breakdowns at different rates, or one of them short of a holding.
+    let shared: Promise<FxRateCache> | undefined;
+    const liveRates: LiveRates = (...scope) =>
+      (shared ??= this.fetchLiveRates(...scope));
     const [countries, assetClasses] = await Promise.all([
-      this.countryLookThrough(userId, accountIds),
-      this.assetClassLookThrough(userId, accountIds),
+      this.countryLookThrough(userId, accountIds, undefined, liveRates),
+      this.assetClassLookThrough(userId, accountIds, undefined, liveRates),
     ]);
 
-    // Both rollups value the same accounts, holdings and cash, so one total and
-    // one completeness answer for either.
+    // Both rollups value the same accounts, holdings and cash at the same
+    // rates, so one total and one completeness answer for either.
     const {
       totalPortfolioValue,
       knownSubtotal,

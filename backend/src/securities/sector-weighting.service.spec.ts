@@ -2063,6 +2063,46 @@ describe("SectorWeightingService", () => {
         "USD",
       );
     });
+
+    it("values both AI breakdowns at one set of rates, cash included", async () => {
+      // A second lookup that fails would leave one breakdown without the
+      // holding while the response still called itself complete.
+      calcService.primeLiveRates
+        .mockImplementationOnce(async (rates: Map<string, number>) => {
+          rates.set("EUR->USD", 2);
+        })
+        .mockResolvedValue(undefined);
+      calcService.conversionToDefault.mockImplementation(
+        async (amount: number, from: string, _to: string, rates) => {
+          if (from === "USD") return FxConversion.identity(amount);
+          const rate = rates.get(`${from}->USD`);
+          return rate ? FxConversion.multiply(amount, rate) : null;
+        },
+      );
+      cashOf(250);
+      holdFund([{ name: "Canada", weight: 1 }], {
+        currencyCode: "EUR",
+        assetWeightings: [{ name: "Stocks", weight: 1 }],
+      });
+
+      const result = await service.getLlmLookThrough("user-1");
+
+      expect(calcService.primeLiveRates).toHaveBeenCalledTimes(1);
+      expect(result.valuationComplete).toBe(true);
+      expect(result.totalPortfolioValue).toBe(2250);
+      expect(
+        result.byCountry.items.map(({ name, value }) => [name, value]),
+      ).toEqual([
+        ["Canada", 2000],
+        ["Cash", 250],
+      ]);
+      expect(
+        result.byAssetClass.items.map(({ name, value }) => [name, value]),
+      ).toEqual([
+        ["Equities", 2000],
+        ["Cash", 250],
+      ]);
+    });
   });
 
   describe("getLlmLookThrough", () => {
