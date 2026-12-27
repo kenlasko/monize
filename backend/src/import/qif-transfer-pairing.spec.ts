@@ -12,10 +12,12 @@ const day = (n: number) =>
 
 describe("matchByDate", () => {
   const match = (first: number[], second: number[], maxSteps?: number) =>
-    matchByDate(first.map(day), second.map(day), maxSteps).map(([i, j]) => [
-      first[i],
-      second[j],
-    ]);
+    matchByDate(
+      first.map(day),
+      second.map(day),
+      TRANSFER_PAIR_WINDOW_DAYS,
+      maxSteps,
+    ).map(([i, j]) => [first[i], second[j]]);
 
   it.each<[string, number[], number[], number[][]]>([
     ["one date", [10], [10], [[10, 10]]],
@@ -226,6 +228,49 @@ describe("pairFileTransfers", () => {
     ]);
   });
 
+  it("keeps the sides of one date together, though more pairs could be made", () => {
+    // Every row has a neighbour a week away. The -50 of the 22nd and the +50
+    // of the 1st have no other side in the file.
+    const checking = block(
+      "Checking",
+      "Bank",
+      [8, 15, 22].map((n) => row(n, -50, "Visa")),
+    );
+    const visa = block(
+      "Visa",
+      "CCard",
+      [1, 8, 15].map((n) => row(n, 50, "Checking")),
+    );
+    const dates = pair([checking, visa]);
+    expect(dated(checking.rows, dates)).toEqual([
+      "2024-01-08 > 2024-01-08",
+      "2024-01-15 > 2024-01-15",
+      "2024-01-22 > none",
+    ]);
+    expect(dated(visa.rows, dates)).toEqual([
+      "2024-01-01 > none",
+      "2024-01-08 > 2024-01-08",
+      "2024-01-15 > 2024-01-15",
+    ]);
+  });
+
+  it("pairs what the equal dates leave with other dates", () => {
+    const checking = block("Checking", "Bank", [
+      row(10, -50, "Visa"),
+      row(10, -50, "Visa"),
+      row(10, -50, "Visa"),
+    ]);
+    const visa = block("Visa", "CCard", [
+      row(10, 50, "Checking"),
+      row(12, 50, "Checking"),
+    ]);
+    expect(dated(checking.rows, pair([checking, visa]))).toEqual([
+      "2024-01-10 > 2024-01-10",
+      "2024-01-10 > 2024-01-12",
+      "2024-01-10 > none",
+    ]);
+  });
+
   it("does not pair a void row with a live one", () => {
     const checking = block("Checking", "Bank", [
       "D1/10'24\nT0.00\nPVOID Card Payment\nL[Visa]",
@@ -316,6 +361,25 @@ describe("pairFileTransfers", () => {
       expect(dated(visa.rows, dates)).toEqual([
         "2024-01-11 > none",
         "2024-01-12 > 2024-01-10",
+      ]);
+    });
+
+    it("pairs a total of the same date before rows of its lines on other dates", () => {
+      const checking = block("Checking", "Bank", [
+        split(10, [
+          ["[Visa]", -50],
+          ["[Visa]", -40],
+        ]),
+      ]);
+      const visa = block("Visa", "CCard", [
+        row(10, 90, "Checking"),
+        row(12, 50, "Checking"),
+        row(13, 40, "Checking"),
+      ]);
+      expect(dated(visa.rows, pair([checking, visa]))).toEqual([
+        "2024-01-10 > 2024-01-10",
+        "2024-01-12 > none",
+        "2024-01-13 > none",
       ]);
     });
 

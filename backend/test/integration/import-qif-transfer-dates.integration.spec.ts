@@ -192,6 +192,31 @@ describe("QIF transfers dated differently by their two accounts (integration)", 
       expect(await balances()).toEqual({ Checking: -200, Visa: 200 });
     });
 
+    it("keeps payments both accounts date alike, whatever is a week away", async () => {
+      // The 1st and the 22nd have no other side in the file. This file was
+      // imported right by the exact dates alone.
+      await importFile(
+        ...ordered([
+          block(
+            "Checking",
+            ...[8, 15, 22].map((day) => transfer(day, -50, "Visa")),
+          ),
+          block(
+            "Visa",
+            ...[1, 8, 15].map((day) => transfer(day, 50, "Checking")),
+          ),
+        ]),
+      );
+
+      expect(await transfers()).toEqual([
+        "Checking 1 -> Visa 1 50",
+        "Checking 8 -> Visa 8 50",
+        "Checking 15 -> Visa 15 50",
+        "Checking 22 -> Visa 22 50",
+      ]);
+      expect(await balances()).toEqual({ Checking: -200, Visa: 200 });
+    });
+
     it("counts equal payments of one day once each when one has no other side", async () => {
       await importFile(
         ...ordered([

@@ -85,8 +85,11 @@ export function otherLegDate(
 /**
  * Pair the two sides of every transfer of the file: the same two accounts, in
  * one currency, exactly opposite amounts, dates at most
- * `TRANSFER_PAIR_WINDOW_DAYS` apart, each side used once. As many are paired
- * as can be, and of the ways to do that the one with the closest dates, so a
+ * `TRANSFER_PAIR_WINDOW_DAYS` apart, each side used once.
+ *
+ * Sides of one date are paired first, so a transfer both accounts date alike is
+ * recognised whatever else the file holds. Of the rest as many are paired as
+ * can be, and of the ways to do that the one with the closest dates, so a
  * weekly transfer that posts four days late is not paired with the week before.
  *
  * A split's transfer line is a side of its own. Quicken can write the receiving
@@ -112,18 +115,52 @@ export function pairFileTransfers(
     .flatMap(mergedSides)
     .filter((side) => side.lines.length > 1);
 
-  // The lines received as one row, with that row. Settling one frees the row a
-  // line of it was paired with alone, so the rest is paired again without it.
+  const partnerDates = new Map<object, string>();
+  const receivedAsTotal = new Set<object>();
+  for (const windowDays of [0, TRANSFER_PAIR_WINDOW_DAYS]) {
+    const isOpen = (side: TransferSide) =>
+      side.lines.every((line) => !partnerDates.has(line));
+    const found = pairWithin(windowDays, {
+      single: single.filter(isOpen),
+      totals: totals.filter(isOpen),
+      rows: plain.filter(isOpen),
+    });
+    for (const [line, date] of found.partnerDates) partnerDates.set(line, date);
+    for (const line of found.receivedAsTotal) receivedAsTotal.add(line);
+  }
+  return { partnerDates, receivedAsTotal };
+}
+
+/**
+ * Pair sides at most `windowDays` apart: `single` with each other, and the
+ * `totals` of splits with `rows` where a line of theirs is left over.
+ *
+ * Settling a total frees the row a line of it was paired with alone, so the
+ * rest is then paired again without it.
+ */
+function pairWithin(
+  windowDays: number,
+  {
+    single,
+    totals,
+    rows,
+  }: Record<"single" | "totals" | "rows", readonly TransferSide[]>,
+): TransferPairing {
   const receivedAsTotal = new Map<object, string>();
   for (;;) {
     const partnerDates = new Map(receivedAsTotal);
     const isOpen = (side: TransferSide) =>
       side.lines.some((line) => !partnerDates.has(line));
-    for (const group of groupSides(single.filter(isOpen))) {
-      recordPairs(partnerDates, group.first, group.second);
+    for (const { first, second } of groupSides(single.filter(isOpen))) {
+      recordPairs(partnerDates, first, second, windowDays);
     }
     const settled = receivedAsTotal.size;
-    pairTotals(receivedAsTotal, totals.filter(isOpen), plain.filter(isOpen));
+    pairTotals(
+      receivedAsTotal,
+      totals.filter(isOpen),
+      rows.filter(isOpen),
+      windowDays,
+    );
     if (receivedAsTotal.size === settled) {
       return { partnerDates, receivedAsTotal: new Set(receivedAsTotal.keys()) };
     }
@@ -135,13 +172,14 @@ function pairTotals(
   partnerDates: Map<object, string>,
   totals: readonly TransferSide[],
   rows: readonly TransferSide[],
+  windowDays: number,
 ): void {
   const isTotal = new Set(totals);
   for (const { first, second } of groupSides([...totals, ...rows])) {
     const of = (sides: readonly TransferSide[], wanted: boolean) =>
       sides.filter((side) => isTotal.has(side) === wanted);
-    recordPairs(partnerDates, of(first, true), of(second, false));
-    recordPairs(partnerDates, of(first, false), of(second, true));
+    recordPairs(partnerDates, of(first, true), of(second, false), windowDays);
+    recordPairs(partnerDates, of(first, false), of(second, true), windowDays);
   }
 }
 
@@ -241,11 +279,13 @@ function recordPairs(
   partnerDates: Map<object, string>,
   first: readonly TransferSide[],
   second: readonly TransferSide[],
+  windowDays: number,
 ): void {
   if (first.length === 0 || second.length === 0) return;
   const pairs = matchByDate(
     first.map((side) => side.date),
     second.map((side) => side.date),
+    windowDays,
   );
   const note = (
     sides: readonly TransferSide[],
@@ -280,7 +320,7 @@ function pairedFirst(
 
 /**
  * Pair two ascending lists of dates: as many pairs as there can be with no two
- * dates more than `TRANSFER_PAIR_WINDOW_DAYS` apart, and the fewest days apart
+ * dates more than `windowDays` apart, and the fewest days apart
  * in total. Answers index pairs.
  *
  * Pairs never need to cross (uncrossing two makes neither gap larger than the
@@ -292,6 +332,7 @@ function pairedFirst(
 export function matchByDate(
   first: readonly string[],
   second: readonly string[],
+  windowDays: number = TRANSFER_PAIR_WINDOW_DAYS,
   maxSteps: number = MAX_SEARCH_STEPS,
 ): [number, number][] {
   const day = (date: string) => daysBetweenYMD("1970-01-01", date);
@@ -303,8 +344,8 @@ export function matchByDate(
   const to: number[] = [];
   let steps = 0;
   for (let i = 0, low = 0, high = 0; i < a.length; i++) {
-    while (low < b.length && b[low] < a[i] - TRANSFER_PAIR_WINDOW_DAYS) low++;
-    while (high < b.length && b[high] <= a[i] + TRANSFER_PAIR_WINDOW_DAYS) {
+    while (low < b.length && b[low] < a[i] - windowDays) low++;
+    while (high < b.length && b[high] <= a[i] + windowDays) {
       high++;
     }
     from.push(low);
@@ -314,8 +355,7 @@ export function matchByDate(
   if (steps > maxSteps) return matchOldestFirst(from, to);
 
   // One more pair is worth more than every day the others could save.
-  const pairValue =
-    TRANSFER_PAIR_WINDOW_DAYS * Math.min(a.length, b.length) + 1;
+  const pairValue = windowDays * Math.min(a.length, b.length) + 1;
   const choices: Uint8Array[] = new Array(a.length);
   // Best value of the lists from (i + 1, j) on, for j from from[i + 1].
   let after = [0];
