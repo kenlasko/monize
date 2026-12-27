@@ -420,6 +420,7 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | 3 | Cash dividend | **no** | 1,090 of 1,090 | DIVIDEND, amount from `TRN.amt` |
 | 4 | Interest paid to cash | **no** | — | INTEREST, amount from `TRN.amt` |
 | 5 | Reinvest (variant) | yes | — | REINVEST + warning |
+| 6 | Other Income | ? | — | MISC_INCOME + warning, amount from `TRN.amt` |
 | 7 | Other Expense | ? | — | MISC_EXPENSE + warning, amount from `TRN.amt` |
 | 9 | Reinvested distribution | yes | **0 of 1,020** | REINVEST |
 | 10 | Reinvest Interest | ? | — | REINVEST_INTEREST + warning |
@@ -450,17 +451,26 @@ imported equal to Money's, and they left `MNY_UNCONFIRMED_ACTIONS`. No file
 measured here carries 10, 24, 26 or 30, so their `TRN_INV` shape is still marked
 `?` above. Nor does one carry 7, which issue #3297's reporter named against
 Money's register in a Money Plus file with 778 of them; Money 2000's Other
-Expense is 13. Those, and 5 and 14, are listed in `MNY_UNCONFIRMED_ACTIONS`, so
+Expense is 13. Nor does one carry 6: the money-redux importer's notes
+(<https://github.com/seud0nym/money-redux>, its Money notes under "Investments")
+name it Other Income from a Money Plus file where every activity was entered
+once under its own name, storing a negative `TRN.amt` and moving no shares, and
+found one on a second, real file (issue #3323). The same notes agree on 7.
+
+Codes 5, 6, 7, 10, 14, 24, 26 and 30 are listed in `MNY_UNCONFIRMED_ACTIONS`, so
 every transaction mapped through them carries a warning rather than a silent
-mapping. `act` 4 is the code that
-graduated: its cash-only shape was measured on both Money Plus files, issue
-#1149 named it (Money's "Interest" activity, `IntInc` in QIF), and it now maps
-to INTEREST -- it imported as DIVIDEND while the name was unknown, which
-misfiled it for tax purposes. `act` 17, 18 and 20 open and close no lot and were
-skipped until issue #3166 named them: an employee stock option's grant, vest and
-expiry, which import as OPTION_GRANT, OPTION_VEST and OPTION_EXPIRE and move no
-cash and no shares. The option and short-sale codes this table leaves out are in
-`backend/src/import/mny/model/mny-actions.ts`.
+mapping. Code 8 is not one of them: the same notes name it Return of Capital, but
+Monize does not map it yet, so its rows are skipped and named in the report
+(`unknownInvestmentAction`).
+
+`act` 4 is the code that graduated: its cash-only shape was measured on both
+Money Plus files, issue #1149 named it (Money's "Interest" activity, `IntInc` in
+QIF), and it now maps to INTEREST -- it imported as DIVIDEND while the name was
+unknown, which misfiled it for tax purposes. `act` 17, 18 and 20 open and close
+no lot and were skipped until issue #3166 named them: an employee stock option's
+grant, vest and expiry, which import as OPTION_GRANT, OPTION_VEST and
+OPTION_EXPIRE and move no cash and no shares. The option and short-sale codes
+this table leaves out are in `backend/src/import/mny/model/mny-actions.ts`.
 
 Money's register displays these cash distributions positive while `TRN.amt`
 stores them with the file-side sign convention (the one that stores a BUY

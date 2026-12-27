@@ -221,9 +221,9 @@ counts themselves are unaffected.
 
 **Some Money codes are still unconfirmed.** Money's `act` 5 and 14 (a
 reinvestment variant and a cash corporate action) have never appeared in any file
-available to this project, and `act` 7, 10, 24, 26 and 30 (Other Expense, Reinvest
-Interest, short- and long-term capital-gain distributions paid to cash, and Redeem
-CD/Bond) are known only by name, so their handling is inferred. Any transaction
+available to this project, and `act` 6, 7, 10, 24, 26 and 30 (Other Income, Other
+Expense, Reinvest Interest, short- and long-term capital-gain distributions paid to
+cash, and Redeem CD/Bond) are known only by name, so their handling is inferred. Any transaction
 mapped through one of these codes carries a note in the report rather than being
 silently accepted.
 

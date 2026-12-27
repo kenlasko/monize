@@ -587,6 +587,43 @@ describe("mapInvestments", () => {
     });
 
     /**
+     * Money Plus's "Other Income" (issue #3323): stock-lending income and the
+     * like, paid into the cash sleeve under the row's income category and tied
+     * to the security. Money stores the amount negative, as a dividend's is.
+     */
+    it("maps act=6 to MISC_INCOME, cash in for its security", () => {
+      const result = mapInvestments(
+        input({
+          transactions: transactionData({
+            transactions: [
+              invRow({
+                handle: 1,
+                action: MNY_ACTION.OTHER_INCOME,
+                amount: -12.34,
+                category: 130,
+              }),
+            ],
+          }),
+        }),
+      );
+
+      expect(result.skipped).toBe(0);
+      expect(result.transactions).toHaveLength(1);
+      expect(result.transactions[0]).toMatchObject({
+        action: InvestmentAction.MISC_INCOME,
+        securityHandle: 1,
+        quantity: null,
+        totalAmount: 12.34,
+        cashAmount: 12.34,
+        incomeCategoryHandle: 130,
+      });
+      // Imported and reported: no file here measures the code's shape.
+      expect(result.warnings.map((warning) => warning.code)).toEqual([
+        "unconfirmedInvestmentAction",
+      ]);
+    });
+
+    /**
      * Money Plus's "Other Expense" (issue #3297): cash out under the row's own
      * category, whatever sign Money stored, and no shares.
      */
