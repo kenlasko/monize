@@ -109,6 +109,9 @@ recorded one keeps the date that leg held (`readSplitLegDates`,
 `carrySplitLegDates`), unless the edit moves the split itself, which moves its
 legs with it, also when it does not resend the lines (`moveTransferLegs`).
 
+Turning a transfer into a split, or a split into a transfer, writes a new leg in
+the other account on the row's own date; the old leg's date is not carried over.
+
 ### Status must move on both legs or neither
 
 A transfer's two legs are one economic fact. Setting one leg to `VOID` while the

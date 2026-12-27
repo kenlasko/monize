@@ -58,10 +58,11 @@ export function settleSplitLeg(
   line: object,
   leg: { id: string; parentId: string; accountId: string },
 ): void {
-  if (!ctx.transferPairing || !ctx.settledSplitLegs) return;
-  if (ctx.transferPairing.receivedAsTotal.has(line)) {
+  const pairing = ctx.transferPairing;
+  if (!pairing || !ctx.settledSplitLegs) return;
+  if (pairing.receivedAsTotal.has(line)) {
     ctx.settledSplitLegs.legsInTotals.add(leg.id);
-  } else {
+  } else if (pairing.partnerDates.has(line) || pairing.unpaired.has(line)) {
     ctx.settledSplitLegs.totals.add(splitTotalKey(leg.parentId, leg.accountId));
   }
 }
@@ -77,9 +78,9 @@ export function settleSplitLeg(
 export function placeholderOfLine(ctx: ImportContext, line: object): string {
   const pairing = ctx.transferPairing;
   if (pairing?.receivedAsTotal.has(line)) return "FALSE";
-  return !pairing || pairing.partnerDates.has(line)
-    ? "placeholder.id IS NOT NULL"
-    : "placeholder.created_at < :importStartTime";
+  return pairing?.unpaired.has(line)
+    ? "placeholder.created_at < :importStartTime"
+    : "placeholder.id IS NOT NULL";
 }
 
 /** `query`, over rows `t`, without the legs stated by the row of a total. */

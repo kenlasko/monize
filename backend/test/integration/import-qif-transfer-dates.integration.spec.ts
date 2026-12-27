@@ -8,6 +8,7 @@ import {
   createTestUserDirect,
   EnforcedIntegrationHarness,
 } from "../helpers/integration-setup";
+import { createTestAccount } from "../helpers/test-factories";
 
 /**
  * A multi-account QIF file whose two accounts date one transfer differently
@@ -458,6 +459,32 @@ describe("QIF transfers dated differently by their two accounts (integration)", 
         });
       },
     );
+
+    it("still finds a split's total in an account of another currency by its date", async () => {
+      await db.query(
+        `INSERT INTO currencies (code, name, symbol, decimal_places)
+         VALUES ('PAB', 'Panamanian Balboa', 'B/.', 2) ON CONFLICT DO NOTHING`,
+      );
+      await db.query(`DELETE FROM exchange_rates`);
+      await db.query(
+        `INSERT INTO exchange_rates (from_currency, to_currency, rate, rate_date)
+         VALUES ('USD', 'PAB', 1, '2024-01-10')`,
+      );
+      await createTestAccount(db, userId, {
+        name: "Visa",
+        currencyCode: "PAB",
+        openingBalance: 0,
+        currentBalance: 0,
+      });
+      await importFile(
+        ...ordered([
+          block("Checking", mergedSplit(10)),
+          block("Visa", transfer(10, 90, "Checking")),
+        ]),
+      );
+
+      expect(await balances()).toEqual({ Checking: -100, Visa: 90 });
+    });
 
     it("gives two splits that arrive on one day a leg each", async () => {
       const oneLine = (day: number) =>

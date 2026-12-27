@@ -185,6 +185,23 @@ describe("pairFileTransfers", () => {
     expect(pair([checking, visa]).size).toBe(2);
   });
 
+  it("says which sides it found nothing for, and not of those it cannot judge", () => {
+    const checking = block("Checking", "Bank", [
+      row(10, -100, "Visa"),
+      row(11, -70, "Visa"),
+      "D1/11'24\nT0.00\nPVOID Card Payment\nL[Visa]",
+    ]);
+    const visa = block("Visa", "CCard", [row(12, 100, "Checking")]);
+    const found = pairing([checking, visa]);
+    expect([...found.unpaired]).toContain(checking.rows[1]);
+    expect(found.unpaired.has(checking.rows[0])).toBe(false);
+    const apart = pairing(
+      [checking, visa],
+      new Map([...inUsd, [IDS.Visa, "EUR"]]),
+    );
+    expect(apart.unpaired.size).toBe(0);
+  });
+
   it("leaves accounts in two currencies alone", () => {
     const checking = block("Checking", "Bank", [row(10, -100, "Visa")]);
     const visa = block("Visa", "CCard", [row(12, 100, "Checking")]);
@@ -469,6 +486,7 @@ describe("otherLegDate", () => {
       transferPairing: {
         partnerDates: new Map([[line, day(12)]]),
         receivedAsTotal: new Set<object>(),
+        unpaired: new Set<object>(),
       },
     };
     expect(otherLegDate(ctx, line, day(10))).toBe(day(12));

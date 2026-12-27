@@ -56,6 +56,12 @@ export interface TransferPairing {
   readonly partnerDates: ReadonlyMap<object, string>;
   /** The split lines the other account states as one row of their total. */
   readonly receivedAsTotal: ReadonlySet<object>;
+  /**
+   * Those looked at and left without another side in the file. A VOID one, and
+   * one between two currencies, is in neither: nothing here says what became
+   * of it, and the exact-date checks decide.
+   */
+  readonly unpaired: ReadonlySet<object>;
 }
 
 /** One side of a transfer, as one account's block states it. */
@@ -149,7 +155,14 @@ export function pairFileTransfers(
       );
     }
     if (receivedAsTotal.size === settled) {
-      return { partnerDates, receivedAsTotal: new Set(receivedAsTotal.keys()) };
+      const unpaired = single
+        .filter((side) => !side.isVoid && !partnerDates.has(side.lines[0]))
+        .flatMap((side) => side.lines);
+      return {
+        partnerDates,
+        receivedAsTotal: new Set(receivedAsTotal.keys()),
+        unpaired: new Set(unpaired),
+      };
     }
   }
 }
