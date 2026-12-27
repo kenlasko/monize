@@ -33,7 +33,7 @@ Many more widgets are available but hidden by default; see [Optional Widgets](#o
 
 ### Dashboard Hero
 
-Above the widgets, under the greeting, the dashboard hero sums up where you stand. It has two sets, chosen in **Hero Settings** in [edit mode](#customizing-your-dashboard). On **Auto**, the default, it slides from one to the other every minute if you have investments, and otherwise stays on net worth. Choose **Net worth** or **Portfolio value** instead to keep it on one set. Whichever you choose, the two dots after the greeting's gear and help icons switch to the other set at any time; on Auto, that set then stays for a full minute.
+Above the widgets, under the greeting, the dashboard hero sums up where you stand. It has two sets, chosen in **Hero Settings** in [edit mode](#customizing-your-dashboard). On **Auto**, the default, it slides from one to the other every minute if you have investments, and otherwise stays on net worth. Choose **Net worth** or **Portfolio value** instead to keep it on one set. Whichever you choose, the two dots after the greeting's gear and help icons switch to the other set at any time. On Auto, it does not change while your pointer is over it or you are using one of its controls, and once you click a dot it stays on that set until you open the dashboard again.
 
 **Net worth**:
 
@@ -58,7 +58,7 @@ In either set the highest and lowest points on the chart carry a green and a red
 
 The hero is on by default. With it off, the dashboard opens with just the greeting and today's date.
 
-To keep your net worth from being read over your shoulder, click the eye beside the large figure, or the figure itself. Net worth and the portfolio value are hidden together: hiding one hides the other, and showing one shows the other. The figure is replaced by dots, and on a phone the figure the header repeats once you scroll down is hidden too; click the eye or the dots to show it again. Your choice belongs to the browser you make it in, not to your account, and it stays as you left it the next time you sign in, so you can keep the figures hidden on your phone and still see them on your computer. In case you show the figures and forget to hide them again, turn on **Hide the figures at the start of every visit** in the hero's settings: each time the dashboard opens in that browser, the figures start hidden. The smaller figures around the headline stay visible, and the amber **\*** marker's explanation still opens on its own tap. **Reset to default** in the hero's settings turns the every-visit setting off.
+To keep your net worth from being read over your shoulder, click the eye beside the large figure, or the figure itself. Every amount in the hero is replaced by dots, in both sets at once: the large figure, the change, the figures under it, the return, and the next bill's amount in the Pebble style. The chart keeps its line but loses its value bubbles and the values it shows on hover, and on a phone the figure the header repeats once you scroll down is hidden too. Click the eye or the large dots to show them again. **The widgets below the hero keep showing their amounts**, so account balances and bills on the same page can still be read. Your choice belongs to the browser you make it in, not to your account, and it stays as you left it the next time you sign in, so you can keep the figures hidden on your phone and still see them on your computer. In case you show the figures and forget to hide them again, turn on **Hide the figures at the start of every visit** in the hero's settings: each time the dashboard opens in that browser, the figures start hidden. **Reset to default** in the hero's settings turns the every-visit setting off.
 
 When the data behind one of the default widgets (Favourite Accounts, Upcoming Bills, Top Movers, Portfolio Value, Expenses by Category, Income vs Expenses, Budget Status, Net Worth and Assets vs Liabilities), the hero or the Cash Flow Forecast could not be loaded, it says so (for example "Couldn't load your accounts") and tells you to reload the dashboard. It does not show its empty message, such as "No upcoming bills" or "No active budget", because that would claim there is nothing to show. The other widgets keep working. Some optional widgets do not yet have this message.
 
@@ -76,7 +76,7 @@ Click the **Customize** gear beside the greeting to put the dashboard into edit 
 - **Add a widget** -- click **Add Widget** in the bar, or the dashed tile, and choose one of the widgets that are not on the dashboard. It is added at the end
 - **Add a widget again** -- a widget with its own settings (a timeframe, the accounts it covers, a chart type), such as Net Worth, Expenses by Category or Spending by Payee, stays in the **Add Widget** list after you add it. Adding it again puts another copy on the dashboard, starting at its default settings, and each copy keeps its own settings, size, name and description, so you can show, say, this month's spending beside this year's. Give a copy its own name with the widget's gear to tell the two apart. Removing a copy deletes its settings; the other copies keep theirs. Widgets without settings of their own, such as Favourite Accounts, Upcoming Bills and Top Movers, can be on the dashboard only once
 - **Fill a short row** -- on a wide screen, where a row ends with empty space of a third of the row or more, edit mode shows a dashed **Add Widget** space there. Clicking it lists only the hidden widgets that fit that space, and the one you choose fills it exactly. You can also drag a widget by its grip onto the space: it moves there and, if it is wider than the space, narrows to fit. A widget that cannot be that narrow is not taken by the space
-- **Hero Settings** -- switches the [hero](#dashboard-hero) on or off, sets whether the headline figures start hidden on every visit (in this browser only), and picks **Auto** or one set. **Net worth** sets how far back its chart goes; **Portfolio value** sets the accounts it covers (all of them if you choose none), the timeframe, and the return shown beside the holdings and cash. **Auto** offers the settings of both, each set's under its own **Net worth** or **Portfolio value** heading so you can tell which chart a setting belongs to. **Save** in that dialog keeps the hero's settings at once, and **Reset to default** there puts the hero back on Auto, over one year
+- **Hero Settings** -- switches the [hero](#dashboard-hero) on or off, sets whether the hero's amounts start hidden on every visit (in this browser only), and picks **Auto** or one set. **Net worth** sets how far back its chart goes; **Portfolio value** sets the accounts it covers (all of them if you choose none), the timeframe, and the return shown beside the holdings and cash. **Auto** offers the settings of both, each set's under its own **Net worth** or **Portfolio value** heading so you can tell which chart a setting belongs to. **Save** in that dialog keeps the hero's settings at once, and **Reset to default** there puts the hero back on Auto, over one year
 - **Reset to default** -- in the bar, puts the standard layout back
 
 A widget that has nothing to show yet, such as Top Movers before you have any securities, is drawn in edit mode as a tile with its name, so you can still move or remove it.
@@ -165,20 +165,21 @@ The **Upcoming Bills & Deposits** widget shows your scheduled transactions that 
 - **When it is due** -- Overdue, Today, Tomorrow, or the number of days left
 - **Name** and payee, with a **Bill**, **Deposit**, **Transfer**, or **Reminder** badge
 - A **Manual** badge on schedules that are not posted automatically
-- **Amount** of the occurrence, flagged when posting it would take its account below zero
+- **Amount** of the occurrence
+- A **warning** when posting it would take an account below zero, saying which account, to what balance and on which day, for example "Would take Primary Chequing to -$2,099.10 on Jan 1"
 
-The flag counts scheduled transfers into the account, and other schedules due before the listed bill, even when they are not on the list. A schedule that repeats before that bill, such as a weekly transfer or bill, counts at every occurrence, but the flag shows only on the occurrence the list shows. On one day, money coming in (a deposit or a transfer in) counts before that day's bills.
+The warning counts scheduled transfers into the account, and other schedules due before the listed bill, even when they are not on the list. A schedule that repeats before that bill, such as a weekly transfer or bill, counts at every occurrence, but the warning shows only on the occurrence the list shows. On one day, money coming in (a deposit or a transfer in) counts before that day's bills.
 
 ![The Upcoming Bills & Deposits widget](images/dashboard-upcoming-bills.png)
 
 Two switches in the header change what the widget shows:
 
-- **Due soon** lists only what is overdue or inside each schedule's reminder window; **All upcoming** lists the next occurrence of every active schedule, however far off
+- **Due soon** lists what is overdue or inside each schedule's reminder window, and any schedule due within a month that would take an account below zero, however short its reminder window; **All upcoming** lists the next occurrence of every active schedule, however far off
 - The **List** and **Calendar** buttons switch between the list and a small month calendar
 
 ![The Upcoming Bills & Deposits widget in calendar view](images/dashboard-upcoming-bills-calendar.png)
 
-The list shows a few more entries than you have favourite accounts, with a **+N more** link to the rest. Click an entry to open it in [Bills & Deposits](bills-and-deposits.md), ready to post.
+The list shows a few more entries than you have favourite accounts, with a **+N more** link to the rest. Entries due within a month that carry a warning get a place on it first. Click an entry to open it in [Bills & Deposits](bills-and-deposits.md), ready to post.
 
 This helps you anticipate upcoming cash flow needs and ensure sufficient funds are available.
 
