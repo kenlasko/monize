@@ -51,6 +51,7 @@
       "realized-gains": "Keuntungan & Kerugian yang Direalisasi",
       "portfolio-value": "Nilai Portofolio Sepanjang Waktu",
       "investment-transactions": "Riwayat Transaksi Investasi",
+      "asset-allocation": "Alokasi Aset",
       "security-type-allocation": "Alokasi Tipe Keamanan Dokumen",
       "geographic-allocation": "Alokasi Geografis/Bursa",
       "dividend-yield-growth": "Imbal Hasil Dividen & Pertumbuhan",
@@ -102,6 +103,7 @@
       "realized-gains": "Lacak keuntungan dan kerugian yang direalisasi dari keamanan dokumen yang dijual untuk perencanaan pajak dan tinjauan kinerja.",
       "portfolio-value": "Visualisasikan total nilai portofolio investasi Anda dengan tren historis dan imbal hasil periode.",
       "investment-transactions": "Riwayat lengkap semua transaksi investasi dengan pemfilteran berdasarkan aksi, akun, dan tanggal.",
+      "asset-allocation": "Lihat isi setiap bagian portofolio Anda menurut sekuritas, kelas aset, atau negara, dengan hanya porsi setiap dana yang dihitung.",
       "security-type-allocation": "Lihat alokasi portofolio berdasarkan tipe aset (saham, ETF, reksadana, obligasi) dengan penelusuran ke kepemilikan.",
       "geographic-allocation": "Analisis eksposur geografis portofolio berdasarkan bursa dan wilayah untuk wawasan diversifikasi.",
       "dividend-yield-growth": "Lacak imbal hasil dividen, imbal hasil per keamanan dokumen, pertumbuhan tahun ke tahun, dan analisis frekuensi pembayaran.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Asia-Pasifik",
       "LATIN_AMERICA": "Amerika Latin",
       "AFRICA_MIDDLE_EAST": "Afrika dan Timur Tengah"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Kelompokkan menurut",
+    "total": "Total Portofolio",
+    "noData": "Tidak ada kepemilikan investasi atau uang tunai untuk ditampilkan.",
+    "sliceNotFound": "Bagian itu tidak ada lagi dalam portofolio untuk akun-akun ini.",
+    "cashDebt": "Uang tunai akun merupakan utang bersih sebesar {amount} dan tidak ditampilkan.",
+    "shorts": "Posisi short tidak ditampilkan di tampilan ini: {symbols}.",
+    "noneClassifiedAssetClass": "Belum ada kepemilikan ini yang memiliki kelas aset. Tambahkan pembagian di \"Alokasi Kelas Aset\" pada formulir sekuritas.",
+    "noneClassifiedCountry": "Belum ada kepemilikan ini yang memiliki negara. Tambahkan pembagian di \"Alokasi geografis\" pada formulir dana, atau atur bursa sahamnya.",
+    "smallerSlices": "Bagian yang lebih kecil",
+    "notClassified": "Tidak diklasifikasikan",
+    "colSlice": "Bagian",
+    "colSymbol": "Simbol",
+    "colSecurity": "Sekuritas",
+    "colAccount": "Akun",
+    "colValue": "Nilai",
+    "colPortion": "Porsi",
+    "colShareOfSlice": "% dari Bagian",
+    "colShareOfPortfolio": "% dari Portofolio",
+    "colFullValue": "Nilai penuh",
+    "colCounted": "% dihitung",
+    "colCurrency": "Mata uang",
+    "colReason": "Alasan",
+    "reasons": {
+      "noBreakdown": "Belum ada pembagian yang disimpan. Tambahkan di formulir sekuritas.",
+      "partialBreakdown": "Pembagian yang disimpan berjumlah kurang dari 100%.",
+      "typeHasNoClass": "Jenis sekuritas ini tidak memiliki kelas aset.",
+      "noCountryForExchange": "Negara untuk bursanya tidak diketahui. Atur bursa di formulir sekuritas.",
+      "typeHasNoCountry": "Hanya dana yang dapat memiliki pembagian negara."
     }
   },
   "securityTypeAllocation": {

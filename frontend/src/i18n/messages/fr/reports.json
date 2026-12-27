@@ -51,6 +51,7 @@
       "realized-gains": "Gains et pertes réalisés",
       "portfolio-value": "Valeur du portefeuille dans le temps",
       "investment-transactions": "Historique des transactions d'investissement",
+      "asset-allocation": "Répartition des actifs",
       "security-type-allocation": "Répartition par type de titre",
       "geographic-allocation": "Répartition géographique/par bourse",
       "dividend-yield-growth": "Rendement et croissance des dividendes",
@@ -102,6 +103,7 @@
       "realized-gains": "Suivez les gains et pertes réalisés sur les titres vendus pour la planification fiscale et l'évaluation de la performance.",
       "portfolio-value": "Visualisez la valeur totale de votre portefeuille d'investissement avec les tendances historiques et les rendements par période.",
       "investment-transactions": "Historique complet de toutes les transactions d'investissement avec filtrage par action, compte et date.",
+      "asset-allocation": "Voyez ce qui compose chaque part de votre portefeuille par titre, classe d'actifs ou pays, en ne comptant que la portion concernée de chaque fonds.",
       "security-type-allocation": "Consultez la répartition du portefeuille par type d'actif (actions, ETF, fonds communs, obligations) avec détail des positions.",
       "geographic-allocation": "Analysez l'exposition géographique du portefeuille par bourse et région pour des analyses de diversification.",
       "dividend-yield-growth": "Suivez le rendement des dividendes, les rendements par titre, la croissance d'une année à l'autre et l'analyse de la fréquence de versement.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Asie-Pacifique",
       "LATIN_AMERICA": "Amérique latine",
       "AFRICA_MIDDLE_EAST": "Afrique et Moyen-Orient"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Regrouper par",
+    "total": "Total du portefeuille",
+    "noData": "Aucun placement ni aucune liquidité à afficher.",
+    "sliceNotFound": "Cette part n'est plus dans le portefeuille pour ces comptes.",
+    "cashDebt": "Les liquidités des comptes forment une dette nette de {amount} et ne sont pas affichées.",
+    "shorts": "Les positions courtes ne sont pas affichées dans cette vue : {symbols}.",
+    "noneClassifiedAssetClass": "Aucun de ces placements n'a de classe d'actifs. Ajoutez une répartition sous « Répartition par classe d'actifs » dans le formulaire du titre.",
+    "noneClassifiedCountry": "Aucun de ces placements n'a de pays. Ajoutez une répartition sous « Répartition géographique » dans le formulaire du fonds, ou indiquez la bourse de l'action.",
+    "smallerSlices": "Parts plus petites",
+    "notClassified": "Non classé",
+    "colSlice": "Part",
+    "colSymbol": "Symbole",
+    "colSecurity": "Titre",
+    "colAccount": "Compte",
+    "colValue": "Valeur",
+    "colPortion": "Portion",
+    "colShareOfSlice": "% de la part",
+    "colShareOfPortfolio": "% du portefeuille",
+    "colFullValue": "Valeur totale",
+    "colCounted": "% compté",
+    "colCurrency": "Devise",
+    "colReason": "Raison",
+    "reasons": {
+      "noBreakdown": "Aucune répartition enregistrée. Ajoutez-en une dans le formulaire du titre.",
+      "partialBreakdown": "La répartition enregistrée totalise moins de 100 %.",
+      "typeHasNoClass": "Ce type de titre n'a pas de classe d'actifs.",
+      "noCountryForExchange": "Le pays de sa bourse est inconnu. Indiquez la bourse dans le formulaire du titre.",
+      "typeHasNoCountry": "Seuls les fonds peuvent avoir une répartition par pays."
     }
   },
   "securityTypeAllocation": {

@@ -51,6 +51,7 @@
       "realized-gains": "Lãi & lỗ đã thực hiện",
       "portfolio-value": "Giá trị danh mục đầu tư theo thời gian",
       "investment-transactions": "Lịch sử giao tác đầu tư",
+      "asset-allocation": "Phân bổ tài sản",
       "security-type-allocation": "Phân bổ theo loại chứng khoán",
       "geographic-allocation": "Phân bổ theo địa lý/sàn giao dịch",
       "dividend-yield-growth": "Lợi suất & tăng trưởng cổ tức",
@@ -102,6 +103,7 @@
       "realized-gains": "Theo dõi lãi và lỗ đã thực hiện từ chứng khoán đã bán để lập kế hoạch thuế và đánh giá hiệu suất.",
       "portfolio-value": "Hình dung tổng giá trị danh mục đầu tư của bạn với xu hướng lịch sử và lợi nhuận theo kỳ.",
       "investment-transactions": "Lịch sử đầy đủ của tất cả giao tác đầu tư với lọc theo hành động, tài khoản và ngày.",
+      "asset-allocation": "Xem mỗi phần trong danh mục của bạn gồm những gì theo chứng khoán, loại tài sản hoặc quốc gia, chỉ tính phần tương ứng của mỗi quỹ.",
       "security-type-allocation": "Xem phân bổ danh mục theo loại tài sản (cổ phiếu, ETFs, quỹ tương hỗ, trái phiếu) với phân tích sâu vào vị thế.",
       "geographic-allocation": "Phân tích mức độ phơi nhiễm địa lý của danh mục theo sàn giao dịch và khu vực để đa dạng hóa.",
       "dividend-yield-growth": "Theo dõi lợi suất cổ tức, lợi suất theo từng chứng khoán, tăng trưởng năm sau so với năm trước và phân tích tần suất thanh toán.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Châu Á - Thái Bình Dương",
       "LATIN_AMERICA": "Mỹ Latinh",
       "AFRICA_MIDDLE_EAST": "Châu Phi và Trung Đông"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Nhóm theo",
+    "total": "Tổng danh mục",
+    "noData": "Không có khoản đầu tư hoặc tiền mặt nào để hiển thị.",
+    "sliceNotFound": "Phần đó không còn trong danh mục của các tài khoản này.",
+    "cashDebt": "Tiền mặt trong tài khoản là khoản nợ ròng {amount} và không được hiển thị.",
+    "shorts": "Vị thế bán khống không được hiển thị ở chế độ xem này: {symbols}.",
+    "noneClassifiedAssetClass": "Chưa có khoản nắm giữ nào có loại tài sản. Thêm tỷ lệ phân chia trong mục \"Phân bổ theo loại tài sản\" ở biểu mẫu chứng khoán.",
+    "noneClassifiedCountry": "Chưa có khoản nắm giữ nào có quốc gia. Thêm tỷ lệ phân chia trong mục \"Phân bổ theo địa lý\" ở biểu mẫu quỹ, hoặc đặt sàn giao dịch của cổ phiếu.",
+    "smallerSlices": "Các phần nhỏ hơn",
+    "notClassified": "Chưa phân loại",
+    "colSlice": "Phần",
+    "colSymbol": "Mã",
+    "colSecurity": "Chứng khoán",
+    "colAccount": "Tài khoản",
+    "colValue": "Giá trị",
+    "colPortion": "Phần được tính",
+    "colShareOfSlice": "% của phần",
+    "colShareOfPortfolio": "% Danh mục",
+    "colFullValue": "Giá trị đầy đủ",
+    "colCounted": "% được tính",
+    "colCurrency": "Tiền tệ",
+    "colReason": "Lý do",
+    "reasons": {
+      "noBreakdown": "Chưa lưu tỷ lệ phân chia. Thêm trong biểu mẫu chứng khoán.",
+      "partialBreakdown": "Tỷ lệ phân chia đã lưu cộng lại dưới 100%.",
+      "typeHasNoClass": "Loại chứng khoán này không có loại tài sản.",
+      "noCountryForExchange": "Không rõ quốc gia của sàn giao dịch. Đặt sàn giao dịch trong biểu mẫu chứng khoán.",
+      "typeHasNoCountry": "Chỉ quỹ mới có thể phân chia theo quốc gia."
     }
   },
   "securityTypeAllocation": {

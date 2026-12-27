@@ -1,7 +1,10 @@
 import { roundToDecimals, sumMoney } from '@/lib/format';
+import { OTHER_SLICE_ID } from '@/lib/look-through-allocation';
 
 /** One allocation slice as the chart draws it. */
 export interface AllocationChartSlice {
+  /** The slice's id in the Asset Allocation report, where it has one. */
+  sliceId?: string;
   /** The short name: a symbol where the slice has one. */
   name: string;
   /** The full name, for the tooltip. */
@@ -55,6 +58,7 @@ export function foldAllocationSlices(
   return [
     ...kept,
     {
+      sliceId: OTHER_SLICE_ID,
       name: label,
       fullName: label,
       value: sumMoney(rest.map((s) => s.value)),

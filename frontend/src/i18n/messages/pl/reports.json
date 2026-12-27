@@ -51,6 +51,7 @@
       "realized-gains": "Zrealizowane zyski i straty",
       "portfolio-value": "Wartość portfela w czasie",
       "investment-transactions": "Historia transakcji inwestycyjnych",
+      "asset-allocation": "Alokacja aktywów",
       "security-type-allocation": "Alokacja według typu papieru wartościowego",
       "geographic-allocation": "Alokacja geograficzna/giełdowa",
       "dividend-yield-growth": "Stopa dywidendy i wzrost",
@@ -102,6 +103,7 @@
       "realized-gains": "Śledź zrealizowane zyski i straty ze sprzedanych papierów wartościowych na potrzeby planowania podatkowego i oceny wyników.",
       "portfolio-value": "Wizualizuj całkowitą wartość portfela inwestycyjnego z trendami historycznymi i zwrotami okresowymi.",
       "investment-transactions": "Pełna historia wszystkich transakcji inwestycyjnych z filtrowaniem według akcji, konta i daty.",
+      "asset-allocation": "Zobacz, co składa się na każdy wycinek portfela według papieru wartościowego, klasy aktywów lub kraju, z uwzględnieniem tylko odpowiedniej części każdego funduszu.",
       "security-type-allocation": "Zobacz alokację portfela według typu aktywów (akcje, ETF-y, fundusze inwestycyjne, obligacje) ze szczegółowym wglądem w pozycje.",
       "geographic-allocation": "Analizuj geograficzną ekspozycję portfela według giełdy i regionu dla lepszej dywersyfikacji.",
       "dividend-yield-growth": "Śledź stopę dywidendy, stopy dla poszczególnych papierów wartościowych, wzrost rok do roku i analizę częstotliwości wypłat.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Azja i Pacyfik",
       "LATIN_AMERICA": "Ameryka Łacińska",
       "AFRICA_MIDDLE_EAST": "Afryka i Bliski Wschód"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Grupuj według",
+    "total": "Cały portfel",
+    "noData": "Brak inwestycji i gotówki do pokazania.",
+    "sliceNotFound": "Tego wycinka nie ma już w portfelu dla tych kont.",
+    "cashDebt": "Gotówka na kontach to zadłużenie netto w wysokości {amount} i nie jest pokazana.",
+    "shorts": "Pozycje krótkie nie są pokazywane w tym widoku: {symbols}.",
+    "noneClassifiedAssetClass": "Żadna z tych inwestycji nie ma jeszcze klasy aktywów. Dodaj podział w sekcji „Alokacja klas aktywów” w formularzu papieru wartościowego.",
+    "noneClassifiedCountry": "Żadna z tych inwestycji nie ma jeszcze kraju. Dodaj podział w sekcji „Alokacja geograficzna” w formularzu funduszu lub ustaw giełdę akcji.",
+    "smallerSlices": "Mniejsze wycinki",
+    "notClassified": "Niesklasyfikowane",
+    "colSlice": "Wycinek",
+    "colSymbol": "Symbol",
+    "colSecurity": "Papier wartościowy",
+    "colAccount": "Konto",
+    "colValue": "Wartość",
+    "colPortion": "Część",
+    "colShareOfSlice": "% wycinka",
+    "colShareOfPortfolio": "% portfela",
+    "colFullValue": "Pełna wartość",
+    "colCounted": "% uwzględniony",
+    "colCurrency": "Waluta",
+    "colReason": "Powód",
+    "reasons": {
+      "noBreakdown": "Nie zapisano podziału. Dodaj go w formularzu papieru wartościowego.",
+      "partialBreakdown": "Zapisany podział sumuje się do mniej niż 100%.",
+      "typeHasNoClass": "Ten typ papieru wartościowego nie ma klasy aktywów.",
+      "noCountryForExchange": "Kraj giełdy nie jest znany. Ustaw giełdę w formularzu papieru wartościowego.",
+      "typeHasNoCountry": "Tylko fundusze mogą mieć podział na kraje."
     }
   },
   "securityTypeAllocation": {

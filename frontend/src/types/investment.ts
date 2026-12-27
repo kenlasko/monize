@@ -256,6 +256,8 @@ export interface SectorWeightingResult extends WeightingCompleteness {
 }
 
 export interface CountryWeightingItem {
+  /** Names the slice in a link to the Asset Allocation report; absent from an older server. */
+  id?: string;
   /** A country, or the user's own name for a region or group. */
   country: string;
   /** `cash` for uninvested account cash, translated by `useCountryLabel`. */
@@ -278,6 +280,8 @@ export interface CountryWeightingResult extends WeightingCompleteness {
 }
 
 export interface AssetClassWeightingItem {
+  /** Names the slice in a link to the Asset Allocation report; absent from an older server. */
+  id?: string;
   /** English name of a canonical class, or the user's own spelling. */
   assetClass: string;
   /** The canonical class, translated by `useAssetClassLabel`; null for a typed name. */
@@ -672,7 +676,66 @@ export type PortfolioValuation = Omit<
   | 'cagr'
 >;
 
+/** The ways the Asset Allocation report cuts a portfolio. */
+export type AllocationView = 'security' | 'assetClass' | 'country';
+
+/** Why part of a security belongs to no class or country. */
+export type UnclassifiedReason =
+  | 'noBreakdown'
+  | 'partialBreakdown'
+  | 'typeHasNoClass'
+  | 'noCountryForExchange'
+  | 'typeHasNoCountry';
+
+/** One security, account or cash account inside a slice. */
+export interface AllocationBreakdownItem {
+  kind: 'security' | 'account' | 'cashAccount';
+  id: string;
+  symbol: string | null;
+  name: string;
+  /** The portion that counts toward the slice; the items sum to the slice. */
+  value: number;
+  /** The whole security or balance the portion is part of. */
+  fullValue: number;
+  /** The portion's percentage of `fullValue`. */
+  weightPercent: number;
+  /** null when the slice is zero or less. */
+  percentageOfSlice: number | null;
+  percentageOfPortfolio: number;
+  reason?: UnclassifiedReason;
+}
+
+export interface AllocationBreakdownSlice {
+  id: string;
+  name: string;
+  /** The security's symbol, by security only. */
+  symbol: string | null;
+  /** The canonical class to translate, `cash` for account cash; null otherwise. */
+  key: string | null;
+  value: number;
+  percentage: number;
+  items: AllocationBreakdownItem[];
+}
+
+export interface AllocationBreakdown extends WeightingCompleteness {
+  by: AllocationView;
+  currencyCode: string;
+  /** null while `valuationComplete` is false; percentages are then over `knownSubtotal`. */
+  totalPortfolioValue: number | null;
+  /** Every slice, largest first. */
+  slices: AllocationBreakdownSlice[];
+  unclassified: AllocationBreakdownSlice | null;
+  /** The net account cash debt no slice shows, as a positive amount. */
+  undrawnCashDebt: number | null;
+  /** Short positions the by-security view leaves out. */
+  undrawnSymbols: string[];
+}
+
 export interface AllocationItem {
+  /** The security a "security" item is; absent from an older server. */
+  securityId?: string;
+  /** The slice's id in the Asset Allocation report, where it has one. */
+  sliceId?: string;
   name: string;
   symbol: string | null;
   type: 'cash' | 'security' | 'tag' | 'untagged' | 'country' | 'assetClass' | 'other';

@@ -51,6 +51,7 @@
       "realized-gains": "実現損益",
       "portfolio-value": "ポートフォリオ価値の推移",
       "investment-transactions": "投資取引履歴",
+      "asset-allocation": "資産配分",
       "security-type-allocation": "有価証券タイプ配分",
       "geographic-allocation": "地域 / 取引所配分",
       "dividend-yield-growth": "配当利回りと成長",
@@ -102,6 +103,7 @@
       "realized-gains": "税務計画とパフォーマンスレビューのために売却有価証券の実現損益を追跡します。",
       "portfolio-value": "過去のトレンドと期間リターンを含む投資ポートフォリオの総価値を視覚化します。",
       "investment-transactions": "アクション、口座、日付でフィルタリングしたすべての投資取引の完全な履歴。",
+      "asset-allocation": "ポートフォリオの各区分の内訳を銘柄別、資産クラス別、国別に確認できます。ファンドは該当する部分だけを表示します。",
       "security-type-allocation": "保有銘柄へのドリルダウンを含む資産タイプ（株式、ETF、投資信託、債券）別のポートフォリオ配分を確認します。",
       "geographic-allocation": "分散投資のインサイトのために取引所と地域別のポートフォリオの地理的エクスポージャーを分析します。",
       "dividend-yield-growth": "配当利回り、有価証券ごとの利回り、前年比成長、支払い頻度分析を追跡します。",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "アジア太平洋",
       "LATIN_AMERICA": "中南米",
       "AFRICA_MIDDLE_EAST": "アフリカ・中東"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "グループ化",
+    "total": "ポートフォリオ合計",
+    "noData": "表示する投資保有資産または現金がありません。",
+    "sliceNotFound": "その区分は、これらの口座のポートフォリオにはもうありません。",
+    "cashDebt": "口座の現金は差し引き {amount} の負債のため、表示されていません。",
+    "shorts": "この表示では空売りポジションは表示されません: {symbols}。",
+    "noneClassifiedAssetClass": "これらの保有資産にはまだ資産クラスがありません。銘柄フォームの「資産クラス配分」で内訳を追加してください。",
+    "noneClassifiedCountry": "これらの保有資産にはまだ国がありません。ファンドのフォームの「地域別配分」で内訳を追加するか、株式の取引所を設定してください。",
+    "smallerSlices": "小さい区分",
+    "notClassified": "未分類",
+    "colSlice": "区分",
+    "colSymbol": "シンボル",
+    "colSecurity": "銘柄",
+    "colAccount": "口座",
+    "colValue": "評価額",
+    "colPortion": "該当額",
+    "colShareOfSlice": "区分内 %",
+    "colShareOfPortfolio": "% ポートフォリオ",
+    "colFullValue": "全体の評価額",
+    "colCounted": "算入 %",
+    "colCurrency": "通貨",
+    "colReason": "理由",
+    "reasons": {
+      "noBreakdown": "内訳が保存されていません。銘柄フォームで追加してください。",
+      "partialBreakdown": "保存された内訳の合計が 100% 未満です。",
+      "typeHasNoClass": "この種類の銘柄には資産クラスがありません。",
+      "noCountryForExchange": "取引所の国が不明です。銘柄フォームで取引所を設定してください。",
+      "typeHasNoCountry": "国別の内訳を設定できるのはファンドだけです。"
     }
   },
   "securityTypeAllocation": {

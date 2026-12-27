@@ -51,6 +51,7 @@
       "realized-gains": "Ganhos e Perdas Realizados",
       "portfolio-value": "Evolução do Valor do Portefólio",
       "investment-transactions": "Histórico de Transações de Investimento",
+      "asset-allocation": "Alocação de Ativos",
       "security-type-allocation": "Alocação por Tipo de Título",
       "geographic-allocation": "Alocação Geográfica/por Bolsa",
       "dividend-yield-growth": "Rendimento e Crescimento de Dividendos",
@@ -102,6 +103,7 @@
       "realized-gains": "Acompanhe ganhos e perdas realizados de títulos vendidos para planeamento fiscal e análise de desempenho.",
       "portfolio-value": "Visualize o valor total do seu portefólio de investimentos com tendências históricas e rentabilidades por período.",
       "investment-transactions": "Histórico completo de todas as transações de investimento com filtros por ação, conta e data.",
+      "asset-allocation": "Veja o que compõe cada fatia do seu portefólio por título, classe de ativos ou país, contando apenas a parte relevante de cada fundo.",
       "security-type-allocation": "Veja a alocação do portefólio por tipo de ativo (ações, ETFs, fundos de investimento, obrigações) com detalhe das posições.",
       "geographic-allocation": "Analise a exposição geográfica do portefólio por bolsa e região para obter informações sobre diversificação.",
       "dividend-yield-growth": "Acompanhe o rendimento de dividendos, rendimentos por título, crescimento anual e análise da frequência de pagamentos.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Ásia-Pacífico",
       "LATIN_AMERICA": "América Latina",
       "AFRICA_MIDDLE_EAST": "África e Médio Oriente"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Agrupar por",
+    "total": "Total do Portefólio",
+    "noData": "Não há investimentos nem numerário para mostrar.",
+    "sliceNotFound": "Essa fatia já não está no portefólio para estas contas.",
+    "cashDebt": "O dinheiro das contas é uma dívida líquida de {amount} e não é mostrado.",
+    "shorts": "As posições curtas não são mostradas nesta vista: {symbols}.",
+    "noneClassifiedAssetClass": "Nenhum destes investimentos tem ainda uma classe de ativos. Adicione uma divisão em \"Alocação por classe de ativos\" no formulário do título.",
+    "noneClassifiedCountry": "Nenhum destes investimentos tem ainda um país. Adicione uma divisão em \"Alocação geográfica\" no formulário do fundo ou defina a bolsa da ação.",
+    "smallerSlices": "Fatias mais pequenas",
+    "notClassified": "Não classificado",
+    "colSlice": "Fatia",
+    "colSymbol": "Símbolo",
+    "colSecurity": "Título",
+    "colAccount": "Conta",
+    "colValue": "Valor",
+    "colPortion": "Parte",
+    "colShareOfSlice": "% da Fatia",
+    "colShareOfPortfolio": "% do Portefólio",
+    "colFullValue": "Valor total",
+    "colCounted": "% contada",
+    "colCurrency": "Moeda",
+    "colReason": "Motivo",
+    "reasons": {
+      "noBreakdown": "Nenhuma divisão guardada. Adicione uma no formulário do título.",
+      "partialBreakdown": "A divisão guardada soma menos de 100%.",
+      "typeHasNoClass": "Este tipo de título não tem classe de ativos.",
+      "noCountryForExchange": "O país da sua bolsa não é conhecido. Defina a bolsa no formulário do título.",
+      "typeHasNoCountry": "Só os fundos podem ter uma divisão por país."
     }
   },
   "securityTypeAllocation": {
