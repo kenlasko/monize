@@ -766,7 +766,9 @@
     "frequencyLabel": "Back-upfrequentie",
     "backupTimeLabel": "Back-uptijd ({timezone})",
     "backupTimeHelpInterval": "De eerste back-up van de dag start op dit tijdstip ({timezone}). Volgende back-ups volgen op het ingestelde interval.",
-    "backupTimeHelpDaily": "Tijdstip waarop de dagelijkse back-up wordt uitgevoerd in jouw lokale tijdzone ({timezone}).",
+    "backupTimeHelpDaily": "Tijdstip waarop de dagelijkse back-up wordt uitgevoerd ({timezone}).",
+    "timezoneDiffers": "Dit schema wordt uitgevoerd in {policyTimezone}, niet in jouw tijdzone ({userTimezone}).",
+    "useMyTimezone": "Mijn tijdzone gebruiken",
     "retention": {
       "heading": "Bewaarbeleid",
       "description": "Stel in hoeveel back-ups je wilt bewaren. Oudere back-ups buiten deze limieten worden automatisch verwijderd.",

@@ -105,6 +105,33 @@ export async function getStoredTimezoneOfUser(
   return resolveStoredTimezone(...(await queryTimezoneColumns(m, userId)));
 }
 
+/**
+ * The clock a deployment-wide setting runs on until an administrator chooses
+ * one: the stored or cached zone of the earliest-created active administrator
+ * who has one, or `undefined` when none does. An administrator with no known
+ * zone is passed over rather than read as UTC.
+ *
+ * RLS: reads other users' rows, so the caller is inside `withSystemContext`.
+ */
+export async function getAdministratorTimezone(
+  m: EntityManager,
+): Promise<string | undefined> {
+  const rows: {
+    timezone: string | null;
+    last_client_timezone: string | null;
+  }[] = await m.query(
+    `SELECT p.timezone, p.last_client_timezone
+       FROM users u
+       JOIN user_preferences p ON p.user_id = u.id
+      WHERE u.role = 'admin'
+        AND u.is_active
+      ORDER BY u.created_at ASC, u.id ASC`,
+  );
+  return rows
+    .map((row) => resolveStoredTimezone(row.timezone, row.last_client_timezone))
+    .find((zone) => zone !== undefined);
+}
+
 /** The first value that is a valid IANA zone; "browser" and blank are skipped. */
 export function resolveStoredTimezone(
   timezone: string | null | undefined,

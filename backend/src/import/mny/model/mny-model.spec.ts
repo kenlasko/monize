@@ -203,6 +203,7 @@ describe("mapInvestmentAction", () => {
     [MNY_ACTION.REINVEST_INTEREST, InvestmentAction.REINVEST_INTEREST],
     [MNY_ACTION.CONTRIBUTION, InvestmentAction.ADD_SHARES],
     [MNY_ACTION.REINVEST_ALT, InvestmentAction.REINVEST],
+    [MNY_ACTION.OTHER_INCOME, InvestmentAction.MISC_INCOME],
     [MNY_ACTION.OTHER_EXPENSE, InvestmentAction.MISC_EXPENSE],
     [MNY_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
     [MNY_ACTION.ST_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_SHORT],
@@ -275,10 +276,11 @@ describe("mapInvestmentAction", () => {
     ).not.toBe(InvestmentAction.SELL);
   });
 
-  it.each([[6], [99]])("returns null for the unknown act %p", (act) => {
+  it.each([[8], [99]])("returns null for the unknown act %p", (act) => {
     // Skipped and warned about rather than guessed at. (10 sat in this list
     // until issue #1149 named it "Reinvest Interest"; 17, 18 and 20 until
-    // the maintainer's file named them employee stock option events, #3166.)
+    // the maintainer's file named them employee stock option events, #3166; 6
+    // until issue #3323 found it named "Other Income".)
     expect(mapInvestmentAction(act, "moneyPlus")).toBeNull();
   });
 
@@ -372,9 +374,11 @@ describe("mapInvestmentAction", () => {
     // nothing about it is assumed any more. So are 27 and 29: issue #2962's
     // Money Plus file stores them exactly as it stores act 9. The rest of the
     // issue-#1149 family (10, 24, 26, 30) stays flagged until a file measures
-    // its TRN_INV shape, as is 7, which issue #3297's reporter named.
+    // its TRN_INV shape, as are 6 and 7, which are known by name
+    // only (issues #3323 and #3297).
     expect([...MNY_UNCONFIRMED_ACTIONS].sort((a, b) => a - b)).toEqual([
       MNY_ACTION.REINVEST_ALT,
+      MNY_ACTION.OTHER_INCOME,
       MNY_ACTION.OTHER_EXPENSE,
       MNY_ACTION.REINVEST_INTEREST,
       MNY_ACTION.CAPITAL_GAIN,
@@ -394,6 +398,9 @@ describe("mapInvestmentAction", () => {
     expect(
       hasInvestmentDetail(MNY_ACTION.LT_CAPITAL_GAINS_DIST, "moneyPlus"),
     ).toBe(false);
+    expect(hasInvestmentDetail(MNY_ACTION.OTHER_INCOME, "moneyPlus")).toBe(
+      false,
+    );
     expect(hasInvestmentDetail(MNY_ACTION.OTHER_EXPENSE, "moneyPlus")).toBe(
       false,
     );

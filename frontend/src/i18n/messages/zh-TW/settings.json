@@ -766,7 +766,9 @@
     "frequencyLabel": "備份頻率",
     "backupTimeLabel": "備份時間（{timezone}）",
     "backupTimeHelpInterval": "當天的第一次備份從此時間（{timezone}）開始。後續備份按設定的間隔進行。",
-    "backupTimeHelpDaily": "在您的本地時區（{timezone}）執行備份的時間。",
+    "backupTimeHelpDaily": "執行備份的時間（{timezone}）。",
+    "timezoneDiffers": "此排程依 {policyTimezone} 時區執行，而不是您的時區（{userTimezone}）。",
+    "useMyTimezone": "使用我的時區",
     "retention": {
       "heading": "保留策略",
       "description": "設定要保留多少份備份。超出這些限制的舊備份將自動刪除。",

@@ -507,6 +507,42 @@ describe("a trade funded from an outside account (issue #1212)", () => {
     expect(balances.get("acct-6")).toBe(SLEEVE_OPENING);
   });
 
+  it("adopts the receiving account's row for a Money Plus other income (issue #3323)", () => {
+    // The row the reporter saw imported with no security: the cash side of an
+    // Other Income whose investment side was skipped as an unknown action.
+    const { investments, sleeveRows, rowsIn, balances } = mapAll(
+      transactionData({
+        transactions: [
+          mnyTransaction({ handle: 20, account: CHEQUING, amount: 12.34 }),
+          mnyTransaction({
+            handle: 21,
+            account: BROKERAGE,
+            amount: -12.34,
+            security: SECURITY,
+            action: MNY_ACTION.OTHER_INCOME,
+            category: 130,
+          }),
+        ],
+        transfers: [mnyTransfer({ from: 21, to: 20 })],
+      }),
+      investmentData({}),
+    );
+
+    expect(investments.transactions).toHaveLength(1);
+    expect(investments.transactions[0]).toMatchObject({
+      action: InvestmentAction.MISC_INCOME,
+      securityHandle: SECURITY,
+      fundingAccountKey: "acct-1",
+      cashTransactionId: rowsIn("acct-1")[0].id,
+      totalAmount: 12.34,
+      cashAmount: 12.34,
+    });
+    expect(rowsIn("acct-1")).toHaveLength(1);
+    expect(sleeveRows).toEqual([]);
+    expect(balances.get("acct-1")).toBe(12.34);
+    expect(balances.get("acct-6")).toBe(SLEEVE_OPENING);
+  });
+
   it("voids the funding row when Money voided the trade", () => {
     // The row would otherwise claim the chequing account paid for a purchase
     // that, per the trade beside it, never happened -- and it would move the

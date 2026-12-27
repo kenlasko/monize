@@ -1,5 +1,5 @@
 import { FxConversion } from "../common/fx-conversion";
-import { DataSource } from "typeorm";
+import { Brackets, DataSource } from "typeorm";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { NotFoundException, BadRequestException } from "@nestjs/common";
@@ -4602,6 +4602,60 @@ describe("ReportsService", () => {
           await service.execute("user-1", "report-1");
 
           expect(andWheres(qb)).toContain(brokerageClause);
+        });
+
+        it("never binds the Uncategorized and Transfers pseudo-ids as category ids", async () => {
+          const { qb } = setupExecuteMocks({
+            filters: {
+              filterGroups: [
+                {
+                  conditions: [
+                    {
+                      field: "category",
+                      value: ["uncategorized", "cat-1", "transfer"],
+                    },
+                  ],
+                },
+                { conditions: [{ field: "category", value: ["transfer"] }] },
+              ],
+            },
+          });
+
+          await service.execute("user-1", "report-1");
+
+          // A category condition is a Brackets inside its group's.
+          const inner: Array<[string, Record<string, unknown> | undefined]> =
+            [];
+          const recorder = {
+            where: (clause: unknown, params?: Record<string, unknown>) => {
+              if (typeof clause === "string") inner.push([clause, params]);
+              else (clause as Brackets).whereFactory(recorder as never);
+              return recorder;
+            },
+            orWhere: (clause: unknown, params?: Record<string, unknown>) =>
+              recorder.where(clause, params),
+          };
+          for (const [arg] of qb.andWhere.mock.calls) {
+            if (typeof arg !== "string") recorder.where(arg);
+          }
+          expect(inner).toContainEqual([
+            "transaction.categoryId IN (:...p_g0_c0)",
+            { p_g0_c0: ["cat-1"] },
+          ]);
+          expect(inner.map(([clause]) => clause)).toEqual(
+            expect.arrayContaining([
+              expect.stringContaining("transaction.category_id IS NULL"),
+              "(transaction.isTransfer = true OR splits.transferAccountId IS NOT NULL)",
+            ]),
+          );
+          expect(
+            inner.some(([, params]) => params && "p_g1_c0" in params),
+          ).toBe(false);
+          const [sql, params] = scopedManager.query.mock.calls[0];
+          expect(params).toContainEqual(["cat-1"]);
+          expect(JSON.stringify(params)).not.toMatch(/uncategorized|transfer/);
+          // A posting is no transfer, so the second group matches none.
+          expect(sql).toContain("AND (false)");
         });
 
         it("reads an 'all except' payee condition as hiding those payees and keeping rows with none", async () => {

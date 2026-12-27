@@ -63,6 +63,9 @@ export function AutoBackupSection() {
   const [retentionDaily, setRetentionDaily] = useState(7);
   const [retentionWeekly, setRetentionWeekly] = useState(4);
   const [backupTime, setBackupTime] = useState('02:00');
+  // The zone the policy runs in, which need not be the viewer's. The time is
+  // labelled with it and saved back with it, so what is shown is what runs.
+  const [policyTimezone, setPolicyTimezone] = useState(userTimezone);
   const [retentionMonthly, setRetentionMonthly] = useState(6);
   const [isDirty, setIsDirty] = useState(false);
   const [isBrowsing, setIsBrowsing] = useState(false);
@@ -126,6 +129,7 @@ export function AutoBackupSection() {
         setFolderPath(data.folderPath);
         setFrequency(data.frequency);
         setBackupTime(data.backupTime);
+        setPolicyTimezone(data.timezone);
         setRetentionDaily(data.retentionDaily);
         setRetentionWeekly(data.retentionWeekly);
         setRetentionMonthly(data.retentionMonthly);
@@ -186,7 +190,7 @@ export function AutoBackupSection() {
         ...(locationSelectable ? { folderPath } : {}),
         frequency,
         backupTime,
-        timezone: userTimezone,
+        timezone: policyTimezone,
         retentionDaily,
         retentionWeekly,
         retentionMonthly,
@@ -525,7 +529,7 @@ export function AutoBackupSection() {
           htmlFor="backup-time"
           className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
         >
-          {t('backupTimeLabel', { timezone: userTimezone })}
+          {t('backupTimeLabel', { timezone: policyTimezone })}
         </label>
         <input
           id="backup-time"
@@ -539,9 +543,26 @@ export function AutoBackupSection() {
         />
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           {frequency === 'every6hours' || frequency === 'every12hours'
-            ? t('backupTimeHelpInterval', { timezone: userTimezone })
-            : t('backupTimeHelpDaily', { timezone: userTimezone })}
+            ? t('backupTimeHelpInterval', { timezone: policyTimezone })
+            : t('backupTimeHelpDaily', { timezone: policyTimezone })}
         </p>
+        {policyTimezone !== userTimezone && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <p className="text-sm text-amber-700 dark:text-amber-300" role="note">
+              {t('timezoneDiffers', { policyTimezone, userTimezone })}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setPolicyTimezone(userTimezone);
+                markDirty();
+              }}
+            >
+              {t('useMyTimezone')}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Retention Policy */}

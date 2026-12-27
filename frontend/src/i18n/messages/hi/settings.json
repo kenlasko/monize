@@ -766,7 +766,9 @@
     "frequencyLabel": "बैकअप आवृत्ति",
     "backupTimeLabel": "बैकअप समय ({timezone})",
     "backupTimeHelpInterval": "दिन का पहला बैकअप इस समय शुरू होता है ({timezone})। बाद के बैकअप कॉन्फ़िगर किए गए अंतराल पर होते हैं।",
-    "backupTimeHelpDaily": "आपके स्थानीय समयक्षेत्र ({timezone}) में बैकअप चलाने का समय।",
+    "backupTimeHelpDaily": "बैकअप चलाने का समय ({timezone})।",
+    "timezoneDiffers": "यह शेड्यूल {policyTimezone} में चलता है, आपके समयक्षेत्र ({userTimezone}) में नहीं।",
+    "useMyTimezone": "मेरा समयक्षेत्र उपयोग करें",
     "retention": {
       "heading": "प्रतिधारण नीति",
       "description": "कितने बैकअप रखने हैं कॉन्फ़िगर करें। इन सीमाओं से परे पुराने बैकअप स्वचालित रूप से हटा दिए जाते हैं।",

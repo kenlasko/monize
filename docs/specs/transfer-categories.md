@@ -445,7 +445,19 @@ A Transfer category may be chosen in a report's category filter and is a
 group of its own when grouping by category. It holds only transfer legs, so
 without Include transfers or a transfer measure it matches nothing; the
 builder turns Include transfers on when one is chosen, and the server does not
-infer it (a saved report means what it says).
+infer it (a saved report means what it says). The filter's *Transfers* entry
+(the `transfer` pseudo-id: every transfer leg, whatever category it holds)
+follows the same rule. Its *Uncategorized* entry matches what the Uncategorized
+category type matches, so never a transfer leg.
+
+The report's category type narrows the filter too, and a new report starts on
+Expense. Income and Expense hold neither an uncategorized posting nor a leg
+that has no category or a Transfer category; Uncategorized holds no transfer
+leg. So when a filter newly names Uncategorized, Transfers or a Transfer
+category that the current type leaves out, the builder sets the type to All. A
+type chosen afterwards stands. The server does not infer this either: a report
+already saved with Expense runs as saved, and matches none of them until its
+owner sets the type to All.
 
 With Include transfers and no measure, every report reads transfer legs as
 today: each leg is its own cell, judged by the report's direction, under the

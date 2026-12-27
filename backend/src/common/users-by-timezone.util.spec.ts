@@ -3,6 +3,7 @@ import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import {
   earliestOwnerDay,
+  getAdministratorTimezone,
   getUsersByEffectiveTimezone,
   resolveStoredTimezone,
   userDayTimezone,
@@ -25,6 +26,58 @@ function makeDataSource(
   manager.query.mockResolvedValue(rows);
   return dataSource as unknown as DataSource;
 }
+
+describe("getAdministratorTimezone", () => {
+  function managerAnswering(
+    rows: Array<{
+      timezone: string | null;
+      last_client_timezone: string | null;
+    }>,
+  ) {
+    const { manager } = createScopedDbMocks([]);
+    manager.query.mockResolvedValue(rows);
+    return manager;
+  }
+
+  it("prefers the zone the administrator picked over the one last seen", async () => {
+    const manager = managerAnswering([
+      { timezone: "Pacific/Auckland", last_client_timezone: "Europe/London" },
+    ]);
+
+    await expect(getAdministratorTimezone(manager as never)).resolves.toBe(
+      "Pacific/Auckland",
+    );
+  });
+
+  it("passes over an administrator whose zone is unknown", async () => {
+    const manager = managerAnswering([
+      { timezone: "browser", last_client_timezone: null },
+      { timezone: "browser", last_client_timezone: "Pacific/Auckland" },
+      { timezone: "Europe/London", last_client_timezone: null },
+    ]);
+
+    await expect(getAdministratorTimezone(manager as never)).resolves.toBe(
+      "Pacific/Auckland",
+    );
+  });
+
+  it("answers undefined, not UTC, when no zone is known", async () => {
+    await expect(
+      getAdministratorTimezone(managerAnswering([]) as never),
+    ).resolves.toBeUndefined();
+  });
+
+  it("reads active administrators only, earliest first", async () => {
+    const manager = managerAnswering([]);
+
+    await getAdministratorTimezone(manager as never);
+
+    const sql = manager.query.mock.calls[0][0] as string;
+    expect(sql).toContain("u.role = 'admin'");
+    expect(sql).toContain("u.is_active");
+    expect(sql).toContain("ORDER BY u.created_at ASC, u.id ASC");
+  });
+});
 
 describe("getUsersByEffectiveTimezone", () => {
   it("returns an empty map when no users exist", async () => {

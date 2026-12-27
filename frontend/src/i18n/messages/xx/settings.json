@@ -766,7 +766,9 @@
     "frequencyLabel": "[XX-Backup Frequency-XX]",
     "backupTimeLabel": "[XX-Backup Time ({timezone})-XX]",
     "backupTimeHelpInterval": "[XX-First backup of the day starts at this time ({timezone}). Subsequent backups follow at the configured interval.-XX]",
-    "backupTimeHelpDaily": "[XX-Time of day to run the backup in your local timezone ({timezone}).-XX]",
+    "backupTimeHelpDaily": "[XX-Time of day to run the backup ({timezone}).-XX]",
+    "timezoneDiffers": "[XX-This schedule runs in {policyTimezone}, not in your time zone ({userTimezone}).-XX]",
+    "useMyTimezone": "[XX-Use my time zone-XX]",
     "retention": {
       "heading": "[XX-Retention Policy-XX]",
       "description": "[XX-Configure how many backups to keep. Older backups beyond these limits are automatically deleted.-XX]",

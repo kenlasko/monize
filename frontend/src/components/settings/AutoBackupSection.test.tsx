@@ -416,10 +416,67 @@ describe('AutoBackupSection', () => {
     });
   });
 
-  it('displays timezone from user preferences in backup time label', async () => {
+  it("labels the backup time with the policy's zone and adds no note when it is the viewer's", async () => {
     await renderAutoBackupSection();
 
     expect(screen.getByLabelText('Backup Time (America/New_York)')).toBeInTheDocument();
+    expect(screen.queryByText('Use my time zone')).not.toBeInTheDocument();
+  });
+
+  describe('a policy in a zone that is not the viewer\'s (#3321)', () => {
+    const utcPolicy = { ...defaultSettings, timezone: 'UTC' };
+
+    beforeEach(() => {
+      (backupApi.getAutoBackupSettings as ReturnType<typeof vi.fn>).mockResolvedValue(utcPolicy);
+      (backupApi.updateAutoBackupSettings as ReturnType<typeof vi.fn>).mockResolvedValue(utcPolicy);
+    });
+
+    it('shows the time in the zone it runs in and says it is not the viewer\'s', async () => {
+      await renderAutoBackupSection();
+
+      expect(screen.getByLabelText('Backup Time (UTC)')).toHaveValue('02:00');
+      expect(
+        screen.getByText(
+          'This schedule runs in UTC, not in your time zone (America/New_York).',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('does not move the schedule to the viewer\'s zone when something else is saved', async () => {
+      await renderAutoBackupSection();
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Backup Folder'), {
+          target: { value: '/backups' },
+        });
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText('Save Policy'));
+      });
+
+      expect(backupApi.updateAutoBackupSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ backupTime: '02:00', timezone: 'UTC' }),
+      );
+    });
+
+    it('switches the schedule to the viewer\'s zone when asked', async () => {
+      await renderAutoBackupSection();
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Use my time zone'));
+      });
+
+      expect(screen.getByLabelText('Backup Time (America/New_York)')).toHaveValue('02:00');
+      expect(screen.queryByText('Use my time zone')).not.toBeInTheDocument();
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Save Policy'));
+      });
+
+      expect(backupApi.updateAutoBackupSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ backupTime: '02:00', timezone: 'America/New_York' }),
+      );
+    });
   });
 
   it('sends timezone when saving settings', async () => {
