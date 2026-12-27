@@ -295,7 +295,7 @@ describe("pairFileTransfers", () => {
       expect(dated(visa.rows, dates)).toEqual(["2024-01-12 > 2024-01-10"]);
     });
 
-    it("does not count a line both alone and in the total", () => {
+    it("pairs the total before a row that only one line equals", () => {
       const checking = block("Checking", "Bank", [
         split(10, [
           ["[Visa]", -50],
@@ -308,12 +308,55 @@ describe("pairFileTransfers", () => {
       ]);
       const dates = pair([checking, visa]);
       expect(checking.rows[0].splits.map((line) => dates.get(line))).toEqual([
-        "2024-01-11",
-        undefined,
+        "2024-01-12",
+        "2024-01-12",
       ]);
       expect(dated(visa.rows, dates)).toEqual([
-        "2024-01-11 > 2024-01-10",
-        "2024-01-12 > none",
+        "2024-01-11 > none",
+        "2024-01-12 > 2024-01-10",
+      ]);
+    });
+
+    it("leaves the total alone when every line has a row of its own", () => {
+      const checking = block("Checking", "Bank", [
+        split(10, [
+          ["[Visa]", -50],
+          ["[Visa]", -40],
+        ]),
+      ]);
+      const visa = block("Visa", "CCard", [
+        row(11, 50, "Checking"),
+        row(12, 90, "Checking"),
+        row(13, 40, "Checking"),
+      ]);
+      const dates = pair([checking, visa]);
+      expect(checking.rows[0].splits.map((line) => dates.get(line))).toEqual([
+        "2024-01-11",
+        "2024-01-13",
+      ]);
+      expect(dated(visa.rows, dates)[1]).toBe("2024-01-12 > none");
+    });
+
+    it("gives the row a line gave up to the transfer it belongs to", () => {
+      // The split's -50 is nearer the 11th than the plain -50 of the 4th is.
+      const checking = block("Checking", "Bank", [
+        row(4, -50, "Visa"),
+        split(10, [
+          ["[Visa]", -50],
+          ["[Visa]", -40],
+        ]),
+      ]);
+      const visa = block("Visa", "CCard", [
+        row(11, 50, "Checking"),
+        row(12, 90, "Checking"),
+      ]);
+      const dates = pair([checking, visa]);
+      expect(dated(checking.rows.slice(0, 1), dates)).toEqual([
+        "2024-01-04 > 2024-01-11",
+      ]);
+      expect(dated(visa.rows, dates)).toEqual([
+        "2024-01-11 > 2024-01-04",
+        "2024-01-12 > 2024-01-10",
       ]);
     });
   });

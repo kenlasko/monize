@@ -65,7 +65,9 @@ An imported transfer into another account writes its leg in that account's curre
 **A transfer in a multi-account QIF file is recorded once when its two sides hold different dates (issue #3336).** Each account's block states the transfer on the date that account posted it, and the duplicate checks compare dates, so sides two days apart used to write two pairs. `pairFileTransfers` (`backend/src/import/qif-transfer-pairing.ts`) reads every block before the first row is written and pairs the sides of one amount between the same two accounts, in one currency, no more than `TRANSFER_PAIR_WINDOW_DAYS` (7) apart. Whichever side is imported first writes the other leg on its partner's date (`otherLegDate`), so the exact-date checks recognise the second side, in this import and in a later one of the same file.
 
 - **As many pairs as possible, then the smallest total gap.** Taking the nearest date first strands a side: of weekly transfers that post four days late, each arrival is nearer to the next week's departure. `matchByDate` is an ordered matching over the window, and past `MAX_SEARCH_STEPS` it pairs oldest with oldest.
-- **Split lines** pair like rows, and lines of one split that Quicken merged into one row on the other side pair with the row of their total. An investment block's cash transfers pair with banking rows and with each other.
+- **Split lines** pair like rows. When the lines a split sends to one account do not all have a row of their own, a row of their total comes first (Quicken merges them), so an unrelated row that equals one line cannot break that match.
+- **An investment block's cash transfers** pair with banking rows and with each other.
+- **Two transfers can now arrive on one day having left on two.** The split path's placeholder lookup and `cleanupMergedSplitTransfers` therefore also require the other leg to be dated like the split, or they would remove the other transfer.
 - **A VOID side pairs only with a VOID side.**
 - **Not paired:** sides further apart than the window, two currencies (the rule below), and accounts in separate files. Those are written as they were before.
 

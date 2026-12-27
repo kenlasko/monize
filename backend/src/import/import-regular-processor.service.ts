@@ -653,13 +653,16 @@ export class ImportRegularProcessorService {
     // (non-split) placeholder in the current account. This prevents stealing
     // a linked transaction that already belongs to another split parent
     // transaction imported earlier in the same block.
+    // The placeholder stands for this row, so it is dated like it: two
+    // transfers of one amount can leave on different days and arrive on one,
+    // and the leg found on that day may be the other one's.
     const existingLinkedTx = await ctx.manager
       .createQueryBuilder(Transaction, "t")
       .leftJoin(
         Transaction,
         "placeholder",
-        "placeholder.id = t.linked_transaction_id AND placeholder.account_id = :currentAccountId AND placeholder.is_split = false",
-        { currentAccountId: ctx.accountId },
+        "placeholder.id = t.linked_transaction_id AND placeholder.account_id = :currentAccountId AND placeholder.is_split = false AND placeholder.transaction_date = :placeholderDate",
+        { currentAccountId: ctx.accountId, placeholderDate: qifTx.date },
       )
       .where("t.user_id = :userId", { userId: ctx.userId })
       .andWhere("t.account_id = :accountId", {

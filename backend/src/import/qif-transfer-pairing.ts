@@ -87,9 +87,10 @@ export function otherLegDate(
  * as can be, and of the ways to do that the one with the closest dates, so a
  * weekly transfer that posts four days late is not paired with the week before.
  *
- * A split's transfer line is a side of its own. The lines one split sends to
- * one account are also tried together, against what is left: Quicken can write
- * the receiving side as one row of their total.
+ * A split's transfer line is a side of its own. Quicken can write the receiving
+ * side of several lines as one row of their total, so the lines a split sends
+ * to one account are paired with such a row when they do not all have a row of
+ * their own. A row that only one of them equals is then another transfer's.
  */
 export function pairFileTransfers(
   blocks: readonly TransferPairingBlock[],
@@ -104,26 +105,40 @@ export function pairFileTransfers(
   const splitLines = splits
     .map((lines) => lines.filter(inOneCurrency))
     .filter((lines) => lines.length > 0);
-
-  const partnerDates = new Map<object, string>();
-  const isOpen = (side: TransferSide) =>
-    side.lines.every((line) => !partnerDates.has(line));
-
-  for (const group of groupSides([...plain, ...splitLines.flat()])) {
-    recordPairs(partnerDates, group.first, group.second);
-  }
-
-  const merged = splitLines
+  const single = [...plain, ...splitLines.flat()];
+  const totals = splitLines
     .flatMap(mergedSides)
-    .filter((side) => side.lines.length > 1 && isOpen(side));
-  const isMerged = new Set(merged);
-  for (const group of groupSides([...merged, ...plain.filter(isOpen)])) {
-    const of = (sides: readonly TransferSide[], wanted: boolean) =>
-      sides.filter((side) => isMerged.has(side) === wanted);
-    recordPairs(partnerDates, of(group.first, true), of(group.second, false));
-    recordPairs(partnerDates, of(group.first, false), of(group.second, true));
+    .filter((side) => side.lines.length > 1);
+
+  // The lines received as one row, with that row. Settling one frees the row a
+  // line of it was paired with alone, so the rest is paired again without it.
+  const receivedAsTotal = new Map<object, string>();
+  for (;;) {
+    const partnerDates = new Map(receivedAsTotal);
+    const isOpen = (side: TransferSide) =>
+      side.lines.some((line) => !partnerDates.has(line));
+    for (const group of groupSides(single.filter(isOpen))) {
+      recordPairs(partnerDates, group.first, group.second);
+    }
+    const settled = receivedAsTotal.size;
+    pairTotals(receivedAsTotal, totals.filter(isOpen), plain.filter(isOpen));
+    if (receivedAsTotal.size === settled) return partnerDates;
   }
-  return partnerDates;
+}
+
+/** Pair the totals of splits with the rows of the other account. */
+function pairTotals(
+  partnerDates: Map<object, string>,
+  totals: readonly TransferSide[],
+  rows: readonly TransferSide[],
+): void {
+  const isTotal = new Set(totals);
+  for (const { first, second } of groupSides([...totals, ...rows])) {
+    const of = (sides: readonly TransferSide[], wanted: boolean) =>
+      sides.filter((side) => isTotal.has(side) === wanted);
+    recordPairs(partnerDates, of(first, true), of(second, false));
+    recordPairs(partnerDates, of(first, false), of(second, true));
+  }
 }
 
 /** Every side the file states: whole rows, and each split's transfer lines. */

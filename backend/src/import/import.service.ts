@@ -2258,18 +2258,22 @@ export class ImportService {
     for (const candidate of candidates) {
       // Determine which account is the transfer target (the other side)
       let transferAccountId: string | null = null;
+      let sentOn: string | null = null;
       if (candidate.linked_transaction_id) {
         const linkedTx = await manager.findOne(Transaction, {
           where: { id: candidate.linked_transaction_id },
         });
         if (linkedTx) {
           transferAccountId = linkedTx.accountId;
+          sentOn = linkedTx.transactionDate;
         }
       }
       if (!transferAccountId) continue;
 
       // Find split-linked transactions in the same account, same date,
       // whose split parent is in the transfer account and is a split transaction.
+      // The merged row's other leg is dated like the split it repeats; a leg on
+      // another date is a transfer of its own that arrived on the same day.
       const splitGroups: Array<{
         parentId: string;
         totalAmount: string;
@@ -2289,6 +2293,7 @@ export class ImportService {
         .andWhere("parent.account_id = :transferAccountId", {
           transferAccountId,
         })
+        .andWhere("parent.transaction_date = :sentOn", { sentOn })
         .andWhere("parent.is_split = true")
         .select("parent.id", "parentId")
         .addSelect("SUM(st.amount)", "totalAmount")

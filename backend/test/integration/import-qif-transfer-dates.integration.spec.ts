@@ -271,6 +271,97 @@ describe("QIF transfers dated differently by their two accounts (integration)", 
       expect(await balances()).toEqual({ Checking: -100, Visa: 90 });
     });
 
+    const mergedSplit = (day: number) =>
+      record(
+        `D1/${day}'24`,
+        "T-100.00",
+        "LFood",
+        "SFood",
+        "$-10.00",
+        "S[Visa]",
+        "$-50.00",
+        "S[Visa]",
+        "$-40.00",
+      );
+
+    it("matches a split's total before a row that only one line equals", async () => {
+      // The +50 has no other side in the file.
+      await importFile(
+        ...ordered([
+          block("Checking", mergedSplit(10)),
+          block(
+            "Visa",
+            transfer(10, 90, "Checking"),
+            transfer(15, 50, "Checking"),
+          ),
+        ]),
+      );
+
+      expect(await ledger()).toEqual([
+        "Checking 10 -100",
+        "Visa 10 40",
+        "Visa 10 50",
+        "Checking 15 -50",
+        "Visa 15 50",
+      ]);
+      expect(await balances()).toEqual({ Checking: -150, Visa: 140 });
+    });
+
+    it("keeps a transfer that arrives with a split of the same total", async () => {
+      await importFile(
+        ...ordered([
+          block("Checking", mergedSplit(10), transfer(12, -90, "Visa")),
+          block(
+            "Visa",
+            transfer(12, 90, "Checking"),
+            transfer(12, 90, "Checking"),
+          ),
+        ]),
+      );
+
+      expect(await ledger()).toEqual([
+        "Checking 10 -100",
+        "Checking 12 -90",
+        "Visa 12 40",
+        "Visa 12 50",
+        "Visa 12 90",
+      ]);
+      expect(await balances()).toEqual({ Checking: -190, Visa: 180 });
+    });
+
+    it("keeps a transfer that arrives with a split's line of the same amount", async () => {
+      await importFile(
+        ...ordered([
+          block(
+            "Checking",
+            transfer(10, -50, "Visa", "Card Payment"),
+            record(
+              "D1/12'24",
+              "T-60.00",
+              "LFood",
+              "SFood",
+              "$-10.00",
+              "S[Visa]",
+              "$-50.00",
+            ),
+          ),
+          block(
+            "Visa",
+            transfer(12, 50, "Checking"),
+            transfer(12, 50, "Checking"),
+          ),
+        ]),
+      );
+
+      expect(await ledger()).toEqual([
+        "Checking 10 -50",
+        "Checking 12 -60",
+        "Visa 12 50",
+        "Visa 12 50",
+      ]);
+      expect(await balances()).toEqual({ Checking: -110, Visa: 100 });
+    });
+
     it("records an investment account's cash transfer once", async () => {
       await importFile(
         ...ordered([
