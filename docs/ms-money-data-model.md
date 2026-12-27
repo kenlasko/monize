@@ -455,11 +455,15 @@ Expense is 13. Nor does one carry 6: the money-redux importer's notes
 (<https://github.com/seud0nym/money-redux>, its Money notes under "Investments")
 name it Other Income from a Money Plus file where every activity was entered
 once under its own name, storing a negative `TRN.amt` and moving no shares, and
-found one on a second, real file (issue #3323). The same notes agree on 7, and
-name 8 Return of Capital, which Monize does not map yet. Those, and 5 and 14, are listed in `MNY_UNCONFIRMED_ACTIONS`, so
+found one on a second, real file (issue #3323). The same notes agree on 7.
+
+Codes 5, 6, 7, 10, 14, 24, 26 and 30 are listed in `MNY_UNCONFIRMED_ACTIONS`, so
 every transaction mapped through them carries a warning rather than a silent
-mapping. `act` 4 is the code that
-graduated: its cash-only shape was measured on both Money Plus files, issue
+mapping. Code 8 is not one of them: the same notes name it Return of Capital, but
+Monize does not map it yet, so its rows are skipped and named in the report
+(`unknownInvestmentAction`).
+
+`act` 4 is the code that graduated: its cash-only shape was measured on both Money Plus files, issue
 #1149 named it (Money's "Interest" activity, `IntInc` in QIF), and it now maps
 to INTEREST -- it imported as DIVIDEND while the name was unknown, which
 misfiled it for tax purposes. `act` 17, 18 and 20 open and close no lot and were
