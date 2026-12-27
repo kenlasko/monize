@@ -26,16 +26,21 @@
 --     is deleted.
 --
 -- The row that stays is no longer a transfer; it takes the tags of the deleted
--- one and drops a Transfer category, which only a transfer may hold. What the
--- deleted row contributed to its account's current_balance is reversed (nothing
--- for a VOID row or one dated after its owner's today), a VOID trade's active
--- cash row is voided, and the monthly_account_balances of each account that
--- moved are deleted for the next read to rebuild.
+-- one, and its category, payee, reference number and external id where it has
+-- none. A Transfer category is dropped, since only a transfer may hold one, and
+-- a distribution's Income category goes to the investment row, where
+-- 20261202054350 put every other one. What the deleted row contributed to its
+-- account's current_balance is reversed (nothing for a VOID row or one dated
+-- after its owner's today), a VOID trade's active cash row is voided, and the
+-- monthly_account_balances of each account that moved are deleted for the next
+-- read to rebuild.
 --
 -- An entry is left as it is, and named in a NOTICE, when something is attached
 -- to the row that would go ('attached'), when the trade and the cash row
--- disagree about VOID in a way the rows do not settle ('void'), or when a
--- reconciled cash row would be voided or deleted ('reconciled').
+-- disagree about VOID in a way the rows do not settle ('void'), when a
+-- reconciled cash row would be voided or deleted ('reconciled'), or when a
+-- doubled entry's edit wrote its cash at a rate of 1 where the original holds
+-- the real one ('rate').
 --
 -- Rollout: a pod of the previous release reads and writes the repaired shape,
 -- which is the one it writes itself. The matched rows are locked before they
@@ -56,6 +61,8 @@ DECLARE
     v_owner uuid;
     v_today date;
     v_void_kept boolean;
+    v_category uuid;
+    v_category_type text;
 BEGIN
     FOR h IN
         SELECT it.id AS trade_id,
@@ -153,6 +160,15 @@ BEGIN
             CONTINUE;
         END IF;
 
+        -- The old importer kept the conversion rate on the cash row alone, so
+        -- an edit that named none wrote the amount unconverted, at 1. The
+        -- original is then the only row that knows the rate.
+        IF h.doubled AND v_kept.exchange_rate = 1 AND v_gone.exchange_rate <> 1 THEN
+            outcome := 'rate';
+            RETURN NEXT;
+            CONTINUE;
+        END IF;
+
         -- The owner's today, as users-by-timezone.util.ts resolves it: the
         -- preference, else the last client zone, else UTC (an unknown zone
         -- name also reads as UTC).
@@ -178,26 +194,49 @@ BEGIN
          WHERE t.id = h.trade_id
            AND t.transaction_id IS DISTINCT FROM v_kept.id;
 
-        -- A Transfer category goes only on a transfer
-        -- (trg_transactions_category_fits_update), which this row stops being.
-        UPDATE transactions t
-           SET is_transfer = false,
-               linked_transaction_id = NULL,
-               status = CASE WHEN v_void_kept THEN 'VOID' ELSE t.status END,
-               category_id = CASE
-                   WHEN EXISTS (SELECT 1 FROM categories c
-                                 WHERE c.id = t.category_id
-                                   AND c.category_type = 'transfer')
-                   THEN NULL ELSE t.category_id END
-         WHERE t.id = v_kept.id;
-
         INSERT INTO transaction_tags (transaction_id, tag_id)
         SELECT v_kept.id, tt.tag_id
           FROM transaction_tags tt
          WHERE tt.transaction_id = v_gone.id
         ON CONFLICT DO NOTHING;
 
+        -- Before the update below: external_id is unique in an account.
         DELETE FROM transactions t WHERE t.id = v_gone.id;
+
+        -- What a person set on the row that goes stays where the other has
+        -- none, as an edit in place keeps it. A Transfer category goes only on
+        -- a transfer (trg_transactions_category_fits_update), which the kept
+        -- row stops being; the Income category of a distribution is the
+        -- investment row's (move_investment_cash_row_income_categories).
+        v_category := NULL;
+        v_category_type := NULL;
+        SELECT c.id, c.category_type INTO v_category, v_category_type
+          FROM categories c
+         WHERE c.id IN (v_kept.category_id, v_gone.category_id)
+           AND c.category_type <> 'transfer'
+         ORDER BY c.id = v_kept.category_id DESC NULLS LAST
+         LIMIT 1;
+        IF v_category_type = 'income' THEN
+            UPDATE investment_transactions t
+               SET income_category_id = v_category
+             WHERE t.id = h.trade_id
+               AND t.income_category_id IS NULL
+               AND t.action::text IN ('DIVIDEND', 'INTEREST', 'CAPITAL_GAIN',
+                                      'CAPITAL_GAIN_SHORT', 'CAPITAL_GAIN_LONG');
+            IF FOUND THEN
+                v_category := NULL;
+            END IF;
+        END IF;
+
+        UPDATE transactions t
+           SET is_transfer = false,
+               linked_transaction_id = NULL,
+               status = CASE WHEN v_void_kept THEN 'VOID' ELSE t.status END,
+               category_id = v_category,
+               payee_id = COALESCE(t.payee_id, v_gone.payee_id),
+               reference_number = COALESCE(t.reference_number, v_gone.reference_number),
+               external_id = COALESCE(t.external_id, v_gone.external_id)
+         WHERE t.id = v_kept.id;
 
         -- The deleted-transactions audit shows a replaced row as replaced, not
         -- as something the person deleted.

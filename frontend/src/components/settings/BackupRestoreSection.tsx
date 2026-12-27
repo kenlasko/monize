@@ -80,6 +80,7 @@ const UNREPAIRED_CASH_ENTRY_REASONS: ReadonlySet<string> = new Set([
   'attached',
   'void',
   'reconciled',
+  'rate',
 ]);
 
 /** The `table.column` references the server reports as restored unlinked. */

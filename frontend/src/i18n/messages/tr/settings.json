@@ -947,6 +947,7 @@
         "attached": "onarımın kaldıracağı işleme ekli bir şey var",
         "void": "yatırım işlemi ile nakit işleminden yalnızca biri geçersiz",
         "reconciled": "onarım, mutabakatı sağlanmış bir nakit işlemini değiştirirdi",
+        "rate": "bir düzenleme, nakit tutarını özgün döviz kuru olmadan kaydetti",
         "other": "bilinmeyen neden"
       },
       "currencyKindMismatchAccounts": "{count, plural, other {# hesap, türü hesap tipiyle uyuşmayan bir para birimiyle geri yüklendi}}: kripto para hesabı bir kripto para, diğer her hesap ise itibari bir para birimi gerektirir. Bu sunucuda para birimi diğer türdendir. Hesabın para birimini veya Para Birimleri sayfasında para biriminin türünü düzenleyin.",

@@ -7,7 +7,9 @@ export type UnrepairedCashEntryReason =
   /** The entry and its cash row disagree about VOID. */
   | "void"
   /** The repair would void or delete a reconciled cash row. */
-  | "reconciled";
+  | "reconciled"
+  /** An edit wrote the cash at a rate of 1; the original has the real one. */
+  | "rate";
 
 /** One restored entry the repair left alone, as the restore result names it. */
 export interface UnrepairedCashEntry {

@@ -947,6 +947,7 @@
         "attached": "há algo anexado à transação que a reparação removeria",
         "void": "a operação e a sua transação de numerário não coincidem quanto a estarem anuladas",
         "reconciled": "a reparação alteraria uma transação de numerário reconciliada",
+        "rate": "uma edição registou o seu dinheiro sem a taxa de câmbio original",
         "other": "motivo desconhecido"
       },
       "currencyKindMismatchAccounts": "{count, plural, one {# conta foi restaurada com uma moeda cujo tipo não corresponde ao seu} other {# contas foram restauradas com uma moeda cujo tipo não corresponde ao seu}}: uma conta de criptomoeda precisa de uma criptomoeda e qualquer outra conta de uma moeda fiduciária. Neste servidor, a moeda é do outro tipo. Edite a moeda da conta ou o tipo da moeda na página Moedas.",

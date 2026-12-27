@@ -947,6 +947,7 @@
         "attached": "ada sesuatu yang terlampir pada transaksi yang akan dihapus oleh perbaikan",
         "void": "entri dan transaksi kasnya tidak sama dalam hal status batal",
         "reconciled": "perbaikan akan mengubah transaksi kas yang sudah direkonsiliasi",
+        "rate": "suatu pengeditan mencatat kasnya tanpa kurs aslinya",
         "other": "alasan tidak diketahui"
       },
       "currencyKindMismatchAccounts": "{count, plural, other {# akun dipulihkan dengan mata uang yang jenisnya tidak cocok dengan tipe akunnya}}: akun kripto memerlukan mata uang kripto, dan akun lainnya memerlukan mata uang fiat. Di server ini mata uang tersebut berjenis sebaliknya. Ubah mata uang akun, atau jenis mata uang di halaman Mata Uang.",

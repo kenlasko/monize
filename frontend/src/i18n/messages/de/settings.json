@@ -947,6 +947,7 @@
         "attached": "an der Transaktion, die die Reparatur entfernen würde, hängt noch etwas",
         "void": "die Buchung und ihre Geldtransaktion stimmen nicht darin überein, ob sie ungültig sind",
         "reconciled": "die Reparatur würde eine abgeglichene Geldtransaktion ändern",
+        "rate": "bei einer Bearbeitung wurde der Geldbetrag ohne den ursprünglichen Wechselkurs erfasst",
         "other": "unbekannter Grund"
       },
       "currencyKindMismatchAccounts": "{count, plural, one {# Konto wurde mit einer Währung wiederhergestellt, deren Art nicht zu seinem Typ passt} other {# Konten wurden mit einer Währung wiederhergestellt, deren Art nicht zu ihrem Typ passt}}: Ein Kryptowährungskonto braucht eine Kryptowährung, jedes andere Konto eine Fiat-Währung. Auf diesem Server ist die Währung von der anderen Art. Ändern Sie die Währung des Kontos oder die Art der Währung auf der Seite Währungen.",

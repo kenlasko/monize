@@ -206,6 +206,7 @@ describe("heal_imported_investment_cash_legs (integration, issue #3318)", () => 
       "investment_transactions",
       "transaction_splits",
       "transactions",
+      "payees",
       "categories",
       "accounts",
       "users",
@@ -326,7 +327,7 @@ describe("heal_imported_investment_cash_legs (integration, issue #3318)", () => 
         )) as { id: string }[]
       )[0].id;
     const between = await category("Between accounts", "transfer");
-    const interest = await category("Interest", "income");
+    const fees = await category("Fees", "expense");
     const first = await seedOldFormat();
     const second = await seedDoubled();
     const setCategory = (id: string, categoryId: string) =>
@@ -335,7 +336,7 @@ describe("heal_imported_investment_cash_legs (integration, issue #3318)", () => 
         [id, categoryId],
       );
     await setCategory(first.otherId, between);
-    await setCategory(second.namedId, interest);
+    await setCategory(second.namedId, fees);
 
     expect((await heal()).map((r) => r.outcome)).toEqual([
       "repaired",
@@ -345,8 +346,49 @@ describe("heal_imported_investment_cash_legs (integration, issue #3318)", () => 
       category_id: null,
     });
     expect(await transactionOf(second.namedId)).toMatchObject({
-      category_id: interest,
+      category_id: fees,
     });
+  });
+
+  it("carries over what the person set on the original of a doubled entry, and gives the trade its Income category", async () => {
+    const { tradeId, namedId, otherId } = await seedDoubled();
+    const [{ id: interest }] = (await dataSource.query(
+      `INSERT INTO categories (user_id, name, category_type)
+       VALUES ($1, 'Interest', 'income') RETURNING id`,
+      [userId],
+    )) as { id: string }[];
+    const [{ id: payee }] = (await dataSource.query(
+      "INSERT INTO payees (user_id, name) VALUES ($1, 'Broker Inc') RETURNING id",
+      [userId],
+    )) as { id: string }[];
+    await dataSource.query(
+      `UPDATE transactions SET category_id = $2, payee_id = $3,
+              reference_number = 'R-1', external_id = 'ext-1'
+        WHERE id = $1`,
+      [otherId, interest, payee],
+    );
+
+    expect((await heal()).map((r) => r.outcome)).toEqual(["repaired"]);
+
+    expect(
+      await dataSource.query(
+        `SELECT t.id, t.category_id, t.payee_id, t.reference_number,
+                t.external_id, it.income_category_id
+           FROM investment_transactions it
+           JOIN transactions t ON t.id = it.transaction_id
+          WHERE it.id = $1`,
+        [tradeId],
+      ),
+    ).toEqual([
+      {
+        id: namedId,
+        category_id: null,
+        payee_id: payee,
+        reference_number: "R-1",
+        external_id: "ext-1",
+        income_category_id: interest,
+      },
+    ]);
   });
 
   const attach = (id: string) =>
@@ -402,6 +444,18 @@ describe("heal_imported_investment_cash_legs (integration, issue #3318)", () => 
       "a reconciled original cash row in a doubled entry",
       "reconciled",
       () => seedDoubled({ other: "RECONCILED" }),
+    ],
+    [
+      "a doubled entry whose edit wrote the cash at a rate of 1",
+      "rate",
+      async () => {
+        const seeded = await seedDoubled({}, { named: 100, other: 137 });
+        await dataSource.query(
+          "UPDATE transactions SET exchange_rate = 1.37 WHERE id = $1",
+          [seeded.otherId],
+        );
+        return seeded;
+      },
     ],
     [
       "a VOID trade over a reconciled cash row",

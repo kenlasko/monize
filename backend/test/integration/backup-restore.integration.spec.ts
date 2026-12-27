@@ -3383,7 +3383,7 @@ describe("Backup export/restore round-trip (integration)", () => {
       });
 
       expect(entries).toEqual([
-        { date: "2026-08-01", income_category: null, ...REPAIRED },
+        { date: "2026-08-01", income_category: "Interest", ...REPAIRED },
         { date: "2026-08-02", income_category: null, ...REPAIRED },
         {
           date: "2026-08-03",

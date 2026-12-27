@@ -956,6 +956,7 @@
         "attached": "something is attached to the transaction the repair would remove",
         "void": "the entry and its cash transaction disagree about being void",
         "reconciled": "the repair would change a reconciled cash transaction",
+        "rate": "an edit recorded its cash without the original exchange rate",
         "other": "unknown reason"
       },
       "currencyKindMismatchAccounts": "{count, plural, one {# account came back with a currency whose kind does not match its type} other {# accounts came back with a currency whose kind does not match their type}}: a cryptocurrency account needs a cryptocurrency, and every other account needs a fiat currency. On this server the currency is of the other kind. Edit the account's currency, or the currency's kind on the Currencies page.",

@@ -1543,8 +1543,9 @@ Known and unresolved; none of these is a bug report waiting to be filed:
   investment row names. An entry it cannot repair without losing something is
   restored as stored and reported in `unrepairedCashEntries` beside `restored`
   (at most 50 named, the count in full), with why: something is attached to the
-  row that would go, the entry and its cash row disagree about `VOID`, or a
-  reconciled cash row would change. `docs/backend/transactions-and-money.md`
+  row that would go, the entry and its cash row disagree about `VOID`, a
+  reconciled cash row would change, or an edit wrote the cash at a rate of 1 where
+  the original holds the real one. `docs/backend/transactions-and-money.md`
   describes the two shapes.
 - **Delegation is kept, not reset.** `account_delegates`, `account_delegate_grants`,
   `delegate_account_favourites` and `delegate_net_worth_exclusions` are excluded

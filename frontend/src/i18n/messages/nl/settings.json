@@ -947,6 +947,7 @@
         "attached": "er is iets gekoppeld aan de transactie die het herstel zou verwijderen",
         "void": "de beleggingstransactie en de bijbehorende geldtransactie zijn niet allebei ongeldig",
         "reconciled": "het herstel zou een afgestemde geldtransactie wijzigen",
+        "rate": "bij een bewerking is het geldbedrag zonder de oorspronkelijke wisselkoers vastgelegd",
         "other": "onbekende reden"
       },
       "currencyKindMismatchAccounts": "{count, plural, one {# rekening is teruggezet met een valuta waarvan de soort niet bij het rekeningtype past} other {# rekeningen zijn teruggezet met een valuta waarvan de soort niet bij het rekeningtype past}}: een cryptorekening heeft een cryptovaluta nodig en elke andere rekening een fiatvaluta. Op deze server is de valuta van de andere soort. Wijzig de valuta van de rekening, of de soort van de valuta op de pagina Valuta's.",

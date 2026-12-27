@@ -947,6 +947,7 @@
         "attached": "có nội dung đính kèm với giao dịch mà việc sửa chữa sẽ xóa",
         "void": "chỉ một trong hai giao dịch, đầu tư hoặc tiền mặt, đã bị hủy bỏ",
         "reconciled": "việc sửa chữa sẽ thay đổi một giao dịch tiền mặt đã điều hoà",
+        "rate": "một lần chỉnh sửa đã ghi tiền mặt mà không có tỷ giá ban đầu",
         "other": "lý do không xác định"
       },
       "currencyKindMismatchAccounts": "{count, plural, other {# tài khoản được khôi phục với loại tiền tệ không khớp với loại tài khoản}}: tài khoản tiền mã hóa cần một tiền mã hóa, còn mọi tài khoản khác cần tiền pháp định. Trên máy chủ này, tiền tệ đó thuộc loại ngược lại. Hãy sửa tiền tệ của tài khoản, hoặc loại của tiền tệ trên trang Tiền tệ.",

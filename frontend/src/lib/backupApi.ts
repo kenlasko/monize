@@ -108,7 +108,7 @@ export interface RestoreResult {
   /**
    * Investment entries imported by an old version whose cash side the restore
    * could not repair; editing one can count its cash twice. `reason` says why:
-   * `attached`, `void` or `reconciled`. The rows were written, so this stays
+   * `attached`, `void`, `reconciled` or `rate`. The rows were written, so this stays
    * outside `restored`. `entries` is capped by the server (50), so it can be
    * shorter than `count`. Absent when none.
    */

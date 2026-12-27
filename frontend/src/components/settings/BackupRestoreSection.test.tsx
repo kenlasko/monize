@@ -806,7 +806,8 @@ describe('BackupRestoreSection', () => {
           entries: [
             { accountName: 'Broker', transactionDate: '2026-08-14', symbol: 'ACME', reason: 'attached' },
             { accountName: 'Broker', transactionDate: '2026-08-15', symbol: null, reason: 'reconciled' },
-            { accountName: 'Broker', transactionDate: '2026-08-16', symbol: null, reason: 'later-reason' },
+            { accountName: 'Broker', transactionDate: '2026-08-16', symbol: null, reason: 'rate' },
+            { accountName: 'Broker', transactionDate: '2026-08-17', symbol: null, reason: 'later-reason' },
           ],
         },
       });
@@ -819,8 +820,11 @@ describe('BackupRestoreSection', () => {
       expect(
         screen.getByText(/Broker: the repair would change a reconciled cash transaction/),
       ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Broker: an edit recorded its cash without the original exchange rate/),
+      ).toBeInTheDocument();
       expect(screen.getByText(/Broker: unknown reason/)).toBeInTheDocument();
-      expect(screen.getByText('and 49 more')).toBeInTheDocument();
+      expect(screen.getByText('and 48 more')).toBeInTheDocument();
       expect(
         screen.getByText(/delete the investment entry and any transaction it leaves in the cash account/),
       ).toBeInTheDocument();
