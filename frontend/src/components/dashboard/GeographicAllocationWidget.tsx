@@ -19,11 +19,13 @@ import { HoldingWithMarketValue, Security } from '@/types/investment';
 import { investmentsApi } from '@/lib/investments';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
+import { countryBucketId, useCountryLabel } from '@/hooks/useCountryLabel';
 import { useReportData } from '@/hooks/useReportData';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
-import { chartSeriesColor } from '@/lib/chart-colors';
+import { chartColors, chartSeriesColor } from '@/lib/chart-colors';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
 import { computeGeographicAllocation } from '@/lib/geographic-allocation';
+import { collapseLookThrough } from '@/lib/look-through-allocation';
 import { ChartTooltipPanel } from '@/components/reports/ChartTooltip';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { WeightingPartialNote } from '@/components/reports/WeightingPartialNote';
@@ -48,6 +50,7 @@ interface GeographicAllocationWidgetProps {
 }
 
 interface SimpleSlice {
+  id: string;
   name: string;
   value: number;
   percentage: number;
@@ -61,9 +64,11 @@ export function GeographicAllocationWidget({
   refreshKey = 0,
 }: GeographicAllocationWidgetProps) {
   const t = useTranslations('dashboard');
+  const tInvestments = useTranslations('investments');
   const tCommon = useTranslations('common');
   const { formatCurrency, formatCurrencyAxis, formatPercent } = useNumberFormat();
   const { conversionToDefault, defaultCurrency } = useExchangeRates();
+  const countryLabel = useCountryLabel();
   const { config, updateConfig } = useWidgetConfig<GeographicConfig>(
     widgetId,
     GEOGRAPHIC_ALLOCATION_DEFAULT,
@@ -76,9 +81,11 @@ export function GeographicAllocationWidget({
 
   const accountIds = config.accountIds.length > 0 ? config.accountIds : undefined;
 
-  // What both priced requests ask for, without the refresh key: a reload after
+  // What each priced request asks for, without the refresh key: a reload after
   // a price refresh keeps the chart drawn until the new answer lands.
+  const countryView = config.view === 'country';
   const scopeKey = JSON.stringify(config.accountIds);
+  const countryKey = JSON.stringify([config.accountIds, countryView]);
 
   const { data: summary, dataKey: summaryDataKey, isLoading: summaryLoading } = useReportData(
     () => investmentsApi.getPortfolioValuation(accountIds),
@@ -91,10 +98,13 @@ export function GeographicAllocationWidget({
     [],
   );
 
+  // Fetched only while that view is active: the server looks up live exchange
+  // rates to answer it.
   const { data: countryResp, dataKey: countryDataKey, isLoading: countryLoading } = useReportData(
-    () => investmentsApi.getCountryWeightings(accountIds),
-    [config.accountIds, refreshKey],
-    { requestKey: scopeKey },
+    () =>
+      countryView ? investmentsApi.getCountryWeightings(accountIds) : Promise.resolve(null),
+    [config.accountIds, countryView, refreshKey],
+    { requestKey: countryKey },
   );
 
   const holdings = useMemo<HoldingWithMarketValue[]>(
@@ -123,6 +133,7 @@ export function GeographicAllocationWidget({
   const regionSlices = useMemo<SimpleSlice[]>(
     () =>
       regionData.map((r) => ({
+        id: r.region,
         name: r.region,
         value: r.marketValue,
         percentage: r.percentage,
@@ -136,16 +147,28 @@ export function GeographicAllocationWidget({
     [exchangeData],
   );
 
-  const countrySlices = useMemo<SimpleSlice[]>(
-    () =>
-      (countryResp?.items ?? []).map((item, idx) => ({
-        name: item.country,
-        value: item.totalValue,
-        percentage: item.percentage,
-        color: chartSeriesColor(idx),
-      })),
-    [countryResp],
-  );
+  const countrySlices = useMemo<SimpleSlice[]>(() => {
+    // Account cash alone is no country exposure.
+    if (!countryResp?.items.some((item) => item.countryKey !== 'cash')) return [];
+    const labels = new Map(
+      countryResp.items.map((item) => [countryBucketId(item), countryLabel(item)]),
+    );
+    return collapseLookThrough(
+      {
+        ...countryResp,
+        items: countryResp.items.map((item) => ({ ...item, name: countryBucketId(item) })),
+      },
+      'other',
+    ).map((slice, idx) => ({
+      id: slice.name,
+      name: slice.isOther
+        ? tInvestments('assetAllocation.otherCountries')
+        : (labels.get(slice.name) ?? slice.name),
+      value: slice.value,
+      percentage: slice.percentage,
+      color: slice.isOther ? chartColors.axis : chartSeriesColor(idx),
+    }));
+  }, [countryResp, countryLabel, tInvestments]);
 
   const configControls = (
     <>
@@ -174,8 +197,8 @@ export function GeographicAllocationWidget({
 
   const loading =
     isLoading ||
-    (config.view === 'country'
-      ? countryLoading && countryDataKey !== scopeKey
+    (countryView
+      ? countryLoading && countryDataKey !== countryKey
       : summaryLoading && summaryDataKey !== scopeKey);
 
   const activeSlices = config.view === 'country' ? countrySlices : regionSlices;
@@ -273,7 +296,7 @@ export function GeographicAllocationWidget({
                   nameKey="name"
                 >
                   {activeSlices.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
+                    <Cell key={entry.id} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip content={({ active, payload }) => sliceTooltip(active, payload)} />
@@ -282,7 +305,7 @@ export function GeographicAllocationWidget({
           </div>
           <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm flex-shrink-0">
             {activeSlices.slice(0, 6).map((entry) => (
-              <div key={entry.name} className="flex items-center gap-2">
+              <div key={entry.id} className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: entry.color }} />
                 <span className="text-gray-500 dark:text-gray-400 truncate">{entry.name}</span>
                 <span className="ml-auto text-gray-900 dark:text-gray-100">

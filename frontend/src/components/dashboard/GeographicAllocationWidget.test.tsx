@@ -104,7 +104,101 @@ describe('GeographicAllocationWidget', () => {
     expect(screen.getByText('United States')).toBeInTheDocument();
   });
 
-  it('asks for the valuation and the country weightings again when the dashboard refreshed prices', async () => {
+  it('names the account cash slice from its key in the country view', async () => {
+    configState.current = { accountIds: [], view: 'country' };
+    getCountryWeightings.mockResolvedValue({
+      items: [
+        { country: 'Canada', countryKey: null, directValue: 700, etfValue: 0, totalValue: 700, percentage: 70 },
+        { country: 'untranslated', countryKey: 'cash', directValue: 300, etfValue: 0, totalValue: 300, percentage: 30 },
+      ],
+      totalPortfolioValue: 1000,
+      totalDirectValue: 1000,
+      totalEtfValue: 0,
+      unclassifiedValue: 0,
+    });
+    await renderWidget();
+    expect(screen.getByText('Canada')).toBeInTheDocument();
+    expect(screen.getByText('Cash')).toBeInTheDocument();
+  });
+
+  const cashItem = {
+    country: 'Cash', countryKey: 'cash', directValue: 500, etfValue: 0, totalValue: 500, percentage: 5,
+  };
+  const countryAnswer = (items: object[], unclassifiedValue: number) => ({
+    items,
+    totalPortfolioValue: 10000,
+    totalDirectValue: 500,
+    totalEtfValue: 9500,
+    unclassifiedValue,
+    unclassifiedPercentage: unclassifiedValue / 100,
+  });
+
+  it('shows the empty message when account cash is all the country view has', async () => {
+    configState.current = { accountIds: [], view: 'country' };
+    getCountryWeightings.mockResolvedValue(countryAnswer([cashItem], 9500));
+    await renderWidget();
+    expect(screen.getByText('No holdings to show.')).toBeInTheDocument();
+    expect(screen.queryByText('Cash')).not.toBeInTheDocument();
+  });
+
+  it('draws what has no country as its own slice', async () => {
+    configState.current = { accountIds: [], view: 'country' };
+    getCountryWeightings.mockResolvedValue(
+      countryAnswer(
+        [
+          { country: 'Canada', countryKey: null, directValue: 0, etfValue: 6000, totalValue: 6000, percentage: 60 },
+          cashItem,
+        ],
+        3500,
+      ),
+    );
+    await renderWidget();
+    expect(screen.getByText('Other Countries')).toBeInTheDocument();
+    expect(screen.getByText('35%')).toBeInTheDocument();
+  });
+
+  it('keeps a typed name that reads like the cash label as its own row', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    configState.current = { accountIds: [], view: 'country' };
+    getCountryWeightings.mockResolvedValue(
+      countryAnswer(
+        [
+          { country: 'Cash', countryKey: null, directValue: 9500, etfValue: 0, totalValue: 9500, percentage: 95 },
+          { ...cashItem, country: 'untranslated' },
+        ],
+        0,
+      ),
+    );
+    await renderWidget();
+    expect(screen.getAllByText('Cash')).toHaveLength(2);
+    expect(errors.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([]);
+    errors.mockRestore();
+  });
+
+  it.each(['region', 'exchange'] as const)('does not ask for the country weightings in the %s view', async (view) => {
+    configState.current = { accountIds: [], view };
+    await renderWidget();
+    expect(getCountryWeightings).not.toHaveBeenCalled();
+  });
+
+  it('asks for the country weightings again when the dashboard refreshed prices', async () => {
+    configState.current = { accountIds: [], view: 'country' };
+    const widget = (refreshKey: number) => (
+      <GeographicAllocationWidget accounts={[investmentAccount]} isLoading={false} refreshKey={refreshKey} />
+    );
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(widget(0));
+    });
+    getCountryWeightings.mockReturnValue(new Promise(() => {}));
+    await act(async () => {
+      view.rerender(widget(1));
+    });
+    expect(getCountryWeightings).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('United States')).toBeInTheDocument();
+  });
+
+  it('asks for the valuation again when the dashboard refreshed prices', async () => {
     const widget = (refreshKey: number) => (
       <GeographicAllocationWidget accounts={[investmentAccount]} isLoading={false} refreshKey={refreshKey} />
     );
@@ -115,12 +209,10 @@ describe('GeographicAllocationWidget', () => {
     expect(screen.getByText('North America')).toBeInTheDocument();
 
     getPortfolioValuation.mockReturnValue(new Promise(() => {}));
-    getCountryWeightings.mockReturnValue(new Promise(() => {}));
     await act(async () => {
       view.rerender(widget(1));
     });
     expect(getPortfolioValuation).toHaveBeenCalledTimes(2);
-    expect(getCountryWeightings).toHaveBeenCalledTimes(2);
     // The listing data is not priced, so it is not asked for again.
     expect(getSecurities).toHaveBeenCalledTimes(1);
     // The same question asked again: the chart drawn stays until it answers.

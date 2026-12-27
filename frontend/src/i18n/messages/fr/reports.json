@@ -774,6 +774,7 @@
     "exchangeAllocation": "Répartition par bourse",
     "countryAllocation": "Répartition par pays (transparence)",
     "countryLookThroughNote": "L'exposition par pays analyse en transparence les ETF et fonds à l'aide de la répartition par pays saisie manuellement sur chaque titre. Les actions individuelles sont classées selon leur place de cotation ; les éléments non classés sont affichés comme « Autres ».",
+    "countryCashNote": "Les liquidités non investies de vos comptes de placement sont comptées dans Trésorerie.",
     "colRegion": "Région",
     "colExchange": "Bourse",
     "colCountry": "Pays",

@@ -774,6 +774,7 @@
     "exchangeAllocation": "Beurs­allocatie",
     "countryAllocation": "Landenallocatie (look-through)",
     "countryLookThroughNote": "De landenblootstelling kijkt door ETF’s en fondsen heen op basis van de handmatige landenallocatie die per effect is ingesteld. Individuele aandelen worden ingedeeld op basis van de beurs van notering; niet-geclassificeerd wordt weergegeven als \"Overig\".",
+    "countryCashNote": "Niet-belegd geld op uw beleggingsrekeningen telt mee als Kas.",
     "colRegion": "Regio",
     "colExchange": "Beurs",
     "colCountry": "Land",

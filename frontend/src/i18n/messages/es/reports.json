@@ -774,6 +774,7 @@
     "exchangeAllocation": "Asignación por bolsa",
     "countryAllocation": "Asignación por país (transparencia)",
     "countryLookThroughNote": "La exposición por país analiza por transparencia los ETF y fondos usando la asignación por país introducida manualmente en cada valor. Las acciones individuales se asignan según el mercado de cotización; lo no clasificado se muestra como «Otros».",
+    "countryCashNote": "El efectivo no invertido de sus cuentas de inversión cuenta como Efectivo.",
     "colRegion": "Región",
     "colExchange": "Bolsa",
     "colCountry": "País",

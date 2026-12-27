@@ -774,6 +774,7 @@
     "exchangeAllocation": "Alokacja wg giełd",
     "countryAllocation": "Alokacja krajowa (prześwietlenie)",
     "countryLookThroughNote": "Ekspozycja krajowa prześwietla ETF-y i fundusze na podstawie ręcznej alokacji krajowej ustawionej dla każdego papieru. Pojedyncze akcje są przypisywane według giełdy notowań; pozycje niesklasyfikowane są wyświetlane jako „Pozostałe”.",
+    "countryCashNote": "Niezainwestowane środki na kontach inwestycyjnych są liczone jako Gotówka.",
     "colRegion": "Region",
     "colExchange": "Giełda",
     "colCountry": "Kraj",

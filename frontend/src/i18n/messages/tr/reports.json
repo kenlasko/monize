@@ -774,6 +774,7 @@
     "exchangeAllocation": "Borsa Dağılımı",
     "countryAllocation": "Ülke dağılımı (şeffaf bakış)",
     "countryLookThroughNote": "Ülke maruziyeti, her menkul kıymette ayarlanan elle girilmiş ülke dağılımını kullanarak ETF ve fonların içine bakar. Tek tek hisseler işlem gördükleri borsaya göre sınıflandırılır; sınıflandırılmayanlar \"Diğer\" olarak gösterilir.",
+    "countryCashNote": "Yatırım hesaplarınızdaki yatırılmamış para Nakit olarak sayılır.",
     "colRegion": "Bölge",
     "colExchange": "Borsa",
     "colCountry": "Ülke",

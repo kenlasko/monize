@@ -219,6 +219,11 @@ const ALLOWED = new Map<string, string>([
       "write behind it is an upsert on `(from, to, rate_date)`",
   ],
   [
+    "currencies/exchange-rate.service.ts#liveQuotes",
+    "live FX quotes shared for ten seconds; gates nothing, and a miss on " +
+      "another replica costs one provider call",
+  ],
+  [
     "securities/security-price.service.ts#emptyPriceWindows",
     "the same negative cache for security prices, with the same upsert behind it",
   ],

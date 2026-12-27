@@ -774,6 +774,7 @@
     "exchangeAllocation": "Alocação por Bolsa",
     "countryAllocation": "Alocação por país (look-through)",
     "countryLookThroughNote": "A exposição por país analisa ETFs e fundos de forma transparente usando a alocação por país definida manualmente em cada ativo. Ações individuais são classificadas pela bolsa de listagem; o que não é classificado é exibido como \"Outros\".",
+    "countryCashNote": "O dinheiro não investido nas suas contas de investimento é contado como Numerário.",
     "colRegion": "Região",
     "colExchange": "Bolsa",
     "colCountry": "País",

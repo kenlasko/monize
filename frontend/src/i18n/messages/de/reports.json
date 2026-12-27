@@ -774,6 +774,7 @@
     "exchangeAllocation": "Börsenallokation",
     "countryAllocation": "Länderaufteilung (Durchschau)",
     "countryLookThroughNote": "Das Länderengagement schaut anhand der je Wertpapier hinterlegten manuellen Länderaufteilung durch ETFs und Fonds hindurch. Einzelaktien werden anhand der Börse zugeordnet; nicht klassifizierte Bestände werden als „Sonstige“ angezeigt.",
+    "countryCashNote": "Nicht angelegtes Guthaben auf Ihren Anlagekonten zählt als Barmittel.",
     "colRegion": "Region",
     "colExchange": "Börse",
     "colCountry": "Land",

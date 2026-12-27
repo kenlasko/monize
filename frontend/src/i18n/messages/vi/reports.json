@@ -774,6 +774,7 @@
     "exchangeAllocation": "Phân bổ theo sàn giao dịch",
     "countryAllocation": "Phân bổ theo quốc gia (nhìn xuyên)",
     "countryLookThroughNote": "Mức độ phơi nhiễm theo quốc gia nhìn xuyên qua các ETF và quỹ bằng cách sử dụng phân bổ theo quốc gia được thiết lập thủ công trên từng chứng khoán. Cổ phiếu riêng lẻ được xếp theo sàn niêm yết; phần chưa phân loại được hiển thị là \"Khác\".",
+    "countryCashNote": "Tiền chưa đầu tư trong các tài khoản đầu tư của bạn được tính là Tiền mặt.",
     "colRegion": "Khu vực",
     "colExchange": "Sàn giao dịch",
     "colCountry": "Quốc gia",

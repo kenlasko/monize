@@ -388,6 +388,8 @@ export class PortfolioController {
   @ApiOperation({
     summary:
       "Get the country (geographic look-through) breakdown for the portfolio",
+    description:
+      "Funds are split by the manual country allocation saved on the security; a stock is placed by its listing exchange. Unclassified value is reported separately as the 'Other' remainder. Uninvested account cash counts as Cash unless securityIds is given, and then a named account includes its linked pair.",
   })
   @ApiQuery({
     name: "accountIds",

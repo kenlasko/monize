@@ -774,6 +774,7 @@
     "exchangeAllocation": "거래소별 배분",
     "countryAllocation": "국가별 배분 (룩스루)",
     "countryLookThroughNote": "국가별 익스포저는 각 종목에 설정된 수동 국가 배분을 사용하여 ETF와 펀드를 룩스루합니다. 개별 주식은 상장 거래소에 따라 분류되며, 분류되지 않은 항목은 \"기타\"로 표시됩니다.",
+    "countryCashNote": "투자 계좌의 미투자 현금은 현금으로 집계됩니다.",
     "colRegion": "지역",
     "colExchange": "거래소",
     "colCountry": "국가",

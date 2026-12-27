@@ -60,7 +60,10 @@ import {
 } from "./canonical-rate.util";
 import { loadCoinLookup } from "./coin-lookup";
 import { loadCurrencyDecimalPlaces } from "./currency-decimal-places";
-import { FxProviderChain } from "./providers/fx-provider-chain";
+import {
+  FxChainObservation,
+  FxProviderChain,
+} from "./providers/fx-provider-chain";
 import { FxObservation } from "./providers/fx-provider.interface";
 
 /**
@@ -71,6 +74,13 @@ import { FxObservation } from "./providers/fx-provider.interface";
  * (`FX_FETCH_CONCURRENCY` in the Yahoo adapter).
  */
 const FX_WINDOW_FILL_CONCURRENCY = 6;
+
+/**
+ * How long one live quote answers for its pair. A page asks for several
+ * valuations at once and each needs the same rate, so this only has to outlast
+ * a page load; it also keeps their totals at one rate.
+ */
+export const LIVE_RATE_SHARE_MS = 10_000;
 
 /**
  * A pair key that does not distinguish direction, because neither the fetch nor
@@ -204,6 +214,12 @@ export class ExchangeRateService implements OnModuleInit {
 
   /** Pair-months the provider answered with nothing. See `EmptyWindowMemory`. */
   private readonly emptyRateWindows = new EmptyWindowMemory();
+
+  /** Live quotes asked for within `LIVE_RATE_SHARE_MS`, by `from->to`. */
+  private readonly liveQuotes = new Map<
+    string,
+    { askedAt: number; quote: Promise<FxChainObservation | null> }
+  >();
 
   constructor(
     private dataSource: DataSource,
@@ -1633,7 +1649,7 @@ export class ExchangeRateService implements OnModuleInit {
     try {
       // Whichever provider and orientation answered; a chain with nothing
       // falls through to the stored rate and then to null, never to 1.
-      const observation = await this.fxProviders.live(from, to);
+      const observation = await this.sharedLiveQuote(from, to);
       if (observation !== null) {
         return this.rateAsAsked(from, observation);
       }
@@ -1653,6 +1669,33 @@ export class ExchangeRateService implements OnModuleInit {
       );
     }
     return stored.rate;
+  }
+
+  /**
+   * The chain's live quote, asked once for callers of the same pair within
+   * `LIVE_RATE_SHARE_MS`. Callers waiting together share whatever comes back;
+   * a failure or an empty answer is forgotten at once, so an outage is never
+   * remembered (INV-FX-005).
+   */
+  private sharedLiveQuote(
+    from: string,
+    to: string,
+  ): Promise<FxChainObservation | null> {
+    const pair = `${from}->${to}`;
+    const known = this.liveQuotes.get(pair);
+    if (known && Date.now() - known.askedAt < LIVE_RATE_SHARE_MS) {
+      return known.quote;
+    }
+    const quote = this.fxProviders.live(from, to);
+    const entry = { askedAt: Date.now(), quote };
+    this.liveQuotes.set(pair, entry);
+    const forget = () => {
+      if (this.liveQuotes.get(pair) === entry) this.liveQuotes.delete(pair);
+    };
+    quote.then((answer) => {
+      if (answer === null) forget();
+    }, forget);
+    return quote;
   }
 
   /**

@@ -147,6 +147,15 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
         ).totalPortfolioValue,
     ],
     [
+      "countries",
+      async (ids) =>
+        (
+          await module
+            .get(SectorWeightingService)
+            .getCountryWeightings(ownerId, ids)
+        ).totalPortfolioValue,
+    ],
+    [
       "daily value series",
       async (ids) =>
         last(

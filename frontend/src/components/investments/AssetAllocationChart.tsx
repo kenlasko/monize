@@ -22,6 +22,7 @@ import {
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useAssetClassLabel, type AssetClassName } from '@/hooks/useAssetClassLabel';
+import { useCountryLabel, type CountryName } from '@/hooks/useCountryLabel';
 import { CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { DonutCalloutChart } from '@/components/dashboard/DonutCalloutChart';
 import { foldAllocationSlices, type AllocationChartSlice } from './allocation-callout-slices';
@@ -68,15 +69,16 @@ function buildLookThroughAllocation(
   };
 }
 
-/** Country look-through -> pie slices. */
+/** Country look-through -> pie slices, each bucket named by `labelOf`. */
 function buildCountryAllocation(
   result: CountryWeightingResult,
   otherCountriesLabel: string,
+  labelOf: (item: CountryName) => string,
 ): AssetAllocation {
   return buildLookThroughAllocation(
     {
       ...result,
-      items: result.items.map((i) => ({ ...i, name: i.country })),
+      items: result.items.map((i) => ({ ...i, name: labelOf(i) })),
     },
     otherCountriesLabel,
     'country',
@@ -267,13 +269,14 @@ export function AssetAllocationChart({
   }, [accountKey, enableTagGrouping]);
 
   const otherCountriesLabel = t('assetAllocation.otherCountries');
+  const countryLabel = useCountryLabel();
   const countryResult = countryCache[accountKey];
   const countryAllocation = useMemo(
     () =>
       countryResult
-        ? buildCountryAllocation(countryResult, otherCountriesLabel)
+        ? buildCountryAllocation(countryResult, otherCountriesLabel, countryLabel)
         : null,
-    [countryResult, otherCountriesLabel],
+    [countryResult, otherCountriesLabel, countryLabel],
   );
 
   const otherClassesLabel = t('assetAllocation.otherAssetClasses');
@@ -295,7 +298,9 @@ export function AssetAllocationChart({
   const tagSummary = tagSummaryCache[accountKey];
   const tagsAvailable =
     enableTagGrouping && (tagSummary?.hasTaggedHoldings ?? false);
-  const countryAvailable = (countryResult?.items.length ?? 0) > 0;
+  // Account cash alone is no country exposure.
+  const countryAvailable =
+    countryResult?.items.some((item) => item.countryKey !== 'cash') ?? false;
   const assetClassAvailable = (assetClassResult?.items.length ?? 0) > 0;
 
   // KEY:VALUE aggregation: keys present for this account filter and the key the

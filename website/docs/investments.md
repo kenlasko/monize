@@ -82,7 +82,7 @@ The **Asset Allocation** donut chart has a grouping toggle:
 | **By security** | Always |
 | **By tag** | Only when your holdings are tagged |
 | **By key** | Only when your holdings carry [`key:value` tags](tags.md#keyvalue-tags) |
-| **By country** | Only when country allocation data exists |
+| **By country** | Only when country allocation data exists (account cash alone does not count) |
 | **By asset class** | Only when asset-class data exists (equities, fixed income, cash, and so on) |
 
 ![The Asset Allocation chart, grouped by security](images/investments-asset-allocation.png)
@@ -94,7 +94,7 @@ In every [UI style](settings-and-security.md#theme-and-colour-theme) the donut f
 When a holding has no price, or no exchange rate into your reporting currency, it cannot be valued and is left out of every grouping. The chart then says that the percentages cover the known value only and names what is missing (the securities with no price and the currency pairs with no rate), so a share of 100% is never a share of the whole portfolio. Add the missing price on the security's price history, or the missing rate on the Currencies page.
 
 - **By key** charts your portfolio's value-weighted split across the values of a chosen [tag key](tags.md#portfolio-allocation-by-key) (for example, splitting by a `country` or `strategy` key).
-- **By country** performs a **geographic look-through**: rather than grouping by an ETF's listing exchange, it looks *through* your funds to their underlying holdings and reports true country-level exposure -- the top 10 countries individually, with the rest collapsed into an **Other Countries** band.
+- **By country** performs a **geographic look-through**: rather than grouping by an ETF's listing exchange, it looks *through* your funds to their underlying holdings and reports true country-level exposure -- the top 10 countries individually, with the rest collapsed into an **Other Countries** band. The uninvested cash in your investment accounts is its own **Cash** slice, so this view and **By asset class** cover the same securities and cash.
 - **By asset class** splits funds (and any GIC or Other security you have classified) into their stock, bond and cash components, with the rest collapsed into an **Other Asset Classes** band. The uninvested cash in your investment accounts counts in the **Cash** class, so the classes cover your securities and your cash together. A security's country and asset-class split come from its price provider where available, or from the **Geographical Allocation** and **Asset Allocation** sections of the security's form. Changing a security to a type with no **Asset Allocation** section (a stock, bond or crypto, for example) removes the asset split saved on it.
 
 ### Portfolio Value Over Time

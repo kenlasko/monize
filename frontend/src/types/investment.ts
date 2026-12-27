@@ -218,7 +218,10 @@ export interface SectorWeightingResult extends WeightingCompleteness {
 }
 
 export interface CountryWeightingItem {
+  /** A country, or the user's own name for a region or group. */
   country: string;
+  /** `cash` for uninvested account cash, translated by `useCountryLabel`. */
+  countryKey?: 'cash' | null;
   directValue: number;
   etfValue: number;
   totalValue: number;
