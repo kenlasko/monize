@@ -548,8 +548,8 @@
       "importMappings": "Pemetaan kolom impor",
       "autoBackup": "Pengaturan cadangan otomatis"
     },
-    "priceHistoryLabel": "Sertakan riwayat harga sekuritas",
-    "priceHistoryHint": "Nonaktif secara bawaan: deret harga lengkap cocok dengan data pasar publik dan dapat mengidentifikasi ticker yang disamarkan. Aktifkan hanya jika bug menyangkut harga atau valuasi.",
+    "priceHistoryLabel": "Sertakan riwayat harga dan pemecahan sekuritas",
+    "priceHistoryHint": "Nonaktif secara bawaan: deret harga lengkap, atau tanggal pemecahannya, cocok dengan data pasar publik dan dapat mengidentifikasi ticker yang disamarkan. Aktifkan hanya jika bug menyangkut harga, pemecahan, atau valuasi.",
     "accountsLabel": "Batasi ke akun tertentu",
     "accountsHint": "Biarkan semua tak dicentang untuk menyertakan semua akun. Memilih sebagian juga menarik akun dan penerima yang dirujuk.",
     "dateRangeLabel": "Rentang tanggal (opsional)",

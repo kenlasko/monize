@@ -548,8 +548,8 @@
       "importMappings": "Mappature colonne di importazione",
       "autoBackup": "Impostazioni backup automatico"
     },
-    "priceHistoryLabel": "Includi lo storico prezzi dei titoli",
-    "priceHistoryHint": "Disattivato di default: una serie completa di prezzi coincide con i dati pubblici di mercato e può identificare un simbolo mascherato. Attivalo solo se il bug riguarda prezzi o valutazioni.",
+    "priceHistoryLabel": "Includi lo storico dei prezzi e dei frazionamenti dei titoli",
+    "priceHistoryHint": "Disattivato di default: una serie completa di prezzi, o le date dei frazionamenti, coincide con i dati pubblici di mercato e può identificare un simbolo mascherato. Attivalo solo se il bug riguarda prezzi, frazionamenti o valutazioni.",
     "accountsLabel": "Limita a conti specifici",
     "accountsHint": "Lascia tutto deselezionato per includere ogni conto. Scegliere un sottoinsieme trascina anche i conti e i beneficiari referenziati.",
     "dateRangeLabel": "Intervallo di date (facoltativo)",

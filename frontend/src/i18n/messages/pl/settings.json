@@ -548,8 +548,8 @@
       "importMappings": "Mapowania kolumn importu",
       "autoBackup": "Ustawienia auto-backupu"
     },
-    "priceHistoryLabel": "Dołącz historię cen papierów",
-    "priceHistoryHint": "Domyślnie wyłączone: pełna seria cen pokrywa się z publicznymi notowaniami i może zidentyfikować zamaskowany ticker. Włącz tylko, gdy błąd dotyczy cen lub wycen.",
+    "priceHistoryLabel": "Dołącz historię cen i splitów papierów",
+    "priceHistoryHint": "Domyślnie wyłączone: pełna seria cen lub daty splitów pokrywają się z publicznymi notowaniami i mogą zidentyfikować zamaskowany ticker. Włącz tylko, gdy błąd dotyczy cen, splitów lub wycen.",
     "accountsLabel": "Ogranicz do wybranych kont",
     "accountsHint": "Pozostaw wszystkie odznaczone, aby dołączyć każde konto. Wybór podzbioru dociąga też konta i odbiorców, do których się odwołuje.",
     "dateRangeLabel": "Zakres dat (opcjonalny)",

@@ -548,8 +548,8 @@
       "importMappings": "Ánh xạ cột nhập liệu",
       "autoBackup": "Cài đặt sao lưu tự động"
     },
-    "priceHistoryLabel": "Bao gồm lịch sử giá chứng khoán",
-    "priceHistoryHint": "Mặc định tắt: chuỗi giá đầy đủ trùng với dữ liệu thị trường công khai và có thể nhận diện mã đã che. Chỉ bật khi lỗi liên quan đến giá hoặc định giá.",
+    "priceHistoryLabel": "Bao gồm lịch sử giá và tách cổ phiếu của chứng khoán",
+    "priceHistoryHint": "Mặc định tắt: chuỗi giá đầy đủ, hoặc ngày tách cổ phiếu, trùng với dữ liệu thị trường công khai và có thể nhận diện mã đã che. Chỉ bật khi lỗi liên quan đến giá, tách cổ phiếu hoặc định giá.",
     "accountsLabel": "Giới hạn ở các tài khoản cụ thể",
     "accountsHint": "Bỏ trống tất cả để bao gồm mọi tài khoản. Chọn một phần cũng kéo theo các tài khoản và người nhận được tham chiếu.",
     "dateRangeLabel": "Khoảng thời gian (tuỳ chọn)",

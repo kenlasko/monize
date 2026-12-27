@@ -548,8 +548,8 @@
       "importMappings": "Correspondances de colonnes d'import",
       "autoBackup": "Paramètres de sauvegarde automatique"
     },
-    "priceHistoryLabel": "Inclure l'historique des cours des titres",
-    "priceHistoryHint": "Désactivé par défaut : une série complète de cours correspond aux données publiques du marché et peut identifier un symbole masqué. À activer seulement si le bug concerne les cours ou les valorisations.",
+    "priceHistoryLabel": "Inclure l'historique des cours et des divisions des titres",
+    "priceHistoryHint": "Désactivé par défaut : une série complète de cours, ou les dates des divisions, correspond aux données publiques du marché et peut identifier un symbole masqué. À activer seulement si le bug concerne les cours, les divisions ou les valorisations.",
     "accountsLabel": "Limiter à certains comptes",
     "accountsHint": "Laissez tout décoché pour inclure chaque compte. Choisir un sous-ensemble entraîne aussi les comptes et bénéficiaires référencés.",
     "dateRangeLabel": "Plage de dates (facultatif)",

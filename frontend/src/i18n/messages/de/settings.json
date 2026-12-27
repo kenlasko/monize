@@ -548,8 +548,8 @@
       "importMappings": "Import-Spaltenzuordnungen",
       "autoBackup": "Auto-Backup-Einstellungen"
     },
-    "priceHistoryLabel": "Kurshistorie der Wertpapiere einschließen",
-    "priceHistoryHint": "Standardmäßig aus: Eine vollständige Kursreihe entspricht öffentlichen Marktdaten und kann einen maskierten Ticker identifizieren. Nur aktivieren, wenn der Fehler Kurse oder Bewertungen betrifft.",
+    "priceHistoryLabel": "Kurshistorie und Split-Verlauf der Wertpapiere einschließen",
+    "priceHistoryHint": "Standardmäßig aus: Eine vollständige Kursreihe oder die Daten der Splits entsprechen öffentlichen Marktdaten und können einen maskierten Ticker identifizieren. Nur aktivieren, wenn der Fehler Kurse, Splits oder Bewertungen betrifft.",
     "accountsLabel": "Auf bestimmte Konten begrenzen",
     "accountsHint": "Alles abgewählt lassen, um jedes Konto einzuschließen. Eine Teilauswahl zieht auch die referenzierten Konten und Zahlungsempfänger mit hinein.",
     "dateRangeLabel": "Zeitraum (optional)",

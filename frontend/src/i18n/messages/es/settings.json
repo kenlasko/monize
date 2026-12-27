@@ -548,8 +548,8 @@
       "importMappings": "Asignaciones de columnas de importación",
       "autoBackup": "Ajustes de copia automática"
     },
-    "priceHistoryLabel": "Incluir historial de precios de valores",
-    "priceHistoryHint": "Desactivado por defecto: una serie completa de precios coincide con los datos públicos del mercado y puede identificar un símbolo enmascarado. Actívelo solo si el error afecta a precios o valoraciones.",
+    "priceHistoryLabel": "Incluir historial de precios y divisiones de valores",
+    "priceHistoryHint": "Desactivado por defecto: una serie completa de precios, o las fechas de sus divisiones, coincide con los datos públicos del mercado y puede identificar un símbolo enmascarado. Actívelo solo si el error afecta a precios, divisiones o valoraciones.",
     "accountsLabel": "Limitar a cuentas concretas",
     "accountsHint": "Deje todo sin marcar para incluir todas las cuentas. Elegir un subconjunto arrastra también las cuentas y beneficiarios a los que hace referencia.",
     "dateRangeLabel": "Rango de fechas (opcional)",

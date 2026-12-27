@@ -548,8 +548,8 @@
       "importMappings": "가져오기 열 매핑",
       "autoBackup": "자동 백업 설정"
     },
-    "priceHistoryLabel": "증권 가격 이력 포함",
-    "priceHistoryHint": "기본값은 꺼짐: 전체 가격 시계열은 공개 시장 데이터와 일치하여 마스킹된 티커를 식별할 수 있습니다. 버그가 가격이나 평가와 관련될 때만 켜세요.",
+    "priceHistoryLabel": "증권 가격 및 분할 이력 포함",
+    "priceHistoryHint": "기본값은 꺼짐: 전체 가격 시계열이나 분할 날짜는 공개 시장 데이터와 일치하여 마스킹된 티커를 식별할 수 있습니다. 버그가 가격, 분할 또는 평가와 관련될 때만 켜세요.",
     "accountsLabel": "특정 계좌로 제한",
     "accountsHint": "모두 선택 해제하면 모든 계좌가 포함됩니다. 일부만 선택하면 참조된 계좌와 수취인도 함께 포함됩니다.",
     "dateRangeLabel": "기간(선택)",

@@ -548,8 +548,8 @@
       "importMappings": "Mapeamentos de colunas de importação",
       "autoBackup": "Configurações de backup automático"
     },
-    "priceHistoryLabel": "Incluir histórico de preços dos ativos",
-    "priceHistoryHint": "Desativado por padrão: uma série completa de preços coincide com os dados públicos de mercado e pode identificar um ticker mascarado. Ative apenas se o bug envolver preços ou avaliações.",
+    "priceHistoryLabel": "Incluir histórico de preços e desdobramentos dos ativos",
+    "priceHistoryHint": "Desativado por padrão: uma série completa de preços, ou as datas dos desdobramentos, coincide com os dados públicos de mercado e pode identificar um ticker mascarado. Ative apenas se o bug envolver preços, desdobramentos ou avaliações.",
     "accountsLabel": "Limitar a contas específicas",
     "accountsHint": "Deixe tudo desmarcado para incluir todas as contas. Escolher um subconjunto puxa também as contas e favorecidos referenciados.",
     "dateRangeLabel": "Intervalo de datas (opcional)",

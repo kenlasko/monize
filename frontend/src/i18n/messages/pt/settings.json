@@ -548,8 +548,8 @@
       "importMappings": "Mapeamentos de colunas de importação",
       "autoBackup": "Definições de cópia automática"
     },
-    "priceHistoryLabel": "Incluir histórico de preços dos títulos",
-    "priceHistoryHint": "Desativado por predefinição: uma série completa de preços coincide com os dados públicos de mercado e pode identificar um símbolo mascarado. Ative apenas se o erro disser respeito a preços ou avaliações.",
+    "priceHistoryLabel": "Incluir histórico de preços e desdobramentos dos títulos",
+    "priceHistoryHint": "Desativado por predefinição: uma série completa de preços, ou as datas dos desdobramentos, coincide com os dados públicos de mercado e pode identificar um símbolo mascarado. Ative apenas se o erro disser respeito a preços, desdobramentos ou avaliações.",
     "accountsLabel": "Limitar a contas específicas",
     "accountsHint": "Deixe tudo desmarcado para incluir todas as contas. Escolher um subconjunto arrasta também as contas e beneficiários referenciados.",
     "dateRangeLabel": "Intervalo de datas (opcional)",
