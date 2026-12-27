@@ -1,8 +1,7 @@
 # Asset Allocation report, phase 1: drill-down
 
 Status: **direction agreed by the maintainer on 2026-12-26**, with D5 changed to
-his answer. No decision is open. Section 7.1 (the existing charts) is built; the
-report is not.
+his answer. No decision is open. Built.
 Discussion: [#3280](https://github.com/kenlasko/monize/discussions/3280)
 (`approved-to-build`; standalone report agreed there).
 Builds on: [#3282](https://github.com/kenlasko/monize/pull/3282) (account cash
@@ -280,7 +279,8 @@ interface AllocationBreakdown extends WeightingCompleteness {
 interface AllocationSlice {
   id: string;                         // section 8.2
   name: string;
-  assetClassKey: string | null;       // for translation
+  symbol: string | null;              // by security only
+  key: string | null;                 // canonical class to translate; "cash"
   value: number;
   percentage: number;                 // of the portfolio
   items: AllocationItemDetail[];      // apportioned to `value`
@@ -345,7 +345,8 @@ These go in their own PR before the report (section 11).
   `frontend/src/components/reports/SecurityTypeAllocationReport.tsx`. Clicking
   the donut opens the matching row and scrolls to it.
 - **Item columns**: name, portion, share of slice, share of portfolio, full
-  value, percentage counted. On a phone each row wraps into a card.
+  value, percentage counted. By security leaves out the last two, which are the
+  portion again and always 100%. On a phone each row wraps into a card.
 - **CSV**: one line per item, with its slice, for every slice and not only the
   open one. The PDF has the donut, the slice table and the open slice's items.
 - All three views are always offered. A view with nothing classified says what
