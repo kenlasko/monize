@@ -938,6 +938,17 @@
       "doneButton": "Xong",
       "unlinkedBondSecuritiesList": "Chứng khoán bị ảnh hưởng: {symbols}.",
       "unlinkedBondSecuritiesMore": "và {count} mã nữa",
+      "unrepairedCashEntries": "{count, plural, other {# giao dịch đầu tư đã nhập được khôi phục ở định dạng cũ không thể sửa chữa}}. Chỉnh sửa một giao dịch như vậy có thể khiến tiền mặt của nó bị tính hai lần.",
+      "unrepairedCashEntry": "{date}, {account}: {reason}",
+      "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
+      "unrepairedCashEntriesMore": "và {count} mục nữa",
+      "unrepairedCashEntriesAction": "Để khắc phục, hãy xóa giao dịch đầu tư và mọi giao dịch mà nó để lại trong tài khoản tiền mặt, rồi nhập lại. Hãy lưu các tệp đính kèm trước.",
+      "unrepairedCashEntryReason": {
+        "attached": "có nội dung đính kèm với giao dịch mà việc sửa chữa sẽ xóa",
+        "void": "chỉ một trong hai giao dịch, đầu tư hoặc tiền mặt, đã bị hủy bỏ",
+        "reconciled": "việc sửa chữa sẽ thay đổi một giao dịch tiền mặt đã điều hoà",
+        "other": "lý do không xác định"
+      },
       "currencyKindMismatchAccounts": "{count, plural, other {# tài khoản được khôi phục với loại tiền tệ không khớp với loại tài khoản}}: tài khoản tiền mã hóa cần một tiền mã hóa, còn mọi tài khoản khác cần tiền pháp định. Trên máy chủ này, tiền tệ đó thuộc loại ngược lại. Hãy sửa tiền tệ của tài khoản, hoặc loại của tiền tệ trên trang Tiền tệ.",
       "currencyKindMismatchAccountsList": "Tài khoản bị ảnh hưởng: {names}.",
       "currencyKindMismatchSecurities": "{count, plural, other {# chứng khoán}} đang được định giá bằng tiền mã hóa trên máy chủ này, trong khi chứng khoán cần tiền pháp định. Hãy sửa tiền tệ của chứng khoán, hoặc loại của tiền tệ trên trang Tiền tệ.",

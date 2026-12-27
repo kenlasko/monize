@@ -938,6 +938,17 @@
       "doneButton": "完了",
       "unlinkedBondSecuritiesList": "対象の銘柄: {symbols}。",
       "unlinkedBondSecuritiesMore": "ほか{count}件",
+      "unrepairedCashEntries": "{count, plural, other {インポートされた投資取引 # 件が、修復できない古い形式のまま復元されました}}。編集すると、その現金が二重に計上されることがあります。",
+      "unrepairedCashEntry": "{date}, {account}: {reason}",
+      "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
+      "unrepairedCashEntriesMore": "ほか {count} 件",
+      "unrepairedCashEntriesAction": "修正するには、投資取引と、現金口座に残ったその取引を削除してから、入力し直してください。添付ファイルは先に保存してください。",
+      "unrepairedCashEntryReason": {
+        "attached": "修復で削除される取引に、添付または関連付けられたものがあります",
+        "void": "投資取引と現金取引の一方だけが無効になっています",
+        "reconciled": "修復すると照合済みの現金取引が変更されます",
+        "other": "原因不明"
+      },
       "currencyKindMismatchAccounts": "{count, plural, other {# 件の口座が、口座の種類と合わない種別の通貨で復元されました}}。暗号資産口座には暗号資産が、それ以外の口座には法定通貨が必要ですが、このサーバーではその通貨が逆の種別になっています。口座の通貨を変更するか、通貨ページで通貨の種別を変更してください。",
       "currencyKindMismatchAccountsList": "対象の口座: {names}。",
       "currencyKindMismatchSecurities": "{count, plural, other {# 件の銘柄}}がこのサーバーで暗号資産建てになっていますが、銘柄には法定通貨が必要です。銘柄の通貨を変更するか、通貨ページで通貨の種別を変更してください。",

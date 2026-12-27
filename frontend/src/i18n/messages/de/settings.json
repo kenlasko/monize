@@ -938,6 +938,17 @@
       "doneButton": "Fertig",
       "unlinkedBondSecuritiesList": "Betroffene Wertpapiere: {symbols}.",
       "unlinkedBondSecuritiesMore": "und {count} weitere",
+      "unrepairedCashEntries": "{count, plural, one {# importierte Wertpapierbuchung wurde in einem alten Format wiederhergestellt, das nicht repariert werden konnte} other {# importierte Wertpapierbuchungen wurden in einem alten Format wiederhergestellt, das nicht repariert werden konnte}}. Wenn Sie eine davon bearbeiten, kann ihr Geldbetrag doppelt gezählt werden.",
+      "unrepairedCashEntry": "{date}, {account}: {reason}",
+      "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
+      "unrepairedCashEntriesMore": "und {count} weitere",
+      "unrepairedCashEntriesAction": "Um eine davon zu korrigieren, löschen Sie die Wertpapierbuchung und jede Transaktion, die sie auf dem Verrechnungskonto hinterlässt, und erfassen Sie sie dann neu. Sichern Sie vorher alle angehängten Dateien.",
+      "unrepairedCashEntryReason": {
+        "attached": "an der Transaktion, die die Reparatur entfernen würde, hängt noch etwas",
+        "void": "die Buchung und ihre Geldtransaktion stimmen nicht darin überein, ob sie ungültig sind",
+        "reconciled": "die Reparatur würde eine abgeglichene Geldtransaktion ändern",
+        "other": "unbekannter Grund"
+      },
       "currencyKindMismatchAccounts": "{count, plural, one {# Konto wurde mit einer Währung wiederhergestellt, deren Art nicht zu seinem Typ passt} other {# Konten wurden mit einer Währung wiederhergestellt, deren Art nicht zu ihrem Typ passt}}: Ein Kryptowährungskonto braucht eine Kryptowährung, jedes andere Konto eine Fiat-Währung. Auf diesem Server ist die Währung von der anderen Art. Ändern Sie die Währung des Kontos oder die Art der Währung auf der Seite Währungen.",
       "currencyKindMismatchAccountsList": "Betroffene Konten: {names}.",
       "currencyKindMismatchSecurities": "{count, plural, one {# Wertpapier ist auf diesem Server in einer Kryptowährung notiert} other {# Wertpapiere sind auf diesem Server in einer Kryptowährung notiert}}, ein Wertpapier braucht aber eine Fiat-Währung. Ändern Sie die Währung des Wertpapiers oder die Art der Währung auf der Seite Währungen.",

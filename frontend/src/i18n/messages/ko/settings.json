@@ -938,6 +938,17 @@
       "doneButton": "완료",
       "unlinkedBondSecuritiesList": "영향받은 종목: {symbols}.",
       "unlinkedBondSecuritiesMore": "외 {count}개",
+      "unrepairedCashEntries": "{count, plural, other {가져온 투자 거래 #건이 복구할 수 없는 이전 형식으로 복원되었습니다}}. 이 거래를 편집하면 현금이 두 번 계산될 수 있습니다.",
+      "unrepairedCashEntry": "{date}, {account}: {reason}",
+      "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
+      "unrepairedCashEntriesMore": "외 {count}개",
+      "unrepairedCashEntriesAction": "수정하려면 투자 거래와 현금 계좌에 남은 해당 거래를 삭제한 다음 다시 입력하세요. 첨부된 파일은 먼저 저장하세요.",
+      "unrepairedCashEntryReason": {
+        "attached": "복구 시 제거될 거래에 첨부되거나 연결된 항목이 있습니다",
+        "void": "투자 거래와 현금 거래 중 하나만 무효 상태입니다",
+        "reconciled": "복구하면 조정된 현금 거래가 변경됩니다",
+        "other": "알 수 없는 이유"
+      },
       "currencyKindMismatchAccounts": "{count, plural, other {계좌 #개가 계좌 유형과 맞지 않는 종류의 통화로 복원되었습니다}}. 암호화폐 계좌에는 암호화폐가, 그 밖의 계좌에는 법정 통화가 필요하지만 이 서버에서는 해당 통화가 반대 종류입니다. 계좌의 통화를 변경하거나 통화 페이지에서 통화의 종류를 변경하세요.",
       "currencyKindMismatchAccountsList": "영향받은 계좌: {names}.",
       "currencyKindMismatchSecurities": "{count, plural, other {종목 #개}}가 이 서버에서 암호화폐로 가격이 매겨져 있지만, 종목에는 법정 통화가 필요합니다. 종목의 통화를 변경하거나 통화 페이지에서 통화의 종류를 변경하세요.",

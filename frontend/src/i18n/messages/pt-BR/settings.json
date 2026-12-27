@@ -938,6 +938,17 @@
       "doneButton": "Concluído",
       "unlinkedBondSecuritiesList": "Ativos afetados: {symbols}.",
       "unlinkedBondSecuritiesMore": "e mais {count}",
+      "unrepairedCashEntries": "{count, plural, one {# operação de investimento importada foi restaurada em um formato antigo que não pôde ser reparado} other {# operações de investimento importadas foram restauradas em um formato antigo que não pôde ser reparado}}. Editar uma delas pode contar o dinheiro duas vezes.",
+      "unrepairedCashEntry": "{date}, {account}: {reason}",
+      "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
+      "unrepairedCashEntriesMore": "e mais {count}",
+      "unrepairedCashEntriesAction": "Para corrigir uma, exclua a operação de investimento e qualquer transação que ela deixe na conta de caixa e insira-a novamente. Salve antes os arquivos anexados.",
+      "unrepairedCashEntryReason": {
+        "attached": "há algo anexado à transação que o reparo removeria",
+        "void": "a operação e sua transação de caixa não coincidem quanto a estarem anuladas",
+        "reconciled": "o reparo alteraria uma transação de caixa reconciliada",
+        "other": "motivo desconhecido"
+      },
       "currencyKindMismatchAccounts": "{count, plural, one {# conta foi restaurada com uma moeda cujo tipo não corresponde ao dela} other {# contas foram restauradas com uma moeda cujo tipo não corresponde ao delas}}: uma conta de criptomoeda precisa de uma criptomoeda, e qualquer outra conta, de uma moeda fiduciária. Neste servidor, a moeda é do outro tipo. Edite a moeda da conta ou o tipo da moeda na página Moedas.",
       "currencyKindMismatchAccountsList": "Contas afetadas: {names}.",
       "currencyKindMismatchSecurities": "{count, plural, one {# ativo está cotado em uma criptomoeda} other {# ativos estão cotados em uma criptomoeda}} neste servidor, mas um ativo precisa de uma moeda fiduciária. Edite a moeda do ativo ou o tipo da moeda na página Moedas.",
