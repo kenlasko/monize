@@ -59,6 +59,7 @@ import {
   INVESTMENT_CHARGE_MEMO_MAX_LENGTH,
   MAX_INVESTMENT_CHARGE_LINES,
 } from "../../securities/investment-charges.util";
+import { tradeQuantityLine } from "../../securities/split-ratio.util";
 import { RELAY_PREVIEW_SHOWN, emitRelayCard } from "../mcp-relay-confirm";
 import {
   resolveUserContext,
@@ -1277,7 +1278,9 @@ export class McpInvestmentsTools {
     if (preview.bondSeriesCode) {
       lines.push(`Series: ${preview.bondSeriesCode}`);
     }
-    if (preview.quantity !== null) lines.push(`Quantity: ${preview.quantity}`);
+    if (preview.quantity !== null) {
+      lines.push(tradeQuantityLine(preview.action, preview.quantity));
+    }
     if (preview.price !== null) lines.push(`Price: ${preview.price}`);
     if (preview.grossAmount !== null && preview.grossAmount !== undefined) {
       lines.push(`Gross: ${preview.grossAmount}`);

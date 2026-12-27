@@ -450,7 +450,7 @@ Sorting a money column across currencies compares numbers that are not comparabl
 
 ## A trade's quantity is printed through `tradeQuantityText`: a SPLIT holds a ratio, not shares
 
-`investment_transactions.quantity` is a share count for every action but SPLIT, where it is the ratio the position was multiplied by. A surface that formats the column itself prints a 5-for-1 split as "5 shares". `tradeQuantityText(action, quantity, formatShares)` (`frontend/src/lib/split-ratio.ts`) decides, and `formatSplitRatio` writes the ratio as "5:1" in the reader's number format. Any positive ratio is shown: the register once printed "-" for whole ratios above 4, and the edit form said none was set, while the holding was already multiplied by them (issue #3324). A CSV keeps the raw number.
+`investment_transactions.quantity` is a share count for every action but SPLIT, where it is the ratio the position was multiplied by. A surface that formats the column itself prints a 5-for-1 split as "5 shares". `tradeQuantityText(action, quantity, formatShares)` (`frontend/src/lib/split-ratio.ts`) decides, and `formatSplitRatio` writes the ratio as "5:1" in the reader's number format. Any positive ratio is shown: the register once printed "-" for whole ratios above 4, and the edit form said none was set, while the holding was already multiplied by them (issue #3324). A CSV keeps the raw number. Text the server writes, such as an MCP confirmation, takes the line from `tradeQuantityLine` (`backend/src/securities/split-ratio.util.ts`).
 
 ## An export writes the screen's figure, at one export precision
 

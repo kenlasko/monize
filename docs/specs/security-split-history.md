@@ -57,9 +57,10 @@ afterwards that the split had happened.
   its creation) records them as they are then
   (`backend/src/securities/security-split-undo.ts`).
 - **SSH-7.** Every surface that prints a `SPLIT` transaction's quantity prints
-  its ratio (`frontend/src/lib/split-ratio.ts`), whatever the ratio is. The
-  ratio is what the position was multiplied by, so hiding one hides why the
-  share count is what it is.
+  its ratio (`frontend/src/lib/split-ratio.ts`; text the server writes, such as
+  an MCP confirmation, uses `backend/src/securities/split-ratio.util.ts`),
+  whatever the ratio is. The ratio is what the position was multiplied by, so
+  hiding one hides why the share count is what it is.
 - **SSH-8.** A support backup carries the entries only when it carries the price
   history: a split's date and ratio name a masked security as its prices do.
 
@@ -83,3 +84,4 @@ afterwards that the split had happened.
 | A real Money 99 file's two splits | `backend/src/import/mny/mny-parser.service.spec.ts` |
 | Importing twice adds no second entry for a date and keeps a corrected ratio | `backend/test/integration/security-splits.integration.spec.ts` |
 | Ratios of 5, 10 and 20 for 1 are shown and prefilled | `frontend/src/lib/split-ratio.test.ts` and the component tests |
+| An MCP confirmation states a `SPLIT` by its ratio, on create and on edit | `backend/src/securities/split-ratio.util.spec.ts`, `backend/src/mcp/tools/investments.tool.spec.ts` |
