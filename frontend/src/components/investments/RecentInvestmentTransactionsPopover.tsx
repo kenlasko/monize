@@ -14,10 +14,10 @@ import { createLogger } from '@/lib/logger';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import {
-  formatSplitRatio,
   InvestmentTotalValue,
   useInvestmentActionInfo,
 } from './InvestmentTransactionListParts';
+import { formatSplitRatio } from '@/lib/split-ratio';
 
 const logger = createLogger('RecentInvestmentTransactionsPopover');
 

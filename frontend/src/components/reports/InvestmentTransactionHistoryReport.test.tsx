@@ -256,6 +256,29 @@ describe('InvestmentTransactionHistoryReport', () => {
     expect(screen.getAllByText('Buy').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('shows the ratio of a split rather than a share count', async () => {
+    mockGetTransactions.mockResolvedValue({
+      data: [
+        {
+          id: 'tx-split',
+          transactionDate: '2025-06-15',
+          action: 'SPLIT',
+          totalAmount: 0,
+          quantity: 10,
+          price: null,
+          accountId: 'acc-1',
+          security: { symbol: 'AAPL', name: 'Apple Inc.' },
+        },
+      ],
+      pagination: { hasMore: false },
+    });
+    mockGetInvestmentAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'TFSA', currencyCode: 'CAD', accountSubType: 'INVESTMENT_CASH' },
+    ]);
+    render(<InvestmentTransactionHistoryReport />);
+    expect(await screen.findByText('10:1')).toBeInTheDocument();
+  });
+
   it('renders filter controls', async () => {
     mockGetTransactions.mockResolvedValue({ data: [], pagination: { hasMore: false } });
     mockGetInvestmentAccounts.mockResolvedValue([

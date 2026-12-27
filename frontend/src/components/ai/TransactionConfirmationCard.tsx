@@ -12,6 +12,7 @@ import { mergeMovesText } from '@/components/ai/payee-edit-text';
 import { referenceDataCard } from '@/components/ai/reference-data-card';
 import { tagCardRows } from '@/components/ai/tag-card-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
+import { tradeQuantityText } from '@/lib/split-ratio';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
 import {
@@ -302,7 +303,7 @@ export function TransactionConfirmationCard({
     if (preview.quantity !== undefined && preview.quantity !== null)
       rows.push({
         label: t('confirmAction.shares'),
-        value: formatQuantity(preview.quantity),
+        value: tradeQuantityText(preview.investmentAction, preview.quantity, formatQuantity),
       });
     if (preview.price !== undefined && preview.price !== null)
       rows.push({

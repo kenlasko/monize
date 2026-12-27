@@ -39,6 +39,7 @@ import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS, TH_CLASS } from '@/compon
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import type { ConvertedTotal } from '@/lib/currency-total';
+import { tradeQuantityText } from '@/lib/split-ratio';
 import { priceDecimals, TRADE_PRICE_DISPLAY_DECIMALS } from '@/lib/security-detail';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
 import { createLogger } from '@/lib/logger';
@@ -349,6 +350,13 @@ export function InvestmentTransactionHistoryReport() {
     return currencies.size > 1 || (hasUnknown && currencies.size > 0);
   }, [filteredTransactions]);
 
+  // The size of the trade: a share count without its sign, or a split's ratio.
+  const quantityText = useCallback(
+    (tx: InvestmentTransaction): string =>
+      tradeQuantityText(tx.action, tx.quantity, (shares) => formatShareQuantity(Math.abs(shares))),
+    [formatShareQuantity],
+  );
+
   const accountNameMap = useMemo(() => {
     const map = new Map<string, string>();
     accounts.forEach((a) => map.set(a.id, mainAccountName(a.name)));
@@ -451,7 +459,7 @@ export function InvestmentTransactionHistoryReport() {
       csvValue: (tx, formatted) =>
         tx.quantity != null
           ? formatted
-            ? formatShareQuantity(Math.abs(Number(tx.quantity)))
+            ? quantityText(tx)
             : Math.abs(Number(tx.quantity))
           : '',
     },
@@ -490,7 +498,7 @@ export function InvestmentTransactionHistoryReport() {
             tCommon('unknownAmount.marker'))
           : Math.abs(tx.totalAmount),
     },
-  }), [t, tCommon, actionLabels, accountNameMap, fmtRowMoney, fmtRowPrice, formatShareQuantity]);
+  }), [t, tCommon, actionLabels, accountNameMap, fmtRowMoney, fmtRowPrice, quantityText]);
 
   /**
    * The export's own columns, for the CSV and the PDF alike.
@@ -1038,7 +1046,7 @@ export function InvestmentTransactionHistoryReport() {
                       className={`col-start-1 row-start-4 text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}
                     >
                       <CellLabel className={CAPTION_CLASS}>{columns.quantity.label}</CellLabel>
-                      {tx.quantity != null ? formatShareQuantity(Math.abs(Number(tx.quantity))) : '-'}
+                      {quantityText(tx)}
                     </td>
                     <td
                       role="cell"

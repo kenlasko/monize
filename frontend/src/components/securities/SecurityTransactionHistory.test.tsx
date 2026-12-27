@@ -122,6 +122,26 @@ describe('SecurityTransactionHistory', () => {
     vi.mocked(investmentsApi.getSecurityTransactionHistory).mockResolvedValue(historyData as any);
   });
 
+  // Issue #3324: a split's quantity is its ratio, and "5" read as five shares.
+  it('shows the ratio of a split, not a share count', async () => {
+    const splitRow = {
+      ...historyData.transactions[0],
+      id: 't-split',
+      transactionDate: '2025-01-15',
+      action: 'SPLIT',
+      quantity: 5,
+      runningQuantityAccount: 500,
+      runningQuantityAll: 500,
+    };
+    vi.mocked(investmentsApi.getSecurityTransactionHistory).mockResolvedValue({
+      ...historyData,
+      transactions: [historyData.transactions[0], splitRow],
+    } as any);
+    await renderHistory();
+    expect(await screen.findByText('5:1')).toBeInTheDocument();
+    expect(screen.getByText('500')).toBeInTheDocument();
+  });
+
   describe('a deactivated security (#2323)', () => {
     const inactive = { ...security, isActive: false };
 

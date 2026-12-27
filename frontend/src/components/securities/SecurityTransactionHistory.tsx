@@ -14,6 +14,7 @@ import { accountsApi } from '@/lib/accounts';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { priceDecimals, TRADE_PRICE_DISPLAY_DECIMALS } from '@/lib/security-detail';
+import { tradeQuantityText } from '@/lib/split-ratio';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import toast from 'react-hot-toast';
@@ -283,7 +284,7 @@ export function SecurityTransactionHistory({
                     </td>
                     <td role="cell" className={`col-start-2 row-start-2 text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{t('transactionHistory.columns.quantity')}</CellLabel>
-                      {tx.quantity === null ? '-' : formatShareQuantity(tx.quantity)}
+                      {tradeQuantityText(tx.action, tx.quantity, formatShareQuantity)}
                     </td>
                     <td role="cell" className={`col-start-3 row-start-2 font-medium text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{t('transactionHistory.columns.runningTotal')}</CellLabel>

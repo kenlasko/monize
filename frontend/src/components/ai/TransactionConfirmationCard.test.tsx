@@ -437,6 +437,23 @@ describe('TransactionConfirmationCard', () => {
     });
   }
 
+  it('previews a split by its ratio, not as a share count', () => {
+    render(
+      <TransactionConfirmationCard
+        action={makeInvestmentAction({
+          investmentAction: 'SPLIT',
+          quantity: 5,
+          price: null,
+          commission: 0,
+          totalAmount: 0,
+        })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('5:1')).toBeInTheDocument();
+  });
+
   it('renders an investment transaction preview with security and action label', () => {
     render(
       <TransactionConfirmationCard

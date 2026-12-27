@@ -61,6 +61,7 @@ import { CHART_GRID_PROPS, CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { ChartActiveDot } from '@/components/ui/ChartActiveDot';
 import { ChartAreaGradient } from '@/components/ui/ChartAreaGradient';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { tradeQuantityText } from '@/lib/split-ratio';
 
 const MAX_PAGES = 50;
 
@@ -570,7 +571,7 @@ export function SecurityPerformanceReport() {
           // The PDF is a reading surface, so its share count is formatted like
           // the table's -- `String(tx.quantity)` printed the raw `"10.0000"` the
           // wire carries, in nobody's number locale.
-          tx.quantity != null ? formatShareQuantity(Number(tx.quantity)) : '-',
+          tradeQuantityText(tx.action, tx.quantity, formatShareQuantity),
           tx.price != null ? formatCurrencyFull(tx.price, displayCurrency) : '-',
           formatCurrencyFull(Math.abs(tx.totalAmount), displayCurrency),
         ]),
@@ -1044,7 +1045,7 @@ export function SecurityPerformanceReport() {
                           </td>
                           <td role="cell" className={`col-start-2 row-start-2 text-gray-600 dark:text-gray-400 ${MONEY_CELL}`}>
                             <CellLabel className={CAPTION_CLASS}>{tradeColumns.shares.label}</CellLabel>
-                            {tx.quantity != null ? formatShareQuantity(Number(tx.quantity)) : '-'}
+                            {tradeQuantityText(tx.action, tx.quantity, formatShareQuantity)}
                           </td>
                           <td role="cell" className={`col-start-3 row-start-2 text-gray-600 dark:text-gray-400 ${MONEY_CELL}`}>
                             <CellLabel className={CAPTION_CLASS}>{tradeColumns.price.label}</CellLabel>
