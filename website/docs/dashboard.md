@@ -168,14 +168,14 @@ The **Upcoming Bills & Deposits** widget shows your scheduled transactions that 
 - **Amount** of the occurrence
 - A **warning** when posting it would take an account below zero, saying which account, to what balance and on which day, for example "Would take Primary Chequing to -$2,099.10 on Jan 1"
 
-The warning counts scheduled transfers into the account, and other schedules due before the listed bill, even when they are not on the list. A schedule that repeats before that bill, such as a weekly transfer or bill, counts at every occurrence, but the warning shows only on the occurrence the list shows. On one day, money coming in (a deposit or a transfer in) counts before that day's bills. Transactions you have already entered with a later date count from that date on. If they could not all be loaded, the widget names the accounts it could not check, and those get no warning.
+The warning counts scheduled transfers into the account, and other schedules due before the listed bill, even when they are not on the list. A schedule that repeats before that bill, such as a weekly transfer or bill, counts at every occurrence, but the warning shows only on the occurrence the list shows. On one day, money coming in (a deposit or a transfer in) counts before that day's bills. Transactions you have already entered with a later date count from that date on. If they could not be loaded, the widget names the accounts it could not check, and those get no warning.
 
 ![The Upcoming Bills & Deposits widget](images/dashboard-upcoming-bills.png)
 
 Two switches in the header change what the widget shows:
 
 - **Due soon** lists what is overdue or inside each schedule's reminder window, and any schedule due within a month that would take an account below zero, however short its reminder window; **All upcoming** lists the next occurrence of every active schedule, however far off
-- The **List** and **Calendar** buttons switch between the list and a small month calendar
+- The **List** and **Calendar** buttons switch between the list and a small month calendar, which shows the same entries without the warning
 
 ![The Upcoming Bills & Deposits widget in calendar view](images/dashboard-upcoming-bills-calendar.png)
 

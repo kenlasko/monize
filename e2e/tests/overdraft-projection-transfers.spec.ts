@@ -136,8 +136,6 @@ test.describe('Dashboard overdraft projection with transfers', () => {
 
   // The warning names a day, so a payment already entered for later counts from
   // its own date: the one before the rent is in the balance, the one in two months is not.
-  // The accounts request sums both and the transactions request dates them; the
-  // card trusts neither unless they agree.
   test('payments already entered for later days count on their own dates', async ({ authedPage: page, api }, testInfo) => {
     const { rentName, chequingId, chequingName } = await seed(api, { transferAmount: 1000, rentDays: 9, rentReminder: 10 });
     await createTransaction(api, { accountId: chequingId, amount: -650, transactionDate: ymd(3) });

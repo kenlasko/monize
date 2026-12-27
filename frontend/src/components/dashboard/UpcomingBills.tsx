@@ -31,8 +31,7 @@ import { buildScheduledCalendarDays } from '@/lib/scheduled-calendar';
 import { ScheduledCalendarGrid } from '@/components/bills/ScheduledCalendarGrid';
 import { useReportData } from '@/hooks/useReportData';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
-import type { FutureTransaction } from '@/lib/forecast';
-import { loadFutureTransactions } from '@/lib/future-transactions';
+import { loadEveryFutureTransaction } from '@/lib/future-transactions';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { WidgetHeading } from './widget-meta';
 import { WidgetSegmentedControl } from './WidgetSegmentedControl';
@@ -53,9 +52,6 @@ const UPCOMING_LIST_VARIANTS: StyleVariants<UpcomingBillsListProps> = {
   folio: UpcomingBillsListFolio,
   pebble: UpcomingBillsListPebble,
 };
-
-/** Stand-in while the rows load; stable so it does not rebuild the projection. */
-const NO_FUTURE_TRANSACTIONS: FutureTransaction[] = [];
 
 interface UpcomingBillsProps {
   scheduledTransactions: ScheduledTransaction[];
@@ -91,17 +87,19 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
 
   // The transactions already entered for a later day. The balance leaves them
   // out, and a warning that names a day needs them on theirs. Loaded once the
-  // dashboard's own data has, and again whenever it reloads, so the balances and
-  // the rows come from the same moment.
-  const { data: futureRows, error: futureError } = useReportData(
-    () => (isLoading ? Promise.resolve(null) : loadFutureTransactions('')),
-    [isLoading],
+  // dashboard's own data has, and again with every new set of balances or a new
+  // day, so the balances and the rows come from the same moment.
+  const { data, error: futureError } = useReportData(
+    () => (isLoading ? Promise.resolve(null) : loadEveryFutureTransaction()),
+    [isLoading, accounts, financialToday],
   );
+  // `null` until they are known: a failed load is not an account without any.
+  const futureRows = futureError ? null : data;
 
   // The projection comes before the list because it adds to it: a bill that
   // takes its account below zero is listed before its reminder window opens.
   const { overdrafts, unchecked } = useMemo(
-    () => projectOverdrafts(scheduledTransactions, accountMap, today, futureRows ?? NO_FUTURE_TRANSACTIONS),
+    () => projectOverdrafts(scheduledTransactions, accountMap, today, futureRows),
     [scheduledTransactions, accountMap, today, futureRows],
   );
   const alwaysListed = useMemo(
@@ -251,8 +249,8 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     </div>
   );
 
-  // Before the rows arrive the list could still say "nothing upcoming" about an
-  // account that has some, so that account's reader waits for them.
+  // Before the rows arrive the list could still say "nothing upcoming" while a
+  // bill overdraws its account, so a reader with bills to check waits for them.
   const futurePending = futureRows === null && !futureError;
 
   if (isLoading || (futurePending && unchecked.length > 0)) {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, cleanup, render, screen, fireEvent } from '@/test/render';
+import { cleanup, render, screen, fireEvent } from '@/test/render';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { UpcomingBills } from './UpcomingBills';
 
@@ -8,9 +8,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-// Never answers unless a test says so: the rows then arrive outside `act`.
-const { loadFuture } = vi.hoisted(() => ({ loadFuture: vi.fn() }));
-vi.mock('@/lib/future-transactions', () => ({ loadFutureTransactions: loadFuture }));
+// The transactions already entered for later days, loaded: these tests are about
+// the list. `UpcomingBills.overdraft.test.tsx` covers the loading itself.
+const { futureRows } = vi.hoisted(() => ({ futureRows: { current: [] as object[] } }));
+vi.mock('@/hooks/useReportData', () => ({ useReportData: () => ({ data: futureRows.current, error: null }) }));
 
 vi.mock('@/hooks/useDateFormat', () => ({
   useDateFormat: () => ({ dateFormat: 'browser', datePattern: 'YYYY-MM-DD', formatDate: (d: string) => d }),
@@ -67,7 +68,7 @@ describe('UpcomingBills', () => {
   beforeEach(() => {
     mockPush.mockClear();
     mockUpdateConfig.mockClear();
-    loadFuture.mockReset().mockReturnValue(new Promise(() => {}));
+    futureRows.current = [];
     widgetConfig.current = { scope: 'dueSoon', view: 'list' };
     uiStyle.current = 'standard';
   });
@@ -76,10 +77,8 @@ describe('UpcomingBills', () => {
     vi.useRealTimers();
   });
 
-  it('renders loading state with title and pulse skeleton', async () => {
-    await act(async () => {
-      render(<UpcomingBills accounts={[]} scheduledTransactions={[]} isLoading={true} maxItems={defaultMaxItems} />);
-    });
+  it('renders loading state with title and pulse skeleton', () => {
+    render(<UpcomingBills accounts={[]} scheduledTransactions={[]} isLoading={true} maxItems={defaultMaxItems} />);
     expect(screen.getByText('Upcoming Bills & Deposits')).toBeInTheDocument();
     expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
   });
@@ -1242,7 +1241,7 @@ describe('UpcomingBills', () => {
     expect(overdraftNotes()).toHaveLength(0);
   });
 
-  it('does not warn on an account a run of bills lands on exactly zero', async () => {
+  it('does not warn on an account a run of bills lands on exactly zero', () => {
     // Every figure here is a decimal(20,4), and the balance ends at exactly
     // 0.0000 -- but the doubles behind them do not sum to a clean zero, so an
     // unrounded running balance finishes a fraction below it and warns.
@@ -1277,13 +1276,9 @@ describe('UpcomingBills', () => {
     // point, which is all `newBalance < 0` needs to raise the warning.
     expect(647.67 + 301.7 - 949.37).toBeLessThan(0);
 
-    loadFuture.mockResolvedValue([
-      { id: 'pay', accountId: 'acc-cash', name: '', amount: 301.7, date: futureDateStr(1) },
-    ]);
+    futureRows.current = [{ id: 'pay', accountId: 'acc-cash', name: '', amount: 301.7, date: futureDateStr(1) }];
 
-    await act(async () => {
-      render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
-    });
+    render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
 
     expect(screen.getByText('Hydro')).toBeInTheDocument();
     expect(overdraftNotes()).toHaveLength(0);

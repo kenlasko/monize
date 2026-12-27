@@ -35,6 +35,20 @@ export function toFutureTransactions(
     }));
 }
 
+/** The user's day as a local-noon Date, in the preferred timezone. */
+const userToday = (): Date =>
+  rangeAnchor({ today: financialTodayYmd(usePreferencesStore.getState().preferences?.timezone) });
+
+/**
+ * Every posted, future-dated transaction, however many pages they fill. For a
+ * caller that states a balance on a day: a page is the newest rows first, so
+ * `loadFutureTransactions` on a full ledger leaves out the soonest ones.
+ */
+export async function loadEveryFutureTransaction(): Promise<FutureTransaction[]> {
+  const rows = await transactionsApi.getAllPages({ startDate: futureTransactionsStartDate(userToday()) });
+  return toFutureTransactions(rows, '');
+}
+
 /**
  * Load the posted, future-dated transactions a cash flow forecast needs. The
  * Bills & Deposits page and the dashboard widget both read them through here,
@@ -43,9 +57,7 @@ export function toFutureTransactions(
 export async function loadFutureTransactions(
   fallbackName: string,
   /** The user's day as a local-noon Date; defaults to the preferred timezone's today. */
-  now: Date = rangeAnchor({
-    today: financialTodayYmd(usePreferencesStore.getState().preferences?.timezone),
-  }),
+  now: Date = userToday(),
 ): Promise<FutureTransaction[]> {
   const response = await transactionsApi.getAll({
     startDate: futureTransactionsStartDate(now),
