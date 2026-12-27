@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {elle ödenir} other {otomatik işlenir}}",
       "record": "{kind, select, deposit {Para girişini kaydet} transfer {Transferi kaydet} reminder {Kaydet} other {Ödemeyi kaydet}}"
     },
-    "revealFigure": "{name} göster",
-    "hideFigure": "{name} gizle"
+    "showAmounts": "Bu bölümdeki tutarları göster",
+    "hideAmounts": "Bu bölümdeki tutarları gizle",
+    "amountHidden": "(tutar gizli)",
+    "historyLabelHidden": "Aylık net değer, tutarlar gizli"
   },
   "trivia": {
     "title": "Bilgi notları",
@@ -381,8 +383,8 @@
     "empty": "Hatırlatma pencereleri içinde vadesi geçmiş veya yaklaşan fatura, ödeme ya da transfer yok.",
     "postTransaction": "Bu işlemi kaydet",
     "manual": "Manuel",
-    "negativeBalanceWarning": "Bu işlem hesap bakiyesinin sıfırın altına düşmesine yol açacak",
-    "negativeBalanceLegend": "Hesabının bakiyesini sıfırın altına düşürür",
+    "overdraftOn": "{account} bakiyesini {date} tarihinde {balance} yapar",
+    "overdraftWhenPosted": "Kaydedildiğinde {account} bakiyesini {balance} yapar",
     "moreItems": "+{count} daha",
     "overdue": "Vadesi geçmiş",
     "today": "Bugün",
@@ -571,10 +573,10 @@
     },
     "hero": {
       "title": "Pano başlığı",
-      "description": "Karşılamanın altındaki açılış rakamları ve grafik: net değeriniz, portföyünüz ya da her dakika ikisi arasında geçiş yapan Otomatik.",
+      "description": "Karşılamanın altındaki açılış rakamları ve grafik: net değeriniz, portföyünüz ya da siz geçiş yapana kadar her dakika ikisi arasında geçiş yapan Otomatik.",
       "show": "Pano başlığını göster",
       "maskHeadline": "Rakamları her ziyaretin başında gizle",
-      "maskHeadlineScope": "Net değer ve portföy değeri, son seferde göstermiş olsanız bile her seferinde gizli açılır. Bir rakamın yanındaki göz simgesi onu istediğiniz zaman gizler veya gösterir. Yalnızca bu tarayıcı için geçerlidir; böylece telefon onları gizlerken bilgisayar gösterebilir.",
+      "maskHeadlineScope": "Pano başlığındaki tüm tutarlar, son seferde göstermiş olsanız bile her seferinde gizli açılır: büyük rakam, çevresindeki rakamlar ve grafikteki değerler. Aşağıdaki widget'lar kendi tutarlarını göstermeye devam eder. Büyük rakamın yanındaki göz simgesi onları istediğiniz zaman gizler veya gösterir. Yalnızca bu tarayıcı için geçerlidir; böylece telefon onları gizlerken bilgisayar gösterebilir.",
       "range": "Grafik",
       "set": "Göster",
       "sets": {

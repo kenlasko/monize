@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {직접 납부} other {자동 기록}}",
       "record": "{kind, select, deposit {입금 기록} transfer {이체 기록} reminder {기록하기} other {지출 기록}}"
     },
-    "revealFigure": "{name} 표시",
-    "hideFigure": "{name} 숨기기"
+    "showAmounts": "이 섹션의 금액 표시",
+    "hideAmounts": "이 섹션의 금액 숨기기",
+    "amountHidden": "(금액 숨김)",
+    "historyLabelHidden": "월별 순자산, 금액 숨김"
   },
   "trivia": {
     "title": "트리비아",
@@ -381,8 +383,8 @@
     "empty": "연체되거나 예정된 청구서, 입금 또는 이체가 알림 기간 내에 없습니다.",
     "postTransaction": "이 거래 등록",
     "manual": "수동",
-    "negativeBalanceWarning": "이 거래로 인해 계정 잔액이 0 미만이 됩니다",
-    "negativeBalanceLegend": "계좌 잔액이 0 미만이 됩니다",
+    "overdraftOn": "{date}에 {account} 잔액이 {balance}이(가) 됩니다",
+    "overdraftWhenPosted": "등록하면 {account} 잔액이 {balance}이(가) 됩니다",
     "moreItems": "+{count}개 더",
     "overdue": "연체",
     "today": "오늘",
@@ -571,10 +573,10 @@
     },
     "hero": {
       "title": "대시보드 히어로",
-      "description": "인사말 아래의 첫 수치와 차트입니다. 순자산, 포트폴리오, 또는 1분마다 둘을 번갈아 보여 주는 자동 중에서 고를 수 있습니다.",
+      "description": "인사말 아래의 첫 수치와 차트입니다. 순자산, 포트폴리오, 또는 직접 전환할 때까지 1분마다 둘을 번갈아 보여 주는 자동 중에서 고를 수 있습니다.",
       "show": "대시보드 히어로 표시",
       "maskHeadline": "방문할 때마다 금액 숨기기",
-      "maskHeadlineScope": "지난번에 표시했더라도 순자산과 포트폴리오 가치는 매번 숨겨진 상태로 열립니다. 금액 옆의 눈 아이콘으로 언제든지 숨기거나 표시할 수 있습니다. 이 브라우저에만 적용되므로 휴대폰에서는 숨기고 컴퓨터에서는 표시할 수 있습니다.",
+      "maskHeadlineScope": "지난번에 표시했더라도 히어로의 모든 금액은 매번 숨겨진 상태로 열립니다. 큰 금액, 그 주변의 수치, 차트의 값이 모두 해당됩니다. 아래 위젯의 금액은 계속 표시됩니다. 큰 금액 옆의 눈 아이콘으로 언제든지 숨기거나 표시할 수 있습니다. 이 브라우저에만 적용되므로 휴대폰에서는 숨기고 컴퓨터에서는 표시할 수 있습니다.",
       "range": "차트",
       "set": "표시",
       "sets": {

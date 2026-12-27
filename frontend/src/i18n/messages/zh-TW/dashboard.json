@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {手動支付} other {自動入帳}}",
       "record": "{kind, select, deposit {記錄存款} transfer {記錄轉帳} reminder {記錄} other {記錄付款}}"
     },
-    "revealFigure": "顯示{name}",
-    "hideFigure": "隱藏{name}"
+    "showAmounts": "顯示此區域的金額",
+    "hideAmounts": "隱藏此區域的金額",
+    "amountHidden": "（金額已隱藏）",
+    "historyLabelHidden": "每月淨資產，金額已隱藏"
   },
   "trivia": {
     "title": "趣聞",
@@ -381,8 +383,8 @@
     "empty": "在提醒期間內沒有逾期或即將到期的帳單、存款或轉帳。",
     "postTransaction": "過帳此交易",
     "manual": "手動",
-    "negativeBalanceWarning": "此交易將導致科目結餘低於零",
-    "negativeBalanceLegend": "會使帳戶餘額低於零",
+    "overdraftOn": "{date}將使{account}的餘額變為 {balance}",
+    "overdraftWhenPosted": "過帳後將使{account}的餘額變為 {balance}",
     "moreItems": "+{count} 更多",
     "overdue": "已逾期",
     "today": "今天",
@@ -571,10 +573,10 @@
     },
     "hero": {
       "title": "儀表板概覽區",
-      "description": "問候語下方的開場數據和圖表:顯示您的淨資產、您的投資組合,或選擇「自動」每分鐘在兩者之間切換。",
+      "description": "問候語下方的開場數據和圖表:顯示您的淨資產、您的投資組合,或選擇「自動」每分鐘在兩者之間切換，直到您自行切換為止。",
       "show": "顯示儀表板概覽區",
       "maskHeadline": "每次造訪開始時隱藏金額",
-      "maskHeadlineScope": "即使上次顯示過，淨資產和投資組合價值每次開啟時都會隱藏。點按金額旁的眼睛圖示可隨時隱藏或顯示。僅適用於此瀏覽器，因此手機可以隱藏，而電腦仍然顯示。",
+      "maskHeadlineScope": "即使上次顯示過，概覽區的所有金額每次開啟時都會隱藏：大型金額、其周圍的數字以及圖表上的數值。下方的小工具仍會顯示各自的金額。點按大型金額旁的眼睛圖示可隨時隱藏或顯示。僅適用於此瀏覽器，因此手機可以隱藏，而電腦仍然顯示。",
       "range": "圖表",
       "set": "顯示",
       "sets": {

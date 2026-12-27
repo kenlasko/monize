@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {von Hand bezahlt} other {wird automatisch gebucht}}",
       "record": "{kind, select, deposit {Einzahlung erfassen} transfer {Überweisung erfassen} reminder {Erfassen} other {Zahlung erfassen}}"
     },
-    "revealFigure": "{name} anzeigen",
-    "hideFigure": "{name} ausblenden"
+    "showAmounts": "Beträge in diesem Bereich anzeigen",
+    "hideAmounts": "Beträge in diesem Bereich ausblenden",
+    "amountHidden": "(Betrag ausgeblendet)",
+    "historyLabelHidden": "Nettovermögen nach Monat, Beträge ausgeblendet"
   },
   "trivia": {
     "title": "Wissenswertes",
@@ -381,8 +383,8 @@
     "empty": "Keine überfälligen oder bevorstehenden Rechnungen, Einzahlungen oder Überweisungen innerhalb der Erinnerungsfenster.",
     "postTransaction": "Diese Buchung ausführen",
     "manual": "Manuell",
-    "negativeBalanceWarning": "Diese Buchung bringt den Kontosaldo unter null",
-    "negativeBalanceLegend": "Bringt sein Konto unter null",
+    "overdraftOn": "Würde {account} am {date} auf {balance} bringen",
+    "overdraftWhenPosted": "Würde {account} bei der Buchung auf {balance} bringen",
     "moreItems": "+{count} weitere",
     "overdue": "Überfällig",
     "today": "Heute",
@@ -571,10 +573,10 @@
     },
     "hero": {
       "title": "Dashboard-Kopfbereich",
-      "description": "Die Eröffnungszahlen und das Diagramm unter der Begrüßung: Ihr Nettovermögen, Ihr Portfolio oder Auto, um jede Minute zwischen beiden zu wechseln.",
+      "description": "Die Eröffnungszahlen und das Diagramm unter der Begrüßung: Ihr Nettovermögen, Ihr Portfolio oder Auto, um jede Minute zwischen beiden zu wechseln, bis Sie selbst umschalten.",
       "show": "Dashboard-Kopfbereich anzeigen",
       "maskHeadline": "Beträge zu Beginn jedes Besuchs ausblenden",
-      "maskHeadlineScope": "Nettovermögen und Portfoliowert sind bei jedem Öffnen ausgeblendet, auch wenn du sie zuletzt angezeigt hast. Das Auge neben einem Betrag blendet ihn jederzeit aus oder ein. Gilt nur für diesen Browser, sodass ein Telefon sie ausblenden kann, während ein Computer sie anzeigt.",
+      "maskHeadlineScope": "Alle Beträge im Dashboard-Kopfbereich sind bei jedem Öffnen ausgeblendet, auch wenn du sie zuletzt angezeigt hast: der große Betrag, die Zahlen darum herum und die Werte im Diagramm. Die Widgets darunter zeigen ihre Beträge weiterhin. Das Auge neben dem großen Betrag blendet sie jederzeit aus oder ein. Gilt nur für diesen Browser, sodass ein Telefon sie ausblenden kann, während ein Computer sie anzeigt.",
       "range": "Diagramm",
       "set": "Anzeigen",
       "sets": {

@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {pagato a mano} other {registrato automaticamente}}",
       "record": "{kind, select, deposit {Registra deposito} transfer {Registra trasferimento} reminder {Registralo} other {Registra pagamento}}"
     },
-    "revealFigure": "Mostra {name}",
-    "hideFigure": "Nascondi {name}"
+    "showAmounts": "Mostra gli importi di questa sezione",
+    "hideAmounts": "Nascondi gli importi di questa sezione",
+    "amountHidden": "(importo nascosto)",
+    "historyLabelHidden": "Patrimonio netto per mese, importi nascosti"
   },
   "trivia": {
     "title": "Curiosità",
@@ -381,8 +383,8 @@
     "empty": "Nessuna fattura, versamento o trasferimento scaduto o in arrivo nelle finestre di promemoria.",
     "postTransaction": "Registra questa transazione",
     "manual": "Manuale",
-    "negativeBalanceWarning": "Questa transazione porterà il saldo del conto sotto zero",
-    "negativeBalanceLegend": "Porta il conto sotto zero",
+    "overdraftOn": "Porterebbe {account} a {balance} il {date}",
+    "overdraftWhenPosted": "Porterebbe {account} a {balance} alla registrazione",
     "moreItems": "+{count} altri",
     "overdue": "Scaduta",
     "today": "Oggi",
@@ -571,10 +573,10 @@
     },
     "hero": {
       "title": "Intestazione della dashboard",
-      "description": "Le cifre iniziali e il grafico sotto il saluto: il tuo patrimonio netto, il tuo portafoglio oppure Auto per alternare i due ogni minuto.",
+      "description": "Le cifre iniziali e il grafico sotto il saluto: il tuo patrimonio netto, il tuo portafoglio oppure Auto per alternare i due ogni minuto finché non cambi tu.",
       "show": "Mostra l’intestazione della dashboard",
       "maskHeadline": "Nascondi le cifre all’inizio di ogni visita",
-      "maskHeadlineScope": "Il patrimonio netto e il valore del portafoglio si aprono nascosti ogni volta, anche se l’ultima volta li hai mostrati. L’occhio accanto a una cifra la nasconde o la mostra in qualsiasi momento. Vale solo per questo browser, così un telefono può nasconderle mentre un computer le mostra.",
+      "maskHeadlineScope": "Tutti gli importi dell’intestazione si aprono nascosti ogni volta, anche se l’ultima volta li hai mostrati: la cifra grande, quelle che la circondano e i valori del grafico. I widget sotto continuano a mostrare i propri. L’occhio accanto alla cifra grande li nasconde o li mostra in qualsiasi momento. Vale solo per questo browser, così un telefono può nasconderli mentre un computer li mostra.",
       "range": "Grafico",
       "set": "Mostra",
       "sets": {

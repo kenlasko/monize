@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {dibayar manual} other {dicatat otomatis}}",
       "record": "{kind, select, deposit {Catat setoran} transfer {Catat transfer} reminder {Catat} other {Catat pembayaran}}"
     },
-    "revealFigure": "Tampilkan {name}",
-    "hideFigure": "Sembunyikan {name}"
+    "showAmounts": "Tampilkan jumlah di bagian ini",
+    "hideAmounts": "Sembunyikan jumlah di bagian ini",
+    "amountHidden": "(jumlah disembunyikan)",
+    "historyLabelHidden": "Kekayaan bersih per bulan, jumlah disembunyikan"
   },
   "trivia": {
     "title": "Trivia",
@@ -381,8 +383,8 @@
     "empty": "Tidak ada tagihan, setoran, atau transfer yang lewat jatuh tempo atau mendatang dalam jendela pengingat mereka.",
     "postTransaction": "Posting transaksi ini",
     "manual": "Manual",
-    "negativeBalanceWarning": "Transaksi ini akan menyebabkan saldo akun menjadi di bawah nol",
-    "negativeBalanceLegend": "Membuat saldo akunnya di bawah nol",
+    "overdraftOn": "Akan membuat saldo {account} menjadi {balance} pada {date}",
+    "overdraftWhenPosted": "Akan membuat saldo {account} menjadi {balance} saat diposting",
     "moreItems": "+{count} lagi",
     "overdue": "Lewat jatuh tempo",
     "today": "Hari ini",
@@ -571,10 +573,10 @@
     },
     "hero": {
       "title": "Hero dasbor",
-      "description": "Angka pembuka dan grafik di bawah sapaan: kekayaan bersih Anda, portofolio Anda, atau Otomatis untuk bergantian di antara keduanya setiap menit.",
+      "description": "Angka pembuka dan grafik di bawah sapaan: kekayaan bersih Anda, portofolio Anda, atau Otomatis untuk bergantian di antara keduanya setiap menit sampai Anda beralih sendiri.",
       "show": "Tampilkan hero dasbor",
       "maskHeadline": "Sembunyikan angka di awal setiap kunjungan",
-      "maskHeadlineScope": "Kekayaan bersih dan nilai portofolio terbuka dalam keadaan tersembunyi setiap kali, meskipun terakhir kali Anda menampilkannya. Ikon mata di samping angka menyembunyikan atau menampilkannya kapan saja. Hanya berlaku untuk browser ini, sehingga ponsel dapat menyembunyikannya sementara komputer menampilkannya.",
+      "maskHeadlineScope": "Setiap jumlah di hero terbuka dalam keadaan tersembunyi setiap kali, meskipun terakhir kali Anda menampilkannya: angka besar, angka di sekitarnya, dan nilai pada grafik. Widget di bawahnya tetap menampilkan jumlahnya. Ikon mata di samping angka besar menyembunyikan atau menampilkannya kapan saja. Hanya berlaku untuk browser ini, sehingga ponsel dapat menyembunyikannya sementara komputer menampilkannya.",
       "range": "Grafik",
       "set": "Tampilkan",
       "sets": {

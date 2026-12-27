@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {se paga a mano} other {se registra automáticamente}}",
       "record": "{kind, select, deposit {Registrar ingreso} transfer {Registrar transferencia} reminder {Registrarlo} other {Registrar pago}}"
     },
-    "revealFigure": "Mostrar {name}",
-    "hideFigure": "Ocultar {name}"
+    "showAmounts": "Mostrar los importes de esta sección",
+    "hideAmounts": "Ocultar los importes de esta sección",
+    "amountHidden": "(importe oculto)",
+    "historyLabelHidden": "Patrimonio neto por mes, importes ocultos"
   },
   "trivia": {
     "title": "Datos curiosos",
@@ -381,8 +383,8 @@
     "empty": "No hay facturas, depósitos ni transferencias vencidas o próximas dentro de sus ventanas de recordatorio.",
     "postTransaction": "Registrar esta transacción",
     "manual": "Manual",
-    "negativeBalanceWarning": "Esta transacción hará que el saldo de la cuenta quede en negativo",
-    "negativeBalanceLegend": "Deja su cuenta por debajo de cero",
+    "overdraftOn": "Dejaría {account} en {balance} el {date}",
+    "overdraftWhenPosted": "Dejaría {account} en {balance} al registrarse",
     "moreItems": "+{count} más",
     "overdue": "Vencida",
     "today": "Hoy",
@@ -571,10 +573,10 @@
     },
     "hero": {
       "title": "Cabecera del panel",
-      "description": "Las cifras iniciales y el gráfico bajo el saludo: tu patrimonio neto, tu cartera o Auto para alternar entre ambos cada minuto.",
+      "description": "Las cifras iniciales y el gráfico bajo el saludo: tu patrimonio neto, tu cartera o Auto para alternar entre ambos cada minuto hasta que cambies tú mismo.",
       "show": "Mostrar la cabecera del panel",
       "maskHeadline": "Ocultar las cifras al inicio de cada visita",
-      "maskHeadlineScope": "El patrimonio neto y el valor de la cartera se abren ocultos cada vez, aunque los hayas mostrado la última vez. El ojo junto a una cifra la oculta o la muestra en cualquier momento. Se aplica solo a este navegador, así que un teléfono puede ocultarlas mientras un ordenador las muestra.",
+      "maskHeadlineScope": "Todos los importes de la cabecera se abren ocultos cada vez, aunque los hayas mostrado la última vez: la cifra grande, las que la rodean y los valores del gráfico. Los widgets de abajo siguen mostrando los suyos. El ojo junto a la cifra grande los oculta o los muestra en cualquier momento. Se aplica solo a este navegador, así que un teléfono puede ocultarlos mientras un ordenador los muestra.",
       "range": "Gráfico",
       "set": "Mostrar",
       "sets": {

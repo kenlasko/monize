@@ -51,8 +51,10 @@
       "metaWithPayee": "{payee} · {manual, select, true {payé à la main} other {enregistré automatiquement}}",
       "record": "{kind, select, deposit {Enregistrer le dépôt} transfer {Enregistrer le virement} reminder {L’enregistrer} other {Enregistrer le paiement}}"
     },
-    "revealFigure": "Afficher {name}",
-    "hideFigure": "Masquer {name}"
+    "showAmounts": "Afficher les montants de cette section",
+    "hideAmounts": "Masquer les montants de cette section",
+    "amountHidden": "(montant masqué)",
+    "historyLabelHidden": "Valeur nette par mois, montants masqués"
   },
   "trivia": {
     "title": "Anecdotes",
@@ -381,8 +383,8 @@
     "empty": "Aucune facture, aucun dépôt ou virement en retard ou à venir dans les fenêtres de rappel.",
     "postTransaction": "Enregistrer cette transaction",
     "manual": "Manuel",
-    "negativeBalanceWarning": "Cette transaction fera passer le solde du compte en dessous de zéro",
-    "negativeBalanceLegend": "Fait passer son compte sous zéro",
+    "overdraftOn": "Ferait passer {account} à {balance} le {date}",
+    "overdraftWhenPosted": "Ferait passer {account} à {balance} une fois enregistrée",
     "moreItems": "+{count} de plus",
     "overdue": "En retard",
     "today": "Aujourd'hui",
@@ -571,10 +573,10 @@
     },
     "hero": {
       "title": "En-tête du tableau de bord",
-      "description": "Les chiffres d'ouverture et le graphique sous le message d'accueil : votre valeur nette, votre portefeuille, ou Auto pour alterner entre les deux chaque minute.",
+      "description": "Les chiffres d'ouverture et le graphique sous le message d'accueil : votre valeur nette, votre portefeuille, ou Auto pour alterner entre les deux chaque minute jusqu'à ce que vous changiez vous-même.",
       "show": "Afficher l’en-tête du tableau de bord",
       "maskHeadline": "Masquer les montants au début de chaque visite",
-      "maskHeadlineScope": "La valeur nette et la valeur du portefeuille s’ouvrent masquées à chaque fois, même si vous les avez affichées la dernière fois. L’œil à côté d’un montant le masque ou l’affiche à tout moment. S’applique à ce navigateur uniquement : un téléphone peut les masquer tandis qu’un ordinateur les affiche.",
+      "maskHeadlineScope": "Tous les montants de l’en-tête s’ouvrent masqués à chaque fois, même si vous les avez affichés la dernière fois : le grand montant, les chiffres qui l’entourent et les valeurs du graphique. Les widgets en dessous continuent d’afficher les leurs. L’œil à côté du grand montant les masque ou les affiche à tout moment. S’applique à ce navigateur uniquement : un téléphone peut les masquer tandis qu’un ordinateur les affiche.",
       "range": "Graphique",
       "set": "Afficher",
       "sets": {
