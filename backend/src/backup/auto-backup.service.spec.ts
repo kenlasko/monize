@@ -3645,22 +3645,24 @@ describe("AutoBackupService", () => {
       expect(params[10]).toBe(true);
     });
 
-    it("does not postpone a backup that is already due when the zone moves", async () => {
-      // An unsaved policy follows the administrator's browser. Re-arming a due
-      // row before the sweep reads it would skip the backup due this hour.
-      const due = createSettings({
+    it("never puts a held slot off when an unsaved policy's zone moves", async () => {
+      // An unsaved policy follows the administrator's browser. Two browsers
+      // reporting different zones would push the slot back on every tick, so
+      // the earlier of the two wins. Which one that is, the database decides:
+      // auto-backup-schedule.integration.spec.ts.
+      const held = createSettings({
         enabled: true,
         folderPath: root,
         timezone: "Asia/Tokyo",
-        nextBackupAt: new Date("2026-04-15T09:00:00Z"),
+        nextBackupAt: new Date("2026-04-15T12:00:00Z"),
       });
-      due.userId = otherUserId;
+      held.userId = otherUserId;
       administratorZones({
         timezone: "Pacific/Auckland",
         last_client_timezone: null,
       });
       mockUsersRepo.find.mockResolvedValue([{ id: otherUserId }]);
-      settingsFind({ managed: [due] });
+      settingsFind({ managed: [held] });
 
       await service.handleAutoBackupCron();
 
@@ -3671,9 +3673,35 @@ describe("AutoBackupService", () => {
           sql.includes("retention_daily"),
       );
       const params = update?.[1] as unknown[];
-      // The new zone is written; the due slot is left for the sweep to claim.
       expect(params[5]).toBe("Pacific/Auckland");
-      expect(params[10]).toBe(false);
+      // Re-armed, but not on a saved policy, so not by replacement.
+      expect(params[10]).toBe(true);
+      expect(params[11]).toBe(false);
+      expect(update?.[0]).toContain("WHEN $11 THEN LEAST(next_backup_at, $10)");
+    });
+
+    it("replaces even a due slot when an operator saves another time", async () => {
+      const due = createSettings({
+        enabled: true,
+        folderPath: root,
+        nextBackupAt: new Date("2026-04-15T09:00:00Z"),
+      });
+      due.userId = otherUserId;
+      mockUsersRepo.find.mockResolvedValue([{ id: otherUserId }]);
+      settingsFind({ managed: [due] });
+
+      await service.updateSettings(userId, { backupTime: "23:00" });
+
+      const update = scoped.manager.query.mock.calls.find(
+        ([sql]) =>
+          typeof sql === "string" &&
+          sql.includes("UPDATE auto_backup_settings") &&
+          sql.includes("retention_daily"),
+      );
+      const params = update?.[1] as unknown[];
+      expect(params[9]).toEqual(new Date("2026-04-15T23:00:00Z"));
+      expect(params[10]).toBe(true);
+      expect(params[11]).toBe(true);
     });
 
     it("keeps a saved policy's own zone whatever the administrator's is", async () => {
@@ -3771,6 +3799,7 @@ describe("AutoBackupService", () => {
       const params = update?.[1] as unknown[];
       // Re-armed, at the time that was actually asked for.
       expect(params[10]).toBe(true);
+      expect(params[11]).toBe(true);
       expect((params[9] as Date).getUTCHours()).toBe(23);
     });
 

@@ -2022,11 +2022,11 @@ export class AutoBackupService {
    * and `nextBackupAt` is only armed when absent or cleared when the policy is
    * off, so a reconciled account is not re-backed-up every hour.
    *
-   * On the hourly tick a row that is already due keeps its slot even when the
-   * schedule moved: the sweep that follows runs it and advances it on the new
-   * schedule. An unsaved policy's zone follows the administrator's browser, so
-   * re-arming here would let a trip postpone a backup that was due now. Only a
-   * save (`known`) replaces a due slot, because an operator asked for that.
+   * While no policy has been saved, a moved schedule never moves a slot later.
+   * The unsaved policy's zone follows the administrator's browser, so two
+   * browsers reporting different zones would otherwise push the next run back
+   * again and again and no backup would ever be taken. The earlier slot runs,
+   * and the sweep then advances it on the new schedule.
    */
   private async reconcileManagedUsers(
     now: Date,
@@ -2041,7 +2041,12 @@ export class AutoBackupService {
     // round trip to learn what we are holding, and would reconcile to whatever
     // a concurrent save had left there instead of to the policy this call is
     // applying.
-    const policy = known ?? (await this.loadPolicy()).policy;
+    const { policy, isSaved } = known
+      ? { policy: known, isSaved: true }
+      : await this.loadPolicy().then((loaded) => ({
+          policy: loaded.policy,
+          isSaved: loaded.row !== undefined,
+        }));
 
     // RLS: reading every user and writing rows that are not the caller's is
     // cross-user work by definition.
@@ -2073,8 +2078,8 @@ export class AutoBackupService {
                 userId,
                 policy,
                 now,
-                SCHEDULE_FIELDS.some((key) => current[key] !== policy[key]) &&
-                  (known !== undefined || !this.isDue(current, now)),
+                SCHEDULE_FIELDS.some((key) => current[key] !== policy[key]),
+                isSaved,
               )
             : this.insertManagedRow(userId, policy, now),
         );
@@ -2089,11 +2094,6 @@ export class AutoBackupService {
         );
       }
     }
-  }
-
-  /** Whether the sweep of this tick would pick the row up. */
-  private isDue(settings: AutoBackupSettings, now: Date): boolean {
-    return settings.nextBackupAt !== null && settings.nextBackupAt <= now;
   }
 
   /**
@@ -2129,19 +2129,26 @@ export class AutoBackupService {
    * columns for the mirror image of this reason.
    *
    * `next_backup_at` is therefore left alone while it holds a value, with two
-   * exceptions, both of which are an operator asking for something now. A
-   * disabled policy clears it. And `rearm` -- set when a `SCHEDULE_FIELDS`
-   * value moved -- replaces it, which cannot revert a claim: the claim's whole
-   * property is `next_backup_at > now`, and `calculateNextBackupAt` returns a
-   * future slot, so one future value gives way to another and the row stays
-   * un-due. Everything else (retention, folder) only fills in a row that has
-   * none.
+   * exceptions. A disabled policy clears it. And `rearm` -- set when a
+   * `SCHEDULE_FIELDS` value moved -- re-arms it, in one of two ways:
+   *
+   * - `isSaved`: an operator chose the schedule, so the new slot replaces the
+   *   held one, a due one included.
+   * - otherwise the zone moved because the administrator's browser reported
+   *   another one, which nobody asked for, so the earlier of the two slots
+   *   wins (`LEAST`). A change can bring a backup forward and never put it off.
+   *
+   * Neither reverts a claim: the claim's whole property is
+   * `next_backup_at > now`, and `calculateNextBackupAt` returns a future slot,
+   * so a claimed row stays un-due whichever of the two it ends up with.
+   * Everything else (retention, folder) only fills in a row that has none.
    */
   private async updatePolicyColumns(
     userId: string,
     policy: AutoBackupPolicy,
     now: Date,
     rearm: boolean,
+    isSaved: boolean,
   ): Promise<void> {
     const nextBackupAt = policy.enabled
       ? this.calculateNextBackupAt(
@@ -2164,7 +2171,8 @@ export class AutoBackupService {
                 retention_monthly = $9,
                 next_backup_at = CASE
                   WHEN NOT $2 THEN NULL
-                  WHEN $11 THEN $10
+                  WHEN $11 AND $12 THEN $10
+                  WHEN $11 THEN LEAST(next_backup_at, $10)
                   ELSE COALESCE(next_backup_at, $10)
                 END,
                 updated_at = CURRENT_TIMESTAMP
@@ -2181,6 +2189,7 @@ export class AutoBackupService {
           policy.retentionMonthly,
           nextBackupAt,
           rearm,
+          isSaved,
         ],
       ),
     );

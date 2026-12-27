@@ -1205,14 +1205,17 @@ are that account's own. Three consequences worth stating:
   snapshot read before the loop could revert a claim another replica had just
   taken and have that account backed up twice — the mirror image of the reason
   `recordBackupOutcome` was already a targeted `UPDATE`. A held value is
-  overwritten in exactly two cases, both of them an operator asking for
-  something now: a disabled policy clears it, and a change to a
-  **schedule-defining** field (`frequency`, `backupTime`, `timezone`) replaces
-  it (on the hourly tick, only when the row is not already due: a due row keeps
-  its slot, so an unsaved policy whose zone follows the administrator's browser
-  cannot postpone a backup owed now). Neither can revert a claim into the past — the claim's whole property is
+  overwritten in exactly two cases: a disabled policy clears it, and a change to
+  a **schedule-defining** field (`frequency`, `backupTime`, `timezone`) re-arms
+  it. On a **saved** policy an operator asked for that change, so the new slot
+  replaces the held one, a due one included. On an **unsaved** policy the only
+  field that moves is the zone, which follows the administrator's browser and
+  nobody asked for, so the earlier slot wins (`LEAST(next_backup_at, …)`):
+  replacing it let two browsers reporting different zones push the slot back
+  indefinitely, with no backup ever taken and a future one always on screen.
+  Neither can revert a claim into the past — the claim's whole property is
   `next_backup_at > now` and `calculateNextBackupAt` returns a future slot, so
-  one future value gives way to another. Every other drift (retention, folder)
+  a claimed row stays un-due. Every other drift (retention, folder)
   only fills in a row that has none (`COALESCE(next_backup_at, …)`). Carrying
   the old value forward unconditionally ran the next backup on the schedule the
   operator had just replaced — up to a week late on `weekly` — with the status
