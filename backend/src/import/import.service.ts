@@ -82,6 +82,7 @@ import { ImportEntityCreatorService } from "./import-entity-creator.service";
 import { ImportPostProcessingService } from "./import-post-processing.service";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
 import { indexInvestmentTransfers } from "./investment-transfer-match";
+import { pairFileTransfers } from "./qif-transfer-pairing";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
 import { orderByDateStable } from "../common/date-order.util";
 import { Security } from "../securities/entities/security.entity";
@@ -522,6 +523,25 @@ export class ImportService {
           accountMap,
         );
 
+        // Each account dates its own side of a transfer, so the two sides are
+        // paired before the first row is written (issue #3336).
+        const transferPartnerDates = pairFileTransfers(
+          result.accountBlocks.flatMap((block) => {
+            const accountId = accountNameToId.get(block.accountName);
+            return accountId
+              ? [
+                  {
+                    accountId,
+                    isInvestment: block.accountType === "INVESTMENT",
+                    rows: block.transactions,
+                  },
+                ]
+              : [];
+          }),
+          accountMap,
+          new Map(allUserAccounts.map((a) => [a.id, a.currencyCode])),
+        );
+
         // Step 6: Import transactions per account block
         for (const block of result.accountBlocks) {
           let accountId = accountNameToId.get(block.accountName);
@@ -602,6 +622,7 @@ export class ImportService {
             heldExternalIds: new Map(),
             importRules,
             investmentTransfers,
+            transferPartnerDates,
           };
 
           // The parse left these records out; the result names them.

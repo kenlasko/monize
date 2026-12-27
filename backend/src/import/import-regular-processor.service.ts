@@ -38,6 +38,7 @@ import {
   estimatedLegStatus,
   PROVISIONAL_LEG_SQL,
 } from "./import-provisional-leg";
+import { otherLegDate } from "./qif-transfer-pairing";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import {
   applyFxConversion,
@@ -642,6 +643,7 @@ export class ImportRegularProcessorService {
       "split",
     );
     const linkedAmount = leg.amount;
+    const linkedDate = otherLegDate(ctx, split, qifTx.date);
 
     // Check for existing linked transaction
     // Exclude transactions already linked to the current transaction (savedTx)
@@ -663,7 +665,7 @@ export class ImportRegularProcessorService {
       .andWhere("t.account_id = :accountId", {
         accountId: splitTransferAccountId,
       })
-      .andWhere("t.transaction_date = :date", { date: qifTx.date })
+      .andWhere("t.transaction_date = :date", { date: linkedDate })
       .andWhere("t.amount = :amount", { amount: linkedAmount })
       .andWhere("t.is_transfer = true")
       .andWhere(
@@ -725,7 +727,7 @@ export class ImportRegularProcessorService {
     const linkedSplitTx = ctx.manager.create(Transaction, {
       userId: ctx.userId,
       accountId: splitTransferAccountId,
-      transactionDate: qifTx.date,
+      transactionDate: linkedDate,
       amount: linkedAmount,
       // A plain transfer leg with no QIF payee is persisted blank (issue
       // #1214) -- the display resolves "Transfer from <account>" from the
@@ -1054,7 +1056,7 @@ export class ImportRegularProcessorService {
     const linkedTx = ctx.manager.create(Transaction, {
       userId: ctx.userId,
       accountId: transferAccountId,
-      transactionDate: qifTx.date,
+      transactionDate: otherLegDate(ctx, qifTx, qifTx.date),
       amount: leg.amount,
       payeeName: linkedPayeeName,
       description: qifTx.memo || null,

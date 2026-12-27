@@ -63,6 +63,7 @@ import {
   TransferLegs,
 } from "./import-cross-currency-transfer";
 import { qifCashOnlySign, qifInvestmentAction } from "./qif-investment-actions";
+import { otherLegDate } from "./qif-transfer-pairing";
 import {
   isOptionEventAction,
   typeImportedOptionEventSecurity,
@@ -615,7 +616,7 @@ export class ImportInvestmentProcessorService {
         own,
         target,
       );
-      if (legs) await this.writeTransfer(ctx, qifTx.date, legs);
+      if (legs) await this.writeTransfer(ctx, qifTx, legs);
       return;
     }
 
@@ -669,7 +670,7 @@ export class ImportInvestmentProcessorService {
         amount: roundMoney(-cashAmount, decimals),
         exchangeRate: 1,
       };
-      await this.writeTransfer(ctx, qifTx.date, { own, other });
+      await this.writeTransfer(ctx, qifTx, { own, other });
       return;
     }
 
@@ -698,18 +699,25 @@ export class ImportInvestmentProcessorService {
     ctx.importResult.imported++;
   }
 
-  /** Write both legs of a transfer, linked both ways, as one imported row. */
+  /**
+   * Write both legs of a transfer, linked both ways, as one imported row, each
+   * at the date its own account's block of the file gives it.
+   */
   private async writeTransfer(
     ctx: ImportContext,
-    date: string,
+    qifTx: any,
     { own, other }: TransferLegs,
   ): Promise<void> {
-    const ownId = await this.writeCashRow(ctx, date, own, { isTransfer: true });
-    ctx.affectedAccountIds.add(other.accountId);
-    const otherId = await this.writeCashRow(ctx, date, other, {
+    const ownId = await this.writeCashRow(ctx, qifTx.date, own, {
       isTransfer: true,
-      linkedTransactionId: ownId,
     });
+    ctx.affectedAccountIds.add(other.accountId);
+    const otherId = await this.writeCashRow(
+      ctx,
+      otherLegDate(ctx, qifTx, qifTx.date),
+      other,
+      { isTransfer: true, linkedTransactionId: ownId },
+    );
     await ctx.manager.update(Transaction, ownId, {
       linkedTransactionId: otherId,
     });

@@ -1,0 +1,325 @@
+import { DataSource } from "typeorm";
+import { withUserContext } from "@/common/db/with-context";
+import { ImportModule } from "@/import/import.module";
+import { ImportService } from "@/import/import.service";
+import {
+  cleanTables,
+  createEnforcedIntegrationModule,
+  createTestUserDirect,
+  EnforcedIntegrationHarness,
+} from "../helpers/integration-setup";
+
+/**
+ * A multi-account QIF file whose two accounts date one transfer differently
+ * (issue #3336): each keeps its institution's own posting date. The transfer is
+ * recorded once, each leg at the date its own account states, whichever block
+ * comes first.
+ */
+describe("QIF transfers dated differently by their two accounts (integration)", () => {
+  jest.setTimeout(180000);
+
+  let harness: EnforcedIntegrationHarness;
+  let db: DataSource;
+  let importer: ImportService;
+  let userId: string;
+
+  beforeAll(async () => {
+    harness = await createEnforcedIntegrationModule([ImportModule]);
+    db = harness.owner;
+    importer = harness.module.get(ImportService);
+  });
+
+  afterAll(async () => {
+    await harness.close();
+  });
+
+  beforeEach(async () => {
+    await cleanTables(db, [
+      "action_history",
+      "holdings",
+      "investment_transactions",
+      "transaction_splits",
+      "transactions",
+      "monthly_account_balances",
+      "securities",
+      "accounts",
+      "categories",
+      "payees",
+      "users",
+    ]);
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    userId = (await createTestUserDirect(db)).id;
+  });
+
+  type Name = "Checking" | "Visa" | "Broker";
+  const TYPES: Record<Name, string> = {
+    Checking: "Bank",
+    Visa: "CCard",
+    Broker: "Invst",
+  };
+  const record = (...lines: string[]) => [...lines, "^", ""].join("\n");
+  const transfer = (day: number, amount: number, other: Name, payee = "") =>
+    record(`D1/${day}'24`, `T${amount}.00`, `P${payee}`, `L[${other}]`);
+  const block = (name: Name, ...records: string[]) =>
+    record("!Account", `N${name}`, `T${TYPES[name]}`) +
+    `!Type:${TYPES[name]}\n${records.join("")}`;
+
+  const importFile = (...blocks: string[]) =>
+    withUserContext(userId, () =>
+      importer.importQifMultiAccountFile(userId, {
+        content: blocks.join(""),
+        currencyCode: "USD",
+        dateFormat: "MM/DD/YYYY",
+      } as never),
+    );
+  const importInto = async (name: Name, other: Name, records: string) => {
+    const idOf = async (account: Name): Promise<string> =>
+      (await db.query(`SELECT id FROM accounts WHERE name = $1`, [account]))[0]
+        .id;
+    const dto = {
+      content: `!Type:${TYPES[name]}\n${records}`,
+      accountId: await idOf(name),
+      categoryMappings: [],
+      accountMappings: [{ originalName: other, accountId: await idOf(other) }],
+      dateFormat: "MM/DD/YYYY",
+    };
+    return withUserContext(userId, () =>
+      importer.importQifFile(userId, dto as never),
+    );
+  };
+
+  interface Row {
+    id: string;
+    account: string;
+    day: string;
+    amount: number;
+    is_transfer: boolean;
+    is_split: boolean;
+    linked_id: string | null;
+  }
+  const rows = (): Promise<Row[]> =>
+    db.query(
+      `SELECT t.id, a.name AS account,
+              TO_CHAR(t.transaction_date, 'FMDD') AS day,
+              t.amount::float8 AS amount, t.is_transfer, t.is_split,
+              t.linked_transaction_id AS linked_id
+         FROM transactions t JOIN accounts a ON a.id = t.account_id
+        ORDER BY t.transaction_date, a.name, t.amount, t.id`,
+    );
+  /** Every row as "account day amount". */
+  const ledger = async () =>
+    (await rows()).map((r) => `${r.account} ${r.day} ${r.amount}`);
+  /** Each plain transfer once: "from day -> to day amount", linked both ways. */
+  const transfers = async () => {
+    const all = await rows();
+    const byId = new Map(all.map((r) => [r.id, r]));
+    return all
+      .filter((r) => r.is_transfer && r.amount < 0)
+      .map((from) => {
+        const to = byId.get(from.linked_id ?? "");
+        expect(to?.linked_id).toBe(from.id);
+        expect(to?.amount).toBe(-from.amount);
+        return `${from.account} ${from.day} -> ${to?.account} ${to?.day} ${to?.amount}`;
+      });
+  };
+  const balances = async (): Promise<Record<string, number>> => {
+    const found: { name: string; balance: number; ledger: number }[] =
+      await db.query(
+        `SELECT a.name, a.current_balance::float8 AS balance,
+                (a.opening_balance + COALESCE(SUM(t.amount), 0))::float8 AS ledger
+           FROM accounts a LEFT JOIN transactions t ON t.account_id = a.id
+          GROUP BY a.id ORDER BY a.name`,
+      );
+    for (const account of found) expect(account.balance).toBe(account.ledger);
+    return Object.fromEntries(found.map((a) => [a.name, a.balance]));
+  };
+
+  /** The blocks in both orders: nothing may depend on which is read first. */
+  const eitherOrder: [string, (blocks: string[]) => string[]][] = [
+    ["paying account first", (blocks) => blocks],
+    ["receiving account first", (blocks) => [...blocks].reverse()],
+  ];
+
+  describe.each(eitherOrder)("%s", (_label, ordered) => {
+    it("records the payment once, each leg at its own account's date", async () => {
+      const file = ordered([
+        block(
+          "Checking",
+          record("D1/1'24", "T1,000.00", "POpening Balance", "L[Checking]"),
+          transfer(10, -100, "Visa", "Card Payment"),
+        ),
+        block("Visa", transfer(12, 100, "Checking", "Payment Received")),
+      ]);
+      const result = await importFile(...file);
+
+      expect(result.errorMessages).toEqual([]);
+      expect(result.imported).toBe(1);
+      expect(result.skippedRows.map((r) => r.reason)).toEqual([
+        "duplicateTransfer",
+      ]);
+      expect(await transfers()).toEqual(["Checking 10 -> Visa 12 100"]);
+      expect(await rows()).toHaveLength(2);
+      expect(await balances()).toEqual({ Checking: 900, Visa: 100 });
+    });
+
+    it("keeps repeats of one amount apart, late or not", async () => {
+      // Weekly payments that post four days late: the 5th is nearer the 8th
+      // than the 1st. The one on the 29th has no other side in the file.
+      const result = await importFile(
+        ...ordered([
+          block(
+            "Checking",
+            ...[1, 8, 15, 29].map((day) => transfer(day, -50, "Visa")),
+          ),
+          block(
+            "Visa",
+            ...[5, 12, 19].map((day) => transfer(day, 50, "Checking")),
+          ),
+        ]),
+      );
+
+      expect(result.errors).toBe(0);
+      expect(await transfers()).toEqual([
+        "Checking 1 -> Visa 5 50",
+        "Checking 8 -> Visa 12 50",
+        "Checking 15 -> Visa 19 50",
+        "Checking 29 -> Visa 29 50",
+      ]);
+      expect(await balances()).toEqual({ Checking: -200, Visa: 200 });
+    });
+
+    it("counts equal payments of one day once each when one has no other side", async () => {
+      await importFile(
+        ...ordered([
+          block(
+            "Checking",
+            transfer(10, -50, "Visa"),
+            transfer(10, -50, "Visa"),
+          ),
+          block("Visa", transfer(12, 50, "Checking")),
+        ]),
+      );
+
+      expect((await transfers()).sort()).toEqual([
+        "Checking 10 -> Visa 10 50",
+        "Checking 10 -> Visa 12 50",
+      ]);
+      expect(await balances()).toEqual({ Checking: -100, Visa: 100 });
+    });
+
+    it("records a split's transfer line once", async () => {
+      await importFile(
+        ...ordered([
+          block(
+            "Checking",
+            record(
+              "D1/10'24",
+              "T-100.00",
+              "LFood",
+              "SFood",
+              "$-40.00",
+              "S[Visa]",
+              "$-60.00",
+            ),
+          ),
+          block("Visa", transfer(12, 60, "Checking")),
+        ]),
+      );
+
+      expect(await ledger()).toEqual(["Checking 10 -100", "Visa 12 60"]);
+      const [parent, leg] = await rows();
+      expect(parent.is_split).toBe(true);
+      const lines = await db.query(
+        `SELECT transaction_id, linked_transaction_id
+           FROM transaction_splits WHERE linked_transaction_id IS NOT NULL`,
+      );
+      expect(lines).toEqual([
+        { transaction_id: parent.id, linked_transaction_id: leg.id },
+      ]);
+      expect(await balances()).toEqual({ Checking: -100, Visa: 60 });
+    });
+
+    it("records two lines of a split once when the other account shows their total", async () => {
+      await importFile(
+        ...ordered([
+          block(
+            "Checking",
+            record(
+              "D1/10'24",
+              "T-100.00",
+              "LFood",
+              "SFood",
+              "$-10.00",
+              "S[Visa]",
+              "$-50.00",
+              "S[Visa]",
+              "$-40.00",
+            ),
+          ),
+          block("Visa", transfer(12, 90, "Checking")),
+        ]),
+      );
+
+      expect(await ledger()).toEqual([
+        "Checking 10 -100",
+        "Visa 12 40",
+        "Visa 12 50",
+      ]);
+      expect(await balances()).toEqual({ Checking: -100, Visa: 90 });
+    });
+
+    it("records an investment account's cash transfer once", async () => {
+      await importFile(
+        ...ordered([
+          block("Checking", transfer(10, -500, "Broker")),
+          block(
+            "Broker",
+            record("D1/12'24", "NXIn", "T500.00", "L[Checking]", "$500.00"),
+          ),
+        ]),
+      );
+
+      expect(await transfers()).toEqual([
+        "Checking 10 -> Broker - Cash 12 500",
+      ]);
+      expect(await balances()).toEqual({
+        "Broker - Brokerage": 0,
+        "Broker - Cash": 500,
+        Checking: -500,
+      });
+    });
+
+    it("recognises the transfer when either account is imported again", async () => {
+      const paid = transfer(10, -100, "Visa", "Card Payment");
+      const received = transfer(12, 100, "Checking", "Payment Received");
+      const file = ordered([block("Checking", paid), block("Visa", received)]);
+      await importFile(...file);
+      const before = await rows();
+
+      for (const again of [
+        () => importFile(...file),
+        () => importInto("Checking", "Visa", paid),
+        () => importInto("Visa", "Checking", received),
+      ]) {
+        expect((await again()).imported).toBe(0);
+        expect(await rows()).toEqual(before);
+        expect(await balances()).toEqual({ Checking: -100, Visa: 100 });
+      }
+    });
+  });
+
+  it("does not join two transfers more than a week apart", async () => {
+    await importFile(
+      block("Checking", transfer(10, -100, "Visa")),
+      block("Visa", transfer(18, 100, "Checking")),
+    );
+
+    expect(await transfers()).toEqual([
+      "Checking 10 -> Visa 10 100",
+      "Checking 18 -> Visa 18 100",
+    ]);
+  });
+});

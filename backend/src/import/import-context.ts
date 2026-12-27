@@ -24,6 +24,7 @@ import {
 } from "./dto/import.dto";
 import type { InvestmentTransferIndex } from "./investment-transfer-match";
 import type { HeldBankRow } from "./ofx-external-id";
+import type { TransferPartnerDates } from "./qif-transfer-pairing";
 import {
   BondProgramCache,
   inferSeriesForDate,
@@ -155,6 +156,12 @@ export interface ImportContext {
    * service for an investment file, before its first row.
    */
   investmentTransfers?: InvestmentTransferIndex;
+  /**
+   * The date the other account's block states for each transfer of a
+   * multi-account file (`pairFileTransfers`), read through `otherLegDate`.
+   * Absent for a file that holds one account.
+   */
+  transferPartnerDates?: TransferPartnerDates;
   /** Created by the investment processor on its first row (see `ImportBondState`). */
   bond?: ImportBondState;
 }
