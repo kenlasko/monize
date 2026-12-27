@@ -49,6 +49,7 @@ import {
 } from "./portfolio-summary-memo";
 import { mapWithConcurrency } from "../common/concurrency.util";
 import { addDaysYMD, formatDateYMD, todayYMD } from "../common/date-utils";
+import { readableAccountsKey } from "../common/request-context";
 import {
   presetEarliestDate,
   presetWindowStart,
@@ -65,7 +66,10 @@ import {
   readerToday,
   USER_DATED_PRICE_SOURCES,
 } from "./latest-price.util";
-import { loadValuedInvestmentAccounts } from "./investment-scope.util";
+import {
+  loadValuedInvestmentAccounts,
+  missingLinkedHalves,
+} from "./investment-scope.util";
 import { isOptionPastExpiry } from "./option-expiry.util";
 import {
   keepNewestSession,
@@ -2420,7 +2424,8 @@ export class PortfolioService {
    * a single total per grid bar.
    *
    * Results are cached in-memory for 60 seconds keyed by
-   * `userId|range|accountIds|currency` (via loadIntradayData) to absorb double
+   * `userId|range|accountIds|currency` and the accounts the reader may open
+   * (via loadIntradayData) to absorb double
    * clicks and the frontend's optimistic refresh.
    */
   async getIntradayValueSeries(
@@ -3815,7 +3820,7 @@ export class PortfolioService {
     today: string,
   ): string {
     const acctPart = (accountIds ?? []).slice().sort().join(",");
-    return `${userId}|${range}|${acctPart}|${displayCurrency}|${today}`;
+    return `${userId}|${range}|${acctPart}|${displayCurrency}|${today}${readableAccountsKey()}`;
   }
 
   // ---------------------------------------------------------------------------
@@ -3833,7 +3838,8 @@ export class PortfolioService {
   }
 
   /**
-   * Resolve investment accounts, including linked pairs when filtering by ID.
+   * Resolve investment accounts, including linked pairs when filtering by ID
+   * (the halves the reader may open).
    */
   private async resolveAccounts(
     userId: string,
@@ -3858,17 +3864,9 @@ export class PortfolioService {
         },
       }),
     );
-    // Resolve linked pairs
-    const resolvedIds = new Set<string>(requestedAccounts.map((a) => a.id));
-    for (const account of requestedAccounts) {
-      if (account.linkedAccountId) {
-        resolvedIds.add(account.linkedAccountId);
-      }
-    }
-    // Fetch any linked accounts that weren't in the original request
-    const linkedOnly = [...resolvedIds].filter(
-      (id) => !requestedAccounts.some((a) => a.id === id),
-    );
+    // Fetch the linked halves that weren't in the original request, and that
+    // the reader may open.
+    const linkedOnly = missingLinkedHalves(requestedAccounts);
     if (linkedOnly.length > 0) {
       const linkedAccounts = await withScopedDb(this.dataSource, (m) =>
         m.getRepository(Account).find({

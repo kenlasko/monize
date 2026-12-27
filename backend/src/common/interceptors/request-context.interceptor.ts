@@ -125,7 +125,13 @@ export class RequestContextInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<Request>();
     const user = (
       request as unknown as {
-        user?: { id?: string; realUserId?: string; pat?: unknown };
+        user?: {
+          id?: string;
+          realUserId?: string;
+          pat?: unknown;
+          isActing?: boolean;
+          readableAccountIds?: readonly string[];
+        };
       }
     ).user;
     const userId: string | undefined = user?.id;
@@ -162,6 +168,11 @@ export class RequestContextInterceptor implements NestInterceptor {
                 source,
                 // The authenticated actor (the delegate while one acts).
                 ...(userId ? { actorUserId: realUserId } : {}),
+                // What an acting delegate may open. Unknown reads as none,
+                // never as "no limit".
+                ...(user?.isActing
+                  ? { readableAccountIds: user.readableAccountIds ?? [] }
+                  : {}),
               },
               () => {
                 next.handle().subscribe({

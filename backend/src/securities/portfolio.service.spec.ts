@@ -910,6 +910,29 @@ describe("PortfolioService", () => {
         });
       });
 
+      it("does not fetch a linked half an acting delegate cannot read, and answers again when the grant is added", async () => {
+        accountsRepository.find.mockImplementation(async (options) =>
+          JSON.stringify(options?.where?.id ?? "").includes("acct-cash-1")
+            ? [mockCashAccount]
+            : [mockBrokerageAccount],
+        );
+        holdingsRepository.find.mockResolvedValue([]);
+        securityPriceRepository.query.mockResolvedValue([]);
+        const summaryFor = (readableAccountIds: string[]) =>
+          requestContextStorage.run(
+            { userId, realUserId: "delegate-1", readableAccountIds },
+            () => service.getPortfolioSummary(userId, ["acct-brokerage-1"]),
+          );
+
+        const alone = await summaryFor(["acct-brokerage-1"]);
+        expect(alone.totalCashValue).toBe(0);
+        expect(alone.holdingsByAccount[0].cashAccountId).toBeNull();
+
+        // Same reader and request inside the memo's minute, one grant more.
+        const both = await summaryFor(["acct-brokerage-1", "acct-cash-1"]);
+        expect(both.totalCashValue).toBe(5000);
+      });
+
       it("does not fetch linked accounts if all are already included", async () => {
         accountsRepository.find
           .mockResolvedValueOnce([mockBrokerageAccount, mockCashAccount])

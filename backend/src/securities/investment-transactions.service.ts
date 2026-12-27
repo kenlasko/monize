@@ -34,6 +34,7 @@ import {
   LockedInvestmentTransactionRow,
 } from "../common/db/locks";
 import { lockUnchangedInvestmentRow } from "./investment-row-lock.util";
+import { missingLinkedHalves } from "./investment-scope.util";
 import {
   applyVoidTransitionToMirrorLeg,
   assertInvestmentCashLegsNotSplit,
@@ -4989,7 +4990,7 @@ export class InvestmentTransactionsService {
 
   /**
    * The account ids a register query runs over: the ones asked for, plus each
-   * one's linked ledger.
+   * one's linked ledger where the reader may open it.
    *
    * An investment account is a pair, and its trades live on the brokerage half
    * while the cash they settle into lives on the other -- so a register scoped
@@ -5003,14 +5004,8 @@ export class InvestmentTransactionsService {
     accountIds?: string[],
   ): Promise<string[] | undefined> {
     if (!accountIds || accountIds.length === 0) return undefined;
-    const resolvedIds = new Set<string>(accountIds);
     const accounts = await this.accountsService.findByIds(userId, accountIds);
-    for (const acct of accounts) {
-      if (acct.linkedAccountId) {
-        resolvedIds.add(acct.linkedAccountId);
-      }
-    }
-    return [...resolvedIds];
+    return [...new Set([...accountIds, ...missingLinkedHalves(accounts)])];
   }
 
   /**
@@ -5353,15 +5348,10 @@ export class InvestmentTransactionsService {
       endDate?: string;
     } = {},
   ): Promise<RealizedGainEntry[]> {
-    let accountIds = opts.accountIds;
-    if (accountIds && accountIds.length > 0) {
-      const resolvedIds = new Set<string>(accountIds);
-      const accounts = await this.accountsService.findByIds(userId, accountIds);
-      for (const acct of accounts) {
-        if (acct.linkedAccountId) resolvedIds.add(acct.linkedAccountId);
-      }
-      accountIds = [...resolvedIds];
-    }
+    const accountIds = await this.resolveRegisterAccountIds(
+      userId,
+      opts.accountIds,
+    );
 
     return this.portfolioCalculationService.calculateRealizedGains(userId, {
       accountIds,
@@ -5384,15 +5374,10 @@ export class InvestmentTransactionsService {
       endDate: string;
     },
   ): Promise<CapitalGainEntry[]> {
-    let accountIds = opts.accountIds;
-    if (accountIds && accountIds.length > 0) {
-      const resolvedIds = new Set<string>(accountIds);
-      const accounts = await this.accountsService.findByIds(userId, accountIds);
-      for (const acct of accounts) {
-        if (acct.linkedAccountId) resolvedIds.add(acct.linkedAccountId);
-      }
-      accountIds = [...resolvedIds];
-    }
+    const accountIds = await this.resolveRegisterAccountIds(
+      userId,
+      opts.accountIds,
+    );
 
     return this.portfolioCalculationService.calculateCapitalGainsByMonth(
       userId,
@@ -5416,15 +5401,10 @@ export class InvestmentTransactionsService {
       endDate: string;
     },
   ): Promise<CapitalGainEntry[]> {
-    let accountIds = opts.accountIds;
-    if (accountIds && accountIds.length > 0) {
-      const resolvedIds = new Set<string>(accountIds);
-      const accounts = await this.accountsService.findByIds(userId, accountIds);
-      for (const acct of accounts) {
-        if (acct.linkedAccountId) resolvedIds.add(acct.linkedAccountId);
-      }
-      accountIds = [...resolvedIds];
-    }
+    const accountIds = await this.resolveRegisterAccountIds(
+      userId,
+      opts.accountIds,
+    );
 
     return this.portfolioCalculationService.calculateCapitalGainsByDay(userId, {
       accountIds,
@@ -5456,15 +5436,10 @@ export class InvestmentTransactionsService {
       groupBy?: LlmCapitalGainsGroupBy;
     },
   ): Promise<LlmCapitalGainsResult> {
-    let accountIds = options.accountIds;
-    if (accountIds && accountIds.length > 0) {
-      const resolvedIds = new Set<string>(accountIds);
-      const accounts = await this.accountsService.findByIds(userId, accountIds);
-      for (const acct of accounts) {
-        if (acct.linkedAccountId) resolvedIds.add(acct.linkedAccountId);
-      }
-      accountIds = [...resolvedIds];
-    }
+    const accountIds = await this.resolveRegisterAccountIds(
+      userId,
+      options.accountIds,
+    );
 
     const raw =
       await this.portfolioCalculationService.calculateCapitalGainsByMonth(
@@ -7700,16 +7675,11 @@ export class InvestmentTransactionsService {
         .leftJoinAndSelect("it.security", "security")
         .where("it.userId = :userId", { userId });
 
-      if (options.accountIds && options.accountIds.length > 0) {
-        const resolvedIds = new Set<string>(options.accountIds);
-        const accounts = await this.accountsService.findByIds(
-          userId,
-          options.accountIds,
-        );
-        for (const acct of accounts) {
-          if (acct.linkedAccountId) resolvedIds.add(acct.linkedAccountId);
-        }
-        const allIds = [...resolvedIds];
+      const allIds = await this.resolveRegisterAccountIds(
+        userId,
+        options.accountIds,
+      );
+      if (allIds) {
         query.andWhere("it.accountId IN (:...allIds)", { allIds });
       }
 
@@ -7916,18 +7886,8 @@ export class InvestmentTransactionsService {
         .where("it.userId = :userId", { userId })
         .andWhere("it.status != 'VOID'");
 
-      if (accountIds && accountIds.length > 0) {
-        const resolvedIds = new Set<string>(accountIds);
-        const accounts = await this.accountsService.findByIds(
-          userId,
-          accountIds,
-        );
-        for (const acct of accounts) {
-          if (acct.linkedAccountId) {
-            resolvedIds.add(acct.linkedAccountId);
-          }
-        }
-        const allIds = [...resolvedIds];
+      const allIds = await this.resolveRegisterAccountIds(userId, accountIds);
+      if (allIds) {
         query.andWhere("it.accountId IN (:...allIds)", { allIds });
       }
 

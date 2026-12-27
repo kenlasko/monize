@@ -1,5 +1,6 @@
 import { FxAggregate } from "../common/fx-aggregate";
 import { FxConversion } from "../common/fx-conversion";
+import { requestContextStorage } from "../common/request-context";
 import { SectorWeightingService } from "./sector-weighting.service";
 import { Security } from "./entities/security.entity";
 import { Holding } from "./entities/holding.entity";
@@ -1656,6 +1657,36 @@ describe("SectorWeightingService", () => {
         brokerage,
         cashAccount,
       ]);
+    });
+
+    // Issue #3332: the brokerage's 1,000 answered 1,500 to a delegate who
+    // cannot open the cash account.
+    it("leaves the cash half out for a delegate who cannot read it", async () => {
+      accountsRepo.find.mockImplementation(async (options) =>
+        JSON.stringify(options?.where?.id ?? "").includes("acct-c")
+          ? [cashAccount]
+          : [brokerage],
+      );
+      calcService.categoriseAccounts.mockImplementation(
+        (accounts: { id: string }[]) => ({
+          cashAccounts: accounts.filter((a) => a.id === "acct-c"),
+          brokerageAccounts: accounts.filter((a) => a.id === "acct-b"),
+          standaloneAccounts: [],
+          holdingsAccountIds: ["acct-b"],
+        }),
+      );
+      holdCashEtf();
+      cashOf(500);
+      const totalFor = async (readableAccountIds: string[]) =>
+        (
+          await requestContextStorage.run(
+            { userId: "user-1", realUserId: "delegate-1", readableAccountIds },
+            () => service.getAssetClassWeightings("user-1", ["acct-b"]),
+          )
+        ).totalPortfolioValue;
+
+      await expect(totalFor(["acct-b"])).resolves.toBe(1000);
+      await expect(totalFor(["acct-b", "acct-c"])).resolves.toBe(1500);
     });
 
     it("covers the holdings too when only the cash half of a pair is named", async () => {

@@ -1,4 +1,7 @@
-import { getRequestContext } from "../common/request-context";
+import {
+  getRequestContext,
+  readableAccountsKey,
+} from "../common/request-context";
 import { dailyInvestmentsInFlight } from "../net-worth/daily-investments-in-flight";
 
 /**
@@ -69,7 +72,8 @@ function isExpired(entry: MemoEntry, now: number): boolean {
  * ambient identity. The last one matters because a delegate acting on an
  * owner's accounts reads under the delegate's RLS identity: the answer it
  * computes is not necessarily the answer the owner's own request would compute,
- * so the two must not share an entry.
+ * so the two must not share an entry. Nor may two answers computed under
+ * different grants: which linked halves were added depends on them.
  */
 export function buildPortfolioSummaryMemoKey(
   userId: string,
@@ -84,7 +88,7 @@ export function buildPortfolioSummaryMemoKey(
   const identity = ctx?.system
     ? "system"
     : `${ctx?.userId ?? "-"}:${ctx?.realUserId ?? "-"}`;
-  return `${userId}|${scope}|${reportingCurrency}|${identity}`;
+  return `${userId}|${scope}|${reportingCurrency}|${identity}${readableAccountsKey()}`;
 }
 
 /**

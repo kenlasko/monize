@@ -10,6 +10,7 @@ import {
   setPortfolioSummaryBroadcast,
 } from "./portfolio-summary-memo";
 import { withSystemContext, withUserContext } from "../common/db/with-context";
+import { requestContextStorage } from "../common/request-context";
 
 const UUID_A = "11111111-1111-4111-8111-111111111111";
 const UUID_B = "22222222-2222-4222-8222-222222222222";
@@ -65,6 +66,16 @@ describe("portfolio summary memo", () => {
         buildPortfolioSummaryMemoKey(UUID_A, ["acct-1"], "CAD"),
       );
       expect(asOwner).not.toBe(asDelegate);
+    });
+
+    it("separates one delegate's answers under different grants", () => {
+      const keyWith = (readableAccountIds: string[]) =>
+        requestContextStorage.run(
+          { userId: UUID_A, realUserId: UUID_B, readableAccountIds },
+          () => buildPortfolioSummaryMemoKey(UUID_A, ["acct-1"], "CAD"),
+        );
+      expect(keyWith(["acct-1"])).not.toBe(keyWith(["acct-1", "acct-2"]));
+      expect(keyWith(["acct-2", "acct-1"])).toBe(keyWith(["acct-1", "acct-2"]));
     });
   });
 

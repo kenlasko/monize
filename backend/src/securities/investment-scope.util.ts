@@ -1,6 +1,7 @@
 import type { EntityManager } from "typeorm";
 import { Account, AccountType } from "../accounts/entities/account.entity";
 import { accountCarriesBalanceSql } from "../accounts/account-carries-balance";
+import { getRequestContext } from "../common/request-context";
 
 /**
  * Which accounts an investment question is about.
@@ -15,7 +16,33 @@ import { accountCarriesBalanceSql } from "../accounts/account-carries-balance";
  * what "this portfolio" means.
  *
  * Resolved in one statement rather than a round trip per id.
+ *
+ * The widening adds an account the request did not name, so it adds only one
+ * the reader may open (`openableByReader`): a delegate granted one half of a
+ * pair gets that half alone, and an owner gets the pair (INV-DELEGATION-002).
  */
+
+/**
+ * `ids` without the accounts an acting delegate may not read. Unchanged when
+ * nothing narrows the reader (an owner, a cron).
+ */
+export function openableByReader(ids: Iterable<string>): string[] {
+  const readable = getRequestContext()?.readableAccountIds;
+  if (readable === undefined) return [...ids];
+  const allowed = new Set(readable);
+  return [...ids].filter((id) => allowed.has(id));
+}
+
+/** The linked halves `accounts` lack and the reader may open. */
+export function missingLinkedHalves(
+  accounts: ReadonlyArray<Pick<Account, "id" | "linkedAccountId">>,
+): string[] {
+  const present = new Set(accounts.map((a) => a.id));
+  const linked = accounts
+    .map((a) => a.linkedAccountId)
+    .filter((id): id is string => !!id && !present.has(id));
+  return openableByReader(new Set(linked));
+}
 
 /** Runs one parameterized statement; supplied by the caller's scoped door. */
 export type InvestmentScopeQuery = (
@@ -24,7 +51,8 @@ export type InvestmentScopeQuery = (
 ) => Promise<Array<{ id: string }>>;
 
 /**
- * The requested accounts plus their linked pairs, deduplicated.
+ * The requested accounts plus the linked pairs the reader may open,
+ * deduplicated.
  *
  * Returns an empty array when nothing matched, which callers read as "no scope"
  * and answer emptily -- never as "every account", which is what an undefined
@@ -49,7 +77,7 @@ export async function resolveInvestmentScopeAccountIds(
            )`,
     [accountIds, userId],
   );
-  return [...new Set(resolved.map((a) => a.id))];
+  return openableByReader(new Set(resolved.map((a) => a.id)));
 }
 
 /**
