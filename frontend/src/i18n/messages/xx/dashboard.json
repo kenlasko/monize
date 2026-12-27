@@ -51,8 +51,10 @@
       "metaWithPayee": "[XX-{payee} · {manual, select, true {paid by hand} other {posts automatically}}-XX]",
       "record": "[XX-{kind, select, deposit {Record deposit} transfer {Record transfer} reminder {Record it} other {Record payment}}-XX]"
     },
-    "revealFigure": "[XX-Show {name}-XX]",
-    "hideFigure": "[XX-Hide {name}-XX]"
+    "showAmounts": "[XX-Show the amounts in this section-XX]",
+    "hideAmounts": "[XX-Hide the amounts in this section-XX]",
+    "amountHidden": "[XX-(amount hidden)-XX]",
+    "historyLabelHidden": "[XX-Net worth by month, amounts hidden-XX]"
   },
   "trivia": {
     "title": "[XX-Trivia-XX]",
@@ -574,7 +576,7 @@
       "description": "[XX-The opening figures and chart under the greeting: your net worth, your portfolio, or Auto to alternate between them every minute.-XX]",
       "show": "[XX-Show the dashboard hero-XX]",
       "maskHeadline": "[XX-Hide the figures at the start of every visit-XX]",
-      "maskHeadlineScope": "[XX-Net worth and the portfolio value open hidden each time, even if you showed them last time. The eye beside a figure hides or shows it at any time. Applies to this browser only, so a phone can hide them while a computer shows them.-XX]",
+      "maskHeadlineScope": "[XX-Every amount in the hero opens hidden each time, even if you showed them last time: the large figure, the figures around it and the values on the chart. The widgets below keep showing theirs. The eye beside the large figure hides or shows them at any time. Applies to this browser only, so a phone can hide them while a computer shows them.-XX]",
       "range": "[XX-Chart-XX]",
       "set": "[XX-Show-XX]",
       "sets": {

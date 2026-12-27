@@ -5,6 +5,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import {
   HeroCaption,
+  HeroFigure,
   HeroFigureSkeleton,
   HeroHeadline,
   HeroLayout,
@@ -62,33 +63,39 @@ export function PortfolioHeroStandard({
           <HeroSubFigures>
             <span>
               {t.rich('hero.holdings', {
-                value: () =>
-                  holdings === null ? (
-                    unknown.holdings
-                  ) : (
-                    <PartialTotal total={holdings} displayCurrency={currency}>
-                      {formatCurrency(holdings.value, currency)}
-                    </PartialTotal>
-                  ),
+                value: () => (
+                  <HeroFigure>
+                    {holdings === null ? (
+                      unknown.holdings
+                    ) : (
+                      <PartialTotal total={holdings} displayCurrency={currency}>
+                        {formatCurrency(holdings.value, currency)}
+                      </PartialTotal>
+                    )}
+                  </HeroFigure>
+                ),
                 strong: heroStrong,
               })}
             </span>
             <span>
               {t.rich('hero.cash', {
-                value: () =>
-                  cash === null ? (
-                    unknown.cash
-                  ) : (
-                    <PartialTotal total={cash} displayCurrency={currency}>
-                      {formatCurrency(cash.value, currency)}
-                    </PartialTotal>
-                  ),
+                value: () => (
+                  <HeroFigure>
+                    {cash === null ? (
+                      unknown.cash
+                    ) : (
+                      <PartialTotal total={cash} displayCurrency={currency}>
+                        {formatCurrency(cash.value, currency)}
+                      </PartialTotal>
+                    )}
+                  </HeroFigure>
+                ),
                 strong: heroStrong,
               })}
             </span>
             <span data-testid="dashboard-hero-metric">
               {t.rich('hero.metricLine', {
-                value: () => <>{metric.value}</>,
+                value: () => <HeroFigure>{metric.value}</HeroFigure>,
                 metric: metric.name,
                 strong: heroStrong,
               })}

@@ -5,6 +5,8 @@ import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/20/solid';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { MoneyFigure } from '@/components/ui/MoneyFigure';
 import type { ConvertedTotal } from '@/lib/currency-total';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
+import { HeroFigure } from '../hero-parts';
 
 /**
  * The pieces the Folio and Pebble hero sets share, so the net worth and the
@@ -32,7 +34,9 @@ export function StatementFigure({
       }`}
     >
       <dt className="text-[11px] uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">{label}</dt>
-      <dd className="mt-0.5 text-[15px] text-gray-900 sm:text-lg dark:text-gray-100">{children}</dd>
+      <dd className="mt-0.5 text-[15px] text-gray-900 sm:text-lg dark:text-gray-100">
+        <HeroFigure>{children}</HeroFigure>
+      </dd>
     </div>
   );
 }
@@ -75,7 +79,7 @@ export function BlockFigure({
     <div data-testid={testId}>
       <dt className="text-gray-500 dark:text-gray-400">{label}</dt>
       <dd className="ui-display-figure text-[22px] font-semibold tracking-tight text-gray-900 dark:text-gray-50">
-        {children}
+        <HeroFigure>{children}</HeroFigure>
       </dd>
     </div>
   );
@@ -92,9 +96,18 @@ function ChangeMark({ up }: { up: boolean }) {
 
 /**
  * Folio's move under the headline: green or red text with a triangle. `up`
- * `null` is a figure that could not be worked out, in plain gray.
+ * `null` is a figure that could not be worked out, in plain gray; a measured one
+ * takes the same gray while the hero's amounts are hidden.
  */
 export function FolioChangeLine({ up, children }: { up: boolean | null; children: ReactNode }) {
+  const hidden = useHeroMaskStore((s) => s.hidden);
+  if (up !== null && hidden) {
+    return (
+      <FolioChangeLine up={null}>
+        <HeroFigure>{children}</HeroFigure>
+      </FolioChangeLine>
+    );
+  }
   if (up === null) {
     return (
       <div data-testid="dashboard-hero-pill" className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
@@ -118,9 +131,18 @@ export function FolioChangeLine({ up, children }: { up: boolean | null; children
 /**
  * Pebble's move under the headline, a pill on the block, which is dark in both
  * modes: the light end of red and green. `up` `null` is a figure that could
- * not be worked out.
+ * not be worked out; a measured one is drawn the same way while the hero's
+ * amounts are hidden.
  */
 export function PebbleChangePill({ up, children }: { up: boolean | null; children: ReactNode }) {
+  const hidden = useHeroMaskStore((s) => s.hidden);
+  if (up !== null && hidden) {
+    return (
+      <PebbleChangePill up={null}>
+        <HeroFigure>{children}</HeroFigure>
+      </PebbleChangePill>
+    );
+  }
   return (
     <div className="mt-3.5 flex">
       {up === null ? (

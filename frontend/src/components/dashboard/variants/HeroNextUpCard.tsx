@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { MoneyFigure } from '@/components/ui/MoneyFigure';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
+import { HeroFigure } from '../hero-parts';
 import type { HeroNextUp } from './dashboard-hero-view';
 
 const PILL =
@@ -12,7 +13,7 @@ const PILL =
 
 /**
  * The Pebble hero's accent card: the next scheduled occurrence, its amount
- * set large, and the way to record it. The accent is a fill under dark ink in
+ * set large (hidden with the hero's other amounts), and the way to record it. The accent is a fill under dark ink in
  * both modes (the companion palette's lime; any palette's light accent step).
  */
 export function HeroNextUpCard({ nextUp }: { nextUp: HeroNextUp }) {
@@ -34,11 +35,13 @@ export function HeroNextUpCard({ nextUp }: { nextUp: HeroNextUp }) {
           : t('hero.nextUp.meta', { manual: String(nextUp.manual) })}
       </p>
       <p className="ui-display-figure mt-auto pt-6 text-6xl font-bold leading-none tracking-tight">
-        {nextUp.amount === null ? (
-          <UnknownAmount />
-        ) : (
-          <MoneyFigure amount={Math.abs(nextUp.amount)} currencyCode={nextUp.currencyCode} display />
-        )}
+        <HeroFigure>
+          {nextUp.amount === null ? (
+            <UnknownAmount />
+          ) : (
+            <MoneyFigure amount={Math.abs(nextUp.amount)} currencyCode={nextUp.currencyCode} display />
+          )}
+        </HeroFigure>
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link

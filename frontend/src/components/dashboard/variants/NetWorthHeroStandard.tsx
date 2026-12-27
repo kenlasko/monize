@@ -2,11 +2,13 @@
 
 import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import {
   HeroAreaChart,
   HeroCaption,
+  HeroFigure,
   HeroFigureSkeleton,
   HeroHeadline,
   HeroLayout,
@@ -35,6 +37,7 @@ export function NetWorthHeroStandard({
 }: NetWorthHeroViewProps) {
   const t = useTranslations('dashboard');
   const { formatCurrency } = useNumberFormat();
+  const hideAmounts = useHeroMaskStore((s) => s.hidden);
 
   const pill =
     change === null ? null : change.known ? (
@@ -63,9 +66,11 @@ export function NetWorthHeroStandard({
             <span>
               {t.rich('hero.assets', {
                 value: () => (
-                  <PartialTotal total={assets} displayCurrency={currency} provisionalCount={provisional.assets}>
-                    {formatCurrency(assets.value)}
-                  </PartialTotal>
+                  <HeroFigure>
+                    <PartialTotal total={assets} displayCurrency={currency} provisionalCount={provisional.assets}>
+                      {formatCurrency(assets.value)}
+                    </PartialTotal>
+                  </HeroFigure>
                 ),
                 strong: heroStrong,
               })}
@@ -73,9 +78,11 @@ export function NetWorthHeroStandard({
             <span>
               {t.rich('hero.liabilities', {
                 value: () => (
-                  <PartialTotal total={liabilities} displayCurrency={currency} provisionalCount={provisional.liabilities}>
-                    {formatCurrency(liabilities.value)}
-                  </PartialTotal>
+                  <HeroFigure>
+                    <PartialTotal total={liabilities} displayCurrency={currency} provisionalCount={provisional.liabilities}>
+                      {formatCurrency(liabilities.value)}
+                    </PartialTotal>
+                  </HeroFigure>
                 ),
                 strong: heroStrong,
               })}
@@ -85,9 +92,11 @@ export function NetWorthHeroStandard({
               <span>
                 {t.rich('hero.invested', {
                   value: () => (
-                    <PartialTotal total={invested.total} displayCurrency={currency} explanation={invested.explanation}>
-                      {formatCurrency(invested.value)}
-                    </PartialTotal>
+                    <HeroFigure>
+                      <PartialTotal total={invested.total} displayCurrency={currency} explanation={invested.explanation}>
+                        {formatCurrency(invested.value)}
+                      </PartialTotal>
+                    </HeroFigure>
                   ),
                   strong: heroStrong,
                 })}
@@ -103,6 +112,7 @@ export function NetWorthHeroStandard({
           gradientId="dashboardHeroNetWorth"
           formatTick={formatTick}
           formatTooltipKey={formatTooltipKey}
+          hideAmounts={hideAmounts}
         />
       }
     />

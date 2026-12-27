@@ -2,15 +2,16 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
 /**
- * Whether the dashboard hero's headline figures (net worth and the portfolio
- * value) are hidden behind a mask, and whether they start hidden on every visit.
+ * Whether the dashboard hero's amounts (the headline, the figures around it, the
+ * change, the chart's values and the Pebble next-up card's) are hidden, and
+ * whether they start hidden on every visit. The widgets below keep theirs.
  *
  * Browser-local rather than a `user_preferences` column or a key in the hero's
  * settings slice: masking is about who can see the screen in front of the
  * reader, so a phone read on a bus can keep it hidden while the desktop at home
  * shows it (issue #3195).
  *
- * `hidden` is the eye beside the figure: one flag for both sets, so hiding net
+ * `hidden` is the eye beside the headline: one flag for both sets, so hiding net
  * worth hides the portfolio value too, and it outlasts a reload or a logout
  * (issue #3198). `maskHeadline` is the Hero settings default: on, every visit to
  * the dashboard starts hidden (`startVisit`), so a figure shown and forgotten is
@@ -21,7 +22,7 @@ export const HERO_MASK_STORAGE_KEY = "monize-hero-mask";
 interface HeroMaskState {
   /** Start every dashboard visit hidden. */
   maskHeadline: boolean;
-  /** The figures are masked now. */
+  /** The hero's amounts are masked now. */
   hidden: boolean;
   setMaskHeadline: (maskHeadline: boolean) => void;
   setHidden: (hidden: boolean) => void;
