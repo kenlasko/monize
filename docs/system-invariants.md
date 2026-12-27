@@ -2267,9 +2267,11 @@ inserted under the foreign key's FOR KEY SHARE, which does not conflict with it.
 Statement           A brokerage and its cash account are one portfolio, so an
                     investment read that names one half covers both. While a
                     delegate acts, the other half is added only when their
-                    delegation grants READ on it; with one half granted, no
-                    value, row, count or name of the other is in the answer.
-                    An owner's read always covers the pair.
+                    delegation grants READ on it; with one half granted, the
+                    other's balance, holdings and trades are in no total,
+                    series, count or list row. What a trade paid between the
+                    halves is then money in or out of the scope, never a
+                    market move. An owner's read always covers the pair.
 Source of truth     account_delegate_grants (can_read) of the delegation the
                     access token names.
 Enforcement         JwtStrategy.validate loads the granted account ids on every
@@ -2284,13 +2286,17 @@ Enforcement         JwtStrategy.validate loads the granted account ids on every
                     valuation carry the set in their keys
                     (readableAccountsKey), so an answer made under one set of
                     grants is not served under another.
+                    loadExternalFlowSubtotals adds the settlements between a
+                    divided pair's halves while a delegate acts
+                    (securities/divided-pair-flow.util.ts).
                     linked-pair-widening.guard.spec.ts fails a hand-written
                     widening in securities/ or net-worth/.
 Concurrency scope   per request: a grant changed mid-request applies to the next
 Failure response    none: the figure covers the readable half
 Required tests      backend/test/integration/delegate-linked-half.integration.spec.ts
                     (each surface as owner, as a delegate with both halves, and
-                    with either half alone), investment-scope.util.spec.ts,
+                    with either half alone; and each shape a trade settles in,
+                    over one half), investment-scope.util.spec.ts,
                     portfolio.service.spec.ts (a grant added inside the memo's
                     minute), jwt.strategy.spec.ts,
                     request-context.interceptor.spec.ts.
@@ -2298,8 +2304,11 @@ Status              enforced
 ```
 
 The accounts a request names are narrowed separately, by each controller
-(`scopeIds`). `GET /reports/investment-transactions/summary` does neither: under
-the `reports` section it reads the owner's rows whatever accounts were granted.
+(`scopeIds`). Two reads are outside this entry and still show more than the
+grants: `GET /reports/investment-transactions/summary` narrows nothing, so under
+the `reports` section it counts the owner's rows whatever accounts were granted,
+and a row of `GET /investment-transactions` carries its funding account whole,
+readable or not.
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 

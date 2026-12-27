@@ -37,6 +37,7 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
   let delegateId: string;
   let brokerageId: string;
   let cashId: string;
+  let securityId: string;
 
   const today = todayYMD();
   const bought = addDaysYMD(today, -5);
@@ -55,6 +56,7 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
     await cleanTables(dataSource, [
       "holdings",
       "investment_transactions",
+      "transaction_splits",
       "transactions",
       "security_prices",
       "securities",
@@ -90,6 +92,7 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
        VALUES ($1, 'AAA', 'AAA', 'STOCK', 'USD', true) RETURNING id`,
       [ownerId],
     );
+    securityId = security.id;
     await dataSource.query(
       `INSERT INTO holdings (account_id, security_id, quantity, average_cost)
        VALUES ($1, $2, 10, 100)`,
@@ -223,5 +226,141 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
 
     await expect(asOwner(unchanged)).resolves.toBe(1);
     await expect(asDelegate([cashId], unchanged)).resolves.toBe(0);
+  });
+
+  /**
+   * With one half in scope the scope ends between the pair, so what a trade
+   * paid across it is money in or out and never the market's doing. The price
+   * does not move, so every movement here is 0 except the dividend's 10.
+   */
+  describe("a trade settled between the halves", () => {
+    const insertRow = async (
+      accountId: string,
+      amount: number,
+      linkedTo?: string,
+    ): Promise<string> => {
+      const [row] = await dataSource.query(
+        `INSERT INTO transactions
+           (user_id, account_id, transaction_date, amount, currency_code, exchange_rate,
+            is_transfer, linked_transaction_id)
+         VALUES ($1, $2, $3, $4, 'USD', 1, $5, $6) RETURNING id`,
+        [ownerId, accountId, today, amount, !!linkedTo, linkedTo ?? null],
+      );
+      return row.id;
+    };
+
+    const trade = (
+      action: string,
+      quantity: number | null,
+      total: number,
+      leg: { transactionId?: string; splitId?: string },
+    ) =>
+      dataSource.query(
+        `INSERT INTO investment_transactions
+           (user_id, account_id, security_id, action, transaction_date, quantity, price,
+            total_amount, transaction_id, transaction_split_id)
+         VALUES ($1, $2, $3, $4, $5, $6, 100, $7, $8, $9)`,
+        [
+          ownerId,
+          brokerageId,
+          securityId,
+          action,
+          today,
+          quantity,
+          total,
+          leg.transactionId ?? null,
+          leg.splitId ?? null,
+        ],
+      );
+
+    const SHAPES: Array<[string, number, () => Promise<unknown>]> = [
+      [
+        "a purchase",
+        0,
+        async () =>
+          trade("BUY", 4, 400, {
+            transactionId: await insertRow(cashId, -400),
+          }),
+      ],
+      [
+        "a sale",
+        0,
+        async () =>
+          trade("SELL", 4, 400, {
+            transactionId: await insertRow(cashId, 400),
+          }),
+      ],
+      [
+        "a dividend",
+        10,
+        async () =>
+          trade("DIVIDEND", null, 10, {
+            transactionId: await insertRow(cashId, 10),
+          }),
+      ],
+      [
+        "an imported purchase, settled by a transfer",
+        0,
+        async () => {
+          const onBrokerage = await insertRow(brokerageId, 400);
+          const onCash = await insertRow(cashId, -400, onBrokerage);
+          await dataSource.query(
+            `UPDATE transactions SET is_transfer = true, linked_transaction_id = $2
+              WHERE id = $1`,
+            [onBrokerage, onCash],
+          );
+          await trade("BUY", 4, 400, { transactionId: onBrokerage });
+        },
+      ],
+      [
+        "a purchase on a split's line",
+        0,
+        async () => {
+          const parent = await insertRow(cashId, -400);
+          const [split] = await dataSource.query(
+            `INSERT INTO transaction_splits (transaction_id, amount)
+             VALUES ($1, -400) RETURNING id`,
+            [parent],
+          );
+          await trade("BUY", 4, 400, { splitId: split.id });
+        },
+      ],
+    ];
+
+    it.each(SHAPES)("%s", async (_shape, movement, record) => {
+      await record();
+      const movementOver = async (ids: string[]) =>
+        last(
+          (
+            await module
+              .get(DailyMovementService)
+              .getDailyMovements(ownerId, today, today, ids, "USD")
+          ).days,
+        );
+      const resultOver = (ids: string[]) =>
+        module.get(PortfolioPeriodResultService).getPeriodResult(ownerId, {
+          startDate: addDaysYMD(today, -1),
+          endDate: today,
+          accountIds: ids,
+          displayCurrency: "USD",
+        });
+
+      await expect(
+        asOwner(() => movementOver([brokerageId])),
+      ).resolves.toMatchObject({ movement, complete: true });
+      await expect(
+        asDelegate([brokerageId], () => movementOver([brokerageId])),
+      ).resolves.toMatchObject({ movement, complete: true });
+
+      // Cash alone earns nothing: what the trade moved is all flow.
+      await expect(
+        asDelegate([cashId], () => resultOver([cashId])),
+      ).resolves.toMatchObject({ investmentResult: 0, complete: true });
+      // The brokerage alone has no cash account to measure a flow on, so the
+      // account's result is withheld rather than wrong.
+      await expect(
+        asDelegate([brokerageId], () => resultOver([brokerageId])),
+      ).resolves.toMatchObject({ investmentResult: null, complete: false });
+    });
   });
 });
