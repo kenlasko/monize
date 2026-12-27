@@ -513,7 +513,8 @@ export const RULES: Record<string, TableRules> = {
     created_at: keep,
     updated_at: keep,
   },
-  // A public fact about the security, as its kept prices are.
+  // Exported only with the price history: like prices, dated splits are public
+  // facts that name the security (`support-backup.service.ts`).
   security_splits: {
     id: keep,
     user_id: keep,

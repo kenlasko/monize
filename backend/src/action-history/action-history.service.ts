@@ -34,6 +34,7 @@ import {
   BUDGET_LINE_MONTH_COLUMNS,
   restoreBudgetChildren,
 } from "./budget-undo";
+import { restoreSplitHistory } from "../securities/security-split-undo";
 import {
   moveListedRows,
   movedRowsOf,
@@ -3810,7 +3811,7 @@ export class ActionHistoryService {
         break;
       case "delete":
         if (action.beforeData) {
-          const { taxLineIds, ...data } = this.replayableSnapshot(
+          const { taxLineIds, splitHistory, ...data } = this.replayableSnapshot(
             tableName,
             action.beforeData,
           );
@@ -3823,6 +3824,14 @@ export class ActionHistoryService {
               action.userId,
               action.entityId,
               taxLineIds,
+            );
+          }
+          if (tableName === "securities" && action.entityId) {
+            await restoreSplitHistory(
+              manager,
+              action.userId,
+              action.entityId,
+              splitHistory,
             );
           }
           if (tableName === "budgets") {

@@ -49,11 +49,15 @@ afterwards that the split had happened.
   version. The annual 1:1 rows some funds record are left out. Only a Money Plus
   file still raises `securitySplitNotApplied`, because only there is it not
   measured that the trades already include the split.
-- **SSH-6.** Deleting a security deletes its entries; they do not block it.
+- **SSH-6.** Deleting a security deletes its entries; they do not block it. The
+  delete's undo record keeps them, so undoing the delete brings them back
+  (`backend/src/securities/security-split-undo.ts`).
 - **SSH-7.** Every surface that prints a `SPLIT` transaction's quantity prints
   its ratio (`frontend/src/lib/split-ratio.ts`), whatever the ratio is. The
   ratio is what the position was multiplied by, so hiding one hides why the
   share count is what it is.
+- **SSH-8.** A support backup carries the entries only when it carries the price
+  history: a split's date and ratio name a masked security as its prices do.
 
 ## Out of scope
 
@@ -67,6 +71,8 @@ afterwards that the split had happened.
 | Case | Where |
 | --- | --- |
 | Create, list newest first, edit, delete; another user's security refused | `backend/src/securities/security-splits.service.spec.ts` |
+| Undoing a security's delete brings its entries back | `backend/test/integration/security-splits.integration.spec.ts` |
+| A support backup leaves them out unless prices are included | `backend/src/backup/support-backup/support-backup.service.spec.ts` |
 | A second entry on one date is a 409 | same, and `backend/test/integration/security-splits.integration.spec.ts` |
 | An entry leaves the holding and the ledger as they were | `backend/test/integration/security-splits.integration.spec.ts` |
 | Money rows to entries, 1:1 and unusable rows left out | `backend/src/import/mny/map/map-investments.spec.ts` |

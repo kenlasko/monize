@@ -70,7 +70,9 @@ Starting from the same rows the normal export produces, the support backup:
   values get a ` (n)` suffix so every row still restores.
 - **Excludes the securities price history by default**: a full OHLCV series
   matches public market data exactly and would identify a masked ticker. An
-  explicit opt-in checkbox includes it for price/valuation bugs.
+  explicit opt-in checkbox includes it for price/valuation bugs. The split
+  history (`security_splits`) follows the same checkbox: the dates and ratios of
+  a security's splits identify it just as well.
 - **Always encrypts** the file: the modal pre-fills a random password (editable,
   regenerable) and the export refuses to run without one -- a support backup is
   made to leave the user's machine, so it never ships in the clear. Share the

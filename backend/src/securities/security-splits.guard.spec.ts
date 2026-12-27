@@ -23,6 +23,8 @@ const MAY_NAME_IT: readonly string[] = [
   "securities/securities.controller.ts",
   "securities/securities.module.ts",
   "securities/security-references.ts",
+  // Deleting a security keeps its history in the undo record.
+  "securities/security-split-undo.ts",
   // The Money import fills it.
   "import/mny/writers/write-security-splits.ts",
   // Whole-user copies and wipes.
@@ -34,6 +36,7 @@ const MAY_NAME_IT: readonly string[] = [
   "backup/support-backup/support-backup-integrity.ts",
   "backup/support-backup/support-backup-rules.ts",
   "backup/support-backup/support-backup-sections.ts",
+  "backup/support-backup/support-backup.service.ts",
   "database/demo-clear.ts",
 ];
 

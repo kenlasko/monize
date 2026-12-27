@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "[XX-Delete Security-XX]",
-      "message": "[XX-Are you sure you want to delete \"{symbol}\"? All price history will also be deleted. This action cannot be undone.-XX]",
+      "message": "[XX-Are you sure you want to delete \"{symbol}\"? Its price history and split history will also be deleted. This action cannot be undone.-XX]",
       "confirmLabel": "[XX-Delete-XX]",
       "cancelLabel": "[XX-Cancel-XX]"
     }

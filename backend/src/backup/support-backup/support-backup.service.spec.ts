@@ -255,6 +255,17 @@ function fixtureTables(): Record<string, Record<string, unknown>[]> {
         volume: 1000,
       },
     ],
+    security_splits: [
+      {
+        id: "77777777-7777-4777-8777-777777777777",
+        user_id: USER,
+        security_id: SEC1,
+        split_date: "2020-08-31",
+        new_shares: 4,
+        old_shares: 1,
+        source: "MANUAL",
+      },
+    ],
     holdings: [],
     investment_transactions: [],
     loan_rate_changes: [],
@@ -542,6 +553,8 @@ describe("SupportBackupService.generate", () => {
       multiplier: 2.5,
     });
     expect(withoutPrices.security_prices).toBeUndefined();
+    // Dated splits name the security as its prices do.
+    expect(withoutPrices.security_splits).toBeUndefined();
     // the security itself stays (masked), only its price series is withheld
     expect(withoutPrices.securities[0].symbol).toBe("****");
 
@@ -550,6 +563,7 @@ describe("SupportBackupService.generate", () => {
       includePriceHistory: true,
     });
     expect(withPrices.security_prices).toHaveLength(1);
+    expect(withPrices.security_splits).toHaveLength(1);
     // public price values are untouched even when included
     expect(withPrices.security_prices[0].close_price).toBe(250.12);
   });

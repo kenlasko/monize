@@ -8,6 +8,7 @@ import {
   AccountSubType,
   AccountType,
 } from "@/accounts/entities/account.entity";
+import { ActionHistoryService } from "@/action-history/action-history.service";
 import { writeSecuritySplits } from "@/import/mny/writers/write-security-splits";
 import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
 import { SecuritySplitSource } from "@/securities/entities/security-split.entity";
@@ -34,6 +35,7 @@ describe("Security split history (integration)", () => {
   let securities: SecuritiesService;
   let splits: SecuritySplitsService;
   let trades: InvestmentTransactionsService;
+  let history: ActionHistoryService;
   let userId: string;
   let securityId: string;
 
@@ -56,12 +58,37 @@ describe("Security split history (integration)", () => {
       ),
     );
 
+  /** Poll until `ready` answers true, for work another connection finishes. */
+  const until = async (ready: () => Promise<boolean>): Promise<void> => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await ready()) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error("Timed out waiting");
+  };
+  /** The undo record is written after the delete answers. */
+  const deletionRecorded = () =>
+    until(async () => {
+      const rows = await dataSource.query(
+        `SELECT 1 FROM action_history WHERE entity_type = 'security' AND action = 'delete'`,
+      );
+      return rows.length > 0;
+    });
+  const waitingOnALock = () =>
+    until(async () => {
+      const rows = await dataSource.query(
+        `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+      );
+      return rows.length > 0;
+    });
+
   beforeAll(async () => {
     module = await createIntegrationModule([SecuritiesModule]);
     dataSource = module.get(DataSource);
     securities = module.get(SecuritiesService);
     splits = module.get(SecuritySplitsService);
     trades = module.get(InvestmentTransactionsService);
+    history = module.get(ActionHistoryService, { strict: false });
   });
 
   afterAll(async () => {
@@ -230,6 +257,55 @@ describe("Security split history (integration)", () => {
     );
 
     await asUser(() => securities.remove(userId, securityId));
+    expect(await dataSource.query(`SELECT id FROM security_splits`)).toEqual(
+      [],
+    );
+  });
+
+  it("comes back with the security when its delete is undone", async () => {
+    await importSplits([split("2014-06-09", 7)]);
+    await asUser(() =>
+      splits.create(userId, securityId, split("2020-08-31", 4)),
+    );
+    const before = (await asUser(() => splits.findAll(userId, securityId))).map(
+      ({ id, splitDate, newShares, oldShares, source }) => ({
+        id,
+        splitDate,
+        newShares,
+        oldShares,
+        source,
+      }),
+    );
+
+    await asUser(() => securities.remove(userId, securityId));
+    await deletionRecorded();
+    await asUser(() => history.undo(userId));
+
+    expect(await asUser(() => splits.findAll(userId, securityId))).toEqual(
+      before.map((entry) => expect.objectContaining(entry)),
+    );
+  });
+
+  it("does not bring back an entry deleted while an edit waits for it", async () => {
+    const { id } = await asUser(() =>
+      splits.create(userId, securityId, split("2020-08-31", 4)),
+    );
+    const runner = dataSource.createQueryRunner();
+    await runner.connect();
+    await runner.startTransaction();
+    try {
+      await runner.query(`DELETE FROM security_splits WHERE id = $1`, [id]);
+      const edit = asUser(() =>
+        splits.update(userId, securityId, id, { newShares: 9 }),
+      );
+      const refused = expect(edit).rejects.toBeInstanceOf(NotFoundException);
+      await waitingOnALock();
+      await runner.commitTransaction();
+      await refused;
+    } finally {
+      if (runner.isTransactionActive) await runner.rollbackTransaction();
+      await runner.release();
+    }
     expect(await dataSource.query(`SELECT id FROM security_splits`)).toEqual(
       [],
     );

@@ -144,6 +144,9 @@ describe("SecuritySplitsService", () => {
 
       expect(repo.findOne).toHaveBeenCalledWith({
         where: { id: SPLIT_ID, userId: USER_ID, securityId: SECURITY_ID },
+        // A delete or another edit at the same moment waits, so `save` never
+        // writes back an entry that is gone or columns that have moved on.
+        lock: { mode: "pessimistic_write" },
       });
       expect(repo.save).toHaveBeenCalledWith(
         imported({ newShares: 5, source: SecuritySplitSource.MANUAL }),

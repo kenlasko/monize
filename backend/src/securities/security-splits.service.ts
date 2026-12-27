@@ -74,8 +74,12 @@ export class SecuritySplitsService {
     return this.refusingSecondOnDate(() =>
       withScopedDb(this.dataSource, async (m) => {
         const repo = m.getRepository(SecuritySplit);
+        // Locked: `save` writes every column, so without it an edit that
+        // overlaps a delete would insert the entry again, and one that
+        // overlaps another edit would put its columns back.
         const split = await repo.findOne({
           where: { id: splitId, userId, securityId },
+          lock: { mode: "pessimistic_write" },
         });
         if (!split) throw this.notFound();
 

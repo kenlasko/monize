@@ -18,6 +18,7 @@ import {
   recordInUseSummary,
 } from "../common/helpers/record-in-use";
 import { findSecurityReferences } from "./security-references";
+import { snapshotSplitHistory } from "./security-split-undo";
 import { roundToDecimals } from "../common/round.util";
 import { assertSecurityCurrencyIsFiatIn } from "./security-currency-kind.util";
 import { CurrenciesService } from "../currencies/currencies.service";
@@ -1576,12 +1577,11 @@ export class SecuritiesService {
 
   async remove(userId: string, id: string): Promise<void> {
     const security = await this.findOne(userId, id);
-    const beforeData = { ...security };
 
     // Lock, count and delete in one transaction: a reference committed while
     // this waits for the lock is counted, and a refusal has written nothing.
     // Zero-quantity holdings are bookkeeping and go with the security.
-    await withScopedDb(this.dataSource, async (m) => {
+    const splitHistory = await withScopedDb(this.dataSource, async (m) => {
       const locked = await m.getRepository(Security).findOne({
         where: { id, userId },
         lock: { mode: "pessimistic_write" },
@@ -1611,9 +1611,12 @@ export class SecuritiesService {
         await holdingsRepo.remove(zeroHoldings);
       }
 
-      // Security prices cascade-delete via FK constraint
+      const splits = await snapshotSplitHistory(m, userId, id);
+      // Prices and the split history cascade-delete via FK constraint
       await m.getRepository(Security).remove(locked);
+      return splits;
     });
+    const beforeData = { ...security, splitHistory };
 
     this.actionHistoryService.record(userId, {
       entityType: "security",

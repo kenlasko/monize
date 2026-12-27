@@ -355,12 +355,18 @@ export class SupportBackupService {
       }
     }
     for (const table of ALWAYS_EXCLUDED_TABLES) delete tables[table];
-    if (!options.includePriceHistory) delete tables.security_prices;
+    // Both match public market data exactly and would name a masked ticker: a
+    // price series, and the dates and ratios of a security's splits.
+    if (!options.includePriceHistory) {
+      delete tables.security_prices;
+      delete tables.security_splits;
+    }
 
     // The scrub only has work to do when trimming could have severed an FK.
     // A full export (all sections, no date range, no account scope) is closed
     // by the live FK constraints -- the only removals (ai_provider_configs,
-    // security_prices) are targets of no exported FK -- so skip it.
+    // security_prices, security_splits) are targets of no exported FK -- so
+    // skip it.
     const couldDangle = trimmedByDate || scopedByAccount || disabled.length > 0;
     return couldDangle ? scrubDanglingRefs(tables) : tables;
   }
