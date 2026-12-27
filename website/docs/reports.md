@@ -417,7 +417,9 @@ The **Filters (optional)** section narrows the report to the transactions you ca
 3. Click **Add OR condition** to add another condition to the same group: a transaction matches the group if it matches any of its conditions
 4. Click **Add AND group** to add another group: a transaction must match every group
 
-In a **Category** condition, *Uncategorized* matches transactions and split lines with no category, leaving out transfers. *Transfers* matches transfers between your accounts, whatever category they hold. The report reads transfers only with **Include transfers** ticked, so choosing *Transfers* or a Transfer category ticks it for you.
+In a **Category** condition, *Uncategorized* matches transactions and split lines with no category, leaving out transfers. *Transfers* matches transfers between your accounts, whatever category they hold.
+
+Two settings under **Aggregation Options** can still leave these out. Transfers are read only with **Include transfers** ticked. A **Category Type** of **Income** or **Expense** leaves out everything with no category, and also transfers that have no category or a Transfer category. When you choose *Uncategorized*, *Transfers* or a Transfer category in a filter, the builder ticks **Include transfers** for transfers and sets **Category Type** to **All** where the current type would leave your choice out. You can change either setting afterwards. A report you saved earlier keeps its settings, so if it comes up empty, edit it: set **Category Type** to **All**, and tick **Include transfers** if you want transfers.
 
 A **Payee** condition can match every payee but a few: click **Select All** with the search box empty, then untick the payees to leave out. The condition reads **All payees except** and the number left out, and transactions with no payee still match it; with every payee unticked it reads **Only transactions with no payee**. Opening Transactions from the report carries a list of up to 315 accounts, categories, payees or tags; a longer list is left off, so the Transactions page then shows more than the report.
 

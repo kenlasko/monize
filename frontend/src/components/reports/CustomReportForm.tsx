@@ -70,8 +70,16 @@ function isConditionFinished(condition: FilterCondition): boolean {
   return Boolean(condition.value);
 }
 
-/** The category filter's Transfers entry. */
+/** The category filter's Transfers and Uncategorized entries. */
 const TRANSFERS_FILTER_ID: SpecialCategoryFilterId = 'transfer';
+const UNCATEGORIZED_FILTER_ID: SpecialCategoryFilterId = 'uncategorized';
+
+/** Every value the groups' category conditions name. */
+const filteredCategoryIds = (groups: FilterGroup[]): string[] =>
+  groups
+    .flatMap((g) => g.conditions)
+    .filter((c) => c.field === 'category')
+    .flatMap((c) => [c.value].flat());
 
 /** Convert legacy flat filters to the new filterGroups format */
 function convertLegacyFilters(filters: CustomReport['filters']): FilterGroup[] {
@@ -281,25 +289,28 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   const watchMetric = useWatch({ control, name: 'metric' });
   const watchName = useWatch({ control, name: 'name' });
 
-  // A Transfer category holds transfer legs only, and so does the filter's
-  // Transfers entry, so a filter naming either matches nothing without them:
-  // choosing one turns Include transfers on
-  // (docs/specs/transfer-categories.md section 8.1). The server does not infer
-  // it; a saved report means what it says.
+  // Transfers (a Transfer category or the filter's Transfers entry) are read
+  // only with Include transfers on, and no category type but All holds them;
+  // Income and Expense hold no uncategorized posting either. Newly naming one
+  // in a filter switches on what it needs, or it would match nothing
+  // (docs/specs/transfer-categories.md section 8.1). Later choices stand, and
+  // the server infers neither; a saved report means what it says.
   const handleFilterGroupsChange = (groups: FilterGroup[]) => {
     const transferIds = new Set<string>([
       TRANSFERS_FILTER_ID,
       ...categories.filter(isTransferCategory).map((c) => c.id),
     ]);
-    const before = new Set(
-      filterGroups.flatMap((g) => g.conditions).filter((c) => c.field === 'category').flatMap((c) => [c.value].flat()),
-    );
-    const namesNewTransfers = groups
-      .flatMap((g) => g.conditions)
-      .filter((c) => c.field === 'category')
-      .flatMap((c) => [c.value].flat())
-      .some((id) => transferIds.has(id) && !before.has(id));
-    if (namesNewTransfers) setValue('includeTransfers', true, { shouldDirty: true });
+    const before = new Set(filteredCategoryIds(filterGroups));
+    const added = filteredCategoryIds(groups).filter((id) => !before.has(id));
+    const addsTransfers = added.some((id) => transferIds.has(id));
+    const addsUncategorized = added.includes(UNCATEGORIZED_FILTER_ID);
+    if (addsTransfers) setValue('includeTransfers', true, { shouldDirty: true });
+    const type = getValues('categoryType');
+    const typeExcludesAdded =
+      type === ReportCategoryType.UNCATEGORIZED
+        ? addsTransfers
+        : type !== ReportCategoryType.ALL && (addsTransfers || addsUncategorized);
+    if (typeExcludesAdded) setValue('categoryType', ReportCategoryType.ALL, { shouldDirty: true });
     setFilterGroups(groups);
   };
 

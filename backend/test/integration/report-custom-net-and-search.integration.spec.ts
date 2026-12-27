@@ -348,11 +348,16 @@ describe("custom report: signed category sums and escaped search (integration)",
       });
     });
 
-    const totalOf = async (value: string | string[], includeTransfers = true) =>
+    const totalOf = async (
+      value: string | string[],
+      includeTransfers = true,
+      categoryType?: ReportCategoryType,
+    ) =>
       (
         await run({
           direction: DirectionFilter.BOTH,
           includeTransfers,
+          categoryType,
           filters: {
             filterGroups: [
               { conditions: [{ field: "category", value }] },
@@ -383,6 +388,18 @@ describe("custom report: signed category sums and escaped search (integration)",
       expect(await totalOf(["uncategorized", "transfer", groceriesId])).toBe(
         -63,
       );
+    });
+
+    // The category type narrows the filter and is never inferred from it: the
+    // report builder is what sets All when either entry is picked.
+    it.each([
+      [ReportCategoryType.ALL, -63],
+      [ReportCategoryType.EXPENSE, GROCERIES + SPLIT_GROCERIES],
+      [ReportCategoryType.UNCATEGORIZED, UNCATEGORIZED + SPLIT_UNCATEGORIZED],
+    ])("keeps only what the category type %s holds", async (type, total) => {
+      expect(
+        await totalOf(["uncategorized", "transfer", groceriesId], true, type),
+      ).toBe(total);
     });
 
     it("ORs with another field's condition", async () => {
