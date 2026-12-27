@@ -1210,9 +1210,10 @@ export class MnyImportService {
    *
    * The mapper already cross-checked its own replay against the lots; this is
    * the reading that matters to the user, because it is what their portfolio
-   * page will show. Both are reported so a disagreement points at the layer that
-   * caused it: replay-versus-lots is a mapping problem, imported-versus-replay
-   * is a write or holdings-fold problem.
+   * page will show, so it alone raises the result's warning. Each line carries
+   * `replayQuantity` beside `importedQuantity` to point at the layer that caused
+   * a disagreement: replay-versus-lots is a mapping problem,
+   * imported-versus-replay is a write or holdings-fold problem.
    */
   private async verifyHoldings(
     userId: string,

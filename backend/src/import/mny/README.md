@@ -345,8 +345,9 @@ together, per account.
   fabricated price and corrupts average cost. Direction always comes from `act` -- `TRN_INV.qty`
   is stored positive, so a quantity sign proves nothing.
 - **Read `act` off `LOT`, never off a format reference.** `LOT.htrnBuy` and `LOT.htrnSell` name
-  the transactions that opened and closed each tax lot, so whatever `act` those rows carry
-  acquires and disposes *by definition*. PR #192's reference had `act` 1 as SELL; in both Money
+  the transactions that acquired and disposed of each tax lot's shares, so whatever `act` those
+  rows carry acquires and disposes *by definition*. Neither says which came first: a short sale's
+  lot is opened by its `htrnSell` and closed by the `htrnBuy` that covers it. PR #192's reference had `act` 1 as SELL; in both Money
   Plus files available (the maintainer's, 4,616 lots, and the `sample.mny` shipped with Money
   Plus) `act` 1 opens lots and closes none. Every purchase imported as a sale, so no cash ever
   left a brokerage sleeve and holdings replayed negative. The maintainer's Money Plus file uses
