@@ -76,10 +76,13 @@ describe('future-transactions', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('walks every page for a caller that needs them all', async () => {
+  it('walks every page, brokerage accounts included, for a caller that needs them all', async () => {
     mockGetAllPages.mockResolvedValue([row({ id: 'a' }), row({ id: 'b', status: 'VOID' as Transaction['status'] })]);
     const result = await loadEveryFutureTransaction();
-    expect(mockGetAllPages).toHaveBeenCalledWith({ startDate: futureTransactionsStartDate() });
+    expect(mockGetAllPages).toHaveBeenCalledWith({
+      startDate: futureTransactionsStartDate(),
+      includeInvestmentBrokerage: true,
+    });
     expect(result.map((t) => t.id)).toEqual(['a']);
   });
 });

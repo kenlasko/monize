@@ -42,10 +42,14 @@ const userToday = (): Date =>
 /**
  * Every posted, future-dated transaction, however many pages they fill. For a
  * caller that states a balance on a day: a page is the newest rows first, so
- * `loadFutureTransactions` on a full ledger leaves out the soonest ones.
+ * `loadFutureTransactions` on a full ledger leaves out the soonest ones. A
+ * brokerage account's own rows are in its balance, so they are here too.
  */
 export async function loadEveryFutureTransaction(): Promise<FutureTransaction[]> {
-  const rows = await transactionsApi.getAllPages({ startDate: futureTransactionsStartDate(userToday()) });
+  const rows = await transactionsApi.getAllPages({
+    startDate: futureTransactionsStartDate(userToday()),
+    includeInvestmentBrokerage: true,
+  });
   return toFutureTransactions(rows, '');
 }
 

@@ -11,7 +11,13 @@ vi.mock('next/navigation', () => ({
 // The transactions already entered for later days, loaded: these tests are about
 // the list. `UpcomingBills.overdraft.test.tsx` covers the loading itself.
 const { futureRows } = vi.hoisted(() => ({ futureRows: { current: [] as object[] } }));
-vi.mock('@/hooks/useReportData', () => ({ useReportData: () => ({ data: futureRows.current, error: null }) }));
+vi.mock('@/hooks/useReportData', () => ({
+  useReportData: (_load: unknown, _deps: unknown, options: { requestKey: string }) => ({
+    data: futureRows.current,
+    dataKey: options.requestKey,
+    error: null,
+  }),
+}));
 
 vi.mock('@/hooks/useDateFormat', () => ({
   useDateFormat: () => ({ dateFormat: 'browser', datePattern: 'YYYY-MM-DD', formatDate: (d: string) => d }),

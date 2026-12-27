@@ -9,6 +9,8 @@ import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { SCHEDULED_KIND_AMOUNT_CLASSES, type ScheduledKind } from '@/lib/scheduled-kind';
+import { parseLocalDate } from '@/lib/utils';
+import { dueDatePattern } from '../upcoming-occurrences';
 import { OverdraftNotes } from './OverdraftNotes';
 import type { UpcomingBillsListProps, UpcomingStrip, UpcomingStripDay, UpcomingStripItem } from './upcoming-bills-view';
 
@@ -176,9 +178,12 @@ export function UpcomingBillsListPebble({ rows, hiddenCount, strip, onOpen, onSh
   const formatChartDate = useChartDateFormat();
   // A weekday names a day only within the coming week; past it, "Friday" reads
   // as this Friday.
-  const lastDayOfWeek = strip.days[6]?.date;
-  const dueDatePattern = (dueDate: string) =>
-    lastDayOfWeek !== undefined && dueDate > lastDayOfWeek ? 'MMM d' : 'EEEE';
+  const [firstDay] = strip.days;
+  const lastDayOfWeek = strip.days[6];
+  const dayPattern = (dueDate: string) =>
+    lastDayOfWeek && dueDate > lastDayOfWeek.date
+      ? dueDatePattern(dueDate, parseLocalDate(firstDay.date))
+      : 'EEEE';
   return (
     <>
       <DayChips strip={strip} />
@@ -197,7 +202,7 @@ export function UpcomingBillsListPebble({ rows, hiddenCount, strip, onOpen, onSh
                 <span className="text-gray-500 dark:text-gray-400">
                   {row.payee && t('upcomingBills.metaPayee', { payee: row.payee })}{' '}
                   {t('upcomingBills.metaWhen', {
-                    when: row.overdue ? row.dueLabel : formatChartDate(row.dueDate, dueDatePattern(row.dueDate)),
+                    when: row.overdue ? row.dueLabel : formatChartDate(row.dueDate, dayPattern(row.dueDate)),
                   })}
                 </span>
                 <OverdraftNotes notes={row.overdraftNotes} />

@@ -1,4 +1,4 @@
-import { addDays, differenceInDays, format } from 'date-fns';
+import { addDays, differenceInDays, differenceInMonths, format } from 'date-fns';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { parseLocalDate } from '@/lib/utils';
 import {
@@ -67,6 +67,14 @@ export function fitOccurrences(
       .map((st) => st.id),
   );
   return occurrences.filter((st) => kept.has(st.id));
+}
+
+/**
+ * How a due date is written in a row's text: with its year once it is far enough
+ * off that the day and month alone would read as the coming one.
+ */
+export function dueDatePattern(dueDate: string, today: Date): 'MMM d' | 'MMM d, yyyy' {
+  return differenceInMonths(parseLocalDate(dueDate), today) >= 11 ? 'MMM d, yyyy' : 'MMM d';
 }
 
 /** How many days the dashboard's two-week strip covers, today included. */

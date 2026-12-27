@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
-import { act, render, screen } from '@/test/render';
+import { act, fireEvent, render, screen } from '@/test/render';
 import type { Account } from '@/types/account';
 import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { NetWorthHero } from './NetWorthHero';
@@ -161,5 +161,9 @@ describe('the hero with its amounts hidden', () => {
     const card = screen.getByRole('region', { name: 'Next up, tomorrow' });
     expect(card).toHaveTextContent('Hydro Bill');
     expect(said(card)).not.toMatch(/\d/);
+    // The eye is beside the headline, which is not drawn while a set loads or
+    // when it fails to: the card has its own way back.
+    fireEvent.click(screen.getByRole('button', { name: 'Show the amounts in this section' }));
+    expect(card).toHaveTextContent('120');
   });
 });

@@ -38,7 +38,7 @@ import { WidgetSegmentedControl } from './WidgetSegmentedControl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { UPCOMING_BILLS_DEFAULT, UpcomingBillsConfig } from './widget-config';
 import { alwaysListedIds, firstToOverdraw, projectOverdrafts } from './overdraft-projection';
-import { buildUpcomingStrip, fitOccurrences, upcomingOccurrences } from './upcoming-occurrences';
+import { buildUpcomingStrip, dueDatePattern, fitOccurrences, upcomingOccurrences } from './upcoming-occurrences';
 import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
 import type { UpcomingBillRow, UpcomingBillsListProps } from './variants/upcoming-bills-view';
 import { UpcomingBillsListStandard } from './variants/UpcomingBillsListStandard';
@@ -89,12 +89,18 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   // out, and a warning that names a day needs them on theirs. Loaded once the
   // dashboard's own data has, and again with every new set of balances or a new
   // day, so the balances and the rows come from the same moment.
-  const { data, error: futureError } = useReportData(
+  const {
+    data,
+    dataKey,
+    error: futureError,
+  } = useReportData(
     () => (isLoading ? Promise.resolve(null) : loadEveryFutureTransaction()),
     [isLoading, accounts, financialToday],
+    { requestKey: financialToday },
   );
-  // `null` until they are known: a failed load is not an account without any.
-  const futureRows = futureError ? null : data;
+  // `null` until they are known: a failed load is not an account without any,
+  // and yesterday's rows are not today's.
+  const futureRows = futureError || dataKey !== financialToday ? null : data;
 
   // The projection comes before the list because it adds to it: a bill that
   // takes its account below zero is listed before its reminder window opens.
@@ -195,7 +201,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       const values = { account: name, balance: formatCurrency(balance, currencyCode) };
       return isOverdue(dueDate)
         ? t('upcomingBills.overdraftWhenPosted', values)
-        : t('upcomingBills.overdraftOn', { ...values, date: formatChartDate(dueDate, 'MMM d') });
+        : t('upcomingBills.overdraftOn', { ...values, date: formatChartDate(dueDate, dueDatePattern(dueDate, today)) });
     });
 
   const goToPost = (id: string) => {
@@ -249,11 +255,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     </div>
   );
 
-  // Before the rows arrive the list could still say "nothing upcoming" while a
-  // bill overdraws its account, so a reader with bills to check waits for them.
+  // Until the rows arrive a bill may yet turn out to overdraw its account: the
+  // list shows what it has, but does not say that nothing is upcoming.
   const futurePending = futureRows === null && !futureError;
 
-  if (isLoading || (futurePending && unchecked.length > 0)) {
+  if (isLoading || (futurePending && unchecked.length > 0 && upcomingItems.length === 0)) {
     return (
       <div className={`${CARD_CLASS} p-3 sm:p-6`}>
         <WidgetHeading id="upcoming-bills" href="/bills" className="mb-4">
@@ -281,9 +287,9 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     );
   }
 
-  // A missing warning reads as "covered", so an account nothing was worked out
-  // for is named.
-  const uncheckedNote = unchecked.length > 0 && (
+  // A missing warning reads as "covered", so an account whose later transactions
+  // failed to load is named.
+  const uncheckedNote = futureError && unchecked.length > 0 && (
     <p role="alert" className="mt-3 text-xs text-gray-500 dark:text-gray-400">
       {t('upcomingBills.overdraftUnchecked', { accounts: format.list(unchecked, { type: 'conjunction' }) })}
     </p>

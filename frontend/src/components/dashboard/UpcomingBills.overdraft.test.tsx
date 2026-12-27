@@ -139,7 +139,13 @@ describe('UpcomingBills: a bill that overdraws its account', () => {
     expect(screen.getByRole('button', { name: /^Mortgage · Jan 22/ })).toBeInTheDocument();
   });
 
-  describe('when transactions are already entered for later days', async () => {
+  it('gives the year of one so far off that the day alone reads as the coming one', async () => {
+    widgetConfig.current = { scope: 'all', view: 'list' };
+    await renderWidget([bill('Tax', -50, '2028-01-05')]);
+    expect(screen.getByText('Would take Primary Chequing to -$49.10 on Jan 5, 2028')).toBeInTheDocument();
+  });
+
+  describe('when transactions are already entered for later days', () => {
     const mortgage = bill('Mortgage', -2100, '2027-01-01');
     const account = { ...chequing, currentBalance: 1000 };
     const entered = (amount: number, date: string) => ({ id: date, accountId: 'chq', name: '', amount, date });
@@ -151,11 +157,18 @@ describe('UpcomingBills: a bill that overdraws its account', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
-    it('waits for them before it says anything', async () => {
+    it('waits for them before it says that nothing is upcoming', async () => {
       loadFuture.mockReturnValue(new Promise(() => {}));
       await renderWidget([mortgage], account);
       expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
       expect(screen.queryByText(/Mortgage/)).not.toBeInTheDocument();
+    });
+
+    it('does not keep a bill already due from the reader while they load', async () => {
+      loadFuture.mockReturnValue(new Promise(() => {}));
+      await renderWidget([bill('Hydro', -50, '2026-12-26'), mortgage], account);
+      expect(screen.getByText('Hydro')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('names the account it could not check when they fail to load, although nothing else says there are any', async () => {
