@@ -466,6 +466,7 @@ export interface BackupData {
   securities: Record<string, unknown>[];
   security_prices: Record<string, unknown>[];
   security_documents: Record<string, unknown>[];
+  security_splits: Record<string, unknown>[];
   holdings: Record<string, unknown>[];
   investment_transactions: Record<string, unknown>[];
   loan_rate_changes: Record<string, unknown>[];

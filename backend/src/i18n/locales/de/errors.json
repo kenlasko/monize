@@ -951,6 +951,8 @@
     "symbolCharacters": "Symbol darf nur Buchstaben, Ziffern, Punkte oder Bindestriche enthalten",
     "noUpdateFields": "Geben Sie mindestens ein zu änderndes Feld an.",
     "documentNotFound": "Dokument nicht gefunden",
+    "splitNotFound": "Split nicht gefunden",
+    "splitDateTaken": "Der Split-Verlauf enthält für dieses Datum bereits einen Split. Bearbeiten Sie stattdessen diesen.",
     "selectionNotFound": "Eine oder mehrere der ausgewählten Wertpapiere wurden nicht gefunden",
     "comparisonSelectionEmpty": "Wählen Sie mindestens ein Wertpapier oder einen Marktindex zum Vergleich aus",
     "exchangeRateNotPositive": "Der Wechselkurs muss größer als null sein",

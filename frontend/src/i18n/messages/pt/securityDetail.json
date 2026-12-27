@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Histórico de desdobramentos",
+    "description": "Um registo dos desdobramentos de ações deste título. O número de ações já os inclui, por isso adicionar, editar ou eliminar um aqui não altera nenhuma posição. Para multiplicar as ações que detém, registe uma transação \"Desdobramento de Ações\" na página Investimentos.",
+    "add": "Adicionar desdobramento",
+    "loadFailed": "Não foi possível carregar o histórico de desdobramentos deste título",
+    "empty": "Não há desdobramentos registados para este título.",
+    "columns": {
+      "date": "Data",
+      "ratio": "Rácio",
+      "source": "Origem",
+      "actions": "Ações"
+    },
+    "sources": {
+      "MANUAL": "Introduzido à mão",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Editar",
+      "delete": "Eliminar"
+    },
+    "form": {
+      "addTitle": "Adicionar desdobramento",
+      "editTitle": "Editar desdobramento",
+      "date": "Data do desdobramento",
+      "newShares": "Novas ações",
+      "oldShares": "Ações antigas",
+      "ratioHint": "Introduza o rácio conforme anunciado. Para um desdobramento de 2 por 1 use 2 novas e 1 antiga; para um reagrupamento de 1 por 2 use 1 nova e 2 antigas.",
+      "create": "Adicionar desdobramento",
+      "save": "Guardar desdobramento"
+    },
+    "validation": {
+      "dateRequired": "Introduza a data do desdobramento",
+      "sharesPositive": "Introduza um número superior a zero",
+      "sharesTooLarge": "Este número é demasiado grande"
+    },
+    "delete": {
+      "title": "Eliminar o desdobramento?",
+      "message": "O desdobramento {ratio} de {date} é retirado do histórico. Nenhum número de ações muda."
+    },
+    "toasts": {
+      "created": "Desdobramento adicionado",
+      "updated": "Desdobramento atualizado",
+      "deleted": "Desdobramento eliminado",
+      "saveFailed": "Não foi possível guardar o desdobramento",
+      "deleteFailed": "Não foi possível eliminar o desdobramento"
+    }
+  },
   "documents": {
     "title": "Documentos",
     "add": "Adicionar documento",

@@ -109,6 +109,10 @@ export const MOVES_NO_MONEY: readonly Classified[] = [
     route: /^\/securities(\/:x\/documents(\/:x)?)?$/,
     why: "a new security and its documents (its edit, its listing state, its prices and an asset-class delete invalidate)",
   },
+  {
+    route: /^\/securities\/:x\/splits(\/:x)?$/,
+    why: 'a record of a split the share counts already include; it changes no holding, price or balance (INV-HOLDING-004)',
+  },
   { route: /^\/quote-tables\/preview$/, why: 'reads a quote table without storing it' },
   { route: /^\/bonds\/instruments\/fetch$/, why: "a bond series' terms; prices are computed by the recompute, which invalidates" },
   { route: /^\/shared-expenses\/(?!groups\/:x\/(entry-finances$|finances\/(enable$|entries\/:x\/(book|unlink)$)))/, why: 'shared groups, entries and documents; booking one into the ledger invalidates' },

@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Supprimer le titre",
-      "message": "Voulez-vous vraiment supprimer « {symbol} » ? Tout l'historique des cours sera également supprimé. Cette action est irréversible.",
+      "message": "Voulez-vous vraiment supprimer « {symbol} » ? Son historique des cours et son historique des divisions seront également supprimés. Cette action est irréversible.",
       "confirmLabel": "Supprimer",
       "cancelLabel": "Annuler"
     }

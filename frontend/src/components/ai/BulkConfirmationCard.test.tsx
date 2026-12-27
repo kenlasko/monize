@@ -163,6 +163,33 @@ describe('BulkConfirmationCard', () => {
     expect(screen.getByText(/Buy AAPL/)).toBeInTheDocument();
   });
 
+  it('previews a split row by its ratio, not as a share count', () => {
+    render(
+      <BulkConfirmationCard
+        action={makeAction({
+          type: 'create_investment_transactions',
+          preview: {
+            rows: [
+              {
+                status: 'ok',
+                investmentAction: 'SPLIT',
+                symbol: 'AAPL',
+                transactionDate: '2026-01-15',
+                quantity: 5,
+                price: null,
+                totalAmount: 0,
+                securityCurrency: 'USD',
+              },
+            ],
+          },
+        })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/5:1/)).toBeInTheDocument();
+  });
+
   it("names each row's fees and taxes, a distribution's gross and net, and its income category", () => {
     render(
       <BulkConfirmationCard

@@ -293,7 +293,7 @@ together, per account.
   (`tables/read-transactions.ts`, `markPendingInstances`), and the series come
   from the same `tables/template-bills.ts` reader.
   Recording a split in Money 99 rewrites the trades before it (quantities and
-  prices), so its `SEC_SPLIT` rows are not even reported; and a CD is bought by
+  prices), so its `SEC_SPLIT` rows raise no warning; and a CD is bought by
   amount, with no units, so it imports as units of 1 the way Money Plus stores it.
 - **Money 2000 and 2001 number `act` the Money 99 way, not Money Plus's.** Their
   0 is a purchase and 1 a sale, so read through the Money Plus table every sale
@@ -322,7 +322,9 @@ together, per account.
   The rows are quote-feed metadata -- the split's `SP` row is a `dPrice = 0`, `src = 0` marker
   with continuous prices either side -- and they appear for securities the user never held and
   for the annual 1:1 entries Canadian ETFs record against a reinvested distribution. Ratios
-  other than 1 are surfaced as `securitySplitNotApplied`, never acted on.
+  other than 1 are written to the security's split history (`map/security-splits.ts`,
+  `docs/specs/security-split-history.md`), a record no share count is computed from. A Money
+  Plus file also raises `securitySplitNotApplied`.
 - **"No date" is year 10000, not a two-digit-year pivot.** `toDate` returns null outside
   1900–2199; never parse Money dates by hand.
 - **`grftt & 0x60000` marks a scheduled instance Money never posted.** Neither the register nor

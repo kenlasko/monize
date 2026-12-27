@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Historique des divisions",
+    "description": "Les divisions d'actions que ce titre a connues. Vos nombres de parts les incluent déjà : en ajouter, en modifier ou en supprimer une ici ne change aucune position. Pour multiplier les parts que vous détenez, saisissez une opération « Division d'actions » sur la page Investissements.",
+    "add": "Ajouter une division",
+    "loadFailed": "Impossible de charger l'historique des divisions de ce titre",
+    "empty": "Aucune division enregistrée pour ce titre.",
+    "columns": {
+      "date": "Date",
+      "ratio": "Ratio",
+      "source": "Origine",
+      "actions": "Actions"
+    },
+    "sources": {
+      "MANUAL": "Saisie à la main",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Modifier",
+      "delete": "Supprimer"
+    },
+    "form": {
+      "addTitle": "Ajouter une division",
+      "editTitle": "Modifier la division",
+      "date": "Date de la division",
+      "newShares": "Nouvelles parts",
+      "oldShares": "Anciennes parts",
+      "ratioHint": "Saisissez le ratio tel qu'il a été annoncé. Pour une division 2 pour 1, utilisez 2 nouvelles et 1 ancienne ; pour un regroupement 1 pour 2, utilisez 1 nouvelle et 2 anciennes.",
+      "create": "Ajouter une division",
+      "save": "Enregistrer la division"
+    },
+    "validation": {
+      "dateRequired": "Saisissez la date de la division",
+      "sharesPositive": "Saisissez un nombre supérieur à zéro",
+      "sharesTooLarge": "Ce nombre est trop grand"
+    },
+    "delete": {
+      "title": "Supprimer la division ?",
+      "message": "La division {ratio} du {date} est retirée de l'historique. Aucun nombre de parts ne change."
+    },
+    "toasts": {
+      "created": "Division ajoutée",
+      "updated": "Division mise à jour",
+      "deleted": "Division supprimée",
+      "saveFailed": "Impossible d'enregistrer la division",
+      "deleteFailed": "Impossible de supprimer la division"
+    }
+  },
   "documents": {
     "title": "Documents",
     "add": "Ajouter un document",

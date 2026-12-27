@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Hapus Sekuritas",
-      "message": "Apakah Anda yakin ingin menghapus \"{symbol}\"? Semua riwayat harga juga akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+      "message": "Apakah Anda yakin ingin menghapus \"{symbol}\"? Riwayat harga dan riwayat pemecahannya juga akan dihapus. Tindakan ini tidak dapat dibatalkan.",
       "confirmLabel": "Hapus",
       "cancelLabel": "Batal"
     }

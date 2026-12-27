@@ -23,6 +23,7 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["investment_transaction_charges", "user_id"],
   ["investment_transactions", "user_id"],
   ["security_documents", "user_id"],
+  ["security_splits", "user_id"],
   ["transactions", "user_id"],
   // After `transactions`: that delete writes a record per row.
   ["deleted_transactions", "user_id"],

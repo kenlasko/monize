@@ -26,6 +26,7 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { Tag } from "../tags/entities/tag.entity";
 import { Security } from "../securities/entities/security.entity";
+import { SecuritySplit } from "../securities/entities/security-split.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { LockScope } from "../common/db/locks";
 import { BondPriceService } from "../bonds/bond-price.service";
@@ -131,6 +132,7 @@ describe("ActionHistoryService", () => {
   let service: ActionHistoryService;
   let mockRepository: Record<string, jest.Mock>;
   let chargeRepository: Record<string, jest.Mock>;
+  let findSplits: jest.Mock;
   /**
    * The employee option grant `sec-grant` (stock-options spec 8) and the rows
    * the grant guard and the type rule read for it; every other security is
@@ -220,6 +222,7 @@ describe("ActionHistoryService", () => {
       delete: jest.fn().mockResolvedValue({ affected: 0 }),
       insert: jest.fn().mockResolvedValue({}),
     };
+    findSplits = jest.fn().mockResolvedValue([]);
     const scoped = createScopedDbMocks([
       [ActionHistory, mockRepository],
       // `decimal_places` per currency, for the replay's precision refusal.
@@ -228,6 +231,7 @@ describe("ActionHistoryService", () => {
       // name (`restoreInvestmentCharges`, INV-CHARGE-001).
       [InvestmentTransactionCharge, chargeRepository],
       [Category, { find: jest.fn().mockResolvedValue([]) }],
+      [SecuritySplit, { find: findSplits }],
       [
         Security,
         {
@@ -684,6 +688,40 @@ describe("ActionHistoryService", () => {
         mockQueryRunner.query.mock.invocationCallOrder[holdingsAt],
       ).toBeLessThan(
         mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("undoing a security create records the split history that goes with it", async () => {
+      const entry = {
+        id: "split-1",
+        splitDate: "2020-08-31",
+        newShares: 4,
+        oldShares: 1,
+        source: "MANUAL",
+      };
+      findSplits.mockResolvedValueOnce([entry]);
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        action: "create",
+        entityType: "security",
+        entityId: "sec-1",
+        afterData: { id: "sec-1", symbol: "ABC" },
+      });
+      mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockImplementation(async (sql: string) =>
+        String(sql).includes("FOR UPDATE") ? [{ name: "ABC" }] : [],
+      );
+
+      await service.undo(userId);
+
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        ActionHistory,
+        mockAction.id,
+        {
+          isUndone: true,
+          afterData: { id: "sec-1", symbol: "ABC", splitHistory: [entry] },
+        },
       );
     });
 

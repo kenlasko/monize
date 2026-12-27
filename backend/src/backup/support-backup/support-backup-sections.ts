@@ -22,6 +22,7 @@ export const SECTION_TABLES: Record<SupportBackupSection, string[]> = {
     "securities",
     "security_prices",
     "security_documents",
+    "security_splits",
     "holdings",
     "investment_transactions",
     "investment_transaction_charges",

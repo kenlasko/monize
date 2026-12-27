@@ -951,6 +951,8 @@
     "symbolCharacters": "Symbool mag alleen letters, cijfers, punten of koppeltekens bevatten",
     "noUpdateFields": "Geef ten minste één veld op om te wijzigen.",
     "documentNotFound": "Document niet gevonden",
+    "splitNotFound": "Splitsing niet gevonden",
+    "splitDateTaken": "De splitsingsgeschiedenis heeft al een splitsing op deze datum. Bewerk die in plaats daarvan.",
     "selectionNotFound": "Een of meer van de geselecteerde effecten zijn niet gevonden",
     "comparisonSelectionEmpty": "Selecteer minstens één effect of marktindex om te vergelijken",
     "exchangeRateNotPositive": "De wisselkoers moet groter zijn dan nul",

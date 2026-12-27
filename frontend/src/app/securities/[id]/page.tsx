@@ -97,6 +97,14 @@ const SecurityDocumentsTab = dynamic(
   { ssr: false },
 );
 
+const SecuritySplitHistory = dynamic(
+  () =>
+    import('@/components/securities/detail/SecuritySplitHistory').then((m) => ({
+      default: m.SecuritySplitHistory,
+    })),
+  { ssr: false },
+);
+
 const SecurityNewsTab = dynamic(
   () =>
     import('@/components/securities/detail/SecurityNewsTab').then((m) => ({
@@ -598,6 +606,12 @@ function SecurityDetailContent() {
                     onChanged={loadData}
                   />
                 </div>
+                {/* A bond does not split. */}
+                {!isBond && (
+                  <div className="mt-6">
+                    <SecuritySplitHistory security={security} />
+                  </div>
+                )}
               </TabPanel>
 
               {isBond ? (

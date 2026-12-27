@@ -49,6 +49,11 @@ const RETIREMENT_QUERIES_PATH = join(
   __dirname,
   "export-table-queries.retirement-plans.ts",
 );
+/** The queries of what is kept beside a security, spread into the list. */
+const SECURITY_RECORD_QUERIES_PATH = join(
+  __dirname,
+  "export-table-queries.security-records.ts",
+);
 /** The budget tables' queries, spread into the builder's list. */
 const BUDGET_QUERIES_PATH = join(__dirname, "export-table-queries.budgets.ts");
 /** Where the restore's insert -- and its bytea decode -- lives. */
@@ -58,6 +63,10 @@ const schema = readFileSync(SCHEMA_PATH, "utf8");
 const exportSource = readFileSync(QUERIES_PATH, "utf8");
 const categoryTaxExportSource = readFileSync(CATEGORY_TAX_QUERIES_PATH, "utf8");
 const retirementExportSource = readFileSync(RETIREMENT_QUERIES_PATH, "utf8");
+const securityRecordExportSource = readFileSync(
+  SECURITY_RECORD_QUERIES_PATH,
+  "utf8",
+);
 const budgetExportSource = readFileSync(BUDGET_QUERIES_PATH, "utf8");
 const restoreSource = readFileSync(INSERT_PATH, "utf8");
 
@@ -123,6 +132,7 @@ function exportQueries(): Map<string, string> {
     exportSource.slice(start) +
     categoryTaxExportSource +
     retirementExportSource +
+    securityRecordExportSource +
     budgetExportSource;
   const queries = new Map<string, string>();
   for (const match of block.matchAll(

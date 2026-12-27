@@ -477,6 +477,7 @@ describe('SecurityPerformanceReport', () => {
     mockGetTransactions.mockResolvedValue({
       data: [
         { id: 'tx-1', transactionDate: '2024-06-15', action: 'BUY', quantity: 10, price: 150, totalAmount: 1500, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
+        { id: 'tx-split', transactionDate: '2024-07-15', action: 'SPLIT', quantity: 5, price: null, totalAmount: 0, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
       ],
       pagination: { hasMore: false },
     });
@@ -495,6 +496,10 @@ describe('SecurityPerformanceReport', () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId('export-pdf'));
     });
+    // A split's quantity is its ratio, on the screen and in the PDF alike.
+    expect(screen.getByText('5:1')).toBeInTheDocument();
+    const { tableData } = (exportToPdf as any).mock.calls[0][0];
+    expect(tableData.rows.flat()).toContain('5:1');
   });
 
   it('exports pdf in dividends view', async () => {

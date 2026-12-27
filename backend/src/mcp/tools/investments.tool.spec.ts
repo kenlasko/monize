@@ -2113,6 +2113,70 @@ describe("McpInvestmentsTools", () => {
       });
     });
 
+    describe("the quantity line of the confirmation (SSH-7)", () => {
+      const splitPreview = {
+        ...createPreview,
+        action: "SPLIT",
+        quantity: 5,
+        price: null,
+        commission: 0,
+        cashAccountName: null,
+        cashAmount: null,
+      };
+
+      const confirmationText = async (
+        operation: "create" | "update",
+        preview: Record<string, unknown>,
+      ): Promise<string> => {
+        ctx.setUser({ userId: "u1", scopes: "write" });
+        server.server.getClientCapabilities.mockReturnValue({
+          elicitation: { form: {} },
+        });
+        elicitInput.mockResolvedValue({ action: "decline" });
+        const item = { quantity: preview.quantity };
+        if (operation === "create") {
+          investmentTransactionsService.prepareCreateInvestmentSingle.mockResolvedValue(
+            preview,
+          );
+        } else {
+          investmentTransactionsService.prepareUpdateInvestmentSingle.mockResolvedValue(
+            { ...preview, transactionId: "it1" },
+          );
+        }
+        await handlers["manage_investment_transactions"](
+          {
+            operation,
+            items: [
+              operation === "create"
+                ? { ...createArgs.items[0], action: preview.action, ...item }
+                : { transactionId: "it1", ...item },
+            ],
+          },
+          ctx,
+        );
+        return elicitInput.mock.calls[0][0].message as string;
+      };
+
+      it.each(["create", "update"] as const)(
+        "asks a person to confirm a SPLIT by its ratio on %s, not as a share count",
+        async (operation) => {
+          const message = await confirmationText(operation, splitPreview);
+          expect(message).toContain("Type: SPLIT");
+          expect(message).toContain("Split ratio (new:old): 5:1");
+          expect(message).not.toContain("Quantity:");
+        },
+      );
+
+      it.each(["create", "update"] as const)(
+        "keeps the share count of any other action on %s",
+        async (operation) => {
+          const message = await confirmationText(operation, createPreview);
+          expect(message).toContain(`Quantity: ${createPreview.quantity}`);
+          expect(message).not.toContain("Split ratio");
+        },
+      );
+    });
+
     describe("a bond REDEEM (R2-1, R2-3, R2-6)", () => {
       const SERIES = "11111111-1111-5111-8111-111111111111";
       const split = {

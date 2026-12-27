@@ -17,6 +17,7 @@ import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { PendingAction, PendingActionPreviewRow } from '@/types/ai';
+import { tradeQuantityText } from '@/lib/split-ratio';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
 
@@ -214,7 +215,8 @@ export function BulkConfirmationCard({
           row.price !== undefined && row.price !== null
             ? ` @ ${formatCurrencyPrecise(row.price, row.securityCurrency ?? undefined)}`
             : '';
-        parts.push(`${formatQuantity(row.quantity)}${priceText}`);
+        const quantityText = tradeQuantityText(row.investmentAction, row.quantity, formatQuantity);
+        parts.push(`${quantityText}${priceText}`);
       }
       // A distribution's gross, each fee and tax with its category, the net,
       // and the income category: what each signed row writes

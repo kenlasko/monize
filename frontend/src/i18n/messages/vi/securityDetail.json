@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Lịch sử tách cổ phiếu",
+    "description": "Ghi chép các lần tách cổ phiếu của chứng khoán này. Số lượng cổ phiếu của bạn đã bao gồm chúng, nên thêm, sửa hoặc xoá một lần tách ở đây không làm thay đổi khoản nắm giữ nào. Để nhân số cổ phiếu bạn đang giữ, hãy nhập giao dịch \"Tách cổ phiếu\" trên trang Đầu tư.",
+    "add": "Thêm lần tách",
+    "loadFailed": "Không thể tải lịch sử tách cổ phiếu của chứng khoán này",
+    "empty": "Chưa ghi nhận lần tách nào cho chứng khoán này.",
+    "columns": {
+      "date": "Ngày",
+      "ratio": "Tỷ lệ",
+      "source": "Nguồn",
+      "actions": "Hành động"
+    },
+    "sources": {
+      "MANUAL": "Nhập thủ công",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Sửa",
+      "delete": "Xoá"
+    },
+    "form": {
+      "addTitle": "Thêm lần tách",
+      "editTitle": "Sửa lần tách",
+      "date": "Ngày tách",
+      "newShares": "Cổ phiếu mới",
+      "oldShares": "Cổ phiếu cũ",
+      "ratioHint": "Nhập tỷ lệ như đã công bố. Để tách 2 đổi 1, dùng 2 mới và 1 cũ; để tách ngược 1 đổi 2, dùng 1 mới và 2 cũ.",
+      "create": "Thêm lần tách",
+      "save": "Lưu lần tách"
+    },
+    "validation": {
+      "dateRequired": "Nhập ngày tách",
+      "sharesPositive": "Nhập một số lớn hơn 0",
+      "sharesTooLarge": "Số này quá lớn"
+    },
+    "delete": {
+      "title": "Xoá lần tách?",
+      "message": "Thao tác này xoá lần tách {ratio} ngày {date} khỏi lịch sử. Không có số lượng cổ phiếu nào thay đổi."
+    },
+    "toasts": {
+      "created": "Đã thêm lần tách",
+      "updated": "Đã cập nhật lần tách",
+      "deleted": "Đã xoá lần tách",
+      "saveFailed": "Không thể lưu lần tách",
+      "deleteFailed": "Không thể xoá lần tách"
+    }
+  },
   "documents": {
     "title": "Tài liệu",
     "add": "Thêm tài liệu",

@@ -548,8 +548,8 @@
       "importMappings": "匯入欄位對應",
       "autoBackup": "自動備份設定"
     },
-    "priceHistoryLabel": "包含證券價格歷史",
-    "priceHistoryHint": "預設關閉:完整的價格序列與公開市場資料一致,可能識別出被遮罩的代號。僅在問題涉及價格或估值時開啟。",
+    "priceHistoryLabel": "包含證券價格與股票分割歷史",
+    "priceHistoryHint": "預設關閉:完整的價格序列或股票分割日期與公開市場資料一致,可能識別出被遮罩的代號。僅在問題涉及價格、股票分割或估值時開啟。",
     "accountsLabel": "限定為特定帳戶",
     "accountsHint": "全部不勾選則包含所有帳戶。選擇子集時也會帶入其引用的帳戶與收款人。",
     "dateRangeLabel": "日期範圍(選填)",
@@ -981,6 +981,7 @@
         "budgetCategoryMonths": "預算每月金額",
         "investmentTransactionCharges": "投資費用與稅費",
         "scheduledInvestmentCharges": "排程的投資費用與稅費",
+        "securitySplits": "股票分割歷史項目",
         "deletedTransactions": "已刪除的交易",
         "kmySyncFiles": "已同步的 KMyMoney 檔案",
         "kmySyncEntities": "KMyMoney 同步對應",

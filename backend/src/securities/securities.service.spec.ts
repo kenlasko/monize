@@ -11,6 +11,7 @@ import {
 } from "./securities.service";
 import { Security } from "./entities/security.entity";
 import { SecurityTag } from "./entities/security-tag.entity";
+import { SecuritySplit } from "./entities/security-split.entity";
 import { Holding } from "./entities/holding.entity";
 import { InvestmentTransaction } from "./entities/investment-transaction.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -45,6 +46,7 @@ describe("SecuritiesService", () => {
   let securitiesRepository: Record<string, any>;
   let securityTagsRepository: Record<string, jest.Mock>;
   let holdingsRepository: Record<string, jest.Mock>;
+  let securitySplitsRepository: Record<string, jest.Mock>;
   let investmentTransactionsRepository: Record<string, jest.Mock>;
   let userPreferencesRepository: Record<string, jest.Mock>;
   let mockSecurityPriceService: Record<string, jest.Mock>;
@@ -97,6 +99,7 @@ describe("SecuritiesService", () => {
       })),
     };
 
+    securitySplitsRepository = { find: jest.fn().mockResolvedValue([]) };
     holdingsRepository = {
       remove: jest.fn().mockResolvedValue(undefined),
       createQueryBuilder: jest.fn(() => ({
@@ -196,6 +199,7 @@ describe("SecuritiesService", () => {
       [Security, securitiesRepository],
       [SecurityTag, securityTagsRepository],
       [Holding, holdingsRepository],
+      [SecuritySplit, securitySplitsRepository],
       [InvestmentTransaction, investmentTransactionsRepository],
       [UserPreference, userPreferencesRepository],
     ]);
@@ -2477,10 +2481,26 @@ describe("SecuritiesService", () => {
       expect(securitiesRepository.remove).toHaveBeenCalled();
     });
 
-    it("records action history on remove", async () => {
+    it("records action history on remove, with the split history that goes with it", async () => {
       zeroHoldingsQuery();
+      const entry = {
+        id: "split-1",
+        splitDate: "2020-08-31",
+        newShares: 4,
+        oldShares: 1,
+        source: "MANUAL",
+      };
+      securitySplitsRepository.find.mockResolvedValue([
+        { ...entry, userId: "user-1", securityId: "sec-1" },
+      ]);
 
       await service.remove("user-1", "sec-1");
+
+      expect(securitySplitsRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: "user-1", securityId: "sec-1" },
+        }),
+      );
 
       expect(mockActionHistoryService.record).toHaveBeenCalledWith(
         "user-1",
@@ -2488,7 +2508,10 @@ describe("SecuritiesService", () => {
           entityType: "security",
           entityId: "sec-1",
           action: "delete",
-          beforeData: expect.objectContaining({ symbol: "AAPL" }),
+          beforeData: expect.objectContaining({
+            symbol: "AAPL",
+            splitHistory: [entry],
+          }),
           description: expect.stringContaining("AAPL"),
         }),
       );

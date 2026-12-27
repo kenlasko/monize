@@ -45,6 +45,7 @@ import {
   SecurityDetail,
 } from "./security-detail.service";
 import { SecurityDocumentsService } from "./security-documents.service";
+import { SecuritySplitsService } from "./security-splits.service";
 import {
   SecurityNewsService,
   SecurityNewsResult,
@@ -52,6 +53,9 @@ import {
 import { SecurityDocument } from "./entities/security-document.entity";
 import { CreateSecurityDocumentDto } from "./dto/create-security-document.dto";
 import { UpdateSecurityDocumentDto } from "./dto/update-security-document.dto";
+import { SecuritySplit } from "./entities/security-split.entity";
+import { CreateSecuritySplitDto } from "./dto/create-security-split.dto";
+import { UpdateSecuritySplitDto } from "./dto/update-security-split.dto";
 import { SectorWeightingService } from "./sector-weighting.service";
 import { CreateSecurityDto } from "./dto/create-security.dto";
 import { UpdateSecurityDto } from "./dto/update-security.dto";
@@ -93,6 +97,7 @@ export class SecuritiesController {
     private readonly sectorWeightingService: SectorWeightingService,
     private readonly msnFinanceService: MsnFinanceService,
     private readonly employeeOptionsService: EmployeeOptionsService,
+    private readonly securitySplitsService: SecuritySplitsService,
   ) {}
 
   @Get("providers/status")
@@ -556,6 +561,63 @@ export class SecuritiesController {
     @Param("documentId", ParseUUIDPipe) documentId: string,
   ): Promise<void> {
     return this.securityDocumentsService.remove(req.user.id, id, documentId);
+  }
+
+  @Get(":id/splits")
+  @ApiOperation({
+    summary: "List a security's split history",
+    description:
+      "A record of the stock splits the security had. The share counts already include them; a split that changes a holding is an investment transaction with action SPLIT.",
+  })
+  @ApiResponse({ status: 200, description: "Splits, newest first" })
+  @ApiResponse({ status: 404, description: "Security not found" })
+  listSplits(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<SecuritySplit[]> {
+    return this.securitySplitsService.findAll(req.user.id, id);
+  }
+
+  @Post(":id/splits")
+  @ApiOperation({
+    summary: "Add a split to a security's history",
+    description: "Changes no holding and no cost basis.",
+  })
+  @ApiResponse({ status: 201, description: "Split added" })
+  @ApiResponse({ status: 404, description: "Security not found" })
+  @ApiResponse({ status: 409, description: "A split is recorded on the date" })
+  createSplit(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: CreateSecuritySplitDto,
+  ): Promise<SecuritySplit> {
+    return this.securitySplitsService.create(req.user.id, id, dto);
+  }
+
+  @Patch(":id/splits/:splitId")
+  @ApiOperation({ summary: "Update a split in a security's history" })
+  @ApiResponse({ status: 200, description: "Split updated" })
+  @ApiResponse({ status: 404, description: "Security or split not found" })
+  @ApiResponse({ status: 409, description: "A split is recorded on the date" })
+  updateSplit(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("splitId", ParseUUIDPipe) splitId: string,
+    @Body() dto: UpdateSecuritySplitDto,
+  ): Promise<SecuritySplit> {
+    return this.securitySplitsService.update(req.user.id, id, splitId, dto);
+  }
+
+  @Delete(":id/splits/:splitId")
+  @ApiOperation({ summary: "Delete a split from a security's history" })
+  @ApiResponse({ status: 200, description: "Split deleted" })
+  @ApiResponse({ status: 404, description: "Security or split not found" })
+  removeSplit(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("splitId", ParseUUIDPipe) splitId: string,
+  ): Promise<void> {
+    return this.securitySplitsService.remove(req.user.id, id, splitId);
   }
 
   @Get("symbol/:symbol")

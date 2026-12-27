@@ -83,6 +83,7 @@ import {
 } from '@/lib/option-position';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { storedSplitRatio } from '@/lib/split-ratio';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { createLogger } from '@/lib/logger';
@@ -332,29 +333,18 @@ const cashPostingActions: InvestmentAction[] = [
 ];
 
 /**
- * Decide what to pre-fill the SPLIT form's "new shares" field with for an
- * already-stored transaction. We deliberately avoid showing a ratio when
- * the stored quantity looks like noise from an older buggy import (e.g. a
- * raw Quicken-tenths value such as 5, 10, 20, 30) so the form never
- * "assumes" a split for the user. Recognised user-friendly ratios -- a
- * positive non-integer (1.5, 0.5, 0.333...) or a small forward integer
- * (2/3/4) -- are treated as intentional and re-displayed as-is.
+ * The SPLIT fields' pre-filled share pair for a stored row: its ratio over one
+ * old share, whatever the ratio is. Blank on a row that is not a split, and
+ * (with the form's warning) on a split that carries no ratio at all.
  */
-function deriveSplitNewSharesDefault(
-  storedQuantity: number | null | undefined,
-): number | undefined {
-  if (storedQuantity === null || storedQuantity === undefined) return undefined;
-  const q = Number(storedQuantity);
-  if (!Number.isFinite(q) || q <= 0) return undefined;
-  if (!Number.isInteger(q)) return q; // e.g. 1.5, 0.5
-  if (q === 2 || q === 3 || q === 4) return q;
-  return undefined;
-}
-
-function deriveSplitOldSharesDefault(
-  storedQuantity: number | null | undefined,
-): number | undefined {
-  return deriveSplitNewSharesDefault(storedQuantity) === undefined ? undefined : 1;
+function splitSharesDefaults(row: Pick<InvestmentTransaction, 'action' | 'quantity'>): {
+  splitNewShares: number | undefined;
+  splitOldShares: number | undefined;
+} {
+  const ratio = row.action === 'SPLIT' ? storedSplitRatio(row.quantity) : null;
+  return ratio === null
+    ? { splitNewShares: undefined, splitOldShares: undefined }
+    : { splitNewShares: ratio, splitOldShares: 1 };
 }
 
 /**
@@ -378,7 +368,6 @@ function copiedAccountId(source: InvestmentTransaction): string {
 function copiedFieldsFrom(source: InvestmentTransaction) {
   const isTransferLeg = source.action === 'TRANSFER_IN' || source.action === 'TRANSFER_OUT';
   const amountOnly = actionIn(source.action, amountOnlyActions);
-  const isSplitRow = source.action === 'SPLIT';
   return {
     action: (isTransferLeg ? 'TRANSFER' : source.action) as InvestmentFormAction,
     securityId: source.securityId || source.security?.id || '',
@@ -401,8 +390,7 @@ function copiedFieldsFrom(source: InvestmentTransaction) {
       ? source.accruedInterest
       : undefined,
     description: source.description || '',
-    splitNewShares: isSplitRow ? deriveSplitNewSharesDefault(source.quantity) : undefined,
-    splitOldShares: isSplitRow ? deriveSplitOldSharesDefault(source.quantity) : undefined,
+    ...splitSharesDefaults(source),
   };
 }
 
@@ -597,21 +585,7 @@ function InvestmentTransactionFormFields({
           // Rows from a backend that predates the column have no status;
           // absent means "no information", shown as the default.
           status: transaction.status || TransactionStatus.UNRECONCILED,
-          // For SPLIT, only pre-fill the new/old shares from a stored ratio
-          // when the ratio looks like a value the user (or the current QIF
-          // parser) actually entered: a positive non-integer or one of a
-          // small set of plausible integer ratios (2, 3, 4). Anything else
-          // (zero, null, or a suspicious integer like 5/10/20 -- common
-          // residue from older buggy split imports) is left blank so the
-          // user has to fill it in explicitly. We never assume a default.
-          splitNewShares:
-            transaction.action === 'SPLIT'
-              ? deriveSplitNewSharesDefault(transaction.quantity)
-              : undefined,
-          splitOldShares:
-            transaction.action === 'SPLIT'
-              ? deriveSplitOldSharesDefault(transaction.quantity)
-              : undefined,
+          ...splitSharesDefaults(transaction),
         }
       : duplicateFrom
         ? {

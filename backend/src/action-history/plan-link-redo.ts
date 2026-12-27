@@ -3,6 +3,7 @@ import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { lockAccountPlanMemberships } from "../accounts/account-plan-memberships";
 import { movedRowsOf, redoMovedRows } from "../categories/category-moved-rows";
 import { movePlanKindPayees } from "../payees/payee-plan-kinds";
+import { withCurrentSplitHistory } from "../securities/security-split-undo";
 import { ActionHistory } from "./entities/action-history.entity";
 
 /**
@@ -19,6 +20,9 @@ import { ActionHistory } from "./entities/action-history.entity";
  *   (`redoMovedRows`, which also moves the entry's ledger rows again);
  * - account: `retirementPlanAccounts`, the account's memberships now, with
  *   their current dates, which the delete's cascade then removes.
+ *
+ * A security's delete is refreshed the same way for the split history its
+ * cascade removes (`splitHistory`, `withCurrentSplitHistory`).
  *
  * Without it, a link made after the undo (a kind given the restored payee, a
  * membership's dates changed) was removed by the redo's foreign key with
@@ -62,6 +66,13 @@ export async function redoPlanLinks(
     }
     case "account":
       return redoAccountMemberships(
+        manager,
+        action.userId,
+        action.entityId,
+        before,
+      );
+    case "security":
+      return withCurrentSplitHistory(
         manager,
         action.userId,
         action.entityId,

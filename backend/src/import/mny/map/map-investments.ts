@@ -55,6 +55,7 @@ import { JournalIds, moneyJournalIds, orderForReplay } from "./replay-order";
 import { employeeExerciseRows } from "./employee-exercise";
 import { rebuildOptionExercisePairs } from "./option-exercise-pairs";
 import { closeExpiredPositions } from "./option-expiries";
+import { mapSecuritySplits } from "./security-splits";
 
 /**
  * `TRN` rows carrying a security, mapped onto Monize investment transactions.
@@ -72,9 +73,10 @@ import { closeExpiredPositions } from "./option-expiries";
  * - **Quantity is always positive.** `TRN_INV.qty` is stored positive and
  *   direction comes only from the action; inferring it from a sign is what
  *   produced negative positions.
- * - **`SEC_SPLIT` is *not* applied to positions.** See `reportUnappliedSplits`:
- *   Money does not adjust its own share counts for those rows, and adjusting
- *   ours makes the import disagree with the file it came from.
+ * - **`SEC_SPLIT` is *not* applied to positions.** See `mapSecuritySplits`
+ *   (`map/security-splits.ts`): Money does not adjust its own share counts for
+ *   those rows, and adjusting ours makes the import disagree with the file it
+ *   came from. They become the security's split history instead.
  *
  * Nothing here touches the database, and no code is guessed: an action outside
  * the known set is skipped and counted, and an action whose meaning is inferred
@@ -818,81 +820,6 @@ export function pairShareTransfers(
   return { transactions: rewritten, paired };
 }
 
-/**
- * Reports the `SEC_SPLIT` rows the file records, without applying any of them.
- *
- * The importer used to synthesize a SPLIT transaction per holder, on the design's
- * premise that ignoring a split leaves every later position wrong by its ratio.
- * **Money does not adjust its own share counts for these rows**, so applying them
- * makes the import disagree with the file. Two files say so, at seven positions,
- * with no counter-example:
- *
- * - The maintainer's brokerage held 200 VTI bought pre-`SEC_SPLIT` plus 100
- *   after, and transferred the account away with a single 300-share row. Money's
- *   `LOT` rows for both purchases are fully consumed by that transfer; applying
- *   the 1:2 ratio leaves 200 shares in an account Money shows as empty. XIU
- *   (1:4), XIC (1:4) and VWO (1:2) each do the same thing.
- * - Money Plus's own `sample.mny` agrees: `LOT` holds 3 MSFT against 6 replayed
- *   with the 1:2 split, 50 LEH against 1,225, and 110.25 ADM against 115.7625.
- *
- * The price series makes the reason visible. A split's `SP` row carries
- * `dPrice = 0` and `src = 0` -- a marker in the quote history, not a quote -- and
- * the prices either side of it are continuous, in the same units as the
- * transactions. `SEC_SPLIT` is quote-feed metadata: it turns up for securities
- * the user never held, and for the annual 1:1 "splits" Canadian ETFs record
- * against a reinvested distribution.
- *
- * So the rows are surfaced rather than acted on, and only when they could have
- * mattered: a ratio of exactly 1 changes no position, and a security the import
- * left behind has no position to change.
- *
- * A Money 97-2001 file is not surfaced at all, because there the reason is
- * measured rather than inferred: recording a split rewrites the trades before
- * it. Two copies of the same Money 99 file, before and after a 1:2 AMZN split
- * was recorded, differ by exactly that -- every AMZN `TRN_INV.qty` and
- * `LOT.qty` doubled, every `TRN_INV.dPrice` and quote halved, the other
- * securities untouched. Money 2000 does the same (issue #2975): its author's
- * copy from before a 2:1 split holds the fund purchase as 3.125 at 32.00, the
- * later file as 6.25 at 16.00, with the date, fee and cash unchanged. The
- * positions read from the file already include the split, so a warning would
- * only send the user to check a correct number.
- */
-function reportUnappliedSplits(context: Context): void {
-  if (context.input.transactions.actionCodes !== "moneyPlus") {
-    return;
-  }
-  const { securitySplits, splitSecurities } = context.input.investments;
-
-  for (const split of securitySplits) {
-    if (split.handle === null) {
-      continue;
-    }
-    const securityHandle = splitSecurities.get(split.handle) ?? null;
-    const security =
-      securityHandle === null
-        ? undefined
-        : context.input.securities.byHandle.get(securityHandle);
-    const ratio =
-      split.sharesBefore > 0 ? split.sharesAfter / split.sharesBefore : 0;
-
-    if (
-      security === undefined ||
-      split.recordDate === null ||
-      !Number.isFinite(ratio) ||
-      ratio <= 0 ||
-      ratio === 1
-    ) {
-      continue;
-    }
-
-    context.warnings.push({
-      code: "securitySplitNotApplied",
-      subject: security.symbol,
-      detail: `${split.recordDate}: ${split.sharesBefore} -> ${split.sharesAfter}`,
-    });
-  }
-}
-
 /** The canonical rows as the resolver reads them, keyed `from->to`. */
 function fxLookupOf(rows: readonly ExchangeRateRow[]): FxObservationLookup {
   const byPair = new Map<string, DatedRate[]>();
@@ -1112,7 +1039,8 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   // is read.
   const expiries = closeExpiredPositions(exercises.transactions, warningRowFor);
   warnings.push(...expiries.warnings);
-  reportUnappliedSplits(context);
+  const splits = mapSecuritySplits(input);
+  warnings.push(...splits.warnings);
   const transactions = orderForReplay(expiries.transactions);
 
   return {
@@ -1139,6 +1067,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
     transfersPaired: paired.paired,
     skipped,
     rateGaps: context.rateGaps,
+    securitySplits: splits.splits,
     warnings,
   };
 }

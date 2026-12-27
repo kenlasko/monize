@@ -601,7 +601,7 @@
     "unconfirmedInvestmentAction": "{count, plural, other {# yatırım işlemi}} anlamı belgelenmiş değil çıkarsanmış bir Money eylemi kullandı; bunları Money ile karşılaştırın.",
     "missingInvestmentDetail": "{count, plural, other {# yatırım işleminin}} dosyada hisse ayrıntısı yoktu ve yalnızca nakit tutarıyla içe aktarıldı.",
     "investmentAccountMismatch": "{count, plural, other {# yatırım işlemi}} yatırım hesabı olmayan bir hesaptaydı ve atlandı.",
-    "securitySplitNotApplied": "{count, plural, other {# hisse bölünmesi}} dosyada kayıtlı ancak Money da uygulamadığı için hisse adetlerine uygulanmadı. Pozisyonlarınızı ekstrelerinizle karşılaştırın.",
+    "securitySplitNotApplied": "Dosyadaki {count, plural, other {# hisse bölünmesi}} ilgili menkul kıymetin bölünme geçmişine eklenir ve Money da uygulamadığı için hisse adetlerini değiştirmez. Pozisyonlarınızı ekstrelerinizle karşılaştırın.",
     "holdingsMismatch": "{count, plural, other {# pozisyon}} Money dosyanızda kayıtlı hisse adediyle uyuşmuyor.",
     "billTemplateMissing": "{count, plural, other {# planlanmış faturanın}} dosyada şablon işlemi yoktu ve atlandı.",
     "unusableBill": "{count, plural, other {# planlanmış faturanın}} hesabı, kullanılabilir tarihi veya tanınan bir yinelenmesi yoktu ve atlandı.",

@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "株式分割の履歴",
+    "description": "この銘柄で行われた株式分割の記録です。株数にはすでに反映されているため、ここで追加、編集、削除しても保有は変わりません。保有株数を増やすには、「投資」ページで「株式分割」の取引を入力してください。",
+    "add": "分割を追加",
+    "loadFailed": "この銘柄の株式分割の履歴を読み込めませんでした",
+    "empty": "この銘柄に記録された分割はありません。",
+    "columns": {
+      "date": "日付",
+      "ratio": "比率",
+      "source": "記録元",
+      "actions": "操作"
+    },
+    "sources": {
+      "MANUAL": "手入力",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "編集",
+      "delete": "削除"
+    },
+    "form": {
+      "addTitle": "分割を追加",
+      "editTitle": "分割を編集",
+      "date": "分割日",
+      "newShares": "新株数",
+      "oldShares": "旧株数",
+      "ratioHint": "発表どおりの比率を入力してください。2対1の分割は新株2と旧株1、1対2の株式併合は新株1と旧株2です。",
+      "create": "分割を追加",
+      "save": "分割を保存"
+    },
+    "validation": {
+      "dateRequired": "分割日を入力してください",
+      "sharesPositive": "0より大きい数を入力してください",
+      "sharesTooLarge": "この数は大きすぎます"
+    },
+    "delete": {
+      "title": "分割を削除しますか？",
+      "message": "{date} の {ratio} の分割を履歴から削除します。株数は変わりません。"
+    },
+    "toasts": {
+      "created": "分割を追加しました",
+      "updated": "分割を更新しました",
+      "deleted": "分割を削除しました",
+      "saveFailed": "分割を保存できませんでした",
+      "deleteFailed": "分割を削除できませんでした"
+    }
+  },
   "documents": {
     "title": "資料",
     "add": "資料を追加",

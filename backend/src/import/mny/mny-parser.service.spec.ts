@@ -897,6 +897,19 @@ describe("MnyParserService", () => {
       );
       expect(codes(parsed)).not.toContain("holdingsMismatch");
       expect(codes(parsed)).not.toContain("securitySplitNotApplied");
+      // Both 1:2 splits reach AMzn's split history; the 22 shares above
+      // already include them.
+      const amzn = parsed.securities.securities.find(
+        (security) => security.symbol === "AMzn",
+      );
+      expect(parsed.investments.securitySplits).toEqual(
+        ["2026-10-27", "2026-10-28"].map((splitDate) => ({
+          securityHandle: amzn?.handle,
+          splitDate,
+          newShares: 2,
+          oldShares: 1,
+        })),
+      );
       expect(codes(parsed)).not.toContain("missingInvestmentDetail");
       expect(codes(parsed)).not.toContain("unknownInvestmentAction");
     });

@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Menkul Kıymeti Sil",
-      "message": "\"{symbol}\" menkul kıymetini silmek istediğinizden emin misiniz? Tüm fiyat geçmişi de silinecektir. Bu işlem geri alınamaz.",
+      "message": "\"{symbol}\" menkul kıymetini silmek istediğinizden emin misiniz? Fiyat geçmişi ve bölünme geçmişi de silinecektir. Bu işlem geri alınamaz.",
       "confirmLabel": "Sil",
       "cancelLabel": "İptal"
     }

@@ -31,6 +31,8 @@ import {
   MarketIndex,
   PerformanceComparison,
   SecurityDocument,
+  SecuritySplit,
+  SecuritySplitData,
   CreateSecurityDocumentData,
   SecurityNewsResult,
   SecurityTransactionHistory,
@@ -1053,6 +1055,41 @@ export const investmentsApi = {
     documentId: string,
   ): Promise<void> => {
     await apiClient.delete(`/securities/${securityId}/documents/${documentId}`);
+  },
+
+  /** The security's split history, newest first. */
+  getSecuritySplits: async (securityId: string): Promise<SecuritySplit[]> => {
+    const response = await apiClient.get<SecuritySplit[]>(
+      `/securities/${securityId}/splits`,
+    );
+    return response.data;
+  },
+
+  createSecuritySplit: async (
+    securityId: string,
+    data: SecuritySplitData,
+  ): Promise<SecuritySplit> => {
+    const response = await apiClient.post<SecuritySplit>(
+      `/securities/${securityId}/splits`,
+      data,
+    );
+    return response.data;
+  },
+
+  updateSecuritySplit: async (
+    securityId: string,
+    splitId: string,
+    data: SecuritySplitData,
+  ): Promise<SecuritySplit> => {
+    const response = await apiClient.patch<SecuritySplit>(
+      `/securities/${securityId}/splits/${splitId}`,
+      data,
+    );
+    return response.data;
+  },
+
+  deleteSecuritySplit: async (securityId: string, splitId: string): Promise<void> => {
+    await apiClient.delete(`/securities/${securityId}/splits/${splitId}`);
   },
 
   /**

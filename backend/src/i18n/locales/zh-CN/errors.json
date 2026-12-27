@@ -951,6 +951,8 @@
     "symbolCharacters": "代码只能包含字母、数字、点或连字符",
     "noUpdateFields": "请至少提供一个要更改的字段。",
     "documentNotFound": "未找到该文档",
+    "splitNotFound": "未找到该拆股",
+    "splitDateTaken": "拆股历史中已有该日期的拆股。请改为编辑那一条。",
     "selectionNotFound": "未找到所选证券中的一个或多个",
     "comparisonSelectionEmpty": "请至少选择一只证券或一个市场指数进行比较",
     "exchangeRateNotPositive": "汇率必须大于零",

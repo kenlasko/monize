@@ -111,12 +111,15 @@ and import the resulting `.mny`.
   funding account, payment amount and interest category are filled in too.
   Money's **Pmt Num** arrives in the loan register's Ref. num. column.
 - **Securities and investment transactions**: buys, sells, dividends,
-  reinvestments, share transfers between accounts, and stock splits. Each trade
+  reinvestments and share transfers between accounts. Each trade
   puts exactly one row in exactly one cash register, wherever Money put it: the
   account's own cash side for a trade paid out of it, the paying account for one
   funded from elsewhere, and no row at all for a trade that was one line of a
   larger transaction -- there the purchase appears as an investment line inside
   that transaction's splits.
+- **Stock splits**, as the split history on each security's page: its date and
+  its ratio. Money's share counts already include them, so no share count
+  changes.
 - **Fees and categories on investment transactions**
   (`docs/specs/investment-charges.md` section 7.4). A trade's commission becomes
   its one uncategorized fee line. A dividend's, interest payment's or capital

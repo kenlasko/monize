@@ -647,6 +647,10 @@ that special-cases "ratio greater than one" is wrong for half the inputs, and
 nothing applies a ratio to a stored holding -- the position is re-derived from
 the ledger the SPLIT row now belongs to (INV-HOLDING-001).
 
+A split can also be known without being a transaction: a security's split
+history (`security_splits`) records splits the share counts already include, as
+a Microsoft Money file's do. It is never an input of a replay (INV-HOLDING-004).
+
 `holdings.service.ts` implements this correctly (`qty *= txQty`). Section 9
 records where it is implemented additively instead.
 

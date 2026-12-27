@@ -548,8 +548,8 @@
       "importMappings": "导入列映射",
       "autoBackup": "自动备份设置"
     },
-    "priceHistoryLabel": "包含证券价格历史",
-    "priceHistoryHint": "默认关闭:完整的价格序列与公开市场数据一致,可能识别出被掩码的代码。仅当问题涉及价格或估值时才开启。",
+    "priceHistoryLabel": "包含证券价格和拆股历史",
+    "priceHistoryHint": "默认关闭:完整的价格序列或拆股日期与公开市场数据一致,可能识别出被掩码的代码。仅当问题涉及价格、拆股或估值时才开启。",
     "accountsLabel": "限定为特定账户",
     "accountsHint": "全部不勾选则包含所有账户。选择子集时也会带入其引用的账户和收款人。",
     "dateRangeLabel": "日期范围(可选)",
@@ -981,6 +981,7 @@
         "budgetCategoryMonths": "预算月度金额",
         "investmentTransactionCharges": "投资费用和税费",
         "scheduledInvestmentCharges": "计划的投资费用和税费",
+        "securitySplits": "拆股历史条目",
         "deletedTransactions": "已删除的交易",
         "kmySyncFiles": "已同步的 KMyMoney 文件",
         "kmySyncEntities": "KMyMoney 同步映射",

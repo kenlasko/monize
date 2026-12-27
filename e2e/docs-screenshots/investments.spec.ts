@@ -7,6 +7,7 @@ import {
 } from "@playwright/test";
 import { apiFor, scrollUnderHeader, waitForReady } from "../readme/session";
 import { loadIds, type Ids } from "../readme/ids";
+import { loadLookups, security } from "../readme/seed-lookup";
 import { showcaseMonth } from "../readme/settings";
 import { cardOf, docShot, openDocsSession } from "./capture";
 import { chooseIconSelectOption } from "../helpers/select";
@@ -392,6 +393,37 @@ test("security-price-history", async () => {
   await waitForReady(page);
   await scrollUnderHeader(page, tabs);
   await docShot(page, "security-price-history");
+});
+
+test("security-split-history", async () => {
+  // Apple's own splits, drawn from a fixture: only an import writes an entry
+  // that says it came from Microsoft Money.
+  const aapl = security(await loadLookups(apiFor(page)), "AAPL").id;
+  const entry = (id: string, splitDate: string, newShares: number, source: string) => ({
+    id,
+    securityId: aapl,
+    splitDate,
+    newShares,
+    oldShares: 1,
+    source,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  await page.route(/\/api\/v1\/securities\/[^/]+\/splits$/, (route) =>
+    route.fulfill({
+      json: [
+        entry("split-2020", "2020-08-31", 4, "MANUAL"),
+        entry("split-2014", "2014-06-09", 7, "MICROSOFT_MONEY"),
+        entry("split-2005", "2005-02-28", 2, "MICROSOFT_MONEY"),
+      ],
+    }),
+  );
+  await go(`/securities/${aapl}?tab=transactions`);
+  const card = page.getByRole("region", { name: "Split history" });
+  await expect(card.getByText("7:1")).toBeVisible({ timeout: 30_000 });
+  await card.scrollIntoViewIfNeeded();
+  await waitForReady(page);
+  await docShot(page, "security-split-history", card);
 });
 
 test("investments-floating-bar", async () => {

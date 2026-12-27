@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Splitsingsgeschiedenis",
+    "description": "Een overzicht van de aandelensplitsingen van dit effect. Je aantallen aandelen bevatten ze al, dus een splitsing hier toevoegen, bewerken of verwijderen verandert geen enkele positie. Voer op de pagina Beleggingen een transactie \"Aandelensplitsing\" in om je aandelen te vermenigvuldigen.",
+    "add": "Splitsing toevoegen",
+    "loadFailed": "De splitsingsgeschiedenis van dit effect kon niet worden geladen",
+    "empty": "Geen splitsingen vastgelegd voor dit effect.",
+    "columns": {
+      "date": "Datum",
+      "ratio": "Verhouding",
+      "source": "Bron",
+      "actions": "Acties"
+    },
+    "sources": {
+      "MANUAL": "Handmatig ingevoerd",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Bewerken",
+      "delete": "Verwijderen"
+    },
+    "form": {
+      "addTitle": "Splitsing toevoegen",
+      "editTitle": "Splitsing bewerken",
+      "date": "Datum van de splitsing",
+      "newShares": "Nieuwe aandelen",
+      "oldShares": "Oude aandelen",
+      "ratioHint": "Voer de verhouding in zoals aangekondigd. Voor een 2-voor-1 splitsing gebruik je 2 nieuw en 1 oud; voor een 1-voor-2 omgekeerde splitsing 1 nieuw en 2 oud.",
+      "create": "Splitsing toevoegen",
+      "save": "Splitsing opslaan"
+    },
+    "validation": {
+      "dateRequired": "Voer de datum van de splitsing in",
+      "sharesPositive": "Voer een getal groter dan nul in",
+      "sharesTooLarge": "Dit getal is te groot"
+    },
+    "delete": {
+      "title": "Splitsing verwijderen?",
+      "message": "De splitsing {ratio} van {date} wordt uit de geschiedenis verwijderd. Geen enkel aantal aandelen verandert."
+    },
+    "toasts": {
+      "created": "Splitsing toegevoegd",
+      "updated": "Splitsing bijgewerkt",
+      "deleted": "Splitsing verwijderd",
+      "saveFailed": "De splitsing kon niet worden opgeslagen",
+      "deleteFailed": "De splitsing kon niet worden verwijderd"
+    }
+  },
   "documents": {
     "title": "Documenten",
     "add": "Document toevoegen",

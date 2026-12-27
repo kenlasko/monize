@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "刪除證券",
-      "message": "確定要刪除「{symbol}」嗎？所有價格歷史也將一併刪除。此操作無法復原。",
+      "message": "確定要刪除「{symbol}」嗎？其價格歷史和股票分割歷史也將一併刪除。此操作無法復原。",
       "confirmLabel": "刪除",
       "cancelLabel": "取消"
     }

@@ -72,6 +72,7 @@ implied.
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
 | INV-HOLDING-002 | Every view replays the ledger the same way | enforced |
 | INV-HOLDING-003 | A deactivated security's investment ledger does not change | enforced |
+| INV-HOLDING-004 | A security's split history changes no holding, balance or cost basis | enforced |
 | INV-OPTION-001 | A traded option trade moves cash, units and basis exactly as its base action | enforced |
 | INV-OPTION-002 | An option's expiry closes exactly the position open before it, at zero, moving no cash | enforced |
 | INV-OPTION-003 | An exercise or assignment is two linked rows written, edited and deleted together, and realizes nothing on the option | enforced |
@@ -1444,6 +1445,41 @@ transactions deleted afterwards, which left shares on an inactive security,
 and the Securities list hid Activate whenever shares were held. Both halves
 are fixed: Activate is always offered on an inactive security (the recovery
 path for data already in that state), and the write that caused it is refused.
+
+
+### INV-HOLDING-004 -- a security's split history changes no holding
+
+```text
+Statement           Adding, editing, deleting or importing a split history entry
+                    leaves every holding, balance and cost basis as it was. The
+                    share counts already include the split; one that is still to
+                    be applied is an investment transaction with action SPLIT
+                    (FIN-003).
+Source of truth     security_splits for the history; the investment ledger for
+                    the shares (INV-HOLDING-001)
+Enforcement         No code that computes a position can see the table:
+                    backend/src/securities/security-splits.guard.spec.ts lists
+                    every file that may name the table, its entity or its
+                    service, and fails on any other.
+                    uq_security_splits_security_date keeps one entry per
+                    security and date.
+Concurrency scope   per security and date (the unique constraint)
+Retry semantics     A second create for a date is refused with 409 and writes
+                    nothing; an import skips a date that has an entry
+                    (ON CONFLICT DO NOTHING).
+Crash semantics     Each write is one row in one transaction; the import writes
+                    its entries inside the import's transaction.
+Failure response    409 Conflict, errors.securities.splitDateTaken
+Required tests      Source scan: security-splits.guard.spec.ts. PG integration:
+                    an entry leaves the holding and the ledger as they were, a
+                    second entry on a date is refused, and a repeated import
+                    keeps the entry stored for each date (backend/test/integration/security-splits.integration.spec.ts).
+Status              enforced
+```
+
+The Money importer once multiplied positions by these ratios and was wrong at
+seven measured positions (`backend/src/import/mny/README.md`), which is why the
+rule is held by keeping the table out of reach rather than by convention.
 
 ### INV-OPTION-001 -- an option trade acts as its base action
 

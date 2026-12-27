@@ -2276,7 +2276,7 @@ describe('InvestmentTransactionForm', () => {
       expect(investmentsApi.createTransaction).not.toHaveBeenCalled();
     });
 
-    it('leaves split inputs blank when editing a transaction with no usable ratio (e.g. quantity = 5 from a buggy import)', async () => {
+    it('leaves split inputs blank when editing a transaction that stores no ratio', async () => {
       const importedTx = {
         id: 'tx-imported',
         accountId: 'a1',
@@ -2290,7 +2290,7 @@ describe('InvestmentTransactionForm', () => {
           securityType: 'STOCK',
           currencyCode: 'USD',
         } as any,
-        quantity: 5, // Suspicious residue from older buggy QIF imports.
+        quantity: null,
         price: 0,
         commission: 0,
         totalAmount: 0,
@@ -2311,6 +2311,45 @@ describe('InvestmentTransactionForm', () => {
       expect(
         screen.getByText(/No split ratio is set on this transaction/i),
       ).toBeInTheDocument();
+    });
+
+    // Issue #3324: the holding is multiplied by the stored ratio whatever its
+    // size, so the editor shows it instead of claiming that none is set.
+    it('pre-fills the split inputs from a ratio above 4', async () => {
+      const importedTx = {
+        id: 'tx-imported',
+        accountId: 'a1',
+        action: 'SPLIT' as const,
+        transactionDate: '2022-11-07',
+        securityId: 'sec-1',
+        security: {
+          id: 'sec-1',
+          symbol: 'AAPL',
+          name: 'Apple Inc.',
+          securityType: 'STOCK',
+          currencyCode: 'USD',
+        } as any,
+        quantity: 5,
+        price: 0,
+        commission: 0,
+        totalAmount: 0,
+        description: '',
+      } as any;
+
+      await act(async () => {
+        render(<InvestmentTransactionForm accounts={accounts} transaction={importedTx} />);
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('New shares')).toBeInTheDocument();
+      });
+      const newShares = screen.getByLabelText('New shares') as HTMLInputElement;
+      const oldShares = screen.getByLabelText('Old shares') as HTMLInputElement;
+      expect(Number(newShares.value)).toBe(5);
+      expect(Number(oldShares.value)).toBe(1);
+      expect(
+        screen.queryByText(/No split ratio is set on this transaction/i),
+      ).not.toBeInTheDocument();
     });
 
     it('pre-fills the split inputs when editing a transaction with a sensible ratio (e.g. 0.5)', async () => {

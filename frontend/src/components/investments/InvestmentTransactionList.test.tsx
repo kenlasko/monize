@@ -739,16 +739,16 @@ describe('InvestmentTransactionList', () => {
       expect(screen.queryByText(/^\d+:\d+$/)).not.toBeInTheDocument();
     });
 
-    it('renders "-" for suspicious imported quantities (e.g. 5 from older buggy QIF)', () => {
-      const tx = makeTx({
-        id: 's-bad',
-        action: 'SPLIT',
-        quantity: 5, // Residue from older buggy import; not a user-authored ratio.
-        price: null,
-        totalAmount: 0,
-      });
+    // Issue #3324: ratios above 4 printed "-" while the holding was already
+    // multiplied by them, so the register hid a split that had happened.
+    it.each([
+      [5, '5:1'],
+      [10, '10:1'],
+      [20, '20:1'],
+    ])('shows the ratio of a %s-for-1 split', (quantity, text) => {
+      const tx = makeTx({ id: 's-big', action: 'SPLIT', quantity, price: null, totalAmount: 0 });
       render(<InvestmentTransactionList transactions={[tx] as any[]} isLoading={false} />);
-      expect(screen.queryByText('5:1')).not.toBeInTheDocument();
+      expect(screen.getByText(text)).toBeInTheDocument();
     });
 
     it('still renders forward splits up to 4:1 since they are common user-set ratios', () => {
@@ -771,14 +771,10 @@ describe('InvestmentTransactionList', () => {
     });
 
     it('renders a large ratio (>=1) that does not factor evenly against probed denominators using the fallback N:1 form', () => {
-      // 7 is not in {2,3,4} so isPlausibleSplitRatio returns false -> "-"
-      // But a non-integer >= 1 with no clean factor should fall to `trim(ratio):1`
-      // ratio=1.333... (non-integer >= 1 not matching probed denoms under 1e-6):
+      // 1.333 is no whole number over any probed denominator (within 1e-6).
       const tx = makeTx({ id: 's-large', action: 'SPLIT', quantity: 1.333, price: null, totalAmount: 0 });
       render(<InvestmentTransactionList transactions={[tx] as any[]} isLoading={false} />);
-      // Should render some ratio string (not "-") since 1.333 is non-integer
-      const ratioEl = screen.queryByText(/\d+:\d+/);
-      expect(ratioEl).toBeInTheDocument();
+      expect(screen.getByText('1.333:1')).toBeInTheDocument();
     });
 
     it('renders a ratio < 1 that does not factor using the 1:N fallback form', () => {

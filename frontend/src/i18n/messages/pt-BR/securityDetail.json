@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Histórico de desdobramentos",
+    "description": "Um registro dos desdobramentos de ações deste ativo. O número de ações já os inclui, então adicionar, editar ou excluir um aqui não altera nenhuma posição. Para multiplicar as ações que você tem, registre uma transação \"Desdobramento de Ações\" na página Investimentos.",
+    "add": "Adicionar desdobramento",
+    "loadFailed": "Não foi possível carregar o histórico de desdobramentos deste ativo",
+    "empty": "Não há desdobramentos registrados para este ativo.",
+    "columns": {
+      "date": "Data",
+      "ratio": "Proporção",
+      "source": "Origem",
+      "actions": "Ações"
+    },
+    "sources": {
+      "MANUAL": "Inserido à mão",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Editar",
+      "delete": "Excluir"
+    },
+    "form": {
+      "addTitle": "Adicionar desdobramento",
+      "editTitle": "Editar desdobramento",
+      "date": "Data do desdobramento",
+      "newShares": "Novas ações",
+      "oldShares": "Ações antigas",
+      "ratioHint": "Insira a proporção conforme anunciada. Para um desdobramento de 2 por 1 use 2 novas e 1 antiga; para um grupamento de 1 por 2 use 1 nova e 2 antigas.",
+      "create": "Adicionar desdobramento",
+      "save": "Salvar desdobramento"
+    },
+    "validation": {
+      "dateRequired": "Insira a data do desdobramento",
+      "sharesPositive": "Insira um número maior que zero",
+      "sharesTooLarge": "Este número é grande demais"
+    },
+    "delete": {
+      "title": "Excluir o desdobramento?",
+      "message": "O desdobramento {ratio} de {date} é removido do histórico. Nenhum número de ações muda."
+    },
+    "toasts": {
+      "created": "Desdobramento adicionado",
+      "updated": "Desdobramento atualizado",
+      "deleted": "Desdobramento excluído",
+      "saveFailed": "Não foi possível salvar o desdobramento",
+      "deleteFailed": "Não foi possível excluir o desdobramento"
+    }
+  },
   "documents": {
     "title": "Documentos",
     "add": "Adicionar documento",

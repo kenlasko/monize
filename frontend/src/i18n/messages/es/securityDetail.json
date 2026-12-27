@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Historial de divisiones",
+    "description": "Un registro de las divisiones de acciones que ha tenido este valor. Tus cantidades de acciones ya las incluyen, así que añadir, editar o eliminar una aquí no cambia ninguna posición. Para multiplicar las acciones que tienes, registra una transacción de tipo «División de Acciones» en la página Inversiones.",
+    "add": "Añadir división",
+    "loadFailed": "No se pudo cargar el historial de divisiones de este valor",
+    "empty": "No hay divisiones registradas para este valor.",
+    "columns": {
+      "date": "Fecha",
+      "ratio": "Proporción",
+      "source": "Origen",
+      "actions": "Acciones"
+    },
+    "sources": {
+      "MANUAL": "Introducida a mano",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Editar",
+      "delete": "Eliminar"
+    },
+    "form": {
+      "addTitle": "Añadir división",
+      "editTitle": "Editar división",
+      "date": "Fecha de la división",
+      "newShares": "Acciones nuevas",
+      "oldShares": "Acciones antiguas",
+      "ratioHint": "Introduce la proporción tal como se anunció. Para una división 2 por 1 usa 2 nuevas y 1 antigua; para una división inversa 1 por 2 usa 1 nueva y 2 antiguas.",
+      "create": "Añadir división",
+      "save": "Guardar división"
+    },
+    "validation": {
+      "dateRequired": "Introduce la fecha de la división",
+      "sharesPositive": "Introduce un número mayor que cero",
+      "sharesTooLarge": "Este número es demasiado grande"
+    },
+    "delete": {
+      "title": "¿Eliminar la división?",
+      "message": "Esto quita del historial la división {ratio} del {date}. No cambia ninguna cantidad de acciones."
+    },
+    "toasts": {
+      "created": "División añadida",
+      "updated": "División actualizada",
+      "deleted": "División eliminada",
+      "saveFailed": "No se pudo guardar la división",
+      "deleteFailed": "No se pudo eliminar la división"
+    }
+  },
   "documents": {
     "title": "Documentos",
     "add": "Añadir documento",

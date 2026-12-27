@@ -1780,6 +1780,27 @@ CREATE INDEX idx_security_documents_security
   ON security_documents(security_id, document_date DESC NULLS LAST);
 CREATE INDEX idx_security_documents_user ON security_documents(user_id);
 
+-- The split history of a security (docs/specs/security-split-history.md): a
+-- record of the stock splits it had, which changes no holding and no cost
+-- basis. A split that multiplies a position is an investment transaction with
+-- action SPLIT. The ratio is kept as the two numbers that were announced.
+CREATE TABLE security_splits (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    security_id UUID NOT NULL REFERENCES securities(id) ON DELETE CASCADE,
+    split_date DATE NOT NULL,
+    new_shares NUMERIC(20, 8) NOT NULL,
+    old_shares NUMERIC(20, 8) NOT NULL,
+    source VARCHAR(20) NOT NULL DEFAULT 'MANUAL',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_security_splits_security_date UNIQUE (security_id, split_date),
+    CONSTRAINT security_splits_shares_check CHECK (new_shares > 0 AND old_shares > 0),
+    CONSTRAINT security_splits_source_check CHECK (source IN ('MANUAL', 'MICROSOFT_MONEY'))
+);
+
+CREATE INDEX idx_security_splits_user ON security_splits(user_id);
+
 -- Security Prices (historical)
 CREATE TABLE security_prices (
     id BIGSERIAL PRIMARY KEY,
@@ -2636,6 +2657,7 @@ CREATE TRIGGER update_scheduled_transactions_updated_at BEFORE UPDATE ON schedul
 CREATE TRIGGER update_scheduled_transaction_overrides_updated_at BEFORE UPDATE ON scheduled_transaction_overrides FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_securities_updated_at BEFORE UPDATE ON securities FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_security_documents_updated_at BEFORE UPDATE ON security_documents FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_security_splits_updated_at BEFORE UPDATE ON security_splits FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_holdings_updated_at BEFORE UPDATE ON holdings FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_investment_transactions_updated_at BEFORE UPDATE ON investment_transactions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_user_preferences_updated_at BEFORE UPDATE ON user_preferences FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -6422,6 +6444,16 @@ CREATE POLICY scheduled_transaction_postings_isolation ON scheduled_transaction_
 -- security_documents carries its own user_id (migration 118)
 DROP POLICY IF EXISTS security_documents_isolation ON security_documents;
 CREATE POLICY security_documents_isolation ON security_documents
+  USING (
+    user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
+  )
+  WITH CHECK (
+    user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
+  );
+
+-- security_splits carries its own user_id
+DROP POLICY IF EXISTS security_splits_isolation ON security_splits;
+CREATE POLICY security_splits_isolation ON security_splits
   USING (
     user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
   )

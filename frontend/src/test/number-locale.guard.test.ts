@@ -337,10 +337,6 @@ describe('a figure is not formatted with toFixed in UI code', () => {
       count: 1,
       reason: 'exchange rate readout toFixed(FX_RATE_DISPLAY_DECIMALS); currencies stream migrates it',
     },
-    '/src/components/investments/InvestmentTransactionListParts.tsx': {
-      count: 1,
-      reason: 'share quantity trimmed through toFixed(4); investments list stream migrates it to formatShareQuantity',
-    },
   };
 
   function expectedCount(path: string): number {

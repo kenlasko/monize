@@ -2,6 +2,7 @@ import { SHARED_EXPORT_GROUPS, exportedAttachment } from "./shared-backup";
 import { BUDGET_EXPORTS } from "./export-table-queries.budgets";
 import { CATEGORY_TAX_LINE_FILTER_EXPORTS } from "./export-table-queries.category-tax";
 import { RETIREMENT_PLAN_EXPORTS } from "./export-table-queries.retirement-plans";
+import { SECURITY_RECORD_EXPORTS } from "./export-table-queries.security-records";
 /**
  * What a backup reads, in the order it is read, plus the tables it deliberately
  * does not read.
@@ -635,10 +636,7 @@ export function buildExportTableQueries(
             JOIN securities s ON sp.security_id = s.id
             WHERE s.user_id = $1`,
     },
-    {
-      key: "security_documents",
-      sql: "SELECT * FROM security_documents WHERE user_id = $1",
-    },
+    ...SECURITY_RECORD_EXPORTS,
     {
       key: "holdings",
       sql: `SELECT h.* FROM holdings h

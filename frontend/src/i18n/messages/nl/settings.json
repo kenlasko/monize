@@ -548,8 +548,8 @@
       "importMappings": "Importkolomtoewijzingen",
       "autoBackup": "Auto-back-upinstellingen"
     },
-    "priceHistoryLabel": "Koershistorie van effecten opnemen",
-    "priceHistoryHint": "Standaard uit: een volledige koersreeks komt overeen met publieke marktdata en kan een gemaskeerde ticker identificeren. Alleen inschakelen als de bug over koersen of waarderingen gaat.",
+    "priceHistoryLabel": "Koers- en splitsingsgeschiedenis van effecten opnemen",
+    "priceHistoryHint": "Standaard uit: een volledige koersreeks, of de datums van de splitsingen, komt overeen met publieke marktdata en kan een gemaskeerde ticker identificeren. Alleen inschakelen als de bug over koersen, splitsingen of waarderingen gaat.",
     "accountsLabel": "Beperken tot specifieke rekeningen",
     "accountsHint": "Laat alles uitgevinkt om elke rekening op te nemen. Een subset kiezen haalt ook de gerefereerde rekeningen en begunstigden binnen.",
     "dateRangeLabel": "Datumbereik (optioneel)",
@@ -981,6 +981,7 @@
         "budgetCategoryMonths": "Maandbedragen van budgetten",
         "investmentTransactionCharges": "Beleggingskosten en -belastingen",
         "scheduledInvestmentCharges": "Geplande beleggingskosten en -belastingen",
+        "securitySplits": "Items in de splitsingsgeschiedenis",
         "deletedTransactions": "Verwijderde transacties",
         "kmySyncFiles": "Gesynchroniseerde KMyMoney-bestanden",
         "kmySyncEntities": "KMyMoney-synchronisatiekoppelingen",

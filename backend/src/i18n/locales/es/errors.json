@@ -951,6 +951,8 @@
     "symbolCharacters": "El símbolo solo puede contener letras, dígitos, puntos o guiones",
     "noUpdateFields": "Proporciona al menos un campo para cambiar.",
     "documentNotFound": "Documento no encontrado",
+    "splitNotFound": "División no encontrada",
+    "splitDateTaken": "El historial ya tiene una división en esta fecha. Edita esa en su lugar.",
     "selectionNotFound": "No se encontraron uno o varios de los valores seleccionados",
     "comparisonSelectionEmpty": "Seleccione al menos un valor o índice de mercado para comparar",
     "exchangeRateNotPositive": "El tipo de cambio debe ser mayor que cero",

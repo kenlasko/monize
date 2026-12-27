@@ -1727,7 +1727,7 @@ describe("mapInvestments", () => {
      * as empty -- 200 VTI, 140 VWO, 960 XIC and 1,200 XIU in the maintainer's
      * file, 3 MSFT and 1,175 LEH in Money Plus's `sample.mny`.
      */
-    it("changes no position, and says which split it did not apply", () => {
+    it("changes no position, records the split, and says it was not applied", () => {
       const result = mapInvestments(
         input({
           accounts: accountsFixture([10, 20]),
@@ -1775,6 +1775,14 @@ describe("mapInvestments", () => {
           detail: "2026-02-01: 1 -> 3",
         },
       ]);
+      expect(result.securitySplits).toEqual([
+        {
+          securityHandle: 1,
+          splitDate: "2026-02-01",
+          newShares: 3,
+          oldShares: 1,
+        },
+      ]);
     });
 
     // Canadian ETFs record their annual reinvested distribution this way: units
@@ -1796,11 +1804,12 @@ describe("mapInvestments", () => {
       );
 
       expect(result.warnings).toEqual([]);
+      expect(result.securitySplits).toEqual([]);
     });
 
     // Money 99 rewrites every trade before a split when the split is recorded,
     // so the quantities read are already split-adjusted.
-    it("says nothing about a Money 97-99 split, which the trades already include", () => {
+    it("records a Money 97-99 split without a warning, as the trades already include it", () => {
       const result = mapInvestments(
         input({
           transactions: transactionData({
@@ -1815,6 +1824,9 @@ describe("mapInvestments", () => {
       );
 
       expect(result.warnings).toEqual([]);
+      expect(result.securitySplits).toEqual([
+        expect.objectContaining({ securityHandle: 1, newShares: 2 }),
+      ]);
     });
 
     it("says nothing when no price row resolves the split to a security", () => {
@@ -1827,6 +1839,7 @@ describe("mapInvestments", () => {
       );
 
       expect(result.warnings).toEqual([]);
+      expect(result.securitySplits).toEqual([]);
     });
 
     it("says nothing about an unusable ratio instead of dividing by zero", () => {
@@ -1842,6 +1855,7 @@ describe("mapInvestments", () => {
       );
 
       expect(result.warnings).toEqual([]);
+      expect(result.securitySplits).toEqual([]);
     });
   });
 

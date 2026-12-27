@@ -548,8 +548,8 @@
       "importMappings": "インポート列マッピング",
       "autoBackup": "自動バックアップ設定"
     },
-    "priceHistoryLabel": "証券の価格履歴を含める",
-    "priceHistoryHint": "既定ではオフ:完全な価格系列は公開市場データと一致し、マスクされたティッカーを特定できてしまいます。バグが価格や評価額に関わる場合のみオンにしてください。",
+    "priceHistoryLabel": "証券の価格と株式分割の履歴を含める",
+    "priceHistoryHint": "既定ではオフ:完全な価格系列や株式分割の日付は公開市場データと一致し、マスクされたティッカーを特定できてしまいます。バグが価格、株式分割、評価額に関わる場合のみオンにしてください。",
     "accountsLabel": "特定の口座に限定",
     "accountsHint": "すべて未選択のままにすると全口座が含まれます。一部を選ぶと、参照される口座や支払先も一緒に含まれます。",
     "dateRangeLabel": "期間(任意)",
@@ -981,6 +981,7 @@
         "budgetCategoryMonths": "予算の月別金額",
         "investmentTransactionCharges": "投資の手数料と税金",
         "scheduledInvestmentCharges": "予定された投資の手数料と税金",
+        "securitySplits": "株式分割の履歴の項目",
         "deletedTransactions": "削除済みの取引",
         "kmySyncFiles": "同期済みの KMyMoney ファイル",
         "kmySyncEntities": "KMyMoney 同期の対応付け",

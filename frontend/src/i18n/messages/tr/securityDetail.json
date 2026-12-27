@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Bölünme geçmişi",
+    "description": "Bu menkul kıymetin hisse bölünmelerinin kaydı. Hisse adetleriniz bunları zaten içerir; bu nedenle burada bir bölünme eklemek, düzenlemek veya silmek hiçbir pozisyonu değiştirmez. Elinizdeki hisseleri çoğaltmak için Yatırımlar sayfasında bir \"Hisse Bölünmesi\" işlemi girin.",
+    "add": "Bölünme ekle",
+    "loadFailed": "Bu menkul kıymetin bölünme geçmişi yüklenemedi",
+    "empty": "Bu menkul kıymet için kayıtlı bölünme yok.",
+    "columns": {
+      "date": "Tarih",
+      "ratio": "Oran",
+      "source": "Kaynak",
+      "actions": "Eylemler"
+    },
+    "sources": {
+      "MANUAL": "Elle girildi",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Düzenle",
+      "delete": "Sil"
+    },
+    "form": {
+      "addTitle": "Bölünme ekle",
+      "editTitle": "Bölünmeyi düzenle",
+      "date": "Bölünme tarihi",
+      "newShares": "Yeni hisseler",
+      "oldShares": "Eski hisseler",
+      "ratioHint": "Oranı duyurulduğu şekilde girin. 2'ye 1 bölünme için 2 yeni ve 1 eski; 1'e 2 ters bölünme için 1 yeni ve 2 eski kullanın.",
+      "create": "Bölünme ekle",
+      "save": "Bölünmeyi kaydet"
+    },
+    "validation": {
+      "dateRequired": "Bölünme tarihini girin",
+      "sharesPositive": "Sıfırdan büyük bir sayı girin",
+      "sharesTooLarge": "Bu sayı çok büyük"
+    },
+    "delete": {
+      "title": "Bölünme silinsin mi?",
+      "message": "{date} tarihli {ratio} bölünmesi geçmişten kaldırılır. Hiçbir hisse adedi değişmez."
+    },
+    "toasts": {
+      "created": "Bölünme eklendi",
+      "updated": "Bölünme güncellendi",
+      "deleted": "Bölünme silindi",
+      "saveFailed": "Bölünme kaydedilemedi",
+      "deleteFailed": "Bölünme silinemedi"
+    }
+  },
   "documents": {
     "title": "Belgeler",
     "add": "Belge ekle",

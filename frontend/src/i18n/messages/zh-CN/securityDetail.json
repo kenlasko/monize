@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "拆股历史",
+    "description": "该证券历次拆股的记录。您的股数已包含这些拆股，因此在此添加、编辑或删除都不会改变任何持仓。如需按比例增加您持有的股数，请在“投资”页面录入一笔“拆股”交易。",
+    "add": "添加拆股",
+    "loadFailed": "无法加载该证券的拆股历史",
+    "empty": "该证券没有拆股记录。",
+    "columns": {
+      "date": "日期",
+      "ratio": "比例",
+      "source": "来源",
+      "actions": "操作"
+    },
+    "sources": {
+      "MANUAL": "手动录入",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "编辑",
+      "delete": "删除"
+    },
+    "form": {
+      "addTitle": "添加拆股",
+      "editTitle": "编辑拆股",
+      "date": "拆股日期",
+      "newShares": "新股数",
+      "oldShares": "旧股数",
+      "ratioHint": "按公告中的比例输入。1 拆 2 的拆股填 2 新 1 旧；2 合 1 的缩股填 1 新 2 旧。",
+      "create": "添加拆股",
+      "save": "保存拆股"
+    },
+    "validation": {
+      "dateRequired": "请输入拆股日期",
+      "sharesPositive": "请输入大于零的数字",
+      "sharesTooLarge": "该数字过大"
+    },
+    "delete": {
+      "title": "删除该拆股？",
+      "message": "这会从历史中移除 {date} 的 {ratio} 拆股。股数不会改变。"
+    },
+    "toasts": {
+      "created": "已添加拆股",
+      "updated": "已更新拆股",
+      "deleted": "已删除拆股",
+      "saveFailed": "无法保存该拆股",
+      "deleteFailed": "无法删除该拆股"
+    }
+  },
   "documents": {
     "title": "文档",
     "add": "添加文档",

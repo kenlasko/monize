@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "Xóa giấy chứng khoán",
-      "message": "Bạn có chắc muốn xóa \"{symbol}\"? Toàn bộ lịch sử giá cũng sẽ bị xóa. Không thể hoàn tác.",
+      "message": "Bạn có chắc muốn xóa \"{symbol}\"? Lịch sử giá và lịch sử tách cổ phiếu cũng sẽ bị xóa. Không thể hoàn tác.",
       "confirmLabel": "Xóa",
       "cancelLabel": "Hủy"
     }

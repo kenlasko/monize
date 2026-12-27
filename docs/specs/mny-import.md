@@ -634,7 +634,9 @@ positive):
 | 15+16 pair | TRANSFER_IN / TRANSFER_OUT | Paired across accounts by date + security + quantity; cross-linked via `linked_transaction_id`; unpaired rows stay ADD/REMOVE_SHARES |
 
 `SEC_SPLIT` produces **no** transaction: Money does not apply those ratios to its own share
-counts, and applying them makes the import disagree with the file (see the note below).
+counts, and applying them makes the import disagree with the file (see the note below). Each
+ratio other than 1 becomes an entry of the security's split history instead
+(`docs/specs/security-split-history.md`).
 Cash legs use `TRN.amt` in the account currency. Holdings come only from
 `HoldingsService.rebuildAccountsFromTransactions` after the write; the mapper's independent
 LOT-derived open-lot positions (`htrnSell` empty, sum `qty`) and its action-replay positions are
@@ -680,7 +682,8 @@ MSFT (`LOT` 3 against 6 replayed), LEH (50 against 1,225) and ADM (110.25 agains
 The rows are quote-feed metadata: the split's `SP` row is a `dPrice = 0`, `src = 0` marker with
 continuous prices either side, they exist for securities the user never held, and Canadian ETFs
 record a 1:1 one every December against a reinvested distribution. Ratios other than 1 raise
-`securitySplitNotApplied` so the user can check the share counts; nothing is adjusted.
+`securitySplitNotApplied` so the user can check the share counts, and are kept in the security's
+split history (issue #3324); nothing is adjusted.
 
 ## 9. Task list
 

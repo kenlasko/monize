@@ -35,7 +35,7 @@
     },
     "deleteConfirm": {
       "title": "删除证券",
-      "message": "确定要删除\"{symbol}\"吗？所有价格历史也将被删除。此操作无法撤销。",
+      "message": "确定要删除\"{symbol}\"吗？其价格历史和拆股历史也将被删除。此操作无法撤销。",
       "confirmLabel": "删除",
       "cancelLabel": "取消"
     }

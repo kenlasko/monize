@@ -548,8 +548,8 @@
       "importMappings": "İçe aktarma sütun eşlemeleri",
       "autoBackup": "Otomatik yedek ayarları"
     },
-    "priceHistoryLabel": "Menkul kıymet fiyat geçmişini dahil et",
-    "priceHistoryHint": "Varsayılan olarak kapalı: tam fiyat serisi halka açık piyasa verileriyle eşleşir ve maskelenmiş bir sembolü açığa çıkarabilir. Yalnızca hata fiyatlar veya değerlemelerle ilgiliyse açın.",
+    "priceHistoryLabel": "Menkul kıymet fiyat ve bölünme geçmişini dahil et",
+    "priceHistoryHint": "Varsayılan olarak kapalı: tam fiyat serisi veya bölünme tarihleri halka açık piyasa verileriyle eşleşir ve maskelenmiş bir sembolü açığa çıkarabilir. Yalnızca hata fiyatlar, bölünmeler veya değerlemelerle ilgiliyse açın.",
     "accountsLabel": "Belirli hesaplarla sınırla",
     "accountsHint": "Her hesabı dahil etmek için tümünü işaretsiz bırakın. Bir alt küme seçmek, başvurulan hesapları ve alacaklıları da içeri çeker.",
     "dateRangeLabel": "Tarih aralığı (isteğe bağlı)",
@@ -981,6 +981,7 @@
         "budgetCategoryMonths": "Bütçe aylık tutarları",
         "investmentTransactionCharges": "Yatırım ücretleri ve vergileri",
         "scheduledInvestmentCharges": "Planlanmış yatırım ücretleri ve vergileri",
+        "securitySplits": "Bölünme geçmişi kayıtları",
         "deletedTransactions": "Silinen işlemler",
         "kmySyncFiles": "Eşitlenen KMyMoney dosyaları",
         "kmySyncEntities": "KMyMoney eşitleme bağlantıları",

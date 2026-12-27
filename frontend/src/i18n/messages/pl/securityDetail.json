@@ -206,6 +206,53 @@
       }
     }
   },
+  "splits": {
+    "title": "Historia splitów",
+    "description": "Zapis splitów akcji tego papieru wartościowego. Liczby udziałów już je uwzględniają, więc dodanie, edycja lub usunięcie splitu tutaj nie zmienia żadnej pozycji. Aby pomnożyć posiadane udziały, wprowadź transakcję „Podział akcji” na stronie Inwestycje.",
+    "add": "Dodaj split",
+    "loadFailed": "Nie udało się wczytać historii splitów tego papieru wartościowego",
+    "empty": "Brak splitów zapisanych dla tego papieru wartościowego.",
+    "columns": {
+      "date": "Data",
+      "ratio": "Stosunek",
+      "source": "Źródło",
+      "actions": "Akcje"
+    },
+    "sources": {
+      "MANUAL": "Wprowadzony ręcznie",
+      "MICROSOFT_MONEY": "Microsoft Money"
+    },
+    "actions": {
+      "edit": "Edytuj",
+      "delete": "Usuń"
+    },
+    "form": {
+      "addTitle": "Dodaj split",
+      "editTitle": "Edytuj split",
+      "date": "Data splitu",
+      "newShares": "Nowe udziały",
+      "oldShares": "Stare udziały",
+      "ratioHint": "Wprowadź stosunek zgodnie z ogłoszeniem. Dla splitu 2 za 1 wpisz 2 nowe i 1 stary; dla odwrotnego splitu 1 za 2 wpisz 1 nowy i 2 stare.",
+      "create": "Dodaj split",
+      "save": "Zapisz split"
+    },
+    "validation": {
+      "dateRequired": "Podaj datę splitu",
+      "sharesPositive": "Podaj liczbę większą od zera",
+      "sharesTooLarge": "Ta liczba jest za duża"
+    },
+    "delete": {
+      "title": "Usunąć split?",
+      "message": "Split {ratio} z dnia {date} zostanie usunięty z historii. Żadna liczba udziałów się nie zmieni."
+    },
+    "toasts": {
+      "created": "Split dodany",
+      "updated": "Split zaktualizowany",
+      "deleted": "Split usunięty",
+      "saveFailed": "Nie udało się zapisać splitu",
+      "deleteFailed": "Nie udało się usunąć splitu"
+    }
+  },
   "documents": {
     "title": "Dokumenty",
     "add": "Dodaj dokument",

@@ -83,8 +83,9 @@ export class CreateSupportBackupDto {
   accountIds?: string[];
 
   /**
-   * Include the securities price history. Defaults to excluded: a full price
-   * series fingerprints a masked ticker against public market data.
+   * Include the securities price history and split history. Defaults to
+   * excluded: a full price series, or the dates of its splits, fingerprints a
+   * masked ticker against public market data.
    */
   @IsOptional()
   @IsBoolean()

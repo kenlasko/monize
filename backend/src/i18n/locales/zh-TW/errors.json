@@ -951,6 +951,8 @@
     "symbolCharacters": "代碼只能包含字母、數字、點或連字號",
     "noUpdateFields": "請至少提供一個要變更的欄位。",
     "documentNotFound": "找不到該文件",
+    "splitNotFound": "找不到該分割",
+    "splitDateTaken": "股票分割歷史中已有該日期的分割。請改為編輯那一筆。",
     "selectionNotFound": "找不到所選證券中的一檔或多檔",
     "comparisonSelectionEmpty": "請至少選擇一檔證券或一個市場指數進行比較",
     "exchangeRateNotPositive": "匯率必須大於零",
