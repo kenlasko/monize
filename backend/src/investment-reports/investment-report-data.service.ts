@@ -140,6 +140,11 @@ interface ReplayState {
   short: boolean;
   /** Every row's flow, in replay order: what the annualized return is solved over. */
   flows: PositionFlow[];
+  /**
+   * Each account's own shares, and the first day it held any. A combined row
+   * pools several: a split is recorded in each and scales only that one's.
+   */
+  accounts: Map<string, { quantity: number; heldSince: string | null }>;
   lastTransactionDate: string | null;
 }
 
@@ -709,25 +714,13 @@ export class InvestmentReportDataService {
       const transferLegs = new Set(
         m.txs.filter((tx) => isTransferLeg(tx.action)).map((tx) => tx.id),
       );
-      // Each account's own shares: a split recorded in two accounts scales
-      // each one's, where the pooled quantity would be scaled twice.
-      const heldByAccount = new Map<string, number>();
       for (const tx of m.txs) {
         if (tx.transactionDate > asOfDate) continue;
-        heldByAccount.set(
-          tx.accountId,
-          applyActionToQuantity(
-            heldByAccount.get(tx.accountId) ?? 0,
-            tx.action,
-            Number(tx.quantity) || 0,
-          ),
-        );
         const internal =
           transferLegs.has(tx.id) &&
           !!tx.linkedTransactionId &&
           transferLegs.has(tx.linkedTransactionId);
-        const held = [...heldByAccount.values()].reduce((a, b) => a + b, 0);
-        this.applyToState(m.state, tx, internal, held);
+        this.applyToState(m.state, tx, internal);
       }
     }
     return merged;
@@ -748,27 +741,52 @@ export class InvestmentReportDataService {
       realizedKnown: true,
       short: false,
       flows: [],
+      accounts: new Map(),
       lastTransactionDate: null,
     };
   }
 
-  /**
-   * Apply one transaction to the cumulative state (native security currency).
-   * `heldQuantity` is the quantity its flow records where the caller knows
-   * better than this replay: a row that pools several accounts.
-   */
+  /** Apply one transaction to the cumulative state (native security currency). */
   private applyToState(
     state: ReplayState,
     tx: InvestmentTransaction,
     internalTransfer = false,
-    heldQuantity?: number,
   ): void {
     const quantity = Number(tx.quantity) || 0;
     const totalAmount = Number(tx.totalAmount) || 0;
     const commission = Number(tx.commission) || 0;
     state.commissions += commission;
     state.lastTransactionDate = tx.transactionDate;
-    if (internalTransfer) return;
+    const before = state.accounts.get(tx.accountId);
+    const accountQuantity = applyActionToQuantity(
+      before?.quantity ?? 0,
+      tx.action,
+      quantity,
+    );
+    state.accounts.set(tx.accountId, {
+      quantity: accountQuantity,
+      heldSince:
+        before?.heldSince ??
+        (accountQuantity > HOLDING_QUANTITY_EPSILON
+          ? tx.transactionDate
+          : null),
+    });
+    const quantityAfter = [...state.accounts.values()].reduce(
+      (sum, account) => sum + account.quantity,
+      0,
+    );
+    if (internalTransfer) {
+      // No value crossed the row's boundary, but the shares did settle: a row
+      // replayed between the two legs saw them in transit.
+      state.flows.push({
+        date: tx.transactionDate,
+        cash: 0,
+        shares: 0,
+        split: false,
+        quantityAfter,
+      });
+      return;
+    }
     const basisBefore = state.basisKnown ? state.costBasis : null;
 
     switch (baseInvestmentAction(tx.action)) {
@@ -928,13 +946,11 @@ export class InvestmentReportDataService {
     state.flows.push(
       positionFlowOf(
         tx,
-        heldQuantity ?? state.quantity,
+        quantityAfter,
         basisBefore !== null && state.basisKnown
           ? basisBefore - state.costBasis
           : null,
-        state.flows.some(
-          (flow) => flow.date < tx.transactionDate && flow.quantityAfter > 0,
-        ),
+        !!before?.heldSince && before.heldSince < tx.transactionDate,
       ),
     );
 
@@ -1068,8 +1084,16 @@ export class InvestmentReportDataService {
     };
   }
 
-  /** Close price on or before a date (binary search over the ascending series). */
+  /** Close price on or before a date. */
   private priceOnOrBefore(prices: PriceRow[], date: string): number | null {
+    return this.priceRowOnOrBefore(prices, date)?.close ?? null;
+  }
+
+  /** The newest row on or before a date (binary search, ascending series). */
+  private priceRowOnOrBefore(
+    prices: PriceRow[],
+    date: string,
+  ): PriceRow | null {
     let lo = 0;
     let hi = prices.length - 1;
     let best = -1;
@@ -1082,7 +1106,7 @@ export class InvestmentReportDataService {
         hi = mid - 1;
       }
     }
-    return best >= 0 ? prices[best].close : null;
+    return best >= 0 ? prices[best] : null;
   }
 
   /** Shares held as of a date, reconstructed from the group's transactions. */
@@ -1259,7 +1283,7 @@ export class InvestmentReportDataService {
       quantity,
       marketValue,
       asOfDate,
-      closeOnOrBefore: (date) => this.priceOnOrBefore(prices, date),
+      closeOnOrBefore: (date) => this.priceRowOnOrBefore(prices, date),
     });
 
     return result;

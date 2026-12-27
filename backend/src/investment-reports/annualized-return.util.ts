@@ -82,7 +82,7 @@ export function saleProceeds(tx: InvestmentTransaction): number | null {
  * The flow of one row. `basisRelieved` is what the row took off a known cost
  * basis, `null` when the basis is unknown; only an exercise reads it, because
  * the option's cost moves into the shares it bought rather than being lost.
- * `everHeld` is whether the position held shares on any day before the row's.
+ * `everHeld` is whether the row's own account held shares on any earlier day.
  */
 export function positionFlowOf(
   tx: InvestmentTransaction,
@@ -152,7 +152,7 @@ export function annualizedReturnPercent(input: {
   quantity: number;
   marketValue: number | null;
   asOfDate: string;
-  closeOnOrBefore: (date: string) => number | null;
+  closeOnOrBefore: (date: string) => { date: string; close: number } | null;
 }): number | null {
   const { flows, quantity, marketValue, asOfDate, closeOnOrBefore } = input;
   if (marketValue === null || flows.length === 0) return null;
@@ -160,14 +160,6 @@ export function annualizedReturnPercent(input: {
   // Shares the flows do not account for have no date they were paid for.
   const replayed = flows[flows.length - 1].quantityAfter;
   if (Math.abs(replayed - quantity) >= HELD_QUANTITY_THRESHOLD) return null;
-
-  // Shares are counted as they stood on their date, and a stored close may be
-  // restated for a later split: across one, the two are in unknown units, as
-  // for a period's price change (`splitInWindow`).
-  const firstMove = flows.findIndex((flow) => flow.shares !== 0);
-  if (firstMove >= 0 && flows.slice(firstMove).some((flow) => flow.split)) {
-    return null;
-  }
 
   // Netted per day, as the solver reads them.
   const byDay = new Map<string, number[]>();
@@ -182,10 +174,18 @@ export function annualizedReturnPercent(input: {
     if (flow.cash === null) return null;
     let amount = flow.cash;
     if (flow.shares !== 0) {
-      const close = closeOnOrBefore(flow.date);
+      const price = closeOnOrBefore(flow.date);
       // A stored zero is no price for shares that moved.
-      if (close === null || close <= 0) return null;
-      amount -= flow.shares * close;
+      if (price === null || price.close <= 0) return null;
+      // Shares are counted as they stood when they moved. A split before that
+      // but after the close leaves the close in the old units, and one after
+      // the movement may have restated it: either way the two do not multiply,
+      // as for a period's price change (`splitInWindow`).
+      const splitApart = flows.some(
+        (other, j) => other.split && (j > i || other.date > price.date),
+      );
+      if (splitApart) return null;
+      amount -= flow.shares * price.close;
     }
     if (amount !== 0) {
       byDay.set(flow.date, [...(byDay.get(flow.date) ?? []), amount]);

@@ -1442,6 +1442,90 @@ describe("InvestmentReportDataService", () => {
       expect(v.totalAnnualizedReturn).toBeCloseTo(10, 4);
     });
 
+    it("reads no in-transit shares from a row between a transfer's two legs", async () => {
+      const createdAt = new Date("2022-01-01T10:00:00Z");
+      const v = await annualized(
+        [
+          bought,
+          {
+            id: "out1",
+            action: InvestmentAction.TRANSFER_OUT,
+            transactionDate: "2022-01-01",
+            quantity: 10,
+            linkedTransactionId: "in1",
+            createdAt,
+          },
+          {
+            accountId: "acc2",
+            action: InvestmentAction.DIVIDEND,
+            transactionDate: "2022-01-01",
+            totalAmount: 500,
+            createdAt,
+          },
+          {
+            id: "in1",
+            accountId: "acc2",
+            action: InvestmentAction.TRANSFER_IN,
+            transactionDate: "2022-01-01",
+            quantity: 10,
+            linkedTransactionId: "out1",
+            createdAt,
+          },
+        ],
+        { "2023-01-01": "100" },
+        10,
+        true,
+      );
+      expect(v.totalAnnualizedReturn).toBe(28.0776);
+    });
+
+    it("judges an opening reinvestment by its own account in a combined row", async () => {
+      const reinvested = {
+        id: "r1",
+        accountId: "acc2",
+        action: InvestmentAction.REINVEST,
+        transactionDate: "2021-01-02",
+        quantity: 10,
+        price: 100,
+        totalAmount: 1000,
+      };
+      const opened = await annualized(
+        [bought, reinvested],
+        { "2023-01-01": "121" },
+        20,
+        true,
+      );
+      // 2,000 in a day apart, 2,420 out: about 10%, not 1,000 free shares.
+      expect(opened.totalAnnualizedReturn).toBeCloseTo(10, 1);
+
+      // Shares that arrived by an internal transfer do earn: 1,000 in only.
+      const transferred = await annualized(
+        [
+          bought,
+          {
+            id: "out1",
+            action: InvestmentAction.TRANSFER_OUT,
+            transactionDate: "2021-06-01",
+            quantity: 10,
+            linkedTransactionId: "in1",
+          },
+          {
+            id: "in1",
+            accountId: "acc2",
+            action: InvestmentAction.TRANSFER_IN,
+            transactionDate: "2021-06-01",
+            quantity: 10,
+            linkedTransactionId: "out1",
+          },
+          { ...reinvested, transactionDate: "2022-01-01", quantity: 1 },
+        ],
+        { "2023-01-01": "110" },
+        11,
+        true,
+      );
+      expect(transferred.totalAnnualizedReturn).toBeCloseTo(10, 4);
+    });
+
     it("adds up a split recorded in each account of a combined row", async () => {
       const split = {
         action: InvestmentAction.SPLIT,

@@ -187,18 +187,22 @@ describe("annualizedReturnPercent", () => {
   it("values shares that moved without money at the close on their date", () => {
     const flows = [flow("2021-01-01", 0, { shares: 10 })];
     const closeOnOrBefore = (date: string) =>
-      date === "2021-01-01" ? 100 : null;
+      date === "2021-01-01" ? { date, close: 100 } : null;
     expect(rate(flows, 1210, { closeOnOrBefore })).toBeCloseTo(10, 4);
     expect(rate(flows, 1210)).toBeNull();
     // A stored zero is not a price the shares moved at.
-    expect(rate(flows, 1210, { closeOnOrBefore: () => 0 })).toBeNull();
+    expect(
+      rate(flows, 1210, {
+        closeOnOrBefore: (date) => ({ date, close: 0 }),
+      }),
+    ).toBeNull();
   });
 
   it("is unknown when shares valued at a close are split afterwards", () => {
     // 5 shares at 100, then 2-for-1; a restated close would read 50.
     const added = flow("2021-01-01", 0, { shares: 5, quantityAfter: 5 });
     const split = flow("2022-01-01", 0, { split: true });
-    const closeOnOrBefore = () => 50;
+    const closeOnOrBefore = (date: string) => ({ date, close: 50 });
     expect(rate([added, split], 500, { closeOnOrBefore })).toBeNull();
     // Money states its own amount, and shares that came later are in today's.
     expect(rate([flow("2021-01-01", -1000), split], 1210)).toBeCloseTo(10, 4);
@@ -212,6 +216,23 @@ describe("annualizedReturnPercent", () => {
         { closeOnOrBefore },
       ),
     ).toBeCloseTo(10, 4);
+  });
+
+  it("is unknown when the close predates a split before the shares moved", () => {
+    // 1 share at 100, a 2-for-1 split, then 20 shares at the new 50.
+    const flows = [
+      flow("2021-01-04", -100, { quantityAfter: 1 }),
+      flow("2021-02-01", 0, { split: true, quantityAfter: 2 }),
+      flow("2021-02-02", 0, { shares: 20, quantityAfter: 22 }),
+    ];
+    const priced = (date: string, close: number) =>
+      rate(flows, 1100, {
+        quantity: 22,
+        closeOnOrBefore: () => ({ date, close }),
+      });
+    expect(priced("2021-01-29", 100)).toBeNull();
+    // The split day's own close is already in the new units.
+    expect(priced("2021-02-01", 50)).toBeCloseTo(0, 4);
   });
 
   it("starts at 30 days", () => {

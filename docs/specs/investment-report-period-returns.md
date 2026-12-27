@@ -135,7 +135,7 @@ answers for one row what the portfolio's MWR answers for the whole.
 | dividend, interest, capital gain, other income | plus the net received |
 | RETURN_OF_CAPITAL | plus its total |
 | other expense charged to the position | minus its total |
-| REINVEST | none; minus its cost when the position held no share on any earlier day, since nothing had earned it |
+| REINVEST | none; minus its cost when the row's own account held no share on any earlier day, since nothing had earned it (judged per account in a combined row; shares that arrived by an internal transfer count as held) |
 | SPLIT | none |
 | transfer or share adjustment in / out | minus / plus the shares at the close on or before the date, whatever cost the row carries |
 | EXERCISE of a long option | plus the option basis it relieved, which the bought shares take in as cost |
@@ -143,9 +143,9 @@ answers for one row what the portfolio's MWR answers for the whole.
 | `asOf` | plus `MV` |
 
 In a row that combines accounts, a transfer whose two legs are both in the row
-is no flow, and the quantity of rule 4 below is each account's own replay added
-up, since a split is recorded per account. A position sold in full and bought again is one history: the time
-between holds no money and weighs nothing.
+is no flow, and the quantity of rules 4 and 5 below is each account's own replay
+added up, since a split is recorded per account. A position sold in full and
+bought again is one history: the time between holds no money and weighs nothing.
 
 ### 7.3 Missing-data policy
 
@@ -154,10 +154,12 @@ The column is `null`, never the old formula, when:
 1. there is no market value, or the position has no transactions;
 2. a flow cannot be valued (as section 4 rule 5, plus an exercise whose option
    basis is unknown, and a stored close of zero, which is no price);
-3. shares valued at a close were split afterwards: they are counted as they
-   stood then, a stored close may be restated for the split, and the two are in
-   unknown units (as `splitInWindow`,
-   `docs/specs/investment-performance-report-period.md`);
+3. a split separates shares from the close that values them. Shares are counted
+   as they stood when they moved. A split after the movement may have restated
+   the stored close, and a split after the close's own date but before the
+   movement leaves the close in the old units (the split day's own close is in
+   the new ones). As `splitInWindow`,
+   `docs/specs/investment-performance-report-period.md`;
 4. the transactions do not add up to the quantity the row values, because the
    other shares have no date they were paid for;
 5. the position was short at the end of any day: a short's money comes in before
@@ -168,8 +170,7 @@ The column is `null`, never the old formula, when:
 
 An unknown cost basis alone does not withhold it: the rate needs dated flows,
 not a basis. Money that went in with nothing back and `MV` of 0 (each day
-netted) is a known
--100%, the limit the solver's open bracket cannot reach.
+netted) is a known -100%, the limit the solver's open bracket cannot reach.
 
 ### 7.4 Truth table
 
