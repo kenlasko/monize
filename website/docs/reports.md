@@ -452,6 +452,8 @@ An **Investment Report** is a table of your holdings with the columns you choose
 
 ![The Create Investment Report page, with its column chooser](images/report-investment-builder.png)
 
+**Total Annualized Return** is the yearly rate your own money earned in a holding (its money-weighted return, or XIRR). It counts every purchase, sale and dividend from the date it happened. For example, 1,000 invested for two years that paid a 500 dividend after the first year and is still worth 1,000 returned 28.08% a year. Shares added or transferred in count at the closing price on or before that date. The column is blank until 30 days after the first purchase, when no price is stored for such a date, for positions that were ever short overnight, and when no single rate fits the history.
+
 A report with no account selected covers all accounts. A closed account that a saved report still names appears in its account picker marked "(closed)", so you can remove it; Monize refuses to delete an account while a report names it.
 
 Saved investment reports appear under the **Investment** category. When viewing one, you can change the accounts and the **As of date**, switch the **Currency** between each holding's own currency and your home currency, refresh prices, and export to CSV.

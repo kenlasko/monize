@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "年率換算トータルリターン",
-        "description": "1年あたりに換算または平均した投資リターン率。"
+        "description": "ご自身の資金が得た年率（XIRR）。購入、売却、配当をそれぞれの日付から計算します。最初の購入から30日間は空白です。"
       }
     },
     "removeColumn": "{column}を削除",

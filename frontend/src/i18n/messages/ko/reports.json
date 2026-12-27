@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "연환산 총 수익률",
-        "description": "1년 기준으로 환산하거나 평균한 연간 투자 수익률입니다."
+        "description": "본인의 자금이 거둔 연 수익률(XIRR)로, 각 매수, 매도, 배당을 해당 날짜부터 계산합니다. 첫 매수 후 30일이 될 때까지는 비어 있습니다."
       }
     },
     "removeColumn": "{column} 제거",

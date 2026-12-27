@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Całkowity zwrot w ujęciu rocznym",
-        "description": "Roczny procentowy zwrot z inwestycji, prognozowany lub uśredniony do jednego roku."
+        "description": "Roczna stopa zwrotu z Twoich własnych pieniędzy (XIRR), licząca każdy zakup, sprzedaż i dywidendę od ich daty. Puste do 30 dni od pierwszego zakupu."
       }
     },
     "removeColumn": "Usuń {column}",

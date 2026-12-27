@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Tổng lợi nhuận hằng năm",
-        "description": "Tỷ suất lợi nhuận đầu tư hằng năm, được dự phóng hoặc tính bình quân cho một năm."
+        "description": "Tỷ suất hằng năm mà chính tiền của bạn sinh ra (XIRR), tính mỗi lần mua, bán và cổ tức từ ngày phát sinh. Để trống cho đến 30 ngày sau lần mua đầu tiên."
       }
     },
     "removeColumn": "Xóa {column}",

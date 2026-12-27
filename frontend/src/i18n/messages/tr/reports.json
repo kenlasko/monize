@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Toplam Yıllıklandırılmış Getiri",
-        "description": "Yatırımın bir yıla yansıtılmış veya ortalaması alınmış yıllık yüzde getirisi."
+        "description": "Kendi paranızın kazandığı yıllık oran (XIRR); her alım, satım ve temettü kendi tarihinden itibaren hesaba katılır. İlk alımdan sonraki 30 gün dolana kadar boştur."
       }
     },
     "removeColumn": "{column} kaldır",

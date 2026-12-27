@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Rentabilidad total anualizada",
-        "description": "Rentabilidad porcentual anual de la inversión, proyectada o promediada a un año."
+        "description": "Tasa anual que ganó tu propio dinero (XIRR), contando cada compra, venta y dividendo desde su fecha. En blanco hasta 30 días después de la primera compra."
       }
     },
     "removeColumn": "Quitar {column}",

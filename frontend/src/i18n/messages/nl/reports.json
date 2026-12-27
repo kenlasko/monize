@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Totaal geannualiseerd rendement",
-        "description": "Jaarlijks procentueel rendement op de belegging, geprojecteerd of gemiddeld naar één jaar."
+        "description": "Jaarlijks rendement op uw eigen geld (XIRR), waarbij elke aankoop, verkoop en elk dividend vanaf de eigen datum meetelt. Leeg tot 30 dagen na de eerste aankoop."
       }
     },
     "removeColumn": "{column} verwijderen",
