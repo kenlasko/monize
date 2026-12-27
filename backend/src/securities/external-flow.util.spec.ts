@@ -1,3 +1,5 @@
+import { requestContextStorage } from "../common/request-context";
+import { dividedPairSettlementsSql } from "./divided-pair-flow.util";
 import {
   externalFlowSubtotalsSql,
   loadExternalFlowSubtotals,
@@ -234,6 +236,43 @@ describe("external-flow.util", () => {
         expect(query.mock.calls[0][0]).not.toContain("$5");
       },
     );
+
+    it("adds the settlements between the halves of a pair only while a delegate acts", async () => {
+      const query = jest.fn().mockImplementation(async (sql: string) => [
+        {
+          date: "2026-10-02",
+          currency: "USD",
+          total: sql === dividedPairSettlementsSql(true) ? "-400" : "25",
+        },
+      ]);
+      const load = () =>
+        loadExternalFlowSubtotals(query, {
+          userId: "user-1",
+          afterDate: "2026-10-01",
+          throughDate: "2026-10-31",
+          accountIds: ["cash"],
+          investmentScope: ["cash", "other"],
+          perDay: true,
+        });
+
+      const rows = await requestContextStorage.run(
+        { userId: "user-1", readableAccountIds: ["cash", "other"] },
+        load,
+      );
+
+      expect(rows.map((row) => row.amount)).toEqual([25, -400]);
+      expect(query).toHaveBeenCalledWith(dividedPairSettlementsSql(true), [
+        "user-1",
+        "2026-10-01",
+        "2026-10-31",
+        ["cash"],
+        ["cash", "other"],
+      ]);
+
+      query.mockReset().mockResolvedValue([]);
+      await requestContextStorage.run({ userId: "user-1" }, load);
+      expect(query).toHaveBeenCalledTimes(1);
+    });
 
     it("omits the fourth parameter when the scope is every investment account", async () => {
       const query = jest.fn().mockResolvedValue([]);

@@ -1,5 +1,8 @@
 import { getActiveScopedManager } from "../common/db/scoped-db";
-import { getRequestContext } from "../common/request-context";
+import {
+  getRequestContext,
+  readableAccountsKey,
+} from "../common/request-context";
 
 /**
  * One daily investment valuation per identical question, while it is running.
@@ -24,7 +27,8 @@ import { getRequestContext } from "../common/request-context";
  * The key is every input that can change the answer, resolved: the window's
  * two dates, the account scope, the reporting currency, whether positions are
  * collected, whether the read may fetch missing rates, and the ambient
- * identity and timezone the reads run under. A caller inside a transaction
+ * identity (with the accounts an acting delegate may read) and timezone the
+ * reads run under. A caller inside a transaction
  * never shares in either direction: its reads see its own uncommitted rows,
  * which no other request may be answered from.
  */
@@ -113,7 +117,7 @@ export function buildDailyInvestmentsKey(
     input.currency,
     input.collectPositions,
     input.fetchMissing === false ? "stored" : "fill",
-    identity,
+    `${identity}${readableAccountsKey()}`,
     ctx?.timezone ?? "-",
   ]);
 }

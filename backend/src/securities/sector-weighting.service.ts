@@ -29,7 +29,10 @@ import {
   canonicalAssetClassKey,
   isOtherAllocationName,
 } from "./security-enums";
-import { loadValuedInvestmentAccounts } from "./investment-scope.util";
+import {
+  loadValuedInvestmentAccounts,
+  missingLinkedHalves,
+} from "./investment-scope.util";
 import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 export interface SectorWeightingItem {
@@ -1004,15 +1007,12 @@ export class SectorWeightingService {
     };
   }
 
-  /** `accounts` with the other half of each linked investment pair. */
+  /** `accounts` with each linked pair's other half, where the reader may open it. */
   private async withLinkedAccounts(
     userId: string,
     accounts: Account[],
   ): Promise<Account[]> {
-    const present = new Set(accounts.map((a) => a.id));
-    const linkedIds = accounts
-      .map((a) => a.linkedAccountId)
-      .filter((id): id is string => !!id && !present.has(id));
+    const linkedIds = missingLinkedHalves(accounts);
     if (linkedIds.length === 0) return accounts;
     const linked = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Account).find({

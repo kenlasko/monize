@@ -24,6 +24,8 @@ describe("RequestContextInterceptor", () => {
       id?: string;
       realUserId?: string;
       pat?: { tokenId: string; scopes: string };
+      isActing?: boolean;
+      readableAccountIds?: string[];
     };
   }) {
     const request = {
@@ -157,6 +159,43 @@ describe("RequestContextInterceptor", () => {
     });
     expect(preferencesRepository.findOne).toHaveBeenCalledWith({
       where: { userId: "11111111-1111-1111-1111-111111111111" },
+    });
+  });
+
+  describe("the accounts an acting delegate may read", () => {
+    const OWNER = "22222222-2222-2222-2222-222222222222";
+    const DELEGATE = "33333333-3333-3333-3333-333333333333";
+
+    async function readableOf(user: {
+      isActing?: boolean;
+      readableAccountIds?: string[];
+    }) {
+      let captured: RequestContext | undefined;
+      const next = {
+        handle: jest.fn(() => {
+          captured = getRequestContext();
+          return of("ok");
+        }),
+      };
+      const ctx = makeContext({
+        user: { id: OWNER, realUserId: DELEGATE, ...user },
+      });
+      await firstValueFrom(interceptor.intercept(ctx, next as any) as any);
+      return captured?.readableAccountIds;
+    }
+
+    it("carries what the token's delegation grants", async () => {
+      await expect(
+        readableOf({ isActing: true, readableAccountIds: ["acct-1"] }),
+      ).resolves.toEqual(["acct-1"]);
+    });
+
+    it("reads a missing list as no account, never as no limit", async () => {
+      await expect(readableOf({ isActing: true })).resolves.toEqual([]);
+    });
+
+    it("sets no limit on a request nobody delegated", async () => {
+      await expect(readableOf({ isActing: false })).resolves.toBeUndefined();
     });
   });
 

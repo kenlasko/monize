@@ -116,7 +116,7 @@ Section toggles give the delegate **read-only** access to whole feature areas of
 | Section | What it controls |
 |---------|------------------|
 | **Bills & Deposits** | Scheduled transactions for the accounts they can read |
-| **Investments** | Holdings and investment transactions for the accounts they can read |
+| **Investments** | Holdings and investment transactions for the accounts they can read. A brokerage account and its linked cash account are granted separately: a delegate who can read only one sees figures for that one alone. Grant **Read** on both to share the whole portfolio. |
 | **Budgets** | Budget figures, read-only |
 | **Reports** | Built-in and custom reports, read-only |
 | **AI Assistant** | Natural-language questions answered with your configured AI provider |

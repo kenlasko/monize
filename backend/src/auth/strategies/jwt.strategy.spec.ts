@@ -37,6 +37,7 @@ describe("JwtStrategy", () => {
 
     delegationService = {
       validateActingContext: jest.fn(),
+      readableAccountIds: jest.fn().mockResolvedValue([]),
     };
 
     configService = {
@@ -216,6 +217,7 @@ describe("JwtStrategy", () => {
         role: "user",
       });
       delegationService.validateActingContext.mockResolvedValue({});
+      delegationService.readableAccountIds.mockResolvedValue(["acct-1"]);
 
       const result = await strategy.validate(payload);
 
@@ -229,6 +231,7 @@ describe("JwtStrategy", () => {
         realUserId: DELEGATE_ID,
         isActing: true,
         delegationId: DELEG_ID,
+        readableAccountIds: ["acct-1"],
         isActive: true,
         mustChangePassword: false,
         role: "user",
@@ -252,6 +255,7 @@ describe("JwtStrategy", () => {
       await expect(strategy.validate(payload)).rejects.toThrow(
         "Delegated access is no longer valid",
       );
+      expect(delegationService.readableAccountIds).not.toHaveBeenCalled();
     });
 
     it("rejects the inactive real user before resolving delegation", async () => {

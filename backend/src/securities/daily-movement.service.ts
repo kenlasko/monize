@@ -28,6 +28,7 @@ import {
 } from "./investment-replay.util";
 import {
   UNFILTERED_INVESTMENT_SCOPE_SQL,
+  dividedBrokerageIds,
   resolveInvestmentScopeAccountIds,
 } from "./investment-scope.util";
 import {
@@ -362,6 +363,15 @@ export class DailyMovementService {
       });
     }
 
+    // A brokerage's own ledger rows are no part of its value. Beside its cash
+    // account they net against that account's; alone they would be a flow with
+    // nothing to explain it, so the flow is not drawn around such a brokerage.
+    const divided = await dividedBrokerageIds(
+      (sql, params) =>
+        withScopedDb(this.dataSource, (m) => m.query(sql, params)),
+      scope,
+    );
+
     const replayRows = await this.loadReplayRows(scope, endDate);
     const securityIds = [
       ...new Set(
@@ -395,7 +405,8 @@ export class DailyMovementService {
           // Exclusive lower bound, so the first evaluated day's own flows count.
           afterDate: previousDay,
           throughDate: endDate,
-          accountIds: scope,
+          accountIds: scope.filter((id) => !divided.has(id)),
+          ...(divided.size > 0 ? { investmentScope: scope } : {}),
           perDay: true,
         },
       ),

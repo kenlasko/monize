@@ -91,6 +91,7 @@ implied.
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
+| INV-DELEGATION-002 | A linked investment half joins a figure only when the reader may open that account | partial |
 | INV-FX-001 | An unavailable rate never becomes 1:1, a rate from after the date, or an unboundedly old one | partial |
 | INV-FX-002 | A row that carries its own exchange rate is converted at that rate on every surface | enforced |
 | INV-FX-003 | A currency pair is stored in one orientation | partial |
@@ -2259,6 +2260,63 @@ refuses the reset (403, password unchanged) and a link that comes second finds
 the login already delegated and leaves the credential alone. Only the link waits
 on that lock: an account or a delegation the login itself comes to own is
 inserted under the foreign key's FOR KEY SHARE, which does not conflict with it.
+
+### INV-DELEGATION-002 -- a linked half joins a figure only when the reader may open it
+
+```text
+Statement           A brokerage and its cash account are one portfolio, so an
+                    investment read that names one half covers both. While a
+                    delegate acts, the other half is added only when their
+                    delegation grants READ on it; with one half granted, the
+                    other's balance, holdings and trades are in no total,
+                    series, count or list row. What a trade paid between the
+                    halves is then money in or out of the scope, never a
+                    market move. An owner's read always covers the pair.
+Source of truth     account_delegate_grants (can_read) of the delegation the
+                    access token names.
+Enforcement         JwtStrategy.validate loads the granted account ids on every
+                    acting request; RequestContextInterceptor puts them in the
+                    request context as readableAccountIds (missing reads as
+                    none). The widening is written once, in
+                    securities/investment-scope.util.ts
+                    (resolveInvestmentScopeAccountIds, missingLinkedHalves), and
+                    drops an account outside that set. It is ambient, not a
+                    parameter, so a read path cannot forget to pass it. The
+                    portfolio memo, the intraday cache and the in-flight daily
+                    valuation carry the set in their keys
+                    (readableAccountsKey), so an answer made under one set of
+                    grants is not served under another.
+                    loadExternalFlowSubtotals adds the settlements between a
+                    divided pair's halves while a delegate acts
+                    (securities/divided-pair-flow.util.ts). A cash half with
+                    no brokerage in scope is reported as an account of its own
+                    (dividedCashHalves), so its balance is net invested, not
+                    gain; a brokerage with no cash half in scope draws no flow
+                    from its own ledger rows (dividedBrokerageIds).
+                    linked-pair-widening.guard.spec.ts fails a hand-written
+                    widening in securities/ or net-worth/.
+Unenforced paths    GET /reports/investment-transactions/summary:
+                    InvestmentTransactionSummaryService.loadRows widens by hand
+                    and nothing narrows the accounts, so under the reports
+                    section a delegate's counts and volumes cover every
+                    investment account of the owner.
+                    GET /investment-transactions: a row carries its funding
+                    account whole (name and balance), readable or not.
+Concurrency scope   per request: a grant changed mid-request applies to the next
+Failure response    none: the figure covers the readable half
+Required tests      backend/test/integration/delegate-linked-half.integration.spec.ts
+                    (each surface as owner, as a delegate with both halves, and
+                    with either half alone; and each shape a trade settles in,
+                    over one half), investment-scope.util.spec.ts,
+                    portfolio.service.spec.ts (a grant added inside the memo's
+                    minute), jwt.strategy.spec.ts,
+                    request-context.interceptor.spec.ts. Missing: a case for
+                    each unenforced path.
+Status              partial
+```
+
+The accounts a request names are narrowed separately, by each controller
+(`scopeIds`).
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 

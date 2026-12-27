@@ -180,22 +180,32 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       // delegate -- is the wrong identity for half of it. Re-seed both:
       // current = owner, real = delegate, which is what the special policies
       // M2 wrote for delegation expect.
-      await withDelegateContext(payload.actingAsUserId, payload.sub, () =>
-        this.delegationService.validateActingContext({
-          delegateUserId: payload.sub,
-          actingAsUserId: payload.actingAsUserId,
-          delegationId: payload.delegationId,
-        }),
+      const readableAccountIds = await withDelegateContext(
+        payload.actingAsUserId,
+        payload.sub,
+        async () => {
+          await this.delegationService.validateActingContext({
+            delegateUserId: payload.sub,
+            actingAsUserId: payload.actingAsUserId,
+            delegationId: payload.delegationId,
+          });
+          return this.delegationService.readableAccountIds(
+            payload.delegationId,
+          );
+        },
       );
 
       // SECURITY: `id` becomes the OWNER's id so every existing
       // `where: { userId }` query is correctly scoped to the owner's data.
       // `realUserId` keeps the delegate's id for audit/auth decisions.
+      // `readableAccountIds` reaches the request context through
+      // `RequestContextInterceptor` (INV-DELEGATION-002).
       return {
         id: payload.actingAsUserId,
         realUserId: payload.sub,
         isActing: true,
         delegationId: payload.delegationId,
+        readableAccountIds,
         isActive: true,
         mustChangePassword: user.mustChangePassword,
         role: user.role,

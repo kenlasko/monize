@@ -170,6 +170,15 @@ describe("dailyInvestmentsInFlight (#1888)", () => {
       expect(delegate).not.toBe(owner);
     });
 
+    it("differs by the accounts an acting delegate may read", () => {
+      const keyWith = (readableAccountIds: string[]) =>
+        requestContextStorage.run(
+          { userId: USER, realUserId: OTHER, readableAccountIds },
+          () => buildDailyInvestmentsKey(input()),
+        );
+      expect(keyWith(["a"])).not.toBe(keyWith(["a", "b"]));
+    });
+
     it("differs by the request timezone", () => {
       const toronto = requestContextStorage.run(
         { userId: USER, timezone: "America/Toronto" },

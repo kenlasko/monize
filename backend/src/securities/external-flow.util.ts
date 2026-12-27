@@ -3,6 +3,8 @@ import {
   investmentLinkedTransactionExclusion,
 } from "../common/investment-filter.util";
 import { returnedRows } from "../common/db/query-result";
+import { readerIsLimited } from "../common/request-context";
+import { dividedPairSettlementsSql } from "./divided-pair-flow.util";
 
 /**
  * What "cash crossed the investment boundary" means, in one place.
@@ -206,20 +208,31 @@ export function externalFlowSubtotalsSql(options: {
             ${groupBy}`;
 }
 
+interface SubtotalRow {
+  date: string | null;
+  currency: string;
+  total: string;
+}
+
 /**
  * The scope's external cash flow, subtotalled by currency (and by day when
  * asked). Conversion into a reporting currency is the caller's, through
  * `foldExternalFlow`, because a missing rate makes the flow incomplete and what
  * that withholds differs per caller.
+ *
+ * While a delegate acts, a named scope can hold one half of a pair, and the
+ * trades settled between its halves are flow too (`divided-pair-flow.util.ts`).
+ * They come back as further subtotals, so a day can have two in one currency.
  */
 export async function loadExternalFlowSubtotals(
   query: ExternalFlowQuery,
   options: ExternalFlowQueryOptions,
 ): Promise<ExternalFlowSubtotal[]> {
   const scoped = options.accountIds !== undefined;
+  const settlements = await loadDividedPairSettlements(query, options);
   // An explicit but EMPTY scope is not "every investment account": it is a
   // scope nothing is in, and it must total nothing.
-  if (scoped && options.accountIds!.length === 0) return [];
+  if (scoped && options.accountIds!.length === 0) return settlements;
 
   const params: unknown[] = [
     options.userId,
@@ -232,11 +245,7 @@ export async function loadExternalFlowSubtotals(
   const investmentScoped = scoped && (options.investmentScope?.length ?? 0) > 0;
   if (investmentScoped) params.push(options.investmentScope);
 
-  const rows = returnedRows<{
-    date: string | null;
-    currency: string;
-    total: string;
-  }>(
+  const rows = returnedRows<SubtotalRow>(
     await query(
       externalFlowSubtotalsSql({
         scoped,
@@ -247,9 +256,30 @@ export async function loadExternalFlowSubtotals(
     ),
   );
 
-  return rows.map((row) => ({
-    date: row.date,
-    currency: row.currency,
-    amount: Number(row.total),
-  }));
+  return [...rows.map(toSubtotal), ...settlements];
+}
+
+const toSubtotal = (row: SubtotalRow): ExternalFlowSubtotal => ({
+  date: row.date,
+  currency: row.currency,
+  amount: Number(row.total),
+});
+
+/** Asked only for a delegate's named scope: an owner's holds whole pairs. */
+async function loadDividedPairSettlements(
+  query: ExternalFlowQuery,
+  options: ExternalFlowQueryOptions,
+): Promise<ExternalFlowSubtotal[]> {
+  const scope = options.investmentScope ?? options.accountIds;
+  if (!readerIsLimited() || !options.accountIds || !scope?.length) return [];
+  const rows = returnedRows<SubtotalRow>(
+    await query(dividedPairSettlementsSql(options.perDay === true), [
+      options.userId,
+      options.afterDate,
+      options.throughDate,
+      options.accountIds,
+      scope,
+    ]),
+  );
+  return rows.map(toSubtotal);
 }

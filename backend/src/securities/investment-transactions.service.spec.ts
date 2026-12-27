@@ -1,3 +1,4 @@
+import { requestContextStorage } from "../common/request-context";
 import { PAGINATION_MAX_LIMIT } from "../common/dto/pagination-query.dto";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
@@ -6660,6 +6661,33 @@ describe("InvestmentTransactionsService", () => {
         expect.objectContaining({
           accountIds: expect.arrayContaining(["brok-1", "cash-1"]),
         }),
+      );
+    });
+  });
+
+  describe("the linked half of a pair, for an acting delegate", () => {
+    it.each([
+      [["brok-1"], ["brok-1"]],
+      [
+        ["brok-1", "cash-1"],
+        ["brok-1", "cash-1"],
+      ],
+    ])("with READ on %j, realized gains cover %j", async (readable, scope) => {
+      (accountsService.findByIds as jest.Mock).mockResolvedValue([
+        { id: "brok-1", linkedAccountId: "cash-1" },
+      ]);
+      const calculate =
+        portfolioCalculationService.calculateRealizedGains as jest.Mock;
+      calculate.mockResolvedValue([]);
+
+      await requestContextStorage.run(
+        { userId, realUserId: "delegate-1", readableAccountIds: readable },
+        () => service.getRealizedGains(userId, { accountIds: ["brok-1"] }),
+      );
+
+      expect(calculate).toHaveBeenLastCalledWith(
+        userId,
+        expect.objectContaining({ accountIds: scope }),
       );
     });
   });

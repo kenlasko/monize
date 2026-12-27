@@ -31,6 +31,11 @@ export type RequestSource =
  *   - `actorUserId` -- the authenticated actor a system context inherited from
  *                      the request that opened it, so an audited delete made
  *                      under the bypass still names who asked for it.
+ *   - `readableAccountIds` -- while a delegate acts, the accounts their
+ *                      delegation grants READ on (possibly none); unset when
+ *                      nothing narrows the reader. Every query runs as the
+ *                      owner, so a read that adds an account the request did
+ *                      not name has to ask this first (INV-DELEGATION-002).
  */
 export interface RequestContext {
   userId?: string;
@@ -40,12 +45,28 @@ export interface RequestContext {
   preserveTimestamps?: boolean;
   source?: RequestSource;
   actorUserId?: string;
+  readableAccountIds?: readonly string[];
 }
 
 export const requestContextStorage = new AsyncLocalStorage<RequestContext>();
 
 export function getRequestContext(): RequestContext | undefined {
   return requestContextStorage.getStore();
+}
+
+/** Whether the reader is a delegate, limited to `readableAccountIds`. */
+export function readerIsLimited(): boolean {
+  return requestContextStorage.getStore()?.readableAccountIds !== undefined;
+}
+
+/**
+ * The part of a cache key that says which accounts the reader may open: empty
+ * for an owner. An answer that depends on `readableAccountIds` is shared only
+ * between readers of the same set, so a grant changed since is a new key.
+ */
+export function readableAccountsKey(): string {
+  const readable = requestContextStorage.getStore()?.readableAccountIds;
+  return readable ? `|readable:${[...readable].sort().join(",")}` : "";
 }
 
 export function getRequestTimezone(): string | undefined {
