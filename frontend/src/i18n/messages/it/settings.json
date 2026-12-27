@@ -938,7 +938,7 @@
       "doneButton": "Fatto",
       "unlinkedBondSecuritiesList": "Titoli interessati: {symbols}.",
       "unlinkedBondSecuritiesMore": "e altri {count}",
-      "unrepairedCashEntries": "{count, plural, one {# operazione di investimento importata è stata ripristinata in un vecchio formato che non è stato possibile riparare} other {# operazioni di investimento importate sono state ripristinate in un vecchio formato che non è stato possibile riparare}}. Modificarne una può far contare due volte la sua liquidità.",
+      "unrepairedCashEntries": "{count, plural, one {# operazione di investimento importata è stata ripristinata in un vecchio formato che non è stato possibile riparare} other {# operazioni di investimento importate sono state ripristinate in un vecchio formato che non è stato possibile riparare}}. Se una è già stata modificata, la sua liquidità potrebbe essere già contata due volte, e modificarne una ora può avere lo stesso effetto.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "e altre {count}",

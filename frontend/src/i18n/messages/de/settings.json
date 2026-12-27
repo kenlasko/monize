@@ -938,7 +938,7 @@
       "doneButton": "Fertig",
       "unlinkedBondSecuritiesList": "Betroffene Wertpapiere: {symbols}.",
       "unlinkedBondSecuritiesMore": "und {count} weitere",
-      "unrepairedCashEntries": "{count, plural, one {# importierte Wertpapierbuchung wurde in einem alten Format wiederhergestellt, das nicht repariert werden konnte} other {# importierte Wertpapierbuchungen wurden in einem alten Format wiederhergestellt, das nicht repariert werden konnte}}. Wenn Sie eine davon bearbeiten, kann ihr Geldbetrag doppelt gezählt werden.",
+      "unrepairedCashEntries": "{count, plural, one {# importierte Wertpapierbuchung wurde in einem alten Format wiederhergestellt, das nicht repariert werden konnte} other {# importierte Wertpapierbuchungen wurden in einem alten Format wiederhergestellt, das nicht repariert werden konnte}}. Wurde eine davon schon einmal bearbeitet, wird ihr Geldbetrag möglicherweise bereits doppelt gezählt; eine Bearbeitung jetzt kann dasselbe bewirken.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "und {count} weitere",

@@ -938,7 +938,7 @@
       "doneButton": "Terminer",
       "unlinkedBondSecuritiesList": "Titres concernés : {symbols}.",
       "unlinkedBondSecuritiesMore": "et {count} de plus",
-      "unrepairedCashEntries": "{count, plural, one {# opération de placement importée a été restaurée dans un ancien format qui n'a pas pu être réparé} other {# opérations de placement importées ont été restaurées dans un ancien format qui n'a pas pu être réparé}}. En modifier une peut compter ses espèces deux fois.",
+      "unrepairedCashEntries": "{count, plural, one {# opération de placement importée a été restaurée dans un ancien format qui n'a pas pu être réparé} other {# opérations de placement importées ont été restaurées dans un ancien format qui n'a pas pu être réparé}}. Si l'une d'elles a déjà été modifiée, ses espèces sont peut-être déjà comptées deux fois, et en modifier une maintenant peut avoir le même effet.",
       "unrepairedCashEntry": "{date}, {account} : {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol} : {reason}",
       "unrepairedCashEntriesMore": "et {count} de plus",

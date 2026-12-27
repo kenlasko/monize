@@ -938,7 +938,7 @@
       "doneButton": "完了",
       "unlinkedBondSecuritiesList": "対象の銘柄: {symbols}。",
       "unlinkedBondSecuritiesMore": "ほか{count}件",
-      "unrepairedCashEntries": "{count, plural, other {インポートされた投資取引 # 件が、修復できない古い形式のまま復元されました}}。編集すると、その現金が二重に計上されることがあります。",
+      "unrepairedCashEntries": "{count, plural, other {インポートされた投資取引 # 件が、修復できない古い形式のまま復元されました}}。以前に編集した取引では、現金がすでに二重に計上されている可能性があります。これから編集した場合も同じことが起こる可能性があります。",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "ほか {count} 件",

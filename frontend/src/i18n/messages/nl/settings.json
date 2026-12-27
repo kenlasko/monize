@@ -938,7 +938,7 @@
       "doneButton": "Gereed",
       "unlinkedBondSecuritiesList": "Betrokken effecten: {symbols}.",
       "unlinkedBondSecuritiesMore": "en nog {count}",
-      "unrepairedCashEntries": "{count, plural, one {# geïmporteerde beleggingstransactie is teruggezet in een oude indeling die niet kon worden hersteld} other {# geïmporteerde beleggingstransacties zijn teruggezet in een oude indeling die niet kon worden hersteld}}. Als u er een bewerkt, kan het geldbedrag dubbel worden geteld.",
+      "unrepairedCashEntries": "{count, plural, one {# geïmporteerde beleggingstransactie is teruggezet in een oude indeling die niet kon worden hersteld} other {# geïmporteerde beleggingstransacties zijn teruggezet in een oude indeling die niet kon worden hersteld}}. Als er een al eerder is bewerkt, wordt het geldbedrag mogelijk al dubbel geteld; er nu een bewerken kan hetzelfde effect hebben.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "en nog {count}",

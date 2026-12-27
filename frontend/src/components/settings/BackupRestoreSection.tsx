@@ -156,7 +156,7 @@ function CurrencyKindMismatchNotice({
 /**
  * Investment entries an old import wrote whose cash side the restore left as
  * the file stores it (issue #3318): which ones, why, and how to replace them,
- * because editing one can count its cash twice.
+ * because their cash may be counted twice, now or after an edit.
  */
 function UnrepairedCashEntriesNotice({
   unrepaired,

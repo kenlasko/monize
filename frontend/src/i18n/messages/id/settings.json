@@ -938,7 +938,7 @@
       "doneButton": "Selesai",
       "unlinkedBondSecuritiesList": "Sekuritas terdampak: {symbols}.",
       "unlinkedBondSecuritiesMore": "dan {count} lagi",
-      "unrepairedCashEntries": "{count, plural, other {# entri investasi hasil impor dipulihkan dalam format lama yang tidak dapat diperbaiki}}. Mengedit salah satunya dapat membuat kasnya terhitung dua kali.",
+      "unrepairedCashEntries": "{count, plural, other {# entri investasi hasil impor dipulihkan dalam format lama yang tidak dapat diperbaiki}}. Jika salah satunya pernah diedit, kasnya mungkin sudah terhitung dua kali, dan mengeditnya sekarang dapat berakibat sama.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "dan {count} lainnya",

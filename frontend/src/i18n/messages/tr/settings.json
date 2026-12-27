@@ -938,7 +938,7 @@
       "doneButton": "Tamam",
       "unlinkedBondSecuritiesList": "Etkilenen menkul kıymetler: {symbols}.",
       "unlinkedBondSecuritiesMore": "ve {count} tane daha",
-      "unrepairedCashEntries": "{count, plural, other {# içe aktarılmış yatırım işlemi, onarılamayan eski bir biçimde geri yüklendi}}. Bunlardan birini düzenlemek, nakit tutarının iki kez sayılmasına neden olabilir.",
+      "unrepairedCashEntries": "{count, plural, other {# içe aktarılmış yatırım işlemi, onarılamayan eski bir biçimde geri yüklendi}}. Bunlardan biri daha önce düzenlendiyse nakit tutarı zaten iki kez sayılıyor olabilir; şimdi düzenlemek de aynı sonucu doğurabilir.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "ve {count} tane daha",

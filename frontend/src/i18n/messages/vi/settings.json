@@ -938,7 +938,7 @@
       "doneButton": "Xong",
       "unlinkedBondSecuritiesList": "Chứng khoán bị ảnh hưởng: {symbols}.",
       "unlinkedBondSecuritiesMore": "và {count} mã nữa",
-      "unrepairedCashEntries": "{count, plural, other {# giao dịch đầu tư đã nhập được khôi phục ở định dạng cũ không thể sửa chữa}}. Chỉnh sửa một giao dịch như vậy có thể khiến tiền mặt của nó bị tính hai lần.",
+      "unrepairedCashEntries": "{count, plural, other {# giao dịch đầu tư đã nhập được khôi phục ở định dạng cũ không thể sửa chữa}}. Nếu một giao dịch như vậy đã từng được chỉnh sửa, tiền mặt của nó có thể đã bị tính hai lần, và chỉnh sửa bây giờ cũng có thể gây ra điều tương tự.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "và {count} mục nữa",

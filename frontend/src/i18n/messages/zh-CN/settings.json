@@ -938,7 +938,7 @@
       "doneButton": "完成",
       "unlinkedBondSecuritiesList": "受影响的证券:{symbols}。",
       "unlinkedBondSecuritiesMore": "以及另外 {count} 个",
-      "unrepairedCashEntries": "{count, plural, other {# 笔导入的投资交易以无法修复的旧格式恢复}}。编辑其中一笔可能会使其现金被重复计算。",
+      "unrepairedCashEntries": "{count, plural, other {# 笔导入的投资交易以无法修复的旧格式恢复}}。如果其中某笔以前编辑过，其现金可能已被重复计算；现在编辑也可能造成同样的结果。",
       "unrepairedCashEntry": "{date}，{account}：{reason}",
       "unrepairedCashEntryWithSecurity": "{date}，{account}，{symbol}：{reason}",
       "unrepairedCashEntriesMore": "另有 {count} 个",

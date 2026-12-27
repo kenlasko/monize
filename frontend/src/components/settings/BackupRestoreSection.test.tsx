@@ -813,7 +813,7 @@ describe('BackupRestoreSection', () => {
       });
       expect(
         screen.getByText(/52 imported investment entries came back in an old format/),
-      ).toHaveTextContent('Editing one can count its cash twice.');
+      ).toHaveTextContent('its cash may already be counted twice, and editing one now can do the same.');
       expect(
         screen.getByText(/Broker, ACME: something is attached to the transaction the repair would remove/),
       ).toBeInTheDocument();

@@ -938,7 +938,7 @@
       "doneButton": "Gotowe",
       "unlinkedBondSecuritiesList": "Dotyczy papierów wartościowych: {symbols}.",
       "unlinkedBondSecuritiesMore": "i jeszcze {count}",
-      "unrepairedCashEntries": "{count, plural, one {# zaimportowana operacja inwestycyjna została przywrócona w starym formacie, którego nie udało się naprawić} few {# zaimportowane operacje inwestycyjne zostały przywrócone w starym formacie, którego nie udało się naprawić} many {# zaimportowanych operacji inwestycyjnych zostało przywróconych w starym formacie, którego nie udało się naprawić} other {# zaimportowanej operacji inwestycyjnej zostało przywrócone w starym formacie, którego nie udało się naprawić}}. Edycja takiej operacji może spowodować podwójne policzenie jej gotówki.",
+      "unrepairedCashEntries": "{count, plural, one {# zaimportowana operacja inwestycyjna została przywrócona w starym formacie, którego nie udało się naprawić} few {# zaimportowane operacje inwestycyjne zostały przywrócone w starym formacie, którego nie udało się naprawić} many {# zaimportowanych operacji inwestycyjnych zostało przywróconych w starym formacie, którego nie udało się naprawić} other {# zaimportowanej operacji inwestycyjnej zostało przywrócone w starym formacie, którego nie udało się naprawić}}. Jeśli taka operacja była już edytowana, jej gotówka może być już policzona podwójnie, a edycja teraz może mieć ten sam skutek.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "oraz kolejne: {count}",

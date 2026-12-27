@@ -938,7 +938,7 @@
       "doneButton": "完成",
       "unlinkedBondSecuritiesList": "受影響的證券:{symbols}。",
       "unlinkedBondSecuritiesMore": "以及另外 {count} 個",
-      "unrepairedCashEntries": "{count, plural, other {# 筆匯入的投資交易以無法修復的舊格式還原}}。編輯其中一筆可能會使其現金被重複計算。",
+      "unrepairedCashEntries": "{count, plural, other {# 筆匯入的投資交易以無法修復的舊格式還原}}。如果其中某筆以前編輯過，其現金可能已被重複計算；現在編輯也可能造成同樣的結果。",
       "unrepairedCashEntry": "{date}，{account}：{reason}",
       "unrepairedCashEntryWithSecurity": "{date}，{account}，{symbol}：{reason}",
       "unrepairedCashEntriesMore": "另有 {count} 個",

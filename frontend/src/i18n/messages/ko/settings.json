@@ -938,7 +938,7 @@
       "doneButton": "완료",
       "unlinkedBondSecuritiesList": "영향받은 종목: {symbols}.",
       "unlinkedBondSecuritiesMore": "외 {count}개",
-      "unrepairedCashEntries": "{count, plural, other {가져온 투자 거래 #건이 복구할 수 없는 이전 형식으로 복원되었습니다}}. 이 거래를 편집하면 현금이 두 번 계산될 수 있습니다.",
+      "unrepairedCashEntries": "{count, plural, other {가져온 투자 거래 #건이 복구할 수 없는 이전 형식으로 복원되었습니다}}. 이전에 편집한 거래는 현금이 이미 두 번 계산되어 있을 수 있으며, 지금 편집해도 같은 일이 생길 수 있습니다.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "외 {count}개",

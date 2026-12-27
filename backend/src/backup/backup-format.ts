@@ -132,10 +132,10 @@ export interface RestoreResult {
    * Imported investment entries whose cash side is in the format from before
    * #2436, or doubled by an edit since, and which the restore could not repair
    * (issue #3318, `restore-imported-cash-legs.ts`). The rows *were* written, as
-   * the file stores them; editing one can count its cash twice, so the person
-   * has to know which. `entries` names at most
-   * `MAX_UNREPAIRED_CASH_ENTRIES`; `count` is the full number. Counted
-   * beside `restored`, omitted at zero.
+   * the file stores them; their cash may count twice, now or after an edit, so
+   * the person has to know which. `entries` names at most
+   * `MAX_UNREPAIRED_CASH_ENTRIES`; `count` is the full number. Counted beside
+   * `restored`, omitted at zero.
    */
   unrepairedCashEntries?: UnrepairedCashEntries;
   /**

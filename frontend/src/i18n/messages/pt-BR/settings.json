@@ -938,7 +938,7 @@
       "doneButton": "Concluído",
       "unlinkedBondSecuritiesList": "Ativos afetados: {symbols}.",
       "unlinkedBondSecuritiesMore": "e mais {count}",
-      "unrepairedCashEntries": "{count, plural, one {# operação de investimento importada foi restaurada em um formato antigo que não pôde ser reparado} other {# operações de investimento importadas foram restauradas em um formato antigo que não pôde ser reparado}}. Editar uma delas pode contar o dinheiro duas vezes.",
+      "unrepairedCashEntries": "{count, plural, one {# operação de investimento importada foi restaurada em um formato antigo que não pôde ser reparado} other {# operações de investimento importadas foram restauradas em um formato antigo que não pôde ser reparado}}. Se uma delas já foi editada, o dinheiro pode já estar contado duas vezes, e editar uma agora pode ter o mesmo efeito.",
       "unrepairedCashEntry": "{date}, {account}: {reason}",
       "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
       "unrepairedCashEntriesMore": "e mais {count}",

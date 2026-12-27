@@ -947,7 +947,7 @@
       "doneButton": "[XX-Done-XX]",
       "unlinkedBondSecuritiesList": "[XX-Affected securities: {symbols}.-XX]",
       "unlinkedBondSecuritiesMore": "[XX-and {count} more-XX]",
-      "unrepairedCashEntries": "[XX-{count, plural, one {# imported investment entry came back in an old format that could not be repaired} other {# imported investment entries came back in an old format that could not be repaired}}. Editing one can count its cash twice.-XX]",
+      "unrepairedCashEntries": "[XX-{count, plural, one {# imported investment entry came back in an old format that could not be repaired} other {# imported investment entries came back in an old format that could not be repaired}}. If one was edited before, its cash may already be counted twice, and editing one now can do the same.-XX]",
       "unrepairedCashEntry": "[XX-{date}, {account}: {reason}-XX]",
       "unrepairedCashEntryWithSecurity": "[XX-{date}, {account}, {symbol}: {reason}-XX]",
       "unrepairedCashEntriesMore": "[XX-and {count} more-XX]",
