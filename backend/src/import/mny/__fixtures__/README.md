@@ -26,6 +26,7 @@ codec tests; they contain no real personal financial data.
 | `sample-money2000-de.mny` | Money 2000 (German v8.0) | old | none |
 | `sample-money2000-de-investments.mny` | Money 2000 (German v8.0) | old | none |
 | `sample-moneyplus-options.mny` | Money Plus / Sunset | new (SHA-1 digest) | none |
+| `sample-moneyplus-regression.mny` | Money Plus / Sunset | new (SHA-1 digest) | none |
 
 `sample-money99.mny` is a Money 99 (Spanish locale) file with fabricated data, built by
 the author of the community converter
@@ -97,6 +98,25 @@ integration suite assert: Test Brokerage A (Cash) 19,798.05, B (Cash)
 5,273.00, C (Cash) 4,799.00, Test Employee Options (Cash) 750.00; A holds 200
 TSTK and no option, B and C nothing; the grant has 75 options outstanding.
 
+`sample-moneyplus-regression.mny` was built in Money Plus Sunset by rvenunes for
+[discussion #3337](https://github.com/kenlasko/monize/discussions/3337) with
+fictional accounts, securities and amounts, its base currency BRL with accounts
+in BRL and USD. It holds 25 of Money Plus's activities over stocks, indexes,
+funds, money market funds, CDs, bonds and options, trades paid from and into
+outside accounts, a stock split, a merger, a spin-off, and an equity and an
+index option exercise. Each row's memo names its case (`STK-01`, `BND-02`).
+`sample-moneyplus-regression/` holds Money's own two reports of it, kept byte
+for byte: the investment report's totals and commissions are in BRL whatever the
+row's currency, and the account report's amounts are in the account's currency
+whatever its heading says. `mny-regression-fixture.spec.ts` compares the import
+with both, and lists what the import still gets wrong as `it.failing`.
+
+The copy here is not byte-identical to the author's: every byte that no live row,
+index entry, table definition or page map uses is set to zero, and the text of
+two backup folder paths in `CLI_DAT` is replaced by `x` of the same length. Every
+other value in all 87 tables, system tables included, reads the same from both
+through `mdb-reader`. Money itself has not been used to open this copy.
+
 The passwords are recorded in jackcess-encrypt's
 `src/test/java/com/healthmarketscience/jackcess/crypt/CryptCodecProviderTest.java`.
 
@@ -121,6 +141,9 @@ jackcess-encrypt authors. See <https://www.apache.org/licenses/LICENSE-2.0>.
 They are retained here under that licence. `sample-cd-redemption.mny` is part of
 Monize and is licensed under the repository's AGPL-3.0-only licence, as is
 `sample-money99.mny`, `sample-money99-investments.mny` and
-`sample-moneyplus-options.mny`, contributed for that purpose. `sample-money2000-de.mny` and `sample-money2000-de-investments.mny`
+`sample-moneyplus-options.mny`, contributed for that purpose.
+`sample-moneyplus-regression.mny` and its two reports are held under the same
+licence, offered by their author in discussion #3337 for Monize's regression
+suite. `sample-money2000-de.mny` and `sample-money2000-de-investments.mny`
 were attached to issue #2975 by their author for debugging and regression
 testing, and are held under the same licence.

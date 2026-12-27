@@ -43,6 +43,10 @@ const FIXTURES = {
     file: "sample-moneyplus-options.mny",
     tableCount: 83,
   },
+  sampleMoneyPlusRegression: {
+    file: "sample-moneyplus-regression.mny",
+    tableCount: 83,
+  },
 } as const;
 
 export type MnyFixtureName = keyof typeof FIXTURES;

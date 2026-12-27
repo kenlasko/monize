@@ -74,6 +74,7 @@ describe("readMnyTables", () => {
     money2008Pwd: [],
     sampleCdRedemption: [],
     sampleMoneyPlusOptions: [],
+    sampleMoneyPlusRegression: [],
   };
 
   it.each(ALL_FIXTURES)("resolves the expected columns for %s", (fixture) => {

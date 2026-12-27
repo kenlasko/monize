@@ -1,0 +1,202 @@
+import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
+import { sumMoney } from "../../common/round.util";
+import { readMnyFixture } from "./__fixtures__/mny-fixtures";
+import {
+  readMoneyInvestments,
+  readMoneyRegister,
+} from "./__fixtures__/money-report-exports";
+import { MnyParserService } from "./mny-parser.service";
+
+/**
+ * `sample-moneyplus-regression.mny` against Money's own two reports of it
+ * (discussion #3337): 133 investment rows of 25 activities over stocks, funds,
+ * bonds, CDs, indexes and options, and eight cash registers in BRL and USD.
+ *
+ * A row the import is known to get wrong is an `it.failing` that states what
+ * Money says. Fixing the defect turns it red: make it a plain `it` in that
+ * same commit, and never change the figure to what the import produces.
+ */
+describe("the Money Plus regression file against Money's own reports", () => {
+  const parsed = new MnyParserService().parse({
+    buffer: readMnyFixture("sampleMoneyPlusRegression"),
+    userDefaultCurrency: "CAD",
+    asOf: "2099-12-31",
+  });
+  const register = readMoneyRegister();
+  const reported = readMoneyInvestments();
+
+  /** Money's label for each activity in the file, as Monize's action. */
+  const ACTION: Record<string, InvestmentAction> = {
+    Buy: InvestmentAction.BUY,
+    Sell: InvestmentAction.SELL,
+    Dividend: InvestmentAction.DIVIDEND,
+    Interest: InvestmentAction.INTEREST,
+    "Other Income": InvestmentAction.MISC_INCOME,
+    "Other Expense": InvestmentAction.MISC_EXPENSE,
+    "Return of Capital": InvestmentAction.RETURN_OF_CAPITAL,
+    "Reinvest Dividend": InvestmentAction.REINVEST,
+    "Reinvest Interest": InvestmentAction.REINVEST_INTEREST,
+    "S-Term Cap Gains Dist": InvestmentAction.CAPITAL_GAIN_SHORT,
+    "Mid-Term Cap Gains Dist": InvestmentAction.CAPITAL_GAIN_MEDIUM,
+    "L-Term Cap Gains Dist": InvestmentAction.CAPITAL_GAIN_LONG,
+    "Reinvest S-Term CG Dist": InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
+    "Reinvest Mid-Term CG Dist": InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
+    "Reinvest L-Term CG Dist": InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
+    "Add Shares": InvestmentAction.ADD_SHARES,
+    "Remove Shares": InvestmentAction.REMOVE_SHARES,
+    "Redeem CD/Bond": InvestmentAction.REDEEM,
+    "Short Sell": InvestmentAction.SHORT_SELL,
+    "Cover Short": InvestmentAction.BUY_TO_COVER,
+    "Buy to Open": InvestmentAction.BUY_TO_OPEN,
+    "Sell to Close": InvestmentAction.SELL_TO_CLOSE,
+    "Sell to Open": InvestmentAction.SELL_TO_OPEN,
+    "Buy to Close": InvestmentAction.BUY_TO_CLOSE,
+    Expire: InvestmentAction.EXPIRATION,
+  };
+  /**
+   * Rows Monize records under another action on purpose: a bond sale carrying
+   * accrued interest is a redemption, and the option leg of an exercise is an
+   * exercise (`docs/specs/stock-options.md`).
+   */
+  const RECORDED_AS: Record<string, InvestmentAction> = {
+    "2024-04-30 TST_BOND_USD": InvestmentAction.REDEEM,
+    "2024-05-19 TST_OPCAO_USD": InvestmentAction.EXERCISE,
+  };
+  /** Return of Capital (act 8) and mid-term gains (25, 28): all skipped. */
+  const SKIPPED_MEMOS = [
+    "STK-06",
+    "IDX-06",
+    "MF-07",
+    "OTH-07",
+    "BND-06",
+    "V185",
+    "MF-15",
+    "OTH-15",
+    "MF-18",
+    "OTH-18",
+  ];
+
+  const securities = new Map(
+    parsed.securities.securities.map((security) => [security.handle, security]),
+  );
+  /** Contracts become units of the underlying, 100 to a contract. */
+  const unitsPerContract = new Map(
+    parsed.securities.securities.map((security) => [
+      security.name,
+      security.optionTerms?.contractSize ?? 1,
+    ]),
+  );
+  const expectedRow = (row: (typeof reported)[number]) =>
+    [
+      row.date,
+      row.security,
+      RECORDED_AS[`${row.date} ${row.security}`] ?? ACTION[row.activity],
+      row.quantity === null
+        ? null
+        : Number(
+            (
+              row.quantity * (unitsPerContract.get(row.security) as number)
+            ).toFixed(8),
+          ),
+    ].join(" | ");
+  // A trade with no handle is a line the import adds, not a row of Money's.
+  const importedRows = parsed.investments.transactions
+    .filter((trade) => trade.handle !== null)
+    .map((trade) =>
+      [
+        trade.transactionDate,
+        securities.get(trade.securityHandle)?.name,
+        trade.action,
+        trade.quantity,
+      ].join(" | "),
+    );
+  const tradeNoted = (memo: string) =>
+    parsed.investments.transactions.find(
+      (trade) => trade.handle !== null && trade.description === memo,
+    );
+
+  const moneyTotal = (account: string) =>
+    sumMoney(
+      register
+        .filter((row) => row.account === account)
+        .map((row) => row.amount),
+    );
+  const importedBalance = (account: string) =>
+    parsed.expectedBalances.get(
+      parsed.accounts.accounts.find(
+        ({ name }) => name === account.replace(" (Cash)", " - Cash"),
+      )?.key as string,
+    );
+
+  it("reads every dated row of both reports", () => {
+    expect([register.length, reported.length]).toEqual([108, 133]);
+    expect(reported.filter((row) => !(row.activity in ACTION))).toEqual([]);
+  });
+
+  it.each([
+    ["TESTE Banco BRL 1", 38013.18],
+    ["TESTE Banco BRL 2", 2007.77],
+    ["TESTE Banco USD 1", 70122.74],
+    ["TESTE Banco USD 2", 1127.47],
+    ["TESTE Invest BRL 1 (Cash)", 20712.84],
+    ["TESTE Invest BRL 2 (Cash)", 20489.87],
+    ["TESTE Invest USD 2 (Cash)", 30004],
+  ])("ends %s at Money's %d", (account, total) => {
+    expect([moneyTotal(account), importedBalance(account)]).toEqual([
+      total,
+      total,
+    ]);
+  });
+
+  it("imports every other investment row as Money's activity and quantity", () => {
+    const expected = reported
+      .filter((row) => !SKIPPED_MEMOS.includes(row.memo))
+      .map(expectedRow);
+
+    expect(expected).toHaveLength(123);
+    expect([...importedRows].sort()).toEqual([...expected].sort());
+  });
+
+  describe("known defects", () => {
+    const usd1 = "TESTE Invest USD 1 (Cash)";
+    const bondSalePaid = register.find(
+      (row) => row.date === "2024-04-30" && row.account === usd1,
+    )?.amount;
+
+    // Plain, so a failure below is the import's and not a misread report.
+    it("states Money's side of each", () => {
+      expect([moneyTotal(usd1), bondSalePaid]).toEqual([42262.78, 107.69]);
+      expect(
+        reported
+          .filter((row) => SKIPPED_MEMOS.includes(row.memo))
+          .map((row) => row.activity)
+          .sort(),
+      ).toEqual([
+        "Mid-Term Cap Gains Dist",
+        "Mid-Term Cap Gains Dist",
+        "Reinvest Mid-Term CG Dist",
+        "Reinvest Mid-Term CG Dist",
+        ...Array<string>(6).fill("Return of Capital"),
+      ]);
+      expect(tradeNoted("BND-02")).toBeDefined();
+      expect(importedBalance(usd1)).toBeDefined();
+    });
+
+    // V185 below debits cash it was never paid into, and BND-02 adds 8.72.
+    it.failing("ends TESTE Invest USD 1 at Money's cash", () => {
+      expect(importedBalance(usd1)).toBe(moneyTotal(usd1));
+    });
+
+    // Issue #1238: the row's 107.69 already holds the 8.72 of accrued interest.
+    it.failing("pays BND-02 the 107.69 Money's register shows", () => {
+      expect(tradeNoted("BND-02")?.cashAmount).toBe(bondSalePaid);
+    });
+
+    it.failing.each(SKIPPED_MEMOS)("imports %s", (memo) => {
+      const row = reported.find((entry) => entry.memo === memo);
+      expect(importedRows).toContain(
+        expectedRow(row as (typeof reported)[number]),
+      );
+    });
+  });
+});
