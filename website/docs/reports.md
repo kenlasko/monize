@@ -1,6 +1,6 @@
 # Reports
 
-Monize includes 49 built-in reports across 10 categories, plus custom report builders for your transactions and your investment holdings.
+Monize includes 50 built-in reports across 10 categories, plus custom report builders for your transactions and your investment holdings.
 
 ---
 
@@ -253,7 +253,7 @@ Beyond the reports above, each loan, mortgage, and line of credit has a dedicate
 
 ### Investment Reports
 
-Monize includes 13 investment reports for comprehensive portfolio analysis.
+Monize includes 14 investment reports for comprehensive portfolio analysis.
 
 | Report | Description |
 |--------|-------------|
@@ -263,6 +263,7 @@ Monize includes 13 investment reports for comprehensive portfolio analysis.
 | **Realized Gains & Losses** | Track realized gains and losses from sold securities for tax planning and performance review, with proceeds, cost basis, and transaction counts. The summary is grouped by security, or by date in months or years (Monize picks months or years from how long the period is, and you can switch); the grouping sits on its own row under the account and date selectors, and the **Bar**/**Table** switch stays beside the refresh and export buttons. A sale's proceeds and a purchase's cost basis are after the fees and taxes on them; a fee or tax that you gave an Expense category also appears in the [category reports](#investment-fees-taxes-and-income-in-category-reports) |
 | **Portfolio Value Over Time** | Visualize total investment portfolio value with historical trends, period returns, and portfolio breakdown. Offers a Total view and a **By-security** stacked-area view (each holding plus a cash band and a rolled-up "other securities" band), a per-security **table view**, **CSV export**, and works across **intraday 1D/1W/1M** ranges as well as longer periods. Like the Investments page chart, it separates the **Value Change** from the **Investment Result**, which leaves out your deposits and withdrawals. |
 | **Investment Transaction History** | Complete history of all investment transactions with filtering by action type (buy, sell, dividend, etc.), account, and date. Each transaction shows its quantity, price, **Fees/Taxes** and total; a CD or bond redemption's total includes the accrued interest paid with it |
+| **Asset Allocation** | See what makes up each slice of your current portfolio, **by security**, **by asset class** or **by country** (see below) |
 | **Security Type Allocation** | View portfolio allocation by asset type (stocks, ETFs, mutual funds, bonds) with drill-down into individual holdings |
 | **Geographic/Exchange Allocation** | Analyze portfolio geographic exposure by region, by exchange, or by country (looking through funds to their holdings, with uninvested account cash as **Cash**), with bar chart and pie chart views |
 | **Dividend Yield & Growth** | Track portfolio dividend yield, per-security yields, year-over-year growth, and payment frequency analysis |
@@ -278,6 +279,24 @@ Monize includes 13 investment reports for comprehensive portfolio analysis.
 A security's **Fees and taxes** figure adds up the lines of each investment transaction, and a gain is after them. The income an investment report shows, such as a dividend in **Dividend Yield & Growth** or **Security Performance**, is what the security paid, before the taxes withheld from it; a gain or a return is measured on what was deposited, because the tax withheld from a dividend never arrived.
 
 Investment reports have a **Refresh** button beside the export button to fetch the latest security prices first.
+
+#### Asset Allocation Report
+
+The **Asset Allocation** report shows your current portfolio three ways: **By security**, **By asset class** and **By country**. It opens from the Reports page, or from a slice of the [Asset Allocation chart](investments.md#asset-allocation) on the Investments page, which opens that slice for the same accounts.
+
+![The Asset Allocation report, with a class opened](images/report-asset-allocation.png)
+
+Click a slice, on the chart or in the list under it, to see what makes it up:
+
+- **By security** lists the accounts that hold the security. **Cash** lists your cash accounts.
+- **By asset class** and **By country** list the securities in the slice. A fund that is split between several shows only the **Portion** that counts here, beside its **Full value** and the **% counted**. The uninvested cash in your investment accounts is listed under **Cash**.
+- **Other** opens into **Smaller slices**, which you can open in turn, and **Not classified**, which says why each security is there: for example, no split is saved on it, or its split adds up to less than 100%.
+
+The items in a slice always add up to it. Your own names for countries and regions are kept as you typed them.
+
+Values are in your reporting currency at the current exchange rate. If a holding has no price, or no exchange rate, the report shows the **Known Value** instead of the total and names what is missing. When your investment cash is a net debt, it is noted under the total rather than drawn. **By security** also leaves out short positions and names them.
+
+Choose accounts at the top; the report remembers them for next time. Accounts that came with a link from the Investments page apply to that visit only. Export to **CSV** for every item in every slice, or to **PDF** for the chart, the slices, and the items of the slice you have open.
 
 #### Monte Carlo Simulation
 
