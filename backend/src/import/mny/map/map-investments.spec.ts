@@ -624,6 +624,49 @@ describe("mapInvestments", () => {
     });
 
     /**
+     * Money Plus's "Return of Capital": part of the holding's own cost coming
+     * back, so it carries no income category. Money leaves its INCOME or
+     * EXPENSE root on the row; one the user chose is reported as not held.
+     */
+    it.each([
+      ["Money's root", new Set([130]), []],
+      ["the user's own", new Set<number>(), ["investmentCategoryNotHeld"]],
+    ])(
+      "maps act=8 to RETURN_OF_CAPITAL, cash in and no income (%s category)",
+      (_label, categoryRoots, warnings) => {
+        const result = mapInvestments(
+          input({
+            categoryRoots,
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.RETURN_OF_CAPITAL,
+                  amount: -201.85,
+                  category: 130,
+                }),
+              ],
+            }),
+          }),
+        );
+
+        expect(result.skipped).toBe(0);
+        expect(result.transactions).toHaveLength(1);
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.RETURN_OF_CAPITAL,
+          securityHandle: 1,
+          quantity: null,
+          totalAmount: 201.85,
+          cashAmount: 201.85,
+          incomeCategoryHandle: null,
+        });
+        expect(result.warnings.map((warning) => warning.code)).toEqual(
+          warnings,
+        );
+      },
+    );
+
+    /**
      * Money Plus's "Other Expense" (issue #3297): cash out under the row's own
      * category, whatever sign Money stored, and no shares.
      */
@@ -701,9 +744,39 @@ describe("mapInvestments", () => {
       );
     });
 
+    // Mid-term (act 25), measured on sample-moneyplus-regression.mny: the same
+    // cash payout, under the row's own income category, and nothing to confirm.
+    it("maps the cash mid-term capital-gain distribution act=25", () => {
+      const result = mapInvestments(
+        input({
+          transactions: transactionData({
+            transactions: [
+              invRow({
+                handle: 1,
+                action: MNY_ACTION.MT_CAPITAL_GAINS_DIST,
+                amount: -100.51,
+                category: 135,
+              }),
+            ],
+          }),
+        }),
+      );
+
+      expect(result.transactions).toHaveLength(1);
+      expect(result.transactions[0]).toMatchObject({
+        action: InvestmentAction.CAPITAL_GAIN_MEDIUM,
+        quantity: null,
+        totalAmount: 100.51,
+        cashAmount: 100.51,
+        cashAccountKey: "acct-11",
+        incomeCategoryHandle: 135,
+      });
+      expect(result.warnings).toEqual([]);
+    });
+
     /**
      * Money's reinvested capital-gain distributions (issue #1149): short-term
-     * (act 27) and long-term (act 29) buy the distribution straight back into
+     * (act 27), mid-term (act 28) and long-term (act 29) buy the distribution straight back into
      * the security -- a value, a position, and no cash leg. Issue #2962's
      * Money Plus file stores them exactly like act 9, so they map without the
      * unconfirmed-action warning.
@@ -712,6 +785,10 @@ describe("mapInvestments", () => {
       [
         MNY_ACTION.REINVEST_ST_CAPITAL_GAINS,
         InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
+      ],
+      [
+        MNY_ACTION.REINVEST_MT_CAPITAL_GAINS,
+        InvestmentAction.REINVEST_CAPITAL_GAIN_MEDIUM,
       ],
       [
         MNY_ACTION.REINVEST_LT_CAPITAL_GAINS,
@@ -861,6 +938,13 @@ describe("mapInvestments", () => {
                 amount: -1234.56,
               }),
             ],
+            // The cash: a parent of 1,240.00 over a principal leg paired with
+            // the redemption and an interest leg of 5.44.
+            transfers: [mnyTransfer({ from: 1, to: 2 })],
+            splits: [
+              mnySplit({ child: 2, parent: 3, position: 0 }),
+              mnySplit({ child: 4, parent: 3, position: 1 }),
+            ],
           }),
           investments: investmentData({
             investmentDetails: [
@@ -888,6 +972,56 @@ describe("mapInvestments", () => {
         cashAmount: 0,
       });
     });
+
+    // Issue #1238, row BND-02 of sample-moneyplus-regression.mny: 11.07 x 10
+    // less 11.73 is 98.97, and Money's one cash row of 107.69 holds the 8.72.
+    it.each([
+      ["from", mnyTransfer({ from: 1, to: 2 })],
+      ["to", mnyTransfer({ from: 2, to: 1 })],
+    ])(
+      "takes amtInt out of a SELL whose cash is one plain row (trade on %s)",
+      (_side, transfer) => {
+        const result = mapInvestments(
+          input({
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.SELL,
+                  amount: -107.69,
+                }),
+              ],
+              transfers: [transfer],
+            }),
+            investments: investmentData({
+              investmentDetails: [
+                mnyInvestmentDetail({
+                  transaction: 1,
+                  quantity: 11.07,
+                  price: 10,
+                  commission: 11.73,
+                  interest: 8.72,
+                }),
+              ],
+            }),
+          }),
+        );
+
+        expect(result.transactions).toHaveLength(2);
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.REDEEM,
+          accruedInterest: 8.72,
+          commission: 11.73,
+          totalAmount: 98.97,
+          cashAmount: 107.69,
+        });
+        expect(result.transactions[1]).toMatchObject({
+          action: InvestmentAction.INTEREST,
+          totalAmount: 8.72,
+          cashAmount: 0,
+        });
+      },
+    );
 
     it("leaves accrued interest on a non-disposal alone", () => {
       // Money records amtInt on other detail rows too, but no other action

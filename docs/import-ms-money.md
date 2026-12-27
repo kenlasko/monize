@@ -289,4 +289,4 @@ every warning -- without importing anything.
 
 ## A Money activity label is not always its raw `TRN.act` code
 
-Money Plus stores some "Redeem CD/Bond" rows as `act = 2` (SELL) with positive `TRN_INV.amtInt`, while older redemptions use `act = 30`. The importer normalizes SELL plus accrued interest to REDEEM, keeps the SELL row's `TRN.amt` as proceeds, and takes the gross payout from the principal-plus-interest split; do not gate accrued-interest import on raw `act = 30` alone.
+Money Plus stores some "Redeem CD/Bond" rows as `act = 2` (SELL) with positive `TRN_INV.amtInt`, while older redemptions use `act = 30`. The importer normalizes SELL plus accrued interest to REDEEM, and reads `TRN.amt` by its cash side: proceeds when the cash is a principal-plus-interest split, whose parent is the gross payout, and the gross payout itself when the cash is one plain row; do not gate accrued-interest import on raw `act = 30` alone.

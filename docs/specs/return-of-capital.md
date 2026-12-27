@@ -99,7 +99,7 @@ write runs recomputes the basis.
 | Net invested (`computeInvestmentFlows`) | with the sale proceeds |
 | Invested-capital flows | `capitalOut` |
 | QIF import | `RtrnCap` maps to it (it imported as DIVIDEND before) |
-| Money (`.mny`) import | not mapped: the `act` code is not known from any measured file |
+| Money (`.mny`) import | Money Plus's `act` 8 maps to it, amount from `TRN.amt`; Money 2000's 14 does too, with a warning because its name is inferred |
 | Scheduled transactions | an amount-only, security-required action |
 | AI assistant and MCP | in the action enums; the tool descriptions say it is not a dividend |
 

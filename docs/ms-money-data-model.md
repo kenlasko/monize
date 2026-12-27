@@ -422,6 +422,7 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | 5 | Reinvest (variant) | yes | — | REINVEST + warning |
 | 6 | Other Income | ? | — | MISC_INCOME + warning, amount from `TRN.amt` |
 | 7 | Other Expense | ? | — | MISC_EXPENSE + warning, amount from `TRN.amt` |
+| 8 | Return of Capital | **no** | 6 of 6 | RETURN_OF_CAPITAL, amount from `TRN.amt` |
 | 9 | Reinvested distribution | yes | **0 of 1,020** | REINVEST |
 | 10 | Reinvest Interest | ? | — | REINVEST_INTEREST + warning |
 | 12 | Add Shares: units credited to a plan account | yes | **0 of 92** | ADD_SHARES, priced at `TRN.amt` / `qty`; unpriced when `amt` is 0 |
@@ -430,8 +431,10 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | 15 | Add shares / open lots | yes | — | ADD_SHARES, or TRANSFER_IN when paired |
 | 16 | Remove shares / close lots | yes | — | REMOVE_SHARES, or TRANSFER_OUT when paired |
 | 24 | S-Term Cap Gains Dist, paid to cash | ? | — | CAPITAL_GAIN_SHORT + warning |
+| 25 | Mid-Term Cap Gains Dist, paid to cash | **no** | 2 of 2 | CAPITAL_GAIN_MEDIUM, amount from `TRN.amt` |
 | 26 | L-Term Cap Gains Dist, paid to cash | ? | — | CAPITAL_GAIN_LONG + warning |
 | 27 | Reinvest S-Term CG Dist | yes | **0 of 7** | REINVEST_CAPITAL_GAIN_SHORT |
+| 28 | Reinvest Mid-Term CG Dist | yes | **0 of 2** | REINVEST_CAPITAL_GAIN_MEDIUM |
 | 29 | Reinvest L-Term CG Dist | yes | **0 of 4** | REINVEST_CAPITAL_GAIN_LONG |
 | 30 | Redeem CD/Bond | ? | — | REDEEM + warning; proceeds from `TRN.amt` less `TRN_INV.amtInt`, which becomes a linked INTEREST row |
 | 32 / 33 | Share transfer in / out | yes | — | TRANSFER_IN / TRANSFER_OUT |
@@ -459,9 +462,12 @@ found one on a second, real file (issue #3323). The same notes agree on 7.
 
 Codes 5, 6, 7, 10, 14, 24, 26 and 30 are listed in `MNY_UNCONFIRMED_ACTIONS`, so
 every transaction mapped through them carries a warning rather than a silent
-mapping. Code 8 is not one of them: the same notes name it Return of Capital, but
-Monize does not map it yet, so its rows are skipped and named in the report
-(`unknownInvestmentAction`).
+mapping. Code 8 is not one of them: `sample-moneyplus-regression.mny` has six,
+which Money's own register names Return of Capital. Each has a negative
+`TRN.amt`, no `TRN_INV` row and one `TRN_XFER` cash row, in the brokerage's cash
+or in another account. Nor are 25 and 28, which the same file and register name
+Mid-Term Cap Gains Dist and Reinvest Mid-Term CG Dist, two rows each: 25 is
+stored as 8 is, 28 as the `act` 27 and 29 reinvestments are.
 
 `act` 4 is the code that graduated: its cash-only shape was measured on both
 Money Plus files, issue #1149 named it (Money's "Interest" activity, `IntInc` in
@@ -618,7 +624,7 @@ identifies the whole family, and it is the only reliable handle on it.
 | `dPrice` | Price per unit |
 | `qty` | Quantity, always positive |
 | `amtCmn` | Commission |
-| `amtInt` | Accrued interest. On `act` 30 it is taken out of the gross `TRN.amt`; Money Plus can also store a Redeem CD/Bond activity as `act` 2 with `TRN.amt` already equal to proceeds. Both become a REDEEM with a linked INTEREST transaction (`docs/specs/redemption-accrued-interest.md`). |
+| `amtInt` | Accrued interest. On `act` 30 it is taken out of the gross `TRN.amt`; Money Plus can also store it on an `act` 2 row, where `TRN.amt` is proceeds if the paired cash row is a split leg (a CD redemption) and the gross payout if it is a plain row (a bond sale). All become a REDEEM with a linked INTEREST transaction (`docs/specs/redemption-accrued-interest.md`). |
 
 ## TRN_SPLIT (split children)
 

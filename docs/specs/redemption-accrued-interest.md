@@ -44,8 +44,9 @@ display and for the cash row, and is stored in neither row's `total_amount`.
 
 `REDEEM` only in Monize's stored model and public API. Real Money Plus data has
 two encodings for a register activity displayed as "Redeem CD/Bond": `act` 30,
-and `act` 2 (`SELL`) with positive `TRN_INV.amtInt` and a principal-plus-interest
-cash split. The importer normalizes the measured SELL-shaped variant to REDEEM;
+and `act` 2 (`SELL`) with positive `TRN_INV.amtInt`, its cash either a
+principal-plus-interest split (a CD) or one plain row (a bond sale, issue #1238).
+The importer normalizes both measured SELL-shaped variants to REDEEM;
 it does not broaden the API to accept accrued interest on a native SELL.
 Accrued interest on any other action is refused (section 2, invariant 6).
 
@@ -129,8 +130,13 @@ today `indexDetails` in `backend/src/import/mny/map/map-investments.ts` drops it
 
 1. For `act` 30, `TRN.amt` is Money's gross cash figure and carries the accrued
    interest, so the redemption's `total_amount` is `TRN.amt - amtInt`. For the
-   SELL-shaped variant, `TRN.amt` is already proceeds and must not have
-   `amtInt` subtracted again. In both shapes the companion carries `amtInt`.
+   SELL-shaped variant the cash side decides (`splitPaidHandles`). Paired with a
+   leg of a split, `TRN.amt` is that principal leg, already proceeds, and must
+   not have `amtInt` subtracted again. Paired with one plain cash row, `TRN.amt`
+   is the whole payout and `amtInt` comes out of it, as on `act` 30: a sale of
+   11.07 at 10 less 11.73 commission with 8.72 of interest is stored as 107.69,
+   so proceeds are 98.97 and the cash 107.69. In every shape the companion
+   carries `amtInt`.
 2. Money records the payout as a two-leg split in the cash account: the
    investment leg and an interest leg. That split is collapsed into the single
    cash row **only** when the parent has exactly two legs, one of them the
@@ -169,6 +175,7 @@ Per `docs/verification-contract.md` and the adversarial list in
 | Financial | the interest appears exactly once in dividend/interest income |
 | Import | `act` 30 persists as `REDEEM` (writer level) |
 | Import | `amtInt` becomes the companion and `TRN.amt - amtInt` the proceeds |
+| Import | a SELL-shaped redemption paid by one plain cash row deposits `TRN.amt`; one paid by a split deposits the split's total |
 | Import | a two-leg split matching `amtInt` collapses; a three-leg split, or a two-leg split whose sibling does not match, stays intact and has no generated companion or back-link |
 | Frontend | the ledger renders one row for the pair, with the combined total |
 | Frontend | the accrued-interest input appears for REDEEM and for no other action |
