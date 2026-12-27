@@ -64,7 +64,7 @@ vi.mock('@/components/ui/ColorPicker', () => ({
 vi.mock('@/components/reports/FilterBuilder', () => ({
   FilterBuilder: ({ onChange }: any) => (
     <div data-testid="filter-builder">
-      {['cat-food', 'cat-savings'].map((id) => (
+      {['cat-food', 'cat-savings', 'uncategorized', 'transfer'].map((id) => (
         <button
           key={id}
           type="button"
@@ -498,24 +498,53 @@ describe('CustomReportForm', () => {
       expect(mockOnSubmit.mock.calls[1][0].config.transferMeasure).toBeNull();
     });
 
-    it('turns Include transfers on when a filter names a Transfer category', async () => {
-      mockGetAllCategories.mockResolvedValue([
-        { id: 'cat-savings', name: 'Savings contributions', parentId: null, categoryType: 'transfer' },
-        { id: 'cat-food', name: 'Groceries', parentId: null, categoryType: 'expense' },
-      ]);
-      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
-      await screen.findByLabelText('Transfer Measure');
-      await waitFor(() => expect(mockGetAllCategories).toHaveBeenCalled());
-      const checkbox = screen.getByLabelText('Include transfers') as HTMLInputElement;
-      expect(checkbox.checked).toBe(false);
-      await act(async () => {
-        fireEvent.click(screen.getByText('pick cat-food'));
+    describe('naming a category filter value the report would leave out', () => {
+      const pick = (id: string) =>
+        act(async () => {
+          fireEvent.click(screen.getByText(`pick ${id}`));
+        });
+      const chooseType = (value: string) =>
+        act(async () => {
+          fireEvent.change(screen.getByLabelText('Category Type'), { target: { value } });
+        });
+      const settings = () => ({
+        type: (screen.getByLabelText('Category Type') as HTMLSelectElement).value,
+        transfers: (screen.getByLabelText('Include transfers') as HTMLInputElement).checked,
       });
-      expect(checkbox.checked).toBe(false);
-      await act(async () => {
-        fireEvent.click(screen.getByText('pick cat-savings'));
+
+      beforeEach(async () => {
+        mockGetAllCategories.mockResolvedValue([
+          { id: 'cat-savings', name: 'Savings contributions', parentId: null, categoryType: 'transfer' },
+          { id: 'cat-food', name: 'Groceries', parentId: null, categoryType: 'expense' },
+        ]);
+        render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+        await screen.findByLabelText('Transfer Measure');
+        expect(settings()).toEqual({ type: 'EXPENSE', transfers: false });
       });
-      expect(checkbox.checked).toBe(true);
+
+      it.each([
+        ['cat-food', 'EXPENSE', { type: 'EXPENSE', transfers: false }],
+        ['uncategorized', 'EXPENSE', { type: 'ALL', transfers: false }],
+        ['uncategorized', 'INCOME', { type: 'ALL', transfers: false }],
+        ['uncategorized', 'UNCATEGORIZED', { type: 'UNCATEGORIZED', transfers: false }],
+        ['transfer', 'EXPENSE', { type: 'ALL', transfers: true }],
+        ['transfer', 'UNCATEGORIZED', { type: 'ALL', transfers: true }],
+        ['cat-savings', 'EXPENSE', { type: 'ALL', transfers: true }],
+      ])('picking %s under %s', async (id, type, expected) => {
+        await chooseType(type);
+        await pick(id);
+        expect(settings()).toEqual(expected);
+      });
+
+      it('leaves a later choice alone while the filter still names the value', async () => {
+        await pick('transfer');
+        await chooseType('EXPENSE');
+        await act(async () => {
+          fireEvent.click(screen.getByLabelText('Include transfers'));
+        });
+        await pick('transfer');
+        expect(settings()).toEqual({ type: 'EXPENSE', transfers: false });
+      });
     });
   });
 
