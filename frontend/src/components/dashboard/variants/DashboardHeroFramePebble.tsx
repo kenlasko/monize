@@ -9,9 +9,9 @@ import type { DashboardHeroFrameProps } from './dashboard-hero-view';
  * in one inverted block (`ui-invert` turns the gray ramp around inside it, so
  * either set draws there unchanged) beside the next-up card.
  */
-export function DashboardHeroFramePebble({ header, cycleControls, track, nextUp }: DashboardHeroFrameProps) {
+export function DashboardHeroFramePebble({ header, holdProps, cycleControls, track, nextUp }: DashboardHeroFrameProps) {
   return (
-    <div className="mb-4" data-testid="dashboard-hero-root">
+    <div className="mb-4" data-testid="dashboard-hero-root" {...holdProps}>
       <div className="ui-dash-greeting flex items-end gap-2 px-1 pt-3 pb-5">
         <div className="min-w-0 flex-1">
           <CollapsingTitleContext.Provider value={false}>{header}</CollapsingTitleContext.Provider>

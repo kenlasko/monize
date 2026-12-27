@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { type FocusEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DASHBOARD_HERO_SETS,
   type DashboardHeroSet,
@@ -23,26 +23,33 @@ interface UseHeroCycleOptions {
   settled: boolean;
 }
 
+/** Spread on the hero's root: how Auto knows the reader is using it. */
+export interface HeroHoldProps {
+  onPointerEnter: () => void;
+  onPointerLeave: () => void;
+  onFocus: (event: FocusEvent<HTMLElement>) => void;
+}
+
 interface HeroCycle {
   /** The sets on the track, in order; one when there is nothing to slide to. */
   sets: readonly DashboardHeroSet[];
   active: DashboardHeroSet;
-  /** Auto is alternating the sets: the set changes on its own every minute. */
-  cycling: boolean;
   /** Mounted so far: what is on screen, was shown, or is being readied. */
   mounted: ReadonlySet<DashboardHeroSet>;
   /** False until the first change, so a page settling into place does not slide. */
   animate: boolean;
-  /** Show a set now; on Auto it then stays a full minute. */
-  goTo: (set: DashboardHeroSet) => void;
+  /** The reader picked a set: show it now, and stop alternating. */
+  choose: (set: DashboardHeroSet) => void;
+  holdProps: HeroHoldProps;
 }
 
 /**
  * Which set the hero shows. `auto` alternates every minute where the reader has
  * investments; a chosen set stays. A reader can move to the other set at any
- * time, in either mode, and that holds until the page is reloaded or the next
- * Auto change, which is a full minute away because the timer restarts on every
- * change of set.
+ * time, in either mode. On Auto that ends the alternating until the dashboard is
+ * opened again: content that moves by itself has to be something the reader can
+ * stop. It also never moves under them: a change due while the pointer is over
+ * the hero or the focus is inside it is skipped until the next minute.
  */
 export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOptions): HeroCycle {
   const home: DashboardHeroSet = choice === 'auto' ? 'netWorth' : choice;
@@ -50,6 +57,7 @@ export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOp
   const [visited, setVisited] = useState<ReadonlySet<DashboardHeroSet>>(new Set());
   const [animate, setAnimate] = useState(false);
   const [preloaded, setPreloaded] = useState(false);
+  const [stopped, setStopped] = useState(false);
 
   // A change in the hero settings dialog starts again from what was chosen.
   const [prevChoice, setPrevChoice] = useState(choice);
@@ -57,37 +65,66 @@ export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOp
     setPrevChoice(choice);
     setView(null);
     setAnimate(false);
+    setStopped(false);
   }
 
   const sets = hasInvestments ? DASHBOARD_HERO_SETS : ([home] as const);
   const wanted = view ?? home;
   const active = sets.includes(wanted) ? wanted : sets[0];
   const canCycle = choice === 'auto' && sets.length > 1;
+  const cycling = canCycle && !stopped;
 
   const goTo = useCallback((set: DashboardHeroSet) => {
     setVisited((prev) => new Set(prev).add(set));
     setAnimate(true);
     setView(set);
   }, []);
+  const choose = useCallback(
+    (set: DashboardHeroSet) => {
+      setStopped(true);
+      goTo(set);
+    },
+    [goTo],
+  );
+
+  const pointerInside = useRef(false);
+  const focusRoot = useRef<HTMLElement | null>(null);
+  const holdProps = useMemo<HeroHoldProps>(
+    () => ({
+      onPointerEnter: () => {
+        pointerInside.current = true;
+      },
+      onPointerLeave: () => {
+        pointerInside.current = false;
+      },
+      // Where to look for the focus, not whether it is there: a control removed
+      // while focused reports no blur, and would hold the hero for good.
+      onFocus: (event) => {
+        focusRoot.current = event.currentTarget;
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
-    if (!canCycle) return;
+    if (!cycling) return;
     const id = setInterval(() => {
       // A hidden tab keeps its place, and the reader comes back to what they left.
       if (document.visibilityState === 'hidden') return;
+      if (pointerInside.current || focusRoot.current?.contains(document.activeElement)) return;
       goTo(active === 'netWorth' ? 'portfolio' : 'netWorth');
     }, HERO_CYCLE_MS);
     return () => clearInterval(id);
-  }, [canCycle, active, goTo]);
+  }, [cycling, active, goTo]);
 
   useEffect(() => {
-    if (!canCycle || !settled) return;
+    if (!cycling || !settled) return;
     const id = setTimeout(() => setPreloaded(true), HERO_PRELOAD_MS);
     return () => clearTimeout(id);
-  }, [canCycle, settled]);
+  }, [cycling, settled]);
 
   const mounted = new Set<DashboardHeroSet>([active, ...visited]);
   if (preloaded && canCycle) sets.forEach((set) => mounted.add(set));
 
-  return { sets, active, cycling: canCycle, mounted, animate, goTo };
+  return { sets, active, mounted, animate, choose, holdProps };
 }

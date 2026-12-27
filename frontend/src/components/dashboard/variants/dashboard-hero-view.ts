@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ScheduledKind } from '@/lib/scheduled-kind';
+import type { HeroHoldProps } from '../useHeroCycle';
 
 /**
  * The next scheduled occurrence, for the Pebble hero's "next up" card: the
@@ -27,6 +28,8 @@ export interface DashboardHeroFrameProps {
   /** Measures the greeting row (the Standard frame lifts the chart beside it). */
   headRef: (node: HTMLDivElement | null) => void;
   headSize: { width: number; height: number };
+  /** For the frame's root element: Auto does not change the set while it is in use. */
+  holdProps: HeroHoldProps;
   /** The dots that choose a set, when there is more than one. */
   cycleControls: ReactNode;
   /** The sets side by side on their sliding track. */

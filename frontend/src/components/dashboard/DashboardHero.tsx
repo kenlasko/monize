@@ -73,8 +73,8 @@ interface DashboardHeroProps {
 /**
  * The dashboard's opening figures, in the set chosen in Hero Settings:
  * net worth (`NetWorthHero`), the portfolio (`PortfolioHero`), or Auto, which
- * alternates between them. Both sit side by side on a track, and the one not
- * showing is inert. Switched off, the page keeps its greeting and date and
+ * alternates between them until the reader picks one. Both sit side by side on a
+ * track, and the one not showing is inert. Switched off, the page keeps its greeting and date and
  * asks for nothing.
  */
 export function DashboardHero({
@@ -101,7 +101,7 @@ export function DashboardHero({
   // The greeting row, measured: the chart rises beside it, and the figures are
   // never narrower than it, as when the greeting sat in their column.
   const [headRef, head] = useElementSize<HTMLDivElement>();
-  const { sets, active, mounted, animate, goTo } = useHeroCycle({
+  const { sets, active, mounted, animate, choose, holdProps } = useHeroCycle({
     choice: config.set,
     hasInvestments: hasInvestments || accountsFailed,
     settled: !isLoading && !investmentSummaryLoading,
@@ -127,7 +127,7 @@ export function DashboardHero({
             aria-pressed={set === active}
             aria-label={t('hero.showSet', { name: setName(set) })}
             title={setName(set)}
-            onClick={() => goTo(set)}
+            onClick={() => choose(set)}
             className="flex h-6 w-6 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <span
@@ -184,6 +184,7 @@ export function DashboardHero({
     header,
     headRef,
     headSize: head,
+    holdProps,
     cycleControls,
     track,
     nextUp,
