@@ -186,6 +186,12 @@ export function xirrAnnualRate(flows: readonly XirrFlow[]): number | null {
   let low = RATE_LOW;
   let high = RATE_HIGH;
   let atLow = netPresentValue(folded, low);
+  // Over about 51 years the factor at the bracket's end underflows; the
+  // lowest rate that can be evaluated opens the bracket instead.
+  while (!Number.isFinite(atLow) && low < 0) {
+    low = (1 + low) * 10 - 1;
+    atLow = netPresentValue(folded, low);
+  }
   const atHigh = netPresentValue(folded, high);
   if (!Number.isFinite(atLow) || !Number.isFinite(atHigh)) return null;
   if (atLow === 0) return low;

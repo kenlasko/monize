@@ -1443,6 +1443,42 @@ describe("InvestmentReportDataService", () => {
       expect(v.totalAnnualizedReturn).toBeCloseTo(10, 4);
     });
 
+    it("adds up a split recorded in each account of a combined row", async () => {
+      const split = {
+        action: InvestmentAction.SPLIT,
+        transactionDate: "2022-01-01",
+        quantity: 2,
+      };
+      const v = await annualized(
+        [
+          bought,
+          { ...bought, id: "b2", accountId: "acc2" },
+          split,
+          { ...split, accountId: "acc2" },
+        ],
+        { "2023-01-01": "60.5" },
+        40,
+        true,
+      );
+      expect(v.totalAnnualizedReturn).toBeCloseTo(10, 4);
+    });
+
+    it("pays for every reinvestment of a ledger that opens on them", async () => {
+      const opening = {
+        action: InvestmentAction.REINVEST,
+        transactionDate: "2021-01-01",
+        quantity: 5,
+        price: 100,
+        totalAmount: 500,
+      };
+      const v = await annualized(
+        [opening, { ...opening, id: "r2" }],
+        { "2023-01-01": "121" },
+        10,
+      );
+      expect(v.totalAnnualizedReturn).toBeCloseTo(10, 4);
+    });
+
     it("does not read exercised option units as lost", async () => {
       // Half of a 1,000 option is exercised at its 500 cost, the rest is
       // still worth its own 500: nothing was made or lost.

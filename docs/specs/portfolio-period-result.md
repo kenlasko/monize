@@ -962,7 +962,9 @@ fraction or `null`.
 
 - **Bracketed bisection** over `(-0.999999, 10]`: a rate at or below -100% makes
   a discount factor undefined, and a portfolio compounding at more than 1000% a
-  year is a data defect rather than a return. No Newton step: a bracketed method
+  year is a data defect rather than a return. Over a schedule so long (about 51
+  years) that the factor at the lower end is not finite, the bracket opens at
+  the lowest rate that is. No Newton step: a bracketed method
   cannot run away from a root, and a derivative-based one has to be told what to
   do when it does.
 - At most **200 iterations**, and a tolerance of **1e-10** on the NPV in

@@ -135,7 +135,7 @@ answers for one row what the portfolio's MWR answers for the whole.
 | dividend, interest, capital gain, other income | plus the net received |
 | RETURN_OF_CAPITAL | plus its total |
 | other expense charged to the position | minus its total |
-| REINVEST | none; minus its cost when the position never held a share before it, since nothing had earned it |
+| REINVEST | none; minus its cost when the position held no share on any earlier day, since nothing had earned it |
 | SPLIT | none |
 | transfer or share adjustment in / out | minus / plus the shares at the close on or before the date, whatever cost the row carries |
 | EXERCISE of a long option | plus the option basis it relieved, which the bought shares take in as cost |
@@ -143,7 +143,8 @@ answers for one row what the portfolio's MWR answers for the whole.
 | `asOf` | plus `MV` |
 
 In a row that combines accounts, a transfer whose two legs are both in the row
-is no flow. A position sold in full and bought again is one history: the time
+is no flow, and the quantity of rule 3 below is each account's own replay added
+up, since a split is recorded per account. A position sold in full and bought again is one history: the time
 between holds no money and weighs nothing.
 
 ### 7.3 Missing-data policy

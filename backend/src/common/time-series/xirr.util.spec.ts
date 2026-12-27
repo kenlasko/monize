@@ -33,6 +33,14 @@ describe("xirrAnnualRate", () => {
       expect(rate as number).toBeCloseTo(expected, 10);
     });
 
+    it("solves a schedule longer than the bracket's low end can discount", () => {
+      // 50^(365/21900) - 1
+      expect(xirrAnnualRate([flow(0, -1000), flow(21900, 50000)])).toBeCloseTo(
+        Math.pow(50, 1 / 60) - 1,
+        8,
+      );
+    });
+
     it("is exactly the price move over one year", () => {
       expect(percent(xirrAnnualRate([flow(0, -1000), flow(365, 1100)]))).toBe(
         10,

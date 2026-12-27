@@ -709,13 +709,25 @@ export class InvestmentReportDataService {
       const transferLegs = new Set(
         m.txs.filter((tx) => isTransferLeg(tx.action)).map((tx) => tx.id),
       );
+      // Each account's own shares: a split recorded in two accounts scales
+      // each one's, where the pooled quantity would be scaled twice.
+      const heldByAccount = new Map<string, number>();
       for (const tx of m.txs) {
         if (tx.transactionDate > asOfDate) continue;
+        heldByAccount.set(
+          tx.accountId,
+          applyActionToQuantity(
+            heldByAccount.get(tx.accountId) ?? 0,
+            tx.action,
+            Number(tx.quantity) || 0,
+          ),
+        );
         const internal =
           transferLegs.has(tx.id) &&
           !!tx.linkedTransactionId &&
           transferLegs.has(tx.linkedTransactionId);
-        this.applyToState(m.state, tx, internal);
+        const held = [...heldByAccount.values()].reduce((a, b) => a + b, 0);
+        this.applyToState(m.state, tx, internal, held);
       }
     }
     return merged;
@@ -740,11 +752,16 @@ export class InvestmentReportDataService {
     };
   }
 
-  /** Apply one transaction to the cumulative state (native security currency). */
+  /**
+   * Apply one transaction to the cumulative state (native security currency).
+   * `heldQuantity` is the quantity its flow records where the caller knows
+   * better than this replay: a row that pools several accounts.
+   */
   private applyToState(
     state: ReplayState,
     tx: InvestmentTransaction,
     internalTransfer = false,
+    heldQuantity?: number,
   ): void {
     const quantity = Number(tx.quantity) || 0;
     const totalAmount = Number(tx.totalAmount) || 0;
@@ -911,11 +928,13 @@ export class InvestmentReportDataService {
     state.flows.push(
       positionFlowOf(
         tx,
-        state.quantity,
+        heldQuantity ?? state.quantity,
         basisBefore !== null && state.basisKnown
           ? basisBefore - state.costBasis
           : null,
-        state.flows.some((flow) => flow.quantityAfter > 0),
+        state.flows.some(
+          (flow) => flow.date < tx.transactionDate && flow.quantityAfter > 0,
+        ),
       ),
     );
 

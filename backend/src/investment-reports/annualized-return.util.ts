@@ -80,7 +80,7 @@ export function saleProceeds(tx: InvestmentTransaction): number | null {
  * The flow of one row. `basisRelieved` is what the row took off a known cost
  * basis, `null` when the basis is unknown; only an exercise reads it, because
  * the option's cost moves into the shares it bought rather than being lost.
- * `everHeld` is whether the position held shares at any time before the row.
+ * `everHeld` is whether the position held shares on any day before the row's.
  */
 export function positionFlowOf(
   tx: InvestmentTransaction,
