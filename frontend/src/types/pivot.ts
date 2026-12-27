@@ -156,13 +156,15 @@ export type PivotReconciliationReason = 'noAccount' | 'mixedGroup' | 'severalGro
 export interface PivotReconciliationFigures {
   tagKey: string;
   asOf: string;
+  /** The day foreign accounts convert at: `asOf`, or today while it is to come. */
+  rateDate: string;
   notComputedReason?: undefined;
   accounts: { id: string; name: string; figure: PivotFigure }[];
   accountsTotal: PivotFigure;
   taggedTotal: PivotFigure;
   /** Accounts total less tagged total. */
   unassigned: PivotFigure;
-  /** Currencies with no rate into the report's at `asOf`. */
+  /** Currencies with no rate into the report's at `rateDate`. */
   missingCurrencies: string[];
   provisionalCount: number;
 }

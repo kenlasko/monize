@@ -137,6 +137,8 @@ export interface PivotReconciliationFigures {
   tagKey: string;
   /** The report's end date, `YYYY-MM-DD`. */
   asOf: string;
+  /** The day foreign accounts convert at: `asOf`, or today while it is to come. */
+  rateDate: string;
   notComputedReason?: undefined;
   accounts: PivotReconciliationAccount[];
   accountsTotal: PivotFigure;
@@ -147,7 +149,7 @@ export interface PivotReconciliationFigures {
    * line under no value of the key.
    */
   unassigned: PivotFigure;
-  /** Currencies with no rate into the report's at `asOf`. */
+  /** Currencies with no rate into the report's at `rateDate`. */
   missingCurrencies: string[];
   /** Provisional transfer amounts inside the balances that converted. */
   provisionalCount: number;

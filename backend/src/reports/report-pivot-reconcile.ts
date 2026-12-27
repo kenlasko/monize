@@ -7,6 +7,7 @@ import {
   LEDGER_MOVEMENT_PREDICATE,
   ledgerBalanceJoin,
 } from "../common/ledger-balance.sql";
+import { marketDateFor } from "../common/market-date.util";
 import { loadProvisionalCounts } from "../common/provisional-count.util";
 import {
   transactionRateBasis,
@@ -202,9 +203,10 @@ const sumOf = <T>(rows: readonly T[], read: (row: T) => number): number =>
 /**
  * The figures from the accounts' two sides. Both sides of an account convert
  * at the as-of date's one rate, so an account that is fully tagged leaves
- * nothing whatever the rate is. A missing rate withholds the account's line
- * and every total it is part of (INV-FX-001, pivot invariant P3). Totals fold
- * the unrounded aggregates and round once (INV-REPORT-005).
+ * nothing whatever the rate is. A date still to come has no rate of its own
+ * and reads today's (`marketDateFor`). A missing rate withholds the account's
+ * line and every total it is part of (INV-FX-001, pivot invariant P3). Totals
+ * fold the unrounded aggregates and round once (INV-REPORT-005).
  */
 export async function buildReconciliation(
   rows: readonly ReconcileRow[],
@@ -212,9 +214,10 @@ export async function buildReconciliation(
   asOf: string,
   { currency, places, buildConverter }: ReconcileCurrency,
 ): Promise<PivotReconciliation> {
+  const rateDate = marketDateFor(asOf);
   const basisOf = (row: ReconcileRow) =>
     transactionRateBasis(
-      { currencyCode: row.currencyCode, transactionDate: asOf },
+      { currencyCode: row.currencyCode, transactionDate: rateDate },
       currency,
     );
   // Zero needs no rate, so an empty account asks for none.
@@ -261,6 +264,7 @@ export async function buildReconciliation(
   return {
     tagKey,
     asOf,
+    rateDate,
     accounts: sides.map(({ row, balance }) => ({
       id: row.id,
       name: row.name,

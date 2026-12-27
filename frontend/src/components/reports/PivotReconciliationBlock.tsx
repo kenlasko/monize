@@ -43,7 +43,9 @@ export function PivotReconciliationBlock({ view }: { view: PivotReconciliationVi
                   <td
                     className={cn(
                       TD_CLASS,
-                      'whitespace-nowrap text-right tabular-nums',
+                      'text-right tabular-nums',
+                      // A withheld figure is a sentence, too wide for a phone unless it wraps.
+                      !figure.incomplete && 'whitespace-nowrap',
                       total && 'font-semibold',
                       (warning || figure.incomplete) && WARNING_CLASS,
                     )}

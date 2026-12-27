@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { pivotFigureText } from '@/lib/pivot-table';
+import { provisionalCountOf } from '@/lib/provisional-amount';
 import type { PivotFigure, PivotReconciliation } from '@/types/pivot';
 import type { PivotExportSection } from './usePivotPresentation';
 
@@ -51,8 +52,7 @@ export function usePivotReconciliation(
   if (!reconciliation) return null;
 
   const title = t('pivot.reconciliation.title');
-  const date = formatDate(reconciliation.asOf);
-  const scope = t('pivot.reconciliation.scope', { date });
+  const scope = t('pivot.reconciliation.scope', { date: formatDate(reconciliation.asOf) });
   const amountLabel = t('pivot.reconciliation.amount');
 
   if (reconciliation.notComputedReason) {
@@ -82,7 +82,7 @@ export function usePivotReconciliation(
     total,
     warning: key === 'unassigned' && figure.value !== null && figure.value !== 0,
   });
-  const { tagKey, accounts, accountsTotal, taggedTotal, unassigned, missingCurrencies } = reconciliation;
+  const { tagKey, accounts, accountsTotal, taggedTotal, unassigned, missingCurrencies, provisionalCount } = reconciliation;
   const lines = [
     ...accounts.map(({ id, name, figure }) => line(id, name, figure)),
     line('accountsTotal', t('pivot.reconciliation.accountsTotal'), accountsTotal, true),
@@ -90,27 +90,38 @@ export function usePivotReconciliation(
     line('unassigned', t('pivot.reconciliation.unassigned'), unassigned, true),
   ];
 
+  const hint = lines.some(({ warning }) => warning) ? t('pivot.reconciliation.unassignedHint', { key: tagKey }) : null;
+  const missingRate =
+    missingCurrencies.length > 0
+      ? t('pivot.reconciliation.missingRate', {
+          currencies: missingCurrencies.join(', '),
+          displayCurrency: currency,
+          date: formatDate(reconciliation.rateDate),
+        })
+      : null;
+  const estimated = provisionalCountOf(provisionalCount);
+  // A file is read without the screen, so it carries the notes the block shows.
+  const noteRows = [missingRate, hint, estimated > 0 ? t('provisionalData.notice', { count: estimated }) : null]
+    .filter((note) => note !== null)
+    .map((note) => [note]);
+
   return {
     title,
     scope,
     amountLabel,
     lines,
     notComputed: null,
-    hint: lines.some(({ warning }) => warning) ? t('pivot.reconciliation.unassignedHint', { key: tagKey }) : null,
-    missingRate:
-      missingCurrencies.length > 0
-        ? t('pivot.reconciliation.missingRate', {
-            currencies: missingCurrencies.join(', '),
-            displayCurrency: currency,
-            date,
-          })
-        : null,
-    provisionalCount: reconciliation.provisionalCount,
+    hint,
+    missingRate,
+    provisionalCount,
     exportSection: {
       title,
       headers: [scope, amountLabel],
-      csvRows: lines.map(({ label, figure, text }) => [label, figure.value ?? text]),
-      pdfRows: lines.map(({ label, text }) => [label, text]),
+      csvRows: [
+        ...lines.map(({ label, figure, text }) => [label, figure.value ?? text]),
+        ...(noteRows.length > 0 ? [[], ...noteRows] : []),
+      ],
+      pdfRows: [...lines.map(({ label, text }) => [label, text]), ...noteRows],
     },
   };
 }

@@ -251,10 +251,10 @@
 <ul>
 <li>The block counts every movement up to the report&#x27;s end date, whatever the report&#x27;s start date, direction, category type or other filters. Those change the table only</li>
 <li>An account&#x27;s opening balance cannot carry a tag, so it counts as unassigned. To put it into buckets, add a split transaction of 0.00 with one line per bucket, each with its tag, and one untagged line for the same amount the other way</li>
-<li>An account in another currency is converted at the rate of the end date. Without a rate, its figures and the totals show as unknown, and a note names the missing rate</li>
+<li>An account in another currency is converted at the rate of the end date, or at today&#x27;s rate if the end date is still to come. Without a rate, its figures and the totals show as unknown, and a note names the missing rate</li>
 <li>The accounts must be in one filter group with no other kind of condition. Otherwise the block says why it was not computed</li>
 </ul>
-<p>The CSV and PDF exports include the block below the table.</p>
+<p>The CSV and PDF exports include the block and its notes below the table.</p>
 <h3 id="viewing-a-custom-report">Viewing a Custom Report<a class="hlink" href="#viewing-a-custom-report" aria-label="Link to this section">#</a></h3>
 <p>A saved custom report opens with its saved timeframe. Monetary totals, table rows, and PDF exports use the currency in which that report was calculated. Pick another period from the buttons above the report (1W, MTD, 1M, 3M, YTD, 1Y, 2Y, 5Y, All Time or Custom), the same as on the other reports, and use the arrows beside the period to step back and forward, without editing the report. Choose <strong>Use saved timeframe</strong> to go back. Export becomes available when the selected timeframe has loaded. If it fails to load, click <strong>Try Again</strong>. A report that reaches the row limit says so and asks you to narrow the timeframe or filters.</p>
 <p>Click a row, bar, slice or legend entry to open the Transactions page over the report&#x27;s date range with the report&#x27;s own account, category, payee, tag and search filters applied:</p>

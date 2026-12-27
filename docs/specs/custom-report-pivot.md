@@ -258,7 +258,7 @@ absent on a report saved before it, which reads as off.
 | R2 | **A balance is the ledger's** (INV-BALANCE-001): `ledgerBalanceJoin` and `LEDGER_BALANCE_EXPRESSION` at the report's resolved end date, opening balance included. |
 | R3 | **The tagged total is cumulative.** It ignores the report's start date and reads the same movements as the balance: no VOID row, none after the end date. A split counts by its lines, each under its own tags and its transaction's (`tagValuesArrayExpr`), once however many values of the key it carries (INV-REPORT-008). |
 | R4 | **Every movement counts.** Direction, category type, category groups, Include transfers, the metric and the other filters narrow the table, not the block, which says "All movements, all dates to" its date. An investment's cash leg, which the table leaves out (INV-REPORT-001), is in the balance and so in the tagged total when tagged. |
-| R5 | **One rate per account.** Both sides of an account convert at the end date's rate, so a fully tagged account leaves nothing at any rate. A missing rate withholds the account's figures and every total they are in, with the known part, and `missingCurrencies` names it (INV-FX-001, P3). Zero needs no rate. |
+| R5 | **One rate per account.** Both sides of an account convert at the end date's rate, so a fully tagged account leaves nothing at any rate. An end date still to come has no rate of its own and reads today's (`marketDateFor`, as the account balances report does); `rateDate` is the day read, and the missing-rate note names it. A missing rate withholds the account's figures and every total they are in, with the known part, and `missingCurrencies` names it (INV-FX-001, P3). Zero needs no rate. |
 | R6 | **One snapshot.** Both sides are read by one SQL statement (`RECONCILE_SQL`), so a write landing between two reads cannot show as unassigned. |
 
 Totals fold the unrounded aggregates and are rounded once (P5). The figures are
@@ -274,6 +274,7 @@ tagged to the buckets against one untagged line for the same amount.
 "reconciliation": {
   "tagKey": "Bucket",
   "asOf": "2026-12-31",
+  "rateDate": "2026-12-31",   // today, while asOf is still to come
   "accounts": [ { "id": "<id>", "name": "WS Joint Spending", "figure": { "value": 3517.77, "count": 41 } }, ... ],
   "accountsTotal": { "value": 81435.64, "count": 120 },
   "taggedTotal":   { "value": 81435.64, "count": 120 },
@@ -300,7 +301,7 @@ An untagged 50.00 interest deposit into Tangerine makes its line 28,476.36, the
 Accounts total 81,485.64 and Unassigned 50.00; the Tagged total stays. A figure
 other than zero is in the warning colour, with a note saying what to look for.
 The block shows under an empty table too, and the CSV and PDF exports carry it
-below the table.
+below the table, with the notes the screen shows.
 
 ### 9.4 Test matrix
 
@@ -310,6 +311,7 @@ below the table.
 | split lines, a net-zero split, two values on one line, a tag on the split's transaction | integration |
 | VOID rows, rows after the end date, the start date, a transfer between two of the accounts, an opening balance | integration |
 | a foreign account with a rate and without one | unit, integration |
+| an end date still to come, converted at today's rate | unit |
 | each refusal of R1 | unit, integration, client unit |
 | the checkbox, the warning, withheld and refused states, both exports | client unit |
 

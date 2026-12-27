@@ -31,7 +31,7 @@ import {
  * the shared ledger and tag SQL agreeing) is in
  * test/integration/report-pivot-reconcile.integration.spec.ts.
  */
-const AS_OF = "2026-12-31";
+const AS_OF = "2026-06-30";
 
 let seq = 0;
 function account(fields: Partial<ReconcileRow> = {}): ReconcileRow {
@@ -96,6 +96,7 @@ describe("buildReconciliation", () => {
     expect(result).toMatchObject({
       tagKey: "Bucket",
       asOf: AS_OF,
+      rateDate: AS_OF,
       missingCurrencies: [],
       provisionalCount: 0,
     });
@@ -139,6 +140,30 @@ describe("buildReconciliation", () => {
       { currency_code: "CAD", tx_date: null, own_rate: null },
       { currency_code: "USD", tx_date: AS_OF, own_rate: null },
     ]);
+  });
+
+  it("converts at today's rate while the end date is still to come", async () => {
+    // A rate is good for 45 days, so one asked for next year's end finds none.
+    jest.useFakeTimers({ now: new Date("2026-06-15T12:00:00Z") });
+    try {
+      const currency = currencyWith({ USD: 1.4 });
+      const result = await buildReconciliation(
+        [account({ currencyCode: "USD", balance: 100, tagged: 60 })],
+        "Bucket",
+        "2027-12-31",
+        currency,
+      );
+
+      expect(currency.buildConverter).toHaveBeenCalledWith([
+        { currency_code: "USD", tx_date: "2026-06-15", own_rate: null },
+      ]);
+      expect(result).toMatchObject({
+        asOf: "2027-12-31",
+        rateDate: "2026-06-15",
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("rounds each total once, from the unrounded conversions", async () => {

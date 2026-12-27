@@ -60,6 +60,7 @@ const figure = (value: number) => ({ value, count: 1 });
 const EXAMPLE = {
   tagKey: 'Bucket',
   asOf: '2026-12-31',
+  rateDate: '2026-12-31',
   accounts: [
     { id: 'a1', name: 'WS Joint Spending', figure: figure(3517.77) },
     { id: 'a2', name: 'WS Joint Savings', figure: figure(49491.51) },
@@ -70,6 +71,20 @@ const EXAMPLE = {
   unassigned: figure(0),
   missingCurrencies: [] as string[],
   provisionalCount: 0,
+};
+
+/** An account in a currency with no rate, which withholds every total. */
+const withheld = { value: null, knownValue: 20, incomplete: true as const, count: 2 };
+const NO_RATE = {
+  ...EXAMPLE,
+  // An end date still to come: the rate asked for is today's.
+  asOf: '2027-12-31',
+  rateDate: '2026-12-27',
+  accounts: [EXAMPLE.accounts[0], { id: 'a4', name: 'Dollars', figure: { value: null, incomplete: true as const, count: 1 } }],
+  accountsTotal: withheld,
+  taggedTotal: withheld,
+  unassigned: withheld,
+  missingCurrencies: ['USD'],
 };
 
 function executeWith(reconciliation: PivotReconciliation | undefined, grandTotal: object | null = { value: 1, count: 1 }) {
@@ -146,21 +161,21 @@ describe('CustomReportViewer reconciliation', () => {
   });
 
   it('shows a withheld figure as unknown with its known part, and names the missing rate', async () => {
-    const withheld = { value: null, knownValue: 20, incomplete: true as const, count: 2 };
-    executeWith({
-      ...EXAMPLE,
-      accounts: [EXAMPLE.accounts[0], { id: 'a4', name: 'Dollars', figure: { value: null, incomplete: true, count: 1 } }],
-      accountsTotal: withheld,
-      taggedTotal: withheld,
-      unassigned: withheld,
-      missingCurrencies: ['USD'],
-    });
+    executeWith(NO_RATE);
     await show();
     const block = await screen.findByTestId('pivot-reconciliation');
     const lines = linesOf(block);
     expect(lines[1][1]).not.toMatch(/\d/);
     expect(lines[4]).toEqual(['Unassigned', 'Unknown (CAD 20.00 known) (partial)']);
-    expect(within(block).getByRole('note')).toHaveTextContent('no exchange rate from USD to CAD');
+    expect(within(block).getByRole('note')).toHaveTextContent('no exchange rate from USD to CAD for <2026-12-27>');
+  });
+
+  it('wraps a withheld figure, which is a sentence, and never a complete one', async () => {
+    executeWith(NO_RATE);
+    await show();
+    const block = await screen.findByTestId('pivot-reconciliation');
+    expect(within(block).getByText('CAD 3517.77')).toHaveClass('whitespace-nowrap');
+    for (const cell of within(block).getAllByText(/^Unknown/)) expect(cell).not.toHaveClass('whitespace-nowrap');
   });
 
   it.each([
@@ -210,6 +225,24 @@ describe('CustomReportViewer reconciliation', () => {
     const [{ additionalTables }] = mockExportToPdf.mock.calls[0];
     expect(additionalTables).toHaveLength(1);
     expect(additionalTables[0].rows[5]).toEqual(['Unassigned', 'CAD 0.00']);
+  });
+
+  it('exports the notes that explain the figures', async () => {
+    executeWith({ ...NO_RATE, provisionalCount: 1 });
+    await show();
+    const block = await screen.findByTestId('pivot-reconciliation');
+    const notes = within(block).getAllByRole('note').map((note) => [note.textContent]);
+    expect(notes).toHaveLength(2);
+
+    await exportAs('CSV');
+    await waitFor(() => expect(mockExportCsvSections).toHaveBeenCalledOnce());
+    const [, [, section]] = mockExportCsvSections.mock.calls[0];
+    expect(section.rows.slice(5)).toEqual([[], ...notes]);
+
+    await exportAs('PDF');
+    await waitFor(() => expect(mockExportToPdf).toHaveBeenCalledOnce());
+    const [{ additionalTables }] = mockExportToPdf.mock.calls[0];
+    expect(additionalTables[0].rows.slice(5)).toEqual(notes);
   });
 
   it('exports the table alone when there is no block', async () => {

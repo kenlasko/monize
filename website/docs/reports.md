@@ -556,10 +556,10 @@ If you divide the money in your accounts into buckets with a tag key, such as `B
 
 - The block counts every movement up to the report's end date, whatever the report's start date, direction, category type or other filters. Those change the table only
 - An account's opening balance cannot carry a tag, so it counts as unassigned. To put it into buckets, add a split transaction of 0.00 with one line per bucket, each with its tag, and one untagged line for the same amount the other way
-- An account in another currency is converted at the rate of the end date. Without a rate, its figures and the totals show as unknown, and a note names the missing rate
+- An account in another currency is converted at the rate of the end date, or at today's rate if the end date is still to come. Without a rate, its figures and the totals show as unknown, and a note names the missing rate
 - The accounts must be in one filter group with no other kind of condition. Otherwise the block says why it was not computed
 
-The CSV and PDF exports include the block below the table.
+The CSV and PDF exports include the block and its notes below the table.
 
 ### Viewing a Custom Report
 
