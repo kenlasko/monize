@@ -331,7 +331,7 @@ export const INVESTMENT_REPORT_COLUMNS: readonly InvestmentColumnDef[] = [
     label: "Total Annualized Return",
     type: "percent",
     description:
-      "Annual percentage return on investment, projected (short holdings) or averaged (long holdings) to one year.",
+      "Yearly rate your own money earned (XIRR), counting each purchase, sale and dividend from its date. Blank until 30 days after the first purchase.",
   },
 ] as const;
 

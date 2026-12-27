@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Total Imbal Hasil Tahunan",
-        "description": "Persentase imbal hasil investasi tahunan, diproyeksikan atau dirata-ratakan ke satu tahun."
+        "description": "Tingkat tahunan yang dihasilkan uang Anda sendiri (XIRR), dengan setiap pembelian, penjualan, dan dividen dihitung sejak tanggalnya. Kosong hingga 30 hari setelah pembelian pertama."
       }
     },
     "removeColumn": "Hapus {column}",

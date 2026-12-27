@@ -2,13 +2,15 @@
  * The money-weighted return of a dated cash-flow schedule, written once.
  *
  * The XIRR: the annual rate `r` at which every flow, discounted from its own
- * date on actual days over 365, sums to zero. Its one caller today is the
- * invested part's `investmentMoneyWeightedReturnPercent`
+ * date on actual days over 365, sums to zero. Its callers are the invested
+ * part's `investmentMoneyWeightedReturnPercent`
  * (`backend/src/net-worth/invested-period-result.util.ts`,
  * `docs/specs/portfolio-period-result.md` section 11), beside the
- * time-weighted figure `twr-chain.util.ts` chains; a later money-weighted
- * figure joins this file rather than restating the arithmetic, for the reason
- * the summary's second TWR was removed with #1392.
+ * time-weighted figure `twr-chain.util.ts` chains, and the investment
+ * reports' "Total Annualized Return" column
+ * (`backend/src/investment-reports/annualized-return.util.ts`); a later
+ * money-weighted figure joins this file rather than restating the arithmetic,
+ * for the reason the summary's second TWR was removed with #1392.
  *
  * Pure: no ambient date, no rounding policy, no currency. The caller folds its
  * money into integer ten-thousandths (AGENTS.md, Financial math) and decides
@@ -184,6 +186,12 @@ export function xirrAnnualRate(flows: readonly XirrFlow[]): number | null {
   let low = RATE_LOW;
   let high = RATE_HIGH;
   let atLow = netPresentValue(folded, low);
+  // Over about 51 years the factor at the bracket's end underflows; the
+  // lowest rate that can be evaluated opens the bracket instead.
+  while (!Number.isFinite(atLow) && low < 0) {
+    low = (1 + low) * 10 - 1;
+    atLow = netPresentValue(folded, low);
+  }
   const atHigh = netPresentValue(folded, high);
   if (!Number.isFinite(atLow) || !Number.isFinite(atHigh)) return null;
   if (atLow === 0) return low;

@@ -1024,6 +1024,7 @@ describe("InvestmentReportDataService", () => {
     expect(v.gainPercent).toBeNull();
     expect(v.priceAppreciation).toBeNull();
     expect(v.totalReturnAllDates).toBeNull();
+    // The added shares are valued at a close, and a split followed them.
     expect(v.totalAnnualizedReturn).toBeNull();
     expect(v.totalReturn3Year).not.toBeNull();
   });
@@ -1329,6 +1330,271 @@ describe("InvestmentReportDataService", () => {
           100,
         ),
       ).toBeNull();
+    });
+  });
+
+  describe("annualized return (#3319)", () => {
+    const annualized = async (
+      txs: Record<string, unknown>[],
+      closes: Record<string, string>,
+      quantityNow: number,
+      merge = false,
+    ) => {
+      securitiesRepository.find.mockResolvedValue([
+        {
+          id: "sec1",
+          symbol: "AAA",
+          name: "Alpha",
+          securityType: "STOCK",
+          currencyCode: "USD",
+        },
+      ]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: quantityNow }),
+      ]);
+      txRepository.find.mockResolvedValue(txs.map((t) => makeTx(t)));
+      manager.query.mockResolvedValue(
+        Object.entries(closes).map(([price_date, close_price]) =>
+          priceRow({ price_date, close_price }),
+        ),
+      );
+      const { rows } = await service.computeHoldings(
+        "u1",
+        merge ? ["acc1", "acc2"] : ["acc1"],
+        "2023-01-01",
+        "USD",
+        merge,
+      );
+      return rows[0].values;
+    };
+    const bought = {
+      id: "b1",
+      transactionDate: "2021-01-01",
+      quantity: 10,
+      price: 100,
+      totalAmount: 1000,
+    };
+
+    it("counts a dividend from its date and leaves All Dates as it was", async () => {
+      const v = await annualized(
+        [
+          bought,
+          {
+            action: InvestmentAction.DIVIDEND,
+            transactionDate: "2022-01-01",
+            totalAmount: 500,
+          },
+        ],
+        { "2023-01-01": "100" },
+        10,
+      );
+      expect(v.totalAnnualizedReturn).toBe(28.0776);
+      expect(v.totalReturnAllDates).toBe(50);
+    });
+
+    it("values shares added without a cost at the close on their date", async () => {
+      const txs = [
+        {
+          action: InvestmentAction.ADD_SHARES,
+          transactionDate: "2021-01-01",
+          quantity: 10,
+          price: null,
+          totalAmount: 0,
+        },
+      ];
+      const priced = await annualized(
+        txs,
+        { "2020-12-31": "100", "2023-01-01": "121" },
+        10,
+      );
+      expect(priced.totalReturnAllDates).toBeNull();
+      expect(priced.totalAnnualizedReturn).toBeCloseTo(10, 4);
+
+      const unpriced = await annualized(txs, { "2023-01-01": "121" }, 10);
+      expect(unpriced.totalAnnualizedReturn).toBeNull();
+    });
+
+    it("ignores a transfer between two accounts of one combined row", async () => {
+      // No close on the transfer's date: valuing either leg would blank it.
+      const v = await annualized(
+        [
+          bought,
+          {
+            id: "out1",
+            action: InvestmentAction.TRANSFER_OUT,
+            transactionDate: "2022-01-01",
+            quantity: 10,
+            linkedTransactionId: "in1",
+          },
+          {
+            id: "in1",
+            accountId: "acc2",
+            action: InvestmentAction.TRANSFER_IN,
+            transactionDate: "2022-01-01",
+            quantity: 10,
+            linkedTransactionId: "out1",
+          },
+        ],
+        { "2023-01-01": "121" },
+        10,
+        true,
+      );
+      expect(v.totalAnnualizedReturn).toBeCloseTo(10, 4);
+    });
+
+    it("reads no in-transit shares from a row between a transfer's two legs", async () => {
+      const createdAt = new Date("2022-01-01T10:00:00Z");
+      const v = await annualized(
+        [
+          bought,
+          {
+            id: "out1",
+            action: InvestmentAction.TRANSFER_OUT,
+            transactionDate: "2022-01-01",
+            quantity: 10,
+            linkedTransactionId: "in1",
+            createdAt,
+          },
+          {
+            accountId: "acc2",
+            action: InvestmentAction.DIVIDEND,
+            transactionDate: "2022-01-01",
+            totalAmount: 500,
+            createdAt,
+          },
+          {
+            id: "in1",
+            accountId: "acc2",
+            action: InvestmentAction.TRANSFER_IN,
+            transactionDate: "2022-01-01",
+            quantity: 10,
+            linkedTransactionId: "out1",
+            createdAt,
+          },
+        ],
+        { "2023-01-01": "100" },
+        10,
+        true,
+      );
+      expect(v.totalAnnualizedReturn).toBe(28.0776);
+    });
+
+    it("judges an opening reinvestment by its own account in a combined row", async () => {
+      const reinvested = {
+        id: "r1",
+        accountId: "acc2",
+        action: InvestmentAction.REINVEST,
+        transactionDate: "2021-01-02",
+        quantity: 10,
+        price: 100,
+        totalAmount: 1000,
+      };
+      const opened = await annualized(
+        [bought, reinvested],
+        { "2023-01-01": "121" },
+        20,
+        true,
+      );
+      // 2,000 in a day apart, 2,420 out: about 10%, not 1,000 free shares.
+      expect(opened.totalAnnualizedReturn).toBeCloseTo(10, 1);
+
+      // Shares that arrived by an internal transfer do earn: 1,000 in only.
+      const transferred = await annualized(
+        [
+          bought,
+          {
+            id: "out1",
+            action: InvestmentAction.TRANSFER_OUT,
+            transactionDate: "2021-06-01",
+            quantity: 10,
+            linkedTransactionId: "in1",
+          },
+          {
+            id: "in1",
+            accountId: "acc2",
+            action: InvestmentAction.TRANSFER_IN,
+            transactionDate: "2021-06-01",
+            quantity: 10,
+            linkedTransactionId: "out1",
+          },
+          { ...reinvested, transactionDate: "2022-01-01", quantity: 1 },
+        ],
+        { "2023-01-01": "110" },
+        11,
+        true,
+      );
+      expect(transferred.totalAnnualizedReturn).toBeCloseTo(10, 4);
+    });
+
+    it("adds up a split recorded in each account of a combined row", async () => {
+      const split = {
+        action: InvestmentAction.SPLIT,
+        transactionDate: "2022-01-01",
+        quantity: 2,
+      };
+      const v = await annualized(
+        [
+          bought,
+          { ...bought, id: "b2", accountId: "acc2" },
+          split,
+          { ...split, accountId: "acc2" },
+        ],
+        { "2023-01-01": "60.5" },
+        40,
+        true,
+      );
+      expect(v.totalAnnualizedReturn).toBeCloseTo(10, 4);
+    });
+
+    it("pays for every reinvestment of a ledger that opens on them", async () => {
+      const opening = {
+        action: InvestmentAction.REINVEST,
+        transactionDate: "2021-01-01",
+        quantity: 5,
+        price: 100,
+        totalAmount: 500,
+      };
+      const v = await annualized(
+        [opening, { ...opening, id: "r2" }],
+        { "2023-01-01": "121" },
+        10,
+      );
+      expect(v.totalAnnualizedReturn).toBeCloseTo(10, 4);
+    });
+
+    it("does not read exercised option units as lost", async () => {
+      // Half of a 1,000 option is exercised at its 500 cost, the rest is
+      // still worth its own 500: nothing was made or lost.
+      const v = await annualized(
+        [
+          bought,
+          {
+            action: InvestmentAction.EXERCISE,
+            transactionDate: "2022-01-01",
+            quantity: 5,
+          },
+        ],
+        { "2023-01-01": "100" },
+        5,
+      );
+      expect(v.totalAnnualizedReturn).toBeCloseTo(0, 4);
+    });
+
+    it("stops at the as-of date", async () => {
+      const v = await annualized(
+        [
+          bought,
+          {
+            action: InvestmentAction.SELL,
+            transactionDate: "2023-06-01",
+            quantity: 10,
+            totalAmount: 5000,
+          },
+        ],
+        { "2023-01-01": "121" },
+        0,
+      );
+      expect(v.totalAnnualizedReturn).toBeCloseTo(10, 4);
     });
   });
 

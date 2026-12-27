@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "年化總報酬率",
-        "description": "推估或平均至一年的年度投資報酬率。"
+        "description": "您自己的資金獲得的年化報酬率（XIRR），每筆買入、賣出和股利均從其發生日期起計算。首次買入後 30 天內為空白。"
       }
     },
     "removeColumn": "移除{column}",

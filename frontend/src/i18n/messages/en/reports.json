@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Total Annualized Return",
-        "description": "Annual percentage return on investment, projected or averaged to one year."
+        "description": "Yearly rate your own money earned (XIRR), counting each purchase, sale and dividend from its date. Blank until 30 days after the first purchase."
       }
     },
     "removeColumn": "Remove {column}",

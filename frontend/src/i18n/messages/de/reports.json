@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Annualisierte Gesamtrendite",
-        "description": "Jährliche prozentuale Rendite der Anlage, auf ein Jahr hochgerechnet oder gemittelt."
+        "description": "Jährliche Rendite Ihres eingesetzten Geldes (XIRR); jeder Kauf, Verkauf und jede Dividende zählt ab ihrem Datum. Bis 30 Tage nach dem ersten Kauf leer."
       }
     },
     "removeColumn": "{column} entfernen",

@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Rendimento totale annualizzato",
-        "description": "Rendimento percentuale annuo dell'investimento, proiettato o mediato su un anno."
+        "description": "Tasso annuo reso dal tuo denaro (XIRR), contando ogni acquisto, vendita e dividendo dalla sua data. Vuoto fino a 30 giorni dopo il primo acquisto."
       }
     },
     "removeColumn": "Rimuovi {column}",

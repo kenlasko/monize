@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "年化总回报率",
-        "description": "预测或平均至一年的年度投资回报率。"
+        "description": "您自己的资金获得的年化收益率（XIRR），每笔买入、卖出和股息均从其发生日期起计算。首次买入后 30 天内为空。"
       }
     },
     "removeColumn": "移除{column}",

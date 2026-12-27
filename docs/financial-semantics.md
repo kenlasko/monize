@@ -899,7 +899,10 @@ wherever the reader invested more before a rise or a fall, and neither is a
 correction of the other. A window under 30 days gets no annualised rate
 (`windowTooShort`), a schedule with no single rate gets none at all
 (`mwrUndefined`), and anything that withholds the P&L withholds both
-(`docs/specs/portfolio-period-result.md` section 11).
+(`docs/specs/portfolio-period-result.md` section 11). An investment report's
+"Total Annualized Return" is the same money-weighted rate for one holding
+(`docs/specs/investment-report-period-returns.md` section 7), never its
+cost-basis return compounded over the years held.
 
 **The return method is named on the wire.** `returnMethod: "simple"` divides
 the period's result by the value it started with and ignores when each flow

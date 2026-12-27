@@ -2433,7 +2433,7 @@
       },
       "totalAnnualizedReturn": {
         "label": "Rendement total annualisé",
-        "description": "Rendement annuel en pourcentage de l'investissement, projeté ou moyenné sur un an."
+        "description": "Taux annuel rapporté par votre propre argent (XIRR), chaque achat, vente et dividende étant compté à partir de sa date. Vide jusqu'à 30 jours après le premier achat."
       }
     },
     "removeColumn": "Retirer {column}",
