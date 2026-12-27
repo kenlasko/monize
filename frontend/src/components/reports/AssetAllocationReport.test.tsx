@@ -333,6 +333,14 @@ describe('AssetAllocationReport', () => {
     expect(screen.getByText(/None of these holdings has a country yet/)).toBeInTheDocument();
   });
 
+  it('does not say nothing is classified when a fund counts as cash', async () => {
+    const cash = { ...BY_CLASS.slices[1], items: [item('CSH', 5000)] };
+    api.getAllocationBreakdown.mockResolvedValue({ ...BY_CLASS, slices: [cash] });
+    await renderReport('view=assetClass');
+
+    expect(screen.queryByText(/None of these holdings/)).toBeNull();
+  });
+
   it('lists a slice worth less than nothing without drawing it', async () => {
     api.getAllocationBreakdown.mockResolvedValue({
       ...BY_CLASS,

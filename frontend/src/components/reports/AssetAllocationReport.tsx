@@ -149,7 +149,8 @@ export function AssetAllocationReport() {
   const total = breakdown ? (breakdown.totalPortfolioValue ?? breakdown.knownSubtotal ?? 0) : 0;
   const totalText = `${formatCurrency(total, currencyCode)} ${currencyCode}`;
 
-  const classified = breakdown?.slices.some((s) => s.key !== 'cash') ?? false;
+  // Account cash is always placed; only a security says something is classified.
+  const classified = breakdown?.slices.some((s) => s.items.some((i) => i.kind === 'security')) ?? false;
   const nothingClassified = view !== 'security' && !!breakdown?.unclassified && !classified;
 
   /** Every slice there is, the unclassified remainder last: what a file lists. */
