@@ -111,11 +111,13 @@ row's currency, and the account report's amounts are in the account's currency
 whatever its heading says. `mny-regression-fixture.spec.ts` compares the import
 with both, and lists what the import still gets wrong as `it.failing`.
 
-The copy here is not byte-identical to the author's: every byte that no live row,
-index entry, table definition or page map uses is set to zero, and the text of
-two backup folder paths in `CLI_DAT` is replaced by `x` of the same length. Every
-other value in all 87 tables, system tables included, reads the same from both
-through `mdb-reader`. Money itself has not been used to open this copy.
+`sample-moneyplus-regression.mny`, `sample-money2000-de.mny` and
+`sample-money2000-de-investments.mny` are not byte-identical to their authors'
+copies: every byte that no live row, index entry, table definition or page map
+uses is set to zero, and the text of the backup file paths in `CLI_DAT` is
+replaced by `x` of the same length. Every other value in every table, system
+tables included, reads the same from both through `mdb-reader`. Money itself has
+not been used to open these copies.
 
 The passwords are recorded in jackcess-encrypt's
 `src/test/java/com/healthmarketscience/jackcess/crypt/CryptCodecProviderTest.java`.
