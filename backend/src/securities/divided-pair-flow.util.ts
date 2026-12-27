@@ -14,10 +14,11 @@
  * The amount is always the cash half's row. It crosses with its own sign into
  * a scope holding the cash half, and with the opposite sign into one holding
  * the brokerage. Three shapes settle a trade: a cash row on the cash half, the
- * QIF/CSV import's transfer from the brokerage (whose counterpart is that row),
- * and an investment line of a split. The import's counterpart is already an
- * ordinary transfer to the external-flow query when the cash half is the one in
- * scope, so it is read here only for the brokerage's side.
+ * QIF/CSV import's transfer from the brokerage (whose counterpart is that row,
+ * or a transfer line of a split there), and an investment line of a split. The
+ * import's counterpart is already an ordinary transfer to the external-flow
+ * query when the cash half is the one in scope, so it is read here only for the
+ * brokerage's side.
  */
 export function dividedPairSettlementsSql(perDay: boolean): string {
   // $1 userId, $2 afterDate, $3 throughDate, $4 the scope's cash accounts,
@@ -65,8 +66,14 @@ export function dividedPairSettlementsSql(perDay: boolean): string {
                   AND EXISTS (
                     SELECT 1 FROM investment_transactions it
                       JOIN accounts b ON b.id = it.account_id
-                     WHERE it.transaction_split_id = s.id
-                       AND it.status != 'VOID'
+                     WHERE it.status != 'VOID'
+                       AND (
+                         it.transaction_split_id = s.id
+                         OR (
+                           it.transaction_id = s.linked_transaction_id
+                           AND NOT (c.id = ANY($4::UUID[]))
+                         )
+                       )
                        AND ${dividesPair}
                   )
              ) leg

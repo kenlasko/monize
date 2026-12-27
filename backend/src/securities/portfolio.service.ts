@@ -67,6 +67,7 @@ import {
   USER_DATED_PRICE_SOURCES,
 } from "./latest-price.util";
 import {
+  dividedCashHalves,
   loadValuedInvestmentAccounts,
   missingLinkedHalves,
 } from "./investment-scope.util";
@@ -1379,7 +1380,15 @@ export class PortfolioService {
     const accountExact = new Map<string, AccountExactSums>();
     const holdingsByAccount =
       await this.calculationService.buildHoldingsByAccount(
-        categorised,
+        {
+          ...categorised,
+          // A cash account with no brokerage to be reported under is its own
+          // account, or its balance would be value nobody put in.
+          standaloneAccounts: [
+            ...categorised.standaloneAccounts,
+            ...dividedCashHalves(accounts),
+          ],
+        },
         holdingsResult.holdingsWithValues,
         effectiveBalances,
         investmentFlows,

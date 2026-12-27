@@ -1,7 +1,11 @@
 import type { EntityManager } from "typeorm";
-import { Account, AccountType } from "../accounts/entities/account.entity";
+import {
+  Account,
+  AccountSubType,
+  AccountType,
+} from "../accounts/entities/account.entity";
 import { accountCarriesBalanceSql } from "../accounts/account-carries-balance";
-import { getRequestContext } from "../common/request-context";
+import { getRequestContext, readerIsLimited } from "../common/request-context";
 
 /**
  * Which accounts an investment question is about.
@@ -42,6 +46,43 @@ export function missingLinkedHalves(
     .map((a) => a.linkedAccountId)
     .filter((id): id is string => !!id && !present.has(id));
   return openableByReader(new Set(linked));
+}
+
+/**
+ * The cash accounts of a resolved scope whose brokerage the reader may not
+ * open. Each stands for itself: no brokerage row carries its balance. Always
+ * empty for an owner, whose scope holds whole pairs.
+ */
+export function dividedCashHalves(accounts: readonly Account[]): Account[] {
+  if (!readerIsLimited()) return [];
+  const present = new Set(accounts.map((a) => a.id));
+  return accounts.filter(
+    (a) =>
+      a.accountSubType === AccountSubType.INVESTMENT_CASH &&
+      !!a.linkedAccountId &&
+      !present.has(a.linkedAccountId),
+  );
+}
+
+/**
+ * The brokerages of a resolved scope whose cash account the reader may not
+ * open. Always empty, with nothing asked, for an owner.
+ */
+export async function dividedBrokerageIds(
+  query: InvestmentScopeQuery,
+  scope: string[],
+): Promise<Set<string>> {
+  if (!readerIsLimited() || scope.length === 0) return new Set();
+  const rows = await query(
+    `SELECT b.id FROM accounts b
+       JOIN accounts c ON c.id = b.linked_account_id OR c.linked_account_id = b.id
+      WHERE b.id = ANY($1::uuid[])
+        AND b.account_sub_type = 'INVESTMENT_BROKERAGE'
+        AND c.account_sub_type = 'INVESTMENT_CASH'
+        AND NOT (c.id = ANY($1::uuid[]))`,
+    [scope],
+  );
+  return new Set(rows.map((row) => row.id));
 }
 
 /** Runs one parameterized statement; supplied by the caller's scoped door. */

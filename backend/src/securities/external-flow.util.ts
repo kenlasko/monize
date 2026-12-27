@@ -3,7 +3,7 @@ import {
   investmentLinkedTransactionExclusion,
 } from "../common/investment-filter.util";
 import { returnedRows } from "../common/db/query-result";
-import { getRequestContext } from "../common/request-context";
+import { readerIsLimited } from "../common/request-context";
 import { dividedPairSettlementsSql } from "./divided-pair-flow.util";
 
 /**
@@ -229,9 +229,10 @@ export async function loadExternalFlowSubtotals(
   options: ExternalFlowQueryOptions,
 ): Promise<ExternalFlowSubtotal[]> {
   const scoped = options.accountIds !== undefined;
+  const settlements = await loadDividedPairSettlements(query, options);
   // An explicit but EMPTY scope is not "every investment account": it is a
   // scope nothing is in, and it must total nothing.
-  if (scoped && options.accountIds!.length === 0) return [];
+  if (scoped && options.accountIds!.length === 0) return settlements;
 
   const params: unknown[] = [
     options.userId,
@@ -255,22 +256,30 @@ export async function loadExternalFlowSubtotals(
     ),
   );
 
-  const settlements =
-    scoped && getRequestContext()?.readableAccountIds !== undefined
-      ? returnedRows<SubtotalRow>(
-          await query(dividedPairSettlementsSql(options.perDay === true), [
-            options.userId,
-            options.afterDate,
-            options.throughDate,
-            options.accountIds,
-            options.investmentScope ?? options.accountIds,
-          ]),
-        )
-      : [];
+  return [...rows.map(toSubtotal), ...settlements];
+}
 
-  return [...rows, ...settlements].map((row) => ({
-    date: row.date,
-    currency: row.currency,
-    amount: Number(row.total),
-  }));
+const toSubtotal = (row: SubtotalRow): ExternalFlowSubtotal => ({
+  date: row.date,
+  currency: row.currency,
+  amount: Number(row.total),
+});
+
+/** Asked only for a delegate's named scope: an owner's holds whole pairs. */
+async function loadDividedPairSettlements(
+  query: ExternalFlowQuery,
+  options: ExternalFlowQueryOptions,
+): Promise<ExternalFlowSubtotal[]> {
+  const scope = options.investmentScope ?? options.accountIds;
+  if (!readerIsLimited() || !options.accountIds || !scope?.length) return [];
+  const rows = returnedRows<SubtotalRow>(
+    await query(dividedPairSettlementsSql(options.perDay === true), [
+      options.userId,
+      options.afterDate,
+      options.throughDate,
+      options.accountIds,
+      scope,
+    ]),
+  );
+  return rows.map(toSubtotal);
 }

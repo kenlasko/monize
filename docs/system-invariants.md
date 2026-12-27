@@ -2288,7 +2288,11 @@ Enforcement         JwtStrategy.validate loads the granted account ids on every
                     grants is not served under another.
                     loadExternalFlowSubtotals adds the settlements between a
                     divided pair's halves while a delegate acts
-                    (securities/divided-pair-flow.util.ts).
+                    (securities/divided-pair-flow.util.ts). A cash half with
+                    no brokerage in scope is reported as an account of its own
+                    (dividedCashHalves), so its balance is net invested, not
+                    gain; a brokerage with no cash half in scope draws no flow
+                    from its own ledger rows (dividedBrokerageIds).
                     linked-pair-widening.guard.spec.ts fails a hand-written
                     widening in securities/ or net-worth/.
 Concurrency scope   per request: a grant changed mid-request applies to the next

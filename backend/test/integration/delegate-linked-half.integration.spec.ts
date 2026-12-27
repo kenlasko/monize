@@ -204,6 +204,25 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
     });
   });
 
+  it("reports a cash half read alone as money put in, not as gain", async () => {
+    const summary = await asDelegate([cashId], () =>
+      module.get(PortfolioService).getPortfolioSummary(ownerId, [cashId]),
+    );
+
+    expect(summary).toMatchObject({
+      totalPortfolioValue: 500,
+      totalNetInvested: 500,
+      totalGainOverNetInvested: 0,
+    });
+    expect(summary.holdingsByAccount).toEqual([
+      expect.objectContaining({
+        accountId: cashId,
+        cashBalance: 500,
+        holdings: [],
+      }),
+    ]);
+  });
+
   it("lists and counts the brokerage's trades for the cash half only when both are readable", async () => {
     const register = module.get(InvestmentTransactionsService);
     const counts = async () => ({
@@ -313,6 +332,21 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
         },
       ],
       [
+        "an imported purchase, settled by a split's transfer line",
+        0,
+        async () => {
+          const parent = await insertRow(cashId, -400);
+          const onBrokerage = await insertRow(brokerageId, 400, parent);
+          await dataSource.query(
+            `INSERT INTO transaction_splits
+               (transaction_id, amount, kind, transfer_account_id, linked_transaction_id)
+             VALUES ($1, -400, 'transfer', $2, $3)`,
+            [parent, brokerageId, onBrokerage],
+          );
+          await trade("BUY", 4, 400, { transactionId: onBrokerage });
+        },
+      ],
+      [
         "a purchase on a split's line",
         0,
         async () => {
@@ -326,6 +360,24 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
         },
       ],
     ];
+
+    it("reads a plain transfer onto the brokerage's ledger as no movement of its securities", async () => {
+      const onBrokerage = await insertRow(brokerageId, 40);
+      const onCash = await insertRow(cashId, -40, onBrokerage);
+      await dataSource.query(
+        `UPDATE transactions SET is_transfer = true, linked_transaction_id = $2
+          WHERE id = $1`,
+        [onBrokerage, onCash],
+      );
+
+      const { days } = await asDelegate([brokerageId], () =>
+        module
+          .get(DailyMovementService)
+          .getDailyMovements(ownerId, today, today, [brokerageId], "USD"),
+      );
+
+      expect(last(days)).toMatchObject({ movement: 0, complete: true });
+    });
 
     it.each(SHAPES)("%s", async (_shape, movement, record) => {
       await record();

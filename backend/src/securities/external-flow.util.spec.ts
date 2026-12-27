@@ -238,14 +238,13 @@ describe("external-flow.util", () => {
     );
 
     it("adds the settlements between the halves of a pair only while a delegate acts", async () => {
-      const query = jest
-        .fn()
-        .mockResolvedValueOnce([
-          { date: "2026-10-02", currency: "USD", total: "25" },
-        ])
-        .mockResolvedValueOnce([
-          { date: "2026-10-02", currency: "USD", total: "-400" },
-        ]);
+      const query = jest.fn().mockImplementation(async (sql: string) => [
+        {
+          date: "2026-10-02",
+          currency: "USD",
+          total: sql === dividedPairSettlementsSql(true) ? "-400" : "25",
+        },
+      ]);
       const load = () =>
         loadExternalFlowSubtotals(query, {
           userId: "user-1",
@@ -262,7 +261,7 @@ describe("external-flow.util", () => {
       );
 
       expect(rows.map((row) => row.amount)).toEqual([25, -400]);
-      expect(query).toHaveBeenLastCalledWith(dividedPairSettlementsSql(true), [
+      expect(query).toHaveBeenCalledWith(dividedPairSettlementsSql(true), [
         "user-1",
         "2026-10-01",
         "2026-10-31",

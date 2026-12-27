@@ -54,6 +54,11 @@ export function getRequestContext(): RequestContext | undefined {
   return requestContextStorage.getStore();
 }
 
+/** Whether the reader is a delegate, limited to `readableAccountIds`. */
+export function readerIsLimited(): boolean {
+  return requestContextStorage.getStore()?.readableAccountIds !== undefined;
+}
+
 /**
  * The part of a cache key that says which accounts the reader may open: empty
  * for an owner. An answer that depends on `readableAccountIds` is shared only

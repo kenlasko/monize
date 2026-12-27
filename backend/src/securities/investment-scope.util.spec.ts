@@ -1,5 +1,8 @@
 import { requestContextStorage } from "../common/request-context";
+import { Account, AccountSubType } from "../accounts/entities/account.entity";
 import {
+  dividedBrokerageIds,
+  dividedCashHalves,
   missingLinkedHalves,
   openableByReader,
   resolveInvestmentScopeAccountIds,
@@ -63,6 +66,42 @@ describe("investment scope and the reader's accounts", () => {
           missingLinkedHalves([brokerage]),
         ),
       ).toEqual(["cash"]);
+    });
+  });
+
+  describe("a pair with one half in scope", () => {
+    const cashHalf = {
+      ...cash,
+      accountSubType: AccountSubType.INVESTMENT_CASH,
+    } as Account;
+    const brokerageHalf = {
+      ...brokerage,
+      accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+    } as Account;
+
+    it("names the cash half a delegate reads without its brokerage", () => {
+      const both = [brokerageHalf, cashHalf];
+      expect(asDelegate(["cash"], () => dividedCashHalves([cashHalf]))).toEqual(
+        [cashHalf],
+      );
+      expect(
+        asDelegate(["brokerage", "cash"], () => dividedCashHalves(both)),
+      ).toEqual([]);
+      expect(asOwner(() => dividedCashHalves([cashHalf]))).toEqual([]);
+    });
+
+    it("asks for divided brokerages only while a delegate reads a scope", async () => {
+      const query = jest.fn(async () => [{ id: "brokerage" }]);
+      await expect(
+        asDelegate(["brokerage"], () =>
+          dividedBrokerageIds(query, ["brokerage"]),
+        ),
+      ).resolves.toEqual(new Set(["brokerage"]));
+
+      query.mockClear();
+      await asOwner(() => dividedBrokerageIds(query, ["brokerage"]));
+      await asDelegate([], () => dividedBrokerageIds(query, []));
+      expect(query).not.toHaveBeenCalled();
     });
   });
 
