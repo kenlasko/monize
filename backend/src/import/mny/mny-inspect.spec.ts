@@ -123,7 +123,7 @@ describe("mappingSummary", () => {
 
     const start =
       lines.findIndex((line) =>
-        line.includes("holdings (open lots vs action replay)"),
+        line.includes("holdings (open lots or trade rows vs action replay)"),
       ) + 2;
     const rows = lines.slice(start).slice(
       0,
@@ -152,6 +152,18 @@ describe("mappingSummary", () => {
     expect(block).toMatch(
       /investment cash:\s+\d+ positive, \d+ negative, \d+ zero/,
     );
+  });
+
+  it("sets each account's imported balance beside Money's own register", () => {
+    const lines = mappingSummary(
+      readMnyTables(openMnyFile(readMnyFixture("sampleMoneyPlusRegression"))),
+    );
+    const cash = lines.find((line) =>
+      line.startsWith("  TESTE Invest USD 1 - Cash"),
+    );
+
+    expect(cash).toMatch(/42262\.78\s+42262\.78 ok$/);
+    expect(lines.filter((line) => line.endsWith(" MISMATCH"))).toEqual([]);
   });
 
   it("omits the holdings block for a file with no LOT rows", () => {

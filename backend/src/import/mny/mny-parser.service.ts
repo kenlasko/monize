@@ -52,6 +52,11 @@ import {
 import { MoneyTextTranslator } from "./model/money-category-groups";
 import { crossCheckHoldings } from "./map/check-holdings";
 import {
+  moneyRegisterBalances,
+  moneyTradePositions,
+} from "./map/money-file-figures";
+import { balanceMatches } from "./model/mny-import-job";
+import {
   MONEY2000_ABSENT_FIELDS,
   MONEY99_ABSENT_FIELDS,
 } from "./model/mny-money99";
@@ -85,6 +90,7 @@ import { TransactionStatus } from "../../transactions/entities/transaction.entit
 import {
   FIAT_MONEY_DECIMALS,
   fromScaledUnits,
+  roundMoney,
   toScaledUnits,
 } from "../../common/round.util";
 
@@ -192,7 +198,10 @@ export interface MnyParsedFile {
   readonly currencyByHandle: ReadonlyMap<number, string>;
   /** Open-lot positions versus the action replay; empty when the file has no `LOT`. */
   readonly holdingChecks: readonly MnyHoldingCheck[];
-  /** Account key -> final balance computed from the file itself. */
+  /**
+   * Account key -> what the rows this import writes sum to. The balance the
+   * writer stores; never the side a verification compares with (`fileBalances`).
+   */
   readonly expectedBalances: ReadonlyMap<string, number>;
   /** Account key -> number of transactions this import will create. */
   readonly transactionCounts: ReadonlyMap<string, number>;
@@ -206,8 +215,8 @@ export interface MnyParsedFile {
   /** Absent means a Money file ("mny"). */
   readonly sourceFormat?: ImportSourceFormat;
   /**
-   * Account key -> the file's own final balance (KMyMoney). Absent means
-   * `expectedBalances` is the file's figure.
+   * Account key -> the file's own final balance: Money's register
+   * (`moneyRegisterBalances`) or KMyMoney's splits. Both parsers set it.
    */
   readonly fileBalances?: ReadonlyMap<string, number>;
   /**
@@ -292,9 +301,11 @@ export function versionNeverWrote(db: MnyDatabase): ReadonlySet<string> {
 /**
  * Per-account final balances, computed from the file the same way Monize
  * computes `current_balance`: opening balance plus every non-void transaction
- * dated on or before the cut-off. This is the verification report's baseline, so
- * it must mirror `postImportProcessing`'s query exactly rather than being a
- * second, subtly different definition of "balance".
+ * dated on or before the cut-off. It is the balance the import stores, so it
+ * must mirror `postImportProcessing`'s query exactly rather than being a
+ * second, subtly different definition of "balance". It is a sum of the mapper's
+ * own rows, so it cannot show what the mapper missed: the verification report
+ * compares with `moneyRegisterBalances` instead (issue #3350).
  */
 export function computeExpectedBalances(
   accounts: MappedAccounts,
@@ -409,6 +420,27 @@ function countInvestmentsByAccount(
     );
   }
   return counts;
+}
+
+/** The accounts whose imported rows do not add up to Money's own register. */
+export function mappedBalanceWarnings(
+  accounts: MappedAccounts,
+  fileBalances: ReadonlyMap<string, number>,
+  expectedBalances: ReadonlyMap<string, number>,
+): MnyWarning[] {
+  return accounts.accounts.flatMap((account): MnyWarning[] => {
+    const file = fileBalances.get(account.key) ?? 0;
+    const mapped = expectedBalances.get(account.key) ?? 0;
+    return balanceMatches(roundMoney(mapped - file))
+      ? []
+      : [
+          {
+            code: "mappedBalanceDiffers",
+            subject: account.name,
+            detail: `file ${file}, import ${mapped}`,
+          },
+        ];
+  });
 }
 
 /** Union of two referenced-handle sets, for the referenced-only filters. */
@@ -557,6 +589,11 @@ export class MnyParserService {
     const holdings = crossCheckHoldings({
       transactions: investments.transactions,
       lots: tables.investments.lots,
+      tradePositions: moneyTradePositions({
+        transactions: tables.transactions,
+        details: tables.investments.investmentDetails,
+        accountKeyByHandle: accounts.keyByHandle,
+      }),
       accounts,
       securities,
     });
@@ -633,6 +670,19 @@ export class MnyParserService {
       ),
     );
 
+    const expectedBalances = computeExpectedBalances(
+      accounts,
+      transactions,
+      asOf,
+      investments,
+    );
+    const fileBalances = moneyRegisterBalances({
+      moneyAccounts: tables.reference.accounts,
+      transactions: tables.transactions,
+      identity: accounts,
+      asOf,
+    });
+
     const absentTables = missingTables(tables);
     const defaultedFields = missingFields(tables);
 
@@ -671,12 +721,8 @@ export class MnyParserService {
       rawExchangeRates: tables.reference.exchangeRates,
       currencyByHandle,
       holdingChecks: holdings.checks,
-      expectedBalances: computeExpectedBalances(
-        accounts,
-        transactions,
-        asOf,
-        investments,
-      ),
+      expectedBalances,
+      fileBalances,
       transactionCounts: countTransactionsByAccount(transactions, investments),
       investmentCounts: countInvestmentsByAccount(investments),
       fileCounts: fileCounts(tables),
@@ -700,6 +746,7 @@ export class MnyParserService {
         ...securities.warnings,
         ...investments.warnings,
         ...holdings.warnings,
+        ...mappedBalanceWarnings(accounts, fileBalances, expectedBalances),
         ...bills.warnings,
         ...loans.warnings,
         ...categories.warnings,

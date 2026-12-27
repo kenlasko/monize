@@ -849,17 +849,18 @@ export interface MnyHoldingCheck {
   readonly securityHandle: number;
   readonly symbol: string;
   /**
-   * The file's own share count: Money's open lots, or KMyMoney's replay.
-   * Shares open lots say the account holds (`LOT` rows with no `htrnSell`), or
-   * the replay quantity for a security the file keeps no lot for at all -- CDs,
-   * savings bonds and money-market funds, which Money records in `TRN_INV` but
-   * tracks no tax lots for.
+   * The file's own share count: Money's open lots, or KMyMoney's replay. For a
+   * security Money keeps no lot for at all (CDs, savings bonds, money-market
+   * funds, "Other" securities), what Money's own trade rows add up to. Null
+   * when one of those rows moves shares under a code the import does not know.
    */
-  readonly lotQuantity: number;
+  readonly lotQuantity: number | null;
   /** Shares replaying the mapped investment actions produces. */
   readonly replayQuantity: number;
-  /** `replayQuantity - lotQuantity`. */
-  readonly delta: number;
+  /** `replayQuantity - lotQuantity`; null when `lotQuantity` is. */
+  readonly delta: number | null;
+  /** The rows that make `lotQuantity` null; absent when there are none. */
+  readonly unreadRows?: number;
   readonly matches: boolean;
 }
 

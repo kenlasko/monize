@@ -1,0 +1,239 @@
+import {
+  mnyAccount,
+  mnyInvestmentDetail,
+  mnyLot,
+  mnySplit,
+  mnyTransaction,
+  mnyTransfer,
+  transactionData,
+} from "../__fixtures__/mny-row-builders";
+import {
+  MoneyAccountIdentity,
+  moneyRegisterBalances,
+  moneyTradePositions,
+  openLotPositions,
+} from "./money-file-figures";
+
+const ASOF = "2026-06-30";
+
+/** A bank account (1), and an investment account (5) with its cash (6). */
+const identity: MoneyAccountIdentity = {
+  accounts: [
+    { key: "acct-1", handle: 1, linkedKey: null },
+    { key: "acct-6", handle: 6, linkedKey: "acct-5" },
+    { key: "acct-5", handle: 5, linkedKey: "acct-6" },
+  ],
+  keyByHandle: new Map([
+    [1, "acct-1"],
+    [5, "acct-5"],
+    [6, "acct-6"],
+  ]),
+};
+const moneyAccounts = [
+  mnyAccount({ handle: 1, openingBalance: 100 }),
+  mnyAccount({ handle: 5, type: 5, openingBalance: 7, relatedAccount: 6 }),
+  mnyAccount({ handle: 6, openingBalance: 20 }),
+];
+
+const balances = (overrides: Parameters<typeof transactionData>[0]) =>
+  moneyRegisterBalances({
+    moneyAccounts,
+    transactions: transactionData(overrides),
+    identity,
+    asOf: ASOF,
+  });
+
+describe("moneyRegisterBalances", () => {
+  it("adds every posted row to the opening balance", () => {
+    expect(
+      balances({
+        transactions: [
+          mnyTransaction({ handle: 1, amount: 50.1 }),
+          mnyTransaction({ handle: 2, amount: -0.2 }),
+          mnyTransaction({ handle: 3, account: 6, amount: 5 }),
+        ],
+      }),
+    ).toEqual(
+      new Map([
+        ["acct-1", 149.9],
+        ["acct-6", 25],
+        ["acct-5", 0],
+      ]),
+    );
+  });
+
+  it.each([
+    ["voided", { flags: 0x100 }],
+    ["never posted", { flags: 0x20000 }],
+    ["a loan-payment template", { flags: 0x4000 }],
+    ["a recurrence template", { frequency: 3 }],
+    ["dated after the cut-off", { date: "2026-07-01" }],
+    ["undated", { date: null }],
+    ["a trade, whose cash is a row of its own", { security: 9 }],
+    ["in an account left out of the import", { account: 77 }],
+    ["in no account", { account: null }],
+  ])("leaves out a row that is %s", (_reason, overrides) => {
+    expect(
+      balances({
+        transactions: [mnyTransaction({ amount: 50, ...overrides })],
+      }).get("acct-1"),
+    ).toBe(100);
+  });
+
+  it("counts a split once, by its parent", () => {
+    expect(
+      balances({
+        transactions: [
+          mnyTransaction({ handle: 1, amount: -30 }),
+          mnyTransaction({ handle: 2, amount: -10 }),
+          mnyTransaction({ handle: 3, amount: -20 }),
+        ],
+        splits: [
+          mnySplit({ parent: 1, child: 2 }),
+          mnySplit({ parent: 1, child: 3 }),
+        ],
+      }).get("acct-1"),
+    ).toBe(70);
+  });
+
+  it("leaves out a transfer side whose other half Money deleted", () => {
+    expect(
+      balances({
+        transactions: [mnyTransaction({ handle: 1, amount: 50 })],
+        transfers: [mnyTransfer({ from: 1, to: 999 })],
+      }).get("acct-1"),
+    ).toBe(100);
+  });
+
+  it("opens the cash side of an investment account with no companion at its own balance", () => {
+    expect(
+      moneyRegisterBalances({
+        moneyAccounts: [mnyAccount({ handle: 5, type: 5, openingBalance: 7 })],
+        transactions: transactionData(),
+        identity: {
+          accounts: [
+            { key: "acct-5-cash", handle: null, linkedKey: "acct-5" },
+            { key: "acct-5", handle: 5, linkedKey: "acct-5-cash" },
+          ],
+          keyByHandle: new Map([[5, "acct-5"]]),
+        },
+        asOf: ASOF,
+      }),
+    ).toEqual(
+      new Map([
+        ["acct-5-cash", 7],
+        ["acct-5", 0],
+      ]),
+    );
+  });
+});
+
+describe("openLotPositions", () => {
+  it("adds open lots, subtracts open shorts and ignores closed lots", () => {
+    const lot = { account: 5, security: 9 };
+
+    expect(
+      openLotPositions(
+        [
+          mnyLot({ ...lot, quantity: 10, buyTransaction: 1 }),
+          mnyLot({ ...lot, quantity: 3, sellTransaction: 2 }),
+          mnyLot({
+            ...lot,
+            quantity: 99,
+            buyTransaction: 1,
+            sellTransaction: 2,
+          }),
+          mnyLot({ ...lot, account: 77, quantity: 5 }),
+          mnyLot({ ...lot, security: null, quantity: 5 }),
+        ],
+        identity.keyByHandle,
+      ),
+    ).toEqual(new Map([["acct-5|9", 7]]));
+  });
+});
+
+describe("moneyTradePositions", () => {
+  const trade = (
+    handle: number,
+    action: number,
+    overrides: Partial<Parameters<typeof mnyTransaction>[0]> = {},
+  ) =>
+    mnyTransaction({
+      handle,
+      action,
+      account: 5,
+      security: 9,
+      ...overrides,
+    });
+  const positions = (
+    transactions: ReturnType<typeof trade>[],
+    details: [number, number][],
+    overrides: Parameters<typeof transactionData>[0] = {},
+  ) =>
+    moneyTradePositions({
+      transactions: transactionData({ transactions, ...overrides }),
+      details: details.map(([transaction, quantity]) =>
+        mnyInvestmentDetail({ transaction, quantity }),
+      ),
+      accountKeyByHandle: identity.keyByHandle,
+    });
+
+  it("replays the rows, whatever order the file stores them in", () => {
+    expect(
+      positions(
+        [trade(2, 2, { date: "2026-02-01" }), trade(1, 1), trade(3, 3)],
+        [
+          [1, 10],
+          [2, 4],
+        ],
+      ),
+    ).toEqual(new Map([["acct-5|9", { quantity: 6, unreadRows: 0 }]]));
+  });
+
+  it("is unknown when a row moves shares under an unknown code", () => {
+    expect(
+      positions(
+        [trade(1, 1), trade(2, 99)],
+        [
+          [1, 10],
+          [2, 2.77],
+        ],
+      ),
+    ).toEqual(new Map([["acct-5|9", { quantity: null, unreadRows: 1 }]]));
+  });
+
+  it("is not made unknown by an unknown code that carries no shares", () => {
+    expect(
+      positions([trade(1, 1), trade(2, 99)], [[1, 10]]).get("acct-5|9"),
+    ).toEqual({ quantity: 10, unreadRows: 0 });
+  });
+
+  it("leaves out voided and template rows and accounts not imported", () => {
+    expect(
+      positions(
+        [
+          trade(1, 1, { flags: 0x100 }),
+          trade(2, 1, { frequency: 3 }),
+          trade(3, 1, { account: 77 }),
+          trade(4, 1, { account: null }),
+        ],
+        [
+          [1, 10],
+          [2, 10],
+          [3, 10],
+          [4, 10],
+        ],
+      ).size,
+    ).toBe(0);
+  });
+
+  it("holds a Money 99 CD bought by amount as units of 1", () => {
+    // Money 99's `act` 0 is a purchase.
+    expect(
+      positions([trade(1, 0, { amount: 99 })], [], {
+        format: "jet3",
+        actionCodes: "money99",
+      }).get("acct-5|9"),
+    ).toEqual({ quantity: 99, unreadRows: 0 });
+  });
+});

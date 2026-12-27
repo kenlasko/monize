@@ -111,6 +111,8 @@ describe("the Money Plus regression file against Money's own reports", () => {
     )?.key as string;
   const importedBalance = (account: string) =>
     parsed.expectedBalances.get(accountKey(account));
+  const registerBalance = (account: string) =>
+    parsed.fileBalances?.get(accountKey(account));
 
   it("reads every dated row of both reports", () => {
     expect([register.length, reported.length]).toEqual([108, 133]);
@@ -127,10 +129,11 @@ describe("the Money Plus regression file against Money's own reports", () => {
     [usd1, 42262.78],
     ["TESTE Invest USD 2 (Cash)", 30004],
   ])("ends %s at Money's %d", (account, total) => {
-    expect([moneyTotal(account), importedBalance(account)]).toEqual([
-      total,
-      total,
-    ]);
+    expect([
+      moneyTotal(account),
+      registerBalance(account),
+      importedBalance(account),
+    ]).toEqual([total, total, total]);
   });
 
   it("imports every investment row as Money's activity and quantity", () => {
@@ -138,6 +141,17 @@ describe("the Money Plus regression file against Money's own reports", () => {
 
     expect(expected).toHaveLength(133);
     expect([...importedRows].sort()).toEqual([...expected].sort());
+  });
+
+  // Four of these are open shorts, and five are securities with no tax lots.
+  it("holds the shares Money's lots and trade rows record", () => {
+    expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual([]);
+    expect(
+      parsed.holdingChecks
+        .filter((check) => check.replayQuantity < 0)
+        .map((check) => check.lotQuantity)
+        .sort(),
+    ).toEqual([-110.83, -125.68, -142.51, -165.28, -208.84]);
   });
 
   // Money pays a CD's interest as its own split leg and a bond sale's inside

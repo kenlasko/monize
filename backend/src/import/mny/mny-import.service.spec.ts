@@ -1305,6 +1305,42 @@ describe("MnyImportService", () => {
       expect(result.warnings).toEqual([]);
     });
 
+    // Issue #3350: the rows the import wrote agreed with their own total.
+    it("compares with Money's register, not with the rows it wrote", async () => {
+      parser.parse.mockReturnValue(
+        parsedFile({ fileBalances: new Map([["acct-1", 322.35]]) }),
+      );
+
+      const result = await run();
+
+      expect(result.verification[0]).toEqual({
+        accountName: "Chequing",
+        accountType: "CHEQUING",
+        accountId: "account-1",
+        expectedBalance: 322.35,
+        mappedBalance: 120.5,
+        mappedDiffers: true,
+        currencyCode: "CAD",
+        importedBalance: 120.5,
+        delta: -201.85,
+        transactionCount: 3,
+        matches: false,
+      });
+    });
+
+    it("does not call half a cent between the register and the rows a difference", async () => {
+      parser.parse.mockReturnValue(
+        parsedFile({ fileBalances: new Map([["acct-1", 120.5001]]) }),
+      );
+
+      const result = await run();
+
+      expect(result.verification[0]).toMatchObject({
+        mappedDiffers: false,
+        matches: true,
+      });
+    });
+
     it("raises a balance mismatch as a warning", async () => {
       accountRepo.find.mockResolvedValue([
         { id: "account-1", currentBalance: "100.0000" },
@@ -1739,6 +1775,37 @@ describe("MnyImportService", () => {
         importedQuantity: 4,
         delta: -6,
         matches: false,
+      });
+      expect(result.warnings).toContainEqual(
+        expect.objectContaining({ code: "holdingsMismatch", count: 1 }),
+      );
+    });
+
+    it("reports a share count the file could not settle as unknown, not as a match", async () => {
+      parser.parse.mockReturnValue(
+        parsedFile({
+          holdingChecks: [
+            {
+              accountKey: "acct-1",
+              securityHandle: 20,
+              symbol: "OTH",
+              lotQuantity: null,
+              replayQuantity: 1062.28,
+              delta: null,
+              matches: false,
+              unreadRows: 1,
+            },
+          ],
+        }),
+      );
+
+      const result = await run();
+
+      expect(result.holdings[0]).toMatchObject({
+        lotQuantity: null,
+        delta: null,
+        matches: false,
+        unreadRows: 1,
       });
       expect(result.warnings).toContainEqual(
         expect.objectContaining({ code: "holdingsMismatch", count: 1 }),

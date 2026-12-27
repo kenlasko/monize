@@ -265,7 +265,10 @@ export const MNY_WARNING_CODES = [
   "unparsableNumber",
   /** An auto-calculate sentinel appeared in a posted split and was read as zero. */
   "autoCalcInPostedSplit",
-  /** An account's imported rows sum to something other than the file's own balance. */
+  /**
+   * An account's imported rows sum to something other than the file's own
+   * balance: Money's register (`moneyRegisterBalances`) or KMyMoney's splits.
+   */
   "mappedBalanceDiffers",
   /** A holding's imported share count differs from KMyMoney's own replay. */
   "holdingsReplayDiffers",
