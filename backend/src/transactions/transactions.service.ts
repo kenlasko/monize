@@ -38,6 +38,7 @@ import {
   carryProvisionalSplitLegs,
   readProvisionalSplitLegs,
 } from "./provisional-split-legs";
+import { readSplitLegDates } from "./transfer-leg-dates";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { Category } from "../categories/entities/category.entity";
 import { categoryIdForCategoryRow } from "../categories/category-row-gate";
@@ -4678,6 +4679,10 @@ export class TransactionsService {
           // And whether a counterpart's amount is still the importer's
           // estimate: resending the lines is not a statement about it.
           const provisionalLegs = await readProvisionalSplitLegs(m, id);
+          // Nor about when the other account received it, unless the edit
+          // moves the whole split.
+          const txDate = updateData.transactionDate ?? locked.transactionDate;
+          const legDates = await readSplitLegDates(m, locked, txDate);
 
           const replacementGuard = createBondWriteGuard(m, userId);
           const closedLedgers = await beginClosedLedgerGuard(m, userId);
@@ -4705,7 +4710,6 @@ export class TransactionsService {
           // account, date and payee, so a stale fallback writes rows describing a
           // parent that has already moved.
           const accountId = updateData.accountId ?? locked.accountId;
-          const txDate = updateData.transactionDate ?? locked.transactionDate;
           const savedSplits = await this.splitService.createSplits(
             id,
             replacement,
@@ -4723,6 +4727,7 @@ export class TransactionsService {
                 ((locked.status ?? undefined) as TransactionStatus | undefined),
               carriedSeries,
               touchedSecurityIds,
+              legDates,
             },
             counterpartAccountIds,
           );

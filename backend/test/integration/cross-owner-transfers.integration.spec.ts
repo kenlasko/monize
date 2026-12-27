@@ -402,6 +402,36 @@ describe("Cross-owner transfers (integration)", () => {
       expect((await loadAccount(ownerAccountId)).currentBalance).toBe(5700);
     });
 
+    it("a connected edit that resends its date leaves the other owner's leg on its own", async () => {
+      await grantOwnerAccount({ create: true, edit: true });
+      const { fromTransaction, toTransaction } =
+        await createCrossOwnerTransfer(500);
+      await dataSource.manager.update(Transaction, toTransaction.id, {
+        transactionDate: "2026-01-17",
+      });
+      const edit = (transactionDate: string) =>
+        withUserContext(delegateId, () =>
+          service.updateTransfer(
+            delegateId,
+            fromTransaction.id,
+            { amount: 700, transactionDate },
+            actorB(),
+          ),
+        );
+      const dates = async () => [
+        (await loadTx(fromTransaction.id))!.transactionDate,
+        (await loadTx(toTransaction.id))!.transactionDate,
+      ];
+
+      await edit("2026-01-15");
+      expect(await dates()).toEqual(["2026-01-15", "2026-01-17"]);
+
+      await edit("2026-01-17");
+      expect(await dates()).toEqual(["2026-01-17", "2026-01-17"]);
+      expect((await loadAccount(delegateAccountId)).currentBalance).toBe(1300);
+      expect((await loadAccount(ownerAccountId)).currentBalance).toBe(5700);
+    });
+
     it("connected edits mirror structure but never the per-ledger status", async () => {
       await grantOwnerAccount({ create: true, edit: true });
       const { fromTransaction, toTransaction } =

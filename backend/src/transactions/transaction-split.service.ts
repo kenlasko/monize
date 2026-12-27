@@ -22,6 +22,11 @@ import {
   carryProvisionalSplitLegs,
   readProvisionalSplitLegs,
 } from "./provisional-split-legs";
+import {
+  carrySplitLegDates,
+  readSplitLegDates,
+  type SplitLegDate,
+} from "./transfer-leg-dates";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { SplitKind } from "./entities/split-kind.enum";
@@ -499,6 +504,8 @@ export class TransactionSplitService {
        * for the caller's bond price recompute after the commit (INV-BOND-005).
        */
       touchedSecurityIds?: Set<string>;
+      /** The replaced split's transfer legs, whose dates the new ones keep. */
+      legDates?: readonly SplitLegDate[];
     },
     /**
      * Every account this touched besides the parent's, so the caller can
@@ -561,6 +568,7 @@ export class TransactionSplitService {
       parentStatus?: TransactionStatus;
       carriedSeries?: readonly EmbeddedSeriesCarry[];
       touchedSecurityIds?: Set<string>;
+      legDates?: readonly SplitLegDate[];
     },
     affectedAccountIds?: Set<string>,
   ): Promise<TransactionSplit[]> {
@@ -627,6 +635,7 @@ export class TransactionSplitService {
     // that pair splits[i] with the result (e.g. split-level tag assignment) stay
     // aligned regardless of the batched/looped save ordering below.
     const savedSplits: TransactionSplit[] = new Array(splits.length);
+    const keptLegDates = carrySplitLegDates(options?.legDates ?? [], splits);
 
     // Plain category splits (and transfers without userId/sourceAccountId
     // context, e.g. import flows) are batch-saved together. Each bucket keeps
@@ -732,6 +741,8 @@ export class TransactionSplitService {
         places,
       );
 
+      const legDate = keptLegDates.get(index) ?? dateStr;
+
       // A VOID parent's counterpart is VOID: the two rows describe one movement
       // of money, and every balance and report predicate excludes a VOID row, so
       // an active counterpart under a void parent is money from nowhere.
@@ -740,7 +751,7 @@ export class TransactionSplitService {
       const linkedTransaction = m.create(Transaction, {
         userId,
         accountId: split.transferAccountId,
-        transactionDate: (dateStr || null) as any,
+        transactionDate: (legDate || null) as any,
         amount: counterpart.amount,
         currencyCode: targetAccount.currencyCode,
         exchangeRate: counterpart.exchangeRate,
@@ -768,7 +779,7 @@ export class TransactionSplitService {
 
       if (parentIsVoid) {
         // Recorded, not applied.
-      } else if (dateStr && isTransactionInFuture(dateStr)) {
+      } else if (legDate && isTransactionInFuture(legDate)) {
         // The transfer counterpart is created under `userId` above, so its
         // account is the caller's -- scope the balance-write lock to that owner.
         // Checked open under that lock, as updateBalance checks it on a
@@ -1360,6 +1371,12 @@ export class TransactionSplitService {
       // And whether a counterpart's amount is still the importer's estimate:
       // resending the lines is not a statement about it.
       const provisionalLegs = await readProvisionalSplitLegs(m, parent.id);
+      // Nor about when the other account received them.
+      const legDates = await readSplitLegDates(
+        m,
+        parent,
+        parent.transactionDate,
+      );
 
       // One guard for the whole replacement: the old embedded rows are removed
       // and their successors written before it verifies, so a replacement that
@@ -1412,6 +1429,7 @@ export class TransactionSplitService {
           parentStatus: parent.status as TransactionStatus,
           carriedSeries,
           touchedSecurityIds,
+          legDates,
         },
         affectedAccountIds,
       );
