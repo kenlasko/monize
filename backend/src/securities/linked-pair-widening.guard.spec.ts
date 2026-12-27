@@ -8,7 +8,8 @@ import * as path from "path";
  * A pair's other half is an account the request did not name, and a delegate
  * may hold READ on one half only. `investment-scope.util.ts` adds a half only
  * when the reader may open it; a loop of one's own over `linkedAccountId` adds
- * it for everybody. Seven such copies counted the unshared half (issue #3332).
+ * it for everybody, which is how a shared figure came to count the unshared
+ * half (issue #3332).
  */
 
 const SRC = path.join(__dirname, "..");

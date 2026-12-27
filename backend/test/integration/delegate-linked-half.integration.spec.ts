@@ -158,7 +158,7 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
         const { points } = await module
           .get(NetWorthService)
           .getInvestmentBreakdown(ownerId, {
-            granularity: "day",
+            granularity: "daily",
             startDate: bought,
             endDate: today,
             accountIds: ids,
