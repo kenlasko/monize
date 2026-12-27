@@ -294,6 +294,8 @@ When you upload a full-file QIF export, Monize detects it automatically (by the 
 
 An account in the file that has the same name as one of your accounts is imported into it rather than created again (for an investment account, the "*name* - Cash" account counts too). Every other account is created, an investment account as its linked cash and brokerage pair.
 
+A transfer that left one account and reached the other a few days later is recorded once, and each account keeps the date in its own register. Monize pairs the two sides when they have the same amount and currency and are no more than 7 days apart. Sides further apart, and transfers between currencies whose dates differ, are recorded twice: list your transfers by choosing **Transfers** in the [category filter](transactions.md#searching-and-filtering) and delete the extra one.
+
 > **Tip:** Full-file import is the easiest way to migrate from Quicken. All transfers between accounts are automatically linked, and your complete category and tag hierarchy is preserved.
 
 ---
@@ -435,7 +437,7 @@ Understanding the QIF format can help when troubleshooting or manually editing f
 **Cause:** Importing the same file twice, or transfer transactions appearing in both accounts.
 
 **Solution:**
-- Monize skips the second side of a transfer that is already recorded when importing the other account
+- Monize skips the second side of a transfer that is already recorded when importing the other account. In a file for each account, the two sides must have the same date; in a full-file export they can be up to 7 days apart
 - If duplicates still appear, use the **Duplicate Transaction Finder** report
 - For future imports, import all related files in a single bulk operation
 

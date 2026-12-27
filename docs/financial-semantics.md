@@ -89,6 +89,26 @@ destination amount arbitrarily far from the rate-implied one and it is stored as
 given. If a tolerance is wanted, it does not exist yet; do not write code that
 assumes one.
 
+### Each leg has its own date, and only a changed date moves the pair
+
+A transfer entered in Monize gives both legs one date. An imported one can hold
+two: money leaves one account on Jan 10 and reaches the other on Jan 12, and
+each leg keeps the date its own account's file states (issue #3336). Between the
+two dates the money is in neither account, so net worth dips by the amount.
+
+A form resends the date it loaded, which is the opened leg's, so an edit
+compares the date with **that leg** before treating it as a change
+(`withoutUnchangedDate`, `backend/src/transactions/transfer-leg-dates.ts`). A
+resent date moves neither leg; a new one moves both. Whether the balances are
+adjusted or recomputed reads both legs' dates (`transferDateMove`), because
+either leg may be the one still in the future. A preview answers with the opened
+leg's date for the same reason: committing it unchanged must move nothing.
+
+A replaced split set writes its transfer legs again. A line that continues a
+recorded one keeps the date that leg held (`readSplitLegDates`,
+`carrySplitLegDates`), unless the edit moves the split itself, which moves its
+legs with it.
+
 ### Status must move on both legs or neither
 
 A transfer's two legs are one economic fact. Setting one leg to `VOID` while the
