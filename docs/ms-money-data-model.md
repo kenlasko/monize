@@ -463,9 +463,9 @@ mapping. Code 8 is not one of them: the same notes name it Return of Capital, bu
 Monize does not map it yet, so its rows are skipped and named in the report
 (`unknownInvestmentAction`).
 
-`act` 4 is the code that graduated: its cash-only shape was measured on both Money Plus files, issue
-#1149 named it (Money's "Interest" activity, `IntInc` in QIF), and it now maps
-to INTEREST -- it imported as DIVIDEND while the name was unknown, which
+`act` 4 is the code that graduated: its cash-only shape was measured on
+both Money Plus files, issue #1149 named it (Money's "Interest" activity,
+`IntInc` in QIF), and it now maps to INTEREST -- it imported as DIVIDEND while the name was unknown, which
 misfiled it for tax purposes. `act` 17, 18 and 20 open and close no lot and were
 skipped until issue #3166 named them: an employee stock option's grant, vest and
 expiry, which import as OPTION_GRANT, OPTION_VEST and OPTION_EXPIRE and move no
