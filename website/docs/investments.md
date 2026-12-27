@@ -217,7 +217,7 @@ For the biggest daily moves across your holdings at a glance, add the [Top Mover
 | **Reinvest Interest** | Interest reinvested as additional shares | No cash change |
 | **Reinvest Short-Term Cap Gain** / **Reinvest Medium-Term Cap Gain** / **Reinvest Long-Term Cap Gain** | A capital gain distribution reinvested as additional shares | No cash change |
 | **Other Expense** | An expense of a security, such as a custody fee. Enter it as fee or tax lines, each with an optional Expense category; its total is their sum. The security is optional | Cash decreases |
-| **Stock Split** | Changes the number of shares (for example 2 new shares for every 1 old) | No cash change |
+| **Stock Split** | Multiplies the shares you hold in the account (for example 2 new shares for every 1 old). The register shows the ratio in place of a share count, as **2:1** | No cash change |
 | **Add Shares** / **Remove Shares** | Add or remove shares without a purchase or sale (for example a gift or a correction). Add Shares can carry an optional cost per share as its cost basis; without one the gains on those shares are unknown | No cash change |
 | **Redeem CD/Bond** | A bond or certificate of deposit paying back its principal, with any accrued interest | Cash increases |
 | **Transfer** | Move shares to another investment account, keeping their cost basis. The register shows the two sides as **Transfer Out** and **Transfer In** | No cash change |
@@ -570,10 +570,24 @@ The tabs below hold the rest:
 | Tab | What it shows |
 |-----|---------------|
 | **Overview** | **About** (the description, sector, industry, country, website, and tags), **Security performance** over standard periods, **Position info** (first and last transaction, total invested and sold, dividends, fees, realized P/L, total return), and the **Accounts** holding it |
-| **Transactions** | Every transaction in this security, with **+ Add transaction** and **Adjust shares** (on a deactivated security, a note saying to activate it first instead). Shares can be adjusted in open accounts only; for a closed account, a note says to reopen it first |
+| **Transactions** | Every transaction in this security, with **+ Add transaction** and **Adjust shares** (on a deactivated security, a note saying to activate it first instead). Shares can be adjusted in open accounts only; for a closed account, a note says to reopen it first. Below them, the security's [split history](#split-history) |
 | **Price history** | Every stored price, by year and month, with the tools to manage them (see below) |
 | **Documents** | Links to the security's paperwork: factsheet, KIID, prospectus, annual reports, tax documents, research |
 | **News** | Recent news about the security from the price provider |
+
+### Split History
+
+Under the transactions on the **Transactions** tab, **Split history** lists the splits the security has had, newest first, each with its date, its ratio (new shares to old shares) and where it came from: **Microsoft Money** for one read from a Money file, **Entered by hand** for one you added or changed.
+
+![The split history on a security's Transactions tab](images/security-split-history.png)
+
+- **Add split** asks for the split's date and the ratio as it was announced: **New shares** 3 and **Old shares** 2 for a 3-for-2 split. A security has one split per date.
+- **Edit** and **Delete** on a row correct or remove an entry.
+
+> [!IMPORTANT]
+> The split history is a record. Your share counts already include these splits, so adding, editing or deleting one changes no holding, no cost basis and no balance. When the shares you hold in Monize are still the number from before a split, record a **Stock Split** [transaction](#investment-transaction-types) in the account instead: that multiplies them.
+
+A security linked to a government bond has no split history, because a bond does not split.
 
 ### Government Bonds
 
@@ -708,7 +722,7 @@ Importing investment data from Microsoft Money requires special handling. See th
 
 ### Key Points
 
-- The recommended method is to import the `.mny` file directly. Investment accounts, securities, buys, sells, dividends, reinvestments, share transfers, stock splits and price history all come across in one pass, and share counts are reconciled against Money's own open tax lots afterwards
+- The recommended method is to import the `.mny` file directly. Investment accounts, securities, buys, sells, dividends, reinvestments, share transfers and price history all come across in one pass, stock splits arrive in each security's [split history](#split-history), and share counts are reconciled against Money's own open tax lots afterwards
 - If you use the older QIF method instead, Microsoft Money exports investment accounts as two separate QIF files: "Investment" type for securities transactions and "Regular" type for cash transactions
 - Import the investment brokerage file first, then the cash file
 - With QIF, securities must be mapped to existing records or created during import

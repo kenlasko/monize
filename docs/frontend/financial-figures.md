@@ -448,6 +448,10 @@ Totals over those rows are the server's, not the client's: `investmentReportsApi
 
 Sorting a money column across currencies compares numbers that are not comparable. The table sorts by `(currency, value)` and says so under the heading; it never ranks a raw 100 EUR above a raw 90 USD.
 
+## A trade's quantity is printed through `tradeQuantityText`: a SPLIT holds a ratio, not shares
+
+`investment_transactions.quantity` is a share count for every action but SPLIT, where it is the ratio the position was multiplied by. A surface that formats the column itself prints a 5-for-1 split as "5 shares". `tradeQuantityText(action, quantity, formatShares)` (`frontend/src/lib/split-ratio.ts`) decides, and `formatSplitRatio` writes the ratio as "5:1" in the reader's number format. Any positive ratio is shown: the register once printed "-" for whole ratios above 4, and the edit form said none was set, while the holding was already multiplied by them (issue #3324). A CSV keeps the raw number.
+
 ## An export writes the screen's figure, at one export precision
 
 Under `docs/specs/report-rounding-and-aggregation.md` section 6, option (b), the server rounds each report figure once at the reporting currency's own places (2 for USD, 0 for JPY, a coin's own). The screen's `formatCurrency` then rounds at those same places, which changes nothing, so the CSV and the PDF only have to write that figure without rounding it again or leaving it unrounded. A figure whose calculated value is 2.50498 arrives as 2.5. The screen and the PDF read `$2.50` and the CSV holds the number `2.5`. This is the export precision. C1 and C3 of issue #2406 follow it when they fix their own CSVs.

@@ -771,6 +771,10 @@ for foreign ones (`GB:VOD`, `US:VT`), and empty for many funds.
 > They are quote-feed metadata, which is why they appear for securities the user
 > never held, and why Canadian ETFs record one every December with `cshrPre`
 > equal to `cshrPost`.
+>
+> Monize keeps each one whose two counts differ as an entry of the security's
+> split history, which changes no share count
+> (`docs/specs/security-split-history.md`).
 
 ## SP (security prices)
 
