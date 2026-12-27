@@ -111,6 +111,19 @@ describe('the marketing page says what the source says', () => {
     expect(settings.join('\n').match(/=<span class="c">/g)).toBeNull();
   });
 
+  /**
+   * The functions listed at the top of the page open the tour at their own
+   * screen, matched by name. A renamed screen would leave the link scrolling to
+   * whichever screen happens to be showing.
+   */
+  it('links each function at the top to a screen the tour has', () => {
+    const screens = Array.from(html.matchAll(/class="screen" data-name="([^"]*)"/g), ([, name]) => name);
+    const linked = Array.from(html.matchAll(/<a href="#tour" data-tour="([^"]*)"/g), ([, name]) => name);
+
+    expect(linked.length).toBeGreaterThan(0);
+    expect(linked.filter((name) => !screens.includes(name))).toEqual([]);
+  });
+
   it('quotes the AI disclosure word for word', () => {
     const readme = read('README.md').replace(/’/g, "'");
     const quotes = Array.from(section('candour').matchAll(/“([^”]+)”/g), ([, quote]) => quote.replace(/’/g, "'"));

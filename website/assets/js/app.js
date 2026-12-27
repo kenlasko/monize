@@ -208,6 +208,15 @@ tourBox.addEventListener('keydown',function(e){
 document.addEventListener('visibilitychange',function(){ if(document.hidden) stopTour(); });
 paintPlay();
 showTour(0,0);
+/* The functions named at the top of the page link to the tour, each to its own
+   screen. */
+$$('a[data-tour]').forEach(function(a){
+  a.addEventListener('click',function(){
+    screens.forEach(function(scr,t){
+      if(scr.name===a.getAttribute('data-tour')){ stopTour(); showTour(t,0); }
+    });
+  });
+});
 
 /* ---------- sample answers ----------
    The questions and answers are in the page. The first stays as an example and

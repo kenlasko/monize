@@ -11,7 +11,7 @@
    the light block: teal, blue, green, red, amber and purple all do. */
 :root{
   color-scheme:dark;
-  --bg:#070b16;--bg2:#0b1223;--card:#101a2f;--card2:#16223c;--line:#22314f;--ctl:#5f7299;
+  --bg:#070b16;--bg2:#0b1223;--card:#101a2f;--card2:#16223c;--line:#22314f;--ctl:#5f7299;--field:#0b1a26;
   --txt:#e9eefc;--mut:#93a4c6;--acc:#3b82f6;--acc2:#60a5fa;--teal:#4fa091;
   --grn:#22c55e;--red:#ef4444;--amb:#f59e0b;--pur:#a855f7;
   --btn:#2563eb;--btn-h:#1d4ed8;
@@ -21,7 +21,7 @@
 }
 html[data-theme=light]{
   color-scheme:light;
-  --bg:#f4f7fd;--bg2:#fff;--card:#fff;--card2:#eef3fb;--line:#d3deef;--ctl:#74829f;
+  --bg:#f4f7fd;--bg2:#fff;--card:#fff;--card2:#eef3fb;--line:#d3deef;--ctl:#74829f;--field:#e0f0ec;
   --txt:#0d1a2f;--mut:#4d5f80;--acc2:#1d4ed8;--teal:#2a7265;
   --grn:#15803d;--red:#b91c1c;--amb:#92400e;--pur:#7e22ce;
   --sh:0 16px 40px rgba(15,35,70,.12);
@@ -30,7 +30,7 @@ html[data-theme=light]{
 @media (prefers-color-scheme:light){
   html:not([data-theme]){
     color-scheme:light;
-    --bg:#f4f7fd;--bg2:#fff;--card:#fff;--card2:#eef3fb;--line:#d3deef;--ctl:#74829f;
+    --bg:#f4f7fd;--bg2:#fff;--card:#fff;--card2:#eef3fb;--line:#d3deef;--ctl:#74829f;--field:#e0f0ec;
     --txt:#0d1a2f;--mut:#4d5f80;--acc2:#1d4ed8;--teal:#2a7265;
     --grn:#15803d;--red:#b91c1c;--amb:#92400e;--pur:#7e22ce;
     --sh:0 16px 40px rgba(15,35,70,.12);
@@ -134,24 +134,37 @@ code{font-family:var(--mono);font-size:.9em}
 html[data-theme=light] .pad .zoom{background:#f9fafb}
 
 /* ---------- hero ---------- */
-.hero{padding:64px 0 72px;border-bottom:3px double var(--line)}
+.hero{padding:48px 0 0;background:var(--field);border-bottom:3px double var(--line)}
 .hero+.sec{border-top:0}
 /* The hero copy is split into two blocks either side of the picture so that the
    one-column phone layout can put the picture between them: straight after the
    headline and lede, before the buttons. The document order is the phone order,
    and named areas move the picture into the second column on a desktop. */
-.hero-grid{display:grid;grid-template-columns:.92fr 1.08fr;
+.hero-grid{display:grid;grid-template-columns:.8fr 1.2fr;
   grid-template-areas:"copyTop art" "copyBottom art";
   column-gap:56px;row-gap:0;align-items:center}
 .hero-copy-top{grid-area:copyTop;align-self:end}
 .hero-copy-bottom{grid-area:copyBottom;align-self:start}
-.hero-art{grid-area:art}
+/* The dashboard with a phone standing in front of its empty corner. The phone
+   hangs below the dashboard, and the padding keeps that inside the section. */
+.hero-art{grid-area:art;position:relative;padding:0 0 56px 30px}
+@media (min-width:1400px){.hero-art{margin-right:-90px}}
+.hero-art .zoom{box-shadow:var(--sh)}
+.hero-art .hand{position:absolute;left:0;bottom:0;width:21.5%;border:4px solid var(--ctl);border-radius:18px}
+.hero-art .hand .i{display:none}
 .hero h1{margin-bottom:.4em}
 .lede{font-size:1.16rem;color:var(--mut);max-width:50ch}
 .hero .row{margin:10px 0 14px}
-.facts{list-style:none;margin:30px 0 0;padding:0;border-top:1px solid var(--line);color:var(--mut);font-size:.94rem;max-width:50ch}
-.facts li{padding:9px 0;border-bottom:1px solid var(--line)}
+.facts{list-style:none;margin:26px 0 0;padding:0;color:var(--mut);font-size:.94rem;max-width:54ch}
+.facts li{padding:12px 0;border-top:1px solid var(--line)}
 .facts b{color:var(--txt)}
+.facts a{white-space:nowrap}
+/* What the program does. Each link opens its own screen in the tour. */
+.does{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(8,1fr);border-top:1px solid var(--line)}
+.does a{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;padding:18px 6px 20px;color:var(--txt);font-size:.95rem;font-weight:600;line-height:1.25;text-align:center}
+.home main .does a{text-decoration:none}
+.does a:hover{background:var(--card)}
+.does .i{width:26px;height:26px;color:var(--teal)}
 /* The import's own result screen, cropped to its content: the status line, the
    counts and the balance table (928x734 of 1600x1000, starting at 336,223). A
    phone shows only the three money columns of the table (388x353, starting at
@@ -169,7 +182,8 @@ html[data-theme=light] .pad .zoom{background:#f9fafb}
 .tbl tbody th{font-weight:700}
 .tbl tbody th small{display:block;font-weight:400;color:var(--mut);font-size:.86rem}
 .tbl .no{color:var(--mut)}
-.beside{grid-template-columns:7fr 5fr;gap:48px;align-items:center;margin-top:44px}
+.beside{grid-template-columns:7fr 5fr;gap:48px;align-items:start;margin-top:44px}
+.stack{display:grid;gap:28px}
 .beside h3{font-size:1.3rem}
 .beside p{color:var(--mut)}
 .beside p:last-child{margin-bottom:0}
@@ -349,7 +363,17 @@ html:not(.js) .home :is(#burger,#theme){display:none}
 @media (max-width:640px){
   .home .wrap{padding:0 14px}
   .sec{padding:56px 0}
-  .hero{padding:36px 0 48px}
+  .hero{padding:32px 0 0}
+  /* A phone shows the dashboard's top left corner (640x540 of 1600x1000,
+     starting at 0,65), where the figures can still be read, and the phone
+     stands at the right, over the chart. The viewer opens the whole screen. */
+  .hero-art{padding:0 0 56px}
+  .hero-art .desk{aspect-ratio:640/540}
+  .hero-art .desk img{position:absolute;max-width:none;width:250%;left:0;top:-12.037%}
+  .hero-art .desk .i{top:10px;bottom:auto}
+  .hero-art .hand{left:auto;right:12px;width:27%;border-width:3px;border-radius:12px}
+  .does{grid-template-columns:repeat(4,1fr);margin-top:32px}
+  .does a{padding:14px 2px;font-size:.84rem}
   .cta{padding:60px 0}
   .g2{grid-template-columns:1fr}
   .crop{aspect-ratio:388/353}
