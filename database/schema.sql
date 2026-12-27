@@ -8127,3 +8127,196 @@ BEGIN
        AND (p_user_id IS NULL OR t.user_id = p_user_id);
 END;
 $fn$;
+
+-- The cash side of an imported investment entry in the format from before issue
+-- #2436, and of one an edit has doubled since (issue #3318). Migration
+-- 20261226235838_heal_restored_investment_cash_legs.sql ran it over every row
+-- once and describes both shapes; a restore runs it for the rows it inserted
+-- (backend/src/backup/restore-imported-cash-legs.ts). It answers one row per
+-- entry it matched: 'repaired', or why it was left ('attached', 'void',
+-- 'reconciled').
+CREATE OR REPLACE FUNCTION heal_imported_investment_cash_legs(p_user_id uuid)
+RETURNS TABLE (investment_id uuid, outcome text)
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+    h RECORD;
+    v_kept transactions%ROWTYPE;
+    v_gone transactions%ROWTYPE;
+    v_owner uuid;
+    v_today date;
+    v_void_kept boolean;
+BEGIN
+    FOR h IN
+        SELECT it.id AS trade_id,
+               it.user_id AS owner_id,
+               it.status = 'VOID' AS trade_void,
+               named.account_id <> it.account_id AS doubled,
+               named AS named_row,
+               other AS other_row
+          FROM investment_transactions it
+          JOIN accounts a ON a.id = it.account_id
+          JOIN transactions named ON named.id = it.transaction_id
+          JOIN transactions other ON other.id = named.linked_transaction_id
+         WHERE (p_user_id IS NULL OR it.user_id = p_user_id)
+           AND a.account_sub_type = 'INVESTMENT_BROKERAGE'
+           AND a.shared_expense_group_id IS NULL
+           AND other.linked_transaction_id = named.id
+           AND CASE WHEN named.account_id <> it.account_id
+                    THEN other.account_id = named.account_id
+                    ELSE other.account_id = a.linked_account_id
+                         AND other.account_id <> it.account_id
+               END
+           AND named.user_id = it.user_id
+           AND named.is_transfer = true
+           AND COALESCE(named.is_split, false) = false
+           AND named.parent_transaction_id IS NULL
+           AND named.shared_expense_posting_id IS NULL
+           AND other.user_id = it.user_id
+           AND other.is_transfer = true
+           AND COALESCE(other.is_split, false) = false
+           AND other.parent_transaction_id IS NULL
+           AND other.shared_expense_posting_id IS NULL
+           AND NOT EXISTS (
+               SELECT 1 FROM accounts ca
+                WHERE ca.id = other.account_id
+                  AND ca.shared_expense_group_id IS NOT NULL)
+           -- One investment row per pair.
+           AND NOT EXISTS (
+               SELECT 1 FROM investment_transactions o
+                WHERE o.id <> it.id
+                  AND o.transaction_id IN (named.id, other.id))
+         ORDER BY it.user_id, it.id
+           FOR UPDATE OF it, named, other
+    LOOP
+        investment_id := h.trade_id;
+        -- Old format: the other row is the cash row and stays. Doubled: the
+        -- named row is the one the edit moved and stays.
+        IF h.doubled THEN
+            v_kept := h.named_row;
+            v_gone := h.other_row;
+        ELSE
+            v_kept := h.other_row;
+            v_gone := h.named_row;
+        END IF;
+
+        -- Deleting the row would destroy or orphan something attached to it.
+        IF EXISTS (SELECT 1 FROM transaction_attachments x WHERE x.transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM warranties x WHERE x.transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM email_receipts x WHERE x.transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM deliveries x WHERE x.transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM scheduled_transaction_postings x WHERE x.transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM bank_sync_imported_transactions x WHERE x.transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM kmy_sync_transaction_rows x WHERE x.transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM transaction_splits x
+                       WHERE x.transaction_id = v_gone.id OR x.linked_transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM transactions x
+                       WHERE x.parent_transaction_id = v_gone.id
+                          OR (x.linked_transaction_id = v_gone.id AND x.id <> v_kept.id))
+           OR EXISTS (SELECT 1 FROM shared_ledger_links x WHERE x.transaction_id = v_gone.id)
+           OR EXISTS (SELECT 1 FROM shared_transaction_links x WHERE x.transaction_id = v_gone.id)
+        THEN
+            outcome := 'attached';
+            RETURN NEXT;
+            CONTINUE;
+        END IF;
+
+        -- An active trade over a VOID cash row: the rows do not say whether the
+        -- person meant to void the trade or only its cash. In a doubled entry
+        -- the edit wrote the trade's status on the kept row, so either
+        -- disagreement was made by hand afterwards.
+        IF (v_kept.status = 'VOID' AND NOT h.trade_void)
+           OR (h.doubled AND h.trade_void AND v_kept.status IS DISTINCT FROM 'VOID')
+        THEN
+            outcome := 'void';
+            RETURN NEXT;
+            CONTINUE;
+        END IF;
+
+        -- Voiding or deleting a reconciled cash row would change a balance the
+        -- person has reconciled. A reconciled brokerage-side row is the
+        -- phantom itself and goes.
+        v_void_kept := h.trade_void AND v_kept.status IS DISTINCT FROM 'VOID';
+        IF (v_void_kept AND v_kept.status = 'RECONCILED') OR (h.doubled AND v_gone.status = 'RECONCILED') THEN
+            outcome := 'reconciled';
+            RETURN NEXT;
+            CONTINUE;
+        END IF;
+
+        -- The owner's today, as users-by-timezone.util.ts resolves it: the
+        -- preference, else the last client zone, else UTC (an unknown zone
+        -- name also reads as UTC).
+        IF v_owner IS DISTINCT FROM h.owner_id THEN
+            v_owner := h.owner_id;
+            SELECT (now() AT TIME ZONE COALESCE(
+                       (SELECT n.name
+                          FROM pg_timezone_names n
+                         WHERE n.name = COALESCE(
+                                   NULLIF(NULLIF(btrim(p.timezone), ''), 'browser'),
+                                   NULLIF(NULLIF(btrim(p.last_client_timezone), ''), 'browser'))
+                         LIMIT 1),
+                       'UTC'))::date
+              INTO v_today
+              FROM (SELECT 1) one
+              LEFT JOIN user_preferences p ON p.user_id = h.owner_id;
+        END IF;
+
+        -- The investment row names the kept row before the other goes, so the
+        -- foreign key's ON DELETE SET NULL has nothing left to clear.
+        UPDATE investment_transactions t
+           SET transaction_id = v_kept.id
+         WHERE t.id = h.trade_id
+           AND t.transaction_id IS DISTINCT FROM v_kept.id;
+
+        -- A Transfer category goes only on a transfer
+        -- (trg_transactions_category_fits_update), which this row stops being.
+        UPDATE transactions t
+           SET is_transfer = false,
+               linked_transaction_id = NULL,
+               status = CASE WHEN v_void_kept THEN 'VOID' ELSE t.status END,
+               category_id = CASE
+                   WHEN EXISTS (SELECT 1 FROM categories c
+                                 WHERE c.id = t.category_id
+                                   AND c.category_type = 'transfer')
+                   THEN NULL ELSE t.category_id END
+         WHERE t.id = v_kept.id;
+
+        INSERT INTO transaction_tags (transaction_id, tag_id)
+        SELECT v_kept.id, tt.tag_id
+          FROM transaction_tags tt
+         WHERE tt.transaction_id = v_gone.id
+        ON CONFLICT DO NOTHING;
+
+        DELETE FROM transactions t WHERE t.id = v_gone.id;
+
+        -- The deleted-transactions audit shows a replaced row as replaced, not
+        -- as something the person deleted.
+        UPDATE deleted_transactions d
+           SET superseded_by = v_kept.id
+         WHERE d.transaction_id = v_gone.id
+           AND d.user_id = h.owner_id
+           AND d.superseded_by IS NULL;
+
+        -- A row is in its account's balance unless it is VOID or dated after
+        -- its owner's today (deletionBalanceEffect).
+        IF v_gone.status IS DISTINCT FROM 'VOID' AND v_gone.transaction_date <= v_today AND v_gone.amount <> 0 THEN
+            UPDATE accounts acc
+               SET current_balance = acc.current_balance - v_gone.amount
+             WHERE acc.id = v_gone.account_id;
+        END IF;
+        IF v_void_kept AND v_kept.transaction_date <= v_today AND v_kept.amount <> 0 THEN
+            UPDATE accounts acc
+               SET current_balance = acc.current_balance - v_kept.amount
+             WHERE acc.id = v_kept.account_id;
+        END IF;
+
+        -- Derived; NetWorthService rebuilds them on the next read.
+        DELETE FROM monthly_account_balances mab
+         WHERE mab.account_id = v_gone.account_id
+            OR (v_void_kept AND mab.account_id = v_kept.account_id);
+
+        outcome := 'repaired';
+        RETURN NEXT;
+    END LOOP;
+END $fn$;

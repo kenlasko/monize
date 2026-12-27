@@ -93,6 +93,7 @@ import {
   RestoreBackupInput,
   RestoreResult,
 } from "./backup-format";
+import { repairImportedCashLegs } from "./restore-imported-cash-legs";
 import { applyLegacyNormalizations } from "./restore-legacy-normalizations";
 import { restoreAiProviderKey } from "./ai-provider-key-transport";
 import { keyBearingExportTables } from "./export-table-queries";
@@ -523,14 +524,29 @@ export class BackupRestoreService {
 
                 await claimRestoredSharedGroups(manager, data, userId);
 
-                // Phase 2c: rows from an artifact older than a migration that
-                // changed what a value means get that migration's backfill; the
-                // migration itself ran once, long before these rows arrived.
-                await applyLegacyNormalizations(manager, userId, data);
-
                 // Phase 3: Restore deferred FK columns that were stripped during insert
                 // to avoid circular/forward reference violations.
                 await this.db.restoreDeferredFkColumns(manager, data, userId);
+
+                // Phase 4a: the imported investment entries whose cash side is
+                // in the format from before #2436 are repaired (issue #3318).
+                // Reads the transfer links Phase 3 put back.
+                const unrepairedCashEntries = await repairImportedCashLegs(
+                  manager,
+                  userId,
+                );
+                if (unrepairedCashEntries.count > 0) {
+                  this.logger.warn(
+                    `Backup restore for user ${userId} left ${unrepairedCashEntries.count} ` +
+                      "imported investment entry(ies) with an unrepaired cash side",
+                  );
+                }
+
+                // Phase 4b: rows from an artifact older than a migration that
+                // changed what a value means get that migration's backfill; the
+                // migration itself ran once, long before these rows arrived.
+                // After 4a, whose cash rows two of the backfills read.
+                await applyLegacyNormalizations(manager, userId, data);
 
                 // INV-DELIVERY-001 over the restored events, and the stored
                 // emails with no event go back to the delivery pass.
@@ -607,6 +623,9 @@ export class BackupRestoreService {
                           defaultCurrency: kindMismatches.defaultCurrency,
                         },
                       }
+                    : {}),
+                  ...(unrepairedCashEntries.count > 0
+                    ? { unrepairedCashEntries }
                     : {}),
                   ...(recovery.unrecovered.length > 0
                     ? {

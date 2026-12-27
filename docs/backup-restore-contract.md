@@ -1480,8 +1480,9 @@ Known and unresolved; none of these is a bug report waiting to be filed:
   older artifact brings the old meaning back. `LEGACY_NORMALIZATIONS`
   (`backend/src/backup/restore-legacy-normalizations.ts`) is a registry of those
   backfills keyed by the migration that introduced each change. It is applied
-  inside the restore transaction after the rows are inserted, scoped to
-  `user_id = $1`, with the `WHERE` mirroring the migration's. Among the
+  inside the restore transaction after the rows are inserted and their deferred
+  links are back, scoped to `user_id = $1`, with the `WHERE` mirroring the
+  migration's. Among the
   entries, applied in registry order:
   - `skip_price_updates` (`20261012131846`), which became the user's own switch,
     so a pre-1.19 `true` on a security with a `quote_provider` or an
@@ -1528,6 +1529,23 @@ Known and unresolved; none of these is a bug report waiting to be filed:
   `20261125132236` added the column. A new entry states
   its own evidence rule; a migration with no such column to lean on has no safe
   marker-less rule and normalizes only artifacts that carry a marker.
+- **A repair of a row shape is judged by the rows, never by the artifact's age
+  (issue #3318).** Investment entries a QIF, OFX or CSV import wrote before #2436
+  name a brokerage-side transfer row instead of their cash row, and editing one
+  moves that row into the cash account, where the cash then counts twice. The
+  migration that repaired them ran once, so a restore of an older backup brought
+  them back; and a backup taken after such a restore holds them under a current
+  marker, which is why this is not a `LEGACY_NORMALIZATIONS` entry.
+  `repairImportedCashLegs` (`backend/src/backup/restore-imported-cash-legs.ts`)
+  runs the SQL function `heal_imported_investment_cash_legs` for the restoring
+  user on every restore, after the deferred foreign keys, whose transfer links it
+  matches on, and before the normalizations, two of which read the cash row an
+  investment row names. An entry it cannot repair without losing something is
+  restored as stored and reported in `unrepairedCashEntries` beside `restored`
+  (at most 50 named, the count in full), with why: something is attached to the
+  row that would go, the entry and its cash row disagree about `VOID`, or a
+  reconciled cash row would change. `docs/backend/transactions-and-money.md`
+  describes the two shapes.
 - **Delegation is kept, not reset.** `account_delegates`, `account_delegate_grants`,
   `delegate_account_favourites` and `delegate_net_worth_exclusions` are excluded
   from a backup, and the wipe of `accounts` cascades the last three away. A

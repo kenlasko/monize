@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { parseMigrationPrefix } from "../common/db/migration-filename";
+import type { UnrepairedCashEntries } from "./restore-imported-cash-legs";
 
 /**
  * The backup file format: the envelope version, the shape of a parsed artifact,
@@ -127,6 +128,16 @@ export interface RestoreResult {
     securityCount: number;
     defaultCurrency: string | null;
   };
+  /**
+   * Imported investment entries whose cash side is in the format from before
+   * #2436, or doubled by an edit since, and which the restore could not repair
+   * (issue #3318, `restore-imported-cash-legs.ts`). The rows *were* written, as
+   * the file stores them; editing one can count its cash twice, so the person
+   * has to know which. `entries` names at most
+   * `MAX_UNREPAIRED_CASH_ENTRIES`; `count` is the full number. Counted
+   * beside `restored`, omitted at zero.
+   */
+  unrepairedCashEntries?: UnrepairedCashEntries;
   /**
    * Grants, delegate favourites and delegate net-worth exclusions on the
    * restored accounts. They are not in a backup, so the restore reads them

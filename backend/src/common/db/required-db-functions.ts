@@ -235,6 +235,13 @@ export const REQUIRED_DB_FUNCTIONS: readonly RequiredDbFunction[] = [
     usedBy:
       "the payee and category abbreviation triggers; the services map its refusal to a 409",
   },
+  {
+    name: "heal_imported_investment_cash_legs",
+    identity: "public.heal_imported_investment_cash_legs(uuid)",
+    migration: "20261226235838_heal_restored_investment_cash_legs.sql",
+    usedBy:
+      "the backup restore, which repairs the cash side of investment entries imported before #2436",
+  },
 ] as const;
 
 /**
