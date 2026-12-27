@@ -544,6 +544,7 @@
     "allMatch": "Tutti i {count} conti tornano: ogni saldo corrisponde a quello calcolato dal file Money.",
     "someDiffer": "{count} conti non corrispondono al saldo calcolato dal file Money. Le righe segnalate qui sotto mostrano la differenza.",
     "someHoldingsDiffer": "Tutti i saldi tornano, ma {count, plural, one {# posizione non corrisponde} other {# posizioni non corrispondono}} alle azioni registrate nel file Money. Le righe segnalate qui sotto mostrano la differenza.",
+    "rowsNotImported": "{count, plural, one {# transazione del file non è stata importata} other {# transazioni del file non sono state importate}}, quindi questa importazione non è completa. Le note qui sotto indicano quali.",
     "counts": {
       "accounts": "Conti",
       "transactions": "Transazioni",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "I dati esistenti sono stati rimossi prima di questa importazione, come richiesto.",
     "verificationHeading": "Verifica dei saldi",
+    "verificationExplainer": "Il valore del file è il saldo del registro di ciascun conto in Money, sommato separatamente dalle righe importate da Monize.",
     "holdingsHeading": "Verifica delle posizioni",
-    "holdingsExplainer": "Le azioni che Monize detiene ora, a confronto con i lotti fiscali aperti registrati nel file Money. Money stesso si riconcilia su quei lotti, quindi sono il numero di riferimento.",
+    "holdingsExplainer": "Le azioni che Monize detiene ora, a confronto con i lotti fiscali aperti registrati nel file Money. Money stesso si riconcilia su quei lotti, quindi sono il numero di riferimento. Un titolo per cui Money non tiene lotti, come un certificato di deposito o un fondo monetario, viene confrontato con le operazioni del file.",
     "table": {
       "account": "Conto",
       "security": "Titolo",
@@ -571,7 +573,8 @@
       "lotShares": "Azioni in Money",
       "importedShares": "Azioni in Monize",
       "delta": "Differenza",
-      "check": "Da controllare"
+      "check": "Da controllare",
+      "unreadTrades": "Sconosciuto: {count, plural, one {# operazione non leggibile} other {# operazioni non leggibili}}"
     },
     "warningsHeading": "Note su questa importazione",
     "downloadReport": "Scarica il report",
@@ -637,7 +640,8 @@
       "payee": "Beneficiario",
       "amount": "Importo",
       "problem": "Problema"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, one {# conto finirebbe} other {# conti finirebbero}} con un saldo diverso da quello calcolato dal file. Non importare finché non è chiarito."
   },
   "mnyErrors": {
     "mnyImportFailed": "Qualcosa è andato storto durante l'importazione. Non è stato salvato nulla: puoi riprovare.",

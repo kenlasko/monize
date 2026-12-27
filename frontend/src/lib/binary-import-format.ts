@@ -52,6 +52,10 @@ export interface BinaryImportCopy {
   readonly reviewAsOf?: string;
   /** KMyMoney only: the report line saying the day the verification is cut off at. */
   readonly completeAsOf?: string;
+  /** Money only: what the balance table's file figure is, and is not. */
+  readonly completeVerificationExplainer?: string;
+  /** Money only: the banner line for rows of the file the import left out. */
+  readonly completeRowsNotImported?: string;
   readonly completePayeeAliases?: string;
   readonly completePayeeDefaultCategories?: string;
 }
@@ -206,6 +210,8 @@ export const MNY_FORMAT: BinaryImportFormat = {
     reviewInSource: 'mnyWarnings.reviewInMoney',
     reviewInSourceTruncated: 'mnyWarnings.reviewInMoneyTruncated',
     singleFileOnly: 'toasts.mnySingleFileOnly',
+    completeVerificationExplainer: 'mnyComplete.verificationExplainer',
+    completeRowsNotImported: 'mnyComplete.rowsNotImported',
   },
   uploadFallbackErrorCode: 'mnyUnreadableDatabase',
   warningKey: (code) => `mnyWarnings.${code}`,

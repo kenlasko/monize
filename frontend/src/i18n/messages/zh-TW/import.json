@@ -544,6 +544,7 @@
     "allMatch": "全部 {count} 個帳戶均核對一致：每個餘額都與依 Money 檔案計算的結果相同。",
     "someDiffer": "{count} 個帳戶與依 Money 檔案計算的餘額不一致。下面標記的列顯示差額。",
     "someHoldingsDiffer": "所有餘額都已核對一致，但{count, plural, other {# 項持倉}}與 Money 檔案記錄的股數不符。下面標記的列顯示差額。",
+    "rowsNotImported": "檔案中有 {count, plural, other {# 筆交易}}未匯入，因此本次匯入不完整。具體是哪些請見下方說明。",
     "counts": {
       "accounts": "帳戶",
       "transactions": "交易",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "已依您的要求，在本次匯入前刪除原有資料。",
     "verificationHeading": "餘額驗證",
+    "verificationExplainer": "檔案中的數字是 Money 中每個帳戶自身登記簿的餘額，與 Monize 匯入的資料列分開加總。",
     "holdingsHeading": "持倉核對",
-    "holdingsExplainer": "Monize 目前持有的股數，與 Money 檔案記錄的未平倉稅務批次對照。Money 本身就以這些批次核對，因此是可信的數字。",
+    "holdingsExplainer": "Monize 目前持有的股數，與 Money 檔案記錄的未平倉稅務批次對照。Money 本身就以這些批次核對，因此是可信的數字。對於 Money 不保留批次的證券（例如定期存單或貨幣市場基金），則改為與檔案中的交易對照。",
     "table": {
       "account": "帳戶",
       "security": "證券",
@@ -571,7 +573,8 @@
       "lotShares": "Money 中的股數",
       "importedShares": "Monize 中的股數",
       "delta": "差額",
-      "check": "待核對"
+      "check": "待核對",
+      "unreadTrades": "未知：{count, plural, other {# 筆交易}}無法讀取"
     },
     "warningsHeading": "關於本次匯入的說明",
     "downloadReport": "下載報告",
@@ -637,7 +640,8 @@
       "payee": "收款人",
       "amount": "金額",
       "problem": "問題"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# 個帳戶}}最終的餘額將與依檔案計算的餘額不同。在查明原因之前請不要匯入。"
   },
   "mnyErrors": {
     "mnyImportFailed": "匯入過程中發生問題。沒有儲存任何內容 -- 您可以重試。",

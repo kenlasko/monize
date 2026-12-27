@@ -544,6 +544,7 @@
     "allMatch": "Cả {count} tài khoản đều khớp: mọi số dư trùng với số dư tính từ tệp Money của bạn.",
     "someDiffer": "{count} tài khoản không khớp với số dư tính từ tệp Money của bạn. Các dòng được đánh dấu bên dưới cho thấy khoảng lệch.",
     "someHoldingsDiffer": "Mọi số dư đều khớp, nhưng {count, plural, other {# khoản nắm giữ}} không khớp với số cổ phiếu ghi trong tệp Money của bạn. Các dòng được đánh dấu bên dưới cho thấy chênh lệch.",
+    "rowsNotImported": "{count, plural, other {# giao dịch}} trong tệp không được nhập, nên lần nhập này chưa đầy đủ. Các ghi chú bên dưới cho biết đó là giao dịch nào.",
     "counts": {
       "accounts": "Tài khoản",
       "transactions": "Giao dịch",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "Dữ liệu hiện có của bạn đã được xoá trước lần nhập này, theo yêu cầu.",
     "verificationHeading": "Kiểm tra số dư",
+    "verificationExplainer": "Con số từ tệp là số dư sổ đăng ký riêng của từng tài khoản trong Money, được cộng riêng với các dòng Monize đã nhập.",
     "holdingsHeading": "Đối chiếu nắm giữ",
-    "holdingsExplainer": "Số cổ phiếu Monize đang nắm giữ, so với các lô thuế còn mở ghi trong tệp Money của bạn. Chính Money cũng đối chiếu theo các lô đó, nên đây là con số đáng tin.",
+    "holdingsExplainer": "Số cổ phiếu Monize đang nắm giữ, so với các lô thuế còn mở ghi trong tệp Money của bạn. Chính Money cũng đối chiếu theo các lô đó, nên đây là con số đáng tin. Chứng khoán mà Money không lưu lô, chẳng hạn chứng chỉ tiền gửi hoặc quỹ thị trường tiền tệ, được so với các giao dịch trong tệp.",
     "table": {
       "account": "Tài khoản",
       "security": "Chứng khoán",
@@ -571,7 +573,8 @@
       "lotShares": "Cổ phiếu trong Money",
       "importedShares": "Cổ phiếu trong Monize",
       "delta": "Chênh lệch",
-      "check": "Cần kiểm tra"
+      "check": "Cần kiểm tra",
+      "unreadTrades": "Không rõ: không đọc được {count, plural, other {# giao dịch}}"
     },
     "warningsHeading": "Ghi chú về lần nhập này",
     "downloadReport": "Tải báo cáo",
@@ -637,7 +640,8 @@
       "payee": "Người nhận",
       "amount": "Số tiền",
       "problem": "Vấn đề"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# tài khoản}} sẽ có số dư khác với số dư tính từ tệp. Đừng nhập cho đến khi làm rõ được điều này."
   },
   "mnyErrors": {
     "mnyImportFailed": "Đã xảy ra lỗi khi nhập. Không có gì được lưu -- bạn có thể thử lại.",

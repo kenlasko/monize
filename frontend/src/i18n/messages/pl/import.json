@@ -544,6 +544,7 @@
     "allMatch": "Wszystkie konta ({count}) się zgadzają: każde saldo odpowiada wartości obliczonej z pliku Money.",
     "someDiffer": "Konta ({count}) nie zgadzają się z saldem obliczonym z pliku Money. Zaznaczone poniżej wiersze pokazują różnicę.",
     "someHoldingsDiffer": "Wszystkie salda się zgadzają, ale {count, plural, one {# pozycja nie zgadza się} few {# pozycje nie zgadzają się} many {# pozycji nie zgadza się} other {# pozycji nie zgadza się}} z udziałami zapisanymi w pliku Money. Zaznaczone niżej wiersze pokazują różnicę.",
+    "rowsNotImported": "{count, plural, one {# transakcja z pliku nie została zaimportowana} few {# transakcje z pliku nie zostały zaimportowane} many {# transakcji z pliku nie zostało zaimportowanych} other {# transakcji z pliku nie zostało zaimportowanych}}, więc ten import nie jest kompletny. Uwagi poniżej wskazują które.",
     "counts": {
       "accounts": "Konta",
       "transactions": "Transakcje",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "Twoje dotychczasowe dane zostały usunięte przed tym importem, zgodnie z prośbą.",
     "verificationHeading": "Weryfikacja sald",
+    "verificationExplainer": "Wartość z pliku to saldo własnego rejestru każdego konta w Money, zsumowane niezależnie od wierszy zaimportowanych przez Monize.",
     "holdingsHeading": "Weryfikacja pozycji",
-    "holdingsExplainer": "Udziały, które Monize ma teraz, wobec otwartych partii podatkowych zapisanych w pliku Money. Sam Money uzgadnia się względem tych partii, więc to one są wartością wiarygodną.",
+    "holdingsExplainer": "Udziały, które Monize ma teraz, wobec otwartych partii podatkowych zapisanych w pliku Money. Sam Money uzgadnia się względem tych partii, więc to one są wartością wiarygodną. Papier wartościowy, dla którego Money nie prowadzi partii, na przykład certyfikat depozytowy lub fundusz rynku pieniężnego, jest porównywany z transakcjami w pliku.",
     "table": {
       "account": "Konto",
       "security": "Papier wartościowy",
@@ -571,7 +573,8 @@
       "lotShares": "Udziały w Money",
       "importedShares": "Udziały w Monize",
       "delta": "Różnica",
-      "check": "Sprawdź"
+      "check": "Sprawdź",
+      "unreadTrades": "Nieznane: nie odczytano {count, plural, one {# transakcji} few {# transakcji} many {# transakcji} other {# transakcji}}"
     },
     "warningsHeading": "Uwagi dotyczące tego importu",
     "downloadReport": "Pobierz raport",
@@ -637,7 +640,8 @@
       "payee": "Odbiorca",
       "amount": "Kwota",
       "problem": "Problem"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, one {# konto miałoby} few {# konta miałyby} many {# kont miałoby} other {# kont miałoby}} saldo różniące się od obliczonego z pliku. Nie importuj, dopóki nie zostanie to wyjaśnione."
   },
   "mnyErrors": {
     "mnyImportFailed": "Coś poszło nie tak podczas importu. Nic nie zostało zapisane -- możesz spróbować ponownie.",

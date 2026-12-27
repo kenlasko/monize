@@ -544,6 +544,7 @@
     "allMatch": "Alle {count} Konten stimmen überein: jeder Saldo entspricht dem aus Ihrer Money-Datei berechneten Wert.",
     "someDiffer": "{count} Konten stimmen nicht mit dem aus Ihrer Money-Datei berechneten Saldo überein. Die unten markierten Zeilen zeigen die Differenz.",
     "someHoldingsDiffer": "Alle Salden stimmen überein, aber {count, plural, one {# Position stimmt} other {# Positionen stimmen}} nicht mit den in Ihrer Money-Datei erfassten Anteilen überein. Die unten markierten Zeilen zeigen die Differenz.",
+    "rowsNotImported": "{count, plural, one {# Transaktion aus der Datei wurde} other {# Transaktionen aus der Datei wurden}} nicht importiert, daher ist dieser Import nicht vollständig. Die Hinweise unten nennen die Einzelheiten.",
     "counts": {
       "accounts": "Konten",
       "transactions": "Transaktionen",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "Ihre bestehenden Daten wurden wie gewünscht vor diesem Import entfernt.",
     "verificationHeading": "Saldenprüfung",
+    "verificationExplainer": "Der Wert aus der Datei ist der Saldo des jeweiligen Kontoregisters in Money, getrennt von den von Monize importierten Zeilen berechnet.",
     "holdingsHeading": "Bestandsprüfung",
-    "holdingsExplainer": "Anteile, die Monize jetzt hält, verglichen mit den offenen Steuerlots Ihrer Money-Datei. Money gleicht selbst gegen diese Lots ab, daher sind sie der maßgebliche Wert.",
+    "holdingsExplainer": "Anteile, die Monize jetzt hält, verglichen mit den offenen Steuerlots Ihrer Money-Datei. Money gleicht selbst gegen diese Lots ab, daher sind sie der maßgebliche Wert. Ein Wertpapier, für das Money keine Lots führt, etwa ein Festgeld oder ein Geldmarktfonds, wird stattdessen mit den Transaktionen in der Datei verglichen.",
     "table": {
       "account": "Konto",
       "security": "Wertpapier",
@@ -571,7 +573,8 @@
       "lotShares": "Anteile in Money",
       "importedShares": "Anteile in Monize",
       "delta": "Differenz",
-      "check": "Prüfen"
+      "check": "Prüfen",
+      "unreadTrades": "Unbekannt: {count, plural, one {# Transaktion} other {# Transaktionen}} nicht lesbar"
     },
     "warningsHeading": "Hinweise zu diesem Import",
     "downloadReport": "Bericht herunterladen",
@@ -637,7 +640,8 @@
       "payee": "Zahlungsempfänger",
       "amount": "Betrag",
       "problem": "Problem"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, one {# Konto würde} other {# Konten würden}} mit einem Saldo enden, der vom aus der Datei berechneten abweicht. Importieren Sie erst, wenn das geklärt ist."
   },
   "mnyErrors": {
     "mnyImportFailed": "Beim Import ist etwas schiefgegangen. Es wurde nichts gespeichert -- Sie können es erneut versuchen.",

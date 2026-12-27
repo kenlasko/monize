@@ -544,6 +544,7 @@
     "allMatch": "[XX-All {count} accounts reconcile: every balance matches the one computed from your Money file.-XX]",
     "someDiffer": "[XX-{count} accounts do not match the balance computed from your Money file. The rows marked below show the difference.-XX]",
     "someHoldingsDiffer": "[XX-Every balance reconciles, but {count, plural, one {# holding does} other {# holdings do}} not match the shares recorded in your Money file. The rows marked below show the difference.-XX]",
+    "rowsNotImported": "[XX-{count, plural, one {# transaction in the file was} other {# transactions in the file were}} not imported, so this import is not complete. The notes below say which.-XX]",
     "counts": {
       "accounts": "[XX-Accounts-XX]",
       "transactions": "[XX-Transactions-XX]",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "[XX-Your existing data was removed before this import, as requested.-XX]",
     "verificationHeading": "[XX-Balance verification-XX]",
+    "verificationExplainer": "[XX-The file figure is the balance of each account's own register in Money, added up separately from the rows Monize imported.-XX]",
     "holdingsHeading": "[XX-Holdings verification-XX]",
-    "holdingsExplainer": "[XX-Shares Monize now holds, against the open tax lots your Money file records. Money reconciles against those lots itself, so they are the number to trust.-XX]",
+    "holdingsExplainer": "[XX-Shares Monize now holds, against the open tax lots your Money file records. Money reconciles against those lots itself, so they are the number to trust. A security Money keeps no lots for, such as a CD or a money market fund, is compared with the trades in the file instead.-XX]",
     "table": {
       "account": "[XX-Account-XX]",
       "security": "[XX-Security-XX]",
@@ -571,7 +573,8 @@
       "lotShares": "[XX-Shares in Money-XX]",
       "importedShares": "[XX-Shares in Monize-XX]",
       "delta": "[XX-Difference-XX]",
-      "check": "[XX-Check-XX]"
+      "check": "[XX-Check-XX]",
+      "unreadTrades": "[XX-Unknown: {count, plural, one {# trade} other {# trades}} could not be read-XX]"
     },
     "warningsHeading": "[XX-Notes about this import-XX]",
     "downloadReport": "[XX-Download report-XX]",
@@ -637,7 +640,8 @@
       "payee": "[XX-Payee-XX]",
       "amount": "[XX-Amount-XX]",
       "problem": "[XX-Problem-XX]"
-    }
+    },
+    "mappedBalanceDiffers": "[XX-{count, plural, one {# account would end} other {# accounts would end}} with a balance that differs from the one computed from the file. Do not import until this is explained.-XX]"
   },
   "mnyErrors": {
     "mnyImportFailed": "[XX-Something went wrong while importing. Nothing was saved -- you can try again.-XX]",

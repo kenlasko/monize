@@ -544,6 +544,7 @@
     "allMatch": "{count} hesabın tamamı tutuyor: her bakiye Money dosyanızdan hesaplanan değerle aynı.",
     "someDiffer": "{count} hesap, Money dosyanızdan hesaplanan bakiyeyle uyuşmuyor. Aşağıda işaretlenen satırlar farkı gösterir.",
     "someHoldingsDiffer": "Tüm bakiyeler tutuyor, ancak {count, plural, other {# pozisyon}} Money dosyanızda kayıtlı hisse adediyle uyuşmuyor. Aşağıda işaretlenen satırlar farkı gösterir.",
+    "rowsNotImported": "Dosyadaki {count, plural, other {# işlem}} içe aktarılmadı, bu nedenle bu içe aktarma tam değil. Hangileri olduğu aşağıdaki notlarda belirtilir.",
     "counts": {
       "accounts": "Hesaplar",
       "transactions": "İşlemler",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "Mevcut verileriniz, istediğiniz gibi bu içe aktarmadan önce kaldırıldı.",
     "verificationHeading": "Bakiye doğrulaması",
+    "verificationExplainer": "Dosyadaki değer, Money'deki her hesabın kendi kaydının bakiyesidir ve Monize'nin içe aktardığı satırlardan ayrı olarak toplanır.",
     "holdingsHeading": "Pozisyon doğrulaması",
-    "holdingsExplainer": "Monize'nin şu anda tuttuğu hisseler ile Money dosyanızdaki açık vergi lotları. Money'nin kendisi de bu lotlarla mutabakat yapar, dolayısıyla güvenilecek sayı onlardır.",
+    "holdingsExplainer": "Monize'nin şu anda tuttuğu hisseler ile Money dosyanızdaki açık vergi lotları. Money'nin kendisi de bu lotlarla mutabakat yapar, dolayısıyla güvenilecek sayı onlardır. Mevduat sertifikası veya para piyasası fonu gibi Money'nin lot tutmadığı bir menkul kıymet, bunun yerine dosyadaki işlemlerle karşılaştırılır.",
     "table": {
       "account": "Hesap",
       "security": "Menkul kıymet",
@@ -571,7 +573,8 @@
       "lotShares": "Money'deki hisse",
       "importedShares": "Monize'deki hisse",
       "delta": "Fark",
-      "check": "Kontrol et"
+      "check": "Kontrol et",
+      "unreadTrades": "Bilinmiyor: {count, plural, other {# işlem}} okunamadı"
     },
     "warningsHeading": "Bu içe aktarmayla ilgili notlar",
     "downloadReport": "Raporu indir",
@@ -637,7 +640,8 @@
       "payee": "Alacaklı",
       "amount": "Miktar",
       "problem": "Sorun"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# hesap}} dosyadan hesaplanandan farklı bir bakiyeyle sonuçlanacaktı. Bu açıklığa kavuşana kadar içe aktarmayın."
   },
   "mnyErrors": {
     "mnyImportFailed": "İçe aktarma sırasında bir şeyler ters gitti. Hiçbir şey kaydedilmedi -- yeniden denebilirsiniz.",
