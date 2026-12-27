@@ -61,6 +61,7 @@ After a successful restore, a **Restore Complete** dialog lists the number of re
 - Attachments whose files the backup did not carry intact (export a fresh backup once attachment storage is healthy)
 - AI providers restored without a usable API key (enter the key again in **Settings > AI Settings**)
 - Government bond holdings that could not be linked to their bond on this server, or whose series could not be fetched from the official source, with what to do for each
+- Investment entries imported by an old version of Monize whose cash side could not be repaired, each with its date, account and reason. Monize repairs these entries during the restore; one it cannot repair stays as the backup holds it, and editing it can count its cash twice. Delete the entry and any transaction it leaves in the cash account, then enter it again
 
 ![The Restore Complete dialog, with the number of records restored for each kind of data](images/backup-restore-summary.png)
 

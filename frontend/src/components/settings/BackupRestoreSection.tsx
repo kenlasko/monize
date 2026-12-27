@@ -26,6 +26,7 @@ import { RestoreRunOutcome, useRestoreRunTracking } from '@/hooks/useRestoreRunT
 import { getErrorMessage } from '@/lib/errors';
 import { getDateStringInTimezone, resolveTimezone } from '@/lib/utils';
 import { usePreferencesStore } from '@/store/preferencesStore';
+import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { downloadBlob } from '@/lib/download';
 import { User } from '@/types/auth';
@@ -72,6 +73,13 @@ const UNRECOVERED_SERIES_REASONS: ReadonlySet<string> = new Set([
   'refused',
   'rate-limited',
   'not-attempted',
+]);
+
+/** The reasons the server gives for an imported entry it left unrepaired. */
+const UNREPAIRED_CASH_ENTRY_REASONS: ReadonlySet<string> = new Set([
+  'attached',
+  'void',
+  'reconciled',
 ]);
 
 /** The `table.column` references the server reports as restored unlinked. */
@@ -140,6 +148,55 @@ function CurrencyKindMismatchNotice({
           })}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Investment entries an old import wrote whose cash side the restore left as
+ * the file stores it (issue #3318): which ones, why, and how to replace them,
+ * because editing one can count its cash twice.
+ */
+function UnrepairedCashEntriesNotice({
+  unrepaired,
+}: {
+  unrepaired: NonNullable<RestoreResult['unrepairedCashEntries']>;
+}) {
+  const t = useTranslations('settings.backupRestore');
+  const { formatDate } = useDateFormat();
+  const { count, entries } = unrepaired;
+  return (
+    <div className="mt-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-800 dark:text-amber-200">
+      <p>{t('restoreResult.unrepairedCashEntries', { count })}</p>
+      <ul className="mt-2 list-disc pl-5">
+        {entries.map((entry, index) => {
+          const values = {
+            date: formatDate(entry.transactionDate),
+            account: entry.accountName,
+            reason: t(
+              UNREPAIRED_CASH_ENTRY_REASONS.has(entry.reason)
+                ? `restoreResult.unrepairedCashEntryReason.${entry.reason}`
+                : 'restoreResult.unrepairedCashEntryReason.other',
+            ),
+          };
+          return (
+            <li key={index}>
+              {entry.symbol
+                ? t('restoreResult.unrepairedCashEntryWithSecurity', {
+                    ...values,
+                    symbol: entry.symbol,
+                  })
+                : t('restoreResult.unrepairedCashEntry', values)}
+            </li>
+          );
+        })}
+      </ul>
+      {count > entries.length && (
+        <p className="mt-2">
+          {t('restoreResult.unrepairedCashEntriesMore', { count: count - entries.length })}
+        </p>
+      )}
+      <p className="mt-2">{t('restoreResult.unrepairedCashEntriesAction')}</p>
     </div>
   );
 }
@@ -1101,6 +1158,10 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
               <CurrencyKindMismatchNotice
                 mismatches={restoreResult.currencyKindMismatches}
               />
+            )}
+
+            {!!restoreResult.unrepairedCashEntries?.count && (
+              <UnrepairedCashEntriesNotice unrepaired={restoreResult.unrepairedCashEntries} />
             )}
 
             <div className="mt-6 flex justify-end">

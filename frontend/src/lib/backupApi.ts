@@ -106,6 +106,22 @@ export interface RestoreResult {
     defaultCurrency: string | null;
   };
   /**
+   * Investment entries imported by an old version whose cash side the restore
+   * could not repair; editing one can count its cash twice. `reason` says why:
+   * `attached`, `void` or `reconciled`. The rows were written, so this stays
+   * outside `restored`. `entries` is capped by the server (50), so it can be
+   * shorter than `count`. Absent when none.
+   */
+  unrepairedCashEntries?: {
+    count: number;
+    entries: {
+      accountName: string;
+      transactionDate: string;
+      symbol: string | null;
+      reason: string;
+    }[];
+  };
+  /**
    * Grants, delegate favourites and net-worth exclusions on the restored
    * accounts: `kept` were written back, `notRestored` could not be (the account
    * is not in the file, or the delegation is gone). Outside `restored`. Absent
