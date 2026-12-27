@@ -4762,6 +4762,26 @@ export class TransactionsService {
         }
       }
 
+      // A split's new date is its transfer legs' too; resent lines were written
+      // at it above. Before the split's own row is written: a reconciled leg
+      // refuses the edit.
+      const movedTo = updateData.transactionDate?.slice(0, 10);
+      if (
+        locked.isSplit &&
+        !Array.isArray(splits) &&
+        movedTo !== undefined &&
+        movedTo !== locked.transactionDate
+      ) {
+        for (const affected of await this.splitService.moveTransferLegs(
+          m,
+          id,
+          userId,
+          movedTo,
+        )) {
+          counterpartAccountIds.add(affected);
+        }
+      }
+
       const transactionUpdateData: Partial<Transaction> = {};
 
       if ("accountId" in updateData)
@@ -4920,23 +4940,6 @@ export class TransactionsService {
       const newAccountId = savedTransaction.accountId;
       const newStatus = savedTransaction.status;
       const isVoid = newStatus === TransactionStatus.VOID;
-
-      // A split's new date is its transfer legs' too, before the status below
-      // reads them; resent lines were written at it above.
-      if (
-        savedTransaction.isSplit &&
-        !Array.isArray(splits) &&
-        savedTransaction.transactionDate !== oldTransactionDate
-      ) {
-        for (const affected of await this.splitService.moveTransferLegs(
-          m,
-          id,
-          userId,
-          savedTransaction.transactionDate,
-        )) {
-          counterpartAccountIds.add(affected);
-        }
-      }
 
       // A split parent's transfer children have their own counterpart rows in
       // other accounts. `parentStatus` reaches them when children are created or

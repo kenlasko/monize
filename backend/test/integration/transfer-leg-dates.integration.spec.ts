@@ -4,7 +4,11 @@ import { TransactionsService } from "@/transactions/transactions.service";
 import { TransactionTransferService } from "@/transactions/transaction-transfer.service";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { Account } from "@/accounts/entities/account.entity";
-import { Transaction } from "@/transactions/entities/transaction.entity";
+import {
+  Transaction,
+  TransactionStatus,
+} from "@/transactions/entities/transaction.entity";
+import { UserPreference } from "@/users/entities/user-preference.entity";
 import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
 import { addDaysYMD, todayYMD } from "@/common/date-utils";
 import { withUserContext } from "@/common/db/with-context";
@@ -57,6 +61,7 @@ describe("Editing a transfer whose legs hold different dates (integration)", () 
       "categories",
       "payees",
       "monthly_account_balances",
+      "user_preferences",
       "users",
     ]);
     userId = (await createTestUserDirect(db)).id;
@@ -329,6 +334,27 @@ describe("Editing a transfer whose legs hold different dates (integration)", () 
 
       await asUser(() => service.update(userId, id, { transactionDate: SENT }));
       expect(await balances()).toEqual([840, 100]);
+    });
+
+    it("refuses to move the split when its leg is reconciled and locked", async () => {
+      const id = await importedSplit();
+      const leg = await legOf(id);
+      await db.manager.update(Transaction, leg, {
+        status: TransactionStatus.RECONCILED,
+      });
+      await db.manager.save(UserPreference, {
+        userId,
+        lockReconciledTransactions: true,
+      });
+
+      await expect(
+        asUser(() =>
+          service.update(userId, id, { transactionDate: "2026-01-20" }),
+        ),
+      ).rejects.toThrow(/reconciled/i);
+
+      expect(await dateOf(id)).toBe(SENT);
+      expect(await dateOf(leg)).toBe(RECEIVED);
     });
 
     it("leaves the leg alone when an edit sends the split's date unchanged", async () => {
