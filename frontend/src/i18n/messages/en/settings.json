@@ -548,8 +548,8 @@
       "importMappings": "Import column mappings",
       "autoBackup": "Auto-backup settings"
     },
-    "priceHistoryLabel": "Include security price history",
-    "priceHistoryHint": "Off by default: a full price series matches public market data and can identify a masked ticker. Turn on only when the bug concerns prices or valuations.",
+    "priceHistoryLabel": "Include security price and split history",
+    "priceHistoryHint": "Off by default: a full price series, or the dates of its splits, matches public market data and can identify a masked ticker. Turn on only when the bug concerns prices, splits or valuations.",
     "accountsLabel": "Limit to specific accounts",
     "accountsHint": "Leave all unchecked to include every account. Picking a subset also pulls in the accounts and payees they reference.",
     "dateRangeLabel": "Date range (optional)",

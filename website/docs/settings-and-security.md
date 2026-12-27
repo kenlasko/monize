@@ -947,7 +947,7 @@ Options before generating:
 | Option | Description |
 |--------|-------------|
 | **What to include** | Investments, scheduled transactions, budgets, reports and projections, import column mappings, auto-backup settings |
-| **Include security price history** | Off by default -- a full price series matches public market data and can identify a masked ticker. Turn it on only when the bug concerns prices, splits or valuations. Each security's split history is included with it |
+| **Include security price and split history** | Off by default -- a full price series, or the dates of its splits, matches public market data and can identify a masked ticker. Turn it on only when the bug concerns prices, splits or valuations |
 | **Limit to specific accounts** | Leave everything unchecked to include every account. Picking a subset also pulls in the accounts and payees they reference. |
 | **Date range** | Optional. Opening balances are adjusted so the trimmed file still reconciles. |
 | **Amount multiplier** | Any non-integer greater than 1. **Regenerate** picks a new one. |
