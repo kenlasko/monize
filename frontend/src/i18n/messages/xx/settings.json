@@ -949,6 +949,18 @@
       "doneButton": "[XX-Done-XX]",
       "unlinkedBondSecuritiesList": "[XX-Affected securities: {symbols}.-XX]",
       "unlinkedBondSecuritiesMore": "[XX-and {count} more-XX]",
+      "unrepairedCashEntries": "[XX-{count, plural, one {# imported investment entry came back in an old format that could not be repaired} other {# imported investment entries came back in an old format that could not be repaired}}. If one was edited before, its cash may already be counted twice, and editing one now can do the same.-XX]",
+      "unrepairedCashEntry": "[XX-{date}, {account}: {reason}-XX]",
+      "unrepairedCashEntryWithSecurity": "[XX-{date}, {account}, {symbol}: {reason}-XX]",
+      "unrepairedCashEntriesMore": "[XX-and {count} more-XX]",
+      "unrepairedCashEntriesAction": "[XX-To fix one, delete the investment entry and any transaction it leaves in the cash account, then enter it again. Save any files attached to them first.-XX]",
+      "unrepairedCashEntryReason": {
+        "attached": "[XX-something is attached to the transaction the repair would remove-XX]",
+        "void": "[XX-the entry and its cash transaction disagree about being void-XX]",
+        "reconciled": "[XX-the repair would change a reconciled cash transaction-XX]",
+        "rate": "[XX-an edit recorded its cash without the original exchange rate-XX]",
+        "other": "[XX-unknown reason-XX]"
+      },
       "currencyKindMismatchAccounts": "[XX-{count, plural, one {# account came back with a currency whose kind does not match its type} other {# accounts came back with a currency whose kind does not match their type}}: a cryptocurrency account needs a cryptocurrency, and every other account needs a fiat currency. On this server the currency is of the other kind. Edit the account's currency, or the currency's kind on the Currencies page.-XX]",
       "currencyKindMismatchAccountsList": "[XX-Affected accounts: {names}.-XX]",
       "currencyKindMismatchSecurities": "[XX-{count, plural, one {# security is priced in a cryptocurrency} other {# securities are priced in a cryptocurrency}} on this server, and a security needs a fiat currency. Edit the security's currency, or the currency's kind on the Currencies page.-XX]",

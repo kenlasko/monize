@@ -940,6 +940,18 @@
       "doneButton": "Gereed",
       "unlinkedBondSecuritiesList": "Betrokken effecten: {symbols}.",
       "unlinkedBondSecuritiesMore": "en nog {count}",
+      "unrepairedCashEntries": "{count, plural, one {# geïmporteerde beleggingstransactie is teruggezet in een oude indeling die niet kon worden hersteld} other {# geïmporteerde beleggingstransacties zijn teruggezet in een oude indeling die niet kon worden hersteld}}. Als er een al eerder is bewerkt, wordt het geldbedrag mogelijk al dubbel geteld; er nu een bewerken kan hetzelfde effect hebben.",
+      "unrepairedCashEntry": "{date}, {account}: {reason}",
+      "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
+      "unrepairedCashEntriesMore": "en nog {count}",
+      "unrepairedCashEntriesAction": "Om er een te corrigeren, verwijdert u de beleggingstransactie en elke transactie die deze op de geldrekening achterlaat, en voert u deze opnieuw in. Sla eerst de bijgevoegde bestanden op.",
+      "unrepairedCashEntryReason": {
+        "attached": "er is iets gekoppeld aan de transactie die het herstel zou verwijderen",
+        "void": "de beleggingstransactie en de bijbehorende geldtransactie zijn niet allebei ongeldig",
+        "reconciled": "het herstel zou een afgestemde geldtransactie wijzigen",
+        "rate": "bij een bewerking is het geldbedrag zonder de oorspronkelijke wisselkoers vastgelegd",
+        "other": "onbekende reden"
+      },
       "currencyKindMismatchAccounts": "{count, plural, one {# rekening is teruggezet met een valuta waarvan de soort niet bij het rekeningtype past} other {# rekeningen zijn teruggezet met een valuta waarvan de soort niet bij het rekeningtype past}}: een cryptorekening heeft een cryptovaluta nodig en elke andere rekening een fiatvaluta. Op deze server is de valuta van de andere soort. Wijzig de valuta van de rekening, of de soort van de valuta op de pagina Valuta's.",
       "currencyKindMismatchAccountsList": "Betrokken rekeningen: {names}.",
       "currencyKindMismatchSecurities": "{count, plural, one {# effect is op deze server genoteerd in een cryptovaluta} other {# effecten zijn op deze server genoteerd in een cryptovaluta}}, terwijl een effect een fiatvaluta nodig heeft. Wijzig de valuta van het effect, of de soort van de valuta op de pagina Valuta's.",

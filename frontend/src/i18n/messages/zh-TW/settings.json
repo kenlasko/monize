@@ -940,6 +940,18 @@
       "doneButton": "完成",
       "unlinkedBondSecuritiesList": "受影響的證券:{symbols}。",
       "unlinkedBondSecuritiesMore": "以及另外 {count} 個",
+      "unrepairedCashEntries": "{count, plural, other {# 筆匯入的投資交易以無法修復的舊格式還原}}。如果其中某筆以前編輯過，其現金可能已被重複計算；現在編輯也可能造成同樣的結果。",
+      "unrepairedCashEntry": "{date}，{account}：{reason}",
+      "unrepairedCashEntryWithSecurity": "{date}，{account}，{symbol}：{reason}",
+      "unrepairedCashEntriesMore": "另有 {count} 個",
+      "unrepairedCashEntriesAction": "若要修正，請刪除該投資交易及其在現金帳戶中留下的所有交易，然後重新輸入。請先儲存附加的檔案。",
+      "unrepairedCashEntryReason": {
+        "attached": "修復將刪除的交易上附有其他內容",
+        "void": "投資交易與其現金交易只有一方已作廢",
+        "reconciled": "修復會變更一筆已對帳的現金交易",
+        "rate": "某次編輯記錄現金時未使用原始匯率",
+        "other": "原因不明"
+      },
       "currencyKindMismatchAccounts": "{count, plural, other {# 個帳戶還原時使用的貨幣類別與其帳戶類型不符}}：加密貨幣帳戶需要加密貨幣，其他帳戶需要法定貨幣，而在本伺服器上該貨幣屬於另一類別。請修改帳戶的貨幣，或在「貨幣」頁面修改該貨幣的類別。",
       "currencyKindMismatchAccountsList": "受影響的帳戶:{names}。",
       "currencyKindMismatchSecurities": "{count, plural, other {# 個證券}}在本伺服器上以加密貨幣計價，而證券需要法定貨幣。請修改證券的貨幣，或在「貨幣」頁面修改該貨幣的類別。",

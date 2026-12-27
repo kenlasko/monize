@@ -940,6 +940,18 @@
       "doneButton": "Gotowe",
       "unlinkedBondSecuritiesList": "Dotyczy papierów wartościowych: {symbols}.",
       "unlinkedBondSecuritiesMore": "i jeszcze {count}",
+      "unrepairedCashEntries": "{count, plural, one {# zaimportowana operacja inwestycyjna została przywrócona w starym formacie, którego nie udało się naprawić} few {# zaimportowane operacje inwestycyjne zostały przywrócone w starym formacie, którego nie udało się naprawić} many {# zaimportowanych operacji inwestycyjnych zostało przywróconych w starym formacie, którego nie udało się naprawić} other {# zaimportowanej operacji inwestycyjnej zostało przywrócone w starym formacie, którego nie udało się naprawić}}. Jeśli taka operacja była już edytowana, jej gotówka może być już policzona podwójnie, a edycja teraz może mieć ten sam skutek.",
+      "unrepairedCashEntry": "{date}, {account}: {reason}",
+      "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol}: {reason}",
+      "unrepairedCashEntriesMore": "oraz kolejne: {count}",
+      "unrepairedCashEntriesAction": "Aby to poprawić, usuń operację inwestycyjną i każdą transakcję, którą pozostawi na rachunku gotówkowym, a potem wprowadź ją ponownie. Najpierw zapisz załączone pliki.",
+      "unrepairedCashEntryReason": {
+        "attached": "do transakcji, którą naprawa by usunęła, coś jest dołączone",
+        "void": "tylko jedna z dwóch pozycji, operacja albo jej transakcja gotówkowa, jest anulowana",
+        "reconciled": "naprawa zmieniłaby uzgodnioną transakcję gotówkową",
+        "rate": "podczas edycji zapisano gotówkę bez pierwotnego kursu wymiany",
+        "other": "nieznana przyczyna"
+      },
       "currencyKindMismatchAccounts": "{count, plural, one {# konto zostało przywrócone z walutą, której rodzaj nie pasuje do jego typu} few {# konta zostały przywrócone z walutą, której rodzaj nie pasuje do ich typu} many {# kont zostało przywróconych z walutą, której rodzaj nie pasuje do ich typu} other {# konta zostało przywróconego z walutą, której rodzaj nie pasuje do ich typu}}: konto kryptowalutowe wymaga kryptowaluty, a każde inne konto waluty fiducjarnej. Na tym serwerze waluta jest drugiego rodzaju. Zmień walutę konta albo rodzaj waluty na stronie Waluty.",
       "currencyKindMismatchAccountsList": "Dotyczy kont: {names}.",
       "currencyKindMismatchSecurities": "{count, plural, one {# papier wartościowy jest wyceniany} few {# papiery wartościowe są wyceniane} many {# papierów wartościowych jest wycenianych} other {# papieru wartościowego jest wycenianego}} na tym serwerze w kryptowalucie, a papier wartościowy wymaga waluty fiducjarnej. Zmień walutę papieru wartościowego albo rodzaj waluty na stronie Waluty.",

@@ -3226,6 +3226,210 @@ describe("Backup export/restore round-trip (integration)", () => {
   });
 
   /**
+   * Issue #3318: a backup holding investment entries imported before #2436
+   * brings that format back, whatever its marker says: one taken after an older
+   * backup was restored carries a current marker and the old rows. The restore
+   * repairs them once the transfer links are back, and names what it left.
+   */
+  describe("imported investment entries in the format from before #2436", () => {
+    /**
+     * Exports a user holding one entry in the old format, one an edit doubled,
+     * and one doubled entry whose original cash row is reconciled.
+     */
+    async function exportedOldEntries(): Promise<Record<string, unknown>> {
+      const user = await createTestUserDirect(dataSource, {
+        email: `old-cash-legs-${randomUUID()}@example.com`,
+      });
+      await dataSource.query(
+        `INSERT INTO currencies (code, name, symbol, decimal_places)
+         VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+      );
+      const cash = randomUUID();
+      const brokerage = randomUUID();
+      const interest = randomUUID();
+      await dataSource.query(
+        `INSERT INTO accounts (id, user_id, account_type, account_sub_type,
+                               name, currency_code, opening_balance,
+                               current_balance)
+         VALUES ($1, $3, 'INVESTMENT', 'INVESTMENT_CASH', 'Broker - Cash',
+                 'USD', 0, 0),
+                ($2, $3, 'INVESTMENT', 'INVESTMENT_BROKERAGE', 'Broker',
+                 'USD', 0, 0)`,
+        [cash, brokerage, user.id],
+      );
+      await dataSource.query(
+        `UPDATE accounts SET linked_account_id =
+           CASE id WHEN $1::uuid THEN $2::uuid ELSE $1::uuid END
+         WHERE id IN ($1, $2)`,
+        [cash, brokerage],
+      );
+      await dataSource.query(
+        `INSERT INTO categories (id, user_id, name, category_type)
+         VALUES ($1, $2, 'Interest', 'income')`,
+        [interest, user.id],
+      );
+      const entry = async (
+        date: string,
+        named: { account: string; amount: number },
+        original: { status: string; category?: string },
+      ) => {
+        const namedId = randomUUID();
+        const originalId = randomUUID();
+        await dataSource.query(
+          `INSERT INTO transactions (id, user_id, account_id, transaction_date,
+                                     amount, currency_code, status, is_transfer,
+                                     category_id)
+           VALUES ($1, $3, $4, $5, $6, 'USD', 'UNRECONCILED', true, NULL),
+                  ($2, $3, $7, $5, 100, 'USD', $8, true, $9)`,
+          [
+            namedId,
+            originalId,
+            user.id,
+            named.account,
+            date,
+            named.amount,
+            cash,
+            original.status,
+            original.category ?? null,
+          ],
+        );
+        await dataSource.query(
+          `UPDATE transactions SET linked_transaction_id =
+             CASE id WHEN $1::uuid THEN $2::uuid ELSE $1::uuid END
+           WHERE id IN ($1, $2)`,
+          [namedId, originalId],
+        );
+        await dataSource.query(
+          `INSERT INTO investment_transactions
+             (user_id, account_id, transaction_id, action, transaction_date,
+              total_amount, status)
+           VALUES ($1, $2, $3, 'INTEREST', $4, 100, 'UNRECONCILED')`,
+          [user.id, brokerage, namedId, date],
+        );
+      };
+      await entry(
+        "2026-08-01",
+        { account: brokerage, amount: -100 },
+        { status: "UNRECONCILED", category: interest },
+      );
+      await entry(
+        "2026-08-02",
+        { account: cash, amount: 100 },
+        { status: "UNRECONCILED" },
+      );
+      await entry(
+        "2026-08-03",
+        { account: cash, amount: 100 },
+        { status: "RECONCILED" },
+      );
+      const { buffer } = await withUserContext(user.id, () =>
+        service.exportToBuffer(user.id),
+      );
+      return JSON.parse(gunzipSync(buffer).toString("utf-8"));
+    }
+
+    async function restored(doc: Record<string, unknown>) {
+      const target = await createTestUserDirect(dataSource, {
+        email: `old-cash-legs-target-${randomUUID()}@example.com`,
+      });
+      const result = await withUserContext(target.id, () =>
+        service.restoreData(target.id, {
+          compressedData: gzipSync(Buffer.from(JSON.stringify(doc))),
+          password: PASSWORD,
+        }),
+      );
+      const entries: Array<Record<string, unknown>> = await dataSource.query(
+        `SELECT TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS date,
+                a.name AS cash_account, t.is_transfer,
+                t.linked_transaction_id IS NOT NULL AS linked,
+                t.amount::float AS amount,
+                c.name AS income_category,
+                (SELECT count(*)::int FROM transactions o
+                  WHERE o.user_id = it.user_id
+                    AND o.transaction_date = it.transaction_date) AS cash_rows
+           FROM investment_transactions it
+           JOIN transactions t ON t.id = it.transaction_id
+           JOIN accounts a ON a.id = t.account_id
+           LEFT JOIN categories c ON c.id = it.income_category_id
+          WHERE it.user_id = $1
+          ORDER BY it.transaction_date`,
+        [target.id],
+      );
+      const balances: Array<{ name: string; balance: number }> =
+        await dataSource.query(
+          `SELECT name, current_balance::float AS balance FROM accounts
+            WHERE user_id = $1 ORDER BY name`,
+          [target.id],
+        );
+      return { result, entries, balances };
+    }
+
+    const REPAIRED = {
+      cash_account: "Broker - Cash",
+      is_transfer: false,
+      linked: false,
+      amount: 100,
+      cash_rows: 1,
+    };
+
+    it("repairs them from a file with a current marker, and names the one it left", async () => {
+      const doc = await exportedOldEntries();
+      const { result, entries, balances } = await restored({
+        ...doc,
+        producedBy: {
+          schemaMigration:
+            "20261226235838_heal_restored_investment_cash_legs.sql",
+        },
+      });
+
+      expect(entries).toEqual([
+        { date: "2026-08-01", income_category: "Interest", ...REPAIRED },
+        { date: "2026-08-02", income_category: null, ...REPAIRED },
+        {
+          date: "2026-08-03",
+          income_category: null,
+          cash_account: "Broker - Cash",
+          is_transfer: true,
+          linked: true,
+          amount: 100,
+          cash_rows: 2,
+        },
+      ]);
+      // One 100 per repaired entry, and both rows of the one left alone.
+      expect(balances).toEqual([
+        { name: "Broker", balance: 0 },
+        { name: "Broker - Cash", balance: 400 },
+      ]);
+      expect(result.unrepairedCashEntries).toEqual({
+        count: 1,
+        entries: [
+          {
+            accountName: "Broker",
+            transactionDate: "2026-08-03",
+            symbol: null,
+            reason: "reconciled",
+          },
+        ],
+      });
+    });
+
+    it("repairs them before the backfills of an older file, which read the cash row", async () => {
+      const {
+        producedBy: _p,
+        investment_transaction_charges: _c,
+        ...older
+      } = await exportedOldEntries();
+      const { entries } = await restored(older);
+
+      expect(entries[0]).toEqual({
+        date: "2026-08-01",
+        income_category: "Interest",
+        ...REPAIRED,
+      });
+    });
+  });
+
+  /**
    * Stored icons became Lucide names (20261204145327_lucide_icon_names.sql,
    * docs/specs/icon-library.md section 3). A backup whose marker
    * predates that migration carries the old hand-drawn names and the seeds'

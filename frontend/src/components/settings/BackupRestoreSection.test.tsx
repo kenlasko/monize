@@ -797,6 +797,47 @@ describe('BackupRestoreSection', () => {
       expect(screen.queryByText(/is a cryptocurrency on this server/)).not.toBeInTheDocument();
     });
 
+    it('names the imported entries it could not repair, why, and how to replace them', async () => {
+      await restoreWith({
+        message: 'Backup restored successfully',
+        restored: { accounts: 1 },
+        unrepairedCashEntries: {
+          count: 52,
+          entries: [
+            { accountName: 'Broker', transactionDate: '2026-08-14', symbol: 'ACME', reason: 'attached' },
+            { accountName: 'Broker', transactionDate: '2026-08-15', symbol: null, reason: 'reconciled' },
+            { accountName: 'Broker', transactionDate: '2026-08-16', symbol: null, reason: 'rate' },
+            { accountName: 'Broker', transactionDate: '2026-08-17', symbol: null, reason: 'later-reason' },
+          ],
+        },
+      });
+      expect(
+        screen.getByText(/52 imported investment entries came back in an old format/),
+      ).toHaveTextContent('its cash may already be counted twice, and editing one now can do the same.');
+      expect(
+        screen.getByText(/Broker, ACME: something is attached to the transaction the repair would remove/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Broker: the repair would change a reconciled cash transaction/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Broker: an edit recorded its cash without the original exchange rate/),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Broker: unknown reason/)).toBeInTheDocument();
+      expect(screen.getByText('and 48 more')).toBeInTheDocument();
+      expect(
+        screen.getByText(/delete the investment entry and any transaction it leaves in the cash account/),
+      ).toBeInTheDocument();
+    });
+
+    it('says nothing about imported entries when all were repaired', async () => {
+      await restoreWith({
+        message: 'Backup restored successfully',
+        restored: { accounts: 1 },
+      });
+      expect(screen.queryByText(/came back in an old format/)).not.toBeInTheDocument();
+    });
+
     it('says nothing about bond links when none were dropped', async () => {
       await restoreWith({
         message: 'Backup restored successfully',

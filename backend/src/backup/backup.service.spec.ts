@@ -2165,6 +2165,93 @@ describe("BackupService", () => {
         expect(mismatchRead?.[1]).toEqual([userId]);
       });
 
+      /**
+       * Issue #3318: the repair of the imported cash legs reads the transfer
+       * links Phase 3 puts back, and the older file's backfills read the cash
+       * rows it leaves, so the order is the behaviour.
+       */
+      it("repairs imported cash legs between the deferred links and the backfills, and reports what is left", async () => {
+        mockUserRepo.findOne.mockResolvedValue(mockUser);
+        (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+        const clean = await service.restoreData(
+          userId,
+          makeInput({ password: "test" }),
+        );
+        expect(clean).not.toHaveProperty("unrepairedCashEntries");
+
+        const entryId = "10000000-0000-4000-8000-000000000001";
+        mockQueryRunner.query.mockImplementation(
+          (sql: string, params?: unknown[]) => {
+            const text = String(sql);
+            if (text.includes("heal_imported_investment_cash_legs")) {
+              return Promise.resolve([
+                { investment_id: entryId, outcome: "attached" },
+              ]);
+            }
+            if (text.includes("AS account_name")) {
+              return Promise.resolve([
+                {
+                  id: entryId,
+                  account_name: "Broker",
+                  transaction_date: "2026-08-14",
+                  symbol: "ACME",
+                },
+              ]);
+            }
+            return mockQueryHandler(sql, params);
+          },
+        );
+        mockQueryRunner.query.mockClear();
+        const result = await service.restoreData(
+          userId,
+          makeInput({
+            password: "test",
+            data: {
+              ...validBackupData,
+              transactions: [
+                {
+                  id: "20000000-0000-4000-8000-000000000001",
+                  user_id: userId,
+                  linked_transaction_id: "20000000-0000-4000-8000-000000000002",
+                },
+                {
+                  id: "20000000-0000-4000-8000-000000000002",
+                  user_id: userId,
+                  linked_transaction_id: "20000000-0000-4000-8000-000000000001",
+                },
+              ],
+            },
+          }),
+        );
+
+        expect(result).toMatchObject({
+          unrepairedCashEntries: {
+            count: 1,
+            entries: [
+              {
+                accountName: "Broker",
+                transactionDate: "2026-08-14",
+                symbol: "ACME",
+                reason: "attached",
+              },
+            ],
+          },
+        });
+        const calls = mockQueryRunner.query.mock.calls.map(([sql]: [string]) =>
+          String(sql),
+        );
+        const at = (needle: string) =>
+          calls.findIndex((sql) => sql.includes(needle));
+        const links = at(
+          'UPDATE "transactions" SET "linked_transaction_id" = v.ref',
+        );
+        const repair = at("heal_imported_investment_cash_legs");
+        const backfill = at("backfill_investment_charge_lines");
+        expect(links).toBeGreaterThan(-1);
+        expect(repair).toBeGreaterThan(links);
+        expect(backfill).toBeGreaterThan(repair);
+      });
+
       it("keeps only the series of the user's own program after the restore, in the restore's transaction (INV-BOND-007)", async () => {
         mockUserRepo.findOne.mockResolvedValue(mockUser);
         (bcrypt.compare as jest.Mock).mockResolvedValue(true);

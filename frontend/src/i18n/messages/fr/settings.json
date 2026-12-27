@@ -940,6 +940,18 @@
       "doneButton": "Terminer",
       "unlinkedBondSecuritiesList": "Titres concernés : {symbols}.",
       "unlinkedBondSecuritiesMore": "et {count} de plus",
+      "unrepairedCashEntries": "{count, plural, one {# opération de placement importée a été restaurée dans un ancien format qui n'a pas pu être réparé} other {# opérations de placement importées ont été restaurées dans un ancien format qui n'a pas pu être réparé}}. Si l'une d'elles a déjà été modifiée, ses espèces sont peut-être déjà comptées deux fois, et en modifier une maintenant peut avoir le même effet.",
+      "unrepairedCashEntry": "{date}, {account} : {reason}",
+      "unrepairedCashEntryWithSecurity": "{date}, {account}, {symbol} : {reason}",
+      "unrepairedCashEntriesMore": "et {count} de plus",
+      "unrepairedCashEntriesAction": "Pour en corriger une, supprimez l'opération de placement et toute transaction qu'elle laisse dans le compte espèces, puis saisissez-la de nouveau. Enregistrez d'abord les fichiers joints.",
+      "unrepairedCashEntryReason": {
+        "attached": "quelque chose est joint à la transaction que la réparation supprimerait",
+        "void": "l'opération et sa transaction en espèces ne s'accordent pas sur leur annulation",
+        "reconciled": "la réparation modifierait une transaction en espèces rapprochée",
+        "rate": "une modification a enregistré ses espèces sans le taux de change d'origine",
+        "other": "motif inconnu"
+      },
       "currencyKindMismatchAccounts": "{count, plural, one {# compte a été restauré avec une devise dont le type ne correspond pas au sien} other {# comptes ont été restaurés avec une devise dont le type ne correspond pas au leur}} : un compte de cryptomonnaie demande une cryptomonnaie, et tout autre compte une devise fiduciaire. Sur ce serveur, la devise est de l'autre type. Modifiez la devise du compte, ou le type de la devise sur la page Devises.",
       "currencyKindMismatchAccountsList": "Comptes concernés : {names}.",
       "currencyKindMismatchSecurities": "{count, plural, one {# titre est coté dans une cryptomonnaie} other {# titres sont cotés dans une cryptomonnaie}} sur ce serveur, alors qu'un titre demande une devise fiduciaire. Modifiez la devise du titre, ou le type de la devise sur la page Devises.",

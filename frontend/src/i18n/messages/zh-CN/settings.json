@@ -940,6 +940,18 @@
       "doneButton": "完成",
       "unlinkedBondSecuritiesList": "受影响的证券:{symbols}。",
       "unlinkedBondSecuritiesMore": "以及另外 {count} 个",
+      "unrepairedCashEntries": "{count, plural, other {# 笔导入的投资交易以无法修复的旧格式恢复}}。如果其中某笔以前编辑过，其现金可能已被重复计算；现在编辑也可能造成同样的结果。",
+      "unrepairedCashEntry": "{date}，{account}：{reason}",
+      "unrepairedCashEntryWithSecurity": "{date}，{account}，{symbol}：{reason}",
+      "unrepairedCashEntriesMore": "另有 {count} 个",
+      "unrepairedCashEntriesAction": "要修正，请删除该投资交易及其在现金账户中留下的所有交易，然后重新录入。请先保存附加的文件。",
+      "unrepairedCashEntryReason": {
+        "attached": "修复将删除的交易上附有其他内容",
+        "void": "投资交易与其现金交易只有一方已作废",
+        "reconciled": "修复会更改一笔已对账的现金交易",
+        "rate": "某次编辑记录现金时未使用原始汇率",
+        "other": "原因未知"
+      },
       "currencyKindMismatchAccounts": "{count, plural, other {# 个账户恢复时使用的货币类别与其账户类型不符}}：加密货币账户需要加密货币，其他账户需要法定货币，而在本服务器上该货币属于另一类别。请修改账户的货币，或在“货币”页面修改该货币的类别。",
       "currencyKindMismatchAccountsList": "受影响的账户:{names}。",
       "currencyKindMismatchSecurities": "{count, plural, other {# 个证券}}在本服务器上以加密货币计价，而证券需要法定货币。请修改证券的货币，或在“货币”页面修改该货币的类别。",
