@@ -1017,16 +1017,15 @@ describe("InvestmentReportDataService", () => {
     // The reinvested dividend 110 + interest 5 + capital gain 7.
     expect(v.income).toBe(122);
     // ADD_SHARES joined shares of unknown cost: nothing measured against the
-    // basis is stated, but neither the window return nor the annualized one
-    // needs a basis.
+    // basis is stated, but the window return needs no basis.
     expect(v.costBasis).toBeNull();
     expect(v.averageCost).toBeNull();
     expect(v.gain).toBeNull();
     expect(v.gainPercent).toBeNull();
     expect(v.priceAppreciation).toBeNull();
     expect(v.totalReturnAllDates).toBeNull();
-    // -1,000, +5, +7, -200 (two shares at the 100 close), +1,560 on their dates.
-    expect(v.totalAnnualizedReturn).toBe(8.5246);
+    // The added shares are valued at a close, and a split followed them.
+    expect(v.totalAnnualizedReturn).toBeNull();
     expect(v.totalReturn3Year).not.toBeNull();
   });
 

@@ -140,7 +140,14 @@ describe("annualizedReturnPercent", () => {
     date: string,
     cash: number | null,
     over: Partial<PositionFlow> = {},
-  ): PositionFlow => ({ date, cash, shares: 0, quantityAfter: 10, ...over });
+  ): PositionFlow => ({
+    date,
+    cash,
+    shares: 0,
+    split: false,
+    quantityAfter: 10,
+    ...over,
+  });
 
   const rate = (
     flows: PositionFlow[],
@@ -185,6 +192,26 @@ describe("annualizedReturnPercent", () => {
     expect(rate(flows, 1210)).toBeNull();
     // A stored zero is not a price the shares moved at.
     expect(rate(flows, 1210, { closeOnOrBefore: () => 0 })).toBeNull();
+  });
+
+  it("is unknown when shares valued at a close are split afterwards", () => {
+    // 5 shares at 100, then 2-for-1; a restated close would read 50.
+    const added = flow("2021-01-01", 0, { shares: 5, quantityAfter: 5 });
+    const split = flow("2022-01-01", 0, { split: true });
+    const closeOnOrBefore = () => 50;
+    expect(rate([added, split], 500, { closeOnOrBefore })).toBeNull();
+    // Money states its own amount, and shares that came later are in today's.
+    expect(rate([flow("2021-01-01", -1000), split], 1210)).toBeCloseTo(10, 4);
+    expect(
+      rate(
+        [
+          flow("2020-12-01", 0, { split: true, quantityAfter: 0 }),
+          { ...added, shares: 10, quantityAfter: 10 },
+        ],
+        605,
+        { closeOnOrBefore },
+      ),
+    ).toBeCloseTo(10, 4);
   });
 
   it("starts at 30 days", () => {

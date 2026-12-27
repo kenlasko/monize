@@ -143,7 +143,7 @@ answers for one row what the portfolio's MWR answers for the whole.
 | `asOf` | plus `MV` |
 
 In a row that combines accounts, a transfer whose two legs are both in the row
-is no flow, and the quantity of rule 3 below is each account's own replay added
+is no flow, and the quantity of rule 4 below is each account's own replay added
 up, since a split is recorded per account. A position sold in full and bought again is one history: the time
 between holds no money and weighs nothing.
 
@@ -154,12 +154,16 @@ The column is `null`, never the old formula, when:
 1. there is no market value, or the position has no transactions;
 2. a flow cannot be valued (as section 4 rule 5, plus an exercise whose option
    basis is unknown, and a stored close of zero, which is no price);
-3. the transactions do not add up to the quantity the row values, because the
+3. shares valued at a close were split afterwards: they are counted as they
+   stood then, a stored close may be restated for the split, and the two are in
+   unknown units (as `splitInWindow`,
+   `docs/specs/investment-performance-report-period.md`);
+4. the transactions do not add up to the quantity the row values, because the
    other shares have no date they were paid for;
-4. the position was short at the end of any day: a short's money comes in before
+5. the position was short at the end of any day: a short's money comes in before
    it goes out, and the rate that solves it reads a gain as a loss;
-5. the first flow is under `MWR_MIN_ANNUALISED_WINDOW_DAYS` (30) before `asOf`;
-6. no single rate solves the schedule inside the solver's range (up to 1,000% a
+6. the first flow is under `MWR_MIN_ANNUALISED_WINDOW_DAYS` (30) before `asOf`;
+7. no single rate solves the schedule inside the solver's range (up to 1,000% a
    year).
 
 An unknown cost basis alone does not withhold it: the rate needs dated flows,

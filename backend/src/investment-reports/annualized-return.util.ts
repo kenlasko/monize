@@ -42,6 +42,8 @@ export interface PositionFlow {
    * own, valued at the close on or before the date.
    */
   shares: number;
+  /** Whether the row is a share split. */
+  split: boolean;
   /** The position's quantity once the row was applied. */
   quantityAfter: number;
 }
@@ -92,6 +94,7 @@ export function positionFlowOf(
     date: tx.transactionDate,
     cash,
     shares,
+    split: baseInvestmentAction(tx.action) === InvestmentAction.SPLIT,
     quantityAfter,
   });
   const quantity = Number(tx.quantity) || 0;
@@ -157,6 +160,14 @@ export function annualizedReturnPercent(input: {
   // Shares the flows do not account for have no date they were paid for.
   const replayed = flows[flows.length - 1].quantityAfter;
   if (Math.abs(replayed - quantity) >= HELD_QUANTITY_THRESHOLD) return null;
+
+  // Shares are counted as they stood on their date, and a stored close may be
+  // restated for a later split: across one, the two are in unknown units, as
+  // for a period's price change (`splitInWindow`).
+  const firstMove = flows.findIndex((flow) => flow.shares !== 0);
+  if (firstMove >= 0 && flows.slice(firstMove).some((flow) => flow.split)) {
+    return null;
+  }
 
   // Netted per day, as the solver reads them.
   const byDay = new Map<string, number[]>();
