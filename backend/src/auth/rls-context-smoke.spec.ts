@@ -59,11 +59,20 @@ describe("R7 modules RLS context smoke (real withScopedDb)", () => {
       find: jest.fn().mockResolvedValue([]),
       findOne: jest.fn().mockResolvedValue(null),
     };
-    const { dataSource } = createScopedDbMocks([
+    const { dataSource, manager } = createScopedDbMocks([
       [AutoBackupSettings, settingsRepo],
       [AutoBackupPolicyRow, policyRepo],
       [User, usersRepo],
     ]);
+    // Nothing is saved, so the policy's clock is read off the administrators'
+    // preference rows: other people's, which only the system context can see.
+    let ctxAtZoneRead: ReturnType<typeof getRequestContext>;
+    manager.query.mockImplementation((sql: string) => {
+      if (sql.includes("last_client_timezone")) {
+        ctxAtZoneRead = getRequestContext();
+      }
+      return Promise.resolve([]);
+    });
 
     const service = new AutoBackupService(
       dataSource as never,
@@ -84,6 +93,7 @@ describe("R7 modules RLS context smoke (real withScopedDb)", () => {
 
     await service.handleAutoBackupCron();
 
+    expect(ctxAtZoneRead).toMatchObject({ system: true });
     expect(settingsRepo.find).toHaveBeenCalled();
   });
 
