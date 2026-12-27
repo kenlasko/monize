@@ -169,9 +169,10 @@ rules in the same block set `grid-template-columns` and a single class would win
 alone. **A strip that is not a `.grid` has to be added to that selector as well as to the markup**;
 the class on its own is styled by nothing.
 
-The hero picture is cropped to the part that matters, and to a smaller part on a phone, where the
-whole screen would be unreadable. The numbers in the `.crop` rules are positions in the 1600x1000
-picture; check them after retaking `import-mny-verification`. In the viewer a wide picture keeps a
+Two pictures are cropped to the part that matters, because the whole screen would be unreadable on a
+phone: the dashboard at the top of the page (`.hero-art .desk`, on a phone only) and the balance check
+under "A Money file, start to finish" (`.crop`). The numbers in those rules are positions in the
+1600x1000 picture; check them after retaking `dashboard-overview` or `import-mny-verification`. In the viewer a wide picture keeps a
 readable height on a phone and pans sideways.
 
 `frontend/src/test/website-mobile-layout.test.ts` scans for the rest:

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Monize: self-hosted personal finance that actually balances</title>
-<meta name="description" content="Monize opens your Microsoft Money file, checks every balance against it, and keeps accounts, bills, budgets, investments and taxes in one ledger on your own machine. Free and open source.">
+<title>Monize: a self-hosted replacement for Microsoft Money and Quicken</title>
+<meta name="description" content="Replace Microsoft Money or Quicken with one free, open source program on your own PC, Mac or server: accounts, bills, budgets, investments, loans and taxes. Bring your history with you.">
 <meta name="theme-color" content="#070b16" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f4f7fd" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/svg+xml" href="assets/img/monize-logo.svg">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Monize">
-<meta property="og:title" content="Monize: self-hosted personal finance that actually balances">
-<meta property="og:description" content="Opens your Microsoft Money file and checks every balance against it. Accounts, bills, budgets, investments and taxes in one ledger, on your own machine. Free and open source.">
+<meta property="og:title" content="Monize: a self-hosted replacement for Microsoft Money and Quicken">
+<meta property="og:description" content="Accounts, bills, budgets, investments, loans and taxes in one program on your own PC, Mac or server. Free and open source. Bring your Money or Quicken history with you.">
 <meta property="og:url" content="https://monize.net/">
 <meta property="og:image" content="https://monize.net/docs/images/dashboard-overview.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -28,6 +28,14 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></symbol>
+  <symbol id="i-building-library" viewBox="0 0 24 24"><path d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z"/></symbol>
+  <symbol id="i-arrows-right-left" viewBox="0 0 24 24"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></symbol>
+  <symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z"/></symbol>
+  <symbol id="i-chart-pie" viewBox="0 0 24 24"><path d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z"/><path d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z"/></symbol>
+  <symbol id="i-arrow-trending-up" viewBox="0 0 24 24"><path d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941"/></symbol>
+  <symbol id="i-chart-bar" viewBox="0 0 24 24"><path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></symbol>
+  <symbol id="i-user-group" viewBox="0 0 24 24"><path d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></symbol>
 </svg>
 
@@ -50,24 +58,36 @@
 <section class="hero" id="top">
   <div class="wrap hero-grid">
     <div class="hero-copy-top">
-      <h1>Every dollar accounted for, on your own machine.</h1>
-      <p class="lede">Monize opens your Microsoft&nbsp;Money file, brings across the accounts, investments and scheduled bills in it, and checks every balance against the original. From there it is one ledger for all of it: bills, budgets, investments, taxes, even warranties.</p>
+      <h1>Replace Microsoft&nbsp;Money and Quicken.</h1>
+      <p class="lede">Accounts, bills, budgets, investments, loans and taxes in one program that runs on your own PC, Mac or server. Free and open source, with no subscription.</p>
     </div>
     <div class="hero-art">
-      <figure><a class="zoom crop" href="docs/images/import-mny-verification.png" data-zoom="hero" data-cap="After an import, Monize lists every account’s balance in the Money file beside its own."><picture><source media="(prefers-color-scheme: light)" srcset="docs/images/import-mny-verification.light.png"><img src="docs/images/import-mny-verification.png" width="1600" height="1000" alt="Monize’s report after importing a Money file: each account’s balance from the file beside the imported balance, with a difference of 0.00" fetchpriority="high"></picture><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg></a><figcaption>Monize’s own report after importing a sample Money file. The last column is the one that matters.</figcaption></figure>
+      <a class="zoom desk" href="docs/images/dashboard-overview.png" data-zoom="hero" data-cap="The dashboard: net worth at the top, then the widgets you choose."><picture><source media="(prefers-color-scheme: light)" srcset="docs/images/dashboard-overview.light.png"><img src="docs/images/dashboard-overview.png" width="1600" height="1000" alt="The Monize dashboard: net worth with its chart over a year, what makes it up month by month, and the bills coming up" fetchpriority="high"></picture><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg></a>
+      <a class="zoom hand" href="docs/images/transactions-phone-list.png" data-zoom="hero" data-cap="The same ledger on a phone."><picture><source media="(prefers-color-scheme: light)" srcset="docs/images/transactions-phone-list.light.png"><img src="docs/images/transactions-phone-list.png" width="780" height="1688" alt="The transaction register on a phone, one card for each transaction"></picture><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg></a>
     </div>
     <div class="hero-copy-bottom">
       <div class="row">
         <a class="btn primary big" href="https://demo.monize.net" target="_blank" rel="noopener">Live demo</a>
         <a class="btn big" href="#selfhost">Get Monize</a>
       </div>
-      <p class="tiny">The demo needs no sign-up. It resets every day at 4:00&nbsp;AM&nbsp;UTC, so click everything.</p>
+      <p class="tiny">The demo needs no sign-up and resets every day at 4:00&nbsp;AM&nbsp;UTC.</p>
       <ul class="facts">
-        <li><b>Free and open source.</b> No subscription, no paid tier.</li>
-        <li><b>Your data stays yours.</b> No Monize cloud, no telemetry.</li>
-        <li><b>Runs where you want it.</b> A Windows PC, a Mac or your own server.</li>
+        <li><b>Coming from Quicken?</b> Import a QIF export: accounts, splits, transfers, investments, categories and tags. <a href="/docs/importing-from-quicken">From Quicken</a></li>
+        <li><b>Coming from Microsoft&nbsp;Money?</b> Open the .mny file itself, and every balance is checked against it. <a href="/docs/importing-from-microsoft-money">From Money</a></li>
       </ul>
     </div>
+  </div>
+  <div class="wrap">
+    <ul class="does" aria-label="What Monize does">
+      <li><a href="#tour" data-tour="Accounts"><svg class="i" aria-hidden="true"><use href="#i-building-library"/></svg>Accounts</a></li>
+      <li><a href="#tour" data-tour="Transactions"><svg class="i" aria-hidden="true"><use href="#i-arrows-right-left"/></svg>Transactions</a></li>
+      <li><a href="#tour" data-tour="Bills &amp; Deposits"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg>Bills</a></li>
+      <li><a href="#tour" data-tour="Budgets"><svg class="i" aria-hidden="true"><use href="#i-chart-pie"/></svg>Budgets</a></li>
+      <li><a href="#tour" data-tour="Investments"><svg class="i" aria-hidden="true"><use href="#i-arrow-trending-up"/></svg>Investments</a></li>
+      <li><a href="#tour" data-tour="Reports"><svg class="i" aria-hidden="true"><use href="#i-chart-bar"/></svg>Reports</a></li>
+      <li><a href="#tour" data-tour="Shared expenses"><svg class="i" aria-hidden="true"><use href="#i-user-group"/></svg>Shared expenses</a></li>
+      <li><a href="#tour" data-tour="Warranties"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg>Warranties</a></li>
+    </ul>
   </div>
 </section>
 
@@ -89,7 +109,10 @@
       </table>
     </div>
     <div class="grid beside">
+        <div class="stack">
         <figure class="pad"><a class="zoom" href="docs/images/import-mny-bills.png" data-zoom="migrate" data-cap="Step 2: the scheduled bills found in the file. Untick the ones you have stopped paying."><picture><source media="(prefers-color-scheme: light)" srcset="docs/images/import-mny-bills.light.png"><img src="docs/images/import-mny-bills.png" width="1152" height="278" alt="The scheduled bills found in a Money file, each with its account, frequency, next due date and amount, and a box to untick" loading="lazy" decoding="async"></picture><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg></a><figcaption>Step 2: the scheduled bills found in the file. Untick the ones you have stopped paying.</figcaption></figure>
+        <figure><a class="zoom crop" href="docs/images/import-mny-verification.png" data-zoom="migrate" data-cap="After an import, Monize lists every account’s balance in the Money file beside its own."><picture><source media="(prefers-color-scheme: light)" srcset="docs/images/import-mny-verification.light.png"><img src="docs/images/import-mny-verification.png" width="1600" height="1000" alt="Monize’s report after importing a Money file: each account’s balance from the file beside the imported balance, with a difference of 0.00" loading="lazy" decoding="async"></picture><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg></a><figcaption>Step 4: Monize’s own report after importing a sample Money file. The last column is the one that matters.</figcaption></figure>
+        </div>
       <div>
         <h3>A Money file, start to finish</h3>
         <ol class="steps">
