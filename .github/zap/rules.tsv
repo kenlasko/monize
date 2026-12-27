@@ -53,3 +53,7 @@
 # their SHA-256 digests against the installed dependency files and rejects any
 # other executable/markup asset. The rule level remains unchanged.
 10027	IGNORE	(Information Disclosure - Suspicious Comments - reviewed service-worker and exact vendor-copy comments, pinned by public-scripts.guard.test.ts)
+# Informational only: ZAP recognised POST /api/v1/auth/login as a login request,
+# which it is. The rule exists to help configure ZAP's own authenticated scans
+# and reports no weakness in the endpoint.
+10111	IGNORE	(Authentication Request Identified - informational detection of the login endpoint, not a finding)
