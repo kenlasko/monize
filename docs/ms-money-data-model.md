@@ -618,7 +618,7 @@ identifies the whole family, and it is the only reliable handle on it.
 | `dPrice` | Price per unit |
 | `qty` | Quantity, always positive |
 | `amtCmn` | Commission |
-| `amtInt` | Accrued interest. On `act` 30 it is taken out of the gross `TRN.amt`; Money Plus can also store a Redeem CD/Bond activity as `act` 2 with `TRN.amt` already equal to proceeds. Both become a REDEEM with a linked INTEREST transaction (`docs/specs/redemption-accrued-interest.md`). |
+| `amtInt` | Accrued interest. On `act` 30 it is taken out of the gross `TRN.amt`; Money Plus can also store it on an `act` 2 row, where `TRN.amt` is proceeds if the paired cash row is a split leg (a CD redemption) and the gross payout if it is a plain row (a bond sale). All become a REDEEM with a linked INTEREST transaction (`docs/specs/redemption-accrued-interest.md`). |
 
 ## TRN_SPLIT (split children)
 

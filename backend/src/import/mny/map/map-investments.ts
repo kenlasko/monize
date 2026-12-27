@@ -171,6 +171,8 @@ interface Context {
    * `TRN_XFER`. Only those move cash in Money (`cashLinkedHandles`).
    */
   readonly cashLinkedHandles: ReadonlySet<number>;
+  /** `TRN.htrn` of every row paired with a leg of a split (`splitPaidHandles`). */
+  readonly splitPaidHandles: ReadonlySet<number>;
 }
 
 /**
@@ -191,6 +193,25 @@ function cashLinkedHandles(input: MapInvestmentsInput): Set<number> {
     if (transfer.to !== null) linked.add(transfer.to);
   }
   return linked;
+}
+
+/**
+ * The rows whose cash Money holds as one leg of a split.
+ *
+ * It is what tells the two ways Money Plus stores a sale with accrued interest
+ * apart. A CD redemption's cash is a split of principal and interest, and its
+ * `TRN.amt` is the principal leg. A bond sale's cash is one plain row, and its
+ * `TRN.amt` is that whole payout, interest included.
+ */
+function splitPaidHandles(input: MapInvestmentsInput): Set<number> {
+  const legs = new Set(input.transactions.splits.map((split) => split.child));
+  const paid = new Set<number>();
+  for (const { from, to } of input.transactions.transfers) {
+    if (from === null || to === null) continue;
+    if (legs.has(from)) paid.add(to);
+    if (legs.has(to)) paid.add(from);
+  }
+  return paid;
 }
 
 function rateKey(from: string, to: string, date: string): string {
@@ -250,9 +271,10 @@ function indexDetails(
  *
  * `TRN.amt` is Money's own figure and wins where it has one: recomputing from
  * quantity and price would disagree with what Money shows. On `act` 30 it is
- * the gross cash figure including accrued interest; on Money Plus's
- * SELL-shaped redemption variant it is proceeds and the split parent carries
- * the gross payout. The sign is discarded and taken from the action instead,
+ * the gross cash figure including accrued interest. On Money Plus's
+ * SELL-shaped redemption it is gross too when one plain row holds the cash, and
+ * proceeds when the cash is a split, whose parent carries the gross payout
+ * (`splitPaidHandles`). The sign is discarded and taken from the action instead,
  * which is the same rule that governs quantity.
  *
  * Accrued interest included in the row amount is taken back out: it is income,
@@ -590,7 +612,9 @@ function mapOne(
     price,
     commission,
     accruedInterest,
-    supportsAccruedInterest(action),
+    supportsAccruedInterest(action) ||
+      (context.cashLinkedHandles.has(handle) &&
+        !context.splitPaidHandles.has(handle)),
   );
   // A distribution the row gives no amount for, whose commission is above
   // the shares times the price, would deposit a negative net: charges above
@@ -864,6 +888,7 @@ function buildContext(input: MapInvestmentsInput): Context {
     warnings: [],
     journalIds: moneyJournalIds(input.transactions.transactions),
     cashLinkedHandles: cashLinkedHandles(input),
+    splitPaidHandles: splitPaidHandles(input),
   };
 }
 

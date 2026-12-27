@@ -110,11 +110,8 @@ describe("the Money Plus regression file against Money's own reports", () => {
         trade.quantity,
       ].join(" | "),
     );
-  const tradeNoted = (memo: string) =>
-    parsed.investments.transactions.find(
-      (trade) => trade.handle !== null && trade.description === memo,
-    );
 
+  const usd1 = "TESTE Invest USD 1 (Cash)";
   const moneyTotal = (account: string) =>
     sumMoney(
       register
@@ -157,15 +154,36 @@ describe("the Money Plus regression file against Money's own reports", () => {
     expect([...importedRows].sort()).toEqual([...expected].sort());
   });
 
-  describe("known defects", () => {
-    const usd1 = "TESTE Invest USD 1 (Cash)";
-    const bondSalePaid = register.find(
-      (row) => row.date === "2024-04-30" && row.account === usd1,
-    )?.amount;
+  // Money pays a CD's interest as its own split leg and a bond sale's inside
+  // the one cash row, and both arrive once (issue #1238).
+  it.each([
+    ["BND-02", usd1, 98.97, 8.72, 107.69],
+    ["CD-08", "TESTE Banco USD 1", 118.14, 4.56, 122.7],
+    ["CD-09", "TESTE Banco USD 1", 215.41, 5.61, 221.02],
+  ])("pays %s into %s once", (memo, account, proceeds, interest, paid) => {
+    const trade = parsed.investments.transactions.find(
+      (entry) =>
+        entry.handle !== null &&
+        entry.description === memo &&
+        entry.action === InvestmentAction.REDEEM,
+    );
 
+    expect(trade).toMatchObject({
+      totalAmount: proceeds,
+      accruedInterest: interest,
+      cashAmount: paid,
+    });
+    expect(register).toContainEqual({
+      date: trade?.transactionDate,
+      account,
+      amount: paid,
+    });
+  });
+
+  describe("known defects", () => {
     // Plain, so a failure below is the import's and not a misread report.
     it("states Money's side of each", () => {
-      expect([moneyTotal(usd1), bondSalePaid]).toEqual([42262.78, 107.69]);
+      expect(moneyTotal(usd1)).toBe(42262.78);
       expect(
         reported
           .filter((row) => SKIPPED_MEMOS.includes(row.memo))
@@ -178,18 +196,12 @@ describe("the Money Plus regression file against Money's own reports", () => {
         "Reinvest Mid-Term CG Dist",
         ...Array<string>(6).fill("Return of Capital"),
       ]);
-      expect(tradeNoted("BND-02")).toBeDefined();
       expect(importedBalance(usd1)).toBeDefined();
     });
 
-    // V185 below debits cash it was never paid into, and BND-02 adds 8.72.
+    // V185 below debits cash it was never paid into.
     it.failing("ends TESTE Invest USD 1 at Money's cash", () => {
       expect(importedBalance(usd1)).toBe(moneyTotal(usd1));
-    });
-
-    // Issue #1238: the row's 107.69 already holds the 8.72 of accrued interest.
-    it.failing("pays BND-02 the 107.69 Money's register shows", () => {
-      expect(tradeNoted("BND-02")?.cashAmount).toBe(bondSalePaid);
     });
 
     it.failing.each(SKIPPED_MEMOS)("imports %s", (memo) => {

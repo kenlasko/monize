@@ -861,6 +861,13 @@ describe("mapInvestments", () => {
                 amount: -1234.56,
               }),
             ],
+            // The cash: a parent of 1,240.00 over a principal leg paired with
+            // the redemption and an interest leg of 5.44.
+            transfers: [mnyTransfer({ from: 1, to: 2 })],
+            splits: [
+              mnySplit({ child: 2, parent: 3, position: 0 }),
+              mnySplit({ child: 4, parent: 3, position: 1 }),
+            ],
           }),
           investments: investmentData({
             investmentDetails: [
@@ -888,6 +895,56 @@ describe("mapInvestments", () => {
         cashAmount: 0,
       });
     });
+
+    // Issue #1238, row BND-02 of sample-moneyplus-regression.mny: 11.07 x 10
+    // less 11.73 is 98.97, and Money's one cash row of 107.69 holds the 8.72.
+    it.each([
+      ["from", mnyTransfer({ from: 1, to: 2 })],
+      ["to", mnyTransfer({ from: 2, to: 1 })],
+    ])(
+      "takes amtInt out of a SELL whose cash is one plain row (trade on %s)",
+      (_side, transfer) => {
+        const result = mapInvestments(
+          input({
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.SELL,
+                  amount: -107.69,
+                }),
+              ],
+              transfers: [transfer],
+            }),
+            investments: investmentData({
+              investmentDetails: [
+                mnyInvestmentDetail({
+                  transaction: 1,
+                  quantity: 11.07,
+                  price: 10,
+                  commission: 11.73,
+                  interest: 8.72,
+                }),
+              ],
+            }),
+          }),
+        );
+
+        expect(result.transactions).toHaveLength(2);
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.REDEEM,
+          accruedInterest: 8.72,
+          commission: 11.73,
+          totalAmount: 98.97,
+          cashAmount: 107.69,
+        });
+        expect(result.transactions[1]).toMatchObject({
+          action: InvestmentAction.INTEREST,
+          totalAmount: 8.72,
+          cashAmount: 0,
+        });
+      },
+    );
 
     it("leaves accrued interest on a non-disposal alone", () => {
       // Money records amtInt on other detail rows too, but no other action
