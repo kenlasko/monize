@@ -640,6 +640,10 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM security_documents WHERE user_id = $1",
     },
     {
+      key: "security_splits",
+      sql: "SELECT * FROM security_splits WHERE user_id = $1",
+    },
+    {
       key: "holdings",
       sql: `SELECT h.* FROM holdings h
             JOIN accounts a ON h.account_id = a.id

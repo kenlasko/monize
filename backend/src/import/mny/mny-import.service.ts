@@ -79,6 +79,7 @@ import {
   writeTransactions,
 } from "./writers/write-transactions";
 import { writeInvestments, writeSecurities } from "./writers/write-investments";
+import { writeSecuritySplits } from "./writers/write-security-splits";
 import { applyImportRules } from "./writers/apply-import-rules";
 import {
   writePayeeExtras,
@@ -855,6 +856,12 @@ export class MnyImportService {
       const securities = mergeKmySecurities(
         kmy,
         await writeSecurities(manager, userId, file.securities.securities),
+      );
+      await writeSecuritySplits(
+        manager,
+        userId,
+        file.investments.securitySplits ?? [],
+        securities.idByHandle,
       );
       const investments = await writeInvestments(manager, userId, {
         transactions: file.investments.transactions,

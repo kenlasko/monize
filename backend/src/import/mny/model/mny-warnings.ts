@@ -94,9 +94,9 @@ export const MNY_WARNING_CODES = [
   /** An investment row in an account that is not an investment account. */
   "investmentAccountMismatch",
   /**
-   * The file records a stock split that changes a share count, and the import
-   * did not apply it -- because Money does not apply it either. See
-   * `reportUnappliedSplits`.
+   * A Money Plus file records a stock split that changes a share count, and the
+   * import did not apply it -- because Money does not apply it either. It is in
+   * the security's split history. See `mapSecuritySplits`.
    */
   "securitySplitNotApplied",
   /** LOT-derived open shares and the action replay disagree for a holding. */

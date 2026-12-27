@@ -6,6 +6,7 @@ import { Holding } from "./entities/holding.entity";
 import { InvestmentTransaction } from "./entities/investment-transaction.entity";
 import { SecurityPrice } from "./entities/security-price.entity";
 import { SecurityDocument } from "./entities/security-document.entity";
+import { SecuritySplit } from "./entities/security-split.entity";
 import { MarketIndexPrice } from "./entities/market-index-price.entity";
 import { MarketIndexSync } from "./entities/market-index-sync.entity";
 import { Account } from "../accounts/entities/account.entity";
@@ -35,6 +36,7 @@ import { DailyMovementService } from "./daily-movement.service";
 import { PortfolioCalculationService } from "./portfolio-calculation.service";
 import { SecurityDetailService } from "./security-detail.service";
 import { SecurityDocumentsService } from "./security-documents.service";
+import { SecuritySplitsService } from "./security-splits.service";
 import { SecurityNewsService } from "./security-news.service";
 import { SectorWeightingService } from "./sector-weighting.service";
 import { MarketIndexService } from "./market-index.service";
@@ -62,6 +64,7 @@ import { BondsModule } from "../bonds/bonds.module";
       InvestmentTransaction,
       SecurityPrice,
       SecurityDocument,
+      SecuritySplit,
       MarketIndexPrice,
       MarketIndexSync,
       Account,
@@ -106,6 +109,7 @@ import { BondsModule } from "../bonds/bonds.module";
     DailyMovementService,
     SecurityDetailService,
     SecurityDocumentsService,
+    SecuritySplitsService,
     SecurityNewsService,
     SectorWeightingService,
     MarketIndexService,

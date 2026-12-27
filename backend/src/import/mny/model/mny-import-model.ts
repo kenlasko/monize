@@ -653,7 +653,22 @@ export interface MappedInvestments {
    * neither the file nor `MnyMarketRates` had a rate for it.
    */
   readonly rateGaps: readonly MnyRateGap[];
+  /**
+   * The splits the file records, for each security's split history
+   * (`map/security-splits.ts`). Absent: none, a source that records a split
+   * as a transaction (KMyMoney).
+   */
+  readonly securitySplits?: readonly MappedSecuritySplit[];
   readonly warnings: readonly MnyWarning[];
+}
+
+/** One `SEC_SPLIT` row, as an entry of its security's split history. */
+export interface MappedSecuritySplit {
+  /** `SEC.hsec`. */
+  readonly securityHandle: number;
+  readonly splitDate: string;
+  readonly newShares: number;
+  readonly oldShares: number;
 }
 
 /**

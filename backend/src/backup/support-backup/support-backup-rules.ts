@@ -513,6 +513,18 @@ export const RULES: Record<string, TableRules> = {
     created_at: keep,
     updated_at: keep,
   },
+  // A public fact about the security, as its kept prices are.
+  security_splits: {
+    id: keep,
+    user_id: keep,
+    security_id: keep,
+    split_date: keep,
+    new_shares: keep,
+    old_shares: keep,
+    source: keep,
+    created_at: keep,
+    updated_at: keep,
+  },
   holdings: {
     id: keep,
     account_id: keep,

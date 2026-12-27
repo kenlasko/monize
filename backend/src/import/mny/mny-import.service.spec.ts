@@ -31,6 +31,7 @@ import {
   writeTransactions,
 } from "./writers/write-transactions";
 import { writeInvestments, writeSecurities } from "./writers/write-investments";
+import { writeSecuritySplits } from "./writers/write-security-splits";
 import {
   writeExchangeRates,
   writeSecurityPrices,
@@ -80,6 +81,10 @@ jest.mock("./writers/write-transactions", () => ({
 jest.mock("./writers/write-investments", () => ({
   writeSecurities: jest.fn(),
   writeInvestments: jest.fn(),
+}));
+
+jest.mock("./writers/write-security-splits", () => ({
+  writeSecuritySplits: jest.fn(),
 }));
 
 jest.mock("./writers/write-prices", () => ({
@@ -1564,6 +1569,13 @@ describe("MnyImportService", () => {
       expect(input.categoryIdByHandle.get(10)).toBe("category-1");
       expect(input.payeeIdByHandle.get(5)).toBe("payee-1");
       expect(input.symbolByHandle.get(20)).toBe("VOO");
+      // The file's splits go to the securities the import wrote.
+      expect(writeSecuritySplits).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.any(String),
+        [],
+        input.securityIdByHandle,
+      );
     });
 
     // Holdings come only from the canonical rebuild, on the import

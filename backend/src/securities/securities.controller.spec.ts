@@ -7,6 +7,7 @@ import { MsnFinanceService } from "./msn-finance.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import { SecurityDetailService } from "./security-detail.service";
 import { SecurityDocumentsService } from "./security-documents.service";
+import { SecuritySplitsService } from "./security-splits.service";
 import { SecurityNewsService } from "./security-news.service";
 import { SectorWeightingService } from "./sector-weighting.service";
 import { EmployeeOptionsService } from "./employee-options.service";
@@ -17,6 +18,7 @@ describe("SecuritiesController", () => {
   let securityPriceService: Record<string, jest.Mock>;
   let securityDetailService: Record<string, jest.Mock>;
   let securityDocumentsService: Record<string, jest.Mock>;
+  let securitySplitsService: Record<string, jest.Mock>;
   let securityNewsService: Record<string, jest.Mock>;
   let msnFinanceService: Record<string, jest.Mock>;
   let netWorthService: Record<string, jest.Mock>;
@@ -78,6 +80,12 @@ describe("SecuritiesController", () => {
       getNews: jest.fn(),
       getThumbnail: jest.fn(),
     };
+    securitySplitsService = {
+      findAll: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      remove: jest.fn(),
+    };
     securityDocumentsService = {
       findAll: jest.fn(),
       create: jest.fn(),
@@ -126,6 +134,7 @@ describe("SecuritiesController", () => {
           provide: SecurityDocumentsService,
           useValue: securityDocumentsService,
         },
+        { provide: SecuritySplitsService, useValue: securitySplitsService },
         { provide: SecurityNewsService, useValue: securityNewsService },
         { provide: NetWorthService, useValue: netWorthService },
         { provide: SectorWeightingService, useValue: sectorWeightingService },
@@ -425,6 +434,42 @@ describe("SecuritiesController", () => {
         expect(res.status).toHaveBeenCalledWith(404);
         expect(res.set).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe("split history", () => {
+    const req = { user: { id: "user-1" } };
+    const dto = { splitDate: "2022-07-18", newShares: 20, oldShares: 1 };
+
+    it("passes the caller, the security and the split through", async () => {
+      const splits = [{ id: "split-1" }];
+      securitySplitsService.findAll.mockResolvedValue(splits);
+
+      expect(await controller.listSplits(req, "sec-1")).toBe(splits);
+      await controller.createSplit(req, "sec-1", dto);
+      await controller.updateSplit(req, "sec-1", "split-1", { newShares: 3 });
+      await controller.removeSplit(req, "sec-1", "split-1");
+
+      expect(securitySplitsService.findAll).toHaveBeenCalledWith(
+        "user-1",
+        "sec-1",
+      );
+      expect(securitySplitsService.create).toHaveBeenCalledWith(
+        "user-1",
+        "sec-1",
+        dto,
+      );
+      expect(securitySplitsService.update).toHaveBeenCalledWith(
+        "user-1",
+        "sec-1",
+        "split-1",
+        { newShares: 3 },
+      );
+      expect(securitySplitsService.remove).toHaveBeenCalledWith(
+        "user-1",
+        "sec-1",
+        "split-1",
+      );
     });
   });
 

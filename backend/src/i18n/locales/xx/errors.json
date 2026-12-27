@@ -951,6 +951,8 @@
     "symbolCharacters": "[XX-Symbol must contain only letters, digits, dots, or dashes-XX]",
     "noUpdateFields": "[XX-Provide at least one field to change.-XX]",
     "documentNotFound": "[XX-Document not found-XX]",
+    "splitNotFound": "[XX-Split not found-XX]",
+    "splitDateTaken": "[XX-The split history already has a split on this date. Edit that one instead.-XX]",
     "selectionNotFound": "[XX-One or more of the selected securities could not be found-XX]",
     "comparisonSelectionEmpty": "[XX-Select at least one security or market index to compare-XX]",
     "exchangeRateNotPositive": "[XX-Exchange rate must be greater than zero-XX]",

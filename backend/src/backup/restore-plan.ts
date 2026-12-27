@@ -223,6 +223,11 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "securityDocuments",
     scopeToUser: true,
   },
+  {
+    table: "security_splits",
+    countKey: "securitySplits",
+    scopeToUser: true,
+  },
   { table: "holdings", countKey: "holdings", scopeToUser: false },
   { table: "security_tags", countKey: "securityTags", scopeToUser: false },
   { table: "transactions", countKey: "transactions", scopeToUser: true },
