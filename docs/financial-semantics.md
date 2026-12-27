@@ -107,7 +107,7 @@ leg's date for the same reason: committing it unchanged must move nothing.
 A replaced split set writes its transfer legs again. A line that continues a
 recorded one keeps the date that leg held (`readSplitLegDates`,
 `carrySplitLegDates`), unless the edit moves the split itself, which moves its
-legs with it.
+legs with it, also when it does not resend the lines (`moveTransferLegs`).
 
 ### Status must move on both legs or neither
 

@@ -54,10 +54,11 @@ describe("QIF transfers dated differently by their two accounts (integration)", 
     userId = (await createTestUserDirect(db)).id;
   });
 
-  type Name = "Checking" | "Visa" | "Broker";
+  type Name = "Checking" | "Visa" | "Savings" | "Broker";
   const TYPES: Record<Name, string> = {
     Checking: "Bank",
     Visa: "CCard",
+    Savings: "Bank",
     Broker: "Invst",
   };
   const record = (...lines: string[]) => [...lines, "^", ""].join("\n");
@@ -284,28 +285,36 @@ describe("QIF transfers dated differently by their two accounts (integration)", 
         "$-40.00",
       );
 
-    it("matches a split's total before a row that only one line equals", async () => {
-      // The +50 has no other side in the file.
-      await importFile(
-        ...ordered([
-          block("Checking", mergedSplit(10)),
-          block(
-            "Visa",
-            transfer(10, 90, "Checking"),
-            transfer(15, 50, "Checking"),
-          ),
-        ]),
-      );
+    it.each([
+      ["on another day", 15],
+      ["on the same day", 10],
+    ])(
+      "matches a split's total before a row that only one line equals, %s",
+      async (_when, day) => {
+        // The +50 has no other side in the file.
+        await importFile(
+          ...ordered([
+            block("Checking", mergedSplit(10)),
+            block(
+              "Visa",
+              transfer(10, 90, "Checking"),
+              transfer(day, 50, "Checking"),
+            ),
+          ]),
+        );
 
-      expect(await ledger()).toEqual([
-        "Checking 10 -100",
-        "Visa 10 40",
-        "Visa 10 50",
-        "Checking 15 -50",
-        "Visa 15 50",
-      ]);
-      expect(await balances()).toEqual({ Checking: -150, Visa: 140 });
-    });
+        expect((await ledger()).sort()).toEqual(
+          [
+            "Checking 10 -100",
+            `Checking ${day} -50`,
+            "Visa 10 40",
+            "Visa 10 50",
+            `Visa ${day} 50`,
+          ].sort(),
+        );
+        expect(await balances()).toEqual({ Checking: -150, Visa: 140 });
+      },
+    );
 
     it.each([
       ["sent on another day", 12],
@@ -334,6 +343,65 @@ describe("QIF transfers dated differently by their two accounts (integration)", 
         expect(await balances()).toEqual({ Checking: -190, Visa: 180 });
       },
     );
+
+    it("keeps a transfer that equals a split whose lines have rows of their own", async () => {
+      await importFile(
+        ...ordered([
+          block("Checking", mergedSplit(10), transfer(10, -90, "Visa")),
+          block(
+            "Visa",
+            ...[50, 40, 90].map((amount) => transfer(12, amount, "Checking")),
+          ),
+        ]),
+      );
+
+      expect(await ledger()).toEqual([
+        "Checking 10 -100",
+        "Checking 10 -90",
+        "Visa 12 40",
+        "Visa 12 50",
+        "Visa 12 90",
+      ]);
+      expect(await balances()).toEqual({ Checking: -190, Visa: 180 });
+    });
+
+    it("finds the total of one split in each account it paid", async () => {
+      await importFile(
+        ...ordered([
+          block(
+            "Checking",
+            record(
+              "D1/10'24",
+              "T-150.00",
+              "LFood",
+              "SFood",
+              "$-10.00",
+              ...[
+                ["Visa", 50],
+                ["Visa", 40],
+                ["Savings", 30],
+                ["Savings", 20],
+              ].flatMap(([name, amount]) => [`S[${name}]`, `$-${amount}.00`]),
+            ),
+          ),
+          block("Visa", transfer(12, 90, "Checking")),
+          block("Savings", transfer(11, 50, "Checking")),
+        ]),
+      );
+
+      expect(await ledger()).toEqual([
+        "Checking 10 -150",
+        "Savings 11 20",
+        "Savings 11 30",
+        "Visa 12 40",
+        "Visa 12 50",
+      ]);
+      expect(await balances()).toEqual({
+        Checking: -150,
+        Savings: 50,
+        Visa: 90,
+      });
+    });
 
     it("keeps a transfer that arrives with a split's line of the same amount", async () => {
       await importFile(

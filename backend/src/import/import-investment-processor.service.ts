@@ -56,7 +56,10 @@ import {
   isQifCashTransfer,
   qifCashTransferAmount,
 } from "./qif-cash-transfer-action";
-import { transferAccountIdOf } from "./import-transfer-dedupe";
+import {
+  transferAccountIdOf,
+  withoutLegsInTotals,
+} from "./import-transfer-dedupe";
 import {
   CashLeg,
   settleCrossCurrencyTransfer,
@@ -626,18 +629,24 @@ export class ImportInvestmentProcessorService {
     // this import block, and only skip when the seen count does not exceed
     // the existing count.
     if (transferAccountId) {
-      const existingCount = await ctx.manager
-        .createQueryBuilder(Transaction, "t")
-        .innerJoin(Transaction, "linked", "t.linked_transaction_id = linked.id")
-        .where("t.user_id = :userId", { userId: ctx.userId })
-        .andWhere("t.account_id = :accountId", { accountId: cashAccountId })
-        .andWhere("t.is_transfer = true")
-        .andWhere("t.transaction_date = :date", { date: qifTx.date })
-        .andWhere("t.amount = :amount", { amount: cashAmount })
-        .andWhere("linked.account_id = :linkedAccountId", {
-          linkedAccountId: transferAccountId,
-        })
-        .getCount();
+      const existingCount = await withoutLegsInTotals(
+        ctx,
+        ctx.manager
+          .createQueryBuilder(Transaction, "t")
+          .innerJoin(
+            Transaction,
+            "linked",
+            "t.linked_transaction_id = linked.id",
+          )
+          .where("t.user_id = :userId", { userId: ctx.userId })
+          .andWhere("t.account_id = :accountId", { accountId: cashAccountId })
+          .andWhere("t.is_transfer = true")
+          .andWhere("t.transaction_date = :date", { date: qifTx.date })
+          .andWhere("t.amount = :amount", { amount: cashAmount })
+          .andWhere("linked.account_id = :linkedAccountId", {
+            linkedAccountId: transferAccountId,
+          }),
+      ).getCount();
 
       // Always count every QIF entry with this signature, including ones where
       // existingCount is zero (i.e. a fresh import where this QIF entry itself

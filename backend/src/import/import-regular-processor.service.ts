@@ -32,6 +32,7 @@ import {
   countTransferTurn,
   isDuplicateTransfer,
   isQuickenMergedSplitTransfer,
+  settleSplitLeg,
 } from "./import-transfer-dedupe";
 import {
   confirmProvisionalLeg,
@@ -644,6 +645,12 @@ export class ImportRegularProcessorService {
     );
     const linkedAmount = leg.amount;
     const linkedDate = otherLegDate(ctx, split, qifTx.date);
+    const settle = (id: string) =>
+      settleSplitLeg(ctx, split, {
+        id,
+        parentId: savedTx.id,
+        accountId: splitTransferAccountId,
+      });
 
     // Check for existing linked transaction
     // Exclude transactions already linked to the current transaction (savedTx)
@@ -656,6 +663,7 @@ export class ImportRegularProcessorService {
     // The placeholder stands for this row, so it is dated like it: two
     // transfers of one amount can leave on different days and arrive on one,
     // and the leg found on that day may be the other one's.
+    // A line stated in the row of a total has no placeholder of its own.
     const existingLinkedTx = await ctx.manager
       .createQueryBuilder(Transaction, "t")
       .leftJoin(
@@ -672,7 +680,9 @@ export class ImportRegularProcessorService {
       .andWhere("t.amount = :amount", { amount: linkedAmount })
       .andWhere("t.is_transfer = true")
       .andWhere(
-        "(t.linked_transaction_id IS NULL OR placeholder.id IS NOT NULL)",
+        ctx.transferPairing?.receivedAsTotal.has(split)
+          ? "t.linked_transaction_id IS NULL"
+          : "(t.linked_transaction_id IS NULL OR placeholder.id IS NOT NULL)",
       )
       .getOne();
 
@@ -683,6 +693,7 @@ export class ImportRegularProcessorService {
         savedSplit,
         existingLinkedTx,
       );
+      settle(existingLinkedTx.id);
       return;
     }
 
@@ -723,6 +734,7 @@ export class ImportRegularProcessorService {
           leg.decimals,
         );
       }
+      settle(pendingTransfer.id);
       return;
     }
 
@@ -749,6 +761,7 @@ export class ImportRegularProcessorService {
     });
 
     const savedLinkedSplitTx = await ctx.manager.save(linkedSplitTx);
+    settle(savedLinkedSplitTx.id);
 
     await ctx.manager.update(TransactionSplit, savedSplit.id, {
       linkedTransactionId: savedLinkedSplitTx.id,

@@ -140,8 +140,10 @@ describe("pairFileTransfers", () => {
     ].join("\n");
 
   type Block = ReturnType<typeof block>;
-  const pair = (blocks: Block[], currencies = inUsd) =>
+  const pairing = (blocks: Block[], currencies = inUsd) =>
     pairFileTransfers(blocks, accountMap, currencies);
+  const pair = (blocks: Block[], currencies = inUsd) =>
+    pairing(blocks, currencies).partnerDates;
   /** Each row of `rows` as "own date > other leg's date". */
   const dated = (rows: QifTransaction[], dates: ReturnType<typeof pair>) =>
     rows.map((r) => `${r.date} > ${dates.get(r) ?? "none"}`);
@@ -365,7 +367,12 @@ describe("pairFileTransfers", () => {
 describe("otherLegDate", () => {
   it("is the partner's date, and the row's own without one", () => {
     const line = {};
-    const ctx = { transferPartnerDates: new Map([[line, day(12)]]) };
+    const ctx = {
+      transferPairing: {
+        partnerDates: new Map([[line, day(12)]]),
+        receivedAsTotal: new Set<object>(),
+      },
+    };
     expect(otherLegDate(ctx, line, day(10))).toBe(day(12));
     expect(otherLegDate(ctx, {}, day(10))).toBe(day(10));
     expect(otherLegDate({}, line, day(10))).toBe(day(10));

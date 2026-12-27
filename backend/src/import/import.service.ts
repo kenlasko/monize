@@ -82,6 +82,11 @@ import { ImportEntityCreatorService } from "./import-entity-creator.service";
 import { ImportPostProcessingService } from "./import-post-processing.service";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
 import { indexInvestmentTransfers } from "./investment-transfer-match";
+import {
+  newSettledSplitLegs,
+  splitTotalKey,
+  type SettledSplitLegs,
+} from "./import-transfer-dedupe";
 import { pairFileTransfers } from "./qif-transfer-pairing";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
 import { orderByDateStable } from "../common/date-order.util";
@@ -523,10 +528,10 @@ export class ImportService {
           accountMap,
         );
 
-        const mergedSplitParents = new Set<string>();
+        const settledSplitLegs = newSettledSplitLegs();
         // Each account dates its own side of a transfer, so the two sides are
         // paired before the first row is written (issue #3336).
-        const transferPartnerDates = pairFileTransfers(
+        const transferPairing = pairFileTransfers(
           result.accountBlocks.flatMap((block) => {
             const accountId = accountNameToId.get(block.accountName);
             return accountId
@@ -623,8 +628,8 @@ export class ImportService {
             heldExternalIds: new Map(),
             importRules,
             investmentTransfers,
-            transferPartnerDates,
-            mergedSplitParents,
+            transferPairing,
+            settledSplitLegs,
           };
 
           // The parse left these records out; the result names them.
@@ -738,7 +743,7 @@ export class ImportService {
           affectedAccountIds,
           importStartTime,
           importResult,
-          mergedSplitParents,
+          settledSplitLegs,
         );
       });
     } catch (error) {
@@ -2208,9 +2213,9 @@ export class ImportService {
    * This handles the case where the merged transfer was imported before its
    * split counterparts (i.e., the receiving account block appeared first in
    * the QIF file). The isDuplicateTransfer check in ImportRegularProcessorService
-   * handles the reverse order, and adds the splits it found the merged row of
-   * to `mergedSplitParents`: each split has one, so an equal transfer beside it
-   * is kept.
+   * handles the reverse order. A split whose total is settled
+   * (`SettledSplitLegs`) has no merged row left to find, so an equal transfer
+   * beside it is kept.
    */
   private async cleanupMergedSplitTransfers(
     manager: EntityManager,
@@ -2218,7 +2223,7 @@ export class ImportService {
     affectedAccountIds: Set<string>,
     importStartTime: Date,
     importResult: ImportResultDto,
-    mergedSplitParents: Set<string>,
+    settled: SettledSplitLegs,
   ): Promise<void> {
     if (affectedAccountIds.size === 0) return;
 
@@ -2307,7 +2312,10 @@ export class ImportService {
         .groupBy("parent.id")
         .getRawMany();
       const splitGroups = sameDateSplits.filter(
-        (group) => !mergedSplitParents.has(group.parentId),
+        (group) =>
+          !settled.totals.has(
+            splitTotalKey(group.parentId, candidate.account_id),
+          ),
       );
 
       let matched = false;
@@ -2374,7 +2382,9 @@ export class ImportService {
           ]);
           mergedCount++;
           matched = true;
-          mergedSplitParents.add(group.parentId);
+          settled.totals.add(
+            splitTotalKey(group.parentId, candidate.account_id),
+          );
 
           this.logger.log(
             `Deleted Quicken merged split transfer: ${candidate.amount} on ${candidate.transaction_date} ` +

@@ -25,6 +25,7 @@ import {
 import {
   carrySplitLegDates,
   readSplitLegDates,
+  transferDateMove,
   type SplitLegDate,
 } from "./transfer-leg-dates";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
@@ -1118,6 +1119,52 @@ export class TransactionSplitService {
     }
 
     return affectedAccountIds;
+  }
+
+  /**
+   * Move a split's transfer legs to the date the split was moved to, for an
+   * edit that does not resend its lines (`createSplits` dates the legs of one
+   * that does). Returns their accounts, whose derived state the caller
+   * invalidates after the commit.
+   */
+  async moveTransferLegs(
+    m: EntityManager,
+    transactionId: string,
+    userId: string,
+    transactionDate: string,
+  ): Promise<Set<string>> {
+    const lines = await m.getRepository(TransactionSplit).find({
+      where: { transactionId },
+      select: ["id", "transferAccountId", "linkedTransactionId"],
+    });
+    const legIds = lines
+      .filter((line) => line.transferAccountId)
+      .map((line) => line.linkedTransactionId)
+      .filter((id): id is string => id !== null);
+    if (legIds.length === 0) return new Set();
+    const locked = await lockTransactionRows(m, legIds, userId);
+    const legs = [...locked.values()].filter(
+      (leg) => leg.transactionDate !== transactionDate,
+    );
+    await assertReconciledRowsMutable(m, userId, legs);
+    for (const leg of legs) {
+      await m.update(Transaction, leg.id, { transactionDate });
+    }
+    // Sorted: the lock order of every account-balance writer.
+    const accountIds = [...new Set(legs.map((leg) => leg.accountId))].sort();
+    for (const accountId of accountIds) {
+      const { anyFuture } = transferDateMove(
+        legs.filter((leg) => leg.accountId === accountId),
+        transactionDate,
+      );
+      if (anyFuture) {
+        await this.accountsService.recalculateCurrentBalance(userId, accountId);
+      } else {
+        // The balance is unchanged; its monthly snapshots are not.
+        await this.accountsService.touchAccount(userId, accountId);
+      }
+    }
+    return new Set(accountIds);
   }
 
   /**

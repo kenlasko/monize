@@ -47,11 +47,13 @@ export interface TransferPairingBlock {
   readonly rows: readonly QifTransaction[];
 }
 
-/**
- * The date the other account states for a transfer, by the row or split line
- * that names it. One with no other side in the file is absent.
- */
-export type TransferPartnerDates = ReadonlyMap<object, string>;
+/** What the file's transfers were paired to, by the rows and split lines naming them. */
+export interface TransferPairing {
+  /** The date the other account states; one with no other side is absent. */
+  readonly partnerDates: ReadonlyMap<object, string>;
+  /** The split lines the other account states as one row of their total. */
+  readonly receivedAsTotal: ReadonlySet<object>;
+}
 
 /** One side of a transfer, as one account's block states it. */
 interface TransferSide {
@@ -73,11 +75,11 @@ interface TransferGroup {
 
 /** The date the leg in the other account of `line`'s transfer is written at. */
 export function otherLegDate(
-  ctx: Pick<ImportContext, "transferPartnerDates">,
+  ctx: Pick<ImportContext, "transferPairing">,
   line: object,
   ownDate: string,
 ): string {
-  return ctx.transferPartnerDates?.get(line) ?? ownDate;
+  return ctx.transferPairing?.partnerDates.get(line) ?? ownDate;
 }
 
 /**
@@ -96,7 +98,7 @@ export function pairFileTransfers(
   blocks: readonly TransferPairingBlock[],
   accountMap: ImportContext["accountMap"],
   currencyByAccount: ReadonlyMap<string, string>,
-): TransferPartnerDates {
+): TransferPairing {
   const inOneCurrency = (side: TransferSide) =>
     currencyByAccount.get(side.accountId) ===
     currencyByAccount.get(side.otherAccountId);
@@ -122,7 +124,9 @@ export function pairFileTransfers(
     }
     const settled = receivedAsTotal.size;
     pairTotals(receivedAsTotal, totals.filter(isOpen), plain.filter(isOpen));
-    if (receivedAsTotal.size === settled) return partnerDates;
+    if (receivedAsTotal.size === settled) {
+      return { partnerDates, receivedAsTotal: new Set(receivedAsTotal.keys()) };
+    }
   }
 }
 

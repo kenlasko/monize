@@ -311,6 +311,39 @@ describe("Editing a transfer whose legs hold different dates (integration)", () 
       expect(await balances()).toEqual([840, 0]);
     });
 
+    it("moves the leg with the split when only the date is sent", async () => {
+      const id = await importedSplit();
+
+      await asUser(() =>
+        service.update(userId, id, { transactionDate: "2026-01-20" }),
+      );
+      expect(await dateOf(await legOf(id))).toBe("2026-01-20");
+      expect(await balances()).toEqual([840, 100]);
+
+      const tomorrow = addDaysYMD(todayYMD(), 1);
+      await asUser(() =>
+        service.update(userId, id, { transactionDate: tomorrow }),
+      );
+      expect(await dateOf(await legOf(id))).toBe(tomorrow);
+      expect(await balances()).toEqual([1000, 0]);
+
+      await asUser(() => service.update(userId, id, { transactionDate: SENT }));
+      expect(await balances()).toEqual([840, 100]);
+    });
+
+    it("leaves the leg alone when an edit sends the split's date unchanged", async () => {
+      const id = await importedSplit();
+
+      await asUser(() =>
+        service.update(userId, id, {
+          transactionDate: SENT,
+          description: "note",
+        }),
+      );
+
+      expect(await dateOf(await legOf(id))).toBe(RECEIVED);
+    });
+
     it("moves the leg with the split when the split's date changes", async () => {
       const id = await importedSplit();
 
