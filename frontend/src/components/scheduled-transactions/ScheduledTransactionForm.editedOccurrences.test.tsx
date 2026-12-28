@@ -144,6 +144,7 @@ describe('ScheduledTransactionForm: occurrences edited on their own', () => {
     vi.clearAllMocks();
     vi.mocked(accountsApi.getAll).mockResolvedValue([main] as never);
     update().mockResolvedValue({} as never);
+    vi.mocked(scheduledTransactionsApi.getOverrides).mockResolvedValue(monthly.futureOverrides);
   });
 
   it('saves without asking when the change passes no edited occurrence by', async () => {
@@ -209,9 +210,8 @@ describe('ScheduledTransactionForm: occurrences edited on their own', () => {
     expect(update().mock.calls[0][1]).not.toHaveProperty('removeOverrideIds');
   });
 
-  it('reads the edits where the row came without them', async () => {
-    vi.mocked(scheduledTransactionsApi.getOverrides).mockResolvedValue(monthly.futureOverrides);
-    await renderForm({ ...monthly, futureOverrides: undefined });
+  it('names an edit made elsewhere since the page loaded its rows', async () => {
+    await renderForm({ ...monthly, futureOverrides: [] });
     await editAmount();
     await save();
     expect(scheduledTransactionsApi.getOverrides).toHaveBeenCalledWith('sched-1');
@@ -220,13 +220,12 @@ describe('ScheduledTransactionForm: occurrences edited on their own', () => {
 
   it('saves nothing, and says why, until the edits can be read', async () => {
     vi.mocked(scheduledTransactionsApi.getOverrides).mockRejectedValueOnce(new Error('down'));
-    await renderForm({ ...monthly, futureOverrides: undefined });
+    await renderForm();
     await editAmount();
     await save();
     expect(toast.error).toHaveBeenCalledWith('Failed to load the edited occurrences, so nothing was saved');
     expect(update()).not.toHaveBeenCalled();
 
-    vi.mocked(scheduledTransactionsApi.getOverrides).mockResolvedValue(monthly.futureOverrides);
     await save();
     expect(dialog()).toBeInTheDocument();
   });

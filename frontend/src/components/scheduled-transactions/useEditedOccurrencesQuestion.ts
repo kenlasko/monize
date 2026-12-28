@@ -19,15 +19,14 @@ const logger = createLogger('EditedOccurrences');
 export type EditedOccurrencesAnswer = 'back' | { removeOverrideIds?: string[] };
 
 /**
- * The schedule's edited occurrences: the list read carries the upcoming ones,
- * the single-bill read does not, so they are fetched there. `null` when that
- * failed, never an empty list: a new pattern deletes the edits it leaves off
- * the schedule, so the save waits until they can be named.
+ * The schedule's edited occurrences as they are now, never the page's copy: one
+ * edited on another device since would be deleted by a new pattern without
+ * being named. `null` when the read failed, never an empty list, for the same
+ * reason: the save waits until they can be named.
  */
-async function readOverrides(schedule: ScheduledTransaction): Promise<ScheduledTransactionOverride[] | null> {
-  if (schedule.futureOverrides) return schedule.futureOverrides;
+async function readOverrides(scheduleId: string): Promise<ScheduledTransactionOverride[] | null> {
   try {
-    return await scheduledTransactionsApi.getOverrides(schedule.id);
+    return await scheduledTransactionsApi.getOverrides(scheduleId);
   } catch (error) {
     logger.error('Failed to load the edited occurrences:', error);
     return null;
@@ -52,7 +51,7 @@ export function useEditedOccurrencesQuestion(
 
   const ask = async (payload: OccurrenceTemplate & EditedSchedule): Promise<EditedOccurrencesAnswer> => {
     if (!schedule) return {};
-    const overrides = await readOverrides(schedule);
+    const overrides = await readOverrides(schedule.id);
     if (!overrides) {
       toast.error(t('form.editedOccurrences.loadFailed'));
       return 'back';

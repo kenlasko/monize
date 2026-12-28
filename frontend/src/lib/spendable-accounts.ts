@@ -1,6 +1,7 @@
 import type { Account, AccountType } from '@/types/account';
 
-const SPENDABLE_TYPES: ReadonlySet<AccountType> = new Set<AccountType>(['CHEQUING', 'SAVINGS', 'CASH']);
+/** The account types bills and loan payments are paid from. */
+export const SPENDABLE_ACCOUNT_TYPES: ReadonlySet<AccountType> = new Set<AccountType>(['CHEQUING', 'SAVINGS', 'CASH']);
 
 /**
  * Whether bills can be paid out of this account: an open chequing, savings or
@@ -11,5 +12,5 @@ const SPENDABLE_TYPES: ReadonlySet<AccountType> = new Set<AccountType>(['CHEQUIN
 export function isSpendableAccount(
   account: Pick<Account, 'accountType' | 'isClosed' | 'managedPurpose'>,
 ): boolean {
-  return !account.isClosed && !account.managedPurpose && SPENDABLE_TYPES.has(account.accountType);
+  return !account.isClosed && !account.managedPurpose && SPENDABLE_ACCOUNT_TYPES.has(account.accountType);
 }

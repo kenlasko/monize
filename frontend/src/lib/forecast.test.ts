@@ -2174,6 +2174,20 @@ describe('getProjectedBalanceAtDate', () => {
     expect(result).toBe(1500);
   });
 
+  it('is unknown once a transfer from another currency has arrived, never the source figure', () => {
+    const account = makeAccount({ id: 'acc-2', currentBalance: 1000, currencyCode: 'CAD' });
+    const fromUsd = makeScheduled({
+      accountId: 'acc-1',
+      currencyCode: 'USD',
+      nextDueDate: '2025-01-20',
+      frequency: 'ONCE',
+      isTransfer: true,
+      transferAccountId: 'acc-2',
+    });
+    expect(getProjectedBalanceAtDate(account, '2025-01-25', [fromUsd], [])).toBeNull();
+    expect(getProjectedBalanceAtDate(account, '2025-01-19', [fromUsd], [])).toBe(1000);
+  });
+
   it('handles multiple recurring occurrences within range', () => {
     const account = makeAccount({ currentBalance: 5000 });
     const scheduled = [makeScheduled({

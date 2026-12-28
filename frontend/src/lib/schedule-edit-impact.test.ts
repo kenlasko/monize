@@ -138,6 +138,16 @@ describe('scheduleEditImpact', () => {
     expect(impact({ amountIsEstimated: false }, own, { row }).differing).toEqual([FEB]);
   });
 
+  it('names an occurrence with its own quantity or price when the security changes', () => {
+    const row = {
+      ...schedule, isInvestment: true, investmentAction: 'BUY', investmentSecurityId: 'sec-a',
+      investmentQuantity: 10, investmentPrice: 50,
+    } as ScheduledTransaction;
+    const own = [override(FEB, { investmentQuantity: 12, investmentPrice: 48 })];
+    expect(impact({ investmentSecurityId: 'sec-b' }, own, { row }).differing).toEqual([FEB]);
+    expect(impact({ investmentSecurityId: 'sec-a' }, own, { row })).toEqual(NONE);
+  });
+
   it('compares split lines, and an investment line by its trade', () => {
     const splits = [
       line({ categoryId: 'cat-1' }),

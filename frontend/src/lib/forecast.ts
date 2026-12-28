@@ -1769,6 +1769,9 @@ export function getProjectedBalanceAtDate(
     const isInbound = inboundTransferIds.has(tx.id);
     const lineInbound = tx.accountId !== account.id && !isInbound;
     for (const occ of occurrences) {
+      // What a transfer from another currency brings is fixed when it posts:
+      // unknown, as in `buildForecast`, never the source's figure relabelled.
+      if (isInbound && tx.currencyCode && tx.currencyCode !== account.currencyCode) return null;
       if (lineInbound) {
         const lines = (occ.transferLines ?? []).filter(l => l.accountId === account.id);
         if (lines.length === 0) continue;

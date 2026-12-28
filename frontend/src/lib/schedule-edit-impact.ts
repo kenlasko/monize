@@ -27,6 +27,7 @@ export interface OccurrenceTemplate {
   description?: string | null;
   autoPost?: boolean;
   investmentAction?: string | null;
+  investmentSecurityId?: string | null;
   investmentQuantity?: number | null;
   investmentPrice?: number | null;
   investmentTotalAmount?: number | null;
@@ -81,6 +82,7 @@ function partsOf(t: OccurrenceTemplate): Record<TemplatePart, string> {
       kind === 'investment'
         ? [
             t.investmentAction ?? null,
+            t.investmentSecurityId || null,
             number(t.investmentQuantity),
             number(t.investmentPrice),
             number(t.investmentTotalAmount),
@@ -175,6 +177,7 @@ export function storedOccurrenceTemplate(
     description: schedule.description,
     autoPost: schedule.autoPost,
     investmentAction: schedule.investmentAction,
+    investmentSecurityId: schedule.investmentSecurityId,
     investmentQuantity: schedule.investmentQuantity,
     investmentPrice: schedule.investmentPrice,
     investmentTotalAmount: schedule.investmentTotalAmount,
