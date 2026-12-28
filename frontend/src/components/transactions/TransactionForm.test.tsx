@@ -6912,6 +6912,45 @@ describe('TransactionForm', () => {
       expect(payload.amount).toBe(-150);
     });
 
+    it.each([
+      ['of the opposite sign', '5'],
+      ['of zero', '0'],
+    ])('refuses a typed total %s with a reason, and saves once it is corrected', async (_label, typed) => {
+      render(
+        <TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />,
+      );
+      await waitFor(() => expect(mockAccountsGetAll).toHaveBeenCalled());
+      await pickEuro();
+      await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalled());
+      const typeInto = async (field: HTMLElement, value: string) => {
+        await act(async () => {
+          fireEvent.change(field, { target: { value } });
+          fireEvent.blur(field);
+        });
+      };
+      const save = async () => {
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
+        });
+      };
+      await typeInto(screen.getAllByPlaceholderText('0.00')[0], '-10');
+      await waitFor(() => expect(screen.getByLabelText('Total in CAD')).toHaveValue('-15.00'));
+
+      await typeInto(screen.getByLabelText('Total in CAD'), typed);
+      await save();
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          'The converted total must have the same sign as the original amount and cannot be zero.',
+        ),
+      );
+      expect(mockCreate).not.toHaveBeenCalled();
+
+      await typeInto(screen.getByLabelText('Total in CAD'), '-16');
+      await save();
+      await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+      expect(mockCreate.mock.calls[0][0]).toMatchObject({ originalAmount: -10, amount: -16, exchangeRate: 1.6 });
+    });
+
     it('converts a foreign amount at the stored four decimals, not cents', async () => {
       render(
         <TransactionForm

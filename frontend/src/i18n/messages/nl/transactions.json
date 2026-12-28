@@ -554,6 +554,7 @@
       "categoryCreateFailed": "Aanmaken van categorie mislukt",
       "tagCreated": "Label \"{name}\" aangemaakt",
       "fxRateRequired": "Voer een wisselkoers of het omgerekende bedrag in voordat je een transactie in vreemde valuta opslaat.",
+      "fxTotalSignMismatch": "Het omgerekende totaal moet hetzelfde teken hebben als het oorspronkelijke bedrag en mag niet nul zijn.",
       "jointPayeeCreateNotGranted": "De eigenaar van de rekening heeft u geen toestemming gegeven om begunstigden aan te maken. Kies in plaats daarvan een bestaande begunstigde.",
       "jointReferenceDataNotOwners": "Een gedeelde rekening gebruikt de begunstigden en categorieën van de eigenaar. Kies de begunstigde en categorie opnieuw uit de lijsten die voor deze rekening worden getoond.",
       "jointMoveHasTags": "Tags zijn persoonlijk, dus een transactie met tags kan niet naar een gedeelde rekening worden verplaatst. Ga terug naar uw eigen rekening, verwijder de tags en sla op, en verplaats de transactie daarna."

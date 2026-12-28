@@ -554,6 +554,7 @@
       "categoryCreateFailed": "Nie udało się utworzyć kategorii",
       "tagCreated": "Tag \"{name}\" utworzony",
       "fxRateRequired": "Wprowadź kurs wymiany lub przeliczoną kwotę przed zapisaniem transakcji w obcej walucie.",
+      "fxTotalSignMismatch": "Przeliczona suma musi mieć ten sam znak co kwota pierwotna i nie może wynosić zero.",
       "jointPayeeCreateNotGranted": "Właściciel konta nie przyznał Ci uprawnień do tworzenia odbiorców. Wybierz jednego z istniejących odbiorców.",
       "jointReferenceDataNotOwners": "Wspólne konto korzysta z odbiorców i kategorii swojego właściciela. Wybierz ponownie odbiorcę i kategorię z list pokazanych dla tego konta.",
       "jointMoveHasTags": "Tagi są osobiste, więc transakcji z tagami nie można przenieść na wspólne konto. Wróć do własnego konta, usuń tagi i zapisz, a potem ją przenieś."

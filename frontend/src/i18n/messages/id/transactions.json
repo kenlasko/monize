@@ -554,6 +554,7 @@
       "categoryCreateFailed": "Gagal membuat kategori",
       "tagCreated": "Tag \"{name}\" dibuat",
       "fxRateRequired": "Masukkan nilai tukar atau jumlah terkonversi sebelum menyimpan transaksi mata uang asing.",
+      "fxTotalSignMismatch": "Total terkonversi harus memiliki tanda yang sama dengan jumlah asli dan tidak boleh nol.",
       "jointPayeeCreateNotGranted": "Pemilik akun belum memberi Anda izin membuat penerima. Pilih salah satu penerima yang sudah ada.",
       "jointReferenceDataNotOwners": "Akun bersama memakai penerima dan kategori milik pemiliknya. Pilih lagi penerima dan kategori dari daftar yang ditampilkan untuk akun ini.",
       "jointMoveHasTags": "Tag bersifat pribadi, jadi transaksi dengan tag tidak dapat dipindahkan ke akun bersama. Kembali ke akun Anda sendiri, hapus tag-nya lalu simpan, kemudian pindahkan."

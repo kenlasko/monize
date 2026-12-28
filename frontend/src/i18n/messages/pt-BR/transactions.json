@@ -554,6 +554,7 @@
       "categoryCreateFailed": "Falha ao criar categoria",
       "tagCreated": "Etiqueta \"{name}\" criada",
       "fxRateRequired": "Insira uma taxa de câmbio ou o valor convertido antes de salvar uma transação em moeda estrangeira.",
+      "fxTotalSignMismatch": "O total convertido deve ter o mesmo sinal que o valor original e não pode ser zero.",
       "jointPayeeCreateNotGranted": "O proprietário da conta não concedeu a você permissão para criar favorecidos. Escolha um dos favorecidos existentes.",
       "jointReferenceDataNotOwners": "Uma conta compartilhada usa os favorecidos e as categorias do titular. Escolha novamente o favorecido e a categoria nas listas exibidas para esta conta.",
       "jointMoveHasTags": "As tags são pessoais, então uma transação com tags não pode ser movida para uma conta compartilhada. Volte para a sua própria conta, remova as tags e salve; depois mova a transação."

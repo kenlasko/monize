@@ -180,6 +180,7 @@ import {
   applyFxConversion,
   assertTransactionCurrencyMatchesAccount,
   normalizeFxEntry,
+  resolveFxRateOrNull,
   roundFxRate,
 } from "../common/fx-entry.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -1081,14 +1082,18 @@ export class ScheduledTransactionsService {
         if (!rateCache.has(pair)) {
           rateCache.set(
             pair,
-            await this.exchangeRateService.getLatestRate(
+            // Rounded before it multiplies, so the stored amount is the
+            // stored rate's product, as the schedule form saves it.
+            await resolveFxRateOrNull(
+              this.exchangeRateService,
               row.originalCurrencyCode as string,
               row.currencyCode,
+              null,
             ),
           );
         }
         const rate = rateCache.get(pair);
-        if (rate === null || rate === undefined || !(rate > 0)) continue;
+        if (rate === null || rate === undefined) continue;
 
         try {
           // Discovery and rate lookup only identify candidates. Read the
@@ -1126,16 +1131,15 @@ export class ScheduledTransactionsService {
                 account.fxFeePercent ?? null,
                 { toDecimals: decimals },
               );
-              const nextRate = roundFxRate(rate);
               if (
                 converted.amount ===
                   roundMoney(Number(current.amount), decimals) &&
-                nextRate === roundFxRate(Number(current.exchangeRate))
+                rate === roundFxRate(Number(current.exchangeRate))
               )
                 return false;
               await m.update(ScheduledTransaction, current.id, {
                 amount: converted.amount,
-                exchangeRate: nextRate,
+                exchangeRate: rate,
               });
               return true;
             }),
@@ -4390,8 +4394,10 @@ export class ScheduledTransactionsService {
    *      round-trips (originalAmount x exchangeRate ~ base). Zero foreign
    *      units leave the rate unknown, even when the total is also zero.
    *   2. `postDto.exchangeRate` -- an explicit rate for this posting.
-   *   3. The stored rate for the posting date (`getRateForDate`, which
-   *      carry-forwards over weekends and backfills from the quote provider).
+   *   3. The stored rate for the posting date (`resolveFxRateOrNull`, which
+   *      carry-forwards over weekends and backfills from the quote provider),
+   *      at the ten places the row stores: the rate the post dialog previewed
+   *      with, so the amount booked is the one it showed.
    *
    * The foreign amount comes from `postDto.originalAmount`, else an estimated
    * occurrence's biller-currency estimate (issue #2458), else the schedule's
@@ -4459,7 +4465,8 @@ export class ScheduledTransactionsService {
     const rate =
       postDto?.exchangeRate !== undefined && postDto?.exchangeRate !== null
         ? Number(postDto.exchangeRate)
-        : await this.exchangeRateService.getRateForDate(
+        : await resolveFxRateOrNull(
+            this.exchangeRateService,
             scheduled.originalCurrencyCode,
             scheduled.currencyCode,
             context.postDate,

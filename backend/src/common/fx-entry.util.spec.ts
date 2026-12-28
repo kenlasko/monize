@@ -200,8 +200,8 @@ describe("fx-entry.util", () => {
       expect(rates.getRateForDate).not.toHaveBeenCalled();
     });
 
-    it("treats zero, negative and missing rates as absent", async () => {
-      for (const bad of [0, -1, null]) {
+    it("treats zero, negative, missing and unstorably small rates as absent", async () => {
+      for (const bad of [0, -1, null, 1e-12]) {
         const rates = {
           getRateForDate: jest.fn().mockResolvedValue(bad),
           getLatestRate: jest.fn(),
