@@ -615,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, one {# operación con un valor cotizado en otra moneda se guardó} other {# operaciones con un valor cotizado en otra moneda se guardaron}} en la moneda de la cuenta, porque ni el archivo ni el proveedor de tipos de cambio tienen tipo de cambio para ese par de monedas cerca de la fecha de la operación. Añade el tipo de cambio y corrige el precio de cada operación.",
     "crossCurrencyTradeMarketRate": "{count, plural, one {# operación con un valor cotizado en otra moneda se convirtió} other {# operaciones con un valor cotizado en otra moneda se convirtieron}} al tipo de cambio de mercado de la fecha de la operación, porque el archivo no tiene tipo de cambio cerca de esa fecha. Comprueba el precio de cada operación con tus registros.",
     "investmentCategoryNotHeld": "{count, plural, one {# transacción de inversión tiene} other {# transacciones de inversión tienen}} en Money una categoría que la transacción no puede contener, así que se omitió: solo una distribución admite una categoría, y solo una categoría de ingresos. Los importes se importaron sin cambios.",
+    "defaultGainCategoryNotHeld": "{count, plural, one {# venta u otra operación de cierre está} other {# ventas y otras operaciones de cierre están}} en Money en Ganancias de capital, una categoría que Money asigna por sí mismo. Monize calcula la ganancia a partir del coste, así que no hay nada que corregir. Los importes se importaron sin cambios.",
     "chargesExceedGross": "{count, plural, one {# distribución no tiene} other {# distribuciones no tienen}} importe en Money y sus comisiones e impuestos superan las participaciones por el precio, así que se {count, plural, one {omitió} other {omitieron}}: un abono no puede ser negativo.",
     "categoryMarkDropped": "{count, plural, one {# categoría tiene} other {# categorías tienen}} un \"Marcar como\" en Money que no encaja con el tipo de categoría en Monize, por lo que {count, plural, one {se importó} other {se importaron}} sin marca.",
     "unknownCategoryGroup": "{count, plural, one {# categoría está} other {# categorías están}} en un grupo de categorías de Money que Monize no reconoce, por lo que {count, plural, one {se importó} other {se importaron}} sin grupo.",
@@ -633,6 +634,7 @@
     "hideTransactions": "Ocultar transacciones",
     "reviewInMoney": "Ábrelas en Microsoft Money para revisarlas o corregirlas y vuelve a exportar e importar.",
     "reviewInMoneyTruncated": "Se muestran las primeras {shown} de {total}. Ábrelas en Microsoft Money para revisarlas o corregirlas y vuelve a exportar e importar.",
+    "shownOfTotal": "Se muestran las primeras {shown} de {total}.",
     "reference": "Ref. {reference}",
     "noValue": "Sin definir",
     "table": {

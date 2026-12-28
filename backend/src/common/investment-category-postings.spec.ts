@@ -31,10 +31,25 @@ describe("investmentCategoryPostingsSql", () => {
   });
 
   it("converts at the row's own rate, and leaves a row with no positive rate in the security's currency", () => {
-    expect(sql).toContain("AND it.exchange_rate > 0)");
-    expect(sql).toContain("* it.exchange_rate, ");
+    const rate = "COALESCE(icp_redemption.exchange_rate, it.exchange_rate)";
+    expect(sql).toContain(`AND ${rate} > 0)`);
+    expect(sql).toContain(`* ${rate}, `);
     // A row with no positive rate posts in the security's currency, never NULL.
     expect(sql).not.toMatch(/THEN NULL/);
+  });
+
+  it("settles a redemption's accrued interest as the redemption, and no other linked row", () => {
+    expect(sql).toContain(
+      "AND it.action::text = 'INTEREST' AND it.transaction_id IS NULL AND icp_redemption.action::text IN ('REDEEM')",
+    );
+    expect(sql).toContain(
+      "COALESCE(it.transaction_id, icp_redemption.transaction_id)",
+    );
+    expect(
+      sql.match(
+        /COALESCE\(icp_redemption\.id, it\.id\) AS investment_transaction_id/g,
+      ),
+    ).toHaveLength(2);
   });
 
   it("names every column a consumer reads", () => {

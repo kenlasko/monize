@@ -191,6 +191,14 @@ export const MNY_WARNING_CODES = [
    * for the user to rename (plan section 10.4).
    */
   "neutralTaxLine",
+  /**
+   * A sale, cover, option close or redemption Money filed under its own
+   * Capital Gains category, which it gives a closing trade by itself. Nothing
+   * is lost and nothing is to be corrected: Monize works the gain out from
+   * proceeds and cost. Any other category a trade cannot hold is
+   * `investmentCategoryNotHeld`.
+   */
+  "defaultGainCategoryNotHeld",
   /** A KMyMoney account or security uses a currency code Monize cannot hold; its rows are skipped. */
   "unsupportedCurrencyCode",
   /** A transaction with a single split cannot balance and is imported as far as it can be. */

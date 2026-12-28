@@ -81,6 +81,25 @@ describe('MnyWarningsPanel', () => {
       ).toHaveLength(2);
     });
 
+    it('sends nobody back to Money for a row with nothing to correct', () => {
+      const gains = { code: 'defaultGainCategoryNotHeld', count: 60 };
+      const { rerender } = renderPanel([warning(gains)]);
+      expect(screen.getByText(/60 sales and other closing trades are under Capital Gains/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button'));
+      expect(screen.getAllByText('Acme Supplies')).toHaveLength(2);
+      expect(screen.queryByText(/Open these in Microsoft Money/)).toBeNull();
+      expect(screen.queryByText(/Showing the first/)).toBeNull();
+
+      rerender(
+        <MnyWarningsPanel
+          warnings={[warning({ ...gains, rowsTruncated: true })]}
+          heading="Warnings"
+        />,
+      );
+      expect(screen.getByText('Showing the first 2 of 60.')).toBeInTheDocument();
+    });
+
     it('collapses again', () => {
       renderPanel([warning()]);
       const toggle = screen.getByRole('button');

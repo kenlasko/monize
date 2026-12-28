@@ -312,41 +312,55 @@ describe("mapInvestments", () => {
         ).toEqual([["htrn=1", InvestmentAction.BUY]]);
       });
 
-      it("gives a redemption's accrued-interest companion no income category (section 16)", () => {
-        const result = mapInvestments(
-          input({
-            transactions: transactionData({
-              transactions: [
-                invRow({
-                  handle: 1,
-                  action: MNY_ACTION.REDEEM_CD_BOND,
-                  amount: 10087.5,
-                  category: 63,
-                }),
-              ],
+      it.each([
+        ["Interest", 134, 134, []],
+        ["Tax-Exempt Interest", 136, 136, []],
+        ["Capital Gains", 135, null, ["defaultGainCategoryNotHeld"]],
+        ["the user's own", 63, null, ["investmentCategoryNotHeld"]],
+      ])(
+        "gives a redemption's interest the row's category only when it is one (%s)",
+        (_label, category, onInterest, warnings) => {
+          const result = mapInvestments(
+            input({
+              transactions: transactionData({
+                transactions: [
+                  invRow({
+                    handle: 1,
+                    action: MNY_ACTION.REDEEM_CD_BOND,
+                    amount: 10087.5,
+                    category,
+                  }),
+                ],
+              }),
+              investments: investmentData({
+                investmentDetails: [
+                  mnyInvestmentDetail({
+                    transaction: 1,
+                    quantity: 10000,
+                    price: 1,
+                    interest: 87.5,
+                  }),
+                ],
+              }),
             }),
-            investments: investmentData({
-              investmentDetails: [
-                mnyInvestmentDetail({
-                  transaction: 1,
-                  quantity: 10000,
-                  price: 1,
-                  interest: 87.5,
-                }),
-              ],
-            }),
-          }),
-        );
-        const [redemption, companion] = result.transactions;
-        expect(redemption.incomeCategoryHandle).toBeNull();
-        expect(companion).toMatchObject({
-          action: InvestmentAction.INTEREST,
-          incomeCategoryHandle: null,
-        });
-        expect(
-          result.warnings.filter((w) => w.code === "investmentCategoryNotHeld"),
-        ).toHaveLength(1);
-      });
+          );
+          const [redemption, companion] = result.transactions;
+          expect(redemption.incomeCategoryHandle).toBeNull();
+          expect(companion).toMatchObject({
+            action: InvestmentAction.INTEREST,
+            incomeCategoryHandle: onInterest,
+          });
+          expect([...result.referencedCategories]).toEqual(
+            onInterest === null ? [] : [onInterest],
+          );
+          expect(result.warnings.map((w) => w.code)).toEqual(
+            expect.arrayContaining(warnings),
+          );
+          expect(
+            result.warnings.filter((w) => w.code.endsWith("CategoryNotHeld")),
+          ).toHaveLength(warnings.length);
+        },
+      );
     });
 
     // The PoC mapped act=16 to SELL, inventing proceeds and wrecking cost basis.
@@ -1349,18 +1363,19 @@ describe("mapInvestments", () => {
         expect(result.warnings).toEqual([]);
       });
 
-      it("still reports a real category on a trade", () => {
+      it.each([
+        ["reports a category the user chose", 256, "investmentCategoryNotHeld"],
+        ["notes Money's own Capital Gains", 135, "defaultGainCategoryNotHeld"],
+      ])("%s on a trade", (_label, category, code) => {
         const result = money2000(
-          { action: MONEY2000_ACTION.SELL, amount: 108.5, category: 135 },
+          { action: MONEY2000_ACTION.SELL, amount: 108.5, category },
           {
             investments: detail({ quantity: 2.5, price: 44, commission: 1.5 }),
             categoryRoots: new Set([130, 131]),
           },
         );
 
-        expect(result.warnings.map((warning) => warning.code)).toEqual([
-          "investmentCategoryNotHeld",
-        ]);
+        expect(result.warnings.map((warning) => warning.code)).toEqual([code]);
       });
 
       it("says nothing about a split, which Money 2000 wrote into the trades", () => {

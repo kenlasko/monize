@@ -151,7 +151,11 @@ today `indexDetails` in `backend/src/import/mny/map/map-investments.ts` drops it
    investment detail carries positive `amtInt`; an ordinary SELL remains SELL.
    The regression matrix includes the real Money Plus shape: proceeds 5,134.09,
    interest 5.43 and a split parent payout of 5,139.52.
-4. `REDEEM_CD_BOND` stays in `MNY_UNCONFIRMED_ACTIONS`: its `TRN_INV` shape is
+4. The companion takes the interest category Money filed the redemption or its
+   interest leg under (`placeTradeCategory`, issue #3353;
+   `docs/specs/investment-charges.md` section 7.4). A bond sale Money files
+   under Capital Gains leaves its interest uncategorized.
+5. `REDEEM_CD_BOND` stays in `MNY_UNCONFIRMED_ACTIONS`: its `TRN_INV` shape is
    now measured against one reporter's file, but its lot behaviour is not.
 
 ## 6. Required tests

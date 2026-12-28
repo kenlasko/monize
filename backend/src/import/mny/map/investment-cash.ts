@@ -8,6 +8,7 @@ import {
 import {
   MappedInvestmentTransaction,
   MappedInvestments,
+  MappedTransaction,
   MnyImportedTrade,
   MnyInvestmentCashSource,
 } from "../model/mny-import-model";
@@ -97,6 +98,25 @@ export function referencedTradeTags(
 }
 
 /**
+ * The categories the investment rows name: an income category, and the Expense
+ * category an other expense's charge line carries. With "referenced categories
+ * only" a category no row names is not created, so whatever drops a row works
+ * this out again from the rows that are left.
+ */
+export function referencedTradeCategories(
+  transactions: readonly MappedInvestmentTransaction[],
+): ReadonlySet<number> {
+  return new Set(
+    transactions
+      .flatMap((transaction) => [
+        transaction.incomeCategoryHandle,
+        ...(transaction.charges ?? []).map((line) => line.categoryHandle),
+      ])
+      .filter((handle): handle is number => handle != null),
+  );
+}
+
+/**
  * The trades the transaction mapper needs to see, keyed by `TRN.htrn`.
  *
  * Only rows that will really be written are in it: a security-carrying `TRN`
@@ -176,9 +196,8 @@ export function applyInvestmentCashSources(
     return investments;
   }
 
-  return {
-    ...investments,
-    transactions: investments.transactions.map((transaction) => {
+  const settled = investments.transactions.map(
+    (transaction): MappedInvestmentTransaction => {
       const source =
         transaction.handle === null
           ? undefined
@@ -222,6 +241,36 @@ export function applyInvestmentCashSources(
                     ),
                 ),
       };
+    },
+  );
+
+  // A redemption's accrued interest is the same event, so it takes the status
+  // and the rate its redemption settled at: a payout voided on the cash side
+  // paid no interest either (docs/specs/redemption-accrued-interest.md 2.4).
+  const redemptionById = new Map(
+    settled
+      .filter(
+        (transaction) =>
+          supportsAccruedInterest(transaction.action) &&
+          transaction.handle !== null &&
+          sources.has(transaction.handle),
+      )
+      .map((transaction) => [transaction.id, transaction]),
+  );
+  return {
+    ...investments,
+    transactions: settled.map((transaction) => {
+      const redemption =
+        transaction.handle === null && transaction.linkedInvestmentId !== null
+          ? redemptionById.get(transaction.linkedInvestmentId)
+          : undefined;
+      return redemption === undefined
+        ? transaction
+        : {
+            ...transaction,
+            status: redemption.status,
+            exchangeRate: redemption.exchangeRate,
+          };
     }),
   };
 }
@@ -230,9 +279,13 @@ export function applyInvestmentCashSources(
  * Drops generated interest companions when Money's original split was kept.
  * The preserved sibling leg already records that income, and an embedded
  * investment row cannot carry a companion through the normal write API.
+ *
+ * An interest category the companion was given goes with it, so one that no
+ * sibling leg holds is reported as left off (issue #3353).
  */
 export function reconcileEmbeddedAccruedInterest(
   investments: MappedInvestments,
+  transactions: readonly Pick<MappedTransaction, "splits">[],
 ): MappedInvestments {
   const embeddedRedemptions = investments.transactions.filter(
     (transaction) =>
@@ -253,19 +306,62 @@ export function reconcileEmbeddedAccruedInterest(
     ),
   );
 
+  const siblingsBySplitId = new Map(
+    transactions.flatMap(({ splits }) =>
+      splits.map((split) => [split.id, splits] as const),
+    ),
+  );
+  const companionById = new Map(
+    investments.transactions
+      .filter((transaction) => companionIds.has(transaction.id))
+      .map((transaction) => [transaction.id, transaction]),
+  );
+  const lost = embeddedRedemptions.filter((redemption) => {
+    const category =
+      companionById.get(redemption.linkedInvestmentId as string)
+        ?.incomeCategoryHandle ?? null;
+    const legs =
+      siblingsBySplitId.get(redemption.transactionSplitId as string) ?? [];
+    return (
+      category !== null && !legs.some((leg) => leg.categoryHandle === category)
+    );
+  });
+
+  const kept = investments.transactions
+    .filter((transaction) => !companionIds.has(transaction.id))
+    .map((transaction) =>
+      redemptionIds.has(transaction.id)
+        ? {
+            ...transaction,
+            accruedInterest: 0,
+            linkedInvestmentId: null,
+          }
+        : transaction,
+    );
+
   return {
     ...investments,
-    transactions: investments.transactions
-      .filter((transaction) => !companionIds.has(transaction.id))
-      .map((transaction) =>
-        redemptionIds.has(transaction.id)
-          ? {
-              ...transaction,
-              accruedInterest: 0,
-              linkedInvestmentId: null,
-            }
-          : transaction,
-      ),
+    // A dropped companion no longer names its category; a kept leg that holds
+    // it is counted with the banking rows.
+    referencedCategories: referencedTradeCategories(kept),
+    warnings: [
+      ...investments.warnings,
+      ...lost.map((redemption): MnyWarning => ({
+        code: "investmentCategoryNotHeld",
+        subject: `htrn=${redemption.handle}`,
+        detail: redemption.action,
+        row: {
+          handle: redemption.handle ?? 0,
+          accountKey: redemption.accountKey,
+          date: redemption.transactionDate,
+          amount: redemption.cashAmount,
+          payeeHandle: redemption.payeeHandle,
+          reference: null,
+          memo: redemption.description,
+        },
+      })),
+    ],
+    transactions: kept,
   };
 }
 

@@ -615,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# 件の他通貨建て証券の取引}}は、ファイルにも為替レート提供元にも取引日付近のその通貨ペアの為替レートがないため、口座の通貨で保存されました。為替レートを追加してから、各取引の価格を修正してください。",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# 件の他通貨建て証券の取引}}は、ファイルに取引日付近の為替レートがないため、取引日の市場為替レートで換算されました。各取引の価格を記録と照らし合わせて確認してください。",
     "investmentCategoryNotHeld": "{count, plural, other {# 件の投資取引}}には、取引が保持できない Money のカテゴリがあるため、省略しました。カテゴリを持てるのは分配のみで、収入カテゴリに限られます。金額は変更せずにインポートしました。",
+    "defaultGainCategoryNotHeld": "{count, plural, other {# 件の売却などの決済取引}}は、Money では Money が自動的に割り当てるキャピタルゲインのカテゴリに入っています。Monize は取得原価から損益を計算するため、修正の必要はありません。金額は変更せずにインポートしました。",
     "chargesExceedGross": "{count, plural, other {# 件の分配}}は Money に金額がなく、手数料と税金が口数×価格を上回るため、スキップしました。入金額をマイナスにすることはできません。",
     "categoryMarkDropped": "{count, plural, other {#件のカテゴリ}}のMoneyの区分がMonizeでのカテゴリの種類に合わないため、区分なしでインポートしました。",
     "unknownCategoryGroup": "{count, plural, other {#件のカテゴリ}}がMonizeの認識できないMoneyのカテゴリグループに属しているため、グループなしでインポートしました。",
@@ -633,6 +634,7 @@
     "hideTransactions": "取引を隠す",
     "reviewInMoney": "Microsoft Money でこれらを開いて確認または修正し、あらためてエクスポートしてインポートしてください。",
     "reviewInMoneyTruncated": "{total} 件のうち最初の {shown} 件を表示しています。Microsoft Money でこれらを開いて確認または修正し、あらためてエクスポートしてインポートしてください。",
+    "shownOfTotal": "{total} 件のうち最初の {shown} 件を表示しています。",
     "reference": "参照番号 {reference}",
     "noValue": "未設定",
     "table": {

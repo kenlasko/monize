@@ -615,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, one {# transactie met een effect in een andere valuta is} other {# transacties met een effect in een andere valuta zijn}} opgeslagen in de valuta van de rekening, omdat noch het bestand noch de wisselkoersaanbieder een wisselkoers voor dat valutapaar rond de transactiedatum heeft. Voeg de wisselkoers toe en corrigeer daarna de prijs van elke transactie.",
     "crossCurrencyTradeMarketRate": "{count, plural, one {# transactie met een effect in een andere valuta is} other {# transacties met een effect in een andere valuta zijn}} omgerekend tegen de marktwisselkoers van de transactiedatum, omdat het bestand rond die datum geen wisselkoers heeft. Controleer de prijs van elke transactie met je eigen administratie.",
     "investmentCategoryNotHeld": "{count, plural, one {# beleggingstransactie heeft} other {# beleggingstransacties hebben}} in Money een categorie die de transactie niet kan bevatten, dus is die weggelaten: alleen een uitkering krijgt een categorie, en alleen een inkomstencategorie. De bedragen zijn ongewijzigd geïmporteerd.",
+    "defaultGainCategoryNotHeld": "{count, plural, one {# verkoop of andere sluitende transactie staat} other {# verkopen en andere sluitende transacties staan}} in Money onder Vermogenswinst, een categorie die Money zelf toekent. Monize berekent de winst uit de kostprijs, dus er hoeft niets te worden gecorrigeerd. De bedragen zijn ongewijzigd geïmporteerd.",
     "chargesExceedGross": "{count, plural, one {# uitkering heeft} other {# uitkeringen hebben}} geen bedrag in Money en kosten en belastingen boven aantal maal koers, dus {count, plural, one {is deze} other {zijn deze}} overgeslagen: een storting kan niet negatief zijn.",
     "categoryMarkDropped": "{count, plural, one {# categorie heeft} other {# categorieën hebben}} in Money een markering die niet past bij het type categorie in Monize, dus {count, plural, one {is deze} other {zijn ze}} zonder markering geïmporteerd.",
     "unknownCategoryGroup": "{count, plural, one {# categorie zit} other {# categorieën zitten}} in een Money-categoriegroep die Monize niet herkent, dus {count, plural, one {is deze} other {zijn ze}} zonder groep geïmporteerd.",
@@ -633,6 +634,7 @@
     "hideTransactions": "Transacties verbergen",
     "reviewInMoney": "Open deze in Microsoft Money om ze te controleren of te corrigeren en exporteer en importeer daarna opnieuw.",
     "reviewInMoneyTruncated": "De eerste {shown} van {total} worden getoond. Open deze in Microsoft Money om ze te controleren of te corrigeren en exporteer en importeer daarna opnieuw.",
+    "shownOfTotal": "De eerste {shown} van {total} worden getoond.",
     "reference": "Ref. {reference}",
     "noValue": "Niet ingesteld",
     "table": {
