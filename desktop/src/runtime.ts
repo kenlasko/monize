@@ -63,7 +63,10 @@ export interface Runtime {
   readonly lan: LanService;
   /**
    * Moves a database the server refused as damaged out of the way, so the next
-   * boot creates a new one. Resolves with where it is now.
+   * boot creates a new one. Resolves with where it is now. Local-network
+   * access is turned off first, and stays off: the first account created on
+   * the new database becomes its administrator, and must be made on this
+   * computer.
    */
   readonly setDatabaseAside: () => Promise<string>;
   /** The data folder's sync program, when it is in a synced folder. */
@@ -254,7 +257,10 @@ export async function createRuntime(input: RuntimeInput): Promise<Runtime> {
       bootstrap,
       supervisor,
       lan,
-      setDatabaseAside: () => postgres.setAside(),
+      setDatabaseAside: async () => {
+        await lan.disable();
+        return postgres.setAside();
+      },
       synced,
       origin: frontendOrigin(bootstrap.config.ports),
     };

@@ -560,7 +560,12 @@ function run(located: LaunchPaths): void {
     // One after the other: each is a question of its own.
     const showNotices = async (): Promise<void> => {
       if (repair !== null && repair.aside !== null) {
-        await showRepaired(window, repair.backups, repair.aside);
+        await showRepaired(
+          window,
+          repair.backups,
+          repair.aside,
+          runtime.bootstrap.config.lan?.enabled ?? false,
+        );
       }
       await remindToSaveRecoveryKey({
         file: reminderFile,

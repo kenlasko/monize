@@ -37,11 +37,16 @@ export const REPAIR_TEXT = {
   failedTitle: "The damaged database could not be put aside",
 
   doneTitle: "Monize is running with a new, empty database",
-  doneDetail: (backup: string | null, aside: string) =>
+  doneDetail: (backup: string | null, aside: string, lanWasOn: boolean) =>
     "To bring your data back:\n\n" +
     "1. Sign up again. The first account becomes the administrator.\n" +
     "2. Open Settings, Backup & Restore, and choose Restore from Backup.\n" +
     `3. Choose ${backup === null ? "your backup file" : `this file:\n${backup}`}\n\n` +
+    (lanWasOn
+      ? "Other devices on your network can no longer connect. Turn that on " +
+        "again only after you have signed up: the first person to sign up " +
+        "becomes the administrator.\n\n"
+      : "") +
     `The damaged database is now in:\n${aside}`,
   showBackup: "Show the backup file",
 

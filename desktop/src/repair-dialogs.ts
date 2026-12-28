@@ -59,11 +59,12 @@ export async function showRepaired(
   parent: BrowserWindow | null,
   backups: BackupFiles | null,
   aside: string,
+  lanWasOn: boolean,
 ): Promise<void> {
   const response = await ask(parent, {
     type: "info",
     message: T.doneTitle,
-    detail: T.doneDetail(backups?.newest ?? null, aside),
+    detail: T.doneDetail(backups?.newest ?? null, aside, lanWasOn),
     buttons: backups === null ? [TEXT.close] : [T.showBackup, TEXT.close],
     defaultId: 0,
     cancelId: backups === null ? 0 : 1,

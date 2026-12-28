@@ -13,7 +13,10 @@ import { PostgresRunnerOptions } from "./supervisor/postgres";
 import { fakeSafeStorage } from "./test-support/fake-safe-storage";
 
 /** Records what the runtime built and in which order it did things. */
-function harness(probe: PortProber = async () => true) {
+function harness(
+  probe: PortProber = async () => true,
+  { lanFails = false } = {},
+) {
   const events: string[] = [];
   const postgresOptions: PostgresRunnerOptions[] = [];
   const supervisorInputs: SupervisorInput[] = [];
@@ -47,7 +50,12 @@ function harness(probe: PortProber = async () => true) {
     },
     createLan: (options) => {
       lanOptions.push(options);
-      return {} as LanService;
+      return {
+        disable: async () => {
+          events.push("lan.disable");
+          if (lanFails) throw new Error("EACCES");
+        },
+      } as LanService;
     },
     probe: async (port) => {
       events.push(`probe:${port}`);
@@ -105,6 +113,20 @@ describe("createRuntime", () => {
     await expect(runtime.setDatabaseAside()).resolves.toBe(
       `${paths.data.pgdata}.damaged`,
     );
+  });
+
+  it("turns network access off before the database is put aside, or stops", async () => {
+    const h = harness();
+    const runtime = await createRuntime(input(h.deps));
+    await runtime.setDatabaseAside();
+    expect(h.events.slice(-2)).toEqual(["lan.disable", "postgres.setAside"]);
+
+    const failing = harness(undefined, { lanFails: true });
+    const other = await createRuntime(input(failing.deps));
+    await expect(other.setDatabaseAside()).rejects.toThrow("EACCES");
+    expect(failing.events).not.toContain("postgres.setAside");
+    runtime.logger.close();
+    other.logger.close();
   });
 
   it("creates the config on a first run and wires the database to it", async () => {

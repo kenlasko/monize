@@ -831,6 +831,12 @@ copies of some files back, can leave a cluster PostgreSQL refuses to open.
   `pgdata.damaged-<time>` and starts with a new cluster. Nothing is deleted.
   The person signs up and restores the backup in the application, because an
   encrypted backup opens only with their password.
+- **Local-network access is turned off first**, and stays off until the person
+  turns it on again: the first account on the empty database becomes its
+  administrator. If that cannot be saved, the repair stops.
+- **What was put aside is deleted with the data**: by the uninstaller's
+  "Remove my data", and with the old copy after a move (`isSetAsideDatabase`
+  in `src/move/layout.ts`).
 - **After a move that has not been confirmed** Repair is not offered: the good
   copy is in the previous folder, and "Go back to the previous folder" is. A
   launch that repaired does not offer to delete the copy an earlier move left.
