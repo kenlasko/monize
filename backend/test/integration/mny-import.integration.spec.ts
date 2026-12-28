@@ -1,3 +1,4 @@
+import { investmentCategoryPostingsSql } from "@/common/investment-category-postings";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConflictException } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
@@ -2302,6 +2303,27 @@ describe("mny writers (integration)", () => {
           isTransfer: false,
         });
         expect(Number(cashRow.amount)).toBe(5061);
+
+        // Money files the redemption and its interest leg under Interest: the
+        // interest keeps it, and it reaches the category as income once
+        // (issue #3353).
+        const posted = await dataSource.query(
+          `SELECT c.name, p.amount::float AS amount, p.investment_transaction_id
+             FROM ${investmentCategoryPostingsSql()} p
+             JOIN categories c ON c.id = p.category_id
+            WHERE p.user_id = $1 AND p.action = 'INTEREST'`,
+          [userId],
+        );
+        expect(posted).toEqual([
+          {
+            name: "Interest",
+            amount: 1,
+            investment_transaction_id: redemption!.id,
+          },
+        ]);
+        expect(
+          job.result!.warnings.map((warning) => warning.code),
+        ).not.toContain("investmentCategoryNotHeld");
       });
 
       // Issue #2975: a German Money 2000 file numbers its actions as Money 99

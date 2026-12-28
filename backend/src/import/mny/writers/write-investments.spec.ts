@@ -1579,6 +1579,50 @@ describe("writeInvestments", () => {
       ]);
     });
 
+    it.each([
+      ["keeps an Income one", 8, "cat-dividends", []],
+      ["reports an Expense one on the redemption's row", 16, null, [42]],
+    ])(
+      "writes a redemption's interest category on its companion: %s",
+      async (_label, incomeCategoryHandle, stored, flagged) => {
+        const { manager, investments } = doubles();
+        const redemptionId = "11111111-1111-1111-1111-111111111111";
+        const companionId = "22222222-2222-2222-2222-222222222222";
+
+        const result = await writeInvestments(manager, "user-1", {
+          ...baseInput,
+          ...categories,
+          transactions: [
+            investment({
+              id: redemptionId,
+              handle: 42,
+              action: InvestmentAction.REDEEM,
+              linkedInvestmentId: companionId,
+            }),
+            investment({
+              id: companionId,
+              handle: null,
+              action: InvestmentAction.INTEREST,
+              cashAccountKey: null,
+              cashAmount: 0,
+              linkedInvestmentId: redemptionId,
+              incomeCategoryHandle,
+            }),
+          ],
+        });
+
+        expect(
+          investments.insert.mock.calls[0][0].map(
+            (row: { incomeCategoryId: unknown }) => row.incomeCategoryId,
+          ),
+        ).toEqual([null, stored]);
+        // The companion is no row of Money's: the redemption is what to open.
+        expect(result.warnings.map((w) => [w.subject, w.row?.handle])).toEqual(
+          flagged.map((handle) => [`transaction ${handle}`, handle]),
+        );
+      },
+    );
+
     it("writes no income category on an action that takes none, and no category of an unread type", async () => {
       const { manager, investments } = doubles();
 

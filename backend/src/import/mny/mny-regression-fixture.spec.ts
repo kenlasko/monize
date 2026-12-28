@@ -216,4 +216,67 @@ describe("the Money Plus regression file against Money's own reports", () => {
       amount,
     });
   });
+
+  // Issue #3353: Money files every closing trade under Capital Gains itself,
+  // and a CD's redemption under the interest it paid.
+  describe("the category Money gives a closing trade", () => {
+    const memosUnder = (category: string) =>
+      reported
+        .filter(
+          (row) =>
+            row.category === category &&
+            // The stock legs and option closes of the two exercises, which
+            // Money pays through no cash row, are not trades of their own.
+            !row.memo.startsWith("Transaction from exercise") &&
+            /^(Sell|Cover|Redeem|Buy to Close)/.test(row.activity),
+        )
+        .map((row) => row.memo)
+        .sort();
+    const warned = (code: string) =>
+      parsed.investments.warnings
+        .filter((warning) => warning.code === code)
+        .map((warning) => warning.row?.memo)
+        .sort();
+
+    it("notes Capital Gains as Money's default on all 16, and warns of none", () => {
+      const gains = memosUnder("Investment Income : Capital Gains");
+
+      expect(gains).toHaveLength(16);
+      expect(warned("defaultGainCategoryNotHeld")).toEqual(gains);
+      expect(warned("investmentCategoryNotHeld")).toEqual([]);
+    });
+
+    it("keeps Interest on the interest of both CD redemptions, and only there", () => {
+      const nameOf = (handle: number | null) =>
+        handle === null
+          ? null
+          : (parsed.categories.categories.find((c) => c.handle === handle)
+              ?.fullName ?? "not imported");
+      const redemptions = parsed.investments.transactions
+        .filter(
+          (trade) =>
+            trade.linkedInvestmentId !== null &&
+            ["REDEEM", "INTEREST"].includes(trade.action),
+        )
+        .map((trade) => [
+          trade.description,
+          trade.action,
+          nameOf(trade.incomeCategoryHandle),
+        ])
+        .sort();
+
+      expect(memosUnder("Investment Income : Interest")).toEqual([
+        "CD-08",
+        "CD-09",
+      ]);
+      expect(redemptions).toEqual([
+        ["BND-02", "INTEREST", null],
+        ["BND-02", "REDEEM", null],
+        ["CD-08", "INTEREST", "Investment Income:Interest"],
+        ["CD-08", "REDEEM", null],
+        ["CD-09", "INTEREST", "Investment Income:Interest"],
+        ["CD-09", "REDEEM", null],
+      ]);
+    });
+  });
 });
