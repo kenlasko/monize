@@ -550,8 +550,8 @@ describe("InvestmentTransactionSummaryService", () => {
     });
 
     it("reads no account, never every one, without a grant", async () => {
-      await expect(accountsRead(undefined, [])).resolves.not.toContain("other");
-      await expect(accountsRead(["other"], [])).resolves.not.toContain("other");
+      await expect(accountsRead(undefined, [])).resolves.toEqual([]);
+      await expect(accountsRead(["other"], [])).resolves.toEqual([]);
     });
   });
 

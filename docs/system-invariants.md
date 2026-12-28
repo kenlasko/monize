@@ -93,7 +93,7 @@ implied.
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
-| INV-DELEGATION-002 | A linked investment half joins a figure only when the reader may open that account | enforced |
+| INV-DELEGATION-002 | A linked investment half joins a figure only when the reader may open that account | partial |
 | INV-FX-001 | An unavailable rate never becomes 1:1, a rate from after the date, or an unboundedly old one | partial |
 | INV-FX-002 | A row that carries its own exchange rate is converted at that rate on every surface | enforced |
 | INV-FX-003 | A currency pair is stored in one orientation | partial |
@@ -2382,11 +2382,19 @@ Enforcement         JwtStrategy.validate loads the granted account ids on every
                     from its own ledger rows (dividedBrokerageIds).
                     linked-pair-widening.guard.spec.ts fails a hand-written
                     widening in securities/, net-worth/ or investment-reports/.
-                    InvestmentTransactionsService.findAll, the one read of whole
-                    rows a delegate reaches, ends with
+                    InvestmentTransactionsService.findAll ends with
                     hideUnreadableFundingAccounts (same file). The settlement
                     currency stays on the row: it is the unit of the trade's own
                     exchange rate.
+Unenforced paths    GET /transactions and GET /transactions/:id: a split line
+                    carries its investment row and security whole
+                    (registerRowsQuery, findOne), so a delegate who may open the
+                    cash account alone reads the brokerage's trade.
+                    GET /scheduled-transactions, /due and /upcoming: a scheduled
+                    trade carries investmentFundingAccount whole, name and
+                    balance, readable or not.
+                    DelegateScheduledTransferMaskInterceptor masks transfer
+                    counterparts only.
 Concurrency scope   per request: a grant changed mid-request applies to the next
 Failure response    none: the figure covers the readable half
 Required tests      backend/test/integration/delegate-linked-half.integration.spec.ts
@@ -2398,8 +2406,9 @@ Required tests      backend/test/integration/delegate-linked-half.integration.sp
                     investment-transaction-summary.controller.spec.ts,
                     portfolio.service.spec.ts (a grant added inside the memo's
                     minute), jwt.strategy.spec.ts,
-                    request-context.interceptor.spec.ts.
-Status              enforced
+                    request-context.interceptor.spec.ts. Missing: a case for
+                    each unenforced path.
+Status              partial
 ```
 
 The accounts a request names are narrowed separately, by each controller
