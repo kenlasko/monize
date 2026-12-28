@@ -713,7 +713,7 @@ describe('Pebble register', () => {
     useHiddenColumnsStore.getState().setHidden('transactions', []);
   });
 
-  it('names the other account of a transfer, with its direction, in words, in the row and the inspector (issues #3374, #3384)', () => {
+  it('names the other account of a transfer, with its direction, in words beside an arrow for phones, in the row and the inspector (issues #3374, #3384)', () => {
     const transfer = { isTransfer: true, payeeName: 'INTERCO', categoryId: null, category: null };
     const linkedTo = (name: string) => makeTx({ id: 'other', account: { id: 'acc-2', name } as any });
     renderList({
@@ -725,10 +725,12 @@ describe('Pebble register', () => {
     });
     const [out, into, unknown] = screen.getAllByTestId('pebble-row');
     expect(within(out).getAllByText('INTERCO')).not.toHaveLength(0);
-    // Twice: under the payee on a phone, in the category column from `sm`.
-    expect(within(out).getAllByText('Transfer To: Savings')).toHaveLength(2);
+    // Under the payee on a phone the arrow, in the category column from `sm` the words.
+    expect(within(out).getByText('→ Savings').parentElement).toHaveClass('sm:hidden');
+    expect(within(out).getByText('Transfer To: Savings').parentElement).toHaveClass('hidden', 'sm:flex');
     expect(within(out).queryByText('Transfer')).not.toBeInTheDocument();
-    expect(within(into).getAllByText('Transfer From: Joint')).toHaveLength(2);
+    expect(within(into).getByText('Joint →').parentElement).toHaveClass('sm:hidden');
+    expect(within(into).getByText('Transfer From: Joint').parentElement).toHaveClass('hidden', 'sm:flex');
     // The counterpart is not in the payload, so nothing is guessed.
     expect(within(unknown).getAllByText('Transfer')).toHaveLength(2);
 

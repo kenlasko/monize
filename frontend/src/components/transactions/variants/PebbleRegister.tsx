@@ -17,7 +17,7 @@ import { HIGHLIGHT_FLASH, useScrollIntoViewWhen } from '@/hooks/useHighlightTarg
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
-import { transferDirection } from '@/lib/transfer-label';
+import { transferArrowLabel, transferDirection } from '@/lib/transfer-label';
 import {
   registerGroupLabel,
   rowAmount,
@@ -147,6 +147,17 @@ function useCategoryLabel(
     if (!tx.category) return null;
     return categoryLabelMap?.get(tx.category.id) ?? tx.category.name;
   };
+}
+
+/**
+ * A transfer's category on a phone keeps the other styles' arrow: the line is
+ * shared with the status, and the words would cut the account's name short.
+ * Null where the row's ordinary category label stands.
+ */
+function phoneTransferLabel(tx: Transaction): string | null {
+  const name = tx.linkedTransaction?.account?.name;
+  if (tx.linkedInvestmentTransactionId || !tx.isTransfer || !name) return null;
+  return transferArrowLabel(name, tx.amount);
 }
 
 function Avatar({
@@ -408,7 +419,7 @@ const PebbleRow = React.memo(function PebbleRow({
             does, and the status beside it as the same tappable control the
             wider row has (a tap cycles it; it never opens the row). */}
         <span className={`sm:hidden flex items-center gap-1 min-w-0 text-xs ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>
-          <span className="truncate">{categoryLabel}</span>
+          <span className="truncate">{phoneTransferLabel(tx) ?? categoryLabel}</span>
           {!scheduled && (
           <span className="shrink-0 -ml-1 [&>button]:text-xs [&>button]:px-2">
             <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
