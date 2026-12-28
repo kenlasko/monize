@@ -74,6 +74,10 @@ Whichever source wins becomes the full body of the GitHub Release.
    to `docs/release-notes/<version>.md`.
 3. Run the workflow with the matching `release_type` / `version`.
 
+Describe a server error instead of quoting its text ("Internal server error").
+The app serves the notes for its version publicly, for What's New, and the
+nightly ZAP scan reports such text as a leaked debug message (rule 10023).
+
 ## Archived release notes
 
 Notes for past releases live alongside this file, one Markdown file per version
