@@ -1,4 +1,5 @@
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
+import { ACCRUED_INTEREST_ACTIONS } from "../securities/accrued-interest.util";
 import {
   baseInvestmentAction,
   CASH_INCOME_ACTIONS,
@@ -28,7 +29,7 @@ import {
  * | Column | Value |
  * | --- | --- |
  * | `id` | the charge line's id, or the investment row's for an income posting |
- * | `investment_transaction_id` | the owning row |
+ * | `investment_transaction_id` | the owning row; the redemption, for its accrued interest |
  * | `charge_id` | the line, `NULL` for an income posting |
  * | `user_id` | the row's owner |
  * | `account_id` | where the cash moved: the linked cash row's account, the split parent's for an embedded row, the row's own account for a row with no cash effect |
@@ -43,7 +44,8 @@ import {
  * | `status` | the investment row's status, never VOID here |
  *
  * Currency (spec 9.2): a row with a cash effect converts each posting at its
- * own `exchange_rate`, the rate that converted its cash row, rounded at the
+ * own `exchange_rate` (a redemption's accrued interest at the redemption's),
+ * the rate that converted its cash row, rounded at the
  * settlement currency's money places (`moneyDecimalsFor`'s rule spelled in
  * SQL). A reinvestment has no cash effect and no rate worth the name, so its
  * postings stay in the security's currency and the consumer converts them on
@@ -89,14 +91,36 @@ function actionList(actions: readonly string[]): string {
 /**
  * The joins and derived columns both branches share. `it` is the investment
  * row; the settlement row is its linked cash row or, for an embedded line, the
- * split's parent.
+ * split's parent. A redemption's accrued-interest companion
+ * (`isAccruedInterestCompanion`) owns no cash row: the redemption's one cash
+ * row carries its interest (INV-REDEEM-001), so it settles there.
  */
 const SETTLEMENT_JOINS = `
-      LEFT JOIN transactions icp_cash ON icp_cash.id = it.transaction_id
+      LEFT JOIN investment_transactions icp_redemption
+        ON icp_redemption.id = it.linked_transaction_id
+        AND it.action::text = '${InvestmentAction.INTEREST}'
+        AND it.transaction_id IS NULL
+        AND icp_redemption.action::text IN (${actionList([...ACCRUED_INTEREST_ACTIONS])})
+      LEFT JOIN transactions icp_cash
+        ON icp_cash.id = COALESCE(it.transaction_id, icp_redemption.transaction_id)
       LEFT JOIN transaction_splits icp_split ON icp_split.id = it.transaction_split_id
       LEFT JOIN transactions icp_parent ON icp_parent.id = icp_split.transaction_id
       LEFT JOIN securities icp_sec ON icp_sec.id = it.security_id
       LEFT JOIN accounts icp_own ON icp_own.id = it.account_id`;
+
+/**
+ * The investment transaction a posting belongs to. A companion is part of its
+ * redemption, one event the companion cannot be edited apart from, so its
+ * interest is the redemption's: counted once with it, opened as it, and
+ * carrying its cash row's payee and tags.
+ */
+const OWNING_ROW = "COALESCE(icp_redemption.id, it.id)";
+
+/**
+ * The rate the row settled at: its own, and for a companion the redemption's,
+ * since one event settles at one rate (INV-FX-002).
+ */
+const ROW_RATE = "COALESCE(icp_redemption.exchange_rate, it.exchange_rate)";
 
 /** Whether the row moved cash: a linked row exists and it is no reinvestment. */
 const HAS_CASH = `(it.action::text NOT IN (${actionList(REINVESTED_INCOME_ACTIONS)})
@@ -115,12 +139,12 @@ const SETTLEMENT_CURRENCY =
  */
 const CONVERTS_AT_OWN_RATE = `(${HAS_CASH}
         AND ${SECURITY_CURRENCY} IS DISTINCT FROM ${SETTLEMENT_CURRENCY}
-        AND it.exchange_rate > 0)`;
+        AND ${ROW_RATE} > 0)`;
 
 /** Whether the posting is in the settlement currency. */
 const IN_SETTLEMENT_CURRENCY = `(${HAS_CASH}
         AND (${SECURITY_CURRENCY} IS NOT DISTINCT FROM ${SETTLEMENT_CURRENCY}
-             OR it.exchange_rate > 0))`;
+             OR ${ROW_RATE} > 0))`;
 
 /**
  * The currency a posting's amount is in: the settlement currency when the
@@ -145,7 +169,7 @@ const POSTING_PLACES = `GREATEST(4, LEAST(8, COALESCE(
  */
 function postingAmount(native: string): string {
   return `CASE
-        WHEN ${CONVERTS_AT_OWN_RATE} THEN ROUND(${native} * it.exchange_rate, ${POSTING_PLACES})
+        WHEN ${CONVERTS_AT_OWN_RATE} THEN ROUND(${native} * ${ROW_RATE}, ${POSTING_PLACES})
         ELSE ROUND(${native}, ${POSTING_PLACES})
       END`;
 }
@@ -155,7 +179,7 @@ const ORIGINAL_CURRENCY = `CASE
         WHEN ${CONVERTS_AT_OWN_RATE} THEN ${SECURITY_CURRENCY}
       END`;
 const EXCHANGE_RATE = `CASE
-        WHEN ${CONVERTS_AT_OWN_RATE} THEN it.exchange_rate
+        WHEN ${CONVERTS_AT_OWN_RATE} THEN ${ROW_RATE}
         ELSE 1
       END`;
 
@@ -174,7 +198,7 @@ function sharedColumns(): string {
 function chargePostingsSelect(): string {
   return `SELECT
       icp_line.id,
-      it.id AS investment_transaction_id,
+      ${OWNING_ROW} AS investment_transaction_id,
       icp_line.id AS charge_id,
       icp_line.category_id,
       ${postingAmount("-icp_line.amount")} AS amount,
@@ -210,7 +234,7 @@ const INCOME_GROSS = `CASE
 function incomePostingsSelect(): string {
   return `SELECT
       it.id,
-      it.id AS investment_transaction_id,
+      ${OWNING_ROW} AS investment_transaction_id,
       NULL::uuid AS charge_id,
       it.income_category_id AS category_id,
       ${postingAmount("icp_gross.gross")} AS amount,
