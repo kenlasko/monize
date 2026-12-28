@@ -231,7 +231,11 @@ error, not a rounding preference. A rate read off the reverse orientation is
 rate to a preview rounds it with `roundFxRate` first:
 `InvestmentTransactionsService.resolveCashExchangeRateOrNull` does, so the AI/MCP
 card signs the rate the confirm-time `@IsFxRate()` accepts and the row stores
-(#3005).
+(#3005). `GET /currencies/exchange-rates/rate` answers through
+`resolveFxRateOrNull` for the same reason: a form saves the rate it was given, so
+a raw reciprocal was refused as having more than ten places (#3378). A rate a
+form derives from a typed total is positive or the save is refused in the form,
+since the two amounts of one entry share a sign.
 
 **Conversion.** `applyFxConversion` folds the account's `fxFeePercent` in as a
 cost, always reducing the magnitude:

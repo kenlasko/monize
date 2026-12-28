@@ -2,6 +2,10 @@ import { BadRequestException } from "@nestjs/common";
 import { ParseCurrencyCodePipe } from "../common/pipes/parse-currency-code.pipe";
 import { ParseOptionalCalendarDatePipe } from "../common/pipes/parse-calendar-date.pipe";
 import { Test, TestingModule } from "@nestjs/testing";
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
+import { roundFxRate } from "../common/fx-entry.util";
+import { CreateTransactionDto } from "../transactions/dto/create-transaction.dto";
 import { CurrenciesController } from "./currencies.controller";
 import { ExchangeRateService } from "./exchange-rate.service";
 import { ExchangeRateHistoryService } from "./exchange-rate-history.service";
@@ -196,6 +200,34 @@ describe("CurrenciesController", () => {
         "USD",
         "2026-07-20",
       );
+    });
+
+    // A JPY -> EUR lookup is answered from the EUR -> JPY row, so the service
+    // returns a raw reciprocal. The form saves the figure it was given, which
+    // `@IsFxRate()` refuses past ten places (issue #3378).
+    it("returns a reciprocal rate the write DTO accepts", async () => {
+      const reciprocal = 1 / 184.37;
+      expect(roundFxRate(reciprocal)).not.toBe(reciprocal);
+      mockExchangeRateService.getRateForDate!.mockResolvedValue(reciprocal);
+
+      const { rate } = await controller.getRateForDate(
+        "JPY",
+        "EUR",
+        "2026-07-20",
+      );
+
+      expect(rate).toBe(0.0054238759);
+      const dto = plainToInstance(CreateTransactionDto, { exchangeRate: rate });
+      const errors = await validate(dto);
+      expect(errors.map((e) => e.property)).not.toContain("exchangeRate");
+    });
+
+    it("reports a rate too small to store as unknown, never as zero", async () => {
+      mockExchangeRateService.getRateForDate!.mockResolvedValue(1e-12);
+
+      expect(
+        await controller.getRateForDate("JPY", "EUR", "2026-07-20"),
+      ).toEqual({ rate: null });
     });
 
     it("returns null when no rate can be determined", async () => {

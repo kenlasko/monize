@@ -211,7 +211,10 @@ export async function resolveFxRateOrNull(
     ? await rates.getRateForDate(from, to, date)
     : await rates.getLatestRate(from, to);
   if (rate === null || !(Number(rate) > 0)) return null;
-  return roundFxRate(Number(rate));
+  // A positive rate below half a unit in the tenth place rounds to zero, which
+  // the column would hold as "no rate": as absent as a zero that came in.
+  const rounded = roundFxRate(Number(rate));
+  return rounded > 0 ? rounded : null;
 }
 
 export function assertTransactionCurrencyMatchesAccount(

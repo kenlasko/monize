@@ -24,6 +24,7 @@ import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
 import { ParseCurrencyCodePipe } from "../common/pipes/parse-currency-code.pipe";
 import { ParseOptionalCalendarDatePipe } from "../common/pipes/parse-calendar-date.pipe";
+import { resolveFxRateOrNull } from "../common/fx-entry.util";
 import { isCalendarDate } from "../common/validators/is-calendar-date.validator";
 import { RolesGuard } from "../auth/guards/roles.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
@@ -205,7 +206,7 @@ export class CurrenciesController {
   @ApiOperation({
     summary: "Get the exchange rate for a specific currency pair and date",
     description:
-      "Returns account-currency units per 1 unit of the from currency on the given date, using carry-forward and Yahoo backfill. Returns null when no rate can be determined.",
+      "Returns account-currency units per 1 unit of the from currency on the given date, using carry-forward and Yahoo backfill, rounded to the ten decimal places a rate is stored at. Returns null when no rate can be determined.",
   })
   @ApiQuery({ name: "from", required: true, type: String })
   @ApiQuery({ name: "to", required: true, type: String })
@@ -234,7 +235,15 @@ export class CurrenciesController {
         ),
       );
     }
-    const rate = await this.exchangeRateService.getRateForDate(from, to, date);
+    // At the rate column's ten places: a form sends this figure straight back
+    // as `exchangeRate`, and the raw reciprocal of a rate stored the other way
+    // round fails the `@IsFxRate()` check on the write (issue #3378).
+    const rate = await resolveFxRateOrNull(
+      this.exchangeRateService,
+      from,
+      to,
+      date,
+    );
     return { rate };
   }
 
