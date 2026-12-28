@@ -104,6 +104,7 @@ describe("JSONB handlers", () => {
           columns: { field: "TAG_KEY", tagKey: "Project" },
           percentOf: "ROW",
           reconcileAccounts: true,
+          includeRealizedGains: true,
           odd: 2,
         },
         odd: 3,
@@ -120,6 +121,7 @@ describe("JSONB handlers", () => {
         columns: { field: "TAG_KEY", tagKey: "Pr***ct" },
         percentOf: "ROW",
         reconcileAccounts: true,
+        includeRealizedGains: true,
       },
     });
     expect(

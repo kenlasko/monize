@@ -4675,7 +4675,8 @@ Statement           A transfer leg appears in a report only as a NAMED FLOW, and
                       Incoming or Net), which reads transfer legs only
                       (docs/specs/transfer-categories.md section 8);
                     - the Transfers section of a pivot table's Income and
-                      expenses field, after its Net income line
+                      expenses field, after its Net income line (its
+                      Overall result with realized gains)
                       (docs/specs/custom-report-pivot.md section 8).
                     Each leg counts once, by its own account and its own sign.
                     Without one of those two, a report excludes transfers
@@ -5351,7 +5352,9 @@ Statement           A custom report's pivot table adds each posting line once
                     An Income and expenses axis reads an expense as a cost and
                     closes on Net income, the same grand total by another name;
                     a total narrowed to one side has no net, and its sections
-                    add up to the Total in the ledger's sign.
+                    add up to the Total in the ledger's sign. A realized
+                    sale the report was asked to add counts once the same
+                    way, as a gain or a loss and in the Overall result.
                     The Tagged total a tag key is reconciled by counts a line
                     once too, however many values of the key it carries.
 Source of truth     The report's posting lines (netLinesOf); for the Tagged
@@ -5369,7 +5372,8 @@ Failure response    -- a report answers; past 2000 rows or 200 columns it
 Required tests      Unit: report-pivot.spec.ts "shows a posting under every
                     matching tag but counts it once in every total", "puts
                     each split line under its own project", "lays out the
-                    issue's example"; report-pivot-income-expense.spec.ts.
+                    issue's example"; report-pivot-income-expense.spec.ts;
+                    report-pivot-realized.spec.ts.
                     Integration: report-pivot-reconcile.integration.spec.ts
                     "counts a split's tagged lines, each once, and leaves the
                     untagged one".
@@ -12329,8 +12333,9 @@ Enforcement         The replays read commission and total_amount and never
                     surfaces of specification section 10 (Realized Gains,
                     the Dividend Income report's capital gains, the security
                     detail's position card with its Fees and taxes row, the
-                    investment report and the investment transaction
-                    history report) carry its fixed note
+                    investment report, the investment transaction
+                    history report and a custom report's pivot table with
+                    realized gains) carry its fixed note
                     (InvestmentGainNote, same file).
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)

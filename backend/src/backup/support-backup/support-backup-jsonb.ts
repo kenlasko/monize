@@ -122,6 +122,9 @@ const reportConfig: JsonbHandler = (value) => {
           ...("reconcileAccounts" in pivot
             ? { reconcileAccounts: pivot.reconcileAccounts }
             : {}),
+          ...("includeRealizedGains" in pivot
+            ? { includeRealizedGains: pivot.includeRealizedGains }
+            : {}),
         }
       : null;
   }

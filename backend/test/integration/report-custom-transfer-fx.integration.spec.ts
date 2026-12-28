@@ -55,6 +55,7 @@ describe("custom report: a transfer leg converts at the amounts moved (integrati
       {} as never,
       {} as never,
       currency,
+      { getRealizedGains: async () => [] } as never,
     );
   });
 

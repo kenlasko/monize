@@ -2557,12 +2557,20 @@
       "transfers": "轉帳",
       "netIncome": "淨收入",
       "overallTotal": "整體總計",
+      "operatingResult": "營運結果",
+      "realizedGains": "已實現資本利得",
+      "realizedLosses": "已實現資本損失",
+      "overallResult": "綜合結果",
       "uncategorized": "未分類",
       "noCategory": "無類別",
       "noGroup": "無群組",
       "noPayee": "無收款人",
       "untagged": "無標籤",
       "noValue": "無 {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "未包含已實現的收益與損失。賣出只有帳戶和日期，而此報表依其他條件篩選。",
+      "axis": "未包含已實現的收益與損失。賣出只有帳戶和日期，請將另一個欄位設為期間、帳戶或帳戶類型以包含它們。"
     },
     "pivotField": {
       "CATEGORY": "類別",
@@ -2610,6 +2618,7 @@
       "metric": "樞紐分析表顯示合計、計數或平均值。",
       "help": "每個儲存格是其所在列與欄的數值。總計中每筆交易只計算一次，含有子類別的類別會顯示可收合的小計。",
       "incomeExpenseHelp": "先列出收入，再列出支出，各自的類別列在其下。涵蓋收支兩方的總金額還會顯示淨收入，即收入減去支出，其中支出顯示為正數金額。轉帳不計入任何一方，報表包含轉帳時會單獨列出。",
+      "realizedGainsHelp": "在營運結果與綜合結果之間，依每次賣出的日期加入您所賣出證券的資本利得與損失。當報表依帳戶以外的條件篩選，或另一個欄位不是期間、帳戶或帳戶類型時，不包含它們。",
       "layout": "版面配置",
       "layoutList": "持股清單",
       "layoutPivot": "樞紐分析表",

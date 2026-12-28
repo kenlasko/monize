@@ -81,6 +81,7 @@ describe("provisional count on custom reports and transaction analytics (integra
       {} as never,
       {} as never,
       currency,
+      { getRealizedGains: async () => [] } as never,
     );
   });
 

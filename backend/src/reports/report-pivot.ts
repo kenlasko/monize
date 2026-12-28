@@ -1,6 +1,8 @@
 import { BadRequestException } from "@nestjs/common";
 import { tr } from "../i18n/translate";
+import { FxAggregate } from "../common/fx-aggregate";
 import { FxConversion } from "../common/fx-conversion";
+import { knownGainOf } from "../built-in-reports/income-realized-result";
 import { reportFigure } from "../common/report-figure";
 import type { Transaction } from "../transactions/entities/transaction.entity";
 import {
@@ -21,8 +23,8 @@ import {
 import { metricValue } from "./report-rows";
 import {
   createPivotAxis,
-  type PivotAxis,
   type PivotAxisContext,
+  type PivotFieldAxis,
 } from "./report-pivot-axes";
 import {
   createIncomeExpenseAxis,
@@ -31,6 +33,7 @@ import {
   type PivotStatement,
   type PivotStatementAxis,
 } from "./report-pivot-income-expense";
+import { saleLine, type PivotSale } from "./report-realized-sales";
 import { pivotComparator } from "./pivot-order";
 import { reconcileTagKeyOf } from "./report-pivot-reconcile";
 import type { PivotFigure, PivotResult } from "./dto/pivot-result.dto";
@@ -66,6 +69,11 @@ export interface PivotInput {
   ctx: PivotAxisContext;
   /** The row limit cut the read short: every figure is a subtotal. */
   truncated: boolean;
+  /**
+   * The realized sales of an Income and expenses pivot that shows them, in the
+   * reporting currency (`realizedSaleScope`); absent, it does not.
+   */
+  sales?: readonly PivotSale[];
 }
 
 export interface PivotOutcome {
@@ -86,7 +94,7 @@ export interface PivotOutcome {
  * count is the headline's.
  */
 export function buildPivot(input: PivotInput): PivotOutcome {
-  const { transactions, config, pivot, conv, ctx, truncated } = input;
+  const { transactions, config, pivot, conv, ctx, truncated, sales } = input;
   const metric = config.metric;
   // Each line is converted once, here: an Income and expenses axis reads the
   // whole report's lines before it can place an uncategorized one.
@@ -97,7 +105,9 @@ export function buildPivot(input: PivotInput): PivotOutcome {
       value: conv.convert(line, tx),
     })),
   );
-  const axisOf = (axis: PivotAxisConfig): PivotAxis | PivotStatementAxis => {
+  const axisOf = (
+    axis: PivotAxisConfig,
+  ): PivotFieldAxis | PivotStatementAxis => {
     const { field } = axis;
     return field === PivotField.INCOME_EXPENSE
       ? createIncomeExpenseAxis(
@@ -105,6 +115,7 @@ export function buildPivot(input: PivotInput): PivotOutcome {
           ctx,
           createSectionOf(postings, ctx.categoryMap),
           config,
+          sales !== undefined,
         )
       : createPivotAxis({ ...axis, field }, ctx);
   };
@@ -124,9 +135,12 @@ export function buildPivot(input: PivotInput): PivotOutcome {
   // report left out and which provisional amounts its figures hold.
   const grandCells = netCells(conv.onLeftOut, conv.onProvisional);
 
-  for (const { tx, line, value } of postings) {
-    const rowKeys = rowAxis.keysOf(tx, line);
-    const columnKeys = columnAxis.keysOf(tx, line);
+  const addUnder = (
+    rowKeys: readonly string[],
+    columnKeys: readonly string[],
+    line: NetLine,
+    value: FxConversion | number | null,
+  ) => {
     for (const row of rowKeys) {
       rowCells.add(row, line, value);
       for (const column of columnKeys) {
@@ -135,6 +149,22 @@ export function buildPivot(input: PivotInput): PivotOutcome {
     }
     for (const column of columnKeys) columnCells.add(column, line, value);
     grandCells.add(GRAND, line, value);
+  };
+  for (const { tx, line, value } of postings) {
+    addUnder(
+      rowAxis.keysOf(tx, line),
+      columnAxis.keysOf(tx, line),
+      line,
+      value,
+    );
+  }
+  for (const sale of sales ?? []) {
+    const gain = knownGainOf(sale);
+    const keysOn = (axis: PivotFieldAxis | PivotStatementAxis) =>
+      "statement" in axis
+        ? axis.statement.saleKeysOf(gain)
+        : axis.placeKeysOf(sale);
+    addUnder(keysOn(rowAxis), keysOn(columnAxis), saleLine(sale), gain);
   }
 
   const settledCells = cells.settle();
@@ -285,9 +315,19 @@ export function buildPivot(input: PivotInput): PivotOutcome {
     }
     cellFigures[row.key] = line;
   }
+  // A line the table always shows totals zero with nothing in it.
+  const totalOf = (
+    settled: ReadonlyMap<string, NetGroup>,
+    statement: PivotStatement | undefined,
+    key: string,
+  ): NetGroup | undefined =>
+    settled.get(key) ??
+    (statement?.isAlwaysShown(key)
+      ? { agg: new FxAggregate(), count: 0 }
+      : undefined);
   const rowTotals: Record<string, PivotFigure> = {};
   for (const { key } of rowHeaders) {
-    const group = settledRows.get(key);
+    const group = totalOf(settledRows, rowStatement, key);
     if (group) {
       rowTotals[key] = withShare(group, isCost(key, undefined), () =>
         rowWhole(key),
@@ -296,7 +336,7 @@ export function buildPivot(input: PivotInput): PivotOutcome {
   }
   const columnTotals: Record<string, PivotFigure> = {};
   for (const { key } of columnHeaders) {
-    const group = settledColumns.get(key);
+    const group = totalOf(settledColumns, columnStatement, key);
     if (group) {
       columnTotals[key] = withShare(group, isCost(undefined, key), () =>
         columnWhole(key),

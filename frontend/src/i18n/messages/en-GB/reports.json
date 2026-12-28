@@ -92,7 +92,13 @@
   },
   "pivot": {
     "special": {
-      "uncategorized": "Uncategorised"
+      "uncategorized": "Uncategorised",
+      "realizedGains": "Realised capital gains",
+      "realizedLosses": "Realised capital losses"
+    },
+    "realizedLeftOut": {
+      "filter": "Realised gains and losses are left out. A sale has only an account and a date, and this report filters by something else.",
+      "axis": "Realised gains and losses are left out. A sale has only an account and a date, so set the other field to a period, Account or Account type to include them."
     }
   }
 }

@@ -20,6 +20,7 @@ import { Payee } from "../payees/entities/payee.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { BudgetsService } from "../budgets/budgets.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
+import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
 import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { rateIndexOf } from "../test-helpers/report-rate-testing";
@@ -302,6 +303,10 @@ describe("ReportsService category groups", () => {
           useValue: { record: jest.fn() },
         },
         { provide: ReportCurrencyService, useValue: currencyService },
+        {
+          provide: InvestmentTransactionsService,
+          useValue: { getRealizedGains: jest.fn().mockResolvedValue([]) },
+        },
         { provide: DataSource, useValue: mocks.dataSource },
       ],
     }).compile();

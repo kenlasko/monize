@@ -59,6 +59,7 @@ describe("custom report: the transfer measure (integration)", () => {
       {} as never,
       { record: jest.fn() } as never,
       currency,
+      { getRealizedGains: async () => [] } as never,
     );
   });
 

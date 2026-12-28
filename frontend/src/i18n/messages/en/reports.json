@@ -2557,12 +2557,20 @@
       "transfers": "Transfers",
       "netIncome": "Net income",
       "overallTotal": "Overall total",
+      "operatingResult": "Operating result",
+      "realizedGains": "Realized capital gains",
+      "realizedLosses": "Realized capital losses",
+      "overallResult": "Overall result",
       "uncategorized": "Uncategorized",
       "noCategory": "No category",
       "noGroup": "No group",
       "noPayee": "No payee",
       "untagged": "Untagged",
       "noValue": "No {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Realized gains and losses are left out. A sale has only an account and a date, and this report filters by something else.",
+      "axis": "Realized gains and losses are left out. A sale has only an account and a date, so set the other field to a period, Account or Account type to include them."
     },
     "pivotField": {
       "CATEGORY": "Category",
@@ -2610,6 +2618,7 @@
       "metric": "A pivot table shows a total, a count or an average.",
       "help": "Each cell is the figure for its row and column. Totals count each transaction once, and a category with subcategories shows a subtotal you can fold.",
       "incomeExpenseHelp": "Income comes first, then Expenses, each with its categories under it. A total over both sides also shows Net income: income less expenses, with expenses as positive amounts. Transfers count on neither side and are listed on their own when the report includes them.",
+      "realizedGainsHelp": "Adds the capital gains and losses of the securities you sold, on the date of each sale, between the operating result and the overall result. They are left out while the report filters by anything but accounts, or while the other field is not a period, Account or Account type.",
       "layout": "Layout",
       "layoutList": "Holdings list",
       "layoutPivot": "Pivot table",

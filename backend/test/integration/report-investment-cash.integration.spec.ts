@@ -126,6 +126,7 @@ describe("built-in reports and investment cash accounts (integration)", () => {
       {} as never,
       {} as never,
       currency,
+      { getRealizedGains: async () => [] } as never,
     );
     analytics = new TransactionAnalyticsService(dataSource, {
       ensureRatesForDate: async () => 0,

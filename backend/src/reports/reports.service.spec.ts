@@ -26,6 +26,8 @@ import { Tag } from "../tags/entities/tag.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { BudgetsService } from "../budgets/budgets.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
+import { Account } from "../accounts/entities/account.entity";
+import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
 import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { rateIndexOf } from "../test-helpers/report-rate-testing";
@@ -212,8 +214,13 @@ describe("ReportsService", () => {
     return qb;
   };
 
+  let getRealizedGains: jest.Mock;
+  let findAccounts: jest.Mock;
+
   beforeEach(async () => {
     innerAndWhereCalls = [];
+    getRealizedGains = jest.fn().mockResolvedValue([]);
+    findAccounts = jest.fn().mockResolvedValue([]);
     reportsRepository = {
       create: jest
         .fn()
@@ -290,6 +297,7 @@ describe("ReportsService", () => {
         [Payee, payeesRepository as never],
         [Tag, tagsRepository as never],
         [UserPreference, userPreferencesRepository as never],
+        [Account, { find: findAccounts } as never],
       ]));
     // The investment category postings read (spec 9.4): none by default.
     scopedManager.query.mockResolvedValue([]);
@@ -322,6 +330,10 @@ describe("ReportsService", () => {
           useValue: mockActionHistoryService,
         },
         { provide: ReportCurrencyService, useValue: mockCurrencyService },
+        {
+          provide: InvestmentTransactionsService,
+          useValue: { getRealizedGains },
+        },
         { provide: DataSource, useValue: scopedDataSource },
       ],
     }).compile();
@@ -946,6 +958,118 @@ describe("ReportsService", () => {
           provisionalCount: 0,
         });
         expect(categoriesRepository.find).toHaveBeenCalled();
+      });
+
+      describe("with realized gains", () => {
+        const statement = (columns: PivotField) => ({
+          viewType: ReportViewType.PIVOT_TABLE,
+          config: {
+            ...pivotConfig,
+            pivot: {
+              rows: { field: PivotField.INCOME_EXPENSE },
+              columns: { field: columns },
+              includeRealizedGains: true,
+            },
+          },
+        });
+        const sold = (
+          transactionId: string,
+          realizedGain: number | null,
+          currency = "USD",
+        ) => ({
+          transactionId,
+          transactionDate: "2025-01-15",
+          accountId: "broker",
+          symbol: "ACME",
+          inReportingCurrency: { currency, realizedGain, missingRatePairs: [] },
+        });
+
+        it("reads the Realized Gains report's sales for the report's own window and accounts", async () => {
+          getRealizedGains.mockResolvedValue([sold("s1", 40), sold("s2", -15)]);
+          findAccounts.mockResolvedValue([
+            { id: "broker", name: "Broker", accountType: "INVESTMENT" },
+          ]);
+          setupExecuteMocks(
+            {
+              ...statement(PivotField.ACCOUNT),
+              filters: {
+                filterGroups: [
+                  { conditions: [{ field: "account", value: ["broker"] }] },
+                ],
+              },
+            },
+            [],
+          );
+
+          const { pivot, summary, timeframe } = await service.execute(
+            "user-1",
+            "report-1",
+          );
+
+          expect(getRealizedGains).toHaveBeenCalledWith("user-1", {
+            startDate: timeframe.startDate,
+            endDate: timeframe.endDate,
+            accountIds: ["broker"],
+          });
+          expect(pivot?.columns.headers.map((h) => h.label)).toEqual([
+            "Broker",
+          ]);
+          expect(pivot?.rowTotals.gains.value).toBe(40);
+          expect(pivot?.rowTotals.losses.value).toBe(-15);
+          expect(summary.total).toBe(25);
+          expect(pivot?.realized).toEqual({
+            leftOut: [],
+            unknownCount: 0,
+            unknownSecurities: [],
+            missingRatePairs: [],
+          });
+        });
+
+        it("reads a gain in another currency as unknown, and names it", async () => {
+          getRealizedGains.mockResolvedValue([sold("s1", 40, "CAD")]);
+          setupExecuteMocks(statement(PivotField.MONTH), []);
+
+          const { pivot, summary } = await service.execute(
+            "user-1",
+            "report-1",
+          );
+
+          expect(summary.total).toBeNull();
+          expect(pivot?.realized).toMatchObject({
+            unknownCount: 1,
+            unknownSecurities: ["ACME"],
+          });
+        });
+
+        it("leaves them out, says why, and reads no sale", async () => {
+          setupExecuteMocks(statement(PivotField.PAYEE), [
+            createMockTransaction({ id: "a", amount: -30 }),
+          ]);
+
+          const { pivot } = await service.execute("user-1", "report-1");
+
+          expect(getRealizedGains).not.toHaveBeenCalled();
+          expect(pivot?.realized?.leftOut).toEqual(["axis"]);
+          expect(pivot?.rows.total?.special).toBe("netIncome");
+        });
+
+        it("reads no sale where no account passes every filter", async () => {
+          const only = (id: string) => ({
+            conditions: [{ field: "account" as const, value: [id] }],
+          });
+          setupExecuteMocks(
+            {
+              ...statement(PivotField.MONTH),
+              filters: { filterGroups: [only("a"), only("b")] },
+            },
+            [],
+          );
+
+          const { pivot } = await service.execute("user-1", "report-1");
+
+          expect(getRealizedGains).not.toHaveBeenCalled();
+          expect(pivot?.realized?.leftOut).toEqual([]);
+        });
       });
 
       it("refuses to save a pivot view with no layout", async () => {

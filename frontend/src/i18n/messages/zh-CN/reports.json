@@ -2557,12 +2557,20 @@
       "transfers": "转账",
       "netIncome": "净收入",
       "overallTotal": "总计",
+      "operatingResult": "经营结果",
+      "realizedGains": "已实现资本利得",
+      "realizedLosses": "已实现资本损失",
+      "overallResult": "综合结果",
       "uncategorized": "未分类",
       "noCategory": "无分类",
       "noGroup": "无分组",
       "noPayee": "无收款人",
       "untagged": "无标签",
       "noValue": "无 {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "未包含已实现的收益和损失。卖出只有账户和日期，而此报表按其他条件筛选。",
+      "axis": "未包含已实现的收益和损失。卖出只有账户和日期，请将另一个字段设为期间、账户或账户类型以包含它们。"
     },
     "pivotField": {
       "CATEGORY": "分类",
@@ -2610,6 +2618,7 @@
       "metric": "数据透视表显示合计、计数或平均值。",
       "help": "每个单元格是其所在行和列的数值。总计中每笔交易只计一次，包含子分类的分类会显示可折叠的小计。",
       "incomeExpenseHelp": "先列出收入，再列出支出，各自的分类列在其下。涵盖收支两方的总金额还会显示净收入，即收入减去支出，其中支出显示为正数金额。转账不计入任何一方，报表包含转账时会单独列出。",
+      "realizedGainsHelp": "在经营结果和综合结果之间，按每次卖出的日期加入您所卖出证券的资本利得和损失。当报表按账户以外的条件筛选，或另一个字段不是期间、账户或账户类型时，不包含它们。",
       "layout": "布局",
       "layoutList": "持仓列表",
       "layoutPivot": "数据透视表",

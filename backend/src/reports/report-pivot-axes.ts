@@ -73,6 +73,29 @@ export interface LineTagIndex {
   bySplit: ReadonlyMap<string, readonly Tag[]>;
 }
 
+/**
+ * What an axis reads of a row to place it by account or period: all a sale of
+ * securities has (`report-realized-sales.ts`).
+ */
+export interface PivotPlace {
+  accountId: string;
+  account?: { name?: string; accountType?: string } | null;
+  transactionDate: string;
+}
+
+/** The fields a {@link PivotPlace} has a header on. */
+const PLACE_FIELDS: readonly PivotField[] = [
+  PivotField.ACCOUNT,
+  PivotField.ACCOUNT_TYPE,
+  PivotField.YEAR,
+  PivotField.QUARTER,
+  PivotField.MONTH,
+  PivotField.WEEK,
+];
+
+export const isPlaceField = (field: PivotField): boolean =>
+  PLACE_FIELDS.includes(field);
+
 const ymd = (date: Date) => format(date, "yyyy-MM-dd");
 
 /**
@@ -122,6 +145,12 @@ export interface PivotAxis {
   sortKeyOf(header: PivotHeader): string;
 }
 
+/** An axis one field groups by. */
+export interface PivotFieldAxis extends PivotAxis {
+  /** The keys a row sits under by its account or date ({@link isPlaceField} fields only). */
+  placeKeysOf(place: PivotPlace): string[];
+}
+
 /**
  * A pivot axis for one execution. Its indexes are locals of this call, so
  * every report run builds its own and nothing outlives the request.
@@ -129,7 +158,7 @@ export interface PivotAxis {
 export function createPivotAxis(
   config: FieldAxisConfig,
   ctx: PivotAxisContext,
-): PivotAxis {
+): PivotFieldAxis {
   const info = new Map<string, KeyInfo>();
   /** Category id -> its child category ids that hold postings. */
   const children = new Map<string, Set<string>>();
@@ -150,19 +179,28 @@ export function createPivotAxis(
         return [categoryGroupKey(line.category)];
       case PivotField.PAYEE:
         return [payeeKey(tx)];
-      case PivotField.ACCOUNT:
-        return [accountKey(tx)];
-      case PivotField.ACCOUNT_TYPE:
-        return [accountTypeKey(tx)];
       case PivotField.TAG:
         return tagKeys(lineTags(tx, line));
       case PivotField.TAG_KEY:
         return tagValueKeys(lineTags(tx, line, ctx.allTags));
+      default:
+        return placeKeysOf(tx);
+    }
+  }
+
+  function placeKeysOf(place: PivotPlace): string[] {
+    switch (config.field) {
+      case PivotField.ACCOUNT:
+        return [accountKey(place)];
+      case PivotField.ACCOUNT_TYPE:
+        return [accountTypeKey(place)];
       case PivotField.YEAR:
       case PivotField.QUARTER:
       case PivotField.MONTH:
       case PivotField.WEEK:
-        return [timeKey(tx.transactionDate)];
+        return [timeKey(place.transactionDate)];
+      default:
+        throw new Error(`No place on a ${config.field} axis`);
     }
   }
 
@@ -254,7 +292,7 @@ export function createPivotAxis(
     return key;
   }
 
-  function accountKey(tx: Transaction): string {
+  function accountKey(tx: PivotPlace): string {
     const key = tx.accountId;
     remember(key, () => ({
       label: tx.account?.name ?? key,
@@ -263,7 +301,7 @@ export function createPivotAxis(
     return key;
   }
 
-  function accountTypeKey(tx: Transaction): string {
+  function accountTypeKey(tx: PivotPlace): string {
     const key = tx.account?.accountType ?? "OTHER";
     remember(key, () => ({ label: key, drill: { accountIds: [] } }));
     // Every account of the type the report read, for the register's filter.
@@ -422,6 +460,7 @@ export function createPivotAxis(
     overlapping:
       config.field === PivotField.TAG || config.field === PivotField.TAG_KEY,
     keysOf,
+    placeKeysOf,
     headers,
     sortKeyOf,
   };

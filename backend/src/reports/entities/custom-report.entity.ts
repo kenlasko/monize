@@ -205,6 +205,12 @@ export interface PivotConfig {
    * TAG_KEY axis; absent on every report saved before it, which reads as off.
    */
   reconcileAccounts?: boolean;
+  /**
+   * Add the period's realized capital gains and losses to an Income and
+   * expenses pivot (docs/specs/custom-report-pivot.md section 10). Read only
+   * where the pivot has a Net income.
+   */
+  includeRealizedGains?: boolean;
 }
 
 export interface ReportConfig {

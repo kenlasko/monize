@@ -12,7 +12,7 @@ import { foldOwnedCategoryRows } from "./budget-variance-rollup";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { tr } from "../i18n/translate";
 import { localDateForColumn, todayYMD } from "../common/date-utils";
-import { Brackets, DataSource, EntityManager, Repository } from "typeorm";
+import { Brackets, DataSource, EntityManager, In, Repository } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   brokerageExclusionForEntity,
@@ -68,6 +68,13 @@ import {
 } from "./tag-pattern-filter";
 import { readCategoryCondition } from "./category-condition";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
+import { realizedSaleScope, type PivotSale } from "./report-realized-sales";
+import {
+  realizedGapsOf,
+  realizedSaleOf,
+} from "../built-in-reports/income-realized-result";
+import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
+import { Account } from "../accounts/entities/account.entity";
 import { buildPivot, validatePivotLayout } from "./report-pivot";
 import { reconcilePivot, reconcileTagKeyOf } from "./report-pivot-reconcile";
 import { filtersByTag, loadAllLineTags } from "./report-pivot-tags";
@@ -232,6 +239,7 @@ export class ReportsService {
     private budgetsService: BudgetsService,
     private actionHistoryService: ActionHistoryService,
     private currencyService: ReportCurrencyService,
+    private investmentTransactions: InvestmentTransactionsService,
   ) {}
 
   private async createConverter(
@@ -596,6 +604,22 @@ export class ReportsService {
               loadAllLineTags(m, transactions),
             )
           : undefined;
+      const saleScope = realizedSaleScope(
+        pivot,
+        report.config,
+        report.filters,
+        categoryGroupFilterOf(report.filters.categoryGroupIds, groupScope) !==
+          undefined,
+      );
+      const sales =
+        saleScope && saleScope.leftOut.length === 0
+          ? await this.readRealizedSales(
+              userId,
+              { startDate, endDate },
+              saleScope.accountIds,
+              converter.currency,
+            )
+          : undefined;
       const outcome = buildPivot({
         transactions,
         config: report.config,
@@ -615,6 +639,7 @@ export class ReportsService {
           allTags,
         },
         truncated,
+        ...(sales ? { sales } : {}),
       });
       const summary = {
         ...outcome.summary,
@@ -659,9 +684,18 @@ export class ReportsService {
         excludedCount: converter.gaps.excludedCount,
         provisionalCount: summary.provisionalCount,
         truncated,
-        pivot: reconciliation
-          ? { ...outcome.pivot, reconciliation }
-          : outcome.pivot,
+        pivot: {
+          ...outcome.pivot,
+          ...(reconciliation ? { reconciliation } : {}),
+          ...(saleScope
+            ? {
+                realized: {
+                  leftOut: saleScope.leftOut,
+                  ...realizedGapsOf(sales ?? []),
+                },
+              }
+            : {}),
+        },
       };
     }
     let rows = this.aggregateGroups(
@@ -750,6 +784,46 @@ export class ReportsService {
       truncated,
       tableColumns: report.config.tableColumns,
     };
+  }
+
+  /**
+   * The realized sales of a report's window: the replay the Realized Gains
+   * report and Income vs Expenses read, over the accounts the report names
+   * (`undefined` is every account, an empty list none).
+   */
+  private async readRealizedSales(
+    userId: string,
+    window: { startDate: string; endDate: string },
+    accountIds: string[] | undefined,
+    currency: string,
+  ): Promise<PivotSale[]> {
+    // The replay reads an empty list as every account.
+    if (accountIds?.length === 0) return [];
+    const entries = await this.investmentTransactions.getRealizedGains(userId, {
+      ...window,
+      accountIds,
+    });
+    if (entries.length === 0) return [];
+    const ids = [...new Set(entries.map((entry) => entry.accountId))];
+    const accounts = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Account).find({
+        where: { userId, id: In(ids) },
+        select: { id: true, name: true, accountType: true },
+      }),
+    );
+    const byId = new Map(accounts.map((account) => [account.id, account]));
+    return entries.map((entry) => {
+      const sale = realizedSaleOf(entry);
+      return {
+        ...sale,
+        // A gain stated in another currency is not one of this report's.
+        gain: sale.currency === currency ? sale.gain : null,
+        id: entry.transactionId,
+        accountId: entry.accountId,
+        account: byId.get(entry.accountId) ?? null,
+        transactionDate: sale.date,
+      };
+    });
   }
 
   /**

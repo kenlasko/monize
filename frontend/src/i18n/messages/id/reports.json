@@ -2557,12 +2557,20 @@
       "transfers": "Transfer",
       "netIncome": "Pendapatan bersih",
       "overallTotal": "Total keseluruhan",
+      "operatingResult": "Hasil operasional",
+      "realizedGains": "Keuntungan modal terealisasi",
+      "realizedLosses": "Kerugian modal terealisasi",
+      "overallResult": "Hasil keseluruhan",
       "uncategorized": "Belum Dikategorikan",
       "noCategory": "Tanpa kategori",
       "noGroup": "Tanpa grup",
       "noPayee": "Tanpa penerima",
       "untagged": "Tanpa tag",
       "noValue": "Tanpa {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Keuntungan dan kerugian terealisasi tidak disertakan. Penjualan hanya memiliki akun dan tanggal, sedangkan laporan ini memfilter menurut hal lain.",
+      "axis": "Keuntungan dan kerugian terealisasi tidak disertakan. Penjualan hanya memiliki akun dan tanggal, jadi atur bidang lainnya ke suatu periode, Akun, atau Jenis akun untuk menyertakannya."
     },
     "pivotField": {
       "CATEGORY": "Kategori",
@@ -2610,6 +2618,7 @@
       "metric": "Tabel pivot menampilkan total, jumlah, atau rata-rata.",
       "help": "Setiap sel adalah angka untuk baris dan kolomnya. Total menghitung tiap transaksi satu kali, dan kategori dengan subkategori menampilkan subtotal yang dapat Anda ciutkan.",
       "incomeExpenseHelp": "Pendapatan ditampilkan lebih dulu, lalu pengeluaran, masing-masing dengan kategorinya di bawahnya. Total yang mencakup kedua sisi juga menampilkan pendapatan bersih: pendapatan dikurangi pengeluaran, dengan pengeluaran sebagai jumlah positif. Transfer tidak dihitung di sisi mana pun dan ditampilkan tersendiri jika laporan menyertakannya.",
+      "realizedGainsHelp": "Menambahkan keuntungan dan kerugian modal dari sekuritas yang Anda jual, pada tanggal setiap penjualan, di antara hasil operasional dan hasil keseluruhan. Keduanya tidak disertakan selama laporan memfilter menurut selain akun, atau selama bidang lainnya bukan periode, Akun, atau Jenis akun.",
       "layout": "Tata letak",
       "layoutList": "Daftar kepemilikan",
       "layoutPivot": "Tabel pivot",

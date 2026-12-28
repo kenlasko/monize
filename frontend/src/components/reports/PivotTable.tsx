@@ -15,6 +15,7 @@ import {
   type PivotFigure,
   type PivotHeader,
   type PivotResult,
+  type PivotSpecialKey,
 } from '@/types/pivot';
 
 /**
@@ -40,9 +41,16 @@ const PINNED_FOOT_CLASS =
   'sticky -bottom-px bg-gray-50 dark:bg-gray-800 shadow-[0_-1px_0_0_var(--color-gray-200)] dark:shadow-[0_-1px_0_0_var(--color-gray-700)]';
 const PINNED_COLUMN_CLASS = 'sticky -left-px';
 
-/** A line of an income statement (Income, Expenses, Net income, Transfers), set apart from the categories under it. */
-const isStatementLine = ({ special }: PivotHeader): boolean =>
-  special === 'income' || special === 'expense' || special === 'transfers' || special === 'netIncome';
+/** The lines of an income statement that sum others, set apart from the categories under them. */
+const STATEMENT_LINES: ReadonlySet<PivotSpecialKey> = new Set([
+  'income',
+  'expense',
+  'transfers',
+  'netIncome',
+  'operatingResult',
+  'overallResult',
+]);
+const isStatementLine = ({ special }: PivotHeader): boolean => !!special && STATEMENT_LINES.has(special);
 
 const STATEMENT_LINE_CLASS = 'font-bold bg-gray-100 dark:bg-gray-700';
 

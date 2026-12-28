@@ -37,6 +37,8 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { PivotTable } from './PivotTable';
 import { PivotReconciliationBlock } from './PivotReconciliationBlock';
 import { usePivotReconciliation } from './usePivotReconciliation';
+import { RealizedGapsNote, useRealizedExplanations } from './IncomeVsExpensesRealized';
+import { InvestmentGainNote } from './TradingChargesNote';
 import { pivotDrillDownHrefs } from '@/lib/pivot-table';
 import { pivotAxisLabel, pivotHeaderLabel } from '@/lib/pivot-labels';
 import { PivotField, type PivotHeader } from '@/types/pivot';
@@ -204,7 +206,14 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
       : rows.filter(item => item.value !== null).slice(0, 15);
   }, [result, signedPie, isPie, formatNumber, t]);
   const expandedGroup = otherExpanded ? legendRows.find(row => row.members) : undefined;
-  const measureLabel = measure === 'average'
+  // With realized gains the headline is the table's closing line (Overall
+  // result, or Overall total): no movement of cash, and no net of postings.
+  const realized = result?.pivot?.realized;
+  const showsRealized = !!realized && realized.leftOut.length === 0;
+  const closing = result?.pivot?.rows.total ?? result?.pivot?.columns.total;
+  const measureLabel = showsRealized && closing?.special
+    ? t(`pivot.special.${closing.special}`)
+    : measure === 'average'
     ? t('customReportLabels.metric.AVERAGE')
     : measure ? t(`customReportViewer.measure.${measure}`) : null;
   const summaryTotal: ConvertedTotal | null = result
@@ -232,9 +241,11 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
     displayCurrency: result?.currency ?? defaultCurrency,
     intermediateRatePairs: result?.budgetIncomeMissingRatePairs,
   };
+  const realizedExplanation = useRealizedExplanations(realized, notice, notice.displayCurrency);
   const partialExplanation = truncatedOnly
     ? t('customReportViewer.truncatedNotice')
-    : notice.intermediateRatePairs?.length ? partialDataNoticeText(t, notice) ?? undefined : undefined;
+    : notice.intermediateRatePairs?.length ? partialDataNoticeText(t, notice) ?? undefined
+    : realizedExplanation.realized ? realizedExplanation.total : undefined;
   // A truncated total is partial too: the Total row (table and PDF) carries the marker.
   const partialTotal = !summaryTotal
     ? null
@@ -378,6 +389,18 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           <div className="mb-4">
             <PartialDataNotice {...notice} />
             <ProvisionalDataNotice count={provisionalCount} />
+            {realized?.leftOut.map((reason) => (
+              <p
+                key={reason}
+                role="note"
+                data-testid={`realized-left-out-${reason}`}
+                className="text-sm text-gray-500 dark:text-gray-400"
+              >
+                {t(`pivot.realizedLeftOut.${reason}`)}
+              </p>
+            ))}
+            {realized && <RealizedGapsNote realized={realized} />}
+            {showsRealized && <InvestmentGainNote />}
           </div>
 
           {drillBlockedByGroups && (

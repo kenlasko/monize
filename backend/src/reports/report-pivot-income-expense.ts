@@ -30,7 +30,8 @@ import type {
  * The Income and expenses field of a pivot table
  * (docs/specs/custom-report-pivot.md section 8): the category tree laid out
  * under Income and Expenses, closing on Net income, a transfer in neither
- * (INV-REPORT-003).
+ * (INV-REPORT-003). With realized gains (section 10) the same net reads
+ * "Operating result", and the gains, the losses and the Overall result follow.
  */
 
 /** The category type a line's section is named by. */
@@ -48,6 +49,9 @@ export type SectionOf = (tx: Transaction, line: NetLine) => PivotSection;
 
 const NET_KEY = "net";
 const TOTAL_KEY = "total";
+const GAINS_KEY = "gains";
+const LOSSES_KEY = "losses";
+const RESULT_KEY = "result";
 const SECTION_SEPARATOR = "/";
 const UNCATEGORIZED = "uncategorized";
 
@@ -132,7 +136,7 @@ export function createSectionOf(
  * report that reads one direction or one category type, whose sum would be one
  * side under the name of both.
  */
-function hasNetIncome(config: ReportConfig): boolean {
+export function hasNetIncome(config: ReportConfig): boolean {
   return (
     config.metric === MetricType.TOTAL_AMOUNT &&
     !config.transferMeasure &&
@@ -156,6 +160,14 @@ export interface PivotStatement {
   totalHeader(): PivotHeader | undefined;
   /** Whether that Total sums costs alone, and so reads as one. */
   isTotalCost(): boolean;
+  /**
+   * The keys a sale of securities sits under: its gain or its loss, and the
+   * Overall result. One whose gain is not known could be either, so it
+   * withholds both.
+   */
+  saleKeysOf(gain: number | null): string[];
+  /** Whether a line is drawn with nothing in it: no sale is a gain of zero. */
+  isAlwaysShown(key: string): boolean;
 }
 
 export interface PivotStatementAxis extends PivotAxis {
@@ -168,14 +180,18 @@ export interface PivotStatementAxis extends PivotAxis {
  *
  * @param report the report's own configuration: whether it has a net at all
  *   ({@link hasNetIncome}) and whether it reads one category type.
+ * @param withSales the table holds realized gains, which only a report with a
+ *   net has.
  */
 export function createIncomeExpenseAxis(
   config: PivotAxisConfig,
   ctx: PivotAxisContext,
   sectionOf: SectionOf,
   report: ReportConfig,
+  withSales = false,
 ): PivotStatementAxis {
   const withNet = hasNetIncome(report);
+  const realized = withNet && withSales;
   const categoryAxis = (transfers: boolean) =>
     createPivotAxis(
       { ...config, field: PivotField.CATEGORY },
@@ -214,7 +230,9 @@ export function createIncomeExpenseAxis(
     return [
       section,
       ...axes[section].keysOf(tx, line).map((key) => keyIn(section, key)),
-      ...(section === "transfer" ? [] : [NET_KEY]),
+      ...(section === "transfer"
+        ? []
+        : [NET_KEY, ...(realized ? [RESULT_KEY] : [])]),
     ];
   }
 
@@ -259,13 +277,65 @@ export function createIncomeExpenseAxis(
     };
   }
 
-  const netHeader = (key: string): PivotHeader => ({
+  const netHeader = (key: string): PivotHeader => {
+    const sides = (["income", "expense"] as const).filter(has);
+    return {
+      key,
+      depth: 0,
+      ...(realized
+        ? { label: "Operating result", special: "operatingResult" }
+        : { label: "Net income", special: "netIncome" }),
+      drill: sides.length > 0 ? drillOf(sides) : undefined,
+    };
+  };
+
+  /** No drill: a gain is no row of the register, so its figures are no link. */
+  const overallResultHeader = (key: string): PivotHeader => ({
     key,
-    label: "Net income",
+    label: "Overall result",
     depth: 0,
-    special: "netIncome",
-    drill: drillOf((["income", "expense"] as const).filter(has)),
+    special: "overallResult",
   });
+
+  /** Between the two sides and the transfers, what the closing line does not say. */
+  function resultHeaders(): PivotHeader[] {
+    if (realized) {
+      return [
+        netHeader(NET_KEY),
+        {
+          key: GAINS_KEY,
+          label: "Realized capital gains",
+          depth: 0,
+          special: "realizedGains",
+        },
+        {
+          key: LOSSES_KEY,
+          label: "Realized capital losses",
+          depth: 0,
+          special: "realizedLosses",
+        },
+        ...(has("transfer") ? [overallResultHeader(RESULT_KEY)] : []),
+      ];
+    }
+    // With no transfer in the table the closing line is Net income itself.
+    return withNet && has("transfer") && (has("income") || has("expense"))
+      ? [netHeader(NET_KEY)]
+      : [];
+  }
+
+  function totalHeader(): PivotHeader | undefined {
+    if (!withNet) return undefined;
+    if (has("transfer")) {
+      return {
+        key: TOTAL_KEY,
+        label: "Overall total",
+        depth: 0,
+        special: "overallTotal",
+        ...(realized ? {} : { drill: {} }),
+      };
+    }
+    return realized ? overallResultHeader(TOTAL_KEY) : netHeader(TOTAL_KEY);
+  }
 
   function sectionHeaders(
     section: PivotSection,
@@ -301,10 +371,7 @@ export function createIncomeExpenseAxis(
     headers: (compare) => [
       ...sectionHeaders("income", compare),
       ...sectionHeaders("expense", compare),
-      // With no transfer in the table the closing line is Net income itself.
-      ...(withNet && has("transfer") && (has("income") || has("expense"))
-        ? [netHeader(NET_KEY)]
-        : []),
+      ...resultHeaders(),
       ...sectionHeaders("transfer", compare),
     ],
     sortKeyOf: (header) => {
@@ -315,18 +382,14 @@ export function createIncomeExpenseAxis(
       sectionKeyOf,
       isCost: (key) => sectionKeyOf(key) === "expense" && expensesAreCosts(),
       isTotalCost: () => !withNet && costsAlone(),
-      totalHeader: () => {
-        if (!withNet) return undefined;
-        return has("transfer")
-          ? {
-              key: TOTAL_KEY,
-              label: "Overall total",
-              depth: 0,
-              special: "overallTotal",
-              drill: {},
-            }
-          : netHeader(TOTAL_KEY);
-      },
+      totalHeader,
+      saleKeysOf: (gain) => [
+        ...(gain === null || gain >= 0 ? [GAINS_KEY] : []),
+        ...(gain === null || gain < 0 ? [LOSSES_KEY] : []),
+        RESULT_KEY,
+      ],
+      isAlwaysShown: (key) =>
+        realized && [NET_KEY, GAINS_KEY, LOSSES_KEY, RESULT_KEY].includes(key),
     },
   };
 }

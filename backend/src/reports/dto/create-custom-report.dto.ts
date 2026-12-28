@@ -380,6 +380,15 @@ export class PivotConfigDto {
   @IsOptional()
   @IsBoolean()
   reconcileAccounts?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Add realized capital gains and losses to an INCOME_EXPENSE pivot that " +
+      "totals both directions and every category type",
+  })
+  @IsOptional()
+  @IsBoolean()
+  includeRealizedGains?: boolean;
 }
 
 export class ReportConfigDto {

@@ -2557,12 +2557,20 @@
       "transfers": "Transferler",
       "netIncome": "Net gelir",
       "overallTotal": "Genel toplam",
+      "operatingResult": "Faaliyet sonucu",
+      "realizedGains": "Gerçekleşen sermaye kazançları",
+      "realizedLosses": "Gerçekleşen sermaye kayıpları",
+      "overallResult": "Genel sonuç",
       "uncategorized": "Kategorisiz",
       "noCategory": "Kategori yok",
       "noGroup": "Grup yok",
       "noPayee": "Alacaklı yok",
       "untagged": "Etiketsiz",
       "noValue": "{key} yok"
+    },
+    "realizedLeftOut": {
+      "filter": "Gerçekleşen kazanç ve kayıplar dışarıda bırakıldı. Bir satışın yalnızca hesabı ve tarihi vardır; bu rapor ise başka bir şeye göre filtreliyor.",
+      "axis": "Gerçekleşen kazanç ve kayıplar dışarıda bırakıldı. Bir satışın yalnızca hesabı ve tarihi vardır; bunları dahil etmek için diğer alanı bir dönem, Hesap veya Hesap türü yapın."
     },
     "pivotField": {
       "CATEGORY": "Kategori",
@@ -2610,6 +2618,7 @@
       "metric": "Pivot tablo bir toplam, bir sayı veya bir ortalama gösterir.",
       "help": "Her hücre, kendi satırının ve sütununun değeridir. Toplamlar her işlemi yalnızca bir kez sayar; alt kategorileri olan bir kategori, daraltabileceğiniz bir ara toplam gösterir.",
       "incomeExpenseHelp": "Önce gelir, ardından giderler listelenir; her birinin kategorileri altında yer alır. Her iki tarafı kapsayan bir toplam net geliri de gösterir: gelirden giderler çıkarılır ve giderler pozitif tutarlar olarak görünür. Transferler iki tarafa da dahil edilmez ve rapor bunları içeriyorsa ayrı olarak listelenir.",
+      "realizedGainsHelp": "Sattığınız menkul kıymetlerin sermaye kazanç ve kayıplarını, her satışın tarihinde, faaliyet sonucu ile genel sonuç arasına ekler. Rapor hesaplar dışında bir şeye göre filtrelerken veya diğer alan bir dönem, Hesap ya da Hesap türü değilken dışarıda bırakılırlar.",
       "layout": "Düzen",
       "layoutList": "Varlık listesi",
       "layoutPivot": "Pivot tablo",

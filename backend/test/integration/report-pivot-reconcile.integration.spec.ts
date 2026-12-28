@@ -75,6 +75,7 @@ describe("custom report: pivot reconciliation (integration)", () => {
             end,
           ),
       } as never),
+      { getRealizedGains: async () => [] } as never,
     );
   });
 

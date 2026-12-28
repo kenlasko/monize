@@ -562,6 +562,30 @@ If you divide the money in your accounts into buckets with a tag key, such as `B
 
 The CSV and PDF exports include the block and its notes below the table. If the table is empty, **Export** saves the block on its own.
 
+##### Including Realized Capital Gains in a Pivot Table
+
+To see your whole result with the detail of each category, turn on **Include realized capital gains and losses** under the pivot table's layout. The switch is saved with the report. The table then ends with four lines in place of **Net income**:
+
+| Income and expenses | January | February | Total |
+|---|---|---|---|
+| **Income** | **3,000** | **3,000** | **6,000** |
+| Pensions | 3,000 | 3,000 | 6,000 |
+| **Expenses** | **2,000** | **2,200** | **4,200** |
+| Housing | 1,200 | 1,300 | 2,500 |
+| Other expenses | 800 | 900 | 1,700 |
+| **Operating result** | **1,000** | **800** | **1,800** |
+| Realized capital gains | 500 | 300 | 800 |
+| Realized capital losses | −100 | −200 | −300 |
+| **Overall result** | **1,400** | **900** | **2,300** |
+
+The gains are the ones the **Realized Gains & Losses** report shows, in your reporting currency, on the date of each sale. When the report includes transfers, they stay below the **Overall result**, and the table closes on an **Overall total** of the two.
+
+- The switch is there when the report shows a **Total Amount** with **Direction** and **Category Type** covering both sides
+- A sale has only an account and a date. The gains are left out, and the report says why, while it filters by a category, category group, payee, tag or text, or while the other field is something else than a period, **Account** or **Account type**. An account filter does apply. For a brokerage and cash pair choose **both** accounts: the sales count with either one, but dividends, fees and taxes you gave a category count only when the account they were posted to, usually the cash account, is chosen
+- A sale whose gain cannot be worked out (shares added with no cost, or a missing exchange rate) marks the gains, the losses and the result as partial. A note names the securities and the missing rates
+- The gains, the losses and the **Overall result** do not open the Transactions page, because a gain is not a transaction there. **Operating result** opens the income and expenses behind it
+- A trading fee or tax you gave a category is an expense and is also inside the gain, as explained under [Investment Fees, Taxes and Income in Category Reports](#investment-fees-taxes-and-income-in-category-reports)
+
 ### Viewing a Custom Report
 
 A saved custom report opens with its saved timeframe. Monetary totals, table rows, and PDF exports use the currency in which that report was calculated. Pick another period from the buttons above the report (1W, MTD, 1M, 3M, YTD, 1Y, 2Y, 5Y, All Time or Custom), the same as on the other reports, and use the arrows beside the period to step back and forward, without editing the report. Choose **Use saved timeframe** to go back. Export becomes available when the selected timeframe has loaded. If it fails to load, click **Try Again**. A report that reaches the row limit says so and asks you to narrow the timeframe or filters.

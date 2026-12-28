@@ -2557,12 +2557,20 @@
       "transfers": "Overboekingen",
       "netIncome": "Netto-inkomsten",
       "overallTotal": "Totaal-generaal",
+      "operatingResult": "Bedrijfsresultaat",
+      "realizedGains": "Gerealiseerde koerswinsten",
+      "realizedLosses": "Gerealiseerde koersverliezen",
+      "overallResult": "Eindresultaat",
       "uncategorized": "Niet gecategoriseerd",
       "noCategory": "Geen categorie",
       "noGroup": "Geen groep",
       "noPayee": "Geen begunstigde",
       "untagged": "Zonder label",
       "noValue": "Geen {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Gerealiseerde winsten en verliezen zijn weggelaten. Een verkoop heeft alleen een rekening en een datum, en dit rapport filtert op iets anders.",
+      "axis": "Gerealiseerde winsten en verliezen zijn weggelaten. Een verkoop heeft alleen een rekening en een datum. Zet het andere veld op een periode, Rekening of Rekeningtype om ze mee te nemen."
     },
     "pivotField": {
       "CATEGORY": "Categorie",
@@ -2610,6 +2618,7 @@
       "metric": "Een draaitabel toont een totaal, een aantal of een gemiddelde.",
       "help": "Elke cel is het cijfer voor zijn rij en kolom. Totalen tellen elke transactie één keer, en een categorie met subcategorieën toont een subtotaal dat je kunt samenvouwen.",
       "incomeExpenseHelp": "Eerst komen de inkomsten, dan de uitgaven, elk met de bijbehorende categorieën eronder. Een totaal over beide kanten toont ook de netto-inkomsten: inkomsten min uitgaven, met uitgaven als positieve bedragen. Overboekingen tellen aan geen van beide kanten mee en staan apart als het rapport ze bevat.",
+      "realizedGainsHelp": "Voegt de koerswinsten en -verliezen van de effecten die u hebt verkocht toe, op de datum van elke verkoop, tussen het bedrijfsresultaat en het eindresultaat. Ze worden weggelaten zolang het rapport op iets anders dan rekeningen filtert, of zolang het andere veld geen periode, Rekening of Rekeningtype is.",
       "layout": "Indeling",
       "layoutList": "Lijst met posities",
       "layoutPivot": "Draaitabel",
