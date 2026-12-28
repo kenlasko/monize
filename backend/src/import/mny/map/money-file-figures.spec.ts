@@ -96,6 +96,15 @@ describe("moneyRegisterBalances", () => {
     ).toBe(70);
   });
 
+  it("counts a row whose split names no parent, as the import does", () => {
+    expect(
+      balances({
+        transactions: [mnyTransaction({ handle: 20, account: 1, amount: -50 })],
+        splits: [mnySplit({ parent: null, child: 20 })],
+      }).get("acct-1"),
+    ).toBe(50);
+  });
+
   it("leaves out a transfer side whose other half Money deleted", () => {
     expect(
       balances({
@@ -226,6 +235,12 @@ describe("moneyTradePositions", () => {
         ],
       ),
     ).toEqual(new Map([["acct-5|9", { quantity: null, unreadRows: 1 }]]));
+  });
+
+  it("is unknown when a row that moves shares has no units recorded", () => {
+    expect(positions([trade(1, 1), trade(2, 1)], [[1, 10]])).toEqual(
+      new Map([["acct-5|9", { quantity: null, unreadRows: 1 }]]),
+    );
   });
 
   it("is not made unknown by an unknown code that carries no shares", () => {

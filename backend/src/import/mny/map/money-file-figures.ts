@@ -1,4 +1,7 @@
-import { applyActionToQuantity } from "../../../securities/investment-replay.util";
+import {
+  applyActionToQuantity,
+  SHARE_MOVING_ACTIONS,
+} from "../../../securities/investment-replay.util";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
 import {
   FIAT_MONEY_DECIMALS,
@@ -42,6 +45,10 @@ import { indexTransfers } from "./map-transfers";
 
 const QUANTITY_DECIMALS = 8;
 
+const MOVES_SHARES: ReadonlySet<InvestmentAction> = new Set(
+  SHARE_MOVING_ACTIONS,
+);
+
 /** Which Monize account each Money account became; identity only. */
 export interface MoneyAccountIdentity {
   readonly accounts: readonly {
@@ -56,10 +63,13 @@ export interface MoneyAccountIdentity {
 export interface MoneyShareCount {
   /**
    * Shares the account holds, or null when the file has a row that moves
-   * shares of this security and the import cannot tell which way.
+   * shares of this security and does not settle which way or how many.
    */
   readonly quantity: number | null;
-  /** Rows with a share count under an activity code the import does not know. */
+  /**
+   * Rows with a share count under an activity code the import does not know,
+   * and share-moving rows with no `TRN_INV` row to say how many.
+   */
   readonly unreadRows: number;
 }
 
@@ -86,9 +96,12 @@ function isPosted(
   );
 }
 
+/** A `TRN_SPLIT` row with no parent splits nothing, so its row stands alone. */
 function splitLegHandles(transactions: MnyTransactionData): Set<number> {
   return new Set(
-    transactions.splits.flatMap(({ child }) => (child === null ? [] : [child])),
+    transactions.splits.flatMap(({ child, parent }) =>
+      child === null || parent === null ? [] : [child],
+    ),
   );
 }
 
@@ -207,9 +220,11 @@ export function openLotPositions(
  * An option's expiry closes whatever is held: Money's own quantity on the row
  * can be larger and would turn the position over (`option-expiries.ts`).
  *
- * Money 97-99 buys a CD by amount, with no units;
- * it holds the principal as units of 1, and a unit is in the security's
- * currency while the row's amount is in the account's.
+ * Money 97-99 buys a CD by amount, with no units; it holds the principal as
+ * units of 1, and a unit is in the security's currency while the row's amount
+ * is in the account's.
+ *
+ * Null when the row moves shares and the file does not say how many.
  */
 function unitsOf(
   row: MnyTransaction,
@@ -218,7 +233,7 @@ function unitsOf(
   format: MnyTransactionData["format"],
   rate: number,
   held: number,
-): number {
+): number | null {
   if (action === InvestmentAction.EXPIRATION) {
     return Math.abs(held);
   }
@@ -232,7 +247,7 @@ function unitsOf(
     units === 0 &&
     !detail?.price;
   if (!byAmount) {
-    return units;
+    return detail === undefined && MOVES_SHARES.has(action) ? null : units;
   }
   const principal =
     roundMoney(Math.abs(row.amount) / rate) -
@@ -246,8 +261,8 @@ function unitsOf(
  *
  * Every posted row counts, including one the mapper skipped, so a skipped row
  * leaves the import short of this figure. A row whose activity code is unknown
- * but that carries units makes the position unknown rather than a total that
- * silently leaves it out.
+ * but that carries units, or one that moves shares and has no units recorded,
+ * makes the position unknown rather than a total that silently leaves it out.
  */
 export function moneyTradePositions(input: {
   readonly transactions: MnyTransactionData;
@@ -280,28 +295,23 @@ export function moneyTradePositions(input: {
     const key = positionKey(accountKey, row.security as number);
     const detail = detailByHandle.get(row.handle);
     const action = mapInvestmentAction(row.action, transactions.actionCodes);
-    if (action === null) {
-      if (detail !== undefined && detail.quantity !== 0) {
-        unread.set(key, (unread.get(key) ?? 0) + 1);
-      }
-      continue;
-    }
     const before = held.get(key) ?? 0;
-    held.set(
-      key,
-      applyActionToQuantity(
-        before,
-        action,
-        unitsOf(
-          row,
-          action,
-          detail,
-          transactions.format,
-          rateByHandle.get(row.handle as number) ?? 1,
-          before,
-        ),
-      ),
-    );
+    const units =
+      action === null
+        ? null
+        : unitsOf(
+            row,
+            action,
+            detail,
+            transactions.format,
+            rateByHandle.get(row.handle as number) ?? 1,
+            before,
+          );
+    if (action !== null && units !== null) {
+      held.set(key, applyActionToQuantity(before, action, units));
+    } else if (action !== null || (detail?.quantity ?? 0) !== 0) {
+      unread.set(key, (unread.get(key) ?? 0) + 1);
+    }
   }
 
   return new Map(

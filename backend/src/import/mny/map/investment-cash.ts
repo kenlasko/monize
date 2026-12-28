@@ -291,19 +291,24 @@ export function excludedCashAccountWarnings(
   const parentOf = new Map(
     transactions.splits.map(({ child, parent }) => [child, parent]),
   );
-  const named = new Set<number>();
-  return investments.transactions.flatMap((trade): MnyWarning[] => {
-    // A synthesized leg writes the cash of the row it stands for, which is one
-    // row in Money however many legs it became.
+  // A synthesized leg writes the cash of the row it stands for, which is one row
+  // in Money however many legs it became: their sum is what that row moved.
+  const cashTrades = new Map<number, MappedInvestmentTransaction>();
+  for (const trade of investments.transactions) {
     const handle = trade.handle ?? trade.sourceHandle ?? null;
     if (
       handle === null ||
-      named.has(handle) ||
       trade.status === TransactionStatus.VOID ||
       !investmentWritesOwnCashRow(trade)
     ) {
-      return [];
+      continue;
     }
+    const cashAmount = roundMoney(
+      (cashTrades.get(handle)?.cashAmount ?? 0) + trade.cashAmount,
+    );
+    cashTrades.set(handle, { ...trade, cashAmount });
+  }
+  return [...cashTrades].flatMap(([handle, trade]): MnyWarning[] => {
     const partner = partnerByHandle.get(handle);
     // A split leg may carry no account; its parent's is the one that paid.
     const account =
@@ -315,7 +320,6 @@ export function excludedCashAccountWarnings(
     if (account === null || accountKeyByHandle.has(account)) {
       return [];
     }
-    named.add(handle);
     return [
       {
         code: "tradeCashAcrossExcludedAccount",

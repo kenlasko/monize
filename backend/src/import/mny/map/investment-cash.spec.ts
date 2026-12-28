@@ -374,21 +374,32 @@ describe("excludedCashAccountWarnings", () => {
         transfers: [mnyTransfer({ from: 20, to: 21 })],
       }),
       imported,
-    ).map(({ code, subject, detail }) => [code, subject, detail]);
+    ).map(({ code, subject, detail, row }) => [
+      code,
+      subject,
+      detail,
+      row?.amount,
+    ]);
 
-  const named = [["tradeCashAcrossExcludedAccount", "htrn=21", "hacct=77"]];
+  const named = (amount: number) => [
+    ["tradeCashAcrossExcludedAccount", "htrn=21", "hacct=77", amount],
+  ];
 
   it("names a trade paid from an account left out of the import", () => {
-    expect(codes(77)).toEqual(named);
+    expect(codes(77)).toEqual(named(-2400));
   });
 
   it("reads a split leg's account from its parent", () => {
-    expect(codes(null, [trade()], [{ parent: 19, child: 20 }])).toEqual(named);
+    expect(codes(null, [trade()], [{ parent: 19, child: 20 }])).toEqual(
+      named(-2400),
+    );
   });
 
-  it("names a row once, however many legs write its cash", () => {
-    const leg = trade({ handle: null, sourceHandle: 21 });
-    expect(codes(77, [leg, { ...leg, id: "leg-2" }])).toEqual(named);
+  it("names a row once at its net cash, however many legs write it", () => {
+    const leg = trade({ handle: null, sourceHandle: 21, cashAmount: -1000 });
+    expect(codes(77, [leg, { ...leg, id: "leg-2", cashAmount: 1500 }])).toEqual(
+      named(500),
+    );
   });
 
   it.each([
