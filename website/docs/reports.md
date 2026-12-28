@@ -557,7 +557,8 @@ If you divide the money in your accounts into buckets with a tag key, such as `B
 - The block counts every movement up to the report's end date, whatever the report's start date, direction, category type or other filters. Those change the table only
 - An account's opening balance cannot carry a tag, so it counts as unassigned. To put it into buckets, add a split transaction of 0.00 with one line per bucket, each with its tag, and one untagged line for the same amount the other way
 - An account in another currency is converted at the rate of the end date, or at today's rate if the end date is still to come. Without a rate, its figures and the totals show as unknown, and a note names the missing rate
-- The accounts must be in one filter group with no other kind of condition. Otherwise the block says why it was not computed
+- An account whose first transaction is after the report's end date shows 0.00: its opening balance counts from that first transaction on
+- The accounts must be your own, and in one filter group with no other kind of condition. Otherwise the block says why it was not computed. A [joint account](shared-access.md#joint-accounts) that another person shares with you cannot be reconciled
 
 The CSV and PDF exports include the block and its notes below the table. If the table is empty, **Export** saves the block on its own.
 

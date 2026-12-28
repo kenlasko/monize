@@ -115,7 +115,7 @@ export interface PivotAxisResult<F extends string = PivotField> {
  * Why a reconciliation was not computed: the report names no account; its
  * Account condition shares an OR group with another kind of condition; its
  * Account conditions sit in more than one AND group; or an account it names is
- * not in the reader's ledger any more.
+ * not in the reader's own ledger (deleted, or shared with them by another).
  */
 export type PivotReconciliationReason =
   "noAccount" | "mixedGroup" | "severalGroups" | "accountUnavailable";

@@ -1,4 +1,8 @@
 import { DataSource, EntityManager } from "typeorm";
+import {
+  accountExistedOn,
+  FIRST_ACTIVITY_SQL,
+} from "../common/account-inception.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import { FxAggregate } from "../common/fx-aggregate";
 import { FxConversion } from "../common/fx-conversion";
@@ -131,15 +135,20 @@ export interface ReconcileRow {
  * Every movement counts, an investment's cash leg included, although the table
  * above leaves those out (INV-REPORT-001): the balance holds them, so leaving
  * them out of the lines would call a tagged one untagged.
+ *
+ * The inception columns say whether the account was there at the as-of date
+ * (`accountExistedOn`): the sum alone carries its opening balance back.
  */
 export const RECONCILE_SQL = `WITH balances AS (
   SELECT a.id, a.name, a.currency_code,
          ${LEDGER_BALANCE_EXPRESSION} AS balance,
-         COUNT(t.id) AS balance_count
+         COUNT(t.id) AS balance_count,
+         a.account_type, a.date_acquired::text AS date_acquired,
+         ${FIRST_ACTIVITY_SQL} AS first_activity
     FROM accounts a
     ${ledgerBalanceJoin("$3::date")}
    WHERE a.user_id = $1 AND a.id = ANY($2::uuid[])
-   GROUP BY a.id, a.name, a.currency_code, a.opening_balance
+   GROUP BY a.id
 ), lines AS (
   SELECT t.id, t.account_id,
          COALESCE(ts.amount, t.amount) AS amount,
@@ -152,15 +161,36 @@ export const RECONCILE_SQL = `WITH balances AS (
      AND t.transaction_date <= $3::date
 )
 SELECT b.id, b.name, b.currency_code, b.balance, b.balance_count,
+       b.account_type, b.date_acquired, b.first_activity,
        COALESCE(SUM(l.amount) FILTER (WHERE l.tagged), 0) AS tagged,
        COUNT(DISTINCT l.id) FILTER (WHERE l.tagged) AS tagged_count,
        COUNT(DISTINCT l.id) FILTER (WHERE NOT l.tagged) AS untagged_count
   FROM balances b
   LEFT JOIN lines l ON l.account_id = b.id
- GROUP BY b.id, b.name, b.currency_code, b.balance, b.balance_count
+ GROUP BY b.id, b.name, b.currency_code, b.balance, b.balance_count,
+          b.account_type, b.date_acquired, b.first_activity
  ORDER BY ARRAY_POSITION($2::uuid[], b.id)`;
 
-/** The accounts' two sides as of `asOf`, in the order the filter names them. */
+/** A row of {@link RECONCILE_SQL}, its numerics still text. */
+interface ReconcileRecord {
+  id: string;
+  name: string;
+  currency_code: string;
+  balance: string;
+  balance_count: string;
+  account_type: string;
+  date_acquired: string | null;
+  first_activity: string | null;
+  tagged: string;
+  tagged_count: string;
+  untagged_count: string;
+}
+
+/**
+ * The accounts' two sides as of `asOf`, in the order the filter names them. An
+ * account that was not there yet holds nothing on either side, as the account
+ * balances report has it (docs/specs/account-balances-as-of.md section 3).
+ */
 export async function loadReconcileRows(
   manager: EntityManager,
   userId: string,
@@ -168,26 +198,32 @@ export async function loadReconcileRows(
   tagKey: string,
   asOf: string,
 ): Promise<ReconcileRow[]> {
-  const rows: Array<Record<string, string>> = await manager.query(
-    RECONCILE_SQL,
-    [userId, accountIds, asOf, tagKey],
-  );
+  const rows: ReconcileRecord[] = await manager.query(RECONCILE_SQL, [
+    userId,
+    accountIds,
+    asOf,
+    tagKey,
+  ]);
   const provisional = await loadProvisionalCounts(
     manager,
     rows.map((row) => row.id),
     [asOf],
   );
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    currencyCode: row.currency_code,
-    balance: Number(row.balance),
-    balanceCount: Number(row.balance_count),
-    tagged: Number(row.tagged),
-    taggedCount: Number(row.tagged_count),
-    untaggedCount: Number(row.untagged_count),
-    provisionalCount: provisional.of(row.id, asOf),
-  }));
+  return rows.map((row) => {
+    const existed = accountExistedOn(row, row.first_activity, asOf);
+    const read = (value: string | number) => (existed ? Number(value) : 0);
+    return {
+      id: row.id,
+      name: row.name,
+      currencyCode: row.currency_code,
+      balance: read(row.balance),
+      balanceCount: read(row.balance_count),
+      tagged: read(row.tagged),
+      taggedCount: read(row.tagged_count),
+      untaggedCount: read(row.untagged_count),
+      provisionalCount: read(provisional.of(row.id, asOf)),
+    };
+  });
 }
 
 /** The conversion of one report execution, as the reconciliation reads it. */
@@ -328,8 +364,9 @@ export async function reconcilePivot(
   const rows = await withScopedDb(dataSource, (m) =>
     loadReconcileRows(m, userId, accountIds, tagKey, asOf),
   );
-  // An account the filter names and the ledger does not have (deleted since)
-  // would leave a total short with nothing to say so.
+  // An account the filter names and the reader's ledger does not have (deleted
+  // since, or another person's shared with them, which the picker offers and
+  // the table leaves out) would leave a total short with nothing to say so.
   if (rows.length < accountIds.length) return refuse("accountUnavailable");
   return buildReconciliation(rows, tagKey, asOf, currency);
 }

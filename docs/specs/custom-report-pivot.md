@@ -254,8 +254,8 @@ absent on a report saved before it, which reads as off.
 
 | # | Rule |
 |---|---|
-| R1 | **The accounts are the ones the filter names, or none.** They are read from the Account conditions of one filter group holding nothing else. No Account condition (`noAccount`), one ORed with another kind (`mixedGroup`), Account conditions in more than one AND group (`severalGroups`), or an account no longer in the reader's ledger (`accountUnavailable`) gives `notComputedReason` and no figure. A half-finished condition adds no SQL and mixes with nothing; an AND group of other conditions narrows the table only. |
-| R2 | **A balance is the ledger's** (INV-BALANCE-001): `ledgerBalanceJoin` and `LEDGER_BALANCE_EXPRESSION` at the report's resolved end date, opening balance included. |
+| R1 | **The accounts are the ones the filter names, or none.** They are read from the Account conditions of one filter group holding nothing else. No Account condition (`noAccount`), one ORed with another kind (`mixedGroup`), Account conditions in more than one AND group (`severalGroups`), or an account not in the reader's own ledger, deleted since or shared with them by another person (`accountUnavailable`), gives `notComputedReason` and no figure. A half-finished condition adds no SQL and mixes with nothing; an AND group of other conditions narrows the table only. |
+| R2 | **A balance is the ledger's** (INV-BALANCE-001): `ledgerBalanceJoin` and `LEDGER_BALANCE_EXPRESSION` at the report's resolved end date, opening balance included. An account not there yet at that date (`accountExistedOn`, `docs/specs/account-balances-as-of.md` section 3) holds zero on both sides, as the account balances report leaves it out: its opening balance does not travel back. |
 | R3 | **The tagged total is cumulative.** It ignores the report's start date and reads the same movements as the balance: no VOID row, none after the end date. A split counts by its lines, each under its own tags and its transaction's (`tagValuesArrayExpr`), once however many values of the key it carries (INV-REPORT-008). |
 | R4 | **Every movement counts.** Direction, category type, category groups, Include transfers, the metric and the other filters narrow the table, not the block, which says "All movements, all dates to" its date. An investment's cash leg, which the table leaves out (INV-REPORT-001), is in the balance and so in the tagged total when tagged. |
 | R5 | **One rate per account.** Both sides of an account convert at the end date's rate, so a fully tagged account leaves nothing at any rate. An end date still to come has no rate of its own and reads today's (`marketDateFor`, as the account balances report does); `rateDate` is the day read, and the missing-rate note names it. A missing rate withholds the account's figures and every total they are in, with the known part, and `missingCurrencies` names it (INV-FX-001, P3). Zero needs no rate. |
@@ -310,7 +310,7 @@ the Export button itself, and the file holds the block alone.
 |---|---|
 | the worked example and the untagged deposit | unit, integration |
 | split lines, a net-zero split, two values on one line, a tag on the split's transaction | integration |
-| VOID rows, rows after the end date, the start date, a transfer between two of the accounts, an opening balance | integration |
+| VOID rows, rows after the end date, the start date, a transfer between two of the accounts, an opening balance, and one before the account's first movement | integration |
 | a foreign account with a rate and without one | unit, integration |
 | an end date still to come, converted at today's rate | unit |
 | each refusal of R1 | unit, integration, client unit |

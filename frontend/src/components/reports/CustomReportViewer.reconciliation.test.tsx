@@ -182,7 +182,7 @@ describe('CustomReportViewer reconciliation', () => {
     ['noAccount', 'names no account'],
     ['mixedGroup', 'combined with another condition by OR'],
     ['severalGroups', 'more than one filter group'],
-    ['accountUnavailable', 'no longer available'],
+    ['accountUnavailable', 'It was deleted, or another person shares it with you.'],
   ] as const)('says why nothing was computed: %s', async (notComputedReason, text) => {
     executeWith({ tagKey: 'Bucket', asOf: '2026-12-31', notComputedReason });
     await show();

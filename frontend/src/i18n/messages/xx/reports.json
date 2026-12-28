@@ -2632,7 +2632,7 @@
         "noAccount": "[XX-Not computed: the report names no account. Add an Account filter for the accounts to reconcile.-XX]",
         "mixedGroup": "[XX-Not computed: an Account filter is combined with another condition by OR, so the accounts cannot be told. Put the accounts in a filter group of their own.-XX]",
         "severalGroups": "[XX-Not computed: more than one filter group names accounts. Put all the accounts in one group.-XX]",
-        "accountUnavailable": "[XX-Not computed: the Account filter names an account that is no longer available to you. Edit the report and choose the accounts again.-XX]"
+        "accountUnavailable": "[XX-Not computed: the Account filter names an account that is not your own. It was deleted, or another person shares it with you. Edit the report and keep only your own accounts.-XX]"
       }
     }
   }

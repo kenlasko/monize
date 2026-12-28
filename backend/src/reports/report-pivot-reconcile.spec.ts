@@ -1,4 +1,5 @@
 import type { EntityManager } from "typeorm";
+import { FIRST_ACTIVITY_SQL } from "../common/account-inception.util";
 import { FxConversion } from "../common/fx-conversion";
 import {
   LEDGER_BALANCE_EXPRESSION,
@@ -351,8 +352,10 @@ describe("the reconciliation query", () => {
   it("composes the shared ledger and tag definitions (INV-BALANCE-001)", () => {
     expect(RECONCILE_SQL).toContain(LEDGER_BALANCE_EXPRESSION);
     expect(RECONCILE_SQL).toContain(ledgerBalanceJoin("$3::date"));
-    // Once in the balance's join, once over the lines.
-    expect(RECONCILE_SQL.split(LEDGER_MOVEMENT_PREDICATE)).toHaveLength(3);
+    expect(RECONCILE_SQL).toContain(FIRST_ACTIVITY_SQL);
+    // Once in the balance's join, once in the first movement, once over the
+    // lines.
+    expect(RECONCILE_SQL.split(LEDGER_MOVEMENT_PREDICATE)).toHaveLength(4);
     expect(RECONCILE_SQL).toContain(tagValuesArrayExpr("t", "ts", "$4::text"));
   });
 
@@ -366,6 +369,9 @@ describe("the reconciliation query", () => {
           currency_code: "CAD",
           balance: "10.50000000",
           balance_count: "3",
+          account_type: "SAVINGS",
+          date_acquired: null,
+          first_activity: "2026-01-05",
           tagged: "8.00000000",
           tagged_count: "2",
           untagged_count: "1",
@@ -396,6 +402,48 @@ describe("the reconciliation query", () => {
     expect(query.mock.calls[0]).toEqual([
       RECONCILE_SQL,
       ["user-1", [A], AS_OF, "Bucket"],
+    ]);
+  });
+
+  it("reads nothing in an asset before the day it was acquired", async () => {
+    // Its acquisition date wins over an earlier row, tagged or not.
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: A,
+          name: "House",
+          currency_code: "CAD",
+          balance: "500000.00000000",
+          balance_count: "1",
+          account_type: "ASSET",
+          date_acquired: "2026-07-01",
+          first_activity: "2026-01-05",
+          tagged: "20.00000000",
+          tagged_count: "1",
+          untagged_count: "0",
+        },
+      ])
+      .mockResolvedValueOnce([{ as_of: AS_OF, account_id: A, count: "1" }]);
+    const rows = await loadReconcileRows(
+      { query } as unknown as EntityManager,
+      "user-1",
+      [A],
+      "Bucket",
+      AS_OF,
+    );
+    expect(rows).toEqual([
+      {
+        id: A,
+        name: "House",
+        currencyCode: "CAD",
+        balance: 0,
+        balanceCount: 0,
+        tagged: 0,
+        taggedCount: 0,
+        untaggedCount: 0,
+        provisionalCount: 0,
+      },
     ]);
   });
 });

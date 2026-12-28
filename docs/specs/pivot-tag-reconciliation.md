@@ -75,6 +75,9 @@ Unassigned 50.00.
    (INV-BALANCE-001), never a hand-written copy (`ledger-balance-sql.spec.ts`
    enforces this). An end date in the future therefore includes
    future-dated rows, as the tagged total does, so the two stay comparable.
+   An account that was not there yet at the end date holds zero, by the same
+   inception rule as the Account Balances report: its opening balance does
+   not travel back to days before it.
 3. **Tagged total is cumulative, not the report period.** It ignores the
    report's start date: a bucket's balance is everything ever tagged to it,
    so comparing a balance with one period's movement would be meaningless.

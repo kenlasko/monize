@@ -349,6 +349,27 @@ describe("custom report: pivot reconciliation (integration)", () => {
     expect(Number(ledger.balance)).toBe(1020);
   });
 
+  it("leaves an opening balance out before the account's first movement", async () => {
+    await dataSource
+      .getRepository(Account)
+      .update(savings.id, { openingBalance: 1000 });
+    await post(savings, 20, [vacation], { transactionDate: "2026-04-10" });
+    await post(spending, 10, [vacation]);
+    const both = [spending, savings];
+    expect(await figures(both)).toEqual({
+      accounts: [10, 0],
+      total: 10,
+      tagged: 10,
+      unassigned: 0,
+    });
+    expect(await figures(both, { endDate: "2026-04-10" })).toEqual({
+      accounts: [10, 1020],
+      total: 1030,
+      tagged: 30,
+      unassigned: 1000,
+    });
+  });
+
   it("reads the named accounts alone, one with no transaction as zero", async () => {
     await post(spending, 10, [vacation]);
     await post(savings, 999);
