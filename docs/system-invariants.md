@@ -665,7 +665,8 @@ Failure response    Never a refusal. The preview warns with mappedBalanceDiffers
 Required tests      backend/src/import/mny/mny-verification-independence.spec.ts makes
                     act 8 and act 28 unknown again on the regression file and
                     requires the two differences of issue #3350, and requires every
-                    committed Money file to agree. Guards:
+                    committed Money file to agree, on shares also when its lots
+                    are ignored and only its trade rows are read. Guards:
                     money-file-figures.guard.spec.ts, kmy-file-expectations.guard.spec.ts.
 Status              partial
 ```
@@ -674,8 +675,7 @@ Partial, for a Money file: which rows Money posts (`mny-model.ts`) and, for a
 security with no tax lots, which way an `act` code moves shares (`mny-actions.ts`)
 are read through the same tables by both sides, so a wrong entry there still agrees
 with itself. A split leg whose parent row is missing from the file is in neither
-figure; it is counted as not imported instead. A file with no `LOT` row at all gets
-no holdings check.
+figure; it is counted as not imported instead.
 
 ## Bank sync
 

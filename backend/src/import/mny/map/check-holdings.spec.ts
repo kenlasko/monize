@@ -161,15 +161,54 @@ describe("crossCheckHoldings", () => {
     tradePositions: new Map<string, MoneyShareCount>(),
   };
 
-  it("returns nothing when the file has no LOT table", () => {
-    const result = crossCheckHoldings({
-      ...base,
-      transactions: [tx(InvestmentAction.BUY, 10)],
-      lots: [],
+  it("returns nothing when neither side holds a position", () => {
+    const result = crossCheckHoldings({ ...base, transactions: [], lots: [] });
+
+    expect(result).toEqual({ checks: [], warnings: [] });
+  });
+
+  // A portfolio of only CDs, money-market funds or "Other" securities.
+  describe("a file with no LOT rows at all", () => {
+    const check = (trades: MoneyShareCount) =>
+      crossCheckHoldings({
+        ...base,
+        transactions: [tx(InvestmentAction.BUY, 10)],
+        lots: [],
+        tradePositions: new Map([["acct-10|1", trades]]),
+      });
+
+    it("agrees with Money's trade rows", () => {
+      const result = check({ quantity: 10, unreadRows: 0 });
+
+      expect(result.checks).toEqual([
+        expect.objectContaining({ lotQuantity: 10, delta: 0, matches: true }),
+      ]);
+      expect(result.warnings).toEqual([]);
     });
 
-    expect(result.checks).toEqual([]);
-    expect(result.warnings).toEqual([]);
+    it("differs when the import skipped a reinvestment", () => {
+      const result = check({ quantity: 12.77, unreadRows: 0 });
+
+      expect(result.checks).toEqual([
+        expect.objectContaining({ delta: -2.77, matches: false }),
+      ]);
+      expect(result.warnings).toEqual([
+        {
+          code: "holdingsMismatch",
+          subject: "Brokerage - Investments: VOO",
+          detail: "replay 10 vs file 12.77",
+        },
+      ]);
+    });
+
+    it("is unknown when a reinvestment could not be read", () => {
+      const result = check({ quantity: null, unreadRows: 1 });
+
+      expect(result.checks).toEqual([
+        expect.objectContaining({ lotQuantity: null, matches: false }),
+      ]);
+      expect(result.warnings).toHaveLength(1);
+    });
   });
 
   it("passes when open lots and the replay agree", () => {
@@ -226,7 +265,7 @@ describe("crossCheckHoldings", () => {
       {
         code: "holdingsMismatch",
         subject: "Brokerage - Investments: VOO",
-        detail: "replay 10 vs lots 4",
+        detail: "replay 10 vs file 4",
       },
     ]);
   });
@@ -332,7 +371,7 @@ describe("crossCheckHoldings", () => {
         {
           code: "holdingsMismatch",
           subject: "Brokerage - Investments: CD-5PCT",
-          detail: "replay 5 vs lots 7.77",
+          detail: "replay 5 vs file 7.77",
         },
       ]);
     });
@@ -423,7 +462,7 @@ describe("crossCheckHoldings", () => {
     expect(result.warnings).toContainEqual({
       code: "holdingsMismatch",
       subject: "Brokerage - Investments: CD-5PCT",
-      detail: "replay 5 vs lots 4",
+      detail: "replay 5 vs file 4",
     });
   });
 });

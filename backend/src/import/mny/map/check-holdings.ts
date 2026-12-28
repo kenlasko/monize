@@ -102,17 +102,13 @@ export function replayPositions(
 /**
  * Compares the two readings, one line per position either of them knows about.
  *
- * Returns no lines at all when the file has no `LOT` table (Money versions that
- * lack it, or a file with no investments): with nothing to compare against, an
- * empty report is honest and a report full of "0 expected" lines is not.
+ * A file with no `LOT` rows at all is checked like any other: every security in
+ * it is one Money keeps no lots for, so its trade rows are the reading. Only a
+ * file with no positions on either side returns no lines.
  */
 export function crossCheckHoldings(
   input: CheckHoldingsInput,
 ): HoldingsCrossCheck {
-  if (input.lots.length === 0) {
-    return { checks: [], warnings: [] };
-  }
-
   const replay = replayPositions(input.transactions);
   const lots = openLotPositions(input.lots, input.accounts.keyByHandle);
   const warnings: MnyWarning[] = [];
@@ -196,7 +192,7 @@ export function crossCheckHoldings(
       detail:
         check.lotQuantity === null
           ? `replay ${check.replayQuantity}, ${check.unreadRows} rows not read`
-          : `replay ${check.replayQuantity} vs lots ${check.lotQuantity}`,
+          : `replay ${check.replayQuantity} vs file ${check.lotQuantity}`,
     });
   }
 

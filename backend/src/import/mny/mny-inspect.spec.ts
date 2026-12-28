@@ -166,7 +166,7 @@ describe("mappingSummary", () => {
     expect(lines.filter((line) => line.endsWith(" MISMATCH"))).toEqual([]);
   });
 
-  it("omits the holdings block for a file with no LOT rows", () => {
+  it("omits the holdings block for a file whose trades hold no shares", () => {
     const lines = mappingSummary(
       readMnyTables(openMnyFile(readMnyFixture("money2001"))),
     );

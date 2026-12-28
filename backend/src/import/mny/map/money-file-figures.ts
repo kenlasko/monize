@@ -80,7 +80,13 @@ export function positionKey(
   return `${accountKey}|${securityHandle}`;
 }
 
-/** Whether Money's register and holdings show the row: posted and dated. */
+/**
+ * Whether Money's register and holdings show the row: posted and dated.
+ *
+ * The loan-payment bit is read on a cash row only. Money 2000 sets the same bit
+ * on both rows of a short position moved between accounts, which are postings:
+ * its lots hold them (`sample-money2000-de-investments.mny`).
+ */
 function isPosted(
   row: MnyTransaction,
   splitLegs: ReadonlySet<number>,
@@ -91,7 +97,7 @@ function isPosted(
     !splitLegs.has(row.handle) &&
     !isVoided(row.flags) &&
     !isUnpostedRow(row.flags) &&
-    !isLoanPaymentTemplate(row.flags) &&
+    (row.security !== null || !isLoanPaymentTemplate(row.flags)) &&
     !isRecurrenceTemplate(row.frequency)
   );
 }

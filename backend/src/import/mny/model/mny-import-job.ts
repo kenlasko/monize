@@ -194,7 +194,7 @@ export interface MnyImportResult {
   /** True when the wizard's wipe option ran the delete-my-data pre-step. */
   readonly existingDataRemoved: boolean;
   readonly verification: readonly MnyAccountVerification[];
-  /** Empty when the file has no `LOT` table or the import created no holdings. */
+  /** Empty when the file holds no position and the import created none. */
   readonly holdings: readonly MnyHoldingVerification[];
   readonly warnings: readonly MnyWarningSummary[];
 }

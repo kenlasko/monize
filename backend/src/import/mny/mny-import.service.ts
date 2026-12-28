@@ -544,7 +544,7 @@ export class MnyImportService {
           subject: account.accountName,
           detail: `delta ${account.delta}`,
         })),
-      // The mapper's own LOT check compares against its replay; this one
+      // The mapper's own holdings check compares with its replay; this one
       // compares against what Monize actually ended up holding, which is the
       // number the user sees in their portfolio.
       ...holdings
@@ -555,7 +555,7 @@ export class MnyImportService {
           detail:
             holding.lotQuantity === null
               ? `imported ${holding.importedQuantity}, ${holding.unreadRows} rows not read`
-              : `imported ${holding.importedQuantity} vs lots ${holding.lotQuantity}`,
+              : `imported ${holding.importedQuantity} vs file ${holding.lotQuantity}`,
         })),
       // Commit-time payee refusals the preview could not see.
       ...written.payeeExtras.warnings,

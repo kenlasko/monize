@@ -268,6 +268,32 @@ describe("moneyTradePositions", () => {
     ).toBe(0);
   });
 
+  it("keeps a moved short, whose rows carry the loan-payment bit", () => {
+    // Money 2000's `act` 17 sells short, 28 and 27 move it, 18 covers it.
+    expect(
+      positions(
+        [
+          trade(35, 17),
+          trade(37, 28, { flags: 0x4000 }),
+          trade(38, 27, { account: 6, flags: 0x4000 }),
+          trade(39, 18, { account: 6 }),
+        ],
+        [
+          [35, 4],
+          [37, 4],
+          [38, 4],
+          [39, 4],
+        ],
+        { actionCodes: "money2000" },
+      ),
+    ).toEqual(
+      new Map([
+        ["acct-5|9", { quantity: 0, unreadRows: 0 }],
+        ["acct-6|9", { quantity: 0, unreadRows: 0 }],
+      ]),
+    );
+  });
+
   it("holds a Money 99 CD bought by amount as units of 1", () => {
     // Money 99's `act` 0 is a purchase.
     expect(

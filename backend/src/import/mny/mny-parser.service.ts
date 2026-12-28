@@ -198,7 +198,10 @@ export interface MnyParsedFile {
   readonly rawPrices: readonly MnySecurityPrice[];
   readonly rawExchangeRates: readonly MnyExchangeRate[];
   readonly currencyByHandle: ReadonlyMap<number, string>;
-  /** Open-lot positions versus the action replay; empty when the file has no `LOT`. */
+  /**
+   * Money's share counts (open lots, or its trade rows for a security with no
+   * lots) versus the action replay; empty when the file holds no position.
+   */
   readonly holdingChecks: readonly MnyHoldingCheck[];
   /**
    * Account key -> what the rows this import writes sum to. The balance the

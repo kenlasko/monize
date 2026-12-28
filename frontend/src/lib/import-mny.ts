@@ -475,7 +475,7 @@ export interface MnyImportResult {
   };
   existingDataRemoved: boolean;
   verification: MnyAccountVerification[];
-  /** Empty when the file has no `LOT` table or the import created no holdings. */
+  /** Empty when the file holds no position and the import created none. */
   holdings: MnyHoldingVerification[];
   warnings: MnyWarningSummary[];
 }

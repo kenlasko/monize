@@ -843,7 +843,7 @@ export interface MappedLoans {
   readonly warnings: readonly MnyWarning[];
 }
 
-/** One holding's line in the LOT cross-check (design task M2.3). */
+/** One holding's line in the holdings cross-check (design task M2.3). */
 export interface MnyHoldingCheck {
   readonly accountKey: string;
   readonly securityHandle: number;

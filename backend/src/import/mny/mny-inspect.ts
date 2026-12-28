@@ -354,7 +354,7 @@ export function mappingSummary(tables: MnyTables): string[] {
       ? [
           "",
           "  holdings (open lots or trade rows vs action replay):",
-          "  account                        symbol            lots          replay  ",
+          "  account                        symbol            file          replay  ",
           ...holdings.checks.map((check) =>
             [
               `  ${(nameByKey.get(check.accountKey) ?? check.accountKey).slice(0, 28).padEnd(28)}`,

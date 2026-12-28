@@ -3,8 +3,13 @@ import {
   MnyFixtureName,
   readMnyFixture,
 } from "./__fixtures__/mny-fixtures";
+import { crossCheckHoldings } from "./map/check-holdings";
+import { tradeRatesByHandle } from "./map/investment-cash";
+import { moneyTradePositions } from "./map/money-file-figures";
 import { MnyParserService } from "./mny-parser.service";
 import * as actions from "./model/mny-actions";
+import { openMnyFile } from "./msisam/open-mny";
+import { readMnyTables } from "./tables/read-mny-tables";
 
 /**
  * Issue #3350: the verification compared the importer with itself, so a row it
@@ -147,6 +152,33 @@ describe("every committed Money file", () => {
       );
       // No row left out, so the report of a clean import is an all-clear.
       expect(parsed.transactions.skipped + parsed.investments.skipped).toBe(0);
+    },
+  );
+
+  // The committed files with no LOT row hold no shares, so every file is read
+  // as if it had none: its trade rows alone must give the import's positions.
+  it.each(Object.keys(MNY_FIXTURES) as MnyFixtureName[])(
+    "%s needs no lots to agree with its own trade rows",
+    (name) => {
+      const parsed = parse(name);
+      const tables = readMnyTables(
+        openMnyFile(readMnyFixture(name), MNY_FIXTURES[name].password),
+      );
+      const { checks } = crossCheckHoldings({
+        transactions: parsed.investments.transactions,
+        lots: [],
+        tradePositions: moneyTradePositions({
+          transactions: tables.transactions,
+          details: tables.investments.investmentDetails,
+          accountKeyByHandle: parsed.accounts.keyByHandle,
+          rateByHandle: tradeRatesByHandle(parsed.investments),
+        }),
+        accounts: parsed.accounts,
+        securities: parsed.securities,
+      });
+
+      expect(checks.filter((check) => !check.matches)).toEqual([]);
+      expect(checks).toHaveLength(parsed.holdingChecks.length);
     },
   );
 });
