@@ -5,6 +5,7 @@ import {
   MATURED_HOLDINGS_LOOKBACK_DAYS,
 } from "./holdings.service";
 import { Holding } from "./entities/holding.entity";
+import { Security } from "./entities/security.entity";
 import {
   InvestmentTransaction,
   InvestmentAction,
@@ -30,6 +31,7 @@ describe("HoldingsService", () => {
   let holdingsRepository: Record<string, jest.Mock>;
   let investmentTransactionsRepository: Record<string, jest.Mock>;
   let accountsRepository: Record<string, jest.Mock>;
+  let securityRepository: { findOne: jest.Mock };
   let accountsService: Record<string, jest.Mock>;
   let securitiesService: Record<string, jest.Mock>;
   // Was the QueryRunner the rebuild opened; now the scoped transaction's
@@ -139,6 +141,8 @@ describe("HoldingsService", () => {
       find: jest.fn().mockResolvedValue([]),
     };
 
+    securityRepository = { findOne: jest.fn().mockResolvedValue(null) };
+
     accountsService = {
       findOne: jest.fn().mockResolvedValue(mockAccount),
     };
@@ -156,6 +160,7 @@ describe("HoldingsService", () => {
       [Holding, holdingsRepository],
       [InvestmentTransaction, investmentTransactionsRepository],
       [Account, accountsRepository],
+      [Security, securityRepository],
     ]);
     dataSource = mocks.dataSource;
     const manager = mocks.manager;
@@ -283,6 +288,96 @@ describe("HoldingsService", () => {
       await expect(
         service.findOne("11111111-1111-1111-1111-111111111111", "hold-999"),
       ).rejects.toThrow("Holding with ID hold-999 not found");
+    });
+  });
+
+  describe("getPositionBasisAt (#3344)", () => {
+    const userId = "11111111-1111-1111-1111-111111111111";
+    const row = (
+      id: string,
+      action: InvestmentAction,
+      date: string,
+      extra: Record<string, unknown>,
+    ) => ({
+      id,
+      accountId: "acc-1",
+      securityId: "sec-1",
+      action,
+      transactionDate: date,
+      createdAt: new Date(`${date}T12:00:00Z`),
+      quantity: 0,
+      price: null,
+      totalAmount: 0,
+      commission: 0,
+      exchangeRate: 1,
+      basisAdjustment: null,
+      linkedTransactionId: null,
+      exerciseLeg: false,
+      ...extra,
+    });
+    const at = (date: string, transactionId?: string) =>
+      service.getPositionBasisAt(userId, "acc-1", "sec-1", date, transactionId);
+
+    beforeEach(() => {
+      securityRepository.findOne.mockResolvedValue({
+        id: "sec-1",
+        symbol: "XEQT",
+        currencyCode: "CAD",
+      });
+      investmentTransactionsRepository.find.mockResolvedValue([
+        row("buy", InvestmentAction.BUY, "2026-01-10", {
+          quantity: 3,
+          price: 100 / 3,
+          totalAmount: 100,
+        }),
+        row("adjust", InvestmentAction.ADJUST_COST_BASIS, "2026-03-31", {
+          basisAdjustment: -10,
+        }),
+        row("sell", InvestmentAction.SELL, "2026-04-10", {
+          quantity: 1,
+          price: 50,
+          totalAmount: 50,
+        }),
+        row("gift", InvestmentAction.ADD_SHARES, "2026-05-10", {
+          quantity: 1,
+        }),
+      ]);
+    });
+
+    it("answers the units and the rounded cost in the security's currency", async () => {
+      expect(await at("2026-03-31")).toEqual({
+        quantity: 3,
+        costBasis: 90,
+        basisUnknownSince: null,
+        currencyCode: "CAD",
+      });
+      expect(await at("2026-03-31", "adjust")).toMatchObject({
+        costBasis: 100,
+      });
+      expect(await at("2026-04-10")).toMatchObject({
+        quantity: 2,
+        costBasis: 60,
+      });
+    });
+
+    it("says an unknown basis is unknown, and since when", async () => {
+      expect(await at("2026-06-01")).toEqual({
+        quantity: 3,
+        costBasis: null,
+        basisUnknownSince: "2026-05-10",
+        currencyCode: "CAD",
+      });
+    });
+
+    it("answers only for the caller's own account and security", async () => {
+      securityRepository.findOne.mockResolvedValue(null);
+      await expect(at("2026-06-01")).rejects.toThrow(
+        "Security with ID sec-1 not found",
+      );
+      accountsService.findOne.mockRejectedValue(
+        new NotFoundException("Account not found"),
+      );
+      await expect(at("2026-06-01")).rejects.toThrow("Account not found");
     });
   });
 
@@ -728,6 +823,40 @@ describe("HoldingsService", () => {
       // 1,000 of basis less 150 returned, over the same 10 shares.
       expect(result.quantity).toBe(10);
       expect(result.averageCost).toBe(85);
+    });
+
+    it("changes the basis by an adjustment without moving shares (#3344)", async () => {
+      investmentTransactionsRepository.find.mockResolvedValue([
+        {
+          id: "tx-buy",
+          action: InvestmentAction.BUY,
+          quantity: 1000,
+          price: 10.5,
+          transactionDate: "2026-01-10",
+          createdAt: new Date("2026-01-10"),
+        },
+        {
+          id: "tx-adjust",
+          action: InvestmentAction.ADJUST_COST_BASIS,
+          quantity: 0,
+          price: null,
+          totalAmount: 0,
+          basisAdjustment: -500,
+          // Another currency's rate: the average is the security's own.
+          exchangeRate: 1.4,
+          transactionDate: "2026-03-31",
+          createdAt: new Date("2026-03-31"),
+        },
+      ]);
+
+      expect(
+        await service.getHoldingAt(
+          "11111111-1111-1111-1111-111111111111",
+          "acc-1",
+          "sec-1",
+          "2026-04-01",
+        ),
+      ).toMatchObject({ quantity: 1000, averageCost: 10 });
     });
 
     it("requires the user to own the account", async () => {
@@ -2174,6 +2303,54 @@ describe("HoldingsService", () => {
         expect(mockQrRepo.create).not.toHaveBeenCalled();
         expect(result.holdingsCreated).toBe(0);
       });
+    });
+
+    it("stores the average an adjustment leaves, never below zero (#3344)", async () => {
+      accountsRepository.find.mockResolvedValue([mockAccount]);
+      const row = (
+        securityId: string,
+        action: InvestmentAction,
+        date: string,
+        extra: Record<string, unknown>,
+      ) => ({
+        accountId: "acc-1",
+        securityId,
+        action,
+        transactionDate: date,
+        createdAt: new Date(date),
+        ...extra,
+      });
+      investmentTransactionsRepository.find.mockResolvedValue([
+        row("sec-1", InvestmentAction.BUY, "2026-01-10", {
+          quantity: 1000,
+          price: 10.5,
+        }),
+        row("sec-1", InvestmentAction.ADJUST_COST_BASIS, "2026-03-31", {
+          quantity: 0,
+          basisAdjustment: -500,
+        }),
+        row("sec-2", InvestmentAction.BUY, "2026-01-10", {
+          quantity: 10,
+          price: 5,
+        }),
+        row("sec-2", InvestmentAction.ADJUST_COST_BASIS, "2026-03-31", {
+          quantity: 0,
+          basisAdjustment: -80,
+        }),
+      ]);
+
+      await service.rebuildFromTransactions(
+        "11111111-1111-1111-1111-111111111111",
+      );
+
+      for (const [securityId, quantity, averageCost] of [
+        ["sec-1", 1000, 10],
+        ["sec-2", 10, 0],
+      ]) {
+        expect(mockQrRepo.create).toHaveBeenCalledWith(
+          expect.objectContaining({ securityId, quantity, averageCost }),
+        );
+      }
     });
 
     it("reduces the basis by a return of capital, never below zero (#1800)", async () => {

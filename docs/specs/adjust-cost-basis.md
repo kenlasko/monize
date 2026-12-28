@@ -112,9 +112,9 @@ or deleted. A replay never refuses, so it reads such a row as follows.
 | --- | --- |
 | units held, basis covers the change | the basis moves by it |
 | no units, or a short position | none: there is no cost of held shares to change, and a short's credit is left alone |
-| a decrease beyond the basis | the basis becomes 0 and **unknown** (`basis_adjustment_exceeds_basis`): what the shares cost cannot be stated |
+| a decrease beyond the basis | the basis becomes 0 and **unknown** (`basis_adjustment_unusable`): what the shares cost cannot be stated |
 | the basis is already unknown | the known part moves, and it stays unknown |
-| `basis_adjustment` null or not a number | the basis becomes unknown |
+| `basis_adjustment` null or not a number | the basis becomes unknown, for the same reason |
 
 A comparison with the basis allows one unit in the fourth decimal place, because
 the amount is stored rounded and a replayed basis is not.

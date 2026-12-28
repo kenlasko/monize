@@ -23,6 +23,7 @@ describe("HoldingsController", () => {
     holdingsService = {
       findAllForResponse: jest.fn(),
       getHoldingsSummary: jest.fn(),
+      getPositionBasisAt: jest.fn(),
       findOne: jest.fn(),
       remove: jest.fn(),
       rebuildFromTransactions: jest.fn(),
@@ -82,6 +83,42 @@ describe("HoldingsController", () => {
         "acc-1",
       );
       expect(result).toEqual(summary);
+    });
+  });
+
+  describe("getPositionBasisAt", () => {
+    it("reads the caller's own position, the edited row included when named", async () => {
+      const answer = {
+        quantity: 10,
+        costBasis: 500,
+        basisUnknownSince: null,
+        currencyCode: "CAD",
+      };
+      holdingsService.getPositionBasisAt.mockResolvedValue(answer);
+
+      expect(
+        await controller.getPositionBasisAt(
+          req,
+          "acc-1",
+          "sec-1",
+          "2026-03-31",
+          "tx-1",
+        ),
+      ).toEqual(answer);
+      expect(holdingsService.getPositionBasisAt).toHaveBeenCalledWith(
+        "user-1",
+        "acc-1",
+        "sec-1",
+        "2026-03-31",
+        "tx-1",
+      );
+    });
+
+    it("is declared before the :id route, which would otherwise take its path", () => {
+      const methods = Object.getOwnPropertyNames(HoldingsController.prototype);
+      expect(methods.indexOf("getPositionBasisAt")).toBeLessThan(
+        methods.indexOf("findOne"),
+      );
     });
   });
 

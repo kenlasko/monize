@@ -64,8 +64,10 @@ export const AMOUNT_ONLY_ACTIONS = actionsWithBase([
  * of something that happened, not a payment that recurs. An option's expiry
  * (stock-options spec 7) closes whatever position is open on its own date, a
  * quantity only the ledger at that date knows; an exercise or an assignment is
- * two linked rows written together (section 6.3). The schedule form offers none of
- * them, and a Money bill template naming one is not imported.
+ * two linked rows written together (section 6.3). A cost basis adjustment
+ * corrects one position on one date and does not recur
+ * (docs/specs/adjust-cost-basis.md). The schedule form offers none of them,
+ * and a Money bill template naming one is not imported.
  */
 export const UNSCHEDULABLE_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.MISC_EXPENSE,
@@ -73,4 +75,5 @@ export const UNSCHEDULABLE_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.EXPIRATION,
   InvestmentAction.EXERCISE,
   InvestmentAction.ASSIGNMENT,
+  InvestmentAction.ADJUST_COST_BASIS,
 ]);

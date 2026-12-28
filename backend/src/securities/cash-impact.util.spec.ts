@@ -132,6 +132,20 @@ describe("isInvestmentActionAllowedInSplit", () => {
     ].forEach((a) => expect(isInvestmentActionAllowedInSplit(a)).toBe(false));
   });
 
+  it("disallows a cost basis adjustment, which moves no cash (#3344)", () => {
+    expect(
+      isInvestmentActionAllowedInSplit(InvestmentAction.ADJUST_COST_BASIS),
+    ).toBe(false);
+    expect(
+      computeInvestmentCashImpact(
+        InvestmentAction.ADJUST_COST_BASIS,
+        10,
+        50,
+        0,
+      ),
+    ).toBe(0);
+  });
+
   it("disallows an option's expiry, which moves no cash (stock-options spec 7)", () => {
     expect(isInvestmentActionAllowedInSplit(InvestmentAction.EXPIRATION)).toBe(
       false,

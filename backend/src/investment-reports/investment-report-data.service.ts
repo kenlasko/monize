@@ -10,7 +10,9 @@ import {
 import { NON_VOID_INVESTMENT_STATUS } from "../securities/investment-row-effects.util";
 import {
   applyActionToQuantity,
+  applyBasisAdjustment,
   baseInvestmentAction,
+  basisAdjustmentAmount,
   HELD_QUANTITY_THRESHOLD,
   HOLDING_QUANTITY_EPSILON,
   investedFlowKind,
@@ -905,6 +907,18 @@ export class InvestmentReportDataService {
         } else {
           state.basisKnown = false;
         }
+        break;
+      }
+      case InvestmentAction.ADJUST_COST_BASIS: {
+        // A correction of what the units cost: no gain, no income, no flow.
+        // Judged on the account's own units, because a row of this report may
+        // pool several accounts and the adjustment names one.
+        const effect = applyBasisAdjustment(
+          { quantity: accountQuantity, costBasis: state.costBasis },
+          basisAdjustmentAmount({ basisAdjustment: tx.basisAdjustment }),
+        );
+        state.costBasis = effect.costBasis;
+        if (!effect.known) state.basisKnown = false;
         break;
       }
       case InvestmentAction.EXPIRATION:

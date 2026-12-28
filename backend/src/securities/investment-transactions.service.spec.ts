@@ -2655,6 +2655,263 @@ describe("InvestmentTransactionsService", () => {
   });
 
   /**
+   * INV-HOLDING-005 (docs/specs/adjust-cost-basis.md): a cost basis adjustment
+   * stores its signed change and nothing else, and every refusal comes before
+   * the first write. The rules themselves are in
+   * `basis-adjustment-write.spec.ts`; the projection, VOID, undo and the lock
+   * run in `test/integration/adjust-cost-basis.integration.spec.ts`.
+   * Minimal mutation: drop the resolver call from `create` or `update`.
+   */
+  describe("ADJUST_COST_BASIS (issue #3344)", () => {
+    const bought = {
+      id: "buy-1",
+      accountId,
+      securityId,
+      action: InvestmentAction.BUY,
+      quantity: 1000,
+      price: 10.5,
+      totalAmount: 10500,
+      commission: 0,
+      exchangeRate: 1,
+      basisAdjustment: null,
+      linkedTransactionId: null,
+      exerciseLeg: false,
+      transactionDate: "2025-01-10",
+      createdAt: new Date("2025-01-10T12:00:00Z"),
+    };
+    const adjustDto = {
+      accountId,
+      securityId,
+      action: InvestmentAction.ADJUST_COST_BASIS,
+      transactionDate: "2025-03-31",
+    };
+    const nothingWritten = () => {
+      expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    };
+
+    beforeEach(() => {
+      accountsService.findOne.mockImplementation((uid: string, aid: string) => {
+        if (aid === accountId) return Promise.resolve(mockInvestmentAccount);
+        if (aid === cashAccountId) return Promise.resolve(mockCashAccount);
+        return Promise.reject(new NotFoundException("Account not found"));
+      });
+      securityRepository.findOne.mockResolvedValue({
+        id: securityId,
+        symbol: "XEQT",
+        currencyCode: "USD",
+      });
+      investmentTransactionsRepository.find.mockResolvedValue([bought]);
+    });
+
+    describe("create", () => {
+      beforeEach(() => {
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({
+            ...mockBuyTransaction,
+            action: InvestmentAction.ADJUST_COST_BASIS,
+          }),
+        );
+      });
+
+      it.each([
+        ["the signed change", { basisAdjustment: -500 }],
+        ["the statement's basis", { targetCostBasis: 10000 }],
+      ])(
+        "stores -500 for %s, with no shares, price, total or cash",
+        async (_label, statement) => {
+          await service.create(userId, { ...adjustDto, ...statement });
+
+          expect(investmentTransactionsRepository.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+              action: InvestmentAction.ADJUST_COST_BASIS,
+              basisAdjustment: -500,
+              quantity: 0,
+              price: null,
+              commission: 0,
+              totalAmount: 0,
+            }),
+          );
+          expect(transactionRepository.create).not.toHaveBeenCalled();
+          expect(accountsService.updateBalance).not.toHaveBeenCalled();
+        },
+      );
+
+      it.each([
+        ["nothing stated", {}, /one of the two/],
+        ["no change", { targetCostBasis: 10500 }, /would not change it/],
+        ["less than nothing left", { basisAdjustment: -10501 }, /below zero/],
+        [
+          "a commission",
+          { basisAdjustment: -5, commission: 1 },
+          /take no fees or taxes/,
+        ],
+        [
+          "a date before the shares",
+          { basisAdjustment: -5, transactionDate: "2025-01-09" },
+          /holds no XEQT/,
+        ],
+      ])("refuses %s before writing anything", async (_l, extra, message) => {
+        await expect(
+          service.create(userId, { ...adjustDto, ...extra }),
+        ).rejects.toThrow(message);
+        nothingWritten();
+      });
+
+      it("refuses a change stated on another action", async () => {
+        await expect(
+          service.create(userId, {
+            ...adjustDto,
+            action: InvestmentAction.ADD_SHARES,
+            quantity: 1,
+            targetCostBasis: 5,
+          }),
+        ).rejects.toThrow(/Only an Adjust Cost Basis/);
+        nothingWritten();
+      });
+
+      it("is refused inside a split", async () => {
+        await expect(
+          service.createEmbeddedForSplit(
+            mockQueryRunner.manager as never,
+            userId,
+            "2025-03-31",
+            "split-1",
+            accountId,
+            cashAccountId,
+            { action: InvestmentAction.ADJUST_COST_BASIS, securityId },
+          ),
+        ).rejects.toThrow(/not allowed inside a split/);
+      });
+    });
+
+    describe("update", () => {
+      const existing = (extra: Partial<InvestmentTransaction> = {}) =>
+        ({
+          ...mockBuyTransaction,
+          action: InvestmentAction.ADJUST_COST_BASIS,
+          transactionId: null,
+          quantity: 0,
+          price: null,
+          commission: 0,
+          totalAmount: 0,
+          basisAdjustment: -500,
+          transactionDate: "2025-03-31",
+          createdAt: new Date("2025-03-31T12:00:00Z"),
+          ...extra,
+        }) as unknown as InvestmentTransaction;
+      const stage = (row: InvestmentTransaction) =>
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder(row),
+        );
+
+      it("resolves a new statement's basis against the position without the row", async () => {
+        stage(existing());
+        await service.update(userId, transactionId, { targetCostBasis: 10200 });
+        expect(mockQueryRunner.manager.save).toHaveBeenCalledWith(
+          expect.objectContaining({ basisAdjustment: -300, totalAmount: 0 }),
+        );
+      });
+
+      it("keeps the stored change when only the note changes, though the shares are gone", async () => {
+        stage(existing());
+        investmentTransactionsRepository.find.mockResolvedValue([]);
+        await service.update(userId, transactionId, {
+          basisAdjustment: -500,
+          description: "page 2",
+        });
+        expect(mockQueryRunner.manager.save).toHaveBeenCalledWith(
+          expect.objectContaining({
+            basisAdjustment: -500,
+            description: "page 2",
+          }),
+        );
+      });
+
+      it("refuses another amount before writing", async () => {
+        stage(existing());
+        await expect(
+          service.update(userId, transactionId, { basisAdjustment: -10501 }),
+        ).rejects.toThrow(/below zero/);
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("gives its change up when it becomes another action", async () => {
+        stage(existing());
+        await service.update(userId, transactionId, {
+          action: InvestmentAction.ADD_SHARES,
+          quantity: 5,
+        });
+        expect(mockQueryRunner.manager.save).toHaveBeenCalledWith(
+          expect.objectContaining({
+            action: InvestmentAction.ADD_SHARES,
+            quantity: 5,
+            basisAdjustment: null,
+          }),
+        );
+      });
+    });
+
+    describe("previews", () => {
+      beforeEach(() => {
+        const security = {
+          ...mockSecurity,
+          id: securityId,
+          symbol: "XEQT",
+          currencyCode: "USD",
+        };
+        securitiesService.resolveBySymbolOrName.mockResolvedValue({
+          match: security,
+          candidates: [],
+        });
+        securitiesService.findOne.mockResolvedValue(security);
+      });
+
+      it("resolves the change the commit would store and shows the basis around it", async () => {
+        expect(
+          await service.previewCreateInvestmentTransaction(userId, {
+            accountId,
+            action: InvestmentAction.ADJUST_COST_BASIS,
+            transactionDate: "2025-03-31",
+            securityQuery: "XEQT",
+            targetCostBasis: 10000,
+          }),
+        ).toMatchObject({
+          basisAdjustment: -500,
+          costBasisBefore: 10500,
+          costBasisAfter: 10000,
+          quantity: null,
+          price: null,
+          totalAmount: 0,
+          cashAmount: null,
+        });
+      });
+
+      it("refuses what the commit would refuse", async () => {
+        const input = {
+          accountId,
+          action: InvestmentAction.ADJUST_COST_BASIS,
+          transactionDate: "2025-03-31",
+          securityQuery: "XEQT",
+        };
+        await expect(
+          service.previewCreateInvestmentTransaction(userId, input),
+        ).rejects.toThrow(/one of the two/);
+        await expect(
+          service.previewCreateInvestmentTransaction(userId, {
+            ...input,
+            action: InvestmentAction.BUY,
+            quantity: 1,
+            price: 1,
+            basisAdjustment: 5,
+          }),
+        ).rejects.toThrow(/Only an Adjust Cost Basis/);
+      });
+    });
+  });
+
+  /**
    * Invariant: an exercise or assignment is two linked rows written, edited
    * and deleted together, and every refusal comes before the first write
    * (stock-options spec 6.3, SO-3; the happy paths run against PostgreSQL in
@@ -10344,6 +10601,47 @@ describe("InvestmentTransactionsService", () => {
       );
     });
 
+    it("states an adjustment's own change, in the security's currency", async () => {
+      investmentTransactionsRepository.find.mockResolvedValue([
+        tx(
+          "t1",
+          acctA,
+          "Account A",
+          false,
+          InvestmentAction.BUY,
+          "2025-01-01",
+          100,
+        ),
+        tx(
+          "t2",
+          acctA,
+          "Account A",
+          false,
+          InvestmentAction.ADJUST_COST_BASIS,
+          "2025-02-01",
+          0,
+          // A rate that is not one: the amount is not converted at it.
+          {
+            price: null,
+            exchangeRate: 1.4,
+            basisAdjustment: "-500.0000" as any,
+          },
+        ),
+      ]);
+
+      const { transactions } = await service.getSecurityTransactionHistory(
+        userId,
+        securityId,
+      );
+
+      expect(transactions.map((row) => row.basisAdjustment)).toEqual([
+        null,
+        -500,
+      ]);
+      // It moved no shares.
+      expect(transactions[1].runningQuantityAll).toBe(100);
+    });
+
     it("computes per-account and cross-account running totals without snapping", async () => {
       investmentTransactionsRepository.find.mockResolvedValue([
         tx(
@@ -11135,6 +11433,33 @@ describe("InvestmentTransactionsService", () => {
         price: 150,
         commission: 9.99,
         totalAmount: 1509.99,
+      });
+      expect(preview).not.toHaveProperty("basisAdjustment");
+    });
+
+    it("says what an adjustment's deletion takes back, and no share count", async () => {
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          ...mockBuyTransaction,
+          action: InvestmentAction.ADJUST_COST_BASIS,
+          quantity: 0,
+          price: null,
+          commission: 0,
+          totalAmount: 0,
+          basisAdjustment: "-500.0000",
+        }),
+      );
+
+      const preview = await service.previewDeleteInvestmentTransaction(
+        userId,
+        transactionId,
+      );
+
+      expect(preview).toMatchObject({
+        action: InvestmentAction.ADJUST_COST_BASIS,
+        quantity: null,
+        price: null,
+        basisAdjustment: -500,
       });
     });
   });

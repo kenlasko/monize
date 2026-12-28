@@ -10,7 +10,12 @@ import {
 import { tr } from "../i18n/translate";
 import { Cron } from "@nestjs/schedule";
 import { todayInTimezone } from "../common/date-utils";
-import { sumMoney } from "../common/round.util";
+import {
+  FIAT_MONEY_DECIMALS,
+  roundMoney,
+  roundToDecimals,
+  sumMoney,
+} from "../common/round.util";
 import {
   getUsersByEffectiveTimezone,
   userTodayYMD,
@@ -29,10 +34,13 @@ import {
   HOLDING_QUANTITY_EPSILON,
   orderTransferOutBeforeIn,
   projectedHoldingRow,
+  basisAfterAdjustment,
   basisAfterReturnOfCapital,
+  isBasisAdjustment,
   isExerciseOrAssignment,
   SHORT_OPENING_ACTIONS,
 } from "./investment-replay.util";
+import { readPositionBasisBefore } from "./basis-adjustment-write";
 import { exercisePosition } from "./option-exercise.util";
 import {
   exerciseLegAccountIds,
@@ -53,6 +61,17 @@ import {
 import { AccountsService } from "../accounts/accounts.service";
 import { SecuritiesService } from "./securities.service";
 import { isUnvaluedSecurity } from "./unvalued-security.util";
+
+/** A position's cost basis at a date, as `GET /holdings/basis-at` answers it. */
+export interface PositionBasisAtResponse {
+  quantity: number;
+  /** In `currencyCode`; null when the basis is unknown. */
+  costBasis: number | null;
+  /** The date of the entry that made the basis unknown, when one did. */
+  basisUnknownSince: string | null;
+  /** The security's currency. */
+  currencyCode: string;
+}
 
 /**
  * One (account, security) position: the unit a holdings rebuild operates on,
@@ -380,6 +399,10 @@ export class HoldingsService {
           // Same basis rule as the full rebuild; no shares move.
           totalCost = basisAfterReturnOfCapital(totalCost, tx);
           break;
+        case InvestmentAction.ADJUST_COST_BASIS:
+          // Same basis rule as the full rebuild; no shares move.
+          totalCost = basisAfterAdjustment(qty, totalCost, tx);
+          break;
         case InvestmentAction.EXPIRATION:
           // Same basis rule as the full rebuild (`expirePosition`).
           totalCost = expirePosition(qty, totalCost, txQty).costBasis;
@@ -424,6 +447,50 @@ export class HoldingsService {
     }
     const averageCost = qty > 0 ? totalCost / qty : 0;
     return { quantity: qty, averageCost };
+  }
+
+  /**
+   * A position's units and cost basis just before a new or edited row of
+   * `date`, in the security's currency: what the Adjust Cost Basis form shows,
+   * by the read its write is judged against (`readPositionBasisBefore`), so
+   * the two cannot disagree. `costBasis` is null when it is unknown, with the
+   * date of the entry that made it so when one did.
+   */
+  async getPositionBasisAt(
+    userId: string,
+    accountId: string,
+    securityId: string,
+    date: string,
+    transactionId?: string,
+  ): Promise<PositionBasisAtResponse> {
+    // Verify the user owns the account before exposing transaction history.
+    await this.accountsService.findOne(userId, accountId);
+    const before = await withScopedDb(this.dataSource, (m) =>
+      readPositionBasisBefore(m, userId, {
+        accountId,
+        securityId,
+        transactionDate: date,
+        rowId: transactionId ?? null,
+      }),
+    );
+    if (!before) {
+      throw new NotFoundException(
+        tr(
+          "errors.securities.notFoundById",
+          `Security with ID ${securityId} not found`,
+          { id: securityId },
+        ),
+      );
+    }
+    return {
+      quantity: roundToDecimals(before.quantity, 8),
+      costBasis:
+        before.basisGap === null
+          ? roundMoney(before.costBasis, FIAT_MONEY_DECIMALS)
+          : null,
+      basisUnknownSince: before.basisUnknownSince,
+      currencyCode: before.currencyCode,
+    };
   }
 
   async getHoldingsSummary(userId: string, accountId: string) {
@@ -936,11 +1003,14 @@ export class HoldingsService {
     // position after it.
     const shorts = new Set<string>();
     for (const tx of orderTransferOutBeforeIn(transactions)) {
-      // A return of capital moves no shares but does move the basis, so it is
-      // the one cash action this fold must read.
+      // A return of capital and a cost basis adjustment move no shares but do
+      // move the basis, so this fold must read them too.
       const returnsCapital = tx.action === InvestmentAction.RETURN_OF_CAPITAL;
+      const adjustsBasis = isBasisAdjustment(tx.action);
       if (
-        (!SHARE_MOVING_ACTIONS.includes(tx.action) && !returnsCapital) ||
+        (!SHARE_MOVING_ACTIONS.includes(tx.action) &&
+          !returnsCapital &&
+          !adjustsBasis) ||
         !tx.securityId
       ) {
         continue;
@@ -995,6 +1065,13 @@ export class HoldingsService {
       if (returnsCapital) {
         // Pays back cost, never below zero, in the security's currency.
         holding.totalCost = basisAfterReturnOfCapital(holding.totalCost, tx);
+      } else if (adjustsBasis) {
+        // A correction of what the units cost, in the security's currency.
+        holding.totalCost = basisAfterAdjustment(
+          holding.quantity,
+          holding.totalCost,
+          tx,
+        );
       } else if (tx.action === InvestmentAction.EXPIRATION) {
         // An expired option leaves at zero: a long gives up its basis, as a
         // sale at 0 does (`expirePosition`, the replay's own rule).
