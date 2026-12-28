@@ -20,14 +20,33 @@ describe("binaryPath", () => {
 
 describe("serverSettings", () => {
   it("binds loopback only, on the given port, with no socket file", () => {
-    const settings = serverSettings(5433);
+    const settings = serverSettings(5433, "linux");
     expect(settings).toContain("listen_addresses=127.0.0.1");
     expect(settings).toContain("port=5433");
     expect(settings).toContain("unix_socket_directories=");
   });
 
-  it("leaves every durability setting at its default", () => {
-    const names = serverSettings(5433).map((setting) => setting.split("=")[0]);
+  // Each server refuses to start on a value it does not know, and only the
+  // one for macOS knows fsync_writethrough.
+  it.each([
+    ["darwin", true, ["wal_sync_method=fsync_writethrough"]],
+    ["darwin", false, []],
+    ["win32", true, ["wal_sync_method=fsync"]],
+    ["linux", true, []],
+  ] as const)(
+    "empties the drive's cache on %s (full flush: %s)",
+    (platform, fullFlush, expected) => {
+      const flush = serverSettings(5433, platform, fullFlush).filter(
+        (setting) => setting.startsWith("wal_sync_method"),
+      );
+      expect(flush).toEqual(expected);
+    },
+  );
+
+  it("leaves every other durability setting at its default", () => {
+    const names = serverSettings(5433, "darwin").map(
+      (setting) => setting.split("=")[0],
+    );
     for (const name of [
       "fsync",
       "synchronous_commit",
@@ -40,7 +59,7 @@ describe("serverSettings", () => {
 
   // pg_ctl pastes the -o text into a /bin/sh or CMD.EXE command line as is.
   it("holds nothing either shell would interpret", () => {
-    expect(settingsOption(serverSettings(65535))).toMatch(
+    expect(settingsOption(serverSettings(65535, "darwin"))).toMatch(
       /^(-c [A-Za-z0-9_.,=-]+ ?)+$/,
     );
   });
@@ -66,6 +85,8 @@ describe("startArgs", () => {
       serverLogFile: "C:\\Users\\First Last\\AppData\\Local\\Monize\\pg.log",
       port: 5433,
       timeoutSeconds: 60,
+      platform: "win32",
+      fullFlush: true,
     });
     expect(args[args.indexOf("-D") + 1]).toBe(
       "C:\\Users\\First Last\\AppData\\Local\\Monize\\pgdata",

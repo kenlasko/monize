@@ -15,7 +15,9 @@ const LOG_FILE = `${HOME}/logs/postgres.log`;
 const runnerIn = (world: FakeWorld) =>
   createPostgresRunner(world.options, world.deps);
 
-async function failureOf(promise: Promise<void>): Promise<PostgresRunnerError> {
+async function failureOf(
+  promise: Promise<unknown>,
+): Promise<PostgresRunnerError> {
   const error = await promise.then(
     () => undefined,
     (reason: unknown) => reason,
@@ -25,8 +27,11 @@ async function failureOf(promise: Promise<void>): Promise<PostgresRunnerError> {
 }
 
 /** An initialized cluster whose `postmaster.pid` names the given pid. */
-function worldWithPidFile(firstLine = "4242"): FakeWorld {
-  const world = createWorld();
+function worldWithPidFile(
+  firstLine = "4242",
+  platform: NodeJS.Platform = "linux",
+): FakeWorld {
+  const world = createWorld(platform);
   world.files.set(`${DATA}/PG_VERSION`, "18\n");
   world.files.set(`${DATA}/monize.initialized`, "2026-11-01T09:00:00.000Z\n");
   world.files.set(PID_FILE, `${firstLine}\n${DATA}\n1794000000\n5433\n`);
@@ -203,6 +208,117 @@ describe("createPostgresRunner: a start that fails", () => {
     failStarts(world, "FATAL:  could not create any TCP/IP sockets\n");
     await failureOf(runnerIn(world).start());
     expect(world.commands()).toEqual(["pg_ctl start"]);
+  });
+});
+
+describe("createPostgresRunner: a damaged cluster", () => {
+  const LOST_CHECKPOINT =
+    "LOG:  invalid checkpoint record\nPANIC:  could not locate a valid checkpoint record at 0/D1BBA18\n";
+
+  it.each([
+    LOST_CHECKPOINT,
+    "FATAL:  could not locate required checkpoint record at 0/D1BBA18\n",
+    "PANIC:  could not find redo location 0/D1BBA18 referenced by checkpoint record at 0/D1BBA18\n",
+    "FATAL:  incorrect checksum in control file\n",
+    "FATAL:  control file contains invalid checkpoint location\n",
+    'PANIC:  could not read file "global/pg_control": read 0 of 296\n',
+  ])("is told apart from any other failed start: %s", async (serverLog) => {
+    const world = worldWithPidFile();
+    failStarts(world, serverLog);
+    const error = await failureOf(runnerIn(world).start());
+    expect(error.failure).toBe("damaged");
+    expect(error.message).toContain(DATA);
+    expect(error.outputTail).toBe(serverLog.trimEnd());
+    expect(world.renames).toEqual([]);
+  });
+
+  it("is moved aside whole, and the next start creates a new one", async () => {
+    const world = worldWithPidFile();
+    world.files.set(`${DATA}/global/pg_control`, "the damaged one");
+    failStarts(world, LOST_CHECKPOINT, 1);
+    const runner = runnerIn(world);
+    await failureOf(runner.start());
+    const aside = await runner.setAside();
+    expect(aside).toMatch(/\/pgdata\.damaged-\d{8}T\d{9}Z$/);
+    expect(world.files.get(`${aside}/global/pg_control`)).toBe(
+      "the damaged one",
+    );
+    await runner.start();
+    expect(world.commands()).toEqual([
+      "pg_ctl start",
+      "initdb",
+      "pg_ctl start",
+    ]);
+  });
+
+  it("is not moved from under a running server", async () => {
+    const world = worldWithPidFile();
+    world.processes.set(4242, "postmaster");
+    expect((await failureOf(runnerIn(world).setAside())).message).toContain(
+      "still running",
+    );
+    expect(world.renames).toEqual([]);
+  });
+
+  it("stays where it is, with the reason, when it cannot be moved", async () => {
+    const world = worldWithPidFile();
+    world.files.delete(PID_FILE);
+    world.deps = {
+      ...world.deps,
+      fs: {
+        ...world.deps.fs,
+        rename: () => Promise.reject(new Error("EBUSY: locked")),
+      },
+    };
+    const error = await failureOf(runnerIn(world).setAside());
+    expect(error.failure).toBe("damaged");
+    expect(error.message).toContain("EBUSY: locked");
+  });
+});
+
+describe("createPostgresRunner: the full flush on macOS", () => {
+  const UNSUPPORTED =
+    'PANIC:  could not fsync file "global/pg_control": Operation not supported\n';
+  /** Whether each start asked for it, in order. */
+  const asked = (world: FakeWorld) =>
+    world.calls
+      .filter((call) => call.args[0] === "start")
+      .map((call) =>
+        call.args[call.args.indexOf("-o") + 1].includes("fsync_writethrough"),
+      );
+
+  it("is asked for on every start", async () => {
+    const world = worldWithPidFile("4242", "darwin");
+    await runnerIn(world).start();
+    expect(asked(world)).toEqual([true]);
+  });
+
+  it.each([
+    UNSUPPORTED,
+    'PANIC:  could not fsync write-through file "000000010000000000000001": Inappropriate ioctl for device\n',
+  ])("is given up, and logged, on a drive without it: %s", async (line) => {
+    const world = worldWithPidFile("4242", "darwin");
+    failStarts(world, line, 1);
+    await runnerIn(world).start();
+    expect(asked(world)).toEqual([true, false]);
+    expect(world.logs.join("\n")).toContain("cannot empty its write cache");
+  });
+
+  it("is given up once: a second failure is reported", async () => {
+    const world = worldWithPidFile("4242", "darwin");
+    failStarts(world, UNSUPPORTED);
+    expect((await failureOf(runnerIn(world).start())).failure).toBe("start");
+    expect(asked(world)).toEqual([true, false]);
+  });
+
+  it("is not given up for a failing drive", async () => {
+    const world = worldWithPidFile("4242", "darwin");
+    failStarts(
+      world,
+      'PANIC:  could not fsync file "global/pg_control": Input/output error\n',
+    );
+    expect((await failureOf(runnerIn(world).start())).failure).toBe("start");
+    expect(asked(world)).toEqual([true]);
   });
 });
 

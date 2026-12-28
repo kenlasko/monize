@@ -11,8 +11,10 @@ interface SplashViewData {
   detail: string;
   lines: string[];
   retryLabel: string;
+  repairLabel: string;
   quitLabel: string;
   canRetry: boolean;
+  canRepair: boolean;
   canQuit: boolean;
   busy: boolean;
   /** 0 to 1, or null for a bar that runs without a fill. */
@@ -22,6 +24,7 @@ interface SplashViewData {
 interface SplashBridge {
   onView(listener: (view: unknown) => void): void;
   retry(): void;
+  repair(): void;
   quit(): void;
 }
 
@@ -48,8 +51,10 @@ function asView(value: unknown): SplashViewData | null {
     detail: view.detail,
     lines: lines as string[],
     retryLabel: typeof view.retryLabel === "string" ? view.retryLabel : "",
+    repairLabel: typeof view.repairLabel === "string" ? view.repairLabel : "",
     quitLabel: typeof view.quitLabel === "string" ? view.quitLabel : "",
     canRetry: view.canRetry === true,
+    canRepair: view.canRepair === true,
     canQuit: view.canQuit === true,
     busy: view.busy === true,
     progress: asProgress(view.progress),
@@ -91,9 +96,13 @@ function render(view: SplashViewData): void {
   log.scrollTop = log.scrollHeight;
   byId("retry").textContent = view.retryLabel;
   byId("retry").hidden = !view.canRetry;
+  // One button stands out: Repair where there is one.
+  byId("retry").className = view.canRepair ? "secondary" : "primary";
+  byId("repair").textContent = view.repairLabel;
+  byId("repair").hidden = !view.canRepair;
   byId("quit").textContent = view.quitLabel;
   byId("quit").hidden = !view.canQuit;
-  byId("actions").hidden = !view.canRetry && !view.canQuit;
+  byId("actions").hidden = !view.canRetry && !view.canRepair && !view.canQuit;
 }
 
 function start(): void {
@@ -101,6 +110,7 @@ function start(): void {
     .monizeSplash;
   if (bridge === undefined) return;
   byId("retry").addEventListener("click", () => bridge.retry());
+  byId("repair").addEventListener("click", () => bridge.repair());
   byId("quit").addEventListener("click", () => bridge.quit());
   bridge.onView((value) => {
     const view = asView(value);

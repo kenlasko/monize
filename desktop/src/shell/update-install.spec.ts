@@ -40,6 +40,10 @@ async function world(): Promise<World> {
       focus: () => undefined,
       addressChanged: () => undefined,
       fatal: () => undefined,
+      canGoBack: () => false,
+      confirmRepair: async () => false,
+      repairFailed: () => undefined,
+      repaired: () => undefined,
     },
   });
   let gone = false;

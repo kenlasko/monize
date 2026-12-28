@@ -53,6 +53,16 @@ export const OWNED_TOP_LEVEL = [
 ] as const;
 
 /**
+ * A cluster the PostgreSQL runner put aside (`supervisor/postgres-datadir.ts`):
+ * one that was damaged, or a first run that was interrupted. It is a copy of
+ * the data like `pgdata`, so what deletes that deletes these; the uninstaller
+ * looks for the same names (`un.MonizeRemoveSetAside`).
+ */
+export function isSetAsideDatabase(name: string): boolean {
+  return /^pgdata\.(?:damaged|incomplete)-\d{8}T\d{9}Z$/.test(name);
+}
+
+/**
  * Whether an entry is copied. Everything is, except the rest of the Chromium
  * profile (the running shell holds it open, on Windows exclusively, so a copy
  * of it could be neither completed nor verified; the person signs in again)

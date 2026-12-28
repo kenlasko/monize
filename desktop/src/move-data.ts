@@ -10,6 +10,7 @@ import { AfterRestartUi, createAfterRestart } from "./move/after-restart";
 import { rollbackMove } from "./move/aftermath";
 import { createMoveCoordinator, MoveUi } from "./move/coordinator";
 import {
+  canGoBack,
   LaunchPaths,
   LaunchVerdict,
   launchVerdict,
@@ -174,6 +175,10 @@ export interface MoveFeature {
   recover(): Promise<void>;
   bootFailed(): void;
   stackReady(): void;
+  /** The data was moved here, and the previous folder can still be used. */
+  canGoBack(): boolean;
+  /** False when `MONIZE_DATA_DIR` names the folder for this launch. */
+  readonly movable: boolean;
 }
 
 export function createMoveFeature(context: MoveFeatureContext): MoveFeature {
@@ -201,6 +206,7 @@ export function createMoveFeature(context: MoveFeatureContext): MoveFeature {
     installDir: app.isPackaged
       ? installDirOf(process.execPath, dirname, process.platform)
       : null,
+    homeDir: homedir(),
     ui:
       unattended === null
         ? ui
@@ -241,6 +247,9 @@ export function createMoveFeature(context: MoveFeatureContext): MoveFeature {
     },
     recover: () => after.recover(),
     bootFailed: () => void after.bootFailed(),
+    canGoBack: () =>
+      canGoBack(launch, process.platform, { exists: existsSync }),
+    movable: launch.records !== null,
     stackReady() {
       void after.stackReady().then(() => {
         if (unattended !== null && unattended.target !== null) {

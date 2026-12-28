@@ -26,6 +26,22 @@ const PID_READ_PAUSE_MS = 200;
  * out. The server log is in English: initdb ran with `--locale=C`.
  */
 const ORPHANED_BACKENDS = /pre-existing shared memory block/;
+/**
+ * What the server logs, before it is ready, when the drive holding the data
+ * folder cannot do the full flush macOS is asked for (`serverSettings`). Some
+ * external and network drives cannot. Any other flush error is a failing drive
+ * and stays a failure.
+ */
+const FULL_FLUSH_UNSUPPORTED =
+  /could not fsync (?:write-through )?file .*: (?:Operation not supported|Inappropriate ioctl for device|Invalid argument)/;
+/**
+ * What the server logs when the cluster itself cannot be opened: the
+ * checkpoint it has to start from is not in its log, or `pg_control` is not
+ * whole. It happens when a drive lost writes with the power, or when a sync
+ * program put an older copy of some files back.
+ */
+const DAMAGED_CLUSTER =
+  /could not locate (?:a valid|required) checkpoint record|could not find redo location|incorrect checksum in control file|control file contains invalid|could not read file "global\/pg_control": read \d+ of \d+/;
 const ORPHAN_WAIT_MS = 20_000;
 const ORPHAN_RETRY_PAUSE_MS = 1000;
 
@@ -196,6 +212,7 @@ export async function startServer(context: RunnerContext): Promise<void> {
   const { deps, options, timeouts } = context;
   const giveUpAt = deps.now().getTime() + ORPHAN_WAIT_MS;
   let announced = false;
+  let fullFlush = true;
   for (;;) {
     // pg_ctl runs with its output ignored, so the reason for a failure is
     // whatever the server appended to its log during this attempt.
@@ -207,6 +224,8 @@ export async function startServer(context: RunnerContext): Promise<void> {
         serverLogFile: options.serverLogFile,
         port: options.port,
         timeoutSeconds: timeouts.startSeconds,
+        platform: deps.platform,
+        fullFlush,
       }),
       { timeoutMs: timeouts.startSeconds * 1000 + PG_CTL_MARGIN_MS },
     );
@@ -220,9 +239,27 @@ export async function startServer(context: RunnerContext): Promise<void> {
     // coming up.
     await stopLeftover(context);
     if (
+      deps.platform === "darwin" &&
+      fullFlush &&
+      FULL_FLUSH_UNSUPPORTED.test(serverLog)
+    ) {
+      fullFlush = false;
+      context.log(
+        "postgres: the drive holding the data folder cannot empty its write cache on request; starting without that, so a power failure can damage the database",
+      );
+      continue;
+    }
+    if (
       !ORPHANED_BACKENDS.test(serverLog) ||
       deps.now().getTime() >= giveUpAt
     ) {
+      if (DAMAGED_CLUSTER.test(serverLog)) {
+        throw context.failure(
+          "damaged",
+          `The database in ${options.dataDir} is damaged and cannot be opened.`,
+          serverLog,
+        );
+      }
       throw context.failure(
         "start",
         `The database server did not start on 127.0.0.1:${options.port} (pg_ctl: ${outcomeOf(result, timeouts.startSeconds)}).`,

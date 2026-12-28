@@ -17,6 +17,7 @@ const WIN: TargetRules = {
   source: "C:\\Users\\a\\AppData\\Local\\Monize",
   defaultDataDir: "C:\\Users\\a\\AppData\\Local\\Monize",
   installDir: "C:\\Users\\a\\AppData\\Local\\Programs\\Monize",
+  homeDir: "C:\\Users\\a",
 };
 
 describe("relationOf", () => {
@@ -43,6 +44,7 @@ describe("checkTargetPath", () => {
     ["D:\\Monize", null],
     ["Monize", "not-absolute"],
     ["\\\\nas\\share\\Monize", "network"],
+    ["C:\\Users\\a\\OneDrive\\Monize", "synced"],
     ["D:\\", "root"],
     ['D:\\My "data"', "unstorable"],
     ["C:\\Users\\a\\AppData\\Local\\MONIZE", "same"],
@@ -69,6 +71,7 @@ describe("checkTargetPath", () => {
       source: "/home/a/.local/share/Monize",
       defaultDataDir: "/home/a/.local/share/Monize",
       installDir: null,
+      homeDir: "/home/a",
     };
     expect(checkTargetPath("/mnt/big/Monize", rules)).toBeNull();
     expect(checkTargetPath("/mnt/$big/Monize", rules)).toBe("unstorable");
@@ -86,6 +89,7 @@ describe("inspectTarget", () => {
       source: fixture.source,
       defaultDataDir: fixture.source,
       installDir: null,
+      homeDir: fixture.root,
     };
   });
   afterEach(() => fixture.cleanup());
@@ -122,6 +126,13 @@ describe("inspectTarget", () => {
     const alias = join(fixture.root, "alias");
     symlinkSync(fixture.source, alias);
     expect((await inspect(join(alias, "new"))).problem).toBe("inside-data");
+  });
+
+  it("refuses a synced folder reached through a link", async () => {
+    mkdirSync(join(fixture.root, "Dropbox"));
+    const alias = join(fixture.root, "plain");
+    symlinkSync(join(fixture.root, "Dropbox"), alias);
+    expect((await inspect(join(alias, "new"))).problem).toBe("synced");
   });
 
   it("refuses when the volume has no room, and says how much is needed", async () => {

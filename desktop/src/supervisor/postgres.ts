@@ -1,5 +1,5 @@
 import { createContext, RunnerContext } from "./postgres-context";
-import { ensureCluster } from "./postgres-datadir";
+import { ensureCluster, setDamagedAside } from "./postgres-datadir";
 import {
   createRedactor,
   messageOf,
@@ -60,19 +60,19 @@ export function createPostgresRunner(
   const redact = createRedactor(options.password);
   let context: RunnerContext | undefined;
   let startedHere = false;
-  let queue: Promise<void> = Promise.resolve();
+  let queue: Promise<unknown> = Promise.resolve();
 
   /** Runs one operation after the previous one, and types what it throws. */
-  const serialised = (
+  const serialised = <T>(
     failure: PostgresFailure,
-    operation: (context: RunnerContext) => Promise<void>,
-  ): Promise<void> => {
-    const run = async (): Promise<void> => {
+    operation: (context: RunnerContext) => Promise<T>,
+  ): Promise<T> => {
+    const run = async (): Promise<T> => {
       try {
         // Validated on first use, so a bad option rejects start() like any
         // other failure instead of throwing from the constructor.
         context ??= createContext(options, deps);
-        await operation(context);
+        return await operation(context);
       } catch (error) {
         throw error instanceof PostgresRunnerError
           ? error
@@ -125,5 +125,17 @@ export function createPostgresRunner(
       ctx.status("stopped");
     });
 
-  return { start, stop };
+  const setAside = (): Promise<string> =>
+    serialised("damaged", async (ctx) => {
+      if ((await runningPostmaster(ctx)) !== null) {
+        throw ctx.failure(
+          "damaged",
+          "The database server is still running, so its files were left alone.",
+        );
+      }
+      startedHere = false;
+      return setDamagedAside(ctx);
+    });
+
+  return { start, stop, setAside };
 }

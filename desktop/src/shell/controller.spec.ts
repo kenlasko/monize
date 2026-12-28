@@ -6,11 +6,14 @@ import {
   fakeRuntime,
   FakeRuntime,
 } from "../test-support/fake-runtime";
+import { PostgresRunnerError } from "../supervisor/postgres-errors";
 import { createShellController, ShellUi } from "./controller";
 import { SplashView } from "./splash-view";
 import { STATUS_TEXT, TEXT } from "./strings";
 
 interface Recorder extends ShellUi {
+  /** What the person answers, and whether a move can still be undone. */
+  answers: { repair: boolean | Promise<boolean>; goBack: boolean };
   readonly events: string[];
   readonly views: SplashView[];
 }
@@ -18,7 +21,17 @@ interface Recorder extends ShellUi {
 function recorder(): Recorder {
   const events: string[] = [];
   const views: SplashView[] = [];
+  const answers: Recorder["answers"] = { repair: true, goBack: false };
   return {
+    answers,
+    canGoBack: () => answers.goBack,
+    confirmRepair: async () => {
+      events.push("confirm-repair");
+      return answers.repair;
+    },
+    repairFailed: (_runtime, message) =>
+      events.push(`repair-failed:${message}`),
+    repaired: (_runtime, aside) => events.push(`repaired:${aside}`),
     events,
     views,
     showSplash: (view) => {
@@ -310,6 +323,108 @@ describe("createShellController", () => {
     await Promise.all([booted, stopped]);
     expect(ui.events.some((e) => e.startsWith("open:"))).toBe(false);
     expect(ui.events).not.toContain("ready");
+  });
+
+  describe("repair", () => {
+    const damaged: BootFailure = {
+      step: "postgres",
+      cause: {
+        kind: "error",
+        message: "damaged",
+        error: new PostgresRunnerError("damaged", "damaged"),
+      },
+      logSource: "postgres",
+      logTail: [],
+    };
+
+    async function failedOn(reason: BootFailure, goBack = false) {
+      const runtime = fakeRuntime();
+      const made = setup(runtime);
+      made.ui.answers.goBack = goBack;
+      const booted = made.controller.boot();
+      await tick();
+      await runtime.settleStart({ outcome: "failed", failure: reason });
+      await booted;
+      return { runtime, ...made };
+    }
+
+    it("asks, puts the database aside, boots, and says so once", async () => {
+      const { runtime, ui, controller } = await failedOn(damaged);
+      expect(ui.views.at(-1)?.canRepair).toBe(true);
+      const repaired = controller.repair();
+      await tick();
+      // A boot that fails for another reason first does not lose the notice.
+      await runtime.settleStart({ outcome: "failed", failure });
+      await repaired;
+      const retried = controller.retry();
+      await tick();
+      await runtime.settleStart({ outcome: "ready" });
+      await retried;
+      expect(runtime.calls).toEqual(["start", "set-aside", "start", "start"]);
+      expect(ui.events.slice(-3)).toEqual([
+        `open:${FAKE_ORIGIN}`,
+        "ready",
+        "repaired:/data/pgdata.damaged-1",
+      ]);
+    });
+
+    it("changes nothing when the answer is no", async () => {
+      const { runtime, ui, controller } = await failedOn(damaged);
+      ui.answers.repair = false;
+      await controller.repair();
+      expect(runtime.calls).toEqual(["start"]);
+      expect(ui.views.at(-1)?.canRepair).toBe(true);
+    });
+
+    it("is not there for any other failure", async () => {
+      const { runtime, ui, controller } = await failedOn(failure);
+      expect(ui.views.at(-1)?.canRepair).toBe(false);
+      await controller.repair();
+      expect(ui.events).not.toContain("confirm-repair");
+      expect(runtime.calls).toEqual(["start"]);
+    });
+
+    it("is not there while the folder the data was moved from can be used", async () => {
+      const { ui, controller } = await failedOn(damaged, true);
+      expect(ui.views.at(-1)).toMatchObject({
+        canRepair: false,
+        detail: TEXT.repair.splashDetailGoBack,
+      });
+      await controller.repair();
+      expect(ui.events).not.toContain("confirm-repair");
+    });
+
+    it("keeps Retry and a second Repair out while it asks, and a quit wins", async () => {
+      const { runtime, ui, controller } = await failedOn(damaged);
+      let answer: (yes: boolean) => void = () => undefined;
+      ui.answers.repair = new Promise((resolve) => {
+        answer = resolve;
+      });
+      const repaired = controller.repair();
+      await controller.repair();
+      await controller.retry();
+      expect(ui.events.filter((e) => e === "confirm-repair")).toHaveLength(1);
+      const stopped = controller.shutdown();
+      answer(true);
+      await Promise.all([repaired, stopped]);
+      expect(runtime.calls).not.toContain("set-aside");
+    });
+
+    it("says why the database could not be put aside, and can be tried again", async () => {
+      const { runtime, ui, controller } = await failedOn(damaged);
+      const working = runtime.setDatabaseAside;
+      Object.assign(runtime, {
+        setDatabaseAside: () => Promise.reject(new Error("EBUSY")),
+      });
+      await controller.repair();
+      expect(ui.events.at(-1)).toBe("repair-failed:EBUSY");
+      Object.assign(runtime, { setDatabaseAside: working });
+      const repaired = controller.repair();
+      await tick();
+      await runtime.settleStart({ outcome: "ready" });
+      await repaired;
+      expect(ui.events.at(-1)).toBe("repaired:/data/pgdata.damaged-1");
+    });
   });
 
   describe("bootFailed (the cue for a move's way back)", () => {

@@ -49,6 +49,13 @@ four miss, re-run the failed jobs.
 - **It is started with `LC_ALL=C`** (`src/supervisor/postgres-os.ts`). An
   application opened from Finder has no locale variables, and the server then
   refuses to start.
+- **It is started with `wal_sync_method=fsync_writethrough`**
+  (`serverSettings` in `src/supervisor/postgres-args.ts`; Windows has its own
+  value there). The default flush on macOS leaves writes in the drive's own
+  cache, and losing some of them can leave a database that does not start
+  ("could not locate a valid checkpoint record"; README.md, "A database that
+  does not open"). A drive that cannot do it is started without, and
+  `main.log` says so.
 - **The backend and frontend run from the helper program** inside the bundle
   (`childExecPath` in `src/electron-main.ts`), or each would have a Dock icon.
 - **Opened from the disk image, Monize offers to move itself** to Applications.

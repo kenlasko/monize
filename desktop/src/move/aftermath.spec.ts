@@ -159,6 +159,23 @@ describe("after a move", () => {
       expect(exists(join(fixture.target, "config.json"))).toBe(true);
     });
 
+    it("deletes the databases that were put aside in it, and only those", async () => {
+      for (const name of [
+        "pgdata.damaged-20261228T120514697Z",
+        "pgdata.incomplete-20261113T100000000Z",
+        "pgdata.damaged-mine",
+      ]) {
+        mkdirSync(join(fixture.source, name));
+        writeFileSync(join(fixture.source, name, "PG_VERSION"), "18");
+      }
+      const confirmed = await confirmMove(deps(), pointer());
+      await removeOldCopy(deps(), confirmed);
+      expect(snapshot(fixture.source)).toEqual({
+        "pgdata.damaged-mine/": "",
+        "pgdata.damaged-mine/PG_VERSION": "18",
+      });
+    });
+
     it("leaves a file the person put in the old folder, and the folder with it", async () => {
       writeFileSync(join(fixture.source, "my-notes.txt"), "mine");
       const confirmed = await confirmMove(deps(), pointer());

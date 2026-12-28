@@ -109,6 +109,11 @@ export function fakeRuntime(movedPorts: readonly PortName[] = []): FakeRuntime {
     },
     supervisor,
     lan,
+    synced: null,
+    setDatabaseAside: async () => {
+      calls.push("set-aside");
+      return "/data/pgdata.damaged-1";
+    },
     origin: FAKE_ORIGIN,
     calls,
     async settleStart(result) {

@@ -10,6 +10,7 @@ import { existsSync } from "fs";
 import { join, resolve } from "path";
 
 import { AppPaths } from "./app-paths";
+import { BackupFiles, findBackups } from "./backup-files";
 import {
   confirmLanEnable,
   confirmMoveToApplications,
@@ -27,6 +28,12 @@ import {
   recordRecoveryKeySaved,
   remindToSaveRecoveryKey,
 } from "./recovery-reminder";
+import {
+  confirmRepair,
+  showRepaired,
+  showRepairFailed,
+  warnSyncedFolder,
+} from "./repair-dialogs";
 import { RECOVERY_REMINDER_FILE } from "./shell/recovery-reminder";
 import {
   createNotificationBridge,
@@ -268,6 +275,9 @@ function run(located: LaunchPaths): void {
       loginItemAvailable() && app.getLoginItemSettings().wasOpenedAtLogin,
   });
   let notifications: NotificationBridgeHandle | null = null;
+  // Set once the person has agreed to start on a new database.
+  let repair: { backups: BackupFiles | null; aside: string | null } | null =
+    null;
 
   const controller = createShellController({
     createRuntime: () =>
@@ -300,11 +310,29 @@ function run(located: LaunchPaths): void {
       },
       stackReady: (runtime) => {
         updates?.stackReady();
-        move.stackReady();
+        // That may offer to delete the copy the last move left, which after a
+        // repair can be the best copy of the data there is.
+        if (repair === null) move.stackReady();
         // Local-network access fronts the frontend, so it starts only now.
         void runtime.lan.startIfEnabled();
       },
       bootFailed: () => move.bootFailed(),
+      canGoBack: () => move.canGoBack(),
+      confirmRepair: async (runtime) => {
+        const { backups: folder } = runtime.paths.data;
+        const backups = await findBackups(folder);
+        const confirmed = await confirmRepair(backups, folder);
+        if (confirmed) repair = { backups, aside: null };
+        return confirmed;
+      },
+      repairFailed: (runtime, message) => {
+        runtime.logger.error(`Shell: the repair failed: ${message}`);
+        void showRepairFailed(message);
+      },
+      // Shown with the window, by showNotices().
+      repaired: (_runtime, aside) => {
+        repair = { backups: repair?.backups ?? null, aside };
+      },
       navigate: (url) => {
         if (mainWindow === null) return;
         if (!moving) void mainWindow.loadURL(url).catch(() => undefined);
@@ -327,6 +355,7 @@ function run(located: LaunchPaths): void {
     preloadPath: join(__dirname, "splash-preload.js"),
     iconPath,
     onRetry: () => void controller.retry(),
+    onRepair: () => void controller.repair(),
     onQuit: () => app.quit(),
   });
 
@@ -392,10 +421,12 @@ function run(located: LaunchPaths): void {
       isQuitting: () => gate.quitting,
       trayAvailable: () => tray !== null,
       showOnReady: () => {
-        const show = showWindowOnReady({
-          startedAtLogin: atLogin,
-          trayAvailable: tray !== null,
-        });
+        const show =
+          repair !== null ||
+          showWindowOnReady({
+            startedAtLogin: atLogin,
+            trayAvailable: tray !== null,
+          });
         if (!show)
           logger.info("Shell: started at sign-in; staying in the tray.");
         return show;
@@ -526,8 +557,17 @@ function run(located: LaunchPaths): void {
     updater.onChange((update) => refreshMenus(menuState(update)));
     // The first time the window appears in this launch (later, for a launch
     // at sign-in that starts in the tray), until the key has been saved.
-    window.once("show", () => {
-      void remindToSaveRecoveryKey({
+    // One after the other: each is a question of its own.
+    const showNotices = async (): Promise<void> => {
+      if (repair !== null && repair.aside !== null) {
+        await showRepaired(
+          window,
+          repair.backups,
+          repair.aside,
+          runtime.bootstrap.config.lan?.enabled ?? false,
+        );
+      }
+      await remindToSaveRecoveryKey({
         file: reminderFile,
         key: runtime.bootstrap.secrets.encryptionKey,
         version: app.getVersion(),
@@ -535,6 +575,21 @@ function run(located: LaunchPaths): void {
         parent: window,
         logger,
       });
+      const { synced } = runtime;
+      const { dataDir } = runtime.paths.data;
+      if (
+        synced?.certain === true &&
+        move.movable &&
+        !gate.quitting &&
+        (await warnSyncedFolder(window, dataDir, synced.service))
+      ) {
+        move.start();
+      }
+    };
+    window.once("show", () => {
+      void showNotices().catch((error: unknown) =>
+        logger.warn(`Shell: a notice could not be shown: ${String(error)}`),
+      );
     });
     return window;
   }

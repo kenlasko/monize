@@ -45,6 +45,12 @@ export interface PostgresRunner {
   start(): Promise<void>;
   /** Shuts the server down; a no-op when none is running. Idempotent. */
   stop(): Promise<void>;
+  /**
+   * Renames the cluster directory, so the next `start()` creates a new one.
+   * Resolves with where the old one is now; nothing is deleted. For a cluster
+   * `start()` rejected as `damaged`. Rejects while a server is running in it.
+   */
+  setAside(): Promise<string>;
 }
 
 export interface RunResult {

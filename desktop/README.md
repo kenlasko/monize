@@ -811,6 +811,36 @@ A launch chooses its data folder in this order (`src/app-paths.ts`,
 2. The pointer written by "Move data folder".
 3. The default folder above.
 
+### A database that does not open
+
+A drive that lost writes with the power, or a sync program that put older
+copies of some files back, can leave a cluster PostgreSQL refuses to open.
+
+- **Prevention.** The server is started so that it empties the drive's write
+  cache (`serverSettings` in `src/supervisor/postgres-args.ts`). "Move data
+  folder" refuses synced folders, and a data folder that is in one already is
+  named in `main.log` and warned about each time the window first appears
+  (`src/move/synced-folder.ts`). A Mac's Desktop and Documents folders are
+  refused too, but only logged when in use: the path does not say whether
+  iCloud Drive syncs them.
+- **Recognition.** `DAMAGED_CLUSTER` in `src/supervisor/postgres-server.ts`
+  lists what the server logs then. Such a start fails as `damaged`, and the
+  splash offers Repair beside Retry.
+- **Repair** (`repair()` in `src/shell/controller.ts`) asks first, naming the
+  newest automatic backup (`src/backup-files.ts`), then renames `pgdata` to
+  `pgdata.damaged-<time>` and starts with a new cluster. Nothing is deleted.
+  The person signs up and restores the backup in the application, because an
+  encrypted backup opens only with their password.
+- **Local-network access is turned off first**, and stays off until the person
+  turns it on again: the first account on the empty database becomes its
+  administrator. If that cannot be saved, the repair stops.
+- **What was put aside is deleted with the data**: by the uninstaller's
+  "Remove my data", and with the old copy after a move (`isSetAsideDatabase`
+  in `src/move/layout.ts`).
+- **After a move that has not been confirmed** Repair is not offered: the good
+  copy is in the previous folder, and "Go back to the previous folder" is. A
+  launch that repaired does not offer to delete the copy an earlier move left.
+
 ## Full backups (`scripts/Backup-Monize.ps1`)
 
 A PowerShell script for the person, not for the build: the user guide's
@@ -883,8 +913,9 @@ until step 6 and never modified before it:
 1. Refuse a bad target, before anything stops (`src/move/target.ts`): not
    empty, not new-with-an-existing-parent, a drive root, a `\\server\share`
    path, the current folder or anything inside it, anything inside the
-   default folder or the installation folder (checked again with links
-   resolved), a name `pg_ctl` or the pointer file cannot carry, or too
+   default folder or the installation folder, a folder that iCloud Drive,
+   OneDrive, Dropbox or the like keeps in sync (`src/move/synced-folder.ts`;
+   all checked again with links resolved), a name `pg_ctl` or the pointer file cannot carry, or too
    little free space (the data's size plus a tenth plus 64 MB). A mapped
    network drive or a USB drive cannot be told from a local disk without
    asking Windows, so the confirmation asks for a disk that is always

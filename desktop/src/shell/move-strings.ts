@@ -14,6 +14,11 @@ const TARGET_PROBLEMS: Readonly<Record<TargetProblem, string>> = {
   network:
     "That folder is on a network share. The database needs a disk in this " +
     "computer; on a share it can be damaged when the connection drops.",
+  synced:
+    "That folder is one that a program such as iCloud Drive, OneDrive or " +
+    "Dropbox keeps in sync, or can. Syncing copies the database's files one " +
+    "at a time while they change, which can damage it. Choose a folder that " +
+    "is not synced, and sync the backups folder's files instead.",
   root: "That is a whole drive. Choose or create a folder on it, for example one named Monize.",
   same: "That is the folder your data is already in.",
   "inside-data":

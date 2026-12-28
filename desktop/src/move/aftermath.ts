@@ -1,6 +1,7 @@
 import { PathModule } from "../supervisor/postgres-args";
 import {
   CONFIG_FILE,
+  isSetAsideDatabase,
   OWNED_TOP_LEVEL,
   POSTMASTER_PID,
   TOMBSTONE_FILE,
@@ -184,7 +185,8 @@ export async function removeOldCopy(
         message: `${old} is not marked as the copy this data was moved from, so it was left alone.`,
       };
     }
-    for (const name of OWNED_TOP_LEVEL) {
+    const aside = (await fs.list(old)).filter(isSetAsideDatabase);
+    for (const name of [...OWNED_TOP_LEVEL, ...aside]) {
       await fs.removeTree(path.join(old, name));
     }
     await fs.removeFile(path.join(old, TOMBSTONE_FILE));

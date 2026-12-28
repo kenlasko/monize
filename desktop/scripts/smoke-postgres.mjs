@@ -241,6 +241,13 @@ step("first start creates the cluster and the database", async () => {
     collation: "C",
     owner: SUPERUSER,
   });
+  const fullFlush = { darwin: "fsync_writethrough", win32: "fsync" };
+  if (process.platform in fullFlush) {
+    const [{ method }] = await sql(
+      "SELECT current_setting('wal_sync_method') AS method",
+    );
+    assert.equal(method, fullFlush[process.platform], "a full flush is needed");
+  }
   clusterId = await systemIdentifier();
 });
 
@@ -450,6 +457,36 @@ step("a server left by a crashed shell is replaced", async () => {
   assert.ok(!fs.existsSync(pidFile));
   await assertRefused();
 });
+
+step(
+  "a lost checkpoint is recognised, and the database put aside",
+  async () => {
+    await session.runner.stop();
+    // The page holding the shutdown's checkpoint, as if its write never reached
+    // the disk while the later one to pg_control did.
+    const wal = path.join(dataDir, "pg_wal");
+    for (const name of fs
+      .readdirSync(wal)
+      .filter((n) => /^[0-9A-F]{24}$/.test(n))) {
+      fs.truncateSync(path.join(wal, name), 0);
+      fs.truncateSync(path.join(wal, name), 16 * 1024 * 1024);
+    }
+    session = launch();
+    await assert.rejects(session.runner.start(), (error) => {
+      assert.ok(error instanceof PostgresRunnerError);
+      assert.equal(error.failure, "damaged");
+      return true;
+    });
+    const aside = await session.runner.setAside();
+    assert.ok(
+      fs.existsSync(path.join(aside, "PG_VERSION")),
+      "nothing is deleted",
+    );
+    await session.runner.start();
+    assert.notEqual(await systemIdentifier(), clusterId);
+    await session.runner.stop();
+  },
+);
 
 step("an interrupted initialization is moved aside, not deleted", async () => {
   fs.mkdirSync(secondDataDir, { recursive: true });

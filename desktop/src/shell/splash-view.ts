@@ -10,6 +10,7 @@ import {
   describeCause,
   SupervisorStatus,
 } from "../supervisor/types";
+import { PostgresRunnerError } from "../supervisor/postgres-errors";
 import { STATUS_TEXT, TEXT } from "./strings";
 
 /**
@@ -23,8 +24,11 @@ export interface SplashView {
   /** Log lines, oldest first; empty while booting. */
   readonly lines: readonly string[];
   readonly retryLabel: string;
+  readonly repairLabel: string;
   readonly quitLabel: string;
   readonly canRetry: boolean;
+  /** The database is damaged, and a new one can be started. */
+  readonly canRepair: boolean;
   readonly canQuit: boolean;
   /** True while work is in progress (the page shows a progress bar). */
   readonly busy: boolean;
@@ -40,7 +44,11 @@ export interface SplashView {
 export const MAX_SPLASH_LINES = 50;
 export const MAX_SPLASH_LINE_CHARS = 500;
 
-const LABELS = { retryLabel: TEXT.retry, quitLabel: TEXT.quit } as const;
+const LABELS = {
+  retryLabel: TEXT.retry,
+  repairLabel: TEXT.repair.button,
+  quitLabel: TEXT.quit,
+} as const;
 
 function clip(line: string): string {
   return line.length > MAX_SPLASH_LINE_CHARS
@@ -73,6 +81,7 @@ export function preparingView(): SplashView {
     lines: [],
     ...LABELS,
     canRetry: false,
+    canRepair: false,
     canQuit: false,
     busy: true,
     progress: 0,
@@ -87,20 +96,58 @@ export function statusView(status: SupervisorStatus, detail = ""): SplashView {
     lines: [],
     ...LABELS,
     canRetry: false,
+    canRepair: false,
     canQuit: false,
     busy: true,
     progress: bootProgress(status),
   };
 }
 
-/** A boot step failed; the supervisor has stopped what it started. */
-export function failedView(failure: BootFailure): SplashView {
+/** The server refused the database itself, which Retry does not change. */
+export function isDamagedDatabase(failure: BootFailure): boolean {
+  const { cause } = failure;
+  return (
+    cause.kind === "error" &&
+    cause.error instanceof PostgresRunnerError &&
+    cause.error.failure === "damaged"
+  );
+}
+
+/**
+ * What a failure in the splash offers besides Retry: nothing; Repair, for a
+ * damaged database; or `go-back`, for a damaged one in a folder the data was
+ * just moved to, whose good copy is still where it came from.
+ */
+export type RepairOffer = "none" | "offered" | "go-back";
+
+function failureText(
+  failure: BootFailure,
+  repair: RepairOffer,
+): Pick<SplashView, "title" | "detail"> {
+  if (repair === "none") {
+    return {
+      title: TEXT.bootFailedTitle,
+      detail: `${TEXT.bootFailedAt} ${STATUS_TEXT[failure.step]} (${describeCause(failure.cause)})`,
+    };
+  }
+  const { splashTitle, splashDetail, splashDetailGoBack } = TEXT.repair;
   return {
-    title: TEXT.bootFailedTitle,
-    detail: `${TEXT.bootFailedAt} ${STATUS_TEXT[failure.step]} (${describeCause(failure.cause)})`,
+    title: splashTitle,
+    detail: repair === "offered" ? splashDetail : splashDetailGoBack,
+  };
+}
+
+/** A boot step failed; the supervisor has stopped what it started. */
+export function failedView(
+  failure: BootFailure,
+  repair: RepairOffer = "none",
+): SplashView {
+  return {
+    ...failureText(failure, repair),
     lines: splashLines(failure.logTail),
     ...LABELS,
     canRetry: true,
+    canRepair: repair === "offered",
     canQuit: true,
     busy: false,
     progress: null,
@@ -133,6 +180,7 @@ export function startupErrorView(error: unknown): SplashView {
     lines: [],
     ...LABELS,
     canRetry: false,
+    canRepair: false,
     canQuit: true,
     busy: false,
     progress: null,
