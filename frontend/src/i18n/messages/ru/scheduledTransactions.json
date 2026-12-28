@@ -270,7 +270,8 @@
       "OPTION_GRANT": "Предоставление",
       "OPTION_VEST": "Вестинг",
       "OPTION_EXERCISE": "Исполнение (опцион сотрудника)",
-      "OPTION_EXPIRE": "Истечение (опцион сотрудника)"
+      "OPTION_EXPIRE": "Истечение (опцион сотрудника)",
+      "ADJUST_COST_BASIS": "Корректировка стоимости приобретения"
     },
     "submitCreate": "Создать",
     "submitUpdate": "Обновить",

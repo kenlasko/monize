@@ -270,7 +270,8 @@
       "OPTION_GRANT": "Cấp",
       "OPTION_VEST": "Thụ hưởng",
       "OPTION_EXERCISE": "Thực hiện (quyền chọn nhân viên)",
-      "OPTION_EXPIRE": "Hết hạn (quyền chọn nhân viên)"
+      "OPTION_EXPIRE": "Hết hạn (quyền chọn nhân viên)",
+      "ADJUST_COST_BASIS": "Điều chỉnh cơ sở chi phí"
     },
     "submitCreate": "Tạo",
     "submitUpdate": "Cập nhật",

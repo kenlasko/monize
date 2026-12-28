@@ -374,8 +374,10 @@
       "OPTION_GRANT": "付与",
       "OPTION_VEST": "権利確定",
       "OPTION_EXERCISE": "行使（従業員オプション）",
-      "OPTION_EXPIRE": "失効（従業員オプション）"
+      "OPTION_EXPIRE": "失効（従業員オプション）",
+      "ADJUST_COST_BASIS": "取得原価の調整"
     },
+    "basisAdjustment": "取得原価調整 {amount}",
     "toasts": {
       "loadHistoryFailed": "履歴の読み込みに失敗しました",
       "loadTransactionFailed": "取引の読み込みに失敗しました"

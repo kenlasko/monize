@@ -148,6 +148,9 @@
     "netAmount": "淨存入",
     "total": "合計",
     "cashImpact": "現金影響",
+    "costBasisChange": "成本基礎變動",
+    "costBasisBefore": "調整前成本基礎",
+    "costBasisAfter": "調整後成本基礎",
     "bondSeries": "系列",
     "marksPaid": "標記為已付款",
     "accruedInterest": "應計利息",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "授予",
       "OPTION_VEST": "既得",
       "OPTION_EXERCISE": "行使（員工認股權）",
-      "OPTION_EXPIRE": "到期（員工認股權）"
+      "OPTION_EXPIRE": "到期（員工認股權）",
+      "ADJUST_COST_BASIS": "調整成本基礎"
     },
     "createSecurityTitle": "建立此證券？",
     "createdSecurity": "證券已建立",

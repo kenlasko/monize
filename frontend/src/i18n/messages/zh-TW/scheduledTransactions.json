@@ -270,7 +270,8 @@
       "OPTION_GRANT": "授予",
       "OPTION_VEST": "既得",
       "OPTION_EXERCISE": "行使（員工認股權）",
-      "OPTION_EXPIRE": "到期（員工認股權）"
+      "OPTION_EXPIRE": "到期（員工認股權）",
+      "ADJUST_COST_BASIS": "調整成本基礎"
     },
     "submitCreate": "建立",
     "submitUpdate": "更新",

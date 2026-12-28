@@ -104,7 +104,8 @@
       "OPTION_GRANT": "付与",
       "OPTION_VEST": "権利確定",
       "OPTION_EXERCISE": "行使（従業員オプション）",
-      "OPTION_EXPIRE": "失効（従業員オプション）"
+      "OPTION_EXPIRE": "失効（従業員オプション）",
+      "ADJUST_COST_BASIS": "取得原価の調整"
     },
     "descriptions": {
       "createdAccount": "勘定科目「{name}」を作成しました",

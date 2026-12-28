@@ -148,6 +148,9 @@
     "netAmount": "Зараховано нетто",
     "total": "Разом",
     "cashImpact": "Вплив на готівку",
+    "costBasisChange": "Зміна собівартості",
+    "costBasisBefore": "Собівартість до",
+    "costBasisAfter": "Собівартість після",
     "bondSeries": "Серія",
     "marksPaid": "Позначає як сплачене",
     "accruedInterest": "Накопичені відсотки",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Надання",
       "OPTION_VEST": "Вестинг",
       "OPTION_EXERCISE": "Виконання (опціон співробітника)",
-      "OPTION_EXPIRE": "Закінчення строку (опціон співробітника)"
+      "OPTION_EXPIRE": "Закінчення строку (опціон співробітника)",
+      "ADJUST_COST_BASIS": "Коригування собівартості"
     },
     "createSecurityTitle": "Створити цей цінний папір?",
     "createdSecurity": "Цінний папір створено",

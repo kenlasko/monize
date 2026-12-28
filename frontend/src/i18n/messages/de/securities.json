@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Zuteilung",
       "OPTION_VEST": "Unverfallbarkeit",
       "OPTION_EXERCISE": "Ausübung (Mitarbeiteroption)",
-      "OPTION_EXPIRE": "Verfall (Mitarbeiteroption)"
+      "OPTION_EXPIRE": "Verfall (Mitarbeiteroption)",
+      "ADJUST_COST_BASIS": "Anschaffungskosten anpassen"
     },
+    "basisAdjustment": "Anpassung der Anschaffungskosten {amount}",
     "toasts": {
       "loadHistoryFailed": "Verlauf konnte nicht geladen werden",
       "loadTransactionFailed": "Buchung konnte nicht geladen werden"

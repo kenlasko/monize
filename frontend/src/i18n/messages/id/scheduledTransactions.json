@@ -270,7 +270,8 @@
       "OPTION_GRANT": "Pemberian",
       "OPTION_VEST": "Vesting",
       "OPTION_EXERCISE": "Pelaksanaan (opsi karyawan)",
-      "OPTION_EXPIRE": "Kedaluwarsa (opsi karyawan)"
+      "OPTION_EXPIRE": "Kedaluwarsa (opsi karyawan)",
+      "ADJUST_COST_BASIS": "Sesuaikan Dasar Biaya"
     },
     "submitCreate": "Buat",
     "submitUpdate": "Perbarui",

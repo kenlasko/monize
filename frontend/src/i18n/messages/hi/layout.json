@@ -104,7 +104,8 @@
       "OPTION_GRANT": "आवंटन",
       "OPTION_VEST": "वेस्टिंग",
       "OPTION_EXERCISE": "प्रयोग (कर्मचारी ऑप्शन)",
-      "OPTION_EXPIRE": "समाप्ति (कर्मचारी ऑप्शन)"
+      "OPTION_EXPIRE": "समाप्ति (कर्मचारी ऑप्शन)",
+      "ADJUST_COST_BASIS": "लागत आधार समायोजित करें"
     },
     "descriptions": {
       "createdAccount": "खाता \"{name}\" बनाया गया",

@@ -148,6 +148,9 @@
     "netAmount": "Neto depositado",
     "total": "Total",
     "cashImpact": "Impacto en efectivo",
+    "costBasisChange": "Cambio en la base de costo",
+    "costBasisBefore": "Base de costo anterior",
+    "costBasisAfter": "Base de costo posterior",
     "bondSeries": "Serie",
     "marksPaid": "Marca como pagado",
     "accruedInterest": "Intereses devengados",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Concesión",
       "OPTION_VEST": "Consolidación",
       "OPTION_EXERCISE": "Ejercicio (opción de empleado)",
-      "OPTION_EXPIRE": "Vencimiento (opción de empleado)"
+      "OPTION_EXPIRE": "Vencimiento (opción de empleado)",
+      "ADJUST_COST_BASIS": "Ajustar base de costo"
     },
     "createSecurityTitle": "¿Crear este valor?",
     "createdSecurity": "Valor creado",

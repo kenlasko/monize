@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Toekenning",
       "OPTION_VEST": "Vesting",
       "OPTION_EXERCISE": "Uitoefening (werknemersoptie)",
-      "OPTION_EXPIRE": "Verval (werknemersoptie)"
+      "OPTION_EXPIRE": "Verval (werknemersoptie)",
+      "ADJUST_COST_BASIS": "Kostprijs aanpassen"
     },
+    "basisAdjustment": "Kostprijscorrectie {amount}",
     "toasts": {
       "loadHistoryFailed": "Historie laden mislukt",
       "loadTransactionFailed": "Transactie laden mislukt"

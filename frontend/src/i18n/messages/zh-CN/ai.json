@@ -148,6 +148,9 @@
     "netAmount": "净存入",
     "total": "合计",
     "cashImpact": "现金影响",
+    "costBasisChange": "成本基础变动",
+    "costBasisBefore": "调整前成本基础",
+    "costBasisAfter": "调整后成本基础",
     "bondSeries": "系列",
     "marksPaid": "标记为已付款",
     "accruedInterest": "应计利息",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "授予",
       "OPTION_VEST": "归属",
       "OPTION_EXERCISE": "行权（员工期权）",
-      "OPTION_EXPIRE": "到期（员工期权）"
+      "OPTION_EXPIRE": "到期（员工期权）",
+      "ADJUST_COST_BASIS": "调整成本基础"
     },
     "createSecurityTitle": "创建此证券？",
     "createdSecurity": "证券已创建",

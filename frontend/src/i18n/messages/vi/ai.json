@@ -148,6 +148,9 @@
     "netAmount": "Tiền vào ròng",
     "total": "Tổng",
     "cashImpact": "Tác động tiền mặt",
+    "costBasisChange": "Thay đổi cơ sở chi phí",
+    "costBasisBefore": "Cơ sở chi phí trước",
+    "costBasisAfter": "Cơ sở chi phí sau",
     "bondSeries": "Series",
     "marksPaid": "Đánh dấu là đã thanh toán",
     "accruedInterest": "Lãi tích lũy",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Cấp",
       "OPTION_VEST": "Thụ hưởng",
       "OPTION_EXERCISE": "Thực hiện (quyền chọn nhân viên)",
-      "OPTION_EXPIRE": "Hết hạn (quyền chọn nhân viên)"
+      "OPTION_EXPIRE": "Hết hạn (quyền chọn nhân viên)",
+      "ADJUST_COST_BASIS": "Điều chỉnh cơ sở chi phí"
     },
     "createSecurityTitle": "Tạo chứng khoán này?",
     "createdSecurity": "Đã tạo chứng khoán",

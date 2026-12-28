@@ -148,6 +148,9 @@
     "netAmount": "Net yatırılan",
     "total": "Toplam",
     "cashImpact": "Nakit etkisi",
+    "costBasisChange": "Maliyet esasındaki değişiklik",
+    "costBasisBefore": "Önceki maliyet esası",
+    "costBasisAfter": "Sonraki maliyet esası",
     "bondSeries": "Seri",
     "marksPaid": "Ödendi olarak işaretler",
     "accruedInterest": "Birikmiş faiz",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Tahsis",
       "OPTION_VEST": "Hak kazanım",
       "OPTION_EXERCISE": "Kullanım (çalışan opsiyonu)",
-      "OPTION_EXPIRE": "Sona erme (çalışan opsiyonu)"
+      "OPTION_EXPIRE": "Sona erme (çalışan opsiyonu)",
+      "ADJUST_COST_BASIS": "Maliyet esasını düzelt"
     },
     "createSecurityTitle": "Bu menkul kıymet oluşturulsun mu?",
     "createdSecurity": "Menkul kıymet oluşturuldu",

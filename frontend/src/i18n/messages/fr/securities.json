@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Attribution",
       "OPTION_VEST": "Acquisition des droits",
       "OPTION_EXERCISE": "Exercice (option d'employé)",
-      "OPTION_EXPIRE": "Expiration (option d'employé)"
+      "OPTION_EXPIRE": "Expiration (option d'employé)",
+      "ADJUST_COST_BASIS": "Ajustement du prix de revient"
     },
+    "basisAdjustment": "Ajustement du prix de revient {amount}",
     "toasts": {
       "loadHistoryFailed": "Échec du chargement de l'historique",
       "loadTransactionFailed": "Échec du chargement de la transaction"

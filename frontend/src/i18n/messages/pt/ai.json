@@ -148,6 +148,9 @@
     "netAmount": "Líquido depositado",
     "total": "Total",
     "cashImpact": "Impacto em dinheiro",
+    "costBasisChange": "Alteração do custo de aquisição",
+    "costBasisBefore": "Custo de aquisição antes",
+    "costBasisAfter": "Custo de aquisição depois",
     "bondSeries": "Série",
     "marksPaid": "Marca como pago",
     "accruedInterest": "Juros acumulados",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Atribuição",
       "OPTION_VEST": "Aquisição de direitos",
       "OPTION_EXERCISE": "Exercício (opção de funcionário)",
-      "OPTION_EXPIRE": "Caducidade (opção de funcionário)"
+      "OPTION_EXPIRE": "Caducidade (opção de funcionário)",
+      "ADJUST_COST_BASIS": "Ajustar custo de aquisição"
     },
     "createSecurityTitle": "Criar este título?",
     "createdSecurity": "Título criado",

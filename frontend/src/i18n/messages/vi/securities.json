@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Cấp",
       "OPTION_VEST": "Thụ hưởng",
       "OPTION_EXERCISE": "Thực hiện (quyền chọn nhân viên)",
-      "OPTION_EXPIRE": "Hết hạn (quyền chọn nhân viên)"
+      "OPTION_EXPIRE": "Hết hạn (quyền chọn nhân viên)",
+      "ADJUST_COST_BASIS": "Điều chỉnh cơ sở chi phí"
     },
+    "basisAdjustment": "Điều chỉnh cơ sở {amount}",
     "toasts": {
       "loadHistoryFailed": "Không thể tải lịch sử",
       "loadTransactionFailed": "Không thể tải giao tác"

@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Atribuição",
       "OPTION_VEST": "Aquisição de direitos",
       "OPTION_EXERCISE": "Exercício (opção de funcionário)",
-      "OPTION_EXPIRE": "Caducidade (opção de funcionário)"
+      "OPTION_EXPIRE": "Caducidade (opção de funcionário)",
+      "ADJUST_COST_BASIS": "Ajustar custo de aquisição"
     },
+    "basisAdjustment": "Ajuste do custo de aquisição {amount}",
     "toasts": {
       "loadHistoryFailed": "Falha ao carregar histórico",
       "loadTransactionFailed": "Falha ao carregar transação"
