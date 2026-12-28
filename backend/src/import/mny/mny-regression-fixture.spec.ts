@@ -6,6 +6,7 @@ import {
   readMoneyRegister,
 } from "./__fixtures__/money-report-exports";
 import { MnyParserService } from "./mny-parser.service";
+import * as tables from "./tables/read-mny-tables";
 
 /**
  * `sample-moneyplus-regression.mny` against Money's own two reports of it
@@ -325,6 +326,54 @@ describe("the Money Plus regression file against Money's own reports", () => {
         (entry) => entry.description === memo && entry.action === action,
       ),
     ).toMatchObject({ quantity, totalAmount: total, cashAmount: cash });
+  });
+
+  // Issue #3349: the shares held after every row of Money's report. A skipped
+  // reinvestment left them 2.54 and 2.77 short.
+  it.each([
+    ["TST_FUNDO_USD", 1039.12],
+    ["TST_OTHER_BRL", 1065.05],
+  ])("holds %s at %d shares", (name, shares) => {
+    const check = parsed.holdingChecks.find(
+      (entry) => securities.get(entry.securityHandle)?.name === name,
+    );
+
+    expect(check).toMatchObject({ replayQuantity: shares, matches: true });
+  });
+
+  // OTH-18 imported for its cash only: the row is there, its 2.77 shares are
+  // not, and Money keeps no lots for this security to say so.
+  it("does not match a holding whose reinvestment has no TRN_INV row", () => {
+    const readTables = tables.readMnyTables;
+    const spy = jest
+      .spyOn(tables, "readMnyTables")
+      .mockImplementation((...args) => {
+        const read = readTables(...args);
+        return {
+          ...read,
+          investments: {
+            ...read.investments,
+            investmentDetails: read.investments.investmentDetails.filter(
+              (detail) => detail.transaction !== 75,
+            ),
+          },
+        };
+      });
+    const short = new MnyParserService().parse({
+      buffer: readMnyFixture("sampleMoneyPlusRegression"),
+      userDefaultCurrency: "CAD",
+      asOf: "2099-12-31",
+    });
+    spy.mockRestore();
+
+    expect(short.holdingChecks.filter((check) => !check.matches)).toEqual([
+      expect.objectContaining({
+        securityHandle: 15,
+        lotQuantity: null,
+        replayQuantity: 1062.28,
+        unreadRows: 1,
+      }),
+    ]);
   });
 
   // Return of Capital (act 8). V185 is paid straight into a bank account.
