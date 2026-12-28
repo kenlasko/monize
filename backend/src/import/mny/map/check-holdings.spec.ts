@@ -373,9 +373,9 @@ describe("crossCheckHoldings", () => {
     expect(result.warnings).toEqual([]);
   });
 
-  // The replay cannot vouch for itself once a row it needed was skipped: the
+  // The replay cannot vouch for itself once it lacks the shares of a row: the
   // reinvestment of issue #3349 left 2.77 shares out and still "matched".
-  describe("with a skipped row that moved shares", () => {
+  describe("with a row whose shares were not read", () => {
     const check = (lots: Parameters<typeof mnyLot>[0][]) =>
       crossCheckHoldings({
         accounts: accountsFixture(),
@@ -423,7 +423,7 @@ describe("crossCheckHoldings", () => {
       ]);
     });
 
-    it("lists a holding whose only row was skipped", () => {
+    it("lists a holding no imported row moved shares in", () => {
       const result = crossCheckHoldings({
         accounts: accountsFixture(),
         securities: securitiesWithCd,

@@ -7,6 +7,7 @@ import {
 } from "./__fixtures__/money-report-exports";
 import { MnyParserService } from "./mny-parser.service";
 import * as actions from "./model/mny-actions";
+import * as tables from "./tables/read-mny-tables";
 
 /**
  * `sample-moneyplus-regression.mny` against Money's own two reports of it
@@ -281,6 +282,39 @@ describe("the Money Plus regression file against Money's own reports", () => {
     ).toEqual([
       ["TST_FUNDO_USD", 1039.12, 1036.58],
       ["TST_OTHER_BRL", null, 1062.28],
+    ]);
+  });
+
+  // Imported for its cash only: the row is there, its 2.77 shares are not.
+  it("vouches for no holding whose reinvestment lost its TRN_INV row", () => {
+    const readTables = tables.readMnyTables;
+    const spy = jest
+      .spyOn(tables, "readMnyTables")
+      .mockImplementation((...args) => {
+        const read = readTables(...args);
+        return {
+          ...read,
+          investments: {
+            ...read.investments,
+            investmentDetails: read.investments.investmentDetails.filter(
+              (detail) => detail.transaction !== 75,
+            ),
+          },
+        };
+      });
+    const short = new MnyParserService().parse({
+      buffer: readMnyFixture("sampleMoneyPlusRegression"),
+      userDefaultCurrency: "CAD",
+      asOf: "2099-12-31",
+    });
+    spy.mockRestore();
+
+    expect(short.holdingChecks.filter((check) => !check.matches)).toEqual([
+      expect.objectContaining({
+        securityHandle: 15,
+        lotQuantity: null,
+        replayQuantity: 1062.28,
+      }),
     ]);
   });
 });

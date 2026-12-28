@@ -411,7 +411,8 @@ export interface MnyHoldingVerification {
   symbol: string;
   /**
    * Shares Money's open tax lots claim -- the authoritative reading. Null when
-   * the file cannot say: no lots, and the import skipped a row that moved shares.
+   * the file cannot say: no lots, and the import could not read the shares a
+   * transaction moved.
    */
   lotQuantity: number | null;
   /** Shares replaying the mapped investment actions produces. */

@@ -270,8 +270,8 @@ The verification report is the point. Balances are computed from the Money file
 by the same rule Monize computes its own, and share counts are compared against
 Money's open tax lots -- so a discrepancy shows up as a number rather than as a
 suspicion. If an account does not reconcile, the report names it and says by how
-much. A holding Money keeps no tax lots for, with a skipped transaction that
-changed its shares, is marked **Not verified**: compare it with Money yourself.
+much. A holding Money keeps no tax lots for, with a transaction whose shares could
+not be read, is marked **Not verified**: compare it with Money yourself.
 
 For a deeper look, `npm run mny:inspect -- yourfile.mny` prints what the reader
 and mappers make of a file -- accounts, balances, holdings, bill candidates, and

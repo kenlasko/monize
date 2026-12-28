@@ -546,6 +546,23 @@ function isPurchaseByAmount(
 }
 
 /**
+ * True for a trade that moves shares and should have a `TRN_INV` row, but has
+ * none, so the file does not say how many. A row whose detail records zero
+ * shares is not one: that is a figure.
+ */
+function losesSharesWithoutDetail(
+  row: MnyTransaction,
+  action: InvestmentAction,
+  context: Context,
+): boolean {
+  return (
+    SHARE_MOVING_ACTIONS.includes(action) &&
+    hasInvestmentDetail(row.action, context.input.transactions.actionCodes) &&
+    !context.detailByHandle.has(row.handle as number)
+  );
+}
+
+/**
  * Units of 1 for a purchase made by amount: the principal, which is the total
  * less the commission a BUY's total includes. Null when nothing is left.
  */
@@ -946,8 +963,9 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   const positionsMissingShares = new Set<string>();
   /**
    * Notes the holding a skipped row belongs to when the row moved shares: by
-   * its `TRN_INV` quantity, or as a purchase made by amount. The sign of an
-   * unknown `act` is unknown, so no figure is kept.
+   * its `TRN_INV` quantity, as a purchase made by amount, or as a trade whose
+   * `TRN_INV` row is missing. The sign of an unknown `act` is unknown, so no
+   * figure is kept.
    */
   const noteSkippedShares = (row: MnyTransaction, accountKey: string) => {
     const { format, actionCodes } = input.transactions;
@@ -961,6 +979,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
       action === null
         ? quantity !== null
         : (quantity !== null && SHARE_MOVING_ACTIONS.includes(action)) ||
+          losesSharesWithoutDetail(row, action, context) ||
           isPurchaseByAmount(row, action, quantity, price, format);
     if (
       movedShares &&
@@ -1102,6 +1121,22 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   const splits = mapSecuritySplits(input);
   warnings.push(...splits.warnings);
   const transactions = orderForReplay(expiries.transactions);
+  // A trade imported for its cash only: read once every pass that can still
+  // give a row its units (a purchase by amount, an expiry) has run.
+  for (const trade of transactions) {
+    const row =
+      trade.handle === null ? undefined : rawByHandle.get(trade.handle);
+    if (
+      row !== undefined &&
+      trade.quantity === null &&
+      trade.status !== TransactionStatus.VOID &&
+      losesSharesWithoutDetail(row, trade.action, context)
+    ) {
+      positionsMissingShares.add(
+        positionKey(trade.accountKey, trade.securityHandle),
+      );
+    }
+  }
 
   return {
     transactions,

@@ -285,7 +285,7 @@ describe('MnyVerificationReport', () => {
     });
 
     // Issue #3349: Money keeps no tax lots for the security and the import
-    // skipped a row of it, so there is no share count to compare with.
+    // lacks the shares of a row, so there is no share count to compare with.
     describe('that could not be verified', () => {
       const unverified = holding({
         symbol: 'O01-2',

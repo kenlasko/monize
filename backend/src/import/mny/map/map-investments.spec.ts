@@ -1208,28 +1208,73 @@ describe("mapInvestments", () => {
         expect(missing({ action: MNY_ACTION.BUY })).toEqual([]);
       });
 
-      it("counts a Money 99 purchase by amount, which records no units", () => {
-        const result = mapInvestments(
-          input({
-            transactions: transactionData({
-              format: "jet3",
-              actionCodes: "money99",
-              transactions: [
-                invRow({
-                  handle: 1,
-                  action: MONEY99_ACTION.BUY,
-                  amount: 500,
-                  date: null,
-                }),
-              ],
-            }),
-          }),
+      // Imported for its cash only, or not at all: either way the shares it
+      // moved are not in the file.
+      it.each([
+        ["imported", {}],
+        ["undated and skipped", { date: null }],
+      ])("names a trade with no TRN_INV row, %s", (_label, row) => {
+        for (const action of [
+          MNY_ACTION.BUY,
+          MNY_ACTION.REINVEST_MT_CAPITAL_GAINS,
+        ]) {
+          expect(missing({ action, amount: -27.7, ...row }, null)).toEqual([
+            "acct-10|1",
+          ]);
+        }
+        expect(
+          missing(
+            {
+              action: MNY_ACTION.BUY,
+              flags: MNY_TRANSACTION_FLAG.VOID,
+              ...row,
+            },
+            null,
+          ),
+        ).toEqual([]);
+        expect(missing({ action: MNY_ACTION.DIVIDEND, ...row }, null)).toEqual(
+          [],
         );
-
-        expect([...(result.positionsMissingShares ?? [])]).toEqual([
-          "acct-10|1",
-        ]);
       });
+
+      it("takes a detail row that records zero shares as a figure", () => {
+        expect(missing({ action: MNY_ACTION.BUY }, 0)).toEqual([]);
+      });
+
+      it.each([
+        ["skipped", { date: null }, ["acct-10|1"]],
+        ["imported, as units of 1", {}, []],
+      ])(
+        "reads a Money 99 purchase by amount, %s",
+        (_label, overrides, expected) => {
+          const read = (
+            investmentDetails: ReturnType<typeof mnyInvestmentDetail>[],
+          ) => [
+            ...(mapInvestments(
+              input({
+                transactions: transactionData({
+                  format: "jet3",
+                  actionCodes: "money99",
+                  transactions: [
+                    invRow({
+                      handle: 1,
+                      action: MONEY99_ACTION.BUY,
+                      amount: 500,
+                      ...overrides,
+                    }),
+                  ],
+                }),
+                investments: investmentData({ investmentDetails }),
+              }),
+            ).positionsMissingShares ?? []),
+          ];
+
+          expect(read([])).toEqual(expected);
+          expect(read([mnyInvestmentDetail({ transaction: 1 })])).toEqual(
+            expected,
+          );
+        },
+      );
 
       it("leaves out a security the import has no holding for", () => {
         expect(missing({ security: 99, date: null })).toEqual([]);

@@ -103,7 +103,8 @@ export const MNY_WARNING_CODES = [
   "holdingsMismatch",
   /**
    * A holding Money keeps no lot for, whose own rows cannot vouch for it: the
-   * import skipped one that moved shares, so its share count is unknown.
+   * import could not read the shares one of them moved, because it was skipped
+   * or has no `TRN_INV` row. Its share count is unknown.
    */
   "holdingsNotVerified",
   /** A `BILL` series whose template transaction is missing from the file. */

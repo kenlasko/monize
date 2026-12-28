@@ -660,9 +660,10 @@ export interface MappedInvestments {
    */
   readonly securitySplits?: readonly MappedSecuritySplit[];
   /**
-   * `positionKey` of each holding that a skipped row moved shares in, so the
-   * replay is short of what the file records and cannot vouch for itself.
-   * Absent: none.
+   * `positionKey` of each holding whose shares the import could not all read: a
+   * row that moved them was skipped, or imported for its cash only because it
+   * has no `TRN_INV` row. The replay is then short of what Money holds and
+   * cannot vouch for itself. Absent: none.
    */
   readonly positionsMissingShares?: ReadonlySet<string>;
   readonly warnings: readonly MnyWarning[];
@@ -856,11 +857,12 @@ export interface MnyHoldingCheck {
   readonly symbol: string;
   /**
    * The file's own share count: Money's open lots, or KMyMoney's replay.
-   * Shares open lots say the account holds (`LOT` rows with no `htrnSell`), or
-   * the replay quantity for a security the file keeps no lot for at all -- CDs,
-   * savings bonds and money-market funds, which Money records in `TRN_INV` but
-   * tracks no tax lots for. Null when nothing in the file can say: no lot, and
-   * a replay missing the shares of a skipped row.
+   * Shares open lots say the account holds (`LOT` rows with no `htrnSell`, less
+   * those with no `htrnBuy`, which are short), or the replay quantity for a
+   * security the file keeps no lot for at all -- CDs, savings bonds and
+   * money-market funds, which Money records in `TRN_INV` but tracks no tax lots
+   * for. Null when nothing in the file can say: no lot, and a replay missing the
+   * shares of a row (`positionsMissingShares`).
    */
   readonly lotQuantity: number | null;
   /** Shares replaying the mapped investment actions produces. */

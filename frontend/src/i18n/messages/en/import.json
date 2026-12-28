@@ -563,7 +563,7 @@
     "verificationHeading": "Balance verification",
     "holdingsHeading": "Holdings verification",
     "holdingsExplainer": "Shares Monize now holds, against the open tax lots your Money file records. Money reconciles against those lots itself, so they are the number to trust.",
-    "holdingsNotVerifiedNote": "A holding marked Not verified has no tax lots in your Money file, and the import skipped at least one transaction that changed its shares. Compare its share count with Money, then add the skipped transactions listed in the notes below.",
+    "holdingsNotVerifiedNote": "A holding marked Not verified has no tax lots in your Money file, and the import could not read the shares of at least one of its transactions. Compare its share count with Money, then add or correct the transactions listed in the notes below.",
     "table": {
       "account": "Account",
       "security": "Security",
@@ -607,7 +607,7 @@
     "investmentAccountMismatch": "{count, plural, one {# investment transaction} other {# investment transactions}} sat in an account that is not an investment account and were skipped.",
     "securitySplitNotApplied": "{count, plural, one {# stock split in the file goes to its security's split history and does not change share counts, because Money does not apply it either} other {# stock splits in the file go to their securities' split history and do not change share counts, because Money does not apply them either}}. Check the holdings against your statements.",
     "holdingsMismatch": "{count, plural, one {# holding does} other {# holdings do}} not match the shares your Money file records.",
-    "holdingsNotVerified": "{count, plural, one {# holding} other {# holdings}} could not be verified: your Money file keeps no tax lots to compare with, and a transaction that changed the shares was skipped.",
+    "holdingsNotVerified": "{count, plural, one {# holding} other {# holdings}} could not be verified: your Money file keeps no tax lots to compare with, and the shares of at least one transaction could not be read.",
     "billTemplateMissing": "{count, plural, one {# scheduled bill} other {# scheduled bills}} had no template transaction in the file and were skipped.",
     "unusableBill": "{count, plural, one {# scheduled bill} other {# scheduled bills}} had no account, no usable date or an unrecognized recurrence, and were skipped.",
     "billFrequencyApproximated": "{count, plural, one {# scheduled bill uses} other {# scheduled bills use}} a repeat interval Monize cannot express exactly, so the closest shorter one was used.",

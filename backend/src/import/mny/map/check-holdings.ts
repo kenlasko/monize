@@ -18,11 +18,11 @@ import { MnyWarning } from "../model/mny-warnings";
  * Two independent readings of the same positions, compared.
  *
  * Money keeps `LOT` rows -- one per tax lot, with `htrnSell` empty while a
- * bought lot is open and `htrnBuy` empty while a short one is -- which is a completely separate record of what an account holds from
- * the transaction stream. Replaying the mapped actions and summing the open lots
- * must agree; where they do not, something in the action mapping is wrong for
- * that security and the user needs to know which one before they trust the
- * numbers.
+ * bought lot is open and `htrnBuy` empty while a short one is -- which is a
+ * completely separate record of what an account holds from the transaction
+ * stream. Replaying the mapped actions and summing the open lots must agree;
+ * where they do not, something in the action mapping is wrong for that security
+ * and the user needs to know which one before they trust the numbers.
  *
  * A disagreement is **never** an import failure (design task M2.3). PR #192's
  * investment accounts were "a mess" precisely because wrong positions were
@@ -162,9 +162,9 @@ export function crossCheckHoldings(
   // as a discrepancy even though the import was correct. For a security the file
   // records no lot for at all, its own transaction replay -- still Money's data,
   // read from `TRN_INV` instead of `LOT` -- is the authoritative Money reading.
-  // That holds only while the replay has every row: one the mapper skipped took
-  // its shares with it, and the replay would confirm itself. Such a position has
-  // no reading at all.
+  // That holds only while the replay has the shares of every row: one skipped, or
+  // imported for its cash only, is short of them and the replay would confirm
+  // itself. Such a position has no reading at all.
   const securitiesWithLots = new Set(
     input.lots
       .map((lot) => lot.security)
