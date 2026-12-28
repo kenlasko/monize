@@ -75,6 +75,7 @@ export const DOCS_LINKS = {
   importQuicken: { page: 'importing-from-quicken' },
   investments: { page: 'investments' },
   investmentCostBasis: { page: 'investments', section: 'how-average-cost-works' },
+  investmentAdjustCostBasis: { page: 'investments', section: 'adjusting-the-cost-basis' },
   investmentTradeTotal: { page: 'investments', section: 'total-amount-or-price-which-one-wins' },
   investmentPeriodResult: { page: 'investments', section: 'portfolio-value-over-time' },
   investmentCashVsReturns: { page: 'investments', section: 'cash-vs-investment-performance' },

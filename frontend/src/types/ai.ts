@@ -597,6 +597,14 @@ export interface PendingActionPreview
   cashAmount?: number | null;
   /** REDEEM: the accrued interest riding on the cash movement. */
   accruedInterest?: number;
+  /**
+   * ADJUST_COST_BASIS: the signed change, and the position's cost basis before
+   * and after it, in `securityCurrency`. The two are null on an edit that moves
+   * neither the row nor its amount, and absent from a deletion.
+   */
+  basisAdjustment?: number;
+  costBasisBefore?: number | null;
+  costBasisAfter?: number | null;
   /** The bond series a program-linked security's row acts on (e.g. EDO1036). */
   bondSeriesCode?: string | null;
   /** create_investment_transaction: the scheduled bill or deposit that approving this marks paid. */
@@ -868,6 +876,9 @@ export interface PendingActionPreviewRow
   cashCurrency?: string | null;
   cashAmount?: number | null;
   accruedInterest?: number;
+  basisAdjustment?: number;
+  costBasisBefore?: number | null;
+  costBasisAfter?: number | null;
   bondSeriesCode?: string | null;
   bondRedemptionSplit?: PendingActionRedemptionSplit | null;
   chargeLines?: PendingActionChargeLine[];

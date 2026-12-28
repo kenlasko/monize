@@ -506,6 +506,7 @@ export function InvestmentTransactionList({
     { value: 'EXPIRATION', label: t('transactionList.actionExpiration') },
     { value: 'EXERCISE', label: t('transactionList.actionExercise') },
     { value: 'ASSIGNMENT', label: t('transactionList.actionAssignment') },
+    { value: 'ADJUST_COST_BASIS', label: t('transactionList.actionAdjustCostBasis') },
   ];
   // "All actions" always stands, and so does whatever is currently selected --
   // a filter set before the rows changed must stay visible in the control that

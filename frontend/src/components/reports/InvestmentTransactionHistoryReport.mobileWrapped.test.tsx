@@ -726,6 +726,34 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
     expect(csvSections[0].rows[0][EXPORT_COL.quantity]).toBe(30);
   });
 
+  it("shows and exports what a cost basis adjustment changed", async () => {
+    // Its shares and total are zero, so the change is the only figure the row
+    // has; an export with no such row keeps its columns (the case above).
+    const adjustment = {
+      ...TRANSACTIONS[0],
+      id: "tx-adj",
+      action: "ADJUST_COST_BASIS",
+      quantity: 0,
+      price: null,
+      commission: 0,
+      totalAmount: 0,
+      amountCurrencyCode: "CAD",
+      basisAdjustment: 250.5,
+    };
+    const container = await renderTable([adjustment, TRANSACTIONS[1]]);
+    expect(txRow(container, "Adjust Cost Basis")!.textContent).toMatch(/Basis adjustment \+.*250\.50/);
+    expect(within(container).getAllByText(/^Basis adjustment/)).toHaveLength(1);
+
+    fireEvent.click(within(container).getByTitle("Export report"));
+    await act(async () => {
+      fireEvent.click(within(container).getByText("CSV"));
+    });
+    const [, sections] = mockExportCsvSections.mock.calls.at(-1)!;
+    expect(sections[0].headers).toEqual([...EXPECTED_EXPORT_LABELS, "Basis Adjustment"]);
+    const cells = sections[0].rows.map((row: (string | number)[]) => row.at(-1));
+    expect(cells.sort()).toEqual(["", 250.5]);
+  });
+
   it("renders an unnamed account as a dash rather than an empty captioned cell", async () => {
     const container = await renderTable([
       { ...TRANSACTIONS[0], accountId: "acc-unknown" },

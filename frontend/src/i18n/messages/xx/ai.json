@@ -170,6 +170,9 @@
     "netAmount": "[XX-Net deposited-XX]",
     "total": "[XX-Total-XX]",
     "cashImpact": "[XX-Cash impact-XX]",
+    "costBasisChange": "[XX-Change in cost basis-XX]",
+    "costBasisBefore": "[XX-Cost basis before-XX]",
+    "costBasisAfter": "[XX-Cost basis after-XX]",
     "bondSeries": "[XX-Series-XX]",
     "marksPaid": "[XX-Marks as paid-XX]",
     "accruedInterest": "[XX-Accrued interest-XX]",
@@ -224,7 +227,8 @@
       "OPTION_GRANT": "[XX-Grant-XX]",
       "OPTION_VEST": "[XX-Vest-XX]",
       "OPTION_EXERCISE": "[XX-Exercise (employee option)-XX]",
-      "OPTION_EXPIRE": "[XX-Expire (employee option)-XX]"
+      "OPTION_EXPIRE": "[XX-Expire (employee option)-XX]",
+      "ADJUST_COST_BASIS": "[XX-Adjust cost basis-XX]"
     },
     "createTransferTitle": "[XX-Create this transfer?-XX]",
     "updateTransferTitle": "[XX-Apply this transfer edit?-XX]",

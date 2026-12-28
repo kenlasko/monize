@@ -173,6 +173,8 @@ describe('what each action takes (docs/specs/investment-charges.md section 4)', 
     // An exercise and an assignment close option units; the stock leg is its own row.
     EXERCISE: { lines: false, income: false, shares: true, distribution: false, option: false },
     ASSIGNMENT: { lines: false, income: false, shares: true, distribution: false, option: false },
+    // A cost basis adjustment moves the basis and nothing else.
+    ADJUST_COST_BASIS: { lines: false, income: false, shares: false, distribution: false, option: false },
   };
   const actions = Object.keys(table) as InvestmentAction[];
 

@@ -676,6 +676,54 @@ describe('TransactionConfirmationCard', () => {
     expect(screen.queryByText('Total')).toBeNull();
   });
 
+  it('states a cost basis adjustment as its change, before and after', () => {
+    render(
+      <TransactionConfirmationCard
+        action={makeInvestmentAction({
+          investmentAction: 'ADJUST_COST_BASIS',
+          securityCurrency: 'USD',
+          quantity: null,
+          price: null,
+          commission: 0,
+          totalAmount: 0,
+          cashAccountName: null,
+          cashCurrency: null,
+          cashAmount: null,
+          basisAdjustment: 250,
+          costBasisBefore: 10500,
+          costBasisAfter: 10750,
+        })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Adjust cost basis')).toBeInTheDocument();
+    expect(screen.getByText('Change in cost basis').parentElement).toHaveTextContent(/\+.*250\.00/);
+    expect(screen.getByText('Cost basis before').parentElement).toHaveTextContent(/10,500\.00/);
+    expect(screen.getByText('Cost basis after').parentElement).toHaveTextContent(/10,750\.00/);
+    for (const label of ['Shares', 'Total', 'Cash impact', 'Commission']) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+  });
+
+  it('leaves out a before and after it was not told', () => {
+    render(
+      <TransactionConfirmationCard
+        action={makeInvestmentAction({
+          investmentAction: 'ADJUST_COST_BASIS',
+          basisAdjustment: -500,
+          costBasisBefore: null,
+          costBasisAfter: null,
+        })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Change in cost basis').parentElement).toHaveTextContent(/-.*500\.00/);
+    expect(screen.queryByText('Cost basis before')).toBeNull();
+    expect(screen.queryByText('Cost basis after')).toBeNull();
+  });
+
   it('shows a view-investments link once an investment transaction is created', () => {
     render(
       <TransactionConfirmationCard

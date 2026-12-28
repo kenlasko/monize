@@ -52,6 +52,7 @@ export const ACTION_LABEL_KEYS: Record<string, string> = {
   EXPIRATION: 'actionExpiration',
   EXERCISE: 'actionExercise',
   ASSIGNMENT: 'actionAssignment',
+  ADJUST_COST_BASIS: 'actionAdjustCostBasis',
 };
 
 /** A benchmark by its translated name where the catalog has one, else by its id. */

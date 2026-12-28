@@ -34,6 +34,8 @@ import {
   OptionPremiumHint,
 } from './OptionTradeFields';
 import { OptionStockLegView } from './OptionStockLegView';
+import { BasisAdjustmentFields } from './BasisAdjustmentFields';
+import { usePositionBasisAt } from './usePositionBasisAt';
 import {
   redemptionRequestKey,
   useBondRedemptionSplit,
@@ -67,6 +69,7 @@ import {
   actionTakesIncomeCategory,
   baseInvestmentAction,
   cashDistributionGross,
+  isBasisAdjustment,
   isOptionEvent,
   OPTION_EVENT_ACTIONS,
   redemptionTotalWithInterest,
@@ -81,6 +84,7 @@ import {
   optionContractSize,
   optionStockLegSummary,
 } from '@/lib/option-position';
+import { previewBasisAdjustment, type BasisAdjustmentMode } from '@/lib/basis-adjustment';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { storedSplitRatio } from '@/lib/split-ratio';
@@ -131,7 +135,7 @@ export const buildInvestmentTransactionSchema = (t: (key: string) => string) => 
     'SHORT_SELL', 'BUY_TO_COVER', 'CAPITAL_GAIN_MEDIUM', 'REINVEST_CAPITAL_GAIN_MEDIUM',
     'MISC_INCOME', 'MISC_EXPENSE', 'OPTION_GRANT', 'OPTION_VEST', 'OPTION_EXERCISE',
     'OPTION_EXPIRE', 'BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN', 'BUY_TO_CLOSE',
-    'EXPIRATION', 'EXERCISE', 'ASSIGNMENT', 'TRANSFER',
+    'EXPIRATION', 'EXERCISE', 'ASSIGNMENT', 'ADJUST_COST_BASIS', 'TRANSFER',
   ]),
   transactionDate: z.string().min(1, t('validation.dateRequired')),
   securityId: z.string().optional(),
@@ -156,7 +160,24 @@ export const buildInvestmentTransactionSchema = (t: (key: string) => string) => 
   // SPLIT-only fields, combined into `quantity` (the ratio) on submit.
   splitNewShares: z.coerce.number().gt(0).optional(),
   splitOldShares: z.coerce.number().gt(0).optional(),
+  // ADJUST_COST_BASIS only: the statement's cost basis or the signed change,
+  // whichever the mode names; the other is not sent.
+  basisAdjustmentMode: z.enum(['target', 'change']).optional(),
+  targetCostBasis: z.coerce.number().min(0).optional(),
+  basisAdjustment: z.coerce.number().optional(),
 }).superRefine((data, ctx) => {
+  // An adjustment states one amount: the server refuses none, and a change of
+  // zero. A statement may show a cost basis of zero.
+  if (isBasisAdjustment(data.action)) {
+    if (data.basisAdjustmentMode === 'change') {
+      if (!data.basisAdjustment) {
+        ctx.addIssue({ code: 'custom', path: ['basisAdjustment'], message: t('validation.basisChangeRequired') });
+      }
+    } else if (data.targetCostBasis === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['targetCostBasis'], message: t('validation.statementBasisRequired') });
+    }
+    return;
+  }
   // An exercise or assignment closes a stated number of contracts; the server
   // would refuse none, and the field says so here instead.
   if (isOptionStockLegAction(data.action) && !(data.quantity !== undefined && data.quantity > 0)) {
@@ -295,6 +316,8 @@ const securityRequiredActions: InvestmentAction[] = [
   'EXPIRATION',
   'EXERCISE',
   'ASSIGNMENT',
+  // An adjustment corrects what one position cost.
+  'ADJUST_COST_BASIS',
 ];
 
 // Interest may name the security it was paid on, as Microsoft Money does for a
@@ -348,6 +371,27 @@ function splitSharesDefaults(row: Pick<InvestmentTransaction, 'action' | 'quanti
 }
 
 /**
+ * An adjustment opens on the change it stores, whatever way it was typed: the
+ * statement's figure is not kept (`docs/specs/adjust-cost-basis.md`). Any other
+ * row leaves a switch to the action on the statement's figure.
+ */
+function basisAdjustmentDefaults(
+  row: Pick<InvestmentTransaction, 'action' | 'basisAdjustment'>,
+): {
+  basisAdjustmentMode: BasisAdjustmentMode;
+  basisAdjustment: number | undefined;
+  targetCostBasis: number | undefined;
+} {
+  return isBasisAdjustment(row.action)
+    ? {
+        basisAdjustmentMode: 'change',
+        basisAdjustment: row.basisAdjustment == null ? undefined : Number(row.basisAdjustment),
+        targetCostBasis: undefined,
+      }
+    : { basisAdjustmentMode: 'target', basisAdjustment: undefined, targetCostBasis: undefined };
+}
+
+/**
  * The account a copy takes from a row: its own, or none when that account has
  * since closed, so the person picks where the new entry goes (issue #3308).
  */
@@ -391,6 +435,7 @@ function copiedFieldsFrom(source: InvestmentTransaction) {
       : undefined,
     description: source.description || '',
     ...splitSharesDefaults(source),
+    ...basisAdjustmentDefaults(source),
   };
 }
 
@@ -458,6 +503,7 @@ function InvestmentTransactionFormFields({
     EXPIRATION: t('transactionForm.actionExpiration'),
     EXERCISE: t('transactionForm.actionExercise'),
     ASSIGNMENT: t('transactionForm.actionAssignment'),
+    ADJUST_COST_BASIS: t('transactionForm.actionAdjustCostBasis'),
   };
   const { defaultCurrency, formatCurrency, formatShareQuantity, formatPrice, formatNumber } =
     useNumberFormat();
@@ -586,6 +632,7 @@ function InvestmentTransactionFormFields({
           // absent means "no information", shown as the default.
           status: transaction.status || TransactionStatus.UNRECONCILED,
           ...splitSharesDefaults(transaction),
+          ...basisAdjustmentDefaults(transaction),
         }
       : duplicateFrom
         ? {
@@ -618,6 +665,9 @@ function InvestmentTransactionFormFields({
             status: TransactionStatus.UNRECONCILED,
             splitNewShares: undefined,
             splitOldShares: undefined,
+            basisAdjustmentMode: 'target',
+            targetCostBasis: undefined,
+            basisAdjustment: undefined,
           },
   });
 
@@ -667,6 +717,10 @@ function InvestmentTransactionFormFields({
   const watchedTransactionDate = useWatch({ control, name: 'transactionDate' });
   const watchedSplitNewShares = Number(useWatch({ control, name: 'splitNewShares' })) || 0;
   const watchedSplitOldShares = Number(useWatch({ control, name: 'splitOldShares' })) || 0;
+  // Undefined is "nothing typed", which a cost basis of zero is not.
+  const watchedBasisMode = useWatch({ control, name: 'basisAdjustmentMode' }) ?? 'target';
+  const watchedTargetBasis = useWatch({ control, name: 'targetCostBasis' });
+  const watchedBasisChange = useWatch({ control, name: 'basisAdjustment' });
   const splitRatio =
     watchedSplitOldShares > 0 ? watchedSplitNewShares / watchedSplitOldShares : 0;
 
@@ -891,7 +945,8 @@ function InvestmentTransactionFormFields({
   const totalAmount = useMemo(() => {
     // An other expense is its fees and taxes and nothing else.
     if (watchedAction === 'MISC_EXPENSE') return chargesTotal;
-    // An option event moves no cash.
+    // An option event and a cost basis adjustment move no cash.
+    if (isBasisAdjustment(watchedAction)) return 0;
     if (isOptionEvent(watchedAction) || watchedAction === 'EXPIRATION' || isOptionStockLegAction(watchedAction)) return 0;
     if (actionIn(watchedAction, quantityPriceActions)) {
       const subtotal = roundToDecimals(watchedQuantity * watchedPrice, 4);
@@ -1306,6 +1361,43 @@ function InvestmentTransactionFormFields({
     transaction?.id,
   ]);
 
+  // An adjustment is judged against what the position cost just before it, so
+  // the form reads that figure from the server, at the entry's own place.
+  const isBasisAdjustmentAction = isBasisAdjustment(watchedAction);
+  const positionBasis = usePositionBasisAt(
+    isBasisAdjustmentAction &&
+      watchedAccountId &&
+      watchedSecurityId &&
+      /^\d{4}-\d{2}-\d{2}$/.test(watchedTransactionDate)
+      ? {
+          accountId: watchedAccountId,
+          securityId: watchedSecurityId,
+          date: watchedTransactionDate,
+          transactionId: transaction?.id,
+        }
+      : null,
+  );
+  const basisPreview = positionBasis.position
+    ? previewBasisAdjustment(positionBasis.position, {
+        mode: watchedBasisMode,
+        target: watchedTargetBasis,
+        change: watchedBasisChange,
+      })
+    : null;
+  /** Switch how the amount is stated, carrying the figure across where the basis is known. */
+  const handleBasisModeChange = (mode: BasisAdjustmentMode) => {
+    if (mode === watchedBasisMode) return;
+    const typed = watchedBasisMode === 'target' ? watchedTargetBasis : watchedBasisChange;
+    if (basisPreview && typed !== undefined) {
+      if (mode === 'change') {
+        setValue('basisAdjustment', basisPreview.change ?? undefined, { shouldDirty: true });
+      } else {
+        setValue('targetCostBasis', basisPreview.after ?? undefined, { shouldDirty: true });
+      }
+    }
+    setValue('basisAdjustmentMode', mode, { shouldDirty: true });
+  };
+
   // For a TRANSFER, load the source account's current holdings. Only securities
   // actually held there can be transferred, and each holding carries the
   // average cost we use to prefill the cost-per-share. Cleared during render,
@@ -1488,6 +1580,9 @@ function InvestmentTransactionFormFields({
     setValue('accruedInterest', copied.accruedInterest, dirty);
     setValue('splitNewShares', copied.splitNewShares, dirty);
     setValue('splitOldShares', copied.splitOldShares, dirty);
+    setValue('basisAdjustmentMode', copied.basisAdjustmentMode, { shouldDirty: true });
+    setValue('basisAdjustment', copied.basisAdjustment, { shouldDirty: true });
+    setValue('targetCostBasis', copied.targetCostBasis, { shouldDirty: true });
     setValue('description', copied.description, { shouldDirty: true });
     setValue('status', TransactionStatus.UNRECONCILED, { shouldDirty: true });
     // What the person had typed belonged to the entry being replaced, the
@@ -1767,6 +1862,13 @@ function InvestmentTransactionFormFields({
               commission: data.commission && data.commission > 0 ? data.commission : transaction ? 0 : undefined,
             }
           : {}),
+        // One of the two, and only on this action: an older server refuses
+        // either field on every action that existed before.
+        ...(isBasisAdjustment(action)
+          ? data.basisAdjustmentMode === 'change'
+            ? { basisAdjustment: data.basisAdjustment }
+            : { targetCostBasis: data.targetCostBasis }
+          : {}),
         // An option event's count and strike are optional: blank is left out
         // of a new row and sent as null on an edit, so emptying either clears
         // it.
@@ -1786,8 +1888,9 @@ function InvestmentTransactionFormFields({
               : action === 'MISC_EXPENSE' && transaction
                 ? null
                 : undefined,
-        // An exercise's price is the strike, which the server derives.
-        price: isStockLeg
+        // An exercise's price is the strike, which the server derives; an
+        // adjustment has none.
+        price: isStockLeg || isBasisAdjustment(action)
           ? undefined
           : action === 'MISC_EXPENSE' || isExpiration
           ? (transaction ? null : undefined)
@@ -2654,6 +2757,29 @@ function InvestmentTransactionFormFields({
         <div className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
           {t('transactionForm.returnOfCapitalNote')}
         </div>
+      )}
+
+      {/* A cost basis adjustment: the statement's figure or the change, with
+          what the position cost before it and costs after it. */}
+      {isBasisAdjustmentAction && (
+        <BasisAdjustmentFields
+          mode={watchedBasisMode}
+          onModeChange={handleBasisModeChange}
+          target={watchedTargetBasis}
+          onTargetChange={(value) =>
+            setValue('targetCostBasis', value, { shouldDirty: true, shouldValidate: true })
+          }
+          targetError={errors.targetCostBasis?.message}
+          change={watchedBasisChange}
+          onChangeChange={(value) =>
+            setValue('basisAdjustment', value, { shouldDirty: true, shouldValidate: true })
+          }
+          changeError={errors.basisAdjustment?.message}
+          currencyCode={transactionCurrency}
+          date={watchedTransactionDate}
+          basis={positionBasis}
+          preview={basisPreview}
+        />
       )}
 
       {/* Neither has a figure of its own to type; say where it comes from. */}

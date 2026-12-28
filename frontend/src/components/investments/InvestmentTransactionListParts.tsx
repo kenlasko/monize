@@ -6,6 +6,7 @@ import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import { InvestmentTransaction } from '@/types/investment';
 import {
+  isBasisAdjustment,
   redemptionTotalWithInterest,
   supportsAccruedInterest,
 } from '@/lib/investment-actions';
@@ -106,6 +107,8 @@ export const ACTION_COLORS: Record<string, string> = {
   // An exercise and an assignment close option units; the stock leg is its own row.
   EXERCISE: 'text-amber-600 dark:text-amber-400',
   ASSIGNMENT: 'text-amber-600 dark:text-amber-400',
+  // Moves the cost basis and nothing else, as a return of capital also does.
+  ADJUST_COST_BASIS: 'text-cyan-600 dark:text-cyan-400',
   RETURN_OF_CAPITAL: 'text-cyan-600 dark:text-cyan-400',
   MISC_EXPENSE: 'text-orange-600 dark:text-orange-400',
   // The option events move nothing; one colour for the four.
@@ -160,6 +163,7 @@ export function useInvestmentActionInfo(): (action: string) => InvestmentActionI
     EXPIRATION: { label: t('transactionList.actionExpiration'), shortLabel: 'Expire', color: ACTION_COLORS.EXPIRATION },
     EXERCISE: { label: t('transactionList.actionExercise'), shortLabel: 'Exrc', color: ACTION_COLORS.EXERCISE },
     ASSIGNMENT: { label: t('transactionList.actionAssignment'), shortLabel: 'Assgn', color: ACTION_COLORS.ASSIGNMENT },
+    ADJUST_COST_BASIS: { label: t('transactionList.actionAdjustCostBasis'), shortLabel: 'Basis', color: ACTION_COLORS.ADJUST_COST_BASIS },
     MISC_EXPENSE: { label: t('transactionList.actionMiscExpense'), shortLabel: 'Exp', color: ACTION_COLORS.MISC_EXPENSE },
     OPTION_GRANT: { label: t('transactionList.actionOptionGrant'), shortLabel: 'Grant', color: ACTION_COLORS.OPTION_GRANT },
     OPTION_VEST: { label: t('transactionList.actionOptionVest'), shortLabel: 'Vest', color: ACTION_COLORS.OPTION_VEST },
@@ -203,7 +207,7 @@ export function InvestmentSharesValue({
 
 /**
  * The Price column's figure. A SPLIT records a ratio rather than a price, so
- * an unpriced one is a dash. Everything else prints `price`, which is what the
+ * an unpriced one is a dash, and a cost basis adjustment has no price at all. Everything else prints `price`, which is what the
  * tier cell prints -- including the amount-only actions, where the column
  * holds the cash amount rather than a per-share price. That the header
  * overstates what the figure is for those actions is a property of the column
@@ -224,6 +228,7 @@ export function InvestmentPriceValue({
   defaultCurrency: string;
 }) {
   if (tx.action === 'SPLIT' && !tx.price) return <>-</>;
+  if (isBasisAdjustment(tx.action)) return <>-</>;
   if (tx.price == null) return <UnknownAmount reason="noPrice" />;
   // The row's own stamp, never the account it is filed under and never the
   // reader's: a security-less row is denominated in its investment account's

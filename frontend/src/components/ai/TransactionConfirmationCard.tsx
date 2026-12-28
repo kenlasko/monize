@@ -12,6 +12,7 @@ import { mergeMovesText } from '@/components/ai/payee-edit-text';
 import { referenceDataCard } from '@/components/ai/reference-data-card';
 import { tagCardRows } from '@/components/ai/tag-card-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
+import { signedAmount } from '@/lib/basis-adjustment';
 import { tradeQuantityText } from '@/lib/split-ratio';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
@@ -354,6 +355,25 @@ export function TransactionConfirmationCard({
           preview.accruedInterest,
           preview.securityCurrency ?? undefined,
         ),
+      });
+    // A cost basis adjustment: the change that is stored, then what the
+    // position costs before and after it.
+    if (preview.basisAdjustment !== undefined)
+      rows.push({
+        label: t('confirmAction.costBasisChange'),
+        value: signedAmount(preview.basisAdjustment, (amount) =>
+          formatCurrency(amount, securityCurrency),
+        ),
+      });
+    if (preview.costBasisBefore != null)
+      rows.push({
+        label: t('confirmAction.costBasisBefore'),
+        value: formatCurrency(preview.costBasisBefore, securityCurrency),
+      });
+    if (preview.costBasisAfter != null)
+      rows.push({
+        label: t('confirmAction.costBasisAfter'),
+        value: formatCurrency(preview.costBasisAfter, securityCurrency),
       });
     // Share-only actions (transfers, splits, share adjustments) carry no cash
     // total, so only surface it when there is one.

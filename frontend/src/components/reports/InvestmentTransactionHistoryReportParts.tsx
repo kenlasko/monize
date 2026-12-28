@@ -179,6 +179,7 @@ export const ACTION_COLORS: Record<InvestmentAction, string> = {
   EXPIRATION: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   EXERCISE: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   ASSIGNMENT: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+  ADJUST_COST_BASIS: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
   OPTION_GRANT: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   OPTION_VEST: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   OPTION_EXERCISE: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',

@@ -68,6 +68,18 @@ describe('InvestmentPebbleInspector, the stock row of an exercise', () => {
     expect(screen.getByText('Unknown')).toBeInTheDocument();
   });
 
+  it("shows a cost basis adjustment's signed change once", () => {
+    renderInspector(
+      leg({
+        action: 'ADJUST_COST_BASIS', quantity: 0, price: null, totalAmount: 0, linkedTransactionId: null,
+        exerciseLeg: undefined, basisAdjustment: 500,
+      }),
+    );
+    expect(screen.getByText('Basis adjustment')).toBeInTheDocument();
+    expect(screen.getByText('+CAD 500.00')).toBeInTheDocument();
+    expect(screen.queryByTestId('basis-adjustment-pill')).not.toBeInTheDocument();
+  });
+
   it('shows neither row on a plain purchase', () => {
     renderInspector(leg({ linkedTransactionId: null }));
     expect(screen.queryByText('Basis adjustment')).not.toBeInTheDocument();

@@ -932,6 +932,40 @@ describe('BulkConfirmationCard', () => {
       ).toBeInTheDocument();
     });
 
+    it('states a cost basis adjustment by its signed change', () => {
+      render(
+        <BulkConfirmationCard
+          action={makeAction({
+            type: 'batch_actions',
+            descriptor: { type: 'batch_actions', operation: 'update_investment' },
+            preview: {
+              rows: [
+                {
+                  status: 'ok',
+                  investmentAction: 'ADJUST_COST_BASIS',
+                  symbol: 'VTI',
+                  transactionDate: '2026-02-01',
+                  quantity: null,
+                  price: null,
+                  totalAmount: 0,
+                  securityCurrency: 'USD',
+                  basisAdjustment: 250,
+                  costBasisBefore: 10500,
+                  costBasisAfter: 10750,
+                },
+              ],
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText(/Adjust cost basis VTI/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Change in cost basis \+.*250\.00 · Cost basis after .*10,750\.00/),
+      ).toBeInTheDocument();
+    });
+
     it('renders an investment delete batch with the delete title and success copy', () => {
       const { rerender } = render(
         <BulkConfirmationCard

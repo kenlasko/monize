@@ -3,7 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge';
 import { InvestmentTransaction } from '@/types/investment';
-import { cashDistributionGross, isCashDistribution } from '@/lib/investment-actions';
+import { rowBasisAdjustment, signedAmount } from '@/lib/basis-adjustment';
+import { cashDistributionGross, isBasisAdjustment, isCashDistribution } from '@/lib/investment-actions';
 import { transactionNeedsChargeReview } from '@/lib/investment-charges';
 import { rowAmountCurrency, rowCommissionCurrency } from '@/lib/investment-row-currency';
 import { useOptionLegOrigin, type OptionLegOrigin } from '@/components/investments/linked-investment-rows';
@@ -70,8 +71,10 @@ export function InvestmentChargePills({
   formatCurrency: FormatCurrency;
   className?: string;
   /**
-   * Only the review marker: a Compact or Dense row has no second line for the
-   * pills, but a row left for review is marked at every density.
+   * Only the review marker, and the change of a cost basis adjustment: a
+   * Compact or Dense row has no second line for the pills, but a row left for
+   * review is marked at every density, and an adjustment's total and shares
+   * are both zero, so the change is the only figure it has.
    */
   reviewOnly?: boolean;
   /**
@@ -89,13 +92,29 @@ export function InvestmentChargePills({
   const incomeCategory = tx.incomeCategory?.name;
   const needsReview = transactionNeedsChargeReview(tx);
   const legOrigin = useOptionLegOrigin(tx);
-  // The premium an exercise or assignment carried into this stock row: null is
-  // unknown (the option's own basis was), a number is known, absent is a row
-  // that has none.
-  const basisAdjustment = legOrigin?.hasBasis ? tx.basisAdjustment : undefined;
+  // An adjustment's own change, or the premium an exercise or assignment
+  // carried into this stock row: null is unknown (the option's own basis was),
+  // a number is known, undefined is a row that has none.
+  const basisAdjustment = rowBasisAdjustment(tx, legOrigin?.hasBasis);
   const basisCurrency = rowAmountCurrency(tx);
+  // An adjustment goes either way, so its sign is always written.
+  const signed = isBasisAdjustment(tx.action);
+  const basisAmount = (amount: number) => {
+    if (!basisCurrency) return '';
+    const format = (value: number) => formatCurrency(value, basisCurrency);
+    return signed ? signedAmount(amount, format) : format(amount);
+  };
+  const basisPill =
+    basisAdjustment === undefined ? null : (
+      <Badge variant="gray" data-testid="basis-adjustment-pill" className={reviewOnly ? className : undefined}>
+        {basisAdjustment === null
+          ? t('transactionList.basisAdjustmentUnknown')
+          : t('transactionList.basisAdjustmentPill', { amount: basisAmount(basisAdjustment) })}
+      </Badge>
+    );
 
   if (reviewOnly) {
+    if (signed) return basisPill;
     return needsReview ? (
       <Badge
         variant="amber"
@@ -129,15 +148,7 @@ export function InvestmentChargePills({
           {optionLegMarkerText(t, legOrigin)}
         </Badge>
       )}
-      {basisAdjustment !== undefined && (
-        <Badge variant="gray" data-testid="basis-adjustment-pill">
-          {basisAdjustment === null
-            ? t('transactionList.basisAdjustmentUnknown')
-            : t('transactionList.basisAdjustmentPill', {
-                amount: basisCurrency ? formatCurrency(Number(basisAdjustment), basisCurrency) : '',
-              })}
-        </Badge>
-      )}
+      {basisPill}
       {incomeCategory && (
         <Badge variant="blue" title={t('transactionList.incomeCategoryTitle')}>
           {incomeCategory}
