@@ -541,7 +541,7 @@ and version:
 | Money's category | On | Becomes |
 | --- | --- | --- |
 | The interest leg's, where the payout is a split with one leg of `amtInt` | a redemption with accrued interest | the companion's income category |
-| Interest (134) or Tax-Exempt Interest (136) on the row itself | a redemption with accrued interest paid by one plain cash row | the companion's income category |
+| Interest (134) or Tax-Exempt Interest (136) on the row itself | a redemption with accrued interest paid by one plain cash row, or by a split of principal and interest whose interest leg has no category | the companion's income category |
 | Capital Gains (135) | a trade that closes a position | left off, listed as `defaultGainCategoryNotHeld`: Money's own default, with nothing to correct |
 | any other | a trade that moves cash | left off, listed as `investmentCategoryNotHeld` |
 

@@ -31,18 +31,31 @@ const CLOSING_TRADE_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.BUY_TO_CLOSE,
 ]);
 
+/** The leg of a split payout that is a redemption's accrued interest. */
+export interface InterestLeg {
+  /** The leg's own category; null when it has none. */
+  readonly category: number | null;
+  /**
+   * Whether the split is only principal and interest, the shape the
+   * transaction mapper folds into the redemption's one cash row. In any other
+   * the leg stays in the ledger as the interest's record and the companion is
+   * dropped (`reconcileEmbeddedAccruedInterest`).
+   */
+  readonly onlyOtherLeg: boolean;
+}
+
 /**
- * The category of the interest leg Money wrote beside a redemption's
- * principal, by the redemption's `TRN.htrn`: null when the leg has none.
+ * The interest leg Money wrote beside a redemption's principal, by the
+ * redemption's `TRN.htrn`.
  *
  * A redemption is absent when it is not paid through a split, or when no one
  * leg of that split is its accrued interest (`interestByHandle`, in the
  * account's currency): two legs of that amount say nothing about which is it.
  */
-export function interestLegCategories(
+export function interestLegs(
   data: Pick<MnyTransactionData, "transactions" | "splits" | "transfers">,
   interestByHandle: ReadonlyMap<number, number>,
-): ReadonlyMap<number, number | null> {
+): ReadonlyMap<number, InterestLeg> {
   const rowByHandle = new Map(
     data.transactions.map((row) => [row.handle, row] as const),
   );
@@ -58,24 +71,30 @@ export function interestLegCategories(
   }
   const paired = new Set(data.transfers.flatMap(({ from, to }) => [from, to]));
 
-  const categories = new Map<number, number | null>();
+  const found = new Map<number, InterestLeg>();
   const record = (trade: number, principalLeg: number): void => {
     const interest = roundMoney(interestByHandle.get(trade) ?? 0);
     const parent = parentByChild.get(principalLeg);
     if (!(interest > 0) || parent === undefined) return;
     // A leg Money paired with another row is a transfer, not income.
-    const legs = (childrenByParent.get(parent) ?? [])
+    const children = childrenByParent.get(parent) ?? [];
+    const legs = children
       .filter((child) => !paired.has(child))
       .map((child) => rowByHandle.get(child))
       .filter((leg) => leg && roundMoney(Math.abs(leg.amount)) === interest);
-    if (legs.length === 1) categories.set(trade, legs[0]?.category ?? null);
+    if (legs.length === 1) {
+      found.set(trade, {
+        category: legs[0]?.category ?? null,
+        onlyOtherLeg: children.length === 2,
+      });
+    }
   };
   for (const { from, to } of data.transfers) {
     if (from === null || to === null) continue;
     record(from, to);
     record(to, from);
   }
-  return categories;
+  return found;
 }
 
 export interface TradeCategoryInput {
@@ -86,8 +105,8 @@ export interface TradeCategoryInput {
   readonly paysInterest: boolean;
   /** Whether Money holds the cash as one leg of a split. */
   readonly paidBySplit: boolean;
-  /** `interestLegCategories` for this row; null when there is none. */
-  readonly interestLegCategory: number | null;
+  /** `interestLegs` for this row; null when there is none. */
+  readonly interestLeg: InterestLeg | null;
 }
 
 export interface TradeCategory {
@@ -105,21 +124,20 @@ export interface TradeCategory {
  *
  * Accrued interest is income of its own, so an interest category goes to its
  * companion: the interest leg's where the payout is a split, else the row's
- * own when it is one of Money's two interest categories. Any other category on
- * a plain payout is the sale's, not the interest's, so it is never moved
+ * own when it is one of Money's two interest categories and the companion is
+ * kept to hold it. Any other category on the row is the sale's, not the interest's, so it is never moved
  * there: a bond sale stays filed under Capital Gains and its interest
  * uncategorized.
  */
 export function placeTradeCategory(input: TradeCategoryInput): TradeCategory {
-  const { category } = input;
+  const { category, interestLeg } = input;
+  const companionKept = !input.paidBySplit || interestLeg?.onlyOtherLeg;
   const ownInterestCategory =
-    !input.paidBySplit &&
-    category !== null &&
-    MNY_INTEREST_CATEGORIES.has(category)
+    companionKept && category !== null && MNY_INTEREST_CATEGORIES.has(category)
       ? category
       : null;
   const interestCategory = input.paysInterest
-    ? (input.interestLegCategory ?? ownInterestCategory)
+    ? (interestLeg?.category ?? ownInterestCategory)
     : null;
 
   if (category === null || category === interestCategory) {

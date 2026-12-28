@@ -8,7 +8,7 @@ import { mnyTransaction } from "../__fixtures__/mny-row-builders";
 import { openMnyFile } from "../msisam/open-mny";
 import { readMnyTables } from "../tables/read-mny-tables";
 import {
-  interestLegCategories,
+  interestLegs,
   MNY_CAPITAL_GAINS_CATEGORY,
   MNY_INTEREST_CATEGORIES,
   placeTradeCategory,
@@ -43,7 +43,7 @@ describe("Money's seeded investment categories", () => {
   );
 });
 
-describe("interestLegCategories", () => {
+describe("interestLegs", () => {
   // Money's shape of a CD redemption: the trade (1) paired with the principal
   // leg (2) of a split (3) whose other leg (4) is the interest.
   const data = (
@@ -68,24 +68,24 @@ describe("interestLegCategories", () => {
   it("finds the leg of the interest's amount, whichever way Money wrote the pair", () => {
     const legs = [{ handle: 4, amount: 4.56, category: 256 }];
 
-    expect([...interestLegCategories(data(legs), interest)]).toEqual([
-      [1, 256],
+    expect([...interestLegs(data(legs), interest)]).toEqual([
+      [1, { category: 256, onlyOtherLeg: true }],
     ]);
     expect([
-      ...interestLegCategories(data(legs, [{ from: 2, to: 1 }]), interest),
-    ]).toEqual([[1, 256]]);
+      ...interestLegs(data(legs, [{ from: 2, to: 1 }]), interest),
+    ]).toEqual([[1, { category: 256, onlyOtherLeg: true }]]);
   });
 
   it("finds it beside other legs, and says when it holds no category", () => {
     expect([
-      ...interestLegCategories(
+      ...interestLegs(
         data([
           { handle: 4, amount: 4.56, category: null },
           { handle: 5, amount: -1, category: 70 },
         ]),
         interest,
       ),
-    ]).toEqual([[1, null]]);
+    ]).toEqual([[1, { category: null, onlyOtherLeg: false }]]);
   });
 
   it.each([
@@ -98,14 +98,14 @@ describe("interestLegCategories", () => {
       ],
     ],
   ])("guesses nothing when %s", (_label, legs) => {
-    expect(interestLegCategories(data(legs), interest).size).toBe(0);
+    expect(interestLegs(data(legs), interest).size).toBe(0);
   });
 
   it("reads no leg Money paired with another row, and none without interest", () => {
     const legs = [{ handle: 4, amount: 4.56, category: 134 }];
 
     expect(
-      interestLegCategories(
+      interestLegs(
         data(legs, [
           { from: 1, to: 2 },
           { from: 4, to: 9 },
@@ -113,7 +113,7 @@ describe("interestLegCategories", () => {
         interest,
       ).size,
     ).toBe(0);
-    expect(interestLegCategories(data(legs), new Map()).size).toBe(0);
+    expect(interestLegs(data(legs), new Map()).size).toBe(0);
   });
 });
 
@@ -124,12 +124,15 @@ describe("placeTradeCategory", () => {
       action: InvestmentAction.REDEEM,
       paysInterest: true,
       paidBySplit: false,
-      interestLegCategory: null,
+      interestLeg: null,
       ...overrides,
     });
 
   it("takes the interest leg's category, and reports a different one on the row", () => {
-    const split = { paidBySplit: true, interestLegCategory: 256 };
+    const split = {
+      paidBySplit: true,
+      interestLeg: { category: 256, onlyOtherLeg: true },
+    };
 
     expect(place({ ...split, category: 256 })).toEqual({
       interestCategory: 256,
@@ -145,14 +148,27 @@ describe("placeTradeCategory", () => {
     });
   });
 
+  it("falls back to the row's Interest when the leg of a principal-and-interest split has none", () => {
+    expect(
+      place({
+        paidBySplit: true,
+        interestLeg: { category: null, onlyOtherLeg: true },
+        category: 134,
+      }),
+    ).toEqual({ interestCategory: 134, leftOff: "nothing" });
+  });
+
   // The companion of a split Money's other legs keep apart is dropped later,
   // so an interest category with no leg to hold it must be reported.
-  it("reports the row's Interest when the split has no interest leg", () => {
-    expect(place({ paidBySplit: true, category: 134 })).toEqual({
-      interestCategory: null,
-      leftOff: "category",
-    });
-  });
+  it.each([null, { category: null, onlyOtherLeg: false }])(
+    "reports the row's Interest when the split keeps its legs (leg %j)",
+    (interestLeg) => {
+      expect(place({ paidBySplit: true, interestLeg, category: 134 })).toEqual({
+        interestCategory: null,
+        leftOff: "category",
+      });
+    },
+  );
 
   it("reports Interest on a sale that paid none", () => {
     expect(

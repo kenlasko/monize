@@ -161,9 +161,8 @@ export function applyInvestmentCashSources(
     return investments;
   }
 
-  return {
-    ...investments,
-    transactions: investments.transactions.map((transaction) => {
+  const settled = investments.transactions.map(
+    (transaction): MappedInvestmentTransaction => {
       const source =
         transaction.handle === null
           ? undefined
@@ -207,6 +206,36 @@ export function applyInvestmentCashSources(
                     ),
                 ),
       };
+    },
+  );
+
+  // A redemption's accrued interest is the same event, so it takes the status
+  // and the rate its redemption settled at: a payout voided on the cash side
+  // paid no interest either (docs/specs/redemption-accrued-interest.md 2.4).
+  const redemptionById = new Map(
+    settled
+      .filter(
+        (transaction) =>
+          supportsAccruedInterest(transaction.action) &&
+          transaction.handle !== null &&
+          sources.has(transaction.handle),
+      )
+      .map((transaction) => [transaction.id, transaction]),
+  );
+  return {
+    ...investments,
+    transactions: settled.map((transaction) => {
+      const redemption =
+        transaction.handle === null && transaction.linkedInvestmentId !== null
+          ? redemptionById.get(transaction.linkedInvestmentId)
+          : undefined;
+      return redemption === undefined
+        ? transaction
+        : {
+            ...transaction,
+            status: redemption.status,
+            exchangeRate: redemption.exchangeRate,
+          };
     }),
   };
 }
