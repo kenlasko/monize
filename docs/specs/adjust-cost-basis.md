@@ -139,8 +139,11 @@ true of every edit there, not only of an adjustment.
 **Currency.** A replay in another currency converts the amount as it converts a
 return of capital: at the row's own rate into the settlement currency, as stated
 when the target is the security's currency, at the market rate on the row's date
-otherwise (INV-FX-001, INV-FX-002). A row that cannot be converted makes the
-basis unknown (`mixed_basis_currency`). Because the row converts at its own
+otherwise (INV-FX-001, INV-FX-002). The lots replay, which keeps a basis in the
+currency its first purchase settled in, takes the amount as stated when that is
+the security's own currency, whatever the brokerage's cash is in: an adjustment
+names no funding account to agree with the purchase's. A row that cannot be
+converted makes the basis unknown (`mixed_basis_currency`). Because the row converts at its own
 date's rate, a decrease close to the whole basis can exceed the basis in the
 account's currency while the security's own currency still covers it; the figure
 in the account's currency is then unknown rather than a guess.
@@ -168,7 +171,7 @@ in the account's currency is then unknown rather than a guess.
 | Cost-basis lots, realized gains, capital gains by period, an option's relief on exercise | `replayPositionBasis` |
 | Custom investment report | `applyToState`; period returns are unchanged. A row that pools several accounts reads an adjustment as unusable when its own account's basis does not cover it, as the lots do |
 | Net invested, invested-capital flows, returns, cash balances, net worth | unchanged: total 0, no cash row, flow kind `none` |
-| The form | `GET /holdings/basis-at`, the same read the write judges against |
+| The form | `GET /holdings/basis-at`, the same read the write judges against; the row's exchange rate where the security's currency is not the account's, required when no rate exists for the date |
 | Register, history report, action history | the row's `basisAdjustment`, signed |
 | AI assistant and MCP | in the action enums, with `basisAdjustment` and `targetCostBasis`; the card shows the resolved change and the basis before and after |
 

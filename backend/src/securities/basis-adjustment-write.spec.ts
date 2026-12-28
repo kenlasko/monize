@@ -194,6 +194,15 @@ describe("basis-adjustment-write", () => {
       ).resolves.toMatchObject({ basisAdjustment: 0.0133 });
     });
 
+    it("keeps a stated target to the four decimals the request accepts", async () => {
+      expect(await resolve(bought, { targetCostBasis: 10000.12345 })).toEqual({
+        basisAdjustment: -499.8765,
+        targetCostBasis: 10000.1235,
+        costBasisBefore: 10500,
+        costBasisAfter: 10000.1235,
+      });
+    });
+
     it("refuses a change that no longer gives the figure it was worked out from", async () => {
       // The card said 10,500 and -500; another entry has since taken 200 off.
       const ledger = [

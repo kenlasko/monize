@@ -307,7 +307,7 @@ describe('InvestmentTransactionForm', () => {
       ]) {
         expect(optionValues).toContain(action);
       }
-      expect(optionValues.length).toBe(27);
+      expect(optionValues.length).toBe(28);
     });
   });
 

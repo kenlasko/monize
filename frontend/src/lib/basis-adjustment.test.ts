@@ -52,6 +52,18 @@ describe('previewBasisAdjustment', () => {
     ).toMatchObject({ before: 0, change: 40, after: 40, problem: null });
   });
 
+  it("reads a statement that agrees with the shown basis as no change, at the currency's own places", () => {
+    const at = (costBasis: number, target: number, currencyCode = 'CAD') =>
+      previewBasisAdjustment(position({ costBasis, currencyCode }), { mode: 'target', target });
+    expect(at(333.3333, 333.33)).toMatchObject({ change: 0, problem: 'noChange' });
+    expect(at(333.3333, 333.34)).toMatchObject({ change: 0.0067, problem: null });
+    expect(at(1000.4, 1000, 'JPY')).toMatchObject({ change: 0, problem: 'noChange' });
+    // A change that was typed is what the reader asked for.
+    expect(
+      previewBasisAdjustment(position({ costBasis: 333.3333 }), { mode: 'change', change: -0.0033 }),
+    ).toMatchObject({ change: -0.0033, problem: null });
+  });
+
   it('rounds the difference to the four decimals the server stores', () => {
     expect(
       previewBasisAdjustment(position({ costBasis: 333.33333333 }), { mode: 'target', target: 0 }),

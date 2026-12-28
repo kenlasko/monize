@@ -230,7 +230,11 @@ export async function resolveBasisAdjustmentWrite(
   userId: string,
   input: BasisAdjustmentWriteInput,
 ): Promise<BasisAdjustmentWrite> {
-  const target = statedNumber(input.targetCostBasis);
+  const stated = statedNumber(input.targetCostBasis);
+  // To the places the request accepts, or a card could show a target that the
+  // write it signs then refuses.
+  const target =
+    stated === null ? null : roundMoney(stated, FIAT_MONEY_DECIMALS);
   const change = statedNumber(input.basisAdjustment);
   if (
     (target === null && change === null) ||

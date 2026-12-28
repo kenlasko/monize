@@ -780,6 +780,25 @@ describe("replayPositionBasis", () => {
       ).toMatchObject({ costBasis: 1050, basisGap: null });
     });
 
+    it("joins a basis kept in the security's currency whatever the account's cash is in", () => {
+      // Bought from a USD funding account, in a brokerage whose cash is CAD.
+      const bought = { ...buy(100, 10), fundingAccountId: "usd-cash" };
+      const { positions } = replay(
+        [bought as InvestmentTransaction, adjust(50, 1.4)],
+        {
+          settlement: {
+            own: new Map([["usd-cash", "USD"]]),
+            brokerage: new Map([["acc1", "CAD"]]),
+          },
+        },
+      );
+      expect(positions.get("acc1:sec1")).toMatchObject({
+        costBasis: 1050,
+        currencyCode: "USD",
+        basisGap: null,
+      });
+    });
+
     it("converts at the market rate of its own date into a reporting currency, or is unknown", () => {
       const rows = () =>
         [

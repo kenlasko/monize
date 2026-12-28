@@ -744,11 +744,17 @@ export function replayPositionBasis(
       }
       case InvestmentAction.ADJUST_COST_BASIS: {
         // Changes what the held units cost and nothing else: no gain, no flow
-        // (`docs/specs/adjust-cost-basis.md`). It joins the basis only in the
-        // basis's currency, the test an acquisition passes.
+        // (`docs/specs/adjust-cost-basis.md`). It is stated in the security's
+        // currency, so a basis kept in that currency takes it as it stands,
+        // whatever the account's cash is in. Into any other basis it is
+        // converted, and joins only where an acquisition's cost would.
         const native = basisAdjustmentAmount({
           basisAdjustment: tx.basisAdjustment,
         });
+        const inBasisCurrency =
+          inOwnCurrency ||
+          (position.currencyCode !== null &&
+            position.currencyCode === tx.security?.currencyCode);
         const settled = basisAdjustmentAmount(tx);
         const from = settledIn(tx, position);
         const convertible =
@@ -756,14 +762,11 @@ export function replayPositionBasis(
           (position.target !== null ||
             position.currencyCode === null ||
             position.currencyCode === from);
-        const amount =
-          native === null || !convertible
+        const amount = inBasisCurrency
+          ? native
+          : native === null || settled === null || !convertible
             ? null
-            : inOwnCurrency
-              ? native
-              : settled === null
-                ? null
-                : convert(tx, position, from, settled, native);
+            : convert(tx, position, from, settled, native);
         const effect = applyBasisAdjustment(position, amount);
         position.costBasis = effect.costBasis;
         if (!effect.known) {

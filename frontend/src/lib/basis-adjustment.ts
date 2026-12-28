@@ -1,5 +1,5 @@
 import type { InvestmentTransaction, PositionBasisAt } from '@/types/investment';
-import { FIAT_MONEY_DECIMALS, roundMoney } from '@/lib/format';
+import { FIAT_MONEY_DECIMALS, getDecimalPlacesForCurrency, roundMoney } from '@/lib/format';
 import { isBasisAdjustment } from '@/lib/investment-actions';
 
 /**
@@ -42,7 +42,9 @@ export interface BasisAdjustmentPreview {
 /**
  * What an entry does to the position, worked out the way the server's
  * `resolveBasisAdjustmentWrite` does it: a statement's figure becomes the
- * difference from the basis at the entry's place, rounded to four decimals.
+ * difference from the basis at the entry's place, rounded to four decimals,
+ * and no change at all when it is the basis the reader is shown (an averaged
+ * basis carries fractions of a cent).
  * The server decides again when the entry is saved.
  */
 export function previewBasisAdjustment(
@@ -58,7 +60,11 @@ export function previewBasisAdjustment(
   if (before === null) return { ...none, problem: 'basisUnknown' };
   if (typed === null) return { ...none, problem: null };
 
-  const change = roundMoney(stated.mode === 'target' ? typed - before : typed, FIAT_MONEY_DECIMALS);
+  const shownPlaces = Math.min(getDecimalPlacesForCurrency(position.currencyCode), FIAT_MONEY_DECIMALS);
+  const isShownBasis = stated.mode === 'target' && roundMoney(before, shownPlaces) === typed;
+  const change = isShownBasis
+    ? 0
+    : roundMoney(stated.mode === 'target' ? typed - before : typed, FIAT_MONEY_DECIMALS);
   const after = roundMoney(before + change, FIAT_MONEY_DECIMALS);
   if (change === 0) return { before, change, after, problem: 'noChange' };
   if (after < -BASIS_TOLERANCE) return { before, change, after: null, problem: 'belowZero' };

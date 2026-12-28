@@ -4,6 +4,7 @@ import { chooseComboboxOption } from '@/test/combobox';
 import { getSelectByLabel } from '@/test/icon-select';
 import { InvestmentTransactionForm } from './InvestmentTransactionForm';
 import { investmentsApi } from '@/lib/investments';
+import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import type { InvestmentTransaction } from '@/types/investment';
 
@@ -31,7 +32,7 @@ vi.mock('@/lib/exchange-rates', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/exchange-rates')>();
   return {
     ...actual,
-    exchangeRatesApi: { ...actual.exchangeRatesApi, getRateForDate: vi.fn().mockResolvedValue(null) },
+    exchangeRatesApi: { ...actual.exchangeRatesApi, getRateForDate: vi.fn() },
   };
 });
 vi.mock('@/hooks/useExchangeRates', () => ({
@@ -68,6 +69,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 vi.mock('@/components/securities/SecurityForm', () => ({ SecurityForm: () => null }));
 
 const api = vi.mocked(investmentsApi);
+const rateForDate = vi.mocked(exchangeRatesApi.getRateForDate);
 
 const ACCOUNT = '11111111-1111-4111-8111-111111111111';
 const brokerage = {
@@ -94,6 +96,7 @@ beforeEach(() => {
     data: [], pagination: { page: 1, limit: 5, total: 0, totalPages: 1, hasMore: false },
   } as any);
   api.getPositionBasisAt.mockResolvedValue(held());
+  rateForDate.mockResolvedValue(1.36);
   usePreferencesStore.setState({ preferences: null } as any);
 });
 
@@ -164,6 +167,43 @@ describe('investment transaction form: Adjust Cost Basis', () => {
       expect(payload[key] ?? null).toBeNull();
     }
     expect('basisAdjustment' in payload).toBe(false);
+  });
+
+  it("sends the entry date's rate into the account's currency, which can be typed over", async () => {
+    await startAdjustment();
+    const rate = await screen.findByLabelText('Exchange rate (1 USD =)');
+    await waitFor(() => expect(rate).toHaveValue('1.360000'));
+    expect(screen.getByText(/gains are shown in CAD/)).toBeInTheDocument();
+    // Nothing is posted, so nothing says what would be.
+    expect(screen.queryByText(/Currency conversion/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cash account/)).not.toBeInTheDocument();
+
+    await type('Exchange rate (1 USD =)', '1.4');
+    await type('Cost Basis on Your Statement', '10000');
+    await submit('Create Transaction');
+    await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
+    expect(api.createTransaction.mock.calls[0][0]).toMatchObject({ exchangeRate: 1.4 });
+  });
+
+  it('asks for a rate when none is available for the date, rather than leaving the save to fail', async () => {
+    rateForDate.mockResolvedValue(null as any);
+    await startAdjustment();
+    await type('Cost Basis on Your Statement', '10000');
+    expect(await screen.findByText(/No USD to CAD rate is available for this date/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create Transaction' })).toBeDisabled();
+
+    await type('Exchange rate (1 USD =)', '1.4');
+    await submit('Create Transaction');
+    await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
+    expect(api.createTransaction.mock.calls[0][0]).toMatchObject({ exchangeRate: 1.4, targetCostBasis: 10000 });
+  });
+
+  it("shows no rate where the security is in the account's own currency", async () => {
+    api.getSecurities.mockResolvedValue([{ ...fund, currencyCode: 'CAD' }] as any);
+    await startAdjustment();
+    await screen.findByTestId('basis-before');
+    expect(screen.queryByLabelText(/Exchange rate/)).not.toBeInTheDocument();
+    expect(rateForDate).not.toHaveBeenCalled();
   });
 
   it('records a signed change, and carries the figure across the switch', async () => {

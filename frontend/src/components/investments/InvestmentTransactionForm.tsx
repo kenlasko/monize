@@ -930,8 +930,10 @@ function InvestmentTransactionFormFields({
   const currencySymbol = getCurrencySymbol(transactionCurrency);
   const cashCurrencySymbol = getCurrencySymbol(cashCurrency);
 
+  // A cost basis adjustment posts no cash, but its row carries the rate that
+  // takes the change into the account's currency for a gain reported there.
   const needsConversion =
-    (actionIn(watchedAction, cashPostingActions) || isStockLegAction) &&
+    (actionIn(watchedAction, cashPostingActions) || isStockLegAction || isBasisAdjustment(watchedAction)) &&
     !!settlementCurrency &&
     !!cashCurrency &&
     settlementCurrency !== cashCurrency;
@@ -1788,6 +1790,7 @@ function InvestmentTransactionFormFields({
       }
       // An exercise or assignment posts its cash on the stock row it writes.
       const postsCash = actionIn(action, cashPostingActions) || isOptionStockLegAction(action);
+      const carriesRate = postsCash || isBasisAdjustment(action);
       const isSplit = action === 'SPLIT';
       // For splits the new/old-shares inputs are the source of truth; the
       // hidden `quantity` field is kept in sync via effect, but we recompute
@@ -1806,7 +1809,7 @@ function InvestmentTransactionFormFields({
       // A cross-currency trade may not be committed on an unresolved rate. The
       // preview would have to invent one, and omitting the field lets the server
       // resolve a different rate than the figure the user just confirmed.
-      if (postsCash && conversionUnresolved) {
+      if (carriesRate && conversionUnresolved) {
         toast.error(t('transactionForm.toastExchangeRateRequired'));
         setIsLoading(false);
         return;
@@ -1926,13 +1929,13 @@ function InvestmentTransactionFormFields({
         accruedInterest: supportsAccruedInterest(action)
           ? (data.accruedInterest ?? 0)
           : undefined,
-        // Only send the exchange rate for actions that post a cash transaction;
-        // an exercise's only when its stock row converts, the server taking a
-        // same-currency posting at 1.
+        // Only send the exchange rate for actions that post a cash transaction
+        // or adjust a cost basis; an exercise's only when its stock row
+        // converts, the server taking a same-currency posting at 1.
         exchangeRate:
           isStockLeg && !needsConversion
             ? undefined
-            : postsCash && data.exchangeRate && data.exchangeRate > 0
+            : carriesRate && data.exchangeRate && data.exchangeRate > 0
               ? data.exchangeRate
               : undefined,
         // Null lets the server infer the series from the date (an acquisition)
@@ -2151,6 +2154,40 @@ function InvestmentTransactionFormFields({
       <OptionStockLegView transaction={transaction} onEditLinked={onEditLinked} onClose={onCancel} />
     );
   }
+
+  const exchangeRateInput = (
+    <NumericInput
+      label={t('transactionForm.exchangeRate', { from: settlementCurrency })}
+      suffix={cashCurrency}
+      value={watchedExchangeRate || undefined}
+      onChange={(value) => {
+        const incoming = value ?? 0;
+        // The field shows FX_RATE_DISPLAY_DECIMALS (6) but the
+        // auto-filled market rate is stored at 10dp (roundFxRate). A
+        // blur on an untouched field hands back the 6dp rounding of that
+        // value, which is not an edit: adopting it would truncate the
+        // stored precision this PR exists to keep and mark the form dirty
+        // for a change the user never made. Ignore a re-report that
+        // matches the stored rate at the field's display precision.
+        if (
+          roundToDecimals(
+            watchedExchangeRate ?? 0,
+            FX_RATE_DISPLAY_DECIMALS,
+          ) === roundToDecimals(incoming, FX_RATE_DISPLAY_DECIMALS)
+        ) {
+          return;
+        }
+        rateEditedRef.current = true;
+        setValue('exchangeRate', incoming, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+      }}
+      decimalPlaces={FX_RATE_DISPLAY_DECIMALS}
+      min={0}
+      error={errors.exchangeRate?.message}
+    />
+  );
 
   return (
     <>
@@ -2781,6 +2818,22 @@ function InvestmentTransactionFormFields({
           preview={basisPreview}
         />
       )}
+      {isBasisAdjustmentAction && needsConversion && (
+        <div>
+          {exchangeRateInput}
+          <p
+            role={conversionUnresolved ? 'alert' : undefined}
+            className={`mt-1 text-xs ${conversionUnresolved ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}
+          >
+            {t(
+              conversionUnresolved
+                ? 'transactionForm.basisAdjustment.rateUnresolved'
+                : 'transactionForm.basisAdjustment.rateHelp',
+              { from: settlementCurrency, to: cashCurrency },
+            )}
+          </p>
+        </div>
+      )}
 
       {/* Neither has a figure of its own to type; say where it comes from. */}
       {(isMiscExpense || isOptionEventAction) && (
@@ -2912,37 +2965,7 @@ function InvestmentTransactionFormFields({
             {t('transactionForm.currencyConversion', { from: settlementCurrency, to: cashCurrency })}
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <NumericInput
-              label={t('transactionForm.exchangeRate', { from: settlementCurrency })}
-              suffix={cashCurrency}
-              value={watchedExchangeRate || undefined}
-              onChange={(value) => {
-                const incoming = value ?? 0;
-                // The field shows FX_RATE_DISPLAY_DECIMALS (6) but the
-                // auto-filled market rate is stored at 10dp (roundFxRate). A
-                // blur on an untouched field hands back the 6dp rounding of that
-                // value, which is not an edit: adopting it would truncate the
-                // stored precision this PR exists to keep and mark the form dirty
-                // for a change the user never made. Ignore a re-report that
-                // matches the stored rate at the field's display precision.
-                if (
-                  roundToDecimals(
-                    watchedExchangeRate ?? 0,
-                    FX_RATE_DISPLAY_DECIMALS,
-                  ) === roundToDecimals(incoming, FX_RATE_DISPLAY_DECIMALS)
-                ) {
-                  return;
-                }
-                rateEditedRef.current = true;
-                setValue('exchangeRate', incoming, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-              }}
-              decimalPlaces={FX_RATE_DISPLAY_DECIMALS}
-              min={0}
-              error={errors.exchangeRate?.message}
-            />
+            {exchangeRateInput}
             <NumericInput
               label={t('transactionForm.convertedTotal')}
               prefix={cashCurrencySymbol}
