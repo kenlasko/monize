@@ -292,7 +292,7 @@ If the configured storage cannot be written to, the page says *"This deployment 
 > The folder must be writable by the backend process. In Docker deployments, you must map a host directory to the container path using a volume mount.
 
 > [!NOTE]
-> **Monize for Windows and macOS:** backups can only go into the `backups` folder inside the data folder (`%LOCALAPPDATA%\Monize\backups` or `~/Library/Application Support/Monize/backups`, unless you moved it), on the same disk as the database, and there is no server S3 storage. Keep a copy elsewhere: an off-site S3 copy below, your own backup tool, or on Windows the [full backup script](windows.md#full-backup-script).
+> **Monize for Windows and macOS:** backups can only go into the `backups` folder inside the data folder (`%LOCALAPPDATA%\Monize\backups` or `~/Library/Application Support/Monize/backups`, unless you moved it), on the same disk as the database, and there is no server S3 storage. **Backups...** in the menu of the Monize icon copies each one to another folder you choose, a cloud-synced one included ([Windows](windows.md#copies-in-a-folder-you-choose), [macOS](macos.md#copies-in-a-folder-you-choose)). An off-site S3 copy, below, works too.
 
 ### Frequency and Timing
 

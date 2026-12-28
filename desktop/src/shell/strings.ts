@@ -1,4 +1,5 @@
 import { SupervisorStatus } from "../supervisor/types";
+import { backupTextFor } from "./backup-strings";
 import { lanTextFor } from "./lan-strings";
 import { MOVE_TEXT } from "./move-strings";
 import { REPAIR_TEXT } from "./repair-strings";
@@ -149,6 +150,8 @@ export function textFor(platform: NodeJS.Platform) {
     repair: REPAIR_TEXT,
     /** Local-network access (`lan-strings.ts`). */
     lan: lanTextFor(platform),
+    /** Backups to a chosen folder (`backup-strings.ts`). */
+    backup: backupTextFor(platform),
 
     trayTooltip: "Monize",
     trayOpen: "Open Monize",

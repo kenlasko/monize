@@ -137,5 +137,6 @@ export function startBackendServer(
     preloads: runtime.preloads,
     cwd: runtime.cwd,
     env: runtime.env,
+    channel: true,
   });
 }

@@ -73,6 +73,7 @@ import { EmailReceiptsModule } from "./email-receipts/email-receipts.module";
 import { LoanScenariosModule } from "./loan-scenarios/loan-scenarios.module";
 import { LoanRateChangesModule } from "./loan-rate-changes/loan-rate-changes.module";
 import { BackupModule } from "./backup/backup.module";
+import { DesktopShellModule } from "./desktop-shell/desktop-shell.module";
 import { ActionHistoryModule } from "./action-history/action-history.module";
 import { UpdatesModule } from "./updates/updates.module";
 import { HelpModule } from "./help/help.module";
@@ -235,6 +236,7 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     LoanScenariosModule,
     LoanRateChangesModule,
     BackupModule,
+    DesktopShellModule,
     ActionHistoryModule,
     UpdatesModule,
     HelpModule,

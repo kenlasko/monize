@@ -44,6 +44,7 @@ Closing the window does not stop Monize: it keeps running behind its icon in the
 | **Open in browser** | Opens Monize in your default browser at `http://127.0.0.1:<port>`. |
 | **Allow other devices on my network** | Lets phones, tablets and other computers on your home network open Monize (see [Using Monize on Other Devices](#using-monize-on-other-devices)). Off until you turn it on. |
 | **Set up another device...** | Shows how to connect a phone, tablet or computer, with codes to scan. |
+| **Backups...** | Chooses where copies of your backups go and when they are made (see [Copies in a Folder You Choose](#copies-in-a-folder-you-choose)). Reads **Backups need attention...** when one did not work. |
 | **View logs** / **Show logs folder** | Shows the logs of the database, the server and the app, for troubleshooting. |
 | **Show recovery key...** / **Export recovery key...** | Shows or saves the recovery key. |
 | **Move data folder...** | Moves your data to another folder or drive (see [Where Your Data Lives](#where-your-data-lives)). |
@@ -142,7 +143,7 @@ Monize for macOS runs the same application as a server installation, but on one 
 | Connect a mailbox to [Email Receipts](email-receipts.md) with **Connect with Google** or **Connect with Microsoft** | Connect Gmail [with an app password](email-receipts.md#gmail-with-an-app-password), or any [other IMAP server](email-receipts.md#any-other-imap-server). |
 | Connect an AI client with **Add Connector** (OAuth) | Use a [personal access token and the local bridge](ai.md#option-2-personal-access-token--local-bridge) on this Mac, with the address **Open in browser** shows. |
 | Sync a bank through Enable Banking with a production application | Use [SimpleFIN](settings-and-security.md#simplefin) or [file imports](importing-transactions.md). |
-| Put automatic backups in a folder of your choice, or set other server-wide defaults | Add an [off-site S3 copy](backup-and-restore.md#off-site-copies), or copy the `backups` folder elsewhere yourself. |
+| Store backups in S3 storage chosen by the server, or set other server-wide defaults | [Choose a folder](#copies-in-a-folder-you-choose) for copies of your backups, or add your own [off-site S3 copy](backup-and-restore.md#off-site-copies). |
 
 Everything else works as on a server: accounts, transactions, investments, budgets, reports, imports (including [Microsoft Money](importing-from-microsoft-money.md) and [Quicken](importing-from-quicken.md) files), rules, the AI assistant with your own provider, two-factor authentication, attachments, warranties, and backup and restore.
 
@@ -152,14 +153,31 @@ Everything else works as on a server: accounts, transactions, investments, budge
 
 Your data is on one Mac, so a failed disk or a lost or stolen laptop loses it unless a copy exists somewhere else.
 
-- **Keep in-app backups off this Mac.** An [in-app backup](backup-and-restore.md) holds one user's accounts, transactions, settings and attachments, and restores into any Monize: this Mac, a new one, a Windows PC or a server. Automatic backups land in the data folder, on the same disk as the database, so also add an [off-site S3 copy](backup-and-restore.md#off-site-copies) or copy the `backups` folder to another drive or a synced folder regularly.
+- **Keep in-app backups off this Mac.** An [in-app backup](backup-and-restore.md) holds one user's accounts, transactions, settings and attachments, and restores into any Monize: this Mac, a new one, a Windows PC or a server. Automatic backups land in the data folder, on the same disk as the database, so also [choose a folder](#copies-in-a-folder-you-choose) on another drive or in the cloud, or add an [off-site S3 copy](backup-and-restore.md#off-site-copies).
 - **Save the recovery key** (see [above](#the-recovery-key)).
 - **Time Machine** includes the data folder, but do not rely on it alone. The passwords in `config.json` open only with your keychain, so the folder by itself does not start on another Mac. If you copy the folder yourself, quit Monize first: a copy of a running database may not start.
+
+### Copies in a Folder You Choose
+
+Monize backs up every account by itself, into the `backups` folder on this Mac. It can also copy each backup to a folder you choose: another drive, or a folder that iCloud Drive, Dropbox or Google Drive looks after, so that a copy survives if this Mac is lost or breaks.
+
+Monize asks for the folder when it opens, until you choose one. **Remind me later** closes the window until the next start, and **Don't ask again** stops the question. To open the window yourself, choose **Backups...** from the Monize icon.
+
+![The Backups window](images/macos-backups.png)
+
+- **Where:** **Choose folder...** picks the folder. Monize puts the copies in a folder named `Monize backups` inside it, with one folder for each person who has an account. Monize's own data folder is refused.
+- **When:** every 6 or 12 hours, every day or every week, at the hour you pick. If Monize is not running then, the backup is made shortly after it next starts. This is the same schedule as under **Admin > Backups**.
+- **Also back up when I quit Monize:** if anything changed since the last backup, Monize makes one before it closes. **Skip and quit** closes without waiting. No backup is made when the Mac shuts down, restarts or logs out with Monize still open; the next scheduled one covers it.
+- **Back up now** makes a backup of every account and copies it, and **Open folder** shows the copies.
+
+The copies are encrypted with each person's own Monize password, the one they had when the backup was made, and nobody can open them without it. People who sign in through another service set a backup password instead. A backup that is not encrypted yet is never copied; the window says so, and what to do. Neither is a backup that had to leave out some attachments.
+
+Monize keeps as many copies as it keeps backups (see [Automatic Backups](backup-and-restore.md#automatic-backups)) and removes older ones. It never removes the newest, and never touches other files in the folder. To bring a copy back, use [Restoring from a Backup](backup-and-restore.md#restoring-from-a-backup).
 
 ### Recovering on a New Mac
 
 1. Install Monize on the new Mac and sign up. The first account becomes the administrator.
-2. Go to **Settings > Backup & Restore** and restore your most recent in-app backup file (see [Restoring from a Backup](backup-and-restore.md#restoring-from-a-backup)). If it is encrypted, you need the password you set for it.
+2. Go to **Settings > Backup & Restore** and restore your most recent in-app backup file, for example from the `Monize backups` folder in your cloud folder (see [Restoring from a Backup](backup-and-restore.md#restoring-from-a-backup)). If it is encrypted, you need the password you set for it.
 3. Each other user signs up again and restores their own backup.
 4. Set up two-factor authentication again: sign-in secrets are not part of a backup.
 5. Save the new installation's recovery key.
@@ -184,7 +202,7 @@ To remove the data as well, also delete `~/Library/Application Support/Monize`, 
 | **Check for updates** says there is no update to install yet | The newest version has no macOS download. The version you have keeps working; try again later. |
 | *"Monize has a new address"* | Another program took the port Monize used. Monize moved to a free one and keeps it from now on; update any bookmarks and AI client settings. |
 | *"The database is damaged"* | Click **Repair...**. Monize shows the newest automatic backup and, if you agree, puts the damaged database aside and starts with an empty one. Sign up again, then [restore the backup](backup-and-restore.md#restoring-from-a-backup). Anything entered after that backup is missing. Nothing is deleted: the damaged database stays in the data folder, in a folder whose name starts with `pgdata.damaged`. If other devices on your network could connect, that is turned off; turn it on again after you have signed up. |
-| *"Your Monize data is in a folder that ... keeps in sync"* | Choose **Move data folder...** and pick a folder that is not synced. To keep a copy in the synced folder, copy the files from `backups` there. |
+| *"Your Monize data is in a folder that ... keeps in sync"* | Choose **Move data folder...** and pick a folder that is not synced. To keep backups in the synced folder, choose it under [**Backups...**](#copies-in-a-folder-you-choose). |
 | Monize does not start after the data folder was moved | The drive holding it is not connected. Connect it and start Monize again. |
 | A phone cannot open `https://monize.local:3382` | Try the IP address the **Set up another device** window lists. If no address opens, check that the phone is on the same network, that Monize is on under **System Settings > Privacy & Security > Local Network** (macOS 15 and later), and that the firewall under **System Settings > Network** does not block it. |
 | The phone says the connection is not private or not secure | It does not trust the certificate yet: go through [Setting Up a Device](#setting-up-a-device) again. On an iPhone, check **Certificate Trust Settings**. If you went past this warning before, clear all of that browser's data and open the address again. |

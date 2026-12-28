@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Monize</title>
+    <link rel="stylesheet" href="backup-window.css" />
+  </head>
+  <body>
+    <main>
+      <h1 id="title"></h1>
+      <p id="intro"></p>
+      <p id="encrypted" class="muted"></p>
+
+      <section class="step">
+        <h2 id="folder-heading"></h2>
+        <p><code id="folder"></code></p>
+        <p id="folder-note" class="muted"></p>
+        <p id="folder-error" class="problem" role="alert" hidden></p>
+        <div class="row">
+          <button id="choose" type="button"></button>
+          <button id="remove" type="button"></button>
+        </div>
+        <p id="local-note" class="muted"></p>
+      </section>
+
+      <section class="step">
+        <h2 id="when-heading"></h2>
+        <fieldset id="schedule">
+          <div class="row">
+            <label class="check">
+              <input id="enabled" type="checkbox" />
+              <span id="enabled-label"></span>
+            </label>
+          </div>
+          <div class="row indent">
+            <select id="frequency" aria-labelledby="enabled-label"></select>
+            <label for="hour" id="hour-label"></label>
+            <select id="hour"></select>
+          </div>
+          <p id="missed" class="muted indent"></p>
+        </fieldset>
+        <label class="check">
+          <input id="on-exit" type="checkbox" />
+          <span id="on-exit-label"></span>
+        </label>
+      </section>
+
+      <section class="step">
+        <h2 id="status-heading"></h2>
+        <div id="status" role="status" aria-live="polite"></div>
+        <div id="problems" role="alert"></div>
+        <div class="row">
+          <button id="back-up-now" type="button"></button>
+          <button id="open-folder" type="button"></button>
+        </div>
+      </section>
+
+      <footer>
+        <p id="message" role="status" aria-live="polite"></p>
+        <div class="row end">
+          <button id="never" type="button" class="quiet"></button>
+          <button id="later" type="button"></button>
+          <button id="save" type="button" class="primary"></button>
+        </div>
+      </footer>
+    </main>
+    <script src="backup-window-page.js"></script>
+  </body>
+</html>

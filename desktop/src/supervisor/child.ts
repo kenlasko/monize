@@ -93,6 +93,11 @@ export interface ChildSpec {
   readonly cwd: string;
   /** The whole environment of the child; nothing is inherited beyond it. */
   readonly env: ChildEnv;
+  /**
+   * Open Node's IPC pipe to the process, for `backend-channel.ts`. It carries
+   * requests, never a stop: `stop()` and the parent watch do not use it.
+   */
+  readonly channel?: boolean;
 }
 
 export interface ChildExit {
@@ -112,6 +117,9 @@ export interface ChildHandle {
    * Idempotent. Rejects with `ChildStopError` only if it outlives the kill.
    */
   stop(): Promise<void>;
+  /** Rejects when the process has no channel (`ChildSpec.channel`) or is gone. */
+  send(message: object): Promise<void>;
+  onMessage(listener: (message: unknown) => void): void;
 }
 
 export interface OutputStream {
@@ -131,6 +139,9 @@ export interface SpawnedProcess {
   readonly stdout: OutputStream | null;
   readonly stderr: OutputStream | null;
   kill(signal?: NodeJS.Signals): boolean;
+  /** Present only with an `ipc` pipe. */
+  send?(message: object, callback: (error: Error | null) => void): boolean;
+  on(event: "message", listener: (message: unknown) => void): unknown;
   on(event: "error", listener: (error: Error) => void): unknown;
   on(
     event: "exit" | "close",
@@ -142,7 +153,9 @@ export interface ChildSpawnOptions {
   readonly cwd: string;
   readonly env: ChildEnv;
   /** stdin is the parent-watch pipe; stdout and stderr go to the logger. */
-  readonly stdio: readonly ["pipe", "pipe", "pipe"];
+  readonly stdio:
+    | readonly ["pipe", "pipe", "pipe"]
+    | readonly ["pipe", "pipe", "pipe", "ipc"];
   readonly windowsHide: true;
   readonly shell: false;
 }
@@ -232,6 +245,8 @@ export function startChild(spec: ChildSpec, deps: ChildDeps): ChildHandle {
     pid: undefined,
     exited,
     stop: () => Promise.resolve(),
+    send: () => Promise.reject(new Error(`The ${label} never started.`)),
+    onMessage: () => undefined,
   };
   if (!(deps.fileExists ?? existsSync)(deps.parentWatch)) {
     neverStarted(new ParentWatchMissingError(deps.parentWatch));
@@ -258,7 +273,9 @@ export function startChild(spec: ChildSpec, deps: ChildDeps): ChildHandle {
       {
         cwd: spec.cwd,
         env: spec.env,
-        stdio: ["pipe", "pipe", "pipe"],
+        stdio: spec.channel
+          ? ["pipe", "pipe", "pipe", "ipc"]
+          : ["pipe", "pipe", "pipe"],
         windowsHide: true,
         shell: false,
       },
@@ -323,6 +340,19 @@ export function startChild(spec: ChildSpec, deps: ChildDeps): ChildHandle {
     stop() {
       stopping ??= stopOnce();
       return stopping;
+    },
+    send: (message) =>
+      new Promise((resolve, reject) => {
+        if (gone.signal.aborted || child.send === undefined) {
+          reject(new Error(`The ${label} cannot be asked anything.`));
+          return;
+        }
+        child.send(message, (error) =>
+          error === null || error === undefined ? resolve() : reject(error),
+        );
+      }),
+    onMessage(listener) {
+      child.on("message", listener);
     },
   };
 }

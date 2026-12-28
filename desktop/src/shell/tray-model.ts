@@ -14,6 +14,7 @@ export const TRAY_ITEM_IDS = [
   "open-in-browser",
   "lan-access",
   "lan-setup",
+  "backups",
   "view-logs",
   "show-logs",
   "show-recovery-key",
@@ -57,6 +58,8 @@ export interface TrayState {
   readonly update: UpdateState;
   readonly loginItem: LoginItemState;
   readonly lan: LanTrayState;
+  /** A backup or its copy did not work: the item says so. */
+  readonly backupsNeedAttention: boolean;
 }
 
 function item(id: TrayItemId, label: string, enabled: boolean): TrayEntry {
@@ -129,6 +132,11 @@ export function trayMenuModel(state: TrayState): readonly TrayEntry[] {
     SEPARATOR,
     ...lanEntries(state.lan),
     SEPARATOR,
+    item(
+      "backups",
+      state.backupsNeedAttention ? TEXT.backup.trayAttention : TEXT.backup.tray,
+      true,
+    ),
     item("view-logs", TEXT.trayViewLogs, true),
     item("show-logs", TEXT.trayShowLogs, true),
     item("show-recovery-key", TEXT.trayShowRecoveryKey, true),

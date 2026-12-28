@@ -48,6 +48,7 @@ Closing the window does not stop Monize: it keeps running in the system tray, so
 | **Open in browser** | Opens Monize in your default browser at `http://127.0.0.1:<port>`. Use it to install Monize as a browser app or to get browser push notifications on this PC. |
 | **Allow other devices on my network** | Lets phones, tablets and other computers on your home network open Monize (see [Using Monize on Other Devices](#using-monize-on-other-devices)). Off until you turn it on. |
 | **Set up another device...** | Shows how to connect a phone, tablet or computer, with codes to scan. Available while **Allow other devices on my network** is on. |
+| **Backups...** | Chooses where copies of your backups go and when they are made (see [Copies in a Folder You Choose](#copies-in-a-folder-you-choose)). Reads **Backups need attention...** when one did not work. |
 | **View logs** / **Show logs folder** | Shows the logs of the database, the server and the app, for troubleshooting. |
 | **Show recovery key...** / **Export recovery key...** | Shows or saves the recovery key. |
 | **Move data folder...** | Moves your data to another folder or drive (see [Moving Your Data](#moving-your-data)). |
@@ -163,7 +164,6 @@ Monize for Windows runs the same application as a server installation, but on on
 | Connect Claude Desktop or another AI client with **Add Connector** (OAuth) | That flow needs Monize on a public HTTPS address. | Use a [personal access token and the local bridge](ai.md#option-2-personal-access-token--local-bridge) from an AI client on this PC, with the address **Open in browser** shows. |
 | Sync a bank through Enable Banking with a production application | Enable Banking accepts only an `https` redirect address for production, and the Windows app's address is `http://127.0.0.1`. | Use [SimpleFIN](settings-and-security.md#simplefin) or [file imports](importing-transactions.md). |
 | Store backups or attachments in S3 storage chosen by the server, or set server-wide defaults (registration on or off, forced two-factor, a default AI provider, a server-wide Google Places key) | These are server environment settings. | Each user can still add their own S3 bucket for [off-site backup copies](backup-and-restore.md#off-site-copies), their own AI provider and their own Google Places key. |
-| Put automatic backups in a folder of your choice | The server only writes backups inside the data folder's `backups` folder. | Copy that folder elsewhere with your own backup tool, add an off-site S3 copy, or use the [full backup script](#full-backup-script). |
 | Run a highly available or clustered setup | One PC, one database. | Use the Kubernetes installation. |
 | Install on Linux, Windows on ARM, or 32-bit Windows | Only a 64-bit Windows installer is built. | Run the Docker installation on any of these. For a Mac there is [Monize for macOS](macos.md). |
 
@@ -184,15 +184,32 @@ Your data is on one PC, so a failed disk, a lost or stolen laptop, or a Windows 
 > [!WARNING]
 > A full backup does **not** restore on a new PC or under a different Windows account. The passwords Monize uses to open its own database are stored encrypted by Windows for your account (Windows DPAPI), and a different account or a reinstalled Windows cannot unlock them. For a new PC, use in-app backups.
 
+### Copies in a Folder You Choose
+
+Monize backs up every account by itself, into the `backups` folder on this PC. It can also copy each backup to a folder you choose: another drive, or a folder that OneDrive, Dropbox or Google Drive looks after, so that a copy survives if this PC is lost or breaks.
+
+Monize asks for the folder when it opens, until you choose one. **Remind me later** closes the window until the next start, and **Don't ask again** stops the question. To open the window yourself, choose **Backups...** from the Monize icon.
+
+![The Backups window](images/windows-backups.png)
+
+- **Where:** **Choose folder...** picks the folder. Monize puts the copies in a folder named `Monize backups` inside it, with one folder for each person who has an account. Monize's own data folder is refused.
+- **When:** every 6 or 12 hours, every day or every week, at the hour you pick. If Monize is not running then, the backup is made shortly after it next starts. This is the same schedule as under **Admin > Backups**.
+- **Also back up when I quit Monize:** if anything changed since the last backup, Monize makes one before it closes. **Skip and quit** closes without waiting. No backup is made when Windows shuts down or restarts with Monize still open; the next scheduled one covers it.
+- **Back up now** makes a backup of every account and copies it, and **Open folder** shows the copies.
+
+The copies are encrypted with each person's own Monize password, the one they had when the backup was made, and nobody can open them without it. People who sign in through another service set a backup password instead. A backup that is not encrypted yet is never copied; the window says so, and what to do. Neither is a backup that had to leave out some attachments.
+
+Monize keeps as many copies as it keeps backups (see [Automatic Backups](backup-and-restore.md#automatic-backups)) and removes older ones. It never removes the newest, and never touches other files in the folder. To bring a copy back, use [Restoring from a Backup](backup-and-restore.md#restoring-from-a-backup).
+
 ### Recovering on a New PC
 
 1. Install Monize on the new PC and sign up. The first account becomes the administrator.
-2. Go to **Settings > Backup & Restore** and restore your most recent in-app backup file (see [Restoring from a Backup](backup-and-restore.md#restoring-from-a-backup)). If it is encrypted, you need the password you set for it.
+2. Go to **Settings > Backup & Restore** and restore your most recent in-app backup file, for example from the `Monize backups` folder in your cloud folder (see [Restoring from a Backup](backup-and-restore.md#restoring-from-a-backup)). If it is encrypted, you need the password you set for it.
 3. Each other user of the old instance signs up again and restores their own backup.
 4. Set up two-factor authentication again: sign-in secrets are not part of a backup.
 5. Save the new installation's recovery key.
 
-Keep at least one recent in-app backup somewhere other than this PC. Automatic backups land in the data folder's `backups` folder, which is on the same disk as the database, so also add an [off-site S3 copy](backup-and-restore.md#off-site-copies), or copy that folder to a USB drive or a cloud-synced folder regularly.
+Keep at least one recent in-app backup somewhere other than this PC: [choose a folder](#copies-in-a-folder-you-choose) on another drive or in the cloud, or add an [off-site S3 copy](backup-and-restore.md#off-site-copies).
 
 ### Full Backup Script
 
@@ -262,8 +279,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | The installer seems stuck | The list does not move while Monize is unpacked. Wait a few minutes; antivirus software slows it further. |
 | *"This step failed: ... not done within ..."* on the first start | Click **Retry**. The first start after installing can be slow while antivirus software scans the new files. |
 | *"Monize has a new address"* | Another program took the port Monize used. Monize moved to a free one and keeps it from now on; update any bookmarks and AI client settings. |
-| *"The database is damaged"* | Click **Repair...**. Monize shows the newest automatic backup and, if you agree, puts the damaged database aside and starts with an empty one. Sign up again, then [restore the backup](backup-and-restore.md#restoring-from-a-backup). Anything entered after that backup is missing. Nothing is deleted: the damaged database stays in the data folder, in a folder whose name starts with `pgdata.damaged`. If other devices on your network could connect, that is turned off; turn it on again after you have signed up. |
-| *"Your Monize data is in a folder that ... keeps in sync"* | Choose **Move data folder...** and pick a folder that is not synced. To keep a copy in the synced folder, copy the files from `backups` there. |
+| *"The database is damaged"* | Click **Repair...**. Monize shows the newest backup it can find and, if you agree, puts the damaged database aside and starts with an empty one. Sign up again, then [restore the backup](backup-and-restore.md#restoring-from-a-backup). Anything entered after that backup is missing. Nothing is deleted: the damaged database stays in the data folder, in a folder whose name starts with `pgdata.damaged`. If other devices on your network could connect, that is turned off; turn it on again after you have signed up. |
+| *"Your Monize data is in a folder that ... keeps in sync"* | Choose **Move data folder...** and pick a folder that is not synced. To keep backups in the synced folder, choose it under [**Backups...**](#copies-in-a-folder-you-choose). |
 | Monize does not start after the data folder was moved | The drive holding it is not connected. Connect it and start Monize again. |
 | A phone cannot open `https://monize.local:3382` | Try the IP address the **Set up another device** window lists: some phones and networks do not resolve `.local` names. If no address opens, check that the phone is on the same network as the PC (not a guest network), that Windows has the network set to **Private** (Settings > Network & internet), and that Monize is allowed through the firewall on private networks. |
 | The phone says the connection is not private or not secure | The phone does not trust Monize's certificate yet: install it as in [Setting Up a Device](#setting-up-a-device). On an iPhone, also turn it on under **Certificate Trust Settings**; in Firefox on Android, also turn on **Use third party CA certificates**. |
