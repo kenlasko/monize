@@ -230,14 +230,15 @@ export function openLotPositions(
  * units of 1, and a unit is in the security's currency while the row's amount
  * is in the account's.
  *
- * Null when the row moves shares and the file does not say how many.
+ * Null when the row moves shares and the file does not say how many, which is
+ * also a purchase by amount with no rate to put it in the security's currency.
  */
 function unitsOf(
   row: MnyTransaction,
   action: InvestmentAction,
   detail: MnyInvestmentDetail | undefined,
   format: MnyTransactionData["format"],
-  rate: number,
+  rate: number | undefined,
   held: number,
 ): number | null {
   if (action === InvestmentAction.EXPIRATION) {
@@ -254,6 +255,9 @@ function unitsOf(
     !detail?.price;
   if (!byAmount) {
     return detail === undefined && MOVES_SHARES.has(action) ? null : units;
+  }
+  if (rate === undefined) {
+    return null;
   }
   const principal =
     roundMoney(Math.abs(row.amount) / rate) -
@@ -274,7 +278,7 @@ export function moneyTradePositions(input: {
   readonly transactions: MnyTransactionData;
   readonly details: readonly MnyInvestmentDetail[];
   readonly accountKeyByHandle: ReadonlyMap<number, string>;
-  /** `htrn` -> security-to-account rate; a row with none is in one currency. */
+  /** `htrn` -> security-to-account rate, 1 within one currency. */
   readonly rateByHandle: ReadonlyMap<number, number>;
 }): Map<string, MoneyShareCount> {
   const { transactions, details, accountKeyByHandle, rateByHandle } = input;
@@ -310,7 +314,7 @@ export function moneyTradePositions(input: {
             action,
             detail,
             transactions.format,
-            rateByHandle.get(row.handle as number) ?? 1,
+            rateByHandle.get(row.handle as number),
             before,
           );
     if (action !== null && units !== null) {

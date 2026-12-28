@@ -330,12 +330,17 @@ describe("moneyTradePositions", () => {
 
   it("holds a Money 99 CD bought by amount as units of 1", () => {
     // Money 99's `act` 0 is a purchase.
-    expect(
-      positions([trade(1, 0, { amount: 99 })], [], {
-        format: "jet3",
-        actionCodes: "money99",
-      }).get("acct-5|9"),
-    ).toEqual({ quantity: 99, unreadRows: 0 });
+    const bought = (rates: [number, number][]) =>
+      positions(
+        [trade(1, 0, { amount: 99 })],
+        [],
+        { format: "jet3", actionCodes: "money99" },
+        rates,
+      ).get("acct-5|9");
+
+    expect(bought([[1, 1]])).toEqual({ quantity: 99, unreadRows: 0 });
+    // No rate is not "the same currency": the count is unknown.
+    expect(bought([])).toEqual({ quantity: null, unreadRows: 1 });
   });
 
   it("counts such a CD in its security's currency, not the account's", () => {
