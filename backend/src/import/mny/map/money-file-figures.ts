@@ -202,7 +202,12 @@ export function openLotPositions(
 }
 
 /**
- * The units a trade row moves. Money 97-99 buys a CD by amount, with no units;
+ * The units a trade row moves, at the places a share count is stored with.
+ *
+ * An option's expiry closes whatever is held: Money's own quantity on the row
+ * can be larger and would turn the position over (`option-expiries.ts`).
+ *
+ * Money 97-99 buys a CD by amount, with no units;
  * it holds the principal as units of 1, and a unit is in the security's
  * currency while the row's amount is in the account's.
  */
@@ -212,8 +217,15 @@ function unitsOf(
   detail: MnyInvestmentDetail | undefined,
   format: MnyTransactionData["format"],
   rate: number,
+  held: number,
 ): number {
-  const units = Math.abs(detail?.quantity ?? 0);
+  if (action === InvestmentAction.EXPIRATION) {
+    return Math.abs(held);
+  }
+  const units = roundToDecimals(
+    Math.abs(detail?.quantity ?? 0),
+    QUANTITY_DECIMALS,
+  );
   const byAmount =
     format === "jet3" &&
     action === InvestmentAction.BUY &&
@@ -274,10 +286,11 @@ export function moneyTradePositions(input: {
       }
       continue;
     }
+    const before = held.get(key) ?? 0;
     held.set(
       key,
       applyActionToQuantity(
-        held.get(key) ?? 0,
+        before,
         action,
         unitsOf(
           row,
@@ -285,6 +298,7 @@ export function moneyTradePositions(input: {
           detail,
           transactions.format,
           rateByHandle.get(row.handle as number) ?? 1,
+          before,
         ),
       ),
     );

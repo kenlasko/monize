@@ -145,6 +145,8 @@ describe("every committed Money file", () => {
       expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual(
         [],
       );
+      // No row left out, so the report of a clean import is an all-clear.
+      expect(parsed.transactions.skipped + parsed.investments.skipped).toBe(0);
     },
   );
 });

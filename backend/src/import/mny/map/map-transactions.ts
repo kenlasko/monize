@@ -914,13 +914,27 @@ function reportUnusable(
     const handle = row.handle;
     if (
       handle === null ||
-      indexes.parentOfChild.has(handle) ||
       indexes.billTemplates.has(handle) ||
       isRecurrenceTemplate(row.frequency) ||
       isLoanPaymentTemplate(row.flags) ||
-      isUnpostedRow(row.flags) ||
-      row.security !== null
+      isUnpostedRow(row.flags)
     ) {
+      continue;
+    }
+
+    const parent = indexes.parentOfChild.get(handle);
+    if (parent !== undefined) {
+      // A leg travels with its parent. One whose parent is not in the file is
+      // in no register figure either, so this count is all that shows it;
+      // `buildIndexes` named it. An account left out is the user's choice.
+      const leftOut =
+        row.account !== null && !input.accountKeyByHandle.has(row.account);
+      if (!indexes.byHandle.has(parent) && !leftOut) {
+        skipped += 1;
+      }
+      continue;
+    }
+    if (row.security !== null) {
       continue;
     }
 

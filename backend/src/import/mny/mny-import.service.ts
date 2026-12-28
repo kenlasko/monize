@@ -534,7 +534,9 @@ export class MnyImportService {
     });
 
     const warnings: MnyWarning[] = [
-      ...parsed.warnings,
+      // Preview only: it says not to import, which is now done. A balance that
+      // did end up different is the `balanceMismatch` below.
+      ...parsed.warnings.filter(({ code }) => code !== "mappedBalanceDiffers"),
       ...verification
         .filter((account) => !account.matches)
         .map((account) => ({

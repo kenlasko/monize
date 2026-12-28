@@ -192,6 +192,30 @@ describe("moneyTradePositions", () => {
     ).toEqual(new Map([["acct-5|9", { quantity: 6, unreadRows: 0 }]]));
   });
 
+  it("closes what is held at an option's expiry, not Money's own quantity", () => {
+    // Buy to open 100, sell to close 40, expire "100": nothing is left.
+    expect(
+      positions(
+        [trade(1, 1), trade(2, 2), trade(3, 41)],
+        [
+          [1, 100],
+          [2, 40],
+          [3, 100],
+        ],
+      ).get("acct-5|9"),
+    ).toEqual({ quantity: 0, unreadRows: 0 });
+  });
+
+  it("rounds each row to the places a share count is stored with", () => {
+    const handles = [1, 2, 3, 4, 5];
+    expect(
+      positions(
+        handles.map((handle) => trade(handle, 1)),
+        handles.map((handle) => [handle, 1.234567894]),
+      ).get("acct-5|9"),
+    ).toEqual({ quantity: 6.17283945, unreadRows: 0 });
+  });
+
   it("is unknown when a row moves shares under an unknown code", () => {
     expect(
       positions(

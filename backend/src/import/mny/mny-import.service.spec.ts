@@ -1341,6 +1341,21 @@ describe("MnyImportService", () => {
       });
     });
 
+    it("does not say, once imported, not to import", async () => {
+      parser.parse.mockReturnValue(
+        parsedFile({
+          fileBalances: new Map([["acct-1", 322.35]]),
+          warnings: [{ code: "mappedBalanceDiffers", subject: "Chequing" }],
+        }),
+      );
+
+      const result = await run();
+
+      expect(result.warnings.map(({ code }) => code)).toEqual([
+        "balanceMismatch",
+      ]);
+    });
+
     it("raises a balance mismatch as a warning", async () => {
       accountRepo.find.mockResolvedValue([
         { id: "account-1", currentBalance: "100.0000" },

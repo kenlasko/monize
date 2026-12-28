@@ -673,7 +673,9 @@ Status              partial
 Partial, for a Money file: which rows Money posts (`mny-model.ts`) and, for a
 security with no tax lots, which way an `act` code moves shares (`mny-actions.ts`)
 are read through the same tables by both sides, so a wrong entry there still agrees
-with itself. A file with no `LOT` row at all gets no holdings check.
+with itself. A split leg whose parent row is missing from the file is in neither
+figure; it is counted as not imported instead. A file with no `LOT` row at all gets
+no holdings check.
 
 ## Bank sync
 

@@ -1022,6 +1022,21 @@ describe("mapTransactions", () => {
           row: expect.objectContaining({ handle: 2 }),
         },
       ]);
+      // In no register figure either, so the count is all that shows it.
+      expect(result.skipped).toBe(1);
+    });
+
+    it("does not count such a leg in an account the user left out", () => {
+      const result = mapTransactions(
+        input({
+          transactions: transactionData({
+            transactions: [mnyTransaction({ handle: 2, account: 77 })],
+            splits: [mnySplit({ parent: 1, child: 2 })],
+          }),
+        }),
+      );
+
+      expect(result.skipped).toBe(0);
     });
   });
 
