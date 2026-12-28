@@ -435,6 +435,14 @@ describe('ScheduledTransactionList', () => {
     expect(screen.getByText('Entertainment')).toBeInTheDocument();
   });
 
+  it('keeps the category pill to the width of its text inside a column that may be cut', () => {
+    render(<ScheduledTransactionList transactions={[createTransaction({ category: { name: 'Housing', color: null } })]} />);
+    const pill = screen.getByTitle('Housing');
+    expect(pill).toHaveClass('max-w-full');
+    // A grid stretches its item to the track unless told not to.
+    expect(pill.closest('td > div')).toHaveClass('justify-items-start');
+  });
+
   it('names the whole "Parent: Child" path when the page supplies the label map', () => {
     const transactions = [createTransaction({
       category: { id: 'c1', name: 'Groceries', color: '#ff0000' },

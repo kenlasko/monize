@@ -779,8 +779,9 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
       <td className={`${cellPadding} ${BILLS_COLUMN_CLASS.account}`}>
         {/* Between a floor and a cap: one long account name must not take the
             width the bills need, and a language with longer headings takes its
-            room from here, not from the date and the amount. */}
-        <div className="grid grid-cols-[minmax(6rem,11rem)]">
+            room from here, not from the date and the amount. The cap loosens
+            where the list has the room to spare. */}
+        <div className="grid grid-cols-[minmax(6rem,11rem)] justify-items-start @min-[1680px]/bills:grid-cols-[minmax(6rem,15rem)]">
           <ScheduledAccountMarker
             account={transaction.account}
             accountIcon={accountIcon}
@@ -791,7 +792,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
 
       {/* Category */}
       <td className={`${cellPadding} ${BILLS_COLUMN_CLASS.category}`}>
-        <div className="grid grid-cols-[minmax(7rem,12rem)]">
+        <div className="grid grid-cols-[minmax(7rem,12rem)] justify-items-start @min-[1680px]/bills:grid-cols-[minmax(7rem,15rem)]">
           <ScheduledCategoryMarker
             transaction={transaction}
             badgePadding={badgePadding}
