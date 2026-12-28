@@ -111,6 +111,8 @@ describe("the Money Plus regression file against Money's own reports", () => {
     )?.key as string;
   const importedBalance = (account: string) =>
     parsed.expectedBalances.get(accountKey(account));
+  const registerBalance = (account: string) =>
+    parsed.fileBalances?.get(accountKey(account));
 
   it("reads every dated row of both reports", () => {
     expect([register.length, reported.length]).toEqual([108, 133]);
@@ -127,10 +129,11 @@ describe("the Money Plus regression file against Money's own reports", () => {
     [usd1, 42262.78],
     ["TESTE Invest USD 2 (Cash)", 30004],
   ])("ends %s at Money's %d", (account, total) => {
-    expect([moneyTotal(account), importedBalance(account)]).toEqual([
-      total,
-      total,
-    ]);
+    expect([
+      moneyTotal(account),
+      registerBalance(account),
+      importedBalance(account),
+    ]).toEqual([total, total, total]);
   });
 
   it("imports every investment row as Money's activity and quantity", () => {
@@ -167,11 +170,11 @@ describe("the Money Plus regression file against Money's own reports", () => {
   });
 
   // Four shorts are open in Money's lots, on the sell side. TSTO* has no lot at
-  // all, so it is held against its own replay (issue #3351).
+  // all, so it is held against Money's trade rows (issues #3351, #3350).
   it("agrees with Money's open lots on every holding, short ones included", () => {
     expect(
       parsed.holdingChecks
-        .filter((check) => check.lotQuantity < 0)
+        .filter((check) => (check.lotQuantity ?? 0) < 0)
         .map((check) => [check.symbol, check.lotQuantity]),
     ).toEqual([
       ["TSTA*", -110.83],

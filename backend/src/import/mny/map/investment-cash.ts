@@ -12,7 +12,10 @@ import {
   MnyImportedTrade,
   MnyInvestmentCashSource,
 } from "../model/mny-import-model";
+import { decodeReference } from "../model/mny-model";
 import { MnyWarning } from "../model/mny-warnings";
+import { MnyTransactionData } from "../tables/read-transactions";
+import { indexTransfers } from "./map-transfers";
 
 /**
  * Where a trade's cash row comes from, decided once for every surface that
@@ -155,6 +158,17 @@ export function tradesByHandle(
     });
   }
   return trades;
+}
+
+/** `TRN.htrn` -> the security-to-account rate its trade was converted at. */
+export function tradeRatesByHandle(
+  investments: MappedInvestments,
+): ReadonlyMap<number, number> {
+  return new Map(
+    investments.transactions.flatMap(({ handle, exchangeRate }) =>
+      handle === null ? [] : [[handle, exchangeRate] as const],
+    ),
+  );
 }
 
 /**
@@ -349,4 +363,74 @@ export function reconcileEmbeddedAccruedInterest(
     ],
     transactions: kept,
   };
+}
+
+/**
+ * Names each trade whose cash Money moved through an account the user left out.
+ *
+ * With no banking row to adopt, the trade writes its cash in the investment
+ * account's own cash, where Money's register has no such row. The balance check
+ * flags that account; these say why, so the reader can import the other account.
+ */
+export function excludedCashAccountWarnings(
+  investments: MappedInvestments,
+  transactions: MnyTransactionData,
+  accountKeyByHandle: ReadonlyMap<number, string>,
+): MnyWarning[] {
+  const { partnerByHandle } = indexTransfers(
+    transactions.transfers,
+    transactions.transactions,
+  );
+  const byHandle = new Map(
+    transactions.transactions.map((row) => [row.handle, row]),
+  );
+  const parentOf = new Map(
+    transactions.splits.map(({ child, parent }) => [child, parent]),
+  );
+  // A synthesized leg writes the cash of the row it stands for, which is one row
+  // in Money however many legs it became: their sum is what that row moved.
+  const cashTrades = new Map<number, MappedInvestmentTransaction>();
+  for (const trade of investments.transactions) {
+    const handle = trade.handle ?? trade.sourceHandle ?? null;
+    if (
+      handle === null ||
+      trade.status === TransactionStatus.VOID ||
+      !investmentWritesOwnCashRow(trade)
+    ) {
+      continue;
+    }
+    const cashAmount = roundMoney(
+      (cashTrades.get(handle)?.cashAmount ?? 0) + trade.cashAmount,
+    );
+    cashTrades.set(handle, { ...trade, cashAmount });
+  }
+  return [...cashTrades].flatMap(([handle, trade]): MnyWarning[] => {
+    const partner = partnerByHandle.get(handle);
+    // A split leg may carry no account; its parent's is the one that paid.
+    const account =
+      partner === undefined
+        ? null
+        : (byHandle.get(partner)?.account ??
+          byHandle.get(parentOf.get(partner) ?? null)?.account ??
+          null);
+    if (account === null || accountKeyByHandle.has(account)) {
+      return [];
+    }
+    return [
+      {
+        code: "tradeCashAcrossExcludedAccount",
+        subject: `htrn=${handle}`,
+        detail: `hacct=${account}`,
+        row: {
+          handle,
+          accountKey: trade.accountKey,
+          date: trade.transactionDate,
+          amount: trade.cashAmount,
+          payeeHandle: trade.payeeHandle,
+          reference: decodeReference(byHandle.get(handle)?.reference ?? null),
+          memo: trade.description,
+        },
+      },
+    ];
+  });
 }

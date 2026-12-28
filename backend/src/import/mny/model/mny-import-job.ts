@@ -53,7 +53,10 @@ export interface MnyAccountVerification {
   readonly accountType: string;
   /** Null when the account was skipped or failed to create. */
   readonly accountId: string | null;
-  /** Final balance computed from the Money file by the parser. */
+  /**
+   * The source file's own final balance: Money's register, or KMyMoney's
+   * splits. Never a total of the rows the import wrote.
+   */
   readonly expectedBalance: number;
   /** Balance Monize holds after the import. */
   readonly importedBalance: number;
@@ -63,40 +66,46 @@ export interface MnyAccountVerification {
   /** True when `delta` is within the reconciliation tolerance. */
   readonly matches: boolean;
   /**
-   * KMyMoney only: what the import's own rows sum to; `expectedBalance` is then
-   * the file's figure. Absent means the Money behaviour.
+   * What the import's own rows sum to. Beside `expectedBalance`, it says
+   * whether a difference came from reading the file or from writing it. Absent
+   * on a report saved before issue #3350, whose `expectedBalance` was this sum.
    */
   readonly mappedBalance?: number;
   /**
-   * KMyMoney only: true when `mappedBalance` differs from `expectedBalance`
-   * at the account's own decimal places, so the report need not guess a
-   * tolerance of its own.
+   * True when `mappedBalance` differs from `expectedBalance` (KMyMoney: at the
+   * account's own decimal places; Money: by more than `BALANCE_TOLERANCE`), so
+   * the report need not guess a tolerance of its own.
    */
   readonly mappedDiffers?: boolean;
-  /** KMyMoney only: the account's currency, which the report formats it in. */
+  /** The account's currency, which the report formats it in. */
   readonly currencyCode?: string;
 }
 
 /**
  * One holding's line in the verification report.
  *
- * Three independent readings of the same position: what Money's open tax lots
- * say, what replaying the mapped actions produces, and what Monize actually
+ * Three readings of the same position: what Money's open tax lots say (or its
+ * trade rows, for a security it keeps no lots for), what replaying the mapped actions produces, and what Monize actually
  * holds once `HoldingsService` has rebuilt from the imported rows. The lots are
  * the authority -- they are the record Money itself reconciles against.
  */
 export interface MnyHoldingVerification {
   readonly accountName: string;
   readonly symbol: string;
-  /** The file's own share count: Money's open lots, or KMyMoney's replay. */
-  readonly lotQuantity: number;
+  /**
+   * The file's own share count (`MnyHoldingCheck.lotQuantity`); null when the
+   * import could not read every row that moves it.
+   */
+  readonly lotQuantity: number | null;
   /** Shares the mapper's own action replay produces. */
   readonly replayQuantity: number;
   /** Shares Monize holds after the import. */
   readonly importedQuantity: number;
-  /** `importedQuantity - lotQuantity`. */
-  readonly delta: number;
+  /** `importedQuantity - lotQuantity`; null when `lotQuantity` is. */
+  readonly delta: number | null;
   readonly matches: boolean;
+  /** The rows that make `lotQuantity` null; absent when there are none. */
+  readonly unreadRows?: number;
 }
 
 /** What the import created, and whether the result reconciles. */
@@ -185,7 +194,7 @@ export interface MnyImportResult {
   /** True when the wizard's wipe option ran the delete-my-data pre-step. */
   readonly existingDataRemoved: boolean;
   readonly verification: readonly MnyAccountVerification[];
-  /** Empty when the file has no `LOT` table or the import created no holdings. */
+  /** Empty when the file holds no position and the import created none. */
   readonly holdings: readonly MnyHoldingVerification[];
   readonly warnings: readonly MnyWarningSummary[];
 }

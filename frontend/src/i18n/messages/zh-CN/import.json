@@ -544,6 +544,7 @@
     "allMatch": "全部 {count} 个账户均已核对一致：每个余额都与根据 Money 文件计算的结果相同。",
     "someDiffer": "{count} 个账户与根据 Money 文件计算的余额不一致。下面标记的行显示了差额。",
     "someHoldingsDiffer": "所有余额都已核对一致，但{count, plural, other {# 项持仓}}与 Money 文件记录的股数不符。下面标记的行显示了差额。",
+    "rowsNotImported": "文件中有 {count, plural, other {# 笔交易}}未导入，因此本次导入不完整。具体是哪些请见下方说明。",
     "counts": {
       "accounts": "账户",
       "transactions": "交易",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "已按您的要求，在本次导入前删除了原有数据。",
     "verificationHeading": "余额校验",
+    "verificationExplainer": "文件中的数字是 Money 中每个账户自身登记簿的余额，与 Monize 导入的行分开累加。",
     "holdingsHeading": "持仓核对",
-    "holdingsExplainer": "Monize 当前持有的股数，与 Money 文件记录的未平仓税务批次对照。Money 自身就以这些批次核对，因此它们是可信的数字。",
+    "holdingsExplainer": "Monize 当前持有的股数，与 Money 文件记录的未平仓税务批次对照。Money 自身就以这些批次核对，因此它们是可信的数字。对于 Money 不保留批次的证券（例如定期存单或货币市场基金），则改为与文件中的交易对照。",
     "table": {
       "account": "账户",
       "security": "证券",
@@ -571,7 +573,8 @@
       "lotShares": "Money 中的股数",
       "importedShares": "Monize 中的股数",
       "delta": "差额",
-      "check": "待核对"
+      "check": "待核对",
+      "unreadTrades": "未知：{count, plural, other {# 笔交易}}无法读取"
     },
     "warningsHeading": "关于本次导入的说明",
     "downloadReport": "下载报告",
@@ -594,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# 条拆分明细}}没有对应的父交易，已跳过。",
     "splitSumMismatch": "{count, plural, other {# 笔拆分}}的明细金额与交易总额不符，已保留 Money 自身的金额。",
     "transferAcrossExcludedAccount": "{count, plural, other {# 笔转账}}指向被您排除的账户，已按普通交易导入。",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# 笔投资交易}}的现金经由被您排除的账户流动。这些现金改为记入投资账户自身的现金，因此该余额与 Money 不同。若要避免这种情况，请一并导入另一个账户。",
     "balanceMismatch": "{count, plural, other {# 个账户}}的最终余额与 Money 文件不一致。",
     "duplicateSecuritySymbol": "{count, plural, other {# 只证券}}与另一只共用代码；为保持区分，后出现的已重命名。",
     "generatedSecuritySymbol": "{count, plural, other {# 只证券}}在 Money 中没有代码，因此生成了占位代码，并保持价格更新为关闭。",
@@ -639,7 +643,8 @@
       "payee": "收款人",
       "amount": "金额",
       "problem": "问题"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# 个账户}}最终的余额将与根据文件计算的余额不同。在查明原因之前请不要导入。"
   },
   "mnyErrors": {
     "mnyImportFailed": "导入过程中出现问题。没有保存任何内容 -- 您可以重试。",

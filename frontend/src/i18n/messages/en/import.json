@@ -544,6 +544,7 @@
     "allMatch": "All {count} accounts reconcile: every balance matches the one computed from your Money file.",
     "someDiffer": "{count} accounts do not match the balance computed from your Money file. The rows marked below show the difference.",
     "someHoldingsDiffer": "Every balance reconciles, but {count, plural, one {# holding does} other {# holdings do}} not match the shares recorded in your Money file. The rows marked below show the difference.",
+    "rowsNotImported": "{count, plural, one {# transaction in the file was} other {# transactions in the file were}} not imported, so this import is not complete. The notes below say which.",
     "counts": {
       "accounts": "Accounts",
       "transactions": "Transactions",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "Your existing data was removed before this import, as requested.",
     "verificationHeading": "Balance verification",
+    "verificationExplainer": "The file figure is the balance of each account's own register in Money, added up separately from the rows Monize imported.",
     "holdingsHeading": "Holdings verification",
-    "holdingsExplainer": "Shares Monize now holds, against the open tax lots your Money file records. Money reconciles against those lots itself, so they are the number to trust.",
+    "holdingsExplainer": "Shares Monize now holds, against the open tax lots your Money file records. Money reconciles against those lots itself, so they are the number to trust. A security Money keeps no lots for, such as a CD or a money market fund, is compared with the trades in the file instead.",
     "table": {
       "account": "Account",
       "security": "Security",
@@ -571,7 +573,8 @@
       "lotShares": "Shares in Money",
       "importedShares": "Shares in Monize",
       "delta": "Difference",
-      "check": "Check"
+      "check": "Check",
+      "unreadTrades": "Unknown: {count, plural, one {# trade} other {# trades}} could not be read"
     },
     "warningsHeading": "Notes about this import",
     "downloadReport": "Download report",
@@ -594,6 +597,7 @@
     "orphanedSplit": "{count, plural, one {# split leg} other {# split legs}} had no parent transaction and were skipped.",
     "splitSumMismatch": "{count, plural, one {# split} other {# splits}} had legs that do not add up to the transaction total; Money's own totals were kept.",
     "transferAcrossExcludedAccount": "{count, plural, one {# transfer} other {# transfers}} pointed at an account you left out and were imported as ordinary transactions.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, one {# investment transaction} other {# investment transactions}} moved cash through an account you left out. The cash was put in the investment account's own cash instead, so that balance differs from Money. Import the other account too to avoid this.",
     "balanceMismatch": "{count, plural, one {# account} other {# accounts}} ended with a balance that differs from the Money file.",
     "duplicateSecuritySymbol": "{count, plural, one {# security shares} other {# securities share}} a symbol with another; the later ones were renamed so they stay separate.",
     "generatedSecuritySymbol": "{count, plural, one {# security has} other {# securities have}} no symbol in Money, so a placeholder was generated and price updates left off.",
@@ -639,7 +643,8 @@
       "payee": "Payee",
       "amount": "Amount",
       "problem": "Problem"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, one {# account would end} other {# accounts would end}} with a balance that differs from the one computed from the file. Do not import until this is explained."
   },
   "mnyErrors": {
     "mnyImportFailed": "Something went wrong while importing. Nothing was saved -- you can try again.",

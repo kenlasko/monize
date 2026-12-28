@@ -302,6 +302,83 @@ describe('MnyVerificationReport', () => {
     });
   });
 
+  describe('what the comparison is with (issue #3350)', () => {
+    it('says the file figure is added up apart from the imported rows', () => {
+      render(<MnyVerificationReport {...defaultProps} />);
+
+      expect(
+        screen.getByText(/added up separately from the rows Monize imported/),
+      ).toBeInTheDocument();
+    });
+
+    it('is not an all-clear when rows of the file were not imported', () => {
+      const { container } = render(
+        <MnyVerificationReport
+          {...defaultProps}
+          result={result({
+            skipped: { ...result().skipped, transactions: 2 },
+          })}
+        />,
+      );
+
+      expect(screen.getByText(/All 1 accounts reconcile/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/2 transactions in the file were not imported/),
+      ).toBeInTheDocument();
+      expect(container.querySelector('.bg-green-50')).toBeNull();
+    });
+
+    it('shows what the imported rows sum to where that differs from the file', () => {
+      render(
+        <MnyVerificationReport
+          {...defaultProps}
+          result={result({
+            verification: [
+              line({
+                expectedBalance: 42262.78,
+                importedBalance: 42060.93,
+                mappedBalance: 42060.93,
+                mappedDiffers: true,
+                delta: -201.85,
+                matches: false,
+              }),
+            ],
+          })}
+        />,
+      );
+
+      expect(
+        screen.getByText('Import rows sum to $42,060.93'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('-$201.85')).toBeInTheDocument();
+    });
+
+    it('calls a share count unknown when a trade could not be read', () => {
+      render(
+        <MnyVerificationReport
+          {...defaultProps}
+          result={result({
+            holdings: [
+              holding({
+                lotQuantity: null,
+                importedQuantity: 1062.28,
+                delta: null,
+                matches: false,
+                unreadRows: 1,
+              }),
+            ],
+          })}
+        />,
+      );
+
+      expect(
+        screen.getByText('Unknown: 1 trade could not be read'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('1,062.28')).toBeInTheDocument();
+      expect(screen.queryByText('0')).toBeNull();
+    });
+  });
+
   describe('report download', () => {
     const createObjectURL = vi.fn(() => 'blob:report');
     const revokeObjectURL = vi.fn();

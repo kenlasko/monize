@@ -642,6 +642,8 @@ Cash legs use `TRN.amt` in the account currency. Holdings come only from
 LOT-derived open-lot positions (a lot with an empty `htrnSell` counts as plus `qty`; one with an
 `htrnSell` but an empty `htrnBuy` is an open short and counts as minus `qty`) and its
 action-replay positions are compared and any disagreement becomes a verification-report warning.
+A security with no lot at all is compared with Money's own trade rows, and every account's balance
+with Money's own register, never with a total of the mapped rows (INV-IMPORT-008).
 Foreign-currency cost basis differences (Money stores base-currency values at historical rates)
 surface as warnings — documented v1 limitation.
 

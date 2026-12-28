@@ -46,6 +46,12 @@ export const MNY_WARNING_CODES = [
    * row imports as an ordinary transaction rather than half a transfer.
    */
   "transferAcrossExcludedAccount",
+  /**
+   * A trade whose cash Money moved through an account the user left out. The
+   * import puts that cash in the investment account's own cash, which then
+   * differs from Money's register; this names the reason (issue #3350).
+   */
+  "tradeCashAcrossExcludedAccount",
   /** The account's file-computed final balance and its imported balance differ. */
   "balanceMismatch",
   /**
@@ -273,7 +279,10 @@ export const MNY_WARNING_CODES = [
   "unparsableNumber",
   /** An auto-calculate sentinel appeared in a posted split and was read as zero. */
   "autoCalcInPostedSplit",
-  /** An account's imported rows sum to something other than the file's own balance. */
+  /**
+   * An account's imported rows sum to something other than the file's own
+   * balance: Money's register (`moneyRegisterBalances`) or KMyMoney's splits.
+   */
   "mappedBalanceDiffers",
   /** A holding's imported share count differs from KMyMoney's own replay. */
   "holdingsReplayDiffers",

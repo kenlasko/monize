@@ -544,6 +544,7 @@
     "allMatch": "Semua {count} akun cocok: setiap saldo sama dengan yang dihitung dari berkas Money Anda.",
     "someDiffer": "{count} akun tidak cocok dengan saldo yang dihitung dari berkas Money Anda. Baris yang ditandai di bawah menunjukkan selisihnya.",
     "someHoldingsDiffer": "Semua saldo cocok, tetapi {count, plural, other {# kepemilikan}} tidak sesuai dengan jumlah lembar yang tercatat di berkas Money Anda. Baris yang ditandai di bawah menunjukkan selisihnya.",
+    "rowsNotImported": "{count, plural, other {# transaksi}} di berkas tidak diimpor, jadi impor ini belum lengkap. Catatan di bawah menyebutkan yang mana.",
     "counts": {
       "accounts": "Akun",
       "transactions": "Transaksi",
@@ -560,8 +561,9 @@
     },
     "existingDataRemoved": "Data Anda yang ada dihapus sebelum impor ini, sesuai permintaan.",
     "verificationHeading": "Verifikasi saldo",
+    "verificationExplainer": "Angka dari berkas adalah saldo register setiap akun di Money, dijumlahkan terpisah dari baris yang diimpor Monize.",
     "holdingsHeading": "Verifikasi kepemilikan",
-    "holdingsExplainer": "Lembar yang kini dipegang Monize, dibandingkan lot pajak terbuka yang dicatat berkas Money Anda. Money sendiri merekonsiliasi terhadap lot tersebut, jadi itulah angka yang dapat dipercaya.",
+    "holdingsExplainer": "Lembar yang kini dipegang Monize, dibandingkan lot pajak terbuka yang dicatat berkas Money Anda. Money sendiri merekonsiliasi terhadap lot tersebut, jadi itulah angka yang dapat dipercaya. Sekuritas yang lotnya tidak dicatat Money, seperti sertifikat deposito atau reksa dana pasar uang, dibandingkan dengan transaksi di berkas.",
     "table": {
       "account": "Akun",
       "security": "Sekuritas",
@@ -571,7 +573,8 @@
       "lotShares": "Lembar di Money",
       "importedShares": "Lembar di Monize",
       "delta": "Selisih",
-      "check": "Periksa"
+      "check": "Periksa",
+      "unreadTrades": "Tidak diketahui: {count, plural, other {# transaksi}} tidak dapat dibaca"
     },
     "warningsHeading": "Catatan tentang impor ini",
     "downloadReport": "Unduh laporan",
@@ -594,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# baris pemecahan}} tidak memiliki transaksi induk dan dilewati.",
     "splitSumMismatch": "{count, plural, other {# pemecahan}} memiliki baris yang jumlahnya tidak sama dengan total transaksi; total dari Money dipertahankan.",
     "transferAcrossExcludedAccount": "{count, plural, other {# transfer}} menunjuk ke akun yang Anda kecualikan dan diimpor sebagai transaksi biasa.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# transaksi investasi}} memindahkan uang tunai melalui akun yang Anda kecualikan. Uang tunai itu dicatat di kas akun investasi itu sendiri, sehingga saldonya berbeda dari Money. Impor juga akun lainnya untuk menghindari hal ini.",
     "balanceMismatch": "{count, plural, other {# akun}} berakhir dengan saldo yang berbeda dari berkas Money.",
     "duplicateSecuritySymbol": "{count, plural, other {# efek}} berbagi simbol dengan efek lain; yang berikutnya diganti namanya agar tetap terpisah.",
     "generatedSecuritySymbol": "{count, plural, other {# efek}} tidak memiliki simbol di Money, jadi simbol sementara dibuat dan pembaruan harga dibiarkan mati.",
@@ -639,7 +643,8 @@
       "payee": "Penerima",
       "amount": "Jumlah",
       "problem": "Masalah"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# akun}} akan berakhir dengan saldo yang berbeda dari yang dihitung dari berkas. Jangan impor sebelum hal ini dijelaskan."
   },
   "mnyErrors": {
     "mnyImportFailed": "Terjadi kesalahan saat mengimpor. Tidak ada yang disimpan -- Anda dapat mencoba lagi.",

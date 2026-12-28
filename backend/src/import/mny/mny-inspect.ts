@@ -40,11 +40,17 @@ import {
   applyInvestmentCashSources,
   referencedTradeTags,
   reconcileEmbeddedAccruedInterest,
+  tradeRatesByHandle,
   tradesByHandle,
 } from "./map/investment-cash";
 import { mapBills } from "./map/map-bills";
 import { mapLoans } from "./map/map-loans";
 import { crossCheckHoldings } from "./map/check-holdings";
+import {
+  moneyRegisterBalances,
+  moneyTradePositions,
+} from "./map/money-file-figures";
+import { balanceMatches } from "./model/mny-import-job";
 import { todayYMD } from "../../common/date-utils";
 import { computeExpectedBalances } from "./mny-parser.service";
 import { DEFAULT_MNY_IMPORT_OPTIONS } from "./model/mny-import-options";
@@ -243,6 +249,12 @@ export function mappingSummary(tables: MnyTables): string[] {
   const holdings = crossCheckHoldings({
     transactions: investments.transactions,
     lots: tables.investments.lots,
+    tradePositions: moneyTradePositions({
+      transactions: tables.transactions,
+      details: tables.investments.investmentDetails,
+      accountKeyByHandle: accounts.keyByHandle,
+      rateByHandle: tradeRatesByHandle(mappedInvestments),
+    }),
     accounts,
     securities,
   });
@@ -270,6 +282,14 @@ export function mappingSummary(tables: MnyTables): string[] {
     asOf,
     investments,
   );
+
+  // Money's own register, which no mapped row contributes to.
+  const register = moneyRegisterBalances({
+    moneyAccounts: tables.reference.accounts,
+    transactions: tables.transactions,
+    identity: accounts,
+    asOf,
+  });
 
   // `BILL.st` has never been observed in a fixture (open question 12.3): the
   // distribution over a real file is the evidence that pins its semantics.
@@ -315,7 +335,7 @@ export function mappingSummary(tables: MnyTables): string[] {
     `  investments:     ${investments.transactions.length} (${investments.transfersPaired} share transfers paired, ${investments.skipped} skipped)`,
     `  tags:            ${tags.tags.length} from classifications (${tags.skipped} items unreferenced)${tags.tags.length > 0 ? `: ${tags.tags.map((tag) => tag.name).join(", ")}` : ""}`,
     "",
-    "  account                                    ccy   txns        opening          final",
+    "  account                                    ccy   txns        opening          final       in Money",
     ...accounts.accounts.map((account) =>
       [
         `  ${account.name.slice(0, 40).padEnd(40)}`,
@@ -323,18 +343,24 @@ export function mappingSummary(tables: MnyTables): string[] {
         String(counts.get(account.key) ?? 0).padStart(5),
         account.openingBalance.toFixed(2).padStart(15),
         (balances.get(account.key) ?? 0).toFixed(2).padStart(15),
+        (register.get(account.key) ?? 0).toFixed(2).padStart(15),
+        balanceMatches(
+          (balances.get(account.key) ?? 0) - (register.get(account.key) ?? 0),
+        )
+          ? "ok"
+          : "MISMATCH",
       ].join(" "),
     ),
     ...(holdings.checks.length > 0
       ? [
           "",
-          "  holdings (open lots vs action replay):",
-          "  account                        symbol            lots          replay  ",
+          "  holdings (open lots or trade rows vs action replay):",
+          "  account                        symbol            file          replay  ",
           ...holdings.checks.map((check) =>
             [
               `  ${(nameByKey.get(check.accountKey) ?? check.accountKey).slice(0, 28).padEnd(28)}`,
               check.symbol.padEnd(10),
-              check.lotQuantity.toFixed(4).padStart(15),
+              (check.lotQuantity?.toFixed(4) ?? "unknown").padStart(15),
               check.replayQuantity.toFixed(4).padStart(15),
               check.matches ? "  ok" : "  MISMATCH",
             ].join(" "),

@@ -51,7 +51,7 @@ export function MnyVerificationReport({
   const { formatQuantity, formatCurrency, formatNumber } = useNumberFormat();
   const { formatDate } = useDateFormat();
 
-  // A KMyMoney account carries its own currency; Money's report is in the file's base currency.
+  // Each account's own currency; a report saved before it was sent has only the file's base currency.
   const lineCurrency = (line: MnyAccountVerification) =>
     line.currencyCode ?? currencyCode;
 
@@ -61,6 +61,12 @@ export function MnyVerificationReport({
     mismatches.length === 0 &&
     holdingMismatches.length === 0 &&
     result.verification.length > 0;
+  // Rows of the file that were left out: the figures can all agree and the
+  // import still be incomplete (issue #3350).
+  const rowsNotImported = format.copy.completeRowsNotImported
+    ? result.skipped.transactions
+    : 0;
+  const verified = allMatch && rowsNotImported === 0;
 
   const downloadReport = () => {
     const blob = new Blob([JSON.stringify(result, null, 2)], {
@@ -78,14 +84,14 @@ export function MnyVerificationReport({
     <div className="max-w-4xl mx-auto">
       <div
         className={`rounded-lg border p-4 mb-6 ${
-          allMatch
+          verified
             ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
             : 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800'
         }`}
       >
         <h2
           className={`text-lg font-semibold ${
-            allMatch
+            verified
               ? 'text-green-800 dark:text-green-300'
               : 'text-amber-800 dark:text-amber-300'
           }`}
@@ -94,7 +100,7 @@ export function MnyVerificationReport({
         </h2>
         <p
           className={`mt-1 text-sm ${
-            allMatch
+            verified
               ? 'text-green-700 dark:text-green-300'
               : 'text-amber-800 dark:text-amber-300'
           }`}
@@ -107,6 +113,11 @@ export function MnyVerificationReport({
                   count: holdingMismatches.length,
                 })}
         </p>
+        {format.copy.completeRowsNotImported && rowsNotImported > 0 && (
+          <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">
+            {t(format.copy.completeRowsNotImported, { count: rowsNotImported })}
+          </p>
+        )}
       </div>
 
       {/* What was created */}
@@ -213,6 +224,11 @@ export function MnyVerificationReport({
         <h3 className="text-sm font-semibold text-foreground mb-2">
           {t('mnyComplete.verificationHeading')}
         </h3>
+        {format.copy.completeVerificationExplainer && (
+          <p className="text-xs text-muted-foreground mb-2">
+            {t(format.copy.completeVerificationExplainer)}
+          </p>
+        )}
         {format.copy.completeAsOf && result.fileAsOf && (
           <p className="text-xs text-muted-foreground mb-2">
             {t(format.copy.completeAsOf, { date: formatDate(result.fileAsOf) })}
@@ -266,7 +282,7 @@ export function MnyVerificationReport({
                   </td>
                   <td className="px-3 py-2 text-right text-muted-foreground">
                     {formatCurrency(line.expectedBalance, lineCurrency(line))}
-                    {/* KMyMoney only: what the import's own rows sum to, shown where the backend found it differs from the file's figure. */}
+                    {/* What the import's own rows sum to, shown where the backend found it differs from the file's figure. */}
                     {line.mappedDiffers === true &&
                       line.mappedBalance !== undefined && (
                         <span className="block text-xs text-amber-700 dark:text-amber-400">
@@ -301,7 +317,8 @@ export function MnyVerificationReport({
       {/*
         Per-holding reconciliation. Money's open tax lots are the authority --
         they are the record Money itself reconciles against -- so the delta is
-        measured from them, and the replay column shows whether a disagreement
+        measured from them, or from Money's trade rows where it keeps no lots,
+        and the replay column shows whether a disagreement
         came from reading the file or from writing it.
       */}
       {result.holdings.length > 0 && (
@@ -348,7 +365,11 @@ export function MnyVerificationReport({
                       )}
                     </td>
                     <td className="px-3 py-2 text-right text-muted-foreground">
-                      {formatQuantity(line.lotQuantity)}
+                      {line.lotQuantity === null
+                        ? t('mnyComplete.table.unreadTrades', {
+                            count: line.unreadRows ?? 0,
+                          })
+                        : formatQuantity(line.lotQuantity)}
                     </td>
                     <td className="px-3 py-2 text-right text-foreground">
                       {formatQuantity(line.importedQuantity)}
@@ -360,7 +381,7 @@ export function MnyVerificationReport({
                           : 'text-amber-700 dark:text-amber-400'
                       }`}
                     >
-                      {formatQuantity(line.delta)}
+                      {line.delta === null ? '-' : formatQuantity(line.delta)}
                     </td>
                   </tr>
                 ))}
