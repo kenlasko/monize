@@ -67,6 +67,15 @@ export function initdbArgs(input: {
   ];
 }
 
+/** The `wal_sync_method` that empties the drive's cache, where the default may not. */
+const FULL_FLUSH: Partial<Record<NodeJS.Platform, string>> = {
+  // F_FULLFSYNC, for data files as well as the log.
+  darwin: "fsync_writethrough",
+  // FlushFileBuffers, which data files already get. `fdatasync` would do too,
+  // but only on NTFS.
+  win32: "fsync",
+};
+
 /**
  * Server settings fixed on the command line, where they outrank
  * `postgresql.conf` and `ALTER SYSTEM`, so the settings in force are the ones
@@ -83,12 +92,12 @@ export function initdbArgs(input: {
  * - `log_checkpoints=off`: on by default since PostgreSQL 15, it appends a
  *   line every few minutes to a log file nothing rotates.
  *
- * - `wal_sync_method=fsync_writethrough`, macOS with `fullFlush` only: there
- *   the default flush leaves writes in the drive's own cache, which may keep a
- *   later write and lose an earlier one when power goes. The next start then
- *   finds a clean shutdown in `pg_control` whose checkpoint is not in the
- *   write-ahead log, and refuses ("could not locate a valid checkpoint
- *   record"). This method empties the cache, for data files as well as the log.
+ * - `wal_sync_method`, macOS and Windows with `fullFlush` only: there the
+ *   default flush of the write-ahead log can leave writes in the drive's own
+ *   cache, which may keep a later write and lose an earlier one when power
+ *   goes. The next start then finds a clean shutdown in `pg_control` whose
+ *   checkpoint is not in the log, and refuses ("could not locate a valid
+ *   checkpoint record"). `FULL_FLUSH` names the method that empties the cache.
  *
  * The other durability settings (`fsync`, `synchronous_commit`,
  * `full_page_writes`) are deliberately left at their defaults.
@@ -98,6 +107,7 @@ export function serverSettings(
   platform: NodeJS.Platform,
   fullFlush = true,
 ): readonly string[] {
+  const flush = fullFlush ? FULL_FLUSH[platform] : undefined;
   return [
     "listen_addresses=127.0.0.1",
     `port=${port}`,
@@ -105,9 +115,7 @@ export function serverSettings(
     "timezone=UTC",
     "log_timezone=UTC",
     "log_checkpoints=off",
-    ...(platform === "darwin" && fullFlush
-      ? ["wal_sync_method=fsync_writethrough"]
-      : []),
+    ...(flush === undefined ? [] : [`wal_sync_method=${flush}`]),
   ];
 }
 

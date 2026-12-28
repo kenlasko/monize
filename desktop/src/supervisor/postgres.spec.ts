@@ -162,7 +162,7 @@ describe("createPostgresRunner: first run", () => {
       "-l",
       `${home}\\logs\\postgres.log`,
       "-o",
-      SETTINGS,
+      `${SETTINGS} -c wal_sync_method=fsync`,
     ]);
   });
 });

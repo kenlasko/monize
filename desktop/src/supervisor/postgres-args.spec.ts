@@ -26,14 +26,22 @@ describe("serverSettings", () => {
     expect(settings).toContain("unix_socket_directories=");
   });
 
-  it("asks macOS alone to empty the drive's cache, unless the drive cannot", () => {
-    const setting = "wal_sync_method=fsync_writethrough";
-    expect(serverSettings(5433, "darwin")).toContain(setting);
-    expect(serverSettings(5433, "darwin", false)).not.toContain(setting);
-    // Neither server knows the value, and would refuse to start.
-    expect(serverSettings(5433, "win32")).not.toContain(setting);
-    expect(serverSettings(5433, "linux")).not.toContain(setting);
-  });
+  // Each server refuses to start on a value it does not know, and only the
+  // one for macOS knows fsync_writethrough.
+  it.each([
+    ["darwin", true, ["wal_sync_method=fsync_writethrough"]],
+    ["darwin", false, []],
+    ["win32", true, ["wal_sync_method=fsync"]],
+    ["linux", true, []],
+  ] as const)(
+    "empties the drive's cache on %s (full flush: %s)",
+    (platform, fullFlush, expected) => {
+      const flush = serverSettings(5433, platform, fullFlush).filter(
+        (setting) => setting.startsWith("wal_sync_method"),
+      );
+      expect(flush).toEqual(expected);
+    },
+  );
 
   it("leaves every other durability setting at its default", () => {
     const names = serverSettings(5433, "darwin").map(
