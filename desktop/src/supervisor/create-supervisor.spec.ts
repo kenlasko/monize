@@ -132,7 +132,13 @@ describe("createSupervisor", () => {
     expect(spawner.processes).toHaveLength(4);
     for (const spawned of spawner.processes) {
       expect(spawned.args.slice(0, 2)).toEqual(["--require", WINDOWS_PRELOAD]);
-      expect(spawned.options.stdio).toEqual(["pipe", "pipe", "pipe"]);
+      // Only the backend server can be asked anything (backend-channel.ts).
+      expect(spawned.options.stdio).toEqual([
+        "pipe",
+        "pipe",
+        "pipe",
+        ...(spawned.script === "dist/main.js" ? ["ipc"] : []),
+      ]);
     }
   });
 

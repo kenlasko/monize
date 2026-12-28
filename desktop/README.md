@@ -474,6 +474,21 @@ Install and first run:
       runs with row-level security in force, not as the database's owner.
 - [ ] Create an account and a transaction; trigger a manual backup from
       Settings; the file appears under `%LOCALAPPDATA%\Monize\backups`.
+- [ ] "Keep a copy of your data somewhere safe" opens after the recovery key
+      question. "Remind me later" brings it back on the next launch; "Don't
+      ask again" stops it.
+- [ ] Choosing a OneDrive folder there and saving puts an encrypted `.mzbe`
+      file under `Monize backups\<account id>` within a minute; it restores on
+      another Monize with the account's password. Monize's own data folder is
+      refused.
+- [ ] After a change, Quit shows "Backing up before Monize closes..." and the
+      copy is newer; without a change it closes at once. "Skip and quit" skips.
+- [ ] With the chosen drive unplugged and a change made, Quit says why the
+      backup did not work, and Quit without a backup closes. The tray says
+      "Backups need attention..." while a copy is waiting.
+- [ ] Shutting Windows down with Monize open is not held up by a backup; nor
+      is the installer upgrading a running Monize. On a Mac: Log Out and Shut
+      Down likewise.
 - [ ] Opening `monize://open/accounts` from Run (Win+R) brings the window to
       the Accounts page.
 - [ ] Closing the window leaves the tray icon; "Open in browser" works;
@@ -827,7 +842,7 @@ copies of some files back, can leave a cluster PostgreSQL refuses to open.
   lists what the server logs then. Such a start fails as `damaged`, and the
   splash offers Repair beside Retry.
 - **Repair** (`repair()` in `src/shell/controller.ts`) asks first, naming the
-  newest automatic backup (`src/backup-files.ts`), then renames `pgdata` to
+  newest automatic backup (`src/backup-feature.ts`), then renames `pgdata` to
   `pgdata.damaged-<time>` and starts with a new cluster. Nothing is deleted.
   The person signs up and restores the backup in the application, because an
   encrypted backup opens only with their password.
@@ -866,6 +881,35 @@ it. It is not packaged into the installer.
   restore, and the refusals (a running database, a destination inside the
   data folder, another account's backup). Never run against a real
   installation yet.
+
+## Backups to a chosen folder
+
+The server writes the automatic backups (into `backups`, on its schedule); the
+shell copies the finished files to a folder the person chose, asks for that
+folder, and has a backup made when Monize closes. The decisions are in
+`docs/future-plans/desktop-backup-folder.md`.
+
+- **The channel** (`src/supervisor/backend-channel.ts`, and
+  `backend/src/desktop-shell/` at the other end) is the backend child's own IPC
+  pipe. Nothing on the network can reach it, so it needs no token, and a server
+  started without the pipe never listens.
+  `src/supervisor/backend-channel.guard.spec.ts` holds the two ends equal.
+- **Copying** (`src/backup/backup-copier.ts`): encrypted, complete backups only;
+  each under a temporary name, compared by SHA-256, then renamed, so a sync
+  program never uploads half of one. Old copies go by the server's retention
+  counts, after the new ones are in place, and never because the local file is
+  gone. The chosen folder itself is never created: a drive that is not plugged
+  in must not turn into an ordinary folder on the system disk.
+- **What is remembered** is in `backup-copies.json` in the data folder
+  (`src/backup/backup-settings.ts`): the folder, whether to back up on exit,
+  "Don't ask again", what was copied, and a digest of each account's data at
+  its last backup, which is how "only if something changed" is known.
+- **On exit** (`src/shell/exit-backup.ts`): before the stack stops, for Quit and
+  for an update. Not for `--quit` from another launch (the installer), a
+  signal, a data folder move, or the system shutting down. It never blocks the
+  way out: Skip, a failure nobody answers, and a hung backup all end in a quit.
+- **Repair** offers the newest local backup, else a copy in the chosen folder
+  (`findAnyBackup` in `src/backup-feature.ts`).
 
 ## Moving the data folder
 

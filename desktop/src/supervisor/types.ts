@@ -1,4 +1,5 @@
 import { LogRecord, LogSource } from "../logger";
+import { BackendRequests } from "./backend-channel";
 
 /**
  * What the supervisor says to the shell around it (the splash, the tray, the
@@ -119,6 +120,8 @@ export interface Supervisor {
   readonly status: SupervisorStatus;
   /** Set once the `fatal` status has been reached. */
   readonly fatal: FatalFailure | null;
+  /** Asks the running backend for something over its private channel. */
+  readonly backend: BackendRequests;
   /**
    * Boot the stack. A boot in flight, or one that reached `ready`, is returned
    * as is: calling twice is one boot. After a `failed` boot it starts a new one

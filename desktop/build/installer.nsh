@@ -687,6 +687,7 @@ FunctionEnd
       RMDir /r "$0\tls"
       Delete "$0\moved-elsewhere.json"
       Delete "$0\recovery-reminder.json"
+      Delete "$0\backup-copies.json"
       Push "$0"
       Push "pgdata.damaged-"
       Call un.MonizeRemoveSetAside

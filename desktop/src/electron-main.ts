@@ -2,6 +2,7 @@ import {
   app,
   BrowserWindow,
   dialog,
+  powerMonitor,
   safeStorage,
   session,
   shell,
@@ -10,7 +11,12 @@ import { existsSync } from "fs";
 import { join, resolve } from "path";
 
 import { AppPaths } from "./app-paths";
-import { BackupFiles, findBackups } from "./backup-files";
+import {
+  BackupFeature,
+  createBackupFeature,
+  findAnyBackup,
+} from "./backup-feature";
+import { BackupFiles } from "./backup-files";
 import {
   confirmLanEnable,
   confirmMoveToApplications,
@@ -49,6 +55,7 @@ import { createRuntime, Runtime, stopLeftoverPostgres } from "./runtime";
 import { APP_ID } from "./shell/app-id";
 import { createShellController } from "./shell/controller";
 import { DEEP_LINK_SCHEME } from "./shell/deep-link";
+import { createExitBackup } from "./shell/exit-backup";
 import { iconPathFor } from "./shell/icon";
 import { runsFromTemporaryPlace } from "./shell/mac-app";
 import {
@@ -91,7 +98,9 @@ import {
  * second shell would otherwise find the first one's PostgreSQL, take it for
  * an orphan and stop it); then the splash, the runtime, the boot, the window.
  * Quitting holds `before-quit` until `supervisor.stop()` has resolved, and an
- * update installs only after the same stop (`shell/update-policy.ts`).
+ * update installs only after the same stop (`shell/update-policy.ts`). Either
+ * one makes a backup first when the person asked for that
+ * (`shell/exit-backup.ts`).
  */
 
 /** `dist/` when built, so `desktop/` is one level up. */
@@ -268,6 +277,7 @@ function run(located: LaunchPaths): void {
   let tray: TrayHandle | null = null;
   let windowMenus: WindowMenusHandle | null = null;
   let updates: UpdatePolicy | null = null;
+  let backups: BackupFeature | null = null;
   // Settled at launch: a login launch stays in the tray (shell/login-item.ts).
   const atLogin = startedAtLogin({
     argv: process.argv,
@@ -320,9 +330,9 @@ function run(located: LaunchPaths): void {
       canGoBack: () => move.canGoBack(),
       confirmRepair: async (runtime) => {
         const { backups: folder } = runtime.paths.data;
-        const backups = await findBackups(folder);
-        const confirmed = await confirmRepair(backups, folder);
-        if (confirmed) repair = { backups, aside: null };
+        const found = await findAnyBackup(runtime.paths.data);
+        const confirmed = await confirmRepair(found, folder);
+        if (confirmed) repair = { backups: found, aside: null };
         return confirmed;
       },
       repairFailed: (runtime, message) => {
@@ -354,20 +364,42 @@ function run(located: LaunchPaths): void {
     htmlPath: join(__dirname, "splash", "splash.html"),
     preloadPath: join(__dirname, "splash-preload.js"),
     iconPath,
-    onRetry: () => void controller.retry(),
+    onRetry: () => {
+      if (exitBackup.active) exitBackup.retry();
+      else void controller.retry();
+    },
     onRepair: () => void controller.repair(),
-    onQuit: () => app.quit(),
+    onQuit: () => {
+      if (exitBackup.active) exitBackup.skip();
+      else app.quit();
+    },
   });
+
+  const exitBackup = createExitBackup({
+    service: () => backups?.service ?? null,
+    ready: () => controller.runtime?.supervisor.status === "ready",
+    show: (view) => splash.show(view),
+    hide: () => splash.close(),
+    clock: systemClock,
+    log: (message) => controller.runtime?.logger.info(message),
+  });
+  /** Never rejects, as `controller.shutdown()` never does. */
+  const backUpThenStop = async (): Promise<void> => {
+    await exitBackup.run();
+    void backups?.service.stop();
+    await controller.shutdown();
+  };
 
   const gate = createQuitGate({
     // A data folder being copied is abandoned first, so the process never
     // ends in the middle of a file.
-    shutdown: () => move.cancelAndWait().then(() => controller.shutdown()),
+    shutdown: () => move.cancelAndWait().then(backUpThenStop),
     exit: (code) => app.exit(code),
     onBegin: () => {
       controller.runtime?.logger.info("Shell: quitting; stopping the stack.");
       notifications?.stop();
       windowMenus?.stop();
+      backups?.close();
       mainWindow?.hide();
     },
   });
@@ -376,7 +408,12 @@ function run(located: LaunchPaths): void {
     launch: located,
     window: () => mainWindow,
     showProgress: (progress) => splash.show(moveProgressView(progress)),
-    stopStack: () => controller.shutdown(),
+    // Its settings file is in the folder that is about to be copied.
+    stopStack: async () => {
+      const idle = backups?.service.stop();
+      await controller.shutdown();
+      await idle;
+    },
     isQuitting: () => gate.quitting,
     isUpdateBusy: () =>
       ["checking", "downloading", "installing"].includes(
@@ -387,6 +424,7 @@ function run(located: LaunchPaths): void {
       controller.runtime?.logger.info(
         "Shell: moving the data folder; stopping the stack first.",
       );
+      backups?.close();
       mainWindow?.hide();
       tray?.tray.destroy();
       tray = null;
@@ -436,11 +474,12 @@ function run(located: LaunchPaths): void {
       logger,
       logsDir: runtime.paths.data.logs,
       window: () => mainWindow,
-      stopStack: () => controller.shutdown(),
+      stopStack: backUpThenStop,
       isQuitting: () => gate.quitting,
       quit: () => app.quit(),
       beginInstall: () => {
         logger.info("Shell: installing an update; stopping the stack first.");
+        backups?.close();
         mainWindow?.hide();
       },
     });
@@ -473,6 +512,13 @@ function run(located: LaunchPaths): void {
       documentsDir: app.getPath("documents"),
       logger,
     });
+    const backupFeature = createBackupFeature({
+      runtime,
+      distDir: __dirname,
+      iconPath,
+      onAttention: () => refreshMenus(menuState()),
+    });
+    backups = backupFeature;
     let lanBusy = false;
     const lanState = (): LanTrayState => ({
       enabled: lan.enabled,
@@ -483,6 +529,7 @@ function run(located: LaunchPaths): void {
       update,
       loginItem: loginItemState(),
       lan: lanState(),
+      backupsNeedAttention: backupFeature.needsAttention,
     });
     const refreshMenus = (state: TrayState): void => {
       tray?.setState(state);
@@ -522,6 +569,7 @@ function run(located: LaunchPaths): void {
       "open-in-browser": () => void shell.openExternal(origin),
       "lan-access": () => void toggleLan(),
       "lan-setup": () => lanSetup.show(),
+      backups: () => backupFeature.show(),
       "view-logs": () => logViewer.show(),
       "show-logs": () => void openFolder(runtime.paths.data.logs, logger),
       "show-recovery-key": () =>
@@ -584,7 +632,11 @@ function run(located: LaunchPaths): void {
         (await warnSyncedFolder(window, dataDir, synced.service))
       ) {
         move.start();
+        return;
       }
+      // Not on top of a repair, which has just asked for the opposite: to
+      // bring a backup back.
+      if (repair === null && !gate.quitting) backupFeature.prompt();
     };
     window.once("show", () => {
       void showNotices().catch((error: unknown) =>
@@ -603,6 +655,8 @@ function run(located: LaunchPaths): void {
       if (!gate.quitting) {
         controller.runtime?.logger.info("Shell: another launch asked to quit.");
       }
+      // The installer or the uninstaller, which waits a limited time.
+      exitBackup.unattended();
       app.quit();
     } else if (action.kind === "deep-link") {
       controller.deepLink(action.raw);
@@ -623,12 +677,18 @@ function run(located: LaunchPaths): void {
     contents.on("will-attach-webview", (event) => event.preventDefault());
   });
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    process.on(signal, () => app.quit());
+    process.on(signal, () => {
+      exitBackup.unattended();
+      app.quit();
+    });
   }
   if (launch.deepLink !== null) controller.deepLink(launch.deepLink);
 
   void app.whenReady().then(async () => {
     if (await movedToApplications()) return;
+    powerMonitor.on("resume", () => backups?.service.resumed());
+    // The system is shutting down and gives a program seconds, not minutes.
+    powerMonitor.on("shutdown", () => exitBackup.unattended());
     // On Windows nothing else registers the scheme (the uninstaller removes
     // it). From a development run it would point the operating system at a
     // checkout, so only a packaged app registers.

@@ -51,6 +51,10 @@ export function fakeRuntime(movedPorts: readonly PortName[] = []): FakeRuntime {
   const supervisor: Supervisor = {
     status: "idle",
     fatal: null,
+    backend: {
+      request: () => Promise.reject(new Error("no backend in this spec")),
+      onBackupWritten: () => undefined,
+    },
     start: () => {
       calls.push("start");
       return new Promise((resolve) => starts.push(resolve));

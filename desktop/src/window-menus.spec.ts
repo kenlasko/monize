@@ -75,6 +75,7 @@ function idle(): TrayState {
     update: { kind: "idle" },
     loginItem: { enabled: false },
     lan: { enabled: false, running: false, busy: false },
+    backupsNeedAttention: false,
   };
 }
 
@@ -153,6 +154,7 @@ describe("createWindowMenus", () => {
       "lan-access",
       "lan-setup",
       "separator",
+      "backups",
       "view-logs",
       "show-logs",
       "show-recovery-key",
@@ -198,6 +200,7 @@ describe("createWindowMenus", () => {
       update: { kind: "downloaded", version: "1.22.0" },
       loginItem: { enabled: true },
       lan: { enabled: false, running: false, busy: false },
+      backupsNeedAttention: false,
     });
     const update = (items: MenuItemConstructorOptions[]) =>
       items.find((item) => item.id === "check-for-updates")?.label;

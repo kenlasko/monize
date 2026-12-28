@@ -7,6 +7,7 @@ import {
   runBackendOneShot,
   startBackendServer,
 } from "./backend";
+import { createBackendChannel } from "./backend-channel";
 import { ChildExit, ChildHandle, ChildLauncher } from "./child";
 import { Clock, systemClock } from "./clock";
 import { messageOf } from "./errors";
@@ -79,6 +80,7 @@ export function createBootSupervisor(deps: BootDeps): Supervisor {
   const clock = deps.clock ?? systemClock;
   const options = withDefaults(DEFAULT_BOOT_OPTIONS, deps.options);
   const lifetime = new AbortController();
+  const channel = createBackendChannel({ logger, clock });
   const statusListeners = new Set<(status: SupervisorStatus) => void>();
   const fatalListeners = new Set<(failure: FatalFailure) => void>();
   const slowStartListeners = new Set<(server: ServerName) => void>();
@@ -118,6 +120,7 @@ export function createBootSupervisor(deps: BootDeps): Supervisor {
       name === "backend"
         ? startBackendServer(deps.launch, deps.backend)
         : startFrontendServer(deps.launch, deps.frontend);
+    if (name === "backend") channel.connect(handle);
     servers.set(name, handle);
     return handle;
   }
@@ -336,6 +339,7 @@ export function createBootSupervisor(deps: BootDeps): Supervisor {
     get fatal() {
       return fatal;
     },
+    backend: channel,
     start() {
       if (stopping !== null) return Promise.resolve(CANCELLED);
       if (boot === null || retryable) {

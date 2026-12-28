@@ -18,6 +18,7 @@
     "dist",
     "src/splash/splash-page.ts",
     "src/log-viewer/log-viewer-page.ts",
-    "src/lan-setup/lan-setup-page.ts"
+    "src/lan-setup/lan-setup-page.ts",
+    "src/backup-window/backup-window-page.ts"
   ]
 }

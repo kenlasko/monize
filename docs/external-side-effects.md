@@ -387,6 +387,18 @@ in it:
   a taken key holding a different digest is recorded as `conflict` and alerted
   rather than resolved.
 
+### The desktop app's copies in a chosen folder
+
+Monize for Windows and macOS copies finished automatic backups to a folder the
+person chose, often one a cloud program syncs (`desktop/src/backup/`). The
+shell does it, not the server, and INV-BACKUP-002 and INV-BACKUP-003 hold for
+it by their own means: `copyBackups` takes only `.mzbe` files, and only ones
+the server has already published under a real name in the local folder. A copy
+is written under a temporary name, compared by SHA-256 and renamed. Unlike the
+off-machine destinations, old copies are removed, by the server's retention
+counts and only after the new ones are in place; the newest of each kind always
+stays, and a missing local file is never a reason to delete its copy.
+
 ## 4. Email
 
 `EmailService` is a thin `nodemailer` wrapper. It writes nothing to the

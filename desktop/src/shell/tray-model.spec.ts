@@ -17,10 +17,14 @@ describe("trayMenuModel", () => {
     update: UpdateState,
     loginItem: LoginItemState = { enabled: false },
     lan: LanTrayState = LAN_ON,
+    backupsNeedAttention = false,
   ) =>
-    trayMenuModel({ update, loginItem, lan }).flatMap((entry) =>
-      entry.type === "item" ? [entry] : [],
-    );
+    trayMenuModel({
+      update,
+      loginItem,
+      lan,
+      backupsNeedAttention,
+    }).flatMap((entry) => (entry.type === "item" ? [entry] : []));
   const updateEntry = (update: UpdateState) =>
     items(update).find((item) => item.id === "check-for-updates");
 
@@ -36,6 +40,7 @@ describe("trayMenuModel", () => {
       update: { kind: "idle" },
       loginItem: { enabled: false },
       lan: LAN_OFF,
+      backupsNeedAttention: false,
     }).map((entry) => (entry.type === "separator" ? "-" : entry.id));
     expect(layout).toEqual([
       "open",
@@ -44,6 +49,7 @@ describe("trayMenuModel", () => {
       "lan-access",
       "lan-setup",
       "-",
+      "backups",
       "view-logs",
       "show-logs",
       "show-recovery-key",
@@ -117,6 +123,7 @@ describe("trayMenuModel", () => {
       update: { kind: "idle" },
       loginItem: null,
       lan: LAN_OFF,
+      backupsNeedAttention: false,
     });
     const ids = model.flatMap((entry) =>
       entry.type === "item" ? [entry.id] : [],
@@ -170,6 +177,15 @@ describe("trayMenuModel", () => {
     }
   });
 
+  it("says on the Backups item when one of them did not work", () => {
+    const label = (attention: boolean) =>
+      items({ kind: "idle" }, null, LAN_OFF, attention).find(
+        (item) => item.id === "backups",
+      )?.label;
+    expect(label(false)).toBe(TEXT.backup.tray);
+    expect(label(true)).toBe(TEXT.backup.trayAttention);
+  });
+
   it("labels every item", () => {
     for (const item of items({ kind: "idle" })) {
       expect(item.label.length).toBeGreaterThan(0);
@@ -194,6 +210,7 @@ describe("windowMenuModel", () => {
     update: { kind: "downloaded", version: "1.22.0" },
     loginItem: { enabled: true },
     lan: { enabled: true, running: true, busy: false },
+    backupsNeedAttention: false,
   } as const;
 
   it("is the tray's menu without Open Monize, entry for entry", () => {

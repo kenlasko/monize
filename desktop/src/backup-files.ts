@@ -12,10 +12,28 @@ import { join } from "path";
  */
 
 const COMPLETE_BACKUP =
-  /^monize-backup-(?:(?:daily|weekly)-(\d{4}-\d{2}-\d{2})|monthly-(\d{2}-\d{2}))\.(?:json\.gz|mzbe)$/;
+  /^monize-backup-(?:(daily|weekly)-(\d{4}-\d{2}-\d{2})|(monthly)-(\d{2}-\d{2}))\.(json\.gz|mzbe)$/;
+
+/** The three kinds of complete backup, each with a retention count of its own. */
+export type BackupTier = "daily" | "weekly" | "monthly";
 
 /** Deeper than the backend's own folders, and a bound if a link loops. */
 const MAX_DEPTH = 5;
+
+export interface BackupName {
+  readonly tier: BackupTier;
+  /** The day it covers, as `YYYY-MM-DD`. */
+  readonly day: string;
+  /** Only a `.mzbe` file is encrypted. */
+  readonly encrypted: boolean;
+}
+
+export interface BackupFile extends BackupName {
+  readonly name: string;
+  readonly path: string;
+  /** The folder it is in, which the backend names after the account. */
+  readonly folder: string;
+}
 
 export interface BackupFiles {
   /** The full path of the newest complete backup. */
@@ -24,16 +42,25 @@ export interface BackupFiles {
   readonly users: number;
 }
 
-/** The day a backup covers, or null for a file that is not a complete one. */
-export function backupDay(name: string): string | null {
+/** Null for a file that is not a complete backup. */
+export function parseBackupName(name: string): BackupName | null {
   const match = COMPLETE_BACKUP.exec(name);
   if (match === null) return null;
-  return match[1] ?? `20${match[2]}-01`;
+  return {
+    tier: (match[1] ?? match[3]) as BackupTier,
+    day: match[2] ?? `20${match[4]}-01`,
+    encrypted: match[5] === "mzbe",
+  };
+}
+
+/** The day a backup covers, or null for a file that is not a complete one. */
+export function backupDay(name: string): string | null {
+  return parseBackupName(name)?.day ?? null;
 }
 
 /** Null when there is none, or the folder cannot be read. */
 export async function findBackups(folder: string): Promise<BackupFiles | null> {
-  const found = await scan(folder, 0);
+  const found = await listBackups(folder);
   if (found.length === 0) return null;
   const newest = found.reduce((best, one) => (one.day > best.day ? one : best));
   return {
@@ -42,24 +69,28 @@ export async function findBackups(folder: string): Promise<BackupFiles | null> {
   };
 }
 
-interface Found {
-  readonly folder: string;
-  readonly path: string;
-  readonly day: string;
+/** Every complete backup under a folder; what cannot be read is left out. */
+export function listBackups(folder: string): Promise<readonly BackupFile[]> {
+  return scan(folder, 0);
 }
 
-async function scan(folder: string, depth: number): Promise<readonly Found[]> {
+async function scan(
+  folder: string,
+  depth: number,
+): Promise<readonly BackupFile[]> {
   const entries = await readdir(folder, { withFileTypes: true }).catch(
     () => [],
   );
   const here = entries
     .filter((entry) => entry.isFile())
-    .map((entry) => ({
+    .map((entry) => ({ name: entry.name, parsed: parseBackupName(entry.name) }))
+    .filter((file) => file.parsed !== null)
+    .map(({ name, parsed }) => ({
+      ...(parsed as BackupName),
+      name,
       folder,
-      path: join(folder, entry.name),
-      day: backupDay(entry.name),
-    }))
-    .filter((file): file is Found => file.day !== null);
+      path: join(folder, name),
+    }));
   if (depth >= MAX_DEPTH) return here;
   const below = await Promise.all(
     entries
