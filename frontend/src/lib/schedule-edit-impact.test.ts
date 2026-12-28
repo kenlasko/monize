@@ -148,6 +148,16 @@ describe('scheduleEditImpact', () => {
     expect(impact({ investmentSecurityId: 'sec-a' }, own, { row })).toEqual(NONE);
   });
 
+  it('reads a field the save leaves out as unchanged, as the server does', () => {
+    const interest = {
+      ...schedule, isInvestment: true, investmentAction: 'INTEREST', investmentSecurityId: 'sec-a',
+      investmentTotalAmount: 40,
+    } as ScheduledTransaction;
+    const ownTotal = [override(FEB, { investmentTotalAmount: 55 })];
+    expect(impact({ investmentSecurityId: undefined }, ownTotal, { row: interest })).toEqual(NONE);
+    expect(impact({ investmentTotalAmount: 45 }, ownTotal, { row: interest }).differing).toEqual([FEB]);
+  });
+
   it('compares split lines, and an investment line by its trade', () => {
     const splits = [
       line({ categoryId: 'cat-1' }),

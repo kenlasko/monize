@@ -94,6 +94,22 @@ function partsOf(t: OccurrenceTemplate): Record<TemplatePart, string> {
   ) as Record<TemplatePart, string>;
 }
 
+/** The fields a save may leave out, which leaves them as they are stored. */
+const KEPT_WHEN_OMITTED = [
+  'categoryId',
+  'description',
+  'investmentSecurityId',
+  'investmentQuantity',
+  'investmentPrice',
+  'investmentTotalAmount',
+] as const satisfies readonly (keyof OccurrenceTemplate)[];
+
+/** What the save leaves stored: its own fields, and the stored ones it does not send. */
+function savedTemplate(before: OccurrenceTemplate, after: OccurrenceTemplate): OccurrenceTemplate {
+  const kept = KEPT_WHEN_OMITTED.filter((field) => after[field] === undefined);
+  return { ...after, ...Object.fromEntries(kept.map((field) => [field, before[field]])) };
+}
+
 /** Whether the occurrence states `part` for itself, rather than following the schedule. */
 function states(override: ScheduledTransactionOverride, part: TemplatePart): boolean {
   const ownLines = override.isSplit === true;
@@ -151,7 +167,7 @@ export function scheduleEditImpact({
   const off = new Set(offScheduleOverrideDates(edited, stored, pending));
   const wasOff = new Set(offScheduleOverrideDates(stored, stored, pending));
   const from = partsOf(before);
-  const to = partsOf(after);
+  const to = partsOf(savedTemplate(before, after));
   const changed = (Object.keys(from) as TemplatePart[]).filter((part) => from[part] !== to[part]);
   const isOff = (o: ScheduledTransactionOverride) => off.has(o.originalDate.slice(0, 10));
   return {
