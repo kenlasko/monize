@@ -262,7 +262,7 @@ describe("custom report: pivot table with realized gains (integration)", () => {
     });
     const byType = await run(PivotField.ACCOUNT_TYPE);
     expect(byType.columns).toContain("INVESTMENT");
-    expect(byType.rows["Overall result"].at(-1)).toBe(1300);
+    expect(byType.rows["Overall result"].slice(-1)[0]).toBe(1300);
   });
 
   it("reads an account filter as the Realized Gains report does", async () => {

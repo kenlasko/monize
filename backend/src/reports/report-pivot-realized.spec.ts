@@ -156,7 +156,7 @@ describe("pivot table: Income and expenses with realized gains", () => {
   });
 
   it("changes nothing of a report that does not ask for them", () => {
-    expect(table(run(ledger(), undefined).pivot).at(-1)).toEqual([
+    expect(table(run(ledger(), undefined).pivot).slice(-1)[0]).toEqual([
       "Net income",
       1000,
       800,
@@ -214,15 +214,15 @@ describe("pivot table: Income and expenses with realized gains", () => {
       "CHEQUING",
       "INVESTMENT",
     ]);
-    expect(table(byAccount).at(-1)).toEqual([
+    expect(table(byAccount).slice(-1)[0]).toEqual([
       "Overall result",
       1800,
       500,
       2300,
     ]);
-    expect(table(run(ledger(), [sale(50, "2026-03-02")]).pivot).at(-1)).toEqual(
-      ["Overall result", 1000, 800, 50, 1850],
-    );
+    expect(
+      table(run(ledger(), [sale(50, "2026-03-02")]).pivot).slice(-1)[0],
+    ).toEqual(["Overall result", 1000, 800, 50, 1850]);
   });
 
   it("shows zero for a line with nothing in it", () => {
