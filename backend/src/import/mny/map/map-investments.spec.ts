@@ -2182,6 +2182,60 @@ describe("mapInvestments", () => {
           expect(result.rateGaps).toEqual([]);
         });
 
+        /** The interest's neighbours, each recording its own rate. */
+        const besides = (
+          rows: Array<Partial<Parameters<typeof invRow>[0]>>,
+        ): number | undefined => {
+          const result = neighbours("2026-03-02", {
+            fileCurrencies: {
+              base: "USD",
+              byAccountHandle: new Map([
+                [10, "CAD"],
+                [99, "CAD"],
+              ]),
+            },
+            transactions: transactionData({
+              transactions: [
+                ...rows.map((row, index) =>
+                  invRow({
+                    handle: 11 + index,
+                    action: MNY_ACTION.BUY,
+                    amount: -1250,
+                    date: "2026-03-02",
+                    ...row,
+                  }),
+                ),
+                invRow({
+                  handle: 2,
+                  action: MNY_ACTION.INTEREST,
+                  amount: 100,
+                  date: "2026-03-04",
+                }),
+              ],
+            }),
+          });
+          return interest(result)?.exchangeRate;
+        };
+
+        it("takes the last one entered of several on one day", () => {
+          expect(besides([{ rateToBase: 0.5 }, { rateToBase: 0.8 }])).toBe(
+            1.25,
+          );
+        });
+
+        it("ignores a voided trade's rate", () => {
+          expect(
+            besides([
+              { rateToBase: 0.5 },
+              { rateToBase: 0.02, flags: MNY_TRANSACTION_FLAG.VOID },
+            ]),
+          ).toBe(2);
+        });
+
+        it("takes none from another account", () => {
+          expect(besides([{ rateToBase: 0.5, account: 99 }])).toBe(1);
+        });
+
         it("prefers a newer rate of the file's own", () => {
           const result = neighbours("2026-03-02", {
             exchangeRates: [

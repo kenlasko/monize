@@ -136,8 +136,10 @@ as the security's currency and `exchange_rate` as security -> cash account. For 
 another currency than its account, `mapInvestments` converts at import. The rate Money recorded on the
 trade itself comes first (`TRN.dRateToBase` through `recordedRate`, usable when the security is
 quoted in the file's base currency), which gives the price, commission and total Money shows (issue
-#3352). Next is the file's rate for the date: the rates recorded on its other trades and its
-`resolveExchangeRates` rows, through `resolveFxRate` (rate 1 only for equal codes). The cash leg stays in the account's currency. Where the file has no rate near the trade date, `MnyMarketRateService`
+#3352). Next is the file's rate for the date: the rates recorded on the same account's other
+trades (`accountFxLookups`) and the `resolveExchangeRates` rows, through `resolveFxRate` (rate 1 only
+for equal codes). The cash leg stays in the account's currency. Where the file has no rate near the
+trade date, `MnyMarketRateService`
 looks one up -- Monize's stored history through `resolveStoredRate`, then one provider window per pair
 through `fillRateWindow`, persisted -- and the file is parsed again with it; each trade converted that
 way carries a `crossCurrencyTradeMarketRate` warning. The parser itself never touches the database: it
