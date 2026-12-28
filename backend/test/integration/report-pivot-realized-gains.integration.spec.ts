@@ -13,6 +13,7 @@ import {
   DirectionFilter,
   GroupByType,
   MetricType,
+  PivotConfig,
   PivotField,
   ReportCategoryType,
   ReportFilters,
@@ -43,7 +44,7 @@ import {
  * An Income and expenses pivot with realized gains (issue #3379), against
  * PostgreSQL: the sales come from the real writer and the real replay, beside
  * ledger rows the report's own query reads, and the cash a sale settles in
- * never counts as income (docs/specs/custom-report-pivot.md section 9).
+ * never counts as income (docs/specs/custom-report-pivot.md section 10).
  */
 describe("custom report: pivot table with realized gains (integration)", () => {
   let module: TestingModule;
@@ -191,6 +192,7 @@ describe("custom report: pivot table with realized gains (integration)", () => {
           ],
         }
       : {},
+    pivotOptions: Pick<PivotConfig, "reconcileAccounts"> = {},
   ) {
     const report = await dataSource.manager.save(
       dataSource.manager.create(CustomReport, {
@@ -209,8 +211,12 @@ describe("custom report: pivot table with realized gains (integration)", () => {
           customEndDate: "2026-03-31",
           pivot: {
             rows: { field: PivotField.INCOME_EXPENSE },
-            columns: { field: columns },
+            columns: {
+              field: columns,
+              ...(columns === PivotField.TAG_KEY ? { tagKey: "Bucket" } : {}),
+            },
             includeRealizedGains: true,
+            ...pivotOptions,
           },
         },
       } as Partial<CustomReport>),
@@ -239,6 +245,7 @@ describe("custom report: pivot table with realized gains (integration)", () => {
         ],
       ]),
       realized: pivot!.realized,
+      reconciliation: pivot!.reconciliation,
     };
   }
 
@@ -287,5 +294,22 @@ describe("custom report: pivot table with realized gains (integration)", () => {
       "Net income": [1000, 1000],
     });
     expect(realized?.leftOut).toEqual(["filter"]);
+  });
+
+  it("answers a report that also reconciles a tag key with both blocks", async () => {
+    const { rows, realized, reconciliation } = await run(
+      PivotField.TAG_KEY,
+      [chequingId],
+      undefined,
+      { reconcileAccounts: true },
+    );
+    // A sale has no tag, so the gains are left out; the balances still answer.
+    expect(rows["Net income"]).toEqual([1000, 1000]);
+    expect(realized?.leftOut).toEqual(["axis"]);
+    expect(reconciliation).toMatchObject({
+      tagKey: "Bucket",
+      accounts: [{ id: chequingId, name: "Chequing" }],
+      taggedTotal: { value: 0 },
+    });
   });
 });

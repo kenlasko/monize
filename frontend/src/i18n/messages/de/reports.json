@@ -2624,7 +2624,25 @@
       "layoutPivot": "Pivot-Tabelle",
       "measure": "Kennzahl",
       "investmentHelp": "Jede Zelle summiert die Kennzahl über die Bestände in ihrer Zeile und Spalte, in Ihrer Standardwährung.",
-      "count": "Anzahl der Bestände"
+      "count": "Anzahl der Bestände",
+      "reconcile": "Mit Kontosalden abgleichen",
+      "reconcileHelp": "Vergleicht die Salden der Konten im Kontofilter des Berichts mit allem, was jemals mit diesem Schlüssel getaggt wurde, und zeigt, was keinem Tag-Wert zugeordnet ist."
+    },
+    "reconciliation": {
+      "title": "Abgleich",
+      "scope": "Alle Bewegungen, alle Daten bis {date}",
+      "amount": "Betrag",
+      "accountsTotal": "Summe der Konten",
+      "taggedTotal": "Summe mit Tag ({key})",
+      "unassigned": "Nicht zugeordnet",
+      "unassignedHint": "Die Salden und die Summe mit Tag unterscheiden sich um den nicht zugeordneten Betrag. Suchen Sie nach Buchungen und Splitzeilen ohne {key}-Tag sowie nach dem Anfangsbestand eines Kontos, der kein Tag tragen kann.",
+      "missingRate": "Einige dieser Zahlen sind unbekannt: Für {date} gibt es keinen Wechselkurs von {currencies} nach {displayCurrency}. Fügen Sie einen auf der Seite Währungen hinzu.",
+      "notComputed": {
+        "noAccount": "Nicht berechnet: Der Bericht nennt kein Konto. Fügen Sie einen Kontofilter für die abzugleichenden Konten hinzu.",
+        "mixedGroup": "Nicht berechnet: Ein Kontofilter ist durch ODER mit einer anderen Bedingung verknüpft, daher lassen sich die Konten nicht bestimmen. Legen Sie die Konten in eine eigene Filtergruppe.",
+        "severalGroups": "Nicht berechnet: Mehr als eine Filtergruppe nennt Konten. Legen Sie alle Konten in eine Gruppe.",
+        "accountUnavailable": "Nicht berechnet: Der Kontofilter nennt ein Konto, das nicht Ihr eigenes ist. Es wurde gelöscht, oder eine andere Person teilt es mit Ihnen. Bearbeiten Sie den Bericht und behalten Sie nur Ihre eigenen Konten."
+      }
     }
   }
 }

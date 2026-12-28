@@ -35,6 +35,7 @@ import {
 } from "./report-pivot-income-expense";
 import { saleLine, type PivotSale } from "./report-realized-sales";
 import { pivotComparator } from "./pivot-order";
+import { reconcileTagKeyOf } from "./report-pivot-reconcile";
 import type { PivotFigure, PivotResult } from "./dto/pivot-result.dto";
 import type { ReportSummary } from "./dto/execute-report.dto";
 
@@ -406,8 +407,9 @@ function pivotSummary(
 /**
  * Refuses a pivot layout the report cannot run: a pivot view with no layout,
  * a metric that is not a total, a count or an average (a transaction list or
- * a budget variance has no cell), or the same field on both axes. Checked on
- * the configuration the report will store, so a refused save writes nothing.
+ * a budget variance has no cell), the same field on both axes, or a
+ * reconciliation with no single tag key to reconcile. Checked on the
+ * configuration the report will store, so a refused save writes nothing.
  */
 export function validatePivotLayout(
   viewType: string | undefined,
@@ -448,6 +450,14 @@ export function validatePivotLayout(
       tr(
         "errors.reports.pivotSameField",
         "A pivot table's rows and columns must be grouped by different fields",
+      ),
+    );
+  }
+  if (pivot.reconcileAccounts && !reconcileTagKeyOf(pivot)) {
+    throw new BadRequestException(
+      tr(
+        "errors.reports.pivotReconcileTagKey",
+        "Reconciling with account balances needs a tag key on the rows or on the columns, not both",
       ),
     );
   }

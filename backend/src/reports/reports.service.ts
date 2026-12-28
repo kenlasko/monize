@@ -76,6 +76,7 @@ import {
 import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
 import { Account } from "../accounts/entities/account.entity";
 import { buildPivot, validatePivotLayout } from "./report-pivot";
+import { reconcilePivot, reconcileTagKeyOf } from "./report-pivot-reconcile";
 import { filtersByTag, loadAllLineTags } from "./report-pivot-tags";
 import {
   CategoryGroupFilter,
@@ -647,6 +648,26 @@ export class ReportsService {
           report.config.metric,
         ),
       };
+      const reconcileKey = pivot.reconcileAccounts
+        ? reconcileTagKeyOf(pivot)
+        : undefined;
+      const reconciliation = reconcileKey
+        ? await reconcilePivot(
+            this.dataSource,
+            {
+              userId,
+              filters: report.filters,
+              tagKey: reconcileKey,
+              endDate,
+            },
+            {
+              currency: converter.currency,
+              places: converter.places,
+              buildConverter: (rows) =>
+                this.currencyService.buildConverter(rows, converter.currency),
+            },
+          )
+        : undefined;
       return {
         reportId: report.id,
         ...(isSignedMoney(report.config.direction, report.config.metric)
@@ -665,6 +686,7 @@ export class ReportsService {
         truncated,
         pivot: {
           ...outcome.pivot,
+          ...(reconciliation ? { reconciliation } : {}),
           ...(saleScope
             ? {
                 realized: {

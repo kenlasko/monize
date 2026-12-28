@@ -2624,7 +2624,25 @@
       "layoutPivot": "Pivot tablo",
       "measure": "Değer",
       "investmentHelp": "Her hücre, satırındaki ve sütunundaki varlıkların değerini varsayılan para biriminizde toplar.",
-      "count": "Varlık sayısı"
+      "count": "Varlık sayısı",
+      "reconcile": "Hesap bakiyeleriyle mutabakat yap",
+      "reconcileHelp": "Raporun Hesap filtresindeki hesapların bakiyelerini bugüne kadar bu anahtarla etiketlenen her şeyle karşılaştırır ve hiçbir etiket değerinde yer almayan tutarı gösterir."
+    },
+    "reconciliation": {
+      "title": "Mutabakat",
+      "scope": "Tüm hareketler, {date} tarihine kadar tüm tarihler",
+      "amount": "Tutar",
+      "accountsTotal": "Hesaplar toplamı",
+      "taggedTotal": "Etiketli toplam ({key})",
+      "unassigned": "Atanmamış",
+      "unassignedHint": "Bakiyeler ile etiketli toplam arasında atanmamış tutar kadar fark var. {key} etiketi olmayan işlemlere ve bölme satırlarına, ayrıca etiket taşıyamayan hesap açılış bakiyesine bakın.",
+      "missingRate": "Bu rakamların bazıları bilinmiyor: {date} için {currencies} biriminden {displayCurrency} birimine döviz kuru yok. Para Birimleri sayfasından bir kur ekleyin.",
+      "notComputed": {
+        "noAccount": "Hesaplanmadı: raporda hiçbir hesap belirtilmemiş. Mutabakat yapılacak hesaplar için bir Hesap filtresi ekleyin.",
+        "mixedGroup": "Hesaplanmadı: bir Hesap filtresi başka bir koşulla VEYA ile birleştirilmiş, bu yüzden hesaplar belirlenemiyor. Hesapları kendilerine ait bir filtre grubuna koyun.",
+        "severalGroups": "Hesaplanmadı: birden fazla filtre grubunda hesap belirtilmiş. Tüm hesapları tek bir gruba koyun.",
+        "accountUnavailable": "Hesaplanmadı: Hesap filtresinde size ait olmayan bir hesap var. Bu hesap silinmiş ya da başka biri onu sizinle paylaşıyor. Raporu düzenleyin ve yalnızca kendi hesaplarınızı bırakın."
+      }
     }
   }
 }

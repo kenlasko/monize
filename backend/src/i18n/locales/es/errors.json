@@ -778,7 +778,8 @@
     "pivotMetric": "Una tabla dinámica muestra un total, un recuento o un promedio",
     "pivotSameField": "Las filas y columnas de una tabla dinámica deben agruparse por campos distintos",
     "pivotTooManyRows": "Esta tabla dinámica tendría {{ count }} filas, más de las {{ max }} que puede mostrar. Elija un campo más amplio o un período más corto.",
-    "pivotTooManyColumns": "Esta tabla dinámica tendría {{ count }} columnas, más de las {{ max }} que puede mostrar. Elija un campo más amplio o un período más corto, o intercambie filas y columnas."
+    "pivotTooManyColumns": "Esta tabla dinámica tendría {{ count }} columnas, más de las {{ max }} que puede mostrar. Elija un campo más amplio o un período más corto, o intercambie filas y columnas.",
+    "pivotReconcileTagKey": "Conciliar con los saldos de las cuentas requiere una clave de etiqueta en las filas o en las columnas, no en ambas"
   },
   "scheduled": {
     "notTransferAndInvestment": "Una transacción planificada no puede ser a la vez una transferencia y una inversión",

@@ -1173,6 +1173,67 @@ describe('CustomReportForm', () => {
       });
     });
 
+    it('offers the reconciliation only with one Tag key axis, and drops it with the axis', async () => {
+      const name = 'Reconcile with account balances';
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      fireEvent.change(await screen.findByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });
+      expect(screen.queryByRole('checkbox', { name })).toBeNull();
+      fireEvent.change(screen.getByLabelText('Columns'), { target: { value: 'TAG_KEY' } });
+      expect(screen.getByRole('checkbox', { name })).not.toBeChecked();
+      fireEvent.click(screen.getByRole('checkbox', { name }));
+      expect(screen.getByRole('checkbox', { name })).toBeChecked();
+      // Another choice on the axes keeps it; losing the Tag key axis does not.
+      fireEvent.change(screen.getByLabelText('Rows'), { target: { value: 'MONTH' } });
+      expect(screen.getByRole('checkbox', { name })).toBeChecked();
+      fireEvent.change(screen.getByLabelText('Columns'), { target: { value: 'PAYEE' } });
+      expect(screen.queryByRole('checkbox', { name })).toBeNull();
+
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Buckets' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0].config.pivot).not.toHaveProperty('reconcileAccounts');
+    });
+
+    it('round-trips a saved reconciliation, and saves it off when unticked', async () => {
+      const saved = {
+        id: 'r1',
+        userId: 'u1',
+        name: 'Buckets',
+        description: null,
+        icon: null,
+        backgroundColor: null,
+        viewType: 'PIVOT_TABLE',
+        timeframeType: 'LAST_3_MONTHS',
+        groupBy: 'NONE',
+        filters: {},
+        config: {
+          metric: 'TOTAL_AMOUNT',
+          includeTransfers: true,
+          direction: 'BOTH',
+          pivot: {
+            rows: { field: 'MONTH' },
+            columns: { field: 'TAG_KEY', tagKey: 'Project' },
+            reconcileAccounts: true,
+          },
+        },
+        isFavourite: false,
+        sortOrder: 0,
+        createdAt: '',
+        updatedAt: '',
+      };
+      render(<CustomReportForm report={saved as never} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      const checkbox = await screen.findByRole('checkbox', { name: 'Reconcile with account balances' });
+      expect(checkbox).toBeChecked();
+      fireEvent.click(screen.getByRole('button', { name: 'Update Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0].config.pivot).toEqual(saved.config.pivot);
+
+      fireEvent.click(checkbox);
+      fireEvent.click(screen.getByRole('button', { name: 'Update Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledTimes(2));
+      expect(mockOnSubmit.mock.calls[1][0].config.pivot.reconcileAccounts).toBe(false);
+    });
+
     it('moves a metric a pivot cannot show to Total Amount when the view becomes a pivot', async () => {
       render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
       fireEvent.change(await screen.findByLabelText('Metric'), { target: { value: 'NONE' } });

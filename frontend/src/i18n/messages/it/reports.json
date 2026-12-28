@@ -2624,7 +2624,25 @@
       "layoutPivot": "Tabella pivot",
       "measure": "Valore",
       "investmentHelp": "Ogni cella somma il valore delle posizioni nella sua riga e colonna, nella tua valuta predefinita.",
-      "count": "Numero di posizioni"
+      "count": "Numero di posizioni",
+      "reconcile": "Riconcilia con i saldi dei conti",
+      "reconcileHelp": "Confronta i saldi dei conti nel filtro Conto del report con tutto ciò che è stato etichettato con questa chiave dall'inizio, e mostra ciò che non rientra in alcun valore dell'etichetta."
+    },
+    "reconciliation": {
+      "title": "Riconciliazione",
+      "scope": "Tutti i movimenti, tutte le date fino al {date}",
+      "amount": "Importo",
+      "accountsTotal": "Totale dei conti",
+      "taggedTotal": "Totale etichettato ({key})",
+      "unassigned": "Non assegnato",
+      "unassignedHint": "I saldi e il totale etichettato differiscono dell'importo non assegnato. Cerca transazioni e righe di suddivisione senza etichetta {key}, e il saldo d'apertura di un conto, che non può avere un'etichetta.",
+      "missingRate": "Alcune di queste cifre sono sconosciute: non c'è un tasso di cambio da {currencies} a {displayCurrency} per il {date}. Aggiungine uno nella pagina Valute.",
+      "notComputed": {
+        "noAccount": "Non calcolato: il report non indica alcun conto. Aggiungi un filtro Conto per i conti da riconciliare.",
+        "mixedGroup": "Non calcolato: un filtro Conto è combinato con un'altra condizione tramite OR, quindi non è possibile stabilire quali siano i conti. Metti i conti in un gruppo di filtri a parte.",
+        "severalGroups": "Non calcolato: più di un gruppo di filtri indica dei conti. Metti tutti i conti in un solo gruppo.",
+        "accountUnavailable": "Non calcolato: il filtro Conto indica un conto che non è tuo. È stato eliminato, oppure un'altra persona lo condivide con te. Modifica il report e lascia solo i tuoi conti."
+      }
     }
   }
 }

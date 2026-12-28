@@ -56,6 +56,8 @@ export interface PivotConfig {
   rows: PivotAxisConfig;
   columns: PivotAxisConfig;
   percentOf?: PivotPercentOf;
+  /** Reconcile the one Tag key axis against the report's accounts; absent is off. */
+  reconcileAccounts?: boolean;
   /** Add realized capital gains and losses to an Income and expenses pivot that has a Net income. */
   includeRealizedGains?: boolean;
 }
@@ -149,6 +151,38 @@ export interface PivotAxisResult<F extends string = string> {
   total?: PivotHeader;
 }
 
+/** Why the server computed no reconciliation. */
+export type PivotReconciliationReason = 'noAccount' | 'mixedGroup' | 'severalGroups' | 'accountUnavailable';
+
+/**
+ * A tag key reconciled against the balances of the report's accounts, in the
+ * report's currency whatever its metric
+ * (docs/specs/custom-report-pivot.md section 9).
+ */
+export interface PivotReconciliationFigures {
+  tagKey: string;
+  asOf: string;
+  /** The day foreign accounts convert at: `asOf`, or today while it is to come. */
+  rateDate: string;
+  notComputedReason?: undefined;
+  accounts: { id: string; name: string; figure: PivotFigure }[];
+  accountsTotal: PivotFigure;
+  taggedTotal: PivotFigure;
+  /** Accounts total less tagged total. */
+  unassigned: PivotFigure;
+  /** Currencies with no rate into the report's at `rateDate`. */
+  missingCurrencies: string[];
+  provisionalCount: number;
+}
+
+export interface PivotReconciliationRefusal {
+  tagKey: string;
+  asOf: string;
+  notComputedReason: PivotReconciliationReason;
+}
+
+export type PivotReconciliation = PivotReconciliationFigures | PivotReconciliationRefusal;
+
 /** The sales whose realized gain cannot be worked out, and what each is missing. */
 export interface RealizedGaps {
   unknownCount: number;
@@ -169,6 +203,8 @@ export interface PivotResult<F extends string = string> {
   columnTotals: Record<string, PivotFigure>;
   grandTotal: PivotFigure | null;
   percentOf: PivotPercentOf;
+  /** Present when the layout asks for it (`PivotConfig.reconcileAccounts`). */
+  reconciliation?: PivotReconciliation;
   /** Present when the report asks for realized gains and has a Net income. */
   realized?: PivotRealizedGains;
 }

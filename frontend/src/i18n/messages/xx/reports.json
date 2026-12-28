@@ -2624,7 +2624,25 @@
       "layoutPivot": "[XX-Pivot table-XX]",
       "measure": "[XX-Figure-XX]",
       "investmentHelp": "[XX-Each cell sums the figure over the holdings in its row and column, in your default currency.-XX]",
-      "count": "[XX-Number of holdings-XX]"
+      "count": "[XX-Number of holdings-XX]",
+      "reconcile": "[XX-Reconcile with account balances-XX]",
+      "reconcileHelp": "[XX-Compares the balances of the accounts in the report's Account filter with everything ever tagged with this key, and shows what is in no tag value.-XX]"
+    },
+    "reconciliation": {
+      "title": "[XX-Reconciliation-XX]",
+      "scope": "[XX-All movements, all dates to {date}-XX]",
+      "amount": "[XX-Amount-XX]",
+      "accountsTotal": "[XX-Accounts total-XX]",
+      "taggedTotal": "[XX-Tagged total ({key})-XX]",
+      "unassigned": "[XX-Unassigned-XX]",
+      "unassignedHint": "[XX-The balances and the tagged total differ by the unassigned amount. Look for transactions and split lines with no {key} tag, and for an account opening balance, which cannot carry a tag.-XX]",
+      "missingRate": "[XX-Some of these figures are unknown: there is no exchange rate from {currencies} to {displayCurrency} for {date}. Add one on the Currencies page.-XX]",
+      "notComputed": {
+        "noAccount": "[XX-Not computed: the report names no account. Add an Account filter for the accounts to reconcile.-XX]",
+        "mixedGroup": "[XX-Not computed: an Account filter is combined with another condition by OR, so the accounts cannot be told. Put the accounts in a filter group of their own.-XX]",
+        "severalGroups": "[XX-Not computed: more than one filter group names accounts. Put all the accounts in one group.-XX]",
+        "accountUnavailable": "[XX-Not computed: the Account filter names an account that is not your own. It was deleted, or another person shares it with you. Edit the report and keep only your own accounts.-XX]"
+      }
     }
   }
 }

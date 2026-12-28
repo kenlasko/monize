@@ -35,6 +35,8 @@ import { customReportMeasure } from '@/lib/custom-report-measure';
 import { customReportDrillDownHref, savedGroupFilterBlocksDrill } from '@/lib/custom-report-links';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { PivotTable } from './PivotTable';
+import { PivotReconciliationBlock } from './PivotReconciliationBlock';
+import { usePivotReconciliation } from './usePivotReconciliation';
 import { RealizedGapsNote, useRealizedExplanations } from './IncomeVsExpensesRealized';
 import { InvestmentGainNote } from './TradingChargesNote';
 import { pivotDrillDownHrefs } from '@/lib/pivot-table';
@@ -253,6 +255,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
         ? { ...summaryTotal, excludedCount: 1 }
         : null;
 
+  const reconciliation = usePivotReconciliation(result?.pivot?.reconciliation, result?.currency ?? defaultCurrency);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -273,6 +277,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
       />
     );
   }
+
+  const exportFilename = report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
 
   return (
     <div className="space-y-6">
@@ -413,7 +419,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               onDrill={drillBlockedByGroups ? undefined : handlePivotDrill}
               canDrill={(row, column) => pivotHref(row, column) !== null}
               title={report.name}
-              exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
+              exportFilename={exportFilename}
+              exportSection={reconciliation?.exportSection}
             />
           ) : !result.pivot && result.data.length > 0 ? (
             <ReportChart
@@ -434,12 +441,20 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               onOtherClick={toggleOther}
               pieMagnitudeNote={mixedPie ? t('customReportViewer.pieMagnitudeNote') : undefined}
               reportTitle={report.name}
-              exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
+              exportFilename={exportFilename}
             />
           ) : (
             <div className="py-12 text-center text-gray-500 dark:text-gray-400">
               {t('customReportViewer.noData')}
             </div>
+          )}
+
+          {/* Balances stand whether or not the period has a transaction. */}
+          {reconciliation && (
+            <PivotReconciliationBlock
+              view={reconciliation}
+              exportAs={result.pivot?.grandTotal ? undefined : { title: report.name, filename: exportFilename }}
+            />
           )}
 
           {/* Legend for pie/bar charts */}

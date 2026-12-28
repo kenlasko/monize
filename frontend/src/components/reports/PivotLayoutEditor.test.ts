@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isPivotLayoutComplete, swapPivotLayout } from './PivotLayoutEditor';
+import { canReconcilePivot, isPivotLayoutComplete, swapPivotLayout } from './PivotLayoutEditor';
 import { PivotField, PivotPercentOf } from '@/types/pivot';
 
 const layout = {
@@ -16,6 +16,21 @@ describe('swapPivotLayout', () => {
       percentOf: PivotPercentOf.COLUMN,
     });
     expect(swapPivotLayout({ ...layout, percentOf: PivotPercentOf.GRAND }).percentOf).toBe(PivotPercentOf.GRAND);
+  });
+});
+
+describe('canReconcilePivot', () => {
+  const key = { field: PivotField.TAG_KEY, tagKey: 'Bucket' };
+  it('wants one Tag key axis, on either side, and a report that has the field', () => {
+    expect(canReconcilePivot({ rows: layout.rows, columns: key }, PivotField.TAG_KEY)).toBe(true);
+    expect(canReconcilePivot({ rows: key, columns: layout.columns }, PivotField.TAG_KEY)).toBe(true);
+    expect(canReconcilePivot(layout, PivotField.TAG_KEY)).toBe(false);
+    expect(canReconcilePivot({ rows: key, columns: { ...key, tagKey: 'Area' } }, PivotField.TAG_KEY)).toBe(false);
+    expect(canReconcilePivot(layout)).toBe(false);
+  });
+
+  it('survives a swap of the axes', () => {
+    expect(swapPivotLayout({ ...layout, columns: key, reconcileAccounts: true }).reconcileAccounts).toBe(true);
   });
 });
 

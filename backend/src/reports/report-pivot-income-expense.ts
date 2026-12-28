@@ -30,7 +30,7 @@ import type {
  * The Income and expenses field of a pivot table
  * (docs/specs/custom-report-pivot.md section 8): the category tree laid out
  * under Income and Expenses, closing on Net income, a transfer in neither
- * (INV-REPORT-003). With realized gains (section 9) the same net reads
+ * (INV-REPORT-003). With realized gains (section 10) the same net reads
  * "Operating result", and the gains, the losses and the Overall result follow.
  */
 

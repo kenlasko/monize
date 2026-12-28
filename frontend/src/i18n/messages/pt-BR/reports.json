@@ -2624,7 +2624,25 @@
       "layoutPivot": "Tabela dinâmica",
       "measure": "Valor",
       "investmentHelp": "Cada célula soma o valor das posições da respectiva linha e coluna, na sua moeda padrão.",
-      "count": "Número de posições"
+      "count": "Número de posições",
+      "reconcile": "Reconciliar com os saldos das contas",
+      "reconcileHelp": "Compara os saldos das contas do filtro Conta do relatório com tudo o que já foi etiquetado com esta chave e mostra o que não está em nenhum valor da etiqueta."
+    },
+    "reconciliation": {
+      "title": "Reconciliação",
+      "scope": "Todas as movimentações, todas as datas até {date}",
+      "amount": "Valor",
+      "accountsTotal": "Total das contas",
+      "taggedTotal": "Total etiquetado ({key})",
+      "unassigned": "Sem atribuição",
+      "unassignedHint": "Os saldos e o total etiquetado diferem no valor sem atribuição. Procure transações e linhas da divisão sem etiqueta {key}, e o saldo inicial de uma conta, que não pode ter etiqueta.",
+      "missingRate": "Alguns destes números são desconhecidos: não há taxa de câmbio de {currencies} para {displayCurrency} em {date}. Adicione uma na página Moedas.",
+      "notComputed": {
+        "noAccount": "Não calculado: o relatório não indica nenhuma conta. Adicione um filtro Conta para as contas a reconciliar.",
+        "mixedGroup": "Não calculado: um filtro Conta está combinado com outra condição por OU, então não é possível determinar as contas. Coloque as contas em um grupo de filtros próprio.",
+        "severalGroups": "Não calculado: mais de um grupo de filtros indica contas. Coloque todas as contas em um só grupo.",
+        "accountUnavailable": "Não calculado: o filtro Conta indica uma conta que não é sua. Ela foi excluída ou outra pessoa a compartilha com você. Edite o relatório e mantenha apenas as suas próprias contas."
+      }
     }
   }
 }

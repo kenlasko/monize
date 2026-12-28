@@ -12,7 +12,7 @@ import { buildPivot, type PivotConverter } from "./report-pivot";
 import type { PivotSale } from "./report-realized-sales";
 import type { PivotFigure, PivotResult } from "./dto/pivot-result.dto";
 
-/** Realized gains in an Income and expenses pivot: specification section 9. */
+/** Realized gains in an Income and expenses pivot: specification section 10. */
 
 const JAN = "2026-01-15";
 const FEB = "2026-02-15";

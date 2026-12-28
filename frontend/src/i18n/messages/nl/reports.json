@@ -2624,7 +2624,25 @@
       "layoutPivot": "Draaitabel",
       "measure": "Cijfer",
       "investmentHelp": "Elke cel telt het cijfer op over de posities in zijn rij en kolom, in je standaardvaluta.",
-      "count": "Aantal posities"
+      "count": "Aantal posities",
+      "reconcile": "Afstemmen met rekeningsaldi",
+      "reconcileHelp": "Vergelijkt de saldi van de rekeningen in het filter Rekening van het rapport met alles wat ooit met deze sleutel is gelabeld, en toont wat in geen enkele labelwaarde zit."
+    },
+    "reconciliation": {
+      "title": "Afstemming",
+      "scope": "Alle mutaties, alle datums tot en met {date}",
+      "amount": "Bedrag",
+      "accountsTotal": "Totaal van de rekeningen",
+      "taggedTotal": "Totaal met label ({key})",
+      "unassigned": "Niet toegewezen",
+      "unassignedHint": "De saldi en het totaal met label verschillen met het niet-toegewezen bedrag. Zoek naar transacties en splitsingsregels zonder {key}-label, en naar het beginsaldo van een rekening, dat geen label kan hebben.",
+      "missingRate": "Sommige van deze cijfers zijn onbekend: er is geen wisselkoers van {currencies} naar {displayCurrency} voor {date}. Voeg er een toe op de pagina Valuta's.",
+      "notComputed": {
+        "noAccount": "Niet berekend: het rapport noemt geen rekening. Voeg een filter Rekening toe voor de rekeningen die je wilt afstemmen.",
+        "mixedGroup": "Niet berekend: een filter Rekening is met OF gecombineerd met een andere voorwaarde, dus de rekeningen zijn niet te bepalen. Zet de rekeningen in een eigen filtergroep.",
+        "severalGroups": "Niet berekend: meer dan één filtergroep noemt rekeningen. Zet alle rekeningen in één groep.",
+        "accountUnavailable": "Niet berekend: het filter Rekening noemt een rekening die niet van jou is. Die is verwijderd, of iemand anders deelt die met je. Bewerk het rapport en houd alleen je eigen rekeningen over."
+      }
     }
   }
 }

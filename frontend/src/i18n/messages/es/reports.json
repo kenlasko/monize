@@ -2624,7 +2624,25 @@
       "layoutPivot": "Tabla dinámica",
       "measure": "Cifra",
       "investmentHelp": "Cada celda suma la cifra de las posiciones de su fila y columna, en su moneda predeterminada.",
-      "count": "Número de posiciones"
+      "count": "Número de posiciones",
+      "reconcile": "Conciliar con los saldos de las cuentas",
+      "reconcileHelp": "Compara los saldos de las cuentas del filtro Cuenta del informe con todo lo que alguna vez se etiquetó con esta clave, y muestra lo que no está en ningún valor de etiqueta."
+    },
+    "reconciliation": {
+      "title": "Conciliación",
+      "scope": "Todos los movimientos, todas las fechas hasta el {date}",
+      "amount": "Importe",
+      "accountsTotal": "Total de las cuentas",
+      "taggedTotal": "Total etiquetado ({key})",
+      "unassigned": "Sin asignar",
+      "unassignedHint": "Los saldos y el total etiquetado difieren en el importe sin asignar. Busque transacciones y líneas de desglose sin etiqueta {key}, y el saldo inicial de una cuenta, que no puede llevar etiqueta.",
+      "missingRate": "Algunas de estas cifras son desconocidas: no hay tipo de cambio de {currencies} a {displayCurrency} para el {date}. Añada uno en la página Divisas.",
+      "notComputed": {
+        "noAccount": "No calculado: el informe no indica ninguna cuenta. Agregue un filtro Cuenta con las cuentas que desea conciliar.",
+        "mixedGroup": "No calculado: un filtro Cuenta está combinado con otra condición mediante OR, por lo que no se puede saber qué cuentas son. Ponga las cuentas en un grupo de filtros propio.",
+        "severalGroups": "No calculado: más de un grupo de filtros indica cuentas. Ponga todas las cuentas en un solo grupo.",
+        "accountUnavailable": "No calculado: el filtro Cuenta indica una cuenta que no es suya. Se eliminó o la comparte con usted otra persona. Edite el informe y deje solo sus propias cuentas."
+      }
     }
   }
 }

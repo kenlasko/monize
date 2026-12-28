@@ -116,6 +116,60 @@ export interface PivotAxisResult<F extends string = PivotField> {
   total?: PivotHeader;
 }
 
+/**
+ * Why a reconciliation was not computed: the report names no account; its
+ * Account condition shares an OR group with another kind of condition; its
+ * Account conditions sit in more than one AND group; or an account it names is
+ * not in the reader's own ledger (deleted, or shared with them by another).
+ */
+export type PivotReconciliationReason =
+  "noAccount" | "mixedGroup" | "severalGroups" | "accountUnavailable";
+
+/** One line per account the report's Account filter names, in its order. */
+export interface PivotReconciliationAccount {
+  id: string;
+  name: string;
+  figure: PivotFigure;
+}
+
+/**
+ * The tag key reconciled against the accounts' balances
+ * (docs/specs/custom-report-pivot.md section 9), in the report's currency
+ * whatever the metric: every movement to `asOf`, whatever the report's start
+ * date, direction, category type or other filters.
+ */
+export interface PivotReconciliationFigures {
+  tagKey: string;
+  /** The report's end date, `YYYY-MM-DD`. */
+  asOf: string;
+  /** The day foreign accounts convert at: `asOf`, or today while it is to come. */
+  rateDate: string;
+  notComputedReason?: undefined;
+  accounts: PivotReconciliationAccount[];
+  accountsTotal: PivotFigure;
+  /** Every line in those accounts carrying a value of the key, each once. */
+  taggedTotal: PivotFigure;
+  /**
+   * `accountsTotal` less `taggedTotal`; its `count` is the transactions with a
+   * line under no value of the key.
+   */
+  unassigned: PivotFigure;
+  /** Currencies with no rate into the report's at `rateDate`. */
+  missingCurrencies: string[];
+  /** Provisional transfer amounts inside the balances that converted. */
+  provisionalCount: number;
+}
+
+/** A reconciliation refused, which then holds no figure. */
+export interface PivotReconciliationRefusal {
+  tagKey: string;
+  asOf: string;
+  notComputedReason: PivotReconciliationReason;
+}
+
+export type PivotReconciliation =
+  PivotReconciliationFigures | PivotReconciliationRefusal;
+
 /** Why a pivot asked for realized gains is drawn without them. */
 export type PivotRealizedLeftOut =
   /** A filter names what a sale does not have (a category, a payee, a tag). */
@@ -125,7 +179,7 @@ export type PivotRealizedLeftOut =
 
 /**
  * The realized capital gains of a pivot asked for them
- * (docs/specs/custom-report-pivot.md section 9).
+ * (docs/specs/custom-report-pivot.md section 10).
  */
 export interface PivotRealizedGains {
   /** Empty when they are in the table; else every reason they are not. */
@@ -147,6 +201,8 @@ export interface PivotResult<F extends string = PivotField> {
   grandTotal: PivotFigure | null;
   /** The percentage the figures carry: NONE under an average. */
   percentOf: PivotPercentOf;
+  /** Present when the layout asks for it (`PivotConfig.reconcileAccounts`). */
+  reconciliation?: PivotReconciliation;
   /** Present when the report asks for realized gains and has a Net income. */
   realized?: PivotRealizedGains;
 }

@@ -5355,10 +5355,15 @@ Statement           A custom report's pivot table adds each posting line once
                     add up to the Total in the ledger's sign. A realized
                     sale the report was asked to add counts once the same
                     way, as a gain or a loss and in the Overall result.
-Source of truth     The report's posting lines (netLinesOf).
+                    The Tagged total a tag key is reconciled by counts a line
+                    once too, however many values of the key it carries.
+Source of truth     The report's posting lines (netLinesOf); for the Tagged
+                    total, the ledger's movements (INV-BALANCE-001).
 Enforcement         buildPivot (backend/src/reports/report-pivot.ts) keeps one
                     net-cell set per figure kind (cells, row totals, column
                     totals, grand total) and adds a line to each total once.
+                    RECONCILE_SQL (backend/src/reports/report-pivot-reconcile.ts)
+                    reads one row per line and tests it for any value.
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
@@ -5369,6 +5374,9 @@ Required tests      Unit: report-pivot.spec.ts "shows a posting under every
                     each split line under its own project", "lays out the
                     issue's example"; report-pivot-income-expense.spec.ts;
                     report-pivot-realized.spec.ts.
+                    Integration: report-pivot-reconcile.integration.spec.ts
+                    "counts a split's tagged lines, each once, and leaves the
+                    untagged one".
 Status              enforced
 ```
 

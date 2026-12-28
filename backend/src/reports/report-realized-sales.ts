@@ -17,7 +17,7 @@ import type { PivotRealizedLeftOut } from "./dto/pivot-result.dto";
 
 /**
  * The realized capital gains and losses of an Income and expenses pivot
- * (docs/specs/custom-report-pivot.md section 9): which sales the report reads,
+ * (docs/specs/custom-report-pivot.md section 10): which sales the report reads,
  * and each one as a line its figures can hold.
  */
 

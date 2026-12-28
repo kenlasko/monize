@@ -374,6 +374,15 @@ export class PivotConfigDto {
 
   @ApiPropertyOptional({
     description:
+      "Reconcile the tag key against the balances of the accounts the " +
+      "report's Account filter names; only with exactly one TAG_KEY axis",
+  })
+  @IsOptional()
+  @IsBoolean()
+  reconcileAccounts?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       "Add realized capital gains and losses to an INCOME_EXPENSE pivot that " +
       "totals both directions and every category type",
   })
