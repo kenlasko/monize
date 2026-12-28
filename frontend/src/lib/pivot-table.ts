@@ -54,6 +54,7 @@ export function transposePivot<F extends string>(pivot: PivotResult<F>): PivotRe
     columnTotals: pivot.rowTotals,
     grandTotal: pivot.grandTotal,
     percentOf,
+    ...(pivot.reconciliation ? { reconciliation: pivot.reconciliation } : {}),
   };
 }
 

@@ -462,4 +462,31 @@ describe("validatePivotLayout", () => {
       validatePivotLayout("PIVOT_TABLE", { pivot: keys }),
     ).not.toThrow();
   });
+
+  it("takes a reconciliation only with one tag key to reconcile", () => {
+    const month = { field: PivotField.MONTH };
+    const key = (tagKey: string) => ({ field: PivotField.TAG_KEY, tagKey });
+    const check = (rows: PivotConfig["rows"], columns: PivotConfig["rows"]) =>
+      validatePivotLayout("PIVOT_TABLE", {
+        pivot: { rows, columns, reconcileAccounts: true },
+      });
+    expect(() => check(month, key("bucket"))).not.toThrow();
+    expect(() => check(key("bucket"), month)).not.toThrow();
+    expect(() => check(month, { field: PivotField.TAG })).toThrow(
+      BadRequestException,
+    );
+    expect(() => check(key("bucket"), key("project"))).toThrow(
+      BadRequestException,
+    );
+    // Off, it asks nothing of the axes.
+    expect(() =>
+      validatePivotLayout("PIVOT_TABLE", {
+        pivot: {
+          rows: month,
+          columns: { field: PivotField.TAG },
+          reconcileAccounts: false,
+        },
+      }),
+    ).not.toThrow();
+  });
 });

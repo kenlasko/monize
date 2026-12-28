@@ -778,7 +778,8 @@
     "pivotMetric": "Tabela przestawna pokazuje sumę, liczbę lub średnią",
     "pivotSameField": "Wiersze i kolumny tabeli przestawnej muszą być grupowane według różnych pól",
     "pivotTooManyRows": "Ta tabela przestawna miałaby {{ count }} wierszy, więcej niż {{ max }}, które może pokazać. Wybierz szersze pole lub krótszy okres.",
-    "pivotTooManyColumns": "Ta tabela przestawna miałaby {{ count }} kolumn, więcej niż {{ max }}, które może pokazać. Wybierz szersze pole lub krótszy okres albo zamień wiersze i kolumny."
+    "pivotTooManyColumns": "Ta tabela przestawna miałaby {{ count }} kolumn, więcej niż {{ max }}, które może pokazać. Wybierz szersze pole lub krótszy okres albo zamień wiersze i kolumny.",
+    "pivotReconcileTagKey": "Uzgadnianie z saldami kont wymaga klucza tagu w wierszach albo w kolumnach, nie w obu"
   },
   "scheduled": {
     "notTransferAndInvestment": "Zaplanowana transakcja nie może być jednocześnie przelewem i inwestycją",

@@ -778,7 +778,8 @@
     "pivotMetric": "[XX-A pivot table shows a total, a count or an average-XX]",
     "pivotSameField": "[XX-A pivot table's rows and columns must be grouped by different fields-XX]",
     "pivotTooManyRows": "[XX-This pivot table would have {{ count }} rows, more than the {{ max }} it can show. Choose a broader field or a shorter period.-XX]",
-    "pivotTooManyColumns": "[XX-This pivot table would have {{ count }} columns, more than the {{ max }} it can show. Choose a broader field or a shorter period, or swap rows and columns.-XX]"
+    "pivotTooManyColumns": "[XX-This pivot table would have {{ count }} columns, more than the {{ max }} it can show. Choose a broader field or a shorter period, or swap rows and columns.-XX]",
+    "pivotReconcileTagKey": "[XX-Reconciling with account balances needs a tag key on the rows or on the columns, not both-XX]"
   },
   "scheduled": {
     "notTransferAndInvestment": "[XX-A scheduled transaction cannot be both a transfer and an investment-XX]",

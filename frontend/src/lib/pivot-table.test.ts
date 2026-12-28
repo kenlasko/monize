@@ -81,6 +81,11 @@ describe('transposePivot', () => {
     expect(transposePivot(swapped)).toEqual(pivot);
   });
 
+  it('keeps the reconciliation, which has no orientation', () => {
+    const reconciliation = { tagKey: 'Bucket', asOf: '2026-12-31', notComputedReason: 'noAccount' as const };
+    expect(transposePivot({ ...pivot, reconciliation }).reconciliation).toBe(reconciliation);
+  });
+
   it('keeps a share of the grand total as it is', () => {
     expect(transposePivot({ ...pivot, percentOf: PivotPercentOf.GRAND }).percentOf).toBe(PivotPercentOf.GRAND);
   });

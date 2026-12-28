@@ -2615,7 +2615,25 @@
       "layoutPivot": "Tabela przestawna",
       "measure": "Wartość",
       "investmentHelp": "Każda komórka sumuje wartość pozycji w swoim wierszu i kolumnie, w Twojej walucie domyślnej.",
-      "count": "Liczba pozycji"
+      "count": "Liczba pozycji",
+      "reconcile": "Uzgodnij z saldami kont",
+      "reconcileHelp": "Porównuje salda kont z filtra Konto w raporcie ze wszystkim, co kiedykolwiek oznaczono tym kluczem, i pokazuje, co nie należy do żadnej wartości tagu."
+    },
+    "reconciliation": {
+      "title": "Uzgadnianie",
+      "scope": "Wszystkie operacje, wszystkie daty do {date}",
+      "amount": "Kwota",
+      "accountsTotal": "Suma kont",
+      "taggedTotal": "Suma oznaczona tagiem ({key})",
+      "unassigned": "Nieprzypisane",
+      "unassignedHint": "Salda i suma oznaczona tagiem różnią się o nieprzypisaną kwotę. Poszukaj transakcji i pozycji podziału bez tagu {key} oraz salda początkowego konta, które nie może mieć tagu.",
+      "missingRate": "Niektóre z tych wartości są nieznane: brak kursu wymiany z {currencies} na {displayCurrency} na dzień {date}. Dodaj go na stronie Waluty.",
+      "notComputed": {
+        "noAccount": "Nie obliczono: raport nie wskazuje żadnego konta. Dodaj filtr Konto z kontami do uzgodnienia.",
+        "mixedGroup": "Nie obliczono: filtr Konto jest połączony z innym warunkiem przez LUB, więc nie da się ustalić kont. Umieść konta w osobnej grupie filtrów.",
+        "severalGroups": "Nie obliczono: więcej niż jedna grupa filtrów wskazuje konta. Umieść wszystkie konta w jednej grupie.",
+        "accountUnavailable": "Nie obliczono: filtr Konto wskazuje konto, które nie należy do Ciebie. Zostało usunięte lub udostępnia Ci je inna osoba. Edytuj raport i zostaw tylko własne konta."
+      }
     }
   }
 }

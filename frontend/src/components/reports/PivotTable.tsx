@@ -8,7 +8,7 @@ import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { cn } from '@/lib/utils';
 import { transposePivot, visiblePivotHeaders } from '@/lib/pivot-table';
-import { usePivotPresentation } from './usePivotPresentation';
+import { usePivotPresentation, type PivotExportSection } from './usePivotPresentation';
 import {
   PivotPercentOf,
   type PivotAxisResult,
@@ -68,6 +68,8 @@ export interface PivotTableProps {
   /** Report title and file name for the exports. */
   title: string;
   exportFilename: string;
+  /** A table the exports carry below this one (its reconciliation). */
+  exportSection?: PivotExportSection;
   /**
    * Swapped rows and columns, for a viewer that exports from its own
    * toolbar and so must know the orientation; uncontrolled when absent.
@@ -95,6 +97,7 @@ export function PivotTable({
   canDrill,
   title,
   exportFilename,
+  exportSection,
   swapped: controlledSwapped,
   onSwappedChange,
   showExport = true,
@@ -123,7 +126,7 @@ export function PivotTable({
     overlapNote,
     onExportCsv,
     onExportPdf,
-  } = usePivotPresentation(pivot, { formatValue, headerLabel, fieldLabel }, { title, filename: exportFilename });
+  } = usePivotPresentation(pivot, { formatValue, headerLabel, fieldLabel }, { title, filename: exportFilename, section: exportSection });
 
   const toggle = (key: string) =>
     setCollapsed((current) => {

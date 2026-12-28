@@ -23,7 +23,11 @@ import {
   nearestRatesFor,
 } from "../common/time-series/nearest-observation";
 import { writtenOffSecurities } from "../common/time-series/written-off-close";
-import { todayYMD } from "../common/date-utils";
+import {
+  accountExistedOn,
+  FIRST_ACTIVITY_SQL,
+} from "../common/account-inception.util";
+import { marketDateFor } from "../common/market-date.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { SecurityPriceService } from "../securities/security-price.service";
@@ -216,24 +220,6 @@ function requiredRatePairs(input: {
   }
 
   return [...pairs.values()];
-}
-
-/**
- * The date the *market* is read at, for a report asked about `asOfDate`.
- *
- * The ledger runs ahead -- a transaction can be dated next year -- but prices
- * and rates cannot, so a future `asOfDate` is clamped to today, which is the
- * same thing `ExchangeRateService.getRateForDate` does and for the same reason:
- * today's figure is the best available estimate of a day that has not happened.
- *
- * Without the clamp the staleness bound refuses its own inputs. `closeAt` asks
- * how old an observation is *relative to the date being priced*, so a report
- * dated a year out would find today's close 365 days stale and call every
- * position unpriced -- and the bounded query would not even return it.
- */
-function marketDateFor(asOfDate: string): string {
-  const today = todayYMD();
-  return asOfDate > today ? today : asOfDate;
 }
 
 /**
@@ -443,7 +429,7 @@ export class AccountBalancesReportService {
       displayRates: display.rates,
       approximatedDisplayRates: display.approximated,
       accounts: accounts.map((a) => {
-        const existsAsOf = this.existedOn(
+        const existsAsOf = accountExistedOn(
           a,
           firstActivity.get(a.id) ?? null,
           asOfDate,
@@ -554,16 +540,7 @@ export class AccountBalancesReportService {
     const rows: Array<{ id: string; first_activity: string | null }> =
       await this.scopedQuery(
         `SELECT a.id,
-                LEAST(
-                  (SELECT MIN(t.transaction_date)
-                     FROM transactions t
-                    WHERE t.account_id = a.id
-                      AND ${LEDGER_MOVEMENT_PREDICATE}),
-                  (SELECT MIN(it.transaction_date)
-                     FROM investment_transactions it
-                    WHERE it.account_id = a.id
-                      AND it.status != 'VOID')
-                )::text AS first_activity
+                ${FIRST_ACTIVITY_SQL} AS first_activity
            FROM accounts a
           WHERE (a.user_id = $1 OR a.id = ANY($2::UUID[]))
             AND ($3::UUID[] IS NULL OR a.id = ANY($3::UUID[]))`,
@@ -576,41 +553,6 @@ export class AccountBalancesReportService {
         dates.set(row.id, row.first_activity.slice(0, 10));
     }
     return dates;
-  }
-
-  /**
-   * Whether the account was a thing with a balance at `asOfDate`.
-   *
-   * Its inception is `date_acquired` for an asset that carries one -- the date
-   * the user says they came to own it, which is the same date net worth zeroes
-   * an asset before -- and otherwise its first movement on either ledger. An
-   * acquisition date wins over an earlier transaction rather than being
-   * minimised with it: the field's whole job is to say when the asset started
-   * existing, and the two disagreeing is a correction the user has already made.
-   * A *future* acquisition date is honoured as written, because it is the user's
-   * own statement about an asset they do not own yet.
-   *
-   * A first movement in the future is not, and it is capped at today. The row is
-   * in `accounts` as this query runs, so the account demonstrably exists now
-   * whatever its ledger says about next week -- and without the cap an account
-   * funded with an opening balance whose only entry is an upcoming bill
-   * disappears from today's own balance sheet.
-   *
-   * With neither, nothing dates the account's inception and it is reported at
-   * every date. `created_at` is not a candidate -- it records when the row was
-   * typed in, so an account imported today would vanish from its own history.
-   */
-  private existedOn(
-    account: { account_type: string; date_acquired: string | null },
-    firstActivity: string | null,
-    asOfDate: string,
-  ): boolean {
-    if (account.account_type === "ASSET" && account.date_acquired) {
-      return asOfDate >= account.date_acquired.slice(0, 10);
-    }
-    if (firstActivity === null) return true;
-    const today = todayYMD();
-    return asOfDate >= (firstActivity < today ? firstActivity : today);
   }
 
   /**

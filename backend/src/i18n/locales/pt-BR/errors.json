@@ -778,7 +778,8 @@
     "pivotMetric": "Uma tabela dinâmica mostra um total, uma contagem ou uma média",
     "pivotSameField": "As linhas e as colunas de uma tabela dinâmica precisam ser agrupadas por campos diferentes",
     "pivotTooManyRows": "Esta tabela dinâmica teria {{ count }} linhas, mais do que as {{ max }} que ela consegue mostrar. Escolha um campo mais abrangente ou um período menor.",
-    "pivotTooManyColumns": "Esta tabela dinâmica teria {{ count }} colunas, mais do que as {{ max }} que ela consegue mostrar. Escolha um campo mais abrangente ou um período menor, ou troque as linhas e as colunas."
+    "pivotTooManyColumns": "Esta tabela dinâmica teria {{ count }} colunas, mais do que as {{ max }} que ela consegue mostrar. Escolha um campo mais abrangente ou um período menor, ou troque as linhas e as colunas.",
+    "pivotReconcileTagKey": "A reconciliação com os saldos das contas precisa de uma chave da etiqueta nas linhas ou nas colunas, não em ambas"
   },
   "scheduled": {
     "notTransferAndInvestment": "Uma transação agendada não pode ser simultaneamente uma transferência e um investimento",
