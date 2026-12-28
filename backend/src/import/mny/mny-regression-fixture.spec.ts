@@ -184,9 +184,8 @@ describe("the Money Plus regression file against Money's own reports", () => {
         trade.handle !== null &&
         trade.currencyCode === "USD" &&
         securities.get(trade.securityHandle)?.currencyCode === "BRL" &&
-        trade.price !== null,
+        (trade.price !== null || trade.totalAmount > 0),
     );
-    const converted = foreign.filter((trade) => trade.exchangeRate !== 1);
     const reportedFor = (trade: (typeof foreign)[number]) =>
       reported.filter(
         (row) =>
@@ -194,8 +193,8 @@ describe("the Money Plus regression file against Money's own reports", () => {
           row.security === securities.get(trade.securityHandle)?.name,
       );
 
-    it("imports each at the rate Money recorded on it, at Money's own total and commission", () => {
-      const pairs = converted.map((trade) => {
+    it("imports each at Money's own rate, total and commission", () => {
+      const pairs = foreign.map((trade) => {
         const [row, ...others] = reportedFor(trade);
         expect(others).toEqual([]);
         // An added share stores its price and no total.
@@ -203,14 +202,19 @@ describe("the Money Plus regression file against Money's own reports", () => {
           trade.action === InvestmentAction.ADD_SHARES
             ? (trade.price as number) * (trade.quantity as number)
             : trade.totalAmount;
+        // An other expense is one fee line of its whole amount.
+        const commission =
+          trade.action === InvestmentAction.MISC_EXPENSE
+            ? row.total
+            : row.commission;
         return {
           imported: [trade.description, total, trade.commission],
-          money: [row.memo, row.total, row.commission],
+          money: [row.memo, row.total, commission],
         };
       });
 
-      expect(converted.map((trade) => trade.exchangeRate)).toEqual(
-        Array.from({ length: 15 }, () => 0.2),
+      expect(foreign.map((trade) => trade.exchangeRate)).toEqual(
+        Array.from({ length: 20 }, () => 0.2),
       );
       expect(pairs.map(({ imported }) => imported)).toEqual(
         pairs.map(({ money }) => money),
@@ -236,16 +240,10 @@ describe("the Money Plus regression file against Money's own reports", () => {
       },
     );
 
-    it("asks for a market rate only for the five rows Money recorded no rate on", () => {
-      expect(parsed.investments.rateGaps).toEqual(
-        [
-          "2024-04-19",
-          "2024-04-20",
-          "2024-04-21",
-          "2024-04-22",
-          "2024-05-27",
-        ].map((date) => ({ from: "BRL", to: "USD", date })),
-      );
+    // CD-02 to CD-05 and an exercise's option side record no rate of their own
+    // and take the one Money recorded on the nearest trade before them.
+    it("needs no market rate", () => {
+      expect(parsed.investments.rateGaps).toEqual([]);
     });
   });
 

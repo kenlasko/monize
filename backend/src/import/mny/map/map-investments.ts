@@ -48,7 +48,7 @@ import { MnyBill, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning, MnyWarningRow } from "../model/mny-warnings";
 import { MnyInvestmentData } from "../tables/read-investments";
 import { cashKeyByAccountKey, MnyFileCurrencies } from "./map-reference";
-import { recordedTradeRate } from "./recorded-trade-rate";
+import { recordedRate } from "./recorded-trade-rate";
 import { transactionTagHandles } from "./map-classifications";
 import { MnyTransactionData } from "../tables/read-transactions";
 import { ExchangeRateRow } from "../writers/write-prices";
@@ -405,8 +405,8 @@ interface ConvertedFigures extends Omit<TradeFigures, "action" | "quantity"> {
  * cash account (INV-FX-002). For a security quoted in another currency than its
  * account the file's rate converts the total, and the price is derived from the
  * converted total (INV-TRADE-001). The rate Money recorded on the trade itself
- * comes first (`recordedTradeRate`, INV-FX-002), then the file's rate for its
- * date, then a market rate for that date (`MnyMarketRates`), and a warning names
+ * comes first (`recordedRate`, INV-FX-002), then the file's rate for its date
+ * (`fxLookupOf`), then a market rate for that date (`MnyMarketRates`), and a warning names
  * every trade converted that last way. With none, the figures stay in the
  * account's currency at rate 1 and a warning says so: 1 there means "no rate
  * found", which is the one reading the rule forbids staying silent about.
@@ -444,14 +444,9 @@ function convertToSecurityCurrency(
   }
 
   const date = row.date as string;
-  const recorded = recordedTradeRate(
-    row,
-    securityCurrency,
-    accountCurrency,
-    context.input.fileCurrencies,
-  );
-  if (recorded !== null) {
-    return convertedFigures(figures, recorded, securityCurrency);
+  const own = recordedRate(row, context.input.fileCurrencies);
+  if (own?.from === securityCurrency && own.to === accountCurrency) {
+    return convertedFigures(figures, own.rate, securityCurrency);
   }
   const resolution = resolveFxRate(
     securityCurrency,
@@ -873,10 +868,36 @@ export function pairShareTransfers(
   return { transactions: rewritten, paired };
 }
 
-/** The canonical rows as the resolver reads them, keyed `from->to`. */
-function fxLookupOf(rows: readonly ExchangeRateRow[]): FxObservationLookup {
+/**
+ * What the file says each pair was worth, as the resolver reads it, keyed
+ * `from->to`: the rates Money recorded on its trades, then the canonical
+ * `CRNC_EXCHG` rows. Money leaves some trades without a rate beside others that
+ * have one (a CD's interest, the option side of an exercise). Reading the
+ * others' rates as observations keeps one position at one rate, rather than
+ * part of it at the market's (issue #3352).
+ */
+function fxLookupOf(input: MapInvestmentsInput): FxObservationLookup {
   const byPair = new Map<string, DatedRate[]>();
-  for (const row of rows) {
+  const recorded = input.transactions.transactions.flatMap((row) => {
+    const rate =
+      row.security === null ||
+      row.date === null ||
+      isRecurrenceTemplate(row.frequency) ||
+      isUnpostedRow(row.flags)
+        ? null
+        : recordedRate(row, input.fileCurrencies);
+    return rate === null
+      ? []
+      : [
+          {
+            fromCurrency: rate.from,
+            toCurrency: rate.to,
+            rate: rate.rate,
+            rateDate: row.date as string,
+          },
+        ];
+  });
+  for (const row of [...recorded, ...input.exchangeRates]) {
     const key = `${row.fromCurrency}->${row.toCurrency}`;
     const observations = byPair.get(key);
     const observation = { date: row.rateDate, rate: row.rate };
@@ -906,7 +927,7 @@ function buildContext(input: MapInvestmentsInput): Context {
     // sleeve this puts trade cash legs in.
     cashKeyByAccountKey: cashKeyByAccountKey(input.accounts),
     brokerageKeys,
-    fxLookup: fxLookupOf(input.exchangeRates),
+    fxLookup: fxLookupOf(input),
     marketRateByKey: new Map(
       (input.marketRates?.rates ?? []).map((market) => [
         rateKey(market.from, market.to, market.date),

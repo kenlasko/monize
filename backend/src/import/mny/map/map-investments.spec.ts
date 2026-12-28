@@ -2138,6 +2138,78 @@ describe("mapInvestments", () => {
         });
       });
 
+      describe("near a trade that records none", () => {
+        /** Handle 2, on 4 March, records no rate; handle 1 does. */
+        const neighbours = (
+          recordedOn: string,
+          overrides: Partial<MapInvestmentsInput> = {},
+        ) =>
+          mapInvestments(
+            recordedInput(0.5, {
+              transactions: transactionData({
+                transactions: [
+                  invRow({
+                    handle: 1,
+                    action: MNY_ACTION.BUY,
+                    amount: -1250,
+                    date: recordedOn,
+                    rateToBase: 0.5,
+                  }),
+                  invRow({
+                    handle: 2,
+                    action: MNY_ACTION.INTEREST,
+                    amount: 100,
+                    date: "2026-03-04",
+                  }),
+                ],
+              }),
+              exchangeRates: [],
+              ...overrides,
+            }),
+          );
+        const interest = (result: ReturnType<typeof mapInvestments>) =>
+          result.transactions.find((trade) => trade.handle === 2);
+
+        it("converts that trade at the same rate, with no warning", () => {
+          const result = neighbours("2026-03-02");
+
+          expect(interest(result)).toMatchObject({
+            totalAmount: 50,
+            exchangeRate: 2,
+            securityCurrencyCode: "USD",
+          });
+          expect(result.warnings).toEqual([]);
+          expect(result.rateGaps).toEqual([]);
+        });
+
+        it("prefers a newer rate of the file's own", () => {
+          const result = neighbours("2026-03-02", {
+            exchangeRates: [
+              {
+                fromCurrency: "USD",
+                toCurrency: "CAD",
+                rate: 1.25,
+                rateDate: "2026-03-03",
+              },
+            ],
+          });
+
+          expect(interest(result)?.exchangeRate).toBe(1.25);
+        });
+
+        it.each([
+          ["after it", "2026-03-05"],
+          ["too long before it", "2026-01-01"],
+        ])("uses none recorded %s", (_case, recordedOn) => {
+          const result = neighbours(recordedOn);
+
+          expect(interest(result)?.exchangeRate).toBe(1);
+          expect(result.rateGaps).toEqual([
+            { from: "USD", to: "CAD", date: "2026-03-04" },
+          ]);
+        });
+      });
+
       it.each([0.9217, 5.2527, 151.37, 15873])(
         "stores a total that gives the cash back at the stored rate, at %d",
         (rateToBase) => {

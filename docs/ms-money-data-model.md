@@ -418,9 +418,10 @@ at 5.00 with 26.55 commission (issue #3352).
   file's USD account 15 carry it. The other five are the CD's interest, other
   income, other expense and reinvestment rows (CD-02 to CD-05) and the option
   side of an exercise.
-- Money's report shows those five at 5 too, the file's one BRL/USD rate in
-  `CRNC_EXCHG`. That rate is dated after every trade, so Monize does not use it
-  for them (INV-FX-001) and takes the market rate for the date instead.
+- Money's report shows those five at 5 too. The file's one BRL/USD rate in
+  `CRNC_EXCHG` is dated after every trade, so Monize cannot use it for them
+  (INV-FX-001). It reads the rates recorded on trades as dated observations of
+  the pair instead, and takes the newest on or before the date.
 
 Neither reading of `szId` was ever checkable against the corpus -- no committed
 fixture carries a single non-null value of it. Both the packed shapes and the
