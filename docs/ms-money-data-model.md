@@ -153,6 +153,14 @@ Every tree descends from one of two roots: `INCOME` (`hcat` 130) and `EXPENSE`
 hold in every file measured whatever its language (`INGRESOS`/`GASTOS` in
 Spanish Money 99, `EINNAHMEN`/`AUSGABEN` in German Money 2000).
 
+Money's own investment income categories have fixed handles too, in every file
+measured: 132 Investment Income, and under it 133 Dividends, 134 Interest, 135
+Capital Gains and 136 Tax-Exempt Interest. A user can still file interest under
+one of their own (`Zins`, 256, in the German file). Money files an ordinary
+sale, short cover or option close under 135 itself, and its own export says so
+where the edit form shows none (issue #3353, `sample-moneyplus-regression.mny`);
+a CD redemption has 134 on the trade and again on the interest leg of its split.
+
 > **Addition.** `lType` is missing from the original: `{2, 3}` income, `{0, 1}`
 > expense, `-1` for the two roots themselves. Cross-tabbed against root ancestry
 > over 349 categories in three Money vintages, there is no crossover, but a

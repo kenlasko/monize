@@ -236,6 +236,7 @@ export function mappingSummary(tables: MnyTables): string[] {
         mappedInvestments,
         transactions.investmentCashSources,
       ),
+      transactions.transactions,
     ),
     transactions.tradeCashLegTagHandles,
   );

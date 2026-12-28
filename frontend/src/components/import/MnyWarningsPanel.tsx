@@ -7,7 +7,11 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { MnyFlaggedRow, MnyWarningSummary } from '@/lib/import-mny';
 import { Th } from '@/components/ui/Table';
-import { BinaryImportFormat, MNY_FORMAT } from '@/lib/binary-import-format';
+import {
+  BinaryImportFormat,
+  INFORMATIONAL_WARNING_CODES,
+  MNY_FORMAT,
+} from '@/lib/binary-import-format';
 
 interface MnyWarningsPanelProps {
   warnings: MnyWarningSummary[];
@@ -61,6 +65,13 @@ export function MnyWarningsPanel({
         {warnings.map((warning) => {
           const isOpen = expanded.has(warning.code);
           const rows = warning.rows ?? [];
+          const shown = { shown: rows.length, total: warning.count };
+          // A row with nothing to correct is not sent back to the source.
+          const hint = INFORMATIONAL_WARNING_CODES.has(warning.code)
+            ? warning.rowsTruncated && t('mnyWarnings.shownOfTotal', shown)
+            : warning.rowsTruncated
+              ? t(format.copy.reviewInSourceTruncated, shown)
+              : t(format.copy.reviewInSource);
           const summary = (
             <>
               <span className="text-foreground">
@@ -110,14 +121,9 @@ export function MnyWarningsPanel({
 
               {isOpen && (
                 <div className="border-t border-border px-4 py-3">
-                  <p className="mb-2 text-xs text-muted-foreground">
-                    {warning.rowsTruncated
-                      ? t(format.copy.reviewInSourceTruncated, {
-                          shown: rows.length,
-                          total: warning.count,
-                        })
-                      : t(format.copy.reviewInSource)}
-                  </p>
+                  {hint && (
+                    <p className="mb-2 text-xs text-muted-foreground">{hint}</p>
+                  )}
                   <FlaggedRowsTable rows={rows} />
                 </div>
               )}

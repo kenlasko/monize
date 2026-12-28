@@ -302,6 +302,53 @@ describe("applyInvestmentCashSources", () => {
     expect(result.transactions[1].cashTransactionId).toBeNull();
     expect(result.transactions[1].cashAccountKey).toBe("acct-6");
   });
+
+  // One event, one status and one rate: the interest of a payout voided on
+  // the cash side was never paid (issue #3353).
+  it("settles a redemption's accrued interest as the redemption", () => {
+    const redemption = trade({
+      action: InvestmentAction.REDEEM,
+      totalAmount: 100,
+      accruedInterest: 8,
+      cashAmount: 108,
+      linkedInvestmentId: "companion",
+    });
+    const companion = trade({
+      id: "companion",
+      handle: null,
+      action: InvestmentAction.INTEREST,
+      cashAccountKey: null,
+      cashAmount: 0,
+      totalAmount: 8,
+      linkedInvestmentId: redemption.id,
+    });
+
+    const { transactions } = applyInvestmentCashSources(
+      investments([redemption, companion]),
+      new Map([
+        [
+          21,
+          source({
+            status: TransactionStatus.VOID,
+            currencyCode: "CAD",
+            amount: 135,
+          }),
+        ],
+      ]),
+    );
+
+    expect(
+      transactions.map((row) => [row.action, row.status, row.exchangeRate]),
+    ).toEqual([
+      [InvestmentAction.REDEEM, TransactionStatus.VOID, 1.25],
+      [InvestmentAction.INTEREST, TransactionStatus.VOID, 1.25],
+    ]);
+    // Its cash is the redemption's: the companion still adopts no row.
+    expect(transactions[1]).toMatchObject({
+      cashAccountKey: null,
+      cashTransactionId: null,
+    });
+  });
 });
 
 describe("adoptCashLegTags", () => {

@@ -47,6 +47,7 @@ import { MnyFileFormat } from "../model/mny-money99";
 import { MnyBill, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning, MnyWarningRow } from "../model/mny-warnings";
 import { MnyInvestmentData } from "../tables/read-investments";
+import { referencedTradeCategories } from "./investment-cash";
 import { cashKeyByAccountKey } from "./map-reference";
 import { transactionTagHandles } from "./map-classifications";
 import { MnyTransactionData } from "../tables/read-transactions";
@@ -56,6 +57,7 @@ import { employeeExerciseRows } from "./employee-exercise";
 import { rebuildOptionExercisePairs } from "./option-exercise-pairs";
 import { closeExpiredPositions } from "./option-expiries";
 import { mapSecuritySplits } from "./security-splits";
+import { interestLegCategories, placeTradeCategory } from "./trade-category";
 
 /**
  * `TRN` rows carrying a security, mapped onto Monize investment transactions.
@@ -173,6 +175,8 @@ interface Context {
   readonly cashLinkedHandles: ReadonlySet<number>;
   /** `TRN.htrn` of every row paired with a leg of a split (`splitPaidHandles`). */
   readonly splitPaidHandles: ReadonlySet<number>;
+  /** `TRN.htrn` -> the category of its accrued interest's own split leg. */
+  readonly interestLegCategories: ReadonlyMap<number, number | null>;
 }
 
 /**
@@ -665,20 +669,38 @@ function mapOne(
     : null;
 
   // The row's category is its income category where the action takes one
-  // (`docs/specs/investment-charges.md` 7.4). On a row that moves cash it
-  // sat on the cash row, which holds none from now on (11.4): the row cannot
-  // hold it, and it is reported. One on a row that moves no cash (an added
-  // share) was never held anywhere, and still is not.
+  // (`docs/specs/investment-charges.md` 7.4). On a trade that moves cash it
+  // sat on the cash row, which holds none from now on (11.4): a redemption's
+  // interest category goes to its accrued interest, Money's own Capital Gains
+  // on a closing trade is noted as the default it is, and any other is
+  // reported as left off (`placeTradeCategory`). One on a row that moves no
+  // cash (an added share) was never held anywhere, and still is not.
   const takesIncomeCategory = actionTakesIncomeCategory(mappedAction);
+  const ownCategory =
+    row.category !== null && !context.input.categoryRoots.has(row.category)
+      ? row.category
+      : null;
+  const legCategory = context.interestLegCategories.get(handle) ?? null;
+  const placed = placeTradeCategory({
+    category: ownCategory,
+    action: mappedAction,
+    paysInterest: companionId !== null,
+    interestLegCategory:
+      legCategory !== null && !context.input.categoryRoots.has(legCategory)
+        ? legCategory
+        : null,
+  });
   if (
-    row.category !== null &&
-    !context.input.categoryRoots.has(row.category) &&
+    placed.leftOff !== "nothing" &&
     !takesIncomeCategory &&
     !isExpense &&
     cashAmount !== 0
   ) {
     context.warnings.push({
-      code: "investmentCategoryNotHeld",
+      code:
+        placed.leftOff === "default"
+          ? "defaultGainCategoryNotHeld"
+          : "investmentCategoryNotHeld",
       subject: `htrn=${handle}`,
       detail: mappedAction,
       row: warningRow(row, context.input),
@@ -751,8 +773,7 @@ function mapOne(
       quantity: null,
       price: converted.accruedInterest,
       commission: 0,
-      // Accrued interest takes no income category (spec section 16).
-      incomeCategoryHandle: null,
+      incomeCategoryHandle: placed.interestCategory,
       accruedInterest: 0,
       totalAmount: converted.accruedInterest,
       // The redemption's own cash row carries the interest already.
@@ -870,9 +891,10 @@ function buildContext(input: MapInvestmentsInput): Context {
     }
   }
 
+  const detailByHandle = indexDetails(input.investments);
   return {
     input,
-    detailByHandle: indexDetails(input.investments),
+    detailByHandle,
     // Shared with the transaction mapper, which routes transfers into the same
     // sleeve this puts trade cash legs in.
     cashKeyByAccountKey: cashKeyByAccountKey(input.accounts),
@@ -889,6 +911,15 @@ function buildContext(input: MapInvestmentsInput): Context {
     journalIds: moneyJournalIds(input.transactions.transactions),
     cashLinkedHandles: cashLinkedHandles(input),
     splitPaidHandles: splitPaidHandles(input),
+    interestLegCategories: interestLegCategories(
+      input.transactions,
+      new Map(
+        [...detailByHandle].map(([handle, detail]) => [
+          handle,
+          Math.abs(detail.interest),
+        ]),
+      ),
+    ),
   };
 }
 
@@ -1078,17 +1109,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
         .map((transaction) => transaction.payeeHandle)
         .filter((handle): handle is number => handle !== null),
     ),
-    // An income category, and the Expense category an other expense's
-    // charge line carries: with "referenced categories only" a category no
-    // row names is not created.
-    referencedCategories: new Set(
-      transactions
-        .flatMap((transaction) => [
-          transaction.incomeCategoryHandle,
-          ...(transaction.charges ?? []).map((line) => line.categoryHandle),
-        ])
-        .filter((handle): handle is number => handle != null),
-    ),
+    referencedCategories: referencedTradeCategories(transactions),
     transfersPaired: paired.paired,
     skipped,
     rateGaps: context.rateGaps,

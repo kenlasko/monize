@@ -156,6 +156,14 @@ export const KMY_WARNING_CODES: readonly string[] = [
 ];
 
 /**
+ * The codes that explain what the file holds and leave nothing to correct in
+ * it, so the list of their rows does not send the reader back to the source.
+ */
+export const INFORMATIONAL_WARNING_CODES: ReadonlySet<string> = new Set([
+  'defaultGainCategoryNotHeld',
+]);
+
+/**
  * The error codes the KMyMoney import reports with a sentence of its own in
  * `import.kmyErrors`: the backend's `KmyErrorCode` plus the staged-file one.
  */

@@ -611,6 +611,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# başka para biriminde fiyatlanan menkul kıymet işlemi}} ne dosyada ne de döviz kuru sağlayıcısında işlem tarihi civarında o para çifti için döviz kuru bulunmadığından hesabın para biriminde kaydedildi. Döviz kurunu ekleyin, sonra her işlemin fiyatını düzeltin.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# başka para biriminde fiyatlanan menkul kıymet işlemi}} dosyada o tarih civarında kur bulunmadığından işlem tarihindeki piyasa döviz kuruyla çevrildi. Her işlemin fiyatını kendi kayıtlarınızla karşılaştırın.",
     "investmentCategoryNotHeld": "{count, plural, other {# yatırım işleminde}} Money içinde işlemin tutamayacağı bir kategori var, bu yüzden atlandı: yalnızca bir dağıtım kategori alır ve yalnızca gelir kategorisi. Tutarlar değiştirilmeden içe aktarıldı.",
+    "defaultGainCategoryNotHeld": "{count, plural, other {# satış ve diğer kapanış işlemi}} Money içinde, Money'nin kendiliğinden atadığı Sermaye Kazançları kategorisinde. Monize kazancı maliyetten hesaplar, bu yüzden düzeltilecek bir şey yok. Tutarlar değiştirilmeden içe aktarıldı.",
     "chargesExceedGross": "{count, plural, other {# dağıtımın}} Money'de tutarı yok ve ücret ile vergileri pay adedi çarpı fiyattan fazla, bu yüzden atlandı: bir yatırma negatif olamaz.",
     "categoryMarkDropped": "{count, plural, one {# kategorinin Money'de, Monize'daki kategori türüne uymayan bir Şu olarak işaretle değeri var, bu yüzden işaretsiz içe aktarıldı.} other {# kategorinin Money'de, Monize'daki kategori türüne uymayan bir Şu olarak işaretle değeri var, bu yüzden işaretsiz içe aktarıldılar.}}",
     "unknownCategoryGroup": "{count, plural, one {# kategori, Monize'ın tanımadığı bir Money kategori grubunda olduğu için grupsuz içe aktarıldı.} other {# kategori, Monize'ın tanımadığı Money kategori gruplarında oldukları için grupsuz içe aktarıldı.}}",
@@ -629,6 +630,7 @@
     "hideTransactions": "İşlemleri gizle",
     "reviewInMoney": "Bunları Microsoft Money içinde açıp kontrol edin veya düzeltin, ardından yeniden dışa aktarıp içe aktarın.",
     "reviewInMoneyTruncated": "{total} kaydın ilk {shown} tanesi gösteriliyor. Bunları Microsoft Money içinde açıp kontrol edin veya düzeltin, ardından yeniden dışa aktarıp içe aktarın.",
+    "shownOfTotal": "{total} kaydın ilk {shown} tanesi gösteriliyor.",
     "reference": "Ref {reference}",
     "noValue": "Ayarlanmadı",
     "table": {

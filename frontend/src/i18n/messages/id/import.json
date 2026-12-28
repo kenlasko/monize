@@ -611,6 +611,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# transaksi sekuritas yang dikutip dalam mata uang lain}} disimpan dalam mata uang rekening, karena baik file maupun penyedia kurs tidak memiliki kurs untuk pasangan mata uang itu di sekitar tanggal transaksi. Tambahkan kurs, lalu koreksi harga setiap transaksi.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# transaksi sekuritas yang dikutip dalam mata uang lain}} dikonversi dengan kurs pasar pada tanggal transaksi, karena file tidak memiliki kurs di sekitar tanggal itu. Periksa harga setiap transaksi dengan catatan Anda.",
     "investmentCategoryNotHeld": "{count, plural, other {# transaksi investasi}} memiliki kategori di Money yang tidak dapat ditampung transaksi tersebut, sehingga dihilangkan: hanya distribusi yang memiliki kategori, dan hanya kategori pemasukan. Jumlahnya diimpor tanpa perubahan.",
+    "defaultGainCategoryNotHeld": "{count, plural, other {# penjualan dan transaksi penutupan lain}} berada di kategori Keuntungan Modal di Money, yang ditetapkan sendiri oleh Money. Monize menghitung keuntungan dari biaya perolehan, jadi tidak ada yang perlu diperbaiki. Jumlahnya diimpor tanpa perubahan.",
     "chargesExceedGross": "{count, plural, other {# distribusi}} tidak memiliki jumlah di Money dan biaya serta pajaknya melebihi saham dikali harga, sehingga dilewati: setoran tidak boleh negatif.",
     "categoryMarkDropped": "{count, plural, other {# kategori memiliki}} Tandai sebagai di Money yang tidak sesuai dengan jenis kategori di Monize, sehingga {count, plural, other {kategori tersebut diimpor}} tanpa tanda.",
     "unknownCategoryGroup": "{count, plural, other {# kategori berada}} di grup kategori Money yang tidak dikenali Monize, sehingga {count, plural, other {kategori tersebut diimpor}} tanpa grup.",
@@ -629,6 +630,7 @@
     "hideTransactions": "Sembunyikan transaksi",
     "reviewInMoney": "Buka transaksi ini di Microsoft Money untuk memeriksa atau memperbaikinya, lalu ekspor dan impor ulang.",
     "reviewInMoneyTruncated": "Menampilkan {shown} pertama dari {total}. Buka transaksi ini di Microsoft Money untuk memeriksa atau memperbaikinya, lalu ekspor dan impor ulang.",
+    "shownOfTotal": "Menampilkan {shown} pertama dari {total}.",
     "reference": "Ref {reference}",
     "noValue": "Tidak diisi",
     "table": {
