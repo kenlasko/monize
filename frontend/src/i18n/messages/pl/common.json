@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "Z tego {amount} to opłaty i podatki od transakcji inwestycyjnych, które są też wliczone w koszt nabycia i zrealizowane zyski z inwestycji.",
     "gainNote": "Zyski i koszt nabycia są podane po opłatach i podatkach inwestycyjnych. Opłata lub podatek, którym przypiszesz kategorię, pojawiają się także w raportach kategorii."
+  },
+  "filters": {
+    "applied": "{count, plural, one {Zastosowano # filtr} few {Zastosowano # filtry} many {Zastosowano # filtrów} other {Zastosowano # filtra}}",
+    "clearAll": "Wyczyść wszystko",
+    "cleared": "Filtry wyczyszczone",
+    "close": "Zamknij filtry",
+    "chipLabel": "{label}:",
+    "edit": "Zmień filtr: {label}",
+    "remove": "Usuń filtr: {label}",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "Wiersze zawierające „{text}”",
+    "suggestions": "Pasujące filtry",
+    "suggestionCount": "{count, plural, =0 {Brak pasujących filtrów} one {# pasujący filtr} few {# pasujące filtry} many {# pasujących filtrów} other {# pasującego filtra}}",
+    "title": "Filtry",
+    "undo": "Cofnij",
+    "any": "Dowolne",
+    "clearSearch": "Wyczyść wyszukiwanie"
   }
 }

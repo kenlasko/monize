@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "其中 {amount} 为投资交易费用和税费，它们也已计入您的投资成本基础和已实现收益。",
     "gainNote": "收益和成本基础均已扣除投资费用和税款。您为其指定类别的费用或税款也会出现在类别报告中。"
+  },
+  "filters": {
+    "applied": "{count, plural, other {已应用 # 个筛选条件}}",
+    "clearAll": "全部清除",
+    "cleared": "筛选已清除",
+    "close": "关闭筛选",
+    "chipLabel": "{label}：",
+    "edit": "更改{label}筛选",
+    "remove": "移除{label}筛选",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "包含“{text}”的行",
+    "suggestions": "匹配的筛选条件",
+    "suggestionCount": "{count, plural, =0 {没有匹配的筛选条件} other {# 个匹配的筛选条件}}",
+    "title": "筛选",
+    "undo": "撤销",
+    "any": "任意",
+    "clearSearch": "清除搜索"
   }
 }

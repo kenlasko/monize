@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "Davon sind {amount} Gebühren und Steuern aus Wertpapiergeschäften, die auch in Ihren Einstandskosten und realisierten Gewinnen enthalten sind.",
     "gainNote": "Gewinne und Einstandswerte verstehen sich nach Anlagegebühren und -steuern. Eine Gebühr oder Steuer, der Sie eine Kategorie zuweisen, erscheint auch in Ihren Kategorieberichten."
+  },
+  "filters": {
+    "applied": "{count, plural, one {# Filter aktiv} other {# Filter aktiv}}",
+    "clearAll": "Alle löschen",
+    "cleared": "Filter gelöscht",
+    "close": "Filter schließen",
+    "chipLabel": "{label}:",
+    "edit": "Filter „{label}“ ändern",
+    "remove": "Filter „{label}“ entfernen",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "Zeilen mit „{text}“",
+    "suggestions": "Passende Filter",
+    "suggestionCount": "{count, plural, =0 {Keine passenden Filter} one {# passender Filter} other {# passende Filter}}",
+    "title": "Filter",
+    "undo": "Rückgängig",
+    "any": "Beliebig",
+    "clearSearch": "Suche löschen"
   }
 }

@@ -252,6 +252,19 @@
       "allDetails": "Wszystkie szczegóły",
       "transactionForm": "Formularz transakcji",
       "transactionFormHelp": "Wprowadzaj transakcje w formularzu obok rejestru zamiast w samym rejestrze"
+    },
+    "noMatch": {
+      "title": "Żadna transakcja nie pasuje do tych filtrów",
+      "body": "Aby znów zobaczyć transakcje:",
+      "remove": "Usuń: {label}",
+      "removeSearch": "Wyczyść wyszukiwanie",
+      "clearAll": "Wyczyść wszystkie filtry",
+      "count": "{count, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}"
+    },
+    "loadError": {
+      "title": "Nie udało się wczytać tych transakcji",
+      "body": "Filtry zostały zmienione, ale serwer nie zwrócił pasujących wierszy.",
+      "retry": "Spróbuj ponownie"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Nie udało się potwierdzić kwoty"
   },
   "filter": {
-    "favourites": "Ulubione:",
     "panel": {
       "title": "Filtry",
       "clear": "Wyczyść",
@@ -292,28 +304,17 @@
       "show": "Pokaż filtry"
     },
     "accounts": {
-      "label": "Pokaż konta",
       "allCount": "Wszystkie ({count})",
       "activeCount": "Aktywny ({count})",
       "closedCount": "Zamknięte ({count})"
     },
     "fields": {
-      "accounts": "Konta",
-      "payees": "Odbiorcy",
-      "categories": "Kategorie",
-      "tags": "Tagi",
-      "timePeriod": "Okres",
       "startDate": "Data początkowa",
       "endDate": "Data końcowa",
-      "amountFrom": "Kwota od",
-      "amountTo": "Kwota do",
-      "status": "Status",
       "search": "Szukaj",
       "tagKey": "Klucz tagu",
       "tagKeyOp": "Warunek",
-      "tagKeyValue": "Wartość",
-      "currency": "Waluta",
-      "hasAttachments": "Załączniki"
+      "tagKeyValue": "Wartość"
     },
     "hasAttachmentsOptions": {
       "any": "Dowolne",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "Wszyscy odbiorcy oprócz {count}",
     "onlyNoPayee": "Tylko transakcje bez odbiorcy",
     "placeholders": {
-      "accounts": "Wszystkie konta",
-      "payees": "Wszyscy odbiorcy",
-      "categories": "Wszystkie kategorie",
-      "tags": "Wszystkie tagi",
-      "statuses": "Wszystkie statusy",
-      "amountMin": "Min",
-      "amountMax": "Maks",
       "search": "Szukaj albo spróbuj #10 lub payee:costco",
       "tagKeyValue": "np. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "Wartość nie zawiera"
     },
     "chips": {
-      "removeAccount": "Usuń filtr {name}",
-      "removePayee": "Usuń filtr {name}",
       "notPayee": "Nie: {name}",
-      "restorePayee": "Pokaż ponownie {name}",
-      "removeCategory": "Usuń filtr {name}",
-      "removeTag": "Usuń filtr {name}",
-      "removeDate": "Usuń filtr daty",
-      "removeAmount": "Usuń filtr kwoty",
-      "removeSearch": "Usuń filtr wyszukiwania",
-      "dateFrom": "Od {date}",
-      "dateUntil": "Do {date}",
-      "amountFrom": "Od {amount}",
-      "amountUpTo": "Do {amount}",
-      "removeCurrency": "Usuń filtr waluty {name}",
       "hasAttachments": "Z załącznikami",
-      "noAttachments": "Bez załączników",
-      "removeAttachments": "Usuń filtr załączników"
+      "noAttachments": "Bez załączników"
     },
     "bulkUpdate": "Aktualizacja zbiorcza",
     "cancelBulk": "Anuluj zbiorczą",
@@ -386,6 +366,87 @@
       "all": "Co liczy pula swobodna budżetu",
       "row": "Co liczy pula swobodna budżetu: {name}",
       "oneRow": "Jedna kategoria z tego, co liczy pula swobodna budżetu"
+    },
+    "find": {
+      "accounts": "Znajdź konto",
+      "category": "Znajdź kategorię",
+      "payee": "Znajdź odbiorcę",
+      "tags": "Znajdź tag",
+      "currency": "Znajdź walutę"
+    },
+    "searchPlaceholder": "Szukaj lub wpisz filtr",
+    "showResults": "{count, plural, one {Pokaż # transakcję} few {Pokaż # transakcje} many {Pokaż # transakcji} other {Pokaż # transakcji}}",
+    "accountRules": {
+      "status": "Pokaż konta",
+      "taxable": "Opodatkowane",
+      "mode": "Które konta",
+      "ticked": "Te, które zaznaczę",
+      "everyMatch": "Wszystkie pasujące",
+      "everyMatchHint": "Konto otwarte później dołączy samo, jeśli pasuje.",
+      "tickedHint": "Powyższe opcje tylko skracają listę. O tym, co jest uwzględnione, decydują zaznaczenia.",
+      "nothingTicked": "Nic nie jest zaznaczone, więc uwzględnione są wszystkie pasujące.",
+      "included": "{count, plural, =0 {Żadne konto nie pasuje} one {Uwzględniono # konto} few {Uwzględniono # konta} many {Uwzględniono # kont} other {Uwzględniono # konta}}",
+      "outside": "{count, plural, one {# zaznaczonego konta nie ma na tej liście.} few {# zaznaczonych kont nie ma na tej liście.} many {# zaznaczonych kont nie ma na tej liście.} other {# zaznaczonych kont nie ma na tej liście.}}",
+      "untickOutside": "Odznacz",
+      "institution": "Instytucja",
+      "anyInstitution": "Dowolne",
+      "type": "Typ konta",
+      "anyType": "Dowolne",
+      "tax": "Traktowanie podatkowe",
+      "taxAny": "Dowolne",
+      "taxAdvantaged": "Z ulgą podatkową",
+      "active": "Aktywny",
+      "closed": "Zamknięte"
+    },
+    "amount": {
+      "any": "Oba",
+      "atLeast": "Co najmniej",
+      "atMost": "Co najwyżej",
+      "hint": "Wpisuj kwoty bez znaku minus.",
+      "signedHint": "Ten zakres pochodzi z linku i porównuje kwoty ze znakiem. Zmień go, aby porównywać według wielkości.",
+      "direction": "Kierunek",
+      "out": "Wypływy",
+      "in": "Wpływy",
+      "noLimit": "Bez limitu"
+    },
+    "values": {
+      "amountAtLeast": "{amount} lub więcej",
+      "amountAtMost": "{amount} lub mniej",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} „{value}”",
+      "report": "{report}: {part}",
+      "dateRange": "{from} do {to}",
+      "dateFrom": "Od {date}",
+      "dateUntil": "Do {date}",
+      "amountBetween": "{from} do {to}"
+    },
+    "calendarDates": "Kalendarz pokazuje jeden miesiąc naraz, więc filtr daty nie jest tu używany.",
+    "names": {
+      "report": "Raport",
+      "accounts": "Konta",
+      "date": "Data",
+      "amount": "Kwota",
+      "category": "Kategoria",
+      "payee": "Odbiorca",
+      "tags": "Tagi",
+      "tagKey": "Klucz tagu",
+      "status": "Status",
+      "attachments": "Załączniki",
+      "currency": "Waluta",
+      "search": "Szukaj"
+    },
+    "showResultsUnknown": "Pokaż transakcje",
+    "suggestions": {
+      "payee": "Odbiorca",
+      "category": "Kategoria",
+      "account": "Konto",
+      "tag": "Tag",
+      "status": "Status",
+      "date": "Data",
+      "amount": "Kwota",
+      "attachments": "Załączniki",
+      "currency": "Waluta"
     }
   },
   "bulk": {

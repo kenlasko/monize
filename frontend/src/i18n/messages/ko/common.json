@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "이 중 {amount}은(는) 투자 거래 수수료와 세금으로, 투자 취득원가와 실현 손익에도 포함되어 있습니다.",
     "gainNote": "손익과 취득 원가는 투자 수수료와 세금을 반영한 금액입니다. 카테고리를 지정한 수수료나 세금은 카테고리 보고서에도 표시됩니다."
+  },
+  "filters": {
+    "applied": "{count, plural, other {필터 #개 적용됨}}",
+    "clearAll": "모두 지우기",
+    "cleared": "필터를 지웠습니다",
+    "close": "필터 닫기",
+    "chipLabel": "{label}:",
+    "edit": "{label} 필터 변경",
+    "remove": "{label} 필터 제거",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "\"{text}\"이(가) 포함된 행",
+    "suggestions": "일치하는 필터",
+    "suggestionCount": "{count, plural, =0 {일치하는 필터 없음} other {일치하는 필터 #개}}",
+    "title": "필터",
+    "undo": "실행 취소",
+    "any": "전체",
+    "clearSearch": "검색 지우기"
   }
 }

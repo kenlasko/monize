@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "Dont {amount} de frais et taxes sur opérations de placement, également compris dans votre prix de revient et vos plus-values réalisées.",
     "gainNote": "Les plus-values et le prix de revient s'entendent après frais et taxes d'investissement. Des frais ou une taxe auxquels vous attribuez une catégorie apparaissent aussi dans vos rapports par catégorie."
+  },
+  "filters": {
+    "applied": "{count, plural, one {# filtre appliqué} other {# filtres appliqués}}",
+    "clearAll": "Tout effacer",
+    "cleared": "Filtres effacés",
+    "close": "Fermer les filtres",
+    "chipLabel": "{label} :",
+    "edit": "Modifier le filtre {label}",
+    "remove": "Retirer le filtre {label}",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "Lignes contenant « {text} »",
+    "suggestions": "Filtres correspondants",
+    "suggestionCount": "{count, plural, =0 {Aucun filtre correspondant} one {# filtre correspondant} other {# filtres correspondants}}",
+    "title": "Filtres",
+    "undo": "Annuler",
+    "any": "Tous",
+    "clearSearch": "Effacer la recherche"
   }
 }

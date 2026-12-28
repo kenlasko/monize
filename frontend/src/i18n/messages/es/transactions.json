@@ -252,6 +252,19 @@
       "allDetails": "Todos los detalles",
       "transactionForm": "Formulario de transacción",
       "transactionFormHelp": "Introducir transacciones en un formulario junto al registro, en lugar de en el propio registro"
+    },
+    "noMatch": {
+      "title": "Ninguna transacción coincide con estos filtros",
+      "body": "Para volver a ver transacciones:",
+      "remove": "Quitar {label}",
+      "removeSearch": "Borrar la búsqueda",
+      "clearAll": "Borrar todos los filtros",
+      "count": "{count, plural, one {# transacción} other {# transacciones}}"
+    },
+    "loadError": {
+      "title": "No se pudieron cargar estas transacciones",
+      "body": "Los filtros cambiaron, pero el servidor no devolvió las filas que coinciden.",
+      "retry": "Intentar de nuevo"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "No se pudo confirmar el importe"
   },
   "filter": {
-    "favourites": "Favoritos:",
     "panel": {
       "title": "Filtros",
       "clear": "Limpiar",
@@ -292,28 +304,17 @@
       "show": "Mostrar filtros"
     },
     "accounts": {
-      "label": "Mostrar cuentas",
       "allCount": "Todas ({count})",
       "activeCount": "Activas ({count})",
       "closedCount": "Cerradas ({count})"
     },
     "fields": {
-      "accounts": "Cuentas",
-      "payees": "Beneficiarios",
-      "categories": "Categorías",
-      "tags": "Etiquetas",
-      "timePeriod": "Período de tiempo",
       "startDate": "Fecha de inicio",
       "endDate": "Fecha de fin",
-      "amountFrom": "Cantidad desde",
-      "amountTo": "Cantidad hasta",
-      "status": "Estado",
       "search": "Buscar",
       "tagKey": "Clave de etiqueta",
       "tagKeyOp": "Condición",
-      "tagKeyValue": "Valor",
-      "currency": "Moneda",
-      "hasAttachments": "Adjuntos"
+      "tagKeyValue": "Valor"
     },
     "hasAttachmentsOptions": {
       "any": "Cualquiera",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "Todos los beneficiarios excepto {count}",
     "onlyNoPayee": "Solo transacciones sin beneficiario",
     "placeholders": {
-      "accounts": "Todas las cuentas",
-      "payees": "Todos los beneficiarios",
-      "categories": "Todas las categorías",
-      "tags": "Todas las etiquetas",
-      "statuses": "Todos los estados",
-      "amountMin": "Mín",
-      "amountMax": "Máx",
       "search": "Buscar, o prueba #10 o payee:costco",
       "tagKeyValue": "p. ej. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "El valor no contiene"
     },
     "chips": {
-      "removeAccount": "Quitar filtro {name}",
-      "removePayee": "Quitar filtro {name}",
       "notPayee": "No: {name}",
-      "restorePayee": "Volver a mostrar {name}",
-      "removeCategory": "Quitar filtro {name}",
-      "removeTag": "Quitar filtro {name}",
-      "removeDate": "Quitar filtro de fecha",
-      "removeAmount": "Quitar filtro de cantidad",
-      "removeSearch": "Quitar filtro de búsqueda",
-      "dateFrom": "Desde {date}",
-      "dateUntil": "Hasta {date}",
-      "amountFrom": "Desde {amount}",
-      "amountUpTo": "Hasta {amount}",
-      "removeCurrency": "Quitar el filtro de moneda {name}",
       "hasAttachments": "Con adjuntos",
-      "noAttachments": "Sin adjuntos",
-      "removeAttachments": "Quitar filtro de adjuntos"
+      "noAttachments": "Sin adjuntos"
     },
     "bulkUpdate": "Actualización masiva",
     "cancelBulk": "Cancelar masiva",
@@ -386,6 +366,87 @@
       "all": "Lo que cuenta el fondo flexible del presupuesto",
       "row": "Lo que cuenta el fondo flexible del presupuesto: {name}",
       "oneRow": "Una categoría de lo que cuenta el fondo flexible del presupuesto"
+    },
+    "find": {
+      "accounts": "Buscar una cuenta",
+      "category": "Buscar una categoría",
+      "payee": "Buscar un beneficiario",
+      "tags": "Buscar una etiqueta",
+      "currency": "Buscar una moneda"
+    },
+    "searchPlaceholder": "Busca o escribe un filtro",
+    "showResults": "{count, plural, one {Mostrar # transacción} other {Mostrar # transacciones}}",
+    "accountRules": {
+      "status": "Mostrar cuentas",
+      "taxable": "Sujetas a impuestos",
+      "mode": "Qué cuentas",
+      "ticked": "Las que marco",
+      "everyMatch": "Todas las que coinciden",
+      "everyMatchHint": "Una cuenta que abras más adelante se añade sola si coincide.",
+      "tickedHint": "Las opciones de arriba solo acortan la lista. Lo que marcas decide qué se incluye.",
+      "nothingTicked": "No hay nada marcado, así que se incluyen todas las que coinciden.",
+      "included": "{count, plural, =0 {Ninguna cuenta coincide} one {# cuenta incluida} other {# cuentas incluidas}}",
+      "outside": "{count, plural, one {# cuenta marcada no está en esta lista.} other {# cuentas marcadas no están en esta lista.}}",
+      "untickOutside": "Desmarcar",
+      "institution": "Institución",
+      "anyInstitution": "Cualquiera",
+      "type": "Tipo de cuenta",
+      "anyType": "Cualquiera",
+      "tax": "Tratamiento fiscal",
+      "taxAny": "Cualquiera",
+      "taxAdvantaged": "Con ventajas fiscales",
+      "active": "Activa",
+      "closed": "Cerrada"
+    },
+    "amount": {
+      "any": "Ambos",
+      "atLeast": "Como mínimo",
+      "atMost": "Como máximo",
+      "hint": "Escribe los importes sin signo menos.",
+      "signedHint": "Este rango vino de un enlace y compara los importes con su signo. Cámbialo para comparar por tamaño.",
+      "direction": "Dirección",
+      "out": "Salida de dinero",
+      "in": "Entrada de dinero",
+      "noLimit": "Sin límite"
+    },
+    "values": {
+      "amountAtLeast": "{amount} o más",
+      "amountAtMost": "{amount} o menos",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} «{value}»",
+      "report": "{report}: {part}",
+      "dateRange": "{from} a {to}",
+      "dateFrom": "Desde {date}",
+      "dateUntil": "Hasta {date}",
+      "amountBetween": "{from} a {to}"
+    },
+    "calendarDates": "El calendario muestra un mes cada vez, así que aquí no se usa el filtro de fecha.",
+    "names": {
+      "report": "Informe",
+      "accounts": "Cuentas",
+      "date": "Fecha",
+      "amount": "Importe",
+      "category": "Categoría",
+      "payee": "Beneficiario",
+      "tags": "Etiquetas",
+      "tagKey": "Clave de etiqueta",
+      "status": "Estado",
+      "attachments": "Adjuntos",
+      "currency": "Moneda",
+      "search": "Buscar"
+    },
+    "showResultsUnknown": "Mostrar transacciones",
+    "suggestions": {
+      "payee": "Beneficiario",
+      "category": "Categoría",
+      "account": "Cuenta",
+      "tag": "Etiqueta",
+      "status": "Estado",
+      "date": "Fecha",
+      "amount": "Importe",
+      "attachments": "Adjuntos",
+      "currency": "Moneda"
     }
   },
   "bulk": {

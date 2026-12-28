@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "Bunun {amount} tutarı yatırım işlem ücretleri ve vergileridir; bunlar yatırım maliyet bazınıza ve gerçekleşen kazançlarınıza da dahildir.",
     "gainNote": "Kazançlar ve maliyet esası yatırım ücretleri ve vergileri düşüldükten sonradır. Kategori verdiğiniz bir ücret veya vergi kategori raporlarınızda da görünür."
+  },
+  "filters": {
+    "applied": "{count, plural, one {# filtre uygulandı} other {# filtre uygulandı}}",
+    "clearAll": "Tümünü temizle",
+    "cleared": "Filtreler temizlendi",
+    "close": "Filtreleri kapat",
+    "chipLabel": "{label}:",
+    "edit": "{label} filtresini değiştir",
+    "remove": "{label} filtresini kaldır",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "\"{text}\" içeren satırlar",
+    "suggestions": "Eşleşen filtreler",
+    "suggestionCount": "{count, plural, =0 {Eşleşen filtre yok} one {# eşleşen filtre} other {# eşleşen filtre}}",
+    "title": "Filtreler",
+    "undo": "Geri Al",
+    "any": "Herhangi biri",
+    "clearSearch": "Aramayı temizle"
   }
 }

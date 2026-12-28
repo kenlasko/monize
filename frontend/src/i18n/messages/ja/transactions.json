@@ -252,6 +252,19 @@
       "allDetails": "すべての詳細",
       "transactionForm": "取引フォーム",
       "transactionFormHelp": "取引を登録簿の中ではなく、その横のフォームで入力します"
+    },
+    "noMatch": {
+      "title": "これらのフィルターに一致する取引はありません",
+      "body": "取引を再び表示するには:",
+      "remove": "{label}を外す",
+      "removeSearch": "検索をクリア",
+      "clearAll": "すべてのフィルターをクリア",
+      "count": "{count, plural, one {# 件の取引} other {# 件の取引}}"
+    },
+    "loadError": {
+      "title": "これらの取引を読み込めませんでした",
+      "body": "フィルターは変更されましたが、サーバーから一致する行が返されませんでした。",
+      "retry": "もう一度試す"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "金額を確定できませんでした"
   },
   "filter": {
-    "favourites": "お気に入り:",
     "panel": {
       "title": "フィルター",
       "clear": "クリア",
@@ -292,28 +304,17 @@
       "show": "フィルターを表示"
     },
     "accounts": {
-      "label": "口座を表示",
       "allCount": "すべて ({count})",
       "activeCount": "アクティブ ({count})",
       "closedCount": "閉鎖済み ({count})"
     },
     "fields": {
-      "accounts": "口座",
-      "payees": "支払先",
-      "categories": "カテゴリ",
-      "tags": "タグ",
-      "timePeriod": "期間",
       "startDate": "開始日",
       "endDate": "終了日",
-      "amountFrom": "金額（下限）",
-      "amountTo": "金額（上限）",
-      "status": "状態",
       "search": "検索",
       "tagKey": "タグキー",
       "tagKeyOp": "条件",
-      "tagKeyValue": "値",
-      "currency": "通貨",
-      "hasAttachments": "添付ファイル"
+      "tagKeyValue": "値"
     },
     "hasAttachmentsOptions": {
       "any": "すべて",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "{count} 件を除くすべての支払先",
     "onlyNoPayee": "受取人のない取引のみ",
     "placeholders": {
-      "accounts": "すべての口座",
-      "payees": "すべての支払先",
-      "categories": "すべてのカテゴリ",
-      "tags": "すべてのタグ",
-      "statuses": "すべての状態",
-      "amountMin": "最小",
-      "amountMax": "最大",
       "search": "検索、または #10 や payee:costco を試す",
       "tagKeyValue": "例: usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "値が次を含まない"
     },
     "chips": {
-      "removeAccount": "{name}フィルターを削除",
-      "removePayee": "{name}フィルターを削除",
       "notPayee": "除外: {name}",
-      "restorePayee": "{name} を再表示",
-      "removeCategory": "{name}フィルターを削除",
-      "removeTag": "{name}フィルターを削除",
-      "removeDate": "日付フィルターを削除",
-      "removeAmount": "金額フィルターを削除",
-      "removeSearch": "検索フィルターを削除",
-      "dateFrom": "{date}以降",
-      "dateUntil": "{date}まで",
-      "amountFrom": "{amount}以上",
-      "amountUpTo": "{amount}以下",
-      "removeCurrency": "{name} の通貨フィルターを削除",
       "hasAttachments": "添付ファイルあり",
-      "noAttachments": "添付ファイルなし",
-      "removeAttachments": "添付ファイルフィルターを削除"
+      "noAttachments": "添付ファイルなし"
     },
     "bulkUpdate": "一括更新",
     "cancelBulk": "一括操作をキャンセル",
@@ -386,6 +366,87 @@
       "all": "予算の自由枠に計上されるもの",
       "row": "予算の自由枠に計上されるもの: {name}",
       "oneRow": "予算の自由枠に計上されるもののうち 1 つのカテゴリ"
+    },
+    "find": {
+      "accounts": "口座を検索",
+      "category": "カテゴリを検索",
+      "payee": "支払先を検索",
+      "tags": "タグを検索",
+      "currency": "通貨を検索"
+    },
+    "searchPlaceholder": "検索またはフィルターを入力",
+    "showResults": "{count, plural, other {# 件の取引を表示}}",
+    "accountRules": {
+      "status": "口座を表示",
+      "taxable": "課税対象",
+      "mode": "対象の口座",
+      "ticked": "チェックした口座",
+      "everyMatch": "一致するすべて",
+      "everyMatchHint": "後で開設した口座も、一致すれば自動的に加わります。",
+      "tickedHint": "上の選択は一覧を短くするだけです。何を含めるかはチェックで決まります。",
+      "nothingTicked": "何もチェックされていないため、一致する口座がすべて含まれます。",
+      "included": "{count, plural, =0 {一致する口座はありません} other {# 件の口座を含む}}",
+      "outside": "{count, plural, other {チェックした口座のうち # 件がこの一覧にありません。}}",
+      "untickOutside": "チェックを外す",
+      "institution": "金融機関",
+      "anyInstitution": "すべて",
+      "type": "勘定科目の種類",
+      "anyType": "すべて",
+      "tax": "税務上の扱い",
+      "taxAny": "すべて",
+      "taxAdvantaged": "税制優遇口座",
+      "active": "有効",
+      "closed": "閉鎖済み"
+    },
+    "amount": {
+      "any": "両方",
+      "atLeast": "下限",
+      "atMost": "上限",
+      "hint": "金額はマイナス記号を付けずに入力してください。",
+      "signedHint": "この範囲はリンクから設定され、符号付きで金額を比較しています。大きさで比較するには変更してください。",
+      "direction": "方向",
+      "out": "出金",
+      "in": "入金",
+      "noLimit": "上限なし"
+    },
+    "values": {
+      "amountAtLeast": "{amount} 以上",
+      "amountAtMost": "{amount} 以下",
+      "amountDirection": "{direction}、{range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition}「{value}」",
+      "report": "{report}: {part}",
+      "dateRange": "{from}から{to}まで",
+      "dateFrom": "{date}以降",
+      "dateUntil": "{date}まで",
+      "amountBetween": "{from}から{to}まで"
+    },
+    "calendarDates": "カレンダーは1か月ずつ表示するため、ここでは日付フィルターは使われません。",
+    "names": {
+      "report": "レポート",
+      "accounts": "口座",
+      "date": "日付",
+      "amount": "金額",
+      "category": "カテゴリ",
+      "payee": "支払先",
+      "tags": "タグ",
+      "tagKey": "タグキー",
+      "status": "状態",
+      "attachments": "添付ファイル",
+      "currency": "通貨",
+      "search": "検索"
+    },
+    "showResultsUnknown": "取引を表示",
+    "suggestions": {
+      "payee": "支払先",
+      "category": "カテゴリ",
+      "account": "口座",
+      "tag": "タグ",
+      "status": "状態",
+      "date": "日付",
+      "amount": "金額",
+      "attachments": "添付ファイル",
+      "currency": "通貨"
     }
   },
   "bulk": {

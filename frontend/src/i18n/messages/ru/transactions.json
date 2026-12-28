@@ -252,6 +252,19 @@
       "allDetails": "Все подробности",
       "transactionForm": "Форма проводки",
       "transactionFormHelp": "Вводить проводки в форме рядом с реестром, а не в самом реестре"
+    },
+    "noMatch": {
+      "title": "Нет проводок, подходящих под эти фильтры",
+      "body": "Чтобы снова увидеть проводки:",
+      "remove": "Убрать: {label}",
+      "removeSearch": "Очистить поиск",
+      "clearAll": "Сбросить все фильтры",
+      "count": "{count, plural, one {# проводка} other {# проводок}}"
+    },
+    "loadError": {
+      "title": "Не удалось загрузить эти проводки",
+      "body": "Фильтры изменились, но сервер не вернул подходящие строки.",
+      "retry": "Попробовать снова"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Не удалось подтвердить сумму"
   },
   "filter": {
-    "favourites": "Избранное:",
     "panel": {
       "title": "Фильтры",
       "clear": "Сбросить",
@@ -292,28 +304,17 @@
       "show": "Показать фильтры"
     },
     "accounts": {
-      "label": "Показать счета",
       "allCount": "Все ({count})",
       "activeCount": "Активные ({count})",
       "closedCount": "Закрытые ({count})"
     },
     "fields": {
-      "accounts": "Счета",
-      "payees": "Получатели",
-      "categories": "Категории",
-      "tags": "Теги",
-      "timePeriod": "Период",
       "startDate": "Начальная дата",
       "endDate": "Конечная дата",
-      "amountFrom": "Сумма от",
-      "amountTo": "Сумма до",
-      "status": "Статус",
       "search": "Поиск",
       "tagKey": "Ключ тега",
       "tagKeyOp": "Условие",
-      "tagKeyValue": "Значение",
-      "currency": "Валюта",
-      "hasAttachments": "Вложения"
+      "tagKeyValue": "Значение"
     },
     "hasAttachmentsOptions": {
       "any": "Любые",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "Все получатели, кроме {count}",
     "onlyNoPayee": "Только операции без получателя",
     "placeholders": {
-      "accounts": "Все счета",
-      "payees": "Все получатели",
-      "categories": "Все категории",
-      "tags": "Все теги",
-      "statuses": "Все статусы",
-      "amountMin": "Мин.",
-      "amountMax": "Макс.",
       "search": "Поиск, или попробуйте #10 или payee:costco",
       "tagKeyValue": "например, usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "Значение не содержит"
     },
     "chips": {
-      "removeAccount": "Убрать фильтр {name}",
-      "removePayee": "Убрать фильтр {name}",
       "notPayee": "Не: {name}",
-      "restorePayee": "Снова показать {name}",
-      "removeCategory": "Убрать фильтр {name}",
-      "removeTag": "Убрать фильтр {name}",
-      "removeDate": "Убрать фильтр по дате",
-      "removeAmount": "Убрать фильтр по сумме",
-      "removeSearch": "Убрать фильтр поиска",
-      "dateFrom": "С {date}",
-      "dateUntil": "До {date}",
-      "amountFrom": "От {amount}",
-      "amountUpTo": "До {amount}",
-      "removeCurrency": "Удалить фильтр по валюте {name}",
       "hasAttachments": "С вложениями",
-      "noAttachments": "Без вложений",
-      "removeAttachments": "Убрать фильтр вложений"
+      "noAttachments": "Без вложений"
     },
     "bulkUpdate": "Массовое обновление",
     "cancelBulk": "Отменить массовое",
@@ -386,6 +366,87 @@
       "all": "Что учитывает свободный резерв бюджета",
       "row": "Что учитывает свободный резерв бюджета: {name}",
       "oneRow": "Одна категория из того, что учитывает свободный резерв бюджета"
+    },
+    "find": {
+      "accounts": "Найти счёт",
+      "category": "Найти категорию",
+      "payee": "Найти получателя",
+      "tags": "Найти тег",
+      "currency": "Найти валюту"
+    },
+    "searchPlaceholder": "Поиск или фильтр",
+    "showResults": "{count, plural, one {Показать # проводку} few {Показать # проводки} many {Показать # проводок} other {Показать # проводки}}",
+    "accountRules": {
+      "status": "Показать счета",
+      "taxable": "Облагаемые налогом",
+      "mode": "Какие счета",
+      "ticked": "Отмеченные мной",
+      "everyMatch": "Все подходящие",
+      "everyMatchHint": "Счёт, открытый позже, добавится сам, если подходит.",
+      "tickedHint": "Выбор выше только сокращает список. Что учитывается, решают ваши отметки.",
+      "nothingTicked": "Ничего не отмечено, поэтому учитываются все подходящие.",
+      "included": "{count, plural, =0 {Нет подходящих счетов} one {Учитывается # счёт} few {Учитываются # счёта} many {Учитываются # счетов} other {Учитываются # счёта}}",
+      "outside": "{count, plural, one {# отмеченного счёта нет в этом списке.} few {# отмеченных счетов нет в этом списке.} many {# отмеченных счетов нет в этом списке.} other {# отмеченных счетов нет в этом списке.}}",
+      "untickOutside": "Снять отметку",
+      "institution": "Учреждение",
+      "anyInstitution": "Любые",
+      "type": "Тип счёта",
+      "anyType": "Любые",
+      "tax": "Налоговый режим",
+      "taxAny": "Любые",
+      "taxAdvantaged": "С налоговыми льготами",
+      "active": "Активный",
+      "closed": "Закрыт"
+    },
+    "amount": {
+      "any": "Любое",
+      "atLeast": "Не меньше",
+      "atMost": "Не больше",
+      "hint": "Вводите суммы без знака минус.",
+      "signedHint": "Этот диапазон пришёл из ссылки и сравнивает суммы со знаком. Измените его, чтобы сравнивать по величине.",
+      "direction": "Направление",
+      "out": "Списание",
+      "in": "Поступление",
+      "noLimit": "Без ограничения"
+    },
+    "values": {
+      "amountAtLeast": "{amount} или больше",
+      "amountAtMost": "{amount} или меньше",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} «{value}»",
+      "report": "{report}: {part}",
+      "dateRange": "С {from} по {to}",
+      "dateFrom": "С {date}",
+      "dateUntil": "До {date}",
+      "amountBetween": "С {from} по {to}"
+    },
+    "calendarDates": "Календарь показывает по одному месяцу, поэтому фильтр по дате здесь не используется.",
+    "names": {
+      "report": "Отчёт",
+      "accounts": "Счета",
+      "date": "Дата",
+      "amount": "Сумма",
+      "category": "Категория",
+      "payee": "Получатель",
+      "tags": "Теги",
+      "tagKey": "Ключ тега",
+      "status": "Статус",
+      "attachments": "Вложения",
+      "currency": "Валюта",
+      "search": "Поиск"
+    },
+    "showResultsUnknown": "Показать проводки",
+    "suggestions": {
+      "payee": "Получатель",
+      "category": "Категория",
+      "account": "Счёт",
+      "tag": "Метка",
+      "status": "Статус",
+      "date": "Дата",
+      "amount": "Сумма",
+      "attachments": "Вложения",
+      "currency": "Валюта"
     }
   },
   "bulk": {

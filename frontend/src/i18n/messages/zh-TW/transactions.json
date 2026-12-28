@@ -252,6 +252,19 @@
       "allDetails": "全部詳細資訊",
       "transactionForm": "交易表單",
       "transactionFormHelp": "在登記簿旁的表單中輸入交易，而不是直接在登記簿中輸入"
+    },
+    "noMatch": {
+      "title": "沒有符合這些篩選條件的交易",
+      "body": "若要重新看到交易：",
+      "remove": "移除{label}",
+      "removeSearch": "清除搜尋",
+      "clearAll": "清除所有篩選",
+      "count": "{count, plural, one {# 筆交易} other {# 筆交易}}"
+    },
+    "loadError": {
+      "title": "無法載入這些交易",
+      "body": "篩選條件已變更，但伺服器未傳回相符的列。",
+      "retry": "再試一次"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "無法確認金額"
   },
   "filter": {
-    "favourites": "最愛：",
     "panel": {
       "title": "篩選",
       "clear": "清除",
@@ -292,28 +304,17 @@
       "show": "顯示篩選"
     },
     "accounts": {
-      "label": "顯示科目",
       "allCount": "全部 ({count})",
       "activeCount": "活躍 ({count})",
       "closedCount": "已關閉 ({count})"
     },
     "fields": {
-      "accounts": "科目",
-      "payees": "收款人",
-      "categories": "類別",
-      "tags": "標籤",
-      "timePeriod": "時間範圍",
       "startDate": "開始日期",
       "endDate": "結束日期",
-      "amountFrom": "金額起",
-      "amountTo": "金額至",
-      "status": "狀態",
       "search": "搜尋",
       "tagKey": "標籤鍵",
       "tagKeyOp": "條件",
-      "tagKeyValue": "值",
-      "currency": "幣別",
-      "hasAttachments": "附件"
+      "tagKeyValue": "值"
     },
     "hasAttachmentsOptions": {
       "any": "任何",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "除 {count} 個外的所有收款人",
     "onlyNoPayee": "僅無受款人的交易",
     "placeholders": {
-      "accounts": "所有科目",
-      "payees": "所有收款人",
-      "categories": "所有類別",
-      "tags": "所有標籤",
-      "statuses": "所有狀態",
-      "amountMin": "最小",
-      "amountMax": "最大",
       "search": "搜尋，或試試 #10 或 payee:costco",
       "tagKeyValue": "例如 usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "值不包含"
     },
     "chips": {
-      "removeAccount": "移除 {name} 篩選",
-      "removePayee": "移除 {name} 篩選",
       "notPayee": "排除：{name}",
-      "restorePayee": "重新顯示 {name}",
-      "removeCategory": "移除 {name} 篩選",
-      "removeTag": "移除 {name} 篩選",
-      "removeDate": "移除日期篩選",
-      "removeAmount": "移除金額篩選",
-      "removeSearch": "移除搜尋篩選",
-      "dateFrom": "從 {date}",
-      "dateUntil": "至 {date}",
-      "amountFrom": "從 {amount}",
-      "amountUpTo": "至 {amount}",
-      "removeCurrency": "移除 {name} 幣別篩選",
       "hasAttachments": "有附件",
-      "noAttachments": "無附件",
-      "removeAttachments": "移除附件篩選"
+      "noAttachments": "無附件"
     },
     "bulkUpdate": "批次更新",
     "cancelBulk": "取消批次",
@@ -386,6 +366,87 @@
       "all": "預算機動額度計入的內容",
       "row": "預算機動額度計入的內容：{name}",
       "oneRow": "預算機動額度計入內容中的一個類別"
+    },
+    "find": {
+      "accounts": "尋找帳戶",
+      "category": "尋找類別",
+      "payee": "尋找收款人",
+      "tags": "尋找標籤",
+      "currency": "尋找幣別"
+    },
+    "searchPlaceholder": "搜尋或輸入篩選條件",
+    "showResults": "{count, plural, other {顯示 # 筆交易}}",
+    "accountRules": {
+      "status": "顯示帳戶",
+      "taxable": "應稅",
+      "mode": "哪些帳戶",
+      "ticked": "我勾選的",
+      "everyMatch": "所有相符的",
+      "everyMatchHint": "日後開立的帳戶如果相符，會自動加入。",
+      "tickedHint": "上方的選項只會縮短清單。包含哪些帳戶由您的勾選決定。",
+      "nothingTicked": "未勾選任何帳戶，因此包含所有相符的帳戶。",
+      "included": "{count, plural, =0 {沒有相符的帳戶} other {包含 # 個帳戶}}",
+      "outside": "{count, plural, other {有 # 個已勾選的帳戶不在此清單中。}}",
+      "untickOutside": "取消勾選",
+      "institution": "機構",
+      "anyInstitution": "任何",
+      "type": "科目類型",
+      "anyType": "任何",
+      "tax": "稅務處理",
+      "taxAny": "任何",
+      "taxAdvantaged": "稅務優惠帳戶",
+      "active": "有效",
+      "closed": "已關閉"
+    },
+    "amount": {
+      "any": "兩者",
+      "atLeast": "至少",
+      "atMost": "至多",
+      "hint": "輸入金額時不要加負號。",
+      "signedHint": "此範圍來自連結，以帶正負號的金額比較。變更後將依大小比較。",
+      "direction": "方向",
+      "out": "資金流出",
+      "in": "資金流入",
+      "noLimit": "無限制"
+    },
+    "values": {
+      "amountAtLeast": "{amount} 或以上",
+      "amountAtMost": "{amount} 或以下",
+      "amountDirection": "{direction}，{range}",
+      "tagKey": "{key}：{condition}",
+      "tagKeyTerm": "{key}：{condition}「{value}」",
+      "report": "{report}：{part}",
+      "dateRange": "{from}至{to}",
+      "dateFrom": "從 {date}",
+      "dateUntil": "至 {date}",
+      "amountBetween": "{from}至{to}"
+    },
+    "calendarDates": "日曆每次顯示一個月，因此這裡不使用日期篩選。",
+    "names": {
+      "report": "報表",
+      "accounts": "科目",
+      "date": "日期",
+      "amount": "金額",
+      "category": "類別",
+      "payee": "收款人",
+      "tags": "標籤",
+      "tagKey": "標籤鍵",
+      "status": "狀態",
+      "attachments": "附件",
+      "currency": "幣別",
+      "search": "搜尋"
+    },
+    "showResultsUnknown": "顯示交易",
+    "suggestions": {
+      "payee": "收款人",
+      "category": "類別",
+      "account": "帳戶",
+      "tag": "標籤",
+      "status": "狀態",
+      "date": "日期",
+      "amount": "金額",
+      "attachments": "附件",
+      "currency": "幣別"
     }
   },
   "bulk": {

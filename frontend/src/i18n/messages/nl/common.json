@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "Hiervan is {amount} transactiekosten en belastingen op beleggingen, die ook in uw kostprijs en gerealiseerde winsten zitten.",
     "gainNote": "Winsten en kostprijs zijn na beleggingskosten en -belastingen. Kosten of belasting waaraan u een categorie geeft, staan ook in uw categorierapporten."
+  },
+  "filters": {
+    "applied": "{count, plural, one {# filter toegepast} other {# filters toegepast}}",
+    "clearAll": "Alles wissen",
+    "cleared": "Filters gewist",
+    "close": "Filters sluiten",
+    "chipLabel": "{label}:",
+    "edit": "Filter {label} wijzigen",
+    "remove": "Filter {label} verwijderen",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "Rijen met \"{text}\"",
+    "suggestions": "Passende filters",
+    "suggestionCount": "{count, plural, =0 {Geen passende filters} one {# passend filter} other {# passende filters}}",
+    "title": "Filters",
+    "undo": "Ongedaan maken",
+    "any": "Alle",
+    "clearSearch": "Zoekopdracht wissen"
   }
 }

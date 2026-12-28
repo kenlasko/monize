@@ -252,6 +252,19 @@
       "allDetails": "Tous les détails",
       "transactionForm": "Formulaire de transaction",
       "transactionFormHelp": "Saisir les transactions dans un formulaire à côté du registre plutôt que dans le registre lui-même"
+    },
+    "noMatch": {
+      "title": "Aucune transaction ne correspond à ces filtres",
+      "body": "Pour revoir des transactions :",
+      "remove": "Retirer {label}",
+      "removeSearch": "Effacer la recherche",
+      "clearAll": "Effacer tous les filtres",
+      "count": "{count, plural, one {# transaction} other {# transactions}}"
+    },
+    "loadError": {
+      "title": "Ces transactions n’ont pas pu être chargées",
+      "body": "Les filtres ont changé, mais le serveur n’a pas renvoyé les lignes correspondantes.",
+      "retry": "Réessayer"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Impossible de confirmer le montant"
   },
   "filter": {
-    "favourites": "Favoris :",
     "panel": {
       "title": "Filtres",
       "clear": "Effacer",
@@ -292,28 +304,17 @@
       "show": "Afficher les filtres"
     },
     "accounts": {
-      "label": "Afficher les comptes",
       "allCount": "Tous ({count})",
       "activeCount": "Actifs ({count})",
       "closedCount": "Fermés ({count})"
     },
     "fields": {
-      "accounts": "Comptes",
-      "payees": "Bénéficiaires",
-      "categories": "Catégories",
-      "tags": "Étiquettes",
-      "timePeriod": "Période",
       "startDate": "Date de début",
       "endDate": "Date de fin",
-      "amountFrom": "Montant depuis",
-      "amountTo": "Montant jusqu'à",
-      "status": "Statut",
       "search": "Rechercher",
       "tagKey": "Clé d'étiquette",
       "tagKeyOp": "Condition",
-      "tagKeyValue": "Valeur",
-      "currency": "Devise",
-      "hasAttachments": "Pièces jointes"
+      "tagKeyValue": "Valeur"
     },
     "hasAttachmentsOptions": {
       "any": "Tous",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "Tous les bénéficiaires sauf {count}",
     "onlyNoPayee": "Uniquement les opérations sans bénéficiaire",
     "placeholders": {
-      "accounts": "Tous les comptes",
-      "payees": "Tous les bénéficiaires",
-      "categories": "Toutes les catégories",
-      "tags": "Toutes les étiquettes",
-      "statuses": "Tous les statuts",
-      "amountMin": "Min",
-      "amountMax": "Max",
       "search": "Rechercher, ou essayez #10 ou payee:costco",
       "tagKeyValue": "p. ex. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "La valeur ne contient pas"
     },
     "chips": {
-      "removeAccount": "Supprimer le filtre {name}",
-      "removePayee": "Supprimer le filtre {name}",
       "notPayee": "Pas : {name}",
-      "restorePayee": "Afficher de nouveau {name}",
-      "removeCategory": "Supprimer le filtre {name}",
-      "removeTag": "Supprimer le filtre {name}",
-      "removeDate": "Supprimer le filtre de date",
-      "removeAmount": "Supprimer le filtre de montant",
-      "removeSearch": "Supprimer le filtre de recherche",
-      "dateFrom": "Depuis {date}",
-      "dateUntil": "Jusqu'au {date}",
-      "amountFrom": "Depuis {amount}",
-      "amountUpTo": "Jusqu'à {amount}",
-      "removeCurrency": "Retirer le filtre de devise {name}",
       "hasAttachments": "Avec pièces jointes",
-      "noAttachments": "Sans pièces jointes",
-      "removeAttachments": "Retirer le filtre de pièces jointes"
+      "noAttachments": "Sans pièces jointes"
     },
     "bulkUpdate": "Mise à jour groupée",
     "cancelBulk": "Annuler la sélection",
@@ -386,6 +366,87 @@
       "all": "Ce que compte la réserve flexible du budget",
       "row": "Ce que compte la réserve flexible du budget : {name}",
       "oneRow": "Une catégorie de ce que compte la réserve flexible du budget"
+    },
+    "find": {
+      "accounts": "Trouver un compte",
+      "category": "Trouver une catégorie",
+      "payee": "Trouver un bénéficiaire",
+      "tags": "Trouver une étiquette",
+      "currency": "Trouver une devise"
+    },
+    "searchPlaceholder": "Rechercher ou saisir un filtre",
+    "showResults": "{count, plural, one {Afficher # transaction} other {Afficher # transactions}}",
+    "accountRules": {
+      "status": "Afficher les comptes",
+      "taxable": "Imposable",
+      "mode": "Quels comptes",
+      "ticked": "Ceux que je coche",
+      "everyMatch": "Tous ceux qui correspondent",
+      "everyMatchHint": "Un compte ouvert plus tard s’ajoute de lui-même s’il correspond.",
+      "tickedHint": "Les choix ci-dessus ne font que raccourcir la liste. Vos coches décident de ce qui est inclus.",
+      "nothingTicked": "Rien n’est coché, donc tous ceux qui correspondent sont inclus.",
+      "included": "{count, plural, =0 {Aucun compte ne correspond} one {# compte inclus} other {# comptes inclus}}",
+      "outside": "{count, plural, one {# compte coché n’est pas dans cette liste.} other {# comptes cochés ne sont pas dans cette liste.}}",
+      "untickOutside": "Décocher",
+      "institution": "Établissement",
+      "anyInstitution": "Tous",
+      "type": "Type de compte",
+      "anyType": "Tous",
+      "tax": "Traitement fiscal",
+      "taxAny": "Tous",
+      "taxAdvantaged": "Avantage fiscal",
+      "active": "Actif",
+      "closed": "Fermé"
+    },
+    "amount": {
+      "any": "Les deux",
+      "atLeast": "Au moins",
+      "atMost": "Au plus",
+      "hint": "Saisissez les montants sans signe moins.",
+      "signedHint": "Cette plage vient d’un lien et compare les montants avec leur signe. Modifiez-la pour comparer par taille.",
+      "direction": "Sens",
+      "out": "Sortie d’argent",
+      "in": "Entrée d’argent",
+      "noLimit": "Aucune limite"
+    },
+    "values": {
+      "amountAtLeast": "{amount} ou plus",
+      "amountAtMost": "{amount} ou moins",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key} : {condition}",
+      "tagKeyTerm": "{key} : {condition} « {value} »",
+      "report": "{report} : {part}",
+      "dateRange": "Du {from} au {to}",
+      "dateFrom": "Depuis {date}",
+      "dateUntil": "Jusqu'au {date}",
+      "amountBetween": "Du {from} au {to}"
+    },
+    "calendarDates": "Le calendrier affiche un mois à la fois, le filtre de date n’est donc pas utilisé ici.",
+    "names": {
+      "report": "Rapport",
+      "accounts": "Comptes",
+      "date": "Date",
+      "amount": "Montant",
+      "category": "Catégorie",
+      "payee": "Bénéficiaire",
+      "tags": "Étiquettes",
+      "tagKey": "Clé d'étiquette",
+      "status": "Statut",
+      "attachments": "Pièces jointes",
+      "currency": "Devise",
+      "search": "Rechercher"
+    },
+    "showResultsUnknown": "Afficher les transactions",
+    "suggestions": {
+      "payee": "Bénéficiaire",
+      "category": "Catégorie",
+      "account": "Compte",
+      "tag": "Étiquette",
+      "status": "Statut",
+      "date": "Date",
+      "amount": "Montant",
+      "attachments": "Pièces jointes",
+      "currency": "Devise"
     }
   },
   "bulk": {

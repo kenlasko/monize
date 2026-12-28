@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "Dari jumlah ini, {amount} adalah biaya dan pajak transaksi investasi, yang juga termasuk dalam basis biaya dan keuntungan terealisasi investasi Anda.",
     "gainNote": "Keuntungan dan basis biaya dihitung setelah biaya dan pajak investasi. Biaya atau pajak yang Anda beri kategori juga muncul di laporan kategori Anda."
+  },
+  "filters": {
+    "applied": "{count, plural, other {# filter diterapkan}}",
+    "clearAll": "Hapus semua",
+    "cleared": "Filter dihapus",
+    "close": "Tutup filter",
+    "chipLabel": "{label}:",
+    "edit": "Ubah filter {label}",
+    "remove": "Hapus filter {label}",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "Baris yang berisi \"{text}\"",
+    "suggestions": "Filter yang cocok",
+    "suggestionCount": "{count, plural, =0 {Tidak ada filter yang cocok} other {# filter yang cocok}}",
+    "title": "Filter",
+    "undo": "Batalkan",
+    "any": "Semua",
+    "clearSearch": "Hapus pencarian"
   }
 }

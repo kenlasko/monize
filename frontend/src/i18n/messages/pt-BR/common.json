@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "Deste valor, {amount} são taxas e impostos de operações de investimento, que também estão incluídos no seu custo de aquisição e nos ganhos realizados.",
     "gainNote": "Os ganhos e o custo de aquisição são apresentados após taxas e impostos de investimento. Uma taxa ou um imposto ao qual você atribuir uma categoria também aparece nos seus relatórios por categoria."
+  },
+  "filters": {
+    "applied": "{count, plural, one {# filtro aplicado} other {# filtros aplicados}}",
+    "clearAll": "Limpar tudo",
+    "cleared": "Filtros limpos",
+    "close": "Fechar filtros",
+    "chipLabel": "{label}:",
+    "edit": "Alterar o filtro {label}",
+    "remove": "Remover o filtro {label}",
+    "andMore": "{first} +{count}",
+    "rowsContaining": "Linhas que contêm \"{text}\"",
+    "suggestions": "Filtros correspondentes",
+    "suggestionCount": "{count, plural, =0 {Nenhum filtro correspondente} one {# filtro correspondente} other {# filtros correspondentes}}",
+    "title": "Filtros",
+    "undo": "Desfazer",
+    "any": "Qualquer",
+    "clearSearch": "Limpar busca"
   }
 }

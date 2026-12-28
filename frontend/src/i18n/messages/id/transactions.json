@@ -252,6 +252,19 @@
       "allDetails": "Semua detail",
       "transactionForm": "Formulir Transaksi",
       "transactionFormHelp": "Masukkan transaksi di formulir di samping register, bukan di register itu sendiri"
+    },
+    "noMatch": {
+      "title": "Tidak ada transaksi yang cocok dengan filter ini",
+      "body": "Untuk melihat transaksi lagi:",
+      "remove": "Hapus {label}",
+      "removeSearch": "Hapus pencarian",
+      "clearAll": "Hapus semua filter",
+      "count": "{count, plural, one {# transaksi} other {# transaksi}}"
+    },
+    "loadError": {
+      "title": "Transaksi ini tidak dapat dimuat",
+      "body": "Filter berubah, tetapi server tidak mengirim baris yang cocok.",
+      "retry": "Coba lagi"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Gagal mengonfirmasi jumlah"
   },
   "filter": {
-    "favourites": "Favorit:",
     "panel": {
       "title": "Filter",
       "clear": "Hapus",
@@ -292,28 +304,17 @@
       "show": "Tampilkan filter"
     },
     "accounts": {
-      "label": "Tampilkan akun",
       "allCount": "Semua ({count})",
       "activeCount": "Aktif ({count})",
       "closedCount": "Ditutup ({count})"
     },
     "fields": {
-      "accounts": "Akun",
-      "payees": "Penerima",
-      "categories": "Kategori",
-      "tags": "Tag",
-      "timePeriod": "Periode Waktu",
       "startDate": "Tanggal Mulai",
       "endDate": "Tanggal Akhir",
-      "amountFrom": "Jumlah Dari",
-      "amountTo": "Jumlah Sampai",
-      "status": "Status",
       "search": "Cari",
       "tagKey": "Kunci tag",
       "tagKeyOp": "Kondisi",
-      "tagKeyValue": "Nilai",
-      "currency": "Mata uang",
-      "hasAttachments": "Lampiran"
+      "tagKeyValue": "Nilai"
     },
     "hasAttachmentsOptions": {
       "any": "Semua",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "Semua penerima kecuali {count}",
     "onlyNoPayee": "Hanya transaksi tanpa penerima",
     "placeholders": {
-      "accounts": "Semua akun",
-      "payees": "Semua penerima",
-      "categories": "Semua kategori",
-      "tags": "Semua tag",
-      "statuses": "Semua status",
-      "amountMin": "Min",
-      "amountMax": "Maks",
       "search": "Cari, atau coba #10 atau payee:costco",
       "tagKeyValue": "mis. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "Nilai tidak mengandung"
     },
     "chips": {
-      "removeAccount": "Hapus filter {name}",
-      "removePayee": "Hapus filter {name}",
       "notPayee": "Bukan: {name}",
-      "restorePayee": "Tampilkan {name} lagi",
-      "removeCategory": "Hapus filter {name}",
-      "removeTag": "Hapus filter {name}",
-      "removeDate": "Hapus filter tanggal",
-      "removeAmount": "Hapus filter jumlah",
-      "removeSearch": "Hapus filter pencarian",
-      "dateFrom": "Dari {date}",
-      "dateUntil": "Hingga {date}",
-      "amountFrom": "Dari {amount}",
-      "amountUpTo": "Hingga {amount}",
-      "removeCurrency": "Hapus filter mata uang {name}",
       "hasAttachments": "Ada lampiran",
-      "noAttachments": "Tanpa lampiran",
-      "removeAttachments": "Hapus filter lampiran"
+      "noAttachments": "Tanpa lampiran"
     },
     "bulkUpdate": "Perbarui Massal",
     "cancelBulk": "Batalkan Massal",
@@ -386,6 +366,87 @@
       "all": "Yang dihitung dana fleksibel anggaran",
       "row": "Yang dihitung dana fleksibel anggaran: {name}",
       "oneRow": "Satu kategori dari yang dihitung dana fleksibel anggaran"
+    },
+    "find": {
+      "accounts": "Cari akun",
+      "category": "Cari kategori",
+      "payee": "Cari penerima",
+      "tags": "Cari tag",
+      "currency": "Cari mata uang"
+    },
+    "searchPlaceholder": "Cari atau ketik filter",
+    "showResults": "{count, plural, other {Tampilkan # transaksi}}",
+    "accountRules": {
+      "status": "Tampilkan akun",
+      "taxable": "Kena pajak",
+      "mode": "Akun yang mana",
+      "ticked": "Yang saya centang",
+      "everyMatch": "Semua yang cocok",
+      "everyMatchHint": "Akun yang Anda buka nanti ikut masuk dengan sendirinya jika cocok.",
+      "tickedHint": "Pilihan di atas hanya memendekkan daftar. Yang Anda centang menentukan apa yang disertakan.",
+      "nothingTicked": "Tidak ada yang dicentang, jadi semua yang cocok disertakan.",
+      "included": "{count, plural, =0 {Tidak ada akun yang cocok} other {# akun disertakan}}",
+      "outside": "{count, plural, other {# akun yang dicentang tidak ada dalam daftar ini.}}",
+      "untickOutside": "Hapus centang",
+      "institution": "Institusi",
+      "anyInstitution": "Semua",
+      "type": "Jenis akun",
+      "anyType": "Semua",
+      "tax": "Perlakuan pajak",
+      "taxAny": "Semua",
+      "taxAdvantaged": "Bebas pajak",
+      "active": "Aktif",
+      "closed": "Ditutup"
+    },
+    "amount": {
+      "any": "Keduanya",
+      "atLeast": "Minimal",
+      "atMost": "Maksimal",
+      "hint": "Ketik jumlah tanpa tanda minus.",
+      "signedHint": "Rentang ini berasal dari tautan dan membandingkan jumlah beserta tandanya. Ubah untuk membandingkan menurut besarnya.",
+      "direction": "Arah",
+      "out": "Uang keluar",
+      "in": "Uang masuk",
+      "noLimit": "Tanpa batas"
+    },
+    "values": {
+      "amountAtLeast": "{amount} atau lebih",
+      "amountAtMost": "{amount} atau kurang",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} \"{value}\"",
+      "report": "{report}: {part}",
+      "dateRange": "{from} sampai {to}",
+      "dateFrom": "Dari {date}",
+      "dateUntil": "Hingga {date}",
+      "amountBetween": "{from} sampai {to}"
+    },
+    "calendarDates": "Kalender menampilkan satu bulan setiap kali, jadi filter tanggal tidak dipakai di sini.",
+    "names": {
+      "report": "Laporan",
+      "accounts": "Akun",
+      "date": "Tanggal",
+      "amount": "Jumlah",
+      "category": "Kategori",
+      "payee": "Penerima",
+      "tags": "Tag",
+      "tagKey": "Kunci tag",
+      "status": "Status",
+      "attachments": "Lampiran",
+      "currency": "Mata uang",
+      "search": "Cari"
+    },
+    "showResultsUnknown": "Tampilkan transaksi",
+    "suggestions": {
+      "payee": "Penerima",
+      "category": "Kategori",
+      "account": "Akun",
+      "tag": "Tag",
+      "status": "Status",
+      "date": "Tanggal",
+      "amount": "Jumlah",
+      "attachments": "Lampiran",
+      "currency": "Mata uang"
     }
   },
   "bulk": {
