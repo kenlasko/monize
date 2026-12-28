@@ -102,11 +102,9 @@ type AccountIconFn = ReturnType<typeof useAccountPickerIcon>;
  * rather than beside the other shared pieces because these chips spell the
  * recorded pill fingerprint, and that baseline is keyed per file.
  *
- * `bounded` is the one thing a caller may vary, and it is layout, not meaning:
- * the tier cell has a column to sit in, while the card's chip shares a grid
- * track with a caption, so there it takes `max-w-full` and truncates its label
- * inside the chip the way `CategoryPill` does -- `title` included, since a
- * label a track cut has to stay recoverable.
+ * The chip takes `max-w-full` and truncates its label inside itself the way
+ * `CategoryPill` does -- `title` included, since a label its track cut has to
+ * stay recoverable.
  */
 function ScheduledCategoryMarker({
   transaction,
@@ -781,7 +779,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
             width the bills need, and a language with longer headings takes its
             room from here, not from the date and the amount. The cap loosens
             where the list has the room to spare. */}
-        <div className="grid grid-cols-[minmax(6rem,11rem)] justify-items-start @min-[1680px]/bills:grid-cols-[minmax(6rem,15rem)]">
+        <div className="grid grid-cols-[minmax(6rem,11rem)] @min-[1680px]/bills:grid-cols-[minmax(6rem,15rem)]">
           <ScheduledAccountMarker
             account={transaction.account}
             accountIcon={accountIcon}
@@ -792,6 +790,8 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
 
       {/* Category */}
       <td className={`${cellPadding} ${BILLS_COLUMN_CLASS.category}`}>
+        {/* `justify-items-start`: the pill is as wide as its text, not the column.
+            It caps itself (`max-w-full`); the account beside it cannot. */}
         <div className="grid grid-cols-[minmax(7rem,12rem)] justify-items-start @min-[1680px]/bills:grid-cols-[minmax(7rem,15rem)]">
           <ScheduledCategoryMarker
             transaction={transaction}
