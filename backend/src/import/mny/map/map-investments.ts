@@ -56,11 +56,7 @@ import { employeeExerciseRows } from "./employee-exercise";
 import { rebuildOptionExercisePairs } from "./option-exercise-pairs";
 import { closeExpiredPositions } from "./option-expiries";
 import { mapSecuritySplits } from "./security-splits";
-import {
-  InterestLeg,
-  interestLegs,
-  placeTradeCategory,
-} from "./trade-category";
+import { interestLegCategories, placeTradeCategory } from "./trade-category";
 
 /**
  * `TRN` rows carrying a security, mapped onto Monize investment transactions.
@@ -178,8 +174,8 @@ interface Context {
   readonly cashLinkedHandles: ReadonlySet<number>;
   /** `TRN.htrn` of every row paired with a leg of a split (`splitPaidHandles`). */
   readonly splitPaidHandles: ReadonlySet<number>;
-  /** `TRN.htrn` -> its accrued interest's own split leg. */
-  readonly interestLegs: ReadonlyMap<number, InterestLeg>;
+  /** `TRN.htrn` -> the category of its accrued interest's own split leg. */
+  readonly interestLegCategories: ReadonlyMap<number, number | null>;
 }
 
 /**
@@ -679,19 +675,19 @@ function mapOne(
   // reported as left off (`placeTradeCategory`). One on a row that moves no
   // cash (an added share) was never held anywhere, and still is not.
   const takesIncomeCategory = actionTakesIncomeCategory(mappedAction);
-  const unlessRoot = (category: number | null): number | null =>
-    category !== null && context.input.categoryRoots.has(category)
-      ? null
-      : category;
-  const interestLeg = context.interestLegs.get(handle);
+  const ownCategory =
+    row.category !== null && !context.input.categoryRoots.has(row.category)
+      ? row.category
+      : null;
+  const legCategory = context.interestLegCategories.get(handle) ?? null;
   const placed = placeTradeCategory({
-    category: unlessRoot(row.category),
+    category: ownCategory,
     action: mappedAction,
     paysInterest: companionId !== null,
-    paidBySplit: context.splitPaidHandles.has(handle),
-    interestLeg: interestLeg
-      ? { ...interestLeg, category: unlessRoot(interestLeg.category) }
-      : null,
+    interestLegCategory:
+      legCategory !== null && !context.input.categoryRoots.has(legCategory)
+        ? legCategory
+        : null,
   });
   if (
     placed.leftOff !== "nothing" &&
@@ -914,7 +910,7 @@ function buildContext(input: MapInvestmentsInput): Context {
     journalIds: moneyJournalIds(input.transactions.transactions),
     cashLinkedHandles: cashLinkedHandles(input),
     splitPaidHandles: splitPaidHandles(input),
-    interestLegs: interestLegs(
+    interestLegCategories: interestLegCategories(
       input.transactions,
       new Map(
         [...detailByHandle].map(([handle, detail]) => [

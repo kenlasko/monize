@@ -8,9 +8,11 @@ import {
 import {
   MappedInvestmentTransaction,
   MappedInvestments,
+  MappedTransaction,
   MnyImportedTrade,
   MnyInvestmentCashSource,
 } from "../model/mny-import-model";
+import { MnyWarning } from "../model/mny-warnings";
 
 /**
  * Where a trade's cash row comes from, decided once for every surface that
@@ -244,9 +246,13 @@ export function applyInvestmentCashSources(
  * Drops generated interest companions when Money's original split was kept.
  * The preserved sibling leg already records that income, and an embedded
  * investment row cannot carry a companion through the normal write API.
+ *
+ * An interest category the companion was given goes with it, so one that no
+ * sibling leg holds is reported as left off (issue #3353).
  */
 export function reconcileEmbeddedAccruedInterest(
   investments: MappedInvestments,
+  transactions: readonly Pick<MappedTransaction, "splits">[],
 ): MappedInvestments {
   const embeddedRedemptions = investments.transactions.filter(
     (transaction) =>
@@ -267,8 +273,46 @@ export function reconcileEmbeddedAccruedInterest(
     ),
   );
 
+  const siblingsBySplitId = new Map(
+    transactions.flatMap(({ splits }) =>
+      splits.map((split) => [split.id, splits] as const),
+    ),
+  );
+  const companionById = new Map(
+    investments.transactions
+      .filter((transaction) => companionIds.has(transaction.id))
+      .map((transaction) => [transaction.id, transaction]),
+  );
+  const lost = embeddedRedemptions.filter((redemption) => {
+    const category =
+      companionById.get(redemption.linkedInvestmentId as string)
+        ?.incomeCategoryHandle ?? null;
+    const legs =
+      siblingsBySplitId.get(redemption.transactionSplitId as string) ?? [];
+    return (
+      category !== null && !legs.some((leg) => leg.categoryHandle === category)
+    );
+  });
+
   return {
     ...investments,
+    warnings: [
+      ...investments.warnings,
+      ...lost.map((redemption): MnyWarning => ({
+        code: "investmentCategoryNotHeld",
+        subject: `htrn=${redemption.handle}`,
+        detail: redemption.action,
+        row: {
+          handle: redemption.handle ?? 0,
+          accountKey: redemption.accountKey,
+          date: redemption.transactionDate,
+          amount: redemption.cashAmount,
+          payeeHandle: redemption.payeeHandle,
+          reference: null,
+          memo: redemption.description,
+        },
+      })),
+    ],
     transactions: investments.transactions
       .filter((transaction) => !companionIds.has(transaction.id))
       .map((transaction) =>

@@ -541,9 +541,13 @@ and version:
 | Money's category | On | Becomes |
 | --- | --- | --- |
 | The interest leg's, where the payout is a split with one leg of `amtInt` | a redemption with accrued interest | the companion's income category |
-| Interest (134) or Tax-Exempt Interest (136) on the row itself | a redemption with accrued interest paid by one plain cash row, or by a split of principal and interest whose interest leg has no category | the companion's income category |
+| Interest (134) or Tax-Exempt Interest (136) on the row itself | a redemption with accrued interest whose interest leg, if any, has no category | the companion's income category |
 | Capital Gains (135) | a trade that closes a position | left off, listed as `defaultGainCategoryNotHeld`: Money's own default, with nothing to correct |
 | any other | a trade that moves cash | left off, listed as `investmentCategoryNotHeld` |
+
+A split the import keeps as Money wrote it has no companion: its interest leg
+stays a ledger line with its own category, and an interest category no leg
+holds is listed as `investmentCategoryNotHeld`.
 
 An importer never refuses a row it can import for its lines or categories:
 refusing a trade drops its shares and its basis. A file row with more lines

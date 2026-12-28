@@ -31,31 +31,18 @@ const CLOSING_TRADE_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.BUY_TO_CLOSE,
 ]);
 
-/** The leg of a split payout that is a redemption's accrued interest. */
-export interface InterestLeg {
-  /** The leg's own category; null when it has none. */
-  readonly category: number | null;
-  /**
-   * Whether the split is only principal and interest, the shape the
-   * transaction mapper folds into the redemption's one cash row. In any other
-   * the leg stays in the ledger as the interest's record and the companion is
-   * dropped (`reconcileEmbeddedAccruedInterest`).
-   */
-  readonly onlyOtherLeg: boolean;
-}
-
 /**
- * The interest leg Money wrote beside a redemption's principal, by the
- * redemption's `TRN.htrn`.
+ * The category of the interest leg Money wrote beside a redemption's
+ * principal, by the redemption's `TRN.htrn`: null when the leg has none.
  *
  * A redemption is absent when it is not paid through a split, or when no one
  * leg of that split is its accrued interest (`interestByHandle`, in the
  * account's currency): two legs of that amount say nothing about which is it.
  */
-export function interestLegs(
+export function interestLegCategories(
   data: Pick<MnyTransactionData, "transactions" | "splits" | "transfers">,
   interestByHandle: ReadonlyMap<number, number>,
-): ReadonlyMap<number, InterestLeg> {
+): ReadonlyMap<number, number | null> {
   const rowByHandle = new Map(
     data.transactions.map((row) => [row.handle, row] as const),
   );
@@ -71,30 +58,24 @@ export function interestLegs(
   }
   const paired = new Set(data.transfers.flatMap(({ from, to }) => [from, to]));
 
-  const found = new Map<number, InterestLeg>();
+  const categories = new Map<number, number | null>();
   const record = (trade: number, principalLeg: number): void => {
     const interest = roundMoney(interestByHandle.get(trade) ?? 0);
     const parent = parentByChild.get(principalLeg);
     if (!(interest > 0) || parent === undefined) return;
     // A leg Money paired with another row is a transfer, not income.
-    const children = childrenByParent.get(parent) ?? [];
-    const legs = children
+    const legs = (childrenByParent.get(parent) ?? [])
       .filter((child) => !paired.has(child))
       .map((child) => rowByHandle.get(child))
       .filter((leg) => leg && roundMoney(Math.abs(leg.amount)) === interest);
-    if (legs.length === 1) {
-      found.set(trade, {
-        category: legs[0]?.category ?? null,
-        onlyOtherLeg: children.length === 2,
-      });
-    }
+    if (legs.length === 1) categories.set(trade, legs[0]?.category ?? null);
   };
   for (const { from, to } of data.transfers) {
     if (from === null || to === null) continue;
     record(from, to);
     record(to, from);
   }
-  return found;
+  return categories;
 }
 
 export interface TradeCategoryInput {
@@ -103,10 +84,8 @@ export interface TradeCategoryInput {
   readonly action: InvestmentAction;
   /** Whether the row pays out accrued interest, on a companion row. */
   readonly paysInterest: boolean;
-  /** Whether Money holds the cash as one leg of a split. */
-  readonly paidBySplit: boolean;
-  /** `interestLegs` for this row; null when there is none. */
-  readonly interestLeg: InterestLeg | null;
+  /** `interestLegCategories` for this row; null when there is none. */
+  readonly interestLegCategory: number | null;
 }
 
 export interface TradeCategory {
@@ -123,21 +102,23 @@ export interface TradeCategory {
  * Places a trade's category.
  *
  * Accrued interest is income of its own, so an interest category goes to its
- * companion: the interest leg's where the payout is a split, else the row's
- * own when it is one of Money's two interest categories and the companion is
- * kept to hold it. Any other category on the row is the sale's, not the interest's, so it is never moved
- * there: a bond sale stays filed under Capital Gains and its interest
- * uncategorized.
+ * companion: the interest leg's where the payout is a split and the leg has
+ * one, else the row's own when it is one of Money's two interest categories.
+ * Any other category on the row is the sale's, not the interest's, so it is
+ * never moved there: a bond sale stays filed under Capital Gains and its
+ * interest uncategorized.
+ *
+ * A split the transaction mapper keeps drops the companion later, and
+ * `reconcileEmbeddedAccruedInterest` reports the category if no leg holds it.
  */
 export function placeTradeCategory(input: TradeCategoryInput): TradeCategory {
-  const { category, interestLeg } = input;
-  const companionKept = !input.paidBySplit || interestLeg?.onlyOtherLeg;
+  const { category } = input;
   const ownInterestCategory =
-    companionKept && category !== null && MNY_INTEREST_CATEGORIES.has(category)
+    category !== null && MNY_INTEREST_CATEGORIES.has(category)
       ? category
       : null;
   const interestCategory = input.paysInterest
-    ? (interestLeg?.category ?? ownInterestCategory)
+    ? (input.interestLegCategory ?? ownInterestCategory)
     : null;
 
   if (category === null || category === interestCategory) {
