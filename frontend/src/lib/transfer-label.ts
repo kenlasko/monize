@@ -25,6 +25,14 @@ export function transferDirection(amount: number | string): TransferDirection {
 }
 
 /**
+ * The counterpart account with the arrow the row's own sign points, as the
+ * register's category shows it: `→ Savings` leaving, `Savings →` arriving.
+ */
+export function transferArrowLabel(accountName: string, amount: number | string): string {
+  return transferDirection(amount) === 'to' ? `→ ${accountName}` : `${accountName} →`;
+}
+
+/**
  * The Category cell for a transfer in a CSV export: `Transfer To Savings`.
  *
  * The whole exported file is English -- its headers are literals, as is

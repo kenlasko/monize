@@ -713,6 +713,31 @@ describe('Pebble register', () => {
     useHiddenColumnsStore.getState().setHidden('transactions', []);
   });
 
+  it('names the other account of a transfer, with its direction, in the row and the inspector (issue #3374)', () => {
+    const transfer = { isTransfer: true, payeeName: 'INTERCO', categoryId: null, category: null };
+    const linkedTo = (name: string) => makeTx({ id: 'other', account: { id: 'acc-2', name } as any });
+    renderList({
+      transactions: [
+        makeTx({ id: 'out', ...transfer, amount: -100, linkedTransaction: linkedTo('Savings') }),
+        makeTx({ id: 'in', ...transfer, amount: 100, linkedTransaction: linkedTo('Joint') }),
+        makeTx({ id: 'unknown', ...transfer, amount: -5 }),
+      ],
+    });
+    const [out, into, unknown] = screen.getAllByTestId('pebble-row');
+    expect(within(out).getAllByText('INTERCO')).not.toHaveLength(0);
+    // Twice: under the payee on a phone, in the category column from `sm`.
+    expect(within(out).getAllByText('→ Savings')).toHaveLength(2);
+    expect(within(out).queryByText('Transfer')).not.toBeInTheDocument();
+    expect(within(into).getAllByText('Joint →')).toHaveLength(2);
+    // The counterpart is not in the payload, so nothing is guessed.
+    expect(within(unknown).getAllByText('Transfer')).toHaveLength(2);
+
+    const inspector = screen.getByRole('complementary');
+    expect(within(inspector).getByText('→ Savings')).toBeInTheDocument();
+    fireEvent.click(into);
+    expect(within(screen.getByRole('complementary')).getByText('Joint →')).toBeInTheDocument();
+  });
+
   it('drops the description after the payee when the reader hides Description', () => {
     const { container, unmount } = renderList();
     const rowsText = () =>
