@@ -29,13 +29,6 @@
     "titleNew": "新增排程交易",
     "titleEdit": "編輯排程交易"
   },
-  "overrideConfirm": {
-    "title": "已找到現有覆寫",
-    "message": "此排程交易有 {count, plural, one {# 個個別發生記錄} other {# 個個別發生記錄}} 含自訂修改。",
-    "question": "更新基本範本時，您希望如何處理這些修改？",
-    "keepButton": "保留修改",
-    "deleteButton": "刪除所有修改"
-  },
   "forecast": {
     "title": "現金流量預測",
     "scheduledCount": "預測中有 {count, plural, one {# 筆排程交易} other {# 筆排程交易}}",
@@ -79,10 +72,8 @@
     "more": "還有 +{count} 筆"
   },
   "toasts": {
-    "overridesDeleted": "覆寫已刪除",
     "notFound": "找不到排程付款",
-    "loadFailed": "載入排程交易失敗",
-    "overridesDeleteFailed": "刪除覆寫失敗"
+    "loadFailed": "載入排程交易失敗"
   },
   "toolbar": {
     "showing": "顯示 <b>{total}</b> 項帳單與存款中的 <b>{shown}</b> 項",

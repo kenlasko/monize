@@ -7,7 +7,6 @@ import {
   ScheduledTransactionOverride,
   CreateScheduledTransactionOverrideData,
   UpdateScheduledTransactionOverrideData,
-  OverrideCheckResult,
   PostScheduledTransactionData,
   LoanProjectionAnchor,
   LoanOccurrencesProjection,
@@ -200,14 +199,6 @@ export const scheduledTransactionsApi = {
     return response.data;
   },
 
-  // Check if a scheduled transaction has any overrides
-  hasOverrides: async (scheduledTransactionId: string): Promise<OverrideCheckResult> => {
-    const response = await apiClient.get<OverrideCheckResult>(
-      `/scheduled-transactions/${scheduledTransactionId}/overrides/check`,
-    );
-    return response.data;
-  },
-
   // Get override for a specific date
   getOverrideByDate: async (
     scheduledTransactionId: string,
@@ -263,12 +254,4 @@ export const scheduledTransactionsApi = {
     invalidateCache('scheduled:');
   },
 
-  // Delete all overrides for a scheduled transaction
-  deleteAllOverrides: async (scheduledTransactionId: string): Promise<number> => {
-    const response = await apiClient.delete<number>(
-      `/scheduled-transactions/${scheduledTransactionId}/overrides`,
-    );
-    invalidateCache('scheduled:');
-    return response.data;
-  },
 };

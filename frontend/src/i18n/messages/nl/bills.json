@@ -29,13 +29,6 @@
     "titleNew": "Nieuwe geplande transactie",
     "titleEdit": "Geplande transactie bewerken"
   },
-  "overrideConfirm": {
-    "title": "Bestaande overschrijvingen gevonden",
-    "message": "Deze geplande transactie heeft {count, plural, one {# afzonderlijk exemplaar} other {# afzonderlijke exemplaren}} met aangepaste aanpassingen.",
-    "question": "Wat wil je doen met deze aanpassingen wanneer je de basissjabloon bijwerkt?",
-    "keepButton": "Aanpassingen bewaren",
-    "deleteButton": "Alle aanpassingen verwijderen"
-  },
   "forecast": {
     "title": "Kasstroomprognose",
     "scheduledCount": "{count, plural, one {# geplande transactie} other {# geplande transacties}} in prognose",
@@ -79,10 +72,8 @@
     "more": "+{count} meer"
   },
   "toasts": {
-    "overridesDeleted": "Overschrijvingen verwijderd",
     "notFound": "Geplande betaling niet gevonden",
-    "loadFailed": "Geplande transacties laden mislukt",
-    "overridesDeleteFailed": "Overschrijvingen verwijderen mislukt"
+    "loadFailed": "Geplande transacties laden mislukt"
   },
   "toolbar": {
     "showing": "<b>{shown}</b> van <b>{total}</b> facturen en stortingen weergegeven",

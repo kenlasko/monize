@@ -29,13 +29,6 @@
     "titleNew": "New Scheduled Transaction",
     "titleEdit": "Edit Scheduled Transaction"
   },
-  "overrideConfirm": {
-    "title": "Existing Overrides Found",
-    "message": "This scheduled transaction has {count, plural, one {# individual occurrence} other {# individual occurrences}} with custom modifications.",
-    "question": "What would you like to do with these modifications when you update the base template?",
-    "keepButton": "Keep Modifications",
-    "deleteButton": "Delete All Modifications"
-  },
   "forecast": {
     "title": "Cash Flow Forecast",
     "scheduledCount": "{count, plural, one {# scheduled transaction} other {# scheduled transactions}} in forecast",
@@ -79,10 +72,8 @@
     "more": "+{count} more"
   },
   "toasts": {
-    "overridesDeleted": "Overrides deleted",
     "notFound": "Scheduled payment not found",
-    "loadFailed": "Failed to load scheduled transactions",
-    "overridesDeleteFailed": "Failed to delete overrides"
+    "loadFailed": "Failed to load scheduled transactions"
   },
   "toolbar": {
     "showing": "Showing <b>{shown}</b> of <b>{total}</b> bills and deposits",

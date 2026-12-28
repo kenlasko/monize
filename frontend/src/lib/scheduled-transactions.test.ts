@@ -91,13 +91,6 @@ describe('scheduledTransactionsApi', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('hasOverrides checks override status', async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: { hasOverrides: true, count: 2 } });
-    const result = await scheduledTransactionsApi.hasOverrides('st-1');
-    expect(apiClient.get).toHaveBeenCalledWith('/scheduled-transactions/st-1/overrides/check');
-    expect(result.hasOverrides).toBe(true);
-  });
-
   it('getOverrideByDate fetches override for specific date', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { id: 'o-1' } });
     await scheduledTransactionsApi.getOverrideByDate('st-1', '2025-02-01');
@@ -126,13 +119,6 @@ describe('scheduledTransactionsApi', () => {
     vi.mocked(apiClient.delete).mockResolvedValue({});
     await scheduledTransactionsApi.deleteOverride('st-1', 'o-1');
     expect(apiClient.delete).toHaveBeenCalledWith('/scheduled-transactions/st-1/overrides/o-1');
-  });
-
-  it('deleteAllOverrides deletes all overrides', async () => {
-    vi.mocked(apiClient.delete).mockResolvedValue({ data: 3 });
-    const result = await scheduledTransactionsApi.deleteAllOverrides('st-1');
-    expect(apiClient.delete).toHaveBeenCalledWith('/scheduled-transactions/st-1/overrides');
-    expect(result).toBe(3);
   });
 
   // Regression: posting writes a real transaction, so the cached account

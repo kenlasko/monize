@@ -81,6 +81,16 @@ export const DelegatedScheduledParam = (key = "id") =>
   SetMetadata(DELEGATED_SCHEDULED_PARAM_KEY, key);
 
 /**
+ * A scheduled write whose body may list rows of the schedule to delete. When
+ * the named body key lists any, the delegate also needs DELETE on every
+ * account the schedule touches, so the write is no way around the right its
+ * own DELETE routes ask for. Pair with @DelegatedScheduledParam.
+ */
+export const DELEGATE_DELETES_ROWS_IN_BODY_KEY = "delegateDeletesRowsInBody";
+export const DelegateDeletesRowsInBody = (bodyKey: string) =>
+  SetMetadata(DELEGATE_DELETES_ROWS_IN_BODY_KEY, bodyKey);
+
+/**
  * A scheduled READ whose answer discloses the other accounts' own figures,
  * not just their names (the loan occurrence projection answers the loan's
  * dated debt and rate). Pair with @DelegatedScheduledParam: the read then

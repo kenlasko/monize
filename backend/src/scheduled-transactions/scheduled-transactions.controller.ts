@@ -50,6 +50,7 @@ import {
   DelegatedTransferBody,
   DelegatedScheduledParam,
   DelegateReadsEveryScheduledAccount,
+  DelegateDeletesRowsInBody,
   DelegateRequires,
   DelegateRequiresSection,
 } from "../delegation/decorators/delegate-access.decorator";
@@ -388,6 +389,7 @@ export class ScheduledTransactionsController {
     "splits[].investment.brokerageAccountId",
   )
   @DelegateRequires("edit")
+  @DelegateDeletesRowsInBody("removeOverrideIds")
   update(
     @Request() req,
     @Param("id", ParseUUIDPipe) id: string,

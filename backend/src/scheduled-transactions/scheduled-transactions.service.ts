@@ -3792,6 +3792,14 @@ export class ScheduledTransactionsService {
         current.writtenByDelegate !== options.actorIsDelegate
           ? await readSchedulePostingContent(m, id)
           : null;
+      // The edited occurrences the person chose to replace go first, so none
+      // of the checks and rewrites below judges a row that is leaving.
+      if (updateData.removeOverrideIds?.length) {
+        await m.delete(ScheduledTransactionOverride, {
+          id: In(updateData.removeOverrideIds),
+          scheduledTransactionId: id,
+        });
+      }
       // Ownership of a payee or security this write stores; a value the row
       // already holds is not re-judged (forms resend it unchanged).
       const writtenPayeeId = fieldsToUpdate.payeeId as

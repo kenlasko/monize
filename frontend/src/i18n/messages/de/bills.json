@@ -29,13 +29,6 @@
     "titleNew": "Neue terminierte Buchung",
     "titleEdit": "Terminierte Buchung bearbeiten"
   },
-  "overrideConfirm": {
-    "title": "Vorhandene Überschreibungen gefunden",
-    "message": "Diese terminierte Buchung hat {count, plural, one {# individuelles Vorkommen} other {# individuelle Vorkommen}} mit benutzerdefinierten Änderungen.",
-    "question": "Was soll mit diesen Änderungen geschehen, wenn Sie die Basisvorlage aktualisieren?",
-    "keepButton": "Änderungen beibehalten",
-    "deleteButton": "Alle Änderungen löschen"
-  },
   "forecast": {
     "title": "Cashflow-Prognose",
     "scheduledCount": "{count, plural, one {# terminierte Buchung} other {# terminierte Buchungen}} in der Prognose",
@@ -79,10 +72,8 @@
     "more": "+{count} weitere"
   },
   "toasts": {
-    "overridesDeleted": "Überschreibungen gelöscht",
     "notFound": "Terminierte Zahlung nicht gefunden",
-    "loadFailed": "Terminierte Buchungen konnten nicht geladen werden",
-    "overridesDeleteFailed": "Überschreibungen konnten nicht gelöscht werden"
+    "loadFailed": "Terminierte Buchungen konnten nicht geladen werden"
   },
   "toolbar": {
     "showing": "<b>{shown}</b> von <b>{total}</b> Rechnungen und Einzahlungen",

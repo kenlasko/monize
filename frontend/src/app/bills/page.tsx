@@ -127,7 +127,6 @@ export default function BillsPage() {
 
 function BillsContent() {
   const t = useTranslations('bills');
-  const tc = useTranslations('common');
   // The two occurrence dialogs live in the scheduled-transaction domain and
   // their copy is in that catalog; the category toasts they raise from here
   // read from it rather than duplicating the same two strings under `bills`.
@@ -190,11 +189,6 @@ function BillsContent() {
     amount: number;
   } | null>(null);
   const [reconcileHandled, setReconcileHandled] = useState(false);
-  const [overrideConfirm, setOverrideConfirm] = useState<{
-    isOpen: boolean;
-    transaction: ScheduledTransaction | null;
-    overrideCount: number;
-  }>({ isOpen: false, transaction: null, overrideCount: 0 });
   const [datePicker, setDatePicker] = useState<{
     isOpen: boolean;
     transaction: ScheduledTransaction | null;
@@ -274,55 +268,6 @@ function BillsContent() {
     // Clear any stale reconcile prefill so a manual create starts blank.
     setCreatePrefill(null);
     openCreate();
-  };
-
-  const handleEdit = async (transaction: ScheduledTransaction) => {
-    try {
-      // Check if there are any overrides for this scheduled transaction
-      const { hasOverrides, count } = await scheduledTransactionsApi.hasOverrides(transaction.id);
-      if (hasOverrides) {
-        // Show confirmation dialog
-        setOverrideConfirm({
-          isOpen: true,
-          transaction,
-          overrideCount: count,
-        });
-      } else {
-        // No overrides, proceed directly to edit
-        openEdit(transaction);
-      }
-    } catch (error) {
-      // If check fails, proceed anyway
-      logger.error('Failed to check overrides:', error);
-      openEdit(transaction);
-    }
-  };
-
-  const handleOverrideConfirmKeep = () => {
-    // Keep overrides and edit the base template
-    if (overrideConfirm.transaction) {
-      openEdit(overrideConfirm.transaction);
-    }
-    setOverrideConfirm({ isOpen: false, transaction: null, overrideCount: 0 });
-  };
-
-  const handleOverrideConfirmDelete = async () => {
-    // Delete all overrides and then edit
-    if (overrideConfirm.transaction) {
-      try {
-        await scheduledTransactionsApi.deleteAllOverrides(overrideConfirm.transaction.id);
-        toast.success(t('toasts.overridesDeleted'));
-        openEdit(overrideConfirm.transaction);
-      } catch (error) {
-        toast.error(getErrorMessage(error, t('toasts.overridesDeleteFailed')));
-        logger.error(error);
-      }
-    }
-    setOverrideConfirm({ isOpen: false, transaction: null, overrideCount: 0 });
-  };
-
-  const handleOverrideConfirmCancel = () => {
-    setOverrideConfirm({ isOpen: false, transaction: null, overrideCount: 0 });
   };
 
   // Clear any reconcile deep-link query params once the relevant dialog is done.
@@ -926,7 +871,7 @@ function BillsContent() {
               ) : (
                 <ScheduledTransactionList
                   transactions={filteredTransactions}
-                  onEdit={handleEdit}
+                  onEdit={openEdit}
                   onEditOccurrence={handleEditOccurrence}
                   onPost={handlePost}
                   onRefresh={refreshData}
@@ -961,7 +906,7 @@ function BillsContent() {
             {/* Calendar View: the grid sits on the page, not in a card, so
                 its weekday row carries no fill, as the Transactions calendar's
                 does. */}
-            <ScheduledCalendarGrid days={calendarDays} onSelect={handleEdit} />
+            <ScheduledCalendarGrid days={calendarDays} onSelect={openEdit} />
           </>
         )}
       </main>
@@ -1009,37 +954,6 @@ function BillsContent() {
           onCreateCategory={createCategoryFromTypedName}
         />
       )}
-
-      {/* Override Confirmation Dialog */}
-      {/* Three answers (Cancel, keep, delete), so not a two-button
-          ConfirmDialog; titled through Modal so the dialog is named. */}
-      <Modal
-        isOpen={overrideConfirm.isOpen}
-        onClose={handleOverrideConfirmCancel}
-        maxWidth="lg"
-        className="p-6"
-        title={t('overrideConfirm.title')}
-      >
-        <div className="mb-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {t('overrideConfirm.message', { count: overrideConfirm.overrideCount })}
-          </p>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            {t('overrideConfirm.question')}
-          </p>
-        </div>
-        <div className="flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-3 sm:justify-end">
-          <Button variant="outline" onClick={handleOverrideConfirmCancel}>
-            {tc('cancel')}
-          </Button>
-          <Button variant="outline" onClick={handleOverrideConfirmKeep}>
-            {t('overrideConfirm.keepButton')}
-          </Button>
-          <Button variant="danger" onClick={handleOverrideConfirmDelete}>
-            {t('overrideConfirm.deleteButton')}
-          </Button>
-        </div>
-      </Modal>
     </PageLayout>
   );
 }

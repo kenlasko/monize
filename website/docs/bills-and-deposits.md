@@ -235,7 +235,9 @@ You can modify or skip individual occurrences of a scheduled transaction without
 
 A split's **Transfer** row to an account in another currency shows an **Amount Received** here too, filled in from the current exchange rate as a guide. Type it yourself when you already know what that occurrence will credit: an amount you typed is saved, used when the occurrence is posted, by you or automatically, and counted in the receiving account's balance forecast. An amount you left as it was filled in is not saved, so the transfer is still converted at the exchange rate for the day it posts. If you later move the bill or the row to an account in a different currency, the saved amount no longer applies and the transfer is converted at the exchange rate again.
 
-The override only affects that single occurrence. All other future occurrences follow the original schedule. **Reset to Default** removes the override. When you later edit a schedule that has overrides, Monize asks whether to **Keep Modifications** or **Delete All Modifications**.
+The override only affects that single occurrence. All other future occurrences follow the original schedule. **Reset to Default** removes the override.
+
+When you later change something on the schedule that an edited occurrence sets for itself, such as the amount, Monize asks when you save. It lists those occurrences, and you choose to keep them as edited or reset them to the new schedule. **Cancel** takes you back to the form with nothing saved and nothing lost. If you move the due date or change how often the schedule repeats, it also names any edited occurrence that no longer falls on the schedule.
 
 ### Skipping an Occurrence
 

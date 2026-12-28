@@ -29,13 +29,6 @@
     "titleNew": "새 예정 거래",
     "titleEdit": "예정 거래 편집"
   },
-  "overrideConfirm": {
-    "title": "기존 재정의 발견",
-    "message": "이 예정 거래에는 사용자 정의 수정이 적용된 {count, plural, one {# 개별 발생} other {# 개별 발생}}이 있습니다.",
-    "question": "기본 템플릿을 업데이트할 때 이 수정 사항을 어떻게 처리하시겠습니까?",
-    "keepButton": "수정 사항 유지",
-    "deleteButton": "모든 수정 사항 삭제"
-  },
   "forecast": {
     "title": "현금 흐름 예측",
     "scheduledCount": "예측에 {count, plural, one {# 예정 거래} other {# 예정 거래}} 포함",
@@ -79,10 +72,8 @@
     "more": "+{count}개 더"
   },
   "toasts": {
-    "overridesDeleted": "재정의가 삭제되었습니다",
     "notFound": "예정된 결제를 찾을 수 없습니다",
-    "loadFailed": "예정된 거래를 불러오지 못했습니다",
-    "overridesDeleteFailed": "재정의를 삭제하지 못했습니다"
+    "loadFailed": "예정된 거래를 불러오지 못했습니다"
   },
   "toolbar": {
     "showing": "청구서 및 입금 <b>{total}</b>건 중 <b>{shown}</b>건 표시",

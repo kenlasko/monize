@@ -29,13 +29,6 @@
     "titleNew": "Yeni Zamanlanmış İşlem",
     "titleEdit": "Zamanlanmış İşlemi Düzenle"
   },
-  "overrideConfirm": {
-    "title": "Mevcut Geçersiz Kılmalar Bulundu",
-    "message": "Bu zamanlanmış işlemde özel değişikliklerle {count, plural, one {# ayrı tekrar} other {# ayrı tekrar}} var.",
-    "question": "Temel şablonu güncellerken bu değişikliklerle ne yapmak istersiniz?",
-    "keepButton": "Değişiklikleri Tut",
-    "deleteButton": "Tüm Değişiklikleri Sil"
-  },
   "forecast": {
     "title": "Nakit Akışı Tahmini",
     "scheduledCount": "{count, plural, one {# zamanlanmış işlem} other {# zamanlanmış işlem}} tahmin içinde",
@@ -79,10 +72,8 @@
     "more": "+{count} daha"
   },
   "toasts": {
-    "overridesDeleted": "Geçersiz kılmalar silindi",
     "notFound": "Zamanlanmış ödeme bulunamadı",
-    "loadFailed": "Zamanlanmış işlemler yüklenemedi",
-    "overridesDeleteFailed": "Geçersiz kılmalar silinemedi"
+    "loadFailed": "Zamanlanmış işlemler yüklenemedi"
   },
   "toolbar": {
     "showing": "<b>{total}</b> fatura ve mevduattan <b>{shown}</b> tanesi gösteriliyor",

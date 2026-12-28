@@ -29,13 +29,6 @@
     "titleNew": "Nowa zaplanowana transakcja",
     "titleEdit": "Edytuj zaplanowaną transakcję"
   },
-  "overrideConfirm": {
-    "title": "Znaleziono istniejące wyjątki",
-    "message": "Ta zaplanowana transakcja ma {count, plural, one {# pojedyncze wystąpienie} few {# pojedyncze wystąpienia} many {# pojedynczych wystąpień} other {# pojedynczych wystąpień}} z niestandardowymi modyfikacjami.",
-    "question": "Co chcesz zrobić z tymi modyfikacjami podczas aktualizacji szablonu bazowego?",
-    "keepButton": "Zachowaj modyfikacje",
-    "deleteButton": "Usuń wszystkie modyfikacje"
-  },
   "forecast": {
     "title": "Prognoza przepływów pieniężnych",
     "scheduledCount": "{count, plural, one {# zaplanowana transakcja} few {# zaplanowane transakcje} many {# zaplanowanych transakcji} other {# zaplanowanych transakcji}} w prognozie",
@@ -79,10 +72,8 @@
     "more": "+{count} więcej"
   },
   "toasts": {
-    "overridesDeleted": "Usunięto wyjątki",
     "notFound": "Nie znaleziono zaplanowanej płatności",
-    "loadFailed": "Nie udało się wczytać zaplanowanych transakcji",
-    "overridesDeleteFailed": "Nie udało się usunąć wyjątków"
+    "loadFailed": "Nie udało się wczytać zaplanowanych transakcji"
   },
   "toolbar": {
     "showing": "Wyświetlanie <b>{shown}</b> z <b>{total}</b> rachunków i wpłat",

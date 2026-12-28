@@ -29,13 +29,6 @@
     "titleNew": "Giao dịch theo lịch mới",
     "titleEdit": "Chỉnh sửa giao dịch theo lịch"
   },
-  "overrideConfirm": {
-    "title": "Đã tìm thấy ghi đè hiện có",
-    "message": "Giao dịch theo lịch này có {count, plural, one {# lần xuất hiện riêng lẻ} other {# lần xuất hiện riêng lẻ}} với các sửa đổi tùy chỉnh.",
-    "question": "Bạn muốn làm gì với những sửa đổi này khi cập nhật mẫu cơ sở?",
-    "keepButton": "Giữ các sửa đổi",
-    "deleteButton": "Xóa tất cả sửa đổi"
-  },
   "forecast": {
     "title": "Dự báo dòng tiền",
     "scheduledCount": "{count, plural, one {# giao dịch theo lịch} other {# giao dịch theo lịch}} trong dự báo",
@@ -79,10 +72,8 @@
     "more": "+{count} thêm"
   },
   "toasts": {
-    "overridesDeleted": "Đã xóa các ghi đè",
     "notFound": "Không tìm thấy thanh toán theo lịch",
-    "loadFailed": "Không thể tải giao dịch theo lịch",
-    "overridesDeleteFailed": "Không thể xóa các ghi đè"
+    "loadFailed": "Không thể tải giao dịch theo lịch"
   },
   "toolbar": {
     "showing": "Đang hiển thị <b>{shown}</b> trên <b>{total}</b> hóa đơn và tiền gửi",

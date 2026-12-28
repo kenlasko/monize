@@ -376,6 +376,8 @@ export interface UpdateScheduledTransactionData
   // future caller can express the intent rather than silently re-blessing a
   // stale rate.
   investmentExchangeRateExplicit?: boolean;
+  /** Edited occurrences the reader chose to replace with the schedule, removed with the save. */
+  removeOverrideIds?: string[];
 }
 
 // ==================== Override Types ====================
@@ -470,11 +472,6 @@ export interface UpdateScheduledTransactionOverrideData {
   investmentPrice?: number | null;
   investmentTotalAmount?: number | null;
   autoPost?: boolean | null;
-}
-
-export interface OverrideCheckResult {
-  hasOverrides: boolean;
-  count: number;
 }
 
 /**

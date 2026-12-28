@@ -29,13 +29,6 @@
     "titleNew": "新建定期交易",
     "titleEdit": "编辑定期交易"
   },
-  "overrideConfirm": {
-    "title": "发现现有覆盖设置",
-    "message": "此定期交易有 {count, plural, one {# 条} other {# 条}}经过自定义修改的单次记录。",
-    "question": "更新基础模板时，您希望如何处理这些修改？",
-    "keepButton": "保留修改",
-    "deleteButton": "删除所有修改"
-  },
   "forecast": {
     "title": "现金流预测",
     "scheduledCount": "预测中有 {count, plural, one {# 笔} other {# 笔}}定期交易",
@@ -79,10 +72,8 @@
     "more": "+{count} 项"
   },
   "toasts": {
-    "overridesDeleted": "覆盖设置已删除",
     "notFound": "未找到定期付款",
-    "loadFailed": "加载定期交易失败",
-    "overridesDeleteFailed": "删除覆盖设置失败"
+    "loadFailed": "加载定期交易失败"
   },
   "toolbar": {
     "showing": "显示 <b>{total}</b> 项账单与存款中的 <b>{shown}</b> 项",

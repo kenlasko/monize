@@ -103,17 +103,13 @@ const mockGetAll = vi.fn();
 const mockGetAllCategories = vi.fn();
 const mockCreateCategory = vi.fn();
 const mockGetAllAccounts = vi.fn();
-const mockHasOverrides = vi.fn();
 const mockGetOverrides = vi.fn();
-const mockDeleteAllOverrides = vi.fn();
 const mockGetOverrideByDate = vi.fn();
 
 vi.mock('@/lib/scheduled-transactions', () => ({
   scheduledTransactionsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
-    hasOverrides: (...args: any[]) => mockHasOverrides(...args),
     getOverrides: (...args: any[]) => mockGetOverrides(...args),
-    deleteAllOverrides: (...args: any[]) => mockDeleteAllOverrides(...args),
     getOverrideByDate: (...args: any[]) => mockGetOverrideByDate(...args),
   },
 }));
@@ -375,9 +371,7 @@ describe('BillsPage', () => {
     mockCreateCategory.mockReset();
     mockGetAllAccounts.mockResolvedValue([]);
     mockGetAllTransactions.mockResolvedValue({ data: [], total: 0 });
-    mockHasOverrides.mockResolvedValue({ hasOverrides: false, count: 0 });
     mockGetOverrides.mockResolvedValue([]);
-    mockDeleteAllOverrides.mockResolvedValue(undefined);
     mockGetOverrideByDate.mockResolvedValue(null);
   });
 
@@ -960,113 +954,18 @@ describe('BillsPage', () => {
       );
       expect(screen.getByTestId('scheduled-transaction-form')).toBeInTheDocument();
     });
-
-    it('names the overrides question dialog by its Modal title', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() =>
-        expect(screen.getByRole('dialog', { name: 'Existing Overrides Found' })).toBeInTheDocument(),
-      );
-    });
   });
 
-  describe('Override Confirmation', () => {
-    it('shows override confirmation when editing a transaction with overrides', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 3 });
+  describe('Editing a schedule with edited occurrences', () => {
+    // The form asks about them on save, so opening it changes and asks nothing.
+    it('opens the form straight away, with the whole row', async () => {
+      const rent = { id: 'st-1', name: 'Rent', amount: -1500, currencyCode: 'USD', frequency: 'MONTHLY', nextDueDate: '2026-02-15', isActive: true, isTransfer: false, futureOverrides: [{ id: 'ov-1', originalDate: '2026-03-15', overrideDate: '2026-03-15', amount: -1600 }] };
+      mockGetAll.mockResolvedValue([rent]);
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
       fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument();
-        expect(screen.getByText(/3 individual occurrences/)).toBeInTheDocument();
-      });
-    });
-
-    it('shows Keep and Delete buttons in override dialog', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      expect(screen.getByText('Keep Modifications')).toBeInTheDocument();
-      expect(screen.getByText('Delete All Modifications')).toBeInTheDocument();
-    });
-
-    it('closes override dialog on cancel', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      const cancelButtons = screen.getAllByText('Cancel');
-      fireEvent.click(cancelButtons[cancelButtons.length - 1]);
-      await waitFor(() => {
-        expect(screen.queryByText('Existing Overrides Found')).not.toBeInTheDocument();
-      });
-    });
-
-    it('keeps overrides and opens edit when Keep Modifications clicked', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Keep Modifications'));
-      await waitFor(() => {
-        expect(screen.queryByText('Existing Overrides Found')).not.toBeInTheDocument();
-      });
-      expect(mockOpenEdit).toHaveBeenCalled();
-    });
-
-    it('deletes overrides and opens edit when Delete All clicked', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      mockDeleteAllOverrides.mockResolvedValue(undefined);
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Delete All Modifications'));
-      await waitFor(() => {
-        expect(mockDeleteAllOverrides).toHaveBeenCalledWith('st-1');
-        expect(mockOpenEdit).toHaveBeenCalled();
-      });
-    });
-
-    it('proceeds to edit directly when no overrides exist', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: false, count: 0 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(mockOpenEdit).toHaveBeenCalled();
-      });
-      expect(screen.queryByText('Existing Overrides Found')).not.toBeInTheDocument();
-    });
-
-    it('proceeds to edit when override check fails', async () => {
-      mockHasOverrides.mockRejectedValue(new Error('Check failed'));
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(mockOpenEdit).toHaveBeenCalled();
-      });
-    });
-
-    it('shows delete all overrides error toast', async () => {
-      const toast = await import('react-hot-toast');
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      mockDeleteAllOverrides.mockRejectedValue(new Error('Failed'));
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Delete All Modifications'));
-      await waitFor(() => {
-        expect(toast.default.error).toHaveBeenCalledWith('Failed to delete overrides');
-      });
+      expect(mockOpenEdit).toHaveBeenCalledWith(rent);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
 
@@ -1706,7 +1605,6 @@ describe('BillsPage', () => {
 
   describe('Calendar View - Bill Interactions', () => {
     it('clicking a bill in calendar view triggers edit flow', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: false, count: 0 });
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
       fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
@@ -1803,28 +1701,6 @@ describe('BillsPage', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('date-picker')).toBeInTheDocument();
-      });
-    });
-  });
-
-  describe('Override Confirmation - Singular/Plural Labels', () => {
-    it('shows singular "occurrence" for count of 1', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 1 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(screen.getByText(/1 individual occurrence[^s]/)).toBeInTheDocument();
-      });
-    });
-
-    it('shows plural "occurrences" for count > 1', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 5 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(screen.getByText(/5 individual occurrences/)).toBeInTheDocument();
       });
     });
   });

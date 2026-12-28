@@ -29,13 +29,6 @@
     "titleNew": "Nueva transacción planificada",
     "titleEdit": "Editar transacción planificada"
   },
-  "overrideConfirm": {
-    "title": "Se encontraron modificaciones existentes",
-    "message": "Esta transacción planificada tiene {count, plural, one {# ocurrencia individual} other {# ocurrencias individuales}} con modificaciones personalizadas.",
-    "question": "¿Qué quieres hacer con estas modificaciones al actualizar la plantilla base?",
-    "keepButton": "Conservar modificaciones",
-    "deleteButton": "Eliminar todas las modificaciones"
-  },
   "forecast": {
     "title": "Pronóstico de flujo de caja",
     "scheduledCount": "{count, plural, one {# transacción planificada} other {# transacciones planificadas}} en el pronóstico",
@@ -79,10 +72,8 @@
     "more": "+{count} más"
   },
   "toasts": {
-    "overridesDeleted": "Modificaciones eliminadas",
     "notFound": "Transacción planificada no encontrada",
-    "loadFailed": "Error al cargar las transacciones planificadas",
-    "overridesDeleteFailed": "Error al eliminar las modificaciones"
+    "loadFailed": "Error al cargar las transacciones planificadas"
   },
   "toolbar": {
     "showing": "Mostrando <b>{shown}</b> de <b>{total}</b> facturas y depósitos",

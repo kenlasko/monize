@@ -17,6 +17,7 @@ import {
   DELEGATED_TRANSFER_PARAM_KEY,
   DELEGATED_SCHEDULED_PARAM_KEY,
   DELEGATED_SCHEDULED_READS_EVERY_ACCOUNT_KEY,
+  DELEGATE_DELETES_ROWS_IN_BODY_KEY,
   DELEGATE_OPERATION_KEY,
   DELEGATE_CAPABILITY_KEY,
   DELEGATE_SECTION_KEY,
@@ -51,6 +52,13 @@ const LINE_BROKERAGE_PATH = "splits[].investment.brokerageAccountId";
 /** The account a body moves its row to, or creates it in. */
 function bodyAccountId(body: unknown): string | undefined {
   return collectBodyStrings(body, "accountId")[0];
+}
+
+/** Whether a body lists anything under `key`; an empty list deletes nothing. */
+function listsRows(body: unknown, key: string): boolean {
+  const listed = (body as Record<string, unknown> | null | undefined)?.[key];
+  if (listed === undefined || listed === null) return false;
+  return !Array.isArray(listed) || listed.length > 0;
 }
 
 /** Whether a body holds an investment line that names no brokerage account. */
@@ -305,6 +313,15 @@ export class AccountDelegateGuard implements CanActivate {
             );
           } else {
             await this.assertTransferPermission(payload, accountId, operation);
+          }
+        }
+        const deletedRowsKey = this.reflector.getAllAndOverride<string>(
+          DELEGATE_DELETES_ROWS_IN_BODY_KEY,
+          [context.getHandler(), context.getClass()],
+        );
+        if (deletedRowsKey && listsRows(req.body, deletedRowsKey)) {
+          for (const accountId of gated) {
+            await this.assertTransferPermission(payload, accountId, "delete");
           }
         }
       }

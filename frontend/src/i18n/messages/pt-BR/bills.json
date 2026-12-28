@@ -29,13 +29,6 @@
     "titleNew": "Nova transação agendada",
     "titleEdit": "Editar transação agendada"
   },
-  "overrideConfirm": {
-    "title": "Substituições existentes encontradas",
-    "message": "Esta transação agendada tem {count, plural, one {# ocorrência individual} other {# ocorrências individuais}} com modificações personalizadas.",
-    "question": "O que deseja fazer com essas modificações ao atualizar o modelo base?",
-    "keepButton": "Manter modificações",
-    "deleteButton": "Excluir todas as modificações"
-  },
   "forecast": {
     "title": "Previsão de fluxo de caixa",
     "scheduledCount": "{count, plural, one {# transação agendada} other {# transações agendadas}} na previsão",
@@ -79,10 +72,8 @@
     "more": "+{count} mais"
   },
   "toasts": {
-    "overridesDeleted": "Substituições excluídas",
     "notFound": "Pagamento agendado não encontrado",
-    "loadFailed": "Falha ao carregar transações agendadas",
-    "overridesDeleteFailed": "Falha ao excluir substituições"
+    "loadFailed": "Falha ao carregar transações agendadas"
   },
   "toolbar": {
     "showing": "Mostrando <b>{shown}</b> de <b>{total}</b> faturas e depósitos",

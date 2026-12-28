@@ -29,13 +29,6 @@
     "titleNew": "Nuova transazione pianificata",
     "titleEdit": "Modifica transazione pianificata"
   },
-  "overrideConfirm": {
-    "title": "Sostituzioni esistenti trovate",
-    "message": "Questa transazione pianificata ha {count, plural, one {# occorrenza individuale} other {# occorrenze individuali}} con modifiche personalizzate.",
-    "question": "Cosa vuoi fare con queste modifiche quando aggiorni il modello base?",
-    "keepButton": "Mantieni le modifiche",
-    "deleteButton": "Elimina tutte le modifiche"
-  },
   "forecast": {
     "title": "Previsione flusso di cassa",
     "scheduledCount": "{count, plural, one {# transazione pianificata} other {# transazioni pianificate}} nella previsione",
@@ -79,10 +72,8 @@
     "more": "+{count} altre"
   },
   "toasts": {
-    "overridesDeleted": "Sostituzioni eliminate",
     "notFound": "Pagamento pianificato non trovato",
-    "loadFailed": "Caricamento delle transazioni pianificate non riuscito",
-    "overridesDeleteFailed": "Eliminazione delle sostituzioni non riuscita"
+    "loadFailed": "Caricamento delle transazioni pianificate non riuscito"
   },
   "toolbar": {
     "showing": "Visualizzazione di <b>{shown}</b> su <b>{total}</b> fatture e versamenti",

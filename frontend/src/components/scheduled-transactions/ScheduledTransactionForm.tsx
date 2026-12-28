@@ -42,6 +42,8 @@ import {
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { estimateEntryOn } from '@/lib/scheduled-effective-amount';
 import { useAmountEstimateText } from './useAmountEstimateText';
+import { EditedOccurrencesDialog } from './EditedOccurrencesDialog';
+import { useEditedOccurrencesQuestion } from './useEditedOccurrencesQuestion';
 import { useAuthStore } from '@/store/authStore';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { investmentsApi } from '@/lib/investments';
@@ -398,6 +400,8 @@ export function ScheduledTransactionForm({
           ? toSplitRows(templateTransaction.splits, { splitAccount: templateTransaction.account })
           : []
   );
+  // The lines an unedited save sends back, for the edited-occurrence question.
+  const [openedSplits] = useState(splits);
 
   const financialToday = useFinancialToday();
 
@@ -1369,6 +1373,11 @@ export function ScheduledTransactionForm({
   const splitCurrencyCode = watchedCurrencyCode || defaultCurrency;
   const splitMoneyDecimals = moneyDecimalsForCurrency(splitCurrencyCode);
 
+  const editedOccurrences = useEditedOccurrencesQuestion(scheduledTransaction, () => ({
+    amount: bookedTemplate?.parentAmount ?? Number(scheduledTransaction?.amount ?? 0),
+    splits: toCreateSplitData(openedSplits),
+  }));
+
   // One argument only: react-hook-form passes the submit event second.
   const onSubmit = (data: ScheduledTransactionFormData) => submitSchedule(data);
 
@@ -1635,7 +1644,9 @@ export function ScheduledTransactionForm({
       }
 
       if (scheduledTransaction) {
-        await scheduledTransactionsApi.update(scheduledTransaction.id, payload);
+        const answer = await editedOccurrences.ask(payload);
+        if (answer === 'back') return;
+        await scheduledTransactionsApi.update(scheduledTransaction.id, { ...payload, ...answer });
         toast.success(t('form.toasts.updated'));
       } else {
         await scheduledTransactionsApi.create(payload);
@@ -2727,6 +2738,15 @@ export function ScheduledTransactionForm({
         onReturn={() => setUnbalancedSplit(null)}
         onResolve={(resolution) => void handleUnbalancedSplitResolve(resolution)}
       />
+
+      {/* Ask what to do with the occurrences edited on their own */}
+      {scheduledTransaction && editedOccurrences.impact && (
+        <EditedOccurrencesDialog
+          schedule={scheduledTransaction}
+          impact={editedOccurrences.impact}
+          onAnswer={editedOccurrences.answer}
+        />
+      )}
     </form>
   );
 }

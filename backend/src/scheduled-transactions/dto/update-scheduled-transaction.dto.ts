@@ -1,6 +1,12 @@
 import { PartialType } from "@nestjs/mapped-types";
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsOptional, IsBoolean } from "class-validator";
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsOptional,
+  IsUUID,
+} from "class-validator";
 import { CreateScheduledTransactionDto } from "./create-scheduled-transaction.dto";
 
 export class UpdateScheduledTransactionDto extends PartialType(
@@ -21,4 +27,20 @@ export class UpdateScheduledTransactionDto extends PartialType(
   @IsOptional()
   @IsBoolean()
   investmentExchangeRateExplicit?: boolean;
+
+  // The edited occurrences this save replaces with the schedule itself: the
+  // ones the person was shown and chose to drop, never "all of them", so one
+  // edited elsewhere since is kept. Removed in the update's own transaction,
+  // so a refused save removes none. A delegate also needs the delete right
+  // (@DelegateDeletesRowsInBody), as on the overrides' own DELETE routes.
+  @ApiPropertyOptional({
+    description:
+      "Ids of this schedule's occurrence overrides to remove with the update",
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @IsUUID(undefined, { each: true })
+  removeOverrideIds?: string[];
 }

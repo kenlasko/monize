@@ -120,22 +120,36 @@ function patternChanges(edited: EditedSchedule, stored: StoredSchedule): boolean
 
 /**
  * The `originalDate`s, in date order, of the overrides the server deletes on
- * this save (spec section 5): only when the pattern changes; of the overrides
- * dated on or after the earlier of the stored and the saved due date, each one
- * that is not a slot of the new schedule walked from the saved due date. The
- * walk stops after `OCCURRENCE_WALK_GUARD` slots, as the server's does, and an
- * override beyond it is kept, not named. Empty while the edit is incomplete.
- *
- * `overrides` must hold every override from that earlier date on. A schedule's
- * `futureOverrides` starts at its stored due date, so it falls short only when
- * the edit moves the due date earlier.
+ * this save (spec section 5): `offScheduleOverrideDates`, only when the pattern
+ * changes. Empty while the edit is incomplete.
  */
 export function orphanedOverrideDates(
   edited: EditedSchedule,
   stored: StoredSchedule,
   overrides: readonly { originalDate: string }[],
 ): string[] {
-  if (!patternChanges(edited, stored)) return [];
+  return patternChanges(edited, stored) ? offScheduleOverrideDates(edited, stored, overrides) : [];
+}
+
+/**
+ * The `originalDate`s, in date order, of the overrides this save leaves on no
+ * occurrence, so their changes post nowhere: of those dated on or after the
+ * earlier of the stored and the saved due date, each one that is not a slot of
+ * the new schedule walked from the saved due date. A pattern change does it,
+ * and so does moving the due date alone, after which the server keeps the rows
+ * but no occurrence reads them. The walk stops after `OCCURRENCE_WALK_GUARD`
+ * slots, as the server's does, and an override beyond it is kept, not named.
+ * Empty while the edit is incomplete.
+ *
+ * `overrides` must hold every override from that earlier date on. A schedule's
+ * `futureOverrides` starts at its stored due date, so it falls short only when
+ * the edit moves the due date earlier.
+ */
+export function offScheduleOverrideDates(
+  edited: EditedSchedule,
+  stored: StoredSchedule,
+  overrides: readonly { originalDate: string }[],
+): string[] {
   const cursor = savedNextDueDate(edited, stored);
   if (!cursor || !isYmd(stored.nextDueDate)) return [];
   const storedCursor = stored.nextDueDate.slice(0, 10);

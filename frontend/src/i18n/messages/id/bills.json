@@ -29,13 +29,6 @@
     "titleNew": "Transaksi Terjadwal Baru",
     "titleEdit": "Edit Transaksi Terjadwal"
   },
-  "overrideConfirm": {
-    "title": "Penimpaan yang Ada Ditemukan",
-    "message": "Transaksi terjadwal ini memiliki {count, plural, one {# kejadian individual} other {# kejadian individual}} dengan modifikasi khusus.",
-    "question": "Apa yang ingin Anda lakukan dengan modifikasi ini saat Anda memperbarui templat dasar?",
-    "keepButton": "Pertahankan Modifikasi",
-    "deleteButton": "Hapus Semua Modifikasi"
-  },
   "forecast": {
     "title": "Prakiraan Arus Kas",
     "scheduledCount": "{count, plural, one {# transaksi terjadwal} other {# transaksi terjadwal}} dalam prakiraan",
@@ -79,10 +72,8 @@
     "more": "+{count} lagi"
   },
   "toasts": {
-    "overridesDeleted": "Penimpaan dihapus",
     "notFound": "Pembayaran terjadwal tidak ditemukan",
-    "loadFailed": "Gagal memuat transaksi terjadwal",
-    "overridesDeleteFailed": "Gagal menghapus penimpaan"
+    "loadFailed": "Gagal memuat transaksi terjadwal"
   },
   "toolbar": {
     "showing": "Menampilkan <b>{shown}</b> dari <b>{total}</b> tagihan dan setoran",

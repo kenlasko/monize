@@ -29,13 +29,6 @@
     "titleNew": "新規スケジュール済み取引",
     "titleEdit": "スケジュール済み取引を編集"
   },
-  "overrideConfirm": {
-    "title": "既存の上書きが見つかりました",
-    "message": "このスケジュール済み取引には、カスタム変更が加えられた {count, plural, one {# 件の個別発生} other {# 件の個別発生}} があります。",
-    "question": "ベーステンプレートを更新する際、これらの変更をどのように処理しますか？",
-    "keepButton": "変更を保持する",
-    "deleteButton": "すべての変更を削除する"
-  },
   "forecast": {
     "title": "キャッシュフロー予測",
     "scheduledCount": "予測に {count, plural, one {# 件のスケジュール済み取引} other {# 件のスケジュール済み取引}} があります",
@@ -79,10 +72,8 @@
     "more": "+{count} 件以上"
   },
   "toasts": {
-    "overridesDeleted": "上書きを削除しました",
     "notFound": "スケジュール済み支払いが見つかりません",
-    "loadFailed": "スケジュール済み取引の読み込みに失敗しました",
-    "overridesDeleteFailed": "上書きの削除に失敗しました"
+    "loadFailed": "スケジュール済み取引の読み込みに失敗しました"
   },
   "toolbar": {
     "showing": "請求・入金 <b>{total}</b> 件中 <b>{shown}</b> 件を表示",

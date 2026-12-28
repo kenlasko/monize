@@ -5,7 +5,7 @@ import {
   ConflictException,
   ForbiddenException,
 } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, In } from "typeorm";
 import {
   ScheduledTransactionsService,
   TRADE_SCHEDULE_WINDOW_DAYS,
@@ -2465,6 +2465,32 @@ describe("ScheduledTransactionsService", () => {
         ScheduledTransaction,
         stId,
         expect.objectContaining({ name: "Updated Rent", amount: -1500 }),
+      );
+    });
+
+    it("removes the edited occurrences it names, in the update's transaction and before its writes", async () => {
+      stubFindOne(makeScheduled());
+
+      await service.update(userId, stId, {
+        amount: -1500,
+        removeOverrideIds: ["ov-1", "ov-2"],
+      });
+
+      const { manager } = mockQueryRunner;
+      const at = manager.delete.mock.calls.findIndex(
+        ([entity]: unknown[]) => entity === ScheduledTransactionOverride,
+      );
+      expect(manager.delete.mock.calls[at][1]).toEqual({
+        id: In(["ov-1", "ov-2"]),
+        scheduledTransactionId: stId,
+      });
+      expect(manager.delete.mock.invocationCallOrder[at]).toBeLessThan(
+        manager.update.mock.invocationCallOrder[0],
+      );
+      expect(manager.update).toHaveBeenCalledWith(
+        ScheduledTransaction,
+        stId,
+        expect.not.objectContaining({ removeOverrideIds: expect.anything() }),
       );
     });
 

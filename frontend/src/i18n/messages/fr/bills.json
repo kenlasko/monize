@@ -29,13 +29,6 @@
     "titleNew": "Nouvelle transaction récurrente",
     "titleEdit": "Modifier la transaction récurrente"
   },
-  "overrideConfirm": {
-    "title": "Remplacements existants détectés",
-    "message": "Cette transaction récurrente comporte {count, plural, one {# occurrence individuelle} other {# occurrences individuelles}} avec des modifications personnalisées.",
-    "question": "Que souhaitez-vous faire de ces modifications lors de la mise à jour du modèle de base ?",
-    "keepButton": "Conserver les modifications",
-    "deleteButton": "Supprimer toutes les modifications"
-  },
   "forecast": {
     "title": "Prévision de trésorerie",
     "scheduledCount": "{count, plural, one {# transaction récurrente} other {# transactions récurrentes}} dans la prévision",
@@ -79,10 +72,8 @@
     "more": "+{count} de plus"
   },
   "toasts": {
-    "overridesDeleted": "Remplacements supprimés",
     "notFound": "Paiement récurrent introuvable",
-    "loadFailed": "Échec du chargement des transactions récurrentes",
-    "overridesDeleteFailed": "Échec de la suppression des remplacements"
+    "loadFailed": "Échec du chargement des transactions récurrentes"
   },
   "toolbar": {
     "showing": "Affichage de <b>{shown}</b> sur <b>{total}</b> factures et dépôts",
