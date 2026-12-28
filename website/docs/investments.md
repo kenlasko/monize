@@ -219,6 +219,7 @@ For the biggest daily moves across your holdings at a glance, add the [Top Mover
 | **Other Expense** | An expense of a security, such as a custody fee. Enter it as fee or tax lines, each with an optional Expense category; its total is their sum. The security is optional | Cash decreases |
 | **Stock Split** | Multiplies the shares you hold in the account (for example 2 new shares for every 1 old). The register shows the ratio in place of a share count, as **2:1** | No cash change |
 | **Add Shares** / **Remove Shares** | Add or remove shares without a purchase or sale (for example a gift or a correction). Add Shares can carry an optional cost per share as its cost basis; without one the gains on those shares are unknown | No cash change |
+| **Adjust Cost Basis** | Corrects what your shares cost, when your broker's statement shows another cost basis for the same shares; see [Adjusting the Cost Basis](#adjusting-the-cost-basis) | No cash change |
 | **Redeem CD/Bond** | A bond or certificate of deposit paying back its principal, with any accrued interest | Cash increases |
 | **Transfer** | Move shares to another investment account, keeping their cost basis. The register shows the two sides as **Transfer Out** and **Transfer In** | No cash change |
 | **Buy to Open** / **Sell to Close** | Buy or sell contracts of a traded option you hold; see [Trading Options](#trading-options) | Cash decreases / increases |
@@ -254,7 +255,7 @@ For the biggest daily moves across your holdings at a glance, add the [Top Mover
 | **Status** | Unreconciled, Cleared, Reconciled, or Void. A void transaction stays in the register but moves no shares and no cash |
 | **Total Amount** | The total, calculated from quantity, price and the fees and taxes; you can also type the total and Monize works out the price |
 
-Some types ask for different fields: a dividend, interest or distribution asks for a **Gross Amount** (what it paid before fees and taxes) and, except for a return of capital, an optional **Income Category**; a stock split asks for **New shares** and **Old shares**; a transfer asks for the **Cost per Share**; a bond redemption asks for **Accrued Interest**. When the security trades in a different currency from the account, the form adds an **Exchange rate** and a **Converted Total**.
+Some types ask for different fields: a dividend, interest or distribution asks for a **Gross Amount** (what it paid before fees and taxes) and, except for a return of capital, an optional **Income Category**; a stock split asks for **New shares** and **Old shares**; a transfer asks for the **Cost per Share**; a bond redemption asks for **Accrued Interest**; a cost basis adjustment asks for the cost basis on your statement, or the change, and nothing else. When the security trades in a different currency from the account, the form adds an **Exchange rate** and a **Converted Total**.
 
 A bond linked to a government bond programme also asks for its **Bond series**. A Polish savings bond's series follows from the date. A US Treasury security is sold at auction, so a buy names its auction: **Find the auction** lists the auctions issued within a month of the transaction's date, read from TreasuryDirect, each with its term, CUSIP, auction, issue and maturity dates, rate and price, and the buttons above the list narrow it to one term. Choosing one fetches the series if Monize does not hold it yet, sets the date to the issue date (when an auction purchase settles) and, when the price is empty, sets it to the auction price; a TIPS price is left to you, because it includes the inflation adjustment the auction price does not. An auction that has been announced but not held is listed and can be chosen once its results are published.
 
@@ -673,6 +674,7 @@ Monize tracks your cost basis using the **average cost method**.
 3. When you **sell** shares, the cost basis for the sold shares is calculated using the average cost
 4. **Reinvested dividends** add to both quantity and cost basis
 5. A **return of capital** lowers the cost basis
+6. An **Adjust Cost Basis** entry raises or lowers it to match your broker (see [Adjusting the Cost Basis](#adjusting-the-cost-basis))
 
 ### Example
 
@@ -681,6 +683,33 @@ Monize tracks your cost basis using the **average cost method**.
 | Buy 100 | 100 | $10 | $1,000 | 100 | $10.00 |
 | Buy 50 | 50 | $12 | $1,600 | 150 | $10.67 |
 | Sell 75 | -75 | $15 | $800 | 75 | $10.67 |
+
+### Adjusting the Cost Basis
+
+Your broker's statement can show a different cost basis than Monize for the same number of shares: a merger or spin-off divided the cost differently, a fund reported a distribution it did not pay out in cash, or shares arrived from another broker with another cost. An **Adjust Cost Basis** entry corrects it without a made-up purchase or sale.
+
+1. Click **+ New Transaction**, choose **Investment Transaction** and set the **Transaction Type** to **Adjust Cost Basis**
+2. Pick the account, the security and the date of the statement
+3. Choose how to enter the amount:
+    - **Statement cost basis**: type the total the statement shows for the whole position, not the cost per share. Monize works out the difference
+    - **Change**: type the difference yourself. A positive amount raises the cost basis and a negative amount lowers it
+4. Check the summary: the shares held on that date, the cost basis before the entry, the change, and the cost basis after it
+5. Say why in the **Description**, and click **Create Transaction**
+
+For example, you hold 1,000 units that Monize says cost $10,500, and the statement says $10,000. Enter $10,000 as the statement cost basis, and Monize records a change of -$500. The units now cost $10.00 each. If you sell them all for $12,000, the realized gain is $2,000 instead of $1,500.
+
+The entry changes the cost basis from its date on, in the security's currency. It moves no shares and no cash, it is not income, a deposit or a gain, and your portfolio value and its returns over a period stay as they were. What changes is the gain on the shares you still hold, and the realized gain of later sales. It appears in the register like any other transaction, where you can edit it, void it or delete it.
+
+What to know before you use it:
+
+- **Monize keeps the change, not the total you typed.** If you later add or correct an earlier transaction, the change stays as it was. Check the entry again afterwards, or the same difference can count twice.
+- **Monize uses the average cost.** A broker that sells the oldest shares first, or shares you choose, shows a different cost basis after a partial sale, and both can be right. Adjusting for that difference moves part of the gain between the shares you sold and the ones you kept.
+- **Cash the fund paid back to you is a Return of Capital.** That type records the cash as well as the lower cost basis.
+- **An unknown cost basis cannot be adjusted.** Shares added without a cost leave the cost basis unknown, and the form says since when. Open that **Add Shares** entry and give it a cost per share instead.
+- **The order within a day counts.** The entry applies after the transactions of the same date that you entered before it.
+- The cost basis cannot go below zero, and a position you sold short has none to adjust.
+
+The [AI Assistant](ai.md) can record one too: tell it the account, the security, the date and the cost basis on the statement.
 
 ### Cost Basis in Your Home Currency
 

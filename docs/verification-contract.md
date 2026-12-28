@@ -91,6 +91,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-HOLDING-002 one reducer | required | **required** | supporting | -- | -- | -- | -- | required |
 | INV-HOLDING-003 deactivated security frozen | required | **required** | supporting | required (not yet met) | -- | -- | -- | -- |
 | INV-HOLDING-004 split history moves no shares | required | **required** | **required** | -- | -- | -- | -- | -- |
+| INV-HOLDING-005 an adjustment moves only the basis | **required** | -- | **required** | -- | -- | -- | -- | optional |
 | INV-OPTION-001 an option trade acts as its base action | **required** | supporting | -- | -- | -- | -- | -- | -- |
 | INV-OPTION-002 an expiry closes exactly the position before it | **required** | -- | required | -- | -- | -- | -- | optional |
 | INV-OPTION-003 an exercise or assignment is one linked pair | **required** | -- | required | -- | -- | -- | -- | optional |

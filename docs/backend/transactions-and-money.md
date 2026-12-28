@@ -326,9 +326,10 @@ So no path writes those columns from a delta. Every investment-transaction write
 
 Economic order is `INVESTMENT_REPLAY_ORDER` (`securities/investment-replay.util.ts`): `transaction_date`, then `created_at`, then `id`. The `id` leg is not decoration -- rows written by one import or one split transaction share `created_at` to the microsecond, so without it two replays of the same unchanged ledger may relieve basis in different orders and store two different averages. `INVESTMENT_REPLAY_ORDER_SQL` is the same order for a raw `SELECT`. Every query that folds `investment_transactions` into a position uses one of the two -- the net-worth replays, the daily-movement replay, the investment-report replay and the account-balances positions included -- and `investment-replay.guard.spec.ts` fails a hand-written `ORDER BY ... transaction_date` or `order: { transactionDate }` without the `id` leg in any file that reads the ledger. `applyRegisterOrder` is the **display** order of a register and is not this: it answers "what does the user see first", not "what happened first".
 
-Two things the projection does not fix, stated rather than smuggled in:
+Three things the projection does not fix, stated rather than smuggled in:
 
 - **An unpriced acquisition adds shares and no basis.** `acquisitionCost` returns `null` for a row that cannot say what it cost, and `computeHoldingsMap` skips it rather than booking a free lot -- so the average cost it produces is a partial figure and the column has nowhere to say so. Surfaces that must not print a partial basis as a total derive completeness from the ledger themselves (`docs/financial-calculation-contract.md`).
+- **An `ADJUST_COST_BASIS` row the history no longer supports leaves the basis unknown.** The write refuses one that would take the basis below zero, but an earlier row can be edited afterwards; `applyBasisAdjustment` then answers `known: false` with a basis of zero, and only the ledger folds can say that the zero is unknown (INV-HOLDING-005, `docs/specs/adjust-cost-basis.md` section 5).
 - **A scope with no ledger rows projects to "no holding"** and its row is deleted, which is what `POST /holdings/rebuild` has always done. An imported opening position is an `ADD_SHARES` row; a holding with nothing behind it is residue.
 
 INV-HOLDING-001.

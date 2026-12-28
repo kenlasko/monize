@@ -74,6 +74,7 @@ implied.
 | INV-HOLDING-002 | Every view replays the ledger the same way | enforced |
 | INV-HOLDING-003 | A deactivated security's investment ledger does not change | enforced |
 | INV-HOLDING-004 | A security's split history changes no holding, balance or cost basis | enforced |
+| INV-HOLDING-005 | A cost basis adjustment moves the basis and nothing else | enforced |
 | INV-OPTION-001 | A traded option trade moves cash, units and basis exactly as its base action | enforced |
 | INV-OPTION-002 | An option's expiry closes exactly the position open before it, at zero, moving no cash | enforced |
 | INV-OPTION-003 | An exercise or assignment is two linked rows written, edited and deleted together, and realizes nothing on the option | enforced |
@@ -1365,7 +1366,10 @@ Enforcement         One shared reducer, called by every surface.
                     (portfolio-calculation.service.ts) and the investment
                     report (investment-report-data.service.ts) all switch on
                     it, so a priced ADD_SHARES joins the basis at
-                    acquisitionCost(row) on every surface at once.
+                    acquisitionCost(row) on every surface at once. An
+                    ADJUST_COST_BASIS row moves the basis alone, through one
+                    helper in the same file, applyBasisAdjustment, in all four
+                    basis folds (INV-HOLDING-005).
                     AddSharesBasisRefreshService rebuilt, once per deployment,
                     the stored positions holding such a row when the rule
                     shipped (#2964). A refinement (SHORT_SELL, BUY_TO_COVER,
@@ -1521,6 +1525,47 @@ Status              enforced
 The Money importer once multiplied positions by these ratios and was wrong at
 seven measured positions (`backend/src/import/mny/README.md`), which is why the
 rule is held by keeping the table out of reach rather than by convention.
+
+### INV-HOLDING-005 -- a cost basis adjustment moves the basis and nothing else
+
+```text
+Statement           An ADJUST_COST_BASIS row changes the cost basis of one
+                    position by its signed basis_adjustment, from its own place
+                    in the replay order, and changes no share count, cash
+                    balance, income, invested or external flow, or price. It
+                    realizes nothing, whatever its sign. A write that has no
+                    held shares or no known basis to change, or that would take
+                    the basis below zero, is refused and has written nothing.
+                    docs/specs/adjust-cost-basis.md.
+Source of truth     the row's own basis_adjustment, in the security's currency.
+                    A stated target is resolved to that difference in the
+                    write's transaction and is not stored.
+Enforcement         The row stores quantity 0, price NULL, commission 0, total
+                    0 and no funding account or cash row, and the action is in
+                    no share-moving, income or priced-trade set
+                    (securities/investment-replay.util.ts), so every other
+                    figure reads it as nothing. The basis folds apply it
+                    through applyBasisAdjustment. resolveBasisAdjustmentWrite
+                    (securities/basis-adjustment-write.ts) is the one check,
+                    run by create, update, the previews and the crossing back
+                    from VOID, before the first statement that writes.
+Concurrency scope   holding (the holdings advisory lock, taken before the basis
+                    is read and held until the row and the projection commit)
+Retry semantics     as any investment write: a repeated change is a second row;
+                    a repeated target finds no difference and is refused
+Crash semantics     as any investment write: one transaction
+Failure response    400, an errors.securities.basisAdjustment* key naming the
+                    security, the date and what to correct. A row that a later
+                    edit of the history made impossible leaves the basis
+                    unknown (basis_adjustment_unusable).
+Required tests      Unit: the truth tables of the spec's sections 4 and 5
+                    (basis-adjustment-write.spec.ts,
+                    position-basis-replay.spec.ts) and one history through each
+                    fold. PG integration: create, edit, void, restore, undo and
+                    redo leave the shares and the cash balance as they were
+                    (backend/test/integration/adjust-cost-basis.integration.spec.ts).
+Status              enforced
+```
 
 ### INV-OPTION-001 -- an option trade acts as its base action
 
