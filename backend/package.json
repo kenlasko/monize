@@ -69,7 +69,7 @@
     "imapflow": "^2.15.1",
     "libphonenumber-js": "^1.13.19",
     "mailparser": "^3.15.7",
-    "mdb-reader": "^3.2.2",
+    "mdb-reader": "^4.0.0",
     "nestjs-i18n": "^10.8.5",
     "nodemailer": "^10.4.0",
     "oidc-provider": "^9.16.2",
