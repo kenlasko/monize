@@ -611,6 +611,7 @@
     "crossCurrencyTradeUnconverted": "[XX-{count, plural, one {# trade of a security quoted in another currency was} other {# trades of a security quoted in another currency were}} stored in the account's currency, because neither the file nor the exchange-rate provider had a rate for that currency pair near the trade date. Add the exchange rate, then correct the price of each trade.-XX]",
     "crossCurrencyTradeMarketRate": "[XX-{count, plural, one {# trade of a security quoted in another currency was} other {# trades of a security quoted in another currency were}} converted at the market exchange rate for the trade date, because the file has no rate near that date. Check the price of each trade against your records.-XX]",
     "investmentCategoryNotHeld": "[XX-{count, plural, one {# investment transaction has} other {# investment transactions have}} a category in Money that the transaction cannot hold, so it was left off: only a distribution takes a category, and only an Income category. The amounts were imported unchanged.-XX]",
+    "defaultGainCategoryNotHeld": "[XX-{count, plural, one {# sale or other closing trade is} other {# sales and other closing trades are}} under Capital Gains in Money, a category Money assigns by itself. Monize works out the gain from the cost instead, so there is nothing to correct. The amounts were imported unchanged.-XX]",
     "chargesExceedGross": "[XX-{count, plural, one {# distribution has} other {# distributions have}} no amount in Money and fees and taxes above its shares times its price, so {count, plural, one {it was} other {they were}} skipped: a deposit cannot be negative.-XX]",
     "categoryMarkDropped": "[XX-{count, plural, one {# category has} other {# categories have}} a Mark as in Money that does not fit the category's type in Monize, so {count, plural, one {it was} other {they were}} imported without one.-XX]",
     "unknownCategoryGroup": "[XX-{count, plural, one {# category is} other {# categories are}} in a Money category group Monize does not recognize, so {count, plural, one {it was} other {they were}} imported without a group.-XX]",
@@ -629,6 +630,7 @@
     "hideTransactions": "[XX-Hide transactions-XX]",
     "reviewInMoney": "[XX-Open these in Microsoft Money to check or correct them, then export and import again.-XX]",
     "reviewInMoneyTruncated": "[XX-Showing the first {shown} of {total}. Open these in Microsoft Money to check or correct them, then export and import again.-XX]",
+    "shownOfTotal": "[XX-Showing the first {shown} of {total}.-XX]",
     "reference": "[XX-Ref {reference}-XX]",
     "noValue": "[XX-Not set-XX]",
     "table": {

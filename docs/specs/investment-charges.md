@@ -232,9 +232,13 @@ What changed against today, and only this:
   income, because both are `q * p + commission`.
 
 The accrued-interest companion of a redemption (the linked INTEREST row that
-`syncAccruedInterestCompanion` materializes) takes neither lines nor an income
-category: it is not written by a request. The redemption's charges are a
-SELL's.
+`syncAccruedInterestCompanion` materializes) takes no lines and no income
+category from a request, which cannot write it. A Money import does give it
+one, the interest category Money filed the redemption or its interest leg under
+(7.4, issue #3353); an edit of the redemption keeps it, and it goes with the
+companion when the interest is set to zero. It posts as the redemption: in the
+redemption's cash account, at the redemption's rate, under the redemption's id
+(9.1). The redemption's charges are a SELL's.
 
 ## 5. Amount rules
 
@@ -516,7 +520,7 @@ them (section 4), on every path. The table says what each path can state.
 | Posting and per-occurrence override | as the schedule | the template's lines; an occurrence's dialogs do not edit them in this release, as they do not edit the commission today | the template's |
 | QIF | BUY, SELL, the distributions, reinvestments, ROC | `O` becomes one FEE line | the row's `L` category (Quicken's, or the category half of Money's `Category\|[Account]`), mapped as any other category is, when it is the person's `income` category and the action takes one; one the person left unmapped is left off as before. A mapped category of another type is left off, the row imports with none, and the import result counts it (`incomeCategoriesNotFitting`, named on the summary). The import creates no category for this; a category the person chose to create in the mapping step is Expense unless its parent is Income, as every imported category is, so it is left off and counted. The import takes the category owner's lock shared as its transaction opens (7.5) (#2932) |
 | CSV | buy, sell, reinvest, dividend, interest, capital gain | the commission column becomes one FEE line and an optional tax column one TAX line, on a distribution too (it is ignored there today) | none in the file |
-| Money (`.mny`) | every mapped action | the row's commission becomes one FEE line | the row's category, when its type is `income` and the action takes one |
+| Money (`.mny`) | every mapped action | the row's commission becomes one FEE line | the row's category, when its type is `income` and the action takes one; a redemption's interest category goes to its accrued interest (below) |
 | KMyMoney | Buy, Sell, Dividend, Yield, IntIncome, Reinvest | each expense split becomes one FEE line holding that split's category | the first income split's category |
 | OFX | none (investment statements are not read) | | |
 | Assistant action and MCP | every action | `charges` on the tool input; categories by id or name through the tools' existing category resolution | `incomeCategoryId` |
@@ -528,6 +532,22 @@ ADD_SHARES, REMOVE_SHARES and the transfer legs; an income category on BUY,
 SELL and RETURN_OF_CAPITAL. A preview (the assistant's card, an MCP dry run,
 an import preview, a schedule's projection) resolves its figures through the
 same functions as the commit.
+
+A Money trade's own category is placed by `placeTradeCategory`
+(`backend/src/import/mny/map/trade-category.ts`, issue #3353), which knows
+Money's seeded categories by their fixed `CAT.hcat`, the same in every language
+and version:
+
+| Money's category | On | Becomes |
+| --- | --- | --- |
+| The interest leg's, where the payout is a split with one leg of `amtInt` | a redemption with accrued interest | the companion's income category |
+| Interest (134) or Tax-Exempt Interest (136) on the row itself | a redemption with accrued interest whose interest leg, if any, has no category | the companion's income category |
+| Capital Gains (135) | a trade that closes a position | left off, listed as `defaultGainCategoryNotHeld`: Money's own default, with nothing to correct |
+| any other | a trade that moves cash | left off, listed as `investmentCategoryNotHeld` |
+
+A split the import keeps as Money wrote it has no companion: its interest leg
+stays a ledger line with its own category, and an interest category no leg
+holds is listed as `investmentCategoryNotHeld`.
 
 An importer never refuses a row it can import for its lines or categories:
 refusing a trade drops its shares and its basis. A file row with more lines
@@ -612,7 +632,7 @@ selects one row per **posting**:
 
 | Column | Value |
 | --- | --- |
-| `investment_transaction_id` | the owning row |
+| `investment_transaction_id` | the owning row; the redemption, for its accrued interest |
 | `charge_id` | the line, `NULL` for an income posting |
 | `user_id` | the row's owner |
 | `account_id` | the account the cash moved in: the linked cash row's account, or the split parent's for an embedded line; for a row with no cash effect, the row's own account |
@@ -971,9 +991,10 @@ builds it.
 
 ## 16. Out of scope
 
-- Charges on the accrued-interest companion of a redemption, and an income
-  category for accrued interest. Its interest stays investment income and
-  reaches no category report.
+- Charges on the accrued-interest companion of a redemption, and a picker for
+  the income category of accrued interest. Only a Money import sets one (7.4,
+  issue #3353); interest entered by hand or read from KMyMoney stays investment
+  income and reaches no category report.
 - Editing an occurrence's charge lines in the Post and override dialogs.
 - Tax fields in email trade profiles: a profile reads one commission.
 - Investment statements in OFX; the Money action code for a return of capital.

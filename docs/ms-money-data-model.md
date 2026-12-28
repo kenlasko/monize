@@ -153,6 +153,14 @@ Every tree descends from one of two roots: `INCOME` (`hcat` 130) and `EXPENSE`
 hold in every file measured whatever its language (`INGRESOS`/`GASTOS` in
 Spanish Money 99, `EINNAHMEN`/`AUSGABEN` in German Money 2000).
 
+Money's own investment income categories have fixed handles too, in every file
+measured: 132 Investment Income, and under it 133 Dividends, 134 Interest, 135
+Capital Gains and 136 Tax-Exempt Interest. A user can still file interest under
+one of their own (`Zins`, 256, in the German file). Money files an ordinary
+sale, short cover or option close under 135 itself, and its own export says so
+where the edit form shows none (issue #3353, `sample-moneyplus-regression.mny`);
+a CD redemption has 134 on the trade and again on the interest leg of its split.
+
 > **Addition.** `lType` is missing from the original: `{2, 3}` income, `{0, 1}`
 > expense, `-1` for the two roots themselves. Cross-tabbed against root ancestry
 > over 349 categories in three Money vintages, there is no crossover, but a
@@ -722,13 +730,22 @@ Money's authoritative record of share ownership.
 | `hacct` | Account FK |
 | `hsec` | Security FK |
 | `qty` | Remaining open quantity |
-| `htrnBuy` | FK to `TRN` -- the transaction that opened the lot |
-| `htrnSell` | FK to `TRN` -- the transaction that closed it, empty while open |
+| `htrnBuy` | FK to `TRN` -- the purchase; empty while a short sale is not covered |
+| `htrnSell` | FK to `TRN` -- the sale; empty while bought shares are not sold |
 | `dtBuy` / `dtSell` | Buy and sell dates |
 
-Open positions are the sum of `qty` over lots with an empty `htrnSell`. This is
-the most reliable statement of what Money considers held: it sidesteps replaying
-transactions and handles transfers, splits and corporate actions for free.
+A lot is open while one of its two sides is empty, and which one says the
+direction. Open positions are the sum of `qty` over lots with an empty
+`htrnSell`, minus the sum over lots with an `htrnSell` and an empty `htrnBuy`.
+This is the most reliable statement of what Money considers held: it sidesteps
+replaying transactions and handles transfers, splits and corporate actions for
+free.
+
+**A short sale opens its lot from the sell side**, and each cover splits off a
+lot with both sides filled: a short of 116 covered by 5.17 is one lot of 110.83
+with no `htrnBuy` and one of 5.17 with both. Counting every lot with an
+`htrnSell` as closed read open shorts as zero and flagged a correct import
+(issue #3351; `sample-moneyplus-regression.mny` holds four).
 
 **Not every held security has a lot.** Money keeps no `LOT` row for a CD, a U.S.
 savings bond or a money-market fund -- it records their trades in `TRN_INV` but

@@ -1,3 +1,4 @@
+import { investmentCategoryPostingsSql } from "@/common/investment-category-postings";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConflictException } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
@@ -1797,7 +1798,8 @@ describe("mny writers (integration)", () => {
         | "money2008"
         | "sampleCdRedemption"
         | "money2000DeInvestments"
-        | "sampleMoneyPlusOptions",
+        | "sampleMoneyPlusOptions"
+        | "sampleMoneyPlusRegression",
       options?: Parameters<typeof importService.start>[1]["options"],
     ) {
       const staged = await withUserContext(userId, () =>
@@ -2303,6 +2305,27 @@ describe("mny writers (integration)", () => {
           isTransfer: false,
         });
         expect(Number(cashRow.amount)).toBe(5061);
+
+        // Money files the redemption and its interest leg under Interest: the
+        // interest keeps it, and it reaches the category as income once
+        // (issue #3353).
+        const posted = await dataSource.query(
+          `SELECT c.name, p.amount::float AS amount, p.investment_transaction_id
+             FROM ${investmentCategoryPostingsSql()} p
+             JOIN categories c ON c.id = p.category_id
+            WHERE p.user_id = $1 AND p.action = 'INTEREST'`,
+          [userId],
+        );
+        expect(posted).toEqual([
+          {
+            name: "Interest",
+            amount: 1,
+            investment_transaction_id: redemption!.id,
+          },
+        ]);
+        expect(
+          job.result!.warnings.map((warning) => warning.code),
+        ).not.toContain("investmentCategoryNotHeld");
       });
 
       // Issue #2975: a German Money 2000 file numbers its actions as Money 99
@@ -2583,6 +2606,89 @@ describe("mny writers (integration)", () => {
           fold.outstanding,
           fold.nextVest,
         ]).toEqual([100, 50, 25, 75, { date: "2027-01-02", quantity: 25 }]);
+      });
+
+      // Issue #3348: Money Plus's Return of Capital was skipped, and V185, paid
+      // straight into a bank, took its amount out of the investment cash as
+      // well. The bases are worked out from Money's own quantities and prices.
+      it("imports Money Plus returns of capital as cash in and basis down", async () => {
+        await ensureCurrency("BRL");
+
+        const job = await runImport("sampleMoneyPlusRegression");
+
+        expect(job.status).toBe("completed");
+        expect(
+          job.result!.warnings.map((warning) => warning.code),
+        ).not.toContain("unknownInvestmentAction");
+        for (const line of job.result!.verification) {
+          expect([line.accountName, line.delta]).toEqual([line.accountName, 0]);
+        }
+
+        const returned = await dataSource.query(
+          `SELECT i.description AS memo, i.total_amount::float AS total,
+                  a.name AS account, t.amount::float AS cash, t.is_transfer
+             FROM investment_transactions i
+             JOIN transactions t ON t.id = i.transaction_id
+             JOIN accounts a ON a.id = t.account_id
+            WHERE i.user_id = $1 AND i.action = 'RETURN_OF_CAPITAL'
+            ORDER BY i.transaction_date`,
+          [userId],
+        );
+        const usd = "TESTE Invest USD 1 - Cash";
+        const brl = "TESTE Invest BRL 1 - Cash";
+        const bank = "TESTE Banco USD 1";
+        expect(returned.map(Object.values)).toEqual([
+          ["STK-06", 100.12, usd, 100.12, false],
+          ["IDX-06", 100.27, usd, 100.27, false],
+          ["MF-07", 100.43, usd, 100.43, false],
+          ["OTH-07", 100.66, brl, 100.66, false],
+          ["BND-06", 101.11, usd, 101.11, false],
+          ["V185", 201.85, bank, 201.85, false],
+        ]);
+        // V185 is the only event of its day: the bank's credit, and no debit.
+        expect(
+          await dataSource.query(
+            `SELECT a.name, t.amount::float AS amount
+               FROM transactions t JOIN accounts a ON a.id = t.account_id
+              WHERE t.user_id = $1 AND t.transaction_date = '2024-07-17'`,
+            [userId],
+          ),
+        ).toEqual([{ name: bank, amount: 201.85 }]);
+
+        const bases = new Map<string, number>(
+          (
+            await dataSource.query(
+              `SELECT s.name, (h.quantity * h.average_cost)::float AS basis
+                 FROM holdings h JOIN securities s ON s.id = h.security_id
+                WHERE s.user_id = $1`,
+              [userId],
+            )
+          ).map((row: { name: string; basis: number }) => [
+            row.name,
+            row.basis,
+          ]),
+        );
+        // Bought, less the units sold at cost, less the capital returned, plus
+        // what was reinvested or added at a stated price.
+        const fund = 10370 - 103.8 - 100.43 + 125.1 - 201.85;
+        const index = 10220 - 102.3 - 100.27 + 22.8 + 59.22;
+        // The last purchase is the option exercise, premium included.
+        const stock = 10070 - 100.8 - 100.12 + 21.3 + 20896.87;
+        const bond = 11078.58 * (1 - 11.07 / 1106) - 101.11 + 32.43 + 4.23;
+        const otherBeforeSale = 10600 - 106.1 - 100.66 + 136.6 + 42.3;
+        const other = otherBeforeSale * (1 - 2.22 / 1067.27);
+        for (const [name, basis] of [
+          ["TST_FUNDO_USD", fund],
+          ["TST_INDEX_USD2", index],
+          ["TST_ACAO_USD", stock],
+          ["TST_BOND_USD", bond],
+          ["TST_OTHER_BRL", other],
+        ] as const) {
+          expect([name, bases.get(name)?.toFixed(2)]).toEqual([
+            name,
+            basis.toFixed(2),
+          ]);
+        }
       });
 
       it("keeps Money's cash for the option rows it refuses on securities the user holds as stocks", async () => {

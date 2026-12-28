@@ -344,7 +344,7 @@ describe("mapInvestmentAction", () => {
   });
 
   it("maps the codes LOT proves acquire shares onto acquisitions", () => {
-    // Whatever act a LOT.htrnBuy row carries opens a position, by definition.
+    // Whatever act a LOT.htrnBuy row carries acquires shares, by definition.
     for (const act of [
       MNY_ACTION.BUY,
       MNY_ACTION.REINVEST,

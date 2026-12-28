@@ -1745,6 +1745,52 @@ describe("MnyImportService", () => {
       );
     });
 
+    // Issue #3351: the parse and the finished import each check every position,
+    // so a single wrong holding was counted twice.
+    it("counts a holding both checks disagree on once", async () => {
+      accountRepo.find.mockImplementation((options: { select?: string[] }) =>
+        options.select?.includes("quantity")
+          ? [
+              {
+                accountId: "account-1",
+                securityId: "security-1",
+                quantity: "4.00000000",
+              },
+            ]
+          : [{ id: "account-1", currentBalance: "120.5000" }],
+      );
+      parser.parse.mockReturnValue(
+        parsedFile({
+          holdingChecks: [
+            {
+              accountKey: "acct-1",
+              securityHandle: 20,
+              symbol: "VOO",
+              lotQuantity: 10,
+              replayQuantity: 4,
+              delta: -6,
+              matches: false,
+            },
+          ],
+          warnings: [
+            { code: "missingTable", subject: "BILL" },
+            {
+              code: "holdingsMismatch",
+              subject: "Chequing: VOO",
+              detail: "replay 4 vs lots 10",
+            },
+          ],
+        }),
+      );
+
+      const result = await run();
+
+      expect(result.warnings.map(({ code, count }) => [code, count])).toEqual([
+        ["missingTable", 1],
+        ["holdingsMismatch", 1],
+      ]);
+    });
+
     it("lists an investment category the writer left off among the result's warnings (investment charges 7.4)", async () => {
       mockedWriteInvestments.mockResolvedValueOnce({
         investmentTransactionsCreated: 1,

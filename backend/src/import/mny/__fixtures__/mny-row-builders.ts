@@ -257,7 +257,10 @@ export function mnyInvestmentDetail(
   };
 }
 
-/** A `LOT` row. `sellTransaction` null means the lot is still open. */
+/**
+ * A `LOT` row, open and long by default. A closed lot sets both transactions;
+ * `sellTransaction` alone is an open short.
+ */
 export function mnyLot(overrides: Partial<MnyLot> = {}): MnyLot {
   return {
     handle: 1,

@@ -32,6 +32,8 @@ export interface MoneyInvestmentRow {
   /** In the base currency, BRL, whatever the row's own currency. */
   readonly total: number;
   readonly memo: string;
+  /** As Money shows it: `Investment Income : Capital Gains`, or empty. */
+  readonly category: string;
 }
 
 const DATED = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,5 +78,6 @@ export function readMoneyInvestments(): MoneyInvestmentRow[] {
       commission: Number(fields[7]),
       total: Number(fields[8]),
       memo: fields[9],
+      category: fields[11],
     }));
 }

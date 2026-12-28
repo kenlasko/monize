@@ -12114,7 +12114,10 @@ Statement           A categorized charge line and a categorized distribution
                     category they store. An uncategorized charge or
                     distribution counts in none and is not an Uncategorized
                     bucket. A VOID row emits no posting. A posting is
-                    converted at its row's own rate (INV-FX-002).
+                    converted at its row's own rate (INV-FX-002). The
+                    accrued interest of a redemption posts as the
+                    redemption: in its cash row's account, at its rate and
+                    under its id.
 Source of truth     investment_transaction_charges.category_id and
                     investment_transactions.income_category_id for what
                     counts; investment_transactions.transaction_id and
@@ -12159,7 +12162,8 @@ Failure response    -- a report answers; a posting whose rate is unusable
                     makes its figure incomplete, with the repair named.
 Required tests      Present: backend/test/integration/investment-category
                     -postings.integration.spec.ts (the sign, the row's own
-                    rate, VOID, a reinvestment's currency, the 11.4 move, and
+                    rate, VOID, a reinvestment's currency, the 11.4 move, a
+                    redemption's accrued interest at the redemption's rate, and
                     one fixture answering the same category totals from ten
                     consumers with a categorized imported cash row counting
                     in none and a budget's excluded account honoured);

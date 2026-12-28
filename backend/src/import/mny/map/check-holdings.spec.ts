@@ -8,7 +8,11 @@ import {
   MappedSecurities,
 } from "../model/mny-import-model";
 import { mapSecurities } from "./map-securities";
-import { crossCheckHoldings, replayPositions } from "./check-holdings";
+import {
+  crossCheckHoldings,
+  openLotPositions,
+  replayPositions,
+} from "./check-holdings";
 
 function accountsFixture(): MappedAccounts {
   const accounts = [
@@ -153,6 +157,42 @@ describe("replayPositions", () => {
   });
 });
 
+// A short sale opens a lot by its sell, so the empty side is `htrnBuy` until a
+// cover fills it (issue #3351, measured on `sample-moneyplus-regression.mny`).
+describe("openLotPositions", () => {
+  const accountKeys = new Map([[10, "acct-10"]]);
+  const position = (lots: Parameters<typeof mnyLot>[0][]) =>
+    openLotPositions(
+      lots.map((lot) => mnyLot({ account: 10, security: 1, ...lot })),
+      accountKeys,
+    ).get("acct-10|1");
+
+  it("reads a lot sold and never bought as a short position", () => {
+    expect(
+      position([
+        { quantity: 110.83, buyTransaction: null, sellTransaction: 227 },
+        // The covered part of the same short: both sides, so it is closed.
+        { quantity: 5.17, buyTransaction: 229, sellTransaction: 227 },
+      ]),
+    ).toBe(-110.83);
+  });
+
+  it("reads a lot bought and never sold as a long position", () => {
+    expect(
+      position([
+        { quantity: 6, buyTransaction: 1, sellTransaction: null },
+        { quantity: 4, buyTransaction: 1, sellTransaction: 2 },
+      ]),
+    ).toBe(6);
+  });
+
+  it("holds nothing once every lot has both sides", () => {
+    expect(
+      position([{ quantity: 4, buyTransaction: 1, sellTransaction: 2 }]),
+    ).toBeUndefined();
+  });
+});
+
 describe("crossCheckHoldings", () => {
   const base = { accounts: accountsFixture(), securities };
 
@@ -182,6 +222,7 @@ describe("crossCheckHoldings", () => {
           account: 10,
           security: 1,
           quantity: 4,
+          buyTransaction: 98,
           sellTransaction: 99,
         }),
       ],
@@ -254,7 +295,13 @@ describe("crossCheckHoldings", () => {
       ...base,
       transactions: [tx(InvestmentAction.BUY, 5), tx(InvestmentAction.SELL, 5)],
       lots: [
-        mnyLot({ account: 10, security: 1, quantity: 5, sellTransaction: 9 }),
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 5,
+          buyTransaction: 8,
+          sellTransaction: 9,
+        }),
       ],
     });
 
@@ -325,5 +372,64 @@ describe("crossCheckHoldings", () => {
       subject: "Brokerage - Investments: CD-5PCT",
       detail: "replay 5 vs lots 4",
     });
+  });
+
+  it("passes a partly covered short the lots agree on", () => {
+    const result = crossCheckHoldings({
+      ...base,
+      transactions: [
+        tx(InvestmentAction.SHORT_SELL, 116),
+        tx(InvestmentAction.BUY_TO_COVER, 5.17),
+      ],
+      lots: [
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 110.83,
+          sellTransaction: 227,
+        }),
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 5.17,
+          buyTransaction: 229,
+          sellTransaction: 227,
+        }),
+      ],
+    });
+
+    expect(result.checks).toEqual([
+      expect.objectContaining({
+        lotQuantity: -110.83,
+        replayQuantity: -110.83,
+        delta: 0,
+        matches: true,
+      }),
+    ]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  // The short reading must not swallow a cover the import dropped.
+  it("still flags a short whose open lot disagrees with the replay", () => {
+    const result = crossCheckHoldings({
+      ...base,
+      transactions: [tx(InvestmentAction.SHORT_SELL, 116)],
+      lots: [
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 110.83,
+          sellTransaction: 227,
+        }),
+      ],
+    });
+
+    expect(result.warnings).toEqual([
+      {
+        code: "holdingsMismatch",
+        subject: "Brokerage - Investments: VOO",
+        detail: "replay -116 vs lots -110.83",
+      },
+    ]);
   });
 });

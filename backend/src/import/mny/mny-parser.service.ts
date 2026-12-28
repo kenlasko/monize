@@ -553,6 +553,7 @@ export class MnyParserService {
           mappedInvestments,
           transactions.investmentCashSources,
         ),
+        transactions.transactions,
       ),
       transactions.tradeCashLegTagHandles,
     );

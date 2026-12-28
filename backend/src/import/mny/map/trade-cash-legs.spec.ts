@@ -135,6 +135,7 @@ function mapAll(
         mappedInvestments,
         banking.investmentCashSources,
       ),
+      banking.transactions,
     ),
     banking.tradeCashLegTagHandles,
   );
@@ -848,8 +849,8 @@ describe("a redemption whose interest Money put in a sibling split leg", () => {
   const PAYOUT = PRINCIPAL + INTEREST;
 
   const redemptionRows = (
-    legs: { amount: number; handle: number }[],
-    trade: { action?: number; amount?: number } = {},
+    legs: { amount: number; handle: number; category?: number }[],
+    trade: { action?: number; amount?: number; category?: number } = {},
   ) =>
     transactionData({
       transactions: [
@@ -859,6 +860,7 @@ describe("a redemption whose interest Money put in a sibling split leg", () => {
             handle: leg.handle,
             account: SLEEVE,
             amount: leg.amount,
+            category: leg.category ?? null,
           }),
         ),
         mnyTransaction({
@@ -867,6 +869,7 @@ describe("a redemption whose interest Money put in a sibling split leg", () => {
           amount: trade.amount ?? PAYOUT,
           security: SECURITY,
           action: trade.action ?? MNY_ACTION.REDEEM_CD_BOND,
+          category: trade.category ?? null,
         }),
       ],
       splits: legs.map((leg, position) =>
@@ -934,6 +937,73 @@ describe("a redemption whose interest Money put in a sibling split leg", () => {
       cashAmount: 0,
       cashAccountKey: null,
     });
+  });
+
+  // Issue #3353. A category ends on the interest row, on the leg a kept split
+  // still shows, or in a warning: never nowhere.
+  describe("the interest category Money gave it", () => {
+    const INTEREST_CATEGORY = 134;
+    const OWN_CATEGORY = 256;
+    const extraLeg = { handle: 24, amount: 25 };
+
+    it.each([
+      ["the leg's", OWN_CATEGORY, OWN_CATEGORY, [], OWN_CATEGORY, []],
+      [
+        "the trade's, the leg having none",
+        undefined,
+        INTEREST_CATEGORY,
+        [],
+        INTEREST_CATEGORY,
+        [],
+      ],
+      [
+        "nothing: a kept split's leg holds it",
+        OWN_CATEGORY,
+        OWN_CATEGORY,
+        [extraLeg],
+        undefined,
+        [],
+      ],
+      [
+        "nothing, and says so: no leg of the kept split holds it",
+        undefined,
+        INTEREST_CATEGORY,
+        [extraLeg],
+        undefined,
+        ["htrn=23"],
+      ],
+    ])(
+      "puts on the interest row %s",
+      (_label, onLeg, onTrade, more, kept, warned) => {
+        const { investments } = mapAll(
+          redemptionRows(
+            [
+              { handle: 21, amount: PRINCIPAL },
+              { handle: 22, amount: INTEREST, category: onLeg },
+              ...more,
+            ],
+            { category: onTrade },
+          ),
+          redemptionDetail,
+        );
+
+        expect(
+          investments.transactions.find(
+            (row) => row.action === InvestmentAction.INTEREST,
+          )?.incomeCategoryHandle,
+        ).toBe(kept);
+        // What "only categories that are used" creates: none for a companion
+        // the kept split dropped.
+        expect([...investments.referencedCategories]).toEqual(
+          kept === undefined ? [] : [kept],
+        );
+        expect(
+          investments.warnings
+            .filter((w) => w.code === "investmentCategoryNotHeld")
+            .map((w) => w.subject),
+        ).toEqual(warned);
+      },
+    );
   });
 
   it("collapses the SELL-shaped redemption variant from a real Money file", () => {
