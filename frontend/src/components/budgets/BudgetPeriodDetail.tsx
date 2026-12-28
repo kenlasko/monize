@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { buildTransactionsHref } from '@/lib/transactions-href';
 import { isIncomeCategory as isIncomeCategoryType } from '@/lib/category-type';
 import { useTranslations } from 'next-intl';
 import { gainLossColor, MONEY_SCALE, roundMoney, sumMoney } from '@/lib/format';
@@ -266,6 +268,7 @@ export function BudgetPeriodDetail({
               .map((pc) => (
                 <PeriodCategoryRow
                   key={pc.id}
+                  period={period}
                   periodCategory={pc}
                   formatCurrency={formatCurrency}
                 />
@@ -286,6 +289,7 @@ export function BudgetPeriodDetail({
             {incomeCategories.map((pc) => (
               <PeriodCategoryRow
                 key={pc.id}
+                period={period}
                 periodCategory={pc}
                 formatCurrency={formatCurrency}
                 isIncome
@@ -345,10 +349,12 @@ function SummaryCard({
 }
 
 function PeriodCategoryRow({
+  period,
   periodCategory,
   formatCurrency,
   isIncome = false,
 }: {
+  period: BudgetPeriod;
   periodCategory: BudgetPeriodCategory;
   formatCurrency: (amount: number) => string;
   isIncome?: boolean;
@@ -360,6 +366,16 @@ function PeriodCategoryRow({
     unknown: t('lineNames.unknown'),
     float: t('lineNames.float'),
   });
+  const { categoryId, budgetCategory } = periodCategory;
+  const href =
+    period.status === 'CLOSED' && categoryId && !budgetCategory?.isFloat && !budgetCategory?.isTransfer
+      ? buildTransactionsHref({
+          categoryIds: [categoryId],
+          startDate: period.periodStart,
+          endDate: period.periodEnd,
+          accountStatus: 'all',
+        })
+      : null;
   const budgeted = Number(periodCategory.effectiveBudget);
   const spent = Number(periodCategory.actualAmount);
   const rolloverIn = Number(periodCategory.rolloverIn);
@@ -372,7 +388,17 @@ function PeriodCategoryRow({
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-            {name}
+            {href ? (
+              <Link
+                href={href}
+                prefetch={false}
+                className="underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+              >
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
           </span>
           {rolloverIn !== 0 && (
             <span className="text-xs px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300">
