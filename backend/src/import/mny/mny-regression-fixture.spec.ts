@@ -166,6 +166,27 @@ describe("the Money Plus regression file against Money's own reports", () => {
     });
   });
 
+  // Four shorts are open in Money's lots, on the sell side. TSTO* has no lot at
+  // all, so it is held against its own replay (issue #3351).
+  it("agrees with Money's open lots on every holding, short ones included", () => {
+    expect(
+      parsed.holdingChecks
+        .filter((check) => check.lotQuantity < 0)
+        .map((check) => [check.symbol, check.lotQuantity]),
+    ).toEqual([
+      ["TSTA*", -110.83],
+      ["TSTB*-2", -208.84],
+      ["TSTF*", -142.51],
+      ["TSTI*", -125.68],
+      ["TSTO*", -165.28],
+    ]);
+    expect(parsed.holdingChecks).toHaveLength(17);
+    expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual([]);
+    expect(
+      parsed.warnings.filter(({ code }) => code === "holdingsMismatch"),
+    ).toEqual([]);
+  });
+
   it("knows every activity code in the file", () => {
     expect(
       parsed.investments.warnings.filter(
