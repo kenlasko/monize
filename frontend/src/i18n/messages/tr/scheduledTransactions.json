@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {Yeni programa göre sıfırla} other {Hepsini yeni programa göre sıfırla}}",
       "replaceHint": "Geri Al, düzenlemeleri geri getirmez.",
       "offSchedule": "{count, plural, one {{dates} için düzenlemeniz artık programa denk gelmiyor ve kullanılmayacak.} other {{dates} için düzenlemeleriniz artık programa denk gelmiyor ve kullanılmayacak.}}",
-      "save": "Değişiklikleri Kaydet"
+      "save": "Değişiklikleri Kaydet",
+      "loadFailed": "Düzenlenen tekrarlar yüklenemedi, bu nedenle hiçbir şey kaydedilmedi"
     },
     "tabs": {
       "transaction": "İşlem",

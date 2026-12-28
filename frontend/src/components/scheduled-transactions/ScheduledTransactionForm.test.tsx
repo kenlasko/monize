@@ -129,6 +129,7 @@ vi.mock('@/lib/scheduled-transactions', () => ({
   scheduledTransactionsApi: {
     create: (...args: any[]) => mockCreate(...args),
     update: (...args: any[]) => mockUpdate(...args),
+    getOverrides: () => Promise.resolve([]),
     getAmountEstimate: (...args: any[]) => mockGetAmountEstimate(...args),
   },
 }));

@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {Przywróć je do nowego harmonogramu} few {Przywróć je do nowego harmonogramu} many {Przywróć je do nowego harmonogramu} other {Przywróć je do nowego harmonogramu}}",
       "replaceHint": "Cofnięcie nie przywraca edycji.",
       "offSchedule": "{count, plural, one {Twoja edycja z {dates} nie przypada już w harmonogramie i nie zostanie użyta.} few {Twoje edycje z {dates} nie przypadają już w harmonogramie i nie zostaną użyte.} many {Twoje edycje z {dates} nie przypadają już w harmonogramie i nie zostaną użyte.} other {Twoje edycje z {dates} nie przypadają już w harmonogramie i nie zostaną użyte.}}",
-      "save": "Zapisz zmiany"
+      "save": "Zapisz zmiany",
+      "loadFailed": "Nie udało się wczytać edytowanych wystąpień, więc nic nie zostało zapisane"
     },
     "tabs": {
       "transaction": "Transakcja",

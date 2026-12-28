@@ -498,8 +498,9 @@ function BillsContent() {
 
   // Handle post-reconciliation deep links. Adjust state during render (gated so
   // it runs once) to comply with the no-setState-in-effect rule. URL cleanup
-  // happens when the opened dialog/modal closes.
-  if (!reconcileHandled && !isLoading && (reconcileEditId || reconcileCreate)) {
+  // happens when the opened dialog/modal closes. A failed load holds no
+  // schedules to look in, so the link waits for Try Again.
+  if (!reconcileHandled && !isLoading && !loadFailed && (reconcileEditId || reconcileCreate)) {
     setReconcileHandled(true);
     const amount = reconcileAmount ? Number(reconcileAmount) : undefined;
     if (reconcileCreate && reconcileTransferAccountId) {

@@ -44,6 +44,7 @@ import {
 import { useLoanOccurrenceMissingText } from '@/components/scheduled-transactions/useLoanOccurrenceMissingText';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { BelowZeroNotes } from './BelowZeroNotes';
+import { unknownAmountIds } from '@/lib/forecast-below-zero';
 
 function CashFlowTooltip({
   active,
@@ -175,13 +176,15 @@ interface CashFlowForecastPlotProps {
  * in each account's own currency, so a missing display rate leaves them known.
  */
 export function CashFlowForecastPlot({ onShowAccount, ...props }: CashFlowForecastPlotProps) {
-  const { belowZero, orderedAccountIds, points } = props.forecast;
-  // A withheld total names what is missing itself, for the same accounts.
-  const totalSaysWhy = orderedAccountIds.length === 0 && points.length === 0;
+  const { belowZero, orderedAccountIds } = props.forecast;
+  // The refusal below names each payment that withheld the chart, so an account
+  // is left out here only when all of its own unknown payments are among them.
+  const named = new Set(unknownAmountIds(props.forecast));
+  const unchecked = belowZero.unchecked.filter((a) => !a.causes.length || a.causes.some((id) => !named.has(id)));
   return (
     <>
       <BelowZeroNotes
-        forecast={totalSaysWhy ? { ...belowZero, unchecked: [] } : belowZero}
+        forecast={{ ...belowZero, unchecked }}
         shownAccountIds={orderedAccountIds}
         onShowAccount={onShowAccount}
         className="mb-3"

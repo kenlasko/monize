@@ -243,7 +243,7 @@ A split's **Transfer** row to an account in another currency shows an **Amount R
 
 The override only affects that single occurrence. All other future occurrences follow the original schedule. **Reset to Default** removes the override.
 
-When you later change something on the schedule that an edited occurrence sets for itself, such as the amount, Monize asks when you save. It lists those occurrences, and you choose to keep them as edited or reset them to the new schedule. **Cancel** takes you back to the form with nothing saved and nothing lost. If you move the due date or change how often the schedule repeats, it also names any edited occurrence that no longer falls on the schedule.
+When you later change something on the schedule that an edited occurrence sets for itself, such as the amount, Monize asks when you save. It lists those occurrences, and you choose to keep them as edited or reset them to the new schedule. **Cancel** takes you back to the form with nothing saved and nothing lost. If you move the due date, change how often the schedule repeats, or end it sooner, it also names any edited occurrence that no longer falls on the schedule.
 
 ### Skipping an Occurrence
 

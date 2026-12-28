@@ -1168,7 +1168,8 @@ interface ForecastFlow {
  * The active scheduled transactions that move the SUM of `targetIds`. A
  * transfer between two of them is internal and moves nothing; one that crosses
  * the edge moves the whole amount, out (a card or mortgage payment, a
- * contribution) or in. A closed account posts nothing.
+ * contribution) or in. A closed account posts nothing; a page that loads open
+ * accounts only knows one by the account its schedule was sent with.
  */
 function scheduledFlowsForTotal(
   transactions: ScheduledTransaction[],
@@ -1176,7 +1177,7 @@ function scheduledFlowsForTotal(
   accountsById: ReadonlyMap<string, Account>,
 ): ForecastFlow[] {
   return transactions
-    .filter(t => t.isActive && !accountsById.get(t.accountId)?.isClosed)
+    .filter(t => t.isActive && !(accountsById.get(t.accountId) ?? t.account)?.isClosed)
     .flatMap((transaction): ForecastFlow[] => {
       const leaves = targetIds.has(transaction.accountId);
       const into = transaction.transferAccountId ?? '';

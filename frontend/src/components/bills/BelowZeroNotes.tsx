@@ -50,7 +50,7 @@ export function BelowZeroNotes({ forecast, shownAccountIds, onShowAccount, class
       className={`space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200 ${className}`}
     >
       {below.map((a) => {
-        const deeper = a.lowestDate !== a.date;
+        const deeper = a.lowestBalance < a.balance;
         const key = a.alreadyBelow
           ? deeper ? 'nowAndLowest' : 'now'
           : deeper ? 'onAndLowest' : 'on';
@@ -62,7 +62,7 @@ export function BelowZeroNotes({ forecast, shownAccountIds, onShowAccount, class
                 account: () => nameOf(a.accountId, a.name),
                 date: formatDate(a.date),
                 lowestDate: formatDate(a.lowestDate),
-                amount: formatCurrency(a.lowestBalance, a.currencyCode),
+                amount: formatCurrency(deeper ? a.lowestBalance : a.balance, a.currencyCode),
               })}
             </span>
           </li>

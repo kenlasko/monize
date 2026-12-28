@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {新しいスケジュールに戻す} other {新しいスケジュールに戻す}}",
       "replaceHint": "「元に戻す」を使っても、編集内容は復元されません。",
       "offSchedule": "{count, plural, one {{dates} の編集は新しいスケジュールの日付に当たらないため、使用されません。} other {{dates} の編集は新しいスケジュールの日付に当たらないため、使用されません。}}",
-      "save": "変更を保存"
+      "save": "変更を保存",
+      "loadFailed": "編集済みの発生の読み込みに失敗したため、何も保存されていません"
     },
     "tabs": {
       "transaction": "取引",

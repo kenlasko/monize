@@ -169,6 +169,14 @@ describe('buildForecast', () => {
       expect(totalAfter(makeScheduled({ ...once, accountId: 'card' }))).toBe(7000);
     });
 
+    it('gains nothing from a closed account, though the page never loaded it', () => {
+      const account = { id: 'old', isClosed: true } as Account;
+      const from = (over: Partial<ScheduledTransaction>) =>
+        totalAfter(makeScheduled({ ...once, accountId: 'old', isTransfer: true, transferAccountId: 'acc-1', ...over }));
+      expect(from({ account })).toBe(7000);
+      expect(from({ account: { ...account, isClosed: false } })).toBe(8500);
+    });
+
     it('nets a split line only when it lands in one of its accounts', () => {
       const split = (transferAccountId: string) =>
         makeScheduled({

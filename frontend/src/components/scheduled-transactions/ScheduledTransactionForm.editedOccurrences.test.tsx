@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, within } from '@/test/render';
+import toast from 'react-hot-toast';
 import { ScheduledTransactionForm } from './ScheduledTransactionForm';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { accountsApi } from '@/lib/accounts';
@@ -217,12 +218,16 @@ describe('ScheduledTransactionForm: occurrences edited on their own', () => {
     expect(dialog()).toBeInTheDocument();
   });
 
-  it('saves, keeping every edit, when they cannot be read', async () => {
-    vi.mocked(scheduledTransactionsApi.getOverrides).mockRejectedValue(new Error('down'));
+  it('saves nothing, and says why, until the edits can be read', async () => {
+    vi.mocked(scheduledTransactionsApi.getOverrides).mockRejectedValueOnce(new Error('down'));
     await renderForm({ ...monthly, futureOverrides: undefined });
     await editAmount();
     await save();
-    expect(dialog()).not.toBeInTheDocument();
-    expect(update().mock.calls[0][1]).not.toHaveProperty('removeOverrideIds');
+    expect(toast.error).toHaveBeenCalledWith('Failed to load the edited occurrences, so nothing was saved');
+    expect(update()).not.toHaveBeenCalled();
+
+    vi.mocked(scheduledTransactionsApi.getOverrides).mockResolvedValue(monthly.futureOverrides);
+    await save();
+    expect(dialog()).toBeInTheDocument();
   });
 });

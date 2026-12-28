@@ -238,7 +238,8 @@
       "replace": "[XX-{count, plural, one {Reset it to the new schedule} other {Reset them to the new schedule}}-XX]",
       "replaceHint": "[XX-Undo does not bring the edits back.-XX]",
       "offSchedule": "[XX-{count, plural, one {Your edit to {dates} no longer falls on the schedule and will not be used.} other {Your edits to {dates} no longer fall on the schedule and will not be used.}}-XX]",
-      "save": "[XX-Save Changes-XX]"
+      "save": "[XX-Save Changes-XX]",
+      "loadFailed": "[XX-Failed to load the edited occurrences, so nothing was saved-XX]"
     },
     "tabs": {
       "transaction": "[XX-Transaction-XX]",

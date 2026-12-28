@@ -2114,6 +2114,20 @@ describe('BillsPage', () => {
       await waitFor(() => expect(mockOpenCreate).toHaveBeenCalled());
     });
 
+    it('waits for Try Again when the load fails, rather than calling the schedule missing', async () => {
+      const toast = await import('react-hot-toast');
+      mockGetOverrideByDate.mockResolvedValue(null);
+      mockGetAll.mockRejectedValueOnce(new Error('Network error'));
+      nav.searchParams = new URLSearchParams('reconcileEditId=st-3&reconcileAmount=500');
+      render(<BillsPage />);
+      const retry = await screen.findByRole('button', { name: 'Try Again' });
+      expect(toast.default.error).not.toHaveBeenCalled();
+      await act(async () => {
+        fireEvent.click(retry);
+      });
+      expect(await screen.findByTestId('override-editor')).toBeInTheDocument();
+    });
+
     it('does nothing for an unknown reconcileEditId', async () => {
       nav.searchParams = new URLSearchParams('reconcileEditId=missing&reconcileAmount=500');
       render(<BillsPage />);

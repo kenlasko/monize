@@ -53,6 +53,8 @@ export interface StoredSchedule {
   nextDueDate: string;
   startDate?: string | null;
   customRecurrence?: CustomRecurrence | null;
+  endDate?: string | null;
+  occurrencesRemaining?: number | null;
 }
 
 /** The schedule as the form holds it. */
@@ -61,6 +63,10 @@ export interface EditedSchedule {
   /** The due date as typed. */
   nextDueDate: string | null | undefined;
   customRecurrence?: CustomRecurrence | null;
+  /** The last day an occurrence may fall on. */
+  endDate?: string | null;
+  /** How many occurrences are left, the due date's included. */
+  occurrencesRemaining?: number | null;
 }
 
 /**
@@ -121,23 +127,25 @@ function patternChanges(edited: EditedSchedule, stored: StoredSchedule): boolean
 /**
  * The `originalDate`s, in date order, of the overrides the server deletes on
  * this save (spec section 5): `offScheduleOverrideDates`, only when the pattern
- * changes. Empty while the edit is incomplete.
+ * changes. The server walks the pattern alone, so where the schedule ends is
+ * left out. Empty while the edit is incomplete.
  */
 export function orphanedOverrideDates(
   edited: EditedSchedule,
   stored: StoredSchedule,
   overrides: readonly { originalDate: string }[],
 ): string[] {
-  return patternChanges(edited, stored) ? offScheduleOverrideDates(edited, stored, overrides) : [];
+  const pattern = { ...edited, endDate: null, occurrencesRemaining: null };
+  return patternChanges(edited, stored) ? offScheduleOverrideDates(pattern, stored, overrides) : [];
 }
 
 /**
  * The `originalDate`s, in date order, of the overrides this save leaves on no
  * occurrence, so their changes post nowhere: of those dated on or after the
  * earlier of the stored and the saved due date, each one that is not a slot of
- * the new schedule walked from the saved due date. A pattern change does it,
- * and so does moving the due date alone, after which the server keeps the rows
- * but no occurrence reads them. The walk stops after `OCCURRENCE_WALK_GUARD`
+ * the new schedule walked from the saved due date to its end. A pattern change
+ * does it, and so does moving the due date or ending the schedule sooner, after
+ * which the server keeps the rows but no occurrence reads them. The walk stops after `OCCURRENCE_WALK_GUARD`
  * slots, as the server's does, and an override beyond it is kept, not named.
  * Empty while the edit is incomplete.
  *
@@ -165,9 +173,11 @@ export function offScheduleOverrideDates(
     startDate: stored.startDate,
     customRecurrence: edited.frequency === 'CUSTOM' ? edited.customRecurrence : null,
   };
+  const lastDay = isYmd(edited.endDate) && edited.endDate.slice(0, 10) < through ? edited.endDate.slice(0, 10) : through;
+  const left = edited.occurrencesRemaining ?? OCCURRENCE_WALK_GUARD;
   const slots: string[] = [];
   let slot = cursor;
-  while (slot <= through && slots.length < OCCURRENCE_WALK_GUARD) {
+  while (slot <= lastDay && slots.length < left && slots.length < OCCURRENCE_WALK_GUARD) {
     slots.push(slot);
     if (isOneTime(schedule)) break;
     const next = localYmd(advanceSchedule(parseLocalDate(slot), schedule));

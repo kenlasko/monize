@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {Atur ulang ke jadwal baru} other {Atur ulang semuanya ke jadwal baru}}",
       "replaceHint": "Batalkan tidak mengembalikan hasil edit.",
       "offSchedule": "{count, plural, one {Hasil edit Anda untuk {dates} tidak lagi sesuai dengan jadwal dan tidak akan digunakan.} other {Hasil edit Anda untuk {dates} tidak lagi sesuai dengan jadwal dan tidak akan digunakan.}}",
-      "save": "Simpan Perubahan"
+      "save": "Simpan Perubahan",
+      "loadFailed": "Gagal memuat kemunculan yang diedit, jadi tidak ada yang disimpan"
     },
     "tabs": {
       "transaction": "Transaksi",

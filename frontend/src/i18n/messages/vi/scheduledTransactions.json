@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {Đặt lại theo lịch mới} other {Đặt lại tất cả theo lịch mới}}",
       "replaceHint": "Hoàn tác không khôi phục các chỉnh sửa này.",
       "offSchedule": "{count, plural, one {Chỉnh sửa của bạn cho {dates} không còn khớp với lịch và sẽ không được dùng.} other {Các chỉnh sửa của bạn cho {dates} không còn khớp với lịch và sẽ không được dùng.}}",
-      "save": "Lưu thay đổi"
+      "save": "Lưu thay đổi",
+      "loadFailed": "Không thể tải các lần xuất hiện đã chỉnh sửa, vì vậy chưa lưu gì cả"
     },
     "tabs": {
       "transaction": "Giao tác",

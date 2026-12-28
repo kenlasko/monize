@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {새 일정으로 재설정} other {새 일정으로 재설정}}",
       "replaceHint": "실행 취소해도 편집 내용은 복원되지 않습니다.",
       "offSchedule": "{count, plural, one {{dates}의 편집은 더 이상 일정에 해당하지 않아 사용되지 않습니다.} other {{dates}의 편집은 더 이상 일정에 해당하지 않아 사용되지 않습니다.}}",
-      "save": "변경사항 저장"
+      "save": "변경사항 저장",
+      "loadFailed": "편집된 발생을 불러오지 못해 아무것도 저장되지 않았습니다"
     },
     "tabs": {
       "transaction": "거래",

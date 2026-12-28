@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { scheduleEditImpact, storedOccurrenceTemplate, type OccurrenceTemplate } from './schedule-edit-impact';
 import type { ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
 import type { CreateSplitData } from '@/types/transaction';
+import type { EditedSchedule } from './custom-recurrence-edit';
 
 const schedule = {
   id: 's-1',
@@ -44,7 +45,7 @@ const override = (originalDate: string, over: Partial<ScheduledTransactionOverri
 const line = (over: Partial<CreateSplitData>): CreateSplitData => ({ splitKind: 'category', amount: -25, ...over }) as CreateSplitData;
 
 function impact(
-  change: Partial<OccurrenceTemplate & { frequency: ScheduledTransaction['frequency']; nextDueDate: string }>,
+  change: Partial<OccurrenceTemplate & EditedSchedule>,
   overrides: ScheduledTransactionOverride[],
   { row = schedule, splits = [] as CreateSplitData[] } = {},
 ) {
@@ -53,7 +54,12 @@ function impact(
     before,
     after: { ...before, ...change },
     stored: row,
-    edited: { frequency: change.frequency ?? row.frequency, nextDueDate: change.nextDueDate ?? row.nextDueDate },
+    edited: {
+      frequency: change.frequency ?? row.frequency,
+      nextDueDate: change.nextDueDate ?? row.nextDueDate,
+      endDate: change.endDate,
+      occurrencesRemaining: change.occurrencesRemaining,
+    },
     overrides,
   });
   return {
@@ -100,6 +106,22 @@ describe('scheduleEditImpact', () => {
     expect(impact({ frequency: 'YEARLY' }, edits)).toEqual({ differing: [], offSchedule: [FEB, MAR] });
     expect(impact({ nextDueDate: '2027-01-20' }, edits)).toEqual({ differing: [], offSchedule: [FEB, MAR] });
     expect(impact({ nextDueDate: MAR, amount: -60 }, edits)).toEqual({ differing: [MAR], offSchedule: [FEB] });
+  });
+
+  it('reports an occurrence left off the schedule by the save that does it, not by every one after', () => {
+    const row = { ...schedule, nextDueDate: '2027-01-20' } as ScheduledTransaction;
+    const edits = [override(FEB, { amount: -77 })];
+    expect(impact({ amount: -60 }, edits, { row })).toEqual(NONE);
+    expect(impact({ nextDueDate: '2027-01-15', amount: -60 }, edits, { row }).differing).toEqual([FEB]);
+  });
+
+  it('counts an occurrence past the new end as off the schedule', () => {
+    const edits = [override(FEB, { amount: -77 }), override(MAR, { amount: -77 })];
+    expect(impact({ endDate: '2027-03-01' }, edits)).toEqual({ differing: [], offSchedule: [MAR] });
+    expect(impact({ endDate: MAR, amount: -60 }, edits)).toEqual({ differing: [FEB, MAR], offSchedule: [] });
+    // The due date is the first of what is left.
+    expect(impact({ occurrencesRemaining: 2 }, edits)).toEqual({ differing: [], offSchedule: [MAR] });
+    expect(impact({ occurrencesRemaining: 3 }, edits)).toEqual(NONE);
   });
 
   it('does not take the daily rate moving a foreign bill for an edit', () => {

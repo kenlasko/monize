@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {重設為新排程} other {全部重設為新排程}}",
       "replaceHint": "復原不會還原這些編輯。",
       "offSchedule": "{count, plural, one {您對 {dates} 的編輯已不在排程日期上，將不會被使用。} other {您對 {dates} 的編輯已不在排程日期上，將不會被使用。}}",
-      "save": "儲存變更"
+      "save": "儲存變更",
+      "loadFailed": "載入已編輯的付款失敗，因此未儲存任何內容"
     },
     "tabs": {
       "transaction": "交易",

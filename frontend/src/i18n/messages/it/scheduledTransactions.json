@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {Reimpostala sulla nuova pianificazione} other {Reimpostale sulla nuova pianificazione}}",
       "replaceHint": "Annulla non ripristina le modifiche.",
       "offSchedule": "{count, plural, one {La tua modifica del {dates} non rientra più nella pianificazione e non verrà usata.} other {Le tue modifiche del {dates} non rientrano più nella pianificazione e non verranno usate.}}",
-      "save": "Salva modifiche"
+      "save": "Salva modifiche",
+      "loadFailed": "Caricamento delle occorrenze modificate non riuscito, quindi non è stato salvato nulla"
     },
     "tabs": {
       "transaction": "Transazione",

@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {Redefini-la para o novo agendamento} other {Redefini-las para o novo agendamento}}",
       "replaceHint": "Desfazer não recupera as edições.",
       "offSchedule": "{count, plural, one {Sua edição de {dates} não cai mais no agendamento e não será usada.} other {Suas edições de {dates} não caem mais no agendamento e não serão usadas.}}",
-      "save": "Salvar Alterações"
+      "save": "Salvar Alterações",
+      "loadFailed": "Falha ao carregar as ocorrências editadas, por isso nada foi salvo"
     },
     "tabs": {
       "transaction": "Transação",

@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {Auf den neuen Zeitplan zurücksetzen} other {Auf den neuen Zeitplan zurücksetzen}}",
       "replaceHint": "„Rückgängig“ stellt die Bearbeitungen nicht wieder her.",
       "offSchedule": "{count, plural, one {Ihre Bearbeitung für {dates} fällt nicht mehr auf den Zeitplan und wird nicht verwendet.} other {Ihre Bearbeitungen für {dates} fallen nicht mehr auf den Zeitplan und werden nicht verwendet.}}",
-      "save": "Änderungen speichern"
+      "save": "Änderungen speichern",
+      "loadFailed": "Die bearbeiteten Ausführungen konnten nicht geladen werden, daher wurde nichts gespeichert"
     },
     "tabs": {
       "transaction": "Buchung",

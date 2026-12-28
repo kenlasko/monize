@@ -77,6 +77,11 @@ describe('belowZeroForecast', () => {
     expect(due).toMatchObject({ accountId: 'main', alreadyBelow: false, date: TODAY, balance: -95 });
   });
 
+  it('states what an overdrawn account holds now, and what is due today as a fall from it', () => {
+    const [found] = run([account('main', { currentBalance: -50 })], [bill('rent', TODAY, -100)]).below;
+    expect(found).toMatchObject({ alreadyBelow: true, balance: -50, lowestDate: TODAY, lowestBalance: -150 });
+  });
+
   it('is silent when pay due today lifts the account back above zero', () => {
     expect(run([account('main', { currentBalance: -10 })], [bill('pay', TODAY, 100)]).below).toEqual([]);
   });
@@ -91,6 +96,6 @@ describe('belowZeroForecast', () => {
       accountId: 'usd', currencyCode: 'USD', isTransfer: true, transferAccountId: 'main',
     });
     const result = run([account('main'), account('usd', { currencyCode: 'USD', accountType: 'INVESTMENT' })], [transfer]);
-    expect(result).toEqual({ below: [], unchecked: [{ accountId: 'main', name: 'main' }] });
+    expect(result).toEqual({ below: [], unchecked: [{ accountId: 'main', name: 'main', causes: ['from-usd'] }] });
   });
 });

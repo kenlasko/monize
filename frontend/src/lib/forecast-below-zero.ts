@@ -1,4 +1,4 @@
-import { buildForecast, type ForecastPeriod, type FutureTransaction } from './forecast';
+import { buildForecast, type ForecastPeriod, type ForecastResult, type FutureTransaction } from './forecast';
 import { isSpendableAccount } from './spendable-accounts';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
@@ -10,8 +10,9 @@ export interface BelowZeroAccount {
   currencyCode: string;
   /** It is below zero already, and nothing due today lifts it. */
   alreadyBelow: boolean;
-  /** The first day it ends below zero, and its balance then. */
+  /** The first day it ends below zero. */
   date: string;
+  /** Its balance on that day, or its balance now when it is below already. */
   balance: number;
   /** The day it is furthest below zero, and its balance then. */
   lowestDate: string;
@@ -21,8 +22,22 @@ export interface BelowZeroAccount {
 export interface BelowZeroForecast {
   /** In the order they go below zero. */
   below: BelowZeroAccount[];
-  /** Accounts nothing can be said about: a payment on them has no known amount. */
-  unchecked: { accountId: string; name: string }[];
+  /**
+   * Accounts nothing can be said about, each with the ids of the schedules on
+   * it whose amount is not known.
+   */
+  unchecked: { accountId: string; name: string; causes: string[] }[];
+}
+
+/** The schedules a withheld forecast names as having no known amount. */
+export function unknownAmountIds(
+  result: Pick<ForecastResult, 'unknownEstimates' | 'unknownLoanCredits' | 'crossCurrencyCredits'>,
+): string[] {
+  return [
+    ...(result.unknownEstimates ?? []),
+    ...(result.unknownLoanCredits ?? []),
+    ...(result.crossCurrencyCredits ?? []),
+  ];
 }
 
 /**
@@ -43,23 +58,28 @@ export function belowZeroForecast(
   const unchecked: BelowZeroForecast['unchecked'] = [];
   for (const account of accounts.filter(isSpendableAccount)) {
     const { id: accountId, name, currencyCode } = account;
-    const { points } = buildForecast(
+    const result = buildForecast(
       accounts, transactions, period, accountId, futureTransactions, undefined, todayYmd,
     );
+    const { points } = result;
     if (points.length === 0) {
-      unchecked.push({ accountId, name });
+      unchecked.push({ accountId, name, causes: unknownAmountIds(result) });
       continue;
     }
     const first = points.find((p) => p.balance < 0);
     if (!first) continue;
     const lowest = points.reduce((low, p) => (p.balance < low.balance ? p : low), first);
+    // The first point already carries what is due today, so it is not what the
+    // account holds now.
+    const now = Number(account.currentBalance);
+    const alreadyBelow = first === points[0] && now < 0;
     below.push({
       accountId,
       name,
       currencyCode,
-      alreadyBelow: first === points[0] && Number(account.currentBalance) < 0,
+      alreadyBelow,
       date: first.date,
-      balance: first.balance,
+      balance: alreadyBelow ? now : first.balance,
       lowestDate: lowest.date,
       lowestBalance: lowest.balance,
     });

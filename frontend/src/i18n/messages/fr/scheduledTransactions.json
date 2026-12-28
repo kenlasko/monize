@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {La rétablir selon la nouvelle planification} other {Les rétablir selon la nouvelle planification}}",
       "replaceHint": "Annuler ne rétablit pas les modifications.",
       "offSchedule": "{count, plural, one {Votre modification du {dates} ne correspond plus à la planification et ne sera pas utilisée.} other {Vos modifications du {dates} ne correspondent plus à la planification et ne seront pas utilisées.}}",
-      "save": "Enregistrer les modifications"
+      "save": "Enregistrer les modifications",
+      "loadFailed": "Échec du chargement des occurrences modifiées, rien n'a donc été enregistré"
     },
     "tabs": {
       "transaction": "Transaction",

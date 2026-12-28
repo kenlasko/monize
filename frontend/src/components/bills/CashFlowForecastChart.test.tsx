@@ -142,7 +142,8 @@ vi.mock('@/lib/forecast', async (importOriginal) => ({
 // Worked out by its own suite (lib/forecast-below-zero.test.ts); the builders it
 // reads are mocked here.
 const mockBelowZero = vi.fn();
-vi.mock('@/lib/forecast-below-zero', () => ({
+vi.mock('@/lib/forecast-below-zero', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/forecast-below-zero')>()),
   belowZeroForecast: (...args: any[]) => mockBelowZero(...args),
 }));
 
@@ -295,14 +296,32 @@ describe('CashFlowForecastChart', () => {
       expect(screen.queryByTestId('chart-collapsed-strip')).not.toBeInTheDocument();
     });
 
-    it('names an account it could not check, unless the withheld total already says why', () => {
-      mockBelowZero.mockReturnValue({ below: [], unchecked: [{ accountId: 'a1', name: 'Checking' }] });
+    it('states the balance now of an overdrawn account nothing takes lower', () => {
+      mockBelowZero.mockReturnValue({
+        below: [{ ...chequing, alreadyBelow: true, balance: -50, lowestDate: '2026-02-16', lowestBalance: -20 }],
+        unchecked: [],
+      });
+      renderChart();
+      expect(notes()).toHaveTextContent(/^Checking is below zero, at \$-50\.00\.$/);
+    });
+
+    it('names an account it could not check, unless the withheld chart names the same payment', () => {
+      mockBelowZero.mockReturnValue({
+        below: [],
+        unchecked: [{ accountId: 'a1', name: 'Checking', causes: ['st-usd'] }],
+      });
       mockBuildForecast.mockReturnValue(forecastOf([{ date: '2026-02-15', balance: 1, transactions: [] }]));
       const { unmount } = renderChart();
       expect(notes()).toHaveTextContent('Checking could not be checked');
       unmount();
 
+      // Withheld for a rate: the payment is still not named anywhere.
       mockBuildForecast.mockReturnValue(forecastOf([], ['EUR']));
+      const rate = renderChart();
+      expect(notes()).toHaveTextContent('Checking could not be checked');
+      rate.unmount();
+
+      mockBuildForecast.mockReturnValue({ ...forecastOf([]), crossCurrencyCredits: ['st-usd'] });
       renderChart();
       expect(screen.queryByRole('list', { name: 'Accounts that go below zero' })).not.toBeInTheDocument();
     });

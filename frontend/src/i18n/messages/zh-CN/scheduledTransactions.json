@@ -238,7 +238,8 @@
       "replace": "{count, plural, one {重置为新计划} other {全部重置为新计划}}",
       "replaceHint": "撤销不会恢复这些编辑。",
       "offSchedule": "{count, plural, one {您对 {dates} 的编辑已不在计划日期上，将不会被使用。} other {您对 {dates} 的编辑已不在计划日期上，将不会被使用。}}",
-      "save": "保存更改"
+      "save": "保存更改",
+      "loadFailed": "加载已编辑的发生失败，因此未保存任何内容"
     },
     "tabs": {
       "transaction": "交易",

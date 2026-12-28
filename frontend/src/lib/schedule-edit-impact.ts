@@ -120,7 +120,10 @@ function states(override: ScheduledTransactionOverride, part: TemplatePart): boo
 export interface ScheduleEditImpact {
   /** Still on the schedule, stating something this save changes: kept or replaced, the reader's choice. */
   differing: ScheduledTransactionOverride[];
-  /** On no occurrence of the saved schedule, whatever is chosen, in date order. */
+  /**
+   * Left on no occurrence by this save, whatever is chosen, in date order. One
+   * an earlier save left there was reported then, and is not reported again.
+   */
   offSchedule: ScheduledTransactionOverride[];
 }
 
@@ -144,13 +147,14 @@ export function scheduleEditImpact({
   if (pending.length === 0) return { differing: [], offSchedule: [] };
 
   const off = new Set(offScheduleOverrideDates(edited, stored, pending));
+  const wasOff = new Set(offScheduleOverrideDates(stored, stored, pending));
   const from = partsOf(before);
   const to = partsOf(after);
   const changed = (Object.keys(from) as TemplatePart[]).filter((part) => from[part] !== to[part]);
   const isOff = (o: ScheduledTransactionOverride) => off.has(o.originalDate.slice(0, 10));
   return {
     differing: pending.filter((o) => !isOff(o) && changed.some((part) => states(o, part))),
-    offSchedule: pending.filter(isOff),
+    offSchedule: pending.filter((o) => isOff(o) && !wasOff.has(o.originalDate.slice(0, 10))),
   };
 }
 

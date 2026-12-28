@@ -46,10 +46,10 @@ export function useBillsOutlook(
     const today = parseLocalDate(todayDate);
     const occurrences = upcomingOccurrences(scheduledTransactions, today, true);
     const strip = buildUpcomingStrip(occurrences, today);
-    const first = occurrences[0];
     // What is due already heads the page with its own Post button (`DueBills`);
-    // the block below it is for the occurrence that list does not reach.
-    if (!first || dueStateOf(nextOccurrenceDueDate(first), todayDate)) return { strip, next: null };
+    // the block below it is for the first occurrence that list does not reach.
+    const first = occurrences.find((st) => !dueStateOf(nextOccurrenceDueDate(st), todayDate));
+    if (!first) return { strip, next: null };
     const effective = nextOccurrenceEffectiveAmount(first);
     return {
       strip,

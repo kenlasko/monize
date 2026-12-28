@@ -63,4 +63,11 @@ describe('useBillsOutlook', () => {
     rerender({ today: '2026-11-22' });
     expect(result.current.next?.name).toBe('Buy index fund');
   });
+
+  it('goes on naming the next occurrence while a forgotten bill is overdue', () => {
+    const forgotten = makeScheduled({ id: 'old', name: 'Forgotten', nextDueDate: '2026-10-01' });
+    const rent = makeScheduled({ id: 'rent', name: 'Rent', nextDueDate: '2026-12-03' });
+    const { result } = renderHook(() => useBillsOutlook([rent, forgotten], accounts, '2026-11-23'));
+    expect(result.current.next?.name).toBe('Rent');
+  });
 });
