@@ -182,6 +182,7 @@ describe("crossCheckHoldings", () => {
           account: 10,
           security: 1,
           quantity: 4,
+          buyTransaction: 98,
           sellTransaction: 99,
         }),
       ],
@@ -239,6 +240,70 @@ describe("crossCheckHoldings", () => {
     });
   });
 
+  // Money writes an uncovered short as a lot with a sale and no purchase
+  // (issue #3349; sample-moneyplus-regression.mny has four).
+  it("reads a lot with a sale and no purchase as shares held short", () => {
+    const result = crossCheckHoldings({
+      ...base,
+      transactions: [
+        tx(InvestmentAction.SHORT_SELL, 116),
+        tx(InvestmentAction.BUY_TO_COVER, 5.17),
+      ],
+      lots: [
+        mnyLot({
+          handle: 1,
+          account: 10,
+          security: 1,
+          quantity: 110.83,
+          buyTransaction: null,
+          sellTransaction: 227,
+        }),
+        // The covered part names both rows, so it is closed.
+        mnyLot({
+          handle: 2,
+          account: 10,
+          security: 1,
+          quantity: 5.17,
+          buyTransaction: 229,
+          sellTransaction: 227,
+        }),
+      ],
+    });
+
+    expect(result.checks).toEqual([
+      expect.objectContaining({
+        lotQuantity: -110.83,
+        replayQuantity: -110.83,
+        delta: 0,
+        matches: true,
+      }),
+    ]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("still flags a short whose lot disagrees with the replay", () => {
+    const result = crossCheckHoldings({
+      ...base,
+      transactions: [tx(InvestmentAction.SHORT_SELL, 10)],
+      lots: [
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 12,
+          buyTransaction: null,
+          sellTransaction: 5,
+        }),
+      ],
+    });
+
+    expect(result.checks[0]).toMatchObject({
+      lotQuantity: -12,
+      replayQuantity: -10,
+      delta: 2,
+      matches: false,
+    });
+  });
+
   it("ignores lots in an account the user left out", () => {
     const result = crossCheckHoldings({
       ...base,
@@ -254,7 +319,13 @@ describe("crossCheckHoldings", () => {
       ...base,
       transactions: [tx(InvestmentAction.BUY, 5), tx(InvestmentAction.SELL, 5)],
       lots: [
-        mnyLot({ account: 10, security: 1, quantity: 5, sellTransaction: 9 }),
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 5,
+          buyTransaction: 8,
+          sellTransaction: 9,
+        }),
       ],
     });
 

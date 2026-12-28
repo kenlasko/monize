@@ -17,8 +17,8 @@ import { MnyWarning } from "../model/mny-warnings";
 /**
  * Two independent readings of the same positions, compared.
  *
- * Money keeps `LOT` rows -- one per tax lot, with `htrnSell` empty while the lot
- * is open -- which is a completely separate record of what an account holds from
+ * Money keeps `LOT` rows -- one per tax lot, with `htrnSell` empty while a
+ * bought lot is open and `htrnBuy` empty while a short one is -- which is a completely separate record of what an account holds from
  * the transaction stream. Replaying the mapped actions and summing the open lots
  * must agree; where they do not, something in the action mapping is wrong for
  * that security and the user needs to know which one before they trust the
@@ -96,7 +96,20 @@ export function replayPositions(
   return positions;
 }
 
-/** Open-lot positions: `LOT` rows Money has not closed with a sale. */
+/**
+ * The shares one `LOT` row still holds open. A lot with no sale is long. One
+ * with a sale and no purchase is a short Money has not covered yet, so it holds
+ * its quantity below zero; covering it fills `htrnBuy` in. A lot with both is
+ * closed, whichever came first.
+ */
+function openLotQuantity(lot: MnyLot): number {
+  if (lot.sellTransaction === null) {
+    return lot.quantity;
+  }
+  return lot.buyTransaction === null ? -lot.quantity : 0;
+}
+
+/** Open-lot positions, long and short: `LOT` rows Money has not closed. */
 export function openLotPositions(
   lots: readonly MnyLot[],
   accountKeyByHandle: ReadonlyMap<number, string>,
@@ -104,11 +117,8 @@ export function openLotPositions(
   const positions = new Map<string, number>();
 
   for (const lot of lots) {
-    if (
-      lot.sellTransaction !== null ||
-      lot.account === null ||
-      lot.security === null
-    ) {
+    const quantity = openLotQuantity(lot);
+    if (quantity === 0 || lot.account === null || lot.security === null) {
       continue;
     }
     const accountKey = accountKeyByHandle.get(lot.account);
@@ -116,7 +126,7 @@ export function openLotPositions(
       continue;
     }
     const key = positionKey(accountKey, lot.security);
-    positions.set(key, (positions.get(key) ?? 0) + lot.quantity);
+    positions.set(key, (positions.get(key) ?? 0) + quantity);
   }
 
   return positions;

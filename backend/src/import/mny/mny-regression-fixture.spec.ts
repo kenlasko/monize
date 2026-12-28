@@ -202,6 +202,27 @@ describe("the Money Plus regression file against Money's own reports", () => {
     expect(check).toMatchObject({ replayQuantity: shares, matches: true });
   });
 
+  // Money's four uncovered shorts are lots with a sale and no purchase, and
+  // TST_OTHER_BRL_SHORT has no lot at all.
+  it("agrees with Money's lots on every holding, the shorts included", () => {
+    expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual([]);
+    expect(
+      parsed.holdingChecks
+        .filter((check) => check.replayQuantity < 0)
+        .map((check) => [
+          securities.get(check.securityHandle)?.name,
+          check.lotQuantity,
+        ])
+        .sort(),
+    ).toEqual([
+      ["TST_ACAO_USD_SHORT", -110.83],
+      ["TST_BOND_USD_SHORT", -208.84],
+      ["TST_FUNDO_USD_SHORT", -142.51],
+      ["TST_INDEX_USD_SHORT", -125.68],
+      ["TST_OTHER_BRL_SHORT", -165.28],
+    ]);
+  });
+
   // Return of Capital (act 8). V185 is paid straight into a bank account.
   it.each([
     ["STK-06", usd1, 100.12],
