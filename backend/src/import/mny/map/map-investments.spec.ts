@@ -2265,7 +2265,7 @@ describe("mapInvestments", () => {
       });
 
       it.each([0.9217, 5.2527, 151.37, 15873])(
-        "stores a total that gives the cash back at the stored rate, at %d",
+        "stores a total that gives the cash back, for a stored rate of about 1 or less, at %d to the base",
         (rateToBase) => {
           const [trade] = mapInvestments(
             recordedInput(rateToBase),
@@ -2275,6 +2275,72 @@ describe("mapInvestments", () => {
           expect(roundMoney(trade.totalAmount * trade.exchangeRate)).toBe(1250);
         },
       );
+
+      it("gives the cash back only to the total's last place times a large stored rate", () => {
+        // A USD security in an account whose unit is worth 1/15,873 of a dollar.
+        const [trade] = mapInvestments(recordedInput(1 / 15873)).transactions;
+        const drift = Math.abs(trade.totalAmount * trade.exchangeRate - 1250);
+
+        expect(trade).toMatchObject({
+          totalAmount: 0.0788,
+          exchangeRate: 15873,
+          cashAmount: -1250,
+        });
+        expect(drift).toBeGreaterThan(0.01);
+        expect(drift).toBeLessThanOrEqual(0.00005 * trade.exchangeRate);
+      });
+
+      it("converts the price as Money stored it, unrounded, beside a total it does not multiply to", () => {
+        // 7.30 a unit is 0.000459900... in the account's currency; rounded to
+        // six places first it would come out at 7.30158.
+        const [trade] = mapInvestments(
+          recordedInput(15873, {
+            investments: investmentData({
+              investmentDetails: [
+                mnyInvestmentDetail({
+                  transaction: 1,
+                  quantity: 10,
+                  price: 7.3 / 15873,
+                  commission: 0,
+                }),
+              ],
+            }),
+          }),
+        ).transactions;
+
+        expect(trade.price).toBeCloseTo(7.3, 4);
+        expect(trade.totalAmount).toBeCloseTo(1250 * 15873, -2);
+      });
+
+      it("works the price of a sale out from the converted total when Money stored none", () => {
+        const [trade] = mapInvestments(
+          recordedInput(0.5, {
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.SELL,
+                  amount: 1250,
+                  date: "2026-03-02",
+                  rateToBase: 0.5,
+                }),
+              ],
+            }),
+            investments: investmentData({
+              investmentDetails: [
+                mnyInvestmentDetail({
+                  transaction: 1,
+                  quantity: 10,
+                  price: 0,
+                  commission: 0,
+                }),
+              ],
+            }),
+          }),
+        ).transactions;
+
+        expect(trade).toMatchObject({ totalAmount: 625, price: 62.5 });
+      });
 
       it.each([
         ["records no rate", 0, {}],

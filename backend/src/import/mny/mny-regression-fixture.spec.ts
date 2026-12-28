@@ -1,5 +1,5 @@
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
-import { sumMoney } from "../../common/round.util";
+import { roundToDecimals, sumMoney } from "../../common/round.util";
 import { readMnyFixture } from "./__fixtures__/mny-fixtures";
 import {
   readMoneyInvestments,
@@ -220,6 +220,48 @@ describe("the Money Plus regression file against Money's own reports", () => {
         pairs.map(({ money }) => money),
       );
     });
+
+    it("imports each at Money's own price", () => {
+      // What Money's report would show for the imported price: see `price` in
+      // `MoneyInvestmentRow`.
+      const shown = foreign.map((trade) => {
+        if (trade.price === null) return [trade.description, null];
+        const name = securities.get(trade.securityHandle)?.name ?? "";
+        const quoted = trade.price * (name.includes("BOND") ? 100 : 1);
+        const inAccount = roundToDecimals(quoted * trade.exchangeRate, 2);
+        return [
+          trade.description,
+          roundToDecimals(inAccount / trade.exchangeRate, 2),
+        ];
+      });
+
+      expect(shown.filter(([, price]) => price !== null)).toHaveLength(17);
+      expect(shown).toEqual(
+        foreign.map((trade) => {
+          const [row] = reportedFor(trade);
+          return [row.memo, row.price];
+        }),
+      );
+    });
+
+    // Units times price is not Money's total on the first two, so a price
+    // worked out from the total would be 4.874232 and 0.503247.
+    it.each([
+      ["TST_CD_USD", "2024-04-26", 5, 1077.05],
+      ["TST_BOND_USD_SHORT", "2024-05-09", 0.5, 3.25],
+      ["TST_IDX-OPTION_USD", "2024-05-27", 11.615, 4646],
+    ])(
+      "keeps the price of %s on %s beside its total",
+      (name, date, price, totalAmount) => {
+        expect(
+          foreign.find(
+            (trade) =>
+              trade.transactionDate === date &&
+              securities.get(trade.securityHandle)?.name === name,
+          ),
+        ).toMatchObject({ price, totalAmount });
+      },
+    );
 
     it.each([
       ["CD-01", 10095, 5, 26.55, 50501.55, -10100.31],

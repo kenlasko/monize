@@ -343,10 +343,9 @@ function contributionPrice(
   row: MnyTransaction,
   quantity: number | null,
 ): number | null {
-  if (row.amount === 0 || quantity === null) {
-    return null;
-  }
-  return positiveOrNull(Math.abs(row.amount) / quantity, PRICE_DECIMALS);
+  return row.amount === 0 || quantity === null
+    ? null
+    : Math.abs(row.amount) / quantity;
 }
 
 /**
@@ -387,12 +386,20 @@ interface TradeFigures {
   readonly action: InvestmentAction;
   readonly quantity: number | null;
   readonly price: number | null;
+  /**
+   * The price as the file states it, unrounded; null when it states none, and
+   * `price` (if any) was worked out from the total.
+   */
+  readonly statedPrice: number | null;
   readonly commission: number;
   readonly accruedInterest: number;
   readonly totalAmount: number;
 }
 
-interface ConvertedFigures extends Omit<TradeFigures, "action" | "quantity"> {
+interface ConvertedFigures extends Omit<
+  TradeFigures,
+  "action" | "quantity" | "statedPrice"
+> {
   readonly exchangeRate: number;
   readonly securityCurrencyCode: string;
 }
@@ -403,8 +410,7 @@ interface ConvertedFigures extends Omit<TradeFigures, "action" | "quantity"> {
  * `TRN.amt` is in the account's currency, while the app reads an investment
  * row's price and total as the security's and its `exchange_rate` as security ->
  * cash account (INV-FX-002). For a security quoted in another currency than its
- * account the file's rate converts the total, and the price is derived from the
- * converted total (INV-TRADE-001). The rate Money recorded on the trade itself
+ * account one rate converts every figure (`convertedFigures`). The rate Money recorded on the trade itself
  * comes first (`recordedRate`, INV-FX-002), then the file's rate for its date
  * (`accountFxLookups`), then a market rate for that date (`MnyMarketRates`), and a warning names
  * every trade converted that last way. With none, the figures stay in the
@@ -497,9 +503,18 @@ function convertToSecurityCurrency(
 }
 
 /**
- * A trade's figures in the security's currency, its price derived from the
- * total. Every figure is divided by the rate as stored, so the total times that
- * rate gives the cash back, to the cent, when an edit works it out again.
+ * A trade's figures in the security's currency.
+ *
+ * The total is converted as the fact it is (INV-TRADE-001), and so is the price
+ * Money stored, as a same-currency trade keeps both: on some rows the units
+ * times the price is not Money's total (CD-09 of the regression file), and
+ * deriving the price there gives one Money never showed. It is derived from the
+ * converted total only when the file states none.
+ *
+ * Every figure is divided by the rate as stored, because an edit works the cash
+ * out again as the total times that rate. The total is rounded to four places
+ * first, so the cash comes back to within 0.00005 times the rate: to the cent
+ * for a security -> account rate up to about 100, not for a larger one.
  */
 function convertedFigures(
   figures: TradeFigures,
@@ -508,24 +523,16 @@ function convertedFigures(
 ): ConvertedFigures {
   const totalAmount = roundMoney(figures.totalAmount / exchangeRate);
   const commission = roundMoney(figures.commission / exchangeRate);
-  const derived =
-    figures.price === null
-      ? null
-      : derivePriceFromTotal({
-          action: figures.action,
-          totalAmount,
-          quantity: figures.quantity,
-          commission,
-        });
-  const derivedPrice =
-    derived === null ? null : roundToDecimals(derived, PRICE_DECIMALS);
   return {
     price:
-      figures.price === null
-        ? null
-        : derivedPrice !== null && derivedPrice > 0
-          ? derivedPrice
-          : roundToDecimals(figures.price / exchangeRate, PRICE_DECIMALS),
+      figures.statedPrice === null
+        ? disposalPrice(
+            figures.action,
+            totalAmount,
+            figures.quantity,
+            commission,
+          )
+        : positiveOrNull(figures.statedPrice / exchangeRate, PRICE_DECIMALS),
     commission,
     accruedInterest: roundMoney(figures.accruedInterest / exchangeRate),
     totalAmount,
@@ -587,14 +594,16 @@ function mapOne(
   const quantity = detail
     ? positiveOrNull(detail.quantity, QUANTITY_DECIMALS)
     : null;
-  const price =
+  const filePrice =
     action === InvestmentAction.ADD_SHARES &&
     actionCodes === "moneyPlus" &&
     row.action === MNY_ACTION.CONTRIBUTION
       ? contributionPrice(row, quantity)
-      : detail
-        ? positiveOrNull(detail.price, PRICE_DECIMALS)
-        : null;
+      : (detail?.price ?? null);
+  // Money's 0 is a price it did not record.
+  const statedPrice = filePrice ? Math.abs(filePrice) : null;
+  const price =
+    statedPrice === null ? null : positiveOrNull(statedPrice, PRICE_DECIMALS);
   const commission = detail ? roundMoney(Math.abs(detail.commission)) : 0;
   const byAmount = isPurchaseByAmount(row, action, quantity, price, format);
 
@@ -671,6 +680,7 @@ function mapOne(
       action: mappedAction,
       quantity,
       price: tradePrice,
+      statedPrice,
       commission: isExpense ? totalAmount : commission,
       accruedInterest,
       totalAmount,
