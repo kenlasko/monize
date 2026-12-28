@@ -285,7 +285,7 @@ When the delegate is acting as you, their navigation is filtered to what they ca
 - **Transactions** appears when they can read at least one of your non-investment accounts; **Accounts** when they can read at least one account
 - **Bills & Deposits**, **Investments**, **Budgets** and **Reports** appear only if the corresponding section is on, and the **AI** menu only with the AI Assistant section (the AI review inbox is never shown to a delegate)
 - In **Tools**, **Payees**, **Categories** and **Tags** appear only with a matching Shared data permission, and **Warranties** only with the Warranties section
-- Transactions involving an account the delegate cannot read display the inaccessible side as **Hidden account** in transfers
+- An account the delegate cannot read shows as **Hidden account** where a transaction they can see involves it: the other side of a transfer, or the account an investment transaction was paid from
 - The delegate can mark accounts as favourites independently of your own favourites -- their dashboard ordering does not affect yours
 
 If a delegate has no Monize data of their own and only one person shares with them, they go straight into that person's data after signing in.

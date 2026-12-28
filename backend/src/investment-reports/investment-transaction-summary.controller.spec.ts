@@ -19,11 +19,20 @@ async function constraints(data: unknown): Promise<string[]> {
 }
 
 describe("InvestmentTransactionSummaryController", () => {
+  const service = { summarize: jest.fn() };
+  const delegationService = { readableAccountIds: jest.fn() };
+  const controller = new InvestmentTransactionSummaryController(
+    service as never,
+    delegationService as never,
+  );
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    service.summarize.mockResolvedValue({ total: 0 });
+    delegationService.readableAccountIds.mockResolvedValue([UUID]);
+  });
+
   it("takes the user id from the JWT, never from the query", async () => {
-    const service = { summarize: jest.fn().mockResolvedValue({ total: 0 }) };
-    const controller = new InvestmentTransactionSummaryController(
-      service as never,
-    );
     const query = buildDto({ accountIds: UUID });
 
     await controller.summary(
@@ -31,7 +40,32 @@ describe("InvestmentTransactionSummaryController", () => {
       query,
     );
 
-    expect(service.summarize).toHaveBeenCalledWith("u1", query);
+    // An owner's summary is narrowed by nothing.
+    expect(service.summarize).toHaveBeenCalledWith("u1", query, undefined);
+    expect(delegationService.readableAccountIds).not.toHaveBeenCalled();
+  });
+
+  it("narrows an acting delegate to the accounts they were granted", async () => {
+    const query = buildDto({});
+
+    await controller.summary(
+      { user: { id: "u1", isActing: true, delegationId: "d1" } } as never,
+      query,
+    );
+
+    expect(delegationService.readableAccountIds).toHaveBeenCalledWith("d1");
+    expect(service.summarize).toHaveBeenCalledWith("u1", query, [UUID]);
+  });
+
+  it("gives an acting delegate without a delegation no account", async () => {
+    const query = buildDto({});
+
+    await controller.summary(
+      { user: { id: "u1", isActing: true } } as never,
+      query,
+    );
+
+    expect(service.summarize).toHaveBeenCalledWith("u1", query, []);
   });
 });
 

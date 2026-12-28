@@ -34,7 +34,10 @@ import {
   LockedInvestmentTransactionRow,
 } from "../common/db/locks";
 import { lockUnchangedInvestmentRow } from "./investment-row-lock.util";
-import { missingLinkedHalves } from "./investment-scope.util";
+import {
+  hideUnreadableFundingAccounts,
+  missingLinkedHalves,
+} from "./investment-scope.util";
 import {
   applyVoidTransitionToMirrorLeg,
   assertInvestmentCashLegsNotSplit,
@@ -5356,6 +5359,7 @@ export class InvestmentTransactionsService {
       // Each amount's factor into the reporting and the account's currency, at
       // the row's own rate or its own date's, for a surface that converts.
       await attachInvestmentRowReportingRates(m, userId, data);
+      hideUnreadableFundingAccounts(data);
 
       return {
         data,

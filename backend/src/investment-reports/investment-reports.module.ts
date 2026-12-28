@@ -13,6 +13,7 @@ import { Account } from "../accounts/entities/account.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { CurrenciesModule } from "../currencies/currencies.module";
 import { ActionHistoryModule } from "../action-history/action-history.module";
+import { DelegationModule } from "../delegation/delegation.module";
 
 @Module({
   imports: [
@@ -26,6 +27,8 @@ import { ActionHistoryModule } from "../action-history/action-history.module";
     ]),
     CurrenciesModule,
     ActionHistoryModule,
+    // The summary narrows an acting delegate to their granted accounts.
+    DelegationModule,
   ],
   providers: [
     InvestmentReportsService,

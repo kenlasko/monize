@@ -93,7 +93,7 @@ implied.
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
-| INV-DELEGATION-002 | A linked investment half joins a figure only when the reader may open that account | partial |
+| INV-DELEGATION-002 | A linked investment half joins a figure only when the reader may open that account | enforced |
 | INV-FX-001 | An unavailable rate never becomes 1:1, a rate from after the date, or an unboundedly old one | partial |
 | INV-FX-002 | A row that carries its own exchange rate is converted at that rate on every surface | enforced |
 | INV-FX-003 | A currency pair is stored in one orientation | partial |
@@ -2356,7 +2356,9 @@ Statement           A brokerage and its cash account are one portfolio, so an
                     other's balance, holdings and trades are in no total,
                     series, count or list row. What a trade paid between the
                     halves is then money in or out of the scope, never a
-                    market move. An owner's read always covers the pair.
+                    market move. A trade's funding account the delegate may not
+                    open is the "Hidden account" stub, with its id alone. An
+                    owner's read always covers the pair, and shows the account.
 Source of truth     account_delegate_grants (can_read) of the delegation the
                     access token names.
 Enforcement         JwtStrategy.validate loads the granted account ids on every
@@ -2379,29 +2381,29 @@ Enforcement         JwtStrategy.validate loads the granted account ids on every
                     gain; a brokerage with no cash half in scope draws no flow
                     from its own ledger rows (dividedBrokerageIds).
                     linked-pair-widening.guard.spec.ts fails a hand-written
-                    widening in securities/ or net-worth/.
-Unenforced paths    GET /reports/investment-transactions/summary:
-                    InvestmentTransactionSummaryService.loadRows widens by hand
-                    and nothing narrows the accounts, so under the reports
-                    section a delegate's counts and volumes cover every
-                    investment account of the owner.
-                    GET /investment-transactions: a row carries its funding
-                    account whole (name and balance), readable or not.
+                    widening in securities/, net-worth/ or investment-reports/.
+                    InvestmentTransactionsService.findAll, the one read of whole
+                    rows a delegate reaches, ends with
+                    hideUnreadableFundingAccounts (same file). The settlement
+                    currency stays on the row: it is the unit of the trade's own
+                    exchange rate.
 Concurrency scope   per request: a grant changed mid-request applies to the next
 Failure response    none: the figure covers the readable half
 Required tests      backend/test/integration/delegate-linked-half.integration.spec.ts
                     (each surface as owner, as a delegate with both halves, and
                     with either half alone; and each shape a trade settles in,
-                    over one half), investment-scope.util.spec.ts,
+                    over one half; the report summary through its route, over
+                    real grants; the funding account of a register row),
+                    investment-scope.util.spec.ts,
+                    investment-transaction-summary.controller.spec.ts,
                     portfolio.service.spec.ts (a grant added inside the memo's
                     minute), jwt.strategy.spec.ts,
-                    request-context.interceptor.spec.ts. Missing: a case for
-                    each unenforced path.
-Status              partial
+                    request-context.interceptor.spec.ts.
+Status              enforced
 ```
 
 The accounts a request names are narrowed separately, by each controller
-(`scopeIds`).
+(`scopeIds`, or `delegateReadableAccountScope` for the report summary).
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 

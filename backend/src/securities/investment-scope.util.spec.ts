@@ -3,6 +3,7 @@ import { Account, AccountSubType } from "../accounts/entities/account.entity";
 import {
   dividedBrokerageIds,
   dividedCashHalves,
+  hideUnreadableFundingAccounts,
   missingLinkedHalves,
   openableByReader,
   resolveInvestmentScopeAccountIds,
@@ -66,6 +67,36 @@ describe("investment scope and the reader's accounts", () => {
           missingLinkedHalves([brokerage]),
         ),
       ).toEqual(["cash"]);
+    });
+  });
+
+  describe("hideUnreadableFundingAccounts", () => {
+    const paidFrom = (id: string) => ({
+      fundingAccount: {
+        id,
+        name: "Salary account",
+        currentBalance: 9000,
+      } as Account,
+    });
+
+    it("leaves an owner's rows whole", () => {
+      const rows = [paidFrom("salary")];
+      asOwner(() => hideUnreadableFundingAccounts(rows));
+      expect(rows).toEqual([paidFrom("salary")]);
+    });
+
+    it("keeps only the id of an account the delegate may not open", () => {
+      const rows = [
+        paidFrom("salary"),
+        paidFrom("shared"),
+        { fundingAccount: null },
+      ];
+      asDelegate(["shared"], () => hideUnreadableFundingAccounts(rows));
+      expect(rows).toEqual([
+        { fundingAccount: { id: "salary", name: "Hidden account" } },
+        paidFrom("shared"),
+        { fundingAccount: null },
+      ]);
     });
   });
 

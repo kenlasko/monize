@@ -6,6 +6,7 @@ import {
 } from "../accounts/entities/account.entity";
 import { accountCarriesBalanceSql } from "../accounts/account-carries-balance";
 import { getRequestContext, readerIsLimited } from "../common/request-context";
+import { HIDDEN_ACCOUNT_NAME } from "../delegation/transfer-mask.util";
 
 /**
  * Which accounts an investment question is about.
@@ -46,6 +47,30 @@ export function missingLinkedHalves(
     .map((a) => a.linkedAccountId)
     .filter((id): id is string => !!id && !present.has(id));
   return openableByReader(new Set(linked));
+}
+
+/**
+ * Replace each row's funding account with the "Hidden account" stub where the
+ * reader may not open it, in place. The relation is a whole `Account`, balance
+ * included, and the account that paid for a trade need not be one the delegate
+ * was granted.
+ *
+ * Run it last: the settlement currency and the reporting rates are derived
+ * from the loaded account. Those stay on the row, being the unit and the value
+ * of the trade's own exchange rate. Never on a row about to be saved, since
+ * `save()` re-derives the foreign key from the relation.
+ */
+export function hideUnreadableFundingAccounts(
+  rows: ReadonlyArray<{ fundingAccount?: Account | null }>,
+): void {
+  if (!readerIsLimited()) return;
+  const funding = rows.flatMap((row) => row.fundingAccount?.id ?? []);
+  const openable = new Set(openableByReader(funding));
+  for (const row of rows) {
+    const id = row.fundingAccount?.id;
+    if (!id || openable.has(id)) continue;
+    row.fundingAccount = { id, name: HIDDEN_ACCOUNT_NAME } as Account;
+  }
 }
 
 /**

@@ -13,7 +13,7 @@ import * as path from "path";
  */
 
 const SRC = path.join(__dirname, "..");
-const SCANNED = ["securities", "net-worth"];
+const SCANNED = ["securities", "net-worth", "investment-reports"];
 
 /** The shared widening itself, and two reads of the linked account's CURRENCY. */
 const ALLOWED = new Set([
