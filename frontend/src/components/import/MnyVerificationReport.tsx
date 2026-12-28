@@ -56,10 +56,18 @@ export function MnyVerificationReport({
     line.currencyCode ?? currencyCode;
 
   const mismatches = result.verification.filter((line) => !line.matches);
-  const holdingMismatches = result.holdings.filter((line) => !line.matches);
+  // A holding the file cannot vouch for is not a difference: there is no figure
+  // to differ from. It still keeps the report from reading as all clear.
+  const holdingsNotVerified = result.holdings.filter(
+    (line) => line.lotQuantity === null,
+  );
+  const holdingMismatches = result.holdings.filter(
+    (line) => !line.matches && line.lotQuantity !== null,
+  );
   const allMatch =
     mismatches.length === 0 &&
     holdingMismatches.length === 0 &&
+    holdingsNotVerified.length === 0 &&
     result.verification.length > 0;
 
   const downloadReport = () => {
@@ -103,9 +111,13 @@ export function MnyVerificationReport({
             ? t(format.copy.allMatch, { count: result.verification.length })
             : mismatches.length > 0
               ? t(format.copy.someDiffer, { count: mismatches.length })
-              : t(format.copy.someHoldingsDiffer, {
-                  count: holdingMismatches.length,
-                })}
+              : holdingMismatches.length > 0
+                ? t(format.copy.someHoldingsDiffer, {
+                    count: holdingMismatches.length,
+                  })
+                : t('mnyComplete.someHoldingsNotVerified', {
+                    count: holdingsNotVerified.length,
+                  })}
         </p>
       </div>
 
@@ -312,6 +324,11 @@ export function MnyVerificationReport({
           <p className="text-xs text-muted-foreground mb-2">
             {t(format.copy.holdingsExplainer)}
           </p>
+          {holdingsNotVerified.length > 0 && (
+            <p className="text-xs text-amber-800 dark:text-amber-300 mb-2">
+              {t('mnyComplete.holdingsNotVerifiedNote')}
+            </p>
+          )}
           <div className="bg-card border border-border rounded-lg overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
@@ -343,12 +360,18 @@ export function MnyVerificationReport({
                       {line.symbol}
                       {!line.matches && (
                         <span className="ml-2 inline-block px-1.5 py-0.5 text-xs bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded">
-                          {t('mnyComplete.table.check')}
+                          {line.lotQuantity === null
+                            ? t('mnyComplete.table.notVerified')
+                            : t('mnyComplete.table.check')}
                         </span>
                       )}
                     </td>
                     <td className="px-3 py-2 text-right text-muted-foreground">
-                      {formatQuantity(line.lotQuantity)}
+                      {line.lotQuantity === null ? (
+                        <UnknownShares label={t('mnyComplete.table.unknown')} />
+                      ) : (
+                        formatQuantity(line.lotQuantity)
+                      )}
                     </td>
                     <td className="px-3 py-2 text-right text-foreground">
                       {formatQuantity(line.importedQuantity)}
@@ -360,7 +383,11 @@ export function MnyVerificationReport({
                           : 'text-amber-700 dark:text-amber-400'
                       }`}
                     >
-                      {formatQuantity(line.delta)}
+                      {line.delta === null ? (
+                        <UnknownShares label={t('mnyComplete.table.unknown')} />
+                      ) : (
+                        formatQuantity(line.delta)
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -384,6 +411,16 @@ export function MnyVerificationReport({
         <Button onClick={onDone}>{t('mnyComplete.done')}</Button>
       </div>
     </div>
+  );
+}
+
+/** A share count the file cannot give: never drawn as 0. */
+function UnknownShares({ label }: { label: string }) {
+  return (
+    <>
+      <span aria-hidden="true">&mdash;</span>
+      <span className="sr-only">{label}</span>
+    </>
   );
 }
 

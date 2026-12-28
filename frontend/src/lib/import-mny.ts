@@ -409,14 +409,18 @@ export interface MnyAccountVerification {
 export interface MnyHoldingVerification {
   accountName: string;
   symbol: string;
-  /** Shares Money's open tax lots claim -- the authoritative reading. */
-  lotQuantity: number;
+  /**
+   * Shares Money's open tax lots claim -- the authoritative reading. Null when
+   * the file cannot say: no lots, and the import skipped a row that moved shares.
+   */
+  lotQuantity: number | null;
   /** Shares replaying the mapped investment actions produces. */
   replayQuantity: number;
   /** Shares Monize holds after the import. */
   importedQuantity: number;
-  /** `importedQuantity - lotQuantity`. */
-  delta: number;
+  /** `importedQuantity - lotQuantity`; null when `lotQuantity` is. */
+  delta: number | null;
+  /** False too when `lotQuantity` is null: nothing shows that it matches. */
   matches: boolean;
 }
 

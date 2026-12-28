@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@/test/render';
+import { render, screen, fireEvent, within } from '@/test/render';
 import { MnyVerificationReport } from './MnyVerificationReport';
 import { KMY_FORMAT } from '@/lib/binary-import-format';
 import type {
@@ -282,6 +282,89 @@ describe('MnyVerificationReport', () => {
       );
 
       expect(screen.getByText(/All 1 accounts reconcile/)).toBeInTheDocument();
+    });
+
+    // Issue #3349: Money keeps no tax lots for the security and the import
+    // skipped a row of it, so there is no share count to compare with.
+    describe('that could not be verified', () => {
+      const unverified = holding({
+        symbol: 'O01-2',
+        lotQuantity: null,
+        replayQuantity: 1062.28,
+        importedQuantity: 1062.28,
+        delta: null,
+        matches: false,
+      });
+
+      it('says so in the banner, the row and a note on what to do', () => {
+        render(
+          <MnyVerificationReport
+            {...defaultProps}
+            result={result({ holdings: [holding(), unverified] })}
+          />,
+        );
+
+        expect(
+          screen.getByText(/1 holding could not be verified/),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/All 1 accounts reconcile/)).toBeNull();
+        expect(screen.queryByText(/not match the shares/)).toBeNull();
+        expect(screen.getByText('Not verified')).toBeInTheDocument();
+        expect(screen.queryByText('Check')).toBeNull();
+        expect(
+          screen.getByText(/Compare its share count with Money/),
+        ).toBeInTheDocument();
+      });
+
+      it("shows the file's count and the difference as unknown, never as 0", () => {
+        render(
+          <MnyVerificationReport
+            {...defaultProps}
+            result={result({ holdings: [unverified] })}
+          />,
+        );
+
+        const cells = within(
+          screen.getByText('O01-2').closest('tr') as HTMLElement,
+        )
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent);
+        expect(cells.slice(2)).toEqual([
+          '\u2014Unknown',
+          expect.stringMatching(/1,?062\.28/),
+          '\u2014Unknown',
+        ]);
+      });
+
+      it('leads with a real difference when there is one too', () => {
+        render(
+          <MnyVerificationReport
+            {...defaultProps}
+            result={result({
+              holdings: [
+                holding({ importedQuantity: 60, delta: -77.5, matches: false }),
+                unverified,
+              ],
+            })}
+          />,
+        );
+
+        expect(
+          screen.getByText(/1 holding does not match the shares/),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Check')).toBeInTheDocument();
+        expect(screen.getByText('Not verified')).toBeInTheDocument();
+      });
+
+      it('shows no such note when every holding was compared', () => {
+        render(
+          <MnyVerificationReport
+            {...defaultProps}
+            result={result({ holdings: [holding()] })}
+          />,
+        );
+        expect(screen.queryByText(/marked Not verified/)).toBeNull();
+      });
     });
 
     it('counts the investment rows it created', () => {

@@ -709,7 +709,10 @@ tracks no tax lots for them. Their open-lot reading is therefore `0` even while
 the position is open, so the verification cross-check falls back to the
 transaction replay (still Money's own data) for any security the file records no
 lot for at all. Treating the absent lot as zero shares flagged every such
-position as a discrepancy the correct import never introduced.
+position as a discrepancy the correct import never introduced. The replay vouches
+for itself only while it has every row: where the import skipped one whose
+`TRN_INV.qty` is not zero, the position has no reading (`lotQuantity` null) and
+raises `holdingsNotVerified`.
 
 Monize does **not** import holdings from `LOT`. Holdings come only from the
 canonical rebuild over imported transactions -- a second, private fold is what

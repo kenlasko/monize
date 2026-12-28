@@ -127,6 +127,8 @@ Only one import can run at a time for your account. If the server restarts mid-i
 
 When the import finishes, the **Balance verification** table lists every account with the balance computed from your Money file, the balance it ended up with in Monize, and the difference. **Holdings verification** compares, for every investment account, the shares Monize now holds against Money's own open tax lots -- Money reconciles against those lots itself, so they are the number to trust. The counts above the tables say what was created.
 
+A holding marked **Not verified** has no tax lots in your Money file, and the import skipped at least one transaction that changed its shares, so there is no share count to compare with. Compare it with Money yourself, then add the skipped transactions listed under **Notes about this import**.
+
 A green run says every account reconciles; anything that does not is listed with the difference so you can look at it directly. **Notes about this import** repeats anything the import had to decide. The report downloads as JSON with **Download report** if you want to keep it; **Done** returns to the upload step.
 
 ![Import finished: the balance verification report](images/import-mny-verification.png)
