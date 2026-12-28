@@ -443,6 +443,7 @@ function convertToSecurityCurrency(
     return unconverted;
   }
 
+  const date = row.date as string;
   const recorded = recordedTradeRate(
     row,
     securityCurrency,
@@ -450,17 +451,8 @@ function convertToSecurityCurrency(
     context.input.fileCurrencies,
   );
   if (recorded !== null) {
-    // Multiplied by the rate as Money holds it, not divided by its rounded
-    // inverse, so the figures are the ones Money shows.
-    return convertedFigures(
-      figures,
-      (amount) => amount * recorded.securityPerAccount,
-      recorded.rate,
-      securityCurrency,
-    );
+    return convertedFigures(figures, recorded, securityCurrency);
   }
-
-  const date = row.date as string;
   const resolution = resolveFxRate(
     securityCurrency,
     accountCurrency,
@@ -506,24 +498,21 @@ function convertToSecurityCurrency(
     return unconverted;
   }
 
-  const rate = roundFxRate(foundRate);
-  return convertedFigures(
-    figures,
-    (amount) => amount / rate,
-    rate,
-    securityCurrency,
-  );
+  return convertedFigures(figures, roundFxRate(foundRate), securityCurrency);
 }
 
-/** A trade's figures put through `convert`, its price derived from the total. */
+/**
+ * A trade's figures in the security's currency, its price derived from the
+ * total. Every figure is divided by the rate as stored, so the total times that
+ * rate gives the cash back, to the cent, when an edit works it out again.
+ */
 function convertedFigures(
   figures: TradeFigures,
-  convert: (amount: number) => number,
   exchangeRate: number,
   securityCurrencyCode: string,
 ): ConvertedFigures {
-  const totalAmount = roundMoney(convert(figures.totalAmount));
-  const commission = roundMoney(convert(figures.commission));
+  const totalAmount = roundMoney(figures.totalAmount / exchangeRate);
+  const commission = roundMoney(figures.commission / exchangeRate);
   const derived =
     figures.price === null
       ? null
@@ -541,9 +530,9 @@ function convertedFigures(
         ? null
         : derivedPrice !== null && derivedPrice > 0
           ? derivedPrice
-          : roundToDecimals(convert(figures.price), PRICE_DECIMALS),
+          : roundToDecimals(figures.price / exchangeRate, PRICE_DECIMALS),
     commission,
-    accruedInterest: roundMoney(convert(figures.accruedInterest)),
+    accruedInterest: roundMoney(figures.accruedInterest / exchangeRate),
     totalAmount,
     exchangeRate,
     securityCurrencyCode,

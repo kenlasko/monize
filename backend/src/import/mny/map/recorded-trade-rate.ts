@@ -2,17 +2,10 @@ import { roundFxRate } from "../../../common/fx-entry.util";
 import { MnyTransaction } from "../model/mny-rows";
 import { MnyFileCurrencies } from "./map-reference";
 
-/** The rate one trade itself records, both ways round. */
-export interface RecordedTradeRate {
-  /** Security currency for one unit of the account's, exactly as Money stored it. */
-  readonly securityPerAccount: number;
-  /** Security -> account, as Monize stores `exchange_rate`. */
-  readonly rate: number;
-}
-
 /**
- * The exchange rate Money recorded on the trade itself, or null when the trade
- * records none that applies.
+ * The exchange rate Money recorded on the trade itself, security -> account as
+ * Monize stores `exchange_rate`, or null when the trade records none that
+ * applies.
  *
  * `TRN.dRateToBase` turns the row's amount, in its account's currency, into the
  * file's base currency. That is the trade's own security rate only when the
@@ -32,7 +25,7 @@ export function recordedTradeRate(
   securityCurrency: string,
   accountCurrency: string,
   currencies: MnyFileCurrencies,
-): RecordedTradeRate | null {
+): number | null {
   if (
     row.account === null ||
     securityCurrency !== currencies.base ||
@@ -43,5 +36,5 @@ export function recordedTradeRate(
     return null;
   }
   const rate = roundFxRate(1 / row.rateToBase);
-  return rate > 0 ? { securityPerAccount: row.rateToBase, rate } : null;
+  return rate > 0 ? rate : null;
 }

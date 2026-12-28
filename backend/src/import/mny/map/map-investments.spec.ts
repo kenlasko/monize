@@ -1,3 +1,4 @@
+import { roundMoney } from "../../../common/round.util";
 import { AccountSubType } from "../../../accounts/entities/account.entity";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
 import { TransactionStatus } from "../../../transactions/entities/transaction.entity";
@@ -2137,17 +2138,17 @@ describe("mapInvestments", () => {
         });
       });
 
-      it("multiplies by the rate as recorded, not by its rounded inverse", () => {
-        // 1 / 15873 is 0.0000630001 at ten places, and dividing by that gives
-        // 19,841,238.35.
-        const result = mapInvestments(recordedInput(15873));
+      it.each([0.9217, 5.2527, 151.37, 15873])(
+        "stores a total that gives the cash back at the stored rate, at %d",
+        (rateToBase) => {
+          const [trade] = mapInvestments(
+            recordedInput(rateToBase),
+          ).transactions;
 
-        expect(result.transactions[0]).toMatchObject({
-          totalAmount: 19841250,
-          price: 1984125,
-          exchangeRate: 0.0000630001,
-        });
-      });
+          expect(trade.exchangeRate).toBeCloseTo(1 / rateToBase, 9);
+          expect(roundMoney(trade.totalAmount * trade.exchangeRate)).toBe(1250);
+        },
+      );
 
       it.each([
         ["records no rate", 0, {}],
