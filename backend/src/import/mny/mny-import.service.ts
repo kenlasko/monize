@@ -546,7 +546,9 @@ export class MnyImportService {
       // compares against what Monize actually ended up holding, which is the
       // number the user sees in their portfolio.
       ...holdings
-        .filter((holding) => !holding.matches)
+        // One with no reading to compare is `holdingsNotVerified`, which the
+        // parsed file already carries.
+        .filter((holding) => !holding.matches && holding.lotQuantity !== null)
         .map((holding) => ({
           code: "holdingsMismatch" as const,
           subject: `${holding.accountName}: ${holding.symbol}`,
@@ -1247,10 +1249,13 @@ export class MnyImportService {
         accountId === undefined || securityId === undefined
           ? 0
           : (quantityByKey.get(`${accountId}|${securityId}`) ?? 0);
-      const delta = roundToDecimals(
-        importedQuantity - check.lotQuantity,
-        HOLDING_DECIMALS,
-      );
+      const delta =
+        check.lotQuantity === null
+          ? null
+          : roundToDecimals(
+              importedQuantity - check.lotQuantity,
+              HOLDING_DECIMALS,
+            );
 
       return {
         accountName: nameByKey.get(check.accountKey) ?? check.accountKey,
@@ -1259,7 +1264,7 @@ export class MnyImportService {
         replayQuantity: check.replayQuantity,
         importedQuantity: roundToDecimals(importedQuantity, HOLDING_DECIMALS),
         delta,
-        matches: quantityMatches(delta),
+        matches: delta !== null && quantityMatches(delta),
       };
     });
   }

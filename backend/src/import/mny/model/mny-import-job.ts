@@ -88,14 +88,18 @@ export interface MnyAccountVerification {
 export interface MnyHoldingVerification {
   readonly accountName: string;
   readonly symbol: string;
-  /** The file's own share count: Money's open lots, or KMyMoney's replay. */
-  readonly lotQuantity: number;
+  /**
+   * The file's own share count: Money's open lots, or KMyMoney's replay. Null
+   * when the file cannot say (`MnyHoldingCheck.lotQuantity`).
+   */
+  readonly lotQuantity: number | null;
   /** Shares the mapper's own action replay produces. */
   readonly replayQuantity: number;
   /** Shares Monize holds after the import. */
   readonly importedQuantity: number;
-  /** `importedQuantity - lotQuantity`. */
-  readonly delta: number;
+  /** `importedQuantity - lotQuantity`; null when `lotQuantity` is. */
+  readonly delta: number | null;
+  /** False too when `lotQuantity` is null: nothing shows that it matches. */
   readonly matches: boolean;
 }
 

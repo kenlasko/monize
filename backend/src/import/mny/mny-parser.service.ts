@@ -557,6 +557,7 @@ export class MnyParserService {
     const holdings = crossCheckHoldings({
       transactions: investments.transactions,
       lots: tables.investments.lots,
+      positionsMissingShares: investments.positionsMissingShares,
       accounts,
       securities,
     });

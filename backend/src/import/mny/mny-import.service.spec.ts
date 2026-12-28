@@ -1745,6 +1745,59 @@ describe("MnyImportService", () => {
       );
     });
 
+    it("reports a holding the file cannot vouch for as unverified, not as a mismatch", async () => {
+      accountRepo.find.mockImplementation((options: { select?: string[] }) =>
+        options.select?.includes("quantity")
+          ? [
+              {
+                accountId: "account-1",
+                securityId: "security-1",
+                quantity: "10.00000000",
+              },
+            ]
+          : [{ id: "account-1", currentBalance: "120.5000" }],
+      );
+      parser.parse.mockReturnValue(
+        parsedFile({
+          holdingChecks: [
+            {
+              accountKey: "acct-1",
+              securityHandle: 20,
+              symbol: "CD",
+              lotQuantity: null,
+              replayQuantity: 10,
+              delta: null,
+              matches: false,
+            },
+          ],
+          warnings: [
+            {
+              code: "holdingsNotVerified",
+              subject: "Chequing: CD",
+              detail: "replay 10",
+            },
+          ],
+        }),
+      );
+
+      const result = await run();
+
+      expect(result.holdings).toEqual([
+        {
+          accountName: "Chequing",
+          symbol: "CD",
+          lotQuantity: null,
+          replayQuantity: 10,
+          importedQuantity: 10,
+          delta: null,
+          matches: false,
+        },
+      ]);
+      expect(result.warnings.map(({ code, count }) => [code, count])).toEqual([
+        ["holdingsNotVerified", 1],
+      ]);
+    });
+
     it("lists an investment category the writer left off among the result's warnings (investment charges 7.4)", async () => {
       mockedWriteInvestments.mockResolvedValueOnce({
         investmentTransactionsCreated: 1,

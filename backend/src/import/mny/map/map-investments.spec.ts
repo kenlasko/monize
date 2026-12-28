@@ -1170,6 +1170,49 @@ describe("mapInvestments", () => {
       ]);
     });
 
+    // `crossCheckHoldings` cannot trust a lot-less replay these are missing from.
+    describe("positionsMissingShares", () => {
+      const missing = (
+        row: Parameters<typeof invRow>[0],
+        quantity: number | null = 2.77,
+      ) => [
+        ...(mapInvestments(
+          input({
+            transactions: transactionData({
+              transactions: [invRow({ handle: 1, action: 99, ...row })],
+            }),
+            investments: investmentData({
+              investmentDetails:
+                quantity === null
+                  ? []
+                  : [mnyInvestmentDetail({ transaction: 1, quantity })],
+            }),
+          }),
+        ).positionsMissingShares ?? []),
+      ];
+
+      it("names the holding of a skipped row that moved shares", () => {
+        expect(missing({})).toEqual(["acct-10|1"]);
+        expect(missing({ action: MNY_ACTION.BUY, date: null })).toEqual([
+          "acct-10|1",
+        ]);
+      });
+
+      it("leaves out a row that moved none, was voided or was imported", () => {
+        expect(missing({}, null)).toEqual([]);
+        expect(missing({}, 0)).toEqual([]);
+        expect(missing({ flags: MNY_TRANSACTION_FLAG.VOID })).toEqual([]);
+        expect(missing({ action: MNY_ACTION.DIVIDEND, date: null })).toEqual(
+          [],
+        );
+        expect(missing({ action: MNY_ACTION.BUY })).toEqual([]);
+      });
+
+      it("leaves out a security the import has no holding for", () => {
+        expect(missing({ security: 99, date: null })).toEqual([]);
+      });
+    });
+
     it("warns per row mapped through an action whose meaning is inferred", () => {
       const result = mapInvestments(
         input({

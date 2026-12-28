@@ -8,7 +8,11 @@ import {
   MappedSecurities,
 } from "../model/mny-import-model";
 import { mapSecurities } from "./map-securities";
-import { crossCheckHoldings, replayPositions } from "./check-holdings";
+import {
+  crossCheckHoldings,
+  positionKey,
+  replayPositions,
+} from "./check-holdings";
 
 function accountsFixture(): MappedAccounts {
   const accounts = [
@@ -367,6 +371,75 @@ describe("crossCheckHoldings", () => {
       matches: true,
     });
     expect(result.warnings).toEqual([]);
+  });
+
+  // The replay cannot vouch for itself once a row it needed was skipped: the
+  // reinvestment of issue #3349 left 2.77 shares out and still "matched".
+  describe("with a skipped row that moved shares", () => {
+    const check = (lots: Parameters<typeof mnyLot>[0][]) =>
+      crossCheckHoldings({
+        accounts: accountsFixture(),
+        securities: securitiesWithCd,
+        transactions: [
+          tx(InvestmentAction.BUY, 10),
+          tx(InvestmentAction.BUY, 5, { securityHandle: 2 }),
+        ],
+        lots: lots.map((lot) => mnyLot({ account: 10, ...lot })),
+        positionsMissingShares: new Set([positionKey("acct-10", 2)]),
+      });
+
+    it("has no reading for a security the file keeps no lot for", () => {
+      const result = check([{ security: 1, quantity: 10 }]);
+
+      expect(result.checks).toContainEqual({
+        accountKey: "acct-10",
+        securityHandle: 2,
+        symbol: "CD-5PCT",
+        lotQuantity: null,
+        replayQuantity: 5,
+        delta: null,
+        matches: false,
+      });
+      expect(result.warnings).toEqual([
+        {
+          code: "holdingsNotVerified",
+          subject: "Brokerage - Investments: CD-5PCT",
+          detail: "replay 5",
+        },
+      ]);
+    });
+
+    it("still compares with the lots where there are some", () => {
+      const result = check([
+        { security: 1, quantity: 10 },
+        { security: 2, quantity: 7.77 },
+      ]);
+
+      expect(
+        result.checks.find((line) => line.symbol === "CD-5PCT"),
+      ).toMatchObject({ lotQuantity: 7.77, delta: -2.77, matches: false });
+      expect(result.warnings.map(({ code }) => code)).toEqual([
+        "holdingsMismatch",
+      ]);
+    });
+
+    it("lists a holding whose only row was skipped", () => {
+      const result = crossCheckHoldings({
+        accounts: accountsFixture(),
+        securities: securitiesWithCd,
+        transactions: [tx(InvestmentAction.BUY, 10)],
+        lots: [mnyLot({ account: 10, security: 1, quantity: 10 })],
+        positionsMissingShares: new Set([positionKey("acct-10", 2)]),
+      });
+
+      expect(result.checks).toContainEqual(
+        expect.objectContaining({
+          symbol: "CD-5PCT",
+          lotQuantity: null,
+          replayQuantity: 0,
+        }),
+      );
+    });
   });
 
   // A security that genuinely has an open lot but disagrees with the replay is

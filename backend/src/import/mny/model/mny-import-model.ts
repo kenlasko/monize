@@ -659,6 +659,12 @@ export interface MappedInvestments {
    * as a transaction (KMyMoney).
    */
   readonly securitySplits?: readonly MappedSecuritySplit[];
+  /**
+   * `positionKey` of each holding that a skipped row moved shares in, so the
+   * replay is short of what the file records and cannot vouch for itself.
+   * Absent: none.
+   */
+  readonly positionsMissingShares?: ReadonlySet<string>;
   readonly warnings: readonly MnyWarning[];
 }
 
@@ -853,13 +859,15 @@ export interface MnyHoldingCheck {
    * Shares open lots say the account holds (`LOT` rows with no `htrnSell`), or
    * the replay quantity for a security the file keeps no lot for at all -- CDs,
    * savings bonds and money-market funds, which Money records in `TRN_INV` but
-   * tracks no tax lots for.
+   * tracks no tax lots for. Null when nothing in the file can say: no lot, and
+   * a replay missing the shares of a skipped row.
    */
-  readonly lotQuantity: number;
+  readonly lotQuantity: number | null;
   /** Shares replaying the mapped investment actions produces. */
   readonly replayQuantity: number;
-  /** `replayQuantity - lotQuantity`. */
-  readonly delta: number;
+  /** `replayQuantity - lotQuantity`; null when `lotQuantity` is. */
+  readonly delta: number | null;
+  /** False too when `lotQuantity` is null: nothing shows that it matches. */
   readonly matches: boolean;
 }
 

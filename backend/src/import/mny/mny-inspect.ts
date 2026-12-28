@@ -242,6 +242,7 @@ export function mappingSummary(tables: MnyTables): string[] {
   const holdings = crossCheckHoldings({
     transactions: investments.transactions,
     lots: tables.investments.lots,
+    positionsMissingShares: investments.positionsMissingShares,
     accounts,
     securities,
   });
@@ -333,9 +334,13 @@ export function mappingSummary(tables: MnyTables): string[] {
             [
               `  ${(nameByKey.get(check.accountKey) ?? check.accountKey).slice(0, 28).padEnd(28)}`,
               check.symbol.padEnd(10),
-              check.lotQuantity.toFixed(4).padStart(15),
+              (check.lotQuantity?.toFixed(4) ?? "unknown").padStart(15),
               check.replayQuantity.toFixed(4).padStart(15),
-              check.matches ? "  ok" : "  MISMATCH",
+              check.matches
+                ? "  ok"
+                : check.lotQuantity === null
+                  ? "  NOT VERIFIED"
+                  : "  MISMATCH",
             ].join(" "),
           ),
         ]

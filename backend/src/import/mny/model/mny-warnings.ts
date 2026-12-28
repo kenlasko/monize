@@ -101,6 +101,11 @@ export const MNY_WARNING_CODES = [
   "securitySplitNotApplied",
   /** LOT-derived open shares and the action replay disagree for a holding. */
   "holdingsMismatch",
+  /**
+   * A holding Money keeps no lot for, whose own rows cannot vouch for it: the
+   * import skipped one that moved shares, so its share count is unknown.
+   */
+  "holdingsNotVerified",
   /** A `BILL` series whose template transaction is missing from the file. */
   "billTemplateMissing",
   /** A `BILL` series with no usable due date, account or recurrence code. */

@@ -6,6 +6,7 @@ import {
   readMoneyRegister,
 } from "./__fixtures__/money-report-exports";
 import { MnyParserService } from "./mny-parser.service";
+import * as actions from "./model/mny-actions";
 
 /**
  * `sample-moneyplus-regression.mny` against Money's own two reports of it
@@ -249,5 +250,37 @@ describe("the Money Plus regression file against Money's own reports", () => {
       account,
       amount,
     });
+  });
+
+  // The state issue #3349 was reported in. Money keeps no lot for the Other
+  // security, so its missing shares showed as a match.
+  it("vouches for no holding a skipped reinvestment left short", () => {
+    const known = actions.mapInvestmentAction;
+    const spy = jest
+      .spyOn(actions, "mapInvestmentAction")
+      .mockImplementation((act, codes) =>
+        act === actions.MNY_ACTION.REINVEST_MT_CAPITAL_GAINS
+          ? null
+          : known(act, codes),
+      );
+    const short = new MnyParserService().parse({
+      buffer: readMnyFixture("sampleMoneyPlusRegression"),
+      userDefaultCurrency: "CAD",
+      asOf: "2099-12-31",
+    });
+    spy.mockRestore();
+
+    expect(
+      short.holdingChecks
+        .filter((check) => !check.matches)
+        .map((check) => [
+          securities.get(check.securityHandle)?.name,
+          check.lotQuantity,
+          check.replayQuantity,
+        ]),
+    ).toEqual([
+      ["TST_FUNDO_USD", 1039.12, 1036.58],
+      ["TST_OTHER_BRL", null, 1062.28],
+    ]);
   });
 });

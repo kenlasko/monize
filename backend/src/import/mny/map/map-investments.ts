@@ -4,10 +4,12 @@ import {
 } from "../../../securities/investment-charges.util";
 import { AccountSubType } from "../../../accounts/entities/account.entity";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
+import { TransactionStatus } from "../../../transactions/entities/transaction.entity";
 import { InvestmentChargeKind } from "../../../securities/entities/investment-transaction-charge.entity";
 import {
   baseInvestmentAction,
   OPTION_EVENT_ACTIONS,
+  SHARE_MOVING_ACTIONS,
 } from "../../../securities/investment-replay.util";
 import {
   disposalCashAmount,
@@ -55,6 +57,7 @@ import { JournalIds, moneyJournalIds, orderForReplay } from "./replay-order";
 import { employeeExerciseRows } from "./employee-exercise";
 import { rebuildOptionExercisePairs } from "./option-exercise-pairs";
 import { closeExpiredPositions } from "./option-expiries";
+import { positionKey } from "./check-holdings";
 import { mapSecuritySplits } from "./security-splits";
 
 /**
@@ -940,6 +943,29 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   const mapped: MappedInvestmentTransaction[] = [];
   const rawByHandle = new Map<number, MnyTransaction>();
   let skipped = 0;
+  const positionsMissingShares = new Set<string>();
+  /**
+   * Notes the holding a skipped row belongs to when its `TRN_INV` row moved
+   * shares. The sign of an unknown `act` is unknown, so no figure is kept.
+   */
+  const noteSkippedShares = (row: MnyTransaction, accountKey: string) => {
+    const quantity = context.detailByHandle.get(row.handle as number)?.quantity;
+    const action = mapInvestmentAction(
+      row.action,
+      input.transactions.actionCodes,
+    );
+    if (
+      quantity &&
+      (action === null || SHARE_MOVING_ACTIONS.includes(action)) &&
+      row.security !== null &&
+      input.securities.byHandle.has(row.security) &&
+      context.brokerageKeys.has(accountKey) &&
+      mapTransactionStatus(row.clearedStatus, row.flags) !==
+        TransactionStatus.VOID
+    ) {
+      positionsMissingShares.add(positionKey(accountKey, row.security));
+    }
+  };
 
   for (const row of input.transactions.transactions) {
     if (
@@ -964,6 +990,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
 
     if (row.date === null) {
       skipped += 1;
+      noteSkippedShares(row, accountKey);
       warnings.push({
         code: "unusableTransaction",
         subject: `htrn=${row.handle}`,
@@ -1000,6 +1027,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
     const action = mapInvestmentAction(row.action, codes);
     if (action === null) {
       skipped += 1;
+      noteSkippedShares(row, accountKey);
       warnings.push({
         code: "unknownInvestmentAction",
         subject: `htrn=${row.handle}`,
@@ -1091,6 +1119,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
     ),
     transfersPaired: paired.paired,
     skipped,
+    positionsMissingShares,
     rateGaps: context.rateGaps,
     securitySplits: splits.splits,
     warnings,
