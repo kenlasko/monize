@@ -54,6 +54,7 @@
 ; What makes a folder a Monize data folder: its config.json and, in its
 ; database folder, the marker the application writes once initdb has finished.
 !define MONIZE_INIT_MARKER "monize.initialized"
+!define MONIZE_ASIDE_TIME_LENGTH 19
 
 ; electron-builder passes the package description ("Monize Setup", set in
 ; electron-builder.yml so that Task Manager names the running setup that) as
@@ -670,6 +671,7 @@ FunctionEnd
   ; in src/move/layout.ts): a file the person put there stays, and the folder
   ; with it. The two things that identify the folder go last, so a deletion
   ; that is interrupted can be repeated. Does nothing for anything else.
+  ; Databases that were put aside go too (isSetAsideDatabase, same file).
   Function un.MonizeRemoveMovedFolder
     Exch $0
     Push $1
@@ -685,11 +687,48 @@ FunctionEnd
       RMDir /r "$0\tls"
       Delete "$0\moved-elsewhere.json"
       Delete "$0\recovery-reminder.json"
+      Push "$0"
+      Push "pgdata.damaged-"
+      Call un.MonizeRemoveSetAside
+      Push "$0"
+      Push "pgdata.incomplete-"
+      Call un.MonizeRemoveSetAside
       Delete "$0\pgdata.initdb-password"
       RMDir /r "$0\pgdata"
       Delete "$0\config.json"
       RMDir "$0"
     ${EndIf}
+    Pop $1
+    Pop $0
+  FunctionEnd
+
+  ; Stack: prefix, folder. Deletes the folders in it named by the prefix and a
+  ; time of ${MONIZE_ASIDE_TIME_LENGTH} characters, as in
+  ; "pgdata.damaged-20261228T120514697Z". Another length is not the
+  ; application's name, so it stays.
+  Function un.MonizeRemoveSetAside
+    Exch $0
+    Exch
+    Exch $1
+    Push $2
+    Push $3
+    Push $4
+    Push $5
+    StrLen $4 $0
+    IntOp $4 $4 + ${MONIZE_ASIDE_TIME_LENGTH}
+    FindFirst $2 $3 "$1\$0*"
+    ${DoWhile} $3 != ""
+      StrLen $5 $3
+      ${If} $5 = $4
+        RMDir /r "$1\$3"
+      ${EndIf}
+      FindNext $2 $3
+    ${Loop}
+    FindClose $2
+    Pop $5
+    Pop $4
+    Pop $3
+    Pop $2
     Pop $1
     Pop $0
   FunctionEnd

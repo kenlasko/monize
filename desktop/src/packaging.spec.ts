@@ -5,6 +5,7 @@ import { dirname, join } from "path";
 import { resolveDataDir } from "./app-paths";
 import {
   CONFIG_FILE,
+  isSetAsideDatabase,
   OWNED_TOP_LEVEL,
   PGDATA_DIR,
   TOMBSTONE_FILE,
@@ -469,6 +470,25 @@ describe("build/installer.nsh", () => {
       // The folder itself goes only when that left it empty.
       expect(remove).toMatch(/\n\s*RMDir "\$0"\n/);
       expect(remove).not.toMatch(/RMDir \/r "\$0"/);
+    });
+
+    it("removes the databases that were put aside, by the shell's own names", () => {
+      const time = "20261228T120514697Z";
+      expect(define("MONIZE_ASIDE_TIME_LENGTH")).toBe(String(time.length));
+      const prefixes = [
+        ...nsh.matchAll(
+          /Push "\$0"\n\s*Push "([^"]+)"\n\s*Call un\.MonizeRemoveSetAside/g,
+        ),
+      ].map((match) => match[1]);
+      expect(prefixes).toEqual(["pgdata.damaged-", "pgdata.incomplete-"]);
+      const runner = readFileSync(
+        join(__dirname, "supervisor", "postgres-datadir.ts"),
+        "utf8",
+      );
+      for (const prefix of prefixes) {
+        expect(isSetAsideDatabase(`${prefix}${time}`)).toBe(true);
+        expect(runner).toContain(prefix.slice(PGDATA_DIR.length) + "${");
+      }
     });
 
     it("removes it, the copy a move left, and the pointer, only with the data", () => {
