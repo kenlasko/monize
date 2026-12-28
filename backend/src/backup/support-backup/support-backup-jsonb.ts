@@ -1,6 +1,7 @@
 import { maskText, scaleMoney } from "./support-backup.util";
 import { isRecord } from "../../common/helpers/is-record";
 import { FIAT_MONEY_DECIMALS } from "../../common/round.util";
+import { savedFilterParams } from "./support-backup-saved-filters";
 
 /**
  * Per-key obfuscation for JSONB columns. The column-level allowlist
@@ -17,6 +18,7 @@ export type JsonbHandlerName =
   | "lumpSums"
   | "reportFilters"
   | "reportConfig"
+  | "savedFilterParams"
   | "assetWeightings"
   | "gemMomentum";
 
@@ -175,6 +177,7 @@ const HANDLERS: Record<JsonbHandlerName, JsonbHandler> = {
   lumpSums,
   reportFilters,
   reportConfig,
+  savedFilterParams,
   assetWeightings,
   gemMomentum,
 };

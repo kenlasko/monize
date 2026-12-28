@@ -709,6 +709,15 @@ export const RULES: Record<string, TableRules> = {
     created_at: keep,
     updated_at: keep,
   },
+  saved_filters: {
+    id: keep,
+    user_id: keep,
+    surface: keep,
+    name: mask,
+    filters: jsonb("savedFilterParams"),
+    created_at: keep,
+    updated_at: keep,
+  },
   import_column_mappings: {
     id: keep,
     user_id: keep,

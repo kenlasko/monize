@@ -9575,7 +9575,8 @@ Statement           Merging a payee into another (the Merge dialog, POST
                     loan's overpayment payee and shared-expense people lost
                     theirs). The same holds for a payee id stored in JSON, where
                     no foreign key exists: the condition and actions of
-                    transaction_rules and the filters of custom_reports.
+                    transaction_rules and the filters of custom_reports and
+                    of saved_filters.
 Source of truth     The foreign keys to payees(id) in database/schema.sql, and
                     PAYEE_JSON_REFERENCES for the ids kept in JSON.
 Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.ts)
@@ -9597,6 +9598,10 @@ Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.t
                     { kind, count } per kind and nothing written;
                     previewDeletePayee (AI/MCP) refuses the same way.
                     PAYEE_REFERENCE_COUNTS is typed to PAYEE_REFERENCE_MOVES' keys.
+                    saved_filters.filters is moved by a merge and counted by no
+                    delete, of a payee, an account, a category or a tag: a saved
+                    filter is a convenience, and an id in it that no longer
+                    exists matches nothing.
                     Categories and securities are refused the same way (#2368):
                     CATEGORY_REFERENCES and SECURITY_REFERENCES give every
                     foreign key to the table a refuse, part or clear policy
@@ -9652,7 +9657,10 @@ Required tests      Present: payee-references.spec.ts (schema parity and the
                     remove); backend/test/integration/payee-merge-references.integration.spec.ts
                     (both merges under enforced RLS leave warranties, parsers,
                     loan overpayment links and shared people on the target, and
-                    another payee's references untouched).
+                    another payee's references untouched);
+                    backend/test/integration/saved-filters.integration.spec.ts
+                    (both merges move the ids in a saved filter; a delete of a
+                    payee, tag, category or account it names goes through).
 Status              enforced
 ```
 ### INV-BACKUP-001 -- a backup is complete, verified, owner-namespaced

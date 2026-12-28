@@ -1649,6 +1649,78 @@ describe("Backup export/restore round-trip (integration)", () => {
     ]);
   });
 
+  it("restores saved filters pointing at the restored records, whichever way their ids were written", async () => {
+    const userA = await createTestUserDirect(dataSource);
+    const userB = await createTestUserDirect(dataSource);
+    const gone = randomUUID();
+    const [{ id: payeeA }] = await dataSource.query(
+      `INSERT INTO payees (user_id, name) VALUES ($1, 'Rent Co') RETURNING id`,
+      [userA.id],
+    );
+    const [{ id: tagA }] = await dataSource.query(
+      `INSERT INTO tags (user_id, name) VALUES ($1, 'Trip') RETURNING id`,
+      [userA.id],
+    );
+    await dataSource.query(
+      `INSERT INTO saved_filters (user_id, surface, name, filters)
+       VALUES ($1, 'bills', 'Rent', $2::jsonb)`,
+      [
+        userA.id,
+        JSON.stringify({
+          payeeIds: `${payeeA},${gone}`,
+          tagIds: [tagA],
+          categoryIds: ["uncategorized"],
+          search: "rent, home",
+        }),
+      ],
+    );
+    // Cleared by the restore, like everything else the user had.
+    await dataSource.query(
+      `INSERT INTO saved_filters (user_id, surface, name, filters)
+       VALUES ($1, 'bills', 'Before', '{"search":"x"}'::jsonb)`,
+      [userB.id],
+    );
+
+    const { buffer } = await withUserContext(userA.id, () =>
+      service.exportToBuffer(userA.id),
+    );
+    const result = await withUserContext(userB.id, () =>
+      service.restoreData(userB.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+      }),
+    );
+
+    expect(result.restored.savedFilters).toBe(1);
+    const [{ id: payeeB }] = await dataSource.query(
+      `SELECT id FROM payees WHERE user_id = $1`,
+      [userB.id],
+    );
+    const [{ id: tagB }] = await dataSource.query(
+      `SELECT id FROM tags WHERE user_id = $1`,
+      [userB.id],
+    );
+    expect(payeeB).not.toBe(payeeA);
+    const restored = await dataSource.query(
+      `SELECT surface, name, filters FROM saved_filters WHERE user_id = $1`,
+      [userB.id],
+    );
+    expect(restored).toEqual([
+      {
+        surface: "bills",
+        name: "Rent",
+        filters: {
+          // An id naming nothing in the file comes back naming nothing.
+          payeeIds: [payeeB, expect.any(String)],
+          tagIds: [tagB],
+          categoryIds: ["uncategorized"],
+          search: "rent, home",
+        },
+      },
+    ]);
+    expect(restored[0].filters.payeeIds[1]).not.toBe(gone);
+  });
+
   describe("a category's tax form lines (#3016)", () => {
     /** A user with one category on two lines of one form and on a second form. */
     async function exportedWithTaxLines(): Promise<Record<string, unknown>> {

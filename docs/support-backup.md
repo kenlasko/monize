@@ -91,7 +91,9 @@ Starting from the same rows the normal export produces, the support backup:
   whole under personal account/date scoping: their reference checks include the
   group/owner components of composite foreign keys and refuse a missing
   participant, allocation target or refund source. Id arrays outside FK constraints (Monte Carlo account lists,
-  report filters) are filtered to accounts present in the file, and the
+  report filters) are filtered to accounts present in the file, those of a saved
+  filter to every kind of record present in it (on an untrimmed export too: a
+  delete leaves its id behind there), and the
   free-form dashboard widget config is reset under account scoping, so no
   excluded account's identifier survives un-remapped.
 

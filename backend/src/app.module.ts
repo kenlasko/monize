@@ -60,6 +60,7 @@ import { McpModule } from "./mcp/mcp.module";
 import { OAuthModule } from "./oauth/oauth.module";
 import { BudgetsModule } from "./budgets/budgets.module";
 import { CalendarModule } from "./calendar/calendar.module";
+import { SavedFiltersModule } from "./saved-filters/saved-filters.module";
 import { WarrantiesModule } from "./warranties/warranties.module";
 import { DeliveriesModule } from "./deliveries/deliveries.module";
 import { PayrollDeductionsModule } from "./payroll-deductions/payroll-deductions.module";
@@ -223,6 +224,7 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     OAuthModule,
     BudgetsModule,
     CalendarModule,
+    SavedFiltersModule,
     WarrantiesModule,
     DeliveriesModule,
     PayrollDeductionsModule,

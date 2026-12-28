@@ -381,13 +381,14 @@ export async function deleteAllUserData(
     [userId],
   );
 
-  // Custom reports, import mappings
+  // Custom reports, saved filters, import mappings
   await manager.query("DELETE FROM custom_reports WHERE user_id = $1", [
     userId,
   ]);
   await manager.query("DELETE FROM investment_reports WHERE user_id = $1", [
     userId,
   ]);
+  await manager.query("DELETE FROM saved_filters WHERE user_id = $1", [userId]);
   await manager.query("DELETE FROM import_column_mappings WHERE user_id = $1", [
     userId,
   ]);

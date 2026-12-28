@@ -1,4 +1,8 @@
 import { EntityManager } from "typeorm";
+import {
+  isSavedFilterIdKey,
+  savedFilterIdLists,
+} from "../saved-filters/saved-filter-ids";
 import { RULE_CONDITION_FIELDS } from "../transaction-rules/rule-condition.types";
 
 /**
@@ -21,6 +25,7 @@ export const PAYEE_JSON_REFERENCES = [
   "transaction_rules.condition",
   "transaction_rules.actions",
   "custom_reports.filters",
+  "saved_filters.filters",
 ] as const;
 
 /** Rule action type -> where its payee ids sit (`parts[]` is each split part). */
@@ -134,16 +139,45 @@ export function repointReportFilters(
   return next;
 }
 
+/**
+ * `saved_filters.filters`: a page's URL parameters. Every parameter naming ids
+ * is read, not `payeeIds` alone, so a page that names its payees otherwise is
+ * covered; an id is unique, so no other record's can match. A list of hidden
+ * payees (`excludePayeeIds`) loses the merged one, as a report's does.
+ */
+export function repointSavedFilterParams(
+  filters: unknown,
+  from: string,
+  to: string,
+): unknown {
+  const params = savedFilterIdLists(filters);
+  if (!isRecord(params)) return params;
+  return Object.fromEntries(
+    Object.entries(params).map(([key, value]) => {
+      if (!isSavedFilterIdKey(key)) return [key, value];
+      return [
+        key,
+        key.startsWith("exclude") ? drop(value, from) : swap(value, from, to),
+      ];
+    }),
+  );
+}
+
+/**
+ * What a merge repoints that acts or reports by itself, for the confirmation
+ * text. Saved filters are repointed too and left out: one acts on nothing, it
+ * only sets what a page shows when a person picks it.
+ */
 export interface PayeeJsonMoves {
   rules: number;
   reports: number;
 }
 
 /**
- * Rewrite the source payee's id to the target's in every rule and custom
- * report of the user, inside the caller's transaction. A rule's revision is
- * bumped so an editor holding the old one cannot write the deleted id back.
- * The text match only picks candidates; the rewrite itself is structural.
+ * Rewrite the source payee's id to the target's in every rule, custom report
+ * and saved filter of the user, inside the caller's transaction. A rule's
+ * revision is bumped so an editor holding the old one cannot write the deleted
+ * id back. The text match only picks candidates; the rewrite is structural.
  */
 export async function repointPayeeJsonReferences(
   m: EntityManager,
@@ -179,6 +213,24 @@ export async function repointPayeeJsonReferences(
     await m.query(
       `UPDATE custom_reports SET filters = $1::jsonb WHERE id = $2 AND user_id = $3`,
       [JSON.stringify(repointReportFilters(r.filters, from, to)), r.id, userId],
+    );
+  }
+  // Locked: a rename takes the same row lock before it reads, so it cannot
+  // write back the filters it read before the merge.
+  const saved: { id: string; filters: unknown }[] = await m.query(
+    `SELECT id, filters FROM saved_filters
+     WHERE user_id = $1 AND filters::text LIKE $2
+     ORDER BY id FOR UPDATE`,
+    [userId, like],
+  );
+  for (const f of saved) {
+    await m.query(
+      `UPDATE saved_filters SET filters = $1::jsonb WHERE id = $2 AND user_id = $3`,
+      [
+        JSON.stringify(repointSavedFilterParams(f.filters, from, to)),
+        f.id,
+        userId,
+      ],
     );
   }
   return { rules: rules.length, reports: reports.length };

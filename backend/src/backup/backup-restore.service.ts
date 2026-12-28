@@ -39,6 +39,7 @@ import { preferredCurrency } from "../common/default-currency.util";
 import { getEffectiveTimezoneOfUser } from "../common/users-by-timezone.util";
 import { UserMaintenanceService } from "../common/jobs/user-maintenance.service";
 import { EncryptionService } from "../common/encryption/encryption.service";
+import { savedFilterRowIdLists } from "../saved-filters/saved-filter-ids";
 import { OidcReauthService } from "../auth/oidc/oidc-reauth.service";
 import { User } from "../users/entities/user.entity";
 import { tr } from "../i18n/translate";
@@ -1186,7 +1187,8 @@ export class BackupRestoreService {
       if (table === "currencies" || !Array.isArray(rows)) continue;
       result[table] = rows.map((row) =>
         remapRestoreRow(
-          row,
+          // A comma-joined list of ids is no id to the remap: split first.
+          table === "saved_filters" ? savedFilterRowIdLists(row) : row,
           remap,
           unresolved,
           randomUUID,

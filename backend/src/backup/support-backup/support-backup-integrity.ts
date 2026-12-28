@@ -3,6 +3,7 @@ import { withSharedSupportRefs } from "./support-backup-shared-refs";
 import { BUDGET_REFS } from "./support-backup-refs.budgets";
 import { DELIVERY_REFS } from "./support-backup-refs.deliveries";
 import * as categoryTax from "./support-backup-refs.category-tax";
+import { SAVED_FILTER_UNIQUE_MASKED_TEXT } from "./support-backup-saved-filters";
 
 /**
  * Referential-integrity scrub for trimmed exports. Account scoping and date
@@ -703,6 +704,7 @@ const UNIQUE_MASKED_TEXT: Record<string, UniqueTextKey[]> = {
     },
   ],
   ...categoryTax.UNIQUE_MASKED_TEXT,
+  ...SAVED_FILTER_UNIQUE_MASKED_TEXT,
 };
 
 /**

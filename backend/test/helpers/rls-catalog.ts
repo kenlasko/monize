@@ -302,6 +302,8 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   // so a production-shaped year is supplied.
   retirement_plan_years: { tax_year: 2026 },
   retirement_plan_limit_years: { tax_year: 2026 },
+  // saved_filters_surface_check: one of the pages that have saved filters.
+  saved_filters: { surface: "transactions" },
 };
 
 /**

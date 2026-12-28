@@ -439,6 +439,62 @@ describe("Support backup (integration)", () => {
     expect(new Set(names.map((r) => r.name)).size).toBe(2);
   });
 
+  it("carries saved filters without the person's words, and with no id that names nothing", async () => {
+    const userA = await createTestUserDirect(dataSource);
+    const userB = await createTestUserDirect(dataSource);
+    const payeeId = randomUUID();
+    const gone = randomUUID();
+    await dataSource.query(
+      `INSERT INTO payees (id, user_id, name) VALUES ($1, $2, 'Biedronka')`,
+      [payeeId, userA.id],
+    );
+    // "Visa" and "Amex" both mask to "****", on one page under a unique index.
+    await dataSource.query(
+      `INSERT INTO saved_filters (user_id, surface, name, filters)
+       VALUES ($1, 'transactions', 'Visa', $2::jsonb),
+              ($1, 'transactions', 'Amex', '{"search":"divorce lawyer"}'::jsonb)`,
+      [
+        userA.id,
+        JSON.stringify({
+          payeeIds: `${payeeId},${gone}`,
+          timePeriod: "THIS_MONTH",
+          search: "divorce lawyer",
+        }),
+      ],
+    );
+
+    const { buffer } = await withUserContext(userA.id, () =>
+      supportService.generate(userA.id, {
+        multiplier: 2.5,
+        password: PASSWORD,
+      }),
+    );
+    const result = await withUserContext(userB.id, () =>
+      backupService.restoreData(userB.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+      }),
+    );
+    expect(result.restored.savedFilters).toBe(2);
+
+    const [{ id: restoredPayee }] = await dataSource.query(
+      `SELECT id FROM payees WHERE user_id = $1`,
+      [userB.id],
+    );
+    const rows: Array<{ name: string; filters: Record<string, unknown> }> =
+      await dataSource.query(
+        `SELECT name, filters FROM saved_filters WHERE user_id = $1`,
+        [userB.id],
+      );
+    expect(rows.map((row) => row.name).join()).not.toMatch(/Visa|Amex/);
+    expect(rows.map((row) => row.filters)).toEqual(
+      expect.arrayContaining([
+        { payeeIds: [restoredPayee], timePeriod: "THIS_MONTH" },
+        {},
+      ]),
+    );
+  });
+
   it("dedupes every masked text column carried by a UNIQUE index", async () => {
     const exported = new Set(backupService.getBackedUpTableNames());
     const indexes: Array<{ table: string; def: string }> =

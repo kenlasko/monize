@@ -9,6 +9,7 @@ import {
   repointRuleActions,
   repointRuleCondition,
   repointReportFilters,
+  repointSavedFilterParams,
 } from "./payee-json-references";
 import { reassignPayeeReferences } from "./payee-references";
 
@@ -169,6 +170,44 @@ describe("repointing", () => {
   });
 });
 
+describe("repointing a saved filter", () => {
+  it("rewrites a list, a joined list and a single id, without repeats", () => {
+    expect(
+      repointSavedFilterParams(
+        { payeeIds: [A, OTHER], search: "tea, milk", timePeriod: "ALL" },
+        A,
+        B,
+      ),
+    ).toEqual({
+      payeeIds: [B, OTHER],
+      search: "tea, milk",
+      timePeriod: "ALL",
+    });
+    expect(
+      repointSavedFilterParams({ payeeIds: `${OTHER},${A},${B}` }, A, B),
+    ).toEqual({ payeeIds: [OTHER, B] });
+    expect(repointSavedFilterParams({ payeeId: A }, A, B)).toEqual({
+      payeeId: B,
+    });
+  });
+
+  it("drops the merged payee from the hidden ones instead of hiding the target", () => {
+    expect(
+      repointSavedFilterParams({ excludePayeeIds: `${A},${OTHER}` }, A, B),
+    ).toEqual({ excludePayeeIds: [OTHER] });
+    expect(
+      repointSavedFilterParams({ excludePayeeIds: [A, OTHER] }, A, B),
+    ).toEqual({ excludePayeeIds: [OTHER] });
+  });
+
+  it("leaves the person's own text alone, even one that is the id", () => {
+    expect(repointSavedFilterParams({ search: A }, A, B)).toEqual({
+      search: A,
+    });
+    expect(repointSavedFilterParams(null, A, B)).toBeNull();
+  });
+});
+
 describe("merge repoints rules", () => {
   const rule = {
     id: "r1",
@@ -182,6 +221,8 @@ describe("merge repoints rules", () => {
       query: jest.fn((sql: string, _params?: unknown[]) => {
         if (sql.includes("FROM transaction_rules")) return [rule];
         if (sql.includes("FROM custom_reports")) return [];
+        if (sql.includes("FROM saved_filters"))
+          return [{ id: "f1", filters: { payeeIds: A } }];
         return [[], 0];
       }),
     };
@@ -207,7 +248,12 @@ describe("merge repoints rules", () => {
       "u",
     ]);
     expect(write?.[0]).toContain("revision = revision + 1");
+    // Saved filters are moved and not counted.
     expect(result.json).toEqual({ rules: 1, reports: 0 });
+    const saved = m.query.mock.calls.find(([sql]) =>
+      sql.startsWith("UPDATE saved_filters"),
+    );
+    expect(saved?.[1]).toEqual([JSON.stringify({ payeeIds: B }), "f1", "u"]);
   });
 
   it("counts what a merge would repoint", async () => {

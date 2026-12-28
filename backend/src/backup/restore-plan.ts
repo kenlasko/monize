@@ -396,6 +396,7 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "investmentReports",
     scopeToUser: true,
   },
+  { table: "saved_filters", countKey: "savedFilters", scopeToUser: true },
   {
     table: "import_column_mappings",
     countKey: "importColumnMappings",

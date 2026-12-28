@@ -2417,6 +2417,9 @@ describe("UsersService", () => {
       expect(
         queries.some((q: string) => q.includes("DELETE FROM custom_reports")),
       ).toBe(true);
+      expect(
+        queries.some((q: string) => q.includes("DELETE FROM saved_filters")),
+      ).toBe(true);
       expect(queries.some((q: string) => q.includes("DELETE FROM tags"))).toBe(
         true,
       );
