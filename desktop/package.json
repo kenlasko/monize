@@ -37,7 +37,7 @@
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "electron": "45.7.0",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
@@ -46,7 +46,7 @@
     "prettier": "^3.10.3",
     "ts-jest": "^29.4.15",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   },
   "overrides": {
     "minimatch@>=7": "^11.0.10",
