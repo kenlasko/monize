@@ -169,6 +169,7 @@ describe("moneyTradePositions", () => {
     transactions: ReturnType<typeof trade>[],
     details: [number, number][],
     overrides: Parameters<typeof transactionData>[0] = {},
+    rates: [number, number][] = [],
   ) =>
     moneyTradePositions({
       transactions: transactionData({ transactions, ...overrides }),
@@ -176,6 +177,7 @@ describe("moneyTradePositions", () => {
         mnyInvestmentDetail({ transaction, quantity }),
       ),
       accountKeyByHandle: identity.keyByHandle,
+      rateByHandle: new Map(rates),
     });
 
   it("replays the rows, whatever order the file stores them in", () => {
@@ -235,5 +237,17 @@ describe("moneyTradePositions", () => {
         actionCodes: "money99",
       }).get("acct-5|9"),
     ).toEqual({ quantity: 99, unreadRows: 0 });
+  });
+
+  it("counts such a CD in its security's currency, not the account's", () => {
+    // 1,350 CAD paid for a USD CD at 1.35 is 1,000 units of 1 USD.
+    expect(
+      positions(
+        [trade(1, 0, { amount: 1350 })],
+        [],
+        { format: "jet3", actionCodes: "money99" },
+        [[1, 1.35]],
+      ).get("acct-5|9"),
+    ).toEqual({ quantity: 1000, unreadRows: 0 });
   });
 });

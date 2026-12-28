@@ -658,7 +658,10 @@ Retry semantics     Pure functions of the file and the cut-off day.
 Crash semantics     None: nothing is written.
 Failure response    Never a refusal. The preview warns with mappedBalanceDiffers,
                     the report marks the line, and rows left out of a Money import
-                    keep the report from reading as an all-clear.
+                    keep the report from reading as an all-clear. An orphaned transfer
+                    side is not one of those rows: Money does not show it either. A
+                    difference caused by leaving out the account that paid for a trade
+                    is named by tradeCashAcrossExcludedAccount.
 Required tests      backend/src/import/mny/mny-verification-independence.spec.ts makes
                     act 8 and act 28 unknown again on the regression file and
                     requires the two differences of issue #3350, and requires every

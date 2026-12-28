@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# 件の分割行}} に親取引がなかったため、スキップしました。",
     "splitSumMismatch": "{count, plural, other {# 件の分割}} で内訳の合計が取引合計と一致しません。Money 側の合計をそのまま使用しました。",
     "transferAcrossExcludedAccount": "{count, plural, other {# 件の振替}} が除外した口座を指していたため、通常の取引としてインポートしました。",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# 件の投資取引}} の現金は、除外した口座を通じて動いていました。その現金は代わりに投資口座自体の現金に記録されたため、残高が Money と異なります。これを避けるには、もう一方の口座もインポートしてください。",
     "balanceMismatch": "{count, plural, other {# 件の口座}} の最終残高が Money ファイルと異なります。",
     "duplicateSecuritySymbol": "{count, plural, other {# 件の証券}} が他の証券とシンボルを共有していました。別々のまま保つため、後のものは名前を変更しました。",
     "generatedSecuritySymbol": "{count, plural, other {# 件の証券}} には Money 上でシンボルがないため、仮のシンボルを生成し、価格更新はオフのままにしました。",

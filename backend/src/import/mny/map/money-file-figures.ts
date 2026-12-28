@@ -3,6 +3,7 @@ import { InvestmentAction } from "../../../securities/entities/investment-transa
 import {
   FIAT_MONEY_DECIMALS,
   fromScaledUnits,
+  roundMoney,
   roundToDecimals,
   toScaledUnits,
 } from "../../../common/round.util";
@@ -33,9 +34,10 @@ import { indexTransfers } from "./map-transfers";
  * the trade rows, computed from the `TRN`, `LOT` and `TRN_INV` rows and nothing
  * the mapper computes. `money-file-figures.guard.spec.ts` holds the imports.
  *
- * Two things are shared, and so are not checked here: which rows Money posts at
- * all (`mny-model.ts`, facts about the file format) and what an `act` code does
- * to a share count (`mny-actions.ts`), for a security Money keeps no lots for.
+ * Three things are shared, and so are not checked here: which rows Money posts
+ * at all (`mny-model.ts`, facts about the file format), what an `act` code does
+ * to a share count (`mny-actions.ts`) for a security Money keeps no lots for,
+ * and the exchange rate of a CD bought by amount in another currency.
  */
 
 const QUANTITY_DECIMALS = 8;
@@ -201,13 +203,15 @@ export function openLotPositions(
 
 /**
  * The units a trade row moves. Money 97-99 buys a CD by amount, with no units;
- * it holds the principal as units of 1.
+ * it holds the principal as units of 1, and a unit is in the security's
+ * currency while the row's amount is in the account's.
  */
 function unitsOf(
   row: MnyTransaction,
   action: InvestmentAction,
   detail: MnyInvestmentDetail | undefined,
   format: MnyTransactionData["format"],
+  rate: number,
 ): number {
   const units = Math.abs(detail?.quantity ?? 0);
   const byAmount =
@@ -215,9 +219,13 @@ function unitsOf(
     action === InvestmentAction.BUY &&
     units === 0 &&
     !detail?.price;
-  return byAmount
-    ? Math.max(Math.abs(row.amount) - Math.abs(detail?.commission ?? 0), 0)
-    : units;
+  if (!byAmount) {
+    return units;
+  }
+  const principal =
+    roundMoney(Math.abs(row.amount) / rate) -
+    roundMoney(Math.abs(detail?.commission ?? 0) / rate);
+  return Math.max(roundMoney(principal), 0);
 }
 
 /**
@@ -233,8 +241,10 @@ export function moneyTradePositions(input: {
   readonly transactions: MnyTransactionData;
   readonly details: readonly MnyInvestmentDetail[];
   readonly accountKeyByHandle: ReadonlyMap<number, string>;
+  /** `htrn` -> security-to-account rate; a row with none is in one currency. */
+  readonly rateByHandle: ReadonlyMap<number, number>;
 }): Map<string, MoneyShareCount> {
-  const { transactions, details, accountKeyByHandle } = input;
+  const { transactions, details, accountKeyByHandle, rateByHandle } = input;
   const detailByHandle = new Map(
     details.map((detail) => [detail.transaction, detail]),
   );
@@ -269,7 +279,13 @@ export function moneyTradePositions(input: {
       applyActionToQuantity(
         held.get(key) ?? 0,
         action,
-        unitsOf(row, action, detail, transactions.format),
+        unitsOf(
+          row,
+          action,
+          detail,
+          transactions.format,
+          rateByHandle.get(row.handle as number) ?? 1,
+        ),
       ),
     );
   }

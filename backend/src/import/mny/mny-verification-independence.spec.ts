@@ -24,12 +24,18 @@ jest.mock("./model/mny-actions", () => {
   };
 });
 
-const parse = (name: MnyFixtureName) =>
+const parse = (name: MnyFixtureName, excluded?: number) =>
   new MnyParserService().parse({
     buffer: readMnyFixture(name),
     password: MNY_FIXTURES[name].password,
     userDefaultCurrency: "USD",
     asOf: "2099-12-31",
+    options: {
+      accounts:
+        excluded === undefined
+          ? []
+          : [{ handle: excluded, include: false, currencyOverride: null }],
+    },
   });
 
 afterEach(() => mockUnknownCodes.clear());
@@ -88,6 +94,41 @@ describe("an importer that does not know Money's codes 8 and 28 (v1.24.3)", () =
     const fund = differing.find(({ file }) => file !== null);
     expect((fund?.file ?? 0) - (fund?.imported ?? 0)).toBeCloseTo(2.54, 8);
     expect(parsed.investments.skipped).toBe(8);
+  });
+});
+
+describe("an account left out of the import", () => {
+  // Every account of the regression file left out in turn: a trade it paid for
+  // writes its cash in the investment account instead, which is a real
+  // difference from Money, and never one without a stated reason.
+  it("explains each cash account that then differs from Money", () => {
+    const all = parse("sampleMoneyPlusRegression").accounts.accounts;
+    const handles = all.flatMap(({ handle }) =>
+      handle === null ? [] : [handle],
+    );
+    let differing = 0;
+    for (const excluded of handles) {
+      const parsed = parse("sampleMoneyPlusRegression", excluded);
+      const explained = new Set(
+        parsed.warnings
+          .filter(({ code }) => code === "tradeCashAcrossExcludedAccount")
+          .map(({ row }) => row?.accountKey),
+      );
+      for (const { key, linkedKey } of parsed.accounts.accounts) {
+        if (
+          parsed.fileBalances?.get(key) === parsed.expectedBalances.get(key)
+        ) {
+          continue;
+        }
+        differing += 1;
+        expect([excluded, key, explained.has(linkedKey)]).toEqual([
+          excluded,
+          key,
+          true,
+        ]);
+      }
+    }
+    expect(differing).toBeGreaterThan(0);
   });
 });
 

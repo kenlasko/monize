@@ -597,6 +597,7 @@
     "orphanedSplit": "[XX-{count, plural, one {# split leg} other {# split legs}} had no parent transaction and were skipped.-XX]",
     "splitSumMismatch": "[XX-{count, plural, one {# split} other {# splits}} had legs that do not add up to the transaction total; Money's own totals were kept.-XX]",
     "transferAcrossExcludedAccount": "[XX-{count, plural, one {# transfer} other {# transfers}} pointed at an account you left out and were imported as ordinary transactions.-XX]",
+    "tradeCashAcrossExcludedAccount": "[XX-{count, plural, one {# investment transaction} other {# investment transactions}} moved cash through an account you left out. The cash was put in the investment account's own cash instead, so that balance differs from Money. Import the other account too to avoid this.-XX]",
     "balanceMismatch": "[XX-{count, plural, one {# account} other {# accounts}} ended with a balance that differs from the Money file.-XX]",
     "duplicateSecuritySymbol": "[XX-{count, plural, one {# security shares} other {# securities share}} a symbol with another; the later ones were renamed so they stay separate.-XX]",
     "generatedSecuritySymbol": "[XX-{count, plural, one {# security has} other {# securities have}} no symbol in Money, so a placeholder was generated and price updates left off.-XX]",

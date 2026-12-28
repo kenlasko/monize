@@ -38,9 +38,11 @@ import { resolveExchangeRates } from "./writers/write-prices";
 import {
   adoptCashLegTags,
   applyInvestmentCashSources,
+  excludedCashAccountWarnings,
   investmentWritesOwnCashRow,
   reconcileEmbeddedAccruedInterest,
   referencedTradeTags,
+  tradeRatesByHandle,
   tradesByHandle,
 } from "./map/investment-cash";
 import { billReferences, mapBills, selectedBills } from "./map/map-bills";
@@ -593,6 +595,8 @@ export class MnyParserService {
         transactions: tables.transactions,
         details: tables.investments.investmentDetails,
         accountKeyByHandle: accounts.keyByHandle,
+        // Before a funding row can replace a trade's rate with its own.
+        rateByHandle: tradeRatesByHandle(mappedInvestments),
       }),
       accounts,
       securities,
@@ -747,6 +751,11 @@ export class MnyParserService {
         ...investments.warnings,
         ...holdings.warnings,
         ...mappedBalanceWarnings(accounts, fileBalances, expectedBalances),
+        ...excludedCashAccountWarnings(
+          investments,
+          tables.transactions,
+          accounts.keyByHandle,
+        ),
         ...bills.warnings,
         ...loans.warnings,
         ...categories.warnings,

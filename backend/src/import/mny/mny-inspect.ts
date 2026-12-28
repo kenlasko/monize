@@ -40,6 +40,7 @@ import {
   applyInvestmentCashSources,
   referencedTradeTags,
   reconcileEmbeddedAccruedInterest,
+  tradeRatesByHandle,
   tradesByHandle,
 } from "./map/investment-cash";
 import { mapBills } from "./map/map-bills";
@@ -251,6 +252,7 @@ export function mappingSummary(tables: MnyTables): string[] {
       transactions: tables.transactions,
       details: tables.investments.investmentDetails,
       accountKeyByHandle: accounts.keyByHandle,
+      rateByHandle: tradeRatesByHandle(mappedInvestments),
     }),
     accounts,
     securities,

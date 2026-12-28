@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, one {# riga suddivisa non aveva} other {# righe suddivise non avevano}} una transazione principale e sono state saltate.",
     "splitSumMismatch": "{count, plural, one {# suddivisione aveva} other {# suddivisioni avevano}} righe la cui somma non corrisponde al totale; sono stati mantenuti i totali di Money.",
     "transferAcrossExcludedAccount": "{count, plural, one {# trasferimento puntava} other {# trasferimenti puntavano}} a un conto che hai escluso e sono stati importati come transazioni normali.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, one {# transazione di investimento ha spostato} other {# transazioni di investimento hanno spostato}} contanti attraverso un conto che hai escluso. I contanti sono stati registrati nella liquidità del conto di investimento, quindi quel saldo differisce da Money. Importa anche l'altro conto per evitarlo.",
     "balanceMismatch": "{count, plural, one {# conto ha} other {# conti hanno}} un saldo finale diverso da quello del file Money.",
     "duplicateSecuritySymbol": "{count, plural, one {# titolo condivide} other {# titoli condividono}} il simbolo con un altro; quelli successivi sono stati rinominati per restare distinti.",
     "generatedSecuritySymbol": "{count, plural, one {# titolo non ha} other {# titoli non hanno}} un simbolo in Money, quindi è stato generato un segnaposto e gli aggiornamenti dei prezzi restano disattivati.",

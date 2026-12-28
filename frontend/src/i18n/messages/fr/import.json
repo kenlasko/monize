@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, one {# ligne ventilée n'avait} other {# lignes ventilées n'avaient}} pas de transaction parente et ont été ignorées.",
     "splitSumMismatch": "{count, plural, one {# ventilation avait} other {# ventilations avaient}} des lignes dont la somme ne correspond pas au total ; les totaux de Money ont été conservés.",
     "transferAcrossExcludedAccount": "{count, plural, one {# virement pointait} other {# virements pointaient}} vers un compte que vous avez exclu et ont été importés comme transactions ordinaires.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, one {# transaction de placement a fait passer} other {# transactions de placement ont fait passer}} des espèces par un compte que vous avez exclu. Ces espèces ont été placées dans les liquidités du compte de placement, dont le solde diffère donc de celui de Money. Importez aussi l'autre compte pour l'éviter.",
     "balanceMismatch": "{count, plural, one {# compte présente} other {# comptes présentent}} un solde différent de celui du fichier Money.",
     "duplicateSecuritySymbol": "{count, plural, one {# titre partage} other {# titres partagent}} un symbole avec un autre ; les suivants ont été renommés pour rester distincts.",
     "generatedSecuritySymbol": "{count, plural, one {# titre n'a} other {# titres n'ont}} pas de symbole dans Money : un symbole provisoire a été créé et la mise à jour des cours laissée désactivée.",

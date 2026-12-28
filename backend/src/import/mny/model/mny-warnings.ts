@@ -46,6 +46,12 @@ export const MNY_WARNING_CODES = [
    * row imports as an ordinary transaction rather than half a transfer.
    */
   "transferAcrossExcludedAccount",
+  /**
+   * A trade whose cash Money moved through an account the user left out. The
+   * import puts that cash in the investment account's own cash, which then
+   * differs from Money's register; this names the reason (issue #3350).
+   */
+  "tradeCashAcrossExcludedAccount",
   /** The account's file-computed final balance and its imported balance differ. */
   "balanceMismatch",
   /**

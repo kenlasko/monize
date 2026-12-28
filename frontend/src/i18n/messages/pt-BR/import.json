@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, one {# linha dividida não tinha} other {# linhas divididas não tinham}} transação principal e foram ignoradas.",
     "splitSumMismatch": "{count, plural, one {# divisão tinha} other {# divisões tinham}} linhas que não somam o total da transação; os totais do Money foram mantidos.",
     "transferAcrossExcludedAccount": "{count, plural, one {# transferência apontava} other {# transferências apontavam}} para uma conta que você excluiu e foram importadas como transações comuns.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, one {# transação de investimento movimentou} other {# transações de investimento movimentaram}} dinheiro por uma conta que você excluiu. O dinheiro foi lançado no caixa da própria conta de investimento, por isso esse saldo difere do Money. Importe também a outra conta para evitar isso.",
     "balanceMismatch": "{count, plural, one {# conta terminou} other {# contas terminaram}} com saldo diferente do arquivo do Money.",
     "duplicateSecuritySymbol": "{count, plural, one {# título compartilha} other {# títulos compartilham}} o símbolo com outro; os posteriores foram renomeados para continuarem separados.",
     "generatedSecuritySymbol": "{count, plural, one {# título não tem} other {# títulos não têm}} símbolo no Money, então foi gerado um marcador e as atualizações de preço ficaram desativadas.",

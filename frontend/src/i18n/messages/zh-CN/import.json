@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# 条拆分明细}}没有对应的父交易，已跳过。",
     "splitSumMismatch": "{count, plural, other {# 笔拆分}}的明细金额与交易总额不符，已保留 Money 自身的金额。",
     "transferAcrossExcludedAccount": "{count, plural, other {# 笔转账}}指向被您排除的账户，已按普通交易导入。",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# 笔投资交易}}的现金经由被您排除的账户流动。这些现金改为记入投资账户自身的现金，因此该余额与 Money 不同。若要避免这种情况，请一并导入另一个账户。",
     "balanceMismatch": "{count, plural, other {# 个账户}}的最终余额与 Money 文件不一致。",
     "duplicateSecuritySymbol": "{count, plural, other {# 只证券}}与另一只共用代码；为保持区分，后出现的已重命名。",
     "generatedSecuritySymbol": "{count, plural, other {# 只证券}}在 Money 中没有代码，因此生成了占位代码，并保持价格更新为关闭。",

@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# bölme satırının}} üst işlemi yoktu ve atlandı.",
     "splitSumMismatch": "{count, plural, other {# bölmede}} satırlar işlem toplamını vermiyor; Money'nin kendi toplamları korundu.",
     "transferAcrossExcludedAccount": "{count, plural, other {# transfer}} dışarıda bıraktığınız bir hesabı gösteriyordu ve sıradan işlem olarak içe aktarıldı.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# yatırım işlemi}} nakdi dışarıda bıraktığınız bir hesap üzerinden hareket ettirdi. Nakit bunun yerine yatırım hesabının kendi nakdine kaydedildi, bu yüzden o bakiye Money'den farklıdır. Bunu önlemek için diğer hesabı da içe aktarın.",
     "balanceMismatch": "{count, plural, other {# hesap}} Money dosyasından farklı bir bakiyeyle sonuçlandı.",
     "duplicateSecuritySymbol": "{count, plural, other {# menkul kıymet}} sembolünü bir başkasıyla paylaşıyordu; ayrı kalsınlar diye sonrakiler yeniden adlandırıldı.",
     "generatedSecuritySymbol": "{count, plural, other {# menkul kıymetin}} Money'de sembolü yok; bu yüzden bir yer tutucu üretildi ve fiyat güncellemeleri kapalı bırakıldı.",

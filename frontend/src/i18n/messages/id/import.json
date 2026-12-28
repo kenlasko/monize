@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# baris pemecahan}} tidak memiliki transaksi induk dan dilewati.",
     "splitSumMismatch": "{count, plural, other {# pemecahan}} memiliki baris yang jumlahnya tidak sama dengan total transaksi; total dari Money dipertahankan.",
     "transferAcrossExcludedAccount": "{count, plural, other {# transfer}} menunjuk ke akun yang Anda kecualikan dan diimpor sebagai transaksi biasa.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# transaksi investasi}} memindahkan uang tunai melalui akun yang Anda kecualikan. Uang tunai itu dicatat di kas akun investasi itu sendiri, sehingga saldonya berbeda dari Money. Impor juga akun lainnya untuk menghindari hal ini.",
     "balanceMismatch": "{count, plural, other {# akun}} berakhir dengan saldo yang berbeda dari berkas Money.",
     "duplicateSecuritySymbol": "{count, plural, other {# efek}} berbagi simbol dengan efek lain; yang berikutnya diganti namanya agar tetap terpisah.",
     "generatedSecuritySymbol": "{count, plural, other {# efek}} tidak memiliki simbol di Money, jadi simbol sementara dibuat dan pembaruan harga dibiarkan mati.",

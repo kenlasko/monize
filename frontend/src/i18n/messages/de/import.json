@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, one {# Splitbuchung hatte} other {# Splitbuchungen hatten}} keine übergeordnete Transaktion und wurden übersprungen.",
     "splitSumMismatch": "Bei {count, plural, one {# Aufteilung} other {# Aufteilungen}} ergeben die Teilbeträge nicht die Gesamtsumme; die Summen von Money wurden beibehalten.",
     "transferAcrossExcludedAccount": "{count, plural, one {# Umbuchung verwies} other {# Umbuchungen verwiesen}} auf ein von Ihnen ausgeschlossenes Konto und wurden als normale Transaktionen importiert.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, one {# Investitionstransaktion bewegte} other {# Investitionstransaktionen bewegten}} Geld über ein von Ihnen ausgeschlossenes Konto. Das Geld wurde stattdessen im Bargeldbestand des Anlagekontos gebucht, daher weicht dieser Saldo von Money ab. Importieren Sie auch das andere Konto, um das zu vermeiden.",
     "balanceMismatch": "{count, plural, one {# Konto weicht} other {# Konten weichen}} im Endsaldo von der Money-Datei ab.",
     "duplicateSecuritySymbol": "{count, plural, one {# Wertpapier teilt} other {# Wertpapiere teilen}} sich ein Symbol mit einem anderen; die späteren wurden umbenannt, damit sie getrennt bleiben.",
     "generatedSecuritySymbol": "{count, plural, one {# Wertpapier hat} other {# Wertpapiere haben}} in Money kein Symbol, daher wurde ein Platzhalter erzeugt und Kursaktualisierungen deaktiviert.",

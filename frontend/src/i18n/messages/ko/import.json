@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {#개 분할 항목}}에 상위 거래가 없어 건너뛰었습니다.",
     "splitSumMismatch": "{count, plural, other {#건 분할}}에서 항목 합계가 거래 총액과 맞지 않아 Money의 합계를 그대로 유지했습니다.",
     "transferAcrossExcludedAccount": "{count, plural, other {#건 이체}}가 제외한 계정을 가리켜 일반 거래로 가져왔습니다.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {투자 거래 #건}}의 현금이 제외한 계정을 통해 이동했습니다. 해당 현금은 대신 투자 계정 자체의 현금에 기록되어 잔액이 Money와 다릅니다. 이를 방지하려면 다른 계정도 함께 가져오세요.",
     "balanceMismatch": "{count, plural, other {#개 계정}}의 최종 잔액이 Money 파일과 다릅니다.",
     "duplicateSecuritySymbol": "{count, plural, other {증권 #개}}가 다른 증권과 심볼을 공유했습니다. 서로 구분되도록 나중 것의 이름을 바꿨습니다.",
     "generatedSecuritySymbol": "{count, plural, other {증권 #개}}에 Money의 심볼이 없어 임시 심볼을 만들고 가격 업데이트는 꺼 두었습니다.",

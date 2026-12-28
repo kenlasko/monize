@@ -805,7 +805,8 @@ describe("mapTransactions", () => {
       );
 
       expect(result.transactions).toEqual([]);
-      expect(result.skipped).toBe(1);
+      // Named, but not counted as left out: Money does not show the row either.
+      expect(result.skipped).toBe(0);
       expect(result.warnings).toEqual([
         {
           code: "orphanedTransferSide",

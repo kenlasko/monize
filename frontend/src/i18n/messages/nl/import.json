@@ -597,6 +597,7 @@
     "orphanedSplit": "{count, plural, one {# splitsingsregel had} other {# splitsingsregels hadden}} geen bovenliggende transactie en zijn overgeslagen.",
     "splitSumMismatch": "Bij {count, plural, one {# splitsing} other {# splitsingen}} tellen de regels niet op tot het transactietotaal; de totalen van Money zijn behouden.",
     "transferAcrossExcludedAccount": "{count, plural, one {# overboeking wees} other {# overboekingen wezen}} naar een rekening die u hebt uitgesloten en zijn als gewone transacties geïmporteerd.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, one {# beleggingstransactie verplaatste} other {# beleggingstransacties verplaatsten}} geld via een rekening die u hebt uitgesloten. Het geld is in plaats daarvan in de eigen contanten van de beleggingsrekening geboekt, dus dat saldo wijkt af van Money. Importeer ook de andere rekening om dit te voorkomen.",
     "balanceMismatch": "{count, plural, one {# rekening eindigde} other {# rekeningen eindigden}} met een saldo dat afwijkt van het Money-bestand.",
     "duplicateSecuritySymbol": "{count, plural, one {# effect deelt} other {# effecten delen}} een symbool met een ander; de latere zijn hernoemd zodat ze gescheiden blijven.",
     "generatedSecuritySymbol": "{count, plural, one {# effect heeft} other {# effecten hebben}} geen symbool in Money, dus is er een tijdelijk symbool gemaakt en zijn koersupdates uit gelaten.",
