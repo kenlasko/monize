@@ -1796,7 +1796,8 @@ describe("mny writers (integration)", () => {
         | "money2008"
         | "sampleCdRedemption"
         | "money2000DeInvestments"
-        | "sampleMoneyPlusOptions",
+        | "sampleMoneyPlusOptions"
+        | "sampleMoneyPlusRegression",
       options?: Parameters<typeof importService.start>[1]["options"],
     ) {
       const staged = await withUserContext(userId, () =>

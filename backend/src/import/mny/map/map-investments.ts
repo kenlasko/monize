@@ -945,18 +945,25 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   let skipped = 0;
   const positionsMissingShares = new Set<string>();
   /**
-   * Notes the holding a skipped row belongs to when its `TRN_INV` row moved
-   * shares. The sign of an unknown `act` is unknown, so no figure is kept.
+   * Notes the holding a skipped row belongs to when the row moved shares: by
+   * its `TRN_INV` quantity, or as a purchase made by amount. The sign of an
+   * unknown `act` is unknown, so no figure is kept.
    */
   const noteSkippedShares = (row: MnyTransaction, accountKey: string) => {
-    const quantity = context.detailByHandle.get(row.handle as number)?.quantity;
-    const action = mapInvestmentAction(
-      row.action,
-      input.transactions.actionCodes,
-    );
+    const { format, actionCodes } = input.transactions;
+    const detail = context.detailByHandle.get(row.handle as number);
+    const quantity = detail
+      ? positiveOrNull(detail.quantity, QUANTITY_DECIMALS)
+      : null;
+    const price = detail ? positiveOrNull(detail.price, PRICE_DECIMALS) : null;
+    const action = mapInvestmentAction(row.action, actionCodes);
+    const movedShares =
+      action === null
+        ? quantity !== null
+        : (quantity !== null && SHARE_MOVING_ACTIONS.includes(action)) ||
+          isPurchaseByAmount(row, action, quantity, price, format);
     if (
-      quantity &&
-      (action === null || SHARE_MOVING_ACTIONS.includes(action)) &&
+      movedShares &&
       row.security !== null &&
       input.securities.byHandle.has(row.security) &&
       context.brokerageKeys.has(accountKey) &&

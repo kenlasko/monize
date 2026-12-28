@@ -1208,6 +1208,29 @@ describe("mapInvestments", () => {
         expect(missing({ action: MNY_ACTION.BUY })).toEqual([]);
       });
 
+      it("counts a Money 99 purchase by amount, which records no units", () => {
+        const result = mapInvestments(
+          input({
+            transactions: transactionData({
+              format: "jet3",
+              actionCodes: "money99",
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MONEY99_ACTION.BUY,
+                  amount: 500,
+                  date: null,
+                }),
+              ],
+            }),
+          }),
+        );
+
+        expect([...(result.positionsMissingShares ?? [])]).toEqual([
+          "acct-10|1",
+        ]);
+      });
+
       it("leaves out a security the import has no holding for", () => {
         expect(missing({ security: 99, date: null })).toEqual([]);
       });
