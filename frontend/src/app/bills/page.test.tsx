@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@/test/render';
+import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
 import BillsPage from './page';
 import { useDensityStore } from '@/store/densityStore';
 import { useViewModeStore } from '@/store/viewModeStore';
@@ -935,13 +935,37 @@ describe('BillsPage', () => {
   });
 
   describe('Error Handling', () => {
-    it('shows error toast when data loading fails', async () => {
+    it('says the load failed, with no zeros and no empty list, until Try Again works', async () => {
       const toast = await import('react-hot-toast');
-      mockGetAll.mockRejectedValue(new Error('Network error'));
+      mockGetAll.mockRejectedValueOnce(new Error('Network error'));
       render(<BillsPage />);
-      await waitFor(() => {
-        expect(toast.default.error).toHaveBeenCalledWith('Failed to load scheduled transactions');
+      const alert = await screen.findByRole('alert');
+      expect(within(alert).getByText('Failed to load bills and deposits')).toBeInTheDocument();
+      expect(screen.queryByTestId('summary-Active Bills')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('scheduled-transaction-list')).not.toBeInTheDocument();
+      // The panel says it; a toast beside it would say it twice.
+      expect(toast.default.error).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.click(within(alert).getByRole('button', { name: 'Try Again' }));
       });
+      expect(await screen.findByText('Rent')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('keeps the rows and says so in a toast when a refresh fails', async () => {
+      const toast = await import('react-hot-toast');
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByText('Rent')).toBeInTheDocument());
+      mockGetAll.mockRejectedValueOnce(new Error('Network error'));
+      await act(async () => {
+        notifyAiAction();
+      });
+      await waitFor(() =>
+        expect(toast.default.error).toHaveBeenCalledWith('Failed to load scheduled transactions'),
+      );
+      expect(screen.getByText('Rent')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 

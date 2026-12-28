@@ -12,6 +12,8 @@ Bills & Deposits manages your recurring financial obligations and expected incom
 
 The summary at the top counts your **Active Bills** and **Active Deposits**, the **Monthly Net** of all your active schedules converted to your home currency, and how many are **Due Now** (overdue or due today).
 
+If the page cannot load your schedules, it says so and offers **Try Again**. Your schedules are not affected.
+
 ---
 
 ## Creating a Scheduled Transaction

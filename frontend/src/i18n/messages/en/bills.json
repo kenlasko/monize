@@ -71,6 +71,11 @@
     },
     "more": "+{count} more"
   },
+  "loadError": {
+    "title": "Failed to load bills and deposits",
+    "description": "Your schedules have not changed. Check your connection, then try again.",
+    "retry": "Try Again"
+  },
   "toasts": {
     "notFound": "Scheduled payment not found",
     "loadFailed": "Failed to load scheduled transactions"
