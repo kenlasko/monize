@@ -8,6 +8,7 @@ import {
   toDate,
   toHandle,
   toInteger,
+  toNumber,
   toOptionalText,
 } from "../model/mny-values";
 import { MNY_TRANSACTION_FLAG } from "../model/mny-model";
@@ -60,6 +61,7 @@ const TRANSACTION_SPEC: RowSpec<MnyTransaction> = {
   // Money writes -1 for "no classification", which `toHandle` reads as null.
   classification1: { from: ["lHcls1", "hcls1"], as: toHandle },
   classification2: { from: ["lHcls2", "hcls2"], as: toHandle },
+  rateToBase: { from: "dRateToBase", as: toNumber },
 };
 
 const SPLIT_SPEC: RowSpec<MnyTransactionSplit> = {

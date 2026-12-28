@@ -23,6 +23,7 @@ import {
   currencyCodesByHandle,
   mapAccounts,
   mapCategories,
+  mnyFileCurrencies,
 } from "./map/map-reference";
 import { mapCategoryAttributes } from "./map/map-category-attributes";
 import { mapTransactions } from "./map/map-transactions";
@@ -226,6 +227,7 @@ export function mappingSummary(tables: MnyTables): string[] {
       tables.reference.exchangeRates,
       currencyCodesByHandle(tables.reference),
     ),
+    fileCurrencies: mnyFileCurrencies(tables.reference),
     categoryRoots: categoryRootHandles(tables.reference.categories),
   });
   const transactions = mapTransactions({

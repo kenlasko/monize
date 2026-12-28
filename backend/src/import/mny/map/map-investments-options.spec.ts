@@ -154,6 +154,7 @@ function map(
     securities: securities(grant),
     bills: [],
     exchangeRates: [],
+    fileCurrencies: { base: null, byAccountHandle: new Map() },
     categoryRoots: new Set(),
     transactions: transactionData({
       transactions,

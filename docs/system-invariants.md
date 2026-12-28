@@ -3843,9 +3843,11 @@ The transaction-derived writer (`upsertTransactionPrice` /
 `security_prices`, so a trade price stored in another currency is the same defect
 by another path. The Money import stored a foreign-quoted trade's price and total
 in the account's currency at rate 1 until the 2026-10 audit (A26-M24): `mapInvestments`
-now converts them into the security's currency with the file's own rate for that
-date (`resolveFxRate` over the file's `CRNC_EXCHG` rows) and carries the rate as
-`exchange_rate`. Where the file has no rate near the date, the market rate for
+now converts them into the security's currency with the rate Money recorded on the
+trade itself (`TRN.dRateToBase`, `recordedRate`; issue #3352), else the file's own
+rate for that date (`resolveFxRate` over the rates recorded on the same
+account's other trades and the file's `CRNC_EXCHG` rows), and
+carries the rate as `exchange_rate`. Where the file has no rate near the date, the market rate for
 that date is used (`MnyMarketRateService`: stored history, then the rate provider)
 with a `crossCurrencyTradeMarketRate` warning; with neither, the row is still
 stored in the account's currency at rate 1, with a `crossCurrencyTradeUnconverted`

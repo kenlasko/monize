@@ -41,6 +41,7 @@ describe("readMnyTables", () => {
       "CRNC_EXCHG.historical",
       "ACCT.watch",
       "TRN.billSeries",
+      "TRN.rateToBase",
       ...OPTION_TERMS,
       "TRN_INV.interest",
     ],
@@ -49,6 +50,7 @@ describe("readMnyTables", () => {
       "CRNC_EXCHG.historical",
       "ACCT.watch",
       "TRN.billSeries",
+      "TRN.rateToBase",
       ...OPTION_TERMS,
       "TRN_INV.interest",
     ],
@@ -57,17 +59,29 @@ describe("readMnyTables", () => {
       "CRNC.hidden",
       "CRNC_EXCHG.historical",
       "TRN.billSeries",
+      "TRN.rateToBase",
       ...OPTION_TERMS,
     ],
     money2000DeInvestments: [
       "CRNC.hidden",
       "CRNC_EXCHG.historical",
       "TRN.billSeries",
+      "TRN.rateToBase",
       ...OPTION_TERMS,
     ],
     // Money 2001 predates both the hidden-currency flag and bill series.
-    money2001: ["CRNC.hidden", "TRN.billSeries", ...OPTION_TERMS],
-    money2001Pwd: ["CRNC.hidden", "TRN.billSeries", ...OPTION_TERMS],
+    money2001: [
+      "CRNC.hidden",
+      "TRN.billSeries",
+      "TRN.rateToBase",
+      ...OPTION_TERMS,
+    ],
+    money2001Pwd: [
+      "CRNC.hidden",
+      "TRN.billSeries",
+      "TRN.rateToBase",
+      ...OPTION_TERMS,
+    ],
     // Money 2002 gained TRN.hbillHead; CRNC.fHidden is Money Plus only.
     money2002: ["CRNC.hidden", ...OPTION_TERMS],
     money2008: [],
@@ -229,6 +243,7 @@ describe("transaction data", () => {
       billSeries: null,
       classification1: null,
       classification2: null,
+      rateToBase: 0,
     });
   });
 });

@@ -1,5 +1,5 @@
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
-import { sumMoney } from "../../common/round.util";
+import { roundToDecimals, sumMoney } from "../../common/round.util";
 import { readMnyFixture } from "./__fixtures__/mny-fixtures";
 import {
   readMoneyInvestments,
@@ -144,11 +144,12 @@ describe("the Money Plus regression file against Money's own reports", () => {
   });
 
   // Money pays a CD's interest as its own split leg and a bond sale's inside
-  // the one cash row, and both arrive once (issue #1238).
+  // the one cash row, and both arrive once (issue #1238). The CD is quoted in
+  // BRL and pays USD at 5: 118.14 and 4.56 USD, 215.41 and 5.61 USD.
   it.each([
     ["BND-02", usd1, 98.97, 8.72, 107.69],
-    ["CD-08", "TESTE Banco USD 1", 118.14, 4.56, 122.7],
-    ["CD-09", "TESTE Banco USD 1", 215.41, 5.61, 221.02],
+    ["CD-08", "TESTE Banco USD 1", 590.7, 22.8, 122.7],
+    ["CD-09", "TESTE Banco USD 1", 1077.05, 28.05, 221.02],
   ])("pays %s into %s once", (memo, account, proceeds, interest, paid) => {
     const trade = parsed.investments.transactions.find(
       (entry) =>
@@ -197,6 +198,119 @@ describe("the Money Plus regression file against Money's own reports", () => {
       ),
     ).toEqual([]);
     expect(parsed.investments.skipped).toBe(0);
+  });
+
+  // BRL securities held in a USD account. Money's report is in BRL, so for
+  // these rows it states the security-currency figures outright (issue #3352).
+  describe("trades of a security quoted in another currency than its account", () => {
+    const foreign = parsed.investments.transactions.filter(
+      (trade) =>
+        trade.handle !== null &&
+        trade.currencyCode === "USD" &&
+        securities.get(trade.securityHandle)?.currencyCode === "BRL" &&
+        (trade.price !== null || trade.totalAmount > 0),
+    );
+    const reportedFor = (trade: (typeof foreign)[number]) =>
+      reported.filter(
+        (row) =>
+          row.date === trade.transactionDate &&
+          row.security === securities.get(trade.securityHandle)?.name,
+      );
+
+    it("imports each at Money's own rate, total and commission", () => {
+      const pairs = foreign.map((trade) => {
+        const [row, ...others] = reportedFor(trade);
+        expect(others).toEqual([]);
+        // An added share stores its price and no total.
+        const total =
+          trade.action === InvestmentAction.ADD_SHARES
+            ? (trade.price as number) * (trade.quantity as number)
+            : trade.totalAmount;
+        // An other expense is one fee line of its whole amount.
+        const commission =
+          trade.action === InvestmentAction.MISC_EXPENSE
+            ? row.total
+            : row.commission;
+        return {
+          imported: [trade.description, total, trade.commission],
+          money: [row.memo, row.total, commission],
+        };
+      });
+
+      expect(foreign.map((trade) => trade.exchangeRate)).toEqual(
+        Array.from({ length: 20 }, () => 0.2),
+      );
+      expect(pairs.map(({ imported }) => imported)).toEqual(
+        pairs.map(({ money }) => money),
+      );
+    });
+
+    it("imports each at Money's own price", () => {
+      // What Money's report would show for the imported price: see `price` in
+      // `MoneyInvestmentRow`.
+      const shown = foreign.map((trade) => {
+        if (trade.price === null) return [trade.description, null];
+        const name = securities.get(trade.securityHandle)?.name ?? "";
+        const quoted = trade.price * (name.includes("BOND") ? 100 : 1);
+        const inAccount = roundToDecimals(quoted * trade.exchangeRate, 2);
+        return [
+          trade.description,
+          roundToDecimals(inAccount / trade.exchangeRate, 2),
+        ];
+      });
+
+      expect(shown.filter(([, price]) => price !== null)).toHaveLength(17);
+      expect(shown).toEqual(
+        foreign.map((trade) => {
+          const [row] = reportedFor(trade);
+          return [row.memo, row.price];
+        }),
+      );
+    });
+
+    // Units times price is not Money's total on the first two, so a price
+    // worked out from the total would be 4.874232 and 0.503247.
+    it.each([
+      ["TST_CD_USD", "2024-04-26", 5, 1077.05],
+      ["TST_BOND_USD_SHORT", "2024-05-09", 0.5, 3.25],
+      ["TST_IDX-OPTION_USD", "2024-05-27", 11.615, 4646],
+    ])(
+      "keeps the price of %s on %s beside its total",
+      (name, date, price, totalAmount) => {
+        expect(
+          foreign.find(
+            (trade) =>
+              trade.transactionDate === date &&
+              securities.get(trade.securityHandle)?.name === name,
+          ),
+        ).toMatchObject({ price, totalAmount });
+      },
+    );
+
+    it.each([
+      ["CD-01", 10095, 5, 26.55, 50501.55, -10100.31],
+      ["STK-10", 116, 50, 0, 5800, 1160],
+    ])(
+      "keeps %s's BRL price and total and its USD cash",
+      (memo, quantity, price, commission, totalAmount, cashAmount) => {
+        expect(
+          foreign.find((trade) => trade.description === memo),
+        ).toMatchObject({
+          quantity,
+          price,
+          commission,
+          totalAmount,
+          cashAmount,
+          securityCurrencyCode: "BRL",
+        });
+      },
+    );
+
+    // CD-02 to CD-05 and an exercise's option side record no rate of their own
+    // and take the one Money recorded on the nearest trade before them.
+    it("needs no market rate", () => {
+      expect(parsed.investments.rateGaps).toEqual([]);
+    });
   });
 
   // Mid-term gains: act 25 pays cash, act 28 buys shares and moves none.

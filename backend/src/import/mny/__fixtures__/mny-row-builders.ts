@@ -176,6 +176,7 @@ export function mnyTransaction(
     billSeries: null,
     classification1: null,
     classification2: null,
+    rateToBase: 0,
     ...overrides,
   };
 }

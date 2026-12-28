@@ -69,7 +69,7 @@ describe("summarise", () => {
     expect(lines).toContain("  bills:           0");
     expect(lines).toContain("  missing tables:  none");
     expect(lines).toContain(
-      "  defaulted fields: CRNC.hidden, TRN.billSeries, SEC.strikePrice, SEC.call, SEC.expirationDate",
+      "  defaulted fields: CRNC.hidden, TRN.billSeries, TRN.rateToBase, SEC.strikePrice, SEC.call, SEC.expirationDate",
     );
   });
 

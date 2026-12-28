@@ -162,7 +162,8 @@ export const MONEY99_CASH_ONLY_ACTIONS: ReadonlySet<number> = new Set([
  * `<table>.<field>` (`missingFields`), absent from every Money 99 file seen.
  * The reader's default is what those versions mean by leaving them out:
  * nothing is hidden, watched or a historical rate, a bill series is read from
- * `TRN` templates (`template-bills.ts`), and accrued interest is not recorded.
+ * `TRN` templates (`template-bills.ts`), and neither accrued interest nor a
+ * row's own exchange rate is recorded.
  * Reporting them would tell the user about something they cannot change, so a
  * Money 99 file does not.
  */
@@ -171,13 +172,14 @@ export const MONEY99_ABSENT_FIELDS: ReadonlySet<string> = new Set([
   "CRNC_EXCHG.historical",
   "ACCT.watch",
   "TRN.billSeries",
+  "TRN.rateToBase",
   "TRN_INV.interest",
 ]);
 
 /**
  * The same, measured on the Money 2000 / 2001 MSISAM files that predate
- * `BILL`: the German Money 2000 file lacks all three, the `money2001` fixture
- * the first and the last. Those files do write `ACCT.fWatch` and
+ * `BILL`: the German Money 2000 file lacks all four, the `money2001` fixture
+ * all but `CRNC_EXCHG.historical`. Those files do write `ACCT.fWatch` and
  * `TRN_INV.amtInt`, so a file of these versions missing either is still
  * reported.
  */
@@ -185,6 +187,7 @@ export const MONEY2000_ABSENT_FIELDS: ReadonlySet<string> = new Set([
   "CRNC.hidden",
   "CRNC_EXCHG.historical",
   "TRN.billSeries",
+  "TRN.rateToBase",
 ]);
 
 /** Employee stock option events. They move no cash and no shares. */

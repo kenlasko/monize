@@ -71,6 +71,7 @@ describe("versionNeverWrote", () => {
       "SEC.expirationDate",
       "SEC.strikePrice",
       "TRN.billSeries",
+      "TRN.rateToBase",
     ]);
     expect([...money2002].sort()).toEqual([
       "SEC.call",
@@ -465,6 +466,7 @@ describe("MnyParserService", () => {
       expect(parsed.missingFields).toEqual([
         "CRNC.hidden",
         "TRN.billSeries",
+        "TRN.rateToBase",
         "SEC.strikePrice",
         "SEC.call",
         "SEC.expirationDate",

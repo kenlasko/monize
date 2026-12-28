@@ -23,6 +23,7 @@ import {
   mapAccounts,
   mapCategories,
   mapPayees,
+  mnyFileCurrencies,
 } from "./map/map-reference";
 import { mapTransactions } from "./map/map-transactions";
 import { mapClassificationTags } from "./map/map-classifications";
@@ -572,6 +573,7 @@ export class MnyParserService {
         currencyByHandle,
       ),
       marketRates: input.marketRates,
+      fileCurrencies: mnyFileCurrencies(tables.reference),
       categoryRoots: categoryRootHandles(tables.reference.categories),
     });
     const transactions = mapTransactions({

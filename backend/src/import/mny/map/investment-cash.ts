@@ -136,7 +136,9 @@ export function tradesByHandle(
       accountKey: transaction.accountKey,
       action: transaction.action,
       cashAmount: transaction.cashAmount,
-      accruedInterest: transaction.accruedInterest,
+      // Compared with Money's own legs, which are in the account's currency.
+      accruedInterest:
+        transaction.cashAccruedInterest ?? transaction.accruedInterest,
       status: transaction.status,
     });
   }
