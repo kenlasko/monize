@@ -29,6 +29,7 @@ import { Card, CARD_CLASS } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyFigure } from '@/components/ui/MoneyFigure';
 import { BillsOutlook } from '@/components/scheduled-transactions/variants/BillsOutlook';
+import { DueBills } from '@/components/scheduled-transactions/DueBills';
 import { useBillsOutlook } from '@/components/scheduled-transactions/useBillsOutlook';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { categoriesApi } from '@/lib/categories';
@@ -763,6 +764,14 @@ function BillsContent() {
           </div>
         ) : (
           <>
+            {/* What needs paying now, before anything else */}
+            <DueBills
+              scheduledTransactions={scheduledTransactions}
+              accounts={accounts}
+              today={financialToday}
+              onPost={handlePost}
+            />
+
             {/* Summary Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-6">
               <SummaryCard label={t('page.summaryActiveBills')} value={summary.totalBills} icon={SummaryIcons.clipboard} />

@@ -39,6 +39,7 @@
       "loanUnknown": "[XX-This payment's principal and interest cannot be worked out. {reason}-XX]",
       "loanPayment": "[XX-This payment: {amount}-XX]"
     },
+    "actionsFor": "[XX-Actions for {name}-XX]",
     "autoPostBadge": "[XX-On-XX]",
     "autoPostNextOnBadge": "[XX-Next on-XX]",
     "autoPostNextOffBadge": "[XX-Next off-XX]",

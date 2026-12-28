@@ -39,6 +39,7 @@
       "loanUnknown": "This payment's principal and interest cannot be worked out. {reason}",
       "loanPayment": "This payment: {amount}"
     },
+    "actionsFor": "Actions for {name}",
     "autoPostBadge": "On",
     "autoPostNextOnBadge": "Next on",
     "autoPostNextOffBadge": "Next off",

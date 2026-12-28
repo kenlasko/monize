@@ -129,8 +129,9 @@ export function ScheduledTransactionListHead({
             </th>
           );
         })}
-        <th className={`${headerPadding} ${HEADER_TEXT} text-right hidden min-[480px]:table-cell sticky right-0 bg-gray-50 dark:bg-gray-800`}>
-          {t('list.columns.actions')}
+        <th className={`${headerPadding} ${HEADER_TEXT} text-right sticky right-0 bg-gray-50 dark:bg-gray-800`}>
+          {/* Below 480px the column is one button wide; its name is only read. */}
+          <span className="max-[479px]:sr-only">{t('list.columns.actions')}</span>
         </th>
       </tr>
     </thead>

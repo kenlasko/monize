@@ -276,6 +276,15 @@ vi.mock('@/components/bills/CashFlowForecastChart', () => ({
   CashFlowForecastChart: () => <div data-testid="cash-flow-chart">CashFlowForecastChart</div>,
 }));
 
+// The due list names bills the list names too; what it draws is DueBills.test.tsx.
+vi.mock('@/components/scheduled-transactions/DueBills', () => ({
+  DueBills: ({ scheduledTransactions, today, onPost }: any) => (
+    <div data-testid="due-bills" data-today={today} data-ids={scheduledTransactions.map((t: any) => t.id).join(' ')}>
+      <button data-testid="due-bills-post" onClick={() => onPost(scheduledTransactions[0])}>Post due</button>
+    </div>
+  ),
+}));
+
 vi.mock('@/components/scheduled-transactions/ScheduledTransactionForm', () => ({
   ScheduledTransactionForm: () => <div data-testid="scheduled-transaction-form">Form</div>,
 }));
@@ -943,6 +952,7 @@ describe('BillsPage', () => {
       expect(within(alert).getByText('Failed to load bills and deposits')).toBeInTheDocument();
       expect(screen.queryByTestId('summary-Active Bills')).not.toBeInTheDocument();
       expect(screen.queryByTestId('scheduled-transaction-list')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('due-bills')).not.toBeInTheDocument();
       // The panel says it; a toast beside it would say it twice.
       expect(toast.default.error).not.toHaveBeenCalled();
 
@@ -1088,6 +1098,21 @@ describe('BillsPage', () => {
   });
 
   describe('Post Transaction', () => {
+    it('opens on what is due, whatever the filters say, and posts from it', async () => {
+      render(<BillsPage />);
+      const due = await screen.findByTestId('due-bills');
+      for (const id of ['summary-Active Bills', 'cash-flow-chart', 'scheduled-transaction-list']) {
+        expect(due.compareDocumentPosition(screen.getByTestId(id)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+
+      fireEvent.click(screen.getByText(/Deposits \(/));
+      await waitFor(() => expect(screen.queryByText('Rent')).not.toBeInTheDocument());
+      expect(due).toHaveAttribute('data-ids', mockScheduledTransactions.map((st) => st.id).join(' '));
+
+      fireEvent.click(screen.getByTestId('due-bills-post'));
+      expect(await screen.findByTestId('post-dialog')).toBeInTheDocument();
+    });
+
     it('opens post dialog when post button is clicked', async () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());

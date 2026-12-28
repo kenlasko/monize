@@ -97,6 +97,14 @@
     "exportTitle": "Export bills and deposits to CSV",
     "exported": "{count, plural, one {Exported # schedule} other {Exported # schedules}}"
   },
+  "due": {
+    "title": "Overdue and Due Soon",
+    "post": "Post",
+    "postNamed": "Post {name}",
+    "auto": "Posts automatically",
+    "showMore": "Show {count} more",
+    "showFewer": "Show fewer"
+  },
   "outlook": {
     "title": "Next fourteen days",
     "stripLabel": "Scheduled bills and deposits over the next fourteen days: money in above the line, money out below it",

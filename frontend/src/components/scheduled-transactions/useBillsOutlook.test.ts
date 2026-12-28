@@ -11,7 +11,7 @@ const makeScheduled = (overrides: Partial<ScheduledTransaction> = {}) =>
     amount: -500,
     currencyCode: 'CAD',
     frequency: 'MONTHLY',
-    nextDueDate: '2026-11-25',
+    nextDueDate: '2026-12-05',
     isActive: true,
     isTransfer: false,
     transferAccountId: null,
@@ -50,5 +50,17 @@ describe('useBillsOutlook', () => {
     const st = makeScheduled({ name: 'Rent' });
     const { result } = renderHook(() => useBillsOutlook([st], [], '2026-11-23'));
     expect(result.current.next?.account).toBe('Brokerage');
+  });
+
+  it('leaves an occurrence the due list already shows out of the next-up block, not out of the strip', () => {
+    const due = makeScheduled({ nextDueDate: '2026-11-29' });
+    const { result, rerender } = renderHook(({ today }) => useBillsOutlook([due], accounts, today), {
+      initialProps: { today: '2026-11-23' },
+    });
+    expect(result.current.next).toBeNull();
+    expect(result.current.strip.days.flatMap((day) => day.items)).toHaveLength(1);
+
+    rerender({ today: '2026-11-22' });
+    expect(result.current.next?.name).toBe('Buy index fund');
   });
 });

@@ -34,6 +34,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ScheduledSplitTooltip } from '@/components/scheduled-transactions/ScheduledSplitTooltip';
 import {
   buildScheduledActions,
+  RowActionsButton,
   runScheduledAction,
   scheduledConfirmConfig,
   ScheduledEmptyState,
@@ -485,6 +486,8 @@ interface ScheduledTransactionRowProps {
   onOpenConfirm: (action: 'post' | 'skip' | 'delete', transaction: ScheduledTransaction) => void;
   onEdit?: (transaction: ScheduledTransaction) => void;
   onEditOccurrence?: (transaction: ScheduledTransaction) => void;
+  /** Opens the row's action sheet, the one a long press opens. */
+  onOpenActions: (transaction: ScheduledTransaction) => void;
   categoryColorMap?: Map<string, string | null>;
   /** "Parent: Child" per category id (`buildCategoryLabelMap`), the whole path the chip names. */
   categoryLabelMap?: Map<string, string>;
@@ -505,9 +508,9 @@ interface ScheduledTransactionRowProps {
    * Category and Auto `hidden md:table-cell` -- so the card is how they get
    * back on screen; Name / Payee and Amount are the two a phone already shows.
    *
-   * ONE column is left out: **Actions**, because the long-press (and
-   * right-click) sheet these same row handlers open already carries all five of
-   * its verbs. Nothing else is dropped -- everything hanging under a cell rides
+   * ONE column is left out: **Actions**. Its five verbs are in the sheet that a
+   * long press, a right-click and the card's own "More actions" button open.
+   * Nothing else is dropped -- everything hanging under a cell rides
    * along: the payee sub-line, the struck-through original date of a moved
    * occurrence, the occurrences-remaining count, the "N modified" chip, the
    * struck-through base beside an overridden amount and the foreign-currency
@@ -519,13 +522,10 @@ interface ScheduledTransactionRowProps {
    * The three lines are: Name (with the payee sub-line and the due-status chip)
    * and Amount; Schedule and Account; Category and Auto.
    *
-   * The two breakpoints are not the same one. The tier row's Actions cell is
-   * `min-[480px]` and `wrapped` covers everything below 640px, so between 480px
-   * and 639px at Normal density the actions move from inline buttons to that
-   * sheet -- and stop being tab-reachable there. It is the price of the card,
-   * paid for the four columns above; the register, accounts, payees and
-   * securities lists make the same trade at the same two widths, and Compact
-   * density is the way back to inline actions.
+   * The two breakpoints are not the same one. The tier row draws its actions
+   * inline from 480px and `wrapped` covers everything below 640px, so between
+   * the two at Normal density they move to that sheet, which the button keeps
+   * in sight and in the tab order.
    */
   wrapped?: boolean;
 }
@@ -551,6 +551,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
   accountIcon,
   isHighlighted,
   wrapped = false,
+  onOpenActions,
 }: ScheduledTransactionRowProps) {
   const rowRef = useScrollIntoViewWhen<HTMLTableRowElement>(!!isHighlighted);
   const t = useTranslations('scheduledTransactions');
@@ -583,9 +584,8 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
   // set of facts -- the amount, the schedule details, the category chip and the
   // auto-post marker are the same components the tier renders, so the two cannot
   // disagree about what an occurrence costs, when it falls due or what an absent
-  // category looks like. Nothing in the card is interactive (the row's handlers
-  // own the click and the long press, and the tier's only control, the Actions
-  // cell, is the column the card drops), so nothing here needs `stopPropagation`.
+  // category looks like. The row's handlers own the click and the long press;
+  // the one control inside, the actions button, stops its own click.
   if (wrapped) {
     return (
       <tr
@@ -707,7 +707,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
                   of -- the job the column header used to do. The caption sits on
                   the slot rather than the dash branch, so the line keeps its
                   shape row to row. */}
-              <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3">
+              <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-x-3">
                 <div className="min-w-0">
                   <CellLabel>{t('list.columns.category')}</CellLabel>
                   <ScheduledCategoryMarker
@@ -724,6 +724,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
                   <CellLabel>{t('list.columns.auto')}</CellLabel>
                   <ScheduledAutoMarker transaction={transaction} badgePadding={badgePadding} />
                 </div>
+                <RowActionsButton transaction={transaction} onOpen={onOpenActions} />
               </div>
             </div>
           </div>
@@ -824,10 +825,16 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
       </td>
 
       {/* Actions */}
-      <td className={`${cellPadding} whitespace-nowrap text-right hidden min-[480px]:table-cell sticky right-0 ${rowBackground} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`} onClick={(e) => e.stopPropagation()}>
+      <td className={`${cellPadding} whitespace-nowrap text-right sticky right-0 ${rowBackground} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`} onClick={(e) => e.stopPropagation()}>
         {/* Icon-only from `compact` up: five verbs as text labels would widen
-            the cell past the data it sits beside. Dense still tightens them. */}
-        <RowActions actions={actions} density={density === 'dense' ? 'dense' : 'compact'} />
+            the cell past the data it sits beside. Dense still tightens them.
+            Below 480px there is no room for five, so one button opens the sheet. */}
+        <div className="hidden min-[480px]:block">
+          <RowActions actions={actions} density={density === 'dense' ? 'dense' : 'compact'} />
+        </div>
+        <div className="min-[480px]:hidden">
+          <RowActionsButton transaction={transaction} onOpen={onOpenActions} />
+        </div>
       </td>
     </tr>
   );
@@ -965,6 +972,7 @@ export function ScheduledTransactionList({
               accountIcon={accountIcon}
               isHighlighted={!!highlightId && transaction.id === highlightId}
               wrapped={wrapped}
+              onOpenActions={setContextTransaction}
             />
           ))}
         </tbody>

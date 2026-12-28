@@ -9,16 +9,28 @@ import {
 } from '@/lib/scheduled-effective-amount';
 import { occurrenceKind } from '@/lib/scheduled-kind';
 import { buildUpcomingStrip, upcomingOccurrences } from '@/components/dashboard/upcoming-occurrences';
+import { dueStateOf } from './ScheduledTransactionListParts';
 import type { BillsOutlookProps } from './variants/bills-outlook-view';
+
+/**
+ * The name of the account the next occurrence's cash settles in
+ * (`occurrenceSettlementAccountId`): for a scheduled investment the funding or
+ * linked cash account, not the brokerage (INV-OCCURRENCE-003). `null` when it
+ * is not known here.
+ */
+export function settlementAccountName(
+  st: ScheduledTransaction,
+  accountsById: ReadonlyMap<string, Account>,
+): string | null {
+  const id = occurrenceSettlementAccountId(st, accountsById);
+  if (!id) return null;
+  return accountsById.get(id)?.name ?? (id === st.accountId ? st.account?.name : undefined) ?? null;
+}
 
 /**
  * The outlook band's data, from the schedules the Bills page already holds.
  * It reuses the dashboard's ordering and its two-week strip, so the band and
  * the Upcoming Bills widget cannot disagree about which occurrence is next.
- *
- * The account it names is the one the cash settles in
- * (`occurrenceSettlementAccountId`), which for a scheduled investment is the
- * funding or linked cash account, not the brokerage (INV-OCCURRENCE-003).
  */
 export function useBillsOutlook(
   scheduledTransactions: readonly ScheduledTransaction[],
@@ -35,21 +47,17 @@ export function useBillsOutlook(
     const occurrences = upcomingOccurrences(scheduledTransactions, today, true);
     const strip = buildUpcomingStrip(occurrences, today);
     const first = occurrences[0];
-    if (!first) return { strip, next: null };
+    // What is due already heads the page with its own Post button (`DueBills`);
+    // the block below it is for the occurrence that list does not reach.
+    if (!first || dueStateOf(nextOccurrenceDueDate(first), todayDate)) return { strip, next: null };
     const effective = nextOccurrenceEffectiveAmount(first);
-    const settlementId = occurrenceSettlementAccountId(first, accountsById);
-    const account = settlementId
-      ? (accountsById.get(settlementId)?.name ??
-        (settlementId === first.accountId ? first.account?.name : undefined) ??
-        null)
-      : null;
     return {
       strip,
       next: {
         transaction: first,
         name: first.name,
         payee: first.payeeName || first.payee?.name || null,
-        account,
+        account: settlementAccountName(first, accountsById),
         dueDate: nextOccurrenceDueDate(first),
         amount: effective.amount,
         currencyCode: effective.currencyCode,
