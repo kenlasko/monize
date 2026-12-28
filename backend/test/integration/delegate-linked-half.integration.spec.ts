@@ -7,6 +7,8 @@ import {
 } from "@/accounts/entities/account.entity";
 import { addDaysYMD, todayYMD } from "@/common/date-utils";
 import { requestContextStorage } from "@/common/request-context";
+import { InvestmentReportsModule } from "@/investment-reports/investment-reports.module";
+import { InvestmentTransactionSummaryController } from "@/investment-reports/investment-transaction-summary.controller";
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import { PortfolioPeriodResultService } from "@/net-worth/portfolio-period-result.service";
 import { DailyMovementService } from "@/securities/daily-movement.service";
@@ -28,7 +30,8 @@ import { createTestAccount } from "../helpers/test-factories";
  * halves, and by a delegate granted one (issue #3332).
  *
  * Every surface that widens an account filter to the pair is a row here, so a
- * widening that forgets the reader fails on the surface it is on.
+ * widening that forgets the reader fails on the surface it is on. So is the
+ * account a trade was paid from, which a register row carries whole.
  */
 describe("a delegate and the unshared half of a pair (integration)", () => {
   let module: TestingModule;
@@ -43,7 +46,10 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
   const bought = addDaysYMD(today, -5);
 
   beforeAll(async () => {
-    module = await createIntegrationModule([SecuritiesModule]);
+    module = await createIntegrationModule([
+      SecuritiesModule,
+      InvestmentReportsModule,
+    ]);
     dataSource = module.get(DataSource);
   });
 
@@ -54,6 +60,8 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
   beforeEach(async () => {
     portfolioSummaryMemo.clearAll();
     await cleanTables(dataSource, [
+      "account_delegate_grants",
+      "account_delegates",
       "holdings",
       "investment_transactions",
       "transaction_splits",
@@ -244,6 +252,117 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
       listed: 0,
       counted: 0,
     });
+  });
+
+  describe("the transaction history report's summary", () => {
+    /** The route as the delegate reaches it, over a real delegation. */
+    const summaryFor = async (
+      granted: string[],
+      accountIds?: string[],
+    ): Promise<{ count: number; volume: number | null }> => {
+      const [delegation] = await dataSource.query(
+        `INSERT INTO account_delegates (owner_user_id, delegate_user_id, status)
+         VALUES ($1, $2, 'active') RETURNING id`,
+        [ownerId, delegateId],
+      );
+      for (const accountId of granted) {
+        await dataSource.query(
+          `INSERT INTO account_delegate_grants
+             (delegation_id, account_id, can_read, can_create, can_edit, can_delete, is_joint)
+           VALUES ($1, $2, true, false, false, false, false)`,
+          [delegation.id, accountId],
+        );
+      }
+      const summary = await asDelegate(granted, () =>
+        module.get(InvestmentTransactionSummaryController).summary(
+          {
+            user: {
+              id: ownerId,
+              isActing: true,
+              delegationId: delegation.id,
+            },
+          },
+          { accountIds },
+        ),
+      );
+      return { count: summary.transactionCount, volume: summary.total };
+    };
+
+    it("covers every account for the owner, named or not", async () => {
+      const read = async (accountIds?: string[]) => {
+        const summary = await asOwner(() =>
+          module
+            .get(InvestmentTransactionSummaryController)
+            .summary({ user: { id: ownerId } }, { accountIds }),
+        );
+        return summary.transactionCount;
+      };
+      await expect(read()).resolves.toBe(1);
+      // The cash half finds the brokerage's trade.
+      await expect(read([cashId])).resolves.toBe(1);
+    });
+
+    it("covers the brokerage's trade for a delegate granted it", async () => {
+      await expect(summaryFor([brokerageId])).resolves.toEqual({
+        count: 1,
+        volume: 1000,
+      });
+    });
+
+    it("leaves the trade out for a delegate granted the cash half", async () => {
+      await expect(summaryFor([cashId])).resolves.toEqual({
+        count: 0,
+        volume: 0,
+      });
+    });
+
+    it("ignores a request for an account that was not granted", async () => {
+      await expect(summaryFor([cashId], [brokerageId])).resolves.toEqual({
+        count: 0,
+        volume: 0,
+      });
+    });
+
+    it("covers nothing for a delegate with no account", async () => {
+      await expect(summaryFor([])).resolves.toEqual({ count: 0, volume: 0 });
+    });
+  });
+
+  it("hides the account a trade was paid from, unless the delegate may open it", async () => {
+    const salary = await createTestAccount(dataSource, ownerId, {
+      name: "Salary",
+      accountType: AccountType.CHEQUING,
+      currencyCode: "CAD",
+      openingBalance: 9000,
+      currentBalance: 9000,
+    } as never);
+    await dataSource.query(
+      `UPDATE investment_transactions SET funding_account_id = $1
+        WHERE account_id = $2`,
+      [salary.id, brokerageId],
+    );
+    const register = async () =>
+      (
+        await module
+          .get(InvestmentTransactionsService)
+          .findAll(ownerId, [brokerageId])
+      ).data[0];
+
+    const whole = { id: salary.id, name: "Salary", currentBalance: 9000 };
+    await expect(asOwner(register)).resolves.toMatchObject({
+      fundingAccount: whole,
+    });
+    await expect(
+      asDelegate([brokerageId, salary.id], register),
+    ).resolves.toMatchObject({ fundingAccount: whole });
+
+    const hidden = await asDelegate([brokerageId], register);
+    expect(hidden.fundingAccount).toEqual({
+      id: salary.id,
+      name: "Hidden account",
+    });
+    // Still the unit of the trade's own exchange rate.
+    expect(hidden.settlementCurrencyCode).toBe("CAD");
   });
 
   it("explains a day's movement from the readable half only", async () => {

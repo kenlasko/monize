@@ -100,7 +100,7 @@ Each module holds `{feature}.module.ts`, controller, service, their specs, `enti
 
 **A cron or bootstrap body seeds its own identity** -- `withSystemContext` for the fan-out, `withUserContext(userId)` per user, `withDelegateContext` when the two ids must differ -- and a per-user loop isolates each user, pre-checks included. A job lease is database access too, so the wrapper goes around the whole `FetchSyncService.withLease` call, never around only its body. `docs/backend/cron-and-background-work.md`.
 
-**A read about somebody else needs somebody else's identity.** Under RLS a query keyed on another person returns zero rows from the caller's scope with no error. Decide whose row it is before writing the query; `docs/backend/database-access-and-tenancy.md` has the three answers.
+**A read about somebody else needs somebody else's identity.** Under RLS a query keyed on another person silently returns zero rows. Decide whose row it is first; `docs/backend/database-access-and-tenancy.md` has the three answers. A section grant opens no account: narrow a delegate's rows and `Account`s.
 
 **Type mocks as their real collaborators; fixtures must be producible.** Investigate unchanged green tests after behavior changes (`docs/backend/testing.md`).
 

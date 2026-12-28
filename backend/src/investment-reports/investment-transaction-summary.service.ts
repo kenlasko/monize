@@ -1,6 +1,6 @@
 import { FxConversion } from "../common/fx-conversion";
 import { Injectable } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { FxAggregate } from "../common/fx-aggregate";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
@@ -13,6 +13,7 @@ import {
   investmentIncomeAmount,
 } from "../securities/investment-replay.util";
 import { investmentRowRateInto } from "../securities/investment-row-fx.util";
+import { missingLinkedHalves } from "../securities/investment-scope.util";
 import { SPLIT_PARENT_JOINS } from "../securities/split-parent-account.util";
 import {
   InvestmentTransactionActionSummary,
@@ -99,15 +100,21 @@ export class InvestmentTransactionSummaryService {
     private exchangeRateService: ExchangeRateService,
   ) {}
 
+  /**
+   * `accountScope` is the accounts an acting delegate may read, from
+   * `delegateReadableAccountScope`: `undefined` leaves every account, and an
+   * empty scope matches no row. Required, so a caller has to say which.
+   */
   async summarize(
     userId: string,
     query: InvestmentTransactionSummaryQueryDto,
+    accountScope: readonly string[] | undefined,
   ): Promise<InvestmentTransactionSummary> {
     const currencyCode = await resolveUserDefaultCurrency(
       this.dataSource,
       userId,
     );
-    const rows = await this.loadRows(userId, query);
+    const rows = await this.loadRows(userId, query, accountScope);
 
     const overall = new FxAggregate();
     const buckets = new Map<InvestmentAction, ActionBucket>();
@@ -261,15 +268,35 @@ export class InvestmentTransactionSummaryService {
   }
 
   /**
-   * The filtered rows, with each amount's own currency beside it.
-   *
-   * The account filter widens to the brokerages' linked cash accounts, which is
-   * what the register's own filter does, so the summary counts the same rows
-   * the table lists.
+   * The accounts the summary runs over, or `undefined` for all of them: the
+   * ones asked for that `accountScope` allows, plus each one's linked half
+   * where the reader may open it. The register resolves its own filter the
+   * same way, so the summary counts the rows the table lists.
    */
+  private async resolveAccountIds(
+    m: EntityManager,
+    userId: string,
+    requested: readonly string[] | undefined,
+    accountScope: readonly string[] | undefined,
+  ): Promise<string[] | undefined> {
+    const named = requested?.length
+      ? requested.filter((id) => accountScope?.includes(id) ?? true)
+      : accountScope;
+    if (named === undefined) return undefined;
+    const accounts: Array<{ id: string; linkedAccountId: string | null }> =
+      await m.query(
+        `SELECT id, linked_account_id AS "linkedAccountId" FROM accounts
+          WHERE id = ANY($1) AND user_id = $2`,
+        [named, userId],
+      );
+    return [...new Set([...named, ...missingLinkedHalves(accounts)])];
+  }
+
+  /** The filtered rows, with each amount's own currency beside it. */
   private async loadRows(
     userId: string,
     query: InvestmentTransactionSummaryQueryDto,
+    accountScope: readonly string[] | undefined,
   ): Promise<SummaryRow[]> {
     return withScopedDb(this.dataSource, async (m) => {
       // Parameterized throughout, the action enum values included: a literal
@@ -283,16 +310,14 @@ export class InvestmentTransactionSummaryService {
       ];
       const clauses: string[] = [];
 
-      if (query.accountIds && query.accountIds.length > 0) {
-        const linked: { id: string }[] = await m.query(
-          `SELECT linked_account_id AS id FROM accounts
-            WHERE id = ANY($1) AND linked_account_id IS NOT NULL`,
-          [query.accountIds],
-        );
-        const ids = [
-          ...new Set([...query.accountIds, ...linked.map((r) => r.id)]),
-        ];
-        params.push(ids);
+      const accountIds = await this.resolveAccountIds(
+        m,
+        userId,
+        query.accountIds,
+        accountScope,
+      );
+      if (accountIds) {
+        params.push(accountIds);
         clauses.push(`AND it.account_id = ANY($${params.length})`);
       }
       if (query.startDate) {

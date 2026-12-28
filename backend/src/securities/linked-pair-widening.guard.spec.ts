@@ -13,7 +13,7 @@ import * as path from "path";
  */
 
 const SRC = path.join(__dirname, "..");
-const SCANNED = ["securities", "net-worth"];
+const SCANNED = ["securities", "net-worth", "investment-reports"];
 
 /** The shared widening itself, and two reads of the linked account's CURRENCY. */
 const ALLOWED = new Set([
@@ -27,6 +27,7 @@ const WIDENING = [
   /\.add\(\s*\w+\??\.linkedAccountId\s*\)/,
   /=>\s*\w+(?:\??\.\w+)?\??\.linkedAccountId\s*\)/,
   /linked_account_id\s*=\s*ANY\(/i,
+  /linked_account_id\s+AS\s+"?id\b/i,
 ];
 
 const widensByHand = (source: string): boolean => {
@@ -64,6 +65,7 @@ describe("linked-pair widening", () => {
     "if (acct.linkedAccountId) resolvedIds.add(acct.linkedAccountId);",
     "accounts.map((a) => a.linkedAccountId)",
     "`SELECT id FROM accounts WHERE linked_account_id = ANY($1)`",
+    "`SELECT linked_account_id AS id FROM accounts WHERE id = ANY($1)`",
   ])("sees %s", (line) => {
     expect(widensByHand(line)).toBe(true);
   });

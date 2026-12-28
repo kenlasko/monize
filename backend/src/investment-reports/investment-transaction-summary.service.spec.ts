@@ -2,6 +2,7 @@ import { InvestmentTransactionSummaryService } from "./investment-transaction-su
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
 import { TransactionStatus } from "../transactions/entities/transaction-status.enum";
 import { UserPreference } from "../users/entities/user-preference.entity";
+import { requestContextStorage } from "../common/request-context";
 import {
   createScopedDbMocks,
   ManagerMock,
@@ -88,7 +89,7 @@ describe("InvestmentTransactionSummaryService", () => {
       },
     );
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.currencyCode).toBe("PLN");
     expect(summary.total).toBeCloseTo(8092.8, 4);
@@ -109,7 +110,7 @@ describe("InvestmentTransactionSummaryService", () => {
       Promise.resolve(from === "EUR" ? 4.339 : null),
     );
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.total).toBeNull();
     expect(summary.knownSubtotal).toBeCloseTo(4339, 4);
@@ -122,7 +123,7 @@ describe("InvestmentTransactionSummaryService", () => {
   it("asks for no rate when the row is already in the reporting currency", async () => {
     returnRows([row({ currency: "PLN", amount: "250.0000" })]);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(exchangeRateService.getRateForDate).not.toHaveBeenCalled();
     expect(summary.total).toBe(250);
@@ -132,7 +133,7 @@ describe("InvestmentTransactionSummaryService", () => {
   it("asks for no rate for a zero amount, and still reports it as a known zero", async () => {
     returnRows([row({ currency: "JPY", amount: "0.0000" })]);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(exchangeRateService.getRateForDate).not.toHaveBeenCalled();
     expect(summary.total).toBe(0);
@@ -161,7 +162,7 @@ describe("InvestmentTransactionSummaryService", () => {
     ]);
     exchangeRateService.getRateForDate.mockResolvedValue(3.7134);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(exchangeRateService.getRateForDate).not.toHaveBeenCalled();
     // 820.91 x 3.7287, which is what the realized-gains report reports for
@@ -184,7 +185,7 @@ describe("InvestmentTransactionSummaryService", () => {
     ]);
     exchangeRateService.getRateForDate.mockResolvedValue(3.7134);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.knownSubtotal).toBeCloseTo(371.34 + 372.87, 2);
     expect(summary.transactionRateCount).toBe(1);
@@ -204,7 +205,7 @@ describe("InvestmentTransactionSummaryService", () => {
       Promise.resolve(from === "EUR" ? 4.3 : null),
     );
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.total).toBeCloseTo(387, 4);
     expect(summary.transactionRateCount).toBe(1);
@@ -224,7 +225,7 @@ describe("InvestmentTransactionSummaryService", () => {
     ]);
     exchangeRateService.getRateForDate.mockResolvedValue(3.7134);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.total).toBeCloseTo(371.34, 4);
     expect(summary.marketRateCount).toBe(1);
@@ -233,7 +234,7 @@ describe("InvestmentTransactionSummaryService", () => {
 
   it("reports an empty filter as a known zero, not as unknown", async () => {
     returnRows([]);
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
     expect(summary.total).toBe(0);
     expect(summary.transactionCount).toBe(0);
     expect(summary.byAction).toEqual([]);
@@ -256,7 +257,7 @@ describe("InvestmentTransactionSummaryService", () => {
     ]);
     exchangeRateService.getRateForDate.mockResolvedValue(3.7538);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.total).toBeCloseTo(375.38, 4);
     expect(summary.hasUnknownCurrency).toBe(false);
@@ -271,7 +272,7 @@ describe("InvestmentTransactionSummaryService", () => {
     // the fold above cannot see which column the code came from.
     returnRows([]);
 
-    await service.summarize("u1", {});
+    await service.summarize("u1", {}, undefined);
 
     const sql = manager.query.mock.calls
       .map(([text]) => String(text))
@@ -283,7 +284,7 @@ describe("InvestmentTransactionSummaryService", () => {
   it("withholds without naming a pair when neither a security nor the account has a currency", async () => {
     returnRows([row({ currency: null, symbol: null, amount: "40.0000" })]);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.total).toBeNull();
     expect(summary.missingPairs).toEqual([]);
@@ -312,7 +313,7 @@ describe("InvestmentTransactionSummaryService", () => {
       }),
     ]);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.transactionCount).toBe(2);
     expect(summary.securitiesTraded).toBe(2);
@@ -331,7 +332,7 @@ describe("InvestmentTransactionSummaryService", () => {
   it("asks for no rate for a VOID row in a foreign currency", async () => {
     returnRows([row({ status: TransactionStatus.VOID, currency: "EUR" })]);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(exchangeRateService.getRateForDate).not.toHaveBeenCalled();
     expect(summary.total).toBe(0);
@@ -345,7 +346,7 @@ describe("InvestmentTransactionSummaryService", () => {
     returnRows([row({ currency: "EUR", date: "2026-09-01" })]);
     exchangeRateService.getRateForDate.mockResolvedValue(4);
 
-    await service.summarize("u1", {});
+    await service.summarize("u1", {}, undefined);
 
     expect(exchangeRateService.getRateForDate).toHaveBeenCalledWith(
       "EUR",
@@ -361,7 +362,7 @@ describe("InvestmentTransactionSummaryService", () => {
       row({ currency: null, symbol: null, amount: "40.0000" }),
     ]);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.total).toBeNull();
     expect(summary.knownSubtotal).toBe(100);
@@ -392,7 +393,7 @@ describe("InvestmentTransactionSummaryService", () => {
       }),
     ]);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.total).toBe(400);
     expect(summary.byAction).toEqual([
@@ -424,7 +425,7 @@ describe("InvestmentTransactionSummaryService", () => {
     ]);
     exchangeRateService.getRateForDate.mockResolvedValue(null);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     const buy = summary.byAction.find((a) => a.action === InvestmentAction.BUY);
     const sell = summary.byAction.find(
@@ -444,7 +445,7 @@ describe("InvestmentTransactionSummaryService", () => {
     ]);
     exchangeRateService.getRateForDate.mockResolvedValue(4);
 
-    await service.summarize("u1", {});
+    await service.summarize("u1", {}, undefined);
 
     expect(exchangeRateService.getRateForDate).toHaveBeenCalledTimes(2);
   });
@@ -453,7 +454,7 @@ describe("InvestmentTransactionSummaryService", () => {
     returnRows([row({ currency: "EUR" })]);
     exchangeRateService.getRateForDate.mockResolvedValue(0);
 
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
 
     expect(summary.total).toBeNull();
     expect(summary.missingPairs).toEqual(["EUR->PLN"]);
@@ -461,15 +462,23 @@ describe("InvestmentTransactionSummaryService", () => {
 
   it("filters by account, date and action, widening to linked cash accounts", async () => {
     manager.query.mockImplementation((sql: string) =>
-      Promise.resolve(sql.includes("FROM accounts") ? [{ id: "cash-1" }] : []),
+      Promise.resolve(
+        sql.includes("FROM accounts")
+          ? [{ id: "acc-1", linkedAccountId: "cash-1" }]
+          : [],
+      ),
     );
 
-    await service.summarize("u1", {
-      accountIds: ["acc-1"],
-      startDate: "2026-01-01",
-      endDate: "2026-12-31",
-      actions: [InvestmentAction.BUY],
-    });
+    await service.summarize(
+      "u1",
+      {
+        accountIds: ["acc-1"],
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+        actions: [InvestmentAction.BUY],
+      },
+      undefined,
+    );
 
     const rowsCall = manager.query.mock.calls.find(
       (call: unknown[]) =>
@@ -494,10 +503,62 @@ describe("InvestmentTransactionSummaryService", () => {
     ]);
   });
 
+  describe("an acting delegate's accounts (INV-DELEGATION-002)", () => {
+    /** The account ids the row statement ran over; undefined for all. */
+    async function accountsRead(
+      requested: string[] | undefined,
+      readable: string[],
+    ): Promise<unknown> {
+      manager.query.mockImplementation((sql: string) =>
+        Promise.resolve(
+          sql.includes("FROM accounts")
+            ? [{ id: "brokerage", linkedAccountId: "cash" }]
+            : [],
+        ),
+      );
+      await requestContextStorage.run(
+        {
+          userId: "u1",
+          realUserId: "delegate",
+          readableAccountIds: readable,
+        },
+        () => service.summarize("u1", { accountIds: requested }, readable),
+      );
+      const rowsCall = manager.query.mock.calls.find((call: unknown[]) =>
+        String(call[0]).includes("FROM investment_transactions it"),
+      );
+      expect(rowsCall?.[0]).toContain("it.account_id = ANY($5)");
+      return (rowsCall?.[1] as unknown[])[4];
+    }
+
+    it("reads the granted accounts alone when the request names none", async () => {
+      await expect(accountsRead(undefined, ["brokerage"])).resolves.toEqual([
+        "brokerage",
+      ]);
+    });
+
+    it("drops a requested account that was not granted", async () => {
+      await expect(
+        accountsRead(["brokerage", "other"], ["brokerage"]),
+      ).resolves.toEqual(["brokerage"]);
+    });
+
+    it("adds the linked half only when it was granted too", async () => {
+      await expect(
+        accountsRead(["brokerage"], ["brokerage", "cash"]),
+      ).resolves.toEqual(["brokerage", "cash"]);
+    });
+
+    it("reads no account, never every one, without a grant", async () => {
+      await expect(accountsRead(undefined, [])).resolves.toEqual([]);
+      await expect(accountsRead(["other"], [])).resolves.toEqual([]);
+    });
+  });
+
   it("falls back to the one reporting-currency constant when no preference is stored", async () => {
     preferences.findOne.mockResolvedValue(null);
     returnRows([]);
-    const summary = await service.summarize("u1", {});
+    const summary = await service.summarize("u1", {}, undefined);
     expect(summary.currencyCode).toBe("USD");
   });
 });
