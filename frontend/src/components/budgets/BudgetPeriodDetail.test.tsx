@@ -152,6 +152,24 @@ describe('BudgetPeriodDetail', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
+  it.each([
+    { row: 'float', status: 'CLOSED', flags: { isFloat: true }, name: 'Float' },
+    { row: 'transfer', status: 'CLOSED', flags: { isTransfer: true }, name: 'Groceries' },
+    { row: 'open period', status: 'OPEN', flags: {}, name: 'Groceries' },
+  ] as const)('keeps a $row row with a category ID unlinked', ({ status, flags, name }) => {
+    const period = {
+      ...mockPeriod,
+      status,
+      periodCategories: [{
+        ...mockPeriodCategory,
+        budgetCategory: { ...mockBudgetCategory, ...flags },
+      }],
+    };
+    render(<BudgetPeriodDetail period={period} formatCurrency={mockFormat} />);
+    expect(screen.getByText(name)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('renders period header with month and year', () => {
     render(
       <BudgetPeriodDetail period={mockPeriod} formatCurrency={mockFormat} />,

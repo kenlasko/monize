@@ -392,7 +392,7 @@ function PeriodCategoryRow({
               <Link
                 href={href}
                 prefetch={false}
-                className="underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400 focus-visible:ring-2"
+                className="underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
               >
                 {name}
               </Link>
