@@ -371,6 +371,15 @@ export class PivotConfigDto {
   @IsOptional()
   @IsEnum(PivotPercentOf)
   percentOf?: PivotPercentOf;
+
+  @ApiPropertyOptional({
+    description:
+      "Reconcile the tag key against the balances of the accounts the " +
+      "report's Account filter names; only with exactly one TAG_KEY axis",
+  })
+  @IsOptional()
+  @IsBoolean()
+  reconcileAccounts?: boolean;
 }
 
 export class ReportConfigDto {

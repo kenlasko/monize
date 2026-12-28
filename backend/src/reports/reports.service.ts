@@ -69,6 +69,7 @@ import {
 import { readCategoryCondition } from "./category-condition";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
 import { buildPivot, validatePivotLayout } from "./report-pivot";
+import { reconcilePivot, reconcileTagKeyOf } from "./report-pivot-reconcile";
 import { filtersByTag, loadAllLineTags } from "./report-pivot-tags";
 import {
   CategoryGroupFilter,
@@ -622,6 +623,26 @@ export class ReportsService {
           report.config.metric,
         ),
       };
+      const reconcileKey = pivot.reconcileAccounts
+        ? reconcileTagKeyOf(pivot)
+        : undefined;
+      const reconciliation = reconcileKey
+        ? await reconcilePivot(
+            this.dataSource,
+            {
+              userId,
+              filters: report.filters,
+              tagKey: reconcileKey,
+              endDate,
+            },
+            {
+              currency: converter.currency,
+              places: converter.places,
+              buildConverter: (rows) =>
+                this.currencyService.buildConverter(rows, converter.currency),
+            },
+          )
+        : undefined;
       return {
         reportId: report.id,
         ...(isSignedMoney(report.config.direction, report.config.metric)
@@ -638,7 +659,9 @@ export class ReportsService {
         excludedCount: converter.gaps.excludedCount,
         provisionalCount: summary.provisionalCount,
         truncated,
-        pivot: outcome.pivot,
+        pivot: reconciliation
+          ? { ...outcome.pivot, reconciliation }
+          : outcome.pivot,
       };
     }
     let rows = this.aggregateGroups(

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +11,8 @@ export interface PivotLayoutValue<F extends string> {
   rows: PivotAxisConfig<F>;
   columns: PivotAxisConfig<F>;
   percentOf?: PivotPercentOf;
+  /** Only with one Tag key axis (`canReconcilePivot`). */
+  reconcileAccounts?: boolean;
 }
 
 interface PivotLayoutEditorProps<F extends string> {
@@ -59,6 +61,7 @@ export function PivotLayoutEditor<F extends string>({
   help,
 }: PivotLayoutEditorProps<F>) {
   const t = useTranslations('reports');
+  const reconcileHelpId = useId();
   const fieldOptions = fields.map((field) => ({ value: field, label: fieldLabel(field) }));
   const sortOptions = SORT_CHOICES.map((choice) => ({
     value: `${choice.sortBy}:${choice.sortDirection}`,
@@ -74,7 +77,12 @@ export function PivotLayoutEditor<F extends string>({
     return keys.map((key) => ({ value: key, label: key }));
   };
 
-  const setAxis = (which: 'rows' | 'columns', axis: PivotAxisConfig<F>) => onChange({ ...value, [which]: axis });
+  // The server refuses a reconciliation without its Tag key axis, so a field
+  // change that takes the checkbox away takes the setting with it.
+  const setAxis = (which: 'rows' | 'columns', axis: PivotAxisConfig<F>) => {
+    const { reconcileAccounts, ...layout } = { ...value, [which]: axis };
+    onChange(reconcileAccounts && canReconcilePivot(layout, tagKeyField) ? { ...layout, reconcileAccounts } : layout);
+  };
   const setField = (which: 'rows' | 'columns', field: F) => {
     const { tagKey: _dropped, ...rest } = value[which];
     void _dropped;
@@ -156,6 +164,23 @@ export function PivotLayoutEditor<F extends string>({
           />
         )}
       </div>
+      {canReconcilePivot(value, tagKeyField) && (
+        <div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={value.reconcileAccounts ?? false}
+              onChange={(event) => onChange({ ...value, reconcileAccounts: event.target.checked })}
+              aria-describedby={reconcileHelpId}
+              className="rounded border-gray-300 text-blue-600 focus-visible:ring-blue-500"
+            />
+            <span className="text-sm text-gray-700 dark:text-gray-300">{t('pivot.form.reconcile')}</span>
+          </label>
+          <p id={reconcileHelpId} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            {t('pivot.form.reconcileHelp')}
+          </p>
+        </div>
+      )}
       <p className="text-xs text-gray-500 dark:text-gray-400">{help}</p>
     </div>
   );
@@ -174,6 +199,17 @@ export function swapPivotLayout<V extends PivotLayoutValue<string>>(value: V): V
         ? PivotPercentOf.ROW
         : value.percentOf;
   return { ...value, rows: value.columns, columns: value.rows, ...(percentOf ? { percentOf } : {}) };
+}
+
+/**
+ * Whether a layout has the one tag key a reconciliation reads: with two Tag key
+ * axes neither is the obvious one. The server's `reconcileTagKeyOf`.
+ */
+export function canReconcilePivot<F extends string>(
+  { rows, columns }: Pick<PivotLayoutValue<F>, 'rows' | 'columns'>,
+  tagKeyField?: F,
+): boolean {
+  return tagKeyField !== undefined && (rows.field === tagKeyField) !== (columns.field === tagKeyField);
 }
 
 /** Whether a layout can be saved: two different axes, and a key where one is needed. */

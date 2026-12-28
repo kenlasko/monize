@@ -2615,7 +2615,25 @@
       "layoutPivot": "数据透视表",
       "measure": "数值",
       "investmentHelp": "每个单元格是其所在行和列中持仓的数值之和，以您的默认币种计算。",
-      "count": "持仓数量"
+      "count": "持仓数量",
+      "reconcile": "与账户余额对账",
+      "reconcileHelp": "将报表“账户”筛选条件中各账户的余额与所有曾用此键标记的金额进行比较，并显示不属于任何标签值的金额。"
+    },
+    "reconciliation": {
+      "title": "对账",
+      "scope": "所有收支，截至 {date} 的所有日期",
+      "amount": "金额",
+      "accountsTotal": "账户合计",
+      "taggedTotal": "已标记合计（{key}）",
+      "unassigned": "未分配",
+      "unassignedHint": "余额与已标记合计之间的差额就是未分配金额。请查找没有 {key} 标签的交易和拆分行，以及无法添加标签的账户期初余额。",
+      "missingRate": "其中部分数字未知：没有 {date} 从 {currencies} 到 {displayCurrency} 的汇率。请在货币页面添加。",
+      "notComputed": {
+        "noAccount": "未计算：报表没有指定账户。请为要对账的账户添加“账户”筛选条件。",
+        "mixedGroup": "未计算：“账户”筛选条件通过 OR 与其他条件组合，因此无法确定是哪些账户。请将账户放入单独的筛选组。",
+        "severalGroups": "未计算：有多个筛选组指定了账户。请将所有账户放入同一个组。",
+        "accountUnavailable": "未计算：“账户”筛选条件中有不属于您本人的账户。该账户已被删除，或是由他人与您共享。请编辑报表，仅保留您自己的账户。"
+      }
     }
   }
 }

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { exportToCsv } from '@/lib/csv-export';
+import { exportCsvSections, exportToCsv, type CsvValue } from '@/lib/csv-export';
 import { pivotExportRows, pivotFigureText } from '@/lib/pivot-table';
 import { PivotPercentOf, type PivotAxisResult, type PivotFigure, type PivotHeader, type PivotResult } from '@/types/pivot';
 
@@ -15,6 +15,15 @@ export interface PivotPresentation {
   fieldLabel: (axis: PivotAxisResult) => string;
 }
 
+/** A table the exports carry below the pivot (its reconciliation). */
+export interface PivotExportSection {
+  title: string;
+  headers: string[];
+  /** A figure as the number a spreadsheet takes, or its text when partial. */
+  csvRows: CsvValue[][];
+  pdfRows: string[][];
+}
+
 /**
  * How a pivot reads (its figures, shares, corner and overlap note) and its CSV
  * and PDF exports, shared by the table and by a viewer whose own toolbar
@@ -23,7 +32,7 @@ export interface PivotPresentation {
 export function usePivotPresentation(
   pivot: PivotResult | null,
   { formatValue, headerLabel, fieldLabel }: PivotPresentation,
-  exportAs: { title: string; filename: string },
+  exportAs: { title: string; filename: string; section?: PivotExportSection },
 ) {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
@@ -74,7 +83,16 @@ export function usePivotPresentation(
       raw,
       share,
     );
-    exportToCsv(exportAs.filename, headers, [...body, total]);
+    const rows = [...body, total];
+    const { section } = exportAs;
+    if (section) {
+      exportCsvSections(exportAs.filename, [
+        { headers, rows },
+        { title: section.title, headers: section.headers, rows: section.csvRows },
+      ]);
+    } else {
+      exportToCsv(exportAs.filename, headers, rows);
+    }
   };
 
   const onExportPdf = async () => {
@@ -90,6 +108,13 @@ export function usePivotPresentation(
       title: exportAs.title,
       description: overlapNote ?? undefined,
       tableData: { headers, rows: body, totalRow: total },
+      ...(exportAs.section
+        ? {
+            additionalTables: [
+              { title: exportAs.section.title, headers: exportAs.section.headers, rows: exportAs.section.pdfRows },
+            ],
+          }
+        : {}),
       filename: exportAs.filename,
     });
   };

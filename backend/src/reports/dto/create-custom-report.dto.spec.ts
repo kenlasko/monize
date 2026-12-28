@@ -1,6 +1,10 @@
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
-import { FilterConditionDto, PivotAxisDto } from "./create-custom-report.dto";
+import {
+  FilterConditionDto,
+  PivotAxisDto,
+  PivotConfigDto,
+} from "./create-custom-report.dto";
 
 const P1 = "11111111-1111-4111-8111-111111111111";
 
@@ -177,5 +181,26 @@ describe("PivotAxisDto tagKey", () => {
     expect(await errorsFor({ field: "YEAR", sortBy: "VALUE" })).toEqual([
       "sortBy",
     ]);
+  });
+});
+
+describe("PivotConfigDto reconcileAccounts", () => {
+  const errorsFor = async (reconcileAccounts?: unknown) =>
+    (
+      await validate(
+        plainToInstance(PivotConfigDto, {
+          rows: { field: "MONTH" },
+          columns: { field: "TAG_KEY", tagKey: "Bucket" },
+          ...(reconcileAccounts === undefined ? {} : { reconcileAccounts }),
+        }),
+        { whitelist: true, forbidNonWhitelisted: true },
+      )
+    ).map((e) => e.property);
+
+  it("is an optional flag", async () => {
+    expect(await errorsFor()).toEqual([]);
+    expect(await errorsFor(true)).toEqual([]);
+    expect(await errorsFor(false)).toEqual([]);
+    expect(await errorsFor("yes")).toEqual(["reconcileAccounts"]);
   });
 });

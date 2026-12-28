@@ -778,7 +778,8 @@
     "pivotMetric": "樞紐分析表顯示合計、計數或平均值",
     "pivotSameField": "樞紐分析表的列與欄必須依不同的欄位分組",
     "pivotTooManyRows": "此樞紐分析表將有 {{ count }} 列，超過可顯示的上限 {{ max }} 列。請選擇範圍更大的欄位或縮短時間範圍。",
-    "pivotTooManyColumns": "此樞紐分析表將有 {{ count }} 欄，超過可顯示的上限 {{ max }} 欄。請選擇範圍更大的欄位、縮短時間範圍，或交換列與欄。"
+    "pivotTooManyColumns": "此樞紐分析表將有 {{ count }} 欄，超過可顯示的上限 {{ max }} 欄。請選擇範圍更大的欄位、縮短時間範圍，或交換列與欄。",
+    "pivotReconcileTagKey": "與科目結餘對帳時，標籤鍵必須位於列或欄其中之一，不能同時位於兩者"
   },
   "scheduled": {
     "notTransferAndInvestment": "定期交易不能同時為轉帳和投資",

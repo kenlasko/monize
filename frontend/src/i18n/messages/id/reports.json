@@ -2615,7 +2615,25 @@
       "layoutPivot": "Tabel pivot",
       "measure": "Angka",
       "investmentHelp": "Setiap sel menjumlahkan angka dari kepemilikan di baris dan kolomnya, dalam mata uang default Anda.",
-      "count": "Jumlah kepemilikan"
+      "count": "Jumlah kepemilikan",
+      "reconcile": "Rekonsiliasi dengan saldo akun",
+      "reconcileHelp": "Membandingkan saldo akun dalam filter Akun laporan dengan semua yang pernah diberi tag dengan kunci ini, dan menampilkan jumlah yang tidak masuk dalam nilai tag mana pun."
+    },
+    "reconciliation": {
+      "title": "Rekonsiliasi",
+      "scope": "Semua pergerakan, semua tanggal hingga {date}",
+      "amount": "Jumlah",
+      "accountsTotal": "Total akun",
+      "taggedTotal": "Total bertag ({key})",
+      "unassigned": "Belum ditetapkan",
+      "unassignedHint": "Saldo dan total bertag berselisih sebesar jumlah yang belum ditetapkan. Cari transaksi dan baris pembagian tanpa tag {key}, serta saldo awal akun, yang tidak dapat diberi tag.",
+      "missingRate": "Beberapa angka ini tidak diketahui: tidak ada kurs dari {currencies} ke {displayCurrency} untuk {date}. Tambahkan di halaman Mata Uang.",
+      "notComputed": {
+        "noAccount": "Tidak dihitung: laporan tidak menyebutkan akun. Tambahkan filter Akun untuk akun yang akan direkonsiliasi.",
+        "mixedGroup": "Tidak dihitung: filter Akun digabungkan dengan kondisi lain melalui ATAU, sehingga akunnya tidak dapat ditentukan. Letakkan akun dalam grup filter tersendiri.",
+        "severalGroups": "Tidak dihitung: lebih dari satu grup filter menyebutkan akun. Letakkan semua akun dalam satu grup.",
+        "accountUnavailable": "Tidak dihitung: filter Akun menyebutkan akun yang bukan milik Anda. Akun itu telah dihapus, atau orang lain membagikannya dengan Anda. Edit laporan dan sisakan hanya akun milik Anda sendiri."
+      }
     }
   }
 }

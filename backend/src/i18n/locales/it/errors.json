@@ -778,7 +778,8 @@
     "pivotMetric": "Una tabella pivot mostra un totale, un conteggio o una media",
     "pivotSameField": "Le righe e le colonne di una tabella pivot devono essere raggruppate per campi diversi",
     "pivotTooManyRows": "Questa tabella pivot avrebbe {{ count }} righe, più delle {{ max }} che può mostrare. Scegli un campo più ampio o un periodo più breve.",
-    "pivotTooManyColumns": "Questa tabella pivot avrebbe {{ count }} colonne, più delle {{ max }} che può mostrare. Scegli un campo più ampio o un periodo più breve, oppure scambia righe e colonne."
+    "pivotTooManyColumns": "Questa tabella pivot avrebbe {{ count }} colonne, più delle {{ max }} che può mostrare. Scegli un campo più ampio o un periodo più breve, oppure scambia righe e colonne.",
+    "pivotReconcileTagKey": "La riconciliazione con i saldi dei conti richiede una chiave dell'etichetta sulle righe o sulle colonne, non su entrambe"
   },
   "scheduled": {
     "notTransferAndInvestment": "Una transazione pianificata non può essere sia un trasferimento che un investimento",

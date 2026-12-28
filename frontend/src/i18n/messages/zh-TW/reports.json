@@ -2615,7 +2615,25 @@
       "layoutPivot": "樞紐分析表",
       "measure": "數值",
       "investmentHelp": "每個儲存格是其所在列與欄中持股的數值加總，以您的預設幣別計算。",
-      "count": "持股數量"
+      "count": "持股數量",
+      "reconcile": "與科目結餘對帳",
+      "reconcileHelp": "將報表「科目」篩選條件中各科目的結餘與所有曾以此鍵標記的金額進行比較，並顯示不屬於任何標籤值的金額。"
+    },
+    "reconciliation": {
+      "title": "對帳",
+      "scope": "所有收支，截至 {date} 的所有日期",
+      "amount": "金額",
+      "accountsTotal": "科目總計",
+      "taggedTotal": "已標記總計（{key}）",
+      "unassigned": "未指派",
+      "unassignedHint": "結餘與已標記總計之間的差額就是未指派金額。請查找沒有 {key} 標籤的交易和分割項目，以及無法加上標籤的科目初始餘額。",
+      "missingRate": "其中部分數字未知：沒有 {date} 從 {currencies} 到 {displayCurrency} 的匯率。請在貨幣頁面新增。",
+      "notComputed": {
+        "noAccount": "未計算：報表沒有指定科目。請為要對帳的科目新增「科目」篩選條件。",
+        "mixedGroup": "未計算：「科目」篩選條件透過 OR 與其他條件組合，因此無法確定是哪些科目。請將科目放入單獨的篩選群組。",
+        "severalGroups": "未計算：有多個篩選群組指定了科目。請將所有科目放入同一個群組。",
+        "accountUnavailable": "未計算：「科目」篩選條件中有不屬於您本人的科目。該科目已被刪除，或是由他人與您分享。請編輯報表，僅保留您自己的科目。"
+      }
     }
   }
 }

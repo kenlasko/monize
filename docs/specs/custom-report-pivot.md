@@ -77,6 +77,8 @@ since the key's values are almost never the tags the filter named.
 }
 ```
 
+A layout that asks for it adds `reconciliation` (section 9).
+
 `drill` names what a header pins in the Transactions register (category,
 group, payee, accounts, tags, dates). A header the register cannot narrow to
 (Untagged, No value, no payee) pins nothing: the register then lists more than
@@ -230,3 +232,89 @@ moves above a Transfers section and the table closes on the Overall total:
 | category types, Include transfers and a split transfer line from PostgreSQL | integration |
 | drill-down pins, with and without a category filter | client unit |
 | each line's figure against the register it opens: a category on a purchase, a transfer and both lines of a split; a child of another type | integration |
+
+## 9. Reconciling a tag key against account balances
+
+Discussion #2090. A reader who divides the money in some accounts into buckets
+with a tag key (`Bucket:Vacation`, `Bucket:Insurance`) sees in the table what
+moved in and out of each. `config.pivot.reconcileAccounts` adds a
+Reconciliation block under it that says whether the buckets still add up to the
+money in the accounts. It is a checkbox of the layout, offered and accepted only
+with exactly one `TAG_KEY` axis (with two, neither key is the obvious one), and
+absent on a report saved before it, which reads as off.
+
+| Line | Figure |
+|---|---|
+| each account of the report's Account filter | its balance at the report's end date |
+| Accounts total | their sum |
+| Tagged total | every line in those accounts with a value of the key, from the start of the ledger to the end date |
+| Unassigned | Accounts total less Tagged total |
+
+### 9.1 Rules
+
+| # | Rule |
+|---|---|
+| R1 | **The accounts are the ones the filter names, or none.** They are read from the Account conditions of one filter group holding nothing else. No Account condition (`noAccount`), one ORed with another kind (`mixedGroup`), Account conditions in more than one AND group (`severalGroups`), or an account not in the reader's own ledger, deleted since or shared with them by another person (`accountUnavailable`), gives `notComputedReason` and no figure. A half-finished condition adds no SQL and mixes with nothing; an AND group of other conditions narrows the table only. |
+| R2 | **A balance is the ledger's** (INV-BALANCE-001): `ledgerBalanceJoin` and `LEDGER_BALANCE_EXPRESSION` at the report's resolved end date, opening balance included. An account not there yet at that date (`accountExistedOn`, `docs/specs/account-balances-as-of.md` section 3) holds zero on both sides, as the account balances report leaves it out: its opening balance does not travel back. |
+| R3 | **The tagged total is cumulative.** It ignores the report's start date and reads the same movements as the balance: no VOID row, none after the end date. A split counts by its lines, each under its own tags and its transaction's (`tagValuesArrayExpr`), once however many values of the key it carries (INV-REPORT-008). |
+| R4 | **Every movement counts.** Direction, category type, category groups, Include transfers, the metric and the other filters narrow the table, not the block, which says "All movements, all dates to" its date. An investment's cash leg, which the table leaves out (INV-REPORT-001), is in the balance and so in the tagged total when tagged. |
+| R5 | **One rate per account.** Both sides of an account convert at the end date's rate, so a fully tagged account leaves nothing at any rate. An end date still to come has no rate of its own and reads today's (`marketDateFor`, as the account balances report does); `rateDate` is the day read, and the missing-rate note names it. A missing rate withholds the account's figures and every total they are in, with the known part, and `missingCurrencies` names it (INV-FX-001, P3). Zero needs no rate. |
+| R6 | **One snapshot.** Both sides are read by one SQL statement (`RECONCILE_SQL`), so a write landing between two reads cannot show as unassigned. |
+
+Totals fold the unrounded aggregates and are rounded once (P5). The figures are
+money in the report's currency under every metric. `provisionalCount` counts the
+estimated transfer amounts inside the balances that converted
+(`docs/specs/provisional-amounts.md`). An opening balance is no transaction and
+carries no tag, so it stays unassigned until a net-zero split moves it: lines
+tagged to the buckets against one untagged line for the same amount.
+
+### 9.2 Response shape
+
+```jsonc
+"reconciliation": {
+  "tagKey": "Bucket",
+  "asOf": "2026-12-31",
+  "rateDate": "2026-12-31",   // today, while asOf is still to come
+  "accounts": [ { "id": "<id>", "name": "WS Joint Spending", "figure": { "value": 3517.77, "count": 41 } }, ... ],
+  "accountsTotal": { "value": 81435.64, "count": 120 },
+  "taggedTotal":   { "value": 81435.64, "count": 120 },
+  "unassigned":    { "value": 0, "count": 0 },   // count: transactions with an untagged line
+  "missingCurrencies": [],
+  "provisionalCount": 0
+}
+// or, refused
+"reconciliation": { "tagKey": "Bucket", "asOf": "2026-12-31", "notComputedReason": "noAccount" }
+```
+
+### 9.3 Worked example
+
+| | |
+|---|---:|
+| WS Joint Spending | 3,517.77 |
+| WS Joint Savings | 49,491.51 |
+| Tangerine Savings | 28,426.36 |
+| **Accounts total** | **81,435.64** |
+| **Tagged total** | **81,435.64** |
+| **Unassigned** | **0.00** |
+
+An untagged 50.00 interest deposit into Tangerine makes its line 28,476.36, the
+Accounts total 81,485.64 and Unassigned 50.00; the Tagged total stays. A figure
+other than zero is in the warning colour, with a note saying what to look for.
+The block shows under an empty table too, and the CSV and PDF exports carry it
+below the table, with the notes the screen shows. With no table the block has
+the Export button itself, and the file holds the block alone.
+
+### 9.4 Test matrix
+
+| Case | Where |
+|---|---|
+| the worked example and the untagged deposit | unit, integration |
+| split lines, a net-zero split, two values on one line, a tag on the split's transaction | integration |
+| VOID rows, rows after the end date, the start date, a transfer between two of the accounts, an opening balance, and one before the account's first movement | integration |
+| a foreign account with a rate and without one | unit, integration |
+| an end date still to come, converted at today's rate | unit |
+| each refusal of R1 | unit, integration, client unit |
+| the checkbox, the warning, withheld and refused states, both exports, the block exported without a table | client unit |
+
+(`report-pivot-reconcile.spec.ts`, `report-pivot-reconcile.integration.spec.ts`,
+`CustomReportViewer.reconciliation.test.tsx`.)

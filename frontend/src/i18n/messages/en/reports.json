@@ -2615,7 +2615,25 @@
       "layoutPivot": "Pivot table",
       "measure": "Figure",
       "investmentHelp": "Each cell sums the figure over the holdings in its row and column, in your default currency.",
-      "count": "Number of holdings"
+      "count": "Number of holdings",
+      "reconcile": "Reconcile with account balances",
+      "reconcileHelp": "Compares the balances of the accounts in the report's Account filter with everything ever tagged with this key, and shows what is in no tag value."
+    },
+    "reconciliation": {
+      "title": "Reconciliation",
+      "scope": "All movements, all dates to {date}",
+      "amount": "Amount",
+      "accountsTotal": "Accounts total",
+      "taggedTotal": "Tagged total ({key})",
+      "unassigned": "Unassigned",
+      "unassignedHint": "The balances and the tagged total differ by the unassigned amount. Look for transactions and split lines with no {key} tag, and for an account opening balance, which cannot carry a tag.",
+      "missingRate": "Some of these figures are unknown: there is no exchange rate from {currencies} to {displayCurrency} for {date}. Add one on the Currencies page.",
+      "notComputed": {
+        "noAccount": "Not computed: the report names no account. Add an Account filter for the accounts to reconcile.",
+        "mixedGroup": "Not computed: an Account filter is combined with another condition by OR, so the accounts cannot be told. Put the accounts in a filter group of their own.",
+        "severalGroups": "Not computed: more than one filter group names accounts. Put all the accounts in one group.",
+        "accountUnavailable": "Not computed: the Account filter names an account that is not your own. It was deleted, or another person shares it with you. Edit the report and keep only your own accounts."
+      }
     }
   }
 }

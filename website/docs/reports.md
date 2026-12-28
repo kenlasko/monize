@@ -501,6 +501,7 @@ A pivot table lays two fields out against each other, one down the side and one 
 | **Order rows by** / **Order columns by** | Name (A to Z or Z to A) or Total (highest or lowest first), each axis on its own. Periods in name order run in date order; Uncategorized, Untagged and the other "none" headers always come last |
 | **Show percentages** | No percentage, or each figure as a percent of its row total, its column total or the grand total |
 | **Swap rows and columns** | Exchanges the two fields |
+| **Reconcile with account balances** | Shown when one of the two fields is **Tag key**. Adds a block under the table that compares the key's tags with the money in the accounts; see [Reconciling Tags with Account Balances](#reconciling-tags-with-account-balances) |
 
 The **Metric** is **Total Amount**, **Transaction Count** or **Average Amount**. Each line of a split transaction counts with its own amount, category and tags, so a 100 purchase split 60 to Fuel and 40 to Tolls adds 60 to Fuel and 40 to Tolls. **Transaction Count** counts transactions, so that purchase counts once in each of Fuel and Tolls and once in the grand total. By **Category**, a category with subcategories is a bold subtotal you can fold with the arrow beside it; postings on the parent category itself show on a row of their own, such as **Transport (itself)**.
 
@@ -537,6 +538,29 @@ Choose **Income and expenses** for the **Rows** or the **Columns** to lay the ta
 - When you narrow **Direction** or **Category Type** to one side, a **Total Amount** table also closes on **Total** instead of **Net income**. If it then holds more than one section, such as **Expenses** and **Transfers**, expenses show as negative amounts, so that the sections add up to the **Total**
 
 Click **Income**, **Expenses**, **Net income** or **Transfers** to open the transactions of that section. A dividend, a fee or a tax that you gave a category on an [investment transaction](investments.md#fees-and-taxes) counts in the figure, but the Transactions page does not list it, so there the list adds up to less.
+
+#### Reconciling Tags with Account Balances
+
+If you divide the money in your accounts into buckets with a tag key, such as `Bucket:Vacation` and `Bucket:Insurance`, tick **Reconcile with account balances** to check that the buckets still add up to the money you have. Add an **Account** filter naming the accounts, set **Rows** to **Month** and **Columns** to **Tag key** `Bucket`, and a **Reconciliation** block appears under the table:
+
+| All movements, all dates to 31 December 2026 | Amount |
+|---|---:|
+| WS Joint Spending | 3,517.77 |
+| WS Joint Savings | 49,491.51 |
+| Tangerine Savings | 28,426.36 |
+| **Accounts total** | **81,435.64** |
+| **Tagged total (Bucket)** | **81,435.64** |
+| **Unassigned** | **0.00** |
+
+**Unassigned** at zero means every dollar in the accounts is in a bucket. If Tangerine then pays 50.00 of interest and you do not tag it, the Accounts total becomes 81,485.64 and **Unassigned** shows 50.00 in the warning colour.
+
+- The block counts every movement up to the report's end date, whatever the report's start date, direction, category type or other filters. Those change the table only
+- An account's opening balance cannot carry a tag, so it counts as unassigned. To put it into buckets, add a split transaction of 0.00 with one line per bucket, each with its tag, and one untagged line for the same amount the other way
+- An account in another currency is converted at the rate of the end date, or at today's rate if the end date is still to come. Without a rate, its figures and the totals show as unknown, and a note names the missing rate
+- On a report ending before today, an account whose first transaction is later than the end date shows 0.00: its opening balance counts from that first transaction on
+- The accounts must be your own, and in one filter group with no other kind of condition. Otherwise the block says why it was not computed. A [joint account](shared-access.md#joint-accounts) that another person shares with you cannot be reconciled
+
+The CSV and PDF exports include the block and its notes below the table. If the table is empty, **Export** saves the block on its own.
 
 ### Viewing a Custom Report
 
