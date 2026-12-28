@@ -48,6 +48,7 @@ import { logEncryptionKeyStatus } from "./common/encryption/encryption-key";
 import { logJwtSecretStatus } from "./common/jwt-secret-policy";
 import { createGlobalValidationPipe } from "./common/pipes/global-validation.pipe";
 import { installGracefulShutdown } from "./common/http/graceful-shutdown";
+import { DesktopShellService } from "./desktop-shell/desktop-shell.service";
 
 // node-oidc-provider writes its notices straight to console.info/console.warn,
 // which would otherwise be the only unformatted lines in the log. Installed
@@ -591,6 +592,9 @@ async function bootstrap() {
     logger: new Logger("Shutdown"),
     exit: (code) => process.exit(code),
   });
+
+  // Only under the desktop application, which opens a channel to this process.
+  app.get(DesktopShellService).attach(process);
 
   logger.log(
     `Application is running on: http://${host ?? "localhost"}:${port}` +

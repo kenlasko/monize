@@ -30,6 +30,7 @@ import {
 import { DEFAULT_BACKUP_CONTAINER_DIR } from "./storage/local-backup-storage.target";
 import { AutoBackupSettings } from "./entities/auto-backup-settings.entity";
 import { AutoBackupPolicyRow } from "./entities/auto-backup-policy.entity";
+import { computeBackupFingerprint } from "./backup-fingerprint";
 import { BackupService, BackupCompletenessReport } from "./backup.service";
 import { BackupEncryptionService } from "./backup-encryption.service";
 import { User } from "../users/entities/user.entity";
@@ -314,6 +315,27 @@ interface WrittenArtifact {
   sizeBytes: number;
 }
 
+/** One artifact as `BackupRunObserver` hears of it. */
+export interface ObservedBackup {
+  userId: string;
+  filename: string;
+  /** False when some attachment could not be included. */
+  complete: boolean;
+  /** `computeBackupFingerprint`, taken before the export read anything. */
+  fingerprint: string | null;
+}
+
+/** Told of every artifact this process writes, whichever path wrote it. */
+export type BackupRunObserver = (backup: ObservedBackup) => void;
+
+/** What a caller of `runManualBackup` may narrow. */
+export interface ManualBackupOptions {
+  /** Back up only these accounts. Default: every active one. */
+  only?: ReadonlySet<string>;
+  /** Send no off-machine copy: the caller cannot wait for one. */
+  skipOffsite?: boolean;
+}
+
 /** One stored artifact paired with what its name declares it to be. */
 interface BackupFile {
   entry: StoredArtifactEntry;
@@ -353,6 +375,7 @@ interface BackupFile {
 @Injectable()
 export class AutoBackupService {
   private readonly logger = new Logger(AutoBackupService.name);
+  private observer: BackupRunObserver | null = null;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -372,6 +395,53 @@ export class AutoBackupService {
     @Inject(BACKUP_STORAGE_TARGET)
     private readonly store: BackupStorageTarget,
   ) {}
+
+  /**
+   * Hear of every artifact written from now on. One observer, the desktop
+   * shell's channel; with none, no fingerprint is computed.
+   */
+  observeRuns(observer: BackupRunObserver): void {
+    this.observer = observer;
+  }
+
+  /** Every active account, administrators first, then the oldest. */
+  async activeAccountIds(): Promise<string[]> {
+    // RLS: the same deployment-wide read `resolveBackupTargets` makes.
+    return withSystemContext(async () => {
+      const users = await this.scoped(User, (repo) =>
+        repo.find({
+          select: { id: true, role: true, createdAt: true },
+          where: { isActive: true },
+          order: { createdAt: "ASC" },
+        }),
+      );
+      const admins = users.filter((user) => user.role === "admin");
+      const others = users.filter((user) => user.role !== "admin");
+      return [...admins, ...others].map((user) => user.id);
+    });
+  }
+
+  /** What a backup of this account would hold now, as one digest. */
+  async fingerprint(userId: string): Promise<string> {
+    return withUserContext(userId, () =>
+      withScopedDb(this.dataSource, (manager) =>
+        computeBackupFingerprint(manager, userId),
+      ),
+    );
+  }
+
+  /** The digest for the observer; null, never a failed backup, without one. */
+  private async fingerprintQuietly(userId: string): Promise<string | null> {
+    if (this.observer === null) return null;
+    try {
+      return await this.fingerprint(userId);
+    } catch (error) {
+      this.logger.warn(
+        `Could not fingerprint the data of user ${userId}: ${error.message}`,
+      );
+      return null;
+    }
+  }
 
   /**
    * This user's namespace in the store, for a caller about to write.
@@ -1157,7 +1227,10 @@ export class AutoBackupService {
    * are counted in tens; an instance where it is not should arm the schedule and
    * let the hourly cron do the work.
    */
-  async runManualBackup(actingUserId: string): Promise<{
+  async runManualBackup(
+    actingUserId: string,
+    options: ManualBackupOptions = {},
+  ): Promise<{
     message: string;
     usersRequested: number;
     usersBackedUp: number;
@@ -1190,7 +1263,7 @@ export class AutoBackupService {
       );
     }
     try {
-      return await this.runManualBackupClaimed(actingUserId, policy);
+      return await this.runManualBackupClaimed(actingUserId, policy, options);
     } finally {
       await this.releaseManualRun(claim);
     }
@@ -1281,6 +1354,7 @@ export class AutoBackupService {
   private async runManualBackupClaimed(
     actingUserId: string,
     policy: AutoBackupPolicy,
+    options: ManualBackupOptions,
   ): Promise<{
     message: string;
     usersRequested: number;
@@ -1290,7 +1364,9 @@ export class AutoBackupService {
     usersPartial: number;
     filename?: string;
   }> {
-    const userIds = await this.resolveBackupTargets(actingUserId);
+    const userIds = (await this.resolveBackupTargets(actingUserId)).filter(
+      (id) => options.only?.has(id) ?? true,
+    );
 
     let usersBackedUp = 0;
     let usersSkipped = 0;
@@ -1303,7 +1379,7 @@ export class AutoBackupService {
 
     for (const userId of userIds) {
       try {
-        const outcome = await this.runBackupForUser(userId, policy);
+        const outcome = await this.runBackupForUser(userId, policy, options);
         if (!outcome) {
           usersSkipped++;
           continue;
@@ -1408,6 +1484,7 @@ export class AutoBackupService {
   private async runBackupForUser(
     userId: string,
     policy: AutoBackupPolicy,
+    options: ManualBackupOptions,
   ): Promise<{ filename: string; complete: boolean } | null> {
     // RLS: each account's own body runs under its own identity, exactly as the
     // cron's `runDueBackup` does.
@@ -1486,7 +1563,9 @@ export class AutoBackupService {
     }
     // After the local artifact exists and this run's own bookkeeping is durable,
     // and outside every transaction above (INV-BACKUP-003).
-    await this.dispatchOffsiteCopy(userId, location, artifact, "manual");
+    if (!options.skipOffsite) {
+      await this.dispatchOffsiteCopy(userId, location, artifact, "manual");
+    }
 
     return { filename, complete: report.complete };
   }
@@ -2283,6 +2362,9 @@ export class AutoBackupService {
       );
     }
 
+    // Before the export, so a change made while it runs counts as one that is
+    // not in the artifact.
+    const fingerprint = await this.fingerprintQuietly(userId);
     const { buffer, report } = await this.backupService.exportToBuffer(
       userId,
       encryption,
@@ -2311,6 +2393,12 @@ export class AutoBackupService {
       `Backup written to ${location.display}/${filename}${encryption ? " (encrypted)" : ""} ` +
         `(sha256 ${digest}, ${buffer.length} bytes)`,
     );
+    this.observer?.({
+      userId,
+      filename,
+      complete: report.complete,
+      fingerprint,
+    });
     return { filename, report, digest, sizeBytes: buffer.length };
   }
 

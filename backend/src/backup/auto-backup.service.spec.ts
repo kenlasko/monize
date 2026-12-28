@@ -2399,6 +2399,65 @@ describe("AutoBackupService", () => {
       ).toMatchObject({ origin: "manual", tier: "daily" });
     });
 
+    it("backs up only the accounts named, and dispatches nothing when told to", async () => {
+      mockUsersRepo.find.mockResolvedValue([
+        { id: userId },
+        { id: otherUserId },
+      ]);
+      mockSettingsRepo.findOne.mockResolvedValue(
+        createSettings({ folderPath: root }),
+      );
+
+      await expect(
+        service.runManualBackup(userId, {
+          only: new Set([userId]),
+          skipOffsite: true,
+        }),
+      ).resolves.toMatchObject({ usersRequested: 1, usersBackedUp: 1 });
+
+      expect(await listBackups(folderFor())).toHaveLength(1);
+      expect(mockOffsiteDispatch.dispatchAfterBackup).not.toHaveBeenCalled();
+    });
+
+    it("tells an observer of each artifact, with a digest taken before the export", async () => {
+      mockSettingsRepo.findOne.mockResolvedValue(
+        createSettings({ folderPath: root }),
+      );
+      const digest = jest.spyOn(service, "fingerprint");
+      await service.runManualBackup(userId);
+      expect(digest).not.toHaveBeenCalled();
+
+      const seen: unknown[] = [];
+      service.observeRuns((backup) => seen.push(backup));
+      const order: string[] = [];
+      digest.mockImplementation(async () => {
+        order.push("fingerprint");
+        return "digest";
+      });
+      mockBackupService.exportToBuffer.mockImplementationOnce(async () => {
+        order.push("export");
+        return {
+          buffer: Buffer.from("x"),
+          report: { complete: true },
+        };
+      });
+      await service.runManualBackup(userId);
+      expect(order).toEqual(["fingerprint", "export"]);
+      expect(seen).toEqual([
+        {
+          userId,
+          filename: expect.stringMatching(/^monize-backup-daily-/),
+          complete: true,
+          fingerprint: "digest",
+        },
+      ]);
+
+      // A digest that cannot be taken costs the comparison, not the backup.
+      digest.mockRejectedValue(new Error("statement timeout"));
+      await service.runManualBackup(userId);
+      expect(seen[1]).toMatchObject({ complete: true, fingerprint: null });
+    });
+
     it("is not dispatched for a partial artifact", async () => {
       mockSettingsRepo.find.mockResolvedValue([dueSettings()]);
       mockBackupService.exportToBuffer.mockResolvedValue({
