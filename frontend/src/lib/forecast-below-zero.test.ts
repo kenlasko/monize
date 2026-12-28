@@ -42,6 +42,18 @@ const run = (accounts: Account[], bills: ScheduledTransaction[]) =>
   belowZeroForecast(accounts, bills, 'month', [], TODAY);
 
 describe('belowZeroForecast', () => {
+  it('counts on nothing from a closed account, whose transfer cannot post', () => {
+    const closed = account('old', { accountType: 'SAVINGS', isClosed: true });
+    const bills = [
+      bill('topup', '2027-01-03', -500, { accountId: 'old', isTransfer: true, transferAccountId: 'main', account: closed }),
+      bill('rent', '2027-01-05', -1200),
+    ];
+    // Known from the page's accounts, or only from the schedule itself.
+    for (const accounts of [[account('main'), closed], [account('main')]]) {
+      expect(run(accounts, bills).below).toEqual([expect.objectContaining({ accountId: 'main', balance: -200 })]);
+    }
+  });
+
   it('names the first day and the lowest one, though the total never falls below zero', () => {
     const accounts = [account('main'), account('savings', { accountType: 'SAVINGS', currentBalance: 9000 })];
     const bills = [bill('rent', '2027-01-05', -1200), bill('car', '2027-01-20', -300), bill('pay', '2027-01-25', 2000)];

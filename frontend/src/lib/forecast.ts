@@ -1124,7 +1124,17 @@ function hasUnknownForecastRate(transaction: ScheduledTransaction): boolean {
 }
 
 /**
- * The active scheduled transactions that move `accountId`, each flagged with
+ * Whether a schedule can post at all: active, and paid from an open account. A
+ * closed account posts nothing, so neither does a transfer out of it arrive. A
+ * page that loads open accounts only knows a closed one by the account its
+ * schedule was sent with.
+ */
+export function canPost(t: ScheduledTransaction, accountsById: ReadonlyMap<string, Account>): boolean {
+  return t.isActive && !(accountsById.get(t.accountId) ?? t.account)?.isClosed;
+}
+
+/**
+ * The scheduled transactions that can post and move `accountId`, each flagged with
  * whether this account is the *destination* of a transfer -- the stored amount
  * is the source's (negative), so the destination receives its negation.
  *
@@ -1135,11 +1145,12 @@ function hasUnknownForecastRate(transaction: ScheduledTransaction): boolean {
 function scheduledFlowsForAccount(
   transactions: ScheduledTransaction[],
   accountId: string,
+  accountsById: ReadonlyMap<string, Account>,
 ): Array<{ transaction: ScheduledTransaction; isInbound: boolean; lineInbound: boolean }> {
   return transactions
     .filter(
       t =>
-        t.isActive &&
+        canPost(t, accountsById) &&
         (t.accountId === accountId ||
           (isTransfer(t) && t.transferAccountId === accountId) ||
           hasLineInto(t, accountId)),
@@ -1165,11 +1176,10 @@ interface ForecastFlow {
 }
 
 /**
- * The active scheduled transactions that move the SUM of `targetIds`. A
+ * The scheduled transactions that can post and move the SUM of `targetIds`. A
  * transfer between two of them is internal and moves nothing; one that crosses
  * the edge moves the whole amount, out (a card or mortgage payment, a
- * contribution) or in. A closed account posts nothing; a page that loads open
- * accounts only knows one by the account its schedule was sent with.
+ * contribution) or in.
  */
 function scheduledFlowsForTotal(
   transactions: ScheduledTransaction[],
@@ -1177,7 +1187,7 @@ function scheduledFlowsForTotal(
   accountsById: ReadonlyMap<string, Account>,
 ): ForecastFlow[] {
   return transactions
-    .filter(t => t.isActive && !(accountsById.get(t.accountId) ?? t.account)?.isClosed)
+    .filter(t => canPost(t, accountsById))
     .flatMap((transaction): ForecastFlow[] => {
       const leaves = targetIds.has(transaction.accountId);
       const into = transaction.transferAccountId ?? '';
@@ -1302,7 +1312,7 @@ export function buildForecast(
   // source's negative amount, so it is negated below.
   const relevantFlows: ForecastFlow[] = accountId === 'all'
     ? scheduledFlowsForTotal(transactions, targetAccountIds, accountsById)
-    : scheduledFlowsForAccount(transactions, accountId).map(flow => ({ ...flow, intoAccountId: accountId }));
+    : scheduledFlowsForAccount(transactions, accountId, accountsById).map(flow => ({ ...flow, intoAccountId: accountId }));
 
   // Every active schedule, not only the relevant ones: a paycheque on another
   // account draws down the same deduction room.
@@ -1559,7 +1569,7 @@ export function buildMultiAccountForecast(
       });
     }
 
-    for (const { transaction, isInbound, lineInbound } of scheduledFlowsForAccount(normalized, account.id)) {
+    for (const { transaction, isInbound, lineInbound } of scheduledFlowsForAccount(normalized, account.id, accountsById)) {
       for (const occ of occurrencesById.get(transaction.id) ?? []) {
         const lineTotal = lineInbound
           ? sumMoney(
@@ -1744,7 +1754,7 @@ export function getProjectedBalanceAtDate(
 
   // Include scheduled transactions for this account + inbound transfers
   const relevant = scheduledTransactions.filter(t => {
-    if (!t.isActive) return false;
+    if (!canPost(t, accountsById)) return false;
     if (excludeScheduledId && t.id === excludeScheduledId) return false;
     if (t.accountId === account.id) return true;
     // Inbound transfer: this account is the destination

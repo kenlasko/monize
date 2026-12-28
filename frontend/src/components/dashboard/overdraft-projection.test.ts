@@ -55,6 +55,20 @@ describe('projectOverdrafts', () => {
     ]);
   });
 
+  it('counts on nothing from a closed account, whose transfer cannot post', () => {
+    const closed = account('old', 900, { isClosed: true });
+    const topUp = schedule('topup', 'old', -500, '2026-12-30', {
+      isTransfer: true,
+      transferAccountId: 'chq',
+      account: closed,
+    });
+    const bill = schedule('bill', 'chq', -400, '2027-01-02');
+    const from = (source: Account) =>
+      project([{ ...topUp, account: source } as ScheduledTransaction, bill], [account('chq', 100), source]).get('bill');
+    expect(from(closed)).toEqual([expect.objectContaining({ accountId: 'chq', balance: -300 })]);
+    expect(from({ ...closed, isClosed: false })).toBeUndefined();
+  });
+
   it('carries the balance from one bill to the next, in date order', () => {
     const rent = schedule('rent', 'chq', -80, '2026-12-30');
     const gym = schedule('gym', 'chq', -50, '2027-01-04');

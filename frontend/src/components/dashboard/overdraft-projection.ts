@@ -1,7 +1,7 @@
 import { addDays, format } from 'date-fns';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
-import { scheduleOccurrenceSlots, type FutureTransaction } from '@/lib/forecast';
+import { canPost, scheduleOccurrenceSlots, type FutureTransaction } from '@/lib/forecast';
 import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { parseLocalDate } from '@/lib/utils';
 import {
@@ -182,7 +182,8 @@ export function projectOverdrafts(
   today: Date,
   futureTransactions: readonly FutureTransaction[] | null,
 ): OverdraftProjection {
-  const projected = projectedOccurrences(scheduledTransactions, today);
+  // A bill paid from a closed account cannot post, nor bring its transfer in.
+  const projected = projectedOccurrences(scheduledTransactions.filter((t) => canPost(t, accountMap)), today);
   const todayKey = format(today, 'yyyy-MM-dd');
   const movesByDate = new Map<string, Move[]>();
   const place = (date: string, moves: readonly Move[]) =>

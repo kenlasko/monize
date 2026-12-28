@@ -2174,6 +2174,20 @@ describe('getProjectedBalanceAtDate', () => {
     expect(result).toBe(1500);
   });
 
+  it('leaves out a transfer from a closed account, which cannot post', () => {
+    const account = makeAccount({ id: 'acc-2', currentBalance: 1000 });
+    const fromClosed = makeScheduled({
+      accountId: 'acc-1',
+      nextDueDate: '2025-01-20',
+      amount: -500,
+      frequency: 'ONCE',
+      isTransfer: true,
+      transferAccountId: 'acc-2',
+      account: makeAccount({ id: 'acc-1', isClosed: true }),
+    });
+    expect(getProjectedBalanceAtDate(account, '2025-01-25', [fromClosed], [])).toBe(1000);
+  });
+
   it('is unknown once a transfer from another currency has arrived, never the source figure', () => {
     const account = makeAccount({ id: 'acc-2', currentBalance: 1000, currencyCode: 'CAD' });
     const fromUsd = makeScheduled({
