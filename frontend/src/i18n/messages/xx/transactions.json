@@ -252,6 +252,19 @@
       "allDetails": "[XX-All Details-XX]",
       "transactionForm": "[XX-Transaction Form-XX]",
       "transactionFormHelp": "[XX-Enter transactions in a form beside the register, rather than in the register itself-XX]"
+    },
+    "noMatch": {
+      "title": "[XX-No transactions match these filters-XX]",
+      "body": "[XX-To see transactions again:-XX]",
+      "remove": "[XX-Remove {label}-XX]",
+      "removeSearch": "[XX-Clear the search-XX]",
+      "clearAll": "[XX-Clear all filters-XX]",
+      "count": "[XX-{count, plural, one {# transaction} other {# transactions}}-XX]"
+    },
+    "loadError": {
+      "title": "[XX-These transactions could not be loaded-XX]",
+      "body": "[XX-The filters changed but the server did not answer with the matching rows.-XX]",
+      "retry": "[XX-Try again-XX]"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "[XX-Failed to confirm the amount-XX]"
   },
   "filter": {
-    "favourites": "[XX-Favourites:-XX]",
     "panel": {
       "title": "[XX-Filters-XX]",
       "clear": "[XX-Clear-XX]",
@@ -292,28 +304,17 @@
       "show": "[XX-Show filters-XX]"
     },
     "accounts": {
-      "label": "[XX-Show Accounts-XX]",
       "allCount": "[XX-All ({count})-XX]",
       "activeCount": "[XX-Active ({count})-XX]",
       "closedCount": "[XX-Closed ({count})-XX]"
     },
     "fields": {
-      "accounts": "[XX-Accounts-XX]",
-      "payees": "[XX-Payees-XX]",
-      "categories": "[XX-Categories-XX]",
-      "tags": "[XX-Tags-XX]",
-      "timePeriod": "[XX-Time Period-XX]",
       "startDate": "[XX-Start Date-XX]",
       "endDate": "[XX-End Date-XX]",
-      "amountFrom": "[XX-Amount From-XX]",
-      "amountTo": "[XX-Amount To-XX]",
-      "status": "[XX-Status-XX]",
       "search": "[XX-Search-XX]",
       "tagKey": "[XX-Tag key-XX]",
       "tagKeyOp": "[XX-Condition-XX]",
-      "tagKeyValue": "[XX-Value-XX]",
-      "currency": "[XX-Currency-XX]",
-      "hasAttachments": "[XX-Attachments-XX]"
+      "tagKeyValue": "[XX-Value-XX]"
     },
     "hasAttachmentsOptions": {
       "any": "[XX-Any-XX]",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "[XX-All payees except {count}-XX]",
     "onlyNoPayee": "[XX-Only transactions with no payee-XX]",
     "placeholders": {
-      "accounts": "[XX-All accounts-XX]",
-      "payees": "[XX-All payees-XX]",
-      "categories": "[XX-All categories-XX]",
-      "tags": "[XX-All tags-XX]",
-      "statuses": "[XX-All statuses-XX]",
-      "amountMin": "[XX-Min-XX]",
-      "amountMax": "[XX-Max-XX]",
       "search": "[XX-Search, or try #10 or payee:costco-XX]",
       "tagKeyValue": "[XX-e.g. usa-XX]"
     },
@@ -341,23 +335,9 @@
       "notContains": "[XX-Value does not contain-XX]"
     },
     "chips": {
-      "removeAccount": "[XX-Remove {name} filter-XX]",
-      "removePayee": "[XX-Remove {name} filter-XX]",
       "notPayee": "[XX-Not: {name}-XX]",
-      "restorePayee": "[XX-Show {name} again-XX]",
-      "removeCategory": "[XX-Remove {name} filter-XX]",
-      "removeTag": "[XX-Remove {name} filter-XX]",
-      "removeDate": "[XX-Remove date filter-XX]",
-      "removeAmount": "[XX-Remove amount filter-XX]",
-      "removeSearch": "[XX-Remove search filter-XX]",
-      "dateFrom": "[XX-From {date}-XX]",
-      "dateUntil": "[XX-Until {date}-XX]",
-      "amountFrom": "[XX-From {amount}-XX]",
-      "amountUpTo": "[XX-Up to {amount}-XX]",
-      "removeCurrency": "[XX-Remove {name} currency filter-XX]",
       "hasAttachments": "[XX-Has attachments-XX]",
-      "noAttachments": "[XX-No attachments-XX]",
-      "removeAttachments": "[XX-Remove attachments filter-XX]"
+      "noAttachments": "[XX-No attachments-XX]"
     },
     "bulkUpdate": "[XX-Bulk Update-XX]",
     "cancelBulk": "[XX-Cancel Bulk-XX]",
@@ -386,7 +366,88 @@
       "all": "[XX-What the budget's float counts-XX]",
       "row": "[XX-What the budget's float counts: {name}-XX]",
       "oneRow": "[XX-One category of what the budget's float counts-XX]"
-    }
+    },
+    "names": {
+      "report": "[XX-Report-XX]",
+      "accounts": "[XX-Accounts-XX]",
+      "date": "[XX-Date-XX]",
+      "amount": "[XX-Amount-XX]",
+      "category": "[XX-Category-XX]",
+      "payee": "[XX-Payee-XX]",
+      "tags": "[XX-Tags-XX]",
+      "tagKey": "[XX-Tag key-XX]",
+      "status": "[XX-Status-XX]",
+      "attachments": "[XX-Attachments-XX]",
+      "currency": "[XX-Currency-XX]",
+      "search": "[XX-Search-XX]"
+    },
+    "find": {
+      "accounts": "[XX-Find an account-XX]",
+      "category": "[XX-Find a category-XX]",
+      "payee": "[XX-Find a payee-XX]",
+      "tags": "[XX-Find a tag-XX]",
+      "currency": "[XX-Find a currency-XX]"
+    },
+    "searchPlaceholder": "[XX-Search or type a filter-XX]",
+    "showResults": "[XX-Show {count, plural, one {# transaction} other {# transactions}}-XX]",
+    "showResultsUnknown": "[XX-Show transactions-XX]",
+    "accountRules": {
+      "status": "[XX-Show accounts-XX]",
+      "institution": "[XX-Institution-XX]",
+      "anyInstitution": "[XX-Any-XX]",
+      "type": "[XX-Account type-XX]",
+      "anyType": "[XX-Any-XX]",
+      "tax": "[XX-Tax treatment-XX]",
+      "taxAny": "[XX-Any-XX]",
+      "taxAdvantaged": "[XX-Tax-advantaged-XX]",
+      "taxable": "[XX-Taxable-XX]",
+      "active": "[XX-Active-XX]",
+      "closed": "[XX-Closed-XX]",
+      "mode": "[XX-Which accounts-XX]",
+      "ticked": "[XX-Ones I tick-XX]",
+      "everyMatch": "[XX-Every match-XX]",
+      "everyMatchHint": "[XX-An account you open later joins by itself if it matches.-XX]",
+      "tickedHint": "[XX-The choices above only shorten the list. Your ticks decide what is included.-XX]",
+      "nothingTicked": "[XX-Nothing is ticked, so every match is included.-XX]",
+      "included": "[XX-{count, plural, =0 {No account matches} one {# account included} other {# accounts included}}-XX]",
+      "outside": "[XX-{count, plural, one {# ticked account is not in this list.} other {# ticked accounts are not in this list.}}-XX]",
+      "untickOutside": "[XX-Untick-XX]"
+    },
+    "amount": {
+      "direction": "[XX-Direction-XX]",
+      "any": "[XX-Either-XX]",
+      "out": "[XX-Money out-XX]",
+      "in": "[XX-Money in-XX]",
+      "atLeast": "[XX-At least-XX]",
+      "atMost": "[XX-At most-XX]",
+      "noLimit": "[XX-No limit-XX]",
+      "hint": "[XX-Type amounts without a minus sign.-XX]",
+      "signedHint": "[XX-This range came from a link and compares amounts with their sign. Change it to compare by size.-XX]"
+    },
+    "values": {
+      "dateRange": "[XX-{from} to {to}-XX]",
+      "dateFrom": "[XX-From {date}-XX]",
+      "dateUntil": "[XX-Until {date}-XX]",
+      "amountAtLeast": "[XX-{amount} or more-XX]",
+      "amountAtMost": "[XX-{amount} or less-XX]",
+      "amountBetween": "[XX-{from} to {to}-XX]",
+      "amountDirection": "[XX-{direction}, {range}-XX]",
+      "tagKey": "[XX-{key}: {condition}-XX]",
+      "tagKeyTerm": "[XX-{key}: {condition} \"{value}\"-XX]",
+      "report": "[XX-{report}: {part}-XX]"
+    },
+    "suggestions": {
+      "payee": "[XX-Payee-XX]",
+      "category": "[XX-Category-XX]",
+      "account": "[XX-Account-XX]",
+      "tag": "[XX-Tag-XX]",
+      "status": "[XX-Status-XX]",
+      "date": "[XX-Date-XX]",
+      "amount": "[XX-Amount-XX]",
+      "attachments": "[XX-Attachments-XX]",
+      "currency": "[XX-Currency-XX]"
+    },
+    "calendarDates": "[XX-The calendar shows one month at a time, so the date filter is not used here.-XX]"
   },
   "bulk": {
     "review": {

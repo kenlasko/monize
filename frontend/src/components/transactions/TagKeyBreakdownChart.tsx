@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ReportError } from '@/components/reports/ReportError';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { GroupedTotal } from '@/types/transaction';
-import { transactionsApi } from '@/lib/transactions';
+import { transactionsApi, type RegisterNarrowingParams } from '@/lib/transactions';
 import { CHART_SERIES, chartColors } from '@/lib/chart-colors';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
@@ -16,7 +16,7 @@ import { FIAT_MONEY_DECIMALS, sumMoney } from '@/lib/format';
 
 const logger = createLogger('TagKeyBreakdownChart');
 
-export interface TagKeyBreakdownParams {
+export interface TagKeyBreakdownParams extends RegisterNarrowingParams {
   accountIds?: string[];
   categoryIds?: string[];
   payeeIds?: string[];

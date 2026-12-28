@@ -23,6 +23,7 @@ import { HelpMenu } from '@/components/layout/HelpMenu';
 import { MobileNavDrawer } from '@/components/layout/MobileNavDrawer';
 import { CollapsedHeaderTitleView } from '@/components/layout/CollapsedHeaderTitleView';
 import { HEADER_SURFACE_CLASS } from '@/components/layout/FloatingPageBar';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useMobileChromeStore } from '@/store/mobileChromeStore';
 import { useHelpMenuEntries } from '@/hooks/useHelpMenuEntries';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
@@ -142,6 +143,7 @@ export function AppHeader() {
   const anyMenuOpen =
     mobileMenuOpen || toolsExpanded || aiOpen || adminOpen;
   const headerOffset = anyMenuOpen ? 0 : scrollOffset;
+  const filtersDocked = useFilterPanelStore((state) => state.open);
 
   // Publish how far the header is currently slid up so sticky sub-navigation
   // (e.g. the Settings menu) can anchor to the header instead of floating where
@@ -260,9 +262,11 @@ export function AppHeader() {
       // about where the history and notification panels open.
       // Reaches up through the body's safe-area padding and pads itself instead,
       // so once pinned its controls clear the status bar of an installed app.
+      // The filter panel hangs below the header, so the header reaches back over
+      // the room the shell makes for it (`SwipeShell`).
       className={`ui-app-header sticky top-0 z-40 mt-[calc(env(safe-area-inset-top)*-1)] pt-[env(safe-area-inset-top)] ${HEADER_SURFACE_CLASS} ${
         anyMenuOpen ? 'transition-transform duration-200 ease-out' : ''
-      }`}
+      } ${filtersDocked ? 'lg:-mr-94' : ''}`}
     >
       <div className="px-(--page-gutter)">
         <div className="flex justify-between h-16">

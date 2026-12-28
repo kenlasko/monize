@@ -7,6 +7,7 @@ import {
   TransactionSplit,
   TransactionStatus,
   TagKeyOp,
+  AmountDirection,
   CreateTransactionData,
   UpdateTransactionData,
   CreateSplitData,
@@ -105,6 +106,7 @@ export interface TransactionsGetAllParams {
   targetTransactionId?: string;
   amountFrom?: number;
   amountTo?: number;
+  amountDirection?: AmountDirection;
   tagIds?: string[];
   statuses?: TransactionStatus[];
   /** Filter to transactions entered in these currencies (foreign-entry only). */
@@ -128,6 +130,32 @@ export interface TransactionsGetAllParams {
   sortDirection?: 'asc' | 'desc';
 }
 
+/**
+ * The register filters a total above the list applies too, so the chart and
+ * the info panel describe the rows the list shows and no others.
+ */
+export interface RegisterNarrowingParams {
+  amountDirection?: AmountDirection;
+  statuses?: TransactionStatus[];
+  originalCurrencyCodes?: string[];
+  tagKey?: string;
+  tagKeyOp?: TagKeyOp;
+  tagKeyValue?: string;
+  hasAttachments?: boolean;
+}
+
+/** `originalCurrencyCodes` is written by `buildFilterParams`, beside the ids. */
+function buildNarrowingParams(params?: RegisterNarrowingParams) {
+  return {
+    amountDirection: params?.amountDirection,
+    statuses: params?.statuses && params.statuses.length > 0 ? params.statuses.join(',') : undefined,
+    tagKey: params?.tagKey || undefined,
+    tagKeyOp: params?.tagKey ? params?.tagKeyOp : undefined,
+    tagKeyValue: params?.tagKey ? params?.tagKeyValue || undefined : undefined,
+    hasAttachments: params?.hasAttachments,
+  };
+}
+
 /** The register's filters, without the paging a single page adds. */
 export type TransactionsRegisterFilterParams = Omit<
   TransactionsGetAllParams,
@@ -146,11 +174,7 @@ function buildRegisterFilterParams(params?: TransactionsRegisterFilterParams) {
     search: params?.search,
     amountFrom: params?.amountFrom,
     amountTo: params?.amountTo,
-    statuses: params?.statuses && params.statuses.length > 0 ? params.statuses.join(',') : undefined,
-    tagKey: params?.tagKey || undefined,
-    tagKeyOp: params?.tagKey ? params?.tagKeyOp : undefined,
-    tagKeyValue: params?.tagKey ? params?.tagKeyValue || undefined : undefined,
-    hasAttachments: params?.hasAttachments,
+    ...buildNarrowingParams(params),
     includeInvestmentBrokerage: params?.includeInvestmentBrokerage,
     sortBy: params?.sortBy,
     sortDirection: params?.sortDirection,
@@ -346,9 +370,10 @@ export const transactionsApi = {
      * investment transactions. The register leaves it off.
      */
     investmentPostings?: boolean;
-  }): Promise<TransactionSummary> => {
+  } & RegisterNarrowingParams): Promise<TransactionSummary> => {
     const apiParams = {
       ...buildFilterParams(params),
+      ...buildNarrowingParams(params),
       startDate: params?.startDate,
       endDate: params?.endDate,
       search: params?.search,
@@ -400,9 +425,10 @@ export const transactionsApi = {
      * charges from the previous cycle still show as owed.
      */
     includeUnreconciledBeforeStart?: boolean;
-  }): Promise<GroupedTotal[]> => {
+  } & RegisterNarrowingParams): Promise<GroupedTotal[]> => {
     const apiParams = {
       ...buildFilterParams(params),
+      ...buildNarrowingParams(params),
       groupBy: params.groupBy,
       startDate: params.startDate,
       endDate: params.endDate,
@@ -436,9 +462,10 @@ export const transactionsApi = {
     amountFrom?: number;
     amountTo?: number;
     limit?: number;
-  }): Promise<GroupedTotal[]> => {
+  } & RegisterNarrowingParams): Promise<GroupedTotal[]> => {
     const apiParams = {
       ...buildFilterParams(params),
+      ...buildNarrowingParams(params),
       key: params.key,
       startDate: params.startDate,
       endDate: params.endDate,
@@ -502,9 +529,10 @@ export const transactionsApi = {
     tagIds?: string[];
     /** As `getSummary`'s option of the same name. */
     investmentPostings?: boolean;
-  }): Promise<MonthlyTotal[]> => {
+  } & RegisterNarrowingParams): Promise<MonthlyTotal[]> => {
     const apiParams = {
       ...buildFilterParams(params),
+      ...buildNarrowingParams(params),
       reportSide: params?.reportSide,
       ...budgetFloatParams(params?.budgetFloat),
       ...sankeyFlowParams(params?.sankeyFlow, params?.accountIds),

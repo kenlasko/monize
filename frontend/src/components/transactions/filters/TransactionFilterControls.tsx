@@ -1,0 +1,339 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { FilterBar, type AppliedFilter } from '@/components/filters/FilterBar';
+import { FilterPanel } from '@/components/filters/FilterPanel';
+import { FilterSearch } from '@/components/filters/FilterSearch';
+import { FilterSection } from '@/components/filters/FilterSection';
+import { MultiSelectList } from '@/components/ui/MultiSelectList';
+import type { TransactionFilters } from '@/hooks/useTransactionFilters';
+import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
+import type { TransactionFilterName } from '@/lib/applied-transaction-filters';
+import { SPECIAL_CATEGORY_FILTER_IDS } from '@/lib/categoryUtils';
+import { exchangeRatesApi } from '@/lib/exchange-rates';
+import { MAX_FILTER_IDS } from '@/lib/payee-selection';
+import { collectTagKeys } from '@/lib/tag-key-value';
+import { TIME_PERIOD_OPTIONS } from '@/lib/time-periods';
+import type { Account } from '@/types/account';
+import type { Institution } from '@/types/institution';
+import { TransactionStatus, type SearchInterpretation } from '@/types/transaction';
+import { SearchInterpretationLine } from '../SearchInterpretationLine';
+import { SearchSyntaxHelp } from '../SearchSyntaxHelp';
+import { AccountFilterFields } from './AccountFilterFields';
+import {
+  AmountFilterFields,
+  AttachmentFilterFields,
+  DateFilterFields,
+  TagKeyFilterFields,
+} from './TransactionFilterFields';
+import {
+  matchFilterSuggestions,
+  type TransactionFilterSuggestion,
+} from './transaction-filter-suggestions';
+import { STATUS_LABEL_KEYS } from './useAppliedTransactionFilters';
+
+/** The currencies the reader works in; empty until known, or when the lookup fails. */
+function useActiveCurrencyCodes(): string[] {
+  const [codes, setCodes] = useState<string[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    exchangeRatesApi
+      .getCurrencies()
+      .then((rows) => {
+        if (!cancelled) setCodes(rows.filter((c) => c.isActive).map((c) => c.code));
+      })
+      .catch(() => {
+        /* the filter then offers only the codes already chosen */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return codes;
+}
+
+interface TransactionFilterControlsProps {
+  filters: TransactionFilters;
+  /** The filters in force in words (`useAppliedTransactionFilters`). */
+  applied: AppliedFilter[];
+  accounts: Account[];
+  institutions: Institution[];
+  /** How the server read the search now applied. */
+  searchInterpretation: SearchInterpretation | undefined;
+  /** The calendar shows one month of its own, so the date filter is not in force. */
+  calendarView: boolean;
+  /** Rows matching now; `null` while they are being counted. */
+  matching: number | null;
+}
+
+/**
+ * The Transactions page's filters: the bar above the chart, and the panel it
+ * opens. Both read and change the one state `useTransactionFilters` holds.
+ */
+export function TransactionFilterControls({
+  filters,
+  applied,
+  accounts,
+  institutions,
+  searchInterpretation,
+  calendarView,
+  matching,
+}: TransactionFilterControlsProps) {
+  const t = useTranslations('transactions');
+  const {
+    filterState: state,
+    searchInput,
+    handleSearchChange,
+    submitSearch,
+    applyTypedFilter,
+    patchFilters,
+    clearFilters,
+    canUndoClear,
+    undoClearFilters,
+    accountFilterOptions,
+    categoryFilterOptions,
+    categoryLabelMap,
+    payeeFilterOptions,
+    tagFilterOptions,
+  } = filters;
+  const categoryTypeLabels = useCategoryFilterLabels();
+  const activeCurrencies = useActiveCurrencyCodes();
+  const currencyCodes = useMemo(
+    () => [...new Set([...activeCurrencies, ...state.originalCurrencyCodes])].sort(),
+    [activeCurrencies, state.originalCurrencyCodes],
+  );
+  // Offered only to someone who has KEY:VALUE tags, or a link that uses one.
+  const tagKeys = useMemo(() => {
+    const keys = collectTagKeys(tagFilterOptions.map((o) => o.label));
+    return state.tagKey && !keys.includes(state.tagKey) ? [...keys, state.tagKey].sort() : keys;
+  }, [tagFilterOptions, state.tagKey]);
+
+  // Everything the typed text can name, less what is already set.
+  const candidates = useMemo<TransactionFilterSuggestion[]>(() => {
+    const unset = <T extends { value: string }>(options: readonly T[], chosen: readonly string[]) => {
+      const taken = new Set(chosen);
+      return options.filter((option) => !taken.has(option.value));
+    };
+    const kind = (name: string) => t(`filter.suggestions.${name}`);
+    const categoryOptions = [
+      ...[...categoryLabelMap].map(([value, label]) => ({ value, label })),
+      ...SPECIAL_CATEGORY_FILTER_IDS.map((value) => ({ value, label: categoryTypeLabels[value] })),
+    ];
+    return [
+      ...unset(payeeFilterOptions, state.payeeExclude ? [] : state.payeeIds).map((o) => ({
+        id: `payee-${o.value}`,
+        label: o.label,
+        icon: o.icon,
+        kind: kind('payee'),
+        // Typed, a payee means "show these", also over an "all except" list.
+        patch: {
+          payeeIds: state.payeeExclude ? [o.value] : [...state.payeeIds, o.value],
+          payeeExclude: false,
+        },
+      })),
+      ...unset(categoryOptions, state.categoryIds).map((o) => ({
+        id: `category-${o.value}`,
+        label: o.label,
+        kind: kind('category'),
+        patch: { categoryIds: [...state.categoryIds, o.value] },
+      })),
+      ...unset(accountFilterOptions, state.accountIds).map((o) => ({
+        id: `account-${o.value}`,
+        label: o.label,
+        icon: o.icon,
+        kind: kind('account'),
+        patch: { accountIds: [...state.accountIds, o.value] },
+      })),
+      ...unset(tagFilterOptions, state.tagIds).map((o) => ({
+        id: `tag-${o.value}`,
+        label: o.label,
+        kind: kind('tag'),
+        patch: { tagIds: [...state.tagIds, o.value] },
+      })),
+      ...Object.values(TransactionStatus)
+        .filter((status) => !state.statuses.includes(status))
+        .map((status) => ({
+          id: `status-${status}`,
+          label: t(STATUS_LABEL_KEYS[status]),
+          kind: kind('status'),
+          patch: { statuses: [...state.statuses, status] },
+        })),
+      ...(calendarView
+        ? []
+        : TIME_PERIOD_OPTIONS.filter(
+            (o) => !['', 'custom', 'all_dates', state.timePeriod].includes(o.value),
+          ).map((o) => ({
+            id: `date-${o.value}`,
+            label: t(o.labelKey),
+            kind: kind('date'),
+            patch: { timePeriod: o.value, startDate: '', endDate: '' },
+          }))),
+      ...(['out', 'in'] as const)
+        .filter((direction) => direction !== state.amountDirection)
+        .map((direction) => ({
+          id: `amount-${direction}`,
+          label: t(`filter.amount.${direction}`),
+          kind: kind('amount'),
+          patch: { amountDirection: direction },
+        })),
+      ...(['yes', 'no'] as const)
+        .filter((value) => value !== state.hasAttachments)
+        .map((value) => ({
+          id: `attachments-${value}`,
+          label: t(value === 'yes' ? 'filter.chips.hasAttachments' : 'filter.chips.noAttachments'),
+          kind: kind('attachments'),
+          patch: { hasAttachments: value },
+        })),
+      ...currencyCodes
+        .filter((code) => !state.originalCurrencyCodes.includes(code))
+        .map((code) => ({
+          id: `currency-${code}`,
+          label: code,
+          kind: kind('currency'),
+          patch: { originalCurrencyCodes: [...state.originalCurrencyCodes, code] },
+        })),
+    ];
+  }, [
+    state,
+    payeeFilterOptions,
+    categoryLabelMap,
+    categoryTypeLabels,
+    accountFilterOptions,
+    tagFilterOptions,
+    currencyCodes,
+    calendarView,
+    t,
+  ]);
+  const suggestions = useMemo(
+    () => matchFilterSuggestions(candidates, searchInput),
+    [candidates, searchInput],
+  );
+
+  const valueOf = new Map(applied.map((filter) => [filter.name, filter.value]));
+  const section = (name: TransactionFilterName) => ({
+    name,
+    label: t(`filter.names.${name}`),
+    value: valueOf.get(name),
+  });
+  const canClear = applied.length > 0 || state.search !== '' || searchInput !== '';
+
+  return (
+    <>
+      <FilterBar
+        search={
+          <FilterSearch
+            label={t('filter.fields.search')}
+            placeholder={t('filter.searchPlaceholder')}
+            value={searchInput}
+            onChange={handleSearchChange}
+            onSubmit={submitSearch}
+            suggestions={suggestions}
+            onChoose={(suggestion) => applyTypedFilter(suggestion.patch)}
+            trailing={<SearchSyntaxHelp onExample={handleSearchChange} />}
+          />
+        }
+        filters={applied}
+        canClear={canClear}
+        onClearAll={clearFilters}
+        canUndo={canUndoClear}
+        onUndo={undoClearFilters}
+        note={
+          state.search !== '' && <SearchInterpretationLine interpretation={searchInterpretation} />
+        }
+      />
+      <FilterPanel
+        canClear={canClear}
+        onClearAll={clearFilters}
+        doneLabel={
+          matching === null
+            ? t('filter.showResultsUnknown')
+            : t('filter.showResults', { count: matching })
+        }
+      >
+        <FilterSection {...section('accounts')}>
+          <AccountFilterFields filters={filters} accounts={accounts} institutions={institutions} />
+        </FilterSection>
+        <FilterSection {...section('date')}>
+          {calendarView ? (
+            <p className="text-sm text-gray-600 dark:text-gray-300">{t('filter.calendarDates')}</p>
+          ) : (
+            <DateFilterFields filters={filters} />
+          )}
+        </FilterSection>
+        <FilterSection {...section('amount')}>
+          <AmountFilterFields filters={filters} />
+        </FilterSection>
+        <FilterSection {...section('category')}>
+          <MultiSelectList
+            variant="panel"
+            options={categoryFilterOptions}
+            value={state.categoryIds}
+            onChange={(categoryIds) => patchFilters({ categoryIds })}
+            searchLabel={t('filter.find.category')}
+            ariaLabel={t('filter.names.category')}
+            autoFocusSearch
+          />
+        </FilterSection>
+        <FilterSection {...section('payee')}>
+          <MultiSelectList
+            variant="panel"
+            options={payeeFilterOptions}
+            value={state.payeeIds}
+            exclude={state.payeeExclude}
+            onSelectionChange={(payeeIds, payeeExclude) => patchFilters({ payeeIds, payeeExclude })}
+            maxSelected={MAX_FILTER_IDS}
+            searchLabel={t('filter.find.payee')}
+            ariaLabel={t('filter.names.payee')}
+            autoFocusSearch
+          />
+        </FilterSection>
+        <FilterSection {...section('tags')}>
+          <MultiSelectList
+            variant="panel"
+            options={tagFilterOptions}
+            value={state.tagIds}
+            onChange={(tagIds) => patchFilters({ tagIds })}
+            searchLabel={t('filter.find.tags')}
+            ariaLabel={t('filter.names.tags')}
+            autoFocusSearch
+          />
+        </FilterSection>
+        {tagKeys.length > 0 && (
+          <FilterSection {...section('tagKey')}>
+            <TagKeyFilterFields filters={filters} tagKeys={tagKeys} />
+          </FilterSection>
+        )}
+        <FilterSection {...section('status')}>
+          <MultiSelectList
+            variant="panel"
+            showSearch={false}
+            options={Object.values(TransactionStatus).map((status) => ({
+              value: status,
+              label: t(STATUS_LABEL_KEYS[status]),
+            }))}
+            value={state.statuses}
+            onChange={(values) => patchFilters({ statuses: values as TransactionStatus[] })}
+            ariaLabel={t('filter.names.status')}
+          />
+        </FilterSection>
+        <FilterSection {...section('attachments')}>
+          <AttachmentFilterFields filters={filters} />
+        </FilterSection>
+        {currencyCodes.length > 0 && (
+          <FilterSection {...section('currency')}>
+            <MultiSelectList
+              variant="panel"
+              showSearch={currencyCodes.length > 8}
+              options={currencyCodes.map((code) => ({ value: code, label: code }))}
+              value={state.originalCurrencyCodes}
+              onChange={(originalCurrencyCodes) => patchFilters({ originalCurrencyCodes })}
+              searchLabel={t('filter.find.currency')}
+              ariaLabel={t('filter.names.currency')}
+            />
+          </FilterSection>
+        )}
+      </FilterPanel>
+    </>
+  );
+}

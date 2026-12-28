@@ -1,5 +1,6 @@
 import { GroupedTotal, TransactionSummary } from '@/types/transaction';
 import { roundMoney } from '@/lib/format';
+import type { RegisterNarrowingParams } from '@/lib/transactions';
 import { provisionalCountOf } from '@/lib/provisional-amount';
 
 /**
@@ -7,7 +8,7 @@ import { provisionalCountOf } from '@/lib/provisional-amount';
  * honour so its stats reconcile with the list and the chart. Deliberately
  * excludes the widget's own entity id -- each widget injects that itself.
  */
-export interface WidgetFilterParams {
+export interface WidgetFilterParams extends RegisterNarrowingParams {
   accountIds?: string[];
   startDate?: string;
   endDate?: string;

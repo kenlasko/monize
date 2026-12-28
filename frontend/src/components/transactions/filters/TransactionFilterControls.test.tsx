@@ -1,0 +1,269 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLayoutEffect } from 'react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { render } from '@/test/render';
+import { useTransactionFilters, type TransactionFilters } from '@/hooks/useTransactionFilters';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
+import type { Account } from '@/types/account';
+import type { Institution } from '@/types/institution';
+import { TransactionFilterControls } from './TransactionFilterControls';
+import { useAppliedTransactionFilters } from './useAppliedTransactionFilters';
+
+let mockParams = new URLSearchParams();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => mockParams,
+  usePathname: () => '/transactions',
+}));
+vi.mock('@/lib/exchange-rates', () => ({
+  exchangeRatesApi: {
+    getCurrencies: vi.fn().mockResolvedValue([
+      { code: 'CAD', isActive: true },
+      { code: 'USD', isActive: true },
+      { code: 'FRF', isActive: false },
+    ]),
+  },
+}));
+
+const account = (id: string, name: string, fields: Partial<Account> = {}) =>
+  ({
+    id,
+    name,
+    accountType: 'CHEQUING',
+    accountSubType: null,
+    isClosed: false,
+    isTaxAdvantaged: false,
+    isFavourite: false,
+    institutionId: null,
+    currencyCode: 'CAD',
+    ...fields,
+  }) as Account;
+
+const ACCOUNTS = [
+  account('everyday', 'Everyday', { institutionId: 'north' }),
+  account('rainy', 'Rainy day', { accountType: 'SAVINGS', institutionId: 'north', isFavourite: true }),
+  account('old', 'Old savings', { accountType: 'SAVINGS', institutionId: 'south', isClosed: true }),
+];
+const INSTITUTIONS = [
+  { id: 'north', name: 'Northern Bank' },
+  { id: 'south', name: 'Southern Bank' },
+  { id: 'unused', name: 'Unused Bank' },
+] as Institution[];
+const CATEGORIES = [
+  { id: 'food', name: 'Food', categoryType: 'expense', parentId: null },
+  { id: 'costs', name: 'Closing costs', categoryType: 'expense', parentId: null },
+] as never[];
+const PAYEES = [
+  { id: 'costco', name: 'Costco', isActive: true },
+  { id: 'metro', name: 'Metro', isActive: true },
+] as never[];
+const TAGS = [{ id: 'rome', name: 'Trip:Rome' }] as never[];
+
+/** The hook's answer as of the last render. */
+let filters: TransactionFilters;
+const publish = (next: TransactionFilters) => {
+  filters = next;
+};
+function Host({ calendarView = false, matching = 14 as number | null }) {
+  const answer = useTransactionFilters({
+    accounts: ACCOUNTS,
+    categories: CATEGORIES,
+    payees: PAYEES,
+    tags: TAGS,
+    weekStartsOn: 1,
+  });
+  useLayoutEffect(() => publish(answer));
+  const applied = useAppliedTransactionFilters({
+    filters: answer,
+    accounts: ACCOUNTS,
+    categories: CATEGORIES,
+    institutions: INSTITUTIONS,
+    calendarView,
+  });
+  return (
+    <TransactionFilterControls
+      filters={answer}
+      applied={applied}
+      accounts={ACCOUNTS}
+      institutions={INSTITUTIONS}
+      searchInterpretation={undefined}
+      calendarView={calendarView}
+      matching={matching}
+    />
+  );
+}
+
+async function open(query = '', props = {}) {
+  mockParams = new URLSearchParams(query);
+  await act(async () => {
+    render(<Host {...props} />);
+  });
+}
+const openSection = (name: string) =>
+  act(async () => {
+    useFilterPanelStore.getState().openPanel(name);
+  });
+const panel = () => within(screen.getByRole('region', { name: 'Filters' }));
+const chips = () => {
+  const list = screen.queryByRole('list', { name: /filters? applied/ });
+  return list ? Array.from(list.children, (chip) => chip.textContent) : [];
+};
+
+describe('TransactionFilterControls', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useFilterPanelStore.setState({ open: false, section: null });
+  });
+
+  it('says every filter in words, one chip each', async () => {
+    await open(
+      'accountIds=everyday,rainy&categoryIds=food&payeeIds=costco&excludePayeeIds=costco&startDate=2026-01-01&endDate=2026-01-31' +
+        '&amountFrom=20&amountTo=30&amountDirection=out&tagKey=Trip&tagKeyOp=contains&tagKeyValue=ro' +
+        '&statuses=CLEARED,VOID&hasAttachments=no&originalCurrencyCodes=USD',
+    );
+    expect(chips()).toEqual([
+      'Accounts: Everyday +1',
+      expect.stringMatching(/^Date: .*2026.* to .*2026/),
+      'Amount: Money out, 20.00 to 30.00',
+      'Category: Food',
+      'Payee: Not: Costco',
+      'Tag key: Trip: Value contains "ro"',
+      'Status: Cleared +1',
+      'Attachments: No attachments',
+      'Currency: USD',
+    ]);
+  });
+
+  it('filters by what is typed, and drops the text', async () => {
+    await open();
+    const box = screen.getByRole('combobox', { name: 'Search' });
+    fireEvent.change(box, { target: { value: 'cost' } });
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Rows containing "cost"',
+      expect.stringMatching(/CostcoPayee$/),
+      'Closing costsCategory',
+    ]);
+    fireEvent.click(screen.getByRole('option', { name: /Costco/ }));
+    expect(filters.filterPayeeIds).toEqual(['costco']);
+    expect(filters.filterSearch).toBe('');
+    expect(box).toHaveValue('');
+    expect(chips()).toEqual(['Payee: Costco']);
+  });
+
+  it('adds a typed value to the filter already set, and does not offer it twice', async () => {
+    await open('payeeIds=costco');
+    const box = screen.getByRole('combobox', { name: 'Search' });
+    fireEvent.change(box, { target: { value: 'metro' } });
+    fireEvent.click(screen.getByRole('option', { name: /Metro/ }));
+    expect(filters.filterPayeeIds).toEqual(['costco', 'metro']);
+    fireEvent.change(box, { target: { value: 'metro' } });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['money out', 'Money out', 'Amount: Money out'],
+    ['month to', 'Month to Date', 'Date: Month to Date'],
+    ['uncleared', undefined, undefined],
+    ['usd', 'USD', 'Currency: USD'],
+    ['transfers', 'Transfers', 'Category: Transfers'],
+  ])('reads "%s" as a filter', async (text, option, chip) => {
+    await open();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: text } });
+    if (option === undefined) {
+      expect(screen.queryByRole('option')).not.toBeInTheDocument();
+      return;
+    }
+    fireEvent.click(screen.getByRole('option', { name: new RegExp(`^${option}`) }));
+    expect(chips()).toEqual([chip]);
+  });
+
+  it('asks for an amount as a size, with the direction beside it', async () => {
+    await open('payeeIds=costco');
+    await openSection('amount');
+    fireEvent.click(panel().getByRole('button', { name: 'Money out' }));
+    const least = panel().getByLabelText('At least');
+    fireEvent.change(least, { target: { value: '-20' } });
+    fireEvent.blur(least);
+    expect(filters.filterState).toMatchObject({ amountDirection: 'out', payeeIds: ['costco'] });
+    expect(Number(filters.filterAmountFrom)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('leaves an old signed link as it is until the reader picks a direction', async () => {
+    await open('amountFrom=-50&amountTo=50');
+    expect(chips()).toEqual(['Amount: -50.00 to 50.00']);
+    await openSection('amount');
+    expect(panel().getByText(/came from a link/)).toBeInTheDocument();
+    fireEvent.click(panel().getByRole('button', { name: 'Either' }));
+    expect(filters.filterState).toMatchObject({ amountFrom: '', amountTo: '50', amountDirection: 'any' });
+  });
+
+  it('narrows the accounts by rules, as a list that keeps itself up to date or as ticks', async () => {
+    await open();
+    await openSection('accounts');
+    // Favourites come first in the list itself.
+    expect(panel().getAllByRole('checkbox').map((box) => box.closest('label')?.textContent)[0]).toContain('Rainy day');
+
+    fireEvent.click(panel().getByRole('button', { name: 'Active (2)' }));
+    expect(panel().getByText('2 accounts included')).toBeInTheDocument();
+    expect(filters.filterAccountIds).toEqual([]);
+    expect(chips()).toEqual(['Accounts: Active']);
+
+    fireEvent.click(panel().getByRole('button', { name: 'Ones I tick' }));
+    expect([...filters.filterAccountIds].sort()).toEqual(['everyday', 'rainy']);
+    fireEvent.click(panel().getByRole('button', { name: 'Closed (1)' }));
+    expect(panel().getByText('2 ticked accounts are not in this list.')).toBeInTheDocument();
+    fireEvent.click(panel().getByRole('button', { name: 'Untick' }));
+    expect(filters.filterAccountIds).toEqual([]);
+    expect(panel().getByText('Nothing is ticked, so every match is included.')).toBeInTheDocument();
+
+    fireEvent.click(panel().getByRole('button', { name: 'Every match' }));
+    expect(panel().getByText('1 account included')).toBeInTheDocument();
+  });
+
+  it('offers only institutions some account is with, and names them on the chip', async () => {
+    await open('institutionIds=north,south&accountTypes=SAVINGS');
+    expect(chips()).toEqual(['Accounts: Northern Bank or Southern Bank, Savings']);
+    await openSection('accounts');
+    fireEvent.click(panel().getByRole('button', { name: /^Institution/ }));
+    expect(screen.getByText('Northern Bank')).toBeInTheDocument();
+    expect(screen.queryByText('Unused Bank')).not.toBeInTheDocument();
+  });
+
+  it('sets a named period, and a range of the reader\'s own ends it', async () => {
+    await open();
+    await openSection('date');
+    fireEvent.click(panel().getByRole('button', { name: 'Last Month' }));
+    expect(filters.filterTimePeriod).toBe('last_month');
+    expect(filters.filterStartDate).toMatch(/^\d{4}-\d{2}-01$/);
+    expect(chips()).toEqual(['Date: Last Month']);
+    fireEvent.click(panel().getByRole('button', { name: 'All Dates' }));
+    expect(chips()).toEqual([]);
+  });
+
+  it('says the calendar does not use the date filter instead of offering it', async () => {
+    await open('startDate=2026-01-01&endDate=2026-01-31', { calendarView: true });
+    expect(chips()).toEqual([]);
+    await openSection('date');
+    expect(panel().getByText(/calendar shows one month at a time/)).toBeInTheDocument();
+    expect(panel().queryByRole('button', { name: 'Last Month' })).not.toBeInTheDocument();
+  });
+
+  it('sets tags, status, attachments, tag key and currency from their sections', async () => {
+    await open();
+    await openSection('status');
+    fireEvent.click(panel().getByRole('checkbox', { name: 'Reconciled' }));
+    await openSection('attachments');
+    fireEvent.click(panel().getByRole('button', { name: 'Yes' }));
+    await openSection('tagKey');
+    fireEvent.change(panel().getByLabelText('Tag key'), { target: { value: 'trip' } });
+    await openSection('currency');
+    fireEvent.click(panel().getByRole('checkbox', { name: 'USD' }));
+    expect(panel().queryByRole('checkbox', { name: 'FRF' })).not.toBeInTheDocument();
+    expect(filters.filterState).toMatchObject({
+      statuses: ['RECONCILED'],
+      hasAttachments: 'yes',
+      tagKey: 'trip',
+      originalCurrencyCodes: ['USD'],
+    });
+  });
+});

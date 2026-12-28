@@ -187,7 +187,7 @@ Use `Th`, `Td`, table constants, `Badge`, `Pagination`, `CellLabel` and
 page as if it were the entire dataset. Table density/column customization is not
 an extra deliverable in this iteration. A standard full-page pager is sufficient.
 
-Reuse the filter-panel presentation from `TransactionFilterPanel`; if its
+Reuse the filter-panel presentation (`FilterPanelHeader`); if its
 layout must be extracted, share a small presentation component without moving
 Transactions filtering/business logic. Group filters cover name and archive
 state; entry filters cover text, type, participant and dates. Clear resets the

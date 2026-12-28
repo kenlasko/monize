@@ -655,6 +655,12 @@ export interface BulkReconcileResult {
 /** The KEY:VALUE tag filter's operator, written once for every filter shape. */
 export type TagKeyOp = 'hasValue' | 'noValue' | 'contains' | 'notContains';
 
+/**
+ * Present, the amount range compares magnitudes: `in` keeps money coming in,
+ * `out` money going out, `any` both. Absent, it compares the signed amount.
+ */
+export type AmountDirection = 'any' | 'in' | 'out';
+
 export interface BulkUpdateFilters {
   accountIds?: string[];
   startDate?: string;
@@ -666,6 +672,7 @@ export interface BulkUpdateFilters {
   search?: string;
   amountFrom?: number;
   amountTo?: number;
+  amountDirection?: AmountDirection;
   tagIds?: string[];
   statuses?: TransactionStatus[];
   originalCurrencyCodes?: string[];
@@ -728,6 +735,8 @@ export interface BulkUpdateData {
   /** The amount range active in the UI; like `searchFilter`, it selects nothing. */
   amountFilterFrom?: number;
   amountFilterTo?: number;
+  /** The range's direction, sent with it (`AmountDirection`). */
+  amountFilterDirection?: AmountDirection;
   /** The tag filter active in the UI; with a range it narrows the lines too. */
   tagFilterIds?: string[];
 }

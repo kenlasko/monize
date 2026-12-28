@@ -32,6 +32,7 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import { useAiConfigured } from '@/hooks/useAiConfigured';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { AI_ENTITY_LINK_EVENT } from '@/lib/ai-entity-links';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
 
 function setMobile(mobile: boolean) {
@@ -328,6 +329,14 @@ describe('AiChatBubble', () => {
       expect(useHelpStore.getState().open).toBe(false);
       act(() => useHelpStore.getState().openAt({ page: 'tags' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('closes the filter panel when the assistant is opened from its launcher', async () => {
+      act(() => useFilterPanelStore.getState().openPanel());
+      await renderBubble();
+      fireEvent.click(launcher()!);
+      expect(useFilterPanelStore.getState().open).toBe(false);
+      expect(screen.getByRole('dialog', { name: 'AI Assistant' })).toBeInTheDocument();
     });
 
     it('moves its launcher clear of the docked panel, and back', async () => {

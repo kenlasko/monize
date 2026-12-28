@@ -25,6 +25,7 @@ import { TransactionRow } from './TransactionRow';
 import { registerDateColumnPadding } from './register-date-columns';
 import {
   registerColumnClass,
+  REGISTER_NARROW_INSET,
   REGISTER_PAYEE_CELL_FLOOR,
   REGISTER_TABLE_CONTAINER,
 } from './register-columns';
@@ -60,7 +61,7 @@ import {
   sumMoney,
 } from '@/lib/format';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
-import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon, ListBulletIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import { registerGroupsByDate, registerSplitsAmount } from '@/lib/ui-styles';
 import {
@@ -211,6 +212,10 @@ interface TransactionListProps {
    * Absent on a screen that offers no calendar.
    */
   viewToggle?: React.ReactNode;
+  /** Start or leave picking rows for a bulk change; the toolbar offers it. */
+  onToggleSelectionMode?: () => void;
+  /** Shown in place of "No transactions" when it is the filters that match none. */
+  emptyState?: React.ReactNode;
   showToolbar?: boolean;
   /** Transaction id to flash and scroll to (e.g. arriving from a deep link). */
   highlightTransactionId?: string | null;
@@ -315,6 +320,8 @@ export function TransactionList({
   budgetStatusMap,
   densityView = 'transactions',
   viewToggle,
+  onToggleSelectionMode,
+  emptyState,
   showToolbar = true,
   highlightTransactionId,
   activeTransactionId,
@@ -981,17 +988,19 @@ export function TransactionList({
             actions={moneyRegister ? <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} guardEntryChange={guardEntryModeChange} /> : undefined}
           />
         )}
-        <EmptyState
-          className="bg-gray-50 dark:bg-gray-800 rounded-lg"
-          icon={
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          }
-          title={t('list.empty.title')}
-          description={t('list.empty.body')}
-          help="transactions"
-        />
+        {emptyState ?? (
+          <EmptyState
+            className="bg-gray-50 dark:bg-gray-800 rounded-lg"
+            icon={
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            }
+            title={t('list.empty.title')}
+            description={t('list.empty.body')}
+            help="transactions"
+          />
+        )}
       </div>
     );
   }
@@ -1055,6 +1064,20 @@ export function TransactionList({
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   {t('list.sort.balanceHiddenHint')}
                 </span>
+              )}
+              {onToggleSelectionMode && (
+                <button
+                  type="button"
+                  onClick={onToggleSelectionMode}
+                  aria-label={t(selectionMode ? 'filter.cancelBulk' : 'filter.bulkUpdate')}
+                  title={t(selectionMode ? 'filter.cancelBulk' : 'filter.bulkUpdate')}
+                  className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
+                >
+                  <ListBulletIcon className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {t(selectionMode ? 'filter.cancelBulk' : 'filter.bulkUpdate')}
+                  </span>
+                </button>
               )}
               {onExport && (
                 <button
@@ -1162,7 +1185,7 @@ export function TransactionList({
         />
       ) : (
       <div ref={registerWrapperRef} className={`overflow-x-auto ${REGISTER_TABLE_CONTAINER}`}>
-        <table ref={registerTableRef} className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${splitAmount ? 'ui-register' : ''}${moneyList && inlineEntry ? ' ui-money-inline-open' : ''}`}>
+        <table ref={registerTableRef} className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${density === 'normal' ? REGISTER_NARROW_INSET : ''} ${splitAmount ? 'ui-register' : ''}${moneyList && inlineEntry ? ' ui-money-inline-open' : ''}`}>
           {/* On a phone the wrapped card labels its own values, so the full
               column header is dropped -- but the two controls that live in the
               header row must not go with it: the day/month date toggle (the

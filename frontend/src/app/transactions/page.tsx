@@ -10,10 +10,16 @@ import { Button } from '@/components/ui/Button';
 import { BackToReportButton } from '@/components/transactions/BackToReportButton';
 import { useReportReturnStore } from '@/store/reportReturnStore';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
-import { buildCategoryLabelMap, isSpecialCategoryFilterId } from '@/lib/categoryUtils';
+import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { budgetFloatParams } from '@/lib/budget-float-filter';
-import { SANKEY_NODE_LABEL_KEYS, sankeyFlowAccountId, sankeyFlowFields } from '@/lib/sankey-flow-filter';
-import { TransactionFilterPanel } from '@/components/transactions/TransactionFilterPanel';
+import { sankeyFlowFields } from '@/lib/sankey-flow-filter';
+import { TransactionFilterControls } from '@/components/transactions/filters/TransactionFilterControls';
+import {
+  NoMatchingTransactions,
+  RegisterLoadError,
+  type FilterRemoval,
+} from '@/components/transactions/filters/FilteredRegisterStates';
+import { useAppliedTransactionFilters } from '@/components/transactions/filters/useAppliedTransactionFilters';
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { TransactionList } from '@/components/transactions/TransactionList';
@@ -54,7 +60,9 @@ import { shareTransactionHref } from '@/lib/shared-link';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
 import { bulkSelectionFilters } from '@/lib/bulk-selection-filters';
-import { payeeSelectionParams } from '@/lib/payee-selection';
+import { accountIdsForFilters, hasAccountFacets } from '@/lib/account-scope';
+import { accountFacetsOf, withoutFilter, type TransactionFilterName } from '@/lib/applied-transaction-filters';
+import { registerFiltersFromState, rowFilters } from '@/lib/transaction-filters';
 import { useTransactionFilters } from '@/hooks/useTransactionFilters';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import {
@@ -72,6 +80,7 @@ import {
   forgetTransactionsRegisterSnapshot,
   forgetTransactionsStaticSnapshot,
   readTransactionsStaticSnapshot,
+  asksForSameRows,
   registerRequestKey,
   writeTransactionsRegisterSnapshot,
   writeTransactionsStaticSnapshot,
@@ -86,7 +95,6 @@ import { Tag } from '@/types/tag';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { useTransactionsPanelCollapsed } from '@/hooks/useTransactionsPanelCollapsed';
 import { ChartCollapseButton, CollapsedChartStrip } from '@/components/transactions/ChartCollapseControls';
-import { useDateFormat } from '@/hooks/useDateFormat';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useAuthStore } from '@/store/authStore';
 import { useFormModal } from '@/hooks/useFormModal';
@@ -189,11 +197,8 @@ export default function TransactionsPage() {
 function TransactionsContent() {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
-  const tr = useTranslations('reports');
   const ta = useTranslations('accountDetail');
-  const tb = useTranslations('budgets');
   const router = useRouter();
-  const { formatDate } = useDateFormat();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const defaultCurrency = preferredCurrency(
     usePreferencesStore((s) => s.preferences?.defaultCurrency),
@@ -366,31 +371,6 @@ function TransactionsContent() {
   if (!entryHoldsChanges && formAccountIds.join(',') !== filters.filterAccountIds.join(',')) {
     setFormAccountIds(filters.filterAccountIds);
   }
-  // The float filter's banner: which row of Where the Float Went the register
-  // was opened on, or the whole float.
-  const budgetFloatLabel = useMemo(() => {
-    const categoryId = filters.budgetFloat?.categoryId;
-    if (!categoryId) return t('filter.budgetFloat.all');
-    const name =
-      categoryId === 'uncategorized'
-        ? tb('floatBreakdown.uncategorized')
-        : buildCategoryLabelMap(categories).get(categoryId);
-    // A row whose name is not known yet still says it is one row, never the
-    // whole float.
-    return name ? t('filter.budgetFloat.row', { name }) : t('filter.budgetFloat.oneRow');
-  }, [filters.budgetFloat, categories, t, tb]);
-  // The Sankey filter's banner, in the report's own words: the report and the
-  // node the register was opened on. An account not loaded yet (or gone)
-  // leaves the report's name alone.
-  const sankeyFlowLabel = useMemo(() => {
-    if (!filters.sankeyFlow) return '';
-    const { node } = filters.sankeyFlow;
-    const accountId = sankeyFlowAccountId(node);
-    const name = accountId
-      ? accounts.find((account) => account.id === accountId)?.name
-      : tr(`sankey.nodes.${SANKEY_NODE_LABEL_KEYS[node]}`);
-    return [tr('page.names.cash-flow-sankey'), name].filter(Boolean).join(' · ');
-  }, [filters.sankeyFlow, accounts, tr]);
   // The hook's refs under local names, so they are written as refs rather than
   // as fields of the hook's return value, which must not be modified.
   const {
@@ -402,75 +382,25 @@ function TransactionsContent() {
   // Which register rows are overdue for reconciliation. Undefined until known,
   // and left undefined on failure, so a lookup that did not answer marks no row.
 
-  // Accounts every query should cover: an explicit account filter wins;
-  // otherwise narrow to filteredAccounts (which strips brokerage and honours
-  // the Active/Closed/All toggle). Without this, the "All" toggle would let
-  // queries include brokerage accounts whose balances are not actionable
-  // from the Transactions page.
-  const accountIdsForQuery = useMemo(() => {
-    if (filters.filterAccountIds.length > 0) return filters.filterAccountIds;
-    if (filters.filteredAccounts.length > 0) return filters.filteredAccounts.map(a => a.id);
-    return undefined;
-  }, [filters.filterAccountIds, filters.filteredAccounts]);
+  // Accounts every query should cover: the ones ticked, or every one that
+  // matches the account filter's rules (which leaves brokerage accounts out:
+  // their balances are not actionable from the Transactions page).
+  const accountIdsForQuery = useMemo(
+    () => accountIdsForFilters(filters.filterState, filters.filterAccountStatus, accounts),
+    [filters.filterState, filters.filterAccountStatus, accounts],
+  );
 
   /**
-   * What the calendar asks the register for: every filter the page holds
-   * except the date range, which in calendar mode is the month on screen
-   * (design decision 2). Derived from the same filter state the table's own
-   * request reads, so the two cannot drift.
+   * Every filter the page holds except the date range, which in calendar mode
+   * is the month on screen (design decision 2). The list, the export, the
+   * chart, the calendar and bulk select-all all read this one object, so none
+   * of them can describe rows the others do not.
    */
-  // The payee picker's selection as the API's two lists: the payees to show,
-  // or the payees to hide (`excludePayeeIds`). One memo, read by the list, the
-  // chart, the calendar and bulk select-all alike.
-  const payeeQuery = useMemo(
-    () => payeeSelectionParams({ ids: filters.filterPayeeIds, exclude: filters.filterPayeeExclude }),
-    [filters.filterPayeeIds, filters.filterPayeeExclude],
-  );
-
   const calendarFilters = useMemo(
-    () => ({
-      accountIds: accountIdsForQuery,
-      reportSide: filters.reportSide,
-      budgetFloat: filters.budgetFloat,
-      sankeyFlow: filters.sankeyFlow,
-      categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
-      ...payeeQuery,
-      tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
-      search: filters.filterSearch || undefined,
-      amountFrom: filters.filterAmountFrom ? parseFloat(filters.filterAmountFrom) : undefined,
-      amountTo: filters.filterAmountTo ? parseFloat(filters.filterAmountTo) : undefined,
-      statuses: filters.filterStatuses.length > 0 ? filters.filterStatuses : undefined,
-      originalCurrencyCodes:
-        filters.filterOriginalCurrencyCodes.length > 0
-          ? filters.filterOriginalCurrencyCodes
-          : undefined,
-      tagKey: filters.filterTagKey || undefined,
-      tagKeyOp: filters.filterTagKeyOp,
-      tagKeyValue: filters.filterTagKeyValue || undefined,
-      hasAttachments:
-        filters.filterHasAttachments === ''
-          ? undefined
-          : filters.filterHasAttachments === 'yes',
-    }),
-    [
-      accountIdsForQuery,
-      filters.reportSide,
-      filters.budgetFloat,
-      filters.sankeyFlow,
-      filters.filterCategoryIds,
-      payeeQuery,
-      filters.filterTagIds,
-      filters.filterSearch,
-      filters.filterAmountFrom,
-      filters.filterAmountTo,
-      filters.filterStatuses,
-      filters.filterOriginalCurrencyCodes,
-      filters.filterTagKey,
-      filters.filterTagKeyOp,
-      filters.filterTagKeyValue,
-      filters.filterHasAttachments,
-    ],
+    () => registerFiltersFromState(filters.filterState, accountIdsForQuery),
+    [filters.filterState, accountIdsForQuery],
   );
+  const isRegisterNarrowed = useMemo(() => registerNarrowed(calendarFilters), [calendarFilters]);
 
   // The calendar's month and the register's page follow each other (issue
   // #2475): the calendar opens on the earliest month the page's rows fall in,
@@ -553,7 +483,19 @@ function TransactionsContent() {
   const registerKey = filters.filtersInitialized
     ? registerRequestKey(calendarFilters, filters.filterStartDate, filters.filterEndDate, registerSort, filters.currentPage)
     : null;
+  // The request the rows on screen answered, and the one that last failed.
+  // Rows that answered another request are drawn dimmed while the new ones
+  // are on their way. Should that request fail they stay only when it asked for
+  // the same rows in another order or page: under other filters they would be
+  // rows the reader did not ask for, so an error takes their place.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const rowsAreCurrent = registerKey !== null && loadedKey === registerKey;
+  const requestFailed = registerKey !== null && !rowsAreCurrent && failedKey === registerKey;
+  const rowsArePending = !rowsAreCurrent && !requestFailed;
+  const loadFailed = requestFailed && (loadedKey === null || !asksForSameRows(loadedKey, registerKey));
   useTransactionsRegisterSnapshot(isLoading, registerKey, (snapshot) => {
+    setLoadedKey(snapshot.key);
     setTransactions(snapshot.transactions);
     setPagination(snapshot.pagination);
     setStartingBalance(snapshot.startingBalance);
@@ -698,7 +640,9 @@ function TransactionsContent() {
           setSort(effectiveSort);
         }
 
-        const hasCategoryOrPayeeFilter = !!filters.reportSide || !!filters.budgetFloat || !!filters.sankeyFlow || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0;
+        // Balances describe whole accounts; anything that narrows their rows is
+        // charted as the monthly totals of the rows it leaves.
+        const chartsTotals = isRegisterNarrowed;
 
         const chartParams: { startDate?: string; endDate?: string; accountIds?: string; allTime?: boolean } = {};
         if (filters.filterStartDate) chartParams.startDate = filters.filterStartDate;
@@ -712,26 +656,14 @@ function TransactionsContent() {
         // that the transaction list is actually showing.
         if (accountIdsForQuery) chartParams.accountIds = accountIdsForQuery.join(',');
 
-        const parsedAmountFrom = filters.filterAmountFrom ? parseFloat(filters.filterAmountFrom) : undefined;
-        const parsedAmountTo = filters.filterAmountTo ? parseFloat(filters.filterAmountTo) : undefined;
-
         // A chart that failed is drawn empty this visit; the register is then
         // not kept for the next one, which would draw that emptiness again.
         let chartFailed = false;
-        const chartPromise = hasCategoryOrPayeeFilter
+        const chartPromise = chartsTotals
           ? transactionsApi.getMonthlyTotals({
-              reportSide: filters.reportSide,
-              budgetFloat: filters.budgetFloat,
-              sankeyFlow: filters.sankeyFlow,
-              accountIds: accountIdsForQuery,
+              ...calendarFilters,
               startDate: filters.filterStartDate || undefined,
               endDate: filters.filterEndDate || undefined,
-              categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
-              ...payeeQuery,
-              tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
-              search: filters.filterSearch || undefined,
-              amountFrom: parsedAmountFrom,
-              amountTo: parsedAmountTo,
             }).catch(() => {
               chartFailed = true;
               return [] as MonthlyTotal[];
@@ -749,7 +681,7 @@ function TransactionsContent() {
         // the posted future-dated rows (issue #3131). Asked with the chart so
         // the two belong to the same request.
         const forecastDays =
-          !hasCategoryOrPayeeFilter && filters.filterAccountIds.length === 1
+          !chartsTotals && filters.filterAccountIds.length === 1
             ? registerForecastHorizon(filters.filterEndDate, financialToday)
             : null;
         const forecastPromise =
@@ -773,7 +705,7 @@ function TransactionsContent() {
         // adds no round trip. A deep link resolves its own page, so its probe
         // waits for the page it landed on.
         const probesNextPage =
-          forecastDays !== null && !registerNarrowed(calendarFilters) && isSortedByDate(effectiveSort);
+          forecastDays !== null && !isRegisterNarrowed && isSortedByDate(effectiveSort);
         const readNextPageFirstDate = (page: number, limit: number) =>
           transactionsApi
             .getAll({
@@ -838,6 +770,17 @@ function TransactionsContent() {
 
         setTransactions(transactionsResponse.data);
         setPagination(transactionsResponse.pagination);
+        // A read for one row lands on the page that holds it, which becomes the
+        // page in force; any other answers the page it asked for.
+        const answeredKey = registerRequestKey(
+          calendarFilters,
+          filters.filterStartDate,
+          filters.filterEndDate,
+          effectiveSort,
+          targetTransactionId ? landed.page : safePage,
+        );
+        setLoadedKey(answeredKey);
+        setFailedKey(null);
         setStartingBalance(transactionsResponse.startingBalance);
         // Adopted with the rows and the balance it belongs to: a reload that
         // keeps the rows has to keep the reason the balance is missing too.
@@ -852,7 +795,7 @@ function TransactionsContent() {
         // statements about rows that still belong to the previous request.
         setRowsSort(effectiveSort);
 
-        if (hasCategoryOrPayeeFilter) {
+        if (chartsTotals) {
           setMonthlyTotals(chartResult as MonthlyTotal[]);
           setDailyBalances([]);
         } else {
@@ -869,21 +812,15 @@ function TransactionsContent() {
           forgetTransactionsRegisterSnapshot();
         } else if (!targetTransactionId) {
           writeTransactionsRegisterSnapshot({
-            key: registerRequestKey(
-              calendarFilters,
-              filters.filterStartDate,
-              filters.filterEndDate,
-              effectiveSort,
-              safePage,
-            ),
+            key: answeredKey,
             transactions: transactionsResponse.data,
             pagination: transactionsResponse.pagination,
             startingBalance: transactionsResponse.startingBalance,
             startingBalanceWithheld: transactionsResponse.startingBalanceWithheld,
             searchEcho: { search: requestedSearch, interpretation: transactionsResponse.searchInterpretation },
             rowsSort: effectiveSort,
-            dailyBalances: hasCategoryOrPayeeFilter ? [] : (chartResult as DailyAccountBalance[]),
-            monthlyTotals: hasCategoryOrPayeeFilter ? (chartResult as MonthlyTotal[]) : [],
+            dailyBalances: chartsTotals ? [] : (chartResult as DailyAccountBalance[]),
+            monthlyTotals: chartsTotals ? (chartResult as MonthlyTotal[]) : [],
             balanceForecast: forecastState,
             balanceForecastAccountId: forecastAccountId,
             nextPageFirstDate,
@@ -915,6 +852,15 @@ function TransactionsContent() {
         if (targetTransactionIdRef.current === targetTransactionId) {
           targetTransactionIdRef.current = null;
         }
+        setFailedKey(
+          registerRequestKey(
+            calendarFilters,
+            filters.filterStartDate,
+            filters.filterEndDate,
+            registerSortRef.current,
+            safePage,
+          ),
+        );
         showErrorToast(error, t('toasts.loadFailed'));
         logger.error(error);
       } finally {
@@ -927,7 +873,7 @@ function TransactionsContent() {
       }
     };
     return run();
-  }, [accountIdsForQuery, calendarFilters, filters.filterAccountStatus, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo, filters.filterStatuses, filters.filterOriginalCurrencyCodes, filters.filterTagKey, filters.filterTagKeyOp, filters.filterTagKeyValue, filters.filterHasAttachments, financialToday, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accountIdsForQuery, calendarFilters, isRegisterNarrowed, filters.filterAccountStatus, filters.filterStartDate, filters.filterEndDate, financialToday, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The switch back to the table from a calendar the reader turned: find the
   // month's first row under the register's filters and range, and let the
@@ -1015,24 +961,7 @@ function TransactionsContent() {
     if (syncingFromPopstateRef.current) {
       syncingFromPopstateRef.current = false;
     } else {
-      filters.updateUrl(page, {
-        accountIds: filters.filterAccountIds,
-        categoryIds: filters.filterCategoryIds,
-        payeeIds: filters.filterPayeeIds,
-        payeeExclude: filters.filterPayeeExclude,
-        tagIds: filters.filterTagIds,
-        startDate: filters.filterStartDate,
-        endDate: filters.filterEndDate,
-        search: filters.filterSearch,
-        amountFrom: filters.filterAmountFrom,
-        amountTo: filters.filterAmountTo,
-        statuses: filters.filterStatuses,
-        originalCurrencyCodes: filters.filterOriginalCurrencyCodes,
-        tagKey: filters.filterTagKey,
-        tagKeyOp: filters.filterTagKeyOp,
-        tagKeyValue: filters.filterTagKeyValue,
-        hasAttachments: filters.filterHasAttachments,
-      }, wasFilterChange);
+      filters.updateUrl(page, wasFilterChange);
     }
 
     if (filterDebounceRef.current) clearTimeout(filterDebounceRef.current);
@@ -1043,7 +972,7 @@ function TransactionsContent() {
     } else {
       loadTransactions(page);
     }
-  }, [filters.currentPage, filters.filterAccountIds, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterPayeeExclude, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo, filters.filterStatuses, filters.filterOriginalCurrencyCodes, filters.filterTagKey, filters.filterTagKeyOp, filters.filterTagKeyValue, filters.filterHasAttachments, filters.updateUrl, loadTransactions, filters.filtersInitialized, undoRedoTick, sortRequestTick, phoneCardHoldsSortBack]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filters.currentPage, filters.updateUrl, loadTransactions, filters.filtersInitialized, undoRedoTick, sortRequestTick, phoneCardHoldsSortBack]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Once the deep-linked transaction is actually on the page, let the flash
   // linger briefly then clear it, so the highlight does not stick around on
@@ -1469,8 +1398,12 @@ function TransactionsContent() {
   const registryVersion = useCurrencyDecimalsVersion();
 
   // Derive chart currency, aggregated per-date balances, and latest per-account balances
-  // Explicitly chosen accounts are drawn even at a zero balance.
-  const showZeroBalances = filters.filterAccountIds.length > 0;
+  // Explicitly chosen accounts are drawn even at a zero balance, whether they
+  // were ticked or named by institution, type or tax treatment. Active / Closed
+  // alone names none, and would fill the chart with emptied accounts.
+  const showZeroBalances =
+    filters.filterAccountIds.length > 0 ||
+    hasAccountFacets(accountFacetsOf(filters.filterState, ''));
   const { chartBalances, chartCurrency, accountBalances, accountCount } = useMemo(() => {
     if (dailyBalances.length === 0) {
       return {
@@ -1626,7 +1559,6 @@ function TransactionsContent() {
   // ledger in date order: a category, payee, tag, search, amount or status
   // filter narrows the rows to a subset no projection describes, and a
   // running balance is only drawn in date order.
-  const isRegisterNarrowed = useMemo(() => registerNarrowed(calendarFilters), [calendarFilters]);
   const scheduledOccurrences = useMemo(
     () =>
       balanceForecast &&
@@ -1756,14 +1688,10 @@ function TransactionsContent() {
   // The active page filters each widget forwards to its queries, minus the
   // widget's own entity id (each widget injects that itself).
   const widgetFilterParams = useMemo<WidgetFilterParams>(() => ({
-    accountIds: accountIdsForQuery,
+    ...rowFilters(calendarFilters),
     startDate: filters.filterStartDate || undefined,
     endDate: filters.filterEndDate || undefined,
-    tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
-    search: filters.filterSearch || undefined,
-    amountFrom: filters.filterAmountFrom ? parseFloat(filters.filterAmountFrom) : undefined,
-    amountTo: filters.filterAmountTo ? parseFloat(filters.filterAmountTo) : undefined,
-  }), [accountIdsForQuery, filters.filterStartDate, filters.filterEndDate, filters.filterTagIds, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo]);
+  }), [calendarFilters, filters.filterStartDate, filters.filterEndDate]);
 
   // Retain the last single-filtered entity across the moment the filter
   // widens, so the widget can stay mounted and play the same slide-out
@@ -1916,6 +1844,7 @@ function TransactionsContent() {
     const amountFilter = {
       ...(bulkUpdateFilters.amountFrom !== undefined ? { amountFilterFrom: bulkUpdateFilters.amountFrom } : {}),
       ...(bulkUpdateFilters.amountTo !== undefined ? { amountFilterTo: bulkUpdateFilters.amountTo } : {}),
+      ...(bulkUpdateFilters.amountDirection !== undefined ? { amountFilterDirection: bulkUpdateFilters.amountDirection } : {}),
       ...(bulkUpdateFilters.tagIds && bulkUpdateFilters.tagIds.length > 0 ? { tagFilterIds: bulkUpdateFilters.tagIds } : {}),
     };
     // Under a budget's float, a split shows only the lines the float counts,
@@ -2095,6 +2024,50 @@ function TransactionsContent() {
     }
   }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.categoryLabelMap, t]);
 
+  const appliedFilters = useAppliedTransactionFilters({
+    filters,
+    accounts,
+    categories,
+    institutions,
+    calendarView: view === 'calendar',
+  });
+
+  /** How many transactions would match with one filter, or the search, taken off. */
+  const countWithout = async (name: TransactionFilterName | 'search') => {
+    const state = { ...filters.filterState, ...(name === 'search' ? { search: '' } : withoutFilter(name)) };
+    const status = name === 'accounts' ? '' : filters.filterAccountStatus;
+    const response = await transactionsApi.getAll({
+      ...registerFiltersFromState(state, accountIdsForFilters(state, status, accounts)),
+      startDate: state.startDate || undefined,
+      endDate: state.endDate || undefined,
+      page: 1,
+      limit: 1,
+    });
+    return response.pagination.total;
+  };
+  const removals: FilterRemoval[] = appliedFilters.map(({ name, label, onRemove }) => ({
+    name,
+    label,
+    onRemove,
+    count: () => countWithout(name as TransactionFilterName),
+  }));
+  if (filters.filterSearch) {
+    removals.push({
+      name: 'search',
+      label: t('filter.names.search'),
+      onRemove: () => filters.applyTypedFilter({}),
+      count: () => countWithout('search'),
+    });
+  }
+  const noMatchState =
+    pagination?.total === 0 && rowsAreCurrent && registerKey !== null && removals.length > 0 ? (
+      <NoMatchingTransactions
+        removals={removals}
+        requestKey={registerKey}
+        onClearAll={filters.clearFilters}
+      />
+    ) : undefined;
+
   // One transaction form, drawn in the dialog, docked beside the register or,
   // as Money's entry line, in the register.
   const renderTransactionForm = (inlineColumns?: MoneyInlineColumns) => (
@@ -2168,7 +2141,20 @@ function TransactionsContent() {
             </>
           }
         />
-        {(() => {
+        <TransactionFilterControls
+          filters={filters}
+          applied={appliedFilters}
+          accounts={accounts}
+          institutions={institutions}
+          searchInterpretation={
+            searchEcho?.search === filters.filterSearch ? searchEcho.interpretation : undefined
+          }
+          calendarView={view === 'calendar'}
+          matching={rowsAreCurrent ? (pagination?.total ?? null) : null}
+        />
+        {/* A failed load leaves the previous filters' figures, which are not
+            drawn: the register says what happened and offers the retry. */}
+        {!loadFailed && (() => {
           // The account's widget and the slim bar it folds into. The bar
           // replaces the widget wherever the widget is folded, and on a
           // desktop also wherever the chart is, since the widget's height is
@@ -2214,7 +2200,7 @@ function TransactionsContent() {
           // the strip in the chart's place.
           if (chartCollapsed && retainedWidget?.kind !== 'account') return strip;
           const chartKind =
-            filters.reportSide || filters.budgetFloat || filters.sankeyFlow || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0
+            isRegisterNarrowed
               ? 'monthlyTotals'
               : accountBalances.length > 1
                 ? 'accountBalances'
@@ -2225,6 +2211,12 @@ function TransactionsContent() {
                 : accountCount > 1 && accountBalances.length === 0
                   ? 'zeroBalances'
                   : 'balanceHistory';
+          // The kind follows the filters at once and its figures a request
+          // later: until they arrive an empty chart is loading, not empty.
+          const chartLoading =
+            isLoading ||
+            (rowsArePending &&
+              (chartKind === 'monthlyTotals' ? monthlyTotals : dailyBalances).length === 0);
           // Keyed by kind so swapping chart types remounts the card and plays
           // the fade-in, instead of one chart popping into the other.
           const chart = (
@@ -2232,20 +2224,17 @@ function TransactionsContent() {
               {chartKind === 'monthlyTotals' ? (
                 <CategoryPayeeBarChart
                   data={monthlyTotals}
-                  isLoading={isLoading}
+                  isLoading={chartLoading}
                   filterLabel={monthlyTotalsFilterLabel}
                   onCollapse={collapseChart}
                   onMonthClick={(startDate, endDate) => {
-                    isFilterChangeRef.current = true;
-                    filters.setFilterStartDate(startDate);
-                    filters.setFilterEndDate(endDate);
-                    filters.setFilterTimePeriod('custom');
+                    filters.patchFilters({ startDate, endDate, timePeriod: 'custom' });
                   }}
                 />
               ) : chartKind === 'accountBalances' ? (
                 <AccountBalancesBarChart
                   data={accountBalances}
-                  isLoading={isLoading}
+                  isLoading={chartLoading}
                   currencyCode={chartCurrency}
                   onAccountClick={filters.handleAccountFilterClick}
                   onCollapse={collapseChart}
@@ -2281,7 +2270,7 @@ function TransactionsContent() {
                   )}
                   <BalanceHistoryChart
                     data={balanceHistorySeries}
-                    isLoading={isLoading}
+                    isLoading={chartLoading}
                     currencyCode={chartCurrency}
                     accountName={balanceHistoryAccountName}
                     // Only when narrowed to a single liability account is a
@@ -2338,14 +2327,17 @@ function TransactionsContent() {
               kind === 'account' && activeMatches && (collapsed || chartHidesWidget);
             return (
               <>
-              <div className="flex flex-col lg:flex-row lg:items-stretch">
+              {/* The two sit side by side by the room the page has, not the
+                  window's: the docked filter panel takes its share of a tablet. */}
+              <div className="@container">
+              <div className="flex flex-col lg:@min-[54rem]:flex-row lg:@min-[54rem]:items-stretch">
                 <div
                   aria-hidden={!widgetVisible}
                   inert={!widgetVisible}
                   className={`flex-shrink-0 lg:relative overflow-hidden transition-all duration-300 ease-in-out motion-reduce:transition-none ${
                     widgetVisible
-                      ? 'max-h-[1000px] lg:max-h-none lg:w-1/4 lg:mr-6 opacity-100 lg:translate-x-0'
-                      : 'max-h-0 lg:max-h-none lg:w-0 lg:mr-0 opacity-0 lg:-translate-x-6 pointer-events-none'
+                      ? 'max-h-[1000px] opacity-100 lg:@min-[54rem]:max-h-none lg:@min-[54rem]:w-1/4 lg:@min-[54rem]:min-w-64 lg:@min-[54rem]:mr-6 lg:@min-[54rem]:translate-x-0'
+                      : 'max-h-0 opacity-0 pointer-events-none lg:@min-[54rem]:max-h-none lg:@min-[54rem]:w-0 lg:@min-[54rem]:mr-0 lg:@min-[54rem]:-translate-x-6'
                   }`}
                 >
                   {retainedWidget.kind === 'payee' ? (
@@ -2376,7 +2368,7 @@ function TransactionsContent() {
                     accountWidget
                   )}
                 </div>
-                <div className="lg:flex-1 min-w-0">
+                <div className="lg:@min-[54rem]:flex-1 min-w-0">
                   {showAccountBar && accountBar}
                   {collapsed && activeMatches && kind !== 'account' && (
                     <button
@@ -2390,6 +2382,7 @@ function TransactionsContent() {
                   )}
                   {chartCollapsed ? strip : chart}
                 </div>
+              </div>
               </div>
               {retainedWidget.kind === 'account' && activeMatches && !hasMobileTabBar && (
                 <FloatingPageBar visible={accountNameScrolledAway} testId="account-info-floating">
@@ -2491,120 +2484,16 @@ function TransactionsContent() {
           </Modal>
         )}
 
-        {filters.budgetFloat && (
-          <div className="mb-2 flex items-center gap-2 text-sm">
-            <span>{budgetFloatLabel}</span>
-            <button type="button" className="underline" onClick={() => { filters.setCurrentPage(1); filters.setBudgetFloat(undefined); }}>
-              {tc('multiSelect.clear')}
-            </button>
-          </div>
-        )}
-        {filters.sankeyFlow && (
-          <div className="mb-2 flex items-center gap-2 text-sm">
-            <span>{sankeyFlowLabel}</span>
-            <button type="button" className="underline" onClick={() => { filters.setCurrentPage(1); filters.setSankeyFlow(undefined); }}>
-              {tc('multiSelect.clear')}
-            </button>
-          </div>
-        )}
-        {filters.reportSide && (
-          <div className="mb-2 flex items-center gap-2 text-sm">
-            <span>{tr('page.names.income-vs-expenses')} · {tr(filters.reportSide === 'income' ? 'incomeVsExpenses.colIncome' : 'incomeVsExpenses.colExpenses')}</span>
-            <button type="button" className="underline" onClick={() => { filters.setCurrentPage(1); filters.setReportSide(undefined); }}>
-              {tc('multiSelect.clear')}
-            </button>
-          </div>
-        )}
-        <TransactionFilterPanel
-          filterAccountIds={filters.filterAccountIds}
-          filterCategoryIds={filters.filterCategoryIds}
-          filterPayeeIds={filters.filterPayeeIds}
-          filterPayeeExclude={filters.filterPayeeExclude}
-          setFilterPayeeSelection={filters.setFilterPayeeSelection}
-          filterStartDate={filters.filterStartDate}
-          filterEndDate={filters.filterEndDate}
-          filterSearch={filters.filterSearch}
-          searchInput={filters.searchInput}
-          searchInterpretation={
-            searchEcho && searchEcho.search === filters.filterSearch
-              ? searchEcho.interpretation
-              : undefined
-          }
-          filterAccountStatus={filters.filterAccountStatus}
-          filterTimePeriod={filters.filterTimePeriod}
-          filterAmountFrom={filters.filterAmountFrom}
-          filterAmountTo={filters.filterAmountTo}
-          filterTagIds={filters.filterTagIds}
-          filterStatuses={filters.filterStatuses}
-          filterOriginalCurrencyCodes={filters.filterOriginalCurrencyCodes}
-          filterTagKey={filters.filterTagKey}
-          filterTagKeyOp={filters.filterTagKeyOp}
-          filterTagKeyValue={filters.filterTagKeyValue}
-          filterHasAttachments={filters.filterHasAttachments}
-          weekStartsOn={weekStartsOn}
-          handleArrayFilterChange={filters.handleArrayFilterChange}
-          handleFilterChange={filters.handleFilterChange}
-          handleSearchChange={filters.handleSearchChange}
-          setFilterAccountStatus={filters.setFilterAccountStatus}
-          setFilterAccountIds={filters.setFilterAccountIds}
-          setFilterCategoryIds={filters.setFilterCategoryIds}
-          setFilterStartDate={filters.setFilterStartDate}
-          setFilterEndDate={filters.setFilterEndDate}
-          setFilterSearch={filters.setFilterSearch}
-          setFilterTimePeriod={filters.setFilterTimePeriod}
-          setFilterAmountFrom={filters.setFilterAmountFrom}
-          setFilterAmountTo={filters.setFilterAmountTo}
-          setFilterTagIds={filters.setFilterTagIds}
-          setFilterStatuses={filters.setFilterStatuses}
-          setFilterOriginalCurrencyCodes={filters.setFilterOriginalCurrencyCodes}
-          setFilterTagKey={filters.setFilterTagKey}
-          setFilterTagKeyOp={filters.setFilterTagKeyOp}
-          setFilterTagKeyValue={filters.setFilterTagKeyValue}
-          setFilterHasAttachments={filters.setFilterHasAttachments}
-          filtersExpanded={filters.filtersExpanded}
-          setFiltersExpanded={filters.setFiltersExpanded}
-          activeFilterCount={filters.activeFilterCount}
-          filteredAccounts={filters.filteredAccounts}
-          accountStatusCounts={filters.accountStatusCounts}
-          selectedAccounts={filters.selectedAccounts}
-          selectedCategories={filters.selectedCategories}
-          selectedPayees={filters.selectedPayees}
-          selectedTags={filters.selectedTags}
-          accountFilterOptions={filters.accountFilterOptions}
-          categoryFilterOptions={filters.categoryFilterOptions}
-          payeeFilterOptions={filters.payeeFilterOptions}
-          tagFilterOptions={filters.tagFilterOptions}
-          formatDate={formatDate}
-          bulkSelectMode={bulkSelectMode}
-          onToggleBulkSelectMode={() => {
-            if (bulkSelectMode) selection.clearSelection();
-            setBulkSelectMode(!bulkSelectMode);
-          }}
-          onClearFilters={filters.clearFilters}
-          hideDateRange={view === 'calendar'}
-        />
-
         {/* Spending broken down by the selected KEY:VALUE tag key. */}
         {filters.filterTagKey && (
           <div className="mb-6">
             <TagKeyBreakdownChart
               tagKey={filters.filterTagKey}
               params={{
-                accountIds: accountIdsForQuery,
-                ...payeeQuery,
-                startDate: filters.filterStartDate || undefined,
-                endDate: filters.filterEndDate || undefined,
-                tagIds:
-                  filters.filterTagIds.length > 0
-                    ? filters.filterTagIds
-                    : undefined,
-                search: filters.filterSearch || undefined,
-                amountFrom: filters.filterAmountFrom
-                  ? parseFloat(filters.filterAmountFrom)
-                  : undefined,
-                amountTo: filters.filterAmountTo
-                  ? parseFloat(filters.filterAmountTo)
-                  : undefined,
+                ...widgetFilterParams,
+                categoryIds: calendarFilters.categoryIds,
+                payeeIds: calendarFilters.payeeIds,
+                excludePayeeIds: calendarFilters.excludePayeeIds,
               }}
             />
           </div>
@@ -2689,8 +2578,22 @@ function TransactionsContent() {
             window. Standard and Folio keep `hidden`. */}
         <div className={dockForm ? 'ui-money-entry-dock' : 'contents'}>
         <div className={`${CARD_CLASS} overflow-hidden ui-register-card${dockForm ? ' min-w-0 flex-1' : ''}`}>
-          <div ref={swipeRef} {...(paginates ? { [SWIPE_PAGINATE_ATTR]: 'true' } : {})}>
-          {isLoading && transactions.length === 0 ? (
+          {/* While new rows are on their way the previous ones stay, dimmed; the
+              delay keeps a quick answer from flickering. */}
+          <div
+            ref={swipeRef}
+            {...(paginates ? { [SWIPE_PAGINATE_ATTR]: 'true' } : {})}
+            aria-busy={rowsArePending}
+            className={`transition-opacity motion-reduce:transition-none ${rowsArePending && transactions.length > 0 ? 'opacity-60 delay-200' : ''}`}
+          >
+          {loadFailed ? (
+            <RegisterLoadError
+              onRetry={() => {
+                setFailedKey(null);
+                void loadTransactions(filters.currentPage);
+              }}
+            />
+          ) : (isLoading || pagination === null) && transactions.length === 0 ? (
             <LoadingSpinner text={t('page.loading')} />
           ) : (
             <TransactionList
@@ -2719,6 +2622,11 @@ function TransactionsContent() {
               viewToggle={<ViewModeToggle value={view} onChange={handleViewChange} />}
               isSingleAccountView={filters.filterAccountIds.length === 1}
               selectionMode={bulkSelectMode}
+              onToggleSelectionMode={() => {
+                if (bulkSelectMode) selection.clearSelection();
+                setBulkSelectMode(!bulkSelectMode);
+              }}
+              emptyState={rowsArePending ? <LoadingSpinner text={t('page.loading')} /> : noMatchState}
               selectedIds={selection.selectedIds}
               selectAllMatching={selection.selectAllMatching}
               excludedIds={selection.excludedIds}
@@ -2761,7 +2669,7 @@ function TransactionsContent() {
         </div>
 
         {/* Pagination, repeated below the rows */}
-        <ListBottomPager
+        {!loadFailed && <ListBottomPager
           currentPage={filters.currentPage}
           totalPages={pagination?.totalPages}
           totalItems={pagination?.total}
@@ -2769,7 +2677,7 @@ function TransactionsContent() {
           onPageChange={handlePageChange}
           itemName={t('list.itemNamePlural')}
           totalLabel={t('page.totalCount', { count: pagination?.total ?? 0 })}
-        />
+        />}
           </>
         )}
       </main>

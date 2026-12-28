@@ -27,6 +27,7 @@ import {
   useHelpPanelWidth,
   useHelpWidthVar,
 } from '@/components/help/useHelpPanelWidth';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useHelpManifest } from '@/hooks/useHelpManifest';
 import { useHelpPage } from '@/hooks/useHelpPage';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -39,15 +40,6 @@ import { useHelpStore } from '@/store/helpStore';
 import { useHelpWidthStore } from '@/store/helpWidthStore';
 import { useTourStore } from '@/store/tourStore';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
-
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'textarea:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
 
 /** Room left above a heading the panel has scrolled to. */
 const SCROLL_PADDING = 8;
@@ -181,30 +173,7 @@ export function HelpPanel() {
   }, [close, setExpanded, modal]);
 
   // As a dialog the panel keeps Tab inside itself.
-  useEffect(() => {
-    if (!modal) return;
-    const onKey = (e: KeyboardEvent) => {
-      const panel = panelRef.current;
-      if (e.key !== 'Tab' || !panel) return;
-      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-      if (focusable.length === 0) {
-        e.preventDefault();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && (active === first || !panel.contains(active))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (active === last || !panel.contains(active))) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [modal]);
+  useFocusTrap(panelRef, modal);
 
   // Expanded, the panel covers the page, so the page behind must not scroll.
   useEffect(() => {

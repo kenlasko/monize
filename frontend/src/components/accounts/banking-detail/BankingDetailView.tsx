@@ -226,10 +226,10 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
         interestEarnedYtd={interestEarnedYtd}
         averageBalance={averageBalance}
         onMoneyInClick={() =>
-          router.push(`/transactions?accountId=${account.id}&amountFrom=0.01&${monthRangeQuery}`)
+          router.push(`/transactions?accountId=${account.id}&amountDirection=in&${monthRangeQuery}`)
         }
         onMoneyOutClick={() =>
-          router.push(`/transactions?accountId=${account.id}&amountTo=-0.01&${monthRangeQuery}`)
+          router.push(`/transactions?accountId=${account.id}&amountDirection=out&${monthRangeQuery}`)
         }
         onInterestClick={
           interestCategoryIds.length

@@ -1,0 +1,191 @@
+'use client';
+
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
+import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import { cn, inputBaseClasses } from '@/lib/utils';
+
+/** A filter the typed text names: "Costco", a payee. */
+export interface FilterSuggestion {
+  id: string;
+  label: string;
+  /** Which filter it is, shown beside it: "Payee". */
+  kind: string;
+  icon?: ReactNode;
+}
+
+interface FilterSearchProps<S extends FilterSuggestion> {
+  value: string;
+  onChange: (value: string) => void;
+  /** Search the rows for the text now, without waiting for the reader to stop typing. */
+  onSubmit: () => void;
+  /** The filters `value` names, best first; empty for none. */
+  suggestions: readonly S[];
+  /** Apply one. The caller clears the text: it named the filter, not the rows. */
+  onChoose: (suggestion: S) => void;
+  label: string;
+  placeholder: string;
+  /** Drawn inside the box at its end: the search syntax help. */
+  trailing?: ReactNode;
+}
+
+/**
+ * A search box that also offers filters: typing "cost" searches the rows for
+ * it as it always has, and lists the payee Costco to filter by instead.
+ *
+ * The text is a search until the reader picks something, so Enter with nothing
+ * highlighted is the search and never a filter guessed for them.
+ */
+export function FilterSearch<S extends FilterSuggestion>({
+  value,
+  onChange,
+  onSubmit,
+  suggestions,
+  onChoose,
+  label,
+  placeholder,
+  trailing,
+}: FilterSearchProps<S>) {
+  const t = useTranslations('common');
+  const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  // -1 is nothing highlighted, 0 the search itself, then the suggestions.
+  const [active, setActive] = useState(-1);
+
+  const text = value.trim();
+  const listOpen = open && text !== '' && suggestions.length > 0;
+  const optionCount = suggestions.length + 1;
+  const highlighted = active < optionCount ? active : -1;
+  const optionId = (index: number) => `${listId}-${index}`;
+
+  const dismiss = () => {
+    setOpen(false);
+    setActive(-1);
+  };
+
+  const choose = (index: number) => {
+    dismiss();
+    if (index <= 0) onSubmit();
+    else onChoose(suggestions[index - 1]);
+    inputRef.current?.focus();
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // An input method's own Enter and arrows are not the list's.
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      choose(listOpen ? highlighted : -1);
+    } else if (event.key === 'Escape' && listOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!listOpen) {
+        if (text !== '' && suggestions.length > 0) setOpen(true);
+        return;
+      }
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive(highlighted === -1 && step === -1 ? optionCount - 1 : (highlighted + step + optionCount) % optionCount);
+    }
+  };
+
+  const optionClass = (index: number) =>
+    cn(
+      'flex min-h-11 cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-gray-900 sm:min-h-9 dark:text-gray-100',
+      highlighted === index ? 'bg-gray-100 dark:bg-gray-700' : HOVER_ROW_ON_CARD,
+    );
+  const option = (index: number) => ({
+    id: optionId(index),
+    role: 'option',
+    'aria-selected': highlighted === index,
+    className: optionClass(index),
+    // Keep the cursor in the box: a press would blur it before the click.
+    onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault(),
+  });
+
+  return (
+    <div className="relative">
+      <MagnifyingGlassIcon
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-gray-400"
+      />
+      <input
+        ref={inputRef}
+        type="text"
+        role="combobox"
+        aria-label={label}
+        aria-expanded={listOpen}
+        aria-controls={listOpen ? listId : undefined}
+        aria-autocomplete="list"
+        aria-activedescendant={listOpen && highlighted >= 0 ? optionId(highlighted) : undefined}
+        autoComplete="off"
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => {
+          onChange(event.target.value);
+          setOpen(true);
+          setActive(-1);
+        }}
+        onKeyDown={onKeyDown}
+        // Leaving the box closes the list; a press on an option never blurs it.
+        onBlur={dismiss}
+        className={cn(
+          inputBaseClasses,
+          // Important: the unlayered `[type='text']` rule in globals.css sets the
+          // padding and outranks a plain utility.
+          'h-11 truncate pl-10! text-sm sm:h-10',
+          trailing ? 'pr-18!' : 'pr-10!',
+          'placeholder-gray-500 dark:placeholder-gray-400',
+        )}
+      />
+      <div className="absolute inset-y-0 right-1 flex items-center">
+        {value !== '' && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange('');
+              dismiss();
+              inputRef.current?.focus();
+            }}
+            aria-label={t('filters.clearSearch')}
+            className="flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+        {trailing}
+      </div>
+      {listOpen && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={t('filters.suggestions')}
+          className="absolute top-full left-0 z-30 mt-1 max-h-96 w-full min-w-72 overflow-y-auto rounded-md border border-gray-200 bg-white py-1 shadow-lg sm:w-96 dark:border-gray-700 dark:bg-gray-800"
+        >
+          <li {...option(0)} onClick={() => choose(0)}>
+            <MagnifyingGlassIcon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+            <span className="min-w-0 truncate">{t('filters.rowsContaining', { text })}</span>
+          </li>
+          {suggestions.map((suggestion, index) => (
+            <li key={suggestion.id} {...option(index + 1)} onClick={() => choose(index + 1)}>
+              {suggestion.icon != null && (
+                <span aria-hidden="true" className="flex shrink-0">
+                  {suggestion.icon}
+                </span>
+              )}
+              <span className="min-w-0 flex-1 truncate">{suggestion.label}</span>
+              <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{suggestion.kind}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <span role="status" className="sr-only">
+        {listOpen ? t('filters.suggestionCount', { count: suggestions.length }) : ''}
+      </span>
+    </div>
+  );
+}

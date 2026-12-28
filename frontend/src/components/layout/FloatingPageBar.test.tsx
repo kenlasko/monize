@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@/test/render';
+import { act, render, screen } from '@/test/render';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { FloatingPageBar, HEADER_SURFACE_CLASS } from './FloatingPageBar';
 
 describe('FloatingPageBar', () => {
@@ -30,5 +31,15 @@ describe('FloatingPageBar', () => {
     expect(wrapper).toHaveAttribute('aria-hidden', 'true');
     expect(wrapper).toHaveAttribute('inert');
     expect(screen.queryByRole('button', { name: 'Act' })).not.toBeInTheDocument();
+  });
+
+  it('ends where the docked filter panel begins', () => {
+    render(<FloatingPageBar visible testId="floating">Contents</FloatingPageBar>);
+    const wrapper = screen.getByTestId('floating');
+    expect(wrapper).not.toHaveClass('lg:right-94');
+    act(() => useFilterPanelStore.getState().openPanel());
+    expect(wrapper).toHaveClass('lg:right-94');
+    act(() => useFilterPanelStore.getState().close());
+    expect(wrapper).not.toHaveClass('lg:right-94');
   });
 });

@@ -361,5 +361,22 @@
   "tradingCharges": {
     "categoryNote": "Of this, {amount} is investment trading fees and taxes, which are also inside your investment cost basis and realized gains.",
     "gainNote": "Gains and cost basis are after investment fees and taxes. A fee or tax you give a category also appears in your category reports."
+  },
+  "filters": {
+    "title": "Filters",
+    "applied": "{count, plural, one {# filter applied} other {# filters applied}}",
+    "clearAll": "Clear all",
+    "cleared": "Filters cleared",
+    "undo": "Undo",
+    "close": "Close filters",
+    "any": "Any",
+    "chipLabel": "{label}:",
+    "edit": "Change the {label} filter",
+    "remove": "Remove the {label} filter",
+    "andMore": "{first} +{count}",
+    "clearSearch": "Clear search",
+    "rowsContaining": "Rows containing \"{text}\"",
+    "suggestions": "Matching filters",
+    "suggestionCount": "{count, plural, =0 {No matching filters} one {# matching filter} other {# matching filters}}"
   }
 }

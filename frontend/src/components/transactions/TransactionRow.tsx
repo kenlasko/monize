@@ -8,6 +8,7 @@ import { registerDateColumnPadding } from '@/components/transactions/register-da
 import {
   registerColumnClass,
   REGISTER_DESCRIPTION_CELL_FLEX,
+  REGISTER_ACCOUNT_CELL_CAP,
   REGISTER_PAYEE_CELL_FLOOR,
   REGISTER_PAYEE_NAME_CAP,
   registerPayeeLayout,
@@ -573,7 +574,10 @@ export const TransactionRow = memo(function TransactionRow({
       {/* Structural, not responsive: a single-account page omits the Account
           column entirely (see register-columns.ts). */}
       {!isSingleAccountView && (
-        <td className={`${cellPadding} whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 ${isVoid ? 'line-through' : ''} ${registerColumnClass('account')}`}>
+        <td
+          title={transaction.account?.name}
+          className={`${cellPadding} ${REGISTER_ACCOUNT_CELL_CAP} text-sm text-gray-900 dark:text-gray-100 ${isVoid ? 'line-through' : ''} ${registerColumnClass('account')}`}
+        >
           {transaction.account?.name || '-'}
         </td>
       )}
@@ -717,8 +721,10 @@ export const TransactionRow = memo(function TransactionRow({
             {formatAmount(displayAmount, transaction.currencyCode)}
             <span className="text-purple-500 dark:text-purple-400 text-xs font-normal">*</span>
             </span>
-            {/* What the asterisk means is written out, not left to a hover-only title. */}
-            <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+            {/* What the asterisk means is written out, not left to a hover-only
+                title. It wraps, so the note never widens the column until the
+                figures beside it are pushed off screen. */}
+            <span className="whitespace-normal text-xs font-normal text-gray-500 dark:text-gray-400">
             {t('list.row.filteredAmountTitle', { amount: formatAmountLocal(Math.abs(transaction.amount), getDecimalPlacesForCurrency(transaction.currencyCode)) })}
             </span>
           </span>

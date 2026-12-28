@@ -215,6 +215,30 @@ export const REGISTER_ATTACHMENTS_FALLBACK = '@min-[1536px]:hidden';
 export const REGISTER_TABLE_CONTAINER = '@container';
 
 /**
+ * Normal density's side padding on a register below the low tier's width, for
+ * the `<table>`. Normal insets every cell by 24px a side, which on eight
+ * columns is 384px of blank: a 1440px window's register overflowed by less
+ * than that, and one beside the docked filter panel scrolled Amount out from
+ * under the sticky Actions. Halving it takes only the blank. Every column
+ * keeps its content, and the row height, which is what Normal is chosen for,
+ * does not change. Compact and Dense are already narrower.
+ *
+ * Under 1180px of register (a 1440px window beside the docked filter panel)
+ * the high tier's columns need more than the blank: the inset closes once
+ * more, and `REGISTER_ACCOUNT_CELL_CAP` and the category pill's own cap
+ * ellipsize the two names that have no bound of their own.
+ */
+export const REGISTER_NARROW_INSET =
+  'sm:@max-[1536px]:[&_:is(th,td)]:px-3 sm:@max-[1180px]:[&_:is(th,td)]:px-2';
+
+/**
+ * The cap on the account name while the register is too narrow to hold every
+ * high-tier column at its full width. The name is ellipsized with its whole
+ * text as the cell's title; wider registers show it in full.
+ */
+export const REGISTER_ACCOUNT_CELL_CAP = '@max-[1180px]:max-w-[150px] truncate';
+
+/**
  * The classes that make Description the column that yields. In an auto-layout
  * table, `w-full` hands the column every pixel the content-sized columns do
  * not claim and `max-w-0` lets it shrink below its own content (the cell's
@@ -290,8 +314,11 @@ export const REGISTER_DESCRIPTION_CELL_ATTR = 'data-register-description';
  * `sm:` only, like the cap -- below it the phone caps on the payee cell apply,
  * and `min-width` beats `max-width`, so an unscoped floor would silently
  * override them and blow the phone layout open.
+ *
+ * The px floor is 200, not more: a filtered register draws a Balance as well,
+ * and beside the docked filter panel 240 pushed it under the sticky Actions.
  */
-export const REGISTER_PAYEE_CELL_FLOOR = 'sm:min-w-[max(240px,16cqw)]';
+export const REGISTER_PAYEE_CELL_FLOOR = 'sm:min-w-[max(200px,16cqw)]';
 
 export const REGISTER_PAYEE_NAME_CAP = 'sm:max-w-[max(280px,35cqw)]';
 

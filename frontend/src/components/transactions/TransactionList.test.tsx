@@ -121,6 +121,28 @@ describe('TransactionList', () => {
     });
   });
 
+  it('draws the page\'s own message in place of the first-use one when it is given', () => {
+    render(
+      <TransactionList transactions={[]} onRefresh={mockOnRefresh} emptyState={<p>Nothing matches</p>} />
+    );
+    expect(screen.getByText('Nothing matches')).toBeInTheDocument();
+    expect(screen.queryByText('No transactions')).not.toBeInTheDocument();
+  });
+
+  it('starts and leaves bulk selection from its toolbar, only where the page offers it', () => {
+    const onToggleSelectionMode = vi.fn();
+    const list = (props: { selectionMode?: boolean; onToggleSelectionMode?: () => void }) => (
+      <TransactionList transactions={[createTransaction()]} onRefresh={mockOnRefresh} {...props} />
+    );
+    const { rerender } = render(list({}));
+    expect(screen.queryByRole('button', { name: 'Bulk Update' })).not.toBeInTheDocument();
+    rerender(list({ onToggleSelectionMode }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bulk Update' }));
+    expect(onToggleSelectionMode).toHaveBeenCalledTimes(1);
+    rerender(list({ onToggleSelectionMode, selectionMode: true }));
+    expect(screen.getByRole('button', { name: 'Cancel Bulk' })).toBeInTheDocument();
+  });
+
   it('renders transaction rows with data', async () => {
     const transactions = [
       createTransaction(),

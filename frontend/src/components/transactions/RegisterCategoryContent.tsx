@@ -17,7 +17,8 @@ import type { Transaction, TransactionSplit } from '@/types/transaction';
 export const LEDGER_CATEGORY_MAX_WIDTH = 'max-w-[24rem]';
 
 /** The capsule's room for "Parent: Child". */
-export const CAPSULE_CATEGORY_MAX_WIDTH = 'max-w-[240px]';
+export const CAPSULE_CATEGORY_MAX_WIDTH =
+  'max-w-[240px] @min-[900px]:@max-[1180px]:max-w-[170px]';
 
 function describeInvestmentSplit(
   split: TransactionSplit,
