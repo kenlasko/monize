@@ -1045,6 +1045,7 @@ describe("mny writers (integration)", () => {
         securities,
         bills: [],
         exchangeRates: overrides.exchangeRates ?? [],
+        fileCurrencies: { base: null, byAccountHandle: new Map() },
         categoryRoots: new Set(),
       });
       const transactions = mapTransactions({

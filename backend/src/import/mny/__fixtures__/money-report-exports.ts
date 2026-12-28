@@ -21,6 +21,10 @@ export interface MoneyInvestmentRow {
   readonly activity: string;
   /** As Money shows it: contracts for an option, 1 for 100 units. */
   readonly quantity: number | null;
+  /** In the base currency, BRL, whatever the row's own currency. */
+  readonly commission: number;
+  /** In the base currency, BRL, whatever the row's own currency. */
+  readonly total: number;
   readonly memo: string;
 }
 
@@ -62,6 +66,8 @@ export function readMoneyInvestments(): MoneyInvestmentRow[] {
       security: fields[2],
       activity: fields[3],
       quantity: brazilianNumber(fields[5]),
+      commission: Number(fields[7]),
+      total: Number(fields[8]),
       memo: fields[9],
     }));
 }

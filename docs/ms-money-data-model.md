@@ -368,6 +368,8 @@ pair. Not every investment account has one.
 | `frq` | `-1` for a real posting; anything else is a scheduler artefact |
 | `grftt` | Bit flags (below) |
 | `hbillHead` | Bill series this row was posted for. **Absent in Money 2001** |
+| `dRateToBase` | Exchange rate recorded on this row: base currency for one unit of the account's (below). **Absent before Money 2002** |
+| `amtBase` | `amt` in the base currency at that rate. Not imported: on one row of the regression file it is another row's figure |
 
 An investment row is identified by carrying a security, not by its action code:
 `act = 0` is BUY and is indistinguishable from a plain payment by `act` alone.
@@ -398,6 +400,27 @@ An investment row is identified by carrying a security, not by its action code:
 > inferred from them was wrong, which is what a per-loan payment counter looks
 > like either way. `decodeReference` no longer takes `grftt` at all: the account
 > a row sits in does not change what `szId` decodes to.
+
+### `TRN.dRateToBase`: the trade's own exchange rate
+
+`TRN.amt`, `TRN_INV.dPrice` and `TRN_INV.amtCmn` are all in the **account's**
+currency, whatever the security is quoted in. Money Plus works out the security's
+figures from `dRateToBase`. In `sample-moneyplus-regression.mny` (base currency
+BRL), CD-01 is a BRL security bought in a USD account: `amt` 10,100.31, `dPrice`
+1, `amtCmn` 5.31 and `dRateToBase` 5, and Money's own report shows 50,501.55 BRL
+at 5.00 with 26.55 commission (issue #3352).
+
+- It is a rate to the **base** currency, so it converts a trade only when the
+  security is quoted in the base currency. A foreign security in a
+  base-currency account, or a security in a third currency, has no rate of its
+  own anywhere in the file.
+- Null or 0 means none was recorded. Of the 20 BRL trades with money in that
+  file's USD account 15 carry it. The other five are the CD's interest, other
+  income, other expense and reinvestment rows (CD-02 to CD-05) and the option
+  side of an exercise.
+- Money's report shows those five at 5 too, the file's one BRL/USD rate in
+  `CRNC_EXCHG`. That rate is dated after every trade, so Monize does not use it
+  for them (INV-FX-001) and takes the market rate for the date instead.
 
 Neither reading of `szId` was ever checkable against the corpus -- no committed
 fixture carries a single non-null value of it. Both the packed shapes and the

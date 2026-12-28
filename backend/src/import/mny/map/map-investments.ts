@@ -47,7 +47,8 @@ import { MnyFileFormat } from "../model/mny-money99";
 import { MnyBill, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning, MnyWarningRow } from "../model/mny-warnings";
 import { MnyInvestmentData } from "../tables/read-investments";
-import { cashKeyByAccountKey } from "./map-reference";
+import { cashKeyByAccountKey, MnyFileCurrencies } from "./map-reference";
+import { recordedTradeRate } from "./recorded-trade-rate";
 import { transactionTagHandles } from "./map-classifications";
 import { MnyTransactionData } from "../tables/read-transactions";
 import { ExchangeRateRow } from "../writers/write-prices";
@@ -143,6 +144,8 @@ export interface MapInvestmentsInput {
    * file. Absent on a first read, which reports what it needs as `rateGaps`.
    */
   readonly marketRates?: MnyMarketRates;
+  /** The file's own currencies, which `TRN.dRateToBase` is a rate between. */
+  readonly fileCurrencies: MnyFileCurrencies;
   /**
    * Money's category roots (`categoryRootHandles`). A trade filed under one
    * has no category to lose, so it is not reported as losing one.
@@ -401,11 +404,12 @@ interface ConvertedFigures extends Omit<TradeFigures, "action" | "quantity"> {
  * row's price and total as the security's and its `exchange_rate` as security ->
  * cash account (INV-FX-002). For a security quoted in another currency than its
  * account the file's rate converts the total, and the price is derived from the
- * converted total (INV-TRADE-001). The file's own rate always wins; where it has
- * none, a market rate for the trade's date (`MnyMarketRates`) does, and a
- * warning names every trade converted that way. With neither, the figures stay
- * in the account's currency at rate 1 and a warning says so: 1 there means "no
- * rate found", which is the one reading the rule forbids staying silent about.
+ * converted total (INV-TRADE-001). The rate Money recorded on the trade itself
+ * comes first (`recordedTradeRate`, INV-FX-002), then the file's rate for its
+ * date, then a market rate for that date (`MnyMarketRates`), and a warning names
+ * every trade converted that last way. With none, the figures stay in the
+ * account's currency at rate 1 and a warning says so: 1 there means "no rate
+ * found", which is the one reading the rule forbids staying silent about.
  */
 function convertToSecurityCurrency(
   row: MnyTransaction,
@@ -437,6 +441,23 @@ function convertToSecurityCurrency(
     !hasMoney
   ) {
     return unconverted;
+  }
+
+  const recorded = recordedTradeRate(
+    row,
+    securityCurrency,
+    accountCurrency,
+    context.input.fileCurrencies,
+  );
+  if (recorded !== null) {
+    // Multiplied by the rate as Money holds it, not divided by its rounded
+    // inverse, so the figures are the ones Money shows.
+    return convertedFigures(
+      figures,
+      (amount) => amount * recorded.securityPerAccount,
+      recorded.rate,
+      securityCurrency,
+    );
   }
 
   const date = row.date as string;
@@ -486,8 +507,23 @@ function convertToSecurityCurrency(
   }
 
   const rate = roundFxRate(foundRate);
-  const totalAmount = roundMoney(figures.totalAmount / rate);
-  const commission = roundMoney(figures.commission / rate);
+  return convertedFigures(
+    figures,
+    (amount) => amount / rate,
+    rate,
+    securityCurrency,
+  );
+}
+
+/** A trade's figures put through `convert`, its price derived from the total. */
+function convertedFigures(
+  figures: TradeFigures,
+  convert: (amount: number) => number,
+  exchangeRate: number,
+  securityCurrencyCode: string,
+): ConvertedFigures {
+  const totalAmount = roundMoney(convert(figures.totalAmount));
+  const commission = roundMoney(convert(figures.commission));
   const derived =
     figures.price === null
       ? null
@@ -505,12 +541,12 @@ function convertToSecurityCurrency(
         ? null
         : derivedPrice !== null && derivedPrice > 0
           ? derivedPrice
-          : roundToDecimals(figures.price / rate, PRICE_DECIMALS),
+          : roundToDecimals(convert(figures.price), PRICE_DECIMALS),
     commission,
-    accruedInterest: roundMoney(figures.accruedInterest / rate),
+    accruedInterest: roundMoney(convert(figures.accruedInterest)),
     totalAmount,
-    exchangeRate: rate,
-    securityCurrencyCode: securityCurrency,
+    exchangeRate,
+    securityCurrencyCode,
   };
 }
 
@@ -706,13 +742,16 @@ function mapOne(
     price: units === null ? converted.price : 1,
     commission: converted.commission,
     accruedInterest: converted.accruedInterest,
+    ...(converted.securityCurrencyCode === currencyCode
+      ? {}
+      : { cashAccruedInterest: accruedInterest }),
     totalAmount: converted.totalAmount,
     currencyCode,
     securityCurrencyCode: converted.securityCurrencyCode,
     // security -> cash account. 1 for a same-currency trade, which is every
     // trade whose security is quoted in its account's currency; a trade of a
-    // foreign-quoted security carries the file's rate, and one with no rate
-    // stays at 1 with a warning. An adopted funding row can still replace it.
+    // foreign-quoted security carries its own or the file's rate, and one with
+    // no rate stays at 1 with a warning. An adopted funding row can still replace it.
     exchangeRate: converted.exchangeRate,
     cashAmount,
     status,
@@ -754,6 +793,7 @@ function mapOne(
       // Accrued interest takes no income category (spec section 16).
       incomeCategoryHandle: null,
       accruedInterest: 0,
+      cashAccruedInterest: undefined,
       totalAmount: converted.accruedInterest,
       // The redemption's own cash row carries the interest already.
       cashAccountKey: null,

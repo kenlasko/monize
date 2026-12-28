@@ -21,6 +21,7 @@ import {
   mapAccounts,
   mapCategories,
   mapPayees,
+  mnyFileCurrencies,
   resolveBaseCurrency,
 } from "./map-reference";
 
@@ -83,6 +84,26 @@ describe("resolveBaseCurrency", () => {
         "CAD",
       ),
     ).toBe("CAD");
+  });
+});
+
+describe("mnyFileCurrencies", () => {
+  it("names only the currencies the file states, with no default", () => {
+    const currencies = mnyFileCurrencies(
+      referenceData({
+        currencies: [USD, GBP],
+        defaults: mnyDefaults({ defaultCurrency: 20 }),
+        accounts: [
+          mnyAccount({ handle: 1, currency: 10 }),
+          mnyAccount({ handle: 2, currency: null }),
+          mnyAccount({ handle: 3, currency: 999 }),
+        ],
+      }),
+    );
+
+    expect(currencies.base).toBe("GBP");
+    expect([...currencies.byAccountHandle]).toEqual([[1, "USD"]]);
+    expect(mnyFileCurrencies(referenceData()).base).toBeNull();
   });
 });
 

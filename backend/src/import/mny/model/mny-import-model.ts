@@ -395,7 +395,8 @@ export interface MnyImportedTrade {
   /** Signed cash the trade moves; 0 for the share-only actions. */
   readonly cashAmount: number;
   /**
-   * Accrued interest riding on that cash (redemptions only, else 0). The
+   * Accrued interest riding on that cash (redemptions only, else 0), in the
+   * cash's currency as `cashAmount` is, never the security's. The
    * transaction mapper needs it to recognize the interest leg of the split
    * Money wrote, which is the leg the collapse removes.
    */
@@ -531,6 +532,12 @@ export interface MappedInvestmentTransaction {
    * sibling split leg already records the interest. There is no column here.
    */
   readonly accruedInterest: number;
+  /**
+   * `accruedInterest` as the cash carries it, in the account's currency: what
+   * Money's own interest leg holds. Set only on a trade converted into the
+   * security's currency; absent means the two are the same figure.
+   */
+  readonly cashAccruedInterest?: number;
   /**
    * Positive magnitude of the transaction, in the security's currency; in the
    * account's currency when no exchange rate converted it, with a warning.

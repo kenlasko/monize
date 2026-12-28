@@ -127,6 +127,7 @@ function input(
     securities: securitiesFixture(),
     bills: [],
     exchangeRates: [],
+    fileCurrencies: { base: null, byAccountHandle: new Map() },
     categoryRoots: new Set(),
     ...overrides,
     transactions:
@@ -2088,6 +2089,108 @@ describe("mapInvestments", () => {
         currencyCode: "CAD",
         securityCurrencyCode: "USD",
       });
+    });
+
+    describe("with a rate recorded on the trade itself", () => {
+      const recordedInput = (
+        rateToBase: number,
+        overrides: Partial<MapInvestmentsInput> = {},
+      ): MapInvestmentsInput =>
+        buyInput({
+          transactions: transactionData({
+            transactions: [
+              invRow({
+                handle: 1,
+                action: MNY_ACTION.BUY,
+                amount: -1250,
+                date: "2026-03-02",
+                rateToBase,
+              }),
+            ],
+          }),
+          fileCurrencies: {
+            base: "USD",
+            byAccountHandle: new Map([[10, "CAD"]]),
+          },
+          exchangeRates: [
+            {
+              fromCurrency: "USD",
+              toCurrency: "CAD",
+              rate: 1.25,
+              rateDate: "2026-03-02",
+            },
+          ],
+          ...overrides,
+        });
+
+      it("uses it before the file's rate for the date, and warns of nothing", () => {
+        const result = mapInvestments(recordedInput(0.6));
+
+        expect(result.warnings).toEqual([]);
+        expect(result.rateGaps).toEqual([]);
+        expect(result.transactions[0]).toMatchObject({
+          totalAmount: 750,
+          price: 75,
+          exchangeRate: 1.6666666667,
+          cashAmount: -1250,
+          securityCurrencyCode: "USD",
+        });
+      });
+
+      it("multiplies by the rate as recorded, not by its rounded inverse", () => {
+        // 1 / 15873 is 0.0000630001 at ten places, and dividing by that gives
+        // 19,841,238.35.
+        const result = mapInvestments(recordedInput(15873));
+
+        expect(result.transactions[0]).toMatchObject({
+          totalAmount: 19841250,
+          price: 1984125,
+          exchangeRate: 0.0000630001,
+        });
+      });
+
+      it.each([
+        ["records no rate", 0, {}],
+        ["records a rate of 1", 1, {}],
+        ["records an unusable rate", -0.6, {}],
+        [
+          "holds a security that is not in the file's base currency",
+          0.6,
+          {
+            fileCurrencies: {
+              base: "EUR",
+              byAccountHandle: new Map([[10, "CAD"]]),
+            },
+          },
+        ],
+        [
+          "is in a file that names no base currency",
+          0.6,
+          {
+            fileCurrencies: {
+              base: null,
+              byAccountHandle: new Map([[10, "CAD"]]),
+            },
+          },
+        ],
+        [
+          "sits in an account the wizard gave another currency",
+          0.6,
+          {
+            fileCurrencies: {
+              base: "USD",
+              byAccountHandle: new Map([[10, "EUR"]]),
+            },
+          },
+        ],
+      ])(
+        "takes the file's rate when the trade %s",
+        (_case, rate, overrides) => {
+          expect(
+            mapInvestments(recordedInput(rate, overrides)).transactions[0],
+          ).toMatchObject({ totalAmount: 1000, exchangeRate: 1.25 });
+        },
+      );
     });
 
     it("deposits a distribution's net at the file's own rate, with its charges in the security's currency (INV-CHARGE-002)", () => {

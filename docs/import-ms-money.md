@@ -35,7 +35,9 @@ no cash and no shares. A CD, which Money 99 buys by amount, arrives as units wor
 Money 99 keeps only the latest exchange rate for each currency, so a trade of a
 security quoted in another currency, made before that rate's date, is converted
 at the market exchange rate for its date instead, and listed so you can check
-it. A trade no rate can be found for imports in the account's currency and is
+it. Money 2002 and later can record a rate on the trade itself. When the security
+is quoted in the file's base currency that rate is used first, so the price,
+commission and total are the ones Money shows. A trade no rate can be found for imports in the account's currency and is
 listed for you to correct.
 
 `.mbf` backup archives are also unsupported. Restore the backup in Money first

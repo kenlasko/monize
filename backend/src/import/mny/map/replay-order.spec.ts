@@ -115,6 +115,7 @@ describe("mapInvestments: same-day rows in Money's journal order (S1)", () => {
       securities,
       bills: [],
       exchangeRates: [],
+      fileCurrencies: { base: null, byAccountHandle: new Map() },
       categoryRoots: new Set(),
     });
 

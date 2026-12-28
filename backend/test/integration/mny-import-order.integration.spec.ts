@@ -197,6 +197,7 @@ describe("mny import: same-day investment rows replay in Money's order (integrat
       securities,
       bills: [],
       exchangeRates: [],
+      fileCurrencies: { base: null, byAccountHandle: new Map() },
       categoryRoots: new Set(),
     });
     const transactions = mapTransactions({

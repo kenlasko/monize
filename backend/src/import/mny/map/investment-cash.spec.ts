@@ -133,6 +133,16 @@ describe("tradesByHandle", () => {
     });
   });
 
+  it("gives a converted trade's accrued interest in the cash's currency", () => {
+    const map = tradesByHandle(
+      investments([
+        trade({ accruedInterest: 22.8, cashAccruedInterest: 4.56 }),
+      ]),
+    );
+
+    expect(map.get(21)?.accruedInterest).toBe(4.56);
+  });
+
   it("leaves out a row with no Money handle", () => {
     // A `SEC_SPLIT`-derived row has no `TRN` behind it, so no banking row can
     // be paired with it.

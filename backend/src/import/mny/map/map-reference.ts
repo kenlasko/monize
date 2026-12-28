@@ -102,13 +102,33 @@ export function resolveBaseCurrency(
   reference: MnyReferenceData,
   userDefaultCurrency: string,
 ): string {
-  const byHandle = currencyCodesByHandle(reference);
-  const fileDefault =
-    reference.defaults?.defaultCurrency !== null &&
-    reference.defaults?.defaultCurrency !== undefined
-      ? byHandle.get(reference.defaults.defaultCurrency)
-      : undefined;
-  return fileDefault ?? userDefaultCurrency.toUpperCase();
+  return mnyFileCurrencies(reference).base ?? userDefaultCurrency.toUpperCase();
+}
+
+/** The currencies the file itself names, before any default or wizard choice. */
+export interface MnyFileCurrencies {
+  /** `DHD.hcrncDef`, or null when the file names no usable base currency. */
+  readonly base: string | null;
+  /** Money `hacct` -> the currency the file records the account in. */
+  readonly byAccountHandle: ReadonlyMap<number, string>;
+}
+
+export function mnyFileCurrencies(
+  reference: MnyReferenceData,
+): MnyFileCurrencies {
+  const codes = currencyCodesByHandle(reference);
+  const codeOf = (handle: number | null | undefined): string | null =>
+    handle === null || handle === undefined
+      ? null
+      : (codes.get(handle) ?? null);
+  const byAccountHandle = new Map<number, string>();
+  for (const account of reference.accounts) {
+    const code = codeOf(account.currency);
+    if (account.handle !== null && code !== null) {
+      byAccountHandle.set(account.handle, code);
+    }
+  }
+  return { base: codeOf(reference.defaults?.defaultCurrency), byAccountHandle };
 }
 
 // ---------------------------------------------------------------------------

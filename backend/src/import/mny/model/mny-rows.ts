@@ -280,6 +280,11 @@ export interface MnyTransaction {
   readonly classification1: number | null;
   /** `lHcls2`: the classification-2 item, as `classification1`. */
   readonly classification2: number | null;
+  /**
+   * `dRateToBase`: base currency for one unit of the account's, as recorded on
+   * this row. 0 when the row records none. Money 2002+.
+   */
+  readonly rateToBase: number;
 }
 
 /** `TRN_SPLIT` -- which transactions are children of which. */
