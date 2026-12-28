@@ -489,6 +489,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // amountDirection
       );
     });
 
@@ -530,6 +531,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // amountDirection
       );
     });
 
@@ -565,6 +567,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // amountDirection
       );
     });
 
@@ -612,6 +615,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // amountDirection
       );
     });
 
@@ -660,6 +664,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // amountDirection
       );
     });
 
@@ -710,6 +715,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // amountDirection
       );
     });
 
@@ -728,9 +734,9 @@ describe("TransactionsController", () => {
       // hasAttachments sits before the trailing jointAccountIds,
       // externalId, reportSide, budgetFloat, excludePayeeIds and sankeyFlow
       // args.
-      expect(lastCall[lastCall.length - 7]).toBe(true);
-      expect(lastCall[lastCall.length - 6]).toEqual([]);
-      expect(lastCall[lastCall.length - 5]).toBeUndefined();
+      expect(lastCall[lastCall.length - 8]).toBe(true);
+      expect(lastCall[lastCall.length - 7]).toEqual([]);
+      expect(lastCall[lastCall.length - 6]).toBeUndefined();
     });
 
     // externalId follows sortBy and sortDirection.
@@ -748,7 +754,7 @@ describe("TransactionsController", () => {
 
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
-      expect(lastCall[lastCall.length - 5]).toBe(" bank-row-1 ");
+      expect(lastCall[lastCall.length - 6]).toBe(" bank-row-1 ");
     });
 
     it("keeps a bar click on the report owner's ledger, including its monthly totals", async () => {
@@ -757,7 +763,7 @@ describe("TransactionsController", () => {
       args[26] = side;
       await controller.findAll(...args);
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.findAll.mock.calls[0].slice(-4, -2)).toEqual([
+      expect(mockService.findAll.mock.calls[0].slice(-5, -3)).toEqual([
         side,
         undefined,
       ]);
@@ -776,7 +782,7 @@ describe("TransactionsController", () => {
         side,
       );
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-5, -2)).toEqual([
+      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-6, -3)).toEqual([
         side,
         false,
         undefined,
@@ -798,7 +804,7 @@ describe("TransactionsController", () => {
         await findAllExcluding(`${uuid1},${uuid2}`);
 
         const call = mockService.findAll.mock.calls[0] as unknown[];
-        expect(call[call.length - 2]).toEqual([uuid1, uuid2]);
+        expect(call[call.length - 3]).toEqual([uuid1, uuid2]);
       });
 
       it("refuses a repeated key with a 400, not a 500", async () => {
@@ -884,7 +890,7 @@ describe("TransactionsController", () => {
 
           const call = mockService.findAll.mock.calls[0] as unknown[];
           expect(call[1]).toEqual(["acc-1"]);
-          expect(call[call.length - 3]).toEqual({ budgetId });
+          expect(call[call.length - 4]).toEqual({ budgetId });
         });
       });
 
@@ -898,7 +904,7 @@ describe("TransactionsController", () => {
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
         expect(
           (mockService.findAll.mock.calls as unknown[][]).map(
-            (call) => call[call.length - 3],
+            (call) => call[call.length - 4],
           ),
         ).toEqual([
           { budgetId, categoryId },
@@ -927,7 +933,7 @@ describe("TransactionsController", () => {
           categoryId,
         );
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-3)[0]).toEqual(
+        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-4)[0]).toEqual(
           {
             budgetId,
             categoryId,
@@ -980,14 +986,16 @@ describe("TransactionsController", () => {
           for (const name of names) await call(name, node, scope.join(","));
 
           const filter = { node, scopeAccountIds: scope };
-          expect(mockService.findAll.mock.calls[0].slice(-1)).toEqual([filter]);
+          expect(mockService.findAll.mock.calls[0].slice(-2, -1)).toEqual([
+            filter,
+          ]);
           expect(mockService.findRegisterExportRows).toHaveBeenCalledWith(
             "user-1",
             expect.objectContaining({ sankeyFlow: filter }),
           );
-          expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)).toEqual([
-            filter,
-          ]);
+          expect(
+            mockService.getMonthlyTotals.mock.calls[0].slice(-2, -1),
+          ).toEqual([filter]);
           expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
         },
       );
@@ -1000,9 +1008,9 @@ describe("TransactionsController", () => {
           ...(Array(13).fill(undefined) as []),
           "class:savings",
         );
-        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)).toEqual([
-          filter,
-        ]);
+        expect(
+          mockService.getMonthlyTotals.mock.calls[0].slice(-2, -1),
+        ).toEqual([filter]);
         await (
           controller.findAll as (...a: unknown[]) => Promise<unknown>
         ).call(
@@ -1013,7 +1021,9 @@ describe("TransactionsController", () => {
           ...Array(27).fill(undefined),
           "class:savings",
         );
-        expect(mockService.findAll.mock.calls[0].slice(-1)).toEqual([filter]);
+        expect(mockService.findAll.mock.calls[0].slice(-2, -1)).toEqual([
+          filter,
+        ]);
       });
 
       it.each([
@@ -1314,6 +1324,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // amountDirection
       );
     });
 
@@ -2095,6 +2106,7 @@ describe("TransactionsController", () => {
         [],
         false,
         undefined, // excludePayeeIds
+        {}, // registerFilters
       );
     });
 
@@ -2123,6 +2135,7 @@ describe("TransactionsController", () => {
         [],
         false,
         undefined, // excludePayeeIds
+        {}, // registerFilters
       );
     });
 
@@ -2159,6 +2172,7 @@ describe("TransactionsController", () => {
         [],
         false,
         undefined, // excludePayeeIds
+        {}, // registerFilters
       );
     });
 
@@ -2206,6 +2220,7 @@ describe("TransactionsController", () => {
         [],
         false,
         undefined, // excludePayeeIds
+        {}, // registerFilters
       );
     });
 
@@ -2481,10 +2496,10 @@ describe("TransactionsController", () => {
       mockService.getTagKeyBreakdown.mockResolvedValue([]);
     });
 
-    it("passes the hidden payees to the summary as its last argument", async () => {
+    it("passes the hidden payees to the summary", async () => {
       await summary(`${uuid1},${uuid2}`);
       const call = mockService.getSummary.mock.calls[0] as unknown[];
-      expect(call[call.length - 1]).toEqual([uuid1, uuid2]);
+      expect(call[call.length - 2]).toEqual([uuid1, uuid2]);
     });
 
     it("passes the hidden payees to grouped totals", async () => {
@@ -2821,6 +2836,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // amountDirection
       );
     });
 
@@ -3045,6 +3061,7 @@ describe("TransactionsController", () => {
         undefined, // budgetFloat
         undefined, // excludePayeeIds
         undefined, // sankeyFlow
+        {}, // registerFilters
       );
     });
 

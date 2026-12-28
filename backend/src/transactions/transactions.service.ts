@@ -203,6 +203,8 @@ import {
 import {
   applyRegisterRowNarrowing,
   RegisterRowNarrowing,
+  registerRowNarrows,
+  RegisterTotalsFilters,
 } from "./register-row-narrowing";
 import { normalizeCurrencyCodes } from "../common/query-param-utils";
 import { onlyBalanceAffecting } from "./balance-affecting.util";
@@ -262,6 +264,11 @@ import {
   roundFxRate,
 } from "../common/fx-entry.util";
 import { registerRangeReadsLines } from "./register-range.util";
+import {
+  amountRangeNarrows,
+  applyAmountRange,
+  type AmountDirection,
+} from "./amount-range.util";
 import {
   sankeyFlowFromFields,
   sankeyFlowPostingSql,
@@ -377,6 +384,8 @@ export interface RegisterRowFilters extends RegisterRowNarrowing {
   search: ParsedSearch | undefined;
   amountFrom: number | undefined;
   amountTo: number | undefined;
+  /** How the two bounds read the sign (`amount-range.util.ts`). */
+  amountDirection: AmountDirection | undefined;
   /** The API caller's key for one row (`transaction-external-id.ts`). */
   externalId: string | undefined;
   /** False -- the register's default -- hides investment brokerage accounts. */
@@ -406,13 +415,8 @@ function hasRegisterContentFilters(
     payeeFilterNarrows(filters) ||
     (filters?.tagIds && filters.tagIds.length > 0) ||
     searchNarrows(filters?.search) ||
-    filters?.amountFrom !== undefined ||
-    filters?.amountTo !== undefined ||
-    (filters?.statuses && filters.statuses.length > 0) ||
-    (filters?.originalCurrencyCodes &&
-      filters.originalCurrencyCodes.length > 0) ||
-    filters?.hasAttachments !== undefined ||
-    filters?.tagKeyFilter ||
+    amountRangeNarrows(filters) ||
+    registerRowNarrows(filters) ||
     filters?.reportSide !== undefined ||
     filters?.budgetFloat !== undefined ||
     filters?.sankeyFlow !== undefined ||
@@ -435,6 +439,7 @@ export interface RegisterExportListing {
   search?: string;
   amountFrom?: number;
   amountTo?: number;
+  amountDirection?: AmountDirection;
   tagIds?: string[];
   statuses?: TransactionStatus[];
   sortBy: TransactionSortField;
@@ -2476,6 +2481,7 @@ export class TransactionsService {
     budgetFloat?: FloatRegisterFilter,
     excludePayeeIds?: string[],
     sankeyFlow?: SankeyFlowFilter,
+    { amountDirection }: { amountDirection?: AmountDirection } = {},
   ): Promise<PaginatedTransactions> {
     // A page number for one row is counted by comparing that row against the
     // register's order, and only the date order has a comparison to make here
@@ -2525,6 +2531,7 @@ export class TransactionsService {
       search: parsedSearch,
       amountFrom,
       amountTo,
+      amountDirection,
       statuses,
       originalCurrencyCodes,
       hasAttachments,
@@ -2717,8 +2724,6 @@ export class TransactionsService {
       categoryIds,
       tagIds,
       search: parsedSearch,
-      amountFrom,
-      amountTo,
       statuses,
       originalCurrencyCodes,
       hasAttachments,
@@ -2811,15 +2816,7 @@ export class TransactionsService {
     const rangeAmount = registerRangeReadsLines(filters)
       ? "COALESCE(splits.amount, transaction.amount)"
       : "transaction.amount";
-    if (amountFrom !== undefined) {
-      queryBuilder.andWhere(`${rangeAmount} >= :amountFrom`, {
-        amountFrom,
-      });
-    }
-
-    if (amountTo !== undefined) {
-      queryBuilder.andWhere(`${rangeAmount} <= :amountTo`, { amountTo });
-    }
+    applyAmountRange(queryBuilder, rangeAmount, filters);
 
     if (tagIds && tagIds.length > 0) {
       queryBuilder.leftJoin("transaction.tags", "filterTags");
@@ -2897,6 +2894,7 @@ export class TransactionsService {
       search: parsedSearch,
       amountFrom: listing.amountFrom,
       amountTo: listing.amountTo,
+      amountDirection: listing.amountDirection,
       statuses: listing.statuses,
       originalCurrencyCodes: listing.originalCurrencyCodes,
       hasAttachments: listing.hasAttachments,
@@ -3568,16 +3566,12 @@ export class TransactionsService {
     }
     // The listing's range at line grain: the ids subquery keeps a split with
     // one line in range, and only that line is the register's to add.
-    if (filters.amountFrom !== undefined) {
-      sumQb.andWhere("COALESCE(saSplits.amount, sa.amount) >= :saAmountFrom", {
-        saAmountFrom: filters.amountFrom,
-      });
-    }
-    if (filters.amountTo !== undefined) {
-      sumQb.andWhere("COALESCE(saSplits.amount, sa.amount) <= :saAmountTo", {
-        saAmountTo: filters.amountTo,
-      });
-    }
+    applyAmountRange(
+      sumQb,
+      "COALESCE(saSplits.amount, sa.amount)",
+      filters,
+      "sa",
+    );
     if (filters.reportSide) {
       sumQb.andWhere(
         registerIncomeExpensePosting("sa", "saSplits", filters.reportSide),
@@ -3759,16 +3753,7 @@ export class TransactionsService {
     const bfRangeAmount = registerRangeReadsLines(filters)
       ? "COALESCE(bfSplits.amount, bf.amount)"
       : "bf.amount";
-    if (filters.amountFrom !== undefined) {
-      qb.andWhere(`${bfRangeAmount} >= :bfAmountFrom`, {
-        bfAmountFrom: filters.amountFrom,
-      });
-    }
-    if (filters.amountTo !== undefined) {
-      qb.andWhere(`${bfRangeAmount} <= :bfAmountTo`, {
-        bfAmountTo: filters.amountTo,
-      });
-    }
+    applyAmountRange(qb, bfRangeAmount, filters, "bf");
     if (filters.reportSide) {
       qb.andWhere(
         registerIncomeExpensePosting("bf", "bfSplits", filters.reportSide),
@@ -5710,6 +5695,7 @@ export class TransactionsService {
     jointAccountIds?: string[],
     withInvestmentPostings = false,
     excludePayeeIds?: string[],
+    registerFilters: RegisterTotalsFilters = {},
   ) {
     return this.analyticsService.getSummary(
       userId,
@@ -5725,7 +5711,12 @@ export class TransactionsService {
       undefined,
       tagIds,
       jointAccountIds,
-      { inReportingCurrency: true, withInvestmentPostings, excludePayeeIds },
+      {
+        ...registerFilters,
+        inReportingCurrency: true,
+        withInvestmentPostings,
+        excludePayeeIds,
+      },
     );
   }
 
@@ -5754,7 +5745,7 @@ export class TransactionsService {
       limit?: number;
       includeUnreconciledBeforeStart?: boolean;
       jointAccountIds?: string[];
-    },
+    } & RegisterTotalsFilters,
   ) {
     return this.analyticsService.getGroupedTotals(userId, params);
   }
@@ -5774,7 +5765,7 @@ export class TransactionsService {
       amountFrom?: number;
       amountTo?: number;
       limit?: number;
-    },
+    } & RegisterTotalsFilters,
   ) {
     return this.analyticsService.getTransactionBreakdownByTagKey(
       userId,
@@ -5819,6 +5810,7 @@ export class TransactionsService {
     budgetFloat?: FloatRegisterFilter,
     excludePayeeIds?: string[],
     sankeyFlow?: SankeyFlowFilter,
+    registerFilters: RegisterTotalsFilters = {},
   ) {
     return this.analyticsService.getMonthlyTotals(
       userId,
@@ -5833,7 +5825,13 @@ export class TransactionsService {
       tagIds,
       jointAccountIds,
       reportSide,
-      { withInvestmentPostings, budgetFloat, excludePayeeIds, sankeyFlow },
+      {
+        ...registerFilters,
+        withInvestmentPostings,
+        budgetFloat,
+        excludePayeeIds,
+        sankeyFlow,
+      },
     );
   }
 

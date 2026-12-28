@@ -16,7 +16,12 @@ import { NetWorthService } from "../net-worth/net-worth.service";
 import { TagsService } from "../tags/tags.service";
 import { TransactionSplitService } from "./transaction-split.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
-import { BulkUpdateDto, BulkDeleteDto } from "./dto/bulk-update.dto";
+import {
+  BulkUpdateDto,
+  BulkDeleteDto,
+  BulkUpdateFilterDto,
+} from "./dto/bulk-update.dto";
+import type { AmountDirection } from "./amount-range.util";
 import { brokerageExclusionForEntity } from "../common/investment-filter.util";
 import { buildTagKeyFilterClause } from "./tag-key-filter.util";
 import { Brackets, DataSource } from "typeorm";
@@ -845,6 +850,93 @@ describe("TransactionBulkUpdateService", () => {
         String(q).includes("s.category_id IS NULL"),
       ) as [string, unknown[]];
       expect(params.slice(2)).toEqual([["cat-a"], -50, -10, true, null, null]);
+    });
+
+    /** The line query a recategorization ran, or none. */
+    const lineQuery = () =>
+      mockManagerQuery.mock.calls.find(([q]) =>
+        String(q).includes("s.kind = 'category'"),
+      ) as [string, unknown[]] | undefined;
+
+    it.each<[string, BulkUpdateDto]>([
+      [
+        "ids mode, by the direction sent beside the range",
+        {
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          categoryFilterIds: ["cat-a"],
+          amountFilterFrom: 20,
+          amountFilterTo: 30,
+          amountFilterDirection: "out",
+          categoryId: "cat-1",
+        },
+      ],
+      [
+        "filter mode, by the filter's own direction",
+        {
+          mode: "filter",
+          filters: {
+            categoryIds: ["cat-a"],
+            amountFrom: 20,
+            amountTo: 30,
+            amountDirection: "out",
+          },
+          categoryId: "cat-1",
+        },
+      ],
+    ])(
+      "restricts to the lines the amount direction shows: %s",
+      async (_label, dto) => {
+        categoriesRepository.find.mockResolvedValue([
+          { id: "cat-a", parentId: null },
+        ]);
+        mockManagerQuery.mockImplementation(async (sql: string) =>
+          sql.includes("s.kind = 'category'") ? [{ id: "line-out" }] : [],
+        );
+
+        expect(await restrictionFor(dto)).toEqual({ splitIds: ["line-out"] });
+        const [sql, params] = lineQuery() ?? ["", []];
+        expect(sql).toContain("ABS(s.amount) >= $4::numeric");
+        expect(sql).toContain("ABS(s.amount) <= $5::numeric");
+        expect(sql).toContain("s.amount < 0");
+        expect(params.slice(3, 5)).toEqual([20, 30]);
+      },
+    );
+
+    it("restricts to the lines of one sign when the direction has no bound", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        { id: "cat-a", parentId: null },
+      ]);
+      mockManagerQuery.mockImplementation(async (sql: string) =>
+        sql.includes("s.amount > 0") ? [{ id: "line-in" }] : [],
+      );
+
+      expect(
+        await restrictionFor({
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          categoryFilterIds: ["cat-a"],
+          amountFilterDirection: "in",
+          categoryId: "cat-1",
+        }),
+      ).toEqual({ splitIds: ["line-in"] });
+    });
+
+    it("adds no line restriction for a direction of any with no bound", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        { id: "cat-a", parentId: null },
+      ]);
+
+      expect(
+        await restrictionFor({
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          categoryFilterIds: ["cat-a"],
+          amountFilterDirection: "any",
+          categoryId: "cat-1",
+        }),
+      ).toEqual(["cat-a"]);
+      expect(lineQuery()).toBeUndefined();
     });
 
     it("rewrites no uncategorized line of a split an is:transfer search listed", async () => {
@@ -5115,6 +5207,49 @@ describe("TransactionBulkUpdateService", () => {
       );
     });
 
+    // The count, the update and the delete resolve their rows through one
+    // selection, and it reads the amount as the register's listing does
+    // (applyAmountRange over the same posting).
+    it.each<[AmountDirection, string[]]>([
+      ["any", []],
+      ["in", ["> 0"]],
+      ["out", ["< 0"]],
+    ])(
+      "selects by the size of the amount under %s, as the register lists",
+      async (amountDirection, sign) => {
+        const selectionUnder = async (
+          filters: BulkUpdateFilterDto,
+        ): Promise<unknown[][]> => {
+          const qb = createMockQueryBuilder({
+            getMany: jest.fn().mockResolvedValue([]),
+          });
+          transactionsRepository.createQueryBuilder.mockReturnValueOnce(qb);
+          await service.bulkDelete(userId, { mode: "filter", filters });
+          return qb.andWhere.mock.calls.filter(
+            ([sql]: unknown[]) => typeof sql === "string" && /amount/.test(sql),
+          );
+        };
+
+        const range = { amountFrom: 20, amountTo: 30, amountDirection };
+        const row = "transaction.amount";
+        expect(await selectionUnder(range)).toEqual([
+          [`ABS(${row}) >= :amountFrom`, { amountFrom: 20 }],
+          [`ABS(${row}) <= :amountTo`, { amountTo: 30 }],
+          ...sign.map((held) => [`${row} ${held}`]),
+        ]);
+        const line = "COALESCE(tagSplits.amount, transaction.amount)";
+        expect(await selectionUnder({ ...range, tagIds: ["tag-1"] })).toEqual([
+          [`ABS(${line}) >= :amountFrom`, { amountFrom: 20 }],
+          [`ABS(${line}) <= :amountTo`, { amountTo: 30 }],
+          ...sign.map((held) => [`${line} ${held}`]),
+        ]);
+        // The sign alone narrows; `any` alone selects every row.
+        expect(await selectionUnder({ amountDirection })).toEqual(
+          sign.map((held) => [`${row} ${held}`]),
+        );
+      },
+    );
+
     it("applies amount and tag filters through the shared applyFilters in bulkDelete", async () => {
       const resolveQb = createMockQueryBuilder({
         getMany: jest.fn().mockResolvedValue([]),
@@ -5381,6 +5516,23 @@ describe("TransactionBulkUpdateService", () => {
         splitIds: undefined,
         tagIds: undefined,
       });
+    });
+
+    it("carries the amount direction to the transfer lines it draws by", async () => {
+      jest
+        .spyOn(internals(), "expandRealCategoryIds")
+        .mockResolvedValue(["cat-1"]);
+      await expect(
+        resolve({
+          categoryFilterIds: ["cat-1"],
+          amountFilterFrom: 20,
+          amountFilterDirection: "in",
+        }),
+      ).resolves.toMatchObject({ amountFrom: 20, amountDirection: "in" });
+      // No filter draws a split by its lines, so no line is left out.
+      expect(
+        (await resolve({ amountFilterDirection: "in" })) as object,
+      ).not.toHaveProperty("amountDirection");
     });
 
     it("shows none under the uncategorized filter alone, unless a search lists transfers", async () => {

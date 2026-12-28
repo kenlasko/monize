@@ -5223,13 +5223,22 @@ Enforcement         The Cash Flow Sankey (wholeTransferLegsQuery /
                     (createFilteredAnalyticsQuery), the export rows and the
                     select-all (registerRangeReadsLines,
                     registerSearchNarrows; a search other than is:transfer
-                    since issue #2925), and a recategorization under a
+                    since issue #2925). The comparison is written once, in
+                    applyAmountRange and its raw form amountRangeSql
+                    (amount-range.util.ts): signed with no amountDirection,
+                    and with one the bounds are sizes and in / out also hold
+                    the sign, with or without a bound. The filtered totals
+                    also take the register's status, entry-currency,
+                    attachment and tag-key filters, through its own
+                    applyRegisterRowNarrowing, and add no investment posting
+                    under one (registerRowNarrows). A recategorization under a
                     category or tag filter or a search rewrites only the
                     in-range lines the register showed, and with no range a
                     tag filter or a search still only the lines it drew
                     (resolveLineRestriction, linesMatchingSearch; the client
                     sends the range and the
                     tag filter as amountFilterFrom / amountFilterTo /
+                    amountFilterDirection /
                     tagFilterIds in both modes; an income/expense view
                     rewrites the postings it listed). A bulk tag change
                     through any such view writes the same category lines,
@@ -5278,7 +5287,10 @@ Required tests      report-transfer-fx-surfaces.integration.spec.ts: the
                     split whose parent (-100) and matched line (-60) fall on
                     opposite sides of the range under a search: the listing,
                     its balance, the totals, the export, the select-all and a
-                    recategorization in both modes read the line.
+                    recategorization in both modes read the line; the same
+                    surfaces agree under each amount direction, and the
+                    summary and monthly totals under a status filter equal
+                    the listed rows.
                     monthly-breakdown-transfer-investment-scope.integration.spec.ts:
                     a brokerage sleeve's whole leg and an investment
                     transaction's cash leg leave the breakdown's transfer rows

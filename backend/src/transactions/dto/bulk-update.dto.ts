@@ -28,6 +28,7 @@ import { TRANSACTION_PAYEE_NAME_MAX_LENGTH } from "./create-transaction.dto";
 import { IncomeExpenseSide } from "../../common/income-expense-posting";
 import { SANKEY_FLOW_NODE_PATTERN } from "../../built-in-reports/sankey-flow-register";
 import { TAG_KEY_FILTER_OPS, TagKeyFilterOp } from "../tag-key-filter.util";
+import { AMOUNT_DIRECTIONS, AmountDirection } from "../amount-range.util";
 
 /**
  * The register's filters beyond accounts, dates, categories, payees, tags,
@@ -163,6 +164,19 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @Min(-999999999999)
   @Max(999999999999)
   amountTo?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "How amountFrom / amountTo read the sign, as the register's " +
+      "amountDirection: absent, they bound the signed amount; present, they " +
+      "bound its size, and `in` / `out` keep only that sign",
+    enum: AMOUNT_DIRECTIONS,
+  })
+  // Not @IsOptional(), which lets null through: a command that acts on rows
+  // refuses a direction it does not know, as the register does.
+  @ValidateIf((o) => o.amountDirection !== undefined)
+  @IsIn(AMOUNT_DIRECTIONS)
+  amountDirection?: AmountDirection;
 
   @ApiPropertyOptional({ description: "Filter by tag IDs" })
   @IsOptional()
@@ -409,6 +423,16 @@ export class BulkUpdateDto extends BulkSelectionDto {
   @Min(-999999999999)
   @Max(999999999999)
   amountFilterTo?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "How amountFilterFrom / amountFilterTo read the sign, as the " +
+      "register's amountDirection. Like them it selects nothing.",
+    enum: AMOUNT_DIRECTIONS,
+  })
+  @ValidateIf((o) => o.amountFilterDirection !== undefined)
+  @IsIn(AMOUNT_DIRECTIONS)
+  amountFilterDirection?: AmountDirection;
 
   @ApiPropertyOptional({
     description:

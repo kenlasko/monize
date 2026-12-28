@@ -5,6 +5,7 @@ import { TransactionStatus } from "./entities/transaction.entity";
 import {
   applyRegisterRowNarrowing,
   RegisterRowNarrowing,
+  registerRowNarrows,
 } from "./register-row-narrowing";
 import { buildTagKeyFilterClause } from "./tag-key-filter.util";
 
@@ -21,6 +22,23 @@ function recorder() {
   andWhere.mockReturnValue(qb);
   return { qb, andWhere };
 }
+
+describe("registerRowNarrows", () => {
+  it.each<[Partial<RegisterRowNarrowing> | undefined, boolean]>([
+    [undefined, false],
+    [{}, false],
+    [NONE, false],
+    [{ statuses: [], originalCurrencyCodes: [] }, false],
+    [{ statuses: [TransactionStatus.CLEARED] }, true],
+    [{ originalCurrencyCodes: ["USD"] }, true],
+    [{ hasAttachments: true }, true],
+    // "Only without attachments" is a filter, not the absence of one.
+    [{ hasAttachments: false }, true],
+    [{ tagKeyFilter: { key: "country", op: "noValue" } }, true],
+  ])("%j narrows: %s", (filters, expected) => {
+    expect(registerRowNarrows(filters)).toBe(expected);
+  });
+});
 
 describe("applyRegisterRowNarrowing", () => {
   it("adds nothing when no filter is set", () => {

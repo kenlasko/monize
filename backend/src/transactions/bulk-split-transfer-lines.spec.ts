@@ -57,6 +57,20 @@ describe("bulk-split-transfer-lines", () => {
       ]);
     });
 
+    it("reads the range as the register's direction does", async () => {
+      const { m, query } = managerWith([]);
+      await readShownTransferLines(m, userId, ["p-1"], {
+        amountFrom: 20,
+        amountTo: 30,
+        amountDirection: "out",
+      });
+      const [sql, params] = query.mock.calls[0];
+      expect(sql).toContain("ABS(s.amount) >= $4::numeric");
+      expect(sql).toContain("ABS(s.amount) <= $5::numeric");
+      expect(sql).toContain("s.amount < 0");
+      expect(params.slice(3, 5)).toEqual([20, 30]);
+    });
+
     it("treats an empty tag filter as none", async () => {
       const { m, query } = managerWith([]);
       await readShownTransferLines(m, userId, ["p-1"], { tagIds: [] });

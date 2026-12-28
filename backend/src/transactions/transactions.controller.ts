@@ -103,7 +103,13 @@ import {
   SANKEY_FLOW_NODE_PATTERN,
   type SankeyFlowFilter,
 } from "../built-in-reports/sankey-flow-register";
-import { TagKeyFilter, parseTagKeyFilter } from "./tag-key-filter.util";
+import { parseTagKeyFilter, TAG_KEY_FILTER_OPS } from "./tag-key-filter.util";
+import {
+  AMOUNT_DIRECTIONS,
+  type AmountRange,
+  parseAmountDirection,
+} from "./amount-range.util";
+import type { RegisterRowNarrowing } from "./register-row-narrowing";
 import {
   parseTransactionSort,
   TransactionSortSelection,
@@ -278,8 +284,71 @@ function assertSankeyFlowAllowed(
   );
 }
 
+/** The register's row-level filter query parameters, as they arrive. */
+interface RawRowNarrowing {
+  statuses?: string;
+  originalCurrencyCodes?: string;
+  hasAttachments?: boolean;
+  tagKey?: string;
+  tagKeyOp?: string;
+  tagKeyValue?: string;
+}
+
+/**
+ * The register's row-level filters, validated: one parser for the list, its
+ * export and the totals drawn beside it, so a value reads the same on each.
+ */
+function parseRowNarrowing(raw: RawRowNarrowing): RegisterRowNarrowing {
+  return {
+    statuses: parseTransactionStatuses(
+      assertStringParam(raw.statuses, "statuses"),
+    ),
+    originalCurrencyCodes: parseCurrencyCodes(
+      assertStringParam(raw.originalCurrencyCodes, "originalCurrencyCodes"),
+    ),
+    hasAttachments: raw.hasAttachments,
+    tagKeyFilter: parseTagKeyFilter(
+      assertStringParam(raw.tagKey, "tagKey"),
+      assertStringParam(raw.tagKeyOp, "tagKeyOp"),
+      assertStringParam(raw.tagKeyValue, "tagKeyValue"),
+    ),
+  };
+}
+
+/** One bound of the amount filter; a value that is no number is refused. */
+function parseAmountBound(
+  value: string | undefined,
+  param: "amountFrom" | "amountTo",
+): number | undefined {
+  if (value === undefined) return undefined;
+  const bound = parseFloat(value);
+  if (isNaN(bound)) {
+    throw new BadRequestException(
+      tr(
+        "errors.params.mustBeNumber",
+        `The value of "${param}" must be a number`,
+        { param },
+      ),
+    );
+  }
+  return bound;
+}
+
+/** The amount filter's three query parameters, validated. */
+function parseAmountRange(
+  amountFrom: string | undefined,
+  amountTo: string | undefined,
+  amountDirection: string | undefined,
+): AmountRange {
+  return {
+    amountFrom: parseAmountBound(amountFrom, "amountFrom"),
+    amountTo: parseAmountBound(amountTo, "amountTo"),
+    amountDirection: parseAmountDirection(amountDirection),
+  };
+}
+
 /** The register's filter query parameters, as they arrive. */
-interface RawRegisterFilters {
+interface RawRegisterFilters extends RawRowNarrowing {
   reportSide?: IncomeExpenseSide;
   floatBudgetId?: string;
   floatCategoryId?: string;
@@ -298,20 +367,15 @@ interface RawRegisterFilters {
   search?: string;
   amountFrom?: string;
   amountTo?: string;
+  amountDirection?: string;
   tagIds?: string;
-  statuses?: string;
-  tagKey?: string;
-  tagKeyOp?: string;
-  tagKeyValue?: string;
-  originalCurrencyCodes?: string;
-  hasAttachments?: boolean;
   sortBy?: string;
   sortDirection?: string;
   externalId?: string;
 }
 
 /** The register's filters parsed, with the scope the query runs in. */
-interface RegisterListing {
+interface RegisterListing extends RegisterRowNarrowing, AmountRange {
   reportSide?: IncomeExpenseSide;
   budgetFloat?: FloatRegisterFilter;
   sankeyFlow?: SankeyFlowFilter;
@@ -324,17 +388,66 @@ interface RegisterListing {
   excludePayeeIds?: string[];
   includeInvestmentBrokerage: boolean;
   search?: string;
-  amountFrom?: number;
-  amountTo?: number;
   tagIds?: string[];
-  statuses?: TransactionStatus[];
   sortBy: TransactionSortSelection["sortBy"];
   sortDirection: TransactionSortSelection["sortDirection"];
-  tagKeyFilter?: TagKeyFilter;
-  originalCurrencyCodes?: string[];
-  hasAttachments?: boolean;
   jointAccountIds: string[];
   externalId?: string;
+}
+
+/** The Swagger entry for `amountDirection`, one for every route that takes it. */
+function AmountDirectionApiQuery() {
+  return ApiQuery({
+    name: "amountDirection",
+    required: false,
+    enum: AMOUNT_DIRECTIONS,
+    description:
+      "How amountFrom and amountTo read the sign. Left out, they bound the signed amount. With `any`, `in` or `out` they bound its size (20 to 30 matches -25 and 25), and `in` / `out` also keep only money in / money out, with or without a bound",
+  });
+}
+
+/**
+ * The Swagger entries for the register's row-level filters, shared by the
+ * list, its export and every totals route that takes them.
+ */
+function RowNarrowingApiQueries() {
+  return applyDecorators(
+    ApiQuery({
+      name: "statuses",
+      required: false,
+      description:
+        "Filter by reconciliation statuses (comma-separated: UNRECONCILED, CLEARED, RECONCILED, VOID)",
+    }),
+    ApiQuery({
+      name: "originalCurrencyCodes",
+      required: false,
+      description:
+        "Filter by the currency a transaction was entered in (comma-separated ISO codes, foreign-currency entries only)",
+    }),
+    ApiQuery({
+      name: "hasAttachments",
+      required: false,
+      description:
+        "Filter by attachment presence (true = only with attachments, false = only without)",
+    }),
+    ApiQuery({
+      name: "tagKey",
+      required: false,
+      description: "Filter by the key of a KEY:VALUE tag (e.g. country)",
+    }),
+    ApiQuery({
+      name: "tagKeyOp",
+      required: false,
+      enum: TAG_KEY_FILTER_OPS,
+      description: "With tagKey: the condition on its value (default hasValue)",
+    }),
+    ApiQuery({
+      name: "tagKeyValue",
+      required: false,
+      description:
+        "With tagKeyOp contains or notContains: the text to look for in the value",
+    }),
+  );
 }
 
 /**
@@ -343,6 +456,8 @@ interface RegisterListing {
  */
 function RegisterFilterApiQueries() {
   return applyDecorators(
+    AmountDirectionApiQuery(),
+    RowNarrowingApiQueries(),
     ApiQuery({
       name: "accountId",
       required: false,
@@ -418,24 +533,6 @@ function RegisterFilterApiQueries() {
       name: "tagIds",
       required: false,
       description: "Filter by tag IDs (comma-separated)",
-    }),
-    ApiQuery({
-      name: "statuses",
-      required: false,
-      description:
-        "Filter by reconciliation statuses (comma-separated: UNRECONCILED, CLEARED, RECONCILED, VOID)",
-    }),
-    ApiQuery({
-      name: "originalCurrencyCodes",
-      required: false,
-      description:
-        "Filter by the currency a transaction was entered in (comma-separated ISO codes, foreign-currency entries only)",
-    }),
-    ApiQuery({
-      name: "hasAttachments",
-      required: false,
-      description:
-        "Filter by attachment presence (true = only with attachments, false = only without)",
     }),
     ApiQuery({
       name: "sortBy",
@@ -728,6 +825,7 @@ export class TransactionsController {
     @Query("excludePayeeIds") excludePayeeIds?: string,
     @Query("flowNode") flowNode?: string,
     @Query("flowAccountIds") flowAccountIds?: string,
+    @Query("amountDirection") amountDirection?: string,
   ) {
     // Validate pagination parameters
     if (page !== undefined) {
@@ -780,6 +878,7 @@ export class TransactionsController {
       search,
       amountFrom,
       amountTo,
+      amountDirection,
       tagIds: tagIdsParam,
       statuses: statusesParam,
       tagKey,
@@ -866,6 +965,7 @@ export class TransactionsController {
     @Query("excludePayeeIds") excludePayeeIds?: string,
     @Query("flowNode") flowNode?: string,
     @Query("flowAccountIds") flowAccountIds?: string,
+    @Query("amountDirection") amountDirection?: string,
   ): Promise<{ data: TransactionExportRow[] }> {
     const listing = await this.resolveRegisterListing(req, {
       accountId,
@@ -881,6 +981,7 @@ export class TransactionsController {
       search,
       amountFrom,
       amountTo,
+      amountDirection,
       tagIds: tagIdsParam,
       statuses: statusesParam,
       tagKey,
@@ -949,35 +1050,12 @@ export class TransactionsController {
       );
     }
 
-    const parsedAmountFrom =
-      raw.amountFrom !== undefined ? parseFloat(raw.amountFrom) : undefined;
-    if (parsedAmountFrom !== undefined && isNaN(parsedAmountFrom)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountFrom" must be a number',
-          { param: "amountFrom" },
-        ),
-      );
-    }
-
-    const parsedAmountTo =
-      raw.amountTo !== undefined ? parseFloat(raw.amountTo) : undefined;
-    if (parsedAmountTo !== undefined && isNaN(parsedAmountTo)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountTo" must be a number',
-          { param: "amountTo" },
-        ),
-      );
-    }
-
-    const tagKeyFilter = parseTagKeyFilter(
-      raw.tagKey,
-      raw.tagKeyOp,
-      raw.tagKeyValue,
+    const amountRange = parseAmountRange(
+      raw.amountFrom,
+      raw.amountTo,
+      raw.amountDirection,
     );
+    const rowNarrowing = parseRowNarrowing(raw);
     const sort = parseTransactionSort(raw.sortBy, raw.sortDirection);
     const budgetFloat = parseFloatFilter(
       raw.floatBudgetId,
@@ -1029,15 +1107,11 @@ export class TransactionsController {
       ),
       includeInvestmentBrokerage: raw.includeInvestmentBrokerage === true,
       search: sanitizedSearch,
-      amountFrom: parsedAmountFrom,
-      amountTo: parsedAmountTo,
+      ...amountRange,
       tagIds: parseUuids(raw.tagIds),
-      statuses: parseTransactionStatuses(raw.statuses),
+      ...rowNarrowing,
       sortBy: sort.sortBy,
       sortDirection: sort.sortDirection,
-      tagKeyFilter,
-      originalCurrencyCodes: parseCurrencyCodes(raw.originalCurrencyCodes),
-      hasAttachments: raw.hasAttachments,
       jointAccountIds,
       externalId: externalIdFilter,
       reportSide: raw.reportSide,
@@ -1079,6 +1153,7 @@ export class TransactionsController {
       listing.budgetFloat,
       listing.excludePayeeIds,
       listing.sankeyFlow,
+      { amountDirection: listing.amountDirection },
     );
   }
 
@@ -1139,6 +1214,8 @@ export class TransactionsController {
     required: false,
     description: "Filter by maximum amount (inclusive)",
   })
+  @AmountDirectionApiQuery()
+  @RowNarrowingApiQueries()
   @ApiQuery({
     name: "investmentPostings",
     required: false,
@@ -1174,33 +1251,30 @@ export class TransactionsController {
     @Query("investmentPostings", new ParseBoolPipe({ optional: true }))
     investmentPostings?: boolean,
     @Query("excludePayeeIds") excludePayeeIds?: string,
+    @Query("amountDirection") amountDirection?: string,
+    @Query("statuses") statuses?: string,
+    @Query("originalCurrencyCodes") originalCurrencyCodes?: string,
+    @Query("hasAttachments", new ParseBoolPipe({ optional: true }))
+    hasAttachments?: boolean,
+    @Query("tagKey") tagKey?: string,
+    @Query("tagKeyOp") tagKeyOp?: string,
+    @Query("tagKeyValue") tagKeyValue?: string,
   ) {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
 
-    const parsedAmountFrom =
-      amountFrom !== undefined ? parseFloat(amountFrom) : undefined;
-    if (parsedAmountFrom !== undefined && isNaN(parsedAmountFrom)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountFrom" must be a number',
-          { param: "amountFrom" },
-        ),
-      );
-    }
-
-    const parsedAmountTo =
-      amountTo !== undefined ? parseFloat(amountTo) : undefined;
-    if (parsedAmountTo !== undefined && isNaN(parsedAmountTo)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountTo" must be a number',
-          { param: "amountTo" },
-        ),
-      );
-    }
+    const amountRange = parseAmountRange(amountFrom, amountTo, amountDirection);
+    const registerFilters = {
+      amountDirection: amountRange.amountDirection,
+      ...parseRowNarrowing({
+        statuses,
+        originalCurrencyCodes,
+        hasAttachments,
+        tagKey,
+        tagKeyOp,
+        tagKeyValue,
+      }),
+    };
 
     const effectiveAccountIds = parseIds(accountIds, accountId);
     // Own context: a jointly shared account's money-in/money-out reads the
@@ -1218,12 +1292,13 @@ export class TransactionsController {
       parseCategoryIds(categoryIds ?? categoryId),
       parseIds(payeeIds, payeeId),
       searchParam(search),
-      parsedAmountFrom,
-      parsedAmountTo,
+      amountRange.amountFrom,
+      amountRange.amountTo,
       parseUuids(tagIdsParam),
       scope.jointAccountIds,
       investmentPostings === true,
       parseUuids(assertStringParam(excludePayeeIds, "excludePayeeIds")),
+      registerFilters,
     );
   }
 
@@ -1284,6 +1359,8 @@ export class TransactionsController {
     required: false,
     description: "Filter by maximum amount (inclusive)",
   })
+  @AmountDirectionApiQuery()
+  @RowNarrowingApiQueries()
   @ApiQuery({
     name: "limit",
     required: false,
@@ -1322,6 +1399,14 @@ export class TransactionsController {
     @Query("includeUnreconciledBeforeStart")
     includeUnreconciledBeforeStart?: string,
     @Query("excludePayeeIds") excludePayeeIds?: string,
+    @Query("amountDirection") amountDirection?: string,
+    @Query("statuses") statuses?: string,
+    @Query("originalCurrencyCodes") originalCurrencyCodes?: string,
+    @Query("hasAttachments", new ParseBoolPipe({ optional: true }))
+    hasAttachments?: boolean,
+    @Query("tagKey") tagKey?: string,
+    @Query("tagKeyOp") tagKeyOp?: string,
+    @Query("tagKeyValue") tagKeyValue?: string,
   ) {
     if (groupBy !== "category" && groupBy !== "payee") {
       throw new BadRequestException(
@@ -1336,30 +1421,7 @@ export class TransactionsController {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
 
-    const parsedAmountFrom =
-      amountFrom !== undefined ? parseFloat(amountFrom) : undefined;
-    if (parsedAmountFrom !== undefined && isNaN(parsedAmountFrom)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountFrom" must be a number',
-          { param: "amountFrom" },
-        ),
-      );
-    }
-
-    const parsedAmountTo =
-      amountTo !== undefined ? parseFloat(amountTo) : undefined;
-    if (parsedAmountTo !== undefined && isNaN(parsedAmountTo)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountTo" must be a number',
-          { param: "amountTo" },
-        ),
-      );
-    }
-
+    const amountRange = parseAmountRange(amountFrom, amountTo, amountDirection);
     const parsedLimit = limit !== undefined ? parseInt(limit, 10) : undefined;
     if (parsedLimit !== undefined && (isNaN(parsedLimit) || parsedLimit < 1)) {
       throw new BadRequestException(
@@ -1390,8 +1452,15 @@ export class TransactionsController {
       ),
       tagIds: parseUuids(tagIdsParam),
       search: searchParam(search),
-      amountFrom: parsedAmountFrom,
-      amountTo: parsedAmountTo,
+      ...amountRange,
+      ...parseRowNarrowing({
+        statuses,
+        originalCurrencyCodes,
+        hasAttachments,
+        tagKey,
+        tagKeyOp,
+        tagKeyValue,
+      }),
       limit: parsedLimit,
       includeUnreconciledBeforeStart: includeUnreconciledBeforeStart === "true",
       jointAccountIds: scope.jointAccountIds,
@@ -1407,7 +1476,8 @@ export class TransactionsController {
   @ApiQuery({
     name: "key",
     required: true,
-    description: "Tag key (e.g. country)",
+    description:
+      "Tag key (e.g. country). tagKeyOp and tagKeyValue narrow on it when tagKey is left out",
   })
   @ApiQuery({ name: "accountIds", required: false })
   @ApiQuery({ name: "startDate", required: false })
@@ -1423,6 +1493,8 @@ export class TransactionsController {
   })
   @ApiQuery({ name: "amountFrom", required: false })
   @ApiQuery({ name: "amountTo", required: false })
+  @AmountDirectionApiQuery()
+  @RowNarrowingApiQueries()
   @ApiQuery({ name: "limit", required: false })
   @ApiResponse({ status: 200, description: "Breakdown retrieved successfully" })
   @ApiResponse({ status: 400, description: "Missing or invalid key" })
@@ -1441,6 +1513,14 @@ export class TransactionsController {
     @Query("amountTo") amountTo?: string,
     @Query("limit") limit?: string,
     @Query("excludePayeeIds") excludePayeeIds?: string,
+    @Query("amountDirection") amountDirection?: string,
+    @Query("statuses") statuses?: string,
+    @Query("originalCurrencyCodes") originalCurrencyCodes?: string,
+    @Query("hasAttachments", new ParseBoolPipe({ optional: true }))
+    hasAttachments?: boolean,
+    @Query("tagKey") tagKey?: string,
+    @Query("tagKeyOp") tagKeyOp?: string,
+    @Query("tagKeyValue") tagKeyValue?: string,
   ) {
     const trimmedKey = (key ?? "").trim();
     if (trimmedKey === "" || trimmedKey.length > 100) {
@@ -1455,30 +1535,7 @@ export class TransactionsController {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
 
-    const parsedAmountFrom =
-      amountFrom !== undefined ? parseFloat(amountFrom) : undefined;
-    if (parsedAmountFrom !== undefined && isNaN(parsedAmountFrom)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountFrom" must be a number',
-          { param: "amountFrom" },
-        ),
-      );
-    }
-
-    const parsedAmountTo =
-      amountTo !== undefined ? parseFloat(amountTo) : undefined;
-    if (parsedAmountTo !== undefined && isNaN(parsedAmountTo)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountTo" must be a number',
-          { param: "amountTo" },
-        ),
-      );
-    }
-
+    const amountRange = parseAmountRange(amountFrom, amountTo, amountDirection);
     const parsedLimit = limit !== undefined ? parseInt(limit, 10) : undefined;
     if (parsedLimit !== undefined && (isNaN(parsedLimit) || parsedLimit < 1)) {
       throw new BadRequestException(
@@ -1503,8 +1560,17 @@ export class TransactionsController {
         ),
         tagIds: parseUuids(tagIdsParam),
         search: searchParam(search),
-        amountFrom: parsedAmountFrom,
-        amountTo: parsedAmountTo,
+        ...amountRange,
+        // The key being broken down is the key the condition is about, unless
+        // the register filters on another one.
+        ...parseRowNarrowing({
+          statuses,
+          originalCurrencyCodes,
+          hasAttachments,
+          tagKey: tagKey ?? (tagKeyOp || tagKeyValue ? trimmedKey : undefined),
+          tagKeyOp,
+          tagKeyValue,
+        }),
         limit: parsedLimit,
       },
     );
@@ -1649,6 +1715,8 @@ export class TransactionsController {
     required: false,
     description: "Filter by maximum amount (inclusive)",
   })
+  @AmountDirectionApiQuery()
+  @RowNarrowingApiQueries()
   @ApiResponse({
     status: 200,
     description: "Monthly totals retrieved successfully",
@@ -1707,6 +1775,14 @@ export class TransactionsController {
     @Query("excludePayeeIds") excludePayeeIds?: string,
     @Query("flowNode") flowNode?: string,
     @Query("flowAccountIds") flowAccountIds?: string,
+    @Query("amountDirection") amountDirection?: string,
+    @Query("statuses") statuses?: string,
+    @Query("originalCurrencyCodes") originalCurrencyCodes?: string,
+    @Query("hasAttachments", new ParseBoolPipe({ optional: true }))
+    hasAttachments?: boolean,
+    @Query("tagKey") tagKey?: string,
+    @Query("tagKeyOp") tagKeyOp?: string,
+    @Query("tagKeyValue") tagKeyValue?: string,
   ) {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
@@ -1715,29 +1791,18 @@ export class TransactionsController {
     const sankeyFlow = parseSankeyFlow(flowNode, flowAccountIds, accountIds);
     assertSankeyFlowAllowed(req, sankeyFlow);
 
-    const parsedAmountFrom =
-      amountFrom !== undefined ? parseFloat(amountFrom) : undefined;
-    if (parsedAmountFrom !== undefined && isNaN(parsedAmountFrom)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountFrom" must be a number',
-          { param: "amountFrom" },
-        ),
-      );
-    }
-
-    const parsedAmountTo =
-      amountTo !== undefined ? parseFloat(amountTo) : undefined;
-    if (parsedAmountTo !== undefined && isNaN(parsedAmountTo)) {
-      throw new BadRequestException(
-        tr(
-          "errors.params.mustBeNumber",
-          'The value of "amountTo" must be a number',
-          { param: "amountTo" },
-        ),
-      );
-    }
+    const amountRange = parseAmountRange(amountFrom, amountTo, amountDirection);
+    const registerFilters = {
+      amountDirection: amountRange.amountDirection,
+      ...parseRowNarrowing({
+        statuses,
+        originalCurrencyCodes,
+        hasAttachments,
+        tagKey,
+        tagKeyOp,
+        tagKeyValue,
+      }),
+    };
 
     let effectiveAccountIds = parseUuids(accountIds);
     let totalsUserId = req.user.id;
@@ -1771,8 +1836,8 @@ export class TransactionsController {
       parseCategoryIds(categoryIds),
       parseUuids(payeeIds),
       searchParam(search),
-      parsedAmountFrom,
-      parsedAmountTo,
+      amountRange.amountFrom,
+      amountRange.amountTo,
       parseUuids(tagIdsParam),
       jointAccountIds,
       reportSide,
@@ -1780,6 +1845,7 @@ export class TransactionsController {
       budgetFloat,
       parseUuids(assertStringParam(excludePayeeIds, "excludePayeeIds")),
       sankeyFlow,
+      registerFilters,
     );
   }
 

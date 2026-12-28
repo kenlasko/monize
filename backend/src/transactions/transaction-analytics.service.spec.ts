@@ -1,10 +1,15 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { Tag } from "../tags/entities/tag.entity";
-import { Brackets, DataSource } from "typeorm";
+import { Brackets, DataSource, type SelectQueryBuilder } from "typeorm";
 import { TransactionAnalyticsService } from "./transaction-analytics.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { withRequestSource, withUserContext } from "../common/db/with-context";
-import { Transaction } from "./entities/transaction.entity";
+import { Transaction, TransactionStatus } from "./entities/transaction.entity";
+import {
+  applyRegisterRowNarrowing,
+  type RegisterRowNarrowing,
+  type RegisterTotalsFilters,
+} from "./register-row-narrowing";
 import { Category } from "../categories/entities/category.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { buildTransactionSearchWhere } from "./transaction-search.util";
@@ -3460,6 +3465,197 @@ describe("TransactionAnalyticsService", () => {
         );
       });
     });
+  });
+
+  // INV-REPORT-006: a figure drawn above the register describes the rows the
+  // register lists, so each totals read takes the register's own filters.
+  describe("the register's filters on the totals", () => {
+    /** Each totals read of a category's figure, with its postings asked for. */
+    const reads: ReadonlyArray<
+      [string, (filters: RegisterTotalsFilters) => Promise<unknown>]
+    > = [
+      [
+        "getSummary",
+        (filters) =>
+          service.getSummary(
+            userId,
+            undefined,
+            undefined,
+            undefined,
+            ["cat-fees"],
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            { withInvestmentPostings: true, ...filters },
+          ),
+      ],
+      [
+        "getMonthlyTotals",
+        (filters) =>
+          service.getMonthlyTotals(
+            userId,
+            undefined,
+            undefined,
+            undefined,
+            ["cat-fees"],
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            { withInvestmentPostings: true, ...filters },
+          ),
+      ],
+      [
+        "getGroupedTotals",
+        (filters) =>
+          service.getGroupedTotals(userId, {
+            groupBy: "category",
+            categoryIds: ["cat-fees"],
+            ...filters,
+          }),
+      ],
+    ];
+    const tagKeyBreakdown = (filters: RegisterTotalsFilters) =>
+      service.getTransactionBreakdownByTagKey(userId, "country", {
+        categoryIds: ["cat-fees"],
+        ...filters,
+      });
+
+    const conditions = () =>
+      mockQueryBuilder.andWhere.mock.calls.filter(
+        ([sql]) => typeof sql === "string",
+      );
+    const postingReadCount = () =>
+      postingQuery.mock.calls.filter(([text]) =>
+        String(text).includes("investment_transaction_charges"),
+      ).length;
+
+    const ROW_FILTERS: ReadonlyArray<[string, RegisterTotalsFilters]> = [
+      ["a status", { statuses: [TransactionStatus.CLEARED] }],
+      ["an entry currency", { originalCurrencyCodes: ["USD"] }],
+      ["with attachments", { hasAttachments: true }],
+      ["without attachments", { hasAttachments: false }],
+      ["a tag key", { tagKeyFilter: { key: "trip", op: "hasValue" } }],
+    ];
+
+    it.each([
+      ...reads,
+      ["getTransactionBreakdownByTagKey", tagKeyBreakdown],
+    ] as typeof reads)(
+      "%s applies the listing's own row predicate, VOID rows still out",
+      async (_name, read) => {
+        const filters: RegisterRowNarrowing = {
+          statuses: [TransactionStatus.CLEARED, TransactionStatus.VOID],
+          originalCurrencyCodes: ["USD"],
+          hasAttachments: false,
+          tagKeyFilter: { key: "trip", op: "contains", value: "rome" },
+        };
+        const listing = { andWhere: jest.fn() };
+        applyRegisterRowNarrowing(
+          listing as unknown as SelectQueryBuilder<Transaction>,
+          "transaction",
+          filters,
+          "totals",
+        );
+        expect(listing.andWhere).toHaveBeenCalledTimes(4);
+
+        await read(filters);
+
+        expect(conditions()).toEqual(
+          expect.arrayContaining(listing.andWhere.mock.calls),
+        );
+        expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+          "(transaction.status IS NULL OR transaction.status != :balanceAffectingVoid)",
+          { balanceAffectingVoid: TransactionStatus.VOID },
+        );
+      },
+    );
+
+    it.each(reads)(
+      "%s asks for no more than before when none of them is set",
+      async (_name, read) => {
+        await read({});
+        const before = conditions();
+        mockQueryBuilder.andWhere.mockClear();
+        await read({
+          statuses: undefined,
+          originalCurrencyCodes: undefined,
+          hasAttachments: undefined,
+          tagKeyFilter: undefined,
+          amountDirection: undefined,
+        });
+
+        expect(conditions()).toEqual(before);
+        expect(
+          before.filter(([sql]) =>
+            /totals|attachments|ABS\(/.test(String(sql)),
+          ),
+        ).toEqual([]);
+        expect(postingReadCount()).toBe(2);
+      },
+    );
+
+    // An investment charge is no row of the register, so it has no status,
+    // entry currency, attachment or tag to match.
+    it.each(
+      reads.flatMap(([name, read]) =>
+        ROW_FILTERS.map(
+          ([label, filters]) => [name, label, read, filters] as const,
+        ),
+      ),
+    )(
+      "%s adds no investment posting under a filter on %s",
+      async (_name, _label, read, filters) => {
+        await read(filters);
+        expect(postingReadCount()).toBe(0);
+      },
+    );
+
+    it.each(reads)(
+      "%s adds no investment posting under in or out alone, and keeps them under any",
+      async (_name, read) => {
+        await read({ amountDirection: "in" });
+        await read({ amountDirection: "out" });
+        expect(postingReadCount()).toBe(0);
+
+        await read({ amountDirection: "any" });
+        expect(postingReadCount()).toBe(1);
+      },
+    );
+
+    it.each([
+      ["any", []],
+      ["in", ["COALESCE(splits.amount, transaction.amount) > 0"]],
+      ["out", ["COALESCE(splits.amount, transaction.amount) < 0"]],
+    ] as const)(
+      "bounds the size of the shown line under %s, as the register does",
+      async (amountDirection, sign) => {
+        await service.getGroupedTotals(userId, {
+          groupBy: "payee",
+          categoryIds: ["cat-fees"],
+          amountFrom: 20,
+          amountTo: 30,
+          amountDirection,
+        });
+
+        const line = "COALESCE(splits.amount, transaction.amount)";
+        expect(
+          conditions().filter(([sql]) => String(sql).includes(line)),
+        ).toEqual([
+          [`ABS(${line}) >= :amountFrom`, { amountFrom: 20 }],
+          [`ABS(${line}) <= :amountTo`, { amountTo: 30 }],
+          ...sign.map((sql) => [sql]),
+        ]);
+      },
+    );
   });
 
   describe("resolveLlmCategoryIds", () => {
