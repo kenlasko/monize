@@ -43,7 +43,18 @@
     "summaryEnding": "結束",
     "summaryLowest": "最低",
     "summaryMinBalance": "最低結餘",
-    "allAccounts": "所有科目",
+    "spendableAccounts": "可支配帳戶",
+    "spendableNote": "您的活期、儲蓄和現金帳戶總額",
+    "noSpendableAccounts": "您沒有開啟中的活期、儲蓄或現金帳戶。請選擇要預測的帳戶。",
+    "belowZero": {
+      "label": "餘額將低於零的帳戶",
+      "show": "顯示 {account} 的預測",
+      "on": "<account></account> 將於 {date} 低於零，降至 {amount}。",
+      "onAndLowest": "<account></account> 將於 {date} 低於零，並於 {lowestDate} 降至 {amount}。",
+      "now": "<account></account> 已低於零，為 {amount}。",
+      "nowAndLowest": "<account></account> 已低於零，並將於 {lowestDate} 降至 {amount}。",
+      "unchecked": "<account></account> 無法檢查：該帳戶有一筆付款的金額未知。請開啟該帳戶的預測查看是哪一筆。"
+    },
     "accountsAriaLabel": "要預測的科目",
     "totalOfAccounts": "科目總計",
     "legendAriaLabel": "預測折線",
@@ -57,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}：{reason}",
     "loanProjectionsFailed": "無法載入 {names} 的貸款還款資訊。",
     "loanProjectionsRetry": "重試",
-    "unavailableCrossCurrencyCredits": "暫時無法顯示此預測：一筆付款的一部分會進入另一種貨幣的帳戶，入帳金額在付款記帳時才確定，因此無法提前預測。受影響：{names}。"
+    "unavailableCrossCurrencyCredits": "暫時無法顯示此預測：一筆付款會進入另一種貨幣的帳戶，入帳金額在付款記帳時才確定，因此無法提前預測。受影響：{names}。"
   },
   "calendar": {
     "days": {
@@ -71,6 +82,11 @@
     },
     "more": "還有 +{count} 筆"
   },
+  "loadError": {
+    "title": "載入帳單與存款失敗",
+    "description": "您的排程沒有變更。請檢查網路連線，然後重試。",
+    "retry": "重試"
+  },
   "toasts": {
     "notFound": "找不到排程付款",
     "loadFailed": "載入排程交易失敗"
@@ -80,6 +96,14 @@
     "exportButton": "匯出",
     "exportTitle": "將帳單與存款匯出為 CSV",
     "exported": "{count, plural, one {已匯出 # 個排程} other {已匯出 # 個排程}}"
+  },
+  "due": {
+    "title": "逾期和即將到期",
+    "post": "過帳",
+    "postNamed": "過帳 {name}",
+    "auto": "自動過帳",
+    "showMore": "再顯示 {count} 筆",
+    "showFewer": "收合"
   },
   "outlook": {
     "title": "未來十四天",

@@ -43,7 +43,18 @@
     "summaryEnding": "終了",
     "summaryLowest": "最低",
     "summaryMinBalance": "最低残高",
-    "allAccounts": "すべての勘定科目",
+    "spendableAccounts": "すぐ使える口座",
+    "spendableNote": "普通預金・貯蓄預金・現金口座の合計",
+    "noSpendableAccounts": "開設中の普通預金・貯蓄預金・現金口座がありません。予測する口座を選択してください。",
+    "belowZero": {
+      "label": "残高がマイナスになる口座",
+      "show": "{account} の予測を表示",
+      "on": "<account></account> は {date} にマイナスになり、{amount} になります。",
+      "onAndLowest": "<account></account> は {date} にマイナスになり、{lowestDate} に {amount} まで下がります。",
+      "now": "<account></account> はマイナスです（{amount}）。",
+      "nowAndLowest": "<account></account> はマイナスで、{lowestDate} に {amount} まで下がります。",
+      "unchecked": "<account></account> は確認できませんでした。金額の不明な支払いがあります。どの支払いかは、この口座の予測を開いて確認してください。"
+    },
     "accountsAriaLabel": "予測する勘定科目",
     "totalOfAccounts": "勘定科目の合計",
     "legendAriaLabel": "予測の線",
@@ -57,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}：{reason}",
     "loanProjectionsFailed": "{names} のローン返済情報を読み込めませんでした。",
     "loanProjectionsRetry": "再試行",
-    "unavailableCrossCurrencyCredits": "この予測はまだ表示できません。支払いの一部が別の通貨の口座に入金され、入金される金額は支払いの記帳時に決まるため、事前に予測できません。対象: {names}。"
+    "unavailableCrossCurrencyCredits": "この予測はまだ表示できません。支払いが別の通貨の口座に入金され、入金される金額は支払いの記帳時に決まるため、事前に予測できません。対象: {names}。"
   },
   "calendar": {
     "days": {
@@ -71,6 +82,11 @@
     },
     "more": "+{count} 件以上"
   },
+  "loadError": {
+    "title": "請求・入金の読み込みに失敗しました",
+    "description": "スケジュールは変更されていません。接続を確認して、もう一度お試しください。",
+    "retry": "再試行"
+  },
   "toasts": {
     "notFound": "スケジュール済み支払いが見つかりません",
     "loadFailed": "スケジュール済み取引の読み込みに失敗しました"
@@ -80,6 +96,14 @@
     "exportButton": "エクスポート",
     "exportTitle": "請求・入金をCSVにエクスポート",
     "exported": "{count, plural, one {# 件のスケジュールをエクスポートしました} other {# 件のスケジュールをエクスポートしました}}"
+  },
+  "due": {
+    "title": "期限超過・まもなく期限",
+    "post": "投稿",
+    "postNamed": "{name} を投稿",
+    "auto": "自動で投稿",
+    "showMore": "さらに {count} 件を表示",
+    "showFewer": "表示を減らす"
   },
   "outlook": {
     "title": "今後14日間",

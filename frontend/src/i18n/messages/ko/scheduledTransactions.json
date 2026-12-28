@@ -39,6 +39,7 @@
       "loanUnknown": "이 납부의 원금과 이자를 계산할 수 없습니다. {reason}",
       "loanPayment": "이번 납부: {amount}"
     },
+    "actionsFor": "{name} 작업",
     "autoPostBadge": "켜짐",
     "autoPostNextOnBadge": "다음 회차 자동",
     "autoPostNextOffBadge": "다음 회차 수동",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "이 회차를 자동으로 게시하려면 이 회차의 금액을 입력하세요. 예상 금액을 따르는 동안에는 직접 게시하여 확정합니다."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "편집된 발생",
+      "message": "{count, plural, one {예정된 발생 #건을 따로 편집했습니다. 이번 일정 변경은 여기에 적용되지 않습니다.} other {예정된 발생 #건을 따로 편집했습니다. 이번 일정 변경은 여기에 적용되지 않습니다.}}",
+      "question": "{count, plural, one {이 발생을 어떻게 할까요?} other {이 발생들을 어떻게 할까요?}}",
+      "keep": "{count, plural, one {편집한 대로 유지} other {편집한 대로 유지}}",
+      "replace": "{count, plural, one {새 일정으로 재설정} other {새 일정으로 재설정}}",
+      "replaceHint": "실행 취소해도 편집 내용은 복원되지 않습니다.",
+      "offSchedule": "{count, plural, one {{dates}의 편집은 더 이상 일정에 해당하지 않아 사용되지 않습니다.} other {{dates}의 편집은 더 이상 일정에 해당하지 않아 사용되지 않습니다.}}",
+      "save": "변경사항 저장"
+    },
     "tabs": {
       "transaction": "거래",
       "split": "분할",

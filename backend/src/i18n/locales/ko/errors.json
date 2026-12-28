@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "게시된 예약 거래는 다시 실행할 수 없습니다. 대신 청구서 및 입금에서 다시 게시하세요",
     "scheduledPostingUndoLaterOccurrence": "이후 이 예약 거래의 나중 회차가 게시되었으므로 이 게시를 실행 취소할 수 없습니다. 먼저 나중 회차를 실행 취소하거나 삭제하세요",
     "scheduledPostingUndoCursorMoved": "이 게시 이후 예약 거래가 진행되었으므로(회차를 건너뛰었거나 다음 날짜가 변경됨) 게시를 실행 취소할 수 없습니다. 대신 게시된 거래를 삭제하세요",
+    "scheduleDeleteUndoReferenceGone": "이 예약 거래가 사용하던 항목(계좌, 증권 또는 통화)이 이후 삭제되었으므로 복원할 수 없습니다. 대신 다시 만드세요",
     "scheduledPostingUndoReferenceGone": "이 예약 거래가 사용하던 항목(계좌, 증권 또는 통화)이 이후 삭제되었으므로 게시를 실행 취소할 수 없습니다. 대신 게시된 거래를 삭제하세요"
   },
   "admin": {

@@ -39,6 +39,7 @@
       "loanUnknown": "No se pueden calcular el capital y los intereses de este pago. {reason}",
       "loanPayment": "Este pago: {amount}"
     },
+    "actionsFor": "Acciones para {name}",
     "autoPostBadge": "Activo",
     "autoPostNextOnBadge": "Próxima sí",
     "autoPostNextOffBadge": "Próxima no",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "Introduce el importe de esta ocurrencia para registrarla automáticamente. Mientras siga la estimación, la confirmas registrándola tú mismo."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Ocurrencias editadas",
+      "message": "{count, plural, one {Editaste # ocurrencia próxima por separado. Este cambio en la programación no la afecta.} other {Editaste # ocurrencias próximas por separado. Este cambio en la programación no las afecta.}}",
+      "question": "{count, plural, one {¿Qué debe pasar con ella?} other {¿Qué debe pasar con ellas?}}",
+      "keep": "{count, plural, one {Conservarla como está editada} other {Conservarlas como están editadas}}",
+      "replace": "{count, plural, one {Restablecerla a la nueva programación} other {Restablecerlas a la nueva programación}}",
+      "replaceHint": "Deshacer no recupera las ediciones.",
+      "offSchedule": "{count, plural, one {Tu edición del {dates} ya no coincide con la programación y no se usará.} other {Tus ediciones del {dates} ya no coinciden con la programación y no se usarán.}}",
+      "save": "Guardar cambios"
+    },
     "tabs": {
       "transaction": "Transacción",
       "split": "División",

@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "Kaydedilmiş zamanlanmış bir işlem yinelenemez. Bunun yerine Faturalar ve Mevduatlar sayfasından yeniden kaydedin",
     "scheduledPostingUndoLaterOccurrence": "Bu zamanlanmış işlemin daha sonraki bir tekrarı o zamandan beri kaydedildi, bu nedenle bu kayıt geri alınamaz. Önce sonrakini geri alın veya silin",
     "scheduledPostingUndoCursorMoved": "Bu zamanlanmış işlem bu kayıttan sonra ilerledi (bir tekrar atlandı veya sonraki tarihi değişti), bu nedenle kayıt geri alınamaz. Bunun yerine kaydedilen işlemi silin",
+    "scheduleDeleteUndoReferenceGone": "Bu zamanlanmış işlemin kullandığı bir şey (bir hesap, bir menkul kıymet veya bir para birimi) o zamandan beri silindi, bu nedenle geri yüklenemez. Bunun yerine yeniden oluşturun",
     "scheduledPostingUndoReferenceGone": "Bu zamanlanmış işlemin kullandığı bir şey (bir hesap, bir menkul kıymet veya bir para birimi) o zamandan beri silindi, bu nedenle kayıt geri alınamaz. Bunun yerine kaydedilen işlemi silin"
   },
   "admin": {

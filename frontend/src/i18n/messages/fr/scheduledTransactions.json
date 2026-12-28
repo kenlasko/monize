@@ -39,6 +39,7 @@
       "loanUnknown": "Le capital et les intérêts de ce paiement ne peuvent pas être calculés. {reason}",
       "loanPayment": "Ce paiement : {amount}"
     },
+    "actionsFor": "Actions pour {name}",
     "autoPostBadge": "Activé",
     "autoPostNextOnBadge": "Prochaine : oui",
     "autoPostNextOffBadge": "Prochaine : non",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "Saisissez le montant de cette occurrence pour l'enregistrer automatiquement. Tant qu'elle suit l'estimation, vous la confirmez en l'enregistrant vous-même."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Occurrences modifiées",
+      "message": "{count, plural, one {Vous avez modifié # occurrence à venir individuellement. Cette modification de la planification ne s'y applique pas.} other {Vous avez modifié # occurrences à venir individuellement. Cette modification de la planification ne s'y applique pas.}}",
+      "question": "{count, plural, one {Que faut-il en faire ?} other {Que faut-il en faire ?}}",
+      "keep": "{count, plural, one {La garder telle que modifiée} other {Les garder telles que modifiées}}",
+      "replace": "{count, plural, one {La rétablir selon la nouvelle planification} other {Les rétablir selon la nouvelle planification}}",
+      "replaceHint": "Annuler ne rétablit pas les modifications.",
+      "offSchedule": "{count, plural, one {Votre modification du {dates} ne correspond plus à la planification et ne sera pas utilisée.} other {Vos modifications du {dates} ne correspondent plus à la planification et ne seront pas utilisées.}}",
+      "save": "Enregistrer les modifications"
+    },
     "tabs": {
       "transaction": "Transaction",
       "split": "Répartition",

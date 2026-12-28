@@ -39,6 +39,7 @@
       "loanUnknown": "De aflossing en rente van deze betaling kunnen niet worden berekend. {reason}",
       "loanPayment": "Deze betaling: {amount}"
     },
+    "actionsFor": "Acties voor {name}",
     "autoPostBadge": "Aan",
     "autoPostNextOnBadge": "Volgende aan",
     "autoPostNextOffBadge": "Volgende uit",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "Vul het bedrag van deze termijn in om hem automatisch te boeken. Zolang hij de schatting volgt, bevestigt u hem door hem zelf te boeken."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Bewerkte herhalingen",
+      "message": "{count, plural, one {Je hebt # aankomende herhaling apart bewerkt. Deze wijziging van het schema geldt daar niet voor.} other {Je hebt # aankomende herhalingen apart bewerkt. Deze wijziging van het schema geldt daar niet voor.}}",
+      "question": "{count, plural, one {Wat moet ermee gebeuren?} other {Wat moet ermee gebeuren?}}",
+      "keep": "{count, plural, one {De bewerking behouden} other {De bewerkingen behouden}}",
+      "replace": "{count, plural, one {Terugzetten naar het nieuwe schema} other {Terugzetten naar het nieuwe schema}}",
+      "replaceHint": "Ongedaan maken herstelt de bewerkingen niet.",
+      "offSchedule": "{count, plural, one {Je bewerking van {dates} valt niet meer op het schema en wordt niet gebruikt.} other {Je bewerkingen van {dates} vallen niet meer op het schema en worden niet gebruikt.}}",
+      "save": "Wijzigingen opslaan"
+    },
     "tabs": {
       "transaction": "Transactie",
       "split": "Splitsing",

@@ -43,7 +43,18 @@
     "summaryEnding": "समाप्त",
     "summaryLowest": "न्यूनतम",
     "summaryMinBalance": "न्यूनतम शेष",
-    "allAccounts": "सभी खाते",
+    "spendableAccounts": "खर्च योग्य खाते",
+    "spendableNote": "आपके चेकिंग, बचत और नकद खातों का कुल योग",
+    "noSpendableAccounts": "आपका कोई चेकिंग, बचत या नकद खाता खुला नहीं है। पूर्वानुमान के लिए खाते चुनें।",
+    "belowZero": {
+      "label": "शून्य से नीचे जाने वाले खाते",
+      "show": "{account} का पूर्वानुमान दिखाएँ",
+      "on": "<account></account> {date} को शून्य से नीचे जाकर {amount} पर पहुँचेगा।",
+      "onAndLowest": "<account></account> {date} को शून्य से नीचे जाएगा और {lowestDate} को {amount} तक गिरेगा।",
+      "now": "<account></account> शून्य से नीचे है: {amount}।",
+      "nowAndLowest": "<account></account> शून्य से नीचे है और {lowestDate} को {amount} तक गिरेगा।",
+      "unchecked": "<account></account> की जाँच नहीं हो सकी: इसके एक भुगतान की राशि ज्ञात नहीं है। कौन सा भुगतान है, यह देखने के लिए इसका पूर्वानुमान खोलें।"
+    },
     "accountsAriaLabel": "पूर्वानुमान के लिए खाते",
     "totalOfAccounts": "खातों का कुल",
     "legendAriaLabel": "पूर्वानुमान रेखाएँ",
@@ -57,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "{names} के ऋण भुगतान लोड नहीं हो सके।",
     "loanProjectionsRetry": "फिर कोशिश करें",
-    "unavailableCrossCurrencyCredits": "यह पूर्वानुमान अभी नहीं दिखाया जा सकता: किसी भुगतान का एक हिस्सा दूसरी मुद्रा वाले खाते में जाता है, और वहाँ पहुँचने वाली राशि भुगतान दर्ज होने पर तय होती है, इसलिए उसका पहले से अनुमान नहीं लगाया जा सकता। प्रभावित: {names}।"
+    "unavailableCrossCurrencyCredits": "यह पूर्वानुमान अभी नहीं दिखाया जा सकता: कोई भुगतान दूसरी मुद्रा वाले खाते में जाता है, और वहाँ पहुँचने वाली राशि भुगतान दर्ज होने पर तय होती है, इसलिए उसका पहले से अनुमान नहीं लगाया जा सकता। प्रभावित: {names}।"
   },
   "calendar": {
     "days": {
@@ -71,6 +82,11 @@
     },
     "more": "+{count} और"
   },
+  "loadError": {
+    "title": "बिल और जमा लोड करने में विफल",
+    "description": "आपके शेड्यूल नहीं बदले हैं। अपना कनेक्शन जांचें, फिर दोबारा प्रयास करें।",
+    "retry": "फिर से प्रयास करें"
+  },
   "toasts": {
     "notFound": "निर्धारित भुगतान नहीं मिला",
     "loadFailed": "निर्धारित लेनदेन लोड करने में विफल"
@@ -80,6 +96,14 @@
     "exportButton": "निर्यात",
     "exportTitle": "बिल और जमा को CSV में निर्यात करें",
     "exported": "{count, plural, one {# शेड्यूल निर्यात किया गया} other {# शेड्यूल निर्यात किए गए}}"
+  },
+  "due": {
+    "title": "अतिदेय और जल्द देय",
+    "post": "पोस्ट करें",
+    "postNamed": "{name} पोस्ट करें",
+    "auto": "अपने आप पोस्ट होता है",
+    "showMore": "{count} और दिखाएँ",
+    "showFewer": "कम दिखाएँ"
   },
   "outlook": {
     "title": "अगले चौदह दिन",

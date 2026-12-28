@@ -39,6 +39,7 @@
       "loanUnknown": "Bu ödemenin anaparası ve faizi hesaplanamıyor. {reason}",
       "loanPayment": "Bu ödeme: {amount}"
     },
+    "actionsFor": "{name} için işlemler",
     "autoPostBadge": "Açık",
     "autoPostNextOnBadge": "Sonraki açık",
     "autoPostNextOffBadge": "Sonraki kapalı",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "Bu tekrarı otomatik kaydetmek için tutarını girin. Tahmine bağlı kaldığı sürece onu kendiniz kaydederek onaylarsınız."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Düzenlenen Tekrarlar",
+      "message": "{count, plural, one {Yaklaşan # tekrarı ayrıca düzenlediniz. Programdaki bu değişiklik onu etkilemez.} other {Yaklaşan # tekrarı ayrıca düzenlediniz. Programdaki bu değişiklik onları etkilemez.}}",
+      "question": "{count, plural, one {Ona ne yapılsın?} other {Onlara ne yapılsın?}}",
+      "keep": "{count, plural, one {Düzenlendiği gibi kalsın} other {Düzenlendikleri gibi kalsınlar}}",
+      "replace": "{count, plural, one {Yeni programa göre sıfırla} other {Hepsini yeni programa göre sıfırla}}",
+      "replaceHint": "Geri Al, düzenlemeleri geri getirmez.",
+      "offSchedule": "{count, plural, one {{dates} için düzenlemeniz artık programa denk gelmiyor ve kullanılmayacak.} other {{dates} için düzenlemeleriniz artık programa denk gelmiyor ve kullanılmayacak.}}",
+      "save": "Değişiklikleri Kaydet"
+    },
     "tabs": {
       "transaction": "İşlem",
       "split": "Bölünmüş",

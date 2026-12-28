@@ -39,6 +39,7 @@
       "loanUnknown": "Nie można obliczyć kapitału i odsetek tej płatności. {reason}",
       "loanPayment": "Ta płatność: {amount}"
     },
+    "actionsFor": "Akcje: {name}",
     "autoPostBadge": "Wł.",
     "autoPostNextOnBadge": "Następne wł.",
     "autoPostNextOffBadge": "Następne wył.",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "Wpisz kwotę tego wystąpienia, aby księgować je automatycznie. Dopóki opiera się na szacunku, potwierdzasz je, księgując je samodzielnie."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Edytowane wystąpienia",
+      "message": "{count, plural, one {Masz # nadchodzące wystąpienie edytowane osobno. Ta zmiana harmonogramu go nie obejmuje.} few {Masz # nadchodzące wystąpienia edytowane osobno. Ta zmiana harmonogramu ich nie obejmuje.} many {Masz # nadchodzących wystąpień edytowanych osobno. Ta zmiana harmonogramu ich nie obejmuje.} other {Masz # nadchodzącego wystąpienia edytowanego osobno. Ta zmiana harmonogramu ich nie obejmuje.}}",
+      "question": "{count, plural, one {Co z nim zrobić?} few {Co z nimi zrobić?} many {Co z nimi zrobić?} other {Co z nimi zrobić?}}",
+      "keep": "{count, plural, one {Zachowaj wprowadzoną edycję} few {Zachowaj wprowadzone edycje} many {Zachowaj wprowadzone edycje} other {Zachowaj wprowadzone edycje}}",
+      "replace": "{count, plural, one {Przywróć je do nowego harmonogramu} few {Przywróć je do nowego harmonogramu} many {Przywróć je do nowego harmonogramu} other {Przywróć je do nowego harmonogramu}}",
+      "replaceHint": "Cofnięcie nie przywraca edycji.",
+      "offSchedule": "{count, plural, one {Twoja edycja z {dates} nie przypada już w harmonogramie i nie zostanie użyta.} few {Twoje edycje z {dates} nie przypadają już w harmonogramie i nie zostaną użyte.} many {Twoje edycje z {dates} nie przypadają już w harmonogramie i nie zostaną użyte.} other {Twoje edycje z {dates} nie przypadają już w harmonogramie i nie zostaną użyte.}}",
+      "save": "Zapisz zmiany"
+    },
     "tabs": {
       "transaction": "Transakcja",
       "split": "Podział",

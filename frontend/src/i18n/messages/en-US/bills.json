@@ -1,0 +1,6 @@
+{
+  "forecast": {
+    "spendableNote": "Total of your checking, savings and cash accounts",
+    "noSpendableAccounts": "You have no open checking, savings or cash account. Pick the accounts to forecast."
+  }
+}

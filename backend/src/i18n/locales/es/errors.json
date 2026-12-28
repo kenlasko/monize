@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "Una transacción programada registrada no se puede rehacer. Vuelva a registrarla desde Facturas y depósitos",
     "scheduledPostingUndoLaterOccurrence": "Desde entonces se ha registrado una ocurrencia posterior de esta transacción programada, por lo que este registro no se puede deshacer. Deshaga o elimine primero la posterior",
     "scheduledPostingUndoCursorMoved": "Esta transacción programada ha avanzado desde este registro (se omitió una ocurrencia o cambió su próxima fecha), por lo que el registro no se puede deshacer. Elimine la transacción registrada en su lugar",
+    "scheduleDeleteUndoReferenceGone": "Algo que usaba esta transacción programada (una cuenta, un valor o una moneda) se ha eliminado desde entonces, por lo que no se puede restaurar. Créela de nuevo en su lugar",
     "scheduledPostingUndoReferenceGone": "Algo que usaba esta transacción programada (una cuenta, un valor o una moneda) se ha eliminado desde entonces, por lo que el registro no se puede deshacer. Elimine la transacción registrada en su lugar"
   },
   "admin": {

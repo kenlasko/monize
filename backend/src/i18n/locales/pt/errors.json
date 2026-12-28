@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "Uma transação agendada lançada não pode ser refeita. Lance-a novamente em Faturas e depósitos",
     "scheduledPostingUndoLaterOccurrence": "Uma ocorrência posterior desta transação agendada foi lançada entretanto, pelo que este lançamento não pode ser anulado. Anule ou elimine primeiro a posterior",
     "scheduledPostingUndoCursorMoved": "Esta transação agendada avançou desde este lançamento (uma ocorrência foi ignorada ou a próxima data mudou), pelo que o lançamento não pode ser anulado. Elimine antes a transação lançada",
+    "scheduleDeleteUndoReferenceGone": "Algo que esta transação agendada utilizava (uma conta, um título ou uma moeda) foi eliminado entretanto, pelo que não pode ser reposta. Crie-a novamente",
     "scheduledPostingUndoReferenceGone": "Algo que esta transação agendada utilizava (uma conta, um título ou uma moeda) foi eliminado entretanto, pelo que o lançamento não pode ser anulado. Elimine antes a transação lançada"
   },
   "admin": {

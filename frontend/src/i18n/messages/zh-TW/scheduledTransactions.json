@@ -39,6 +39,7 @@
       "loanUnknown": "無法計算本次還款的本金與利息。{reason}",
       "loanPayment": "本次還款：{amount}"
     },
+    "actionsFor": "{name} 的動作",
     "autoPostBadge": "開",
     "autoPostNextOnBadge": "下次自動",
     "autoPostNextOffBadge": "下次手動",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "輸入此次發生的金額即可自動入帳。在其沿用估算值期間，需由您親自入帳來確認。"
   },
   "form": {
+    "editedOccurrences": {
+      "title": "已編輯的付款",
+      "message": "{count, plural, one {您單獨編輯了 # 筆即將到來的付款。此次對排程的變更不會影響它。} other {您單獨編輯了 # 筆即將到來的付款。此次對排程的變更不會影響它們。}}",
+      "question": "{count, plural, one {要如何處理它？} other {要如何處理它們？}}",
+      "keep": "{count, plural, one {保留編輯後的內容} other {保留編輯後的內容}}",
+      "replace": "{count, plural, one {重設為新排程} other {全部重設為新排程}}",
+      "replaceHint": "復原不會還原這些編輯。",
+      "offSchedule": "{count, plural, one {您對 {dates} 的編輯已不在排程日期上，將不會被使用。} other {您對 {dates} 的編輯已不在排程日期上，將不會被使用。}}",
+      "save": "儲存變更"
+    },
     "tabs": {
       "transaction": "交易",
       "split": "分割",

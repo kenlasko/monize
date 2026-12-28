@@ -43,7 +43,18 @@
     "summaryEnding": "Final",
     "summaryLowest": "Mais baixo",
     "summaryMinBalance": "Saldo mínimo",
-    "allAccounts": "Todas as contas",
+    "spendableAccounts": "Contas disponíveis",
+    "spendableNote": "Total das suas contas correntes, poupança e dinheiro",
+    "noSpendableAccounts": "Você não tem nenhuma conta corrente, poupança ou dinheiro aberta. Escolha as contas para a previsão.",
+    "belowZero": {
+      "label": "Contas que ficam abaixo de zero",
+      "show": "Mostrar a previsão de {account}",
+      "on": "<account></account> fica abaixo de zero em {date}, com {amount}.",
+      "onAndLowest": "<account></account> fica abaixo de zero em {date} e cai até {amount} em {lowestDate}.",
+      "now": "<account></account> está abaixo de zero, com {amount}.",
+      "nowAndLowest": "<account></account> está abaixo de zero e cai até {amount} em {lowestDate}.",
+      "unchecked": "<account></account> não pôde ser verificada: um dos seus pagamentos não tem um valor conhecido. Abra a previsão da conta para ver qual."
+    },
     "accountsAriaLabel": "Contas da previsão",
     "totalOfAccounts": "Total das contas",
     "legendAriaLabel": "Linhas da previsão",
@@ -57,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "Não foi possível carregar os pagamentos dos empréstimos de {names}.",
     "loanProjectionsRetry": "Tentar novamente",
-    "unavailableCrossCurrencyCredits": "Esta previsão ainda não pode ser exibida: parte de um pagamento vai para uma conta em outra moeda, e o valor que chega lá é definido quando o pagamento é lançado, então não pode ser projetado antecipadamente. Afetados: {names}."
+    "unavailableCrossCurrencyCredits": "Esta previsão ainda não pode ser exibida: um pagamento vai para uma conta em outra moeda, e o valor que chega lá é definido quando o pagamento é lançado, então não pode ser projetado antecipadamente. Afetados: {names}."
   },
   "calendar": {
     "days": {
@@ -71,6 +82,11 @@
     },
     "more": "+{count} mais"
   },
+  "loadError": {
+    "title": "Falha ao carregar faturas e depósitos",
+    "description": "Seus agendamentos não mudaram. Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente"
+  },
   "toasts": {
     "notFound": "Pagamento agendado não encontrado",
     "loadFailed": "Falha ao carregar transações agendadas"
@@ -80,6 +96,14 @@
     "exportButton": "Exportar",
     "exportTitle": "Exportar faturas e depósitos para CSV",
     "exported": "{count, plural, one {# agendamento exportado} other {# agendamentos exportados}}"
+  },
+  "due": {
+    "title": "Em atraso e a vencer em breve",
+    "post": "Lançar",
+    "postNamed": "Lançar {name}",
+    "auto": "Lançado automaticamente",
+    "showMore": "Mostrar mais {count}",
+    "showFewer": "Mostrar menos"
   },
   "outlook": {
     "title": "Os próximos catorze dias",

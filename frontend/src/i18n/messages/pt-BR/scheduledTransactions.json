@@ -39,6 +39,7 @@
       "loanUnknown": "Não é possível calcular o principal e os juros deste pagamento. {reason}",
       "loanPayment": "Este pagamento: {amount}"
     },
+    "actionsFor": "Ações para {name}",
     "autoPostBadge": "Ativo",
     "autoPostNextOnBadge": "Próxima sim",
     "autoPostNextOffBadge": "Próxima não",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "Informe o valor desta ocorrência para lançá-la automaticamente. Enquanto ela seguir a estimativa, você a confirma lançando-a você mesmo."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Ocorrências Editadas",
+      "message": "{count, plural, one {Você editou # ocorrência futura individualmente. Esta alteração no agendamento não se aplica a ela.} other {Você editou # ocorrências futuras individualmente. Esta alteração no agendamento não se aplica a elas.}}",
+      "question": "{count, plural, one {O que deve acontecer com ela?} other {O que deve acontecer com elas?}}",
+      "keep": "{count, plural, one {Mantê-la como editada} other {Mantê-las como editadas}}",
+      "replace": "{count, plural, one {Redefini-la para o novo agendamento} other {Redefini-las para o novo agendamento}}",
+      "replaceHint": "Desfazer não recupera as edições.",
+      "offSchedule": "{count, plural, one {Sua edição de {dates} não cai mais no agendamento e não será usada.} other {Suas edições de {dates} não caem mais no agendamento e não serão usadas.}}",
+      "save": "Salvar Alterações"
+    },
     "tabs": {
       "transaction": "Transação",
       "split": "Dividida",

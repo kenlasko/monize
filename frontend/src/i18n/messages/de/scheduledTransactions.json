@@ -39,6 +39,7 @@
       "loanUnknown": "Tilgung und Zinsen dieser Zahlung lassen sich nicht berechnen. {reason}",
       "loanPayment": "Diese Zahlung: {amount}"
     },
+    "actionsFor": "Aktionen für {name}",
     "autoPostBadge": "Ein",
     "autoPostNextOnBadge": "Nächster an",
     "autoPostNextOffBadge": "Nächster aus",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "Geben Sie den Betrag dieses Termins ein, um ihn automatisch zu buchen. Solange er der Schätzung folgt, bestätigen Sie ihn, indem Sie ihn selbst buchen."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Bearbeitete Ausführungen",
+      "message": "{count, plural, one {Sie haben # bevorstehende Ausführung einzeln bearbeitet. Diese Änderung am Zeitplan wirkt sich nicht auf sie aus.} other {Sie haben # bevorstehende Ausführungen einzeln bearbeitet. Diese Änderung am Zeitplan wirkt sich nicht auf sie aus.}}",
+      "question": "{count, plural, one {Was soll mit ihr geschehen?} other {Was soll mit ihnen geschehen?}}",
+      "keep": "{count, plural, one {Bearbeitung beibehalten} other {Bearbeitungen beibehalten}}",
+      "replace": "{count, plural, one {Auf den neuen Zeitplan zurücksetzen} other {Auf den neuen Zeitplan zurücksetzen}}",
+      "replaceHint": "„Rückgängig“ stellt die Bearbeitungen nicht wieder her.",
+      "offSchedule": "{count, plural, one {Ihre Bearbeitung für {dates} fällt nicht mehr auf den Zeitplan und wird nicht verwendet.} other {Ihre Bearbeitungen für {dates} fallen nicht mehr auf den Zeitplan und werden nicht verwendet.}}",
+      "save": "Änderungen speichern"
+    },
     "tabs": {
       "transaction": "Buchung",
       "split": "Buchungsteil",

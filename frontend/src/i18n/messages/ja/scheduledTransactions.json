@@ -39,6 +39,7 @@
       "loanUnknown": "この支払いの元金と利息を計算できません。{reason}",
       "loanPayment": "この支払い: {amount}"
     },
+    "actionsFor": "{name} の操作",
     "autoPostBadge": "オン",
     "autoPostNextOnBadge": "次回は自動",
     "autoPostNextOffBadge": "次回は手動",
@@ -229,6 +230,16 @@
     "autoPostNeedsAmount": "この回を自動で記帳するには、この回の金額を入力してください。見積もりに従っている間は、ご自身で記帳して確定します。"
   },
   "form": {
+    "editedOccurrences": {
+      "title": "編集済みの発生",
+      "message": "{count, plural, one {今後の発生 # 件を個別に編集しています。今回のスケジュール変更は反映されません。} other {今後の発生 # 件を個別に編集しています。今回のスケジュール変更は反映されません。}}",
+      "question": "{count, plural, one {この発生をどうしますか？} other {これらの発生をどうしますか？}}",
+      "keep": "{count, plural, one {編集した内容を残す} other {編集した内容を残す}}",
+      "replace": "{count, plural, one {新しいスケジュールに戻す} other {新しいスケジュールに戻す}}",
+      "replaceHint": "「元に戻す」を使っても、編集内容は復元されません。",
+      "offSchedule": "{count, plural, one {{dates} の編集は新しいスケジュールの日付に当たらないため、使用されません。} other {{dates} の編集は新しいスケジュールの日付に当たらないため、使用されません。}}",
+      "save": "変更を保存"
+    },
     "tabs": {
       "transaction": "取引",
       "split": "分割",

@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "Eine gebuchte geplante Transaktion kann nicht wiederholt werden. Buchen Sie sie stattdessen erneut unter Rechnungen & Einzahlungen",
     "scheduledPostingUndoLaterOccurrence": "Ein späteres Vorkommen dieser geplanten Transaktion wurde inzwischen gebucht, daher kann diese Buchung nicht rückgängig gemacht werden. Machen Sie zuerst das spätere rückgängig oder löschen Sie es",
     "scheduledPostingUndoCursorMoved": "Diese geplante Transaktion hat sich seit dieser Buchung weiterbewegt (ein Vorkommen wurde übersprungen oder das nächste Datum geändert), daher kann die Buchung nicht rückgängig gemacht werden. Löschen Sie stattdessen die gebuchte Transaktion",
+    "scheduleDeleteUndoReferenceGone": "Etwas, das diese geplante Transaktion verwendet hat (ein Konto, ein Wertpapier oder eine Währung), wurde inzwischen gelöscht, daher kann sie nicht wiederhergestellt werden. Erstellen Sie sie stattdessen neu",
     "scheduledPostingUndoReferenceGone": "Etwas, das diese geplante Transaktion verwendet hat (ein Konto, ein Wertpapier oder eine Währung), wurde inzwischen gelöscht, daher kann die Buchung nicht rückgängig gemacht werden. Löschen Sie stattdessen die gebuchte Transaktion"
   },
   "admin": {
