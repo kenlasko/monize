@@ -135,7 +135,11 @@ async function stampOf(path: string): Promise<string | null> {
   }
 }
 
-async function copyVerified(from: string, to: string, dir: string) {
+async function copyVerified(
+  from: string,
+  to: string,
+  dir: string,
+): Promise<void> {
   const temp = join(dir, `${TEMP_PREFIX}${randomUUID()}.tmp`);
   try {
     await copyFile(from, temp);
