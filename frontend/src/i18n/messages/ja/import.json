@@ -544,7 +544,7 @@
     "allMatch": "{count} 件すべての口座が一致しました。どの残高も Money ファイルから計算した金額と同じです。",
     "someDiffer": "{count} 件の口座が Money ファイルから計算した残高と一致しません。以下の印の付いた行に差額が表示されています。",
     "someHoldingsDiffer": "残高はすべて一致しましたが、{count, plural, other {# 件の保有銘柄}} が Money ファイルに記録された株数と一致しません。下に印を付けた行に差分が表示されています。",
-    "someHoldingsNotVerified": "残高はすべて一致しましたが、{count, plural, other {# 件の保有銘柄}} を検証できませんでした。下に印を付けた行を Money と比較してください。",
+    "rowsNotImported": "ファイル内の {count, plural, other {# 件の取引}}がインポートされなかったため、このインポートは完全ではありません。該当する取引は下の注記を確認してください。",
     "counts": {
       "accounts": "口座",
       "transactions": "取引",
@@ -561,9 +561,9 @@
     },
     "existingDataRemoved": "ご指定どおり、このインポートの前に既存データを削除しました。",
     "verificationHeading": "残高の検証",
+    "verificationExplainer": "ファイルの数値は、Money の各口座の登録簿の残高です。Monize がインポートした行とは別に集計しています。",
     "holdingsHeading": "保有銘柄の検証",
-    "holdingsExplainer": "Monize が現在保有している株数と、Money ファイルに記録された未決済の税務ロットとの比較です。Money 自身がこのロットで照合しているため、こちらが信頼できる数値です。",
-    "holdingsNotVerifiedNote": "「未検証」と表示された保有銘柄は、Money ファイルに税務ロットがなく、少なくとも 1 件の取引の株数を読み取れませんでした。株数を Money と比較し、下の注意に記載された取引を追加または修正してください。",
+    "holdingsExplainer": "Monize が現在保有している株数と、Money ファイルに記録された未決済の税務ロットとの比較です。Money 自身がこのロットで照合しているため、こちらが信頼できる数値です。譲渡性預金やマネーマーケットファンドなど、Money がロットを記録しない銘柄は、代わりにファイル内の取引と比較します。",
     "table": {
       "account": "口座",
       "security": "有価証券",
@@ -574,8 +574,7 @@
       "importedShares": "Monize の株数",
       "delta": "差額",
       "check": "要確認",
-      "notVerified": "未検証",
-      "unknown": "不明"
+      "unreadTrades": "不明: {count, plural, other {# 件の取引}}を読み取れませんでした"
     },
     "warningsHeading": "このインポートに関する注意",
     "downloadReport": "レポートをダウンロード",
@@ -598,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# 件の分割行}} に親取引がなかったため、スキップしました。",
     "splitSumMismatch": "{count, plural, other {# 件の分割}} で内訳の合計が取引合計と一致しません。Money 側の合計をそのまま使用しました。",
     "transferAcrossExcludedAccount": "{count, plural, other {# 件の振替}} が除外した口座を指していたため、通常の取引としてインポートしました。",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# 件の投資取引}} の現金は、除外した口座を通じて動いていました。その現金は代わりに投資口座自体の現金に記録されたため、残高が Money と異なります。これを避けるには、もう一方の口座もインポートしてください。",
     "balanceMismatch": "{count, plural, other {# 件の口座}} の最終残高が Money ファイルと異なります。",
     "duplicateSecuritySymbol": "{count, plural, other {# 件の証券}} が他の証券とシンボルを共有していました。別々のまま保つため、後のものは名前を変更しました。",
     "generatedSecuritySymbol": "{count, plural, other {# 件の証券}} には Money 上でシンボルがないため、仮のシンボルを生成し、価格更新はオフのままにしました。",
@@ -607,7 +607,6 @@
     "investmentAccountMismatch": "{count, plural, other {# 件の投資取引}} が投資口座ではない口座にあったため、スキップしました。",
     "securitySplitNotApplied": "ファイル内の {count, plural, other {# 件の株式分割}} は各銘柄の株式分割の履歴に入り、Money 自身も適用していないため、株数は変わりません。保有銘柄を取引報告書と照合してください。",
     "holdingsMismatch": "{count, plural, other {# 件の保有銘柄}} が Money ファイルに記録された株数と一致しません。",
-    "holdingsNotVerified": "{count, plural, other {# 件の保有銘柄}} を検証できませんでした。Money ファイルに比較対象の税務ロットがなく、少なくとも 1 件の取引の株数を読み取れませんでした。",
     "billTemplateMissing": "{count, plural, other {# 件の予定された支払い}} にファイル内のテンプレート取引がなく、スキップしました。",
     "unusableBill": "{count, plural, other {# 件の予定された支払い}} に口座、利用可能な日付、または認識できる繰り返し設定がなく、スキップしました。",
     "billFrequencyApproximated": "{count, plural, other {# 件の予定された支払い}} は Monize が正確に表現できない繰り返し間隔を使用しているため、最も近い短い間隔を使用しました。",
@@ -616,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# 件の他通貨建て証券の取引}}は、ファイルにも為替レート提供元にも取引日付近のその通貨ペアの為替レートがないため、口座の通貨で保存されました。為替レートを追加してから、各取引の価格を修正してください。",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# 件の他通貨建て証券の取引}}は、ファイルに取引日付近の為替レートがないため、取引日の市場為替レートで換算されました。各取引の価格を記録と照らし合わせて確認してください。",
     "investmentCategoryNotHeld": "{count, plural, other {# 件の投資取引}}には、取引が保持できない Money のカテゴリがあるため、省略しました。カテゴリを持てるのは分配のみで、収入カテゴリに限られます。金額は変更せずにインポートしました。",
+    "defaultGainCategoryNotHeld": "{count, plural, other {# 件の売却などの決済取引}}は、Money では Money が自動的に割り当てるキャピタルゲインのカテゴリに入っています。Monize は取得原価から損益を計算するため、修正の必要はありません。金額は変更せずにインポートしました。",
     "chargesExceedGross": "{count, plural, other {# 件の分配}}は Money に金額がなく、手数料と税金が口数×価格を上回るため、スキップしました。入金額をマイナスにすることはできません。",
     "categoryMarkDropped": "{count, plural, other {#件のカテゴリ}}のMoneyの区分がMonizeでのカテゴリの種類に合わないため、区分なしでインポートしました。",
     "unknownCategoryGroup": "{count, plural, other {#件のカテゴリ}}がMonizeの認識できないMoneyのカテゴリグループに属しているため、グループなしでインポートしました。",
@@ -634,6 +634,7 @@
     "hideTransactions": "取引を隠す",
     "reviewInMoney": "Microsoft Money でこれらを開いて確認または修正し、あらためてエクスポートしてインポートしてください。",
     "reviewInMoneyTruncated": "{total} 件のうち最初の {shown} 件を表示しています。Microsoft Money でこれらを開いて確認または修正し、あらためてエクスポートしてインポートしてください。",
+    "shownOfTotal": "{total} 件のうち最初の {shown} 件を表示しています。",
     "reference": "参照番号 {reference}",
     "noValue": "未設定",
     "table": {
@@ -642,7 +643,8 @@
       "payee": "支払先",
       "amount": "金額",
       "problem": "問題"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# 件の口座}}は、ファイルから計算した残高と異なる残高になります。原因がわかるまでインポートしないでください。"
   },
   "mnyErrors": {
     "mnyImportFailed": "インポート中に問題が発生しました。何も保存されていないため、やり直せます。",

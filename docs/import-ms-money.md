@@ -125,8 +125,13 @@ and import the resulting `.mny`.
   its one uncategorized fee line. A dividend's, interest payment's or capital
   gain's category becomes the income category of the investment transaction,
   when it is an Income category; the cash row the trade writes carries no
-  category. A category Money gave a buy, a sale or a redemption, which sat on
-  its cash row before, has nowhere to go: the row imports without it, with every
+  category. A redemption's interest category (Interest, Tax-Exempt Interest, or
+  whatever its interest line in a split payout holds) becomes the income
+  category of its accrued interest. Money files every sale, cover and option
+  close under Capital Gains by itself; that is not a category you lost, since
+  Monize works the gain out from the cost, so those rows are listed apart with
+  nothing to correct (`defaultGainCategoryNotHeld`). Any other category on a
+  trade has nowhere to go: the row imports without it, with every
   amount unchanged, and the review and the report list it
   (`investmentCategoryNotHeld`). So does an income category that turns out to
   be an Expense category in Monize after the import merges it into one you
@@ -270,8 +275,7 @@ The verification report is the point. Balances are computed from the Money file
 by the same rule Monize computes its own, and share counts are compared against
 Money's open tax lots -- so a discrepancy shows up as a number rather than as a
 suspicion. If an account does not reconcile, the report names it and says by how
-much. A holding Money keeps no tax lots for, with a transaction whose shares could
-not be read, is marked **Not verified**: compare it with Money yourself.
+much.
 
 For a deeper look, `npm run mny:inspect -- yourfile.mny` prints what the reader
 and mappers make of a file -- accounts, balances, holdings, bill candidates, and

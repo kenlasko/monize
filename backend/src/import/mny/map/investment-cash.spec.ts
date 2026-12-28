@@ -6,8 +6,15 @@ import {
   MnyInvestmentCashSource,
 } from "../model/mny-import-model";
 import {
+  mnySplit,
+  mnyTransaction,
+  mnyTransfer,
+  transactionData,
+} from "../__fixtures__/mny-row-builders";
+import {
   adoptCashLegTags,
   applyInvestmentCashSources,
+  excludedCashAccountWarnings,
   investmentWritesOwnCashRow,
   referencedTradeTags,
   tradesByHandle,
@@ -302,6 +309,53 @@ describe("applyInvestmentCashSources", () => {
     expect(result.transactions[1].cashTransactionId).toBeNull();
     expect(result.transactions[1].cashAccountKey).toBe("acct-6");
   });
+
+  // One event, one status and one rate: the interest of a payout voided on
+  // the cash side was never paid (issue #3353).
+  it("settles a redemption's accrued interest as the redemption", () => {
+    const redemption = trade({
+      action: InvestmentAction.REDEEM,
+      totalAmount: 100,
+      accruedInterest: 8,
+      cashAmount: 108,
+      linkedInvestmentId: "companion",
+    });
+    const companion = trade({
+      id: "companion",
+      handle: null,
+      action: InvestmentAction.INTEREST,
+      cashAccountKey: null,
+      cashAmount: 0,
+      totalAmount: 8,
+      linkedInvestmentId: redemption.id,
+    });
+
+    const { transactions } = applyInvestmentCashSources(
+      investments([redemption, companion]),
+      new Map([
+        [
+          21,
+          source({
+            status: TransactionStatus.VOID,
+            currencyCode: "CAD",
+            amount: 135,
+          }),
+        ],
+      ]),
+    );
+
+    expect(
+      transactions.map((row) => [row.action, row.status, row.exchangeRate]),
+    ).toEqual([
+      [InvestmentAction.REDEEM, TransactionStatus.VOID, 1.25],
+      [InvestmentAction.INTEREST, TransactionStatus.VOID, 1.25],
+    ]);
+    // Its cash is the redemption's: the companion still adopts no row.
+    expect(transactions[1]).toMatchObject({
+      cashAccountKey: null,
+      cashTransactionId: null,
+    });
+  });
 });
 
 describe("adoptCashLegTags", () => {
@@ -340,5 +394,67 @@ describe("referencedTradeTags", () => {
     );
 
     expect([...result]).toEqual([552]);
+  });
+});
+
+describe("excludedCashAccountWarnings", () => {
+  const imported = new Map([
+    [1, "acct-1"],
+    [5, "acct-5"],
+    [6, "acct-6"],
+  ]);
+  /** The trade 21 in account 5, paid by row 20 in `payer`. */
+  const codes = (
+    payer: number | null,
+    trades = [trade()],
+    splits: Parameters<typeof mnySplit>[0][] = [],
+  ) =>
+    excludedCashAccountWarnings(
+      investments(trades),
+      transactionData({
+        transactions: [
+          mnyTransaction({ handle: 19, account: 77 }),
+          mnyTransaction({ handle: 20, account: payer }),
+          mnyTransaction({ handle: 21, account: 5, security: 9 }),
+        ],
+        splits: splits.map((split) => mnySplit(split)),
+        transfers: [mnyTransfer({ from: 20, to: 21 })],
+      }),
+      imported,
+    ).map(({ code, subject, detail, row }) => [
+      code,
+      subject,
+      detail,
+      row?.amount,
+    ]);
+
+  const named = (amount: number) => [
+    ["tradeCashAcrossExcludedAccount", "htrn=21", "hacct=77", amount],
+  ];
+
+  it("names a trade paid from an account left out of the import", () => {
+    expect(codes(77)).toEqual(named(-2400));
+  });
+
+  it("reads a split leg's account from its parent", () => {
+    expect(codes(null, [trade()], [{ parent: 19, child: 20 }])).toEqual(
+      named(-2400),
+    );
+  });
+
+  it("names a row once at its net cash, however many legs write it", () => {
+    const leg = trade({ handle: null, sourceHandle: 21, cashAmount: -1000 });
+    expect(codes(77, [leg, { ...leg, id: "leg-2", cashAmount: 1500 }])).toEqual(
+      named(500),
+    );
+  });
+
+  it.each([
+    ["the paying account is imported", 1, trade()],
+    ["the trade is void", 77, trade({ status: TransactionStatus.VOID })],
+    ["the trade moves no cash", 77, trade({ cashAmount: 0 })],
+    ["the row is paired with nothing", 77, trade({ handle: 99 })],
+  ])("says nothing when %s", (_case, payer, row) => {
+    expect(codes(payer, [row])).toEqual([]);
   });
 });

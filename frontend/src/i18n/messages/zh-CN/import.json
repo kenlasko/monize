@@ -544,7 +544,7 @@
     "allMatch": "全部 {count} 个账户均已核对一致：每个余额都与根据 Money 文件计算的结果相同。",
     "someDiffer": "{count} 个账户与根据 Money 文件计算的余额不一致。下面标记的行显示了差额。",
     "someHoldingsDiffer": "所有余额都已核对一致，但{count, plural, other {# 项持仓}}与 Money 文件记录的股数不符。下面标记的行显示了差额。",
-    "someHoldingsNotVerified": "所有余额都已核对一致，但有{count, plural, other {# 项持仓}}无法核实。请将下面标记的行与 Money 对照。",
+    "rowsNotImported": "文件中有 {count, plural, other {# 笔交易}}未导入，因此本次导入不完整。具体是哪些请见下方说明。",
     "counts": {
       "accounts": "账户",
       "transactions": "交易",
@@ -561,9 +561,9 @@
     },
     "existingDataRemoved": "已按您的要求，在本次导入前删除了原有数据。",
     "verificationHeading": "余额校验",
+    "verificationExplainer": "文件中的数字是 Money 中每个账户自身登记簿的余额，与 Monize 导入的行分开累加。",
     "holdingsHeading": "持仓核对",
-    "holdingsExplainer": "Monize 当前持有的股数，与 Money 文件记录的未平仓税务批次对照。Money 自身就以这些批次核对，因此它们是可信的数字。",
-    "holdingsNotVerifiedNote": "标记为“未核实”的持仓在 Money 文件中没有税务批次，且导入时无法读取其至少一笔交易的股数。请将其股数与 Money 对照，然后补录或更正下方说明中列出的交易。",
+    "holdingsExplainer": "Monize 当前持有的股数，与 Money 文件记录的未平仓税务批次对照。Money 自身就以这些批次核对，因此它们是可信的数字。对于 Money 不保留批次的证券（例如定期存单或货币市场基金），则改为与文件中的交易对照。",
     "table": {
       "account": "账户",
       "security": "证券",
@@ -574,8 +574,7 @@
       "importedShares": "Monize 中的股数",
       "delta": "差额",
       "check": "待核对",
-      "notVerified": "未核实",
-      "unknown": "未知"
+      "unreadTrades": "未知：{count, plural, other {# 笔交易}}无法读取"
     },
     "warningsHeading": "关于本次导入的说明",
     "downloadReport": "下载报告",
@@ -598,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# 条拆分明细}}没有对应的父交易，已跳过。",
     "splitSumMismatch": "{count, plural, other {# 笔拆分}}的明细金额与交易总额不符，已保留 Money 自身的金额。",
     "transferAcrossExcludedAccount": "{count, plural, other {# 笔转账}}指向被您排除的账户，已按普通交易导入。",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# 笔投资交易}}的现金经由被您排除的账户流动。这些现金改为记入投资账户自身的现金，因此该余额与 Money 不同。若要避免这种情况，请一并导入另一个账户。",
     "balanceMismatch": "{count, plural, other {# 个账户}}的最终余额与 Money 文件不一致。",
     "duplicateSecuritySymbol": "{count, plural, other {# 只证券}}与另一只共用代码；为保持区分，后出现的已重命名。",
     "generatedSecuritySymbol": "{count, plural, other {# 只证券}}在 Money 中没有代码，因此生成了占位代码，并保持价格更新为关闭。",
@@ -607,7 +607,6 @@
     "investmentAccountMismatch": "{count, plural, other {# 笔投资交易}}位于非投资账户中，已跳过。",
     "securitySplitNotApplied": "文件中的{count, plural, other {# 次拆股}}会记入相应证券的拆股历史，不改变股数，因为 Money 本身也不应用。请对照您的对账单核对持仓。",
     "holdingsMismatch": "{count, plural, other {# 项持仓}}与 Money 文件记录的股数不符。",
-    "holdingsNotVerified": "{count, plural, other {# 项持仓}}无法核实：Money 文件中没有可供对照的税务批次，且至少一笔交易的股数无法读取。",
     "billTemplateMissing": "{count, plural, other {# 个定期账单}}在文件中没有模板交易，已跳过。",
     "unusableBill": "{count, plural, other {# 个定期账单}}没有账户、可用日期或可识别的重复周期，已跳过。",
     "billFrequencyApproximated": "{count, plural, other {# 个定期账单}}使用了 Monize 无法精确表达的重复间隔，因此采用了最接近的较短间隔。",
@@ -616,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# 笔以其他货币计价的证券交易}}已按账户货币保存，因为文件和汇率提供方都没有该货币对在交易日期前后的汇率。请添加汇率，然后更正每笔交易的价格。",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# 笔以其他货币计价的证券交易}}已按交易日期的市场汇率换算，因为文件中没有该日期前后的汇率。请对照您的记录核对每笔交易的价格。",
     "investmentCategoryNotHeld": "{count, plural, other {# 笔投资交易}}在 Money 中带有该交易无法保存的类别，因此已省略：只有分配可以带类别，且只能是收入类别。金额已原样导入。",
+    "defaultGainCategoryNotHeld": "{count, plural, other {# 笔卖出及其他平仓交易}}在 Money 中归入“资本利得”类别，该类别由 Money 自动指定。Monize 根据成本计算收益，因此无需更正。金额已原样导入。",
     "chargesExceedGross": "{count, plural, other {# 笔分配}}在 Money 中没有金额，且费用和税款超过份额乘以价格，因此已跳过：存入金额不能为负。",
     "categoryMarkDropped": "{count, plural, other {# 个分类在 Money 中的“标记为”}}与 Monize 中分类的类型不符，因此导入时未带标记。",
     "unknownCategoryGroup": "{count, plural, other {# 个分类}}属于 Monize 无法识别的 Money 分类分组，因此导入时未带分组。",
@@ -634,6 +634,7 @@
     "hideTransactions": "隐藏交易",
     "reviewInMoney": "请在 Microsoft Money 中打开这些交易进行核对或更正，然后重新导出并导入。",
     "reviewInMoneyTruncated": "正在显示 {total} 笔中的前 {shown} 笔。请在 Microsoft Money 中打开这些交易进行核对或更正，然后重新导出并导入。",
+    "shownOfTotal": "正在显示 {total} 笔中的前 {shown} 笔。",
     "reference": "参考号 {reference}",
     "noValue": "未设置",
     "table": {
@@ -642,7 +643,8 @@
       "payee": "收款人",
       "amount": "金额",
       "problem": "问题"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# 个账户}}最终的余额将与根据文件计算的余额不同。在查明原因之前请不要导入。"
   },
   "mnyErrors": {
     "mnyImportFailed": "导入过程中出现问题。没有保存任何内容 -- 您可以重试。",

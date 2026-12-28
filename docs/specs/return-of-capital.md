@@ -109,4 +109,6 @@ write runs recomputes the basis.
 `holdings.service.spec.ts`, `portfolio-calculation.service.spec.ts`,
 `investment-report-data.service.spec.ts`, `investment-transactions.service.spec.ts`,
 `import-investment-processor.service.spec.ts`, and the frontend form and
-helper tests.
+helper tests. `backend/test/integration/mny-import.integration.spec.ts` imports
+the six in Money Plus's regression file and checks the cash rows and the
+reduced bases that were written.

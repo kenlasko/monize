@@ -327,12 +327,9 @@ export interface MnyLot {
   readonly security: number | null;
   /** `qty` */
   readonly quantity: number;
-  /** `htrnBuy`: null while a short is still uncovered. */
+  /** `htrnBuy`: null while a short sale's lot is still open. */
   readonly buyTransaction: number | null;
-  /**
-   * `htrnSell`: null while a bought lot is still open. A lot is open long with
-   * no sale, open short with a sale and no purchase, and closed with both.
-   */
+  /** `htrnSell`: null while a bought lot is still open. */
   readonly sellTransaction: number | null;
   /** `dtBuy` */
   readonly boughtOn: string | null;

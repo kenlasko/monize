@@ -544,7 +544,7 @@
     "allMatch": "Cả {count} tài khoản đều khớp: mọi số dư trùng với số dư tính từ tệp Money của bạn.",
     "someDiffer": "{count} tài khoản không khớp với số dư tính từ tệp Money của bạn. Các dòng được đánh dấu bên dưới cho thấy khoảng lệch.",
     "someHoldingsDiffer": "Mọi số dư đều khớp, nhưng {count, plural, other {# khoản nắm giữ}} không khớp với số cổ phiếu ghi trong tệp Money của bạn. Các dòng được đánh dấu bên dưới cho thấy chênh lệch.",
-    "someHoldingsNotVerified": "Mọi số dư đều khớp, nhưng không thể xác minh {count, plural, other {# khoản nắm giữ}}. Hãy so sánh các dòng được đánh dấu bên dưới với Money.",
+    "rowsNotImported": "{count, plural, other {# giao dịch}} trong tệp không được nhập, nên lần nhập này chưa đầy đủ. Các ghi chú bên dưới cho biết đó là giao dịch nào.",
     "counts": {
       "accounts": "Tài khoản",
       "transactions": "Giao dịch",
@@ -561,9 +561,9 @@
     },
     "existingDataRemoved": "Dữ liệu hiện có của bạn đã được xoá trước lần nhập này, theo yêu cầu.",
     "verificationHeading": "Kiểm tra số dư",
+    "verificationExplainer": "Con số từ tệp là số dư sổ đăng ký riêng của từng tài khoản trong Money, được cộng riêng với các dòng Monize đã nhập.",
     "holdingsHeading": "Đối chiếu nắm giữ",
-    "holdingsExplainer": "Số cổ phiếu Monize đang nắm giữ, so với các lô thuế còn mở ghi trong tệp Money của bạn. Chính Money cũng đối chiếu theo các lô đó, nên đây là con số đáng tin.",
-    "holdingsNotVerifiedNote": "Khoản nắm giữ được đánh dấu “Chưa xác minh” không có lô thuế trong tệp Money của bạn, và lần nhập không đọc được số cổ phiếu của ít nhất một giao dịch thuộc khoản đó. Hãy so sánh số cổ phiếu với Money, rồi thêm hoặc sửa các giao dịch được liệt kê trong ghi chú bên dưới.",
+    "holdingsExplainer": "Số cổ phiếu Monize đang nắm giữ, so với các lô thuế còn mở ghi trong tệp Money của bạn. Chính Money cũng đối chiếu theo các lô đó, nên đây là con số đáng tin. Chứng khoán mà Money không lưu lô, chẳng hạn chứng chỉ tiền gửi hoặc quỹ thị trường tiền tệ, được so với các giao dịch trong tệp.",
     "table": {
       "account": "Tài khoản",
       "security": "Chứng khoán",
@@ -574,8 +574,7 @@
       "importedShares": "Cổ phiếu trong Monize",
       "delta": "Chênh lệch",
       "check": "Cần kiểm tra",
-      "notVerified": "Chưa xác minh",
-      "unknown": "Không rõ"
+      "unreadTrades": "Không rõ: không đọc được {count, plural, other {# giao dịch}}"
     },
     "warningsHeading": "Ghi chú về lần nhập này",
     "downloadReport": "Tải báo cáo",
@@ -598,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# dòng phân tách}} không có giao dịch cha và đã bị bỏ qua.",
     "splitSumMismatch": "{count, plural, other {# lần phân tách}} có các dòng không cộng đúng tổng giao dịch; các tổng của Money được giữ nguyên.",
     "transferAcrossExcludedAccount": "{count, plural, other {# chuyển khoản}} trỏ tới tài khoản bạn đã loại trừ và được nhập thành giao dịch thường.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# giao dịch đầu tư}} chuyển tiền qua tài khoản bạn đã loại trừ. Số tiền đó được ghi vào tiền mặt của chính tài khoản đầu tư, nên số dư này khác với Money. Hãy nhập cả tài khoản kia để tránh điều này.",
     "balanceMismatch": "{count, plural, other {# tài khoản}} có số dư cuối khác với tệp Money.",
     "duplicateSecuritySymbol": "{count, plural, other {# chứng khoán}} dùng chung mã với chứng khoán khác; những mã sau đã được đổi tên để giữ riêng biệt.",
     "generatedSecuritySymbol": "{count, plural, other {# chứng khoán}} không có mã trong Money, nên một mã tạm đã được tạo và việc cập nhật giá được tắt.",
@@ -607,7 +607,6 @@
     "investmentAccountMismatch": "{count, plural, other {# giao dịch đầu tư}} nằm trong tài khoản không phải tài khoản đầu tư và đã bị bỏ qua.",
     "securitySplitNotApplied": "{count, plural, other {# lần chia tách cổ phiếu}} trong tệp được đưa vào lịch sử tách của chứng khoán tương ứng và không làm thay đổi số lượng cổ phiếu, vì bản thân Money cũng không áp dụng. Hãy đối chiếu các khoản nắm giữ với sao kê của bạn.",
     "holdingsMismatch": "{count, plural, other {# khoản nắm giữ}} không khớp với số cổ phiếu ghi trong tệp Money của bạn.",
-    "holdingsNotVerified": "Không thể xác minh {count, plural, other {# khoản nắm giữ}}: tệp Money của bạn không có lô thuế để so sánh, và không đọc được số cổ phiếu của ít nhất một giao dịch.",
     "billTemplateMissing": "{count, plural, other {# hóa đơn theo lịch}} không có giao dịch mẫu trong tệp và đã bị bỏ qua.",
     "unusableBill": "{count, plural, other {# hóa đơn theo lịch}} không có tài khoản, ngày dùng được hoặc chu kỳ nhận diện được, nên đã bị bỏ qua.",
     "billFrequencyApproximated": "{count, plural, other {# hóa đơn theo lịch}} dùng khoảng lặp mà Monize không thể diễn đạt chính xác, nên đã dùng khoảng ngắn hơn gần nhất.",
@@ -616,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# giao dịch chứng khoán niêm yết bằng loại tiền khác}} được lưu bằng loại tiền của tài khoản, vì cả tệp lẫn nhà cung cấp tỷ giá đều không có tỷ giá cho cặp tiền tệ đó gần ngày giao dịch. Hãy thêm tỷ giá, rồi sửa giá của từng giao dịch.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# giao dịch chứng khoán niêm yết bằng loại tiền khác}} được quy đổi theo tỷ giá thị trường của ngày giao dịch, vì tệp không có tỷ giá gần ngày đó. Hãy đối chiếu giá của từng giao dịch với hồ sơ của bạn.",
     "investmentCategoryNotHeld": "{count, plural, other {# giao dịch đầu tư}} có danh mục trong Money mà giao dịch không thể giữ, nên đã bị bỏ qua: chỉ khoản phân phối nhận danh mục, và chỉ danh mục thu nhập. Các số tiền được nhập không thay đổi.",
+    "defaultGainCategoryNotHeld": "{count, plural, other {# giao dịch bán và giao dịch đóng vị thế khác}} nằm trong danh mục Lãi vốn của Money, danh mục mà Money tự gán. Monize tính lãi từ giá vốn, nên không có gì cần sửa. Các số tiền được nhập không thay đổi.",
     "chargesExceedGross": "{count, plural, other {# khoản phân phối}} không có số tiền trong Money và phí cùng thuế vượt quá số lượng nhân giá, nên đã bị bỏ qua: khoản nộp vào không thể âm.",
     "categoryMarkDropped": "{count, plural, other {# danh mục có}} dấu Đánh dấu là trong Money không phù hợp với loại danh mục trong Monize, nên {count, plural, other {chúng}} được nhập mà không có dấu đánh dấu.",
     "unknownCategoryGroup": "{count, plural, other {# danh mục thuộc}} một nhóm danh mục Money mà Monize không nhận ra, nên {count, plural, other {chúng}} được nhập mà không có nhóm.",
@@ -634,6 +634,7 @@
     "hideTransactions": "Ẩn giao dịch",
     "reviewInMoney": "Mở các giao dịch này trong Microsoft Money để kiểm tra hoặc sửa, sau đó xuất và nhập lại.",
     "reviewInMoneyTruncated": "Đang hiện {shown} mục đầu tiên trong {total}. Mở các giao dịch này trong Microsoft Money để kiểm tra hoặc sửa, sau đó xuất và nhập lại.",
+    "shownOfTotal": "Đang hiện {shown} mục đầu tiên trong {total}.",
     "reference": "Số tham chiếu {reference}",
     "noValue": "Chưa đặt",
     "table": {
@@ -642,7 +643,8 @@
       "payee": "Người nhận",
       "amount": "Số tiền",
       "problem": "Vấn đề"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# tài khoản}} sẽ có số dư khác với số dư tính từ tệp. Đừng nhập cho đến khi làm rõ được điều này."
   },
   "mnyErrors": {
     "mnyImportFailed": "Đã xảy ra lỗi khi nhập. Không có gì được lưu -- bạn có thể thử lại.",

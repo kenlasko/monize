@@ -544,7 +544,7 @@
     "allMatch": "{count} hesabın tamamı tutuyor: her bakiye Money dosyanızdan hesaplanan değerle aynı.",
     "someDiffer": "{count} hesap, Money dosyanızdan hesaplanan bakiyeyle uyuşmuyor. Aşağıda işaretlenen satırlar farkı gösterir.",
     "someHoldingsDiffer": "Tüm bakiyeler tutuyor, ancak {count, plural, other {# pozisyon}} Money dosyanızda kayıtlı hisse adediyle uyuşmuyor. Aşağıda işaretlenen satırlar farkı gösterir.",
-    "someHoldingsNotVerified": "Tüm bakiyeler tutuyor, ancak {count, plural, other {# pozisyon}} doğrulanamadı. Aşağıda işaretlenen satırları Money ile karşılaştırın.",
+    "rowsNotImported": "Dosyadaki {count, plural, other {# işlem}} içe aktarılmadı, bu nedenle bu içe aktarma tam değil. Hangileri olduğu aşağıdaki notlarda belirtilir.",
     "counts": {
       "accounts": "Hesaplar",
       "transactions": "İşlemler",
@@ -561,9 +561,9 @@
     },
     "existingDataRemoved": "Mevcut verileriniz, istediğiniz gibi bu içe aktarmadan önce kaldırıldı.",
     "verificationHeading": "Bakiye doğrulaması",
+    "verificationExplainer": "Dosyadaki değer, Money'deki her hesabın kendi kaydının bakiyesidir ve Monize'nin içe aktardığı satırlardan ayrı olarak toplanır.",
     "holdingsHeading": "Pozisyon doğrulaması",
-    "holdingsExplainer": "Monize'nin şu anda tuttuğu hisseler ile Money dosyanızdaki açık vergi lotları. Money'nin kendisi de bu lotlarla mutabakat yapar, dolayısıyla güvenilecek sayı onlardır.",
-    "holdingsNotVerifiedNote": "“Doğrulanmadı” olarak işaretlenen bir pozisyonun Money dosyanızda vergi lotu yoktur ve içe aktarma, işlemlerinden en az birinin hisse adedini okuyamamıştır. Hisse adedini Money ile karşılaştırın, ardından aşağıdaki notlarda listelenen işlemleri ekleyin veya düzeltin.",
+    "holdingsExplainer": "Monize'nin şu anda tuttuğu hisseler ile Money dosyanızdaki açık vergi lotları. Money'nin kendisi de bu lotlarla mutabakat yapar, dolayısıyla güvenilecek sayı onlardır. Mevduat sertifikası veya para piyasası fonu gibi Money'nin lot tutmadığı bir menkul kıymet, bunun yerine dosyadaki işlemlerle karşılaştırılır.",
     "table": {
       "account": "Hesap",
       "security": "Menkul kıymet",
@@ -574,8 +574,7 @@
       "importedShares": "Monize'deki hisse",
       "delta": "Fark",
       "check": "Kontrol et",
-      "notVerified": "Doğrulanmadı",
-      "unknown": "Bilinmiyor"
+      "unreadTrades": "Bilinmiyor: {count, plural, other {# işlem}} okunamadı"
     },
     "warningsHeading": "Bu içe aktarmayla ilgili notlar",
     "downloadReport": "Raporu indir",
@@ -598,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# bölme satırının}} üst işlemi yoktu ve atlandı.",
     "splitSumMismatch": "{count, plural, other {# bölmede}} satırlar işlem toplamını vermiyor; Money'nin kendi toplamları korundu.",
     "transferAcrossExcludedAccount": "{count, plural, other {# transfer}} dışarıda bıraktığınız bir hesabı gösteriyordu ve sıradan işlem olarak içe aktarıldı.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# yatırım işlemi}} nakdi dışarıda bıraktığınız bir hesap üzerinden hareket ettirdi. Nakit bunun yerine yatırım hesabının kendi nakdine kaydedildi, bu yüzden o bakiye Money'den farklıdır. Bunu önlemek için diğer hesabı da içe aktarın.",
     "balanceMismatch": "{count, plural, other {# hesap}} Money dosyasından farklı bir bakiyeyle sonuçlandı.",
     "duplicateSecuritySymbol": "{count, plural, other {# menkul kıymet}} sembolünü bir başkasıyla paylaşıyordu; ayrı kalsınlar diye sonrakiler yeniden adlandırıldı.",
     "generatedSecuritySymbol": "{count, plural, other {# menkul kıymetin}} Money'de sembolü yok; bu yüzden bir yer tutucu üretildi ve fiyat güncellemeleri kapalı bırakıldı.",
@@ -607,7 +607,6 @@
     "investmentAccountMismatch": "{count, plural, other {# yatırım işlemi}} yatırım hesabı olmayan bir hesaptaydı ve atlandı.",
     "securitySplitNotApplied": "Dosyadaki {count, plural, other {# hisse bölünmesi}} ilgili menkul kıymetin bölünme geçmişine eklenir ve Money da uygulamadığı için hisse adetlerini değiştirmez. Pozisyonlarınızı ekstrelerinizle karşılaştırın.",
     "holdingsMismatch": "{count, plural, other {# pozisyon}} Money dosyanızda kayıtlı hisse adediyle uyuşmuyor.",
-    "holdingsNotVerified": "{count, plural, other {# pozisyon}} doğrulanamadı: Money dosyanızda karşılaştırılacak vergi lotu yok ve en az bir işlemin hisse adedi okunamadı.",
     "billTemplateMissing": "{count, plural, other {# planlanmış faturanın}} dosyada şablon işlemi yoktu ve atlandı.",
     "unusableBill": "{count, plural, other {# planlanmış faturanın}} hesabı, kullanılabilir tarihi veya tanınan bir yinelenmesi yoktu ve atlandı.",
     "billFrequencyApproximated": "{count, plural, other {# planlanmış fatura}} Monize'ın tam olarak ifade edemediği bir yineleme aralığı kullanıyor; en yakın daha kısa aralık kullanıldı.",
@@ -616,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# başka para biriminde fiyatlanan menkul kıymet işlemi}} ne dosyada ne de döviz kuru sağlayıcısında işlem tarihi civarında o para çifti için döviz kuru bulunmadığından hesabın para biriminde kaydedildi. Döviz kurunu ekleyin, sonra her işlemin fiyatını düzeltin.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# başka para biriminde fiyatlanan menkul kıymet işlemi}} dosyada o tarih civarında kur bulunmadığından işlem tarihindeki piyasa döviz kuruyla çevrildi. Her işlemin fiyatını kendi kayıtlarınızla karşılaştırın.",
     "investmentCategoryNotHeld": "{count, plural, other {# yatırım işleminde}} Money içinde işlemin tutamayacağı bir kategori var, bu yüzden atlandı: yalnızca bir dağıtım kategori alır ve yalnızca gelir kategorisi. Tutarlar değiştirilmeden içe aktarıldı.",
+    "defaultGainCategoryNotHeld": "{count, plural, other {# satış ve diğer kapanış işlemi}} Money içinde, Money'nin kendiliğinden atadığı Sermaye Kazançları kategorisinde. Monize kazancı maliyetten hesaplar, bu yüzden düzeltilecek bir şey yok. Tutarlar değiştirilmeden içe aktarıldı.",
     "chargesExceedGross": "{count, plural, other {# dağıtımın}} Money'de tutarı yok ve ücret ile vergileri pay adedi çarpı fiyattan fazla, bu yüzden atlandı: bir yatırma negatif olamaz.",
     "categoryMarkDropped": "{count, plural, one {# kategorinin Money'de, Monize'daki kategori türüne uymayan bir Şu olarak işaretle değeri var, bu yüzden işaretsiz içe aktarıldı.} other {# kategorinin Money'de, Monize'daki kategori türüne uymayan bir Şu olarak işaretle değeri var, bu yüzden işaretsiz içe aktarıldılar.}}",
     "unknownCategoryGroup": "{count, plural, one {# kategori, Monize'ın tanımadığı bir Money kategori grubunda olduğu için grupsuz içe aktarıldı.} other {# kategori, Monize'ın tanımadığı Money kategori gruplarında oldukları için grupsuz içe aktarıldı.}}",
@@ -634,6 +634,7 @@
     "hideTransactions": "İşlemleri gizle",
     "reviewInMoney": "Bunları Microsoft Money içinde açıp kontrol edin veya düzeltin, ardından yeniden dışa aktarıp içe aktarın.",
     "reviewInMoneyTruncated": "{total} kaydın ilk {shown} tanesi gösteriliyor. Bunları Microsoft Money içinde açıp kontrol edin veya düzeltin, ardından yeniden dışa aktarıp içe aktarın.",
+    "shownOfTotal": "{total} kaydın ilk {shown} tanesi gösteriliyor.",
     "reference": "Ref {reference}",
     "noValue": "Ayarlanmadı",
     "table": {
@@ -642,7 +643,8 @@
       "payee": "Alacaklı",
       "amount": "Miktar",
       "problem": "Sorun"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# hesap}} dosyadan hesaplanandan farklı bir bakiyeyle sonuçlanacaktı. Bu açıklığa kavuşana kadar içe aktarmayın."
   },
   "mnyErrors": {
     "mnyImportFailed": "İçe aktarma sırasında bir şeyler ters gitti. Hiçbir şey kaydedilmedi -- yeniden denebilirsiniz.",

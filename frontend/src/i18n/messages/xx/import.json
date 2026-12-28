@@ -544,7 +544,7 @@
     "allMatch": "[XX-All {count} accounts reconcile: every balance matches the one computed from your Money file.-XX]",
     "someDiffer": "[XX-{count} accounts do not match the balance computed from your Money file. The rows marked below show the difference.-XX]",
     "someHoldingsDiffer": "[XX-Every balance reconciles, but {count, plural, one {# holding does} other {# holdings do}} not match the shares recorded in your Money file. The rows marked below show the difference.-XX]",
-    "someHoldingsNotVerified": "[XX-Every balance reconciles, but {count, plural, one {# holding} other {# holdings}} could not be verified. Compare the rows marked below with Money.-XX]",
+    "rowsNotImported": "[XX-{count, plural, one {# transaction in the file was} other {# transactions in the file were}} not imported, so this import is not complete. The notes below say which.-XX]",
     "counts": {
       "accounts": "[XX-Accounts-XX]",
       "transactions": "[XX-Transactions-XX]",
@@ -561,9 +561,9 @@
     },
     "existingDataRemoved": "[XX-Your existing data was removed before this import, as requested.-XX]",
     "verificationHeading": "[XX-Balance verification-XX]",
+    "verificationExplainer": "[XX-The file figure is the balance of each account's own register in Money, added up separately from the rows Monize imported.-XX]",
     "holdingsHeading": "[XX-Holdings verification-XX]",
-    "holdingsExplainer": "[XX-Shares Monize now holds, against the open tax lots your Money file records. Money reconciles against those lots itself, so they are the number to trust.-XX]",
-    "holdingsNotVerifiedNote": "[XX-A holding marked Not verified has no tax lots in your Money file, and the import could not read the shares of at least one of its transactions. Compare its share count with Money, then add or correct the transactions listed in the notes below.-XX]",
+    "holdingsExplainer": "[XX-Shares Monize now holds, against the open tax lots your Money file records. Money reconciles against those lots itself, so they are the number to trust. A security Money keeps no lots for, such as a CD or a money market fund, is compared with the trades in the file instead.-XX]",
     "table": {
       "account": "[XX-Account-XX]",
       "security": "[XX-Security-XX]",
@@ -574,8 +574,7 @@
       "importedShares": "[XX-Shares in Monize-XX]",
       "delta": "[XX-Difference-XX]",
       "check": "[XX-Check-XX]",
-      "notVerified": "[XX-Not verified-XX]",
-      "unknown": "[XX-Unknown-XX]"
+      "unreadTrades": "[XX-Unknown: {count, plural, one {# trade} other {# trades}} could not be read-XX]"
     },
     "warningsHeading": "[XX-Notes about this import-XX]",
     "downloadReport": "[XX-Download report-XX]",
@@ -598,6 +597,7 @@
     "orphanedSplit": "[XX-{count, plural, one {# split leg} other {# split legs}} had no parent transaction and were skipped.-XX]",
     "splitSumMismatch": "[XX-{count, plural, one {# split} other {# splits}} had legs that do not add up to the transaction total; Money's own totals were kept.-XX]",
     "transferAcrossExcludedAccount": "[XX-{count, plural, one {# transfer} other {# transfers}} pointed at an account you left out and were imported as ordinary transactions.-XX]",
+    "tradeCashAcrossExcludedAccount": "[XX-{count, plural, one {# investment transaction} other {# investment transactions}} moved cash through an account you left out. The cash was put in the investment account's own cash instead, so that balance differs from Money. Import the other account too to avoid this.-XX]",
     "balanceMismatch": "[XX-{count, plural, one {# account} other {# accounts}} ended with a balance that differs from the Money file.-XX]",
     "duplicateSecuritySymbol": "[XX-{count, plural, one {# security shares} other {# securities share}} a symbol with another; the later ones were renamed so they stay separate.-XX]",
     "generatedSecuritySymbol": "[XX-{count, plural, one {# security has} other {# securities have}} no symbol in Money, so a placeholder was generated and price updates left off.-XX]",
@@ -607,7 +607,6 @@
     "investmentAccountMismatch": "[XX-{count, plural, one {# investment transaction} other {# investment transactions}} sat in an account that is not an investment account and were skipped.-XX]",
     "securitySplitNotApplied": "[XX-{count, plural, one {# stock split in the file goes to its security's split history and does not change share counts, because Money does not apply it either} other {# stock splits in the file go to their securities' split history and do not change share counts, because Money does not apply them either}}. Check the holdings against your statements.-XX]",
     "holdingsMismatch": "[XX-{count, plural, one {# holding does} other {# holdings do}} not match the shares your Money file records.-XX]",
-    "holdingsNotVerified": "[XX-{count, plural, one {# holding} other {# holdings}} could not be verified: your Money file keeps no tax lots to compare with, and the shares of at least one transaction could not be read.-XX]",
     "billTemplateMissing": "[XX-{count, plural, one {# scheduled bill} other {# scheduled bills}} had no template transaction in the file and were skipped.-XX]",
     "unusableBill": "[XX-{count, plural, one {# scheduled bill} other {# scheduled bills}} had no account, no usable date or an unrecognized recurrence, and were skipped.-XX]",
     "billFrequencyApproximated": "[XX-{count, plural, one {# scheduled bill uses} other {# scheduled bills use}} a repeat interval Monize cannot express exactly, so the closest shorter one was used.-XX]",
@@ -616,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "[XX-{count, plural, one {# trade of a security quoted in another currency was} other {# trades of a security quoted in another currency were}} stored in the account's currency, because neither the file nor the exchange-rate provider had a rate for that currency pair near the trade date. Add the exchange rate, then correct the price of each trade.-XX]",
     "crossCurrencyTradeMarketRate": "[XX-{count, plural, one {# trade of a security quoted in another currency was} other {# trades of a security quoted in another currency were}} converted at the market exchange rate for the trade date, because the file has no rate near that date. Check the price of each trade against your records.-XX]",
     "investmentCategoryNotHeld": "[XX-{count, plural, one {# investment transaction has} other {# investment transactions have}} a category in Money that the transaction cannot hold, so it was left off: only a distribution takes a category, and only an Income category. The amounts were imported unchanged.-XX]",
+    "defaultGainCategoryNotHeld": "[XX-{count, plural, one {# sale or other closing trade is} other {# sales and other closing trades are}} under Capital Gains in Money, a category Money assigns by itself. Monize works out the gain from the cost instead, so there is nothing to correct. The amounts were imported unchanged.-XX]",
     "chargesExceedGross": "[XX-{count, plural, one {# distribution has} other {# distributions have}} no amount in Money and fees and taxes above its shares times its price, so {count, plural, one {it was} other {they were}} skipped: a deposit cannot be negative.-XX]",
     "categoryMarkDropped": "[XX-{count, plural, one {# category has} other {# categories have}} a Mark as in Money that does not fit the category's type in Monize, so {count, plural, one {it was} other {they were}} imported without one.-XX]",
     "unknownCategoryGroup": "[XX-{count, plural, one {# category is} other {# categories are}} in a Money category group Monize does not recognize, so {count, plural, one {it was} other {they were}} imported without a group.-XX]",
@@ -634,6 +634,7 @@
     "hideTransactions": "[XX-Hide transactions-XX]",
     "reviewInMoney": "[XX-Open these in Microsoft Money to check or correct them, then export and import again.-XX]",
     "reviewInMoneyTruncated": "[XX-Showing the first {shown} of {total}. Open these in Microsoft Money to check or correct them, then export and import again.-XX]",
+    "shownOfTotal": "[XX-Showing the first {shown} of {total}.-XX]",
     "reference": "[XX-Ref {reference}-XX]",
     "noValue": "[XX-Not set-XX]",
     "table": {
@@ -642,7 +643,8 @@
       "payee": "[XX-Payee-XX]",
       "amount": "[XX-Amount-XX]",
       "problem": "[XX-Problem-XX]"
-    }
+    },
+    "mappedBalanceDiffers": "[XX-{count, plural, one {# account would end} other {# accounts would end}} with a balance that differs from the one computed from the file. Do not import until this is explained.-XX]"
   },
   "mnyErrors": {
     "mnyImportFailed": "[XX-Something went wrong while importing. Nothing was saved -- you can try again.-XX]",

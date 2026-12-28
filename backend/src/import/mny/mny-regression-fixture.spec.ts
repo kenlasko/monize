@@ -6,7 +6,6 @@ import {
   readMoneyRegister,
 } from "./__fixtures__/money-report-exports";
 import { MnyParserService } from "./mny-parser.service";
-import * as actions from "./model/mny-actions";
 import * as tables from "./tables/read-mny-tables";
 
 /**
@@ -113,6 +112,8 @@ describe("the Money Plus regression file against Money's own reports", () => {
     )?.key as string;
   const importedBalance = (account: string) =>
     parsed.expectedBalances.get(accountKey(account));
+  const registerBalance = (account: string) =>
+    parsed.fileBalances?.get(accountKey(account));
 
   it("reads every dated row of both reports", () => {
     expect([register.length, reported.length]).toEqual([108, 133]);
@@ -129,10 +130,11 @@ describe("the Money Plus regression file against Money's own reports", () => {
     [usd1, 42262.78],
     ["TESTE Invest USD 2 (Cash)", 30004],
   ])("ends %s at Money's %d", (account, total) => {
-    expect([moneyTotal(account), importedBalance(account)]).toEqual([
-      total,
-      total,
-    ]);
+    expect([
+      moneyTotal(account),
+      registerBalance(account),
+      importedBalance(account),
+    ]).toEqual([total, total, total]);
   });
 
   it("imports every investment row as Money's activity and quantity", () => {
@@ -166,6 +168,27 @@ describe("the Money Plus regression file against Money's own reports", () => {
       account,
       amount: paid,
     });
+  });
+
+  // Four shorts are open in Money's lots, on the sell side. TSTO* has no lot at
+  // all, so it is held against Money's trade rows (issues #3351, #3350).
+  it("agrees with Money's open lots on every holding, short ones included", () => {
+    expect(
+      parsed.holdingChecks
+        .filter((check) => (check.lotQuantity ?? 0) < 0)
+        .map((check) => [check.symbol, check.lotQuantity]),
+    ).toEqual([
+      ["TSTA*", -110.83],
+      ["TSTB*-2", -208.84],
+      ["TSTF*", -142.51],
+      ["TSTI*", -125.68],
+      ["TSTO*", -165.28],
+    ]);
+    expect(parsed.holdingChecks).toHaveLength(17);
+    expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual([]);
+    expect(
+      parsed.warnings.filter(({ code }) => code === "holdingsMismatch"),
+    ).toEqual([]);
   });
 
   it("knows every activity code in the file", () => {
@@ -204,24 +227,38 @@ describe("the Money Plus regression file against Money's own reports", () => {
     expect(check).toMatchObject({ replayQuantity: shares, matches: true });
   });
 
-  // Money's four uncovered shorts are lots with a sale and no purchase, and
-  // TST_OTHER_BRL_SHORT has no lot at all.
-  it("agrees with Money's lots on every holding, the shorts included", () => {
-    expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual([]);
-    expect(
-      parsed.holdingChecks
-        .filter((check) => check.replayQuantity < 0)
-        .map((check) => [
-          securities.get(check.securityHandle)?.name,
-          check.lotQuantity,
-        ])
-        .sort(),
-    ).toEqual([
-      ["TST_ACAO_USD_SHORT", -110.83],
-      ["TST_BOND_USD_SHORT", -208.84],
-      ["TST_FUNDO_USD_SHORT", -142.51],
-      ["TST_INDEX_USD_SHORT", -125.68],
-      ["TST_OTHER_BRL_SHORT", -165.28],
+  // OTH-18 imported for its cash only: the row is there, its 2.77 shares are
+  // not, and Money keeps no lots for this security to say so.
+  it("does not match a holding whose reinvestment has no TRN_INV row", () => {
+    const readTables = tables.readMnyTables;
+    const spy = jest
+      .spyOn(tables, "readMnyTables")
+      .mockImplementation((...args) => {
+        const read = readTables(...args);
+        return {
+          ...read,
+          investments: {
+            ...read.investments,
+            investmentDetails: read.investments.investmentDetails.filter(
+              (detail) => detail.transaction !== 75,
+            ),
+          },
+        };
+      });
+    const short = new MnyParserService().parse({
+      buffer: readMnyFixture("sampleMoneyPlusRegression"),
+      userDefaultCurrency: "CAD",
+      asOf: "2099-12-31",
+    });
+    spy.mockRestore();
+
+    expect(short.holdingChecks.filter((check) => !check.matches)).toEqual([
+      expect.objectContaining({
+        securityHandle: 15,
+        lotQuantity: null,
+        replayQuantity: 1062.28,
+        unreadRows: 1,
+      }),
     ]);
   });
 
@@ -253,68 +290,66 @@ describe("the Money Plus regression file against Money's own reports", () => {
     });
   });
 
-  // The state issue #3349 was reported in. Money keeps no lot for the Other
-  // security, so its missing shares showed as a match.
-  it("vouches for no holding a skipped reinvestment left short", () => {
-    const known = actions.mapInvestmentAction;
-    const spy = jest
-      .spyOn(actions, "mapInvestmentAction")
-      .mockImplementation((act, codes) =>
-        act === actions.MNY_ACTION.REINVEST_MT_CAPITAL_GAINS
+  // Issue #3353: Money files every closing trade under Capital Gains itself,
+  // and a CD's redemption under the interest it paid.
+  describe("the category Money gives a closing trade", () => {
+    const memosUnder = (category: string) =>
+      reported
+        .filter(
+          (row) =>
+            row.category === category &&
+            // The stock legs and option closes of the two exercises, which
+            // Money pays through no cash row, are not trades of their own.
+            !row.memo.startsWith("Transaction from exercise") &&
+            /^(Sell|Cover|Redeem|Buy to Close)/.test(row.activity),
+        )
+        .map((row) => row.memo)
+        .sort();
+    const warned = (code: string) =>
+      parsed.investments.warnings
+        .filter((warning) => warning.code === code)
+        .map((warning) => warning.row?.memo)
+        .sort();
+
+    it("notes Capital Gains as Money's default on all 16, and warns of none", () => {
+      const gains = memosUnder("Investment Income : Capital Gains");
+
+      expect(gains).toHaveLength(16);
+      expect(warned("defaultGainCategoryNotHeld")).toEqual(gains);
+      expect(warned("investmentCategoryNotHeld")).toEqual([]);
+    });
+
+    it("keeps Interest on the interest of both CD redemptions, and only there", () => {
+      const nameOf = (handle: number | null) =>
+        handle === null
           ? null
-          : known(act, codes),
-      );
-    const short = new MnyParserService().parse({
-      buffer: readMnyFixture("sampleMoneyPlusRegression"),
-      userDefaultCurrency: "CAD",
-      asOf: "2099-12-31",
+          : (parsed.categories.categories.find((c) => c.handle === handle)
+              ?.fullName ?? "not imported");
+      const redemptions = parsed.investments.transactions
+        .filter(
+          (trade) =>
+            trade.linkedInvestmentId !== null &&
+            ["REDEEM", "INTEREST"].includes(trade.action),
+        )
+        .map((trade) => [
+          trade.description,
+          trade.action,
+          nameOf(trade.incomeCategoryHandle),
+        ])
+        .sort();
+
+      expect(memosUnder("Investment Income : Interest")).toEqual([
+        "CD-08",
+        "CD-09",
+      ]);
+      expect(redemptions).toEqual([
+        ["BND-02", "INTEREST", null],
+        ["BND-02", "REDEEM", null],
+        ["CD-08", "INTEREST", "Investment Income:Interest"],
+        ["CD-08", "REDEEM", null],
+        ["CD-09", "INTEREST", "Investment Income:Interest"],
+        ["CD-09", "REDEEM", null],
+      ]);
     });
-    spy.mockRestore();
-
-    expect(
-      short.holdingChecks
-        .filter((check) => !check.matches)
-        .map((check) => [
-          securities.get(check.securityHandle)?.name,
-          check.lotQuantity,
-          check.replayQuantity,
-        ]),
-    ).toEqual([
-      ["TST_FUNDO_USD", 1039.12, 1036.58],
-      ["TST_OTHER_BRL", null, 1062.28],
-    ]);
-  });
-
-  // Imported for its cash only: the row is there, its 2.77 shares are not.
-  it("vouches for no holding whose reinvestment lost its TRN_INV row", () => {
-    const readTables = tables.readMnyTables;
-    const spy = jest
-      .spyOn(tables, "readMnyTables")
-      .mockImplementation((...args) => {
-        const read = readTables(...args);
-        return {
-          ...read,
-          investments: {
-            ...read.investments,
-            investmentDetails: read.investments.investmentDetails.filter(
-              (detail) => detail.transaction !== 75,
-            ),
-          },
-        };
-      });
-    const short = new MnyParserService().parse({
-      buffer: readMnyFixture("sampleMoneyPlusRegression"),
-      userDefaultCurrency: "CAD",
-      asOf: "2099-12-31",
-    });
-    spy.mockRestore();
-
-    expect(short.holdingChecks.filter((check) => !check.matches)).toEqual([
-      expect.objectContaining({
-        securityHandle: 15,
-        lotQuantity: null,
-        replayQuantity: 1062.28,
-      }),
-    ]);
   });
 });

@@ -544,7 +544,7 @@
     "allMatch": "Alle {count} Konten stimmen überein: jeder Saldo entspricht dem aus Ihrer Money-Datei berechneten Wert.",
     "someDiffer": "{count} Konten stimmen nicht mit dem aus Ihrer Money-Datei berechneten Saldo überein. Die unten markierten Zeilen zeigen die Differenz.",
     "someHoldingsDiffer": "Alle Salden stimmen überein, aber {count, plural, one {# Position stimmt} other {# Positionen stimmen}} nicht mit den in Ihrer Money-Datei erfassten Anteilen überein. Die unten markierten Zeilen zeigen die Differenz.",
-    "someHoldingsNotVerified": "Alle Salden stimmen überein, aber {count, plural, one {# Position konnte} other {# Positionen konnten}} nicht geprüft werden. Vergleichen Sie die unten markierten Zeilen mit Money.",
+    "rowsNotImported": "{count, plural, one {# Transaktion aus der Datei wurde} other {# Transaktionen aus der Datei wurden}} nicht importiert, daher ist dieser Import nicht vollständig. Die Hinweise unten nennen die Einzelheiten.",
     "counts": {
       "accounts": "Konten",
       "transactions": "Transaktionen",
@@ -561,9 +561,9 @@
     },
     "existingDataRemoved": "Ihre bestehenden Daten wurden wie gewünscht vor diesem Import entfernt.",
     "verificationHeading": "Saldenprüfung",
+    "verificationExplainer": "Der Wert aus der Datei ist der Saldo des jeweiligen Kontoregisters in Money, getrennt von den von Monize importierten Zeilen berechnet.",
     "holdingsHeading": "Bestandsprüfung",
-    "holdingsExplainer": "Anteile, die Monize jetzt hält, verglichen mit den offenen Steuerlots Ihrer Money-Datei. Money gleicht selbst gegen diese Lots ab, daher sind sie der maßgebliche Wert.",
-    "holdingsNotVerifiedNote": "Für eine Position mit dem Hinweis „Nicht geprüft“ enthält Ihre Money-Datei keine Steuerlots, und der Import konnte die Anteile mindestens einer ihrer Transaktionen nicht lesen. Vergleichen Sie die Anzahl der Anteile mit Money und ergänzen oder korrigieren Sie dann die Transaktionen aus den Hinweisen unten.",
+    "holdingsExplainer": "Anteile, die Monize jetzt hält, verglichen mit den offenen Steuerlots Ihrer Money-Datei. Money gleicht selbst gegen diese Lots ab, daher sind sie der maßgebliche Wert. Ein Wertpapier, für das Money keine Lots führt, etwa ein Festgeld oder ein Geldmarktfonds, wird stattdessen mit den Transaktionen in der Datei verglichen.",
     "table": {
       "account": "Konto",
       "security": "Wertpapier",
@@ -574,8 +574,7 @@
       "importedShares": "Anteile in Monize",
       "delta": "Differenz",
       "check": "Prüfen",
-      "notVerified": "Nicht geprüft",
-      "unknown": "Unbekannt"
+      "unreadTrades": "Unbekannt: {count, plural, one {# Transaktion} other {# Transaktionen}} nicht lesbar"
     },
     "warningsHeading": "Hinweise zu diesem Import",
     "downloadReport": "Bericht herunterladen",
@@ -598,6 +597,7 @@
     "orphanedSplit": "{count, plural, one {# Splitbuchung hatte} other {# Splitbuchungen hatten}} keine übergeordnete Transaktion und wurden übersprungen.",
     "splitSumMismatch": "Bei {count, plural, one {# Aufteilung} other {# Aufteilungen}} ergeben die Teilbeträge nicht die Gesamtsumme; die Summen von Money wurden beibehalten.",
     "transferAcrossExcludedAccount": "{count, plural, one {# Umbuchung verwies} other {# Umbuchungen verwiesen}} auf ein von Ihnen ausgeschlossenes Konto und wurden als normale Transaktionen importiert.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, one {# Investitionstransaktion bewegte} other {# Investitionstransaktionen bewegten}} Geld über ein von Ihnen ausgeschlossenes Konto. Das Geld wurde stattdessen im Bargeldbestand des Anlagekontos gebucht, daher weicht dieser Saldo von Money ab. Importieren Sie auch das andere Konto, um das zu vermeiden.",
     "balanceMismatch": "{count, plural, one {# Konto weicht} other {# Konten weichen}} im Endsaldo von der Money-Datei ab.",
     "duplicateSecuritySymbol": "{count, plural, one {# Wertpapier teilt} other {# Wertpapiere teilen}} sich ein Symbol mit einem anderen; die späteren wurden umbenannt, damit sie getrennt bleiben.",
     "generatedSecuritySymbol": "{count, plural, one {# Wertpapier hat} other {# Wertpapiere haben}} in Money kein Symbol, daher wurde ein Platzhalter erzeugt und Kursaktualisierungen deaktiviert.",
@@ -607,7 +607,6 @@
     "investmentAccountMismatch": "{count, plural, one {# Investitionstransaktion lag} other {# Investitionstransaktionen lagen}} in einem Konto, das kein Depotkonto ist, und wurden übersprungen.",
     "securitySplitNotApplied": "{count, plural, one {# Aktiensplit in der Datei kommt in den Split-Verlauf seines Wertpapiers und ändert die Stückzahlen nicht, weil Money ihn ebenfalls nicht anwendet} other {# Aktiensplits in der Datei kommen in den Split-Verlauf ihrer Wertpapiere und ändern die Stückzahlen nicht, weil Money sie ebenfalls nicht anwendet}}. Prüfen Sie die Positionen anhand Ihrer Abrechnungen.",
     "holdingsMismatch": "{count, plural, one {# Position stimmt} other {# Positionen stimmen}} nicht mit den in Ihrer Money-Datei erfassten Anteilen überein.",
-    "holdingsNotVerified": "{count, plural, one {# Position konnte} other {# Positionen konnten}} nicht geprüft werden: Ihre Money-Datei enthält keine Steuerlots zum Vergleich, und die Anteile mindestens einer Transaktion konnten nicht gelesen werden.",
     "billTemplateMissing": "{count, plural, one {# geplante Rechnung hatte} other {# geplante Rechnungen hatten}} keine Vorlagentransaktion in der Datei und wurden übersprungen.",
     "unusableBill": "{count, plural, one {# geplante Rechnung hatte} other {# geplante Rechnungen hatten}} kein Konto, kein brauchbares Datum oder eine unbekannte Wiederholung und wurden übersprungen.",
     "billFrequencyApproximated": "{count, plural, one {# geplante Rechnung verwendet} other {# geplante Rechnungen verwenden}} ein Wiederholungsintervall, das Monize nicht exakt abbilden kann; das nächstkürzere wurde verwendet.",
@@ -616,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, one {# Transaktion mit einem Wertpapier in anderer Währung wurde} other {# Transaktionen mit einem Wertpapier in anderer Währung wurden}} in der Kontowährung gespeichert, weil weder die Datei noch der Wechselkursanbieter für dieses Währungspaar um das Handelsdatum einen Wechselkurs hat. Füge den Wechselkurs hinzu und korrigiere den Preis jeder Transaktion.",
     "crossCurrencyTradeMarketRate": "{count, plural, one {# Transaktion mit einem Wertpapier in anderer Währung wurde} other {# Transaktionen mit einem Wertpapier in anderer Währung wurden}} zum Marktwechselkurs des Handelsdatums umgerechnet, weil die Datei um dieses Datum keinen Wechselkurs enthält. Prüfe den Preis jeder Transaktion anhand deiner Unterlagen.",
     "investmentCategoryNotHeld": "{count, plural, one {# Investmenttransaktion hat} other {# Investmenttransaktionen haben}} in Money eine Kategorie, die die Transaktion nicht aufnehmen kann; sie wurde weggelassen: nur eine Ausschüttung nimmt eine Kategorie auf, und nur eine Einnahmenkategorie. Die Beträge wurden unverändert importiert.",
+    "defaultGainCategoryNotHeld": "{count, plural, one {# Verkauf oder anderes schließendes Geschäft steht} other {# Verkäufe und andere schließende Geschäfte stehen}} in Money unter Kapitalgewinne, einer Kategorie, die Money selbst zuweist. Monize berechnet den Gewinn stattdessen aus den Anschaffungskosten, es ist also nichts zu korrigieren. Die Beträge wurden unverändert importiert.",
     "chargesExceedGross": "{count, plural, one {# Ausschüttung hat} other {# Ausschüttungen haben}} in Money keinen Betrag und Gebühren und Steuern über Anteilen mal Preis, daher {count, plural, one {wurde sie} other {wurden sie}} übersprungen: Eine Gutschrift kann nicht negativ sein.",
     "categoryMarkDropped": "{count, plural, one {# Kategorie hat} other {# Kategorien haben}} in Money eine Markierung, die nicht zum Kategorietyp in Monize passt, daher {count, plural, one {wurde sie} other {wurden sie}} ohne Markierung importiert.",
     "unknownCategoryGroup": "{count, plural, one {# Kategorie gehört} other {# Kategorien gehören}} zu einer Money-Kategoriegruppe, die Monize nicht erkennt, daher {count, plural, one {wurde sie} other {wurden sie}} ohne Gruppe importiert.",
@@ -634,6 +634,7 @@
     "hideTransactions": "Transaktionen ausblenden",
     "reviewInMoney": "Öffnen Sie diese in Microsoft Money, um sie zu prüfen oder zu korrigieren, und exportieren und importieren Sie danach erneut.",
     "reviewInMoneyTruncated": "Es werden die ersten {shown} von {total} angezeigt. Öffnen Sie diese in Microsoft Money, um sie zu prüfen oder zu korrigieren, und exportieren und importieren Sie danach erneut.",
+    "shownOfTotal": "Es werden die ersten {shown} von {total} angezeigt.",
     "reference": "Beleg {reference}",
     "noValue": "Nicht gesetzt",
     "table": {
@@ -642,7 +643,8 @@
       "payee": "Zahlungsempfänger",
       "amount": "Betrag",
       "problem": "Problem"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, one {# Konto würde} other {# Konten würden}} mit einem Saldo enden, der vom aus der Datei berechneten abweicht. Importieren Sie erst, wenn das geklärt ist."
   },
   "mnyErrors": {
     "mnyImportFailed": "Beim Import ist etwas schiefgegangen. Es wurde nichts gespeichert -- Sie können es erneut versuchen.",

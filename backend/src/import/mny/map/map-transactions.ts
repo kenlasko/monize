@@ -897,6 +897,10 @@ function mapOne(
  * is a perfectly usable posting that Monize writes from the trade instead, so
  * counting it as skipped would report data loss that did not happen. Its own
  * count travels as `MappedTransactions.tradeCashLegs`.
+ *
+ * Nor does an orphaned transfer side count, though it is named: Money does not
+ * show the row either, so leaving it out makes no import incomplete, and the
+ * verification report would never be green for a file holding one.
  */
 function reportUnusable(
   rows: readonly MnyTransaction[],
@@ -910,19 +914,32 @@ function reportUnusable(
     const handle = row.handle;
     if (
       handle === null ||
-      indexes.parentOfChild.has(handle) ||
       indexes.billTemplates.has(handle) ||
       isRecurrenceTemplate(row.frequency) ||
       isLoanPaymentTemplate(row.flags) ||
-      isUnpostedRow(row.flags) ||
-      row.security !== null
+      isUnpostedRow(row.flags)
     ) {
+      continue;
+    }
+
+    const parent = indexes.parentOfChild.get(handle);
+    if (parent !== undefined) {
+      // A leg travels with its parent. One whose parent is not in the file is
+      // in no register figure either, so this count is all that shows it;
+      // `buildIndexes` named it. An account left out is the user's choice.
+      const leftOut =
+        row.account !== null && !input.accountKeyByHandle.has(row.account);
+      if (!indexes.byHandle.has(parent) && !leftOut) {
+        skipped += 1;
+      }
+      continue;
+    }
+    if (row.security !== null) {
       continue;
     }
 
     if (indexes.transfers.orphanedHandles.has(handle)) {
       // A dangling TRN_XFER reference: Money's own phantom row.
-      skipped += 1;
       warnings.push({
         code: "orphanedTransferSide",
         subject: `htrn=${handle}`,

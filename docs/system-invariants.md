@@ -63,6 +63,7 @@ implied.
 | INV-IMPORT-005 | A KMyMoney transaction is written at most once per sync file | partial |
 | INV-IMPORT-006 | A KMyMoney sync never overwrites a Monize change | partial |
 | INV-IMPORT-007 | An import never invents a tax meaning it cannot resolve | enforced |
+| INV-IMPORT-008 | An MNY or KMY import is verified against the file's own figures, never its own mapped rows | partial |
 | INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
@@ -636,6 +637,45 @@ Status              enforced
 ```
 
 Plan: CT-8.
+
+### INV-IMPORT-008 -- an import is verified against the file's own figures, never its own mapped rows
+
+```text
+Statement           The figure a verification report calls the file's is computed
+                    from the file's own rows. A row the mapper skips or misreads
+                    is missing from one side only, so the report differs. A share
+                    count the file's rows cannot settle is null, never a match.
+Source of truth     MNY: ACCT.amtOpen, TRN, TRN_SPLIT, TRN_XFER, LOT and TRN_INV.
+                    KMY: the raw splits.
+Enforcement         MNY: moneyRegisterBalances, openLotPositions and
+                    moneyTradePositions (backend/src/import/mny/map/money-file-figures.ts)
+                    give MnyParsedFile.fileBalances and holdingChecks; the total of
+                    the mapped rows travels apart, as mappedBalance. KMY:
+                    computeFileExpectations (backend/src/import/kmy/map/kmy-file-expectations.ts).
+                    An import guard on each file refuses a mapper.
+Concurrency scope   per import job
+Retry semantics     Pure functions of the file and the cut-off day.
+Crash semantics     None: nothing is written.
+Failure response    Never a refusal. The preview warns with mappedBalanceDiffers,
+                    the report marks the line, and rows left out of a Money import
+                    keep the report from reading as an all-clear. An orphaned transfer
+                    side is not one of those rows: Money does not show it either. A
+                    difference caused by leaving out the account that paid for a trade
+                    is named by tradeCashAcrossExcludedAccount.
+Required tests      backend/src/import/mny/mny-verification-independence.spec.ts makes
+                    act 8 and act 28 unknown again on the regression file and
+                    requires the two differences of issue #3350, and requires every
+                    committed Money file to agree, on shares also when its lots
+                    are ignored and only its trade rows are read. Guards:
+                    money-file-figures.guard.spec.ts, kmy-file-expectations.guard.spec.ts.
+Status              partial
+```
+
+Partial, for a Money file: which rows Money posts (`mny-model.ts`) and, for a
+security with no tax lots, which way an `act` code moves shares (`mny-actions.ts`)
+are read through the same tables by both sides, so a wrong entry there still agrees
+with itself. A split leg whose parent row is missing from the file is in neither
+figure; it is counted as not imported instead.
 
 ## Bank sync
 
@@ -12112,7 +12152,10 @@ Statement           A categorized charge line and a categorized distribution
                     category they store. An uncategorized charge or
                     distribution counts in none and is not an Uncategorized
                     bucket. A VOID row emits no posting. A posting is
-                    converted at its row's own rate (INV-FX-002).
+                    converted at its row's own rate (INV-FX-002). The
+                    accrued interest of a redemption posts as the
+                    redemption: in its cash row's account, at its rate and
+                    under its id.
 Source of truth     investment_transaction_charges.category_id and
                     investment_transactions.income_category_id for what
                     counts; investment_transactions.transaction_id and
@@ -12157,7 +12200,8 @@ Failure response    -- a report answers; a posting whose rate is unusable
                     makes its figure incomplete, with the repair named.
 Required tests      Present: backend/test/integration/investment-category
                     -postings.integration.spec.ts (the sign, the row's own
-                    rate, VOID, a reinvestment's currency, the 11.4 move, and
+                    rate, VOID, a reinvestment's currency, the 11.4 move, a
+                    redemption's accrued interest at the redemption's rate, and
                     one fixture answering the same category totals from ten
                     consumers with a categorized imported cash row counting
                     in none and a budget's excluded account honoured);

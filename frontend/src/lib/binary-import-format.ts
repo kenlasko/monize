@@ -52,6 +52,10 @@ export interface BinaryImportCopy {
   readonly reviewAsOf?: string;
   /** KMyMoney only: the report line saying the day the verification is cut off at. */
   readonly completeAsOf?: string;
+  /** Money only: what the balance table's file figure is, and is not. */
+  readonly completeVerificationExplainer?: string;
+  /** Money only: the banner line for rows of the file the import left out. */
+  readonly completeRowsNotImported?: string;
   readonly completePayeeAliases?: string;
   readonly completePayeeDefaultCategories?: string;
 }
@@ -156,6 +160,14 @@ export const KMY_WARNING_CODES: readonly string[] = [
 ];
 
 /**
+ * The codes that explain what the file holds and leave nothing to correct in
+ * it, so the list of their rows does not send the reader back to the source.
+ */
+export const INFORMATIONAL_WARNING_CODES: ReadonlySet<string> = new Set([
+  'defaultGainCategoryNotHeld',
+]);
+
+/**
  * The error codes the KMyMoney import reports with a sentence of its own in
  * `import.kmyErrors`: the backend's `KmyErrorCode` plus the staged-file one.
  */
@@ -206,6 +218,8 @@ export const MNY_FORMAT: BinaryImportFormat = {
     reviewInSource: 'mnyWarnings.reviewInMoney',
     reviewInSourceTruncated: 'mnyWarnings.reviewInMoneyTruncated',
     singleFileOnly: 'toasts.mnySingleFileOnly',
+    completeVerificationExplainer: 'mnyComplete.verificationExplainer',
+    completeRowsNotImported: 'mnyComplete.rowsNotImported',
   },
   uploadFallbackErrorCode: 'mnyUnreadableDatabase',
   warningKey: (code) => `mnyWarnings.${code}`,

@@ -8,11 +8,8 @@ import {
   MappedSecurities,
 } from "../model/mny-import-model";
 import { mapSecurities } from "./map-securities";
-import {
-  crossCheckHoldings,
-  positionKey,
-  replayPositions,
-} from "./check-holdings";
+import { crossCheckHoldings, replayPositions } from "./check-holdings";
+import { MoneyShareCount } from "./money-file-figures";
 
 function accountsFixture(): MappedAccounts {
   const accounts = [
@@ -158,17 +155,60 @@ describe("replayPositions", () => {
 });
 
 describe("crossCheckHoldings", () => {
-  const base = { accounts: accountsFixture(), securities };
+  const base = {
+    accounts: accountsFixture(),
+    securities,
+    tradePositions: new Map<string, MoneyShareCount>(),
+  };
 
-  it("returns nothing when the file has no LOT table", () => {
-    const result = crossCheckHoldings({
-      ...base,
-      transactions: [tx(InvestmentAction.BUY, 10)],
-      lots: [],
+  it("returns nothing when neither side holds a position", () => {
+    const result = crossCheckHoldings({ ...base, transactions: [], lots: [] });
+
+    expect(result).toEqual({ checks: [], warnings: [] });
+  });
+
+  // A portfolio of only CDs, money-market funds or "Other" securities.
+  describe("a file with no LOT rows at all", () => {
+    const check = (trades: MoneyShareCount) =>
+      crossCheckHoldings({
+        ...base,
+        transactions: [tx(InvestmentAction.BUY, 10)],
+        lots: [],
+        tradePositions: new Map([["acct-10|1", trades]]),
+      });
+
+    it("agrees with Money's trade rows", () => {
+      const result = check({ quantity: 10, unreadRows: 0 });
+
+      expect(result.checks).toEqual([
+        expect.objectContaining({ lotQuantity: 10, delta: 0, matches: true }),
+      ]);
+      expect(result.warnings).toEqual([]);
     });
 
-    expect(result.checks).toEqual([]);
-    expect(result.warnings).toEqual([]);
+    it("differs when the import skipped a reinvestment", () => {
+      const result = check({ quantity: 12.77, unreadRows: 0 });
+
+      expect(result.checks).toEqual([
+        expect.objectContaining({ delta: -2.77, matches: false }),
+      ]);
+      expect(result.warnings).toEqual([
+        {
+          code: "holdingsMismatch",
+          subject: "Brokerage - Investments: VOO",
+          detail: "replay 10 vs file 12.77",
+        },
+      ]);
+    });
+
+    it("is unknown when a reinvestment could not be read", () => {
+      const result = check({ quantity: null, unreadRows: 1 });
+
+      expect(result.checks).toEqual([
+        expect.objectContaining({ lotQuantity: null, matches: false }),
+      ]);
+      expect(result.warnings).toHaveLength(1);
+    });
   });
 
   it("passes when open lots and the replay agree", () => {
@@ -225,7 +265,7 @@ describe("crossCheckHoldings", () => {
       {
         code: "holdingsMismatch",
         subject: "Brokerage - Investments: VOO",
-        detail: "replay 10 vs lots 4",
+        detail: "replay 10 vs file 4",
       },
     ]);
   });
@@ -240,70 +280,6 @@ describe("crossCheckHoldings", () => {
     expect(result.checks[0]).toMatchObject({
       lotQuantity: 12,
       replayQuantity: 0,
-      matches: false,
-    });
-  });
-
-  // Money writes an uncovered short as a lot with a sale and no purchase
-  // (issue #3349; sample-moneyplus-regression.mny has four).
-  it("reads a lot with a sale and no purchase as shares held short", () => {
-    const result = crossCheckHoldings({
-      ...base,
-      transactions: [
-        tx(InvestmentAction.SHORT_SELL, 116),
-        tx(InvestmentAction.BUY_TO_COVER, 5.17),
-      ],
-      lots: [
-        mnyLot({
-          handle: 1,
-          account: 10,
-          security: 1,
-          quantity: 110.83,
-          buyTransaction: null,
-          sellTransaction: 227,
-        }),
-        // The covered part names both rows, so it is closed.
-        mnyLot({
-          handle: 2,
-          account: 10,
-          security: 1,
-          quantity: 5.17,
-          buyTransaction: 229,
-          sellTransaction: 227,
-        }),
-      ],
-    });
-
-    expect(result.checks).toEqual([
-      expect.objectContaining({
-        lotQuantity: -110.83,
-        replayQuantity: -110.83,
-        delta: 0,
-        matches: true,
-      }),
-    ]);
-    expect(result.warnings).toEqual([]);
-  });
-
-  it("still flags a short whose lot disagrees with the replay", () => {
-    const result = crossCheckHoldings({
-      ...base,
-      transactions: [tx(InvestmentAction.SHORT_SELL, 10)],
-      lots: [
-        mnyLot({
-          account: 10,
-          security: 1,
-          quantity: 12,
-          buyTransaction: null,
-          sellTransaction: 5,
-        }),
-      ],
-    });
-
-    expect(result.checks[0]).toMatchObject({
-      lotQuantity: -12,
-      replayQuantity: -10,
-      delta: 2,
       matches: false,
     });
   });
@@ -347,98 +323,86 @@ describe("crossCheckHoldings", () => {
     expect(result.checks[0].matches).toBe(true);
   });
 
-  // Money keeps no `LOT` row for a CD, savings bond or money-market fund, so its
-  // open-lot reading is a spurious zero. The report must reconcile it against
-  // the transaction replay -- Money's own data -- rather than flag a difference
-  // the correct import never introduced.
-  it("reconciles a lot-less security against its replay, not a zero", () => {
-    const result = crossCheckHoldings({
-      accounts: accountsFixture(),
-      securities: securitiesWithCd,
-      transactions: [
-        tx(InvestmentAction.BUY, 10),
-        tx(InvestmentAction.BUY, 5, { securityHandle: 2 }),
-      ],
-      // A LOT row for the fund only; the CD has none.
-      lots: [mnyLot({ account: 10, security: 1, quantity: 10 })],
-    });
-
-    const cd = result.checks.find((check) => check.symbol === "CD-5PCT");
-    expect(cd).toMatchObject({
-      lotQuantity: 5,
-      replayQuantity: 5,
-      delta: 0,
-      matches: true,
-    });
-    expect(result.warnings).toEqual([]);
-  });
-
-  // The replay cannot vouch for itself once it lacks the shares of a row: the
-  // reinvestment of issue #3349 left 2.77 shares out and still "matched".
-  describe("with a row whose shares were not read", () => {
-    const check = (lots: Parameters<typeof mnyLot>[0][]) =>
+  describe("a security Money keeps no lots for", () => {
+    const check = (
+      trades: MoneyShareCount | undefined,
+      mapped: MappedInvestmentTransaction[],
+    ) =>
       crossCheckHoldings({
         accounts: accountsFixture(),
         securities: securitiesWithCd,
-        transactions: [
-          tx(InvestmentAction.BUY, 10),
-          tx(InvestmentAction.BUY, 5, { securityHandle: 2 }),
-        ],
-        lots: lots.map((lot) => mnyLot({ account: 10, ...lot })),
-        positionsMissingShares: new Set([positionKey("acct-10", 2)]),
+        transactions: [tx(InvestmentAction.BUY, 10), ...mapped],
+        // A LOT row for the fund only; the CD has none.
+        lots: [mnyLot({ account: 10, security: 1, quantity: 10 })],
+        tradePositions: new Map(
+          trades === undefined ? [] : [["acct-10|2", trades]],
+        ),
       });
+    const cdOf = (result: ReturnType<typeof check>) =>
+      result.checks.find((line) => line.symbol === "CD-5PCT");
+    const bought = tx(InvestmentAction.BUY, 5, { securityHandle: 2 });
 
-    it("has no reading for a security the file keeps no lot for", () => {
-      const result = check([{ security: 1, quantity: 10 }]);
+    it("is checked against Money's trade rows, not a zero", () => {
+      const result = check({ quantity: 5, unreadRows: 0 }, [bought]);
 
-      expect(result.checks).toContainEqual({
+      expect(cdOf(result)).toEqual({
         accountKey: "acct-10",
         securityHandle: 2,
         symbol: "CD-5PCT",
-        lotQuantity: null,
+        lotQuantity: 5,
         replayQuantity: 5,
-        delta: null,
+        delta: 0,
+        matches: true,
+      });
+      expect(result.warnings).toEqual([]);
+    });
+
+    // Issue #3350: this compared the replay with itself and matched.
+    it("differs when the import missed one of those rows", () => {
+      const result = check({ quantity: 7.77, unreadRows: 0 }, [bought]);
+
+      expect(cdOf(result)).toMatchObject({
+        lotQuantity: 7.77,
+        replayQuantity: 5,
+        delta: -2.77,
         matches: false,
       });
       expect(result.warnings).toEqual([
         {
-          code: "holdingsNotVerified",
+          code: "holdingsMismatch",
           subject: "Brokerage - Investments: CD-5PCT",
-          detail: "replay 5",
+          detail: "replay 5 vs file 7.77",
         },
       ]);
     });
 
-    it("still compares with the lots where there are some", () => {
-      const result = check([
-        { security: 1, quantity: 10 },
-        { security: 2, quantity: 7.77 },
-      ]);
-
-      expect(
-        result.checks.find((line) => line.symbol === "CD-5PCT"),
-      ).toMatchObject({ lotQuantity: 7.77, delta: -2.77, matches: false });
-      expect(result.warnings.map(({ code }) => code)).toEqual([
-        "holdingsMismatch",
-      ]);
+    it("is listed when the import missed the whole position", () => {
+      expect(cdOf(check({ quantity: 5, unreadRows: 0 }, []))).toMatchObject({
+        lotQuantity: 5,
+        replayQuantity: 0,
+        matches: false,
+      });
     });
 
-    it("lists a holding no imported row moved shares in", () => {
-      const result = crossCheckHoldings({
-        accounts: accountsFixture(),
-        securities: securitiesWithCd,
-        transactions: [tx(InvestmentAction.BUY, 10)],
-        lots: [mnyLot({ account: 10, security: 1, quantity: 10 })],
-        positionsMissingShares: new Set([positionKey("acct-10", 2)]),
+    it("differs when the import wrote shares the file has no row for", () => {
+      expect(cdOf(check(undefined, [bought]))).toMatchObject({
+        lotQuantity: 0,
+        replayQuantity: 5,
+        matches: false,
       });
+    });
 
-      expect(result.checks).toContainEqual(
-        expect.objectContaining({
-          symbol: "CD-5PCT",
-          lotQuantity: null,
-          replayQuantity: 0,
-        }),
-      );
+    it("is unknown, never a match, when a row of it could not be read", () => {
+      const result = check({ quantity: null, unreadRows: 1 }, [bought]);
+
+      expect(cdOf(result)).toMatchObject({
+        lotQuantity: null,
+        replayQuantity: 5,
+        delta: null,
+        matches: false,
+        unreadRows: 1,
+      });
+      expect(result.warnings[0].detail).toBe("replay 5, 1 rows not read");
     });
   });
 
@@ -446,7 +410,7 @@ describe("crossCheckHoldings", () => {
   // still a real mismatch: the lot-less fallback must not swallow it.
   it("still flags a security whose open lot disagrees with the replay", () => {
     const result = crossCheckHoldings({
-      accounts: accountsFixture(),
+      ...base,
       securities: securitiesWithCd,
       transactions: [
         tx(InvestmentAction.BUY, 10),
@@ -467,7 +431,66 @@ describe("crossCheckHoldings", () => {
     expect(result.warnings).toContainEqual({
       code: "holdingsMismatch",
       subject: "Brokerage - Investments: CD-5PCT",
-      detail: "replay 5 vs lots 4",
+      detail: "replay 5 vs file 4",
     });
+  });
+
+  it("passes a partly covered short the lots agree on", () => {
+    const result = crossCheckHoldings({
+      ...base,
+      transactions: [
+        tx(InvestmentAction.SHORT_SELL, 116),
+        tx(InvestmentAction.BUY_TO_COVER, 5.17),
+      ],
+      lots: [
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 110.83,
+          sellTransaction: 227,
+        }),
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 5.17,
+          buyTransaction: 229,
+          sellTransaction: 227,
+        }),
+      ],
+    });
+
+    expect(result.checks).toEqual([
+      expect.objectContaining({
+        lotQuantity: -110.83,
+        replayQuantity: -110.83,
+        delta: 0,
+        matches: true,
+      }),
+    ]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  // The short reading must not swallow a cover the import dropped.
+  it("still flags a short whose open lot disagrees with the replay", () => {
+    const result = crossCheckHoldings({
+      ...base,
+      transactions: [tx(InvestmentAction.SHORT_SELL, 116)],
+      lots: [
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 110.83,
+          sellTransaction: 227,
+        }),
+      ],
+    });
+
+    expect(result.warnings).toEqual([
+      {
+        code: "holdingsMismatch",
+        subject: "Brokerage - Investments: VOO",
+        detail: "replay -116 vs file -110.83",
+      },
+    ]);
   });
 });

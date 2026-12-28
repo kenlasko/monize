@@ -544,7 +544,7 @@
     "allMatch": "Alle {count} rekeningen kloppen: elk saldo komt overeen met het saldo dat uit uw Money-bestand is berekend.",
     "someDiffer": "{count} rekeningen komen niet overeen met het saldo dat uit uw Money-bestand is berekend. De gemarkeerde regels hieronder tonen het verschil.",
     "someHoldingsDiffer": "Alle saldi kloppen, maar {count, plural, one {# positie komt} other {# posities komen}} niet overeen met de aandelen die in uw Money-bestand staan. De gemarkeerde regels hieronder tonen het verschil.",
-    "someHoldingsNotVerified": "Alle saldi kloppen, maar {count, plural, one {# positie kon} other {# posities konden}} niet worden gecontroleerd. Vergelijk de gemarkeerde regels hieronder met Money.",
+    "rowsNotImported": "{count, plural, one {# transactie uit het bestand is} other {# transacties uit het bestand zijn}} niet geïmporteerd, dus deze import is niet volledig. De opmerkingen hieronder vermelden welke.",
     "counts": {
       "accounts": "Rekeningen",
       "transactions": "Transacties",
@@ -561,9 +561,9 @@
     },
     "existingDataRemoved": "Uw bestaande gegevens zijn vóór deze import verwijderd, zoals gevraagd.",
     "verificationHeading": "Saldoverificatie",
+    "verificationExplainer": "Het bedrag uit het bestand is het saldo van het eigen register van elke rekening in Money, apart opgeteld van de regels die Monize heeft geïmporteerd.",
     "holdingsHeading": "Positiecontrole",
-    "holdingsExplainer": "De aandelen die Monize nu aanhoudt, tegenover de open fiscale lots in uw Money-bestand. Money stemt zelf af op die lots, dus dat is het getal om op te vertrouwen.",
-    "holdingsNotVerifiedNote": "Een positie met de markering 'Niet gecontroleerd' heeft geen fiscale lots in uw Money-bestand, en de import kon de aandelen van minstens één transactie ervan niet lezen. Vergelijk het aantal aandelen met Money en voeg daarna de transacties uit de opmerkingen hieronder toe of corrigeer ze.",
+    "holdingsExplainer": "De aandelen die Monize nu aanhoudt, tegenover de open fiscale lots in uw Money-bestand. Money stemt zelf af op die lots, dus dat is het getal om op te vertrouwen. Een effect waarvoor Money geen lots bijhoudt, zoals een depositocertificaat of een geldmarktfonds, wordt vergeleken met de transacties in het bestand.",
     "table": {
       "account": "Rekening",
       "security": "Waardepapier",
@@ -574,8 +574,7 @@
       "importedShares": "Aandelen in Monize",
       "delta": "Verschil",
       "check": "Nakijken",
-      "notVerified": "Niet gecontroleerd",
-      "unknown": "Onbekend"
+      "unreadTrades": "Onbekend: {count, plural, one {# transactie} other {# transacties}} niet leesbaar"
     },
     "warningsHeading": "Opmerkingen over deze import",
     "downloadReport": "Rapport downloaden",
@@ -598,6 +597,7 @@
     "orphanedSplit": "{count, plural, one {# splitsingsregel had} other {# splitsingsregels hadden}} geen bovenliggende transactie en zijn overgeslagen.",
     "splitSumMismatch": "Bij {count, plural, one {# splitsing} other {# splitsingen}} tellen de regels niet op tot het transactietotaal; de totalen van Money zijn behouden.",
     "transferAcrossExcludedAccount": "{count, plural, one {# overboeking wees} other {# overboekingen wezen}} naar een rekening die u hebt uitgesloten en zijn als gewone transacties geïmporteerd.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, one {# beleggingstransactie verplaatste} other {# beleggingstransacties verplaatsten}} geld via een rekening die u hebt uitgesloten. Het geld is in plaats daarvan in de eigen contanten van de beleggingsrekening geboekt, dus dat saldo wijkt af van Money. Importeer ook de andere rekening om dit te voorkomen.",
     "balanceMismatch": "{count, plural, one {# rekening eindigde} other {# rekeningen eindigden}} met een saldo dat afwijkt van het Money-bestand.",
     "duplicateSecuritySymbol": "{count, plural, one {# effect deelt} other {# effecten delen}} een symbool met een ander; de latere zijn hernoemd zodat ze gescheiden blijven.",
     "generatedSecuritySymbol": "{count, plural, one {# effect heeft} other {# effecten hebben}} geen symbool in Money, dus is er een tijdelijk symbool gemaakt en zijn koersupdates uit gelaten.",
@@ -607,7 +607,6 @@
     "investmentAccountMismatch": "{count, plural, one {# beleggingstransactie stond} other {# beleggingstransacties stonden}} op een rekening die geen beleggingsrekening is en zijn overgeslagen.",
     "securitySplitNotApplied": "{count, plural, one {# aandelensplitsing in het bestand komt in de splitsingsgeschiedenis van het effect en verandert de aantallen aandelen niet, omdat Money die ook niet toepast} other {# aandelensplitsingen in het bestand komen in de splitsingsgeschiedenis van hun effecten en veranderen de aantallen aandelen niet, omdat Money die ook niet toepast}}. Controleer de posities aan de hand van uw afschriften.",
     "holdingsMismatch": "{count, plural, one {# positie komt} other {# posities komen}} niet overeen met de aandelen in uw Money-bestand.",
-    "holdingsNotVerified": "{count, plural, one {# positie kon} other {# posities konden}} niet worden gecontroleerd: uw Money-bestand bevat geen fiscale lots om mee te vergelijken en de aandelen van minstens één transactie konden niet worden gelezen.",
     "billTemplateMissing": "{count, plural, one {# geplande rekening had} other {# geplande rekeningen hadden}} geen sjabloontransactie in het bestand en zijn overgeslagen.",
     "unusableBill": "{count, plural, one {# geplande rekening had} other {# geplande rekeningen hadden}} geen rekening, geen bruikbare datum of een onbekende herhaling en zijn overgeslagen.",
     "billFrequencyApproximated": "{count, plural, one {# geplande rekening gebruikt} other {# geplande rekeningen gebruiken}} een herhalingsinterval dat Monize niet exact kan weergeven, dus het dichtstbijzijnde kortere interval is gebruikt.",
@@ -616,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, one {# transactie met een effect in een andere valuta is} other {# transacties met een effect in een andere valuta zijn}} opgeslagen in de valuta van de rekening, omdat noch het bestand noch de wisselkoersaanbieder een wisselkoers voor dat valutapaar rond de transactiedatum heeft. Voeg de wisselkoers toe en corrigeer daarna de prijs van elke transactie.",
     "crossCurrencyTradeMarketRate": "{count, plural, one {# transactie met een effect in een andere valuta is} other {# transacties met een effect in een andere valuta zijn}} omgerekend tegen de marktwisselkoers van de transactiedatum, omdat het bestand rond die datum geen wisselkoers heeft. Controleer de prijs van elke transactie met je eigen administratie.",
     "investmentCategoryNotHeld": "{count, plural, one {# beleggingstransactie heeft} other {# beleggingstransacties hebben}} in Money een categorie die de transactie niet kan bevatten, dus is die weggelaten: alleen een uitkering krijgt een categorie, en alleen een inkomstencategorie. De bedragen zijn ongewijzigd geïmporteerd.",
+    "defaultGainCategoryNotHeld": "{count, plural, one {# verkoop of andere sluitende transactie staat} other {# verkopen en andere sluitende transacties staan}} in Money onder Vermogenswinst, een categorie die Money zelf toekent. Monize berekent de winst uit de kostprijs, dus er hoeft niets te worden gecorrigeerd. De bedragen zijn ongewijzigd geïmporteerd.",
     "chargesExceedGross": "{count, plural, one {# uitkering heeft} other {# uitkeringen hebben}} geen bedrag in Money en kosten en belastingen boven aantal maal koers, dus {count, plural, one {is deze} other {zijn deze}} overgeslagen: een storting kan niet negatief zijn.",
     "categoryMarkDropped": "{count, plural, one {# categorie heeft} other {# categorieën hebben}} in Money een markering die niet past bij het type categorie in Monize, dus {count, plural, one {is deze} other {zijn ze}} zonder markering geïmporteerd.",
     "unknownCategoryGroup": "{count, plural, one {# categorie zit} other {# categorieën zitten}} in een Money-categoriegroep die Monize niet herkent, dus {count, plural, one {is deze} other {zijn ze}} zonder groep geïmporteerd.",
@@ -634,6 +634,7 @@
     "hideTransactions": "Transacties verbergen",
     "reviewInMoney": "Open deze in Microsoft Money om ze te controleren of te corrigeren en exporteer en importeer daarna opnieuw.",
     "reviewInMoneyTruncated": "De eerste {shown} van {total} worden getoond. Open deze in Microsoft Money om ze te controleren of te corrigeren en exporteer en importeer daarna opnieuw.",
+    "shownOfTotal": "De eerste {shown} van {total} worden getoond.",
     "reference": "Ref. {reference}",
     "noValue": "Niet ingesteld",
     "table": {
@@ -642,7 +643,8 @@
       "payee": "Begunstigde",
       "amount": "Bedrag",
       "problem": "Probleem"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, one {# rekening zou eindigen} other {# rekeningen zouden eindigen}} met een saldo dat afwijkt van het saldo dat uit het bestand is berekend. Importeer niet voordat dit is verklaard."
   },
   "mnyErrors": {
     "mnyImportFailed": "Er is iets misgegaan tijdens de import. Er is niets opgeslagen -- u kunt het opnieuw proberen.",

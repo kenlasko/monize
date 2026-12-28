@@ -257,8 +257,8 @@ export function mnyInvestmentDetail(
 }
 
 /**
- * A `LOT` row: open long with `sellTransaction` null, open short with only
- * `buyTransaction` null, closed with both set.
+ * A `LOT` row, open and long by default. A closed lot sets both transactions;
+ * `sellTransaction` alone is an open short.
  */
 export function mnyLot(overrides: Partial<MnyLot> = {}): MnyLot {
   return {

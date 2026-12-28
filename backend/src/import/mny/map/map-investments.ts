@@ -4,12 +4,10 @@ import {
 } from "../../../securities/investment-charges.util";
 import { AccountSubType } from "../../../accounts/entities/account.entity";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
-import { TransactionStatus } from "../../../transactions/entities/transaction.entity";
 import { InvestmentChargeKind } from "../../../securities/entities/investment-transaction-charge.entity";
 import {
   baseInvestmentAction,
   OPTION_EVENT_ACTIONS,
-  SHARE_MOVING_ACTIONS,
 } from "../../../securities/investment-replay.util";
 import {
   disposalCashAmount,
@@ -49,6 +47,7 @@ import { MnyFileFormat } from "../model/mny-money99";
 import { MnyBill, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning, MnyWarningRow } from "../model/mny-warnings";
 import { MnyInvestmentData } from "../tables/read-investments";
+import { referencedTradeCategories } from "./investment-cash";
 import { cashKeyByAccountKey } from "./map-reference";
 import { transactionTagHandles } from "./map-classifications";
 import { MnyTransactionData } from "../tables/read-transactions";
@@ -57,8 +56,8 @@ import { JournalIds, moneyJournalIds, orderForReplay } from "./replay-order";
 import { employeeExerciseRows } from "./employee-exercise";
 import { rebuildOptionExercisePairs } from "./option-exercise-pairs";
 import { closeExpiredPositions } from "./option-expiries";
-import { positionKey } from "./check-holdings";
 import { mapSecuritySplits } from "./security-splits";
+import { interestLegCategories, placeTradeCategory } from "./trade-category";
 
 /**
  * `TRN` rows carrying a security, mapped onto Monize investment transactions.
@@ -176,6 +175,8 @@ interface Context {
   readonly cashLinkedHandles: ReadonlySet<number>;
   /** `TRN.htrn` of every row paired with a leg of a split (`splitPaidHandles`). */
   readonly splitPaidHandles: ReadonlySet<number>;
+  /** `TRN.htrn` -> the category of its accrued interest's own split leg. */
+  readonly interestLegCategories: ReadonlyMap<number, number | null>;
 }
 
 /**
@@ -546,23 +547,6 @@ function isPurchaseByAmount(
 }
 
 /**
- * True for a trade that moves shares and should have a `TRN_INV` row, but has
- * none, so the file does not say how many. A row whose detail records zero
- * shares is not one: that is a figure.
- */
-function losesSharesWithoutDetail(
-  row: MnyTransaction,
-  action: InvestmentAction,
-  context: Context,
-): boolean {
-  return (
-    SHARE_MOVING_ACTIONS.includes(action) &&
-    hasInvestmentDetail(row.action, context.input.transactions.actionCodes) &&
-    !context.detailByHandle.has(row.handle as number)
-  );
-}
-
-/**
  * Units of 1 for a purchase made by amount: the principal, which is the total
  * less the commission a BUY's total includes. Null when nothing is left.
  */
@@ -685,20 +669,38 @@ function mapOne(
     : null;
 
   // The row's category is its income category where the action takes one
-  // (`docs/specs/investment-charges.md` 7.4). On a row that moves cash it
-  // sat on the cash row, which holds none from now on (11.4): the row cannot
-  // hold it, and it is reported. One on a row that moves no cash (an added
-  // share) was never held anywhere, and still is not.
+  // (`docs/specs/investment-charges.md` 7.4). On a trade that moves cash it
+  // sat on the cash row, which holds none from now on (11.4): a redemption's
+  // interest category goes to its accrued interest, Money's own Capital Gains
+  // on a closing trade is noted as the default it is, and any other is
+  // reported as left off (`placeTradeCategory`). One on a row that moves no
+  // cash (an added share) was never held anywhere, and still is not.
   const takesIncomeCategory = actionTakesIncomeCategory(mappedAction);
+  const ownCategory =
+    row.category !== null && !context.input.categoryRoots.has(row.category)
+      ? row.category
+      : null;
+  const legCategory = context.interestLegCategories.get(handle) ?? null;
+  const placed = placeTradeCategory({
+    category: ownCategory,
+    action: mappedAction,
+    paysInterest: companionId !== null,
+    interestLegCategory:
+      legCategory !== null && !context.input.categoryRoots.has(legCategory)
+        ? legCategory
+        : null,
+  });
   if (
-    row.category !== null &&
-    !context.input.categoryRoots.has(row.category) &&
+    placed.leftOff !== "nothing" &&
     !takesIncomeCategory &&
     !isExpense &&
     cashAmount !== 0
   ) {
     context.warnings.push({
-      code: "investmentCategoryNotHeld",
+      code:
+        placed.leftOff === "default"
+          ? "defaultGainCategoryNotHeld"
+          : "investmentCategoryNotHeld",
       subject: `htrn=${handle}`,
       detail: mappedAction,
       row: warningRow(row, context.input),
@@ -771,8 +773,7 @@ function mapOne(
       quantity: null,
       price: converted.accruedInterest,
       commission: 0,
-      // Accrued interest takes no income category (spec section 16).
-      incomeCategoryHandle: null,
+      incomeCategoryHandle: placed.interestCategory,
       accruedInterest: 0,
       totalAmount: converted.accruedInterest,
       // The redemption's own cash row carries the interest already.
@@ -890,9 +891,10 @@ function buildContext(input: MapInvestmentsInput): Context {
     }
   }
 
+  const detailByHandle = indexDetails(input.investments);
   return {
     input,
-    detailByHandle: indexDetails(input.investments),
+    detailByHandle,
     // Shared with the transaction mapper, which routes transfers into the same
     // sleeve this puts trade cash legs in.
     cashKeyByAccountKey: cashKeyByAccountKey(input.accounts),
@@ -909,6 +911,15 @@ function buildContext(input: MapInvestmentsInput): Context {
     journalIds: moneyJournalIds(input.transactions.transactions),
     cashLinkedHandles: cashLinkedHandles(input),
     splitPaidHandles: splitPaidHandles(input),
+    interestLegCategories: interestLegCategories(
+      input.transactions,
+      new Map(
+        [...detailByHandle].map(([handle, detail]) => [
+          handle,
+          Math.abs(detail.interest),
+        ]),
+      ),
+    ),
   };
 }
 
@@ -960,38 +971,6 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   const mapped: MappedInvestmentTransaction[] = [];
   const rawByHandle = new Map<number, MnyTransaction>();
   let skipped = 0;
-  const positionsMissingShares = new Set<string>();
-  /**
-   * Notes the holding a skipped row belongs to when the row moved shares: by
-   * its `TRN_INV` quantity, as a purchase made by amount, or as a trade whose
-   * `TRN_INV` row is missing. The sign of an unknown `act` is unknown, so no
-   * figure is kept.
-   */
-  const noteSkippedShares = (row: MnyTransaction, accountKey: string) => {
-    const { format, actionCodes } = input.transactions;
-    const detail = context.detailByHandle.get(row.handle as number);
-    const quantity = detail
-      ? positiveOrNull(detail.quantity, QUANTITY_DECIMALS)
-      : null;
-    const price = detail ? positiveOrNull(detail.price, PRICE_DECIMALS) : null;
-    const action = mapInvestmentAction(row.action, actionCodes);
-    const movedShares =
-      action === null
-        ? quantity !== null
-        : (quantity !== null && SHARE_MOVING_ACTIONS.includes(action)) ||
-          losesSharesWithoutDetail(row, action, context) ||
-          isPurchaseByAmount(row, action, quantity, price, format);
-    if (
-      movedShares &&
-      row.security !== null &&
-      input.securities.byHandle.has(row.security) &&
-      context.brokerageKeys.has(accountKey) &&
-      mapTransactionStatus(row.clearedStatus, row.flags) !==
-        TransactionStatus.VOID
-    ) {
-      positionsMissingShares.add(positionKey(accountKey, row.security));
-    }
-  };
 
   for (const row of input.transactions.transactions) {
     if (
@@ -1016,7 +995,6 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
 
     if (row.date === null) {
       skipped += 1;
-      noteSkippedShares(row, accountKey);
       warnings.push({
         code: "unusableTransaction",
         subject: `htrn=${row.handle}`,
@@ -1053,7 +1031,6 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
     const action = mapInvestmentAction(row.action, codes);
     if (action === null) {
       skipped += 1;
-      noteSkippedShares(row, accountKey);
       warnings.push({
         code: "unknownInvestmentAction",
         subject: `htrn=${row.handle}`,
@@ -1121,22 +1098,6 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   const splits = mapSecuritySplits(input);
   warnings.push(...splits.warnings);
   const transactions = orderForReplay(expiries.transactions);
-  // A trade imported for its cash only: read once every pass that can still
-  // give a row its units (a purchase by amount, an expiry) has run.
-  for (const trade of transactions) {
-    const row =
-      trade.handle === null ? undefined : rawByHandle.get(trade.handle);
-    if (
-      row !== undefined &&
-      trade.quantity === null &&
-      trade.status !== TransactionStatus.VOID &&
-      losesSharesWithoutDetail(row, trade.action, context)
-    ) {
-      positionsMissingShares.add(
-        positionKey(trade.accountKey, trade.securityHandle),
-      );
-    }
-  }
 
   return {
     transactions,
@@ -1148,20 +1109,9 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
         .map((transaction) => transaction.payeeHandle)
         .filter((handle): handle is number => handle !== null),
     ),
-    // An income category, and the Expense category an other expense's
-    // charge line carries: with "referenced categories only" a category no
-    // row names is not created.
-    referencedCategories: new Set(
-      transactions
-        .flatMap((transaction) => [
-          transaction.incomeCategoryHandle,
-          ...(transaction.charges ?? []).map((line) => line.categoryHandle),
-        ])
-        .filter((handle): handle is number => handle != null),
-    ),
+    referencedCategories: referencedTradeCategories(transactions),
     transfersPaired: paired.paired,
     skipped,
-    positionsMissingShares,
     rateGaps: context.rateGaps,
     securitySplits: splits.splits,
     warnings,

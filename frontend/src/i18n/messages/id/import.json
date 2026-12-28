@@ -544,7 +544,7 @@
     "allMatch": "Semua {count} akun cocok: setiap saldo sama dengan yang dihitung dari berkas Money Anda.",
     "someDiffer": "{count} akun tidak cocok dengan saldo yang dihitung dari berkas Money Anda. Baris yang ditandai di bawah menunjukkan selisihnya.",
     "someHoldingsDiffer": "Semua saldo cocok, tetapi {count, plural, other {# kepemilikan}} tidak sesuai dengan jumlah lembar yang tercatat di berkas Money Anda. Baris yang ditandai di bawah menunjukkan selisihnya.",
-    "someHoldingsNotVerified": "Semua saldo cocok, tetapi {count, plural, other {# kepemilikan}} tidak dapat diverifikasi. Bandingkan baris yang ditandai di bawah dengan Money.",
+    "rowsNotImported": "{count, plural, other {# transaksi}} di berkas tidak diimpor, jadi impor ini belum lengkap. Catatan di bawah menyebutkan yang mana.",
     "counts": {
       "accounts": "Akun",
       "transactions": "Transaksi",
@@ -561,9 +561,9 @@
     },
     "existingDataRemoved": "Data Anda yang ada dihapus sebelum impor ini, sesuai permintaan.",
     "verificationHeading": "Verifikasi saldo",
+    "verificationExplainer": "Angka dari berkas adalah saldo register setiap akun di Money, dijumlahkan terpisah dari baris yang diimpor Monize.",
     "holdingsHeading": "Verifikasi kepemilikan",
-    "holdingsExplainer": "Lembar yang kini dipegang Monize, dibandingkan lot pajak terbuka yang dicatat berkas Money Anda. Money sendiri merekonsiliasi terhadap lot tersebut, jadi itulah angka yang dapat dipercaya.",
-    "holdingsNotVerifiedNote": "Kepemilikan bertanda “Belum terverifikasi” tidak memiliki lot pajak di berkas Money Anda, dan impor tidak dapat membaca jumlah lembar dari setidaknya satu transaksinya. Bandingkan jumlah lembarnya dengan Money, lalu tambahkan atau perbaiki transaksi yang tercantum dalam catatan di bawah.",
+    "holdingsExplainer": "Lembar yang kini dipegang Monize, dibandingkan lot pajak terbuka yang dicatat berkas Money Anda. Money sendiri merekonsiliasi terhadap lot tersebut, jadi itulah angka yang dapat dipercaya. Sekuritas yang lotnya tidak dicatat Money, seperti sertifikat deposito atau reksa dana pasar uang, dibandingkan dengan transaksi di berkas.",
     "table": {
       "account": "Akun",
       "security": "Sekuritas",
@@ -574,8 +574,7 @@
       "importedShares": "Lembar di Monize",
       "delta": "Selisih",
       "check": "Periksa",
-      "notVerified": "Belum terverifikasi",
-      "unknown": "Tidak diketahui"
+      "unreadTrades": "Tidak diketahui: {count, plural, other {# transaksi}} tidak dapat dibaca"
     },
     "warningsHeading": "Catatan tentang impor ini",
     "downloadReport": "Unduh laporan",
@@ -598,6 +597,7 @@
     "orphanedSplit": "{count, plural, other {# baris pemecahan}} tidak memiliki transaksi induk dan dilewati.",
     "splitSumMismatch": "{count, plural, other {# pemecahan}} memiliki baris yang jumlahnya tidak sama dengan total transaksi; total dari Money dipertahankan.",
     "transferAcrossExcludedAccount": "{count, plural, other {# transfer}} menunjuk ke akun yang Anda kecualikan dan diimpor sebagai transaksi biasa.",
+    "tradeCashAcrossExcludedAccount": "{count, plural, other {# transaksi investasi}} memindahkan uang tunai melalui akun yang Anda kecualikan. Uang tunai itu dicatat di kas akun investasi itu sendiri, sehingga saldonya berbeda dari Money. Impor juga akun lainnya untuk menghindari hal ini.",
     "balanceMismatch": "{count, plural, other {# akun}} berakhir dengan saldo yang berbeda dari berkas Money.",
     "duplicateSecuritySymbol": "{count, plural, other {# efek}} berbagi simbol dengan efek lain; yang berikutnya diganti namanya agar tetap terpisah.",
     "generatedSecuritySymbol": "{count, plural, other {# efek}} tidak memiliki simbol di Money, jadi simbol sementara dibuat dan pembaruan harga dibiarkan mati.",
@@ -607,7 +607,6 @@
     "investmentAccountMismatch": "{count, plural, other {# transaksi investasi}} berada di akun yang bukan akun investasi dan dilewati.",
     "securitySplitNotApplied": "{count, plural, other {# pemecahan saham}} dalam berkas masuk ke riwayat pemecahan efeknya dan tidak mengubah jumlah lembar, karena Money juga tidak menerapkannya. Periksa kepemilikan Anda terhadap laporan rekening.",
     "holdingsMismatch": "{count, plural, other {# kepemilikan}} tidak sesuai dengan jumlah lembar yang dicatat berkas Money Anda.",
-    "holdingsNotVerified": "{count, plural, other {# kepemilikan}} tidak dapat diverifikasi: berkas Money Anda tidak menyimpan lot pajak untuk dibandingkan, dan jumlah lembar dari setidaknya satu transaksi tidak dapat dibaca.",
     "billTemplateMissing": "{count, plural, other {# tagihan terjadwal}} tidak memiliki transaksi templat dalam berkas dan dilewati.",
     "unusableBill": "{count, plural, other {# tagihan terjadwal}} tidak memiliki akun, tanggal yang bisa dipakai, atau pengulangan yang dikenali, sehingga dilewati.",
     "billFrequencyApproximated": "{count, plural, other {# tagihan terjadwal}} memakai interval pengulangan yang tidak bisa dinyatakan persis oleh Monize, jadi dipakai interval terpendek terdekat.",
@@ -616,6 +615,7 @@
     "crossCurrencyTradeUnconverted": "{count, plural, other {# transaksi sekuritas yang dikutip dalam mata uang lain}} disimpan dalam mata uang rekening, karena baik file maupun penyedia kurs tidak memiliki kurs untuk pasangan mata uang itu di sekitar tanggal transaksi. Tambahkan kurs, lalu koreksi harga setiap transaksi.",
     "crossCurrencyTradeMarketRate": "{count, plural, other {# transaksi sekuritas yang dikutip dalam mata uang lain}} dikonversi dengan kurs pasar pada tanggal transaksi, karena file tidak memiliki kurs di sekitar tanggal itu. Periksa harga setiap transaksi dengan catatan Anda.",
     "investmentCategoryNotHeld": "{count, plural, other {# transaksi investasi}} memiliki kategori di Money yang tidak dapat ditampung transaksi tersebut, sehingga dihilangkan: hanya distribusi yang memiliki kategori, dan hanya kategori pemasukan. Jumlahnya diimpor tanpa perubahan.",
+    "defaultGainCategoryNotHeld": "{count, plural, other {# penjualan dan transaksi penutupan lain}} berada di kategori Keuntungan Modal di Money, yang ditetapkan sendiri oleh Money. Monize menghitung keuntungan dari biaya perolehan, jadi tidak ada yang perlu diperbaiki. Jumlahnya diimpor tanpa perubahan.",
     "chargesExceedGross": "{count, plural, other {# distribusi}} tidak memiliki jumlah di Money dan biaya serta pajaknya melebihi saham dikali harga, sehingga dilewati: setoran tidak boleh negatif.",
     "categoryMarkDropped": "{count, plural, other {# kategori memiliki}} Tandai sebagai di Money yang tidak sesuai dengan jenis kategori di Monize, sehingga {count, plural, other {kategori tersebut diimpor}} tanpa tanda.",
     "unknownCategoryGroup": "{count, plural, other {# kategori berada}} di grup kategori Money yang tidak dikenali Monize, sehingga {count, plural, other {kategori tersebut diimpor}} tanpa grup.",
@@ -634,6 +634,7 @@
     "hideTransactions": "Sembunyikan transaksi",
     "reviewInMoney": "Buka transaksi ini di Microsoft Money untuk memeriksa atau memperbaikinya, lalu ekspor dan impor ulang.",
     "reviewInMoneyTruncated": "Menampilkan {shown} pertama dari {total}. Buka transaksi ini di Microsoft Money untuk memeriksa atau memperbaikinya, lalu ekspor dan impor ulang.",
+    "shownOfTotal": "Menampilkan {shown} pertama dari {total}.",
     "reference": "Ref {reference}",
     "noValue": "Tidak diisi",
     "table": {
@@ -642,7 +643,8 @@
       "payee": "Penerima",
       "amount": "Jumlah",
       "problem": "Masalah"
-    }
+    },
+    "mappedBalanceDiffers": "{count, plural, other {# akun}} akan berakhir dengan saldo yang berbeda dari yang dihitung dari berkas. Jangan impor sebelum hal ini dijelaskan."
   },
   "mnyErrors": {
     "mnyImportFailed": "Terjadi kesalahan saat mengimpor. Tidak ada yang disimpan -- Anda dapat mencoba lagi.",

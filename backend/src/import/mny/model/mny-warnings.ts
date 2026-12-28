@@ -46,6 +46,12 @@ export const MNY_WARNING_CODES = [
    * row imports as an ordinary transaction rather than half a transfer.
    */
   "transferAcrossExcludedAccount",
+  /**
+   * A trade whose cash Money moved through an account the user left out. The
+   * import puts that cash in the investment account's own cash, which then
+   * differs from Money's register; this names the reason (issue #3350).
+   */
+  "tradeCashAcrossExcludedAccount",
   /** The account's file-computed final balance and its imported balance differ. */
   "balanceMismatch",
   /**
@@ -101,12 +107,6 @@ export const MNY_WARNING_CODES = [
   "securitySplitNotApplied",
   /** LOT-derived open shares and the action replay disagree for a holding. */
   "holdingsMismatch",
-  /**
-   * A holding Money keeps no lot for, whose own rows cannot vouch for it: the
-   * import could not read the shares one of them moved, because it was skipped
-   * or has no `TRN_INV` row. Its share count is unknown.
-   */
-  "holdingsNotVerified",
   /** A `BILL` series whose template transaction is missing from the file. */
   "billTemplateMissing",
   /** A `BILL` series with no usable due date, account or recurrence code. */
@@ -191,6 +191,14 @@ export const MNY_WARNING_CODES = [
    * for the user to rename (plan section 10.4).
    */
   "neutralTaxLine",
+  /**
+   * A sale, cover, option close or redemption Money filed under its own
+   * Capital Gains category, which it gives a closing trade by itself. Nothing
+   * is lost and nothing is to be corrected: Monize works the gain out from
+   * proceeds and cost. Any other category a trade cannot hold is
+   * `investmentCategoryNotHeld`.
+   */
+  "defaultGainCategoryNotHeld",
   /** A KMyMoney account or security uses a currency code Monize cannot hold; its rows are skipped. */
   "unsupportedCurrencyCode",
   /** A transaction with a single split cannot balance and is imported as far as it can be. */
@@ -271,7 +279,10 @@ export const MNY_WARNING_CODES = [
   "unparsableNumber",
   /** An auto-calculate sentinel appeared in a posted split and was read as zero. */
   "autoCalcInPostedSplit",
-  /** An account's imported rows sum to something other than the file's own balance. */
+  /**
+   * An account's imported rows sum to something other than the file's own
+   * balance: Money's register (`moneyRegisterBalances`) or KMyMoney's splits.
+   */
   "mappedBalanceDiffers",
   /** A holding's imported share count differs from KMyMoney's own replay. */
   "holdingsReplayDiffers",

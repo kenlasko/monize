@@ -398,11 +398,11 @@ export interface MnyAccountVerification {
   delta: number;
   transactionCount: number;
   matches: boolean;
-  /** KMyMoney only: what the import's own rows sum to; `expectedBalance` is then the file's figure. */
+  /** What the import's own rows sum to, beside the file's own `expectedBalance`. */
   mappedBalance?: number;
-  /** KMyMoney only: the backend's verdict on whether `mappedBalance` differs from `expectedBalance`. */
+  /** The backend's verdict on whether `mappedBalance` differs from `expectedBalance`. */
   mappedDiffers?: boolean;
-  /** KMyMoney only: the account's own currency; absent means the file's base currency. */
+  /** The account's own currency; absent (an older report) means the file's base currency. */
   currencyCode?: string;
 }
 
@@ -410,9 +410,9 @@ export interface MnyHoldingVerification {
   accountName: string;
   symbol: string;
   /**
-   * Shares Money's open tax lots claim -- the authoritative reading. Null when
-   * the file cannot say: no lots, and the import could not read the shares a
-   * transaction moved.
+   * The file's own share count: Money's open tax lots, or its trade rows for a
+   * security it keeps no lots for. Null when a row that moves shares could not
+   * be read, so the count is unknown.
    */
   lotQuantity: number | null;
   /** Shares replaying the mapped investment actions produces. */
@@ -421,8 +421,9 @@ export interface MnyHoldingVerification {
   importedQuantity: number;
   /** `importedQuantity - lotQuantity`; null when `lotQuantity` is. */
   delta: number | null;
-  /** False too when `lotQuantity` is null: nothing shows that it matches. */
   matches: boolean;
+  /** The rows that make `lotQuantity` null. */
+  unreadRows?: number;
 }
 
 export interface MnyImportResult {
@@ -474,7 +475,7 @@ export interface MnyImportResult {
   };
   existingDataRemoved: boolean;
   verification: MnyAccountVerification[];
-  /** Empty when the file has no `LOT` table or the import created no holdings. */
+  /** Empty when the file holds no position and the import created none. */
   holdings: MnyHoldingVerification[];
   warnings: MnyWarningSummary[];
 }

@@ -267,15 +267,16 @@ function warningFor(
   transaction: MappedInvestmentTransaction,
   detail: string,
   code: MnyWarning["code"] = "investmentCategoryNotHeld",
-  subject = `transaction ${transaction.handle ?? 0}`,
+  subject?: string,
+  // A leg this import synthesized points at the Money row it stands for.
+  handle = transaction.handle ?? transaction.sourceHandle ?? 0,
 ): MnyWarning {
   return {
     code,
-    subject,
+    subject: subject ?? `transaction ${handle}`,
     detail,
     row: {
-      // A leg this import synthesized points at the Money row it stands for.
-      handle: transaction.handle ?? transaction.sourceHandle ?? 0,
+      handle,
       accountKey: transaction.accountKey,
       date: transaction.transactionDate,
       amount:
@@ -376,6 +377,9 @@ export async function writeInvestments(
   // untouched, exactly as the QIF path does.
   await bondGuard.track(input.securityIdByHandle.values());
   const insertedIds = new Set(writable.map((transaction) => transaction.id));
+  const handleById = new Map(
+    writable.map((transaction) => [transaction.id, transaction.handle]),
+  );
   let bondRowsWithoutSeries = 0;
 
   let processed = 0;
@@ -518,7 +522,21 @@ export async function writeInvestments(
           : []),
       ];
       if (leftOff.length > 0) {
-        warnings.push(warningFor(transaction, leftOff.join(", ")));
+        // An accrued-interest companion is no Money row of its own: the row
+        // to look at is the redemption's.
+        const companionOf =
+          transaction.handle === null && transaction.linkedInvestmentId !== null
+            ? handleById.get(transaction.linkedInvestmentId)
+            : null;
+        warnings.push(
+          warningFor(
+            transaction,
+            leftOff.join(", "),
+            undefined,
+            undefined,
+            companionOf ?? undefined,
+          ),
+        );
       }
       chargedRows.push({
         id: transaction.id,

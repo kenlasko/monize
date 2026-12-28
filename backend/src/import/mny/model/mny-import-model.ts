@@ -659,13 +659,6 @@ export interface MappedInvestments {
    * as a transaction (KMyMoney).
    */
   readonly securitySplits?: readonly MappedSecuritySplit[];
-  /**
-   * `positionKey` of each holding whose shares the import could not all read: a
-   * row that moved them was skipped, or imported for its cash only because it
-   * has no `TRN_INV` row. The replay is then short of what Money holds and
-   * cannot vouch for itself. Absent: none.
-   */
-  readonly positionsMissingShares?: ReadonlySet<string>;
   readonly warnings: readonly MnyWarning[];
 }
 
@@ -850,26 +843,25 @@ export interface MappedLoans {
   readonly warnings: readonly MnyWarning[];
 }
 
-/** One holding's line in the LOT cross-check (design task M2.3). */
+/** One holding's line in the holdings cross-check (design task M2.3). */
 export interface MnyHoldingCheck {
   readonly accountKey: string;
   readonly securityHandle: number;
   readonly symbol: string;
   /**
-   * The file's own share count: Money's open lots, or KMyMoney's replay.
-   * Shares open lots say the account holds (`LOT` rows with no `htrnSell`, less
-   * those with no `htrnBuy`, which are short), or the replay quantity for a
-   * security the file keeps no lot for at all -- CDs, savings bonds and
-   * money-market funds, which Money records in `TRN_INV` but tracks no tax lots
-   * for. Null when nothing in the file can say: no lot, and a replay missing the
-   * shares of a row (`positionsMissingShares`).
+   * The file's own share count: Money's open lots (`LOT` rows with one side
+   * empty; negative for a short), or KMyMoney's replay. For a security Money
+   * keeps no lot for at all (CDs, savings bonds, money-market funds, "Other"
+   * securities), what Money's own trade rows add up to. Null when one of those
+   * rows moves shares and does not settle which way or how many.
    */
   readonly lotQuantity: number | null;
   /** Shares replaying the mapped investment actions produces. */
   readonly replayQuantity: number;
   /** `replayQuantity - lotQuantity`; null when `lotQuantity` is. */
   readonly delta: number | null;
-  /** False too when `lotQuantity` is null: nothing shows that it matches. */
+  /** The rows that make `lotQuantity` null; absent when there are none. */
+  readonly unreadRows?: number;
   readonly matches: boolean;
 }
 

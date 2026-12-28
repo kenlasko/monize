@@ -22,6 +22,8 @@ export interface MoneyInvestmentRow {
   /** As Money shows it: contracts for an option, 1 for 100 units. */
   readonly quantity: number | null;
   readonly memo: string;
+  /** As Money shows it: `Investment Income : Capital Gains`, or empty. */
+  readonly category: string;
 }
 
 const DATED = /^\d{4}-\d{2}-\d{2}$/;
@@ -63,5 +65,6 @@ export function readMoneyInvestments(): MoneyInvestmentRow[] {
       activity: fields[3],
       quantity: brazilianNumber(fields[5]),
       memo: fields[9],
+      category: fields[11],
     }));
 }

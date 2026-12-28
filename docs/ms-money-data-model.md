@@ -153,6 +153,14 @@ Every tree descends from one of two roots: `INCOME` (`hcat` 130) and `EXPENSE`
 hold in every file measured whatever its language (`INGRESOS`/`GASTOS` in
 Spanish Money 99, `EINNAHMEN`/`AUSGABEN` in German Money 2000).
 
+Money's own investment income categories have fixed handles too, in every file
+measured: 132 Investment Income, and under it 133 Dividends, 134 Interest, 135
+Capital Gains and 136 Tax-Exempt Interest. A user can still file interest under
+one of their own (`Zins`, 256, in the German file). Money files an ordinary
+sale, short cover or option close under 135 itself, and its own export says so
+where the edit form shows none (issue #3353, `sample-moneyplus-regression.mny`);
+a CD redemption has 134 on the trade and again on the interest leg of its split.
+
 > **Addition.** `lType` is missing from the original: `{2, 3}` income, `{0, 1}`
 > expense, `-1` for the two roots themselves. Cross-tabbed against root ancestry
 > over 349 categories in three Money vintages, there is no crossover, but a
@@ -554,7 +562,7 @@ row sits in, whether it appears in `TRN_SPLIT` or `TRN_XFER`, whether it carries
 | `0x40` | Split child | 100% appear as `TRN_SPLIT.htrn` |
 | `0x80` | Row is in a loan or mortgage account | 1,239 rows, every one of them in a debt account, and every row in those accounts has it |
 | `0x100` | Voided | 31 rows, all `cs = 2`, half zero-amount, memos naming a cancelled or never-presented cheque |
-| `0x4000` | Loan-payment template | 50 rows, exactly the ten account-less `ps = 5` split parents plus their legs and those legs' `TRN_XFER` counterparts -- set equality both ways, one family per debt account |
+| `0x4000` | Loan-payment template | 50 rows, exactly the ten account-less `ps = 5` split parents plus their legs and those legs' `TRN_XFER` counterparts -- set equality both ways, one family per debt account. Cash rows only: Money 2000 sets the same bit on both trade rows of a short position moved between accounts (`act` 27 / 28), which are real postings its lots hold |
 | `0x20000`, `0x40000` | A scheduled instance Money never posted | 67 rows, none reconciled where the file is 74% reconciled, all inside one eleven-month window, all also carrying `0x200000`; excluding them lands four accounts on Money's own balances, and the register does not show them |
 | `0x200000` | Member of a scheduled series | 4,653 of 4,692 are `frq != -1` templates, and no template lacks it |
 
@@ -692,29 +700,32 @@ Money's authoritative record of share ownership.
 | `hacct` | Account FK |
 | `hsec` | Security FK |
 | `qty` | Remaining open quantity |
-| `htrnBuy` | FK to `TRN` -- the purchase; empty on a short not covered yet |
-| `htrnSell` | FK to `TRN` -- the sale; empty while a bought lot is open |
+| `htrnBuy` | FK to `TRN` -- the purchase; empty while a short sale is not covered |
+| `htrnSell` | FK to `TRN` -- the sale; empty while bought shares are not sold |
 | `dtBuy` / `dtSell` | Buy and sell dates |
 
-Open positions are the sum of `qty` over lots with an empty `htrnSell`, less the
-`qty` of lots with a sale and an empty `htrnBuy`: a short sale writes the lot
-from its closing side, and the cover fills `htrnBuy` in, splitting the lot when
-it covers part of it. `sample-moneyplus-regression.mny` has four open shorts
-stored so. This is the most reliable statement of what Money considers held: it sidesteps replaying
-transactions and handles transfers, splits and corporate actions for free.
+A lot is open while one of its two sides is empty, and which one says the
+direction. Open positions are the sum of `qty` over lots with an empty
+`htrnSell`, minus the sum over lots with an `htrnSell` and an empty `htrnBuy`.
+This is the most reliable statement of what Money considers held: it sidesteps
+replaying transactions and handles transfers, splits and corporate actions for
+free.
+
+**A short sale opens its lot from the sell side**, and each cover splits off a
+lot with both sides filled: a short of 116 covered by 5.17 is one lot of 110.83
+with no `htrnBuy` and one of 5.17 with both. Counting every lot with an
+`htrnSell` as closed read open shorts as zero and flagged a correct import
+(issue #3351; `sample-moneyplus-regression.mny` holds four).
 
 **Not every held security has a lot.** Money keeps no `LOT` row for a CD, a U.S.
-savings bond or a money-market fund -- it records their trades in `TRN_INV` but
-tracks no tax lots for them. Their open-lot reading is therefore `0` even while
-the position is open, so the verification cross-check falls back to the
-transaction replay (still Money's own data) for any security the file records no
-lot for at all. Treating the absent lot as zero shares flagged every such
-position as a discrepancy the correct import never introduced. The replay vouches
-for itself only while it has the shares of every row. Where the import skipped
-one that moved shares (a `TRN_INV.qty` that is not zero, or a Money 99 purchase
-by amount), or a share trade has no `TRN_INV` row and so came in for its cash
-only, the position has no reading (`lotQuantity` null) and raises
-`holdingsNotVerified`. A `TRN_INV` row that records zero shares is a figure.
+savings bond, a money-market fund or one of its "Other" securities -- it records
+their trades in `TRN_INV` but tracks no tax lots for them. Their open-lot reading
+is therefore `0` even while the position is open, so for any security the file
+records no lot for at all the verification reads Money's own trade rows
+(`moneyTradePositions`, `backend/src/import/mny/map/money-file-figures.ts`). It
+never reads the import's replay of them: that compared the import with itself, and
+a reinvestment the import had skipped was missing from both sides (issue #3350). Treating the absent lot as zero shares flagged every such
+position as a discrepancy the correct import never introduced.
 
 Monize does **not** import holdings from `LOT`. Holdings come only from the
 canonical rebuild over imported transactions -- a second, private fold is what

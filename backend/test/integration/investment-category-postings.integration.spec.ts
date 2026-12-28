@@ -318,6 +318,66 @@ describe("investment category postings (integration)", () => {
     }
   });
 
+  // Issue #3353: a Money import keeps a redemption's interest category on the
+  // companion, the one writer that sets it, so it is set as the import does.
+  it("posts a redemption's accrued interest as the redemption: its cash account, its rate, its id", async () => {
+    await dataSource.manager.update(Account, cashId, { currencyCode: "CAD" });
+    await buy({ charges: [], exchangeRate: 1.3 });
+    const redeemed = await asUser(() =>
+      service.create(userId, {
+        accountId: brokerageId,
+        action: InvestmentAction.REDEEM,
+        transactionDate: "2026-02-20",
+        securityId,
+        quantity: 10,
+        price: 500,
+        accruedInterest: 8,
+        exchangeRate: 1.36,
+        charges: [{ kind: FEE, amount: 2, categoryId: feeCategoryId }],
+      }),
+    );
+    // The rate of an adopted funding row is written on the redemption alone.
+    await dataSource.query(
+      `UPDATE investment_transactions
+          SET income_category_id = $1, exchange_rate = 1
+        WHERE linked_transaction_id = $2`,
+      [incomeCategoryId, redeemed.id],
+    );
+
+    const settled = {
+      investment_transaction_id: redeemed.id,
+      account_id: cashId,
+      currency_code: "CAD",
+      original_currency_code: "USD",
+    };
+    expect(await postings()).toEqual([
+      expect.objectContaining({
+        ...settled,
+        posting_kind: "FEE",
+        category_id: feeCategoryId,
+        amount: -2.72,
+      }),
+      expect.objectContaining({
+        ...settled,
+        posting_kind: "INCOME",
+        action: "INTEREST",
+        category_id: incomeCategoryId,
+        amount: 10.88,
+      }),
+    ]);
+
+    // An edit of the redemption re-amounts the interest and keeps its category.
+    await asUser(() =>
+      service.update(userId, redeemed.id, { accruedInterest: 10 }),
+    );
+    expect(
+      (await postings()).map((row) => [row.category_id, row.amount]),
+    ).toEqual([
+      [feeCategoryId, -2.72],
+      [incomeCategoryId, 13.6],
+    ]);
+  });
+
   describe("spec section 12: a cash-moving row that stores no positive rate", () => {
     const zeroRate = async () => {
       await dataSource.manager.update(Account, cashId, { currencyCode: "CAD" });
