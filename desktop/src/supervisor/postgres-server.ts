@@ -26,6 +26,14 @@ const PID_READ_PAUSE_MS = 200;
  * out. The server log is in English: initdb ran with `--locale=C`.
  */
 const ORPHANED_BACKENDS = /pre-existing shared memory block/;
+/**
+ * What the server logs, before it is ready, when the drive holding the data
+ * folder cannot do the full flush macOS is asked for (`serverSettings`). Some
+ * external and network drives cannot. Any other flush error is a failing drive
+ * and stays a failure.
+ */
+const FULL_FLUSH_UNSUPPORTED =
+  /could not fsync (?:write-through )?file .*: (?:Operation not supported|Inappropriate ioctl for device|Invalid argument)/;
 const ORPHAN_WAIT_MS = 20_000;
 const ORPHAN_RETRY_PAUSE_MS = 1000;
 
@@ -196,6 +204,7 @@ export async function startServer(context: RunnerContext): Promise<void> {
   const { deps, options, timeouts } = context;
   const giveUpAt = deps.now().getTime() + ORPHAN_WAIT_MS;
   let announced = false;
+  let fullFlush = true;
   for (;;) {
     // pg_ctl runs with its output ignored, so the reason for a failure is
     // whatever the server appended to its log during this attempt.
@@ -207,6 +216,8 @@ export async function startServer(context: RunnerContext): Promise<void> {
         serverLogFile: options.serverLogFile,
         port: options.port,
         timeoutSeconds: timeouts.startSeconds,
+        platform: deps.platform,
+        fullFlush,
       }),
       { timeoutMs: timeouts.startSeconds * 1000 + PG_CTL_MARGIN_MS },
     );
@@ -219,6 +230,17 @@ export async function startServer(context: RunnerContext): Promise<void> {
     // pg_ctl gives up waiting without stopping a server that is still
     // coming up.
     await stopLeftover(context);
+    if (
+      deps.platform === "darwin" &&
+      fullFlush &&
+      FULL_FLUSH_UNSUPPORTED.test(serverLog)
+    ) {
+      fullFlush = false;
+      context.log(
+        "postgres: the drive holding the data folder cannot empty its write cache on request; starting without that, so a power failure can damage the database",
+      );
+      continue;
+    }
     if (
       !ORPHANED_BACKENDS.test(serverLog) ||
       deps.now().getTime() >= giveUpAt

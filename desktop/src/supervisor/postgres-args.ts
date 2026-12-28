@@ -83,10 +83,21 @@ export function initdbArgs(input: {
  * - `log_checkpoints=off`: on by default since PostgreSQL 15, it appends a
  *   line every few minutes to a log file nothing rotates.
  *
- * Durability settings (`fsync`, `synchronous_commit`, `full_page_writes`) are
- * deliberately left at their defaults.
+ * - `wal_sync_method=fsync_writethrough`, macOS with `fullFlush` only: there
+ *   the default flush leaves writes in the drive's own cache, which may keep a
+ *   later write and lose an earlier one when power goes. The next start then
+ *   finds a clean shutdown in `pg_control` whose checkpoint is not in the
+ *   write-ahead log, and refuses ("could not locate a valid checkpoint
+ *   record"). This method empties the cache, for data files as well as the log.
+ *
+ * The other durability settings (`fsync`, `synchronous_commit`,
+ * `full_page_writes`) are deliberately left at their defaults.
  */
-export function serverSettings(port: number): readonly string[] {
+export function serverSettings(
+  port: number,
+  platform: NodeJS.Platform,
+  fullFlush = true,
+): readonly string[] {
   return [
     "listen_addresses=127.0.0.1",
     `port=${port}`,
@@ -94,6 +105,9 @@ export function serverSettings(port: number): readonly string[] {
     "timezone=UTC",
     "log_timezone=UTC",
     "log_checkpoints=off",
+    ...(platform === "darwin" && fullFlush
+      ? ["wal_sync_method=fsync_writethrough"]
+      : []),
   ];
 }
 
@@ -118,6 +132,8 @@ export function startArgs(input: {
   readonly serverLogFile: string;
   readonly port: number;
   readonly timeoutSeconds: number;
+  readonly platform: NodeJS.Platform;
+  readonly fullFlush: boolean;
 }): readonly string[] {
   return [
     "start",
@@ -129,7 +145,7 @@ export function startArgs(input: {
     "-l",
     input.serverLogFile,
     "-o",
-    settingsOption(serverSettings(input.port)),
+    settingsOption(serverSettings(input.port, input.platform, input.fullFlush)),
   ];
 }
 

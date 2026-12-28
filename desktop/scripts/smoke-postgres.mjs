@@ -241,6 +241,12 @@ step("first start creates the cluster and the database", async () => {
     collation: "C",
     owner: SUPERUSER,
   });
+  if (process.platform === "darwin") {
+    const [{ method }] = await sql(
+      "SELECT current_setting('wal_sync_method') AS method",
+    );
+    assert.equal(method, "fsync_writethrough", "macOS needs the full flush");
+  }
   clusterId = await systemIdentifier();
 });
 

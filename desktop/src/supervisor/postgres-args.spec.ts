@@ -20,14 +20,25 @@ describe("binaryPath", () => {
 
 describe("serverSettings", () => {
   it("binds loopback only, on the given port, with no socket file", () => {
-    const settings = serverSettings(5433);
+    const settings = serverSettings(5433, "linux");
     expect(settings).toContain("listen_addresses=127.0.0.1");
     expect(settings).toContain("port=5433");
     expect(settings).toContain("unix_socket_directories=");
   });
 
-  it("leaves every durability setting at its default", () => {
-    const names = serverSettings(5433).map((setting) => setting.split("=")[0]);
+  it("asks macOS alone to empty the drive's cache, unless the drive cannot", () => {
+    const setting = "wal_sync_method=fsync_writethrough";
+    expect(serverSettings(5433, "darwin")).toContain(setting);
+    expect(serverSettings(5433, "darwin", false)).not.toContain(setting);
+    // Neither server knows the value, and would refuse to start.
+    expect(serverSettings(5433, "win32")).not.toContain(setting);
+    expect(serverSettings(5433, "linux")).not.toContain(setting);
+  });
+
+  it("leaves every other durability setting at its default", () => {
+    const names = serverSettings(5433, "darwin").map(
+      (setting) => setting.split("=")[0],
+    );
     for (const name of [
       "fsync",
       "synchronous_commit",
@@ -40,7 +51,7 @@ describe("serverSettings", () => {
 
   // pg_ctl pastes the -o text into a /bin/sh or CMD.EXE command line as is.
   it("holds nothing either shell would interpret", () => {
-    expect(settingsOption(serverSettings(65535))).toMatch(
+    expect(settingsOption(serverSettings(65535, "darwin"))).toMatch(
       /^(-c [A-Za-z0-9_.,=-]+ ?)+$/,
     );
   });
@@ -66,6 +77,8 @@ describe("startArgs", () => {
       serverLogFile: "C:\\Users\\First Last\\AppData\\Local\\Monize\\pg.log",
       port: 5433,
       timeoutSeconds: 60,
+      platform: "win32",
+      fullFlush: true,
     });
     expect(args[args.indexOf("-D") + 1]).toBe(
       "C:\\Users\\First Last\\AppData\\Local\\Monize\\pgdata",

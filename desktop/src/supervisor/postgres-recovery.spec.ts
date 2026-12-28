@@ -25,8 +25,11 @@ async function failureOf(promise: Promise<void>): Promise<PostgresRunnerError> {
 }
 
 /** An initialized cluster whose `postmaster.pid` names the given pid. */
-function worldWithPidFile(firstLine = "4242"): FakeWorld {
-  const world = createWorld();
+function worldWithPidFile(
+  firstLine = "4242",
+  platform: NodeJS.Platform = "linux",
+): FakeWorld {
+  const world = createWorld(platform);
   world.files.set(`${DATA}/PG_VERSION`, "18\n");
   world.files.set(`${DATA}/monize.initialized`, "2026-11-01T09:00:00.000Z\n");
   world.files.set(PID_FILE, `${firstLine}\n${DATA}\n1794000000\n5433\n`);
@@ -203,6 +206,52 @@ describe("createPostgresRunner: a start that fails", () => {
     failStarts(world, "FATAL:  could not create any TCP/IP sockets\n");
     await failureOf(runnerIn(world).start());
     expect(world.commands()).toEqual(["pg_ctl start"]);
+  });
+});
+
+describe("createPostgresRunner: the full flush on macOS", () => {
+  const UNSUPPORTED =
+    'PANIC:  could not fsync file "global/pg_control": Operation not supported\n';
+  /** Whether each start asked for it, in order. */
+  const asked = (world: FakeWorld) =>
+    world.calls
+      .filter((call) => call.args[0] === "start")
+      .map((call) =>
+        call.args[call.args.indexOf("-o") + 1].includes("fsync_writethrough"),
+      );
+
+  it("is asked for on every start", async () => {
+    const world = worldWithPidFile("4242", "darwin");
+    await runnerIn(world).start();
+    expect(asked(world)).toEqual([true]);
+  });
+
+  it.each([
+    UNSUPPORTED,
+    'PANIC:  could not fsync write-through file "000000010000000000000001": Inappropriate ioctl for device\n',
+  ])("is given up, and logged, on a drive without it: %s", async (line) => {
+    const world = worldWithPidFile("4242", "darwin");
+    failStarts(world, line, 1);
+    await runnerIn(world).start();
+    expect(asked(world)).toEqual([true, false]);
+    expect(world.logs.join("\n")).toContain("cannot empty its write cache");
+  });
+
+  it("is given up once: a second failure is reported", async () => {
+    const world = worldWithPidFile("4242", "darwin");
+    failStarts(world, UNSUPPORTED);
+    expect((await failureOf(runnerIn(world).start())).failure).toBe("start");
+    expect(asked(world)).toEqual([true, false]);
+  });
+
+  it("is not given up for a failing drive", async () => {
+    const world = worldWithPidFile("4242", "darwin");
+    failStarts(
+      world,
+      'PANIC:  could not fsync file "global/pg_control": Input/output error\n',
+    );
+    expect((await failureOf(runnerIn(world).start())).failure).toBe("start");
+    expect(asked(world)).toEqual([true]);
   });
 });
 
