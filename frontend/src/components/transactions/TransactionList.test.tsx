@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act, cleanup } from '@/test/render';
+import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
 import { TransactionList } from './TransactionList';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 import { useDensityStore } from '@/store/densityStore';
@@ -3766,6 +3766,28 @@ describe('TransactionList hidden columns', () => {
     expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
     // Ten unconditional columns plus Account on a multi-account register.
     expect(dividerSpan()).toBe(11);
+  });
+
+  it('stands between Export and the density toggle', async () => {
+    seed(undefined);
+    render(
+      <TransactionList
+        transactions={[past]}
+        onEdit={vi.fn()}
+        onRefresh={vi.fn()}
+        onExport={vi.fn()}
+        onToggleSelectionMode={vi.fn()}
+        sort={{ field: 'date', direction: 'desc' }}
+        onSortChange={vi.fn()}
+      />,
+    );
+    const columns = await screen.findByRole('button', { name: 'Columns' });
+    const toolbar = columns.closest<HTMLElement>('.ui-list-toolbar')!;
+    const labels = within(toolbar)
+      .getAllByRole('button')
+      .map((button) => button.textContent?.trim());
+    const order = ['Bulk Update', 'Export', 'Columns', 'Normal'];
+    expect(labels.filter((label) => order.includes(label ?? ''))).toEqual(order);
   });
 
   it('removes a hidden column from the header, the rows and the divider span', async () => {

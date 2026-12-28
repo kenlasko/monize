@@ -1042,19 +1042,6 @@ export function TransactionList({
           itemName={t('list.itemNamePlural')}
           actions={
             <>
-              {/* The one way to bring a hidden column back, so it is first and
-                  always drawn; its trigger carries the count of hidden ones. */}
-              {/* Pebble's block list has no columns or row density to set,
-                  and Money's register has fixed columns. */}
-              {!pebbleList && !fixedColumns && (
-                <ColumnChooserMenu
-                  columns={hideableColumns}
-                  hidden={hiddenColumns}
-                  onHide={hideColumn}
-                  onShow={showColumn}
-                  onShowAll={showAllColumns}
-                />
-              )}
               {/* Withholding a figure is only honest if the reader learns why
                   and what to do: the Balance column is gone because the
                   register is not in date order, and sorting by date brings it
@@ -1096,6 +1083,21 @@ export function TransactionList({
                   )}
                     <span className="hidden sm:inline">{isExporting ? t('list.export.exporting') : t('list.export.button')}</span>
                   </button>
+              )}
+              {/* The one way to bring a hidden column back, so it is always
+                  drawn; its trigger carries the count of hidden ones. Last of
+                  the actions, beside the density toggle: the two controls over
+                  how the table is drawn. */}
+              {/* Pebble's block list has no columns or row density to set,
+                  and Money's register has fixed columns. */}
+              {!pebbleList && !fixedColumns && (
+                <ColumnChooserMenu
+                  columns={hideableColumns}
+                  hidden={hiddenColumns}
+                  onHide={hideColumn}
+                  onShow={showColumn}
+                  onShowAll={showAllColumns}
+                />
               )}
               {/* Money's "Top Line Only" / "All Details" in the density button's place. */}
               {moneyRegister && <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} guardEntryChange={guardEntryModeChange} />}
