@@ -694,7 +694,7 @@ Your broker's statement can show a different cost basis than Monize for the same
     - **Statement cost basis**: type the total the statement shows for the whole position, not the cost per share. Monize works out the difference
     - **Change**: type the difference yourself. A positive amount raises the cost basis and a negative amount lowers it
 4. Check the summary: the shares held on that date, the cost basis before the entry, the change, and the cost basis after it
-5. If the security is in another currency than the account, check the **Exchange rate**. Monize fills in the rate of that date and uses it where the account's gains are shown in the account's currency. If no rate is available for the date, type one
+5. If the security is in another currency than the account, check the **Exchange rate**. Monize fills in the rate of that date and uses it where the account's gains are shown in the account's currency. If it has no rate for the date, type one
 6. Say why in the **Description**, and click **Create Transaction**
 
 For example, you hold 1,000 units that Monize says cost $10,500, and the statement says $10,000. Enter $10,000 as the statement cost basis, and Monize records a change of -$500. The units now cost $10.00 each. If you sell them all for $12,000, the realized gain is $2,000 instead of $1,500.

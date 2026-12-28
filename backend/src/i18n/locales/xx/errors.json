@@ -997,7 +997,7 @@
     "basisAdjustmentShort": "[XX-The position in {{ symbol }} is short on {{ date }}. Only the cost basis of shares you hold can be adjusted.-XX]",
     "basisAdjustmentNoPosition": "[XX-This account holds no {{ symbol }} on {{ date }}, so there is no cost basis to adjust. Check the date and the account.-XX]",
     "basisAdjustmentUnknownBasis": "[XX-The cost basis of {{ symbol }} on {{ date }} is unknown, because the shares came from a position whose cost is unknown. Correct that position first.-XX]",
-    "basisAdjustmentUnknownBasisSince": "[XX-The cost basis of {{ symbol }} is unknown since {{ since }}, because an entry on that date does not say what its shares cost. Correct that entry first; an Add Shares entry takes a cost per share.-XX]",
+    "basisAdjustmentUnknownBasisSince": "[XX-The cost basis of {{ symbol }} is unknown since {{ since }}, because an entry on that date does not say what its shares cost, or lowers the cost basis by more than it was. Correct that entry first; an Add Shares entry takes a cost per share.-XX]",
     "exerciseOptionChanged": "[XX-The option's terms or position changed while this exercise was being recorded. Review it and try again.-XX]",
     "exerciseUnderlyingChanged": "[XX-The option's underlying security or call/put changed after this exercise was recorded. Delete the exercise and record it again.-XX]",
     "exercisePairEditLocked": "[XX-An exercise or an assignment trades the option's underlying security at its strike. Change the units, the date, the accounts or the fees; to change anything else, delete it and record it again.-XX]",

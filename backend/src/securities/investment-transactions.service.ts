@@ -6531,6 +6531,12 @@ export class InvestmentTransactionsService {
   ): Promise<InvestmentTransaction> {
     const transaction = await this.findOne(userId, id);
     const exercisePair = options.exercisePair;
+    // Before the linked pairs below, which answer for themselves; asked again
+    // under the lock, of the action the row then has.
+    assertBasisAdjustmentAction(
+      updateDto.action ?? transaction.action,
+      updateDto,
+    );
 
     // An employee option exercise is one entry of several rows written from
     // Employee options (docs/specs/stock-options.md section 8): no row of it

@@ -96,7 +96,7 @@ the same service methods.
 | a change of zero, or a target equal to the basis at the currency's own decimal places | refused: there is nothing to adjust |
 | a quantity, a price, a commission or a funding account | refused: it changes the cost basis only |
 | no units held at the row's place, or a short position | refused, naming the security and the date |
-| the basis at the row's place is unknown | refused, naming the entry that does not say what its shares cost and what to do about it |
+| the basis at the row's place is unknown | refused, naming the date of the entry that made it unknown (one that does not say what its shares cost, or an adjustment beyond the basis) and what to do about it |
 | the change would take the basis below zero | refused, naming the basis on that date |
 | `basisAdjustment` or `targetCostBasis` on any other action | refused: only this action takes one |
 | inside a split, or in a schedule | refused by `EMBEDDED_INVESTMENT_SPLIT_ACTIONS` and `UNSCHEDULABLE_ACTIONS` |

@@ -10201,6 +10201,19 @@ describe("InvestmentTransactionsService", () => {
       transactionRepository.findOne.mockResolvedValue(null);
     });
 
+    it("refuses a cost basis adjustment on a leg rather than dropping it", async () => {
+      const { outLeg, inLeg } = makeLegs();
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(inLeg),
+      );
+      investmentTransactionsRepository.findOne.mockResolvedValue(outLeg);
+
+      await expect(
+        service.update(userId, "leg-in", { targetCostBasis: 10000 }),
+      ).rejects.toThrow(/Only an Adjust Cost Basis/);
+      expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+    });
+
     it("remove deletes both legs and validates both accounts", async () => {
       const { outLeg, inLeg } = makeLegs();
       investmentTransactionsRepository.createQueryBuilder.mockReturnValue(

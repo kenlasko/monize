@@ -448,11 +448,11 @@
       "noShares": "This account holds no shares of this security on {date}, so there is no cost basis to adjust. Check the date and the account.",
       "shortPosition": "The position is short on {date}. Only the cost basis of shares you hold can be adjusted.",
       "basisUnknown": "The cost basis on {date} is unknown, because the shares came from a position whose cost is unknown. Correct that position first.",
-      "basisUnknownSince": "The cost basis is unknown since {since}, because an entry on that date does not say what its shares cost. Correct that entry first; an Add Shares entry takes a cost per share.",
+      "basisUnknownSince": "The cost basis is unknown since {since}, because an entry on that date does not say what its shares cost, or lowers the cost basis by more than it was. Correct that entry first; an Add Shares entry takes a cost per share.",
       "noChange": "This is the cost basis Monize has on {date}, so there is nothing to adjust.",
       "belowZero": "This would take the cost basis below zero.",
       "rateHelp": "Used where this account's gains are shown in {to}. The adjustment itself is kept in {from}.",
-      "rateUnresolved": "No {from} to {to} rate is available for this date. Enter one before saving."
+      "rateUnresolved": "Enter the {from} to {to} rate for this date before saving. Monize fills it in when it has one."
     },
     "miscExpenseNote": "Enter what this expense cost as fee or tax lines below. Its total is their sum, paid out of the cash account.",
     "optionEventNote": "An option event records a grant, vesting, exercise or expiry of employee stock options. It moves no cash and no shares.",

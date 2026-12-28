@@ -550,7 +550,7 @@ function assertAdjustable(before: PositionBasisBefore, date: string): void {
         )
       : tr(
           "errors.securities.basisAdjustmentUnknownBasisSince",
-          `The cost basis of ${symbol} is unknown since ${basisUnknownSince}, because an entry on that date does not say what its shares cost. Correct that entry first; an Add Shares entry takes a cost per share.`,
+          `The cost basis of ${symbol} is unknown since ${basisUnknownSince}, because an entry on that date does not say what its shares cost, or lowers the cost basis by more than it was. Correct that entry first; an Add Shares entry takes a cost per share.`,
           { symbol, since: basisUnknownSince },
         ),
   );

@@ -12,7 +12,7 @@ import {
   type BasisAdjustmentPreview,
   type BasisAdjustmentProblem,
 } from '@/lib/basis-adjustment';
-import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
+import { FIAT_MONEY_DECIMALS, entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
 import type { PositionBasisResult } from './usePositionBasisAt';
 
 interface BasisAdjustmentFieldsProps {
@@ -70,6 +70,8 @@ export function BasisAdjustmentFields({
   const { formatDate } = useDateFormat();
   const money = (amount: number) => formatCurrency(amount, currencyCode);
   const day = formatDate(date);
+  // The change is stored to four decimals, a coin's too.
+  const places = Math.min(entryDecimalPlaces(currencyCode), FIAT_MONEY_DECIMALS);
   const { position } = basis;
   const unknown = t('transactionForm.basisAdjustment.unknown');
   const unknownSince = position?.basisUnknownSince ?? null;
@@ -111,7 +113,7 @@ export function BasisAdjustmentFields({
             <CurrencyInput
               label={t('transactionForm.basisAdjustment.targetLabel')}
               prefix={getCurrencySymbol(currencyCode)}
-              decimalPlaces={entryDecimalPlaces(currencyCode)}
+              decimalPlaces={places}
               value={target}
               onChange={onTargetChange}
               error={targetError}
@@ -126,7 +128,7 @@ export function BasisAdjustmentFields({
             <CurrencyInput
               label={t('transactionForm.basisAdjustment.changeLabel')}
               prefix={getCurrencySymbol(currencyCode)}
-              decimalPlaces={entryDecimalPlaces(currencyCode)}
+              decimalPlaces={places}
               value={change}
               onChange={onChangeChange}
               error={changeError}

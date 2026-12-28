@@ -5,6 +5,7 @@ import { getSelectByLabel } from '@/test/icon-select';
 import { InvestmentTransactionForm } from './InvestmentTransactionForm';
 import { investmentsApi } from '@/lib/investments';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
+import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import type { InvestmentTransaction } from '@/types/investment';
 
@@ -189,13 +190,26 @@ describe('investment transaction form: Adjust Cost Basis', () => {
     rateForDate.mockResolvedValue(null as any);
     await startAdjustment();
     await type('Cost Basis on Your Statement', '10000');
-    expect(await screen.findByText(/No USD to CAD rate is available for this date/)).toBeInTheDocument();
+    expect(await screen.findByText(/Enter the USD to CAD rate for this date before saving/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create Transaction' })).toBeDisabled();
 
     await type('Exchange rate (1 USD =)', '1.4');
     await submit('Create Transaction');
     await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
     expect(api.createTransaction.mock.calls[0][0]).toMatchObject({ exchangeRate: 1.4, targetCostBasis: 10000 });
+  });
+
+  it('takes no more than the four decimals the change is stored to, for a coin too', async () => {
+    registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }]);
+    api.getSecurities.mockResolvedValue([{ ...fund, currencyCode: 'BTC' }] as any);
+    api.getPositionBasisAt.mockResolvedValue(held({ costBasis: 2, currencyCode: 'BTC' }));
+    try {
+      await startAdjustment();
+      await type('Cost Basis on Your Statement', '1.12345678');
+      expect(screen.getByLabelText('Cost Basis on Your Statement')).toHaveValue('1.1235');
+    } finally {
+      clearCurrencyDecimals();
+    }
   });
 
   it("shows no rate where the security is in the account's own currency", async () => {
