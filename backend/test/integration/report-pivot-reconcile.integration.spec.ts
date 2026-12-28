@@ -3,7 +3,9 @@ import { DataSource } from "typeorm";
 import { Account } from "@/accounts/entities/account.entity";
 import { ReportCurrencyService } from "@/built-in-reports/report-currency.service";
 import { ACCOUNT_BALANCE_AS_OF_SQL } from "@/common/ledger-balance.sql";
+import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
+import { buildRateIndex } from "@/common/time-series/rate-index.util";
 import type {
   PivotReconciliation,
   PivotReconciliationFigures,
@@ -57,7 +59,21 @@ describe("custom report: pivot reconciliation (integration)", () => {
       {} as never,
       { record: jest.fn() } as never,
       new ReportCurrencyService(dataSource, {
-        getRateIndex: async () => new Map(),
+        // The stored rates alone: no provider is asked for a missing one.
+        getRateIndex: (
+          currencies: ReadonlySet<string>,
+          to: string,
+          start: string,
+          end: string,
+        ) =>
+          buildRateIndex(
+            (sql, params) =>
+              withScopedDb(dataSource, (m) => m.query(sql, params)),
+            new Set(currencies),
+            to,
+            start,
+            end,
+          ),
       } as never),
     );
   });
@@ -73,6 +89,7 @@ describe("custom report: pivot reconciliation (integration)", () => {
       "transactions",
       "tags",
       "accounts",
+      "exchange_rates",
       "users",
     ]);
     await dataSource.query(
@@ -379,6 +396,28 @@ describe("custom report: pivot reconciliation (integration)", () => {
       tagged: 10,
       unassigned: 0,
     });
+  });
+
+  it("converts both sides of a foreign account at the end date's rate", async () => {
+    // The day's own rate differs, so reading it would show in every figure.
+    await dataSource.query(
+      `INSERT INTO exchange_rates (from_currency, to_currency, rate_date, rate, source)
+       VALUES ('EUR', 'USD', '2026-03-10', 1.1, 'test'),
+              ('EUR', 'USD', '2026-03-31', 1.25, 'test')`,
+    );
+    const euro = await open("Euro", "EUR");
+    await post(euro, 100, [vacation]);
+    await post(euro, 20);
+    await post(savings, 40, [vacation]);
+    const result = (await run([savings, euro])) as PivotReconciliationFigures;
+    expect(result.accounts.map((a) => a.figure)).toEqual([
+      { value: 40, count: 1 },
+      { value: 150, count: 2 },
+    ]);
+    expect(result.accountsTotal).toEqual({ value: 190, count: 3 });
+    expect(result.taggedTotal).toEqual({ value: 165, count: 2 });
+    expect(result.unassigned).toEqual({ value: 25, count: 1 });
+    expect(result.missingCurrencies).toEqual([]);
   });
 
   it("withholds a foreign account with no rate", async () => {

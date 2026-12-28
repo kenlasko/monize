@@ -310,6 +310,8 @@ describe("reconcileScope", () => {
           group(
             on(A),
             { field: "text", value: " " },
+            { field: "text", value: "ref:" },
+            { field: "text", value: ["ref:", "rent"] },
             { field: "category", value: [] },
             { field: "tagPattern", value: [], tagRules: [] },
           ),

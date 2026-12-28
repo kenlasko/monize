@@ -27,6 +27,7 @@ import {
   type ReportFilters,
 } from "./entities/custom-report.entity";
 import { isFinishedTagPattern } from "./tag-pattern-filter";
+import { registerSearchNarrows } from "../transactions/transaction-search-query.util";
 import type {
   PivotFigure,
   PivotReconciliation,
@@ -77,7 +78,8 @@ function narrows(condition: FilterCondition): boolean {
     case "tagPattern":
       return isFinishedTagPattern(condition);
     case "text":
-      return valuesOf(condition).some((text) => text.trim() !== "");
+      // The query reads a list's first element alone.
+      return registerSearchNarrows([condition.value].flat()[0]);
     default:
       return valuesOf(condition).length > 0;
   }

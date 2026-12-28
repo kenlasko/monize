@@ -9,11 +9,6 @@ discussion:
 > bucket total), so the buckets can be reconciled against the accounts.
 > Opening balances per bucket would be a separate, later PR.
 
-Read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`,
-`docs/specs/custom-report-pivot.md` and `docs/system-invariants.md` before
-starting. This spec is a starting point: where the code says otherwise,
-follow the code and note the difference in the PR description.
-
 ## 1. The problem
 
 A user divides the money in a set of accounts into "buckets" using a tag key
@@ -170,11 +165,3 @@ Run each layer's checks from `AGENTS.md` and quote the results in the PR.
 - Savings goals per bucket (Ken's `docs/future-plans/savings-goals.md`).
 - An "All Time" choice for a saved custom report's timeframe.
 - Hiding individual pivot columns.
-
-## 7. PR checklist
-
-- Branch from the latest `main`; one concern; link discussion #2090.
-- Conventional commit prefix, e.g. `feat(reports): reconcile a pivot tag key against account balances`.
-- Disclose AI assistance with a `Co-Authored-By:` trailer.
-- Name INV-BALANCE-001, INV-FX-001 and INV-REPORT-008 in the PR description.
-- Tick every box in the PR template.
