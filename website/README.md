@@ -261,6 +261,10 @@ opens the screen with `openDocsSession(browser)` (or `openDocsSession(browser, '
 `e2e/readme/01-seed.spec.ts` has added the showcase data to the built-in demo data. State the
 demo data lacks is seeded through the API inside the test, the way `e2e/readme/` does it.
 
+The desktop app's own windows are local pages with no server behind them.
+`desktop-backups.spec.ts` needs `cd desktop && npm ci && npm run build` first, and no stack:
+`npm run docs:screenshots -- --no-deps docs-screenshots/desktop-backups.spec.ts`.
+
 **When to add or retake one:** a page section that walks through a screen, a dialog or a widget
 shows it, and a feature's page shows its main screen and its main dialog; a change that alters how
 a pictured screen looks retakes its pictures in the same PR. A setting that is one switch, or text
