@@ -401,6 +401,13 @@ An investment row is identified by carrying a security, not by its action code:
 > like either way. `decodeReference` no longer takes `grftt` at all: the account
 > a row sits in does not change what `szId` decodes to.
 
+Neither reading of `szId` was ever checkable against the corpus -- no committed
+fixture carries a single non-null value of it. Both the packed shapes and the
+debt-account rule came from files that cannot be committed, and a claim about
+what Money *displays* cannot be measured from the file at all. Where the code
+has to assume something about Money's UI, say so in the comment and expect a
+user to be the one who settles it.
+
 ### `TRN.dRateToBase`: the trade's own exchange rate
 
 `TRN.amt`, `TRN_INV.dPrice` and `TRN_INV.amtCmn` are all in the **account's**
@@ -423,13 +430,11 @@ at 5.00 with 26.55 commission (issue #3352).
   (INV-FX-001). It reads the rates recorded on the same account's trades as
   dated observations of the pair instead, and takes the newest on or before the
   date.
-
-Neither reading of `szId` was ever checkable against the corpus -- no committed
-fixture carries a single non-null value of it. Both the packed shapes and the
-debt-account rule came from files that cannot be committed, and a claim about
-what Money *displays* cannot be measured from the file at all. Where the code
-has to assume something about Money's UI, say so in the comment and expect a
-user to be the one who settles it.
+- The report shows a price from `dPrice` rounded to two places first (an
+  exercise's 2.323 USD shows as 11.60 BRL, not 11.615), and a bond's in percent
+  of par (`dPrice` 0.1 shows as 50.00). `qty` times `dPrice` does not always
+  give `amt`: CD-09 redeems 223.03 units at 1 with 2.01 commission for 215.41.
+  Both figures are Money's, so both are converted.
 
 ### The `act` field
 
