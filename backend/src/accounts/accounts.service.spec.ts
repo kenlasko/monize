@@ -4598,9 +4598,11 @@ describe("AccountsService", () => {
       expect(removeScheduleOrder).toBeLessThan(
         mockQueryRunner.manager.remove.mock.invocationCallOrder[0],
       );
-      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+      // Left to the schedule's own removal, which reads the link for the undo
+      // before it clears it.
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalledWith(
         Account,
-        { id: "account-1", userId: "user-1" },
+        expect.anything(),
         { scheduledTransactionId: null },
       );
       expect(scheduledTransactionsService.recordRemoved).toHaveBeenCalledWith(

@@ -2986,13 +2986,9 @@ export class AccountsService {
 
       let removed: DeletedSchedule | null = null;
       if (ownSchedule) {
-        // Cleared first, so removing the schedule does not lean on the
-        // column's ON DELETE SET NULL.
-        await m.update(
-          Account,
-          { id, userId },
-          { scheduledTransactionId: null },
-        );
+        // It clears this account's pointer to the schedule itself, after
+        // reading it for the undo: cleared here first, the undo would bring
+        // back a loan and a schedule that no longer know each other.
         try {
           removed =
             await this.scheduledTransactionsService.removeWithoutHistory(
