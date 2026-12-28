@@ -112,7 +112,7 @@ import {
 } from "../../securities/investment-tool-charges";
 import {
   basisAdjustmentPreviewFields,
-  basisAdjustmentWriteField,
+  basisAdjustmentWriteFields,
 } from "../../securities/basis-adjustment-write";
 import {
   CreateSecurityPreview,
@@ -809,7 +809,7 @@ export class AiActionBuilderService {
       exchangeRate: preview.exchangeRate,
       description: preview.description,
       bondInstrumentId: preview.bondInstrumentId,
-      ...basisAdjustmentWriteField(preview),
+      ...basisAdjustmentWriteFields(preview),
       ...investmentChargeWriteFields(preview),
       ...(options.aiReviewRequestId
         ? {
@@ -1033,7 +1033,7 @@ export class AiActionBuilderService {
       exchangeRate: preview.exchangeRate,
       description: preview.description,
       bondInstrumentId: preview.bondInstrumentId,
-      ...basisAdjustmentWriteField(preview),
+      ...basisAdjustmentWriteFields(preview),
       ...investmentChargeWriteFields(preview),
     };
     return {
@@ -1178,7 +1178,7 @@ export class AiActionBuilderService {
         exchangeRate: preview.exchangeRate,
         description: preview.description,
         bondInstrumentId: preview.bondInstrumentId,
-        ...basisAdjustmentWriteField(preview),
+        ...basisAdjustmentWriteFields(preview),
         ...investmentChargeWriteFields(preview),
       })),
     };

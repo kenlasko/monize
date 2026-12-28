@@ -137,7 +137,7 @@ export class CreateInvestmentTransactionDto {
     nullable: true,
     example: -500,
     description:
-      "ADJUST_COST_BASIS only: the signed change of the position's total cost basis on the transaction date, in the security's currency. State this or targetCostBasis, never both. Refused on any other action.",
+      "ADJUST_COST_BASIS only: the signed change of the position's total cost basis on the transaction date, in the security's currency. State this or targetCostBasis; stated together, the write is refused unless this change still gives that cost basis. Refused on any other action.",
   })
   @IsOptional()
   @IsMoneyAmount(4)

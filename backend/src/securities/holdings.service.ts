@@ -1238,25 +1238,24 @@ export class HoldingsService {
     const securityIds = Array.from(new Set(inScope.map((s) => s.securityId)));
     const cutoff = asOfDate ?? (await userTodayYMD(manager, userId));
 
-    // `In() x In()` is a cross product, so the exact pairs are filtered back
-    // out below -- a row from a scope nobody asked about must not fold into
-    // the map and get written.
+    // Only the requested pairs are written below, but every account's rows of
+    // their securities are folded: shares transferred in cost what the source
+    // released, as the full rebuild, the lots and the figure a cost basis
+    // adjustment is judged against all read it. The leg's own price is that
+    // figure as it was on the day of the transfer.
     const wanted = new Set(
       inScope.map((s) => `${s.accountId}:${s.securityId}`),
     );
-    const ledger = (
-      await manager.find(InvestmentTransaction, {
-        where: {
-          userId,
-          accountId: In(Array.from(eligibleIds)),
-          securityId: In(securityIds),
-          transactionDate: LessThanOrEqual(cutoff),
-          // Rows as effects: a VOID transaction moved no shares.
-          status: NON_VOID_INVESTMENT_STATUS,
-        },
-        order: INVESTMENT_REPLAY_ORDER,
-      })
-    ).filter((tx) => wanted.has(`${tx.accountId}:${tx.securityId}`));
+    const ledger = await manager.find(InvestmentTransaction, {
+      where: {
+        userId,
+        securityId: In(securityIds),
+        transactionDate: LessThanOrEqual(cutoff),
+        // Rows as effects: a VOID transaction moved no shares.
+        status: NON_VOID_INVESTMENT_STATUS,
+      },
+      order: INVESTMENT_REPLAY_ORDER,
+    });
 
     const holdingsMap = this.computeHoldingsMap(ledger);
 

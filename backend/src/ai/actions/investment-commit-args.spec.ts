@@ -71,6 +71,17 @@ describe("createInvestmentCommitArgs", () => {
     expect(updateInvestmentCommitArgs(adjustment)).toMatchObject({
       basisAdjustment: -500,
     });
+    // Worked out from a statement: both go, so a stale card is refused.
+    const fromStatement = { ...adjustment, targetCostBasis: 10000 };
+    for (const args of [
+      createInvestmentCommitArgs(fromStatement),
+      updateInvestmentCommitArgs(fromStatement),
+    ]) {
+      expect(args).toMatchObject({
+        basisAdjustment: -500,
+        targetCostBasis: 10000,
+      });
+    }
     expect(createInvestmentCommitArgs(row)).not.toHaveProperty(
       "basisAdjustment",
     );

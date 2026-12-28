@@ -992,6 +992,7 @@
     "basisAdjustmentStateOne": "Enter one of the two: the change in cost basis, or the cost basis your statement shows.",
     "basisAdjustmentTakesNoAmounts": "An Adjust Cost Basis transaction changes the cost basis only. Leave the quantity, the price, the commission and the funding account empty.",
     "basisAdjustmentZero": "The cost basis of {{ symbol }} on {{ date }} is {{ basis }}, and this would not change it. Enter another amount.",
+    "basisAdjustmentOutdated": "The cost basis of {{ symbol }} on {{ date }} is {{ basis }}, so this change no longer gives the cost basis you entered. Enter the adjustment again.",
     "basisAdjustmentBelowZero": "This would take the cost basis of {{ symbol }} below zero. It is {{ basis }} on {{ date }}.",
     "basisAdjustmentShort": "The position in {{ symbol }} is short on {{ date }}. Only the cost basis of shares you hold can be adjusted.",
     "basisAdjustmentNoPosition": "This account holds no {{ symbol }} on {{ date }}, so there is no cost basis to adjust. Check the date and the account.",

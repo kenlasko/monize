@@ -1,7 +1,9 @@
 import { BadRequestException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import { numberFormatterFor, type NumberT } from "../common/number-locale.util";
+import { decimalPlacesFor } from "../common/format-currency.util";
 import { FIAT_MONEY_DECIMALS, roundMoney } from "../common/round.util";
+import { loadCurrencyDecimalPlaces } from "../currencies/currency-decimal-places";
 import { tr } from "../i18n/translate";
 import { TransactionStatus } from "../transactions/entities/transaction.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -12,6 +14,7 @@ import {
 import { Security } from "./entities/security.entity";
 import {
   applyBasisAdjustment,
+  BASIS_ADJUSTMENT_TOLERANCE,
   HOLDING_QUANTITY_EPSILON,
   INVESTMENT_REPLAY_ORDER,
   isBasisAdjustment,
@@ -56,7 +59,11 @@ export interface PositionBasisBefore {
   readonly symbol: string;
 }
 
-/** What a request states about an adjustment. */
+/**
+ * What a request states about an adjustment: one of the two, or both when the
+ * change was already worked out from the target and shown to the person. Both
+ * must still agree when the row is written.
+ */
 export interface BasisAdjustmentStatement {
   /** The signed change of the position's total cost. */
   readonly basisAdjustment?: number | string | null;
@@ -79,6 +86,8 @@ export interface BasisAdjustmentWriteInput extends BasisAdjustmentStatement {
 /** The change the row stores, and what it does to the position. */
 export interface BasisAdjustmentWrite {
   readonly basisAdjustment: number;
+  /** The statement's figure the change was worked out from, when one was given. */
+  readonly targetCostBasis?: number;
   /** The basis before the row and with it applied; null when it was not judged. */
   readonly costBasisBefore: number | null;
   readonly costBasisAfter: number | null;
@@ -210,20 +219,23 @@ async function createdAtOf(
 /**
  * Refuse the request, or return the change the row stores. A target is
  * resolved against the basis at the row's place, so the figure stored is the
- * one that gives the statement's basis under the lock this runs in. Reads only.
+ * one that gives the statement's basis under the lock this runs in. A request
+ * that states the change as well (a confirmed card does) is refused when the
+ * history has moved since: another row of the same batch, or an edit in
+ * between, would otherwise store a change that gives neither the statement's
+ * figure nor what the card showed. Reads only.
  */
 export async function resolveBasisAdjustmentWrite(
   manager: EntityManager,
   userId: string,
   input: BasisAdjustmentWriteInput,
 ): Promise<BasisAdjustmentWrite> {
-  const byTarget = isStated(input.targetCostBasis);
-  const statedAmount = Number(
-    byTarget ? input.targetCostBasis : input.basisAdjustment,
-  );
+  const target = statedNumber(input.targetCostBasis);
+  const change = statedNumber(input.basisAdjustment);
   if (
-    byTarget === isStated(input.basisAdjustment) ||
-    !Number.isFinite(statedAmount)
+    (target === null && change === null) ||
+    Number.isNaN(target) ||
+    Number.isNaN(change)
   ) {
     throw new BadRequestException(
       tr(
@@ -265,12 +277,26 @@ export async function resolveBasisAdjustmentWrite(
   }
   assertAdjustable(before, input.transactionDate);
 
-  const adjustment = roundMoney(
-    byTarget ? statedAmount - before.costBasis : statedAmount,
-    FIAT_MONEY_DECIMALS,
-  );
+  const adjustment =
+    target === null
+      ? roundMoney(change ?? 0, FIAT_MONEY_DECIMALS)
+      : await changeToTarget(manager, before, target);
   const { symbol } = before;
   const date = input.transactionDate;
+  if (
+    target !== null &&
+    change !== null &&
+    Math.abs(adjustment - change) > BASIS_ADJUSTMENT_TOLERANCE
+  ) {
+    const basis = await formatBasis(manager, userId, before);
+    throw new BadRequestException(
+      tr(
+        "errors.securities.basisAdjustmentOutdated",
+        `The cost basis of ${symbol} on ${date} is ${basis}, so this change no longer gives the cost basis you entered. Enter the adjustment again.`,
+        { symbol, date, basis },
+      ),
+    );
+  }
   if (adjustment === 0) {
     const basis = await formatBasis(manager, userId, before);
     throw new BadRequestException(
@@ -294,9 +320,41 @@ export async function resolveBasisAdjustmentWrite(
   }
   return {
     basisAdjustment: adjustment,
+    ...(target !== null ? { targetCostBasis: target } : {}),
     costBasisBefore: roundMoney(before.costBasis, FIAT_MONEY_DECIMALS),
     costBasisAfter: roundMoney(effect.costBasis, FIAT_MONEY_DECIMALS),
   };
+}
+
+/** The figure a request states: null when it states none, NaN when it is no number. */
+function statedNumber(
+  value: number | string | null | undefined,
+): number | null {
+  if (!isStated(value)) return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : Number.NaN;
+}
+
+/**
+ * The change that takes a position to the statement's figure. An averaged basis
+ * carries fractions of a cent the person is never shown, so a target equal to
+ * the basis at the currency's own places is no change, not one of -0.0033.
+ */
+async function changeToTarget(
+  manager: EntityManager,
+  before: PositionBasisBefore,
+  target: number,
+): Promise<number> {
+  const { costBasis, currencyCode } = before;
+  const places = Math.min(
+    decimalPlacesFor(
+      currencyCode,
+      await loadCurrencyDecimalPlaces(manager, [currencyCode]),
+    ),
+    FIAT_MONEY_DECIMALS,
+  );
+  if (roundMoney(costBasis, places) === target) return 0;
+  return roundMoney(target - costBasis, FIAT_MONEY_DECIMALS);
 }
 
 /** An adjustment as it is stored, or the row an edit turns into one. */
@@ -419,6 +477,8 @@ export interface BasisAdjustmentFigures {
    * currency, worked out by the preview when the request gave a target.
    */
   readonly basisAdjustment?: number;
+  /** The statement's figure the change was worked out from; absent when the change was stated. */
+  readonly targetCostBasis?: number;
   /**
    * The position's cost basis just before the row and with it applied; null on
    * an edit that moves neither the row nor its amount.
@@ -439,13 +499,20 @@ export function basisAdjustmentPreviewFields(
   };
 }
 
-/** What the commit states: the change the card showed, never the target it came from. */
-export function basisAdjustmentWriteField(
-  preview: Pick<BasisAdjustmentFigures, "basisAdjustment">,
-): { basisAdjustment?: number } {
-  return preview.basisAdjustment === undefined
-    ? {}
-    : { basisAdjustment: preview.basisAdjustment };
+/**
+ * What the commit states: the change the card showed, with the statement's
+ * figure it came from, so the write refuses when the two no longer agree.
+ */
+export function basisAdjustmentWriteFields(
+  preview: Pick<BasisAdjustmentFigures, "basisAdjustment" | "targetCostBasis">,
+): { basisAdjustment?: number; targetCostBasis?: number } {
+  if (preview.basisAdjustment === undefined) return {};
+  return {
+    basisAdjustment: preview.basisAdjustment,
+    ...(preview.targetCostBasis !== undefined
+      ? { targetCostBasis: preview.targetCostBasis }
+      : {}),
+  };
 }
 
 /** Refuse a position with no cost of held shares to change, or none that is known. */

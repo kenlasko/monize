@@ -6,7 +6,7 @@ import {
   assertBasisAdjustmentAction,
   assertBasisAdjustmentRestorable,
   basisAdjustmentPreviewFields,
-  basisAdjustmentWriteField,
+  basisAdjustmentWriteFields,
   readPositionBasisBefore,
   resolveBasisAdjustmentWrite,
   resolveEditedBasisAdjustment,
@@ -131,6 +131,7 @@ describe("basis-adjustment-write", () => {
         { targetCostBasis: 10000 },
         {
           basisAdjustment: -500,
+          targetCostBasis: 10000,
           costBasisBefore: 10500,
           costBasisAfter: 10000,
         },
@@ -139,13 +140,29 @@ describe("basis-adjustment-write", () => {
         { targetCostBasis: "10800.5" },
         {
           basisAdjustment: 300.5,
+          targetCostBasis: 10800.5,
           costBasisBefore: 10500,
           costBasisAfter: 10800.5,
         },
       ],
       [
         { targetCostBasis: 0 },
-        { basisAdjustment: -10500, costBasisBefore: 10500, costBasisAfter: 0 },
+        {
+          basisAdjustment: -10500,
+          targetCostBasis: 0,
+          costBasisBefore: 10500,
+          costBasisAfter: 0,
+        },
+      ],
+      [
+        // A confirmed card: the change it showed and the figure it came from.
+        { basisAdjustment: -500, targetCostBasis: 10000 },
+        {
+          basisAdjustment: -500,
+          targetCostBasis: 10000,
+          costBasisBefore: 10500,
+          costBasisAfter: 10000,
+        },
       ],
     ])("resolves %j", async (statement, expected) => {
       expect(await resolve(bought, statement)).toEqual(expected);
@@ -163,14 +180,40 @@ describe("basis-adjustment-write", () => {
       ];
       expect(await resolve(ledger, { targetCostBasis: 0 })).toEqual({
         basisAdjustment: -66.6667,
+        targetCostBasis: 0,
         costBasisBefore: 66.6667,
         costBasisAfter: 0,
       });
+      // The form shows 66.67, so a statement that says 66.67 agrees with it;
+      // the fraction of a cent between them is nobody's correction.
+      await expect(resolve(ledger, { targetCostBasis: 66.67 })).rejects.toThrow(
+        "would not change it",
+      );
+      await expect(
+        resolve(ledger, { targetCostBasis: 66.68 }),
+      ).resolves.toMatchObject({ basisAdjustment: 0.0133 });
+    });
+
+    it("refuses a change that no longer gives the figure it was worked out from", async () => {
+      // The card said 10,500 and -500; another entry has since taken 200 off.
+      const ledger = [
+        ...bought,
+        row(InvestmentAction.ADJUST_COST_BASIS, "2026-02-01", {
+          basisAdjustment: -200,
+        }),
+      ];
+      const card = { basisAdjustment: -500, targetCostBasis: 10000 };
+      await expect(resolve(ledger, card)).rejects.toThrow(
+        "The cost basis of XEQT on 2026-03-31 is $10,300.00, so this change no longer gives the cost basis you entered.",
+      );
+      // A change that was stated on its own is still what was asked for.
+      await expect(
+        resolve(ledger, { basisAdjustment: -500 }),
+      ).resolves.toMatchObject({ costBasisAfter: 9800 });
     });
 
     it.each([
       ["neither", {}],
-      ["both", { basisAdjustment: -1, targetCostBasis: 10 }],
       ["an empty string", { basisAdjustment: "" }],
       ["no number", { basisAdjustment: "abc" }],
     ])("refuses %s stated", async (_label, statement) => {
@@ -374,6 +417,7 @@ describe("basis-adjustment-write", () => {
         await edit([purchase, adjustment], adjustment, { targetCostBasis: 95 }),
       ).toEqual({
         basisAdjustment: -5,
+        targetCostBasis: 95,
         costBasisBefore: 100,
         costBasisAfter: 95,
       });
@@ -433,7 +477,7 @@ describe("basis-adjustment-write", () => {
     }
   });
 
-  it("shows a card the basis before and after, and states the change alone to the commit", () => {
+  it("shows a card the basis before and after, and states to the commit what the card was asked for", () => {
     const preview = {
       basisAdjustment: -5,
       costBasisBefore: 100,
@@ -445,8 +489,13 @@ describe("basis-adjustment-write", () => {
       costBasisBefore: 100,
       costBasisAfter: 95,
     });
-    expect(basisAdjustmentWriteField(preview)).toEqual({ basisAdjustment: -5 });
+    expect(basisAdjustmentWriteFields(preview)).toEqual({
+      basisAdjustment: -5,
+    });
+    expect(
+      basisAdjustmentWriteFields({ ...preview, targetCostBasis: 95 }),
+    ).toEqual({ basisAdjustment: -5, targetCostBasis: 95 });
     expect(basisAdjustmentPreviewFields({})).toEqual({});
-    expect(basisAdjustmentWriteField({})).toEqual({});
+    expect(basisAdjustmentWriteFields({})).toEqual({});
   });
 });

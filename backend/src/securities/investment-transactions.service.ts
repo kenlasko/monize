@@ -193,7 +193,7 @@ import {
   basisAdjustmentPreviewFields,
   type BasisAdjustmentFigures,
   type BasisAdjustmentStatement,
-  basisAdjustmentWriteField,
+  basisAdjustmentWriteFields,
   resolveBasisAdjustmentWrite,
   resolveEditedBasisAdjustment,
   statesBasisAdjustment,
@@ -3287,6 +3287,9 @@ export class InvestmentTransactionsService {
       ...(adjustment
         ? {
             basisAdjustment: adjustment.basisAdjustment,
+            ...(adjustment.targetCostBasis !== undefined
+              ? { targetCostBasis: adjustment.targetCostBasis }
+              : {}),
             costBasisBefore: adjustment.costBasisBefore,
             costBasisAfter: adjustment.costBasisAfter,
           }
@@ -3907,7 +3910,7 @@ export class InvestmentTransactionsService {
           exchangeRate: preview.exchangeRate,
           description: preview.description,
           bondInstrumentId: preview.bondInstrumentId,
-          ...basisAdjustmentWriteField(preview),
+          ...basisAdjustmentWriteFields(preview),
           ...investmentChargeWriteFields(preview),
         });
         okIndex.push(i);

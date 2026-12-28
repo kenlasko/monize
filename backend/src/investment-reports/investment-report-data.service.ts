@@ -132,6 +132,8 @@ interface ReplayState {
    * acquisition) join the position, until it closes to zero.
    */
   basisKnown: boolean;
+  /** The adjustments this replay could not apply; a pooled row reads each account's. */
+  unusableAdjustments: ReadonlySet<string>;
   /** False once a sale drew on an unknown basis: `realizedGains` is then a subtotal. */
   realizedKnown: boolean;
   /**
@@ -699,6 +701,11 @@ export class InvestmentReportDataService {
         merged.set(g.securityId, m);
       }
       m.txs.push(...g.txs);
+      // Judged against the one account's basis, which the pool no longer holds.
+      m.state.unusableAdjustments = new Set([
+        ...m.state.unusableAdjustments,
+        ...g.state.unusableAdjustments,
+      ]);
     }
     for (const m of merged.values()) {
       m.txs.sort((a, b) => {
@@ -740,6 +747,7 @@ export class InvestmentReportDataService {
       reinvestments: 0,
       realizedGains: 0,
       basisKnown: true,
+      unusableAdjustments: new Set(),
       realizedKnown: true,
       short: false,
       flows: [],
@@ -911,14 +919,21 @@ export class InvestmentReportDataService {
       }
       case InvestmentAction.ADJUST_COST_BASIS: {
         // A correction of what the units cost: no gain, no income, no flow.
-        // Judged on the account's own units, because a row of this report may
-        // pool several accounts and the adjustment names one.
+        // Judged on the account's own units and basis, because a row of this
+        // report may pool several accounts and the adjustment names one: a
+        // decrease its account could not cover is not covered by another's.
         const effect = applyBasisAdjustment(
           { quantity: accountQuantity, costBasis: state.costBasis },
           basisAdjustmentAmount({ basisAdjustment: tx.basisAdjustment }),
         );
         state.costBasis = effect.costBasis;
-        if (!effect.known) state.basisKnown = false;
+        if (!effect.known) {
+          state.unusableAdjustments = new Set([
+            ...state.unusableAdjustments,
+            tx.id,
+          ]);
+        }
+        if (state.unusableAdjustments.has(tx.id)) state.basisKnown = false;
         break;
       }
       case InvestmentAction.EXPIRATION:

@@ -588,6 +588,8 @@ export interface CreateInvestmentTransactionDescriptor extends BaseDescriptor {
   commission: number;
   /** ADJUST_COST_BASIS only: the signed change the card showed, in the security's currency. */
   basisAdjustment?: number;
+  /** The statement's figure that change was worked out from; the commit refuses if they no longer agree. */
+  targetCostBasis?: number;
   /** REDEEM only: the interest the card showed, written as the linked INTEREST row. */
   accruedInterest: number;
   /** Resolved at preview time so confirm persists the rate the user approved. */
@@ -672,6 +674,8 @@ export interface InvestmentTransactionRowDescriptor {
   commission: number;
   /** ADJUST_COST_BASIS only: the signed change the card showed, in the security's currency. */
   basisAdjustment?: number;
+  /** The statement's figure that change was worked out from; the commit refuses if they no longer agree. */
+  targetCostBasis?: number;
   /** REDEEM only: the interest the card showed, written as the linked INTEREST row. */
   accruedInterest: number;
   exchangeRate: number;
@@ -798,6 +802,8 @@ export interface UpdateInvestmentTransactionDescriptor extends BaseDescriptor {
   commission: number;
   /** ADJUST_COST_BASIS only: the signed change the card showed, in the security's currency. */
   basisAdjustment?: number;
+  /** The statement's figure that change was worked out from; the commit refuses if they no longer agree. */
+  targetCostBasis?: number;
   /** REDEEM only: the interest the card showed, written as the linked INTEREST row. */
   accruedInterest: number;
   exchangeRate: number;
@@ -964,6 +970,8 @@ export interface BatchUpdateInvestmentTransactionRow {
   commission: number;
   /** ADJUST_COST_BASIS only: the signed change the card showed, in the security's currency. */
   basisAdjustment?: number;
+  /** The statement's figure that change was worked out from; the commit refuses if they no longer agree. */
+  targetCostBasis?: number;
   /** REDEEM only; applied through the linked INTEREST companion. */
   accruedInterest: number;
   exchangeRate: number;

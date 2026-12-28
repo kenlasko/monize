@@ -21,6 +21,7 @@ import {
 } from "@/securities/entities/investment-transaction.entity";
 import { TransactionStatus } from "@/transactions/entities/transaction.entity";
 import { HoldingsService } from "@/securities/holdings.service";
+import { basisAdjustmentWriteFields } from "@/securities/basis-adjustment-write";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import {
@@ -313,8 +314,8 @@ describe("Adjust Cost Basis (integration, INV-HOLDING-005)", () => {
       await buy(10, 50, "2026-01-10");
       await refused({}, /one of the two/);
       await refused(
-        { basisAdjustment: -5, targetCostBasis: 495 },
-        /one of the two/,
+        { basisAdjustment: -5, targetCostBasis: 480 },
+        /no longer gives the cost basis you entered/,
       );
       await refused({ basisAdjustment: 0 }, /would not change it/);
       await refused({ targetCostBasis: 500 }, /would not change it/);
@@ -569,6 +570,84 @@ describe("Adjust Cost Basis (integration, INV-HOLDING-005)", () => {
     });
     // Proceeds 1,680 less a cost of 1,300 and 70.
     expect(await realizedGains()).toEqual([310]);
+  });
+
+  it("saves the first of two statements in one batch and refuses the second, which was worked out before it", async () => {
+    await buy(100, 9, "2026-01-10");
+    const statement = (date: string, targetCostBasis: number) => ({
+      accountName: "Brokerage",
+      action: InvestmentAction.ADJUST_COST_BASIS,
+      date,
+      securityQuery: "XEQT",
+      targetCostBasis,
+    });
+    const prep = await withUserContext(userId, () =>
+      investments.prepareCreateInvestmentBulk(userId, [
+        statement("2026-01-31", 1000),
+        statement("2026-02-28", 1200),
+      ]),
+    );
+    expect(prep.okPreviews.map((p) => p.basisAdjustment)).toEqual([100, 300]);
+
+    const result = await withUserContext(userId, () =>
+      investments.createBulk(
+        userId,
+        prep.okPreviews.map((preview) => ({
+          accountId: brokerageId,
+          securityId,
+          action: InvestmentAction.ADJUST_COST_BASIS,
+          transactionDate: preview.transactionDate,
+          ...basisAdjustmentWriteFields(preview),
+        })) as any,
+      ),
+    );
+
+    expect(result.created).toHaveLength(1);
+    expect(result.skipped).toEqual([
+      {
+        index: 1,
+        reason: expect.stringContaining("is $1,000.00, so this change"),
+      },
+    ]);
+    // Never 1,300, which neither statement says.
+    expect(await holding()).toEqual({ quantity: 100, costBasis: 1000 });
+  });
+
+  it("gives the statement's basis to shares transferred in from an account corrected since", async () => {
+    const source = await createTestAccount(dataSource, userId, {
+      name: "Old Broker",
+      openingBalance: 0,
+      currentBalance: 0,
+    });
+    await dataSource.manager.update(Account, source.id, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+    });
+    const bought = await create({
+      accountId: source.id,
+      action: InvestmentAction.ADD_SHARES,
+      transactionDate: "2026-01-10",
+      quantity: 100,
+      price: 100,
+    });
+    await withUserContext(userId, () =>
+      investments.transferSecurity(userId, {
+        fromAccountId: source.id,
+        toAccountId: brokerageId,
+        securityId,
+        transactionDate: "2026-02-10",
+        quantity: 100,
+        costPerShare: 100,
+      }),
+    );
+    // The leg's own price still says 100 a share.
+    await update(bought.id, { price: 95 });
+    expect(await basisAt("2026-03-31")).toMatchObject({ costBasis: 9500 });
+
+    const row = await adjust("2026-03-31", { targetCostBasis: 10000 });
+
+    expect((await stored(row.id)).basisAdjustment).toBe(500);
+    expect(await holding()).toEqual({ quantity: 100, costBasis: 10000 });
   });
 
   it("resolves two targets one after the other, so the second finds nothing left to change", async () => {

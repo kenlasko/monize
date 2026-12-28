@@ -38,6 +38,13 @@ transaction, against the basis at the row's place, and only the change is
 stored. A stored target would silently absorb every later correction of an
 earlier row; a stored change stays what the reader approved.
 
+**A confirmed card states both.** The assistant and the MCP server resolve a
+target when they build the card, and the write comes later: after another row
+of the same batch, or after an edit in between. The signed request therefore
+carries the change the card showed and the target it came from, and the write
+refuses when the change no longer gives the target. A change stated on its own
+carries no target and is written as stated.
+
 ## 2. Invariants
 
 1. **Only the basis moves** (INV-HOLDING-005). No shares, no cash row, no
@@ -84,8 +91,9 @@ the same service methods.
 
 | State | Answer |
 | --- | --- |
-| neither or both of `basisAdjustment` and `targetCostBasis` stated | refused: state one |
-| a change of zero, or a target equal to the basis | refused: there is nothing to adjust |
+| neither `basisAdjustment` nor `targetCostBasis` stated | refused: state one |
+| both stated, and the change does not give the target | refused, naming the basis on that date: the history has moved since the card |
+| a change of zero, or a target equal to the basis at the currency's own decimal places | refused: there is nothing to adjust |
 | a quantity, a price, a commission or a funding account | refused: it changes the cost basis only |
 | no units held at the row's place, or a short position | refused, naming the security and the date |
 | the basis at the row's place is unknown | refused, naming the entry that does not say what its shares cost and what to do about it |
@@ -119,6 +127,15 @@ or deleted. A replay never refuses, so it reads such a row as follows.
 A comparison with the basis allows one unit in the fourth decimal place, because
 the amount is stored rounded and a replayed basis is not.
 
+**Transferred shares.** The basis an adjustment is judged against carries what
+a transfer released from the account the shares left, as the lots and the full
+rebuild read it. `rebuildScopesFromTransactions` folds the security's rows of
+every account for the same reason, and writes only the positions it was asked
+for, so the stored average agrees with the figure the person entered. A
+correction in the source account still does not rebuild the destination's
+stored average until something writes to it or the holdings are rebuilt; that is
+true of every edit there, not only of an adjustment.
+
 **Currency.** A replay in another currency converts the amount as it converts a
 return of capital: at the row's own rate into the settlement currency, as stated
 when the target is the security's currency, at the market rate on the row's date
@@ -149,7 +166,7 @@ in the account's currency is then unknown rather than a guess.
 | --- | --- |
 | Stored holdings (`computeHoldingsMap`), undo rebuild, `getHoldingAt` | `basisAfterAdjustment`, in the security's currency |
 | Cost-basis lots, realized gains, capital gains by period, an option's relief on exercise | `replayPositionBasis` |
-| Custom investment report | `applyToState`; period returns are unchanged |
+| Custom investment report | `applyToState`; period returns are unchanged. A row that pools several accounts reads an adjustment as unusable when its own account's basis does not cover it, as the lots do |
 | Net invested, invested-capital flows, returns, cash balances, net worth | unchanged: total 0, no cash row, flow kind `none` |
 | The form | `GET /holdings/basis-at`, the same read the write judges against |
 | Register, history report, action history | the row's `basisAdjustment`, signed |
@@ -163,5 +180,5 @@ in the account's currency is then unknown rather than a guess.
 | the rules of sections 4 and 5, the examples of section 3 | `basis-adjustment-write.spec.ts`, `position-basis-replay.spec.ts` |
 | one history gives one basis in every fold | `holdings.service.spec.ts`, `portfolio-calculation.service.spec.ts`, `investment-report-data.service.spec.ts` |
 | no cash row, no flow, no income, no price | `investment-transactions.service.spec.ts` and the classification tables |
-| create, edit, void, restore, undo, redo and the lock, against PostgreSQL | `backend/test/integration/adjust-cost-basis.integration.spec.ts` |
+| create, edit, void, restore, undo, redo, two statements in one batch, transferred shares and the lock, against PostgreSQL | `backend/test/integration/adjust-cost-basis.integration.spec.ts` |
 | the form in both modes, an unchanged edit, the refusals | `InvestmentTransactionForm.basis-adjustment.test.tsx` |

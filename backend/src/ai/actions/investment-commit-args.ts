@@ -1,5 +1,5 @@
 import type { CreateInvestmentTransactionDto } from "../../securities/dto/create-investment-transaction.dto";
-import { basisAdjustmentWriteField } from "../../securities/basis-adjustment-write";
+import { basisAdjustmentWriteFields } from "../../securities/basis-adjustment-write";
 import type { UpdateInvestmentTransactionDto } from "../../securities/dto/update-investment-transaction.dto";
 import type {
   BatchUpdateInvestmentTransactionRow,
@@ -31,7 +31,7 @@ export function createInvestmentCommitArgs(
     // email gave it, not re-derived from the price (INV-TRADE-001).
     totalAmount: d.totalAmount ?? undefined,
     commission: d.commission,
-    ...basisAdjustmentWriteField(d),
+    ...basisAdjustmentWriteFields(d),
     ...chargeArgs(d),
     accruedInterest: d.accruedInterest,
     exchangeRate: d.exchangeRate,
@@ -56,7 +56,7 @@ export function updateInvestmentCommitArgs(
     quantity: d.quantity ?? undefined,
     price: d.price ?? undefined,
     commission: d.commission,
-    ...basisAdjustmentWriteField(d),
+    ...basisAdjustmentWriteFields(d),
     ...chargeArgs(d),
     accruedInterest: d.accruedInterest,
     exchangeRate: d.exchangeRate,
