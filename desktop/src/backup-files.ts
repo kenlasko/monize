@@ -52,12 +52,14 @@ async function scan(folder: string, depth: number): Promise<readonly Found[]> {
   const entries = await readdir(folder, { withFileTypes: true }).catch(
     () => [],
   );
-  const here = entries.flatMap((entry): Found[] => {
-    const day = entry.isFile() ? backupDay(entry.name) : null;
-    return day === null
-      ? []
-      : [{ folder, path: join(folder, entry.name), day }];
-  });
+  const here = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => ({
+      folder,
+      path: join(folder, entry.name),
+      day: backupDay(entry.name),
+    }))
+    .filter((file): file is Found => file.day !== null);
   if (depth >= MAX_DEPTH) return here;
   const below = await Promise.all(
     entries
