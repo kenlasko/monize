@@ -93,6 +93,65 @@ const mockPeriod: BudgetPeriod = {
 const mockFormat = (amount: number) => `$${amount.toFixed(2)}`;
 
 describe('BudgetPeriodDetail', () => {
+  it('links expenses and income to the closed dates and the recorded category', () => {
+    const period = {
+      ...mockPeriod,
+      periodCategories: [
+        { ...mockPeriodCategory, categoryId: 'historical' },
+        mockIncomePeriodCategory,
+      ],
+    };
+    render(<BudgetPeriodDetail period={period} formatCurrency={mockFormat} />);
+
+    for (const [name, id] of [['Groceries', 'historical'], ['Salary', 'cat-income']]) {
+      const link = screen.getByRole('link', { name });
+      const url = new URL(link.getAttribute('href')!, 'https://example.org');
+      expect(url.pathname).toBe('/transactions');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        categoryIds: id,
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
+        accountStatus: 'all',
+      });
+    }
+  });
+
+  it('updates the links when switching periods and distinguishes identical names', () => {
+    const { rerender } = render(
+      <BudgetPeriodDetail period={mockPeriod} formatCurrency={mockFormat} />,
+    );
+    const period = {
+      ...mockPeriod,
+      id: 'period-2',
+      periodStart: '2024-02-01',
+      periodEnd: '2024-02-29',
+      periodCategories: [
+        mockPeriodCategory,
+        { ...mockPeriodCategory, id: 'bpc-2', categoryId: 'cat-2' },
+      ],
+    };
+    rerender(<BudgetPeriodDetail period={period} formatCurrency={mockFormat} />);
+    const links = screen.getAllByRole('link', { name: 'Groceries' });
+    expect(links).toHaveLength(2);
+    const filters = links.map((link) => {
+      const url = new URL(link.getAttribute('href')!, 'https://example.org');
+      expect(url.searchParams.get('startDate')).toBe('2024-02-01');
+      expect(url.searchParams.get('endDate')).toBe('2024-02-29');
+      return url.searchParams.get('categoryIds');
+    });
+    expect(filters).toEqual(['cat-1', 'cat-2']);
+  });
+
+  it('does not fall back to a current category when the recorded id is missing', () => {
+    const period = {
+      ...mockPeriod,
+      periodCategories: [{ ...mockPeriodCategory, categoryId: null }],
+    };
+    render(<BudgetPeriodDetail period={period} formatCurrency={mockFormat} />);
+    expect(screen.getByText('Groceries')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('renders period header with month and year', () => {
     render(
       <BudgetPeriodDetail period={mockPeriod} formatCurrency={mockFormat} />,

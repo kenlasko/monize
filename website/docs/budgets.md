@@ -461,6 +461,8 @@ Once a budget has more than one period, a **Period:** selector appears at the to
 - **Overall Budget Usage** shows the share spent when effective funding is positive. If funding is zero or negative, the period and category still show their monetary amounts and remaining balance.
 - The final actual amount for every category, under **Expense Categories** and **Income Categories**
 
+Select a linked expense or income category to open **Transactions** for that category and the dates of the closed period. The list includes closed accounts and reflects any edits made since the period closed. The budget keeps its original figures.
+
 ---
 
 ## Annual Plan
