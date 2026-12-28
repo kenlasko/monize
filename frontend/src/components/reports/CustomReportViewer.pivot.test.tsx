@@ -258,5 +258,88 @@ describe('CustomReportViewer pivot table', () => {
         screen.getByRole('button', { name: 'Show the transactions in Overall total, Jan 2026: €1100.00' }),
       ).toBeInTheDocument();
     });
+
+    describe('with realized gains', () => {
+      const result = async (realized: Record<string, unknown>, figures: Record<string, unknown> = {}) => {
+        const base = await mockExecute();
+        const month = base.pivot.columns.headers[0];
+        const totals: Record<string, unknown> = {
+          net: { value: 1000, count: 3 },
+          gains: { value: 500, count: 1 },
+          losses: { value: -100, count: 1 },
+          ...figures,
+        };
+        const line = (key: string, special: string, drill?: object) => ({ key, label: key, depth: 0, special, ...(drill && { drill }) });
+        return {
+          ...base,
+          summary: { total: 1400, knownTotal: 1400, count: 5, average: 280 },
+          pivot: {
+            ...base.pivot,
+            rows: {
+              field: 'INCOME_EXPENSE',
+              overlapping: false,
+              headers: [
+                line('net', 'operatingResult', drill(['income', 'expense'], [C_FUEL])),
+                line('gains', 'realizedGains'),
+                line('losses', 'realizedLosses'),
+              ],
+              total: line('total', 'overallResult'),
+            },
+            cells: Object.fromEntries(Object.entries(totals).map(([key, figure]) => [key, { [month.key]: figure }])),
+            rowTotals: totals,
+            columnTotals: { [month.key]: { value: 1400, count: 5 } },
+            grandTotal: { value: 1400, count: 5 },
+            realized: { leftOut: [], unknownCount: 0, unknownSecurities: [], missingRatePairs: [], ...realized },
+          },
+        };
+      };
+      const show = async (response: unknown) => {
+        mockExecute.mockResolvedValue(response);
+        await act(async () => {
+          render(<CustomReportViewer reportId="rpt-1" />);
+        });
+        return screen.findByTestId('pivot-table');
+      };
+
+      it('names the lines and the headline, links only the operating result, and says a fee is in both', async () => {
+        const table = await show(await result({}));
+        expect(Array.from(table.querySelectorAll('tbody th, tfoot th')).map((th) => th.textContent)).toEqual([
+          'Operating result',
+          'Realized capital gains',
+          'Realized capital losses',
+          'Overall result',
+        ]);
+        expect(screen.getByTestId('report-measure')).toHaveTextContent('Overall result');
+        expect(within(table).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+          'Show the transactions in Operating result, Jan 2026: €1000.00',
+          'Show the transactions in Operating result: €1000.00',
+        ]);
+        expect(screen.getByTestId('investment-gain-note')).toBeInTheDocument();
+        expect(screen.queryByTestId('realized-gaps-note')).toBeNull();
+      });
+
+      it('marks the gains a sale has no known figure for, and says what is missing', async () => {
+        const table = await show({
+          ...(await result(
+            { unknownCount: 1, unknownSecurities: ['ACME'], missingRatePairs: ['USD->EUR'] },
+            { gains: { value: null, knownValue: 500, incomplete: true, count: 1 } },
+          )),
+          summary: { total: null, knownTotal: 1400, count: 5, average: null },
+        });
+        expect(within(table).getAllByText('Unknown (€500.00 known) (partial)').length).toBeGreaterThan(0);
+        const note = screen.getByTestId('realized-gaps-note');
+        expect(note).toHaveTextContent('Securities: ACME.');
+        expect(note).toHaveTextContent('USD->EUR');
+        expect(within(note).getByRole('link')).toHaveAttribute('href', '/reports/realized-gains');
+      });
+
+      it('says why the gains are left out, with no note about figures that are not there', async () => {
+        await show(await result({ leftOut: ['filter', 'axis'] }));
+        expect(screen.getByTestId('realized-left-out-filter')).toBeInTheDocument();
+        expect(screen.getByTestId('realized-left-out-axis')).toBeInTheDocument();
+        expect(screen.queryByTestId('investment-gain-note')).toBeNull();
+        expect(screen.getByTestId('report-measure')).not.toHaveTextContent('Overall result');
+      });
+    });
   });
 });

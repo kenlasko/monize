@@ -2557,12 +2557,20 @@
       "transfers": "Transferencias",
       "netIncome": "Ingreso neto",
       "overallTotal": "Total general",
+      "operatingResult": "Resultado operativo",
+      "realizedGains": "Ganancias de capital realizadas",
+      "realizedLosses": "Pérdidas de capital realizadas",
+      "overallResult": "Resultado global",
       "uncategorized": "Sin categorizar",
       "noCategory": "Sin categoría",
       "noGroup": "Sin grupo",
       "noPayee": "Sin beneficiario",
       "untagged": "Sin etiqueta",
       "noValue": "Sin {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Las ganancias y pérdidas realizadas se omiten. Una venta solo tiene una cuenta y una fecha, y este informe filtra por otra cosa.",
+      "axis": "Las ganancias y pérdidas realizadas se omiten. Una venta solo tiene una cuenta y una fecha: elija un período, Cuenta o Tipo de cuenta en el otro campo para incluirlas."
     },
     "pivotField": {
       "CATEGORY": "Categoría",
@@ -2610,6 +2618,7 @@
       "metric": "Una tabla dinámica muestra un total, un recuento o un promedio.",
       "help": "Cada celda es la cifra de su fila y columna. Los totales cuentan cada transacción una sola vez, y una categoría con subcategorías muestra un subtotal que puede contraer.",
       "incomeExpenseHelp": "Primero aparecen los ingresos y después los gastos, cada uno con sus categorías debajo. Un total de ambos lados muestra también el ingreso neto: los ingresos menos los gastos, con los gastos como importes positivos. Las transferencias no cuentan en ninguno de los dos lados y se muestran aparte cuando el informe las incluye.",
+      "realizedGainsHelp": "Añade las ganancias y pérdidas de capital de los valores que vendió, en la fecha de cada venta, entre el resultado operativo y el resultado global. Se omiten mientras el informe filtre por algo que no sean cuentas, o mientras el otro campo no sea un período, Cuenta o Tipo de cuenta.",
       "layout": "Diseño",
       "layoutList": "Lista de posiciones",
       "layoutPivot": "Tabla dinámica",

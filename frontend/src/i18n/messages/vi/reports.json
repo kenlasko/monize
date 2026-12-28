@@ -2557,12 +2557,20 @@
       "transfers": "Chuyển tiền",
       "netIncome": "Thu nhập ròng",
       "overallTotal": "Tổng cộng",
+      "operatingResult": "Kết quả hoạt động",
+      "realizedGains": "Lãi vốn đã thực hiện",
+      "realizedLosses": "Lỗ vốn đã thực hiện",
+      "overallResult": "Kết quả chung",
       "uncategorized": "Chưa phân loại",
       "noCategory": "Không có danh mục",
       "noGroup": "Không có nhóm",
       "noPayee": "Không có người nhận",
       "untagged": "Chưa gắn thẻ",
       "noValue": "Không có {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Lãi và lỗ đã thực hiện bị loại ra. Giao dịch bán chỉ có tài khoản và ngày, còn báo cáo này lọc theo thứ khác.",
+      "axis": "Lãi và lỗ đã thực hiện bị loại ra. Giao dịch bán chỉ có tài khoản và ngày, nên hãy đặt trường còn lại là một kỳ, Tài khoản hoặc Loại tài khoản để bao gồm chúng."
     },
     "pivotField": {
       "CATEGORY": "Danh mục",
@@ -2610,6 +2618,7 @@
       "metric": "Bảng tổng hợp hiển thị tổng, số lượng hoặc giá trị trung bình.",
       "help": "Mỗi ô là số liệu của hàng và cột tương ứng. Tổng chỉ tính mỗi giao dịch một lần, và danh mục có danh mục con sẽ hiển thị một tổng phụ mà bạn có thể thu gọn.",
       "incomeExpenseHelp": "Thu nhập đứng trước, rồi đến chi phí, mỗi phần có các danh mục bên dưới. Tổng của cả hai phía còn hiển thị thu nhập ròng: thu nhập trừ chi phí, trong đó chi phí là số tiền dương. Các khoản chuyển tiền không tính vào phía nào và được liệt kê riêng khi báo cáo bao gồm chúng.",
+      "realizedGainsHelp": "Thêm lãi và lỗ vốn của các chứng khoán bạn đã bán, vào ngày của từng giao dịch bán, giữa kết quả hoạt động và kết quả chung. Chúng bị loại ra khi báo cáo lọc theo thứ khác ngoài tài khoản, hoặc khi trường còn lại không phải là một kỳ, Tài khoản hay Loại tài khoản.",
       "layout": "Bố cục",
       "layoutList": "Danh sách khoản nắm giữ",
       "layoutPivot": "Bảng tổng hợp",

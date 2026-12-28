@@ -2557,12 +2557,20 @@
       "transfers": "Transfery",
       "netIncome": "Dochód netto",
       "overallTotal": "Suma całkowita",
+      "operatingResult": "Wynik operacyjny",
+      "realizedGains": "Zrealizowane zyski kapitałowe",
+      "realizedLosses": "Zrealizowane straty kapitałowe",
+      "overallResult": "Wynik ogólny",
       "uncategorized": "Bez kategorii",
       "noCategory": "Brak kategorii",
       "noGroup": "Brak grupy",
       "noPayee": "Brak odbiorcy",
       "untagged": "Bez tagu",
       "noValue": "Brak: {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Zrealizowane zyski i straty są pominięte. Sprzedaż ma tylko konto i datę, a ten raport filtruje według czegoś innego.",
+      "axis": "Zrealizowane zyski i straty są pominięte. Sprzedaż ma tylko konto i datę, więc aby je uwzględnić, ustaw drugie pole na okres, Konto lub Typ konta."
     },
     "pivotField": {
       "CATEGORY": "Kategoria",
@@ -2610,6 +2618,7 @@
       "metric": "Tabela przestawna pokazuje sumę, liczbę lub średnią.",
       "help": "Każda komórka to wartość dla swojego wiersza i kolumny. Sumy liczą każdą transakcję tylko raz, a kategoria z podkategoriami pokazuje sumę częściową, którą możesz zwinąć.",
       "incomeExpenseHelp": "Najpierw są przychody, potem wydatki, każde ze swoimi kategoriami poniżej. Suma obejmująca obie strony pokazuje też dochód netto: przychody pomniejszone o wydatki, przy czym wydatki są kwotami dodatnimi. Transfery nie wliczają się do żadnej ze stron i są wymienione osobno, gdy raport je obejmuje.",
+      "realizedGainsHelp": "Dodaje zyski i straty kapitałowe ze sprzedanych papierów wartościowych, z datą każdej sprzedaży, między wynikiem operacyjnym a wynikiem ogólnym. Są pomijane, gdy raport filtruje według czegoś innego niż konta albo gdy drugie pole nie jest okresem, Kontem ani Typem konta.",
       "layout": "Układ",
       "layoutList": "Lista pozycji",
       "layoutPivot": "Tabela przestawna",

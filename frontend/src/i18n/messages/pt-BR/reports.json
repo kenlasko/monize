@@ -2557,12 +2557,20 @@
       "transfers": "Transferências",
       "netIncome": "Resultado líquido",
       "overallTotal": "Total geral",
+      "operatingResult": "Resultado operacional",
+      "realizedGains": "Ganhos de capital realizados",
+      "realizedLosses": "Perdas de capital realizadas",
+      "overallResult": "Resultado geral",
       "uncategorized": "Não Categorizado",
       "noCategory": "Sem categoria",
       "noGroup": "Sem grupo",
       "noPayee": "Sem beneficiário",
       "untagged": "Sem etiqueta",
       "noValue": "Sem {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Os ganhos e perdas realizados ficaram de fora. Uma venda tem apenas uma conta e uma data, e este relatório filtra por outra coisa.",
+      "axis": "Os ganhos e perdas realizados ficaram de fora. Uma venda tem apenas uma conta e uma data; para incluí-los, defina o outro campo como um período, Conta ou Tipo de conta."
     },
     "pivotField": {
       "CATEGORY": "Categoria",
@@ -2610,6 +2618,7 @@
       "metric": "Uma tabela dinâmica mostra um total, uma contagem ou uma média.",
       "help": "Cada célula é o valor da respectiva linha e coluna. Os totais contam cada transação uma só vez, e uma categoria com subcategorias mostra um subtotal que você pode recolher.",
       "incomeExpenseHelp": "Primeiro vêm as receitas e depois as despesas, cada uma com suas categorias abaixo. Um total dos dois lados mostra também o resultado líquido: as receitas menos as despesas, com as despesas em valores positivos. As transferências não contam em nenhum dos lados e aparecem à parte quando o relatório as inclui.",
+      "realizedGainsHelp": "Adiciona os ganhos e perdas de capital dos títulos que você vendeu, na data de cada venda, entre o resultado operacional e o resultado geral. Eles ficam de fora enquanto o relatório filtrar por algo além de contas, ou enquanto o outro campo não for um período, Conta ou Tipo de conta.",
       "layout": "Layout",
       "layoutList": "Lista de posições",
       "layoutPivot": "Tabela dinâmica",

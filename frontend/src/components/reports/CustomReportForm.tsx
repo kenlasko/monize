@@ -39,6 +39,7 @@ import { activeTagMatchRules } from '@/lib/tag-name-match';
 import { collectTagKeySpellings } from '@/lib/tag-key-value';
 import { PivotField, PivotPercentOf, type PivotConfig } from '@/types/pivot';
 import { PivotLayoutEditor, isPivotLayoutComplete } from '@/components/reports/PivotLayoutEditor';
+import { IncludeRealizedGainsToggle } from '@/components/reports/IncludeRealizedGainsToggle';
 import { Account } from '@/types/account';
 import { Category, CategoryGroup } from '@/types/category';
 import { isTransferCategory } from '@/lib/category-type';
@@ -128,6 +129,10 @@ const PIVOT_METRICS: readonly MetricType[] = [MetricType.TOTAL_AMOUNT, MetricTyp
 /** Whether a layout is an income statement (`PivotField.INCOME_EXPENSE` on either axis). */
 const isIncomeExpenseLayout = ({ rows, columns }: PivotConfig): boolean =>
   rows.field === PivotField.INCOME_EXPENSE || columns.field === PivotField.INCOME_EXPENSE;
+
+/** A layout with realized gains asked for or not; off, it saves as one that never had the setting. */
+const withRealizedGains = ({ includeRealizedGains: _dropped, ...layout }: PivotConfig, include: boolean): PivotConfig =>
+  include ? { ...layout, includeRealizedGains: true } : layout;
 
 /** A new pivot's layout: categories down the side, months across. */
 const DEFAULT_PIVOT: PivotConfig = {
@@ -288,6 +293,16 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   const watchTransferMeasure = useWatch({ control, name: 'transferMeasure' });
   const watchMetric = useWatch({ control, name: 'metric' });
   const watchName = useWatch({ control, name: 'name' });
+  const watchDirection = useWatch({ control, name: 'direction' });
+  const watchCategoryType = useWatch({ control, name: 'categoryType' });
+  // Realized gains are added to a Net income, which only a total over both
+  // sides has (the server's `hasNetIncome`).
+  const offersRealizedGains =
+    isIncomeExpenseLayout(pivotLayout) &&
+    watchMetric === MetricType.TOTAL_AMOUNT &&
+    !watchTransferMeasure &&
+    watchDirection === DirectionFilter.BOTH &&
+    watchCategoryType === ReportCategoryType.ALL;
 
   // Transfers (a Transfer category or the filter's Transfers entry) are read
   // only with Include transfers on, and no category type but All holds them;
@@ -386,7 +401,9 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
         sortBy: data.sortBy || undefined,
         sortDirection: data.sortBy ? data.sortDirection : undefined,
         // null clears a layout the report held when it stops being a pivot.
-        ...(isPivot ? { pivot: pivotLayout } : report?.config.pivot ? { pivot: null } : {}),
+        ...(isPivot
+          ? { pivot: withRealizedGains(pivotLayout, offersRealizedGains && !!pivotLayout.includeRealizedGains) }
+          : report?.config.pivot ? { pivot: null } : {}),
       },
       isFavourite: data.isFavourite,
     };
@@ -545,6 +562,15 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
             allowPercent={watchMetric !== MetricType.AVERAGE}
             help={t(isIncomeExpenseLayout(pivotLayout) ? 'pivot.form.incomeExpenseHelp' : 'pivot.form.help')}
           />
+          {offersRealizedGains && (
+            <div className="mt-4 space-y-1">
+              <IncludeRealizedGainsToggle
+                checked={!!pivotLayout.includeRealizedGains}
+                onChange={(next) => setPivotLayout(withRealizedGains(pivotLayout, next))}
+              />
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('pivot.form.realizedGainsHelp')}</p>
+            </div>
+          )}
           {pivotError && (
             <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
               {t('pivot.form.incomplete')}

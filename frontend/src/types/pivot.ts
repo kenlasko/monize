@@ -56,6 +56,8 @@ export interface PivotConfig {
   rows: PivotAxisConfig;
   columns: PivotAxisConfig;
   percentOf?: PivotPercentOf;
+  /** Add realized capital gains and losses to an Income and expenses pivot that has a Net income. */
+  includeRealizedGains?: boolean;
 }
 
 /** The money columns an investment pivot can sum, or `count` (holdings). */
@@ -99,6 +101,10 @@ export type PivotSpecialKey =
   | 'transfers'
   | 'netIncome'
   | 'overallTotal'
+  | 'operatingResult'
+  | 'realizedGains'
+  | 'realizedLosses'
+  | 'overallResult'
   | 'uncategorized'
   | 'noCategory'
   | 'noGroup'
@@ -139,8 +145,20 @@ export interface PivotAxisResult<F extends string = string> {
   tagKey?: string;
   headers: PivotHeader[];
   overlapping: boolean;
-  /** The closing line's header (Net income, Overall total); absent, it is "Total". */
+  /** The closing line's header (Net income, Overall result, Overall total); absent, it is "Total". */
   total?: PivotHeader;
+}
+
+/** The sales whose realized gain cannot be worked out, and what each is missing. */
+export interface RealizedGaps {
+  unknownCount: number;
+  unknownSecurities: string[];
+  missingRatePairs: string[];
+}
+
+export interface PivotRealizedGains extends RealizedGaps {
+  /** Empty when the gains are in the table; else every reason they are not. */
+  leftOut: ('filter' | 'axis')[];
 }
 
 export interface PivotResult<F extends string = string> {
@@ -151,4 +169,6 @@ export interface PivotResult<F extends string = string> {
   columnTotals: Record<string, PivotFigure>;
   grandTotal: PivotFigure | null;
   percentOf: PivotPercentOf;
+  /** Present when the report asks for realized gains and has a Net income. */
+  realized?: PivotRealizedGains;
 }

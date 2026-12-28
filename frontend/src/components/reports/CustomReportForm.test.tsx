@@ -1210,6 +1210,52 @@ describe('CustomReportForm', () => {
       });
     });
 
+    describe('realized gains', () => {
+      const SWITCH = 'Include realized capital gains and losses';
+      const openStatement = async () => {
+        render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+        fireEvent.change(await screen.findByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });
+        expect(screen.queryByRole('switch', { name: SWITCH })).toBeNull();
+        fireEvent.change(screen.getByLabelText('Rows'), { target: { value: 'INCOME_EXPENSE' } });
+        fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Statement' } });
+      };
+      const save = async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+        await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+        return mockOnSubmit.mock.calls[0][0].config.pivot;
+      };
+
+      it('are offered for an income statement, off, and saved with its layout through a swap', async () => {
+        await openStatement();
+        const toggle = screen.getByRole('switch', { name: SWITCH });
+        expect(toggle).toHaveAttribute('aria-checked', 'false');
+        fireEvent.click(toggle);
+        fireEvent.click(screen.getByRole('button', { name: 'Swap rows and columns' }));
+        expect(await save()).toMatchObject({
+          rows: { field: 'MONTH' },
+          columns: { field: 'INCOME_EXPENSE' },
+          includeRealizedGains: true,
+        });
+      });
+
+      it('save nothing while off', async () => {
+        await openStatement();
+        expect(await save()).not.toHaveProperty('includeRealizedGains');
+      });
+
+      it.each([
+        ['Metric', 'COUNT'],
+        ['Direction', 'OUTGOING'],
+        ['Category Type', 'INCOME'],
+      ])('are neither offered nor saved where %s leaves no net', async (label, value) => {
+        await openStatement();
+        fireEvent.click(screen.getByRole('switch', { name: SWITCH }));
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+        expect(screen.queryByRole('switch', { name: SWITCH })).toBeNull();
+        expect(await save()).not.toHaveProperty('includeRealizedGains');
+      });
+    });
+
     it('refuses one field on both axes without saving', async () => {
       render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
       fireEvent.change(await screen.findByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });

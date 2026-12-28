@@ -2557,12 +2557,20 @@
       "transfers": "Trasferimenti",
       "netIncome": "Reddito netto",
       "overallTotal": "Totale complessivo",
+      "operatingResult": "Risultato operativo",
+      "realizedGains": "Plusvalenze realizzate",
+      "realizedLosses": "Minusvalenze realizzate",
+      "overallResult": "Risultato complessivo",
       "uncategorized": "Senza categoria",
       "noCategory": "Nessuna categoria",
       "noGroup": "Nessun gruppo",
       "noPayee": "Nessun beneficiario",
       "untagged": "Senza etichetta",
       "noValue": "Nessun {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Le plusvalenze e minusvalenze realizzate sono escluse. Una vendita ha solo un conto e una data, e questo rapporto filtra per altro.",
+      "axis": "Le plusvalenze e minusvalenze realizzate sono escluse. Una vendita ha solo un conto e una data: per includerle, imposta l'altro campo su un periodo, Conto o Tipo di conto."
     },
     "pivotField": {
       "CATEGORY": "Categoria",
@@ -2610,6 +2618,7 @@
       "metric": "Una tabella pivot mostra un totale, un conteggio o una media.",
       "help": "Ogni cella è il valore della sua riga e colonna. I totali contano ogni transazione una sola volta e una categoria con sottocategorie mostra un subtotale che puoi comprimere.",
       "incomeExpenseHelp": "Prima vengono le entrate, poi le spese, ciascuna con le proprie categorie sotto. Un totale su entrambi i lati mostra anche il reddito netto: le entrate meno le spese, con le spese come importi positivi. I trasferimenti non rientrano in nessuno dei due lati e sono elencati a parte quando il report li include.",
+      "realizedGainsHelp": "Aggiunge le plusvalenze e minusvalenze dei titoli che hai venduto, alla data di ogni vendita, tra il risultato operativo e il risultato complessivo. Sono escluse finché il rapporto filtra per qualcosa di diverso dai conti, o finché l'altro campo non è un periodo, Conto o Tipo di conto.",
       "layout": "Layout",
       "layoutList": "Elenco delle posizioni",
       "layoutPivot": "Tabella pivot",

@@ -7,6 +7,7 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { isComplete, type ConvertedTotal } from '@/lib/currency-total';
 import type { IncomeExpenseRealizedTotals } from '@/types/built-in-reports';
+import type { RealizedGaps } from '@/types/pivot';
 
 type Completeness = { missingCurrencies: string[]; excludedCount: number };
 
@@ -18,7 +19,7 @@ type Completeness = { missingCurrencies: string[]; excludedCount: number };
  * known; `total` also says why the operating side is partial when it is.
  */
 export function useRealizedExplanations(
-  realized: IncomeExpenseRealizedTotals | undefined,
+  realized: RealizedGaps | undefined,
   completeness: Completeness,
   displayCurrency: string,
 ): { realized?: string; total?: string } {
@@ -84,7 +85,7 @@ export function RealizedGapsNote({
   realized,
   className,
 }: {
-  realized: IncomeExpenseRealizedTotals;
+  realized: RealizedGaps;
   className?: string;
 }) {
   const t = useTranslations('reports');

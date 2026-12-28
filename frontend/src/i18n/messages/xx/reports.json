@@ -2557,12 +2557,20 @@
       "transfers": "[XX-Transfers-XX]",
       "netIncome": "[XX-Net income-XX]",
       "overallTotal": "[XX-Overall total-XX]",
+      "operatingResult": "[XX-Operating result-XX]",
+      "realizedGains": "[XX-Realized capital gains-XX]",
+      "realizedLosses": "[XX-Realized capital losses-XX]",
+      "overallResult": "[XX-Overall result-XX]",
       "uncategorized": "[XX-Uncategorized-XX]",
       "noCategory": "[XX-No category-XX]",
       "noGroup": "[XX-No group-XX]",
       "noPayee": "[XX-No payee-XX]",
       "untagged": "[XX-Untagged-XX]",
       "noValue": "[XX-No {key}-XX]"
+    },
+    "realizedLeftOut": {
+      "filter": "[XX-Realized gains and losses are left out. A sale has only an account and a date, and this report filters by something else.-XX]",
+      "axis": "[XX-Realized gains and losses are left out. A sale has only an account and a date, so set the other field to a period, Account or Account type to include them.-XX]"
     },
     "pivotField": {
       "CATEGORY": "[XX-Category-XX]",
@@ -2610,6 +2618,7 @@
       "metric": "[XX-A pivot table shows a total, a count or an average.-XX]",
       "help": "[XX-Each cell is the figure for its row and column. Totals count each transaction once, and a category with subcategories shows a subtotal you can fold.-XX]",
       "incomeExpenseHelp": "[XX-Income comes first, then Expenses, each with its categories under it. A total over both sides also shows Net income: income less expenses, with expenses as positive amounts. Transfers count on neither side and are listed on their own when the report includes them.-XX]",
+      "realizedGainsHelp": "[XX-Adds the capital gains and losses of the securities you sold, on the date of each sale, between the operating result and the overall result. They are left out while the report filters by anything but accounts, or while the other field is not a period, Account or Account type.-XX]",
       "layout": "[XX-Layout-XX]",
       "layoutList": "[XX-Holdings list-XX]",
       "layoutPivot": "[XX-Pivot table-XX]",

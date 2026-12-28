@@ -2557,12 +2557,20 @@
       "transfers": "Überweisungen",
       "netIncome": "Nettoeinkommen",
       "overallTotal": "Gesamtsumme",
+      "operatingResult": "Betriebsergebnis",
+      "realizedGains": "Realisierte Kursgewinne",
+      "realizedLosses": "Realisierte Kursverluste",
+      "overallResult": "Gesamtergebnis",
       "uncategorized": "Nicht kategorisiert",
       "noCategory": "Keine Kategorie",
       "noGroup": "Keine Gruppe",
       "noPayee": "Kein Zahlungsempfänger",
       "untagged": "Ohne Tag",
       "noValue": "Kein {key}"
+    },
+    "realizedLeftOut": {
+      "filter": "Realisierte Gewinne und Verluste sind ausgelassen. Ein Verkauf hat nur ein Konto und ein Datum, und dieser Bericht filtert nach etwas anderem.",
+      "axis": "Realisierte Gewinne und Verluste sind ausgelassen. Ein Verkauf hat nur ein Konto und ein Datum. Stellen Sie das andere Feld auf einen Zeitraum, Konto oder Kontotyp, um sie einzubeziehen."
     },
     "pivotField": {
       "CATEGORY": "Kategorie",
@@ -2610,6 +2618,7 @@
       "metric": "Eine Pivot-Tabelle zeigt eine Summe, eine Anzahl oder einen Durchschnitt.",
       "help": "Jede Zelle ist der Wert für ihre Zeile und Spalte. Summen zählen jede Buchung nur einmal, und eine Kategorie mit Unterkategorien zeigt eine Zwischensumme, die Sie zuklappen können.",
       "incomeExpenseHelp": "Zuerst kommen die Einnahmen, dann die Ausgaben, jeweils mit ihren Kategorien darunter. Eine Summe über beide Seiten zeigt auch das Nettoeinkommen: Einnahmen abzüglich Ausgaben, wobei Ausgaben als positive Beträge erscheinen. Überweisungen zählen zu keiner der beiden Seiten und werden gesondert aufgeführt, wenn der Bericht sie einschließt.",
+      "realizedGainsHelp": "Fügt die Kursgewinne und -verluste Ihrer verkauften Wertpapiere am Datum jedes Verkaufs zwischen dem Betriebsergebnis und dem Gesamtergebnis hinzu. Sie werden ausgelassen, solange der Bericht nach etwas anderem als Konten filtert oder das andere Feld kein Zeitraum, Konto oder Kontotyp ist.",
       "layout": "Layout",
       "layoutList": "Bestandsliste",
       "layoutPivot": "Pivot-Tabelle",
