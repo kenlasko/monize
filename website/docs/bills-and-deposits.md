@@ -159,7 +159,7 @@ Hover over, tab to, or tap a **Split** badge to see the lines the next occurrenc
 
 The list opens with the soonest next occurrence first. Click any column heading to sort by that column, and click it again to reverse the order; on a phone, the **Sort by** chips above the list do the same. **Amount** compares every schedule in your default currency, so a bill in another currency sorts by what it is worth to you, and a schedule whose amount cannot be worked out (no exchange rate for its currency) sorts last. A schedule that has never been paid sorts last under **Last Paid**, whichever way you sort. Monize remembers your sort in this browser, and **Export** writes the rows in the order shown.
 
-**Delete** removes the schedule's own split lines, changed occurrences and payroll deduction rules with it. If a loan account uses the schedule as its payment schedule, deleting it unlinks it from the loan.
+**Delete** removes the schedule's own split lines, changed occurrences and payroll deduction rules with it. If a loan account uses the schedule as its payment schedule, deleting it unlinks it from the loan. **Undo** (**Ctrl+Z**, or **Action History** in the header) brings the schedule back with all of these, unless an account, security or currency it used has been deleted since.
 
 A **modified** badge counts the upcoming occurrences you have changed (see [Overriding Individual Occurrences](#overriding-individual-occurrences)), and paused schedules are marked inactive.
 

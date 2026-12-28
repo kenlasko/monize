@@ -7558,6 +7558,20 @@ it; a person who moves `next_due_date` back onto that date can post it again,
 where before the claim outlived its transaction and `post()` answered "already
 posted". An investment post records no transaction.
 
+Undo of a schedule's delete. `removeWithoutHistory` reads every row the delete
+takes, under the schedule's `FOR UPDATE` lock and before it, into the entry's
+`beforeData.removedSchedule` (`snapshotDeletedSchedule`): the rows of the
+one-time restore described next, and the newest 500 claims. The undo
+(`backend/src/action-history/schedule-delete-undo.ts`) re-inserts them through
+the same `restoreRemovedSchedule`. The claims matter because the payments they
+name outlive the schedule: without them an occurrence a rule settled ahead of
+the cursor would be offered, or auto-posted, a second time. A claim whose
+payment was deleted in between is left out, as its cascade would have done. A
+redo reads the rows again, because editing one occurrence records no history.
+An entry recorded before the snapshot existed re-inserts the schedule's own row
+alone. `scheduled-delete-undo.integration.spec.ts` holds it. A KMyMoney sync
+mapping (`kmy_sync_entities`) is not restored, for a schedule or anything else.
+
 Undo of a posting (issue #2165). `post()` writes the money through
 `TransactionsService.create`, `writeTransferLegs` or
 `InvestmentTransactionsService.create` with their own history switched off

@@ -3157,19 +3157,37 @@ describe("ScheduledTransactionsService", () => {
       expect(scheduledRepo.remove).toHaveBeenCalledWith(scheduled);
     });
 
-    it("unlinks a loan from the schedule in the delete's transaction, before the delete", async () => {
+    it("snapshots what the delete takes, then unlinks a loan, then deletes, in one transaction", async () => {
       stubFindOne(makeScheduled());
+      const snapshot = { schedule: { id: stId }, overrides: [{ id: "ov-1" }] };
+      mockDataSource.query.mockImplementation(async (sql: string) =>
+        sql.includes("to_jsonb(s) AS schedule") ? [snapshot] : [],
+      );
 
       await service.remove(userId, stId);
 
-      expect(mockDataSource.query).toHaveBeenCalledWith(
-        expect.stringContaining(
-          "UPDATE accounts SET scheduled_transaction_id = NULL",
-        ),
-        [userId, stId],
+      const order = (fragment: string) => {
+        const at = mockDataSource.query.mock.calls.findIndex(([sql]) =>
+          String(sql).includes(fragment),
+        );
+        expect(at).toBeGreaterThanOrEqual(0);
+        return mockDataSource.query.mock.invocationCallOrder[at];
+      };
+      const snapshotted = order("to_jsonb(s) AS schedule");
+      const unlinked = order(
+        "UPDATE accounts SET scheduled_transaction_id = NULL",
       );
-      expect(mockDataSource.query.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(snapshotted).toBeLessThan(unlinked);
+      expect(unlinked).toBeLessThan(
         scheduledRepo.remove.mock.invocationCallOrder[0],
+      );
+      expect(mockActionHistoryService.record).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          beforeData: expect.objectContaining({
+            removedSchedule: { ...snapshot, claims: [] },
+          }),
+        }),
       );
     });
 

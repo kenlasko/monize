@@ -27,7 +27,10 @@ import { Institution } from "../institutions/entities/institution.entity";
 import { CreateAccountDto } from "./dto/create-account.dto";
 import { UpdateAccountDto } from "./dto/update-account.dto";
 import { accountCarriesBalance } from "./account-carries-balance";
-import { ScheduledTransactionsService } from "../scheduled-transactions/scheduled-transactions.service";
+import {
+  DeletedSchedule,
+  ScheduledTransactionsService,
+} from "../scheduled-transactions/scheduled-transactions.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import {
   AccountMarketValue,
@@ -2981,7 +2984,7 @@ export class AccountsService {
           ? locked.scheduledTransactionId
           : null;
 
-      let removed: ScheduledTransaction | null = null;
+      let removed: DeletedSchedule | null = null;
       if (ownSchedule) {
         // Cleared first, so removing the schedule does not lean on the
         // column's ON DELETE SET NULL.
