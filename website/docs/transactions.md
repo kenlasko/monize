@@ -231,7 +231,7 @@ The transaction list displays your transactions in a table with the following co
 | **Date** | Transaction date. The **Hide the year** button in its header drops the year so more of the payee fits |
 | **Account** | Account name (not shown when you are looking at a single account) |
 | **Payee** | Who the transaction was with, with the payee's logo |
-| **Category** | Assigned category, the destination of a transfer, or the categories of a split |
+| **Category** | Assigned category, the other account of a transfer (`→ Savings` for money going to it, `Savings →` for money coming from it), or the categories of a split |
 | **Description** | Transaction notes |
 | **Ref #** | Reference or cheque number |
 | **Tags** | The transaction's [tags](tags.md) |
