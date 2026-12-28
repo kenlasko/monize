@@ -563,7 +563,7 @@
     "verificationHeading": "Verifica dei saldi",
     "holdingsHeading": "Verifica delle posizioni",
     "holdingsExplainer": "Le azioni che Monize detiene ora, a confronto con i lotti fiscali aperti registrati nel file Money. Money stesso si riconcilia su quei lotti, quindi sono il numero di riferimento.",
-    "holdingsNotVerifiedNote": "Una posizione contrassegnata come «Non verificata» non ha lotti fiscali nel file Money e l'importazione ha ignorato almeno una transazione che ne modificava le azioni. Confronta il numero di azioni con Money, poi aggiungi le transazioni ignorate elencate nelle note qui sotto.",
+    "holdingsNotVerifiedNote": "Una posizione contrassegnata come «Non verificata» non ha lotti fiscali nel file Money e l'importazione non ha potuto leggere le azioni di almeno una delle sue transazioni. Confronta il numero di azioni con Money, poi aggiungi o correggi le transazioni elencate nelle note qui sotto.",
     "table": {
       "account": "Conto",
       "security": "Titolo",
@@ -607,7 +607,7 @@
     "investmentAccountMismatch": "{count, plural, one {# transazione di investimento si trovava} other {# transazioni di investimento si trovavano}} in un conto che non è di investimento e sono state ignorate.",
     "securitySplitNotApplied": "{count, plural, one {# frazionamento azionario del file va nello storico dei frazionamenti del suo titolo e non cambia il numero di azioni, perché nemmeno Money lo applica} other {# frazionamenti azionari del file vanno nello storico dei frazionamenti dei loro titoli e non cambiano il numero di azioni, perché nemmeno Money li applica}}. Verifichi le posizioni con i suoi estratti conto.",
     "holdingsMismatch": "{count, plural, one {# posizione non corrisponde} other {# posizioni non corrispondono}} alle azioni registrate nel file Money.",
-    "holdingsNotVerified": "Impossibile verificare {count, plural, one {# posizione} other {# posizioni}}: il file Money non contiene lotti fiscali con cui confrontare e una transazione che modificava le azioni è stata ignorata.",
+    "holdingsNotVerified": "Impossibile verificare {count, plural, one {# posizione} other {# posizioni}}: il file Money non contiene lotti fiscali con cui confrontare e non è stato possibile leggere le azioni di almeno una transazione.",
     "billTemplateMissing": "{count, plural, one {# bolletta pianificata non aveva} other {# bollette pianificate non avevano}} una transazione modello nel file e sono state saltate.",
     "unusableBill": "{count, plural, one {# bolletta pianificata non aveva} other {# bollette pianificate non avevano}} un conto, una data utilizzabile o una ricorrenza riconosciuta e sono state saltate.",
     "billFrequencyApproximated": "{count, plural, one {# bolletta pianificata usa} other {# bollette pianificate usano}} un intervallo di ripetizione che Monize non può esprimere esattamente, quindi è stato usato il più breve più vicino.",

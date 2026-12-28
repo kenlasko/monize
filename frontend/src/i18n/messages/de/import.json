@@ -563,7 +563,7 @@
     "verificationHeading": "Saldenprüfung",
     "holdingsHeading": "Bestandsprüfung",
     "holdingsExplainer": "Anteile, die Monize jetzt hält, verglichen mit den offenen Steuerlots Ihrer Money-Datei. Money gleicht selbst gegen diese Lots ab, daher sind sie der maßgebliche Wert.",
-    "holdingsNotVerifiedNote": "Für eine Position mit dem Hinweis „Nicht geprüft“ enthält Ihre Money-Datei keine Steuerlots, und der Import hat mindestens eine Transaktion übersprungen, die ihre Anteile verändert hat. Vergleichen Sie die Anzahl der Anteile mit Money und ergänzen Sie dann die übersprungenen Transaktionen aus den Hinweisen unten.",
+    "holdingsNotVerifiedNote": "Für eine Position mit dem Hinweis „Nicht geprüft“ enthält Ihre Money-Datei keine Steuerlots, und der Import konnte die Anteile mindestens einer ihrer Transaktionen nicht lesen. Vergleichen Sie die Anzahl der Anteile mit Money und ergänzen oder korrigieren Sie dann die Transaktionen aus den Hinweisen unten.",
     "table": {
       "account": "Konto",
       "security": "Wertpapier",
@@ -607,7 +607,7 @@
     "investmentAccountMismatch": "{count, plural, one {# Investitionstransaktion lag} other {# Investitionstransaktionen lagen}} in einem Konto, das kein Depotkonto ist, und wurden übersprungen.",
     "securitySplitNotApplied": "{count, plural, one {# Aktiensplit in der Datei kommt in den Split-Verlauf seines Wertpapiers und ändert die Stückzahlen nicht, weil Money ihn ebenfalls nicht anwendet} other {# Aktiensplits in der Datei kommen in den Split-Verlauf ihrer Wertpapiere und ändern die Stückzahlen nicht, weil Money sie ebenfalls nicht anwendet}}. Prüfen Sie die Positionen anhand Ihrer Abrechnungen.",
     "holdingsMismatch": "{count, plural, one {# Position stimmt} other {# Positionen stimmen}} nicht mit den in Ihrer Money-Datei erfassten Anteilen überein.",
-    "holdingsNotVerified": "{count, plural, one {# Position konnte} other {# Positionen konnten}} nicht geprüft werden: Ihre Money-Datei enthält keine Steuerlots zum Vergleich, und eine Transaktion, die die Anteile verändert hat, wurde übersprungen.",
+    "holdingsNotVerified": "{count, plural, one {# Position konnte} other {# Positionen konnten}} nicht geprüft werden: Ihre Money-Datei enthält keine Steuerlots zum Vergleich, und die Anteile mindestens einer Transaktion konnten nicht gelesen werden.",
     "billTemplateMissing": "{count, plural, one {# geplante Rechnung hatte} other {# geplante Rechnungen hatten}} keine Vorlagentransaktion in der Datei und wurden übersprungen.",
     "unusableBill": "{count, plural, one {# geplante Rechnung hatte} other {# geplante Rechnungen hatten}} kein Konto, kein brauchbares Datum oder eine unbekannte Wiederholung und wurden übersprungen.",
     "billFrequencyApproximated": "{count, plural, one {# geplante Rechnung verwendet} other {# geplante Rechnungen verwenden}} ein Wiederholungsintervall, das Monize nicht exakt abbilden kann; das nächstkürzere wurde verwendet.",

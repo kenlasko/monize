@@ -563,7 +563,7 @@
     "verificationHeading": "餘額驗證",
     "holdingsHeading": "持倉核對",
     "holdingsExplainer": "Monize 目前持有的股數，與 Money 檔案記錄的未平倉稅務批次對照。Money 本身就以這些批次核對，因此是可信的數字。",
-    "holdingsNotVerifiedNote": "標記為「未核實」的持倉在 Money 檔案中沒有稅務批次，且匯入時至少略過了一筆改變其股數的交易。請將其股數與 Money 對照，然後補錄下方說明中列出的已略過交易。",
+    "holdingsNotVerifiedNote": "標記為「未核實」的持倉在 Money 檔案中沒有稅務批次，且匯入時無法讀取其至少一筆交易的股數。請將其股數與 Money 對照，然後補錄或更正下方說明中列出的交易。",
     "table": {
       "account": "帳戶",
       "security": "證券",
@@ -607,7 +607,7 @@
     "investmentAccountMismatch": "{count, plural, other {# 筆投資交易}}位於非投資帳戶中，已略過。",
     "securitySplitNotApplied": "檔案中的{count, plural, other {# 次分割}}會記入相應證券的股票分割歷史，不改變股數，因為 Money 本身也不套用。請對照您的對帳單核對持倉。",
     "holdingsMismatch": "{count, plural, other {# 項持倉}}與 Money 檔案記錄的股數不符。",
-    "holdingsNotVerified": "{count, plural, other {# 項持倉}}無法核實：Money 檔案中沒有可供對照的稅務批次，且有一筆改變股數的交易被略過。",
+    "holdingsNotVerified": "{count, plural, other {# 項持倉}}無法核實：Money 檔案中沒有可供對照的稅務批次，且至少一筆交易的股數無法讀取。",
     "billTemplateMissing": "{count, plural, other {# 個定期帳單}}在檔案中沒有範本交易，已略過。",
     "unusableBill": "{count, plural, other {# 個定期帳單}}沒有帳戶、可用日期或可辨識的重複週期，已略過。",
     "billFrequencyApproximated": "{count, plural, other {# 個定期帳單}}使用了 Monize 無法精確表達的重複間隔，因此採用了最接近的較短間隔。",

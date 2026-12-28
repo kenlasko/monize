@@ -563,7 +563,7 @@
     "verificationHeading": "Verifikasi saldo",
     "holdingsHeading": "Verifikasi kepemilikan",
     "holdingsExplainer": "Lembar yang kini dipegang Monize, dibandingkan lot pajak terbuka yang dicatat berkas Money Anda. Money sendiri merekonsiliasi terhadap lot tersebut, jadi itulah angka yang dapat dipercaya.",
-    "holdingsNotVerifiedNote": "Kepemilikan bertanda “Belum terverifikasi” tidak memiliki lot pajak di berkas Money Anda, dan impor melewati setidaknya satu transaksi yang mengubah jumlah lembarnya. Bandingkan jumlah lembarnya dengan Money, lalu tambahkan transaksi yang dilewati yang tercantum dalam catatan di bawah.",
+    "holdingsNotVerifiedNote": "Kepemilikan bertanda “Belum terverifikasi” tidak memiliki lot pajak di berkas Money Anda, dan impor tidak dapat membaca jumlah lembar dari setidaknya satu transaksinya. Bandingkan jumlah lembarnya dengan Money, lalu tambahkan atau perbaiki transaksi yang tercantum dalam catatan di bawah.",
     "table": {
       "account": "Akun",
       "security": "Sekuritas",
@@ -607,7 +607,7 @@
     "investmentAccountMismatch": "{count, plural, other {# transaksi investasi}} berada di akun yang bukan akun investasi dan dilewati.",
     "securitySplitNotApplied": "{count, plural, other {# pemecahan saham}} dalam berkas masuk ke riwayat pemecahan efeknya dan tidak mengubah jumlah lembar, karena Money juga tidak menerapkannya. Periksa kepemilikan Anda terhadap laporan rekening.",
     "holdingsMismatch": "{count, plural, other {# kepemilikan}} tidak sesuai dengan jumlah lembar yang dicatat berkas Money Anda.",
-    "holdingsNotVerified": "{count, plural, other {# kepemilikan}} tidak dapat diverifikasi: berkas Money Anda tidak menyimpan lot pajak untuk dibandingkan, dan satu transaksi yang mengubah jumlah lembar dilewati.",
+    "holdingsNotVerified": "{count, plural, other {# kepemilikan}} tidak dapat diverifikasi: berkas Money Anda tidak menyimpan lot pajak untuk dibandingkan, dan jumlah lembar dari setidaknya satu transaksi tidak dapat dibaca.",
     "billTemplateMissing": "{count, plural, other {# tagihan terjadwal}} tidak memiliki transaksi templat dalam berkas dan dilewati.",
     "unusableBill": "{count, plural, other {# tagihan terjadwal}} tidak memiliki akun, tanggal yang bisa dipakai, atau pengulangan yang dikenali, sehingga dilewati.",
     "billFrequencyApproximated": "{count, plural, other {# tagihan terjadwal}} memakai interval pengulangan yang tidak bisa dinyatakan persis oleh Monize, jadi dipakai interval terpendek terdekat.",
