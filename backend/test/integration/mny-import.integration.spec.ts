@@ -2682,6 +2682,31 @@ describe("mny writers (integration)", () => {
         ).toBe(false);
       });
 
+      // Issue #3349: a mid-term reinvestment holds its shares, and Money's
+      // uncovered shorts (lots with a sale and no purchase) are no mismatch.
+      it("holds the Money Plus regression file's shares, shorts included", async () => {
+        const job = await runImport("sampleMoneyPlusRegression");
+
+        expect(job.result!.holdings.filter((line) => !line.matches)).toEqual(
+          [],
+        );
+        const stored = await dataSource
+          .getRepository(Holding)
+          .find({ relations: { security: true } });
+        const sharesOf = (name: string) =>
+          Number(
+            stored.find((holding) => holding.security.name === name)?.quantity,
+          );
+        expect(sharesOf("TST_FUNDO_USD")).toBe(1039.12);
+        expect(sharesOf("TST_OTHER_BRL")).toBe(1065.05);
+        expect(sharesOf("TST_ACAO_USD_SHORT")).toBe(-110.83);
+        expect(
+          job.result!.warnings.filter(({ code }) =>
+            code.startsWith("holdings"),
+          ),
+        ).toEqual([]);
+      });
+
       it("imports the price history, deduped on (security, date)", async () => {
         const job = await runImport("money2002");
 
