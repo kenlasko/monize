@@ -1065,13 +1065,17 @@ jobs:
           # security control here: it reproduces, byte for byte, the exact
           # Client-Date/X-Client-TraceId/X-Security signature Börse Frankfurt's own
           # public JavaScript computes for every market-data request. The venue's
-          # server validates that md5, so the algorithm is fixed by the external
+          # server fixes the format, so the algorithm is fixed by the external
           # protocol rather than chosen for its strength, and it hashes no secret --
           # a request URL, a salt constant lifted from the public site bundle, and
           # the current minute. Verified against the captured request in
           # docs/specs/exchange-price-providers.md.
-          # dc1e615df30fcceb5a3cd2fd3ccd4c32_0 - MD5 reproducing the Börse Frankfurt X-Client-TraceId signature [CWE-328], protocol-fixed, hashes no secret - review-by: 2026-12-25
-          # dc1e615df30fcceb5a3cd2fd3ccd4c32_1 - MD5 reproducing the Börse Frankfurt X-Security signature [CWE-328], protocol-fixed, hashes no secret - review-by: 2026-12-25
+          # Re-checked against the live API for issue #3382: a wrong or missing
+          # X-Client-TraceId gets an empty body where the correct one gets data. A
+          # wrong or missing X-Security changed nothing on the endpoints that
+          # answered, so that one is sent only to match the page's own request.
+          # dc1e615df30fcceb5a3cd2fd3ccd4c32_0 - MD5 reproducing the Börse Frankfurt X-Client-TraceId signature [CWE-328], protocol-fixed, hashes no secret - review-by: 2027-03-28
+          # dc1e615df30fcceb5a3cd2fd3ccd4c32_1 - MD5 reproducing the Börse Frankfurt X-Security signature [CWE-328], protocol-fixed, hashes no secret - review-by: 2027-03-28
           # The two below are in backend/src/help/help.service.ts, which reads the user
           # guide bundled into the image (website/docs, copied to ./help). Every page is
           # read once when the bundle loads, by the slugs the bundled nav.json names
