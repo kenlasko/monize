@@ -173,8 +173,8 @@ describe('InspectorSplits', () => {
     const items = within(screen.getByTestId('pebble-inspector-splits')).getAllByRole('listitem');
     expect(items.map((li) => li.textContent)).toEqual([
       'Home: ToolsCordless drillCAD:-80.00',
-      '→ SavingsCAD:-30.00',
-      'Visa →CAD:5.00',
+      'Transfer To: SavingsCAD:-30.00',
+      'Transfer From: VisaCAD:5.00',
       'UncategorizedCAD:-15.00',
       'Buy: XEQTCAD:0.00',
     ]);

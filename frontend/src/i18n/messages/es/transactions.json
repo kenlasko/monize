@@ -231,7 +231,8 @@
       "splits": "Desglose",
       "splitTags": "Etiquetas del desglose",
       "transactionTags": "Etiquetas de la transacción",
-      "yesterday": "Ayer"
+      "yesterday": "Ayer",
+      "transferLabel": "{direction, select, to {Transferencia a: {name}} other {Transferencia desde: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Saldo al final del día",

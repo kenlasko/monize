@@ -231,7 +231,8 @@
       "splits": "분할 내역",
       "splitTags": "분할 내역 태그",
       "transactionTags": "거래 태그",
-      "yesterday": "어제"
+      "yesterday": "어제",
+      "transferLabel": "{direction, select, to {이체 받는 계좌: {name}} other {이체 보낸 계좌: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "일말 잔액",

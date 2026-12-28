@@ -231,7 +231,8 @@
       "splits": "Các phần chia",
       "splitTags": "Thẻ phần chia",
       "transactionTags": "Thẻ giao dịch",
-      "yesterday": "Hôm qua"
+      "yesterday": "Hôm qua",
+      "transferLabel": "{direction, select, to {Chuyển khoản đến: {name}} other {Chuyển khoản từ: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Số dư cuối ngày",

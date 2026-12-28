@@ -18,7 +18,7 @@ import {
 import { rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useTransactionItems } from '@/hooks/useTransactionItems';
-import { transferArrowLabel } from '@/lib/transfer-label';
+import { transferDirection } from '@/lib/transfer-label';
 import { warrantiesApi } from '@/lib/warranties';
 import type { Tag } from '@/types/tag';
 import { PebbleTagPill } from './PebbleRowTags';
@@ -96,7 +96,7 @@ export function InspectorSplits({
     if (split.transferAccountId) {
       const name = split.transferAccount?.name;
       if (!name) return t('list.row.transfer');
-      return transferArrowLabel(name, split.amount);
+      return t('list.pebble.transferLabel', { direction: transferDirection(split.amount), name });
     }
     const inv = split.investmentTransaction;
     if (inv) {

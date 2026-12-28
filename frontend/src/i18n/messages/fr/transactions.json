@@ -231,7 +231,8 @@
       "splits": "Répartition",
       "splitTags": "Étiquettes de la répartition",
       "transactionTags": "Étiquettes de l'opération",
-      "yesterday": "Hier"
+      "yesterday": "Hier",
+      "transferLabel": "{direction, select, to {Virement vers : {name}} other {Virement depuis : {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Solde en fin de journée",

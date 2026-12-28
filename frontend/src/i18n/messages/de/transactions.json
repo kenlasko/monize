@@ -231,7 +231,8 @@
       "splits": "Buchungsteile",
       "splitTags": "Tags des Buchungsteils",
       "transactionTags": "Tags der Transaktion",
-      "yesterday": "Gestern"
+      "yesterday": "Gestern",
+      "transferLabel": "{direction, select, to {Überweisung an: {name}} other {Überweisung von: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Kontostand am Tagesende",

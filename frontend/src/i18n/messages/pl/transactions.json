@@ -231,7 +231,8 @@
       "splits": "Podział",
       "splitTags": "Tagi podziału",
       "transactionTags": "Tagi transakcji",
-      "yesterday": "Wczoraj"
+      "yesterday": "Wczoraj",
+      "transferLabel": "{direction, select, to {Przelew do: {name}} other {Przelew z: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Saldo na koniec dnia",

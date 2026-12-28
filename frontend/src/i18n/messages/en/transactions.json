@@ -231,7 +231,8 @@
       "splits": "Splits",
       "splitTags": "Split tags",
       "transactionTags": "Transaction tags",
-      "yesterday": "Yesterday"
+      "yesterday": "Yesterday",
+      "transferLabel": "{direction, select, to {Transfer To: {name}} other {Transfer From: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Balance at end of day",

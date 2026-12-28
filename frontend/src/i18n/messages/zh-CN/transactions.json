@@ -231,7 +231,8 @@
       "splits": "拆分明细",
       "splitTags": "拆分标签",
       "transactionTags": "交易标签",
-      "yesterday": "昨天"
+      "yesterday": "昨天",
+      "transferLabel": "{direction, select, to {转账至：{name}} other {转账自：{name}}}"
     },
     "dayHeading": {
       "closingBalance": "日终余额",
