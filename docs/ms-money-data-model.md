@@ -696,16 +696,24 @@ Money's authoritative record of share ownership.
 | `htrnSell` | FK to `TRN` -- the transaction that closed it, empty while open |
 | `dtBuy` / `dtSell` | Buy and sell dates |
 
-Open positions are the sum of `qty` over lots with an empty `htrnSell`. This is
+A lot with an empty `htrnBuy` and a filled `htrnSell` is the open part of a
+short: shares sold that nothing has bought back yet. In
+`sample-moneyplus-regression.mny` a short of 116 covered by 5.17 leaves such a lot
+of 110.83, beside the closed lot of 5.17.
+
+Open positions are the sum of `qty` over lots with an empty `htrnSell`, less the
+`qty` of the open shorts. This is
 the most reliable statement of what Money considers held: it sidesteps replaying
 transactions and handles transfers, splits and corporate actions for free.
 
 **Not every held security has a lot.** Money keeps no `LOT` row for a CD, a U.S.
-savings bond or a money-market fund -- it records their trades in `TRN_INV` but
-tracks no tax lots for them. Their open-lot reading is therefore `0` even while
-the position is open, so the verification cross-check falls back to the
-transaction replay (still Money's own data) for any security the file records no
-lot for at all. Treating the absent lot as zero shares flagged every such
+savings bond, a money-market fund or one of its "Other" securities -- it records
+their trades in `TRN_INV` but tracks no tax lots for them. Their open-lot reading
+is therefore `0` even while the position is open, so for any security the file
+records no lot for at all the verification reads Money's own trade rows
+(`moneyTradePositions`, `backend/src/import/mny/map/money-file-figures.ts`). It
+never reads the import's replay of them: that compared the import with itself, and
+a reinvestment the import had skipped was missing from both sides (issue #3350). Treating the absent lot as zero shares flagged every such
 position as a discrepancy the correct import never introduced.
 
 Monize does **not** import holdings from `LOT`. Holdings come only from the

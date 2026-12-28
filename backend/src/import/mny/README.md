@@ -84,6 +84,16 @@ tagged on its own; a trade's cash leg takes the investment row's item, plus the 
 on Money's own sleeve-side cash row it replaces (`adoptCashLegTags`), when this
 writer creates the leg, and keeps the banking row's own when it adopts one.
 
+## Verifying against the file, not against ourselves
+
+The file side of the verification is `map/money-file-figures.ts`: the register each
+account has in Money, and the share counts of its lots and trade rows. It reads raw
+rows only, and `map/money-file-figures.guard.spec.ts` refuses it a mapper.
+`computeExpectedBalances` is the other thing, a total of the rows the mapper made. It
+is what the import stores and what `mappedBalance` reports; comparing with it proves
+only that the writer wrote what the mapper said, and every account "matched" while a
+skipped row was missing from both sides (issue #3350, INV-IMPORT-008).
+
 ## Inspecting a real file
 
 ```bash

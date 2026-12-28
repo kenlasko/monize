@@ -63,6 +63,7 @@ implied.
 | INV-IMPORT-005 | A KMyMoney transaction is written at most once per sync file | partial |
 | INV-IMPORT-006 | A KMyMoney sync never overwrites a Monize change | partial |
 | INV-IMPORT-007 | An import never invents a tax meaning it cannot resolve | enforced |
+| INV-IMPORT-008 | An MNY or KMY import is verified against the file's own figures, never its own mapped rows | partial |
 | INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
@@ -636,6 +637,40 @@ Status              enforced
 ```
 
 Plan: CT-8.
+
+### INV-IMPORT-008 -- an import is verified against the file's own figures, never its own mapped rows
+
+```text
+Statement           The figure a verification report calls the file's is computed
+                    from the file's own rows. A row the mapper skips or misreads
+                    is missing from one side only, so the report differs. A share
+                    count the file's rows cannot settle is null, never a match.
+Source of truth     MNY: ACCT.amtOpen, TRN, TRN_SPLIT, TRN_XFER, LOT and TRN_INV.
+                    KMY: the raw splits.
+Enforcement         MNY: moneyRegisterBalances, openLotPositions and
+                    moneyTradePositions (backend/src/import/mny/map/money-file-figures.ts)
+                    give MnyParsedFile.fileBalances and holdingChecks; the total of
+                    the mapped rows travels apart, as mappedBalance. KMY:
+                    computeFileExpectations (backend/src/import/kmy/map/kmy-file-expectations.ts).
+                    An import guard on each file refuses a mapper.
+Concurrency scope   per import job
+Retry semantics     Pure functions of the file and the cut-off day.
+Crash semantics     None: nothing is written.
+Failure response    Never a refusal. The preview warns with mappedBalanceDiffers,
+                    the report marks the line, and rows left out of a Money import
+                    keep the report from reading as an all-clear.
+Required tests      backend/src/import/mny/mny-verification-independence.spec.ts makes
+                    act 8 and act 28 unknown again on the regression file and
+                    requires the two differences of issue #3350, and requires every
+                    committed Money file to agree. Guards:
+                    money-file-figures.guard.spec.ts, kmy-file-expectations.guard.spec.ts.
+Status              partial
+```
+
+Partial, for a Money file: which rows Money posts (`mny-model.ts`) and, for a
+security with no tax lots, which way an `act` code moves shares (`mny-actions.ts`)
+are read through the same tables by both sides, so a wrong entry there still agrees
+with itself. A file with no `LOT` row at all gets no holdings check.
 
 ## Bank sync
 

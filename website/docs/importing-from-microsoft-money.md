@@ -125,9 +125,9 @@ Only one import can run at a time for your account. If the server restarts mid-i
 
 **Step 5: Check the verification report**
 
-When the import finishes, the **Balance verification** table lists every account with the balance computed from your Money file, the balance it ended up with in Monize, and the difference. **Holdings verification** compares, for every investment account, the shares Monize now holds against Money's own open tax lots -- Money reconciles against those lots itself, so they are the number to trust. The counts above the tables say what was created.
+When the import finishes, the **Balance verification** table lists every account with the balance computed from your Money file, the balance it ended up with in Monize, and the difference. The file's figure is the balance of the account's own register in Money, added up separately from the rows Monize imported, so a transaction the import missed shows as a difference. Where the imported rows add up to something else, the line says what. **Holdings verification** compares, for every investment account, the shares Monize now holds against Money's own open tax lots -- Money reconciles against those lots itself, so they are the number to trust. A security Money keeps no lots for, such as a CD or a money market fund, is compared with the trades in the file instead, and its count reads **Unknown** if Monize could not read one of them. The counts above the tables say what was created.
 
-A green run says every account reconciles; anything that does not is listed with the difference so you can look at it directly. **Notes about this import** repeats anything the import had to decide. The report downloads as JSON with **Download report** if you want to keep it; **Done** returns to the upload step.
+A green run says every account reconciles and nothing in the file was left out. Anything that does not reconcile is listed with the difference so you can look at it directly, and transactions that could not be imported are counted at the top and named in the notes. **Notes about this import** repeats anything the import had to decide. The report downloads as JSON with **Download report** if you want to keep it; **Done** returns to the upload step.
 
 ![Import finished: the balance verification report](images/import-mny-verification.png)
 
