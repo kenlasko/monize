@@ -53,6 +53,7 @@ describe("custom report: tag pattern filter (integration)", () => {
       {} as never,
       { record: jest.fn() } as never,
       currency,
+      { getRealizedGains: async () => [] } as never,
     );
   });
 

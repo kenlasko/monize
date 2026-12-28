@@ -65,6 +65,7 @@ describe("reports by category group (integration)", () => {
       {} as never,
       { record: jest.fn() } as never,
       currency,
+      { getRealizedGains: async () => [] } as never,
     );
     spending = new SpendingReportsService(dataSource, currency);
     income = new IncomeReportsService(dataSource, currency);

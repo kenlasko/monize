@@ -124,6 +124,7 @@ describe("a row's own rate on every surface (integration)", () => {
       {} as never,
       {} as never,
       currency,
+      { getRealizedGains: async () => [] } as never,
     );
   });
 

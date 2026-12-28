@@ -38,6 +38,34 @@ export function realizedSaleOf(entry: RealizedGainEntry): RealizedSale {
   };
 }
 
+/** The sales a report could not work out, for its reader to act on. */
+export interface RealizedGaps {
+  unknownCount: number;
+  /** The symbols of those sales' securities, sorted. */
+  unknownSecurities: string[];
+  /** The rates those sales lacked (`"USD->CAD"`), sorted. */
+  missingRatePairs: string[];
+}
+
+/** A sale's gain, or `null` where it cannot be worked out. */
+export function knownGainOf(sale: Pick<RealizedSale, "gain">): number | null {
+  return sale.gain !== null && Number.isFinite(sale.gain) ? sale.gain : null;
+}
+
+/** Which of `sales` have no known gain, and what each is missing. */
+export function realizedGapsOf(
+  sales: readonly Pick<RealizedSale, "gain" | "symbol" | "missingRatePairs">[],
+): RealizedGaps {
+  const unknown = sales.filter((sale) => knownGainOf(sale) === null);
+  const securities = unknown.flatMap(({ symbol }) => (symbol ? [symbol] : []));
+  const pairs = unknown.flatMap(({ missingRatePairs }) => missingRatePairs);
+  return {
+    unknownCount: unknown.length,
+    unknownSecurities: [...new Set(securities)].sort(),
+    missingRatePairs: [...new Set(pairs)].sort(),
+  };
+}
+
 /** A period's income and expenses as the window query folded them. */
 interface PeriodAggregates {
   income: FxAggregate;
@@ -75,28 +103,22 @@ export function withRealizedResult(
   // is not in `data` is still in the totals rather than silently dropped.
   const windowGains = new FxAggregate();
   const windowLosses = new FxAggregate();
-  const unknownSecurities = new Set<string>();
-  const missingRatePairs = new Set<string>();
-  let unknownCount = 0;
+  const gaps = realizedGapsOf(sales);
 
   for (const sale of sales) {
-    if (sale.gain === null || !Number.isFinite(sale.gain)) {
-      unknownCount += 1;
-      if (sale.symbol) unknownSecurities.add(sale.symbol);
-      for (const pair of sale.missingRatePairs) missingRatePairs.add(pair);
-      continue;
-    }
+    const gain = knownGainOf(sale);
+    if (gain === null) continue;
     const key = periodKeyOf(sale.date);
     const period = realizedByPeriod.get(key) ?? {
       gains: new FxAggregate(),
       losses: new FxAggregate(),
     };
-    if (sale.gain >= 0) {
-      period.gains.addConverted(sale.gain);
-      windowGains.addConverted(sale.gain);
+    if (gain >= 0) {
+      period.gains.addConverted(gain);
+      windowGains.addConverted(gain);
     } else {
-      period.losses.addConverted(sale.gain);
-      windowLosses.addConverted(sale.gain);
+      period.losses.addConverted(gain);
+      windowLosses.addConverted(gain);
     }
     realizedByPeriod.set(key, period);
   }
@@ -132,7 +154,7 @@ export function withRealizedResult(
     windowNet,
   ]);
 
-  const realizedComplete = unknownCount === 0;
+  const realizedComplete = gaps.unknownCount === 0;
   const totalComplete = realizedComplete && response.totals.net !== null;
   const knownGains = windowGains.knownSubtotalAt(places);
   const knownLosses = windowLosses.knownSubtotalAt(places);
@@ -147,9 +169,7 @@ export function withRealizedResult(
     knownLosses,
     knownNet,
     knownTotalResult,
-    unknownCount,
-    unknownSecurities: [...unknownSecurities].sort(),
-    missingRatePairs: [...missingRatePairs].sort(),
+    ...gaps,
   };
 
   return { ...response, data, realized };

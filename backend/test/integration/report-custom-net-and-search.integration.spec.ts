@@ -66,6 +66,7 @@ describe("custom report: signed category sums and escaped search (integration)",
       {} as never,
       { record: jest.fn() } as never,
       currency,
+      { getRealizedGains: async () => [] } as never,
     );
   });
 

@@ -39,6 +39,10 @@ export type PivotSpecialKey =
   | "transfers"
   | "netIncome"
   | "overallTotal"
+  | "operatingResult"
+  | "realizedGains"
+  | "realizedLosses"
+  | "overallResult"
   | "uncategorized"
   | "noCategory"
   | "noGroup"
@@ -105,10 +109,31 @@ export interface PivotAxisResult<F extends string = PivotField> {
    */
   overlapping: boolean;
   /**
-   * The closing line's header on an Income and expenses axis: Net income, or
-   * the Overall total where transfers are in the table. Absent, it is "Total".
+   * The closing line's header on an Income and expenses axis: Net income (the
+   * Overall result with realized gains), or the Overall total where transfers
+   * are in the table. Absent, it is "Total".
    */
   total?: PivotHeader;
+}
+
+/** Why a pivot asked for realized gains is drawn without them. */
+export type PivotRealizedLeftOut =
+  /** A filter names what a sale does not have (a category, a payee, a tag). */
+  | "filter"
+  /** The other axis is a field a sale has nothing on. */
+  | "axis";
+
+/**
+ * The realized capital gains of a pivot asked for them
+ * (docs/specs/custom-report-pivot.md section 9).
+ */
+export interface PivotRealizedGains {
+  /** Empty when they are in the table; else every reason they are not. */
+  leftOut: PivotRealizedLeftOut[];
+  /** Sales whose gain cannot be worked out, in none of the figures. */
+  unknownCount: number;
+  unknownSecurities: string[];
+  missingRatePairs: string[];
 }
 
 export interface PivotResult<F extends string = PivotField> {
@@ -122,4 +147,6 @@ export interface PivotResult<F extends string = PivotField> {
   grandTotal: PivotFigure | null;
   /** The percentage the figures carry: NONE under an average. */
   percentOf: PivotPercentOf;
+  /** Present when the report asks for realized gains and has a Net income. */
+  realized?: PivotRealizedGains;
 }

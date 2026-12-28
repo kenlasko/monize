@@ -10,6 +10,7 @@ import { Payee } from "../payees/entities/payee.entity";
 import { BudgetsModule } from "../budgets/budgets.module";
 import { CurrenciesModule } from "../currencies/currencies.module";
 import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
+import { SecuritiesModule } from "../securities/securities.module";
 import { ActionHistoryModule } from "../action-history/action-history.module";
 
 @Module({
@@ -24,6 +25,9 @@ import { ActionHistoryModule } from "../action-history/action-history.module";
     BudgetsModule,
     CurrenciesModule,
     ActionHistoryModule,
+    // For InvestmentTransactionsService: a pivot's realized gains are the
+    // Realized Gains report's own replay.
+    SecuritiesModule,
   ],
   providers: [ReportsService, ReportCurrencyService],
   controllers: [ReportsController],

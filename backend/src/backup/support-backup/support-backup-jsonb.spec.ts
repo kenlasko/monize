@@ -103,6 +103,7 @@ describe("JSONB handlers", () => {
           rows: { field: "CATEGORY", sortBy: "TOTAL", odd: 1 },
           columns: { field: "TAG_KEY", tagKey: "Project" },
           percentOf: "ROW",
+          includeRealizedGains: true,
           odd: 2,
         },
         odd: 3,
@@ -118,6 +119,7 @@ describe("JSONB handlers", () => {
         rows: { field: "CATEGORY", sortBy: "TOTAL" },
         columns: { field: "TAG_KEY", tagKey: "Pr***ct" },
         percentOf: "ROW",
+        includeRealizedGains: true,
       },
     });
     expect(

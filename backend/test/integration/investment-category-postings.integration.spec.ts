@@ -872,12 +872,9 @@ describe("investment category postings (integration)", () => {
         } as Partial<CustomReport>),
       );
       const result = await asUser(() =>
-        new ReportsService(
-          dataSource,
-          {} as never,
-          {} as never,
-          currency(),
-        ).execute(userId, report.id),
+        new ReportsService(dataSource, {} as never, {} as never, currency(), {
+          getRealizedGains: async () => [],
+        } as never).execute(userId, report.id),
       );
       expect(
         Object.fromEntries(result.data.map((row) => [row.id, row.value])),
