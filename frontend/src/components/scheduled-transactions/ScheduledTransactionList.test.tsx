@@ -1379,10 +1379,41 @@ describe('ScheduledTransactionList', () => {
       category: { name: 'Food', color: '#4CAF50' },
     })];
     render(<ScheduledTransactionList transactions={transactions} />);
-    const categorySpan = screen.getByText('Food');
-    expect(categorySpan).toBeInTheDocument();
-    // The style should include the color
+    // The chip wears the colour; its text sits in the span that may be cut.
+    const categorySpan = screen.getByText('Food').parentElement!;
     expect(categorySpan.style.backgroundColor).toBeTruthy();
+  });
+
+  it('keeps the whole category readable where the chip cuts it', () => {
+    render(
+      <ScheduledTransactionList
+        transactions={[createTransaction({ category: { id: 'c1', name: 'Car Insurance', color: null } })]}
+        categoryLabelMap={new Map([['c1', 'Transportation: Car Insurance']])}
+      />,
+    );
+    expect(screen.getByTitle('Transportation: Car Insurance')).toBeInTheDocument();
+  });
+
+  it('draws each column from the same width in the header and the row', () => {
+    // A cell that appears before its header shifts every column after it.
+    const { container } = render(<ScheduledTransactionList transactions={[createTransaction()]} />);
+    const visibility = (cells: NodeListOf<Element>) =>
+      Array.from(cells, (cell) =>
+        cell.className.split(/\s+/).filter((c) => c === 'hidden' || c.endsWith(':table-cell')).join(' '),
+      );
+    const head = visibility(container.querySelectorAll('thead th'));
+    expect(head).toEqual(visibility(container.querySelectorAll('tbody tr:first-child > td')));
+    expect(head.filter(Boolean)).toHaveLength(5);
+  });
+
+  it('gives an overdue row and its pinned Actions cell one opaque ground', () => {
+    // A translucent tint on the pinned cell let the due date under it show
+    // through in dark mode, and doubled the red.
+    render(<ScheduledTransactionList transactions={[createTransaction({ nextDueDate: pastDate(5) })]} />);
+    const row = screen.getByText('Netflix').closest('tr')!;
+    const grounds = (el: Element) => el.className.split(/\s+/).filter((c) => /^(dark:)?bg-/.test(c));
+    expect(grounds(row)).toEqual(grounds(row.lastElementChild!));
+    expect(grounds(row).filter((c) => c.includes('/'))).toEqual([]);
   });
 
   it('renders category without custom color', () => {
@@ -1470,7 +1501,7 @@ describe('ScheduledTransactionList', () => {
       category: { id: 'cat-1', name: 'Food', color: '#FF0000' },
     })];
     render(<ScheduledTransactionList transactions={transactions} categoryColorMap={colorMap} />);
-    const categoryEl = screen.getByText('Food');
+    const categoryEl = screen.getByText('Food').parentElement!;
     // Color from map (#00FF00) should be used, not category color (#FF0000)
     expect(categoryEl.style.backgroundColor).toContain('00FF00');
   });
@@ -1482,7 +1513,7 @@ describe('ScheduledTransactionList', () => {
       category: { id: 'cat-1', name: 'Food', color: '#FF0000' },
     })];
     render(<ScheduledTransactionList transactions={transactions} categoryColorMap={colorMap} />);
-    const categoryEl = screen.getByText('Food');
+    const categoryEl = screen.getByText('Food').parentElement!;
     // Falls back to category.color
     expect(categoryEl.style.backgroundColor).toContain('FF0000');
   });

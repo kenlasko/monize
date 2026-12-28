@@ -78,6 +78,10 @@
 
   /* Table stripe color -- subtle alternating row in dark mode (between gray-900 and gray-800) */
   --color-table-stripe-dark: #161d2b;
+  /* An overdue row in dark mode: the red tint already mixed into the row's own
+     colour. A sticky cell wears its row's colour, and a translucent one lets
+     the cells scrolling under it show through. */
+  --color-table-overdue-dark: color-mix(in oklab, var(--color-red-900) 10%, var(--color-gray-900));
 
   /* Font family */
   --font-sans: 'Inter', system-ui, sans-serif;

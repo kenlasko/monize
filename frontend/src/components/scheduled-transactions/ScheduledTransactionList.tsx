@@ -45,7 +45,12 @@ import {
   type ConfirmState,
   type DueDateStatus,
 } from '@/components/scheduled-transactions/ScheduledTransactionListParts';
-import { ScheduledTransactionListHead } from '@/components/scheduled-transactions/ScheduledTransactionListHead';
+import {
+  BILLS_ACTIONS_BUTTON,
+  BILLS_ACTIONS_INLINE,
+  BILLS_COLUMN_CLASS,
+  ScheduledTransactionListHead,
+} from '@/components/scheduled-transactions/ScheduledTransactionListHead';
 import {
   autoPostState,
   DEFAULT_BILLS_SORT,
@@ -110,7 +115,6 @@ function ScheduledCategoryMarker({
   categoryLabel,
   categoryLabelMap,
   accountNameMap,
-  bounded = false,
 }: {
   transaction: ScheduledTransaction;
   badgePadding: string;
@@ -121,7 +125,6 @@ function ScheduledCategoryMarker({
   categoryLabelMap?: Map<string, string>;
   /** For the split tooltip's lines: account name per id. */
   accountNameMap?: Map<string, string>;
-  bounded?: boolean;
 }) {
   const t = useTranslations('scheduledTransactions');
   // The transfer tooltip below reuses a string another surface already owns
@@ -129,8 +132,7 @@ function ScheduledCategoryMarker({
   // same "Transfer to <account>" the register resolves for a blank transfer
   // payee. The split badge's lines are `ScheduledSplitTooltip`'s.
   const tCommon = useTranslations('common');
-  const cap = bounded ? ' max-w-full' : '';
-  const bound = (n: ReactNode) => (bounded ? <span className="truncate">{n}</span> : n);
+  const bound = (n: ReactNode) => <span className="truncate">{n}</span>;
   const transferAccountName = transaction.transferAccount?.name;
   // The words the sort ranks by (`scheduledCategoryText`), so the order and
   // the chip cannot disagree.
@@ -145,7 +147,7 @@ function ScheduledCategoryMarker({
   );
   return transaction.isInvestment ? (
     <Badge
-      className={`${badgePadding}${cap} bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200`}
+      className={`${badgePadding} max-w-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200`}
       title={
         transaction.investmentSecurity
           ? `${transaction.investmentAction || ''} ${transaction.investmentSecurity.symbol || transaction.investmentSecurity.name}`.trim()
@@ -157,7 +159,7 @@ function ScheduledCategoryMarker({
   ) : transaction.isTransfer ? (
     <Badge
       variant="blue"
-      className={`${badgePadding}${cap}`}
+      className={`${badgePadding} max-w-full`}
       // No counterpart name means no label, exactly as `transferPayeeParams`
       // decides it for the register: the filler word it used to interpolate
       // ("Transfer to account") named nothing the reader could act on.
@@ -179,19 +181,18 @@ function ScheduledCategoryMarker({
       categoryLabelMap={categoryLabelMap}
       accountNameMap={accountNameMap}
       badge={
-        <Badge variant="purple" className={`${badgePadding}${cap}`}>
+        <Badge variant="purple" className={`${badgePadding} max-w-full`}>
           {bound(text)}
         </Badge>
       }
     />
   ) : transaction.category ? (
     <Badge
-      className={`${badgePadding}${cap}`}
-      // Only where the label can be cut: `CategoryPill` pairs its inner
-      // `truncate` with a `title`, and copying the truncation without the
-      // recovery leaves the one surface that shows a category unable to
-      // read it. The tier chip is uncut, so it keeps no attribute at all.
-      title={bounded ? (text ?? undefined) : undefined}
+      className={`${badgePadding} max-w-full`}
+      // The label can be cut: `CategoryPill` pairs its inner `truncate` with a
+      // `title`, and copying the truncation without the recovery leaves the one
+      // surface that shows a category unable to read it.
+      title={text ?? undefined}
       style={{
         backgroundColor: categoryColor
           ? `color-mix(in srgb, ${categoryColor} 15%, var(--category-bg-base, #e5e7eb))`
@@ -307,8 +308,8 @@ function ScheduledScheduleDetails({
   const frequencyLabel = useFrequencyLabel();
   return (
     <div className={stackedLines}>
-      <div className="text-sm text-gray-900 dark:text-gray-100">
-        <span className="ui-sched-date">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-gray-900 dark:text-gray-100">
+        <span className="ui-sched-date whitespace-nowrap">
         {/* Show override date if it differs from the original next due date */}
         {transaction.nextOverride?.overrideDate &&
          transaction.nextDueDate &&
@@ -333,7 +334,7 @@ function ScheduledScheduleDetails({
         )}
         </span>
         {dueDateStatus && (
-          <Badge className={`ml-1.5 px-1.5 ${dueDateStatus.className}`}>{dueDateStatus.label}</Badge>
+          <Badge className={`px-1.5 ${dueDateStatus.className}`}>{dueDateStatus.label}</Badge>
         )}
       </div>
       <div className="ui-sched-freq text-xs text-gray-500 dark:text-gray-400">
@@ -504,8 +505,7 @@ interface ScheduledTransactionRowProps {
    *
    * The card carries SIX of this table's seven columns: Name / Payee, Amount,
    * Schedule, Account, Category and Auto. FOUR of them a phone-width tier row
-   * does not show at all -- Account and Schedule are `hidden sm:table-cell`,
-   * Category and Auto `hidden md:table-cell` -- so the card is how they get
+   * does not show at all (`BILLS_COLUMN_CLASS`), so the card is how they get
    * back on screen; Name / Payee and Amount are the two a phone already shows.
    *
    * ONE column is left out: **Actions**. Its five verbs are in the sheet that a
@@ -522,10 +522,8 @@ interface ScheduledTransactionRowProps {
    * The three lines are: Name (with the payee sub-line and the due-status chip)
    * and Amount; Schedule and Account; Category and Auto.
    *
-   * The two breakpoints are not the same one. The tier row draws its actions
-   * inline from 480px and `wrapped` covers everything below 640px, so between
-   * the two at Normal density they move to that sheet, which the button keeps
-   * in sight and in the tab order.
+   * The tier row draws its five actions inline where the list is wide enough
+   * (`BILLS_ACTIONS_INLINE`), and carries the same button below that.
    */
   wrapped?: boolean;
 }
@@ -569,7 +567,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
   // One expression, used by the row and by the sticky actions cell that has to
   // sit on the same ground as the row it belongs to.
   const rowBackground = isOverdue
-    ? 'bg-red-50 dark:bg-red-900/10'
+    ? 'bg-red-50 dark:bg-table-overdue-dark'
     : density !== 'normal' && index % 2 === 1
       ? 'bg-gray-50 dark:bg-table-stripe-dark'
       : 'bg-white dark:bg-gray-900';
@@ -717,7 +715,6 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
                     categoryLabel={categoryLabel}
                     categoryLabelMap={categoryLabelMap}
                     accountNameMap={accountNameMap}
-                    bounded
                   />
                 </div>
                 <div className="text-right">
@@ -760,7 +757,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
     >
       {/* Name / Payee */}
       <td className={cellPadding}>
-        <div className={stackedLines}>
+        <div className={`min-w-32 ${stackedLines}`}>
           <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{transaction.name}</div>
           {payee && payee !== transaction.name && (
             <div className="text-xs text-gray-500 dark:text-gray-400">{payee}</div>
@@ -779,24 +776,27 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
       </td>
 
       {/* Account */}
-      <td className={`${cellPadding} hidden sm:table-cell`}>
+      <td className={`${cellPadding} ${BILLS_COLUMN_CLASS.account}`}>
+        {/* Capped, or one long account name takes the width the bills need. */}
         <ScheduledAccountMarker
           account={transaction.account}
           accountIcon={accountIcon}
-          className="text-sm text-gray-900 dark:text-gray-100"
+          className="max-w-44 text-sm text-gray-900 dark:text-gray-100"
         />
       </td>
 
       {/* Category */}
-      <td className={`${cellPadding} hidden md:table-cell`}>
-        <ScheduledCategoryMarker
-          transaction={transaction}
-          badgePadding={badgePadding}
-          categoryColor={categoryColor}
-          categoryLabel={categoryLabel}
-          categoryLabelMap={categoryLabelMap}
-          accountNameMap={accountNameMap}
-        />
+      <td className={`${cellPadding} ${BILLS_COLUMN_CLASS.category}`}>
+        <div className="max-w-40 @min-[1260px]/bills:max-w-48">
+          <ScheduledCategoryMarker
+            transaction={transaction}
+            badgePadding={badgePadding}
+            categoryColor={categoryColor}
+            categoryLabel={categoryLabel}
+            categoryLabelMap={categoryLabelMap}
+            accountNameMap={accountNameMap}
+          />
+        </div>
       </td>
 
       {/* Amount */}
@@ -805,7 +805,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
       </td>
 
       {/* Schedule (Frequency + Next Due + Remaining) */}
-      <td className={`${cellPadding} ui-sched-when hidden sm:table-cell`}>
+      <td className={`${cellPadding} ui-sched-when ${BILLS_COLUMN_CLASS.schedule}`}>
         <ScheduledScheduleDetails
           transaction={transaction}
           formatDate={formatDate}
@@ -815,12 +815,12 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
       </td>
 
       {/* Last paid: the day the schedule last posted, or a dash if never */}
-      <td className={`${cellPadding} ui-sched-last-paid whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 hidden lg:table-cell`}>
+      <td className={`${cellPadding} ui-sched-last-paid whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 ${BILLS_COLUMN_CLASS.lastPaid}`}>
         <ScheduledLastPaid transaction={transaction} formatDate={formatDate} />
       </td>
 
       {/* Auto-post */}
-      <td className={`${cellPadding} ui-sched-auto text-center hidden md:table-cell`}>
+      <td className={`${cellPadding} ui-sched-auto text-center ${BILLS_COLUMN_CLASS.autoPost}`}>
         <ScheduledAutoMarker transaction={transaction} badgePadding={badgePadding} />
       </td>
 
@@ -828,11 +828,12 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
       <td className={`${cellPadding} whitespace-nowrap text-right sticky right-0 ${rowBackground} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`} onClick={(e) => e.stopPropagation()}>
         {/* Icon-only from `compact` up: five verbs as text labels would widen
             the cell past the data it sits beside. Dense still tightens them.
-            Below 480px there is no room for five, so one button opens the sheet. */}
-        <div className="hidden min-[480px]:block">
+            On a narrower list five would take the width of the date and the
+            amount beside them, so one button opens the sheet that holds them. */}
+        <div className={BILLS_ACTIONS_INLINE}>
           <RowActions actions={actions} density={density === 'dense' ? 'dense' : 'compact'} />
         </div>
-        <div className="min-[480px]:hidden">
+        <div className={BILLS_ACTIONS_BUTTON}>
           <RowActionsButton transaction={transaction} onOpen={onOpenActions} />
         </div>
       </td>
@@ -881,9 +882,8 @@ export function ScheduledTransactionList({
   const { density } = useDensityPreference('bills');
   const { cellPadding, headerPadding } = useTableDensity(density);
   // Model B: on a phone, density picks the LAYOUT rather than only the row
-  // height. At Normal each schedule is a wrapped card carrying the Account and
-  // Schedule this table hides below `sm` and the Category and Auto it hides
-  // below `md`; Compact and Dense keep the tier table, unchanged, as does every
+  // height. At Normal each schedule is a wrapped card carrying the columns this
+  // table hides at that width; Compact and Dense keep the tier table, unchanged, as does every
   // non-phone width. Exactly one branch renders per row, chosen here. This list
   // has one mounting surface (`app/bills/page.tsx`), so there is no caller
   // whose columns the card cannot carry to exclude from wrapping.
@@ -935,7 +935,9 @@ export function ScheduledTransactionList({
   }
 
   return (
-    <div className="overflow-x-auto">
+    // `relative`, so what a cell hides by clipping (Folio's repeated day, a
+    // header only read aloud) is held by this scroller, not by the page.
+    <div className="@container/bills relative overflow-x-auto">
       <table className={TABLE_CLASS}>
         <ScheduledTransactionListHead
           wrapped={wrapped}

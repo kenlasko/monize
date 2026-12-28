@@ -7,10 +7,35 @@ import type { BillsSort, BillsSortField } from '@/lib/bills-sort';
 
 const HEADER_TEXT = 'text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ui-th';
 
+/**
+ * The width each column appears at, read by the header and the row alike, and
+ * measured on the list itself (`@container/bills`), not the window: the MS Money
+ * style's side pane takes 200px of it. The figures a bill is read for (name,
+ * amount, date) are never the ones that give way: with every column on, the
+ * table was wider than a 1280px page and the pinned Actions cell covered the
+ * due date. What is dropped is in the phone card and on the schedule itself.
+ *
+ * `schedule` alone follows the window, because it changes places with the line
+ * under the name, which does.
+ */
+export const BILLS_COLUMN_CLASS: Record<BillsSortField, string> = {
+  name: '',
+  account: 'hidden @min-[720px]/bills:table-cell',
+  category: 'hidden @min-[960px]/bills:table-cell',
+  amount: '',
+  schedule: 'hidden sm:table-cell',
+  lastPaid: 'hidden @min-[1390px]/bills:table-cell',
+  autoPost: 'hidden @min-[1110px]/bills:table-cell',
+};
+
+/** Five action icons where they fit, else the one button that opens the sheet holding them. */
+export const BILLS_ACTIONS_INLINE = 'hidden @min-[1220px]/bills:block';
+export const BILLS_ACTIONS_BUTTON = '@min-[1220px]/bills:hidden';
+
 interface BillsColumn<K extends BillsSortField> {
   field: K;
   label: string;
-  /** Alignment and the widths the column is drawn from. */
+  /** Alignment; the width it is drawn from is `BILLS_COLUMN_CLASS`. */
   className: string;
   align?: 'right' | 'center';
 }
@@ -45,12 +70,12 @@ export function ScheduledTransactionListHead({
     account: {
       field: 'account',
       label: t('list.columns.account'),
-      className: 'text-left hidden sm:table-cell',
+      className: 'text-left',
     },
     category: {
       field: 'category',
       label: t('list.columns.category'),
-      className: 'text-left hidden md:table-cell',
+      className: 'text-left',
     },
     amount: {
       field: 'amount',
@@ -61,17 +86,17 @@ export function ScheduledTransactionListHead({
     schedule: {
       field: 'schedule',
       label: t('list.columns.schedule'),
-      className: 'text-left hidden sm:table-cell',
+      className: 'text-left',
     },
     lastPaid: {
       field: 'lastPaid',
       label: t('list.columns.lastPaid'),
-      className: 'text-left whitespace-nowrap hidden lg:table-cell',
+      className: 'text-left whitespace-nowrap',
     },
     autoPost: {
       field: 'autoPost',
       label: t('list.columns.auto'),
-      className: 'text-center whitespace-nowrap hidden md:table-cell',
+      className: 'text-center whitespace-nowrap',
       align: 'center',
     },
   };
@@ -110,7 +135,7 @@ export function ScheduledTransactionListHead({
     <thead className="bg-gray-50 dark:bg-gray-800">
       <tr>
         {ordered.map((column) => {
-          const className = `${headerPadding} ${HEADER_TEXT} ${column.className}`;
+          const className = `${headerPadding} ${HEADER_TEXT} ${column.className} ${BILLS_COLUMN_CLASS[column.field]}`;
           return onSortChange ? (
             <SortableHeader<BillsSortField>
               key={column.field}
@@ -130,8 +155,8 @@ export function ScheduledTransactionListHead({
           );
         })}
         <th className={`${headerPadding} ${HEADER_TEXT} text-right sticky right-0 bg-gray-50 dark:bg-gray-800`}>
-          {/* Below 480px the column is one button wide; its name is only read. */}
-          <span className="max-[479px]:sr-only">{t('list.columns.actions')}</span>
+          {/* One button wide, the column's name is only read. */}
+          <span className="@max-[1220px]/bills:sr-only">{t('list.columns.actions')}</span>
         </th>
       </tr>
     </thead>

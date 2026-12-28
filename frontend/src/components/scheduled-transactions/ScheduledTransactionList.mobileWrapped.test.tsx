@@ -139,8 +139,7 @@ describe('the bills list on a phone', () => {
     expect(rows[0].querySelectorAll('td')).toHaveLength(1);
 
     // Six of the seven columns, four of them ones a phone-width tier row does
-    // not show at all: Account and Schedule are `hidden sm:table-cell`,
-    // Category and Auto `hidden md:table-cell`. Everything hanging under a cell
+    // not show at all (`BILLS_COLUMN_CLASS`). Everything hanging under a cell
     // rides along too -- the payee sub-line, the occurrences remaining and the
     // "N modified" chip.
     const text = rows[0].textContent ?? '';
