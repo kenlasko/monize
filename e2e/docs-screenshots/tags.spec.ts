@@ -124,7 +124,7 @@ test("tags-filtered-transactions", async () => {
   });
   await waitForReady(page);
   // The filter chip and the rows, below the monthly chart.
-  await scrollUnderHeader(page, page.getByText("Favourites:"));
+  await scrollUnderHeader(page, page.getByRole("button", { name: /^Filters/ }));
   await docShot(page, "tags-filtered-transactions");
 });
 

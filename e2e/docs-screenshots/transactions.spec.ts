@@ -148,20 +148,37 @@ test("transactions-list", async () => {
 
 test("transaction-filters", async () => {
   await openRegister();
-  const panel = page
-    .getByRole("textbox", { name: "Search" })
-    .locator(
-      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " rounded-lg ")][1]',
-    );
-  await expect(panel.getByText("Time Period")).toBeVisible();
-  await panel.scrollIntoViewIfNeeded();
-  await docShot(page, "transaction-filters", panel);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const panel = page.getByRole("region", { name: "Filters" });
+  await panel.getByRole("button", { name: /^Category/ }).click();
+  await panel.getByRole("textbox", { name: "Find a category" }).fill("Groceries");
+  await panel.getByRole("checkbox", { name: /Groceries/ }).first().check();
+  await panel.getByRole("button", { name: /^Amount/ }).click();
+  await panel.getByRole("button", { name: "Money out" }).click();
+  await chartDrawn();
+  await settled();
+  // The panel beside the page: the chips it leaves above the chart are half
+  // of what the picture explains.
+  await docShot(page, "transaction-filters");
+  await panel.getByRole("button", { name: "Clear all" }).click();
+  await panel.getByRole("button", { name: "Close filters" }).click();
+});
+
+test("transactions-type-a-filter", async () => {
+  await openRegister();
+  await page.getByRole("combobox", { name: "Search" }).pressSequentially("gro");
+  await expect(page.getByRole("option", { name: /Groceries/ })).toBeVisible();
+  await settled();
+  await docShot(page, "transactions-type-a-filter", undefined, {
+    keepFocus: true,
+  });
+  await page.getByRole("button", { name: "Clear all" }).click();
 });
 
 test("transactions-search", async () => {
   await openRegister();
   await page
-    .getByRole("textbox", { name: "Search" })
+    .getByRole("combobox", { name: "Search" })
     .fill("payee:tim amount:<10");
   await expect(page.getByText("Searching:")).toBeVisible({ timeout: 30_000 });
   await expect(
@@ -172,7 +189,7 @@ test("transactions-search", async () => {
   await page.getByRole("button", { name: "Search syntax" }).click();
   await expect(page.getByText("Payee contains costco")).toBeVisible();
   await settled();
-  await scrollTo(page.getByRole("textbox", { name: "Search" }), 80);
+  await scrollTo(page.getByRole("combobox", { name: "Search" }), 80);
   await docShot(page, "transactions-search");
   await page.keyboard.press("Escape");
 });
@@ -243,7 +260,7 @@ test("transactions-bulk-update", async () => {
   for (const index of [1, 2, 3])
     await rows.nth(index).getByRole("checkbox").check();
   await expect(page.getByText("3 transactions selected")).toBeVisible();
-  // In bulk mode the filter panel's button reads Cancel Bulk, so this is the
+  // In bulk mode the toolbar's button reads Cancel Bulk, so this is the
   // selection banner's.
   await page.getByRole("button", { name: "Bulk Update", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Bulk Update Transactions" });

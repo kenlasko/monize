@@ -149,7 +149,7 @@ test('Monte Carlo simulation', async () => {
 
 test('a receipt attached to a transaction', async () => {
   await open(page, '/transactions');
-  await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Avenida');
+  await page.getByRole('combobox', { name: 'Search', exact: true }).fill('Avenida');
   const row = page.getByRole('row', { name: /Hotel Avenida Palace/ });
   await expect(row).toBeVisible();
   await row.getByRole('cell').nth(2).click();
@@ -221,7 +221,7 @@ for (const [style, palette] of [
       await open(page, '/transactions');
       // The register remembers its search in this browser, and the receipt
       // picture above leaves one behind: show the whole register.
-      const clear = page.getByRole('button', { name: 'Clear', exact: true });
+      const clear = page.getByRole('button', { name: 'Clear all', exact: true });
       if (await clear.isVisible()) await clear.click();
       const showing = page.getByText(/Showing 1 - \d+ of/).first();
       await expect(showing).toBeVisible();
