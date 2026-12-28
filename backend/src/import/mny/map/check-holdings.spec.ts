@@ -406,37 +406,6 @@ describe("crossCheckHoldings", () => {
     });
   });
 
-  it("reads a lot sold but never bought as an open short", () => {
-    const result = crossCheckHoldings({
-      ...base,
-      transactions: [
-        tx(InvestmentAction.SHORT_SELL, 116),
-        tx(InvestmentAction.BUY_TO_COVER, 5.17),
-      ],
-      lots: [
-        mnyLot({
-          account: 10,
-          security: 1,
-          quantity: 110.83,
-          sellTransaction: 21,
-        }),
-        mnyLot({
-          account: 10,
-          security: 1,
-          quantity: 5.17,
-          buyTransaction: 22,
-          sellTransaction: 21,
-        }),
-      ],
-    });
-
-    expect(result.checks[0]).toMatchObject({
-      lotQuantity: -110.83,
-      replayQuantity: -110.83,
-      matches: true,
-    });
-  });
-
   // A security that genuinely has an open lot but disagrees with the replay is
   // still a real mismatch: the lot-less fallback must not swallow it.
   it("still flags a security whose open lot disagrees with the replay", () => {
@@ -464,5 +433,64 @@ describe("crossCheckHoldings", () => {
       subject: "Brokerage - Investments: CD-5PCT",
       detail: "replay 5 vs file 4",
     });
+  });
+
+  it("passes a partly covered short the lots agree on", () => {
+    const result = crossCheckHoldings({
+      ...base,
+      transactions: [
+        tx(InvestmentAction.SHORT_SELL, 116),
+        tx(InvestmentAction.BUY_TO_COVER, 5.17),
+      ],
+      lots: [
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 110.83,
+          sellTransaction: 227,
+        }),
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 5.17,
+          buyTransaction: 229,
+          sellTransaction: 227,
+        }),
+      ],
+    });
+
+    expect(result.checks).toEqual([
+      expect.objectContaining({
+        lotQuantity: -110.83,
+        replayQuantity: -110.83,
+        delta: 0,
+        matches: true,
+      }),
+    ]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  // The short reading must not swallow a cover the import dropped.
+  it("still flags a short whose open lot disagrees with the replay", () => {
+    const result = crossCheckHoldings({
+      ...base,
+      transactions: [tx(InvestmentAction.SHORT_SELL, 116)],
+      lots: [
+        mnyLot({
+          account: 10,
+          security: 1,
+          quantity: 110.83,
+          sellTransaction: 227,
+        }),
+      ],
+    });
+
+    expect(result.warnings).toEqual([
+      {
+        code: "holdingsMismatch",
+        subject: "Brokerage - Investments: VOO",
+        detail: "replay -116 vs file -110.83",
+      },
+    ]);
   });
 });

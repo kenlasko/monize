@@ -137,7 +137,41 @@ describe("moneyRegisterBalances", () => {
   });
 });
 
+// A short sale opens a lot by its sell, so the empty side is `htrnBuy` until a
+// cover fills it (issue #3351, measured on `sample-moneyplus-regression.mny`).
 describe("openLotPositions", () => {
+  const accountKeys = new Map([[10, "acct-10"]]);
+  const position = (lots: Parameters<typeof mnyLot>[0][]) =>
+    openLotPositions(
+      lots.map((lot) => mnyLot({ account: 10, security: 1, ...lot })),
+      accountKeys,
+    ).get("acct-10|1");
+
+  it("reads a lot sold and never bought as a short position", () => {
+    expect(
+      position([
+        { quantity: 110.83, buyTransaction: null, sellTransaction: 227 },
+        // The covered part of the same short: both sides, so it is closed.
+        { quantity: 5.17, buyTransaction: 229, sellTransaction: 227 },
+      ]),
+    ).toBe(-110.83);
+  });
+
+  it("reads a lot bought and never sold as a long position", () => {
+    expect(
+      position([
+        { quantity: 6, buyTransaction: 1, sellTransaction: null },
+        { quantity: 4, buyTransaction: 1, sellTransaction: 2 },
+      ]),
+    ).toBe(6);
+  });
+
+  it("holds nothing once every lot has both sides", () => {
+    expect(
+      position([{ quantity: 4, buyTransaction: 1, sellTransaction: 2 }]),
+    ).toBeUndefined();
+  });
+
   it("adds open lots, subtracts open shorts and ignores closed lots", () => {
     const lot = { account: 5, security: 9 };
 

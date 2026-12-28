@@ -143,17 +143,6 @@ describe("the Money Plus regression file against Money's own reports", () => {
     expect([...importedRows].sort()).toEqual([...expected].sort());
   });
 
-  // Four of these are open shorts, and five are securities with no tax lots.
-  it("holds the shares Money's lots and trade rows record", () => {
-    expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual([]);
-    expect(
-      parsed.holdingChecks
-        .filter((check) => check.replayQuantity < 0)
-        .map((check) => check.lotQuantity)
-        .sort(),
-    ).toEqual([-110.83, -125.68, -142.51, -165.28, -208.84]);
-  });
-
   // Money pays a CD's interest as its own split leg and a bond sale's inside
   // the one cash row, and both arrive once (issue #1238).
   it.each([
@@ -178,6 +167,27 @@ describe("the Money Plus regression file against Money's own reports", () => {
       account,
       amount: paid,
     });
+  });
+
+  // Four shorts are open in Money's lots, on the sell side. TSTO* has no lot at
+  // all, so it is held against Money's trade rows (issues #3351, #3350).
+  it("agrees with Money's open lots on every holding, short ones included", () => {
+    expect(
+      parsed.holdingChecks
+        .filter((check) => (check.lotQuantity ?? 0) < 0)
+        .map((check) => [check.symbol, check.lotQuantity]),
+    ).toEqual([
+      ["TSTA*", -110.83],
+      ["TSTB*-2", -208.84],
+      ["TSTF*", -142.51],
+      ["TSTI*", -125.68],
+      ["TSTO*", -165.28],
+    ]);
+    expect(parsed.holdingChecks).toHaveLength(17);
+    expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual([]);
+    expect(
+      parsed.warnings.filter(({ code }) => code === "holdingsMismatch"),
+    ).toEqual([]);
   });
 
   it("knows every activity code in the file", () => {

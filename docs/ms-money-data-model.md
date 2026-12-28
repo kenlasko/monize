@@ -692,19 +692,22 @@ Money's authoritative record of share ownership.
 | `hacct` | Account FK |
 | `hsec` | Security FK |
 | `qty` | Remaining open quantity |
-| `htrnBuy` | FK to `TRN` -- the transaction that opened the lot |
-| `htrnSell` | FK to `TRN` -- the transaction that closed it, empty while open |
+| `htrnBuy` | FK to `TRN` -- the purchase; empty while a short sale is not covered |
+| `htrnSell` | FK to `TRN` -- the sale; empty while bought shares are not sold |
 | `dtBuy` / `dtSell` | Buy and sell dates |
 
-A lot with an empty `htrnBuy` and a filled `htrnSell` is the open part of a
-short: shares sold that nothing has bought back yet. In
-`sample-moneyplus-regression.mny` a short of 116 covered by 5.17 leaves such a lot
-of 110.83, beside the closed lot of 5.17.
+A lot is open while one of its two sides is empty, and which one says the
+direction. Open positions are the sum of `qty` over lots with an empty
+`htrnSell`, minus the sum over lots with an `htrnSell` and an empty `htrnBuy`.
+This is the most reliable statement of what Money considers held: it sidesteps
+replaying transactions and handles transfers, splits and corporate actions for
+free.
 
-Open positions are the sum of `qty` over lots with an empty `htrnSell`, less the
-`qty` of the open shorts. This is
-the most reliable statement of what Money considers held: it sidesteps replaying
-transactions and handles transfers, splits and corporate actions for free.
+**A short sale opens its lot from the sell side**, and each cover splits off a
+lot with both sides filled: a short of 116 covered by 5.17 is one lot of 110.83
+with no `htrnBuy` and one of 5.17 with both. Counting every lot with an
+`htrnSell` as closed read open shorts as zero and flagged a correct import
+(issue #3351; `sample-moneyplus-regression.mny` holds four).
 
 **Not every held security has a lot.** Money keeps no `LOT` row for a CD, a U.S.
 savings bond, a money-market fund or one of its "Other" securities -- it records

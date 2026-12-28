@@ -22,9 +22,10 @@ import {
 /**
  * Two independent readings of the same positions, compared.
  *
- * Money keeps `LOT` rows -- one per tax lot, with `htrnSell` empty while the lot
- * is open -- which is a completely separate record of what an account holds from
- * the transaction stream. Replaying the mapped actions and summing the open lots
+ * Money keeps `LOT` rows -- one per tax lot, with one side empty while the lot
+ * is open: `htrnSell` for shares held, `htrnBuy` for shares sold short -- which
+ * is a completely separate record of what an account holds from the transaction
+ * stream. Replaying the mapped actions and summing the open lots
  * must agree; where they do not, something in the action mapping is wrong for
  * that security and the user needs to know which one before they trust the
  * numbers.

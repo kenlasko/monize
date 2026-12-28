@@ -115,6 +115,11 @@ import {
 import { applyKmySyncUpdates } from "../kmy/sync/kmy-sync-update";
 import { KmySyncResult, summarizeKmySync } from "../kmy/sync/kmy-sync-summary";
 
+/** What a parse finds that the finished import checks again for itself. */
+const PREVIEW_ONLY_WARNINGS: ReadonlySet<MnyWarning["code"]> = new Set<
+  MnyWarning["code"]
+>(["mappedBalanceDiffers", "holdingsMismatch"]);
+
 /**
  * Runs a `.mny` import: staged bytes in, Monize rows and a verification report
  * out.
@@ -534,9 +539,12 @@ export class MnyImportService {
     });
 
     const warnings: MnyWarning[] = [
-      // Preview only: it says not to import, which is now done. A balance that
-      // did end up different is the `balanceMismatch` below.
-      ...parsed.warnings.filter(({ code }) => code !== "mappedBalanceDiffers"),
+      // Two of the parse's checks are for the preview only. `mappedBalanceDiffers`
+      // says not to import, which is now done, and a balance that did end up
+      // different is the `balanceMismatch` below. `holdingsMismatch` is about its
+      // replay: `holdings` below covers the same positions, and one wrong holding
+      // is one warning.
+      ...parsed.warnings.filter(({ code }) => !PREVIEW_ONLY_WARNINGS.has(code)),
       ...verification
         .filter((account) => !account.matches)
         .map((account) => ({
@@ -544,8 +552,7 @@ export class MnyImportService {
           subject: account.accountName,
           detail: `delta ${account.delta}`,
         })),
-      // The mapper's own holdings check compares with its replay; this one
-      // compares against what Monize actually ended up holding, which is the
+      // Compared against what Monize actually ended up holding, which is the
       // number the user sees in their portfolio.
       ...holdings
         .filter((holding) => !holding.matches)
@@ -1213,9 +1220,10 @@ export class MnyImportService {
    *
    * The mapper already cross-checked its own replay against the lots; this is
    * the reading that matters to the user, because it is what their portfolio
-   * page will show. Both are reported so a disagreement points at the layer that
-   * caused it: replay-versus-lots is a mapping problem, imported-versus-replay
-   * is a write or holdings-fold problem.
+   * page will show, so it alone raises the result's warning. Each line carries
+   * `replayQuantity` beside `importedQuantity` to point at the layer that caused
+   * a disagreement: replay-versus-lots is a mapping problem,
+   * imported-versus-replay is a write or holdings-fold problem.
    */
   private async verifyHoldings(
     userId: string,

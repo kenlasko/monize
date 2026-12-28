@@ -124,7 +124,7 @@ describe("readInvestmentData", () => {
         interest: 0,
       },
     ]);
-    // An open lot has no sell transaction; that is what makes it a holding.
+    // Bought and not sold: a long lot that is still open.
     expect(lots).toEqual([
       {
         handle: 3,
