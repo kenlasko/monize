@@ -130,7 +130,7 @@ Uninstalling keeps this folder unless you tick **Remove my data** in the uninsta
 
 ### Moving Your Data
 
-**Move data folder...** in the tray menu moves everything to another folder, for example a second drive with more room. Monize stops, copies the data, checks every file of the copy, switches to it and starts again; you sign in again afterwards. The old folder is kept until you choose to delete it. Use a drive that is always connected: Monize does not start while its data folder is missing.
+**Move data folder...** in the tray menu moves everything to another folder, for example a second drive with more room. Monize stops, copies the data, checks every file of the copy, switches to it and starts again; you sign in again afterwards. The old folder is kept until you choose to delete it. Use a drive that is always connected: Monize does not start while its data folder is missing. It cannot be a folder that iCloud Drive, OneDrive, Dropbox or a similar program keeps in sync: syncing the database's files while they change can damage them.
 
 ---
 
@@ -262,6 +262,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | The installer seems stuck | The list does not move while Monize is unpacked. Wait a few minutes; antivirus software slows it further. |
 | *"This step failed: ... not done within ..."* on the first start | Click **Retry**. The first start after installing can be slow while antivirus software scans the new files. |
 | *"Monize has a new address"* | Another program took the port Monize used. Monize moved to a free one and keeps it from now on; update any bookmarks and AI client settings. |
+| *"The database is damaged"* | Click **Repair...**. Monize shows the newest automatic backup and, if you agree, puts the damaged database aside and starts with an empty one. Sign up again, then [restore the backup](backup-and-restore.md#restoring-from-a-backup). Anything entered after that backup is missing. Nothing is deleted: the damaged database stays in the data folder, in a folder whose name starts with `pgdata.damaged`. |
+| *"Your Monize data is in a folder that ... keeps in sync"* | Choose **Move data folder...** and pick a folder that is not synced. To keep a copy in the synced folder, copy the files from `backups` there. |
 | Monize does not start after the data folder was moved | The drive holding it is not connected. Connect it and start Monize again. |
 | A phone cannot open `https://monize.local:3382` | Try the IP address the **Set up another device** window lists: some phones and networks do not resolve `.local` names. If no address opens, check that the phone is on the same network as the PC (not a guest network), that Windows has the network set to **Private** (Settings > Network & internet), and that Monize is allowed through the firewall on private networks. |
 | The phone says the connection is not private or not secure | The phone does not trust Monize's certificate yet: install it as in [Setting Up a Device](#setting-up-a-device). On an iPhone, also turn it on under **Certificate Trust Settings**; in Firefox on Android, also turn on **Use third party CA certificates**. |

@@ -103,7 +103,7 @@ Everything Monize keeps is in one folder of your Mac user account, `~/Library/Ap
 | `config.json` | The ports Monize uses and its passwords and keys, encrypted with a key in your Mac's keychain. |
 | `shell` | The window's own browser profile: your saved sign-in, the [email address the sign-in page fills in](settings-and-security.md#keep-me-signed-in), caches. |
 
-**Move data folder...** in the menu moves everything to another folder, for example on a second drive. Monize stops, copies the data, checks every file of the copy, switches to it and starts again; you sign in again afterwards. The old folder is kept until you choose to delete it. Use a drive that is always connected: Monize does not start while its data folder is missing.
+**Move data folder...** in the menu moves everything to another folder, for example on a second drive. Monize stops, copies the data, checks every file of the copy, switches to it and starts again; you sign in again afterwards. The old folder is kept until you choose to delete it. Use a drive that is always connected: Monize does not start while its data folder is missing. It cannot be a folder that iCloud Drive, OneDrive, Dropbox or a similar program keeps in sync: syncing the database's files while they change can damage them. For the same reason it cannot be in **Desktop** or **Documents**, which iCloud Drive can sync.
 
 ---
 
@@ -183,6 +183,8 @@ To remove the data as well, also delete `~/Library/Application Support/Monize`, 
 | Monize asks to be moved to the Applications folder | It was opened from the downloaded file. Choose **Move and open**. |
 | **Check for updates** says there is no update to install yet | The newest version has no macOS download. The version you have keeps working; try again later. |
 | *"Monize has a new address"* | Another program took the port Monize used. Monize moved to a free one and keeps it from now on; update any bookmarks and AI client settings. |
+| *"The database is damaged"* | Click **Repair...**. Monize shows the newest automatic backup and, if you agree, puts the damaged database aside and starts with an empty one. Sign up again, then [restore the backup](backup-and-restore.md#restoring-from-a-backup). Anything entered after that backup is missing. Nothing is deleted: the damaged database stays in the data folder, in a folder whose name starts with `pgdata.damaged`. |
+| *"Your Monize data is in a folder that ... keeps in sync"* | Choose **Move data folder...** and pick a folder that is not synced. To keep a copy in the synced folder, copy the files from `backups` there. |
 | Monize does not start after the data folder was moved | The drive holding it is not connected. Connect it and start Monize again. |
 | A phone cannot open `https://monize.local:3382` | Try the IP address the **Set up another device** window lists. If no address opens, check that the phone is on the same network, that Monize is on under **System Settings > Privacy & Security > Local Network** (macOS 15 and later), and that the firewall under **System Settings > Network** does not block it. |
 | The phone says the connection is not private or not secure | It does not trust the certificate yet: go through [Setting Up a Device](#setting-up-a-device) again. On an iPhone, check **Certificate Trust Settings**. If you went past this warning before, clear all of that browser's data and open the address again. |

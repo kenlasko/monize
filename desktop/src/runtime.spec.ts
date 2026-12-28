@@ -35,6 +35,10 @@ function harness(probe: PortProber = async () => true) {
         stop: async () => {
           events.push("postgres.stop");
         },
+        setAside: async () => {
+          events.push("postgres.setAside");
+          return `${options.dataDir}.damaged`;
+        },
       };
     },
     createSupervisor: (input) => {
@@ -77,6 +81,30 @@ describe("createRuntime", () => {
     execPath: "/opt/monize/Monize",
     stdout: null,
     deps,
+  });
+
+  it("says in the log that the data folder is synced, and to whom", async () => {
+    const h = harness();
+    const data = dataPathsFor(join(root, "Dropbox", "data"), process.platform);
+    const runtime = await createRuntime({
+      ...input(h.deps),
+      paths: { ...paths, data },
+    });
+    runtime.logger.close();
+    expect(runtime.synced).toEqual({ service: "Dropbox", certain: true });
+    await expect(
+      fs.readFile(join(data.logs, "main.log"), "utf8"),
+    ).resolves.toContain("Dropbox keeps in sync");
+  });
+
+  it("hands on the runner's way to move a damaged database aside", async () => {
+    const h = harness();
+    const runtime = await createRuntime(input(h.deps));
+    runtime.logger.close();
+    expect(runtime.synced).toBeNull();
+    await expect(runtime.setDatabaseAside()).resolves.toBe(
+      `${paths.data.pgdata}.damaged`,
+    );
   });
 
   it("creates the config on a first run and wires the database to it", async () => {

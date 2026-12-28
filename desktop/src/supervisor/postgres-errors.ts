@@ -1,13 +1,15 @@
 /**
  * Which step of the runner failed. The splash window shows the message and
  * the output tail; the boot state machine may branch on the step (`auth` is
- * the one a retry cannot fix).
+ * the one a retry cannot fix, and `damaged` is a cluster the server will not
+ * open again, which only a backup or a new cluster gets past).
  */
 export type PostgresFailure =
   | "config"
   | "init"
   | "recover"
   | "start"
+  | "damaged"
   | "ready"
   | "auth"
   | "database"

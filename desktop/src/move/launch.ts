@@ -101,6 +101,24 @@ export interface LaunchProbe {
   read(path: string): Buffer | null;
 }
 
+/**
+ * Whether the folder the last move came from can still be gone back to: the
+ * move has not been confirmed by a start on the new folder.
+ */
+export function canGoBack(
+  launch: LaunchPaths,
+  platform: NodeJS.Platform,
+  probe: Pick<LaunchProbe, "exists">,
+): boolean {
+  if (launch.origin !== "pointer" || launch.location === null) return false;
+  const { previousDataDir, state } = launch.location;
+  return (
+    state === "pending" &&
+    previousDataDir !== null &&
+    probe.exists(pathFor(platform).join(previousDataDir, CONFIG_FILE))
+  );
+}
+
 export function launchVerdict(
   launch: LaunchPaths,
   platform: NodeJS.Platform,
@@ -123,13 +141,9 @@ export function launchVerdict(
   if (probe.exists(path.join(dataDir, CONFIG_FILE))) {
     return { kind: "ok" };
   }
-  const { previousDataDir, state } = launch.location;
   return {
     kind: "missing",
     dataDir,
-    canGoBack:
-      state === "pending" &&
-      previousDataDir !== null &&
-      probe.exists(path.join(previousDataDir, CONFIG_FILE)),
+    canGoBack: canGoBack(launch, platform, probe),
   };
 }

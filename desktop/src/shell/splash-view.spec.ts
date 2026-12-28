@@ -9,6 +9,7 @@ import {
 import {
   bootProgress,
   failedView,
+  isDamagedDatabase,
   MAX_SPLASH_LINE_CHARS,
   MAX_SPLASH_LINES,
   preparingView,
@@ -16,6 +17,7 @@ import {
   startupErrorView,
   statusView,
 } from "./splash-view";
+import { PostgresRunnerError } from "../supervisor/postgres-errors";
 import { STATUS_TEXT, TEXT } from "./strings";
 
 describe("splash views", () => {
@@ -96,6 +98,39 @@ describe("splash views", () => {
       progress: null,
       retryLabel: TEXT.retry,
       quitLabel: TEXT.quit,
+    });
+  });
+
+  describe("a damaged database", () => {
+    const damaged = (kind: "damaged" | "start"): BootFailure => ({
+      step: "postgres",
+      cause: {
+        kind: "error",
+        message: "m",
+        error: new PostgresRunnerError(kind, "m"),
+      },
+      logSource: "postgres",
+      logTail: [],
+    });
+
+    it("is told by the runner's own error", () => {
+      expect(isDamagedDatabase(damaged("damaged"))).toBe(true);
+      expect(isDamagedDatabase(damaged("start"))).toBe(false);
+    });
+
+    it("offers Repair, or points at the folder the data was moved from", () => {
+      expect(failedView(damaged("damaged"), "offered")).toMatchObject({
+        title: TEXT.repair.splashTitle,
+        detail: TEXT.repair.splashDetail,
+        canRepair: true,
+        repairLabel: TEXT.repair.button,
+        canRetry: true,
+      });
+      expect(failedView(damaged("damaged"), "go-back")).toMatchObject({
+        detail: TEXT.repair.splashDetailGoBack,
+        canRepair: false,
+      });
+      expect(failedView(damaged("start")).canRepair).toBe(false);
     });
   });
 

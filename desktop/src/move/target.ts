@@ -6,6 +6,7 @@ import {
 import { isStorablePath } from "./location";
 import { PGDATA_DIR } from "./layout";
 import { MoveFs } from "./move-types";
+import { syncedFolder } from "./synced-folder";
 
 /**
  * Which folder a data folder may be moved to. The rules are refusals: the
@@ -17,6 +18,7 @@ export type TargetProblem =
   | "not-absolute"
   | "unstorable"
   | "network"
+  | "synced"
   | "root"
   | "same"
   | "inside-data"
@@ -39,6 +41,8 @@ export interface TargetRules {
    * uninstall deletes it with everything in it.
    */
   readonly installDir: string | null;
+  /** `os.homedir()`: where macOS keeps its synced folders. */
+  readonly homeDir: string;
 }
 
 export type Relation = "same" | "inside" | "contains" | "apart";
@@ -100,6 +104,9 @@ export function checkTargetPath(
     relationOf(resolved, rules.installDir, platform) !== "apart"
   ) {
     return "inside-install";
+  }
+  if (toDefault !== "same" && syncedFolder(resolved, rules) !== null) {
+    return "synced";
   }
   return null;
 }

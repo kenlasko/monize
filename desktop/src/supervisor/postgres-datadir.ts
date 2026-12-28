@@ -37,6 +37,25 @@ function timestampOf(date: Date): string {
   return date.toISOString().replace(/[-:.]/g, "");
 }
 
+/**
+ * Renames a cluster the server will not open, so the next start creates a new
+ * one beside it. The caller has made sure no server is running in it.
+ */
+export async function setDamagedAside(context: RunnerContext): Promise<string> {
+  const { deps, options } = context;
+  const aside = `${options.dataDir}.damaged-${timestampOf(deps.now())}`;
+  try {
+    await deps.fs.rename(options.dataDir, aside);
+  } catch (error) {
+    throw context.failure(
+      "damaged",
+      `The damaged database ${options.dataDir} could not be moved aside: ${messageOf(error)}`,
+    );
+  }
+  context.log(`postgres: moved the damaged database to ${aside}`);
+  return aside;
+}
+
 async function setIncompleteAside(context: RunnerContext): Promise<void> {
   const { deps, options } = context;
   const aside = `${options.dataDir}.incomplete-${timestampOf(deps.now())}`;

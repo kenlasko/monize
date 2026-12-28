@@ -34,6 +34,14 @@ const ORPHANED_BACKENDS = /pre-existing shared memory block/;
  */
 const FULL_FLUSH_UNSUPPORTED =
   /could not fsync (?:write-through )?file .*: (?:Operation not supported|Inappropriate ioctl for device|Invalid argument)/;
+/**
+ * What the server logs when the cluster itself cannot be opened: the
+ * checkpoint it has to start from is not in its log, or `pg_control` is not
+ * whole. It happens when a drive lost writes with the power, or when a sync
+ * program put an older copy of some files back.
+ */
+const DAMAGED_CLUSTER =
+  /could not locate (?:a valid|required) checkpoint record|could not find redo location|incorrect checksum in control file|control file contains invalid|could not read file "global\/pg_control": read \d+ of \d+/;
 const ORPHAN_WAIT_MS = 20_000;
 const ORPHAN_RETRY_PAUSE_MS = 1000;
 
@@ -245,6 +253,13 @@ export async function startServer(context: RunnerContext): Promise<void> {
       !ORPHANED_BACKENDS.test(serverLog) ||
       deps.now().getTime() >= giveUpAt
     ) {
+      if (DAMAGED_CLUSTER.test(serverLog)) {
+        throw context.failure(
+          "damaged",
+          `The database in ${options.dataDir} is damaged and cannot be opened.`,
+          serverLog,
+        );
+      }
       throw context.failure(
         "start",
         `The database server did not start on 127.0.0.1:${options.port} (pg_ctl: ${outcomeOf(result, timeouts.startSeconds)}).`,

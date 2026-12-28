@@ -1,8 +1,13 @@
 import { Runtime } from "../runtime";
-import { FatalFailure, SupervisorStatus } from "../supervisor/types";
+import {
+  BootFailure,
+  FatalFailure,
+  SupervisorStatus,
+} from "../supervisor/types";
 import { parseDeepLink } from "./deep-link";
 import {
   failedView,
+  isDamagedDatabase,
   preparingView,
   SplashView,
   startupErrorView,
@@ -39,6 +44,17 @@ export interface ShellUi {
    * previous folder from here when this folder has never started.
    */
   bootFailed?(): void;
+  /**
+   * The data was moved here and has not started yet, so its good copy is
+   * still in the previous folder. A new database is then not offered.
+   */
+  canGoBack(): boolean;
+  /** Asks before a damaged database is put aside for a new one. */
+  confirmRepair(runtime: Runtime): Promise<boolean>;
+  /** The damaged database could not be put aside; it is where it was. */
+  repairFailed(runtime: Runtime, message: string): void;
+  /** Right after `openApp`: the app runs on the new, empty database. */
+  repaired(runtime: Runtime, aside: string): void;
 }
 
 export interface ControllerDeps {
@@ -52,6 +68,11 @@ export interface ShellController {
   boot(): Promise<void>;
   /** The splash's Retry: only after a failed boot, and only once at a time. */
   retry(): Promise<void>;
+  /**
+   * The splash's Repair, only after a boot that failed on a damaged database:
+   * ask, put the database aside, and boot with a new one.
+   */
+  repair(): Promise<void>;
   /** A raw `monize:` argument; refused unless it maps onto the app origin. */
   deepLink(raw: string): void;
   shutdown(): Promise<void>;
@@ -70,6 +91,11 @@ export function createShellController(deps: ControllerDeps): ShellController {
   let opened = false;
   let booting = false;
   let lastFailed = false;
+  /** The last boot failed on a database Repair may put aside. */
+  let repairable = false;
+  let repairing = false;
+  /** Where a repair put the damaged database, until the person is told. */
+  let aside: string | null = null;
   let pendingDeepLink: string | null = null;
   let lastStatus: SupervisorStatus | null = null;
   let stopping: Promise<void> | null = null;
@@ -88,9 +114,21 @@ export function createShellController(deps: ControllerDeps): ShellController {
     return (raw === null ? null : resolveDeepLink(rt, raw)) ?? rt.origin;
   }
 
+  function showFailure(failure: BootFailure): void {
+    const damaged = isDamagedDatabase(failure);
+    repairable = damaged && !ui.canGoBack();
+    ui.showSplash(
+      failedView(
+        failure,
+        repairable ? "offered" : damaged ? "go-back" : "none",
+      ),
+    );
+  }
+
   async function attempt(rt: Runtime): Promise<void> {
     booting = true;
     lastFailed = false;
+    repairable = false;
     const result = await rt.supervisor.start();
     booting = false;
     if (stopping !== null) {
@@ -104,10 +142,14 @@ export function createShellController(deps: ControllerDeps): ShellController {
           ui.addressChanged(rt.origin);
         }
         ui.stackReady(rt);
+        if (aside !== null) {
+          ui.repaired(rt, aside);
+          aside = null;
+        }
       }
     } else if (result.outcome === "failed") {
       lastFailed = true;
-      ui.showSplash(failedView(result.failure));
+      showFailure(result.failure);
       ui.bootFailed?.();
     }
   }
@@ -161,11 +203,39 @@ export function createShellController(deps: ControllerDeps): ShellController {
     },
 
     async retry() {
-      if (runtime === null || !lastFailed || booting || stopping !== null) {
+      if (
+        runtime === null ||
+        !lastFailed ||
+        booting ||
+        repairing ||
+        stopping !== null
+      ) {
         return;
       }
       ui.showSplash(statusView("idle"));
       await attempt(runtime);
+    },
+
+    async repair() {
+      if (runtime === null || !repairable || repairing || stopping !== null) {
+        return;
+      }
+      repairing = true;
+      try {
+        if (!(await ui.confirmRepair(runtime)) || stopping !== null) return;
+        aside = await runtime.setDatabaseAside();
+        if (stopping !== null) return;
+        ui.showSplash(statusView("idle"));
+        await attempt(runtime);
+      } catch (error) {
+        // The failure is still in the splash, so Repair can be tried again.
+        ui.repairFailed(
+          runtime,
+          error instanceof Error ? error.message : String(error),
+        );
+      } finally {
+        repairing = false;
+      }
     },
 
     deepLink(raw) {

@@ -15,7 +15,9 @@ const LOG_FILE = `${HOME}/logs/postgres.log`;
 const runnerIn = (world: FakeWorld) =>
   createPostgresRunner(world.options, world.deps);
 
-async function failureOf(promise: Promise<void>): Promise<PostgresRunnerError> {
+async function failureOf(
+  promise: Promise<unknown>,
+): Promise<PostgresRunnerError> {
   const error = await promise.then(
     () => undefined,
     (reason: unknown) => reason,
@@ -206,6 +208,71 @@ describe("createPostgresRunner: a start that fails", () => {
     failStarts(world, "FATAL:  could not create any TCP/IP sockets\n");
     await failureOf(runnerIn(world).start());
     expect(world.commands()).toEqual(["pg_ctl start"]);
+  });
+});
+
+describe("createPostgresRunner: a damaged cluster", () => {
+  const LOST_CHECKPOINT =
+    "LOG:  invalid checkpoint record\nPANIC:  could not locate a valid checkpoint record at 0/D1BBA18\n";
+
+  it.each([
+    LOST_CHECKPOINT,
+    "FATAL:  could not locate required checkpoint record at 0/D1BBA18\n",
+    "PANIC:  could not find redo location 0/D1BBA18 referenced by checkpoint record at 0/D1BBA18\n",
+    "FATAL:  incorrect checksum in control file\n",
+    "FATAL:  control file contains invalid checkpoint location\n",
+    'PANIC:  could not read file "global/pg_control": read 0 of 296\n',
+  ])("is told apart from any other failed start: %s", async (serverLog) => {
+    const world = worldWithPidFile();
+    failStarts(world, serverLog);
+    const error = await failureOf(runnerIn(world).start());
+    expect(error.failure).toBe("damaged");
+    expect(error.message).toContain(DATA);
+    expect(error.outputTail).toBe(serverLog.trimEnd());
+    expect(world.renames).toEqual([]);
+  });
+
+  it("is moved aside whole, and the next start creates a new one", async () => {
+    const world = worldWithPidFile();
+    world.files.set(`${DATA}/global/pg_control`, "the damaged one");
+    failStarts(world, LOST_CHECKPOINT, 1);
+    const runner = runnerIn(world);
+    await failureOf(runner.start());
+    const aside = await runner.setAside();
+    expect(aside).toMatch(/\/pgdata\.damaged-\d{8}T\d{9}Z$/);
+    expect(world.files.get(`${aside}/global/pg_control`)).toBe(
+      "the damaged one",
+    );
+    await runner.start();
+    expect(world.commands()).toEqual([
+      "pg_ctl start",
+      "initdb",
+      "pg_ctl start",
+    ]);
+  });
+
+  it("is not moved from under a running server", async () => {
+    const world = worldWithPidFile();
+    world.processes.set(4242, "postmaster");
+    expect((await failureOf(runnerIn(world).setAside())).message).toContain(
+      "still running",
+    );
+    expect(world.renames).toEqual([]);
+  });
+
+  it("stays where it is, with the reason, when it cannot be moved", async () => {
+    const world = worldWithPidFile();
+    world.files.delete(PID_FILE);
+    world.deps = {
+      ...world.deps,
+      fs: {
+        ...world.deps.fs,
+        rename: () => Promise.reject(new Error("EBUSY: locked")),
+      },
+    };
+    const error = await failureOf(runnerIn(world).setAside());
+    expect(error.failure).toBe("damaged");
+    expect(error.message).toContain("EBUSY: locked");
   });
 });
 

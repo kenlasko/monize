@@ -29,10 +29,15 @@ describe("splash preload", () => {
     expect(splashPreload.SPLASH_CHANNELS).toEqual(MAIN_CHANNELS);
   });
 
-  it("exposes three functions and no ipcRenderer", () => {
+  it("exposes four functions and no ipcRenderer", () => {
     expect(exposed.map(([key]) => key)).toEqual(["monizeSplash"]);
     const api = exposed[0][1] as Record<string, unknown>;
-    expect(Object.keys(api).sort()).toEqual(["onView", "quit", "retry"]);
+    expect(Object.keys(api).sort()).toEqual([
+      "onView",
+      "quit",
+      "repair",
+      "retry",
+    ]);
     for (const value of Object.values(api)) {
       expect(typeof value).toBe("function");
     }
@@ -40,9 +45,14 @@ describe("splash preload", () => {
 
   it("sends only on its own channels", () => {
     splashPreload.splashApi.retry();
+    splashPreload.splashApi.repair();
     splashPreload.splashApi.quit();
     splashPreload.splashApi.onView(() => undefined);
-    expect(sent).toEqual([MAIN_CHANNELS.retry, MAIN_CHANNELS.quit]);
+    expect(sent).toEqual([
+      MAIN_CHANNELS.retry,
+      MAIN_CHANNELS.repair,
+      MAIN_CHANNELS.quit,
+    ]);
     expect(listened).toEqual([MAIN_CHANNELS.view]);
   });
 

@@ -1,3 +1,5 @@
+import { realpath } from "fs/promises";
+import { homedir } from "os";
 import { join } from "path";
 
 import { readConfig } from "./app-config";
@@ -10,6 +12,7 @@ import {
   LanServiceOptions,
 } from "./lan/lan-service";
 import { createLogger, Logger } from "./logger";
+import { SyncedFolder, syncedFolder } from "./move/synced-folder";
 import { PORT_NAMES, PortName, PortProber, Ports, probePort } from "./ports";
 import { SafeStorageLike, secretPolicyFrom } from "./secrets";
 import { createSupervisor, Supervisor, SupervisorInput } from "./supervisor";
@@ -58,6 +61,13 @@ export interface Runtime {
   readonly supervisor: Supervisor;
   /** Local-network access; started by the shell once the stack is ready. */
   readonly lan: LanService;
+  /**
+   * Moves a database the server refused as damaged out of the way, so the next
+   * boot creates a new one. Resolves with where it is now.
+   */
+  readonly setDatabaseAside: () => Promise<string>;
+  /** The data folder's sync program, when it is in a synced folder. */
+  readonly synced: SyncedFolder | null;
   /** The origin the window loads: `http://127.0.0.1:<frontend port>`. */
   readonly origin: string;
 }
@@ -158,6 +168,17 @@ async function busyPorts(
   return PORT_NAMES.filter((_, index) => !free[index]);
 }
 
+/** Looks at the folder's own path and at what it is once links are resolved. */
+async function dataFolderSync(
+  paths: AppPaths,
+  platform: NodeJS.Platform = process.platform,
+): Promise<SyncedFolder | null> {
+  const { dataDir } = paths.data;
+  const real = await realpath(dataDir).catch(() => dataDir);
+  const place = { platform, homeDir: homedir() };
+  return syncedFolder(dataDir, place) ?? syncedFolder(real, place);
+}
+
 /**
  * Builds the runtime without starting anything: the caller owns
  * `supervisor.start()` and `supervisor.stop()`. Rejects with the typed errors
@@ -180,6 +201,13 @@ export async function createRuntime(input: RuntimeInput): Promise<Runtime> {
   });
 
   try {
+    const synced = await dataFolderSync(paths, input.platform);
+    if (synced !== null) {
+      // First, so that it is above whatever the sync has broken.
+      logger.warn(
+        `The data folder is in a folder that ${synced.service} ${synced.certain ? "keeps" : "can keep"} in sync, which can damage the database: ${paths.data.dataDir}`,
+      );
+    }
     await releasePersistedPorts(paths, logger, deps);
     const policy = secretPolicyFrom(input.safeStorage, input.baseEnv);
     const bootstrap = await loadOrCreateConfig({
@@ -226,6 +254,8 @@ export async function createRuntime(input: RuntimeInput): Promise<Runtime> {
       bootstrap,
       supervisor,
       lan,
+      setDatabaseAside: () => postgres.setAside(),
+      synced,
       origin: frontendOrigin(bootstrap.config.ports),
     };
   } catch (error) {

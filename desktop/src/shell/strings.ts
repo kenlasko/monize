@@ -1,6 +1,7 @@
 import { SupervisorStatus } from "../supervisor/types";
 import { lanTextFor } from "./lan-strings";
 import { MOVE_TEXT } from "./move-strings";
+import { REPAIR_TEXT } from "./repair-strings";
 import { systemWords } from "./system-words";
 
 /**
@@ -144,6 +145,8 @@ export function textFor(platform: NodeJS.Platform) {
     },
     /** "Move data folder" (`move-strings.ts`). */
     move: MOVE_TEXT,
+    /** A damaged database, and a synced data folder (`repair-strings.ts`). */
+    repair: REPAIR_TEXT,
     /** Local-network access (`lan-strings.ts`). */
     lan: lanTextFor(platform),
 

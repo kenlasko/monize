@@ -6,7 +6,7 @@ import { APP_NAME } from "./shell/strings";
 
 /**
  * The boot splash: a small frameless window over a local static page
- * (`splash/splash.html`), sandboxed, with no remote content and three IPC
+ * (`splash/splash.html`), sandboxed, with no remote content and four IPC
  * channels. The view is plain data (`shell/splash-view.ts`); the latest one
  * is kept and re-sent when the page finishes loading, so nothing sent before
  * the page was ready is lost.
@@ -17,6 +17,7 @@ export interface SplashOptions {
   readonly preloadPath: string;
   readonly iconPath: string;
   readonly onRetry: () => void;
+  readonly onRepair: () => void;
   readonly onQuit: () => void;
 }
 
@@ -39,6 +40,9 @@ export function createSplash(options: SplashOptions): Splash {
     window !== null && event.sender === window.webContents;
   const onRetry = (event: IpcMainEvent): void => {
     if (fromSplash(event)) options.onRetry();
+  };
+  const onRepair = (event: IpcMainEvent): void => {
+    if (fromSplash(event)) options.onRepair();
   };
   const onQuit = (event: IpcMainEvent): void => {
     if (fromSplash(event)) options.onQuit();
@@ -85,9 +89,11 @@ export function createSplash(options: SplashOptions): Splash {
     created.on("closed", () => {
       window = null;
       ipcMain.removeListener(SPLASH_CHANNELS.retry, onRetry);
+      ipcMain.removeListener(SPLASH_CHANNELS.repair, onRepair);
       ipcMain.removeListener(SPLASH_CHANNELS.quit, onQuit);
     });
     ipcMain.on(SPLASH_CHANNELS.retry, onRetry);
+    ipcMain.on(SPLASH_CHANNELS.repair, onRepair);
     ipcMain.on(SPLASH_CHANNELS.quit, onQuit);
     void created.loadFile(options.htmlPath);
     return created;

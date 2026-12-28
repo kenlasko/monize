@@ -48,6 +48,8 @@ export interface CoordinatorDeps {
   readonly fs: MoveFs;
   /** The installation folder when packaged, else null. */
   readonly installDir: string | null;
+  /** `os.homedir()`. */
+  readonly homeDir: string;
   readonly ui: MoveUi;
   /** The controller's `shutdown()`: resolves once PostgreSQL has stopped. */
   readonly stopStack: () => Promise<void>;
@@ -113,6 +115,7 @@ export function createMoveCoordinator(deps: CoordinatorDeps): MoveCoordinator {
       source,
       defaultDataDir: records.defaultDataDir,
       installDir: deps.installDir,
+      homeDir: deps.homeDir,
     });
     if (verdict.problem !== null) {
       await ui.targetRefused(verdict);

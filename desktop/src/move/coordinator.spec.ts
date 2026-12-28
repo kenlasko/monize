@@ -91,6 +91,7 @@ describe("the move coordinator", () => {
       platform: process.platform,
       fs: nodeMoveFs,
       installDir: null,
+      homeDir: fixture.root,
       ui: ui(),
       stopStack: async () => void events.push("stop-stack"),
       isQuitting: () => quitting,
