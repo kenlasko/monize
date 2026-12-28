@@ -186,7 +186,7 @@ export function CashFlowForecastChart({
               ))}
             </div>
             {/* Account selector: no selection means every spendable account, as one line */}
-            <div className="w-48">
+            <div className="w-56">
               <MultiSelect
                 ariaLabel={t('forecast.accountsAriaLabel')}
                 placeholder={t('forecast.spendableAccounts')}

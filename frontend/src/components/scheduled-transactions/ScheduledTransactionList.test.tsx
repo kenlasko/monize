@@ -1406,6 +1406,15 @@ describe('ScheduledTransactionList', () => {
     expect(head.filter(Boolean)).toHaveLength(5);
   });
 
+  it('lets a long heading wrap, so it cannot widen the column past its values', () => {
+    // French "Enregistrement automatique" on one line made a 282px column for
+    // a cell holding one word, and pushed the date under the pinned cell.
+    const { container } = render(<ScheduledTransactionList transactions={[createTransaction()]} />);
+    for (const th of container.querySelectorAll('thead th')) {
+      expect(th.className).not.toContain('whitespace-nowrap');
+    }
+  });
+
   it('gives an overdue row and its pinned Actions cell one opaque ground', () => {
     // A translucent tint on the pinned cell let the due date under it show
     // through in dark mode, and doubled the red.

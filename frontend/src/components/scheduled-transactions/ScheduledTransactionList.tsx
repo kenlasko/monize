@@ -777,17 +777,21 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
 
       {/* Account */}
       <td className={`${cellPadding} ${BILLS_COLUMN_CLASS.account}`}>
-        {/* Capped, or one long account name takes the width the bills need. */}
-        <ScheduledAccountMarker
-          account={transaction.account}
-          accountIcon={accountIcon}
-          className="max-w-44 text-sm text-gray-900 dark:text-gray-100"
-        />
+        {/* Between a floor and a cap: one long account name must not take the
+            width the bills need, and a language with longer headings takes its
+            room from here, not from the date and the amount. */}
+        <div className="grid grid-cols-[minmax(6rem,11rem)]">
+          <ScheduledAccountMarker
+            account={transaction.account}
+            accountIcon={accountIcon}
+            className="text-sm text-gray-900 dark:text-gray-100"
+          />
+        </div>
       </td>
 
       {/* Category */}
       <td className={`${cellPadding} ${BILLS_COLUMN_CLASS.category}`}>
-        <div className="max-w-40 @min-[1260px]/bills:max-w-48">
+        <div className="grid grid-cols-[minmax(7rem,12rem)]">
           <ScheduledCategoryMarker
             transaction={transaction}
             badgePadding={badgePadding}

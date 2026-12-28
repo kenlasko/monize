@@ -20,7 +20,7 @@ const HEADER_TEXT = 'text-xs font-medium text-gray-500 dark:text-gray-400 upperc
  */
 export const BILLS_COLUMN_CLASS: Record<BillsSortField, string> = {
   name: '',
-  account: 'hidden @min-[720px]/bills:table-cell',
+  account: 'hidden @min-[752px]/bills:table-cell',
   category: 'hidden @min-[960px]/bills:table-cell',
   amount: '',
   schedule: 'hidden sm:table-cell',
@@ -91,12 +91,12 @@ export function ScheduledTransactionListHead({
     lastPaid: {
       field: 'lastPaid',
       label: t('list.columns.lastPaid'),
-      className: 'text-left whitespace-nowrap',
+      className: 'text-left',
     },
     autoPost: {
       field: 'autoPost',
       label: t('list.columns.auto'),
-      className: 'text-center whitespace-nowrap',
+      className: 'text-center',
       align: 'center',
     },
   };
