@@ -2168,6 +2168,94 @@ describe("McpInvestmentsTools", () => {
       );
 
       it.each(["create", "update"] as const)(
+        "shows a cost basis adjustment as the change and the basis before and after on %s (#3344)",
+        async (operation) => {
+          const message = await confirmationText(operation, {
+            ...createPreview,
+            action: "ADJUST_COST_BASIS",
+            quantity: null,
+            price: null,
+            commission: 0,
+            cashAccountName: null,
+            cashAmount: null,
+            basisAdjustment: -500,
+            costBasisBefore: 10500,
+            costBasisAfter: 10000,
+          });
+          expect(message).toContain("Cost basis change: -500");
+          expect(message).toContain("Cost basis: 10500 -> 10000");
+          expect(message).not.toMatch(/Quantity|Price|Cash/);
+        },
+      );
+
+      it("passes the change and the statement's basis to the shared service, and commits the resolved change (#3344)", async () => {
+        ctx.setUser({ userId: "u1", scopes: "write" });
+        const preview = {
+          ...createPreview,
+          action: "ADJUST_COST_BASIS",
+          quantity: null,
+          price: null,
+          basisAdjustment: -500,
+        };
+        investmentTransactionsService.prepareCreateInvestmentSingle.mockResolvedValue(
+          preview,
+        );
+        investmentTransactionsService.prepareUpdateInvestmentSingle.mockResolvedValue(
+          { ...preview, transactionId: "it1" },
+        );
+        investmentTransactionsService.create.mockResolvedValue({ id: "it1" });
+        investmentTransactionsService.update.mockResolvedValue({ id: "it1" });
+
+        await handlers["manage_investment_transactions"](
+          {
+            operation: "create",
+            items: [
+              {
+                accountName: "Brokerage",
+                action: "ADJUST_COST_BASIS",
+                date: "2026-03-31",
+                security: "XEQT",
+                targetCostBasis: 10000,
+              },
+            ],
+          },
+          ctx,
+        );
+        expect(
+          investmentTransactionsService.prepareCreateInvestmentSingle,
+        ).toHaveBeenCalledWith(
+          "u1",
+          expect.objectContaining({ targetCostBasis: 10000 }),
+        );
+        expect(investmentTransactionsService.create).toHaveBeenCalledWith(
+          "u1",
+          expect.objectContaining({ basisAdjustment: -500 }),
+        );
+        expect(
+          investmentTransactionsService.create.mock.calls[0][1],
+        ).not.toHaveProperty("targetCostBasis");
+
+        await handlers["manage_investment_transactions"](
+          {
+            operation: "update",
+            items: [{ transactionId: "it1", basisAdjustment: -500 }],
+          },
+          ctx,
+        );
+        expect(
+          investmentTransactionsService.prepareUpdateInvestmentSingle,
+        ).toHaveBeenCalledWith(
+          "u1",
+          expect.objectContaining({ basisAdjustment: -500 }),
+        );
+        expect(investmentTransactionsService.update).toHaveBeenCalledWith(
+          "u1",
+          "it1",
+          expect.objectContaining({ basisAdjustment: -500 }),
+        );
+      });
+
+      it.each(["create", "update"] as const)(
         "keeps the share count of any other action on %s",
         async (operation) => {
           const message = await confirmationText(operation, createPreview);

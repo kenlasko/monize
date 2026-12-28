@@ -121,6 +121,8 @@ interface ManageInvItem {
   price?: number;
   commission?: number;
   accruedInterest?: number;
+  basisAdjustment?: number;
+  targetCostBasis?: number;
   exchangeRate?: number;
   description?: string;
   bondSeriesCode?: string;
@@ -223,8 +225,8 @@ export class McpInvestmentsTools {
           "row is listed but in no total. incomeByCurrency includes " +
           "reinvested income.",
         inputSchema: z.object({
-          startDate: z.string().max(10).optional().describe("Start date."),
-          endDate: z.string().max(10).optional().describe("End date."),
+          startDate: z.string().max(10).optional(),
+          endDate: z.string().max(10).optional(),
           accountNames: z
             .array(z.string().max(100))
             .max(50)
@@ -237,7 +239,7 @@ export class McpInvestmentsTools {
             .describe("Tickers, case-insensitive."),
           actions: z
             .array(z.nativeEnum(InvestmentAction))
-            .max(35)
+            .max(36)
             .optional()
             .describe("Narrow to these actions."),
           groupBy: z
@@ -563,8 +565,7 @@ export class McpInvestmentsTools {
         title: "Manage investment transactions",
         annotations: WRITE,
         description:
-          "Create, update or delete brokerage transactions. Account, funding " +
-          "account and security resolve by name. A buy debits, and a sale or " +
+          "Create, update or delete brokerage transactions. A buy debits, and a sale or " +
           "a distribution credits, the brokerage's linked " +
           "cash account automatically -- never record that cash movement " +
           "yourself; fundingAccountName overrides which account settles. " +
@@ -580,14 +581,14 @@ export class McpInvestmentsTools {
                 .max(100)
                 .optional()
                 .describe(
-                  "create: the brokerage account. A base pair name ('RRSP') resolves to its brokerage side.",
+                  "create: the brokerage account; 'RRSP' finds its brokerage side.",
                 ),
               fundingAccountName: z
                 .string()
                 .max(100)
                 .optional()
                 .describe(
-                  "create: the cash account that funds or receives. Omit for the brokerage's linked one.",
+                  "create: omit for the brokerage's linked cash account.",
                 ),
               settlementAccountName: z.string().max(100).optional(),
               security: z
@@ -595,17 +596,12 @@ export class McpInvestmentsTools {
                 .min(1)
                 .max(100)
                 .optional()
-                .describe(
-                  "Ticker or name. Required for anything that moves shares.",
-                ),
-              action: z
-                .nativeEnum(InvestmentAction)
-                .optional()
-                .describe("The transaction type."),
-              date: z.string().max(10).optional().describe("Transaction date."),
+                .describe("Ticker or name. Required when shares or cost move."),
+              action: z.nativeEnum(InvestmentAction).optional(),
+              date: z.string().max(10).optional(),
               quantity: numberArg(z.number().min(0).max(999999999999))
                 .optional()
-                .describe("Number of shares, or the ratio for a SPLIT."),
+                .describe("Shares, or the ratio for a SPLIT."),
               price: numberArg(z.number().min(0).max(999999999999))
                 .optional()
                 .describe(
@@ -613,9 +609,7 @@ export class McpInvestmentsTools {
                 ),
               commission: numberArg(z.number().min(0).max(999999999999))
                 .optional()
-                .describe(
-                  "Commission or fee, default 0. Taken off a distribution's deposit.",
-                ),
+                .describe("Default 0. Taken off a distribution's deposit."),
               charges: z
                 .array(
                   z.object({
@@ -647,16 +641,25 @@ export class McpInvestmentsTools {
                 .describe(
                   "REDEEM: accrued interest (linked INTEREST row). Bonds: omit; the redemption split fills it.",
                 ),
+              basisAdjustment: numberArg(
+                z.number().min(-999999999999).max(999999999999),
+              )
+                .optional()
+                .describe(
+                  "ADJUST_COST_BASIS: signed change of the total cost.",
+                ),
+              targetCostBasis: numberArg(z.number().min(0).max(999999999999))
+                .optional()
+                .describe("Or the statement's total cost."),
               exchangeRate: numberArg(z.number().min(0).max(999999999999))
                 .optional()
                 .describe(
-                  "Security-to-settlement currency rate. Give the broker's own for an exact cash posting; omit to use the date's rate.",
+                  "Security-to-settlement rate. Give the broker's own; omit for the date's rate.",
                 ),
               description: z
                 .string()
                 .max(TRANSACTION_NOTE_MAX_LENGTH)
-                .optional()
-                .describe("Description or memo."),
+                .optional(),
               bondSeriesCode: bondSeriesCodeSchema
                 .optional()
                 .describe("e.g. EDO1036"),
@@ -729,6 +732,8 @@ export class McpInvestmentsTools {
       price: item.price,
       commission: item.commission,
       accruedInterest: item.accruedInterest,
+      basisAdjustment: item.basisAdjustment,
+      targetCostBasis: item.targetCostBasis,
       fundingAccountName: item.fundingAccountName,
       settlementAccountName: item.settlementAccountName,
       exchangeRate: item.exchangeRate,
@@ -749,6 +754,8 @@ export class McpInvestmentsTools {
       price: item.price,
       commission: item.commission,
       accruedInterest: item.accruedInterest,
+      basisAdjustment: item.basisAdjustment,
+      targetCostBasis: item.targetCostBasis,
       exchangeRate: item.exchangeRate,
       description: item.description,
       bondSeriesCode: item.bondSeriesCode,
@@ -1236,6 +1243,9 @@ export class McpInvestmentsTools {
     cashCurrency: string | null;
     cashAmount: number | null;
     accruedInterest?: number;
+    basisAdjustment?: number;
+    costBasisBefore?: number | null;
+    costBasisAfter?: number | null;
     bondSeriesCode?: string | null;
     redemptionSplit?: BondRedemptionSplitPreview | null;
     grossAmount?: number | null;
@@ -1259,6 +1269,9 @@ export class McpInvestmentsTools {
     cashCurrency: string | null;
     cashAmount: number | null;
     accruedInterest?: number;
+    basisAdjustment?: number;
+    costBasisBefore?: number | null;
+    costBasisAfter?: number | null;
     bondSeriesCode?: string | null;
     redemptionSplit?: BondRedemptionSplitPreview | null;
     grossAmount?: number | null;
@@ -1297,6 +1310,17 @@ export class McpInvestmentsTools {
     }
     if (preview.accruedInterest) {
       lines.push(`Accrued interest: ${preview.accruedInterest}`);
+    }
+    if (preview.basisAdjustment !== undefined) {
+      lines.push(`Cost basis change: ${preview.basisAdjustment}`);
+      if (
+        typeof preview.costBasisBefore === "number" &&
+        typeof preview.costBasisAfter === "number"
+      ) {
+        lines.push(
+          `Cost basis: ${preview.costBasisBefore} -> ${preview.costBasisAfter}`,
+        );
+      }
     }
     const split = preview.redemptionSplit;
     if (split) {

@@ -55,6 +55,30 @@ describe("createInvestmentCommitArgs", () => {
     expect(args.fundingAccountId).toBeUndefined();
   });
 
+  it("commits the change in cost basis the card showed, and none for another action (#3344)", () => {
+    const adjustment = {
+      ...row,
+      action: InvestmentAction.ADJUST_COST_BASIS,
+      quantity: null,
+      price: null,
+      commission: 0,
+      basisAdjustment: -500,
+    };
+    expect(createInvestmentCommitArgs(adjustment)).toMatchObject({
+      action: InvestmentAction.ADJUST_COST_BASIS,
+      basisAdjustment: -500,
+    });
+    expect(updateInvestmentCommitArgs(adjustment)).toMatchObject({
+      basisAdjustment: -500,
+    });
+    expect(createInvestmentCommitArgs(row)).not.toHaveProperty(
+      "basisAdjustment",
+    );
+    expect(updateInvestmentCommitArgs(row)).not.toHaveProperty(
+      "basisAdjustment",
+    );
+  });
+
   it("commits a trade email's executed total as given", () => {
     expect(
       createInvestmentCommitArgs({ ...row, totalAmount: 5019.95 }).totalAmount,

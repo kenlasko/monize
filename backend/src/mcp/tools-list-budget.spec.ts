@@ -157,11 +157,11 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   manage_payees: 3582,
   generate_report: 3172,
   get_portfolio_summary: 2880,
-  list_investment_transactions: 2987,
+  list_investment_transactions: 2953,
   list_capital_gains: 2050,
   lookup_securities: 1340,
   manage_securities: 4546,
-  manage_investment_transactions: 5245,
+  manage_investment_transactions: 5240,
   list_upcoming_bills: 2510,
   calculate: 2000,
   get_budget_status: 2550,
@@ -309,7 +309,16 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // description (+58): list 2,957 -> 2,981, cap 2,963 -> 2,987; manage 5,155 ->
 // 5,237, cap 5,163 -> 5,245; no prose. Total 82,134 -> 82,240 (+106).
 // Pending the owner's review on the PR.
-const TOTAL_BYTE_BUDGET = 82_240;
+//
+// Lowered (issue #3344, docs/specs/adjust-cost-basis.md): the enum both
+// investment tools carry gained ADJUST_COST_BASIS (+20 bytes each) and
+// manage_investment_transactions' items took `basisAdjustment` and
+// `targetCostBasis`. The room came from the two tools' own descriptions:
+// wording that restated a field's name (startDate, endDate, action, date,
+// description) or a server instruction (names resolve internally). list 2,981
+// -> 2,947 bytes measured, cap 2,987 -> 2,953; manage 5,237 -> 5,232, cap
+// 5,245 -> 5,240. Total 82,240 -> 82,200 (82,184 measured).
+const TOTAL_BYTE_BUDGET = 82_200;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

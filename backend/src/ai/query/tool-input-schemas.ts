@@ -178,6 +178,7 @@ export const INVESTMENT_ACTIONS = [
   "EXPIRATION",
   "EXERCISE",
   "ASSIGNMENT",
+  "ADJUST_COST_BASIS",
 ] as const;
 
 const investmentActionSchema = z.preprocess(
@@ -590,6 +591,11 @@ const nonNegativeAmountSchema = numberArg(
   z.number().finite().min(0).max(999999999999),
 );
 
+/** A signed change of a money figure, bounded as the amounts above are. */
+const signedAmountSchema = numberArg(
+  z.number().finite().min(-999999999999).max(999999999999),
+);
+
 /**
  * One fee or tax of an investment row, as the model writes it: its category by
  * the name (or the id) of one of the user's own Expense categories, resolved
@@ -623,6 +629,8 @@ const manageInvestmentItemSchema = z
     price: nonNegativeAmountSchema.optional(),
     commission: nonNegativeAmountSchema.optional(),
     accruedInterest: nonNegativeAmountSchema.optional(),
+    basisAdjustment: signedAmountSchema.optional(),
+    targetCostBasis: nonNegativeAmountSchema.optional(),
     exchangeRate: nonNegativeAmountSchema.optional(),
     description: z.string().max(TRANSACTION_NOTE_MAX_LENGTH).optional(),
     transactionId: z.string().uuid().optional(),
@@ -689,6 +697,8 @@ export const manageInvestmentTransactionsSchema = z
           item.charges !== undefined ||
           item.incomeCategory !== undefined ||
           item.accruedInterest !== undefined ||
+          item.basisAdjustment !== undefined ||
+          item.targetCostBasis !== undefined ||
           item.bondSeriesCode !== undefined ||
           item.description !== undefined;
         if (!hasChange) {
@@ -696,7 +706,7 @@ export const manageInvestmentTransactionsSchema = z
             code: z.ZodIssueCode.custom,
             path: path("transactionId"),
             message:
-              "Provide at least one field to change (action, date, security, quantity, price, commission, charges, income category, accrued interest, bond series, or description).",
+              "Provide at least one field to change (action, date, security, quantity, price, commission, charges, income category, accrued interest, cost basis change, bond series, or description).",
           });
         }
       } else {

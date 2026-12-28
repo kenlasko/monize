@@ -111,6 +111,10 @@ import {
   investmentChargeWriteFields,
 } from "../../securities/investment-tool-charges";
 import {
+  basisAdjustmentPreviewFields,
+  basisAdjustmentWriteField,
+} from "../../securities/basis-adjustment-write";
+import {
   CreateSecurityPreview,
   UpdateSecurityPreview,
   DeleteSecurityPreview,
@@ -277,6 +281,7 @@ export function investmentPreviewRow(
     accruedInterest: preview.accruedInterest,
     bondSeriesCode: preview.bondSeriesCode,
     bondRedemptionSplit: preview.redemptionSplit,
+    ...basisAdjustmentPreviewFields(preview),
     ...investmentChargePreviewFields(preview),
   };
 }
@@ -804,6 +809,7 @@ export class AiActionBuilderService {
       exchangeRate: preview.exchangeRate,
       description: preview.description,
       bondInstrumentId: preview.bondInstrumentId,
+      ...basisAdjustmentWriteField(preview),
       ...investmentChargeWriteFields(preview),
       ...(options.aiReviewRequestId
         ? {
@@ -845,6 +851,7 @@ export class AiActionBuilderService {
         accruedInterest: preview.accruedInterest,
         bondSeriesCode: preview.bondSeriesCode,
         bondRedemptionSplit: preview.redemptionSplit,
+        ...basisAdjustmentPreviewFields(preview),
         ...investmentChargePreviewFields(preview),
         ...(options.scheduled
           ? {
@@ -1026,6 +1033,7 @@ export class AiActionBuilderService {
       exchangeRate: preview.exchangeRate,
       description: preview.description,
       bondInstrumentId: preview.bondInstrumentId,
+      ...basisAdjustmentWriteField(preview),
       ...investmentChargeWriteFields(preview),
     };
     return {
@@ -1052,6 +1060,7 @@ export class AiActionBuilderService {
         accruedInterest: preview.accruedInterest,
         bondSeriesCode: preview.bondSeriesCode,
         bondRedemptionSplit: preview.redemptionSplit,
+        ...basisAdjustmentPreviewFields(preview),
         ...investmentChargePreviewFields(preview),
       },
     };
@@ -1086,6 +1095,7 @@ export class AiActionBuilderService {
         price: preview.price,
         commission: preview.commission,
         totalAmount: preview.totalAmount,
+        ...basisAdjustmentPreviewFields(preview),
         description: preview.description,
       },
     };
@@ -1168,6 +1178,7 @@ export class AiActionBuilderService {
         exchangeRate: preview.exchangeRate,
         description: preview.description,
         bondInstrumentId: preview.bondInstrumentId,
+        ...basisAdjustmentWriteField(preview),
         ...investmentChargeWriteFields(preview),
       })),
     };
