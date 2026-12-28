@@ -778,7 +778,8 @@
     "pivotMetric": "数据透视表显示合计、计数或平均值",
     "pivotSameField": "数据透视表的行和列必须按不同的字段分组",
     "pivotTooManyRows": "此数据透视表将有 {{ count }} 行，超过可显示的上限 {{ max }} 行。请选择范围更大的字段或缩短时间段。",
-    "pivotTooManyColumns": "此数据透视表将有 {{ count }} 列，超过可显示的上限 {{ max }} 列。请选择范围更大的字段、缩短时间段，或交换行和列。"
+    "pivotTooManyColumns": "此数据透视表将有 {{ count }} 列，超过可显示的上限 {{ max }} 列。请选择范围更大的字段、缩短时间段，或交换行和列。",
+    "pivotReconcileTagKey": "与账户余额对账时，标签键必须位于行或列之一，不能同时位于两者"
   },
   "scheduled": {
     "notTransferAndInvestment": "计划交易不能同时是转账和投资",

@@ -778,7 +778,8 @@
     "pivotMetric": "Eine Pivot-Tabelle zeigt eine Summe, eine Anzahl oder einen Durchschnitt",
     "pivotSameField": "Zeilen und Spalten einer Pivot-Tabelle müssen nach verschiedenen Feldern gruppiert sein",
     "pivotTooManyRows": "Diese Pivot-Tabelle hätte {{ count }} Zeilen, mehr als die {{ max }}, die angezeigt werden können. Wählen Sie ein gröberes Feld oder einen kürzeren Zeitraum.",
-    "pivotTooManyColumns": "Diese Pivot-Tabelle hätte {{ count }} Spalten, mehr als die {{ max }}, die angezeigt werden können. Wählen Sie ein gröberes Feld oder einen kürzeren Zeitraum, oder vertauschen Sie Zeilen und Spalten."
+    "pivotTooManyColumns": "Diese Pivot-Tabelle hätte {{ count }} Spalten, mehr als die {{ max }}, die angezeigt werden können. Wählen Sie ein gröberes Feld oder einen kürzeren Zeitraum, oder vertauschen Sie Zeilen und Spalten.",
+    "pivotReconcileTagKey": "Der Abgleich mit Kontosalden benötigt einen Tag-Schlüssel in den Zeilen oder in den Spalten, nicht in beiden"
   },
   "scheduled": {
     "notTransferAndInvestment": "Eine terminierte Buchung kann nicht gleichzeitig eine Überweisung und eine Investition sein",

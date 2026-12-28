@@ -778,7 +778,8 @@
     "pivotMetric": "Un tableau croisé dynamique affiche un total, un nombre ou une moyenne",
     "pivotSameField": "Les lignes et les colonnes d'un tableau croisé dynamique doivent être regroupées par des champs différents",
     "pivotTooManyRows": "Ce tableau croisé dynamique aurait {{ count }} lignes, plus que les {{ max }} qu'il peut afficher. Choisissez un champ plus large ou une période plus courte.",
-    "pivotTooManyColumns": "Ce tableau croisé dynamique aurait {{ count }} colonnes, plus que les {{ max }} qu'il peut afficher. Choisissez un champ plus large ou une période plus courte, ou permutez les lignes et les colonnes."
+    "pivotTooManyColumns": "Ce tableau croisé dynamique aurait {{ count }} colonnes, plus que les {{ max }} qu'il peut afficher. Choisissez un champ plus large ou une période plus courte, ou permutez les lignes et les colonnes.",
+    "pivotReconcileTagKey": "Le rapprochement avec les soldes des comptes nécessite une clé d'étiquette sur les lignes ou sur les colonnes, pas sur les deux"
   },
   "scheduled": {
     "notTransferAndInvestment": "Une transaction récurrente ne peut pas être à la fois un virement et un investissement",

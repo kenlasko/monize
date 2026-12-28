@@ -778,7 +778,8 @@
     "pivotMetric": "피벗 테이블에는 합계, 개수 또는 평균이 표시됩니다",
     "pivotSameField": "피벗 테이블의 행과 열은 서로 다른 필드로 그룹화해야 합니다",
     "pivotTooManyRows": "이 피벗 테이블은 행이 {{ count }}개가 되어 표시할 수 있는 최대 {{ max }}개를 초과합니다. 더 넓은 범위의 필드를 선택하거나 기간을 줄이세요.",
-    "pivotTooManyColumns": "이 피벗 테이블은 열이 {{ count }}개가 되어 표시할 수 있는 최대 {{ max }}개를 초과합니다. 더 넓은 범위의 필드를 선택하거나 기간을 줄이거나 행과 열을 바꾸세요."
+    "pivotTooManyColumns": "이 피벗 테이블은 열이 {{ count }}개가 되어 표시할 수 있는 최대 {{ max }}개를 초과합니다. 더 넓은 범위의 필드를 선택하거나 기간을 줄이거나 행과 열을 바꾸세요.",
+    "pivotReconcileTagKey": "계정 잔액과 조정하려면 행과 열 중 한쪽에만 태그 키가 있어야 합니다"
   },
   "scheduled": {
     "notTransferAndInvestment": "예약 거래는 이체이면서 동시에 투자일 수 없습니다",

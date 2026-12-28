@@ -2615,7 +2615,25 @@
       "layoutPivot": "Tableau croisé dynamique",
       "measure": "Chiffre",
       "investmentHelp": "Chaque cellule additionne le chiffre des positions de sa ligne et de sa colonne, dans votre devise par défaut.",
-      "count": "Nombre de positions"
+      "count": "Nombre de positions",
+      "reconcile": "Rapprocher avec les soldes des comptes",
+      "reconcileHelp": "Compare les soldes des comptes du filtre Compte du rapport avec tout ce qui a été étiqueté avec cette clé depuis le début, et montre ce qui n'est dans aucune valeur d'étiquette."
+    },
+    "reconciliation": {
+      "title": "Rapprochement",
+      "scope": "Tous les mouvements, toutes les dates jusqu'au {date}",
+      "amount": "Montant",
+      "accountsTotal": "Total des comptes",
+      "taggedTotal": "Total étiqueté ({key})",
+      "unassigned": "Non attribué",
+      "unassignedHint": "Les soldes et le total étiqueté diffèrent du montant non attribué. Recherchez les transactions et les lignes de répartition sans étiquette {key}, ainsi que le solde d'ouverture d'un compte, qui ne peut pas porter d'étiquette.",
+      "missingRate": "Certains de ces chiffres sont inconnus : il n'y a pas de taux de change de {currencies} vers {displayCurrency} pour le {date}. Ajoutez-en un sur la page Devises.",
+      "notComputed": {
+        "noAccount": "Non calculé : le rapport ne nomme aucun compte. Ajoutez un filtre Compte pour les comptes à rapprocher.",
+        "mixedGroup": "Non calculé : un filtre Compte est combiné à une autre condition par OU, les comptes ne peuvent donc pas être déterminés. Placez les comptes dans un groupe de filtres à part.",
+        "severalGroups": "Non calculé : plusieurs groupes de filtres nomment des comptes. Placez tous les comptes dans un seul groupe.",
+        "accountUnavailable": "Non calculé : le filtre Compte nomme un compte qui n'est pas le vôtre. Il a été supprimé, ou une autre personne le partage avec vous. Modifiez le rapport et ne gardez que vos propres comptes."
+      }
     }
   }
 }

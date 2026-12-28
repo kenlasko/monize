@@ -2615,7 +2615,25 @@
       "layoutPivot": "Bảng tổng hợp",
       "measure": "Số liệu",
       "investmentHelp": "Mỗi ô cộng số liệu của các khoản nắm giữ trong hàng và cột tương ứng, theo đơn vị tiền tệ mặc định của bạn.",
-      "count": "Số khoản nắm giữ"
+      "count": "Số khoản nắm giữ",
+      "reconcile": "Đối soát với số dư tài khoản",
+      "reconcileHelp": "So sánh số dư của các tài khoản trong bộ lọc Tài khoản của báo cáo với mọi khoản từng được gắn thẻ có khóa này, và cho biết khoản nào không thuộc giá trị thẻ nào."
+    },
+    "reconciliation": {
+      "title": "Đối soát",
+      "scope": "Mọi biến động, mọi ngày đến hết {date}",
+      "amount": "Số tiền",
+      "accountsTotal": "Tổng các tài khoản",
+      "taggedTotal": "Tổng đã gắn thẻ ({key})",
+      "unassigned": "Chưa gán",
+      "unassignedHint": "Số dư và tổng đã gắn thẻ chênh nhau đúng bằng số tiền chưa gán. Hãy tìm các giao dịch và dòng chia không có thẻ {key}, và cả số dư đầu kỳ của tài khoản, vốn không thể gắn thẻ.",
+      "missingRate": "Một số con số này không xác định: không có tỷ giá từ {currencies} sang {displayCurrency} cho ngày {date}. Hãy thêm trên trang Tiền tệ.",
+      "notComputed": {
+        "noAccount": "Chưa tính: báo cáo không nêu tài khoản nào. Hãy thêm bộ lọc Tài khoản cho các tài khoản cần đối soát.",
+        "mixedGroup": "Chưa tính: bộ lọc Tài khoản được kết hợp với điều kiện khác bằng HOẶC, nên không thể xác định các tài khoản. Hãy đặt các tài khoản vào một nhóm bộ lọc riêng.",
+        "severalGroups": "Chưa tính: có nhiều hơn một nhóm bộ lọc nêu tài khoản. Hãy đặt tất cả tài khoản vào một nhóm.",
+        "accountUnavailable": "Chưa tính: bộ lọc Tài khoản nêu một tài khoản không phải của bạn. Tài khoản đó đã bị xóa, hoặc người khác chia sẻ nó với bạn. Hãy sửa báo cáo và chỉ giữ lại tài khoản của chính bạn."
+      }
     }
   }
 }
