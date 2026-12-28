@@ -29,13 +29,6 @@
     "titleNew": "New Scheduled Transaction",
     "titleEdit": "Edit Scheduled Transaction"
   },
-  "overrideConfirm": {
-    "title": "Existing Overrides Found",
-    "message": "This scheduled transaction has {count, plural, one {# individual occurrence} other {# individual occurrences}} with custom modifications.",
-    "question": "What would you like to do with these modifications when you update the base template?",
-    "keepButton": "Keep Modifications",
-    "deleteButton": "Delete All Modifications"
-  },
   "forecast": {
     "title": "Cash Flow Forecast",
     "scheduledCount": "{count, plural, one {# scheduled transaction} other {# scheduled transactions}} in forecast",
@@ -50,7 +43,18 @@
     "summaryEnding": "Ending",
     "summaryLowest": "Lowest",
     "summaryMinBalance": "Min Balance",
-    "allAccounts": "All Accounts",
+    "spendableAccounts": "Spendable Accounts",
+    "spendableNote": "Total of your chequing, savings and cash accounts",
+    "noSpendableAccounts": "You have no open chequing, savings or cash account. Pick the accounts to forecast.",
+    "belowZero": {
+      "label": "Accounts that go below zero",
+      "show": "Show the forecast of {account}",
+      "on": "<account></account> goes below zero on {date}, to {amount}.",
+      "onAndLowest": "<account></account> goes below zero on {date} and falls to {amount} on {lowestDate}.",
+      "now": "<account></account> is below zero, at {amount}.",
+      "nowAndLowest": "<account></account> is below zero and falls to {amount} on {lowestDate}.",
+      "unchecked": "<account></account> could not be checked: a payment on it has no known amount. Open its forecast to see which one."
+    },
     "accountsAriaLabel": "Accounts to forecast",
     "totalOfAccounts": "Total of Accounts",
     "legendAriaLabel": "Forecast lines",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "This forecast cannot be shown: the loan payments for {names} could not be loaded.",
     "loanProjectionsRetry": "Try again",
-    "unavailableCrossCurrencyCredits": "This forecast cannot be shown yet: part of a payment goes to an account in another currency, and the amount that lands there is set when the payment posts, so it cannot be projected in advance. Affected: {names}."
+    "unavailableCrossCurrencyCredits": "This forecast cannot be shown yet: a payment goes to an account in another currency, and the amount that lands there is set when the payment posts, so it cannot be projected in advance. Affected: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} more"
   },
+  "loadError": {
+    "title": "Failed to load bills and deposits",
+    "description": "Your schedules have not changed. Check your connection, then try again.",
+    "retry": "Try Again"
+  },
   "toasts": {
-    "overridesDeleted": "Overrides deleted",
     "notFound": "Scheduled payment not found",
-    "loadFailed": "Failed to load scheduled transactions",
-    "overridesDeleteFailed": "Failed to delete overrides"
+    "loadFailed": "Failed to load scheduled transactions"
   },
   "toolbar": {
     "showing": "Showing <b>{shown}</b> of <b>{total}</b> bills and deposits",
     "exportButton": "Export",
     "exportTitle": "Export bills and deposits to CSV",
     "exported": "{count, plural, one {Exported # schedule} other {Exported # schedules}}"
+  },
+  "due": {
+    "title": "Overdue and Due Soon",
+    "post": "Post",
+    "postNamed": "Post {name}",
+    "auto": "Posts automatically",
+    "showMore": "Show {count} more",
+    "showFewer": "Show fewer"
   },
   "outlook": {
     "title": "Next fourteen days",

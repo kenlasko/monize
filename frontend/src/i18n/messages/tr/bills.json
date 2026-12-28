@@ -29,13 +29,6 @@
     "titleNew": "Yeni Zamanlanmış İşlem",
     "titleEdit": "Zamanlanmış İşlemi Düzenle"
   },
-  "overrideConfirm": {
-    "title": "Mevcut Geçersiz Kılmalar Bulundu",
-    "message": "Bu zamanlanmış işlemde özel değişikliklerle {count, plural, one {# ayrı tekrar} other {# ayrı tekrar}} var.",
-    "question": "Temel şablonu güncellerken bu değişikliklerle ne yapmak istersiniz?",
-    "keepButton": "Değişiklikleri Tut",
-    "deleteButton": "Tüm Değişiklikleri Sil"
-  },
   "forecast": {
     "title": "Nakit Akışı Tahmini",
     "scheduledCount": "{count, plural, one {# zamanlanmış işlem} other {# zamanlanmış işlem}} tahmin içinde",
@@ -50,7 +43,18 @@
     "summaryEnding": "Bitiş",
     "summaryLowest": "En Düşük",
     "summaryMinBalance": "Min Bakiye",
-    "allAccounts": "Tüm Hesaplar",
+    "spendableAccounts": "Kullanılabilir Para",
+    "spendableNote": "Vadesiz, tasarruf ve nakit hesaplarınızın toplamı",
+    "noSpendableAccounts": "Açık bir vadesiz, tasarruf veya nakit hesabınız yok. Tahmin edilecek hesapları seçin.",
+    "belowZero": {
+      "label": "Sıfırın altına düşen hesaplar",
+      "show": "{account} tahminini göster",
+      "on": "<account></account> {date} tarihinde sıfırın altına düşerek {amount} oluyor.",
+      "onAndLowest": "<account></account> {date} tarihinde sıfırın altına düşüyor ve {lowestDate} tarihinde {amount} seviyesine iniyor.",
+      "now": "<account></account> sıfırın altında: {amount}.",
+      "nowAndLowest": "<account></account> sıfırın altında ve {lowestDate} tarihinde {amount} seviyesine iniyor.",
+      "unchecked": "<account></account> kontrol edilemedi: bu hesaptaki bir ödemenin tutarı bilinmiyor. Hangisi olduğunu görmek için hesabın tahminini açın."
+    },
     "accountsAriaLabel": "Tahmin edilecek hesaplar",
     "totalOfAccounts": "Hesapların toplamı",
     "legendAriaLabel": "Tahmin çizgileri",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "{names} için kredi ödemeleri yüklenemedi.",
     "loanProjectionsRetry": "Tekrar dene",
-    "unavailableCrossCurrencyCredits": "Bu tahmin henüz gösterilemiyor: bir ödemenin bir kısmı başka bir para birimindeki hesaba gidiyor ve oraya ulaşan tutar ödeme kaydedilirken belirleniyor, bu yüzden önceden öngörülemiyor. Etkilenenler: {names}."
+    "unavailableCrossCurrencyCredits": "Bu tahmin henüz gösterilemiyor: bir ödeme başka bir para birimindeki hesaba gidiyor ve oraya ulaşan tutar ödeme kaydedilirken belirleniyor, bu yüzden önceden öngörülemiyor. Etkilenenler: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} daha"
   },
+  "loadError": {
+    "title": "Faturalar ve mevduatlar yüklenemedi",
+    "description": "Programlarınız değişmedi. Bağlantınızı kontrol edip tekrar deneyin.",
+    "retry": "Tekrar Dene"
+  },
   "toasts": {
-    "overridesDeleted": "Geçersiz kılmalar silindi",
     "notFound": "Zamanlanmış ödeme bulunamadı",
-    "loadFailed": "Zamanlanmış işlemler yüklenemedi",
-    "overridesDeleteFailed": "Geçersiz kılmalar silinemedi"
+    "loadFailed": "Zamanlanmış işlemler yüklenemedi"
   },
   "toolbar": {
     "showing": "<b>{total}</b> fatura ve mevduattan <b>{shown}</b> tanesi gösteriliyor",
     "exportButton": "Dışa Aktar",
     "exportTitle": "Faturaları ve mevduatları CSV'ye aktar",
     "exported": "{count, plural, one {# program dışa aktarıldı} other {# program dışa aktarıldı}}"
+  },
+  "due": {
+    "title": "Gecikmiş ve Yakında Vadesi Dolanlar",
+    "post": "Kaydet",
+    "postNamed": "{name} kaydet",
+    "auto": "Otomatik kaydedilir",
+    "showMore": "{count} tane daha göster",
+    "showFewer": "Daha az göster"
   },
   "outlook": {
     "title": "Önümüzdeki on dört gün",

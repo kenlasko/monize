@@ -75,7 +75,7 @@ vi.mock('@/lib/tags', () => ({
   tagsApi: { getAll: vi.fn().mockResolvedValue([]), getUsage: vi.fn().mockResolvedValue({}), create: vi.fn() },
 }));
 vi.mock('@/lib/scheduled-transactions', () => ({
-  scheduledTransactionsApi: { create: vi.fn(), update: vi.fn() },
+  scheduledTransactionsApi: { create: vi.fn(), update: vi.fn(), getOverrides: vi.fn().mockResolvedValue([]) },
 }));
 vi.mock('@/lib/investments', () => ({
   investmentsApi: { getSecurities: vi.fn().mockResolvedValue([]), getSecurityPrices: vi.fn().mockResolvedValue([]) },

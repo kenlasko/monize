@@ -139,6 +139,14 @@ vi.mock('@/lib/forecast', async (importOriginal) => ({
   },
 }));
 
+// Worked out by its own suite (lib/forecast-below-zero.test.ts); the builders it
+// reads are mocked here.
+const mockBelowZero = vi.fn();
+vi.mock('@/lib/forecast-below-zero', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/forecast-below-zero')>()),
+  belowZeroForecast: (...args: any[]) => mockBelowZero(...args),
+}));
+
 const makeAccount = (overrides: Record<string, any> = {}) => ({
   id: 'a1',
   name: 'Checking',
@@ -176,6 +184,7 @@ describe('CashFlowForecastChart', () => {
     charts.tooltipPoint = DEFAULT_TOOLTIP_POINT;
     mockBuildForecast.mockReturnValue(forecastOf([]));
     mockBuildMultiAccountForecast.mockReturnValue(multiForecastOf([]));
+    mockBelowZero.mockReturnValue({ below: [], unchecked: [] });
     mockGetForecastSummary.mockReturnValue({
       startingBalance: 1000,
       endingBalance: 800,
@@ -225,11 +234,97 @@ describe('CashFlowForecastChart', () => {
     expect(screen.getByText('1Y')).toBeInTheDocument();
   });
 
-  it('shows All Accounts when nothing is selected', () => {
+  it('names the set it totals when nothing is selected', () => {
+    mockBuildForecast.mockReturnValue(forecastOf([{ date: '2026-02-15', balance: 1, transactions: [] }]));
     render(
-      <CashFlowForecastChart scheduledTransactions={[]} accounts={[]} isLoading={false} />
+      <CashFlowForecastChart scheduledTransactions={[]} accounts={[makeAccount()]} isLoading={false} />
     );
-    expect(screen.getByText('All Accounts')).toBeInTheDocument();
+    expect(screen.getByText('Spendable Accounts')).toBeInTheDocument();
+    expect(screen.getByText('Total of your chequing, savings and cash accounts')).toBeInTheDocument();
+  });
+
+  it('asks for a pick when there is no spendable account to total', () => {
+    render(
+      <CashFlowForecastChart
+        scheduledTransactions={[{} as any]}
+        accounts={[makeAccount({ accountType: 'CREDIT_CARD' })]}
+        isLoading={false}
+      />
+    );
+    expect(screen.getByText(/no open chequing, savings or cash account/)).toBeInTheDocument();
+  });
+
+  describe('accounts that go below zero', () => {
+    const chequing = {
+      accountId: 'a1',
+      name: 'Checking',
+      currencyCode: 'CAD',
+      alreadyBelow: false,
+      date: '2026-03-05',
+      balance: -40,
+      lowestDate: '2026-03-20',
+      lowestBalance: -2929.79,
+    };
+    const accounts = [makeAccount(), makeAccount({ id: 'a2', name: 'Savings', accountType: 'SAVINGS' })];
+    const renderChart = () =>
+      render(<CashFlowForecastChart scheduledTransactions={[]} accounts={accounts} isLoading={false} />);
+    const notes = () => screen.getByRole('list', { name: 'Accounts that go below zero' });
+
+    it('names the account, the day and the lowest point, though the total stays above zero', () => {
+      mockBuildForecast.mockReturnValue(forecastOf([{ date: '2026-02-15', balance: 9000, transactions: [] }]));
+      mockBelowZero.mockReturnValue({ below: [chequing], unchecked: [] });
+      renderChart();
+      expect(notes()).toHaveTextContent(/^Checking goes below zero on .*5.* and falls to .*2,?929\.79 on .*20/);
+    });
+
+    it('draws that account from its name, which is then no longer a link to itself', () => {
+      mockBelowZero.mockReturnValue({ below: [chequing], unchecked: [] });
+      renderChart();
+      fireEvent.click(within(notes()).getByRole('button', { name: 'Show the forecast of Checking' }));
+      expect(mockBuildForecast).toHaveBeenLastCalledWith(
+        expect.anything(), expect.anything(), expect.anything(), 'a1',
+        expect.anything(), undefined, expect.any(String), expect.any(Map),
+      );
+      expect(within(notes()).queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('keeps saying so while the chart is folded, and unfolds it for the account', () => {
+      localStorage.setItem('cashFlowForecast.collapsed', 'true');
+      mockBelowZero.mockReturnValue({ below: [chequing], unchecked: [] });
+      renderChart();
+      fireEvent.click(within(notes()).getByRole('button', { name: 'Show the forecast of Checking' }));
+      expect(screen.queryByTestId('chart-collapsed-strip')).not.toBeInTheDocument();
+    });
+
+    it('states the balance now of an overdrawn account nothing takes lower', () => {
+      mockBelowZero.mockReturnValue({
+        below: [{ ...chequing, alreadyBelow: true, balance: -50, lowestDate: '2026-02-16', lowestBalance: -20 }],
+        unchecked: [],
+      });
+      renderChart();
+      expect(notes()).toHaveTextContent(/^Checking is below zero, at \$-50\.00\.$/);
+    });
+
+    it('names an account it could not check, unless the withheld chart names the same payment', () => {
+      mockBelowZero.mockReturnValue({
+        below: [],
+        unchecked: [{ accountId: 'a1', name: 'Checking', causes: ['st-usd'] }],
+      });
+      mockBuildForecast.mockReturnValue(forecastOf([{ date: '2026-02-15', balance: 1, transactions: [] }]));
+      const { unmount } = renderChart();
+      expect(notes()).toHaveTextContent('Checking could not be checked');
+      unmount();
+
+      // Withheld for a rate: the payment is still not named anywhere.
+      mockBuildForecast.mockReturnValue(forecastOf([], ['EUR']));
+      const rate = renderChart();
+      expect(notes()).toHaveTextContent('Checking could not be checked');
+      rate.unmount();
+
+      mockBuildForecast.mockReturnValue({ ...forecastOf([]), crossCurrencyCredits: ['st-usd'] });
+      renderChart();
+      expect(screen.queryByRole('list', { name: 'Accounts that go below zero' })).not.toBeInTheDocument();
+    });
   });
 
   it('lists favourite accounts above non-favourites in the account selector', () => {
@@ -1113,7 +1208,7 @@ describe('CashFlowForecastChart', () => {
       );
     });
 
-    it('reads a stored "all" from the pre-multi-select key as every account', () => {
+    it('reads a stored "all" from the pre-multi-select key as the spendable total', () => {
       localStorage.setItem('cashFlowForecast.accountId', 'all');
       render(
         <CashFlowForecastChart

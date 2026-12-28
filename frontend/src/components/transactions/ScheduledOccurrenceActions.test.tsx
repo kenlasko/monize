@@ -15,8 +15,6 @@ import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 
 const api = vi.hoisted(() => ({
   getOverrideByDate: vi.fn(),
-  hasOverrides: vi.fn(),
-  deleteAllOverrides: vi.fn(),
   skip: vi.fn(),
   getLoanOccurrences: vi.fn(),
 }));
@@ -132,7 +130,6 @@ describe('ScheduledOccurrenceActions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getOverrideByDate.mockResolvedValue(null);
-    api.hasOverrides.mockResolvedValue({ hasOverrides: false, count: 0 });
     mockLoadFuture.mockResolvedValue([]);
   });
 
@@ -265,36 +262,7 @@ describe('ScheduledOccurrenceActions', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("asks Bills & Deposits' question about changed occurrences before the schedule form", async () => {
-    api.hasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-    renderActions();
-    await act(async () => {
-      fireEvent.click(screen.getByText('Change the entire schedule'));
-    });
-    expect(screen.queryByTestId('schedule-form')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('Keep Modifications'));
-    expect(screen.getByTestId('schedule-form')).toBeInTheDocument();
-    expect(api.deleteAllOverrides).not.toHaveBeenCalled();
-  });
-
-  it('reloads the register when the schedule form is closed after its overrides were deleted', async () => {
-    api.hasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-    api.deleteAllOverrides.mockResolvedValue(undefined);
-    const { onChanged, onClose } = renderActions();
-    await act(async () => {
-      fireEvent.click(screen.getByText('Change the entire schedule'));
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByText('Delete All Modifications'));
-    });
-    expect(api.deleteAllOverrides).toHaveBeenCalledWith('st-1');
-    fireEvent.click(screen.getByText('cancel schedule'));
-    // The overrides are gone though the form was not saved.
-    expect(onChanged).toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('closes without a reload when the form is cancelled and nothing was deleted', async () => {
+  it('closes without a reload when the form is cancelled', async () => {
     const { onChanged, onClose } = renderActions();
     await act(async () => {
       fireEvent.click(screen.getByText('Change the entire schedule'));

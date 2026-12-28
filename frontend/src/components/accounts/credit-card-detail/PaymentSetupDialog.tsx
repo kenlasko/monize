@@ -16,6 +16,7 @@ import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { getCurrencySymbol } from '@/lib/format';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { createLogger } from '@/lib/logger';
+import { SPENDABLE_ACCOUNT_TYPES } from '@/lib/spendable-accounts';
 import type { Account } from '@/types/account';
 import type { StatementCycle } from '@/types/credit-card-detail';
 import { ReportError } from '@/components/reports/ReportError';
@@ -23,7 +24,6 @@ import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
 const logger = createLogger('PaymentSetupDialog');
 
-const FUNDING_ACCOUNT_TYPES = ['CHEQUING', 'SAVINGS', 'CASH'];
 
 type AmountType = 'statement' | 'full' | 'custom';
 type PaymentMode = 'now' | 'schedule';
@@ -76,7 +76,7 @@ export function PaymentSetupDialog({
       a.id !== account.id &&
       !a.isClosed &&
       a.currencyCode === currency &&
-      FUNDING_ACCOUNT_TYPES.includes(a.accountType),
+      SPENDABLE_ACCOUNT_TYPES.has(a.accountType),
     (a) => a.name,
   );
 
@@ -95,7 +95,7 @@ export function PaymentSetupDialog({
             a.id !== account.id &&
             !a.isClosed &&
             a.currencyCode === currency &&
-            FUNDING_ACCOUNT_TYPES.includes(a.accountType),
+            SPENDABLE_ACCOUNT_TYPES.has(a.accountType),
           (a) => a.name,
         );
         setFundingAccountId(options[0]?.value ?? '');

@@ -42,6 +42,7 @@ import toast from 'react-hot-toast';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
+import { SPENDABLE_ACCOUNT_TYPES } from '@/lib/spendable-accounts';
 
 const logger = createLogger('LoanPaymentSetupDialog');
 
@@ -162,7 +163,7 @@ export function LoanPaymentSetupDialog({
     (a) =>
       a.id !== loanAccount.accountId &&
       !a.isClosed &&
-      ['CHEQUING', 'SAVINGS', 'CASH'].includes(a.accountType),
+      SPENDABLE_ACCOUNT_TYPES.has(a.accountType),
     (a) => a.name,
   );
 

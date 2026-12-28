@@ -29,13 +29,6 @@
     "titleNew": "Transaksi Terjadwal Baru",
     "titleEdit": "Edit Transaksi Terjadwal"
   },
-  "overrideConfirm": {
-    "title": "Penimpaan yang Ada Ditemukan",
-    "message": "Transaksi terjadwal ini memiliki {count, plural, one {# kejadian individual} other {# kejadian individual}} dengan modifikasi khusus.",
-    "question": "Apa yang ingin Anda lakukan dengan modifikasi ini saat Anda memperbarui templat dasar?",
-    "keepButton": "Pertahankan Modifikasi",
-    "deleteButton": "Hapus Semua Modifikasi"
-  },
   "forecast": {
     "title": "Prakiraan Arus Kas",
     "scheduledCount": "{count, plural, one {# transaksi terjadwal} other {# transaksi terjadwal}} dalam prakiraan",
@@ -50,7 +43,18 @@
     "summaryEnding": "Akhir",
     "summaryLowest": "Terendah",
     "summaryMinBalance": "Saldo Min",
-    "allAccounts": "Semua Akun",
+    "spendableAccounts": "Dana Tersedia",
+    "spendableNote": "Total akun giro, tabungan, dan tunai Anda",
+    "noSpendableAccounts": "Anda tidak memiliki akun giro, tabungan, atau tunai yang terbuka. Pilih akun yang akan diprakirakan.",
+    "belowZero": {
+      "label": "Akun yang turun di bawah nol",
+      "show": "Tampilkan prakiraan {account}",
+      "on": "<account></account> turun di bawah nol pada {date}, menjadi {amount}.",
+      "onAndLowest": "<account></account> turun di bawah nol pada {date} dan mencapai {amount} pada {lowestDate}.",
+      "now": "<account></account> berada di bawah nol, yaitu {amount}.",
+      "nowAndLowest": "<account></account> berada di bawah nol dan turun menjadi {amount} pada {lowestDate}.",
+      "unchecked": "<account></account> tidak dapat diperiksa: jumlah salah satu pembayarannya tidak diketahui. Buka prakiraannya untuk melihat yang mana."
+    },
     "accountsAriaLabel": "Akun untuk prakiraan",
     "totalOfAccounts": "Total Akun",
     "legendAriaLabel": "Garis prakiraan",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "Pembayaran pinjaman untuk {names} gagal dimuat.",
     "loanProjectionsRetry": "Coba lagi",
-    "unavailableCrossCurrencyCredits": "Prakiraan ini belum dapat ditampilkan: sebagian pembayaran masuk ke akun dengan mata uang lain, dan jumlah yang diterima ditetapkan saat pembayaran dicatat, sehingga tidak dapat diproyeksikan sebelumnya. Terpengaruh: {names}."
+    "unavailableCrossCurrencyCredits": "Prakiraan ini belum dapat ditampilkan: sebuah pembayaran masuk ke akun dengan mata uang lain, dan jumlah yang diterima ditetapkan saat pembayaran dicatat, sehingga tidak dapat diproyeksikan sebelumnya. Terpengaruh: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} lagi"
   },
+  "loadError": {
+    "title": "Gagal memuat tagihan dan setoran",
+    "description": "Jadwal Anda tidak berubah. Periksa koneksi Anda, lalu coba lagi.",
+    "retry": "Coba Lagi"
+  },
   "toasts": {
-    "overridesDeleted": "Penimpaan dihapus",
     "notFound": "Pembayaran terjadwal tidak ditemukan",
-    "loadFailed": "Gagal memuat transaksi terjadwal",
-    "overridesDeleteFailed": "Gagal menghapus penimpaan"
+    "loadFailed": "Gagal memuat transaksi terjadwal"
   },
   "toolbar": {
     "showing": "Menampilkan <b>{shown}</b> dari <b>{total}</b> tagihan dan setoran",
     "exportButton": "Ekspor",
     "exportTitle": "Ekspor tagihan dan setoran ke CSV",
     "exported": "{count, plural, one {Diekspor # jadwal} other {Diekspor # jadwal}}"
+  },
+  "due": {
+    "title": "Terlambat dan Jatuh Tempo Segera",
+    "post": "Posting",
+    "postNamed": "Posting {name}",
+    "auto": "Diposting otomatis",
+    "showMore": "Tampilkan {count} lagi",
+    "showFewer": "Tampilkan lebih sedikit"
   },
   "outlook": {
     "title": "Empat belas hari ke depan",

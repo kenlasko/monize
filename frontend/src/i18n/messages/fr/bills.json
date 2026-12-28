@@ -29,13 +29,6 @@
     "titleNew": "Nouvelle transaction récurrente",
     "titleEdit": "Modifier la transaction récurrente"
   },
-  "overrideConfirm": {
-    "title": "Remplacements existants détectés",
-    "message": "Cette transaction récurrente comporte {count, plural, one {# occurrence individuelle} other {# occurrences individuelles}} avec des modifications personnalisées.",
-    "question": "Que souhaitez-vous faire de ces modifications lors de la mise à jour du modèle de base ?",
-    "keepButton": "Conserver les modifications",
-    "deleteButton": "Supprimer toutes les modifications"
-  },
   "forecast": {
     "title": "Prévision de trésorerie",
     "scheduledCount": "{count, plural, one {# transaction récurrente} other {# transactions récurrentes}} dans la prévision",
@@ -50,7 +43,18 @@
     "summaryEnding": "Fin",
     "summaryLowest": "Le plus bas",
     "summaryMinBalance": "Solde min.",
-    "allAccounts": "Tous les comptes",
+    "spendableAccounts": "Comptes disponibles",
+    "spendableNote": "Total de vos comptes courants, d'épargne et d'espèces",
+    "noSpendableAccounts": "Vous n'avez aucun compte courant, d'épargne ou d'espèces ouvert. Choisissez les comptes à prévoir.",
+    "belowZero": {
+      "label": "Comptes qui passent en dessous de zéro",
+      "show": "Afficher la prévision de {account}",
+      "on": "<account></account> passe en dessous de zéro le {date}, à {amount}.",
+      "onAndLowest": "<account></account> passe en dessous de zéro le {date} et descend à {amount} le {lowestDate}.",
+      "now": "<account></account> est en dessous de zéro, à {amount}.",
+      "nowAndLowest": "<account></account> est en dessous de zéro et descend à {amount} le {lowestDate}.",
+      "unchecked": "<account></account> n'a pas pu être vérifié : un de ses paiements n'a pas de montant connu. Ouvrez sa prévision pour voir lequel."
+    },
     "accountsAriaLabel": "Comptes de la prévision",
     "totalOfAccounts": "Total des comptes",
     "legendAriaLabel": "Courbes de la prévision",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name} : {reason}",
     "loanProjectionsFailed": "Impossible de charger les remboursements de prêt pour {names}.",
     "loanProjectionsRetry": "Réessayer",
-    "unavailableCrossCurrencyCredits": "Cette prévision ne peut pas encore être affichée : une partie d'un paiement va vers un compte dans une autre devise, et le montant qui y arrive est fixé lors de l'enregistrement du paiement, donc il ne peut pas être projeté à l'avance. Concernés : {names}."
+    "unavailableCrossCurrencyCredits": "Cette prévision ne peut pas encore être affichée : un paiement va vers un compte dans une autre devise, et le montant qui y arrive est fixé lors de l'enregistrement du paiement, donc il ne peut pas être projeté à l'avance. Concernés : {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} de plus"
   },
+  "loadError": {
+    "title": "Échec du chargement des factures et dépôts",
+    "description": "Vos planifications n'ont pas changé. Vérifiez votre connexion, puis réessayez.",
+    "retry": "Réessayer"
+  },
   "toasts": {
-    "overridesDeleted": "Remplacements supprimés",
     "notFound": "Paiement récurrent introuvable",
-    "loadFailed": "Échec du chargement des transactions récurrentes",
-    "overridesDeleteFailed": "Échec de la suppression des remplacements"
+    "loadFailed": "Échec du chargement des transactions récurrentes"
   },
   "toolbar": {
     "showing": "Affichage de <b>{shown}</b> sur <b>{total}</b> factures et dépôts",
     "exportButton": "Exporter",
     "exportTitle": "Exporter les factures et dépôts vers CSV",
     "exported": "{count, plural, one {# planification exportée} other {# planifications exportées}}"
+  },
+  "due": {
+    "title": "En retard et dû bientôt",
+    "post": "Enregistrer",
+    "postNamed": "Enregistrer {name}",
+    "auto": "Enregistré automatiquement",
+    "showMore": "Afficher {count} de plus",
+    "showFewer": "Afficher moins"
   },
   "outlook": {
     "title": "Les quatorze prochains jours",

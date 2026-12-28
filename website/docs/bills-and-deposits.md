@@ -10,7 +10,11 @@ Bills & Deposits manages your recurring financial obligations and expected incom
 
 ![The Bills & Deposits page](images/bills-deposits-page.png)
 
-The summary at the top counts your **Active Bills** and **Active Deposits**, the **Monthly Net** of all your active schedules converted to your home currency, and how many are **Due Now** (overdue or due today).
+**Overdue and Due Soon**, at the top, lists what is overdue, due today, or due within the week, with the date, the amount, and the account it is paid from. **Post** on a row records it (see [Posting a Transaction](#posting-a-transaction)); one marked **Posts automatically** needs nothing from you. The list shows every such schedule whatever the filters below it say, and it is not drawn when nothing is due.
+
+The summary counts your **Active Bills** and **Active Deposits**, the **Monthly Net** of all your active schedules converted to your home currency, and how many are **Due Now** (overdue or due today).
+
+If the page cannot load your schedules, it says so and offers **Try Again**. Your schedules are not affected.
 
 ---
 
@@ -153,13 +157,15 @@ Below the forecast, the list shows all scheduled transactions with:
 | **Auto-Post** | **On** when the schedule posts itself. **Next on** marks a bill you post by hand whose next occurrence is set to post itself, and **Next off** an auto-posting bill whose next occurrence is left for you to post; the help icon beside either says which date it is |
 | **Actions** | **Post Transaction**, **Skip Occurrence**, **Edit Occurrence**, **Edit Schedule**, and **Delete** |
 
+On a narrower screen the list leaves out **Last Paid**, then **Auto-Post**, **Category**, and **Account**, so the name, the amount, and the due date always fit, and the actions move behind one **...** button on each row.
+
 ![The list of scheduled transactions](images/bills-list.png)
 
 Hover over, tab to, or tap a **Split** badge to see the lines the next occurrence will post, one per row, each with its category (or the account a transfer line goes to), its amount and its memo. When you have changed the next occurrence in **Edit Occurrence**, these are that occurrence's own lines, and if you changed it to a single category the tooltip says so. For a loan or mortgage payment, Monize works out the principal and interest of that payment when you first open the tooltip, shows them with the payment they add up to, and names what is missing when it cannot (for example an interest rate for that date). An investment line in another currency says it is converted at the posting date's rate, since its amount is only known when it posts.
 
 The list opens with the soonest next occurrence first. Click any column heading to sort by that column, and click it again to reverse the order; on a phone, the **Sort by** chips above the list do the same. **Amount** compares every schedule in your default currency, so a bill in another currency sorts by what it is worth to you, and a schedule whose amount cannot be worked out (no exchange rate for its currency) sorts last. A schedule that has never been paid sorts last under **Last Paid**, whichever way you sort. Monize remembers your sort in this browser, and **Export** writes the rows in the order shown.
 
-**Delete** removes the schedule's own split lines, changed occurrences and payroll deduction rules with it. If a loan account uses the schedule as its payment schedule, deleting it unlinks it from the loan.
+**Delete** removes the schedule's own split lines, changed occurrences and payroll deduction rules with it. If a loan account uses the schedule as its payment schedule, deleting it unlinks it from the loan. **Undo** (**Ctrl+Z**, or **Action History** in the header) brings the schedule back with all of these, unless an account, security or currency it used has been deleted since.
 
 A **modified** badge counts the upcoming occurrences you have changed (see [Overriding Individual Occurrences](#overriding-individual-occurrences)), and paused schedules are marked inactive.
 
@@ -181,7 +187,7 @@ The **Table** and **Calendar** buttons switch between the list and a month calen
 
 ## Posting a Transaction
 
-To record an occurrence yourself, click **Post Transaction** on its row. The **Post Transaction** dialog lets you change the **Transaction Date**, the **Amount**, the **Category**, the **Description**, and the **Reference Number** for this posting only, or split it with **Split this transaction**. It shows what the posting does to the account's balance, and warns you when posting on that date would take an account below zero or over its credit limit. When the schedule has a **Payment Website**, the dialog shows it as a link (**Payment website**) that opens the site in a new tab, so you can pay the bill before you post it.
+To record an occurrence yourself, click **Post** beside it under **Overdue and Due Soon**, or **Post Transaction** on its row in the list. On a phone or a narrow window, the **...** button on a schedule opens its actions. The **Post Transaction** dialog lets you change the **Transaction Date**, the **Amount**, the **Category**, the **Description**, and the **Reference Number** for this posting only, or split it with **Split this transaction**. It shows what the posting does to the account's balance, and warns you when posting on that date would take an account below zero or over its credit limit. When the schedule has a **Payment Website**, the dialog shows it as a link (**Payment website**) that opens the site in a new tab, so you can pay the bill before you post it.
 
 When a split's **Transfer** row sends money to an account in another currency, the row shows two amounts, as it does on a [split transaction](transactions.md#split-transactions): the **Transfer Amount** in the bill's currency and the **Amount Received** in the other account's currency. The amount received is filled in from the exchange rate for the transaction date, less the account's foreign-transaction fee; change it to what your bank actually credited and that is what the other account receives. Leave it empty and the transfer is converted at the exchange rate for the date.
 
@@ -235,7 +241,9 @@ You can modify or skip individual occurrences of a scheduled transaction without
 
 A split's **Transfer** row to an account in another currency shows an **Amount Received** here too, filled in from the current exchange rate as a guide. Type it yourself when you already know what that occurrence will credit: an amount you typed is saved, used when the occurrence is posted, by you or automatically, and counted in the receiving account's balance forecast. An amount you left as it was filled in is not saved, so the transfer is still converted at the exchange rate for the day it posts. If you later move the bill or the row to an account in a different currency, the saved amount no longer applies and the transfer is converted at the exchange rate again.
 
-The override only affects that single occurrence. All other future occurrences follow the original schedule. **Reset to Default** removes the override. When you later edit a schedule that has overrides, Monize asks whether to **Keep Modifications** or **Delete All Modifications**.
+The override only affects that single occurrence. All other future occurrences follow the original schedule. **Reset to Default** removes the override.
+
+When you later change something on the schedule that an edited occurrence sets for itself, such as the amount, Monize asks when you save. It lists those occurrences, and you choose to keep them as edited or reset them to the new schedule. **Cancel** takes you back to the form with nothing saved and nothing lost. If you move the due date, change how often the schedule repeats, or end it sooner, it also names any edited occurrence that no longer falls on the schedule.
 
 ### Skipping an Occurrence
 
@@ -249,19 +257,20 @@ If a recurring bill does not apply for a particular period (e.g., a holiday caus
 
 ## Cash Flow Forecast
 
-The **Cash Flow Forecast** at the top of the page projects your account balances from today's balances, the transactions already dated in the future, and every scheduled occurrence.
+The **Cash Flow Forecast** above the list projects your account balances from today's balances, the transactions already dated in the future, and every scheduled occurrence.
 
 ![The Cash Flow Forecast chart](images/cash-flow-forecast.png)
 
 - Choose how far ahead to look: **7D**, **30D**, **90D**, **6M**, or **1Y**
-- **Accounts to forecast** picks the accounts. With none picked, all your accounts are drawn as one line; with two or more, each account gets its own line beside a **Total of Accounts** line
+- **Accounts to forecast** picks the accounts. With none picked, one line shows the total of your chequing, savings and cash accounts, the money your bills are paid from; with two or more, each account gets its own line beside a **Total of Accounts** line
+- If an account goes below zero in the period, a note above the chart says which one, when, and how far it falls, even when your other accounts cover the total. Click the account's name to see its own forecast. The note stays when the chart is hidden
 - Hover over the chart to see the balance on a day and the transactions that move it; an [estimated](#estimated-amounts) occurrence is marked **(estimated)**
-- Below the chart: the **Starting** and **Ending** balances and the lowest point of the period (**Min Balance** for liability accounts)
+- Below the chart: the **Starting** balance (what the accounts hold now, before anything due today), the **Ending** balance and the lowest point of the period (**Min Balance**, or **Lowest** when it is below zero)
 - **Hide chart** (the arrow at the top right) folds the forecast to a thin strip; click the strip to bring it back. This browser remembers the choice
 
 An occurrence that fell due and was neither posted nor skipped counts on the first day of the forecast. If an exchange rate is missing for one of the currencies involved, the forecast says so rather than showing a total that leaves it out. Likewise, if an estimated bill's amount cannot be worked out yet, the forecast names the bill and why, until you enter that occurrence's amount or record a payment.
 
-A split that has a transfer line (for example a mortgage payment with interest on a category line and the principal as a transfer to the loan) moves money into the receiving account too. The forecast of that account counts the line as money arriving, and the **Total of Accounts** line moves only by the category lines. For a loan or mortgage, each payment after the next one credits the loan with the principal Monize works out for that payment from the balance the earlier payments leave, the same figure the payment will post, so the loan's forecast runs the whole period and stops once the loan is paid off. The forecast cannot state some credits in advance, and then says so instead of drawing a line: a line into an account in another currency (the amount that lands is set when the payment posts, so adding an exchange rate does not help), and a loan payment whose principal cannot be worked out, which the forecast names with what is missing (for example an interest rate for that date in the loan's rate history). If the loan payments could not be loaded, the forecast says so and offers **Try again**. The account's own balance forecast names the loan account when the principal of a payment is not stated.
+A split that has a transfer line (for example a mortgage payment with interest on a category line and the principal as a transfer to the loan) moves money into the receiving account too. The forecast of that account counts the line as money arriving, and the **Total of Accounts** line moves only by the category lines. For a loan or mortgage, each payment after the next one credits the loan with the principal Monize works out for that payment from the balance the earlier payments leave, the same figure the payment will post, so the loan's forecast runs the whole period and stops once the loan is paid off. The forecast cannot state some credits in advance, and then says so instead of drawing a line: a transfer or a split line into an account in another currency (the amount that lands is set when the payment posts, so adding an exchange rate does not help), and a loan payment whose principal cannot be worked out, which the forecast names with what is missing (for example an interest rate for that date in the loan's rate history). If the loan payments could not be loaded, the forecast says so and offers **Try again**. The account's own balance forecast names the loan account when the principal of a payment is not stated.
 
 This helps you:
 - Anticipate when account balances will be low

@@ -29,13 +29,6 @@
     "titleNew": "Nova transação agendada",
     "titleEdit": "Editar transação agendada"
   },
-  "overrideConfirm": {
-    "title": "Substituições existentes encontradas",
-    "message": "Esta transação agendada tem {count, plural, one {# ocorrência individual} other {# ocorrências individuais}} com modificações personalizadas.",
-    "question": "O que pretende fazer com estas modificações ao atualizar o modelo base?",
-    "keepButton": "Manter modificações",
-    "deleteButton": "Eliminar todas as modificações"
-  },
   "forecast": {
     "title": "Previsão de fluxo de caixa",
     "scheduledCount": "{count, plural, one {# transação agendada} other {# transações agendadas}} na previsão",
@@ -50,7 +43,18 @@
     "summaryEnding": "Final",
     "summaryLowest": "Mais baixo",
     "summaryMinBalance": "Saldo mínimo",
-    "allAccounts": "Todas as contas",
+    "spendableAccounts": "Contas disponíveis",
+    "spendableNote": "Total das suas contas à ordem, poupança e dinheiro",
+    "noSpendableAccounts": "Não tem nenhuma conta à ordem, poupança ou dinheiro aberta. Escolha as contas a prever.",
+    "belowZero": {
+      "label": "Contas que ficam abaixo de zero",
+      "show": "Mostrar a previsão de {account}",
+      "on": "<account></account> fica abaixo de zero em {date}, com {amount}.",
+      "onAndLowest": "<account></account> fica abaixo de zero em {date} e desce até {amount} em {lowestDate}.",
+      "now": "<account></account> está abaixo de zero, com {amount}.",
+      "nowAndLowest": "<account></account> está abaixo de zero e desce até {amount} em {lowestDate}.",
+      "unchecked": "<account></account> não pôde ser verificada: um dos seus pagamentos não tem um valor conhecido. Abra a previsão da conta para ver qual."
+    },
     "accountsAriaLabel": "Contas da previsão",
     "totalOfAccounts": "Total das contas",
     "legendAriaLabel": "Linhas da previsão",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "Não foi possível carregar os pagamentos dos empréstimos de {names}.",
     "loanProjectionsRetry": "Tentar novamente",
-    "unavailableCrossCurrencyCredits": "Esta previsão ainda não pode ser mostrada: parte de um pagamento vai para uma conta noutra moeda, e o valor que lá chega é definido quando o pagamento é lançado, por isso não pode ser projetado antecipadamente. Afetados: {names}."
+    "unavailableCrossCurrencyCredits": "Esta previsão ainda não pode ser mostrada: um pagamento vai para uma conta noutra moeda, e o valor que lá chega é definido quando o pagamento é lançado, por isso não pode ser projetado antecipadamente. Afetados: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} mais"
   },
+  "loadError": {
+    "title": "Falha ao carregar faturas e depósitos",
+    "description": "Os seus agendamentos não mudaram. Verifique a sua ligação e tente novamente.",
+    "retry": "Tentar novamente"
+  },
   "toasts": {
-    "overridesDeleted": "Substituições eliminadas",
     "notFound": "Pagamento agendado não encontrado",
-    "loadFailed": "Falha ao carregar transações agendadas",
-    "overridesDeleteFailed": "Falha ao eliminar substituições"
+    "loadFailed": "Falha ao carregar transações agendadas"
   },
   "toolbar": {
     "showing": "A mostrar <b>{shown}</b> de <b>{total}</b> faturas e depósitos",
     "exportButton": "Exportar",
     "exportTitle": "Exportar faturas e depósitos para CSV",
     "exported": "{count, plural, one {# agendamento exportado} other {# agendamentos exportados}}"
+  },
+  "due": {
+    "title": "Em atraso e a vencer em breve",
+    "post": "Lançar",
+    "postNamed": "Lançar {name}",
+    "auto": "Lançado automaticamente",
+    "showMore": "Mostrar mais {count}",
+    "showFewer": "Mostrar menos"
   },
   "outlook": {
     "title": "Os próximos catorze dias",

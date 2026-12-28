@@ -39,6 +39,7 @@
       "loanUnknown": "无法计算本次还款的本金和利息。{reason}",
       "loanPayment": "本次还款：{amount}"
     },
+    "actionsFor": "{name} 的操作",
     "autoPostBadge": "开启",
     "autoPostNextOnBadge": "下次自动",
     "autoPostNextOffBadge": "下次手动",
@@ -229,6 +230,17 @@
     "autoPostNeedsAmount": "输入此次发生的金额即可自动入账。在其沿用估算值期间，需由您亲自入账来确认。"
   },
   "form": {
+    "editedOccurrences": {
+      "title": "已编辑的发生",
+      "message": "{count, plural, one {您单独编辑了 # 个即将到来的发生。此次对计划的更改不会影响它。} other {您单独编辑了 # 个即将到来的发生。此次对计划的更改不会影响它们。}}",
+      "question": "{count, plural, one {要如何处理它？} other {要如何处理它们？}}",
+      "keep": "{count, plural, one {保留编辑后的内容} other {保留编辑后的内容}}",
+      "replace": "{count, plural, one {重置为新计划} other {全部重置为新计划}}",
+      "replaceHint": "撤销不会恢复这些编辑。",
+      "offSchedule": "{count, plural, one {您对 {dates} 的编辑已不在计划日期上，将不会被使用。} other {您对 {dates} 的编辑已不在计划日期上，将不会被使用。}}",
+      "save": "保存更改",
+      "loadFailed": "加载已编辑的发生失败，因此未保存任何内容"
+    },
     "tabs": {
       "transaction": "交易",
       "split": "拆分",

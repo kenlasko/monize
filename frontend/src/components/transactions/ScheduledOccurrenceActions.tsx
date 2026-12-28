@@ -60,8 +60,8 @@ const logger = createLogger('ScheduledOccurrenceActions');
  *
  * The register asks first whether the change is to this one occurrence (the
  * same override Bills & Deposits writes when one instance is edited) or to the
- * whole schedule (the schedule form, with Bills & Deposits' own question about
- * the occurrences already changed). The schedule's next occurrence can also be
+ * whole schedule (the schedule form, which asks on save about the occurrences
+ * already changed). The schedule's next occurrence can also be
  * posted or skipped from here: those two act on the next one only, so a later
  * row does not offer them.
  *
@@ -75,8 +75,7 @@ type Step =
       existingOverride: ScheduledTransactionOverride | null;
       loanOccurrence: SelectedLoanOccurrence | null;
     }
-  | { kind: 'overridesConfirm'; count: number }
-  | { kind: 'schedule'; overridesDeleted?: boolean }
+  | { kind: 'schedule' }
   | { kind: 'post'; futureTransactions: FutureTransaction[] }
   | { kind: 'skip' };
 
@@ -226,34 +225,6 @@ function OccurrenceActions({
     setStep({ kind: 'occurrence', existingOverride, loanOccurrence: loan.value });
   };
 
-  const openSchedule = async () => {
-    if (!schedule) return;
-    setBusy(true);
-    try {
-      const { hasOverrides, count } = await scheduledTransactionsApi.hasOverrides(schedule.id);
-      setStep(hasOverrides ? { kind: 'overridesConfirm', count } : { kind: 'schedule' });
-    } catch (error) {
-      // As on Bills & Deposits: a failed check still lets the schedule be edited.
-      logger.error('Failed to check overrides:', error);
-      setStep({ kind: 'schedule' });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const deleteOverridesThenEdit = async () => {
-    if (!schedule) return;
-    try {
-      await scheduledTransactionsApi.deleteAllOverrides(schedule.id);
-      toast.success(tb('toasts.overridesDeleted'));
-      setStep({ kind: 'schedule', overridesDeleted: true });
-    } catch (error) {
-      toast.error(getErrorMessage(error, tb('toasts.overridesDeleteFailed')));
-      logger.error(error);
-      onClose();
-    }
-  };
-
   const retrySchedules = async () => {
     setBusy(true);
     try {
@@ -310,42 +281,11 @@ function OccurrenceActions({
     );
   }
 
-  if (step.kind === 'overridesConfirm') {
-    // Bills & Deposits' own question, in its own words: three answers, so a
-    // titled Modal rather than a two-button ConfirmDialog.
-    return (
-      <Modal isOpen onClose={onClose} maxWidth="lg" className="p-6" title={tb('overrideConfirm.title')}>
-        <div className="mb-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {tb('overrideConfirm.message', { count: step.count })}
-          </p>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            {tb('overrideConfirm.question')}
-          </p>
-        </div>
-        <div className="flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-3 sm:justify-end">
-          <Button variant="outline" onClick={onClose}>
-            {tc('cancel')}
-          </Button>
-          <Button variant="outline" onClick={() => setStep({ kind: 'schedule' })}>
-            {tb('overrideConfirm.keepButton')}
-          </Button>
-          <Button variant="danger" onClick={deleteOverridesThenEdit}>
-            {tb('overrideConfirm.deleteButton')}
-          </Button>
-        </div>
-      </Modal>
-    );
-  }
-
   if (step.kind === 'schedule' && schedule) {
-    // The overrides are gone whether or not the form is saved: closing it
-    // still reloads the register, whose rows and balances counted them.
-    const closeSchedule = step.overridesDeleted ? finish : onClose;
     return (
       <Modal
         isOpen
-        onClose={closeSchedule}
+        onClose={onClose}
         maxWidth="6xl"
         className="p-6 !max-w-[69rem]"
         pushHistory
@@ -355,7 +295,7 @@ function OccurrenceActions({
           key={schedule.id}
           scheduledTransaction={schedule}
           onSuccess={finish}
-          onCancel={closeSchedule}
+          onCancel={onClose}
         />
       </Modal>
     );
@@ -411,7 +351,7 @@ function OccurrenceActions({
               </span>
             </span>
           </Button>
-          <Button variant="outline" onClick={openSchedule} disabled={busy} className="justify-start text-left">
+          <Button variant="outline" onClick={() => setStep({ kind: 'schedule' })} disabled={busy} className="justify-start text-left">
             <span className="flex flex-col items-start">
               <span>{t('scheduledActions.schedule')}</span>
               <span className="text-xs font-normal text-gray-500 dark:text-gray-400">

@@ -39,6 +39,7 @@
       "loanUnknown": "Non è possibile calcolare capitale e interessi di questo pagamento. {reason}",
       "loanPayment": "Questo pagamento: {amount}"
     },
+    "actionsFor": "Azioni per {name}",
     "autoPostBadge": "Attivo",
     "autoPostNextOnBadge": "Prossima sì",
     "autoPostNextOffBadge": "Prossima no",
@@ -229,6 +230,17 @@
     "autoPostNeedsAmount": "Inserisci l'importo di questa occorrenza per registrarla automaticamente. Finché segue la stima, la confermi registrandola tu stesso."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Occorrenze modificate",
+      "message": "{count, plural, one {Hai modificato # occorrenza futura singolarmente. Questa modifica alla pianificazione non la riguarda.} other {Hai modificato # occorrenze future singolarmente. Questa modifica alla pianificazione non le riguarda.}}",
+      "question": "{count, plural, one {Cosa vuoi farne?} other {Cosa vuoi farne?}}",
+      "keep": "{count, plural, one {Mantienila come modificata} other {Mantienile come modificate}}",
+      "replace": "{count, plural, one {Reimpostala sulla nuova pianificazione} other {Reimpostale sulla nuova pianificazione}}",
+      "replaceHint": "Annulla non ripristina le modifiche.",
+      "offSchedule": "{count, plural, one {La tua modifica del {dates} non rientra più nella pianificazione e non verrà usata.} other {Le tue modifiche del {dates} non rientrano più nella pianificazione e non verranno usate.}}",
+      "save": "Salva modifiche",
+      "loadFailed": "Caricamento delle occorrenze modificate non riuscito, quindi non è stato salvato nulla"
+    },
     "tabs": {
       "transaction": "Transazione",
       "split": "Suddivisione",

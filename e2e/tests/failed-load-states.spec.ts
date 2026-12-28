@@ -104,6 +104,31 @@ test.describe('Failed load states', () => {
     ).toHaveCount(0);
   });
 
+  test('the bills page says its load failed, not that there are no bills', async ({
+    authedPage: page,
+  }, testInfo) => {
+    const scheduledApi = await failGet(page, '/scheduled-transactions');
+
+    await page.goto('/bills');
+
+    const main = page.getByRole('main');
+    const alert = main
+      .getByRole('alert')
+      .filter({ hasText: 'Failed to load bills and deposits' });
+    await expect(alert).toBeVisible();
+    // No figure stands in for the ones that did not load.
+    await expect(main.getByText('Active Bills')).toHaveCount(0);
+    await page.screenshot({
+      path: testInfo.outputPath('bills-load-failed.png'),
+      fullPage: true,
+    });
+
+    scheduledApi.recover();
+    await alert.getByRole('button', { name: 'Try Again' }).click();
+    await expect(main.getByText('Active Bills')).toBeVisible();
+    await expect(alert).toHaveCount(0);
+  });
+
   test('a payee page says its next bill failed to load', async ({
     authedPage: page,
     api,

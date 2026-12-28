@@ -29,13 +29,6 @@
     "titleNew": "Nueva transacción planificada",
     "titleEdit": "Editar transacción planificada"
   },
-  "overrideConfirm": {
-    "title": "Se encontraron modificaciones existentes",
-    "message": "Esta transacción planificada tiene {count, plural, one {# ocurrencia individual} other {# ocurrencias individuales}} con modificaciones personalizadas.",
-    "question": "¿Qué quieres hacer con estas modificaciones al actualizar la plantilla base?",
-    "keepButton": "Conservar modificaciones",
-    "deleteButton": "Eliminar todas las modificaciones"
-  },
   "forecast": {
     "title": "Pronóstico de flujo de caja",
     "scheduledCount": "{count, plural, one {# transacción planificada} other {# transacciones planificadas}} en el pronóstico",
@@ -50,7 +43,18 @@
     "summaryEnding": "Final",
     "summaryLowest": "Más bajo",
     "summaryMinBalance": "Saldo mínimo",
-    "allAccounts": "Todas las cuentas",
+    "spendableAccounts": "Cuentas disponibles",
+    "spendableNote": "Total de tus cuentas corrientes, de ahorro y de efectivo",
+    "noSpendableAccounts": "No tienes ninguna cuenta corriente, de ahorro o de efectivo abierta. Elige las cuentas que quieres prever.",
+    "belowZero": {
+      "label": "Cuentas que quedan por debajo de cero",
+      "show": "Mostrar el pronóstico de {account}",
+      "on": "<account></account> queda por debajo de cero el {date}, con {amount}.",
+      "onAndLowest": "<account></account> queda por debajo de cero el {date} y baja hasta {amount} el {lowestDate}.",
+      "now": "<account></account> está por debajo de cero, con {amount}.",
+      "nowAndLowest": "<account></account> está por debajo de cero y baja hasta {amount} el {lowestDate}.",
+      "unchecked": "<account></account> no se pudo comprobar: uno de sus pagos no tiene un importe conocido. Abre su pronóstico para ver cuál es."
+    },
     "accountsAriaLabel": "Cuentas del pronóstico",
     "totalOfAccounts": "Total de cuentas",
     "legendAriaLabel": "Líneas del pronóstico",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "No se pudieron cargar los pagos de los préstamos de {names}.",
     "loanProjectionsRetry": "Reintentar",
-    "unavailableCrossCurrencyCredits": "Esta previsión aún no se puede mostrar: una parte de un pago va a una cuenta en otra moneda, y el importe que llega se fija cuando el pago se registra, por lo que no se puede proyectar de antemano. Afectados: {names}."
+    "unavailableCrossCurrencyCredits": "Esta previsión aún no se puede mostrar: un pago va a una cuenta en otra moneda, y el importe que llega se fija cuando el pago se registra, por lo que no se puede proyectar de antemano. Afectados: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} más"
   },
+  "loadError": {
+    "title": "Error al cargar las facturas y los depósitos",
+    "description": "Tus programaciones no han cambiado. Comprueba tu conexión e inténtalo de nuevo.",
+    "retry": "Intentar de nuevo"
+  },
   "toasts": {
-    "overridesDeleted": "Modificaciones eliminadas",
     "notFound": "Transacción planificada no encontrada",
-    "loadFailed": "Error al cargar las transacciones planificadas",
-    "overridesDeleteFailed": "Error al eliminar las modificaciones"
+    "loadFailed": "Error al cargar las transacciones planificadas"
   },
   "toolbar": {
     "showing": "Mostrando <b>{shown}</b> de <b>{total}</b> facturas y depósitos",
     "exportButton": "Exportar",
     "exportTitle": "Exportar facturas y depósitos a CSV",
     "exported": "{count, plural, one {Se exportó # programación} other {Se exportaron # programaciones}}"
+  },
+  "due": {
+    "title": "Vencidas y próximas a vencer",
+    "post": "Registrar",
+    "postNamed": "Registrar {name}",
+    "auto": "Se registra automáticamente",
+    "showMore": "Mostrar {count} más",
+    "showFewer": "Mostrar menos"
   },
   "outlook": {
     "title": "Los próximos catorce días",

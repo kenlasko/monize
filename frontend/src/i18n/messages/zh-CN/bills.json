@@ -29,13 +29,6 @@
     "titleNew": "新建定期交易",
     "titleEdit": "编辑定期交易"
   },
-  "overrideConfirm": {
-    "title": "发现现有覆盖设置",
-    "message": "此定期交易有 {count, plural, one {# 条} other {# 条}}经过自定义修改的单次记录。",
-    "question": "更新基础模板时，您希望如何处理这些修改？",
-    "keepButton": "保留修改",
-    "deleteButton": "删除所有修改"
-  },
   "forecast": {
     "title": "现金流预测",
     "scheduledCount": "预测中有 {count, plural, one {# 笔} other {# 笔}}定期交易",
@@ -50,7 +43,18 @@
     "summaryEnding": "结束",
     "summaryLowest": "最低",
     "summaryMinBalance": "最低余额",
-    "allAccounts": "所有账户",
+    "spendableAccounts": "可支配账户",
+    "spendableNote": "您的支票、储蓄和现金账户总额",
+    "noSpendableAccounts": "您没有打开的支票、储蓄或现金账户。请选择要预测的账户。",
+    "belowZero": {
+      "label": "余额将低于零的账户",
+      "show": "显示 {account} 的预测",
+      "on": "<account></account> 将于 {date} 低于零，降至 {amount}。",
+      "onAndLowest": "<account></account> 将于 {date} 低于零，并于 {lowestDate} 降至 {amount}。",
+      "now": "<account></account> 已低于零，为 {amount}。",
+      "nowAndLowest": "<account></account> 已低于零，并将于 {lowestDate} 降至 {amount}。",
+      "unchecked": "<account></account> 无法检查：该账户有一笔付款的金额未知。请打开该账户的预测查看是哪一笔。"
+    },
     "accountsAriaLabel": "要预测的账户",
     "totalOfAccounts": "账户合计",
     "legendAriaLabel": "预测折线",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}：{reason}",
     "loanProjectionsFailed": "无法加载 {names} 的贷款还款信息。",
     "loanProjectionsRetry": "重试",
-    "unavailableCrossCurrencyCredits": "暂时无法显示此预测：一笔付款的一部分会进入另一种货币的账户，到账金额在付款入账时才确定，因此无法提前预测。受影响：{names}。"
+    "unavailableCrossCurrencyCredits": "暂时无法显示此预测：一笔付款会进入另一种货币的账户，到账金额在付款入账时才确定，因此无法提前预测。受影响：{names}。"
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} 项"
   },
+  "loadError": {
+    "title": "加载账单与存款失败",
+    "description": "您的计划没有变化。请检查网络连接，然后重试。",
+    "retry": "重试"
+  },
   "toasts": {
-    "overridesDeleted": "覆盖设置已删除",
     "notFound": "未找到定期付款",
-    "loadFailed": "加载定期交易失败",
-    "overridesDeleteFailed": "删除覆盖设置失败"
+    "loadFailed": "加载定期交易失败"
   },
   "toolbar": {
     "showing": "显示 <b>{total}</b> 项账单与存款中的 <b>{shown}</b> 项",
     "exportButton": "导出",
     "exportTitle": "将账单与存款导出为 CSV",
     "exported": "{count, plural, one {已导出 # 个计划} other {已导出 # 个计划}}"
+  },
+  "due": {
+    "title": "已逾期和即将到期",
+    "post": "过账",
+    "postNamed": "过账 {name}",
+    "auto": "自动过账",
+    "showMore": "再显示 {count} 项",
+    "showFewer": "收起"
   },
   "outlook": {
     "title": "未来十四天",

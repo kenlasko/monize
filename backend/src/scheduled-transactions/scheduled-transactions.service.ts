@@ -128,10 +128,12 @@ import { readSchedulePostingContent } from "./schedule-posting-content";
 import {
   SCHEDULED_POSTING_ACTION,
   SCHEDULED_POSTING_ENTITY_TYPE,
+  RemovedScheduleSnapshot,
   ScheduledPostingMoney,
   ScheduledPostingSnapshot,
   cursorBaseline,
   cursorChangeOf,
+  snapshotDeletedSchedule,
   snapshotRemovedSchedule,
 } from "./scheduled-posting-history";
 import { addDaysYMD, todayInTimezone, todayYMD } from "../common/date-utils";
@@ -343,6 +345,14 @@ export type ScheduledTransactionOverrideReadModel =
     effectiveAmount: number | null;
     effectiveAmountComplete: boolean;
   };
+
+/**
+ * A schedule as it stood when it was deleted, for its history entry:
+ * `removedSchedule` is what the undo restores, every row the delete took.
+ */
+export type DeletedSchedule = ScheduledTransaction & {
+  readonly removedSchedule: RemovedScheduleSnapshot;
+};
 
 /**
  * A scheduled transaction as `findAll` returns it: the stored row, its
@@ -3782,6 +3792,14 @@ export class ScheduledTransactionsService {
         current.writtenByDelegate !== options.actorIsDelegate
           ? await readSchedulePostingContent(m, id)
           : null;
+      // The edited occurrences the person chose to replace go first, so none
+      // of the checks and rewrites below judges a row that is leaving.
+      if (updateData.removeOverrideIds?.length) {
+        await m.delete(ScheduledTransactionOverride, {
+          id: In(updateData.removeOverrideIds),
+          scheduledTransactionId: id,
+        });
+      }
       // Ownership of a payee or security this write stores; a value the row
       // already holds is not re-judged (forms resend it unchanged).
       const writtenPayeeId = fieldsToUpdate.payeeId as
@@ -4243,11 +4261,11 @@ export class ScheduledTransactionsService {
   async removeWithoutHistory(
     userId: string,
     id: string,
-  ): Promise<ScheduledTransaction> {
+  ): Promise<DeletedSchedule> {
     const scheduled = await this.findOne(userId, id);
     const beforeData = { ...scheduled };
-    // Lock, unlink and delete in one transaction.
-    await withScopedDb(this.dataSource, async (m) => {
+    // Lock, snapshot, unlink and delete in one transaction.
+    const removedSchedule = await withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(ScheduledTransaction);
       const locked = await repo.findOne({
         where: { id, userId },
@@ -4262,14 +4280,17 @@ export class ScheduledTransactionsService {
           ),
         );
       }
+      // What the cascade takes and the unlink below clears, for the undo.
+      const removed = await snapshotDeletedSchedule(m, id);
       // A loan's payment schedule: unlink it explicitly, not by ON DELETE SET NULL.
       await m.query(
         "UPDATE accounts SET scheduled_transaction_id = NULL WHERE user_id = $1 AND scheduled_transaction_id = $2",
         [userId, id],
       );
       await repo.remove(scheduled);
+      return removed;
     });
-    return beforeData;
+    return { ...beforeData, removedSchedule };
   }
 
   /**
@@ -4278,10 +4299,7 @@ export class ScheduledTransactionsService {
    * is logged, never thrown), so a caller recording a later entry can await it
    * to keep the undo order.
    */
-  recordRemoved(
-    userId: string,
-    beforeData: ScheduledTransaction,
-  ): Promise<unknown> {
+  recordRemoved(userId: string, beforeData: DeletedSchedule): Promise<unknown> {
     return this.actionHistoryService.record(userId, {
       entityType: "scheduled_transaction",
       entityId: beforeData.id,

@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "[XX-A posted scheduled transaction cannot be redone. Post it again from Bills & Deposits instead-XX]",
     "scheduledPostingUndoLaterOccurrence": "[XX-A later occurrence of this scheduled transaction has been posted since, so this posting cannot be undone. Undo or delete the later one first-XX]",
     "scheduledPostingUndoCursorMoved": "[XX-This scheduled transaction has moved on since this posting (an occurrence was skipped or its next date changed), so the posting cannot be undone. Delete the posted transaction instead-XX]",
+    "scheduleDeleteUndoReferenceGone": "[XX-Something this scheduled transaction used (an account, a security or a currency) has been deleted since, so it cannot be restored. Create it again instead-XX]",
     "scheduledPostingUndoReferenceGone": "[XX-Something this scheduled transaction used (an account, a security or a currency) has been deleted since, so the posting cannot be undone. Delete the posted transaction instead-XX]"
   },
   "admin": {

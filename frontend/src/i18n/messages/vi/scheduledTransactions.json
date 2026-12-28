@@ -39,6 +39,7 @@
       "loanUnknown": "Không thể tính tiền gốc và lãi của khoản thanh toán này. {reason}",
       "loanPayment": "Khoản thanh toán này: {amount}"
     },
+    "actionsFor": "Hành động cho {name}",
     "autoPostBadge": "Bật",
     "autoPostNextOnBadge": "Lần tới bật",
     "autoPostNextOffBadge": "Lần tới tắt",
@@ -229,6 +230,17 @@
     "autoPostNeedsAmount": "Nhập số tiền của lần phát sinh này để ghi tự động. Khi còn theo số ước tính, bạn xác nhận bằng cách tự ghi."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Các lần xuất hiện đã chỉnh sửa",
+      "message": "{count, plural, one {Bạn đã chỉnh sửa riêng # lần xuất hiện sắp tới. Thay đổi này của lịch không áp dụng cho lần đó.} other {Bạn đã chỉnh sửa riêng # lần xuất hiện sắp tới. Thay đổi này của lịch không áp dụng cho các lần đó.}}",
+      "question": "{count, plural, one {Bạn muốn xử lý lần đó thế nào?} other {Bạn muốn xử lý các lần đó thế nào?}}",
+      "keep": "{count, plural, one {Giữ nguyên như đã chỉnh sửa} other {Giữ nguyên như đã chỉnh sửa}}",
+      "replace": "{count, plural, one {Đặt lại theo lịch mới} other {Đặt lại tất cả theo lịch mới}}",
+      "replaceHint": "Hoàn tác không khôi phục các chỉnh sửa này.",
+      "offSchedule": "{count, plural, one {Chỉnh sửa của bạn cho {dates} không còn khớp với lịch và sẽ không được dùng.} other {Các chỉnh sửa của bạn cho {dates} không còn khớp với lịch và sẽ không được dùng.}}",
+      "save": "Lưu thay đổi",
+      "loadFailed": "Không thể tải các lần xuất hiện đã chỉnh sửa, vì vậy chưa lưu gì cả"
+    },
     "tabs": {
       "transaction": "Giao tác",
       "split": "Phần chia",

@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "Una transazione pianificata registrata non può essere ripetuta. Registrala di nuovo da Fatture & Versamenti",
     "scheduledPostingUndoLaterOccurrence": "Nel frattempo è stata registrata un'occorrenza successiva di questa transazione pianificata, quindi questa registrazione non può essere annullata. Annulla o elimina prima quella successiva",
     "scheduledPostingUndoCursorMoved": "Questa transazione pianificata è andata avanti dopo questa registrazione (un'occorrenza è stata saltata o la data successiva è cambiata), quindi la registrazione non può essere annullata. Elimina invece la transazione registrata",
+    "scheduleDeleteUndoReferenceGone": "Qualcosa usato da questa transazione pianificata (un conto, un titolo o una valuta) è stato eliminato nel frattempo, quindi non può essere ripristinata. Creala di nuovo",
     "scheduledPostingUndoReferenceGone": "Qualcosa usato da questa transazione pianificata (un conto, un titolo o una valuta) è stato eliminato nel frattempo, quindi la registrazione non può essere annullata. Elimina invece la transazione registrata"
   },
   "admin": {

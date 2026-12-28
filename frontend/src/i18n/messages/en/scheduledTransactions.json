@@ -39,6 +39,7 @@
       "loanUnknown": "This payment's principal and interest cannot be worked out. {reason}",
       "loanPayment": "This payment: {amount}"
     },
+    "actionsFor": "Actions for {name}",
     "autoPostBadge": "On",
     "autoPostNextOnBadge": "Next on",
     "autoPostNextOffBadge": "Next off",
@@ -229,6 +230,17 @@
     "autoPostNeedsAmount": "Enter this occurrence's amount to post it automatically. While it follows the estimate, you confirm it by posting it yourself."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Edited Occurrences",
+      "message": "{count, plural, one {You edited # upcoming occurrence on its own. This change to the schedule does not reach it.} other {You edited # upcoming occurrences on their own. This change to the schedule does not reach them.}}",
+      "question": "{count, plural, one {What should happen to it?} other {What should happen to them?}}",
+      "keep": "{count, plural, one {Keep it as edited} other {Keep them as edited}}",
+      "replace": "{count, plural, one {Reset it to the new schedule} other {Reset them to the new schedule}}",
+      "replaceHint": "Undo does not bring the edits back.",
+      "offSchedule": "{count, plural, one {Your edit to {dates} no longer falls on the schedule and will not be used.} other {Your edits to {dates} no longer fall on the schedule and will not be used.}}",
+      "save": "Save Changes",
+      "loadFailed": "Failed to load the edited occurrences, so nothing was saved"
+    },
     "tabs": {
       "transaction": "Transaction",
       "split": "Split",

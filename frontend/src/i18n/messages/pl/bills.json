@@ -29,13 +29,6 @@
     "titleNew": "Nowa zaplanowana transakcja",
     "titleEdit": "Edytuj zaplanowaną transakcję"
   },
-  "overrideConfirm": {
-    "title": "Znaleziono istniejące wyjątki",
-    "message": "Ta zaplanowana transakcja ma {count, plural, one {# pojedyncze wystąpienie} few {# pojedyncze wystąpienia} many {# pojedynczych wystąpień} other {# pojedynczych wystąpień}} z niestandardowymi modyfikacjami.",
-    "question": "Co chcesz zrobić z tymi modyfikacjami podczas aktualizacji szablonu bazowego?",
-    "keepButton": "Zachowaj modyfikacje",
-    "deleteButton": "Usuń wszystkie modyfikacje"
-  },
   "forecast": {
     "title": "Prognoza przepływów pieniężnych",
     "scheduledCount": "{count, plural, one {# zaplanowana transakcja} few {# zaplanowane transakcje} many {# zaplanowanych transakcji} other {# zaplanowanych transakcji}} w prognozie",
@@ -50,7 +43,18 @@
     "summaryEnding": "Saldo końcowe",
     "summaryLowest": "Najniższe",
     "summaryMinBalance": "Min. saldo",
-    "allAccounts": "Wszystkie konta",
+    "spendableAccounts": "Dostępne środki",
+    "spendableNote": "Suma Twoich rachunków bieżących, oszczędnościowych i gotówkowych",
+    "noSpendableAccounts": "Nie masz otwartego rachunku bieżącego, oszczędnościowego ani gotówkowego. Wybierz konta do prognozy.",
+    "belowZero": {
+      "label": "Konta, które spadną poniżej zera",
+      "show": "Pokaż prognozę konta {account}",
+      "on": "<account></account> spadnie poniżej zera {date}, do {amount}.",
+      "onAndLowest": "<account></account> spadnie poniżej zera {date} i osiągnie {amount} dnia {lowestDate}.",
+      "now": "<account></account> jest poniżej zera: {amount}.",
+      "nowAndLowest": "<account></account> jest poniżej zera i spadnie do {amount} dnia {lowestDate}.",
+      "unchecked": "<account></account>: nie udało się sprawdzić, ponieważ kwota jednej z płatności na tym koncie nie jest znana. Otwórz prognozę konta, aby zobaczyć której."
+    },
     "accountsAriaLabel": "Konta do prognozy",
     "totalOfAccounts": "Suma kont",
     "legendAriaLabel": "Linie prognozy",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "Nie udało się wczytać spłat kredytu dla {names}.",
     "loanProjectionsRetry": "Spróbuj ponownie",
-    "unavailableCrossCurrencyCredits": "Tej prognozy nie można jeszcze pokazać: część płatności trafia na konto w innej walucie, a kwota, która tam wpływa, jest ustalana w chwili zaksięgowania płatności, więc nie można jej zaprognozować z wyprzedzeniem. Dotyczy: {names}."
+    "unavailableCrossCurrencyCredits": "Tej prognozy nie można jeszcze pokazać: płatność trafia na konto w innej walucie, a kwota, która tam wpływa, jest ustalana w chwili zaksięgowania płatności, więc nie można jej zaprognozować z wyprzedzeniem. Dotyczy: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} więcej"
   },
+  "loadError": {
+    "title": "Nie udało się wczytać rachunków i wpłat",
+    "description": "Twoje harmonogramy się nie zmieniły. Sprawdź swoje połączenie i spróbuj ponownie.",
+    "retry": "Spróbuj ponownie"
+  },
   "toasts": {
-    "overridesDeleted": "Usunięto wyjątki",
     "notFound": "Nie znaleziono zaplanowanej płatności",
-    "loadFailed": "Nie udało się wczytać zaplanowanych transakcji",
-    "overridesDeleteFailed": "Nie udało się usunąć wyjątków"
+    "loadFailed": "Nie udało się wczytać zaplanowanych transakcji"
   },
   "toolbar": {
     "showing": "Wyświetlanie <b>{shown}</b> z <b>{total}</b> rachunków i wpłat",
     "exportButton": "Eksportuj",
     "exportTitle": "Eksportuj rachunki i wpłaty do CSV",
     "exported": "{count, plural, one {Wyeksportowano # harmonogram} few {Wyeksportowano # harmonogramy} many {Wyeksportowano # harmonogramów} other {Wyeksportowano # harmonogramu}}"
+  },
+  "due": {
+    "title": "Zaległe i z bliskim terminem",
+    "post": "Zaksięguj",
+    "postNamed": "Zaksięguj: {name}",
+    "auto": "Księgowane automatycznie",
+    "showMore": "Pokaż jeszcze {count}",
+    "showFewer": "Pokaż mniej"
   },
   "outlook": {
     "title": "Najbliższe czternaście dni",

@@ -257,11 +257,12 @@ describe("Account delete refuses an account a schedule names (integration)", () 
     await undo();
     await undo();
 
-    const [{ n }] = await db.query(
-      `SELECT count(*)::int AS n FROM accounts WHERE id = $1`,
+    const [account] = await db.query(
+      `SELECT scheduled_transaction_id FROM accounts WHERE id = $1`,
       [loan],
     );
-    expect(n).toBe(1);
+    // The two know each other again, so the loan's payment setup still runs.
+    expect(account?.scheduled_transaction_id).toBe(payment);
     const [row] = await db.query(
       `SELECT transfer_account_id FROM scheduled_transactions WHERE id = $1`,
       [payment],

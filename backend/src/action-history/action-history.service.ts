@@ -121,6 +121,10 @@ import { Institution } from "../institutions/entities/institution.entity";
 import { InvestmentReport } from "../investment-reports/entities/investment-report.entity";
 import { INSTITUTION_COLUMNS, undoInstitution } from "./institution-undo";
 import {
+  redoneScheduleDelete,
+  undoScheduleDelete,
+} from "./schedule-delete-undo";
+import {
   ActionHistoryEntityType,
   isActionHistoryEntityType,
   undoNotSupportedFor,
@@ -1309,12 +1313,14 @@ export class ActionHistoryService {
           movedAccountIds: await this.undoAccount(action, manager),
         };
       case "scheduled_transaction":
-        await this.undoSimpleEntity(
-          action,
-          manager,
-          ScheduledTransaction,
-          "scheduled_transactions",
-        );
+        if (!(await undoScheduleDelete(action, manager))) {
+          await this.undoSimpleEntity(
+            action,
+            manager,
+            ScheduledTransaction,
+            "scheduled_transactions",
+          );
+        }
         return this.movedNothing();
       case "security": {
         await assertUndoCurrencyKind(action, manager, "security");
@@ -1453,7 +1459,10 @@ export class ActionHistoryService {
     // read again under the delete's own row locks and cleared or moved as the
     // delete does, and the entry's snapshot of them is refreshed, so a link
     // made since the undo is recorded rather than lost to the foreign key.
-    const beforeData = await redoPlanLinks(action, manager);
+    // A schedule delete's rows are read again for the same reason.
+    const beforeData =
+      (await redoneScheduleDelete(action, manager)) ??
+      (await redoPlanLinks(action, manager));
     // Redo is the inverse of undo: swap before/after and flip the action. It
     // runs `executeUndo`'s exhaustive switch, so every entity type record()
     // accepts has a redo too.

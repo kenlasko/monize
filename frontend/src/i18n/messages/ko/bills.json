@@ -29,13 +29,6 @@
     "titleNew": "새 예정 거래",
     "titleEdit": "예정 거래 편집"
   },
-  "overrideConfirm": {
-    "title": "기존 재정의 발견",
-    "message": "이 예정 거래에는 사용자 정의 수정이 적용된 {count, plural, one {# 개별 발생} other {# 개별 발생}}이 있습니다.",
-    "question": "기본 템플릿을 업데이트할 때 이 수정 사항을 어떻게 처리하시겠습니까?",
-    "keepButton": "수정 사항 유지",
-    "deleteButton": "모든 수정 사항 삭제"
-  },
   "forecast": {
     "title": "현금 흐름 예측",
     "scheduledCount": "예측에 {count, plural, one {# 예정 거래} other {# 예정 거래}} 포함",
@@ -50,7 +43,18 @@
     "summaryEnding": "종료",
     "summaryLowest": "최저",
     "summaryMinBalance": "최소 잔액",
-    "allAccounts": "모든 계정",
+    "spendableAccounts": "사용 가능한 계좌",
+    "spendableNote": "당좌예금, 저축예금, 현금 계좌의 합계",
+    "noSpendableAccounts": "열려 있는 당좌예금, 저축예금 또는 현금 계좌가 없습니다. 예측할 계좌를 선택하세요.",
+    "belowZero": {
+      "label": "잔액이 0 미만으로 내려가는 계좌",
+      "show": "{account} 예측 보기",
+      "on": "<account></account> 계좌가 {date}에 0 미만으로 내려가 {amount}이 됩니다.",
+      "onAndLowest": "<account></account> 계좌가 {date}에 0 미만으로 내려가고 {lowestDate}에 {amount}까지 떨어집니다.",
+      "now": "<account></account> 계좌가 0 미만입니다: {amount}.",
+      "nowAndLowest": "<account></account> 계좌가 0 미만이며 {lowestDate}에 {amount}까지 떨어집니다.",
+      "unchecked": "<account></account> 계좌를 확인할 수 없습니다. 금액을 알 수 없는 결제가 있습니다. 어떤 결제인지 보려면 이 계좌의 예측을 여세요."
+    },
     "accountsAriaLabel": "예측할 계정",
     "totalOfAccounts": "계정 합계",
     "legendAriaLabel": "예측 선",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "{names}의 대출 상환 내역을 불러올 수 없습니다.",
     "loanProjectionsRetry": "다시 시도",
-    "unavailableCrossCurrencyCredits": "이 예측은 아직 표시할 수 없습니다. 결제의 일부가 다른 통화의 계좌로 들어가며, 그곳에 도착하는 금액은 결제가 기록될 때 정해지므로 미리 예측할 수 없습니다. 영향받는 항목: {names}."
+    "unavailableCrossCurrencyCredits": "이 예측은 아직 표시할 수 없습니다. 결제가 다른 통화의 계좌로 들어가며, 그곳에 도착하는 금액은 결제가 기록될 때 정해지므로 미리 예측할 수 없습니다. 영향받는 항목: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count}개 더"
   },
+  "loadError": {
+    "title": "청구서 및 입금을 불러오지 못했습니다",
+    "description": "일정은 변경되지 않았습니다. 연결 상태를 확인한 후 다시 시도하세요.",
+    "retry": "다시 시도"
+  },
   "toasts": {
-    "overridesDeleted": "재정의가 삭제되었습니다",
     "notFound": "예정된 결제를 찾을 수 없습니다",
-    "loadFailed": "예정된 거래를 불러오지 못했습니다",
-    "overridesDeleteFailed": "재정의를 삭제하지 못했습니다"
+    "loadFailed": "예정된 거래를 불러오지 못했습니다"
   },
   "toolbar": {
     "showing": "청구서 및 입금 <b>{total}</b>건 중 <b>{shown}</b>건 표시",
     "exportButton": "내보내기",
     "exportTitle": "청구서 및 입금을 CSV로 내보내기",
     "exported": "{count, plural, one {# 건의 일정 내보냄} other {# 건의 일정 내보냄}}"
+  },
+  "due": {
+    "title": "연체 및 곧 만기",
+    "post": "게시",
+    "postNamed": "{name} 게시",
+    "auto": "자동으로 게시됨",
+    "showMore": "{count}개 더 보기",
+    "showFewer": "간략히 보기"
   },
   "outlook": {
     "title": "앞으로 14일",

@@ -39,6 +39,7 @@
       "loanUnknown": "Não é possível calcular o capital e os juros deste pagamento. {reason}",
       "loanPayment": "Este pagamento: {amount}"
     },
+    "actionsFor": "Ações para {name}",
     "autoPostBadge": "Ativo",
     "autoPostNextOnBadge": "Próxima sim",
     "autoPostNextOffBadge": "Próxima não",
@@ -229,6 +230,17 @@
     "autoPostNeedsAmount": "Introduza o montante desta ocorrência para a lançar automaticamente. Enquanto seguir a estimativa, confirma-a lançando-a você mesmo."
   },
   "form": {
+    "editedOccurrences": {
+      "title": "Ocorrências Editadas",
+      "message": "{count, plural, one {Editou # ocorrência futura individualmente. Esta alteração ao agendamento não a abrange.} other {Editou # ocorrências futuras individualmente. Esta alteração ao agendamento não as abrange.}}",
+      "question": "{count, plural, one {O que deve acontecer-lhe?} other {O que deve acontecer-lhes?}}",
+      "keep": "{count, plural, one {Mantê-la como editada} other {Mantê-las como editadas}}",
+      "replace": "{count, plural, one {Repô-la segundo o novo agendamento} other {Repô-las segundo o novo agendamento}}",
+      "replaceHint": "Desfazer não recupera as edições.",
+      "offSchedule": "{count, plural, one {A sua edição de {dates} já não coincide com o agendamento e não será usada.} other {As suas edições de {dates} já não coincidem com o agendamento e não serão usadas.}}",
+      "save": "Guardar Alterações",
+      "loadFailed": "Falha ao carregar as ocorrências editadas, por isso nada foi guardado"
+    },
     "tabs": {
       "transaction": "Transação",
       "split": "Dividida",

@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "Transaksi terjadwal yang sudah diposting tidak dapat diulang. Posting lagi dari Tagihan & Setoran sebagai gantinya",
     "scheduledPostingUndoLaterOccurrence": "Kejadian berikutnya dari transaksi terjadwal ini telah diposting sejak itu, sehingga posting ini tidak dapat dibatalkan. Batalkan atau hapus yang berikutnya terlebih dahulu",
     "scheduledPostingUndoCursorMoved": "Transaksi terjadwal ini telah bergerak maju sejak posting ini (sebuah kejadian dilewati atau tanggal berikutnya diubah), sehingga posting tidak dapat dibatalkan. Hapus transaksi yang diposting sebagai gantinya",
+    "scheduleDeleteUndoReferenceGone": "Sesuatu yang digunakan transaksi terjadwal ini (akun, sekuritas, atau mata uang) telah dihapus sejak itu, sehingga tidak dapat dipulihkan. Buat lagi sebagai gantinya",
     "scheduledPostingUndoReferenceGone": "Sesuatu yang digunakan transaksi terjadwal ini (akun, sekuritas, atau mata uang) telah dihapus sejak itu, sehingga posting tidak dapat dibatalkan. Hapus transaksi yang diposting sebagai gantinya"
   },
   "admin": {

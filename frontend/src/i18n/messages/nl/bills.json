@@ -29,13 +29,6 @@
     "titleNew": "Nieuwe geplande transactie",
     "titleEdit": "Geplande transactie bewerken"
   },
-  "overrideConfirm": {
-    "title": "Bestaande overschrijvingen gevonden",
-    "message": "Deze geplande transactie heeft {count, plural, one {# afzonderlijk exemplaar} other {# afzonderlijke exemplaren}} met aangepaste aanpassingen.",
-    "question": "Wat wil je doen met deze aanpassingen wanneer je de basissjabloon bijwerkt?",
-    "keepButton": "Aanpassingen bewaren",
-    "deleteButton": "Alle aanpassingen verwijderen"
-  },
   "forecast": {
     "title": "Kasstroomprognose",
     "scheduledCount": "{count, plural, one {# geplande transactie} other {# geplande transacties}} in prognose",
@@ -50,7 +43,18 @@
     "summaryEnding": "Eindstand",
     "summaryLowest": "Laagste",
     "summaryMinBalance": "Minimumsaldo",
-    "allAccounts": "Alle rekeningen",
+    "spendableAccounts": "Vrij besteedbaar",
+    "spendableNote": "Totaal van je betaal-, spaar- en contantrekeningen",
+    "noSpendableAccounts": "Je hebt geen open betaal-, spaar- of contantrekening. Kies de rekeningen voor de prognose.",
+    "belowZero": {
+      "label": "Rekeningen die onder nul komen",
+      "show": "Prognose van {account} tonen",
+      "on": "<account></account> komt op {date} onder nul, op {amount}.",
+      "onAndLowest": "<account></account> komt op {date} onder nul en daalt naar {amount} op {lowestDate}.",
+      "now": "<account></account> staat onder nul, op {amount}.",
+      "nowAndLowest": "<account></account> staat onder nul en daalt naar {amount} op {lowestDate}.",
+      "unchecked": "<account></account> kon niet worden gecontroleerd: van een betaling op deze rekening is het bedrag niet bekend. Open de prognose van de rekening om te zien welke."
+    },
     "accountsAriaLabel": "Rekeningen voor de prognose",
     "totalOfAccounts": "Totaal van rekeningen",
     "legendAriaLabel": "Prognoselijnen",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "De leningbetalingen voor {names} konden niet worden geladen.",
     "loanProjectionsRetry": "Opnieuw proberen",
-    "unavailableCrossCurrencyCredits": "Deze prognose kan nog niet worden getoond: een deel van een betaling gaat naar een rekening in een andere valuta, en het bedrag dat daar aankomt wordt vastgesteld wanneer de betaling wordt geboekt, dus het kan niet vooraf worden geprojecteerd. Betrokken: {names}."
+    "unavailableCrossCurrencyCredits": "Deze prognose kan nog niet worden getoond: een betaling gaat naar een rekening in een andere valuta, en het bedrag dat daar aankomt wordt vastgesteld wanneer de betaling wordt geboekt, dus het kan niet vooraf worden geprojecteerd. Betrokken: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} meer"
   },
+  "loadError": {
+    "title": "Laden van facturen en stortingen mislukt",
+    "description": "Je schema's zijn niet gewijzigd. Controleer je verbinding en probeer het opnieuw.",
+    "retry": "Opnieuw proberen"
+  },
   "toasts": {
-    "overridesDeleted": "Overschrijvingen verwijderd",
     "notFound": "Geplande betaling niet gevonden",
-    "loadFailed": "Geplande transacties laden mislukt",
-    "overridesDeleteFailed": "Overschrijvingen verwijderen mislukt"
+    "loadFailed": "Geplande transacties laden mislukt"
   },
   "toolbar": {
     "showing": "<b>{shown}</b> van <b>{total}</b> facturen en stortingen weergegeven",
     "exportButton": "Exporteren",
     "exportTitle": "Facturen en stortingen exporteren naar CSV",
     "exported": "{count, plural, one {# schema geëxporteerd} other {# schema's geëxporteerd}}"
+  },
+  "due": {
+    "title": "Achterstallig en binnenkort vervallen",
+    "post": "Boeken",
+    "postNamed": "{name} boeken",
+    "auto": "Wordt automatisch geboekt",
+    "showMore": "Nog {count} tonen",
+    "showFewer": "Minder tonen"
   },
   "outlook": {
     "title": "De komende veertien dagen",

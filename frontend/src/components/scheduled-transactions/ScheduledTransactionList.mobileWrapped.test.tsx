@@ -139,8 +139,7 @@ describe('the bills list on a phone', () => {
     expect(rows[0].querySelectorAll('td')).toHaveLength(1);
 
     // Six of the seven columns, four of them ones a phone-width tier row does
-    // not show at all: Account and Schedule are `hidden sm:table-cell`,
-    // Category and Auto `hidden md:table-cell`. Everything hanging under a cell
+    // not show at all (`BILLS_COLUMN_CLASS`). Everything hanging under a cell
     // rides along too -- the payee sub-line, the occurrences remaining and the
     // "N modified" chip.
     const text = rows[0].textContent ?? '';
@@ -160,7 +159,7 @@ describe('the bills list on a phone', () => {
     const autoSlot = within(rows[0]).getByText('Auto-Post').parentElement!;
     expect(autoSlot.textContent).toBe('Auto-PostOn');
 
-    // The row actions stay in the long-press action sheet on phones.
+    // The row actions stay in the action sheet on phones.
     expect(text).not.toContain('Edit');
     expect(text).not.toContain('Delete');
   });
@@ -175,15 +174,35 @@ describe('the bills list on a phone', () => {
     const { container } = renderList([makeSchedule()], { onPost: vi.fn() });
 
     const [row] = bodyRows(container);
-    // `RowActions` renders one button per verb; the card renders none.
-    expect(row.querySelectorAll('button')).toHaveLength(0);
+    // `RowActions` renders one button per verb; the card renders the one that
+    // opens the sheet holding them.
+    const buttons = within(row).getAllByRole('button');
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Actions for Netflix']);
   });
+
+  it.each(['normal', 'compact', 'dense'] as const)(
+    'opens the action sheet from a visible button at %s density, without opening the schedule',
+    (density) => {
+      // A bill could once only be posted from a phone by someone who already
+      // knew to hold the row down.
+      setPhoneViewport(true);
+      useDensityStore.setState({ densities: { bills: density } });
+      const onPost = vi.fn();
+      const onEdit = vi.fn();
+      const schedule = makeSchedule();
+      renderList([schedule], { onPost, onEdit });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Actions for Netflix' }));
+      expect(onEdit).not.toHaveBeenCalled();
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Post Transaction' }));
+      expect(onPost).toHaveBeenCalledWith(schedule);
+    },
+  );
 
   it('reaches the row actions through the sheet the card sends them to', () => {
     // The card drops the Actions column, so this is the claim that makes that
     // safe. Without it the suite would stay green if `getRowHandlers` stopped
-    // being spread on the wrapped row: the "no buttons in the card" assertion
-    // above would still pass, with no way left to act on a bill from a phone.
+    // being spread on the wrapped row: the button tests above would still pass.
     // Right-click is the same route as a 750ms press.
     setPhoneViewport(true);
     useDensityStore.setState({ densities: { bills: 'normal' } });

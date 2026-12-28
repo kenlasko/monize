@@ -14,6 +14,7 @@ import { lastPaidDate } from '@/lib/bills-sort';
 import { getErrorMessage } from '@/lib/errors';
 import { parseLocalDate } from '@/lib/utils';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { EllipsisVerticalIcon } from '@heroicons/react/24/outline';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
 
@@ -56,8 +57,8 @@ export interface ScheduledActionHandlers {
 /**
  * Builds the standard row actions for a scheduled transaction. Shared by the
  * desktop `RowActions` cell and the mobile `RowActionSheet` -- which is also
- * what makes the phone card's dropped Actions column safe: the long-press and
- * right-click sheet offers exactly these.
+ * what makes the phone card's dropped Actions column safe: the sheet a long
+ * press, a right-click or `RowActionsButton` opens offers exactly these.
  */
 export function buildScheduledActions(
   transaction: ScheduledTransaction,
@@ -118,43 +119,45 @@ export interface DueDateStatus {
   className: string;
 }
 
+export type DueState = 'overdue' | 'dueToday' | 'dueSoon';
+
+const DUE_STATE_CLASS: Record<DueState, string> = {
+  overdue: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+  dueToday: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+  dueSoon: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+};
+
 /**
- * Whether an occurrence is overdue, due today or due soon -- one decision, read
- * by the tier row (twice: the phone sub-line under the name and the Schedule
- * cell) and by the phone card. It answers `null` for a date far enough out that
- * the list says nothing about it, which is a known state rather than an unknown
- * one.
+ * Whether an occurrence is overdue, due today or due soon (within the week) --
+ * one decision, read by the row, the phone card, the due list at the top of the
+ * page and Pebble's "next up" block. It answers `null` for a date far enough
+ * out that nothing is said about it, which is a known state rather than an
+ * unknown one, and for a schedule with no date.
  *
- * It stays a hook rather than a plain function because the labels are
- * translated, and the row compares the returned label against
- * `list.dueDateStatus.overdue` to decide the overdue row tint.
+ * @param todayYmd `YYYY-MM-DD`, the user's financial today.
+ */
+export function dueStateOf(dueDate: string | undefined | null, todayYmd: string): DueState | null {
+  if (!dueDate) return null;
+  const date = parseLocalDate(dueDate);
+  if (!date || isNaN(date.getTime())) return null;
+  const today = startOfDay(rangeAnchor({ today: todayYmd }));
+  if (isBefore(date, today)) return 'overdue';
+  if (isSameDay(date, today)) return 'dueToday';
+  return isBefore(date, addDays(today, 7)) ? 'dueSoon' : null;
+}
+
+/**
+ * `dueStateOf` for today, with its translated label and chip colour. The row
+ * compares the returned label against `list.dueDateStatus.overdue` to decide
+ * the overdue row tint.
  */
 export function useDueDateStatus(): (nextDueDate: string | undefined | null) => DueDateStatus | null {
   const t = useTranslations('scheduledTransactions');
   const financialToday = useFinancialToday();
   return useCallback(
     (nextDueDate: string | undefined | null) => {
-      if (!nextDueDate) return null;
-
-      try {
-        const date = parseLocalDate(nextDueDate);
-        if (!date || isNaN(date.getTime())) return null;
-
-        const today = startOfDay(rangeAnchor({ today: financialToday }));
-
-        if (isBefore(date, today)) {
-          return { label: t('list.dueDateStatus.overdue'), className: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' };
-        }
-        if (isSameDay(date, today)) {
-          return { label: t('list.dueDateStatus.dueToday'), className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' };
-        }
-        if (isBefore(date, addDays(today, 7))) {
-          return { label: t('list.dueDateStatus.dueSoon'), className: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' };
-        }
-        return null;
-      } catch {
-        return null;
-      }
+      const state = dueStateOf(nextDueDate, financialToday);
+      return state && { label: t(`list.dueDateStatus.${state}`), className: DUE_STATE_CLASS[state] };
     },
     [t, financialToday],
   );
@@ -192,6 +195,35 @@ export function useScheduledAmountFormatter(): (
       );
     },
     [formatCurrency],
+  );
+}
+
+/**
+ * The phone row's visible way to its action sheet, the one a long press opens:
+ * without it nothing on the screen says a bill can be posted, skipped or edited
+ * from here. It stops its own click, or the row would open the schedule too.
+ */
+export function RowActionsButton({
+  transaction,
+  onOpen,
+}: {
+  transaction: ScheduledTransaction;
+  onOpen: (transaction: ScheduledTransaction) => void;
+}) {
+  const t = useTranslations('scheduledTransactions');
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen(transaction);
+      }}
+      aria-haspopup="dialog"
+      aria-label={t('list.actionsFor', { name: transaction.name })}
+      className="-my-2 -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-md text-gray-600 hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300 dark:hover:bg-gray-700"
+    >
+      <EllipsisVerticalIcon className="h-5 w-5" aria-hidden="true" />
+    </button>
   );
 }
 

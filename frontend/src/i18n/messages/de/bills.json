@@ -29,13 +29,6 @@
     "titleNew": "Neue terminierte Buchung",
     "titleEdit": "Terminierte Buchung bearbeiten"
   },
-  "overrideConfirm": {
-    "title": "Vorhandene Überschreibungen gefunden",
-    "message": "Diese terminierte Buchung hat {count, plural, one {# individuelles Vorkommen} other {# individuelle Vorkommen}} mit benutzerdefinierten Änderungen.",
-    "question": "Was soll mit diesen Änderungen geschehen, wenn Sie die Basisvorlage aktualisieren?",
-    "keepButton": "Änderungen beibehalten",
-    "deleteButton": "Alle Änderungen löschen"
-  },
   "forecast": {
     "title": "Cashflow-Prognose",
     "scheduledCount": "{count, plural, one {# terminierte Buchung} other {# terminierte Buchungen}} in der Prognose",
@@ -50,7 +43,18 @@
     "summaryEnding": "Ende",
     "summaryLowest": "Niedrigster",
     "summaryMinBalance": "Mindestsaldo",
-    "allAccounts": "Alle Konten",
+    "spendableAccounts": "Verfügbare Konten",
+    "spendableNote": "Summe Ihrer Giro-, Spar- und Bargeldkonten",
+    "noSpendableAccounts": "Sie haben kein offenes Giro-, Spar- oder Bargeldkonto. Wählen Sie die Konten für die Prognose aus.",
+    "belowZero": {
+      "label": "Konten, die unter null fallen",
+      "show": "Prognose für {account} anzeigen",
+      "on": "<account></account> fällt am {date} unter null, auf {amount}.",
+      "onAndLowest": "<account></account> fällt am {date} unter null und sinkt bis zum {lowestDate} auf {amount}.",
+      "now": "<account></account> liegt unter null, bei {amount}.",
+      "nowAndLowest": "<account></account> liegt unter null und sinkt bis zum {lowestDate} auf {amount}.",
+      "unchecked": "<account></account> konnte nicht geprüft werden: Der Betrag einer Zahlung auf diesem Konto ist nicht bekannt. Öffnen Sie die Prognose des Kontos, um zu sehen, welche es ist."
+    },
     "accountsAriaLabel": "Konten für die Prognose",
     "totalOfAccounts": "Gesamt aller Konten",
     "legendAriaLabel": "Prognoselinien",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "Die Kreditzahlungen für {names} konnten nicht geladen werden.",
     "loanProjectionsRetry": "Erneut versuchen",
-    "unavailableCrossCurrencyCredits": "Diese Prognose kann noch nicht angezeigt werden: Ein Teil einer Zahlung geht auf ein Konto in einer anderen Währung, und der dort ankommende Betrag wird erst bei der Buchung festgelegt, sodass er nicht im Voraus prognostiziert werden kann. Betroffen: {names}."
+    "unavailableCrossCurrencyCredits": "Diese Prognose kann noch nicht angezeigt werden: Eine Zahlung geht auf ein Konto in einer anderen Währung, und der dort ankommende Betrag wird erst bei der Buchung festgelegt, sodass er nicht im Voraus prognostiziert werden kann. Betroffen: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} weitere"
   },
+  "loadError": {
+    "title": "Rechnungen und Einzahlungen konnten nicht geladen werden",
+    "description": "Ihre Zeitpläne sind unverändert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "retry": "Erneut versuchen"
+  },
   "toasts": {
-    "overridesDeleted": "Überschreibungen gelöscht",
     "notFound": "Terminierte Zahlung nicht gefunden",
-    "loadFailed": "Terminierte Buchungen konnten nicht geladen werden",
-    "overridesDeleteFailed": "Überschreibungen konnten nicht gelöscht werden"
+    "loadFailed": "Terminierte Buchungen konnten nicht geladen werden"
   },
   "toolbar": {
     "showing": "<b>{shown}</b> von <b>{total}</b> Rechnungen und Einzahlungen",
     "exportButton": "Exportieren",
     "exportTitle": "Rechnungen und Einzahlungen als CSV exportieren",
     "exported": "{count, plural, one {# Zeitplan exportiert} other {# Zeitpläne exportiert}}"
+  },
+  "due": {
+    "title": "Überfällig und bald fällig",
+    "post": "Buchen",
+    "postNamed": "{name} buchen",
+    "auto": "Wird automatisch gebucht",
+    "showMore": "{count} weitere anzeigen",
+    "showFewer": "Weniger anzeigen"
   },
   "outlook": {
     "title": "Die nächsten vierzehn Tage",

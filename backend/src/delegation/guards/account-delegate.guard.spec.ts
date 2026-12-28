@@ -8,6 +8,7 @@ import {
   DELEGATED_TRANSFER_BODY_KEY,
   DELEGATED_TRANSFER_PARAM_KEY,
   DELEGATED_SCHEDULED_PARAM_KEY,
+  DELEGATE_DELETES_ROWS_IN_BODY_KEY,
   DELEGATED_SCHEDULED_READS_EVERY_ACCOUNT_KEY,
   DELEGATE_OPERATION_KEY,
   DELEGATE_CAPABILITY_KEY,
@@ -430,6 +431,51 @@ describe("AccountDelegateGuard", () => {
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+
+  describe("a scheduled write that lists rows to delete in its body", () => {
+    const run = (body: unknown) => {
+      jwtService.verify.mockReturnValue({
+        sub: "d1111111-1111-4111-8111-111111111111",
+        actingAsUserId: "01111111-1111-4111-8111-111111111111",
+        delegationId: "g1",
+      });
+      reflector.getAllAndOverride.mockImplementation((key: string) => {
+        if (key === ALLOW_DELEGATE_KEY) return true;
+        if (key === DELEGATED_SCHEDULED_PARAM_KEY) return "id";
+        if (key === DELEGATE_OPERATION_KEY) return "edit";
+        if (key === DELEGATE_DELETES_ROWS_IN_BODY_KEY)
+          return "removeOverrideIds";
+        return undefined;
+      });
+      delegationService.accountIdsForScheduled.mockResolvedValue(["a1"]);
+      // Edit is granted, delete is not.
+      delegationService.hasAccountPermission.mockImplementation(
+        async (_g: string, _acc: string, operation: string) =>
+          operation === "edit",
+      );
+      return guard.canActivate(
+        makeContext({
+          headers: { authorization: "Bearer x" },
+          params: { id: "s-1" },
+          body,
+        }),
+      );
+    };
+
+    it("is refused without the delete right", async () => {
+      await expect(run({ removeOverrideIds: ["ov-1"] })).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+    });
+
+    it.each([
+      ["no list", { name: "Rent" }],
+      ["an empty list", { removeOverrideIds: [] }],
+      ["no body", undefined],
+    ])("needs only the edit right with %s", async (_label, body) => {
+      await expect(run(body)).resolves.toBe(true);
+    });
   });
 
   it("lets an unknown scheduled txn fall through (404)", async () => {

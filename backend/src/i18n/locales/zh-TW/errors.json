@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "已過帳的排程交易無法重做。請改為在帳單與存款中重新過帳",
     "scheduledPostingUndoLaterOccurrence": "此排程交易的後續一期已在此後過帳，因此無法復原此次過帳。請先復原或刪除後續那一期",
     "scheduledPostingUndoCursorMoved": "此排程交易在此次過帳後已向前推進（略過了某一期或變更了下一日期），因此無法復原此次過帳。請改為刪除已過帳的交易",
+    "scheduleDeleteUndoReferenceGone": "此排程交易使用的某項內容（帳戶、證券或貨幣）此後已被刪除，因此無法還原。請改為重新建立",
     "scheduledPostingUndoReferenceGone": "此排程交易使用的某項內容（帳戶、證券或貨幣）此後已被刪除，因此無法復原此次過帳。請改為刪除已過帳的交易"
   },
   "admin": {

@@ -171,7 +171,7 @@ The two look different on purpose: `Tabs` says "you are now somewhere else", the
 ## Loading, errors and feedback
 
 - **Loading**: a route has a `loading.tsx` built from the `*Skeleton` components in `components/ui/LoadingSkeleton.tsx`; a report uses `Skeleton`; a component uses `LoadingSpinner`. Never plain "Loading..." text.
-- **A load error outside a report** is `EmptyState` with `ExclamationTriangleIcon` and a "Try Again" `Button`, inside `role="alert"` (`RuleEditor.tsx`). There is no shared inline error banner yet; do not hand-roll a new one, use this pattern.
+- **A load error outside a report** is `EmptyState` with `ExclamationTriangleIcon` and a "Try Again" `Button`, inside `role="alert"` (`RuleEditor.tsx`). A page whose first load failed puts it in the place of its figures, chart and list (`app/bills/page.tsx`), since those would read as zeros and as an empty account; a refresh that fails over rows already drawn keeps them and says so in a toast. There is no shared inline error banner yet; do not hand-roll a new one, use this pattern.
 - **A button that saves shows progress with `<Button isLoading>`**, not a label ternary such as `isSaving ? t('saving') : t('save')`.
 - **Feedback after a write** is `react-hot-toast` (default import `toast`): `toast.success(...)` on success, `toast.error(getErrorMessage(err, t('...Failed')))` on failure, plain `toast(...)` only for information.
 

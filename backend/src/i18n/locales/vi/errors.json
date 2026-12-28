@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "Không thể làm lại giao dịch định kỳ đã đăng. Thay vào đó, hãy đăng lại từ Hóa đơn & Tiền gửi",
     "scheduledPostingUndoLaterOccurrence": "Một lần sau của giao dịch định kỳ này đã được đăng kể từ đó, vì vậy không thể hoàn tác lần đăng này. Hãy hoàn tác hoặc xóa lần sau trước",
     "scheduledPostingUndoCursorMoved": "Giao dịch định kỳ này đã tiến lên kể từ lần đăng này (một lần đã bị bỏ qua hoặc ngày tiếp theo đã thay đổi), vì vậy không thể hoàn tác lần đăng. Thay vào đó, hãy xóa giao dịch đã đăng",
+    "scheduleDeleteUndoReferenceGone": "Một thứ mà giao dịch định kỳ này sử dụng (tài khoản, chứng khoán hoặc tiền tệ) đã bị xóa kể từ đó, vì vậy không thể khôi phục. Thay vào đó, hãy tạo lại",
     "scheduledPostingUndoReferenceGone": "Một thứ mà giao dịch định kỳ này sử dụng (tài khoản, chứng khoán hoặc tiền tệ) đã bị xóa kể từ đó, vì vậy không thể hoàn tác lần đăng. Thay vào đó, hãy xóa giao dịch đã đăng"
   },
   "admin": {

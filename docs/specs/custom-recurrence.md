@@ -146,14 +146,14 @@ Custom row at a guessed cadence would be wrong silently.
   (`withPairedScheduleRecurrence`): a `CUSTOM` snapshot with its canonical
   rule, any other frequency with `NULL`. A `CUSTOM` snapshot without a valid
   rule is refused with a translated message before anything is written.
-  **Limitation:** undo does not restore overrides. An update that pruned
-  orphaned overrides, undone, puts the old pattern back without them, and
+  A deleted schedule's undo restores its overrides, with everything else the
+  delete took (`snapshotDeletedSchedule`, `docs/system-invariants.md`), and
+  undoing a post restores the overrides it consumed.
+  **Limitation:** undoing an update does not restore overrides. An update that
+  pruned orphaned overrides, undone, puts the old pattern back without them, and
   overrides added under the new pattern stay even where the old one no longer
-  holds their slot. This is the existing behaviour of every override prune: a
-  deleted schedule's overrides go with it (`ON DELETE CASCADE`) and its undo
-  reinserts the schedule alone, and the overrides a post or skip consumes are
-  not restored by undoing it either. A history that carries overrides is a
-  separate change.
+  holds their slot. A skip records no entry, so the override it consumes is not
+  restored either.
 - **Payroll rules.** A deduction rule's create and update lock the bill row
   (`FOR UPDATE`, the lock the schedule update takes first) before reading its
   frequency, so a concurrent switch to `CUSTOM` and a new rule cannot both

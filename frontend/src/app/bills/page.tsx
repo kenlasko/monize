@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { ScheduledTransactionForm } from '@/components/scheduled-transactions/ScheduledTransactionForm';
 import { CashFlowForecastChart } from '@/components/bills/CashFlowForecastChart';
@@ -26,8 +26,10 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SummaryCard, SummaryIcons } from '@/components/ui/SummaryCard';
 import { Card, CARD_CLASS } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyFigure } from '@/components/ui/MoneyFigure';
 import { BillsOutlook } from '@/components/scheduled-transactions/variants/BillsOutlook';
+import { DueBills } from '@/components/scheduled-transactions/DueBills';
 import { useBillsOutlook } from '@/components/scheduled-transactions/useBillsOutlook';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { categoriesApi } from '@/lib/categories';
@@ -127,7 +129,6 @@ export default function BillsPage() {
 
 function BillsContent() {
   const t = useTranslations('bills');
-  const tc = useTranslations('common');
   // The two occurrence dialogs live in the scheduled-transaction domain and
   // their copy is in that catalog; the category toasts they raise from here
   // read from it rather than duplicating the same two strings under `bills`.
@@ -162,6 +163,11 @@ function BillsContent() {
     snapshot?.futureTransactions ?? [],
   );
   const [isLoading, setIsLoading] = useState(snapshot === undefined);
+  // A load failed with no earlier answer to draw. The figures would read as
+  // zeros and the list as somebody with no bills, so an error stands in their
+  // place; a failed refresh keeps the rows it has and only says so.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const hasDataRef = useRef(snapshot !== undefined);
   const { showForm, editingItem: editingTransaction, openCreate, openEdit, close, isEditing, modalProps, setFormDirty, unsavedChangesDialog, formSubmitRef } = useFormModal<ScheduledTransaction>();
   // The list ("table") or the month calendar: remembered per screen in the
   // shared view-mode store, as Transactions and Investments remember theirs.
@@ -190,11 +196,6 @@ function BillsContent() {
     amount: number;
   } | null>(null);
   const [reconcileHandled, setReconcileHandled] = useState(false);
-  const [overrideConfirm, setOverrideConfirm] = useState<{
-    isOpen: boolean;
-    transaction: ScheduledTransaction | null;
-    overrideCount: number;
-  }>({ isOpen: false, transaction: null, overrideCount: 0 });
   const [datePicker, setDatePicker] = useState<{
     isOpen: boolean;
     transaction: ScheduledTransaction | null;
@@ -240,6 +241,8 @@ function BillsContent() {
         setCategories(categoriesData);
         setAccounts(accountsData);
         setFutureTransactions(futureData);
+        hasDataRef.current = true;
+        setLoadFailed(false);
         writePageSnapshot<BillsSnapshot>(BILLS_SNAPSHOT_KEY, {
           scheduledTransactions: transactionsData,
           categories: categoriesData,
@@ -250,7 +253,11 @@ function BillsContent() {
         // A superseded request must not surface an obsolete failure over a newer
         // load that has already succeeded.
         if (generation !== loadGenerationRef.current) return;
-        toast.error(getErrorMessage(error, t('toasts.loadFailed')));
+        if (hasDataRef.current) {
+          toast.error(getErrorMessage(error, t('toasts.loadFailed')));
+        } else {
+          setLoadFailed(true);
+        }
         logger.error(error);
       } finally {
         if (generation === loadGenerationRef.current) {
@@ -270,59 +277,16 @@ function BillsContent() {
   // Refresh on AI chat-bubble writes (the forecast depends on transactions).
   useOnAiAction(refreshData);
 
+  const retryLoad = () => {
+    setLoadFailed(false);
+    setIsLoading(true);
+    refreshData();
+  };
+
   const handleCreateNew = () => {
     // Clear any stale reconcile prefill so a manual create starts blank.
     setCreatePrefill(null);
     openCreate();
-  };
-
-  const handleEdit = async (transaction: ScheduledTransaction) => {
-    try {
-      // Check if there are any overrides for this scheduled transaction
-      const { hasOverrides, count } = await scheduledTransactionsApi.hasOverrides(transaction.id);
-      if (hasOverrides) {
-        // Show confirmation dialog
-        setOverrideConfirm({
-          isOpen: true,
-          transaction,
-          overrideCount: count,
-        });
-      } else {
-        // No overrides, proceed directly to edit
-        openEdit(transaction);
-      }
-    } catch (error) {
-      // If check fails, proceed anyway
-      logger.error('Failed to check overrides:', error);
-      openEdit(transaction);
-    }
-  };
-
-  const handleOverrideConfirmKeep = () => {
-    // Keep overrides and edit the base template
-    if (overrideConfirm.transaction) {
-      openEdit(overrideConfirm.transaction);
-    }
-    setOverrideConfirm({ isOpen: false, transaction: null, overrideCount: 0 });
-  };
-
-  const handleOverrideConfirmDelete = async () => {
-    // Delete all overrides and then edit
-    if (overrideConfirm.transaction) {
-      try {
-        await scheduledTransactionsApi.deleteAllOverrides(overrideConfirm.transaction.id);
-        toast.success(t('toasts.overridesDeleted'));
-        openEdit(overrideConfirm.transaction);
-      } catch (error) {
-        toast.error(getErrorMessage(error, t('toasts.overridesDeleteFailed')));
-        logger.error(error);
-      }
-    }
-    setOverrideConfirm({ isOpen: false, transaction: null, overrideCount: 0 });
-  };
-
-  const handleOverrideConfirmCancel = () => {
-    setOverrideConfirm({ isOpen: false, transaction: null, overrideCount: 0 });
   };
 
   // Clear any reconcile deep-link query params once the relevant dialog is done.
@@ -534,8 +498,9 @@ function BillsContent() {
 
   // Handle post-reconciliation deep links. Adjust state during render (gated so
   // it runs once) to comply with the no-setState-in-effect rule. URL cleanup
-  // happens when the opened dialog/modal closes.
-  if (!reconcileHandled && !isLoading && (reconcileEditId || reconcileCreate)) {
+  // happens when the opened dialog/modal closes. A failed load holds no
+  // schedules to look in, so the link waits for Try Again.
+  if (!reconcileHandled && !isLoading && !loadFailed && (reconcileEditId || reconcileCreate)) {
     setReconcileHandled(true);
     const amount = reconcileAmount ? Number(reconcileAmount) : undefined;
     if (reconcileCreate && reconcileTransferAccountId) {
@@ -789,58 +754,179 @@ function BillsContent() {
             </Button>
           }
         />
-        {/* Summary Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-6">
-          <SummaryCard label={t('page.summaryActiveBills')} value={summary.totalBills} icon={SummaryIcons.clipboard} />
-          <SummaryCard label={t('page.summaryActiveDeposits')} value={summary.totalDeposits} icon={SummaryIcons.plus} />
-          <SummaryCard
-            label={t('page.summaryMonthlyNet')}
-            lead
-            value={
-              summary.monthlyAmountsComplete ? (
-                <MoneyFigure amount={summary.monthlyNet.value} currencyCode={defaultCurrency} display />
-              ) : (
-                t('page.summaryAmountUnavailable')
-              )
-            }
-            // A withheld figure names its cause, so the reader knows whether to
-            // look at a schedule or add a rate (issue #1247 re-audit).
-            hint={monthlyNetUnavailableHint}
-            icon={SummaryIcons.money}
-            valueColor={
-              !summary.monthlyAmountsComplete
-                ? 'default'
-                : summary.monthlyNet.value >= 0
-                  ? 'green'
-                  : 'red'
-            }
-          />
-          <SummaryCard
-            label={t('page.summaryDueNow')}
-            value={summary.dueCount}
-            icon={SummaryIcons.clock}
-            valueColor={summary.dueCount > 0 ? 'red' : 'default'}
-          />
-        </div>
-
-        {/* The fourteen days ahead: Folio's in / out strip, Pebble's next-up block */}
-        <BillsOutlook strip={outlook.strip} next={outlook.next} onPost={handlePost} />
-
-        {/* Cash Flow Forecast Chart */}
-        <div {...tourAnchor(TOUR_ANCHORS.billsCashFlowForecast)}>
-          <ErrorBoundary fallback={
-            <Card padding="md" className="mb-6">
-              <p className="text-gray-500 dark:text-gray-400">{t('page.chartUnavailable')}</p>
-            </Card>
-          }>
-            <CashFlowForecastChart
+        {loadFailed ? (
+          <div role="alert" className={CARD_CLASS}>
+            <EmptyState
+              icon={<ExclamationTriangleIcon />}
+              title={t('loadError.title')}
+              description={t('loadError.description')}
+              action={<Button onClick={retryLoad}>{t('loadError.retry')}</Button>}
+            />
+          </div>
+        ) : (
+          <>
+            {/* What needs paying now, before anything else */}
+            <DueBills
               scheduledTransactions={scheduledTransactions}
               accounts={accounts}
-              futureTransactions={futureTransactions}
-              isLoading={isLoading}
+              today={financialToday}
+              onPost={handlePost}
             />
-          </ErrorBoundary>
-        </div>
+
+            {/* Summary Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-6">
+              <SummaryCard label={t('page.summaryActiveBills')} value={summary.totalBills} icon={SummaryIcons.clipboard} />
+              <SummaryCard label={t('page.summaryActiveDeposits')} value={summary.totalDeposits} icon={SummaryIcons.plus} />
+              <SummaryCard
+                label={t('page.summaryMonthlyNet')}
+                lead
+                value={
+                  summary.monthlyAmountsComplete ? (
+                    <MoneyFigure amount={summary.monthlyNet.value} currencyCode={defaultCurrency} display />
+                  ) : (
+                    t('page.summaryAmountUnavailable')
+                  )
+                }
+                // A withheld figure names its cause, so the reader knows whether to
+                // look at a schedule or add a rate (issue #1247 re-audit).
+                hint={monthlyNetUnavailableHint}
+                icon={SummaryIcons.money}
+                valueColor={
+                  !summary.monthlyAmountsComplete
+                    ? 'default'
+                    : summary.monthlyNet.value >= 0
+                      ? 'green'
+                      : 'red'
+                }
+              />
+              <SummaryCard
+                label={t('page.summaryDueNow')}
+                value={summary.dueCount}
+                icon={SummaryIcons.clock}
+                valueColor={summary.dueCount > 0 ? 'red' : 'default'}
+              />
+            </div>
+
+            {/* The fourteen days ahead: Folio's in / out strip, Pebble's next-up block */}
+            <BillsOutlook strip={outlook.strip} next={outlook.next} onPost={handlePost} />
+
+            {/* Cash Flow Forecast Chart */}
+            <div {...tourAnchor(TOUR_ANCHORS.billsCashFlowForecast)}>
+              <ErrorBoundary fallback={
+                <Card padding="md" className="mb-6">
+                  <p className="text-gray-500 dark:text-gray-400">{t('page.chartUnavailable')}</p>
+                </Card>
+              }>
+                <CashFlowForecastChart
+                  scheduledTransactions={scheduledTransactions}
+                  accounts={accounts}
+                  futureTransactions={futureTransactions}
+                  isLoading={isLoading}
+                />
+              </ErrorBoundary>
+            </div>
+
+            {viewMode === 'table' ? (
+              <>
+                <div className="mb-6">
+                  <BillsFilterPanel
+                    filterType={filters.filterType}
+                    setFilterType={filters.setFilterType}
+                    typeCounts={typeCounts}
+                    filtersExpanded={filters.filtersExpanded}
+                    setFiltersExpanded={filters.setFiltersExpanded}
+                    nameSearch={filters.nameSearch}
+                    setNameSearch={filters.setNameSearch}
+                    selectedPayeeIds={filters.selectedPayeeIds}
+                    setSelectedPayeeIds={filters.setSelectedPayeeIds}
+                    selectedAccountIds={filters.selectedAccountIds}
+                    setSelectedAccountIds={filters.setSelectedAccountIds}
+                    selectedCategoryIds={filters.selectedCategoryIds}
+                    setSelectedCategoryIds={filters.setSelectedCategoryIds}
+                    accounts={billsAccounts}
+                    categories={categories}
+                    payees={payees}
+                    activeFilterCount={filters.activeFilterCount}
+                    onClearFilters={filters.clearFilters}
+                  />
+                </div>
+
+                {/* Scheduled Transactions List. The bar above the rows is the
+                    register's: the Table / Calendar switch and the count on the
+                    left, Export and the density toggle on the right, directly
+                    over the column headers. The list is drawn whole, so the bar
+                    carries no pager. */}
+                <div className={`${CARD_CLASS} overflow-hidden`}>
+                  <ListTopToolbar
+                    densityView="bills"
+                    viewToggle={<ViewModeToggle value={viewMode} onChange={setViewMode} />}
+                    summary={
+                      isLoading
+                        ? null
+                        : t.rich('toolbar.showing', {
+                            shown: formatNumber(filteredTransactions.length, 0),
+                            total: formatNumber(scheduledTransactions.length, 0),
+                            b: (chunks) => <span className="font-medium">{chunks}</span>,
+                          })
+                    }
+                    actions={
+                      <button
+                        type="button"
+                        onClick={handleExport}
+                        disabled={isLoading || filteredTransactions.length === 0}
+                        className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
+                        title={t('toolbar.exportTitle')}
+                      >
+                        <DocumentArrowDownIcon className="w-4 h-4" aria-hidden="true" />
+                        <span className="hidden sm:inline">{t('toolbar.exportButton')}</span>
+                      </button>
+                    }
+                  />
+                  {isLoading ? (
+                    <LoadingSpinner text={t('page.loadingText')} />
+                  ) : (
+                    <ScheduledTransactionList
+                      transactions={filteredTransactions}
+                      onEdit={openEdit}
+                      onEditOccurrence={handleEditOccurrence}
+                      onPost={handlePost}
+                      onRefresh={refreshData}
+                      categoryColorMap={categoryColorMap}
+                      categoryLabelMap={categoryLabelMap}
+                      accountNameMap={accountNameMap}
+                      highlightId={highlightId}
+                      sort={listSort}
+                      onSortChange={changeListSort}
+                    />
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Calendar toolbar: the Table / Calendar switch at the
+                    left-hand end, where the table's bar has it, and the month
+                    navigation centred in the row from `sm` up. It sits on the
+                    page rather than in a card, as the Transactions calendar's
+                    toolbar does. */}
+                <div className="mb-3 flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+                  <div className="flex items-center gap-2 sm:justify-self-start">
+                    <ViewModeToggle value={viewMode} onChange={setViewMode} />
+                  </div>
+                  <CalendarMonthNav
+                    month={format(calendarMonth, 'yyyy-MM')}
+                    onMonthChange={(next) => setCalendarMonth(parseLocalDate(`${next}-01`))}
+                    today={financialToday}
+                  />
+                </div>
+
+                {/* Calendar View: the grid sits on the page, not in a card, so
+                    its weekday row carries no fill, as the Transactions calendar's
+                    does. */}
+                <ScheduledCalendarGrid days={calendarDays} onSelect={openEdit} />
+              </>
+            )}
+          </>
+        )}
 
         {/* Form Modal */}
         <Modal
@@ -864,106 +950,6 @@ function BillsContent() {
           />
         </Modal>
         <UnsavedChangesDialog {...unsavedChangesDialog} />
-
-        {viewMode === 'table' ? (
-          <>
-            <div className="mb-6">
-              <BillsFilterPanel
-                filterType={filters.filterType}
-                setFilterType={filters.setFilterType}
-                typeCounts={typeCounts}
-                filtersExpanded={filters.filtersExpanded}
-                setFiltersExpanded={filters.setFiltersExpanded}
-                nameSearch={filters.nameSearch}
-                setNameSearch={filters.setNameSearch}
-                selectedPayeeIds={filters.selectedPayeeIds}
-                setSelectedPayeeIds={filters.setSelectedPayeeIds}
-                selectedAccountIds={filters.selectedAccountIds}
-                setSelectedAccountIds={filters.setSelectedAccountIds}
-                selectedCategoryIds={filters.selectedCategoryIds}
-                setSelectedCategoryIds={filters.setSelectedCategoryIds}
-                accounts={billsAccounts}
-                categories={categories}
-                payees={payees}
-                activeFilterCount={filters.activeFilterCount}
-                onClearFilters={filters.clearFilters}
-              />
-            </div>
-
-            {/* Scheduled Transactions List. The bar above the rows is the
-                register's: the Table / Calendar switch and the count on the
-                left, Export and the density toggle on the right, directly
-                over the column headers. The list is drawn whole, so the bar
-                carries no pager. */}
-            <div className={`${CARD_CLASS} overflow-hidden`}>
-              <ListTopToolbar
-                densityView="bills"
-                viewToggle={<ViewModeToggle value={viewMode} onChange={setViewMode} />}
-                summary={
-                  isLoading
-                    ? null
-                    : t.rich('toolbar.showing', {
-                        shown: formatNumber(filteredTransactions.length, 0),
-                        total: formatNumber(scheduledTransactions.length, 0),
-                        b: (chunks) => <span className="font-medium">{chunks}</span>,
-                      })
-                }
-                actions={
-                  <button
-                    type="button"
-                    onClick={handleExport}
-                    disabled={isLoading || filteredTransactions.length === 0}
-                    className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
-                    title={t('toolbar.exportTitle')}
-                  >
-                    <DocumentArrowDownIcon className="w-4 h-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">{t('toolbar.exportButton')}</span>
-                  </button>
-                }
-              />
-              {isLoading ? (
-                <LoadingSpinner text={t('page.loadingText')} />
-              ) : (
-                <ScheduledTransactionList
-                  transactions={filteredTransactions}
-                  onEdit={handleEdit}
-                  onEditOccurrence={handleEditOccurrence}
-                  onPost={handlePost}
-                  onRefresh={refreshData}
-                  categoryColorMap={categoryColorMap}
-                  categoryLabelMap={categoryLabelMap}
-                  accountNameMap={accountNameMap}
-                  highlightId={highlightId}
-                  sort={listSort}
-                  onSortChange={changeListSort}
-                />
-              )}
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Calendar toolbar: the Table / Calendar switch at the
-                left-hand end, where the table's bar has it, and the month
-                navigation centred in the row from `sm` up. It sits on the
-                page rather than in a card, as the Transactions calendar's
-                toolbar does. */}
-            <div className="mb-3 flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr]">
-              <div className="flex items-center gap-2 sm:justify-self-start">
-                <ViewModeToggle value={viewMode} onChange={setViewMode} />
-              </div>
-              <CalendarMonthNav
-                month={format(calendarMonth, 'yyyy-MM')}
-                onMonthChange={(next) => setCalendarMonth(parseLocalDate(`${next}-01`))}
-                today={financialToday}
-              />
-            </div>
-
-            {/* Calendar View: the grid sits on the page, not in a card, so
-                its weekday row carries no fill, as the Transactions calendar's
-                does. */}
-            <ScheduledCalendarGrid days={calendarDays} onSelect={handleEdit} />
-          </>
-        )}
       </main>
 
       {/* Occurrence Date Picker */}
@@ -1009,37 +995,6 @@ function BillsContent() {
           onCreateCategory={createCategoryFromTypedName}
         />
       )}
-
-      {/* Override Confirmation Dialog */}
-      {/* Three answers (Cancel, keep, delete), so not a two-button
-          ConfirmDialog; titled through Modal so the dialog is named. */}
-      <Modal
-        isOpen={overrideConfirm.isOpen}
-        onClose={handleOverrideConfirmCancel}
-        maxWidth="lg"
-        className="p-6"
-        title={t('overrideConfirm.title')}
-      >
-        <div className="mb-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {t('overrideConfirm.message', { count: overrideConfirm.overrideCount })}
-          </p>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            {t('overrideConfirm.question')}
-          </p>
-        </div>
-        <div className="flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-3 sm:justify-end">
-          <Button variant="outline" onClick={handleOverrideConfirmCancel}>
-            {tc('cancel')}
-          </Button>
-          <Button variant="outline" onClick={handleOverrideConfirmKeep}>
-            {t('overrideConfirm.keepButton')}
-          </Button>
-          <Button variant="danger" onClick={handleOverrideConfirmDelete}>
-            {t('overrideConfirm.deleteButton')}
-          </Button>
-        </div>
-      </Modal>
     </PageLayout>
   );
 }

@@ -138,6 +138,7 @@
     "scheduledPostingRedo": "Une transaction planifiée comptabilisée ne peut pas être rétablie. Comptabilisez-la de nouveau depuis Factures et dépôts",
     "scheduledPostingUndoLaterOccurrence": "Une occurrence ultérieure de cette transaction planifiée a été comptabilisée depuis, cette comptabilisation ne peut donc pas être annulée. Annulez ou supprimez d'abord l'occurrence ultérieure",
     "scheduledPostingUndoCursorMoved": "Cette transaction planifiée a avancé depuis cette comptabilisation (une occurrence a été ignorée ou sa prochaine date a changé), la comptabilisation ne peut donc pas être annulée. Supprimez plutôt la transaction comptabilisée",
+    "scheduleDeleteUndoReferenceGone": "Un élément utilisé par cette transaction planifiée (un compte, un titre ou une devise) a été supprimé depuis, elle ne peut donc pas être restaurée. Créez-la plutôt de nouveau",
     "scheduledPostingUndoReferenceGone": "Un élément utilisé par cette transaction planifiée (un compte, un titre ou une devise) a été supprimé depuis, la comptabilisation ne peut donc pas être annulée. Supprimez plutôt la transaction comptabilisée"
   },
   "admin": {

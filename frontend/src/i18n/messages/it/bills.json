@@ -29,13 +29,6 @@
     "titleNew": "Nuova transazione pianificata",
     "titleEdit": "Modifica transazione pianificata"
   },
-  "overrideConfirm": {
-    "title": "Sostituzioni esistenti trovate",
-    "message": "Questa transazione pianificata ha {count, plural, one {# occorrenza individuale} other {# occorrenze individuali}} con modifiche personalizzate.",
-    "question": "Cosa vuoi fare con queste modifiche quando aggiorni il modello base?",
-    "keepButton": "Mantieni le modifiche",
-    "deleteButton": "Elimina tutte le modifiche"
-  },
   "forecast": {
     "title": "Previsione flusso di cassa",
     "scheduledCount": "{count, plural, one {# transazione pianificata} other {# transazioni pianificate}} nella previsione",
@@ -50,7 +43,18 @@
     "summaryEnding": "Finale",
     "summaryLowest": "Minimo",
     "summaryMinBalance": "Saldo minimo",
-    "allAccounts": "Tutti i conti",
+    "spendableAccounts": "Conti disponibili",
+    "spendableNote": "Totale dei tuoi conti correnti, di risparmio e in contanti",
+    "noSpendableAccounts": "Non hai conti correnti, di risparmio o in contanti aperti. Scegli i conti da prevedere.",
+    "belowZero": {
+      "label": "Conti che scendono sotto lo zero",
+      "show": "Mostra la previsione di {account}",
+      "on": "<account></account> scende sotto lo zero il {date}, a {amount}.",
+      "onAndLowest": "<account></account> scende sotto lo zero il {date} e arriva a {amount} il {lowestDate}.",
+      "now": "<account></account> è sotto lo zero, a {amount}.",
+      "nowAndLowest": "<account></account> è sotto lo zero e scende a {amount} il {lowestDate}.",
+      "unchecked": "<account></account> non è stato verificato: uno dei suoi pagamenti non ha un importo noto. Apri la sua previsione per vedere quale."
+    },
     "accountsAriaLabel": "Conti della previsione",
     "totalOfAccounts": "Totale dei conti",
     "legendAriaLabel": "Linee della previsione",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "Impossibile caricare le rate dei prestiti per {names}.",
     "loanProjectionsRetry": "Riprova",
-    "unavailableCrossCurrencyCredits": "Questa previsione non può ancora essere mostrata: una parte di un pagamento va a un conto in un'altra valuta, e l'importo che arriva viene stabilito quando il pagamento viene registrato, quindi non può essere proiettato in anticipo. Interessati: {names}."
+    "unavailableCrossCurrencyCredits": "Questa previsione non può ancora essere mostrata: un pagamento va a un conto in un'altra valuta, e l'importo che arriva viene stabilito quando il pagamento viene registrato, quindi non può essere proiettato in anticipo. Interessati: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} altre"
   },
+  "loadError": {
+    "title": "Caricamento di fatture e versamenti non riuscito",
+    "description": "Le tue pianificazioni non sono cambiate. Verifica la connessione, poi riprova.",
+    "retry": "Riprova"
+  },
   "toasts": {
-    "overridesDeleted": "Sostituzioni eliminate",
     "notFound": "Pagamento pianificato non trovato",
-    "loadFailed": "Caricamento delle transazioni pianificate non riuscito",
-    "overridesDeleteFailed": "Eliminazione delle sostituzioni non riuscita"
+    "loadFailed": "Caricamento delle transazioni pianificate non riuscito"
   },
   "toolbar": {
     "showing": "Visualizzazione di <b>{shown}</b> su <b>{total}</b> fatture e versamenti",
     "exportButton": "Esporta",
     "exportTitle": "Esporta fatture e versamenti in CSV",
     "exported": "{count, plural, one {Esportata # pianificazione} other {Esportate # pianificazioni}}"
+  },
+  "due": {
+    "title": "Scadute e in scadenza",
+    "post": "Registra",
+    "postNamed": "Registra {name}",
+    "auto": "Registrazione automatica",
+    "showMore": "Mostra altre {count}",
+    "showFewer": "Mostra meno"
   },
   "outlook": {
     "title": "I prossimi quattordici giorni",

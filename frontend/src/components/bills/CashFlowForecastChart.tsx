@@ -8,6 +8,7 @@ import { Account } from '@/types/account';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { ForecastPeriod, FutureTransaction, FORECAST_PERIOD_LABELS } from '@/lib/forecast';
 import { useCashFlowForecast, FORECAST_PERIODS, asForecastPeriod } from './useCashFlowForecast';
+import { BelowZeroNotes } from './BelowZeroNotes';
 import { CashFlowForecastPlot } from './CashFlowForecastPlot';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { ChartCollapseButton, CollapsedChartStrip } from '@/components/transactions/ChartCollapseControls';
@@ -34,8 +35,8 @@ function getStoredPeriod(): ForecastPeriod {
 }
 
 /**
- * The stored selection. An empty array means "all accounts", so a user who
- * never picked one -- and one upgrading from the single-account selector with
+ * The stored selection. An empty array means every spendable account, so a user
+ * who never picked one -- and one upgrading from the single-account selector with
  * 'all' stored -- lands on the same view they had.
  */
 function getStoredAccountIds(): string[] {
@@ -96,8 +97,27 @@ export function CashFlowForecastChart({
   });
   const { accountOptions, orderedAccountIds, totalForecastedTransactions } = forecast;
 
+  const showAccount = useCallback((accountId: string) => setSelectedAccountIds([accountId]), []);
+
+  // Folding the chart away does not fold the warning: it is the one part that
+  // asks for something to be done. Opening an account's forecast unfolds it.
   if (collapsed) {
-    return <CollapsedChartStrip onExpand={expand} />;
+    return (
+      <>
+        {!isLoading && (
+          <BelowZeroNotes
+            forecast={forecast.belowZero}
+            shownAccountIds={[]}
+            onShowAccount={(accountId) => {
+              showAccount(accountId);
+              expand();
+            }}
+            className="mb-3"
+          />
+        )}
+        <CollapsedChartStrip onExpand={expand} />
+      </>
+    );
   }
 
   if (isLoading) {
@@ -129,6 +149,7 @@ export function CashFlowForecastChart({
           forecast={forecast}
           accounts={accounts}
           scheduledTransactions={scheduledTransactions}
+          onShowAccount={showAccount}
         />
       </div>
     );
@@ -164,11 +185,11 @@ export function CashFlowForecastChart({
                 </button>
               ))}
             </div>
-            {/* Account selector: no selection means every account, as one line */}
-            <div className="w-48">
+            {/* Account selector: no selection means every spendable account, as one line */}
+            <div className="w-56">
               <MultiSelect
                 ariaLabel={t('forecast.accountsAriaLabel')}
-                placeholder={t('forecast.allAccounts')}
+                placeholder={t('forecast.spendableAccounts')}
                 options={accountOptions}
                 value={orderedAccountIds}
                 onChange={setSelectedAccountIds}
@@ -183,6 +204,7 @@ export function CashFlowForecastChart({
         forecast={forecast}
         accounts={accounts}
         scheduledTransactions={scheduledTransactions}
+        onShowAccount={showAccount}
       />
     </div>
   );

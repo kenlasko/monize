@@ -45,12 +45,11 @@ export type ScheduledPostingMoney =
     };
 
 /**
- * A one-time schedule the posting deleted, as its rows stood (`to_jsonb` of
- * each, every column), with what its delete took with it: by `ON DELETE
- * CASCADE` its split lines, their tags, its overrides and its payroll
- * deduction rules with their periods, and by `ON DELETE SET NULL` the loan
- * accounts naming it as their payment schedule. The occurrence claim is not
- * kept: the undo releases it.
+ * A schedule that was deleted (a one-time one by its posting, any by a person),
+ * as its rows stood (`to_jsonb` of each, every column), with what its delete
+ * took with it: by `ON DELETE CASCADE` its split lines, their tags, its
+ * overrides and its payroll deduction rules with their periods, and by
+ * `ON DELETE SET NULL` the loan accounts naming it as their payment schedule.
  */
 export interface RemovedScheduleSnapshot {
   readonly schedule: Record<string, unknown>;
@@ -65,6 +64,14 @@ export interface RemovedScheduleSnapshot {
    * 2.4). Absent from a snapshot taken before they existed.
    */
   readonly investmentCharges?: readonly Record<string, unknown>[];
+  /**
+   * The occurrences already paid (`scheduled_transaction_postings`), kept only
+   * for a person's delete (`snapshotDeletedSchedule`): their payments stand, so
+   * without them an occurrence a rule settled ahead of the cursor would be
+   * offered, or auto-posted, again. A posting's snapshot has none: its undo
+   * releases the one claim a one-time bill has.
+   */
+  readonly claims?: readonly Record<string, unknown>[];
 }
 
 /** `afterData` of a `scheduled_posting` entry. */
@@ -152,14 +159,15 @@ export function cursorChangeOf(
 }
 
 /**
- * Every row of a one-time schedule that its deletion takes with it and that a
- * restore needs, read inside the posting's transaction before the delete.
+ * Every row of a schedule that its deletion takes with it and that a restore
+ * needs, read inside the deleting transaction, under the schedule's row lock,
+ * before the delete and before anything is unlinked from it.
  */
 export async function snapshotRemovedSchedule(
   m: EntityManager,
   scheduleId: string,
 ): Promise<RemovedScheduleSnapshot> {
-  // One statement: it runs under the schedule row lock the posting holds.
+  // One statement: it runs under the schedule row lock the caller holds.
   const [row] = returnedRows<RemovedScheduleSnapshot>(
     await m.query(
       `SELECT to_jsonb(s) AS schedule,
@@ -203,7 +211,38 @@ export async function snapshotRemovedSchedule(
 }
 
 /**
- * Put back a one-time schedule `snapshotRemovedSchedule` read, in the undo's
+ * The newest claims a deleted schedule's snapshot keeps. Bounded because an
+ * entry over `MAX_JSONB_SIZE_BYTES` is not recorded, which would lose the undo
+ * altogether; newest first, so one ahead of the cursor is always among them.
+ */
+const MAX_SNAPSHOT_CLAIMS = 500;
+
+/**
+ * `snapshotRemovedSchedule` for a person's delete: the same rows and the
+ * occurrences already paid. The caller's `FOR UPDATE` on the schedule holds a
+ * concurrent claim out (its foreign key needs `FOR KEY SHARE`), so the two
+ * statements read one state.
+ */
+export async function snapshotDeletedSchedule(
+  m: EntityManager,
+  scheduleId: string,
+): Promise<RemovedScheduleSnapshot> {
+  const removed = await snapshotRemovedSchedule(m, scheduleId);
+  const claims = returnedRows<{ claim: Record<string, unknown> }>(
+    await m.query(
+      `SELECT to_jsonb(stp) AS claim
+         FROM scheduled_transaction_postings stp
+        WHERE stp.scheduled_transaction_id = $1
+        ORDER BY stp.original_due_date DESC
+        LIMIT ${MAX_SNAPSHOT_CLAIMS}`,
+      [scheduleId],
+    ),
+  );
+  return { ...removed, claims: claims.map((row) => row.claim) };
+}
+
+/**
+ * Put back a schedule `snapshotRemovedSchedule` read, in the undo's
  * transaction. Every row is rebuilt by the database (`jsonb_populate_record`)
  * over the columns the table still has (`insertHead`), so no column is lost
  * on the way and one added since takes its default. The schedule is
@@ -214,10 +253,11 @@ export async function snapshotRemovedSchedule(
  * A row it names that has been deleted since is treated as the delete would
  * have treated a live schedule: a category, or the schedule's own transfer
  * account, is cleared (`ON DELETE SET NULL`), as is a payee (the schedule
- * keeps `payee_name`), and a payroll rule whose category is gone is not
- * restored (`ON DELETE CASCADE`). Anything else gone (the account, a split
- * line's transfer account, a security, a currency) refuses the undo with
- * `SCHEDULED_POSTING_UNDO_REFERENCE_GONE` and the transaction rolls back.
+ * keeps `payee_name`), and a payroll rule whose category is gone, or a claim
+ * whose payment is, is not restored (`ON DELETE CASCADE`). Anything else gone (the account, a split
+ * line's transfer account, a security, a currency) refuses the undo with the
+ * caller's own refusal (`referenceGone`, which names what was undone and what
+ * to do instead) and the transaction rolls back.
  *
  * Returns false, writing nothing, when a schedule with the id already exists.
  */
@@ -225,6 +265,7 @@ export async function restoreRemovedSchedule(
   m: EntityManager,
   userId: string,
   snapshot: RemovedScheduleSnapshot,
+  referenceGone: () => ConflictException = postingReferenceGone,
 ): Promise<boolean> {
   try {
     return await restoreRows(m, userId, snapshot);
@@ -235,14 +276,18 @@ export async function restoreRemovedSchedule(
     ) {
       throw error;
     }
-    throw new ConflictException({
-      message: tr(
-        "errors.actionHistory.scheduledPostingUndoReferenceGone",
-        "Something this scheduled transaction used (an account, a security or a currency) has been deleted since, so the posting cannot be undone. Delete the posted transaction instead",
-      ),
-      errorCode: "SCHEDULED_POSTING_UNDO_REFERENCE_GONE",
-    });
+    throw referenceGone();
   }
+}
+
+function postingReferenceGone(): ConflictException {
+  return new ConflictException({
+    message: tr(
+      "errors.actionHistory.scheduledPostingUndoReferenceGone",
+      "Something this scheduled transaction used (an account, a security or a currency) has been deleted since, so the posting cannot be undone. Delete the posted transaction instead",
+    ),
+    errorCode: "SCHEDULED_POSTING_UNDO_REFERENCE_GONE",
+  });
 }
 
 /** The tables a restore writes, whose current columns `insertHead` reads. */
@@ -254,6 +299,7 @@ const RESTORED_TABLES = [
   "payroll_deduction_rules",
   "payroll_deduction_rule_periods",
   "scheduled_investment_charges",
+  "scheduled_transaction_postings",
 ] as const;
 type RestoredTable = (typeof RESTORED_TABLES)[number];
 
@@ -435,6 +481,24 @@ async function restoreRows(
                            AND sp.scheduled_transaction_id = $2))
      ON CONFLICT (id) DO NOTHING`,
     [scheduleId, userId],
+  );
+  await insert(
+    "scheduled_transaction_postings",
+    snapshot.claims,
+    `FROM jsonb_array_elements($1::jsonb) e,
+       LATERAL jsonb_populate_record(
+         NULL::scheduled_transaction_postings,
+         e.value || jsonb_build_object(
+           'rule_id', (SELECT tr.id FROM transaction_rules tr
+                        WHERE tr.id = (e.value ->> 'rule_id')::uuid)
+         )
+       ) r
+      WHERE r.scheduled_transaction_id = $2
+        AND (r.transaction_id IS NULL
+             OR EXISTS (SELECT 1 FROM transactions t
+                         WHERE t.id = r.transaction_id))
+     ON CONFLICT DO NOTHING`,
+    [scheduleId],
   );
   if (snapshot.linkedAccountIds && snapshot.linkedAccountIds.length > 0) {
     // Only a link nothing has taken since.

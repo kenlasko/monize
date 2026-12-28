@@ -3,6 +3,7 @@ import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
 import { LOAN_LIKE_ACCOUNT_TYPES } from '@/lib/minor-unit-booking';
+import { isSpendableAccount } from './spendable-accounts';
 import { loanLineCredit, serverPricesAsLoanBill, type LoanProjections } from '@/lib/forecast-loan-credit';
 import { advanceSchedule, isOneTime } from '@/lib/frequency';
 import {
@@ -1123,7 +1124,17 @@ function hasUnknownForecastRate(transaction: ScheduledTransaction): boolean {
 }
 
 /**
- * The active scheduled transactions that move `accountId`, each flagged with
+ * Whether a schedule can post at all: active, and paid from an open account. A
+ * closed account posts nothing, so neither does a transfer out of it arrive. A
+ * page that loads open accounts only knows a closed one by the account its
+ * schedule was sent with.
+ */
+export function canPost(t: ScheduledTransaction, accountsById: ReadonlyMap<string, Account>): boolean {
+  return t.isActive && !(accountsById.get(t.accountId) ?? t.account)?.isClosed;
+}
+
+/**
+ * The scheduled transactions that can post and move `accountId`, each flagged with
  * whether this account is the *destination* of a transfer -- the stored amount
  * is the source's (negative), so the destination receives its negation.
  *
@@ -1134,11 +1145,12 @@ function hasUnknownForecastRate(transaction: ScheduledTransaction): boolean {
 function scheduledFlowsForAccount(
   transactions: ScheduledTransaction[],
   accountId: string,
+  accountsById: ReadonlyMap<string, Account>,
 ): Array<{ transaction: ScheduledTransaction; isInbound: boolean; lineInbound: boolean }> {
   return transactions
     .filter(
       t =>
-        t.isActive &&
+        canPost(t, accountsById) &&
         (t.accountId === accountId ||
           (isTransfer(t) && t.transferAccountId === accountId) ||
           hasLineInto(t, accountId)),
@@ -1154,8 +1166,47 @@ function scheduledFlowsForAccount(
     }));
 }
 
+interface ForecastFlow {
+  transaction: ScheduledTransaction;
+  isInbound: boolean;
+  /** Its only tie to the forecast is a split's transfer line into `intoAccountId`. */
+  lineInbound: boolean;
+  /** The account money arrives in, for an inbound transfer or line. */
+  intoAccountId: string;
+}
+
 /**
- * Build forecast data points for the cash flow chart.
+ * The scheduled transactions that can post and move the SUM of `targetIds`. A
+ * transfer between two of them is internal and moves nothing; one that crosses
+ * the edge moves the whole amount, out (a card or mortgage payment, a
+ * contribution) or in.
+ */
+function scheduledFlowsForTotal(
+  transactions: ScheduledTransaction[],
+  targetIds: ReadonlySet<string>,
+  accountsById: ReadonlyMap<string, Account>,
+): ForecastFlow[] {
+  return transactions
+    .filter(t => canPost(t, accountsById))
+    .flatMap((transaction): ForecastFlow[] => {
+      const leaves = targetIds.has(transaction.accountId);
+      const into = transaction.transferAccountId ?? '';
+      const outflow = { transaction, isInbound: false, lineInbound: false, intoAccountId: '' };
+      if (isTransfer(transaction)) {
+        if (leaves === targetIds.has(into)) return [];
+        return [leaves ? outflow : { ...outflow, isInbound: true, intoAccountId: into }];
+      }
+      if (leaves) return [outflow];
+      return [...targetIds]
+        .filter(id => hasLineInto(transaction, id))
+        .map(id => ({ ...outflow, lineInbound: true, intoAccountId: id }));
+    });
+}
+
+/**
+ * Build forecast data points for the cash flow chart, for one account or, for
+ * `'all'`, for the total of every spendable account (`isSpendableAccount`): the
+ * money bills are paid from, never netted against a house or a mortgage.
  *
  * futureTransactions: already-posted transactions with a date after today.
  * These are NOT included in account.currentBalance (the backend excludes
@@ -1203,7 +1254,7 @@ export function buildForecast(
 
   // Filter accounts
   const targetAccounts = accountId === 'all'
-    ? accounts.filter(a => !a.isClosed)
+    ? accounts.filter(isSpendableAccount)
     : accounts.filter(a => a.id === accountId);
 
   if (targetAccounts.length === 0) {
@@ -1257,19 +1308,11 @@ export function buildForecast(
     return sum + toUnits(converted, unitDecimals);
   }, BigInt(0));
 
-  // Filter scheduled transactions by account
-  // For a specific account, include transfers where this account is the destination
-  // (transferAccountId) since those represent money coming IN to this account.
-  // Inbound transfers (this account is the destination) carry the source's
-  // negative amount, so they are negated below.
-  const relevantFlows = accountId === 'all'
-    ? // Only target (non-closed) accounts: a schedule on a closed account is not
-      // part of this forecast, and its currency is not in the map, so including
-      // it would add an unconverted foreign amount to the running balance.
-      transactions
-        .filter(t => t.isActive && !isTransfer(t) && targetAccountIds.has(t.accountId))
-        .map(transaction => ({ transaction, isInbound: false, lineInbound: false }))
-    : scheduledFlowsForAccount(transactions, accountId);
+  // An inbound transfer (the money arrives in a target account) carries the
+  // source's negative amount, so it is negated below.
+  const relevantFlows: ForecastFlow[] = accountId === 'all'
+    ? scheduledFlowsForTotal(transactions, targetAccountIds, accountsById)
+    : scheduledFlowsForAccount(transactions, accountId, accountsById).map(flow => ({ ...flow, intoAccountId: accountId }));
 
   // Every active schedule, not only the relevant ones: a paycheque on another
   // account draws down the same deduction room.
@@ -1289,23 +1332,23 @@ export function buildForecast(
     transactionsByDate.set(ft.date, existing);
   }
 
-  for (const { transaction: tx, isInbound, lineInbound } of relevantFlows) {
+  for (const { transaction: tx, isInbound, lineInbound, intoAccountId } of relevantFlows) {
     // An unposted occurrence due before today lands on today: the bill is
     // still owed (discussion #1784).
     const occurrences = occurrencesById.get(tx.id) ?? [];
-    const txAccountId = isInbound ? (tx.transferAccountId ?? tx.accountId) : tx.accountId;
+    const txAccountId = isInbound ? intoAccountId : tx.accountId;
     for (const occ of occurrences) {
       // Split transfer lines: the target gets the negated line amount; in the
-      // all-accounts view the lines are internal and cancel, so only the rest counts.
+      // total, a line into another counted account is internal and cancels.
       const lines = occ.transferLines ?? [];
       // Lines and the amount they come out of are in the SOURCE's currency:
       // net them at its precision, then convert.
       const sourceDecimals = moneyDecimalsForCurrency(tx.currencyCode ?? accountCurrencyMap.get(tx.accountId));
-      const lineSum = (to?: string) =>
-        sumMoney(lines.filter(l => to === undefined || l.accountId === to).map(l => l.amount), sourceDecimals);
+      const lineSum = (counted: (id: string) => boolean) =>
+        sumMoney(lines.filter(l => counted(l.accountId)).map(l => l.amount), sourceDecimals);
       // An occurrence whose lines do not reach this account (an override
       // restated them) touches it not at all, so it must not withhold its series.
-      if (lineInbound && !lines.some(l => l.accountId === accountId)) continue;
+      if (lineInbound && !lines.some(l => l.accountId === intoAccountId)) continue;
       const existing = transactionsByDate.get(occ.date) || [];
       // An investment occurrence with an unresolved current FX rate makes the
       // running balance unknown from here on (issue #1167): record the missing
@@ -1329,7 +1372,11 @@ export function buildForecast(
       // A line is in the SOURCE's currency and arrives in the target's at a
       // rate fixed when it posts, which is not known here (the backend reports
       // the same case as `crossCurrencyTransfer`): withhold, never relabel it.
-      const targetAccount = accountsById.get(accountId as string);
+      const targetAccount = accountsById.get(intoAccountId);
+      // So is a whole transfer's (the backend's `crossCurrencyTransfer` too).
+      if (isInbound && targetAccount && tx.currencyCode && tx.currencyCode !== targetAccount.currencyCode) {
+        crossCurrencyCredits.add(tx.id);
+      }
       const unpriced = lineInbound && targetAccount ? unpricedLineCredit(tx, targetAccount, occ) : null;
       // A line stating what this account receives needs no rate: the figure
       // is already in the account's currency (INV-SCHEDSPLITFX-003).
@@ -1346,9 +1393,9 @@ export function buildForecast(
       if (loan?.kind === 'settled') continue;
       if (loan?.kind === 'unknown') unknownLoanCredits.add(tx.id);
       const signed = lineInbound
-        ? (loan?.kind === 'priced' ? loan.credit : (stated ?? -lineSum(accountId as string)))
+        ? (loan?.kind === 'priced' ? loan.credit : (stated ?? -lineSum(id => id === intoAccountId)))
         : accountId === 'all' && lines.length > 0
-          ? sumMoney([occ.amount, -lineSum()], sourceDecimals)
+          ? sumMoney([occ.amount, -lineSum(id => targetAccountIds.has(id))], sourceDecimals)
           : isInbound
             ? -occ.amount
             : occ.amount;
@@ -1356,7 +1403,7 @@ export function buildForecast(
         name: tx.name,
         amount: sourceUnknown
           ? 0
-          : conv(signed, lineInbound ? (accountId as string) : txAccountId),
+          : conv(signed, lineInbound ? intoAccountId : txAccountId),
         scheduledTransactionId: tx.id,
         ...(occ.overdueOriginalDate !== undefined && {
           overdueOriginalDate: occ.overdueOriginalDate,
@@ -1522,7 +1569,7 @@ export function buildMultiAccountForecast(
       });
     }
 
-    for (const { transaction, isInbound, lineInbound } of scheduledFlowsForAccount(normalized, account.id)) {
+    for (const { transaction, isInbound, lineInbound } of scheduledFlowsForAccount(normalized, account.id, accountsById)) {
       for (const occ of occurrencesById.get(transaction.id) ?? []) {
         const lineTotal = lineInbound
           ? sumMoney(
@@ -1533,6 +1580,9 @@ export function buildMultiAccountForecast(
         // Lines that do not reach this account (an override restated them) leave it alone.
         if (lineInbound && !(occ.transferLines ?? []).some(l => l.accountId === account.id)) continue;
         const unpriced = lineInbound ? unpricedLineCredit(transaction, account, occ) : null;
+        if (isInbound && transaction.currencyCode && transaction.currencyCode !== account.currencyCode) {
+          crossCurrencyCredits.add(transaction.id);
+        }
         const stated =
           unpriced === 'crossCurrency'
             ? statedLineCredit(transaction, account, occ.transferLines ?? [])
@@ -1704,7 +1754,7 @@ export function getProjectedBalanceAtDate(
 
   // Include scheduled transactions for this account + inbound transfers
   const relevant = scheduledTransactions.filter(t => {
-    if (!t.isActive) return false;
+    if (!canPost(t, accountsById)) return false;
     if (excludeScheduledId && t.id === excludeScheduledId) return false;
     if (t.accountId === account.id) return true;
     // Inbound transfer: this account is the destination
@@ -1729,6 +1779,9 @@ export function getProjectedBalanceAtDate(
     const isInbound = inboundTransferIds.has(tx.id);
     const lineInbound = tx.accountId !== account.id && !isInbound;
     for (const occ of occurrences) {
+      // What a transfer from another currency brings is fixed when it posts:
+      // unknown, as in `buildForecast`, never the source's figure relabelled.
+      if (isInbound && tx.currencyCode && tx.currencyCode !== account.currencyCode) return null;
       if (lineInbound) {
         const lines = (occ.transferLines ?? []).filter(l => l.accountId === account.id);
         if (lines.length === 0) continue;
@@ -1774,12 +1827,9 @@ export function countOverdueOccurrences(transactions: ForecastTransaction[]): nu
   return keys.size;
 }
 
-/** The net of the overdue occurrences a forecast point carries, in `10^-decimals` units. */
-function overdueNetUnits(transactions: ForecastTransaction[], decimals: number): bigint {
-  return transactions.reduce(
-    (sum, tx) => (tx.overdueOriginalDate !== undefined ? sum + toUnits(tx.amount, decimals) : sum),
-    BigInt(0),
-  );
+/** The net of what a forecast point applies that day, in `10^-decimals` units. */
+function netUnits(transactions: ForecastTransaction[], decimals: number): bigint {
+  return transactions.reduce((sum, tx) => sum + toUnits(tx.amount, decimals), BigInt(0));
 }
 
 /**
@@ -1797,18 +1847,19 @@ export function getForecastSummary(dataPoints: ForecastDataPoint[], currencyCode
   }
 
   const balances = dataPoints.map(d => d.balance);
-  // "Starting" is where the forecast starts from, before the overdue occurrences
-  // it applies on its first day (discussion #1784): those are a projection, and
-  // the figure has to match the balance the account shows.
+  // "Starting" is where the forecast starts from, before anything it applies on
+  // its first day: what is due today and what is overdue (discussion #1784) are
+  // a projection, and the figure has to match the balance the account shows.
   const decimals = moneyDecimalsForCurrency(currencyCode);
   const startingBalance = unitsToPlaces(
-    toUnits(balances[0], decimals) - overdueNetUnits(dataPoints[0].transactions, decimals),
+    toUnits(balances[0], decimals) - netUnits(dataPoints[0].transactions, decimals),
     decimals,
     currencyCode,
   );
   const endingBalance = balances[balances.length - 1];
-  const minBalance = Math.min(...balances);
-  const maxBalance = Math.max(...balances);
+  // The period opens on Starting, so nothing it holds is lower than its lowest.
+  const minBalance = Math.min(startingBalance, ...balances);
+  const maxBalance = Math.max(startingBalance, ...balances);
 
   return {
     startingBalance,

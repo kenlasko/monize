@@ -187,7 +187,7 @@ This helps you anticipate upcoming cash flow needs and ensure sufficient funds a
 
 ## Cash Flow Forecast
 
-The **Cash Flow Forecast** widget (opt-in) is the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, with its own period and accounts. Choose **7D**, **30D**, **90D**, **6M**, or **1Y** in the header, and pick the accounts to forecast in the gear settings. No selection draws all your accounts as one line.
+The **Cash Flow Forecast** widget (opt-in) is the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, with its own period and accounts. Choose **7D**, **30D**, **90D**, **6M**, or **1Y** in the header, and pick the accounts to forecast in the gear settings. With none picked, one line shows the total of your chequing, savings and cash accounts. A note above the chart names any of them that goes below zero, and when.
 
 ![The Cash Flow Forecast widget](images/dashboard-cash-flow-forecast.png)
 

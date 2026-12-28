@@ -29,13 +29,6 @@
     "titleNew": "Giao dịch theo lịch mới",
     "titleEdit": "Chỉnh sửa giao dịch theo lịch"
   },
-  "overrideConfirm": {
-    "title": "Đã tìm thấy ghi đè hiện có",
-    "message": "Giao dịch theo lịch này có {count, plural, one {# lần xuất hiện riêng lẻ} other {# lần xuất hiện riêng lẻ}} với các sửa đổi tùy chỉnh.",
-    "question": "Bạn muốn làm gì với những sửa đổi này khi cập nhật mẫu cơ sở?",
-    "keepButton": "Giữ các sửa đổi",
-    "deleteButton": "Xóa tất cả sửa đổi"
-  },
   "forecast": {
     "title": "Dự báo dòng tiền",
     "scheduledCount": "{count, plural, one {# giao dịch theo lịch} other {# giao dịch theo lịch}} trong dự báo",
@@ -50,7 +43,18 @@
     "summaryEnding": "Kết thúc",
     "summaryLowest": "Thấp nhất",
     "summaryMinBalance": "Số dư tối thiểu",
-    "allAccounts": "Tất cả tài khoản",
+    "spendableAccounts": "Số tiền khả dụng",
+    "spendableNote": "Tổng các tài khoản thanh toán, tiết kiệm và tiền mặt của bạn",
+    "noSpendableAccounts": "Bạn không có tài khoản thanh toán, tiết kiệm hoặc tiền mặt nào đang mở. Hãy chọn các tài khoản cần dự báo.",
+    "belowZero": {
+      "label": "Tài khoản xuống dưới 0",
+      "show": "Hiển thị dự báo của {account}",
+      "on": "<account></account> xuống dưới 0 vào {date}, còn {amount}.",
+      "onAndLowest": "<account></account> xuống dưới 0 vào {date} và giảm còn {amount} vào {lowestDate}.",
+      "now": "<account></account> đang dưới 0, ở mức {amount}.",
+      "nowAndLowest": "<account></account> đang dưới 0 và giảm còn {amount} vào {lowestDate}.",
+      "unchecked": "<account></account> không kiểm tra được: có một khoản thanh toán chưa biết số tiền. Hãy mở dự báo của tài khoản này để xem đó là khoản nào."
+    },
     "accountsAriaLabel": "Tài khoản cần dự báo",
     "totalOfAccounts": "Tổng các tài khoản",
     "legendAriaLabel": "Các đường dự báo",
@@ -64,7 +68,7 @@
     "unknownLoanPrincipalItem": "{name}: {reason}",
     "loanProjectionsFailed": "Không thể tải các khoản trả nợ vay cho {names}.",
     "loanProjectionsRetry": "Thử lại",
-    "unavailableCrossCurrencyCredits": "Chưa thể hiển thị dự báo này: một phần khoản thanh toán đi vào tài khoản bằng loại tiền khác, và số tiền nhận được được xác định khi khoản thanh toán được ghi nhận, nên không thể dự báo trước. Bị ảnh hưởng: {names}."
+    "unavailableCrossCurrencyCredits": "Chưa thể hiển thị dự báo này: một khoản thanh toán đi vào tài khoản bằng loại tiền khác, và số tiền nhận được được xác định khi khoản thanh toán được ghi nhận, nên không thể dự báo trước. Bị ảnh hưởng: {names}."
   },
   "calendar": {
     "days": {
@@ -78,17 +82,28 @@
     },
     "more": "+{count} thêm"
   },
+  "loadError": {
+    "title": "Không thể tải hóa đơn và tiền gửi",
+    "description": "Các lịch của bạn không thay đổi. Hãy kiểm tra kết nối rồi thử lại.",
+    "retry": "Thử lại"
+  },
   "toasts": {
-    "overridesDeleted": "Đã xóa các ghi đè",
     "notFound": "Không tìm thấy thanh toán theo lịch",
-    "loadFailed": "Không thể tải giao dịch theo lịch",
-    "overridesDeleteFailed": "Không thể xóa các ghi đè"
+    "loadFailed": "Không thể tải giao dịch theo lịch"
   },
   "toolbar": {
     "showing": "Đang hiển thị <b>{shown}</b> trên <b>{total}</b> hóa đơn và tiền gửi",
     "exportButton": "Xuất",
     "exportTitle": "Xuất hóa đơn và tiền gửi sang CSV",
     "exported": "{count, plural, one {Đã xuất # lịch} other {Đã xuất # lịch}}"
+  },
+  "due": {
+    "title": "Quá hạn và sắp đến hạn",
+    "post": "Đăng",
+    "postNamed": "Đăng {name}",
+    "auto": "Tự động đăng",
+    "showMore": "Hiển thị thêm {count}",
+    "showFewer": "Thu gọn"
   },
   "outlook": {
     "title": "Mười bốn ngày tới",

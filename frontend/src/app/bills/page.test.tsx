@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@/test/render';
+import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
 import BillsPage from './page';
 import { useDensityStore } from '@/store/densityStore';
 import { useViewModeStore } from '@/store/viewModeStore';
@@ -103,17 +103,13 @@ const mockGetAll = vi.fn();
 const mockGetAllCategories = vi.fn();
 const mockCreateCategory = vi.fn();
 const mockGetAllAccounts = vi.fn();
-const mockHasOverrides = vi.fn();
 const mockGetOverrides = vi.fn();
-const mockDeleteAllOverrides = vi.fn();
 const mockGetOverrideByDate = vi.fn();
 
 vi.mock('@/lib/scheduled-transactions', () => ({
   scheduledTransactionsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
-    hasOverrides: (...args: any[]) => mockHasOverrides(...args),
     getOverrides: (...args: any[]) => mockGetOverrides(...args),
-    deleteAllOverrides: (...args: any[]) => mockDeleteAllOverrides(...args),
     getOverrideByDate: (...args: any[]) => mockGetOverrideByDate(...args),
   },
 }));
@@ -280,6 +276,15 @@ vi.mock('@/components/bills/CashFlowForecastChart', () => ({
   CashFlowForecastChart: () => <div data-testid="cash-flow-chart">CashFlowForecastChart</div>,
 }));
 
+// The due list names bills the list names too; what it draws is DueBills.test.tsx.
+vi.mock('@/components/scheduled-transactions/DueBills', () => ({
+  DueBills: ({ scheduledTransactions, today, onPost }: any) => (
+    <div data-testid="due-bills" data-today={today} data-ids={scheduledTransactions.map((t: any) => t.id).join(' ')}>
+      <button data-testid="due-bills-post" onClick={() => onPost(scheduledTransactions[0])}>Post due</button>
+    </div>
+  ),
+}));
+
 vi.mock('@/components/scheduled-transactions/ScheduledTransactionForm', () => ({
   ScheduledTransactionForm: () => <div data-testid="scheduled-transaction-form">Form</div>,
 }));
@@ -375,9 +380,7 @@ describe('BillsPage', () => {
     mockCreateCategory.mockReset();
     mockGetAllAccounts.mockResolvedValue([]);
     mockGetAllTransactions.mockResolvedValue({ data: [], total: 0 });
-    mockHasOverrides.mockResolvedValue({ hasOverrides: false, count: 0 });
     mockGetOverrides.mockResolvedValue([]);
-    mockDeleteAllOverrides.mockResolvedValue(undefined);
     mockGetOverrideByDate.mockResolvedValue(null);
   });
 
@@ -941,13 +944,38 @@ describe('BillsPage', () => {
   });
 
   describe('Error Handling', () => {
-    it('shows error toast when data loading fails', async () => {
+    it('says the load failed, with no zeros and no empty list, until Try Again works', async () => {
       const toast = await import('react-hot-toast');
-      mockGetAll.mockRejectedValue(new Error('Network error'));
+      mockGetAll.mockRejectedValueOnce(new Error('Network error'));
       render(<BillsPage />);
-      await waitFor(() => {
-        expect(toast.default.error).toHaveBeenCalledWith('Failed to load scheduled transactions');
+      const alert = await screen.findByRole('alert');
+      expect(within(alert).getByText('Failed to load bills and deposits')).toBeInTheDocument();
+      expect(screen.queryByTestId('summary-Active Bills')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('scheduled-transaction-list')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('due-bills')).not.toBeInTheDocument();
+      // The panel says it; a toast beside it would say it twice.
+      expect(toast.default.error).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.click(within(alert).getByRole('button', { name: 'Try Again' }));
       });
+      expect(await screen.findByText('Rent')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('keeps the rows and says so in a toast when a refresh fails', async () => {
+      const toast = await import('react-hot-toast');
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByText('Rent')).toBeInTheDocument());
+      mockGetAll.mockRejectedValueOnce(new Error('Network error'));
+      await act(async () => {
+        notifyAiAction();
+      });
+      await waitFor(() =>
+        expect(toast.default.error).toHaveBeenCalledWith('Failed to load scheduled transactions'),
+      );
+      expect(screen.getByText('Rent')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 
@@ -960,113 +988,18 @@ describe('BillsPage', () => {
       );
       expect(screen.getByTestId('scheduled-transaction-form')).toBeInTheDocument();
     });
-
-    it('names the overrides question dialog by its Modal title', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() =>
-        expect(screen.getByRole('dialog', { name: 'Existing Overrides Found' })).toBeInTheDocument(),
-      );
-    });
   });
 
-  describe('Override Confirmation', () => {
-    it('shows override confirmation when editing a transaction with overrides', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 3 });
+  describe('Editing a schedule with edited occurrences', () => {
+    // The form asks about them on save, so opening it changes and asks nothing.
+    it('opens the form straight away, with the whole row', async () => {
+      const rent = { id: 'st-1', name: 'Rent', amount: -1500, currencyCode: 'USD', frequency: 'MONTHLY', nextDueDate: '2026-02-15', isActive: true, isTransfer: false, futureOverrides: [{ id: 'ov-1', originalDate: '2026-03-15', overrideDate: '2026-03-15', amount: -1600 }] };
+      mockGetAll.mockResolvedValue([rent]);
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
       fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument();
-        expect(screen.getByText(/3 individual occurrences/)).toBeInTheDocument();
-      });
-    });
-
-    it('shows Keep and Delete buttons in override dialog', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      expect(screen.getByText('Keep Modifications')).toBeInTheDocument();
-      expect(screen.getByText('Delete All Modifications')).toBeInTheDocument();
-    });
-
-    it('closes override dialog on cancel', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      const cancelButtons = screen.getAllByText('Cancel');
-      fireEvent.click(cancelButtons[cancelButtons.length - 1]);
-      await waitFor(() => {
-        expect(screen.queryByText('Existing Overrides Found')).not.toBeInTheDocument();
-      });
-    });
-
-    it('keeps overrides and opens edit when Keep Modifications clicked', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Keep Modifications'));
-      await waitFor(() => {
-        expect(screen.queryByText('Existing Overrides Found')).not.toBeInTheDocument();
-      });
-      expect(mockOpenEdit).toHaveBeenCalled();
-    });
-
-    it('deletes overrides and opens edit when Delete All clicked', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      mockDeleteAllOverrides.mockResolvedValue(undefined);
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Delete All Modifications'));
-      await waitFor(() => {
-        expect(mockDeleteAllOverrides).toHaveBeenCalledWith('st-1');
-        expect(mockOpenEdit).toHaveBeenCalled();
-      });
-    });
-
-    it('proceeds to edit directly when no overrides exist', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: false, count: 0 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(mockOpenEdit).toHaveBeenCalled();
-      });
-      expect(screen.queryByText('Existing Overrides Found')).not.toBeInTheDocument();
-    });
-
-    it('proceeds to edit when override check fails', async () => {
-      mockHasOverrides.mockRejectedValue(new Error('Check failed'));
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(mockOpenEdit).toHaveBeenCalled();
-      });
-    });
-
-    it('shows delete all overrides error toast', async () => {
-      const toast = await import('react-hot-toast');
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
-      mockDeleteAllOverrides.mockRejectedValue(new Error('Failed'));
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => expect(screen.getByText('Existing Overrides Found')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Delete All Modifications'));
-      await waitFor(() => {
-        expect(toast.default.error).toHaveBeenCalledWith('Failed to delete overrides');
-      });
+      expect(mockOpenEdit).toHaveBeenCalledWith(rent);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
 
@@ -1165,6 +1098,21 @@ describe('BillsPage', () => {
   });
 
   describe('Post Transaction', () => {
+    it('opens on what is due, whatever the filters say, and posts from it', async () => {
+      render(<BillsPage />);
+      const due = await screen.findByTestId('due-bills');
+      for (const id of ['summary-Active Bills', 'cash-flow-chart', 'scheduled-transaction-list']) {
+        expect(due.compareDocumentPosition(screen.getByTestId(id)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+
+      fireEvent.click(screen.getByText(/Deposits \(/));
+      await waitFor(() => expect(screen.queryByText('Rent')).not.toBeInTheDocument());
+      expect(due).toHaveAttribute('data-ids', mockScheduledTransactions.map((st) => st.id).join(' '));
+
+      fireEvent.click(screen.getByTestId('due-bills-post'));
+      expect(await screen.findByTestId('post-dialog')).toBeInTheDocument();
+    });
+
     it('opens post dialog when post button is clicked', async () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
@@ -1706,7 +1654,6 @@ describe('BillsPage', () => {
 
   describe('Calendar View - Bill Interactions', () => {
     it('clicking a bill in calendar view triggers edit flow', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: false, count: 0 });
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
       fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
@@ -1803,28 +1750,6 @@ describe('BillsPage', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('date-picker')).toBeInTheDocument();
-      });
-    });
-  });
-
-  describe('Override Confirmation - Singular/Plural Labels', () => {
-    it('shows singular "occurrence" for count of 1', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 1 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(screen.getByText(/1 individual occurrence[^s]/)).toBeInTheDocument();
-      });
-    });
-
-    it('shows plural "occurrences" for count > 1', async () => {
-      mockHasOverrides.mockResolvedValue({ hasOverrides: true, count: 5 });
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-      fireEvent.click(screen.getByText('Rent'));
-      await waitFor(() => {
-        expect(screen.getByText(/5 individual occurrences/)).toBeInTheDocument();
       });
     });
   });
@@ -2187,6 +2112,20 @@ describe('BillsPage', () => {
       );
       render(<BillsPage />);
       await waitFor(() => expect(mockOpenCreate).toHaveBeenCalled());
+    });
+
+    it('waits for Try Again when the load fails, rather than calling the schedule missing', async () => {
+      const toast = await import('react-hot-toast');
+      mockGetOverrideByDate.mockResolvedValue(null);
+      mockGetAll.mockRejectedValueOnce(new Error('Network error'));
+      nav.searchParams = new URLSearchParams('reconcileEditId=st-3&reconcileAmount=500');
+      render(<BillsPage />);
+      const retry = await screen.findByRole('button', { name: 'Try Again' });
+      expect(toast.default.error).not.toHaveBeenCalled();
+      await act(async () => {
+        fireEvent.click(retry);
+      });
+      expect(await screen.findByTestId('override-editor')).toBeInTheDocument();
     });
 
     it('does nothing for an unknown reconcileEditId', async () => {

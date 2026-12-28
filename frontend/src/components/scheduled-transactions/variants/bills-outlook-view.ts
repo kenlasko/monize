@@ -24,7 +24,7 @@ export interface BillsOutlookNext {
 export interface BillsOutlookProps {
   /** The fourteen days from today with their occurrences. */
   strip: UpcomingStrip;
-  /** `null` when no active schedule has an occurrence ahead. */
+  /** `null` when nothing is ahead, or the due list above already shows it. */
   next: BillsOutlookNext | null;
   onPost: (transaction: ScheduledTransaction) => void;
 }
