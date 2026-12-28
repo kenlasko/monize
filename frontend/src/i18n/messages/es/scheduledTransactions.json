@@ -282,7 +282,8 @@
       "OPTION_GRANT": "Concesión",
       "OPTION_VEST": "Consolidación",
       "OPTION_EXERCISE": "Ejercicio (opción de empleado)",
-      "OPTION_EXPIRE": "Vencimiento (opción de empleado)"
+      "OPTION_EXPIRE": "Vencimiento (opción de empleado)",
+      "ADJUST_COST_BASIS": "Ajustar base de costo"
     },
     "submitCreate": "Crear",
     "submitUpdate": "Actualizar",

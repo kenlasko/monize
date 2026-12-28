@@ -104,7 +104,8 @@
       "OPTION_GRANT": "Atribuição",
       "OPTION_VEST": "Aquisição de direitos",
       "OPTION_EXERCISE": "Exercício (opção de funcionário)",
-      "OPTION_EXPIRE": "Caducidade (opção de funcionário)"
+      "OPTION_EXPIRE": "Caducidade (opção de funcionário)",
+      "ADJUST_COST_BASIS": "Ajustar custo de aquisição"
     },
     "descriptions": {
       "createdAccount": "Conta \"{name}\" criada",

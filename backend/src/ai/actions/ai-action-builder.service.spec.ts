@@ -773,6 +773,67 @@ describe("AiActionBuilderService", () => {
     expect(update.descriptor).toMatchObject({ accruedInterest: 470.5 });
   });
 
+  it("signs the resolved change in cost basis and shows the basis before and after (#3344)", () => {
+    const preview: CreateInvestmentTransactionPreview = {
+      accountId: "acc1",
+      accountName: "Brokerage",
+      accountCurrency: "CAD",
+      action: InvestmentAction.ADJUST_COST_BASIS,
+      transactionDate: "2026-03-31",
+      securityId: "s1",
+      symbol: "XEQT",
+      securityName: "All-equity ETF",
+      securityCurrency: "CAD",
+      fundingAccountId: null,
+      quantity: null,
+      price: null,
+      commission: 0,
+      accruedInterest: 0,
+      basisAdjustment: -500,
+      costBasisBefore: 10500,
+      costBasisAfter: 10000,
+      exchangeRate: 1,
+      totalAmount: 0,
+      cashAccountName: null,
+      cashCurrency: null,
+      cashAmount: null,
+      description: null,
+      bondInstrumentId: null,
+      bondSeriesCode: null,
+      charges: null,
+      incomeCategoryId: null,
+      grossAmount: null,
+      chargeLines: [],
+      incomeCategoryName: null,
+      redemptionSplit: null,
+    };
+    const shown = {
+      basisAdjustment: -500,
+      costBasisBefore: 10500,
+      costBasisAfter: 10000,
+    };
+    const single = builder.buildCreateInvestmentTransaction("u1", preview);
+    const update = builder.buildUpdateInvestmentTransaction("u1", {
+      ...preview,
+      transactionId: "it1",
+    });
+    const bulk = builder.buildCreateInvestmentTransactions(
+      "u1",
+      [preview],
+      [investmentPreviewRow(preview)],
+    );
+    for (const action of [single, update]) {
+      expect(action.descriptor).toMatchObject({ basisAdjustment: -500 });
+      // The basis is what the card shows, not something the commit takes.
+      expect(action.descriptor).not.toHaveProperty("costBasisBefore");
+      expect(action.preview).toMatchObject(shown);
+    }
+    expect(
+      (bulk.descriptor as { rows: Array<Record<string, unknown>> }).rows[0],
+    ).toMatchObject({ basisAdjustment: -500 });
+    expect(bulk.preview.rows?.[0]).toMatchObject(shown);
+  });
+
   it("builds a bulk create_investment_transactions action", () => {
     const ok: CreateInvestmentTransactionPreview = {
       accountId: "acc1",
@@ -1369,6 +1430,18 @@ describe("AiActionBuilderService", () => {
       investmentAction: InvestmentAction.BUY,
       totalAmount: 2001,
     });
+    expect(action.preview).not.toHaveProperty("basisAdjustment");
+    expect(
+      builder.buildDeleteInvestmentTransaction("u1", {
+        ...preview,
+        action: InvestmentAction.ADJUST_COST_BASIS,
+        quantity: null,
+        price: null,
+        commission: 0,
+        totalAmount: 0,
+        basisAdjustment: -500,
+      }).preview,
+    ).toMatchObject({ basisAdjustment: -500 });
   });
 
   it("builds a signed create_transfer action and preview", () => {

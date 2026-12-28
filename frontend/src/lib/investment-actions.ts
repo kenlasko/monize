@@ -138,6 +138,14 @@ export function isOptionEvent(action: InvestmentAction): boolean {
 }
 
 /**
+ * Whether `action` corrects a position's cost basis and moves nothing else
+ * (`docs/specs/adjust-cost-basis.md`). Mirrors the backend's `isBasisAdjustment`.
+ */
+export function isBasisAdjustment(action: InvestmentAction | string): boolean {
+  return action === 'ADJUST_COST_BASIS';
+}
+
+/**
  * Whether a row of `action` moves shares, its refinements included: the
  * trades, the reinvestments, the share adjustments, the transfer legs and a
  * split (whose quantity is its ratio). A cash distribution, an other expense

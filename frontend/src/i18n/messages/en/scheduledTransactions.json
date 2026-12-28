@@ -282,7 +282,8 @@
       "OPTION_GRANT": "Grant",
       "OPTION_VEST": "Vest",
       "OPTION_EXERCISE": "Exercise (Employee Option)",
-      "OPTION_EXPIRE": "Expire (Employee Option)"
+      "OPTION_EXPIRE": "Expire (Employee Option)",
+      "ADJUST_COST_BASIS": "Adjust Cost Basis"
     },
     "submitCreate": "Create",
     "submitUpdate": "Update",

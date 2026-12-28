@@ -4353,6 +4353,65 @@ describe("ToolExecutorService", () => {
     });
   });
 
+  it("hands a cost basis adjustment to the shared prep as stated and signs the change it resolved (#3344)", async () => {
+    const transactionId = "11111111-1111-4111-8111-111111111111";
+    const preview = {
+      ...createInvestmentPreview,
+      action: "ADJUST_COST_BASIS",
+      quantity: null,
+      price: null,
+      commission: 0,
+      totalAmount: 0,
+      basisAdjustment: -500,
+      costBasisBefore: 10500,
+      costBasisAfter: 10000,
+    };
+    investmentTransactions.prepareCreateInvestmentSingle.mockResolvedValueOnce(
+      preview,
+    );
+    const result = await service.execute(
+      userId,
+      "manage_investment_transactions",
+      {
+        operation: "create",
+        items: [
+          {
+            accountName: "Brokerage",
+            action: "ADJUST_COST_BASIS",
+            date: "2026-03-31",
+            security: "XEQT",
+            targetCostBasis: 10000,
+          },
+        ],
+      },
+    );
+    expect(
+      investmentTransactions.prepareCreateInvestmentSingle,
+    ).toHaveBeenCalledWith(
+      userId,
+      expect.objectContaining({ targetCostBasis: 10000 }),
+    );
+    expect(result.pendingAction?.descriptor).toMatchObject({
+      action: "ADJUST_COST_BASIS",
+      basisAdjustment: -500,
+    });
+    expect(result.pendingAction?.preview).toMatchObject({
+      costBasisBefore: 10500,
+      costBasisAfter: 10000,
+    });
+
+    await service.execute(userId, "manage_investment_transactions", {
+      operation: "update",
+      items: [{ transactionId, basisAdjustment: -400 }],
+    });
+    expect(
+      investmentTransactions.prepareUpdateInvestmentSingle,
+    ).toHaveBeenCalledWith(
+      userId,
+      expect.objectContaining({ transactionId, basisAdjustment: -400 }),
+    );
+  });
+
   describe("manage_investment_transactions: charge lines and the income category", () => {
     const TXID = "11111111-1111-4111-8111-111111111111";
     const tax = { kind: "TAX", amount: 1.5, categoryId: "cat-wht", memo: null };

@@ -282,7 +282,8 @@
       "OPTION_GRANT": "Toekenning",
       "OPTION_VEST": "Vesting",
       "OPTION_EXERCISE": "Uitoefening (werknemersoptie)",
-      "OPTION_EXPIRE": "Verval (werknemersoptie)"
+      "OPTION_EXPIRE": "Verval (werknemersoptie)",
+      "ADJUST_COST_BASIS": "Kostprijs aanpassen"
     },
     "submitCreate": "Aanmaken",
     "submitUpdate": "Bijwerken",

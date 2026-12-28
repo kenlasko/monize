@@ -5,8 +5,10 @@ import {
 import {
   acquisitionCost,
   applyActionToQuantity,
+  applyBasisAdjustment,
   applyReturnOfCapital,
   baseInvestmentAction,
+  basisAdjustmentAmount,
   exerciseBasisAdjustment,
   exerciseProceedsAdjustment,
   HOLDING_QUANTITY_EPSILON,
@@ -30,7 +32,8 @@ import { expirePosition, expiryRealizedGain } from "./option-expiry.util";
  * this, and what differs between them is an option, not a second fold.
  *
  * It folds share counts with `applyActionToQuantity`, acquisitions with
- * `acquisitionCost` and distributions with `applyReturnOfCapital`.
+ * `acquisitionCost`, distributions with `applyReturnOfCapital` and corrections
+ * of the basis with `applyBasisAdjustment`.
  */
 
 /** Why a replayed basis cannot be trusted against the live holding. */
@@ -42,7 +45,10 @@ export type ReplayedBasisGap =
   // An exercise's stock leg whose option basis is unknown
   // (`exerciseBasisAdjustment`), or an exercise that closed units the option
   // position did not hold (`docs/specs/stock-options.md` section 11).
-  | "exercise_basis_unknown";
+  | "exercise_basis_unknown"
+  // An ADJUST_COST_BASIS that takes off more than the position cost, or that
+  // states no amount (`docs/specs/adjust-cost-basis.md` section 5).
+  | "basis_adjustment_unusable";
 
 /**
  * Where a trade's money landed, in the two roles an account can play. Both maps
@@ -124,6 +130,8 @@ export interface PositionState {
 export interface ReplayStep {
   /** The position's quantity after the row. */
   quantity: number;
+  /** Why the position's basis is unknown after the row; null when it is known. */
+  basisGap: ReplayedBasisGap | null;
   /**
    * BUY, REINVEST, TRANSFER_IN and a priced ADD_SHARES: the cost that joined
    * the basis, in the position's currency, or null when the row could not state one.
@@ -342,7 +350,7 @@ export function replayPositionBasis(
       entries.set(key, entry);
     }
     const position = entry;
-    const step: ReplayStep = { quantity: 0 };
+    const step: ReplayStep = { quantity: 0, basisGap: null };
     steps.set(tx, step);
     const quantity = Number(tx.quantity) || 0;
 
@@ -734,6 +742,41 @@ export function replayPositionBasis(
         };
         break;
       }
+      case InvestmentAction.ADJUST_COST_BASIS: {
+        // Changes what the held units cost and nothing else: no gain, no flow
+        // (`docs/specs/adjust-cost-basis.md`). It is stated in the security's
+        // currency, so a basis kept in that currency takes it as it stands,
+        // whatever the account's cash is in. Into any other basis it is
+        // converted, and joins only where an acquisition's cost would.
+        const native = basisAdjustmentAmount({
+          basisAdjustment: tx.basisAdjustment,
+        });
+        const inBasisCurrency =
+          inOwnCurrency ||
+          (position.currencyCode !== null &&
+            position.currencyCode === tx.security?.currencyCode);
+        const settled = basisAdjustmentAmount(tx);
+        const from = settledIn(tx, position);
+        const convertible =
+          from !== undefined &&
+          (position.target !== null ||
+            position.currencyCode === null ||
+            position.currencyCode === from);
+        const amount = inBasisCurrency
+          ? native
+          : native === null || settled === null || !convertible
+            ? null
+            : convert(tx, position, from, settled, native);
+        const effect = applyBasisAdjustment(position, amount);
+        position.costBasis = effect.costBasis;
+        if (!effect.known) {
+          position.basisGap ??=
+            native !== null && amount === null
+              ? "mixed_basis_currency"
+              : "basis_adjustment_unusable";
+        }
+        break;
+      }
       case InvestmentAction.EXPIRATION:
         // An expired option closes at zero (`docs/specs/stock-options.md`
         // SO-2): a long realizes minus its basis, a written one its credit.
@@ -772,6 +815,7 @@ export function replayPositionBasis(
       position.creditPending = false;
     }
     step.quantity = position.quantity;
+    step.basisGap = position.basisGap;
   }
 
   // A short moved in whose paired leg never came: its credit is unknown.

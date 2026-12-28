@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Outorga",
       "OPTION_VEST": "Aquisição de direitos",
       "OPTION_EXERCISE": "Exercício (opção de funcionário)",
-      "OPTION_EXPIRE": "Expiração (opção de funcionário)"
+      "OPTION_EXPIRE": "Expiração (opção de funcionário)",
+      "ADJUST_COST_BASIS": "Ajustar custo de aquisição"
     },
+    "basisAdjustment": "Ajuste do custo de aquisição {amount}",
     "toasts": {
       "loadHistoryFailed": "Falha ao carregar histórico",
       "loadTransactionFailed": "Falha ao carregar transação"

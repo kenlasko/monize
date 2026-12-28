@@ -104,7 +104,8 @@
       "OPTION_GRANT": "[XX-Grant-XX]",
       "OPTION_VEST": "[XX-Vest-XX]",
       "OPTION_EXERCISE": "[XX-Exercise (Employee Option)-XX]",
-      "OPTION_EXPIRE": "[XX-Expire (Employee Option)-XX]"
+      "OPTION_EXPIRE": "[XX-Expire (Employee Option)-XX]",
+      "ADJUST_COST_BASIS": "[XX-Adjust Cost Basis-XX]"
     },
     "descriptions": {
       "createdAccount": "[XX-Created account \"{name}\"-XX]",

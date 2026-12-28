@@ -222,6 +222,26 @@ describe('the stock row of an option exercise or assignment', () => {
   });
 });
 
+describe('InvestmentChargePills: a cost basis adjustment', () => {
+  const adjustment = (basisAdjustment: number | null) =>
+    tx({
+      action: 'ADJUST_COST_BASIS', quantity: 0, price: null, totalAmount: 0, amountCurrencyCode: 'CAD', basisAdjustment,
+    });
+
+  it('says the signed change at every density', () => {
+    const { unmount } = render(<InvestmentChargePills tx={adjustment(-500)} formatCurrency={formatCurrency} />);
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment CAD -500.00');
+    unmount();
+    render(<InvestmentChargePills tx={adjustment(500)} formatCurrency={formatCurrency} reviewOnly />);
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment +CAD 500.00');
+  });
+
+  it('reads a missing change as unknown', () => {
+    render(<InvestmentChargePills tx={adjustment(null)} formatCurrency={formatCurrency} />);
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment unknown');
+  });
+});
+
 describe('InvestmentChargePills: the rows of an employee option exercise', () => {
   const exerciseRow = tx({
     id: 'tx-ex',

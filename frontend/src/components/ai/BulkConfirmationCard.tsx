@@ -17,6 +17,7 @@ import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { PendingAction, PendingActionPreviewRow } from '@/types/ai';
+import { signedAmount } from '@/lib/basis-adjustment';
 import { tradeQuantityText } from '@/lib/split-ratio';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
@@ -243,6 +244,13 @@ export function BulkConfirmationCard({
             ? `${t('confirmAction.netAmount')} ${formatCurrency(row.totalAmount, currency)}`
             : formatCurrency(row.totalAmount, currency),
         );
+      }
+      if (row.basisAdjustment !== undefined) {
+        const change = signedAmount(row.basisAdjustment, (amount) => formatCurrency(amount, currency));
+        parts.push(`${t('confirmAction.costBasisChange')} ${change}`);
+        if (row.costBasisAfter != null) {
+          parts.push(`${t('confirmAction.costBasisAfter')} ${formatCurrency(row.costBasisAfter, currency)}`);
+        }
       }
       if (row.incomeCategoryName) {
         parts.push(`${t('confirmAction.incomeCategory')} ${row.incomeCategoryName}`);

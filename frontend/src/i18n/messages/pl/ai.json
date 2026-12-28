@@ -148,6 +148,9 @@
     "netAmount": "Wpłacono netto",
     "total": "Suma",
     "cashImpact": "Wpływ na gotówkę",
+    "costBasisChange": "Zmiana kosztu nabycia",
+    "costBasisBefore": "Koszt nabycia przed",
+    "costBasisAfter": "Koszt nabycia po",
     "bondSeries": "Seria",
     "marksPaid": "Oznacza jako zapłacone",
     "accruedInterest": "Naliczone odsetki",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Przyznanie",
       "OPTION_VEST": "Nabycie uprawnień",
       "OPTION_EXERCISE": "Wykonanie (opcja pracownicza)",
-      "OPTION_EXPIRE": "Wygaśnięcie (opcja pracownicza)"
+      "OPTION_EXPIRE": "Wygaśnięcie (opcja pracownicza)",
+      "ADJUST_COST_BASIS": "Korekta kosztu nabycia"
     },
     "createSecurityTitle": "Utworzyć ten papier wartościowy?",
     "createdSecurity": "Utworzono papier wartościowy",

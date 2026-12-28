@@ -134,6 +134,29 @@ export class CreateInvestmentTransactionDto {
 
   @ApiProperty({
     required: false,
+    nullable: true,
+    example: -500,
+    description:
+      "ADJUST_COST_BASIS only: the signed change of the position's total cost basis on the transaction date, in the security's currency. State this or targetCostBasis; stated together, the write is refused unless this change still gives that cost basis. Refused on any other action.",
+  })
+  @IsOptional()
+  @IsMoneyAmount(4)
+  basisAdjustment?: number | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 10000,
+    description:
+      "ADJUST_COST_BASIS only: the total cost basis a statement shows on the transaction date, in the security's currency. The change that gives it is worked out and stored as basisAdjustment.",
+  })
+  @IsOptional()
+  @IsMoneyAmount(4)
+  @Min(0)
+  targetCostBasis?: number | null;
+
+  @ApiProperty({
+    required: false,
     description:
       "Exchange rate used to convert the total amount from the security's currency into the cash account's currency. If omitted, the most recent market rate is used. Defaults to 1 when both currencies match.",
   })

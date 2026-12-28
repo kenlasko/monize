@@ -62,7 +62,10 @@ export type InvestmentAction =
   // units of the position and the server writes the linked purchase or sale of
   // the underlying at the strike (spec section 3, decision 2).
   | 'EXERCISE'
-  | 'ASSIGNMENT';
+  | 'ASSIGNMENT'
+  // A dated correction of what a position cost (docs/specs/adjust-cost-basis.md):
+  // a base action of its own that moves the cost basis and nothing else.
+  | 'ADJUST_COST_BASIS';
 
 export type QuoteProviderName = 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse' | 'html_table';
 
@@ -751,10 +754,14 @@ export interface InvestmentTransaction {
   // BUY or SELL row points back.
   linkedTransactionId: string | null;
   /**
-   * The premium of the option an exercise or assignment closed, carried into
-   * this stock row's cost basis or proceeds (spec 6.3). Present only on that
-   * stock row: `null` is unknown (the option's basis is), a number is known,
-   * and absent is every other row or a server that predates the column.
+   * An amount that joins the cost basis and moves no cash, in the security's
+   * currency. On an ADJUST_COST_BASIS row it is the signed change of the
+   * position's total cost (`docs/specs/adjust-cost-basis.md`). On the stock row
+   * of an exercise or assignment it is the premium carried from the option it
+   * closed (`docs/specs/stock-options.md` 6.3), where `null` is unknown (the
+   * option's basis is). Null or absent on every other row, or from a server
+   * that predates the column. `rowBasisAdjustment` (`@/lib/basis-adjustment`)
+   * tells them apart.
    */
   basisAdjustment?: number | null;
   /**
@@ -878,6 +885,12 @@ export interface SecurityHistoryTransaction {
   price: number | null;
   commission: number;
   totalAmount: number;
+  /**
+   * The signed change an ADJUST_COST_BASIS row made to the position's cost
+   * basis, in the security's currency; null on every other row. Absent from a
+   * server that predates the action.
+   */
+  basisAdjustment?: number | null;
   description: string | null;
   // A VOID row is listed but moved no shares; the running balances skip it.
   status: TransactionStatus;
@@ -1088,6 +1101,16 @@ export interface SecurityDetail {
   } | null;
 }
 
+/** `GET /holdings/basis-at`: a position just before a place in its history. */
+export interface PositionBasisAt {
+  quantity: number;
+  /** In `currencyCode`; null is unknown, which is not a cost of zero. */
+  costBasis: number | null;
+  /** The date of the entry that made the basis unknown; null when none is named. */
+  basisUnknownSince: string | null;
+  currencyCode: string;
+}
+
 export interface CreateInvestmentTransactionData {
   accountId: string;
   securityId?: string;
@@ -1128,6 +1151,14 @@ export interface CreateInvestmentTransactionData {
   incomeCategoryId?: string | null;
   /** REDEEM only. Recorded as a linked INTEREST transaction, not a second cash entry. */
   accruedInterest?: number;
+  /**
+   * ADJUST_COST_BASIS only, and exactly one of the two: the signed change of
+   * the position's cost basis, or the cost basis the statement shows, which the
+   * server turns into a change. In the security's currency. Never sent with
+   * another action: an older server rejects the unknown field.
+   */
+  basisAdjustment?: number;
+  targetCostBasis?: number;
   exchangeRate?: number;
   /**
    * The bond series a share-moving row of a program-linked security acts on.

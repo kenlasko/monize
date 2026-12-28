@@ -282,7 +282,8 @@
       "OPTION_GRANT": "Attribution",
       "OPTION_VEST": "Acquisition des droits",
       "OPTION_EXERCISE": "Exercice (option d'employé)",
-      "OPTION_EXPIRE": "Expiration (option d'employé)"
+      "OPTION_EXPIRE": "Expiration (option d'employé)",
+      "ADJUST_COST_BASIS": "Ajustement du prix de revient"
     },
     "submitCreate": "Créer",
     "submitUpdate": "Mettre à jour",

@@ -678,4 +678,193 @@ describe("replayPositionBasis", () => {
       expect(replay([buy]).steps.get(buy)?.acquired).toBe(6000);
     });
   });
+
+  // docs/specs/adjust-cost-basis.md sections 3 and 5 (INV-HOLDING-005).
+  describe("a cost basis adjustment", () => {
+    let seq = 0;
+    const row = (
+      action: InvestmentAction,
+      extra: Partial<InvestmentTransaction> = {},
+    ) =>
+      ({
+        id: `t${++seq}`,
+        accountId: "acc1",
+        securityId: "sec1",
+        action,
+        transactionDate: "2026-03-31",
+        quantity: 0,
+        price: null,
+        totalAmount: 0,
+        commission: 0,
+        exchangeRate: 1,
+        basisAdjustment: null,
+        linkedTransactionId: null,
+        exerciseLeg: false,
+        security: { id: "sec1", currencyCode: "USD" },
+        ...extra,
+      }) as unknown as InvestmentTransaction;
+    const buy = (quantity: number, price: number, exchangeRate = 1) =>
+      row(InvestmentAction.BUY, {
+        quantity,
+        price,
+        totalAmount: quantity * price,
+        exchangeRate,
+      });
+    const sell = (quantity: number, price: number, exchangeRate = 1) =>
+      row(InvestmentAction.SELL, {
+        quantity,
+        price,
+        totalAmount: quantity * price,
+        exchangeRate,
+      });
+    const adjust = (basisAdjustment: number | null, exchangeRate = 1) =>
+      row(InvestmentAction.ADJUST_COST_BASIS, {
+        basisAdjustment,
+        exchangeRate,
+      });
+    const replay = (
+      rows: InvestmentTransaction[],
+      options: Partial<Parameters<typeof replayPositionBasis>[1]> = {},
+    ) => {
+      // Entered in the order listed.
+      rows.forEach((entry, index) => {
+        entry.createdAt = new Date(index);
+      });
+      return replayPositionBasis(rows, {
+        settlement: { own: new Map(), brokerage: new Map([["acc1", "CAD"]]) },
+        orphanTransferIn: "own_row",
+        ...options,
+      });
+    };
+    const positionOf = (rows: InvestmentTransaction[]) =>
+      replay(rows).positions.get("acc1:sec1");
+
+    it("changes the basis a later sale relieves, and realizes nothing itself", () => {
+      const adjustment = adjust(-500);
+      const sale = sell(1000, 12);
+      const { positions, steps } = replay([buy(1000, 10.5), adjustment, sale]);
+
+      expect(steps.get(adjustment)).toMatchObject({ basisGap: null });
+      expect(steps.get(adjustment)?.disposal).toBeUndefined();
+      expect(steps.get(adjustment)?.acquired).toBeUndefined();
+      expect(steps.get(adjustment)?.cashFlow).toBeUndefined();
+      expect(steps.get(sale)?.disposal).toMatchObject({
+        basisRelieved: 10000,
+        realizedGain: 2000,
+      });
+      expect(positions.get("acc1:sec1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+      });
+    });
+
+    it("leaves a sale before it as it was", () => {
+      const before = sell(400, 12);
+      const after = sell(300, 12);
+      const { steps } = replay([buy(1000, 10.5), before, adjust(300), after]);
+      expect(steps.get(before)?.disposal?.realizedGain).toBe(600);
+      expect(steps.get(after)?.disposal).toMatchObject({
+        basisRelieved: 3300,
+        realizedGain: 300,
+      });
+    });
+
+    it("converts the change at its own row's rate, and not at all in the security's currency", () => {
+      const rows = [buy(100, 10, 1.3), adjust(50, 1.4)];
+      expect(positionOf(rows)).toMatchObject({
+        costBasis: 1370,
+        currencyCode: "CAD",
+      });
+      expect(
+        replay(rows, { inSecurityCurrency: true }).positions.get("acc1:sec1"),
+      ).toMatchObject({ costBasis: 1050, basisGap: null });
+    });
+
+    it("joins a basis kept in the security's currency whatever the account's cash is in", () => {
+      // Bought from a USD funding account, in a brokerage whose cash is CAD.
+      const bought = { ...buy(100, 10), fundingAccountId: "usd-cash" };
+      const { positions } = replay(
+        [bought as InvestmentTransaction, adjust(50, 1.4)],
+        {
+          settlement: {
+            own: new Map([["usd-cash", "USD"]]),
+            brokerage: new Map([["acc1", "CAD"]]),
+          },
+        },
+      );
+      expect(positions.get("acc1:sec1")).toMatchObject({
+        costBasis: 1050,
+        currencyCode: "USD",
+        basisGap: null,
+      });
+    });
+
+    it("converts at the market rate of its own date into a reporting currency, or is unknown", () => {
+      const rows = () =>
+        [
+          { ...buy(100, 10, 1.3), transactionDate: "2026-01-10" },
+          adjust(50, 1.4),
+        ] as InvestmentTransaction[];
+      const inEuros = (march: number | null) =>
+        replay(rows(), {
+          targetCurrency: "EUR",
+          rateFor: (from, _to, date) =>
+            from !== "CAD" ? null : date === "2026-01-10" ? 0.7 : march,
+        }).positions.get("acc1:sec1");
+
+      // 1,300 CAD at 0.70, and 70 CAD at 0.65.
+      expect(inEuros(0.65)?.costBasis).toBeCloseTo(955.5, 8);
+      expect(inEuros(0.65)?.basisGap).toBeNull();
+      expect(inEuros(null)?.basisGap).toBe("mixed_basis_currency");
+    });
+
+    it.each([
+      [
+        "takes off more than there is",
+        -1000.01,
+        1,
+        "basis_adjustment_unusable",
+      ],
+      ["carries no amount", null, 1, "basis_adjustment_unusable"],
+      ["cannot be converted", 50, 0, "mixed_basis_currency"],
+    ])(
+      "makes the basis unknown when the change %s",
+      (_label, amount, rate, gap) => {
+        const sale = sell(100, 12);
+        const { steps } = replay([
+          buy(100, 10),
+          adjust(amount as number | null, rate as number),
+          sale,
+        ]);
+        expect(steps.get(sale)?.disposal).toMatchObject({
+          gap,
+          realizedGain: null,
+        });
+      },
+    );
+
+    it("does nothing to a flat or a short position, and the next lot's basis is known", () => {
+      expect(positionOf([adjust(500), buy(10, 10)])).toMatchObject({
+        costBasis: 100,
+        basisGap: null,
+      });
+      const short = row(InvestmentAction.SHORT_SELL, {
+        quantity: 4,
+        price: 25,
+        totalAmount: 100,
+      });
+      expect(positionOf([short, adjust(500)])).toMatchObject({
+        quantity: -4,
+        costBasis: -100,
+        basisGap: null,
+      });
+    });
+
+    it("keeps an earlier reason the basis was unknown", () => {
+      const add = row(InvestmentAction.ADD_SHARES, { quantity: 5 });
+      const known = positionOf([add])?.basisGap;
+      expect(known).not.toBeNull();
+      expect(positionOf([add, adjust(-9999)])?.basisGap).toBe(known);
+    });
+  });
 });

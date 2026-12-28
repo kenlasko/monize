@@ -282,7 +282,8 @@
       "OPTION_GRANT": "부여",
       "OPTION_VEST": "가득",
       "OPTION_EXERCISE": "행사(직원 옵션)",
-      "OPTION_EXPIRE": "만료(직원 옵션)"
+      "OPTION_EXPIRE": "만료(직원 옵션)",
+      "ADJUST_COST_BASIS": "취득원가 조정"
     },
     "submitCreate": "생성",
     "submitUpdate": "업데이트",

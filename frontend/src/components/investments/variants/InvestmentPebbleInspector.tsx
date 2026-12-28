@@ -23,9 +23,11 @@ import {
   investmentRowTotal,
   type InvestmentActionInfo,
 } from '@/components/investments/InvestmentTransactionListParts';
+import { rowBasisAdjustment, signedAmount } from '@/lib/basis-adjustment';
 import {
   actionMovesShares,
   cashDistributionGross,
+  isBasisAdjustment,
   isCashDistribution,
   supportsAccruedInterest,
 } from '@/lib/investment-actions';
@@ -101,6 +103,7 @@ export function InvestmentPebbleInspector({
   const amountCurrency = rowAmountCurrency(tx);
   const commissionCurrency = rowCommissionCurrency(tx);
   const legOrigin = useOptionLegOrigin(tx);
+  const basisAdjustment = rowBasisAdjustment(tx, legOrigin?.hasBasis);
   // The lines the form opens: a response without charge lines but with a
   // positive commission (a backend that predates them) is one fee.
   const chargeLines =
@@ -147,7 +150,10 @@ export function InvestmentPebbleInspector({
           <InvestmentTotalValue tx={tx} formatCurrency={formatCurrency} defaultCurrency={defaultCurrency} />
         )}
       </div>
-      <InvestmentChargePills tx={tx} formatCurrency={formatCurrency} reviewOnly />
+      {/* The adjustment's change has its own row below. */}
+      {!isBasisAdjustment(tx.action) && (
+        <InvestmentChargePills tx={tx} formatCurrency={formatCurrency} reviewOnly />
+      )}
       <dl className="flex flex-col">
         {tx.security?.name && (
           <PebbleInspectorRow label={t('transactionList.inspector.security')}>
@@ -191,16 +197,20 @@ export function InvestmentPebbleInspector({
             {optionLegMarkerText(t, legOrigin)}
           </PebbleInspectorRow>
         )}
-        {legOrigin?.hasBasis && tx.basisAdjustment !== undefined && (
+        {basisAdjustment !== undefined && (
           <PebbleInspectorRow label={t('transactionList.inspector.basisAdjustment')}>
-            {tx.basisAdjustment === null ? (
+            {basisAdjustment === null ? (
               t('transactionList.inspector.basisAdjustmentUnknown')
             ) : (
               <RowMoney
-                amount={Number(tx.basisAdjustment)}
+                amount={basisAdjustment}
                 currencyCode={amountCurrency}
                 defaultCurrency={defaultCurrency}
-                formatCurrency={formatCurrency}
+                formatCurrency={
+                  isBasisAdjustment(tx.action)
+                    ? (amount, code) => signedAmount(amount, (value) => formatCurrency(value, code))
+                    : formatCurrency
+                }
               />
             )}
           </PebbleInspectorRow>

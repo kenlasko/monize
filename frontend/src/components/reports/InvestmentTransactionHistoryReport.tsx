@@ -39,6 +39,8 @@ import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS, TH_CLASS } from '@/compon
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import type { ConvertedTotal } from '@/lib/currency-total';
+import { rowBasisAdjustment, signedAmount } from '@/lib/basis-adjustment';
+import { isBasisAdjustment } from '@/lib/investment-actions';
 import { tradeQuantityText } from '@/lib/split-ratio';
 import { priceDecimals, TRADE_PRICE_DISPLAY_DECIMALS } from '@/lib/security-detail';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
@@ -150,6 +152,7 @@ export function InvestmentTransactionHistoryReport() {
     EXPIRATION: t('investmentTransactions.actionExpiration'),
     EXERCISE: t('investmentTransactions.actionExercise'),
     ASSIGNMENT: t('investmentTransactions.actionAssignment'),
+    ADJUST_COST_BASIS: t('investmentTransactions.actionAdjustCostBasis'),
   }), [t]);
 
   const actionOptions = useMemo(
@@ -205,6 +208,18 @@ export function InvestmentTransactionHistoryReport() {
       return currency === defaultCurrency ? text : `${text} ${currency}`;
     },
     [formatCurrencyFull, defaultCurrency],
+  );
+
+  /** The signed change a cost basis adjustment made; null on every other row. */
+  const basisChangeText = useCallback(
+    (tx: InvestmentTransaction): string | null => {
+      const change = rowBasisAdjustment(tx);
+      if (change === undefined) return null;
+      const currency = rowAmountCurrency(tx);
+      if (change === null || currency === null) return tCommon('unknownAmount.marker');
+      return signedAmount(change, (value) => fmtRowMoney(value, currency) ?? '');
+    },
+    [fmtRowMoney, tCommon],
   );
 
   // Fetch accounts once on mount
@@ -547,8 +562,19 @@ export function InvestmentTransactionHistoryReport() {
             : t('investmentTransactions.basisMarket'),
       },
       { label: columns.charges.label, value: columns.charges.csvValue },
+      // Only when a row has one, so every other export keeps its columns. In
+      // the row's amount currency, named above.
+      ...(sortedTransactions.some((tx) => isBasisAdjustment(tx.action))
+        ? [
+            {
+              label: t('investmentTransactions.colBasisAdjustment'),
+              value: (tx: InvestmentTransaction, formatted: boolean) =>
+                formatted ? (basisChangeText(tx) ?? '') : (rowBasisAdjustment(tx) ?? ''),
+            },
+          ]
+        : []),
     ],
-    [t, columns],
+    [t, columns, sortedTransactions, basisChangeText],
   );
 
   // Their order, rendered by BOTH header rows and matched by the cells' DOM
@@ -1017,6 +1043,13 @@ export function InvestmentTransactionHistoryReport() {
                       <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${ACTION_COLORS[tx.action]}`}>
                         {actionLabels[tx.action]}
                       </span>
+                      {/* The one figure an adjustment has: its shares and
+                          its total are zero. */}
+                      {basisChangeText(tx) !== null && (
+                        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 sm:whitespace-nowrap">
+                          {t('investmentTransactions.basisAdjustment', { amount: basisChangeText(tx) ?? '' })}
+                        </div>
+                      )}
                     </td>
                     <td
                       role="cell"

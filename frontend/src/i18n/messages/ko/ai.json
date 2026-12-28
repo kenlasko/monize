@@ -148,6 +148,9 @@
     "netAmount": "순 입금액",
     "total": "합계",
     "cashImpact": "현금 영향",
+    "costBasisChange": "취득원가 변동",
+    "costBasisBefore": "조정 전 취득원가",
+    "costBasisAfter": "조정 후 취득원가",
     "bondSeries": "시리즈",
     "marksPaid": "지불 완료로 표시",
     "accruedInterest": "경과 이자",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "부여",
       "OPTION_VEST": "가득",
       "OPTION_EXERCISE": "행사(직원 옵션)",
-      "OPTION_EXPIRE": "만료(직원 옵션)"
+      "OPTION_EXPIRE": "만료(직원 옵션)",
+      "ADJUST_COST_BASIS": "취득원가 조정"
     },
     "createSecurityTitle": "이 증권을 생성하시겠습니까?",
     "createdSecurity": "증권이 생성되었습니다",

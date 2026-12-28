@@ -1210,13 +1210,16 @@ export class PortfolioCalculationService {
    * The holdings accounts' investment history up to today, in replay order:
    * rows as effects, so a VOID transaction (which moved no shares and no cost)
    * is left out. Read with each row's security and account, which the
-   * reporting-currency replay needs and the account-currency replay ignores, so
-   * one read serves both (issue #2130).
+   * reporting-currency replay needs and the account-currency replay reads for
+   * an adjustment's currency alone, so one read serves both (issue #2130).
    */
   private holdingsHistory(
     userId: string,
     holdingsAccountIds: string[],
-    /** False for a caller that replays in the account's currency alone. */
+    /**
+     * False for a caller that replays in the account's currency alone, which
+     * reads only the security's currency, for a cost basis adjustment.
+     */
     withRelations = true,
   ): Promise<InvestmentTransaction[]> {
     if (holdingsAccountIds.length === 0) return Promise.resolve([]);
@@ -1228,7 +1231,7 @@ export class PortfolioCalculationService {
           transactionDate: LessThanOrEqual(await userTodayYMD(m, userId)),
           status: NON_VOID_INVESTMENT_STATUS,
         },
-        ...(withRelations && { relations: ["security", "account"] }),
+        relations: withRelations ? ["security", "account"] : ["security"],
         order: INVESTMENT_REPLAY_ORDER,
       }),
     );

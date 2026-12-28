@@ -89,6 +89,10 @@ const numericTransformer = {
  * SELL of the underlying at the strike (`exerciseLeg`) that pays the cash and
  * carries the option's basis or credit in `basisAdjustment`.
  * `docs/specs/stock-options.md` is the definition.
+ *
+ * ADJUST_COST_BASIS (issue #3344) is a base action too: it changes what the
+ * position cost by the signed `basisAdjustment` and moves no shares, no cash
+ * and no income. `docs/specs/adjust-cost-basis.md` is the definition.
  */
 export enum InvestmentAction {
   BUY = "BUY",
@@ -126,6 +130,7 @@ export enum InvestmentAction {
   EXPIRATION = "EXPIRATION",
   EXERCISE = "EXERCISE",
   ASSIGNMENT = "ASSIGNMENT",
+  ADJUST_COST_BASIS = "ADJUST_COST_BASIS",
 }
 
 @Entity("investment_transactions")
@@ -273,8 +278,12 @@ export class InvestmentTransaction {
    * Added to a purchase's acquisition cost or a sale's proceeds; it moves no
    * cash. Derived by the server (SO-6), never accepted from a request. Null
    * on a stock leg means the option's basis is unknown, so the leg's basis or
-   * proceeds is unknown (`exerciseBasisAdjustment`); every other row leaves
-   * it null and reads none.
+   * proceeds is unknown (`exerciseBasisAdjustment`).
+   *
+   * On an ADJUST_COST_BASIS: the signed change of the position's cost, in the
+   * security's currency, never null or zero (`applyBasisAdjustment`,
+   * `docs/specs/adjust-cost-basis.md`). The one row whose value a request
+   * states. Every other row leaves it null and reads none.
    */
   @ApiProperty({ required: false, nullable: true, example: 350.65 })
   @Column({

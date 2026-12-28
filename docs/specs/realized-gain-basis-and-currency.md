@@ -38,8 +38,8 @@ fact). No new invariant ID: the rules below refine the realized-gain half of
    (`backend/src/securities/position-basis-replay.ts`) is the only fold of a
    position's basis. The lots replay, `calculateRealizedGains` and the
    by-period report read its per-row result; none keeps a basis of its own. It is
-   built on `applyActionToQuantity`, `acquisitionCost`, `applyReturnOfCapital`
-   and `returnOfCapitalAmount`.
+   built on `applyActionToQuantity`, `acquisitionCost`, `applyReturnOfCapital`,
+   `returnOfCapitalAmount` and `applyBasisAdjustment`.
 2. **A basis is in one currency or it is unknown.** No amount in one currency is
    added to, or subtracted from, an amount in another. A figure is converted
    first, or the result is `null` with the reason `mixed_basis_currency`.
@@ -54,9 +54,10 @@ fact). No new invariant ID: the rules below refine the realized-gain half of
      one. No rate means unknown, never 1.
 4. **Shares of unknown cost make every figure drawn on them unknown.**
    An unpriced `ADD_SHARES` or a `REMOVE_SHARES` with a non-zero quantity, an
-   unpriced acquisition, an unconvertible return of capital and an unresolved
-   transfer mark the position's basis unknown until the position closes to
-   zero. One row-level predicate decides the first,
+   unpriced acquisition, an unconvertible return of capital, an unresolved
+   transfer and a cost basis adjustment that cannot be applied
+   (`basis_adjustment_unusable`, `docs/specs/adjust-cost-basis.md` section 5)
+   mark the position's basis unknown until the position closes to zero. One row-level predicate decides the first,
    `isUnknownCostShareMovement` (`backend/src/securities/investment-replay.util.ts`):
    a `REMOVE_SHARES`, or an `ADD_SHARES` without a positive `price` (a stored
    `0` included). A priced `ADD_SHARES` is an acquisition of

@@ -374,8 +374,10 @@
       "OPTION_GRANT": "授予",
       "OPTION_VEST": "既得",
       "OPTION_EXERCISE": "行使（員工認股權）",
-      "OPTION_EXPIRE": "到期（員工認股權）"
+      "OPTION_EXPIRE": "到期（員工認股權）",
+      "ADJUST_COST_BASIS": "調整成本基礎"
     },
+    "basisAdjustment": "成本調整 {amount}",
     "toasts": {
       "loadHistoryFailed": "載入歷史失敗",
       "loadTransactionFailed": "載入交易失敗"

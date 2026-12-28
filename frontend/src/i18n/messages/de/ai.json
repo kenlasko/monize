@@ -148,6 +148,9 @@
     "netAmount": "Netto eingezahlt",
     "total": "Gesamt",
     "cashImpact": "Auswirkung auf Barbestand",
+    "costBasisChange": "Änderung der Anschaffungskosten",
+    "costBasisBefore": "Anschaffungskosten vorher",
+    "costBasisAfter": "Anschaffungskosten nachher",
     "bondSeries": "Serie",
     "marksPaid": "Markiert als bezahlt",
     "accruedInterest": "Aufgelaufene Zinsen",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Zuteilung",
       "OPTION_VEST": "Unverfallbarkeit",
       "OPTION_EXERCISE": "Ausübung (Mitarbeiteroption)",
-      "OPTION_EXPIRE": "Verfall (Mitarbeiteroption)"
+      "OPTION_EXPIRE": "Verfall (Mitarbeiteroption)",
+      "ADJUST_COST_BASIS": "Anschaffungskosten anpassen"
     },
     "createSecurityTitle": "Dieses Wertpapier erstellen?",
     "createdSecurity": "Wertpapier erstellt",

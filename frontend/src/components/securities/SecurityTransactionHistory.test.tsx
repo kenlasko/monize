@@ -142,6 +142,20 @@ describe('SecurityTransactionHistory', () => {
     expect(screen.getByText('500')).toBeInTheDocument();
   });
 
+  it('says what a cost basis adjustment changed, with its sign', async () => {
+    const row = (id: string, basisAdjustment: number) => ({
+      ...historyData.transactions[0], id, action: 'ADJUST_COST_BASIS', quantity: 0, basisAdjustment,
+    });
+    vi.mocked(investmentsApi.getSecurityTransactionHistory).mockResolvedValue({
+      ...historyData,
+      transactions: [historyData.transactions[0], row('t-down', -500), row('t-up', 250.5)],
+    } as any);
+    await renderHistory();
+    expect(await screen.findByText('Basis adjustment $-500.00')).toBeInTheDocument();
+    expect(screen.getByText('Basis adjustment +$250.50')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Basis adjustment/)).toHaveLength(2);
+  });
+
   describe('a deactivated security (#2323)', () => {
     const inactive = { ...security, isActive: false };
 

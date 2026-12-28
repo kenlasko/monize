@@ -191,6 +191,8 @@ export function orderTransferOutBeforeIn<
  * - DIVIDEND / INTEREST / CAPITAL_GAIN / RETURN_OF_CAPITAL -- cash only, no
  *   share movement (a return of capital moves basis instead; see
  *   `applyReturnOfCapital`).
+ * - ADJUST_COST_BASIS -- basis only, no shares and no cash
+ *   (`applyBasisAdjustment`).
  *
  * A non-positive SPLIT ratio is not applied: it would zero or invert a real
  * position, and a row that cannot say what the split was is not evidence that
@@ -222,7 +224,8 @@ export function applyActionToQuantity(
       return currentQuantity;
     default:
       // DIVIDEND / INTEREST / CAPITAL_GAIN / RETURN_OF_CAPITAL / MISC_EXPENSE
-      // move cash, not shares; the OPTION_* events move neither.
+      // move cash, not shares; the OPTION_* events and ADJUST_COST_BASIS move
+      // neither.
       return currentQuantity;
   }
 }
@@ -472,7 +475,8 @@ export function investmentIncomeReceived(tx: {
  *   boundary, so the value it held is the result (a loss on a long, a gain on
  *   a written option), as a security that falls to nothing is; an EXERCISE
  *   or ASSIGNMENT closes option units with nothing crossing either, and the
- *   linked stock leg is the BUY or SELL whose cash does cross.
+ *   linked stock leg is the BUY or SELL whose cash does cross; an
+ *   ADJUST_COST_BASIS corrects what the shares cost and moves no value.
  *
  * RETURN_OF_CAPITAL is `capitalOut`: the security pays back part of what was
  * invested in it, so value leaves the invested part as cash without being
@@ -512,6 +516,7 @@ export const INVESTED_FLOW_KIND_BY_BASE_ACTION: ReadonlyMap<
   [InvestmentAction.EXPIRATION, "none" as const],
   [InvestmentAction.EXERCISE, "none" as const],
   [InvestmentAction.ASSIGNMENT, "none" as const],
+  [InvestmentAction.ADJUST_COST_BASIS, "none" as const],
 ]);
 
 /** What `action` does to the invested part; `none` for anything that moves no value. */
@@ -580,6 +585,8 @@ const SECURITY_REQUIRED_BASE_ACTIONS: ReadonlySet<InvestmentAction | string> =
     // Close units of one option security.
     InvestmentAction.EXERCISE,
     InvestmentAction.ASSIGNMENT,
+    // Changes what the position in one security cost.
+    InvestmentAction.ADJUST_COST_BASIS,
   ]);
 
 /** Whether a row of `action` must name a security. */
@@ -737,6 +744,94 @@ export function basisAfterReturnOfCapital(
   return amount === null
     ? costBasis
     : applyReturnOfCapital(costBasis, amount).costBasis;
+}
+
+/**
+ * How far below zero an adjustment may take a basis and still mean "the whole
+ * of it": one unit in the fourth decimal place. The amount is stored rounded
+ * and a replayed basis is a sum of quotients, so a change that writes off the
+ * whole basis can miss it by that much in either direction.
+ */
+export const BASIS_ADJUSTMENT_TOLERANCE = 0.0001;
+
+/** Whether a row changes a position's cost basis and nothing else. */
+export function isBasisAdjustment(
+  action: InvestmentAction | string | null | undefined,
+): boolean {
+  return action === InvestmentAction.ADJUST_COST_BASIS;
+}
+
+/**
+ * The signed change an ADJUST_COST_BASIS row makes, or `null` when the row
+ * cannot say. In the security's currency as stored, or converted at the row's
+ * rate when one is given, exactly as `returnOfCapitalAmount` converts what it
+ * is drawn against: a stored zero or negative rate is unknown, never par.
+ */
+export function basisAdjustmentAmount(tx: {
+  basisAdjustment?: number | string | null;
+  exchangeRate?: number | string | null;
+}): number | null {
+  if (tx.basisAdjustment === null || tx.basisAdjustment === undefined) {
+    return null;
+  }
+  const amount = Number(tx.basisAdjustment);
+  const rate = tx.exchangeRate == null ? 1 : Number(tx.exchangeRate);
+  if (!Number.isFinite(amount) || !Number.isFinite(rate) || rate <= 0) {
+    return null;
+  }
+  return amount * rate;
+}
+
+/** A position's basis after an adjustment, and whether it is still a figure. */
+export interface BasisAdjustmentEffect {
+  readonly costBasis: number;
+  /**
+   * False when what the shares cost can no longer be stated: the adjustment
+   * has no usable amount, or takes off more than there was.
+   */
+  readonly known: boolean;
+}
+
+/**
+ * Apply an ADJUST_COST_BASIS row to a position's total cost
+ * (`docs/specs/adjust-cost-basis.md` section 5). The one place the rule is
+ * written, called by every replay that carries a basis (INV-HOLDING-002).
+ *
+ * It realizes nothing, whatever its sign: a decrease is not a return of
+ * capital. A write that would take the basis below zero is refused
+ * (`resolveBasisAdjustmentWrite`), so only a later edit of the history leads
+ * here with more than there is; the basis is then 0 and unknown rather than a
+ * gain nobody made. With no units held, or a short whose `costBasis` is minus
+ * its credit, there is no cost of held shares to change and the row does
+ * nothing.
+ */
+export function applyBasisAdjustment(
+  position: { readonly quantity: number; readonly costBasis: number },
+  amount: number | null,
+): BasisAdjustmentEffect {
+  const { quantity, costBasis } = position;
+  if (quantity <= HOLDING_QUANTITY_EPSILON) return { costBasis, known: true };
+  if (amount === null) return { costBasis, known: false };
+  const adjusted = costBasis + amount;
+  return {
+    costBasis: Math.max(adjusted, 0),
+    known: adjusted >= -BASIS_ADJUSTMENT_TOLERANCE,
+  };
+}
+
+/**
+ * The basis a security-currency replay keeps after an ADJUST_COST_BASIS row:
+ * `applyBasisAdjustment` over the stored amount, the row's rate not applied.
+ */
+export function basisAfterAdjustment(
+  quantity: number,
+  costBasis: number,
+  tx: { basisAdjustment?: number | string | null },
+): number {
+  return applyBasisAdjustment(
+    { quantity, costBasis },
+    basisAdjustmentAmount({ basisAdjustment: tx.basisAdjustment }),
+  ).costBasis;
 }
 
 /**

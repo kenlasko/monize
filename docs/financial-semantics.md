@@ -648,6 +648,24 @@ source's ledger (`HoldingsService.releasedBasisPerShare`), so a replay that
 cannot see the OUT leg falls back to the right per-share figure; a client price
 on a transfer leg is never applied (A26-M21, A26-M22).
 
+### A cost basis adjustment moves the basis alone
+
+An `ADJUST_COST_BASIS` row corrects what a position cost when the broker's
+statement disagrees and the shares do not. Its signed `basis_adjustment`, in
+the security's currency, joins the basis at the row's place in the replay; it
+moves no shares and no cash, is no income and no contribution, and realizes
+nothing whatever its sign (INV-HOLDING-005, `docs/specs/adjust-cost-basis.md`):
+
+```text
+1,000 units, basis 10,500; the statement shows 10,000
+Adjustment:         basis_adjustment -500   total 0   no cash row
+Basis after:        10,000 (10.00 a unit)
+Sale of all, 12,000: realized gain 2,000 (1,500 without the adjustment)
+```
+
+A cash payment that lowers the basis is a RETURN_OF_CAPITAL, not this: it
+records the cash, and a gain once it exceeds the basis.
+
 ### A SPLIT multiplies
 
 ```text

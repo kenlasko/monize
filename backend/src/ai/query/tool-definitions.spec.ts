@@ -382,6 +382,7 @@ describe("FINANCIAL_TOOLS", () => {
         "EXPIRATION",
         "EXERCISE",
         "ASSIGNMENT",
+        "ADJUST_COST_BASIS",
       ]);
     });
 

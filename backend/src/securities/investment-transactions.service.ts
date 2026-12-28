@@ -59,6 +59,7 @@ import {
   incomeKind,
   INVESTMENT_REPLAY_ORDER,
   investmentIncomeAmount,
+  isBasisAdjustment,
   isExerciseOrAssignment,
   isExerciseStockLeg,
   storedShareAdditionPrice,
@@ -186,6 +187,17 @@ import {
   resolveExerciseWrite,
 } from "./option-exercise-write";
 import { exerciseLegAccountIds } from "./option-exercise-basis";
+import {
+  assertBasisAdjustmentAction,
+  assertBasisAdjustmentRestorable,
+  basisAdjustmentPreviewFields,
+  type BasisAdjustmentFigures,
+  type BasisAdjustmentStatement,
+  basisAdjustmentWriteFields,
+  resolveBasisAdjustmentWrite,
+  resolveEditedBasisAdjustment,
+  statesBasisAdjustment,
+} from "./basis-adjustment-write";
 import {
   assertOptionEventSecurity,
   employeeExerciseEditLocked,
@@ -362,6 +374,11 @@ export interface LlmInvestmentTxRow {
   commission: number;
   totalAmount: number;
   /**
+   * ADJUST_COST_BASIS only: the signed change of the holding's total cost, in
+   * `chargeCurrency` (the security's); absent on every other row.
+   */
+  basisAdjustment?: number;
+  /**
    * The dividend, interest or capital-gain distribution this row records, paid
    * in cash or reinvested in shares; 0 for a row that records none. A reinvest
    * created in the app stores no total, so this is where its distribution shows.
@@ -455,6 +472,11 @@ export interface SecurityHistoryTransaction {
   price: number | null;
   commission: number;
   totalAmount: number;
+  /**
+   * The signed change an ADJUST_COST_BASIS row makes to the position's cost
+   * basis, in the security's currency; null on every other row.
+   */
+  basisAdjustment: number | null;
   description: string | null;
   /** The other leg of a security transfer; null when this row has none. */
   linkedTransactionId: string | null;
@@ -486,7 +508,7 @@ export interface SecurityTransactionHistory {
  * total and exchange rate use the same math as the real write, and the cash
  * fields describe the linked cash movement so a confirmation card can show it.
  */
-export interface CreateInvestmentTransactionPreview {
+export interface CreateInvestmentTransactionPreview extends BasisAdjustmentFigures {
   accountId: string;
   accountName: string;
   accountCurrency: string;
@@ -586,7 +608,7 @@ export interface UpdateInvestmentTransactionPreview extends CreateInvestmentTran
  * NAMES (resolved internally) so neither tool surface has to look up account or
  * security IDs first.
  */
-export interface InvestmentCreateRowInput {
+export interface InvestmentCreateRowInput extends BasisAdjustmentStatement {
   accountName: string;
   action: InvestmentAction;
   date: string;
@@ -611,7 +633,7 @@ export interface InvestmentCreateRowInput {
 }
 
 /** One edit row for `manage_investment_transactions` (id + optional fields). */
-export interface InvestmentUpdateRowInput {
+export interface InvestmentUpdateRowInput extends BasisAdjustmentStatement {
   transactionId: string;
   action?: InvestmentAction;
   date?: string;
@@ -674,6 +696,8 @@ export interface DeleteInvestmentTransactionPreview {
   price: number | null;
   commission: number;
   totalAmount: number;
+  /** ADJUST_COST_BASIS only: the signed change the deletion takes back. */
+  basisAdjustment?: number;
   description: string | null;
 }
 
@@ -1625,6 +1649,10 @@ export class InvestmentTransactionsService {
       createdAt?: Date;
     } = {},
   ): Promise<InvestmentTransaction> {
+    // The column also holds what an exercise's stock leg carries, which only
+    // the server derives: no other action may state it.
+    assertBasisAdjustmentAction(createDto.action, createDto);
+
     // An exercise or assignment is two linked rows: the option leg and the
     // stock trade it writes (docs/specs/stock-options.md section 6.3).
     if (isExerciseOrAssignment(createDto.action)) {
@@ -1781,6 +1809,23 @@ export class InvestmentTransactionsService {
           })
         : null;
 
+      // An adjustment of the cost basis is judged against the position it
+      // changes, and a statement's basis resolved to the change that gives it
+      // (docs/specs/adjust-cost-basis.md section 4), before anything is written.
+      const adjustment = isBasisAdjustment(createDto.action)
+        ? await resolveBasisAdjustmentWrite(manager, userId, {
+            securityId: createDto.securityId,
+            accountId: createDto.accountId,
+            transactionDate: createDto.transactionDate,
+            basisAdjustment: createDto.basisAdjustment,
+            targetCostBasis: createDto.targetCostBasis,
+            quantity: createDto.quantity,
+            price: createDto.price,
+            commission,
+            fundingAccountId: createDto.fundingAccountId,
+          })
+        : null;
+
       // The four employee option events live only on an EMPLOYEE_OPTION
       // security (docs/specs/stock-options.md section 6.2), and no exercise
       // is dated after the grant's expiry.
@@ -1874,11 +1919,12 @@ export class InvestmentTransactionsService {
         // Null, not zero. The column is nullable so "no price was given" and
         // "it cost nothing" stay two different rows; `?? 0` made every
         // unpriced action indistinguishable from a free one downstream.
-        price: expiry ? null : price,
+        price: expiry || adjustment ? null : price,
         commission,
         incomeCategoryId,
         totalAmount,
         exchangeRate,
+        basisAdjustment: adjustment?.basisAdjustment ?? null,
         description: createDto.description,
         // Part of what the row is created WITH, so no path can apply an
         // active effect for a VOID event and fix the status up afterwards.
@@ -2764,6 +2810,9 @@ export class InvestmentTransactionsService {
       quantity?: number;
       price?: number;
       commission?: number;
+      /** ADJUST_COST_BASIS: the signed change, or the basis a statement shows. */
+      basisAdjustment?: number | string | null;
+      targetCostBasis?: number | string | null;
       /** The row's fees and taxes; see `create()`. */
       charges?: readonly ChargeLineInput[] | null;
       /** The Income category of a distribution's gross. */
@@ -2817,6 +2866,9 @@ export class InvestmentTransactionsService {
         charges?: readonly StoredChargeLine[];
         commission?: number;
         incomeCategoryId?: string | null;
+        /** The row's stored change in cost basis and its status, which `resolveEditedBasisAdjustment` reads. */
+        basisAdjustment?: number | null;
+        status?: TransactionStatus;
         /**
          * The row's stored quantity, price and total. With them the preview
          * resolves its figures as `update()` does
@@ -3019,6 +3071,43 @@ export class InvestmentTransactionsService {
       : null;
     if (expiry) quantity = expiry.quantity;
 
+    // An adjustment's rules and the change it stores, by the commit's own
+    // resolution (docs/specs/adjust-cost-basis.md section 4).
+    assertBasisAdjustmentAction(input.action, input);
+    const adjustment = isBasisAdjustment(input.action)
+      ? await withScopedDb(this.dataSource, (m) => {
+          const statement = {
+            accountId: input.accountId,
+            securityId: security?.id ?? null,
+            transactionDate: input.transactionDate,
+            basisAdjustment: input.basisAdjustment,
+            targetCostBasis: input.targetCostBasis,
+            quantity: input.quantity,
+            price: input.price,
+            commission,
+            fundingAccountId: input.fundingAccountId ?? null,
+          };
+          return input.editing
+            ? resolveEditedBasisAdjustment(
+                m,
+                userId,
+                {
+                  id: input.editing.transactionId,
+                  accountId: input.accountId,
+                  securityId: input.editing.securityId,
+                  action: input.editing.action,
+                  transactionDate: input.editing.transactionDate,
+                  basisAdjustment: input.editing.basisAdjustment ?? null,
+                  status:
+                    input.editing.status ?? TransactionStatus.UNRECONCILED,
+                },
+                statement,
+              )
+            : resolveBasisAdjustmentWrite(m, userId, statement);
+        })
+      : null;
+    if (adjustment) quantity = null;
+
     // The series the commit will store, resolved by the same function and
     // refused the same way (INV-BOND-007), so the person is not asked to confirm
     // what cannot be written. An edit that changes none of the security, the
@@ -3049,7 +3138,10 @@ export class InvestmentTransactionsService {
     // what it pays into returned principal and interest, so the interest is not
     // booked as a capital gain (INV-BOND-009). A preview is the commit's code.
     let suppliedPrice: number | null =
-      !expiry && input.price !== undefined && input.price !== null
+      !expiry &&
+      !adjustment &&
+      input.price !== undefined &&
+      input.price !== null
         ? roundToDecimals(Number(input.price), INVESTMENT_PRICE_DECIMALS)
         : null;
     let suppliedTotal = input.totalAmount;
@@ -3133,7 +3225,13 @@ export class InvestmentTransactionsService {
     // rate: the account and the funding account cannot change through the
     // edit preview, so the currency pair is the stored one (A26-M20). Only a
     // different security re-resolves, for its pair, as `update()` does.
+    // An adjustment's rate follows its date, as `update()` re-resolves it.
+    const adjustmentMoved =
+      adjustment !== null &&
+      (input.editing?.action !== input.action ||
+        input.editing.transactionDate !== input.transactionDate);
     const keptRate =
+      !adjustmentMoved &&
       input.exchangeRate === undefined &&
       input.editing?.exchangeRate !== undefined &&
       (security?.id ?? null) === input.editing.securityId
@@ -3186,6 +3284,16 @@ export class InvestmentTransactionsService {
     }
 
     return {
+      ...(adjustment
+        ? {
+            basisAdjustment: adjustment.basisAdjustment,
+            ...(adjustment.targetCostBasis !== undefined
+              ? { targetCostBasis: adjustment.targetCostBasis }
+              : {}),
+            costBasisBefore: adjustment.costBasisBefore,
+            costBasisAfter: adjustment.costBasisAfter,
+          }
+        : {}),
       accountId: account.id,
       accountName: account.name,
       accountCurrency: account.currencyCode,
@@ -3256,6 +3364,9 @@ export class InvestmentTransactionsService {
       quantity?: number;
       price?: number;
       commission?: number;
+      /** ADJUST_COST_BASIS: the signed change, or the basis a statement shows. */
+      basisAdjustment?: number | string | null;
+      targetCostBasis?: number | string | null;
       charges?: readonly ChargeLineInput[] | null;
       incomeCategoryId?: string | null;
       accruedInterest?: number;
@@ -3279,6 +3390,7 @@ export class InvestmentTransactionsService {
       input.quantity !== undefined ||
       input.price !== undefined ||
       input.commission !== undefined ||
+      statesBasisAdjustment(input) ||
       input.charges !== undefined ||
       input.incomeCategoryId !== undefined ||
       input.accruedInterest !== undefined ||
@@ -3316,22 +3428,30 @@ export class InvestmentTransactionsService {
       );
     }
     const base = pair?.option ?? existing;
+    const nextAction = input.action ?? base.action;
+    // An adjustment stores no quantity, price or funding account, so a row this
+    // edit turns into one brings none of its own; only what the edit itself
+    // states is judged, as `update()` judges it.
+    const adjusts = isBasisAdjustment(nextAction);
 
     const preview = await this.previewCreateInvestmentTransaction(userId, {
       accountId: base.accountId,
-      action: input.action ?? base.action,
+      action: nextAction,
       transactionDate: input.transactionDate ?? base.transactionDate,
       securityQuery: input.securityQuery ?? base.security?.symbol,
+      basisAdjustment: input.basisAdjustment,
+      targetCostBasis: input.targetCostBasis,
       quantity:
         input.quantity ??
-        (base.quantity !== null && base.quantity !== undefined
+        (!adjusts && base.quantity !== null && base.quantity !== undefined
           ? Number(base.quantity)
           : undefined),
       // A row this edit turns into an Add Shares keeps no price the edit does
       // not state, as `update()` stores it.
       price:
         input.price ??
-        (base.price !== null &&
+        (!adjusts &&
+        base.price !== null &&
         base.price !== undefined &&
         !(
           input.action === InvestmentAction.ADD_SHARES &&
@@ -3348,7 +3468,9 @@ export class InvestmentTransactionsService {
       // the interest keeps it -- the same rule `update()` applies.
       accruedInterest:
         input.accruedInterest ?? Number(base.accruedInterest ?? 0),
-      fundingAccountId: base.fundingAccountId ?? undefined,
+      fundingAccountId: adjusts
+        ? undefined
+        : (base.fundingAccountId ?? undefined),
       splitAccountId: base.splitParentAccount?.id,
       // Only an explicit override changes the rate; otherwise the row keeps
       // its own unless the security changes (`editing.exchangeRate` below),
@@ -3379,6 +3501,8 @@ export class InvestmentTransactionsService {
         })),
         commission: Number(base.commission ?? 0),
         incomeCategoryId: base.incomeCategoryId,
+        basisAdjustment: base.basisAdjustment,
+        status: base.status,
         stored: {
           quantity:
             base.quantity !== null && base.quantity !== undefined
@@ -3428,6 +3552,7 @@ export class InvestmentTransactionsService {
         linkedLeg?.transactionId,
       ]);
     });
+    const adjusts = isBasisAdjustment(existing.action);
     return {
       transactionId,
       accountName: existing.account?.name ?? "",
@@ -3436,8 +3561,11 @@ export class InvestmentTransactionsService {
       symbol: existing.security?.symbol ?? null,
       securityName: existing.security?.name ?? null,
       securityCurrency: existing.security?.currencyCode ?? null,
+      // An adjustment stores a quantity of zero, which is no share count.
       quantity:
-        existing.quantity !== null && existing.quantity !== undefined
+        !adjusts &&
+        existing.quantity !== null &&
+        existing.quantity !== undefined
           ? Number(existing.quantity)
           : null,
       price:
@@ -3446,6 +3574,9 @@ export class InvestmentTransactionsService {
           : null,
       commission: Number(existing.commission ?? 0),
       totalAmount: Number(existing.totalAmount ?? 0),
+      ...(adjusts && existing.basisAdjustment !== null
+        ? { basisAdjustment: Number(existing.basisAdjustment) }
+        : {}),
       description: existing.description ?? null,
     };
   }
@@ -3476,6 +3607,7 @@ export class InvestmentTransactionsService {
       cashAmount: preview.cashAmount,
       description: preview.description,
       accruedInterest: preview.accruedInterest,
+      ...basisAdjustmentPreviewFields(preview),
       bondSeriesCode: preview.bondSeriesCode,
       bondRedemptionSplit: preview.redemptionSplit,
       ...investmentChargePreviewFields(preview),
@@ -3556,6 +3688,8 @@ export class InvestmentTransactionsService {
       quantity: row.quantity,
       price: row.price,
       commission: row.commission,
+      basisAdjustment: row.basisAdjustment,
+      targetCostBasis: row.targetCostBasis,
       ...(await this.resolveToolCharges(userId, row)),
       accruedInterest: row.accruedInterest,
       fundingAccountId,
@@ -3631,6 +3765,8 @@ export class InvestmentTransactionsService {
       quantity: row.quantity,
       price: row.price,
       commission: row.commission,
+      basisAdjustment: row.basisAdjustment,
+      targetCostBasis: row.targetCostBasis,
       ...(await this.resolveToolCharges(userId, row)),
       accruedInterest: row.accruedInterest,
       exchangeRate: row.exchangeRate,
@@ -3719,6 +3855,8 @@ export class InvestmentTransactionsService {
           quantity: row.quantity,
           price: row.price,
           commission: row.commission,
+          basisAdjustment: row.basisAdjustment,
+          targetCostBasis: row.targetCostBasis,
           ...(await this.resolveToolCharges(userId, row)),
           accruedInterest: row.accruedInterest,
           fundingAccountId,
@@ -3772,6 +3910,7 @@ export class InvestmentTransactionsService {
           exchangeRate: preview.exchangeRate,
           description: preview.description,
           bondInstrumentId: preview.bondInstrumentId,
+          ...basisAdjustmentWriteFields(preview),
           ...investmentChargeWriteFields(preview),
         });
         okIndex.push(i);
@@ -3825,6 +3964,7 @@ export class InvestmentTransactionsService {
           price: preview.price,
           commission: preview.commission,
           totalAmount: preview.totalAmount,
+          ...basisAdjustmentPreviewFields(preview),
           description: preview.description,
         });
       } catch (err) {
@@ -5305,6 +5445,10 @@ export class InvestmentTransactionsService {
         price: tx.price === null ? null : Number(tx.price),
         commission: Number(tx.commission) || 0,
         totalAmount: Number(tx.totalAmount) || 0,
+        basisAdjustment:
+          isBasisAdjustment(tx.action) && tx.basisAdjustment !== null
+            ? Number(tx.basisAdjustment)
+            : null,
         description: tx.description,
         linkedTransactionId: tx.linkedTransactionId ?? null,
         status: tx.status,
@@ -6203,6 +6347,13 @@ export class InvestmentTransactionsService {
         legs.map((leg) => leg.securityId),
       );
 
+      // An adjustment coming back from VOID is judged as a new one is: the
+      // position it changes may have moved while it had no effect
+      // (docs/specs/adjust-cost-basis.md section 4).
+      if (!isVoid && isBasisAdjustment(locked.action)) {
+        await assertBasisAdjustmentRestorable(manager, userId, locked);
+      }
+
       // Each leg's cash row crosses with it (below), so a reconciled cash row
       // under the strict lock refuses the crossing before anything is written
       // (INV-RECONCILE-001, issue #2072).
@@ -6380,6 +6531,12 @@ export class InvestmentTransactionsService {
   ): Promise<InvestmentTransaction> {
     const transaction = await this.findOne(userId, id);
     const exercisePair = options.exercisePair;
+    // Before the linked pairs below, which answer for themselves; asked again
+    // under the lock, of the action the row then has.
+    assertBasisAdjustmentAction(
+      updateDto.action ?? transaction.action,
+      updateDto,
+    );
 
     // An employee option exercise is one entry of several rows written from
     // Employee options (docs/specs/stock-options.md section 8): no row of it
@@ -6744,6 +6901,18 @@ export class InvestmentTransactionsService {
           })
         : null;
 
+      // An adjustment of the cost basis, judged against the position at the
+      // place the row will have, before the reversal writes anything. An edit
+      // that moves neither the row nor its amount keeps the stored change
+      // (docs/specs/adjust-cost-basis.md section 4).
+      assertBasisAdjustmentAction(nextAction, updateDto);
+      const adjustment = isBasisAdjustment(nextAction)
+        ? await resolveEditedBasisAdjustment(manager, userId, transaction, {
+            ...updateDto,
+            commission: chargePlan.commission,
+          })
+        : null;
+
       // The four employee option events live only on an EMPLOYEE_OPTION
       // security (docs/specs/stock-options.md section 6.2), and no exercise
       // is dated after the grant's expiry: checked when the date, the action
@@ -7017,6 +7186,20 @@ export class InvestmentTransactionsService {
         transaction.totalAmount = 0;
       }
 
+      // An adjustment stores its change and nothing else. A row this edit
+      // takes away from the action gives its change up with it; an exercise's
+      // stock leg keeps the figure the server derived for it.
+      if (adjustment) {
+        transaction.basisAdjustment = adjustment.basisAdjustment;
+        transaction.quantity = 0;
+        transaction.price = null;
+        transaction.totalAmount = 0;
+        transaction.fundingAccountId = null;
+        transaction.fundingAccount = null;
+      } else if (isBasisAdjustment(priorAction)) {
+        transaction.basisAdjustment = null;
+      }
+
       // Checked against the row as it will be, after the assignments above, so
       // changing either half is covered: setting an existing purchase's price
       // to zero, and turning an unpriced action into a `BUY` without giving it
@@ -7084,7 +7267,19 @@ export class InvestmentTransactionsService {
           updateDto.securityId !== undefined &&
           updateDto.securityId !== oldSecurityId;
 
-        if (accountChanged || fundingChanged || securityChanged) {
+        // Nothing was executed at an adjustment's rate: it is the market's on
+        // the row's date, so it follows the date.
+        const adjustmentMoved =
+          adjustment !== null &&
+          (transaction.transactionDate !== oldTransactionDate ||
+            transaction.action !== priorAction);
+
+        if (
+          accountChanged ||
+          fundingChanged ||
+          securityChanged ||
+          adjustmentMoved
+        ) {
           transaction.exchangeRate = await this.resolveCashExchangeRate(
             userId,
             transaction.accountId,
@@ -7775,6 +7970,9 @@ export class InvestmentTransactionsService {
             : null,
         commission: roundMoney(Number(r.commission || 0)),
         totalAmount: roundMoney(Number(r.totalAmount)),
+        ...(isBasisAdjustment(r.action) && r.basisAdjustment !== null
+          ? { basisAdjustment: roundMoney(Number(r.basisAdjustment)) }
+          : {}),
         incomeAmount: roundMoney(investmentIncomeAmount(r)),
         incomeCurrency: llmIncomeCurrency(r),
         currency: r.account?.currencyCode ?? null,

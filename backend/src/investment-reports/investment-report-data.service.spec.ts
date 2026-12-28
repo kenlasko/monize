@@ -1761,6 +1761,145 @@ describe("InvestmentReportDataService", () => {
     expect(v.totalReturn1Week).toBe(0);
   });
 
+  it("reads an adjusted cost basis in the gains, and as no return (#3344)", async () => {
+    securitiesRepository.find.mockResolvedValue([
+      {
+        id: "sec1",
+        symbol: "AAA",
+        name: "Alpha",
+        securityType: "STOCK",
+        currencyCode: "USD",
+      },
+    ]);
+    holdingsRepository.find.mockResolvedValue([
+      holding({ quantity: 600, averageCost: 10 }),
+    ]);
+    const trade = (
+      action: InvestmentAction,
+      transactionDate: string,
+      quantity: number,
+      price: number,
+    ) =>
+      makeTx({
+        action,
+        transactionDate,
+        quantity,
+        price,
+        totalAmount: quantity * price,
+      });
+    const compute = async (basisAdjustment: number | null) => {
+      txRepository.find.mockResolvedValue([
+        trade(InvestmentAction.BUY, "2024-01-10", 1000, 10.5),
+        ...(basisAdjustment === null
+          ? []
+          : [
+              makeTx({
+                action: InvestmentAction.ADJUST_COST_BASIS,
+                transactionDate: "2024-06-04",
+                quantity: 0,
+                price: null,
+                totalAmount: 0,
+                basisAdjustment,
+              }),
+            ]),
+        trade(InvestmentAction.SELL, "2024-06-05", 400, 12),
+      ]);
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-06-01", close_price: "12" }),
+        priceRow({ price_date: "2024-06-10", close_price: "12" }),
+      ]);
+      const { rows } = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-06-10",
+        "USD",
+      );
+      return rows[0].values;
+    };
+
+    const before = await compute(null);
+    const after = await compute(-500);
+
+    expect(before.realizedGains).toBe(600);
+    expect(after.realizedGains).toBe(800);
+    // Nothing was earned, bought or sold by it.
+    expect(after).toMatchObject({
+      income: before.income,
+      sales: before.sales,
+      purchases: before.purchases,
+      totalReturn1Week: before.totalReturn1Week,
+    });
+    expect(after.totalReturn1Week).toBe(0);
+  });
+
+  it.each([
+    ["the account's own cost covers", -50, 1050],
+    // The lots and the realized gains call this account's basis unknown, so
+    // the other account's 1,000 must not make the pooled one look known.
+    ["only the other account's cost would cover", -300, null],
+  ])(
+    "pools an adjustment %s across accounts (#3344)",
+    async (_label, basisAdjustment, costBasis) => {
+      accountsRepository.find.mockResolvedValue([
+        { id: "acc1", name: "RRSP" },
+        { id: "acc2", name: "TFSA" },
+      ]);
+      securitiesRepository.find.mockResolvedValue([
+        {
+          id: "sec1",
+          symbol: "AAA",
+          name: "Alpha",
+          securityType: "STOCK",
+          currencyCode: "USD",
+        },
+      ]);
+      holdingsRepository.find.mockResolvedValue([
+        { accountId: "acc1", securityId: "sec1", quantity: 10, averageCost: 5 },
+        {
+          accountId: "acc2",
+          securityId: "sec1",
+          quantity: 10,
+          averageCost: 100,
+        },
+      ]);
+      const bought = (accountId: string, price: number) =>
+        makeTx({
+          id: `buy-${accountId}`,
+          accountId,
+          action: InvestmentAction.BUY,
+          transactionDate: "2024-01-10",
+          quantity: 10,
+          price,
+          totalAmount: 10 * price,
+        });
+      txRepository.find.mockResolvedValue([
+        bought("acc1", 10),
+        bought("acc2", 100),
+        makeTx({
+          id: "adjust",
+          accountId: "acc1",
+          action: InvestmentAction.ADJUST_COST_BASIS,
+          transactionDate: "2024-02-01",
+          quantity: 0,
+          price: null,
+          totalAmount: 0,
+          basisAdjustment,
+        }),
+      ]);
+      manager.query.mockResolvedValue([priceRow({ close_price: "130" })]);
+
+      const { rows } = await service.computeHoldings(
+        "u1",
+        ["acc1", "acc2"],
+        "2024-06-10",
+        "USD",
+        true,
+      );
+      expect(rows[0].values.quantity).toBe(20);
+      expect(rows[0].values.costBasis).toBe(costBasis);
+    },
+  );
+
   it("realizes a covered short's gain and keeps only the long remainder's cost (spec 2.1)", async () => {
     securitiesRepository.find.mockResolvedValue([
       {

@@ -13,6 +13,8 @@ import { investmentsApi } from '@/lib/investments';
 import { accountsApi } from '@/lib/accounts';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
+import { signedAmount } from '@/lib/basis-adjustment';
+import { isBasisAdjustment } from '@/lib/investment-actions';
 import { priceDecimals, TRADE_PRICE_DISPLAY_DECIMALS } from '@/lib/security-detail';
 import { tradeQuantityText } from '@/lib/split-ratio';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -281,6 +283,17 @@ export function SecurityTransactionHistory({
                     )}
                     <td role="cell" className="col-start-1 row-start-2 p-0 text-sm text-gray-700 dark:text-gray-300 sm:table-cell sm:whitespace-nowrap sm:px-3 sm:py-2">
                       {t(`transactionHistory.actionLabels.${tx.action}` as Parameters<typeof t>[0]) ?? tx.action}
+                      {/* The one figure an adjustment has: its quantity and
+                          its amount are zero. */}
+                      {isBasisAdjustment(tx.action) && tx.basisAdjustment != null && (
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {t('transactionHistory.basisAdjustment', {
+                            amount: signedAmount(tx.basisAdjustment, (value) =>
+                              formatCurrency(value, security.currencyCode),
+                            ),
+                          })}
+                        </div>
+                      )}
                     </td>
                     <td role="cell" className={`col-start-2 row-start-2 text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{t('transactionHistory.columns.quantity')}</CellLabel>

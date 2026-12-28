@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Надання",
       "OPTION_VEST": "Вестинг",
       "OPTION_EXERCISE": "Виконання (опціон співробітника)",
-      "OPTION_EXPIRE": "Закінчення строку (опціон співробітника)"
+      "OPTION_EXPIRE": "Закінчення строку (опціон співробітника)",
+      "ADJUST_COST_BASIS": "Коригування собівартості"
     },
+    "basisAdjustment": "Коригування собівартості {amount}",
     "toasts": {
       "loadHistoryFailed": "Не вдалося завантажити історію",
       "loadTransactionFailed": "Не вдалося завантажити транзакцію"

@@ -2091,7 +2091,8 @@ CREATE TYPE investment_action AS ENUM (
     -- and write a linked BUY or SELL of the underlying at the strike, which
     -- carries the cash and the charges.
     'EXERCISE',
-    'ASSIGNMENT'
+    'ASSIGNMENT',
+    'ADJUST_COST_BASIS'
 );
 
 CREATE TABLE investment_transactions (
@@ -2116,7 +2117,7 @@ CREATE TABLE investment_transactions (
     income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL, -- the Income category a distribution's gross is reported under (docs/specs/investment-charges.md)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    basis_adjustment NUMERIC(24, 8), -- on a stock leg (exercise_leg): the option basis or credit it carries into the cost or proceeds, NULL there meaning unknown; on an employee exercise's BUY the NSO spread (docs/specs/stock-options.md 6.3)
+    basis_adjustment NUMERIC(24, 8), -- on a stock leg (exercise_leg): the option basis or credit it carries into the cost or proceeds, NULL there meaning unknown; on an employee exercise's BUY the NSO spread (docs/specs/stock-options.md 6.3); on an ADJUST_COST_BASIS: the signed change of the position's cost, in the security's currency (docs/specs/adjust-cost-basis.md)
     exercise_leg BOOLEAN NOT NULL DEFAULT false -- a leg an option exercise or assignment wrote; decides a stock leg, never the link alone
 );
 

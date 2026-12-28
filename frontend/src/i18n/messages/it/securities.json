@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Assegnazione",
       "OPTION_VEST": "Maturazione",
       "OPTION_EXERCISE": "Esercizio (opzione per dipendenti)",
-      "OPTION_EXPIRE": "Scadenza (opzione per dipendenti)"
+      "OPTION_EXPIRE": "Scadenza (opzione per dipendenti)",
+      "ADJUST_COST_BASIS": "Rettifica costo di acquisto"
     },
+    "basisAdjustment": "Rettifica del costo {amount}",
     "toasts": {
       "loadHistoryFailed": "Caricamento storico non riuscito",
       "loadTransactionFailed": "Caricamento transazione non riuscito"

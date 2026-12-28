@@ -13,6 +13,7 @@ import {
   AssetAllocation,
   DailyMovementsResponse,
   DailyMovementDetailResponse,
+  PositionBasisAt,
   InvestmentTransaction,
   CreateInvestmentTransactionData,
   Holding,
@@ -398,6 +399,20 @@ export const investmentsApi = {
       quantity: number;
       averageCost: number;
     }>('/holdings/at', { params });
+    return response.data;
+  },
+
+  // What a position cost just before a place in its history, in the
+  // security's currency: the figure an Adjust Cost Basis entry changes, read by
+  // the server exactly as the write is judged. `transactionId` is the entry
+  // being edited, which keeps its place and is left out.
+  getPositionBasisAt: async (params: {
+    accountId: string;
+    securityId: string;
+    date: string;
+    transactionId?: string;
+  }): Promise<PositionBasisAt> => {
+    const response = await apiClient.get<PositionBasisAt>('/holdings/basis-at', { params });
     return response.data;
   },
 

@@ -104,7 +104,8 @@
       "OPTION_GRANT": "Tahsis",
       "OPTION_VEST": "Hak Kazanım",
       "OPTION_EXERCISE": "Kullanım (Çalışan Opsiyonu)",
-      "OPTION_EXPIRE": "Sona Erme (Çalışan Opsiyonu)"
+      "OPTION_EXPIRE": "Sona Erme (Çalışan Opsiyonu)",
+      "ADJUST_COST_BASIS": "Maliyet Esasını Düzelt"
     },
     "descriptions": {
       "createdAccount": "\"{name}\" hesabı oluşturuldu",

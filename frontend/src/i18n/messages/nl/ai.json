@@ -148,6 +148,9 @@
     "netAmount": "Netto gestort",
     "total": "Totaal",
     "cashImpact": "Kaseffect",
+    "costBasisChange": "Wijziging van de kostprijs",
+    "costBasisBefore": "Kostprijs ervoor",
+    "costBasisAfter": "Kostprijs erna",
     "bondSeries": "Serie",
     "marksPaid": "Markeert als betaald",
     "accruedInterest": "Opgelopen rente",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Toekenning",
       "OPTION_VEST": "Vesting",
       "OPTION_EXERCISE": "Uitoefening (werknemersoptie)",
-      "OPTION_EXPIRE": "Verval (werknemersoptie)"
+      "OPTION_EXPIRE": "Verval (werknemersoptie)",
+      "ADJUST_COST_BASIS": "Kostprijs aanpassen"
     },
     "createSecurityTitle": "Dit effect aanmaken?",
     "createdSecurity": "Effect aangemaakt",

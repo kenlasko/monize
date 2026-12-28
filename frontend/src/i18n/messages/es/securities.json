@@ -374,8 +374,10 @@
       "OPTION_GRANT": "Concesión",
       "OPTION_VEST": "Consolidación",
       "OPTION_EXERCISE": "Ejercicio (opción de empleado)",
-      "OPTION_EXPIRE": "Vencimiento (opción de empleado)"
+      "OPTION_EXPIRE": "Vencimiento (opción de empleado)",
+      "ADJUST_COST_BASIS": "Ajustar base de costo"
     },
+    "basisAdjustment": "Ajuste de base {amount}",
     "toasts": {
       "loadHistoryFailed": "Error al cargar el historial",
       "loadTransactionFailed": "Error al cargar la transacción"

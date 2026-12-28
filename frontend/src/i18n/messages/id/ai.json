@@ -148,6 +148,9 @@
     "netAmount": "Bersih disetor",
     "total": "Total",
     "cashImpact": "Dampak kas",
+    "costBasisChange": "Perubahan dasar biaya",
+    "costBasisBefore": "Dasar biaya sebelumnya",
+    "costBasisAfter": "Dasar biaya sesudahnya",
     "bondSeries": "Seri",
     "marksPaid": "Menandai sebagai lunas",
     "accruedInterest": "Bunga berjalan",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Pemberian",
       "OPTION_VEST": "Vesting",
       "OPTION_EXERCISE": "Pelaksanaan (opsi karyawan)",
-      "OPTION_EXPIRE": "Kedaluwarsa (opsi karyawan)"
+      "OPTION_EXPIRE": "Kedaluwarsa (opsi karyawan)",
+      "ADJUST_COST_BASIS": "Sesuaikan dasar biaya"
     },
     "createSecurityTitle": "Buat sekuritas ini?",
     "createdSecurity": "Sekuritas dibuat",

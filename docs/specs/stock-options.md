@@ -215,7 +215,9 @@ not `OPTION`; the four `OPTION_*` actions on one that is not
 
 NUMERIC(24,8), nullable, in the row's currency. Set only on a stock leg
 (`exercise_leg`, below) linked (`linked_transaction_id`) to an `EXERCISE`,
-`ASSIGNMENT` or `OPTION_EXERCISE` row, and read only on a row so marked. On an acquiring leg it is added to the acquisition
+`ASSIGNMENT` or `OPTION_EXERCISE` row, and read only on a row so marked. (An
+`ADJUST_COST_BASIS` row stores its own amount in the same column, which its
+action marks: `docs/specs/adjust-cost-basis.md`.) On an acquiring leg it is added to the acquisition
 cost; on a disposing leg it is added to the proceeds. It moves no cash: the
 leg's `total_amount` is still the cash at the strike.
 

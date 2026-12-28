@@ -525,6 +525,33 @@ describe("tool-input-schemas", () => {
   });
 
   describe("manageInvestmentTransactionsSchema", () => {
+    it("takes a signed change or a statement's cost basis, on a create or alone on an update (#3344)", () => {
+      const row = {
+        accountName: "RRSP",
+        action: "ADJUST_COST_BASIS",
+        date: "2026-03-31",
+        security: "XEQT",
+      };
+      const accepts = (operation: string, item: Record<string, unknown>) =>
+        manageInvestmentTransactionsSchema.safeParse({
+          operation,
+          items: [item],
+        }).success;
+      expect(accepts("create", { ...row, basisAdjustment: -500 })).toBe(true);
+      expect(accepts("create", { ...row, targetCostBasis: "10000" })).toBe(
+        true,
+      );
+      expect(accepts("create", { ...row, targetCostBasis: -1 })).toBe(false);
+      const transactionId = "11111111-1111-4111-8111-111111111111";
+      expect(accepts("update", { transactionId, basisAdjustment: 5 })).toBe(
+        true,
+      );
+      expect(accepts("update", { transactionId, targetCostBasis: 0 })).toBe(
+        true,
+      );
+      expect(accepts("update", { transactionId })).toBe(false);
+    });
+
     const createItem = {
       accountName: "Brokerage",
       action: "BUY",

@@ -127,7 +127,10 @@ export interface PositionLedgerRow {
   readonly createdAt: Date | string;
 }
 
-/** Where an `EXPIRATION` sits in replay order (`INVESTMENT_REPLAY_ORDER`). */
+/**
+ * Where a row that reads the position before it sits in replay order
+ * (`INVESTMENT_REPLAY_ORDER`): an `EXPIRATION`, or an `ADJUST_COST_BASIS`.
+ */
 export interface ExpiryReplayPlace {
   readonly transactionDate: string;
   /** Absent for a row not yet written: it is created after every row of its date. */
@@ -141,7 +144,10 @@ function instant(value: Date | string): number {
 }
 
 /** Whether `row` is read before `place` in `INVESTMENT_REPLAY_ORDER`. */
-function precedes(row: PositionLedgerRow, place: ExpiryReplayPlace): boolean {
+export function precedes(
+  row: Pick<PositionLedgerRow, "id" | "transactionDate" | "createdAt">,
+  place: ExpiryReplayPlace,
+): boolean {
   if (row.transactionDate !== place.transactionDate) {
     return row.transactionDate < place.transactionDate;
   }

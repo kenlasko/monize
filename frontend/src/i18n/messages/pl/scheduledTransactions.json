@@ -282,7 +282,8 @@
       "OPTION_GRANT": "Przyznanie",
       "OPTION_VEST": "Nabycie uprawnień",
       "OPTION_EXERCISE": "Wykonanie (opcja pracownicza)",
-      "OPTION_EXPIRE": "Wygaśnięcie (opcja pracownicza)"
+      "OPTION_EXPIRE": "Wygaśnięcie (opcja pracownicza)",
+      "ADJUST_COST_BASIS": "Korekta kosztu nabycia"
     },
     "submitCreate": "Utwórz",
     "submitUpdate": "Zaktualizuj",

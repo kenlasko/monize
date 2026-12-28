@@ -99,3 +99,33 @@ describe('an exercise or assignment closes a stated number of contracts', () => 
     expect(errorsOn({ ...exercise, quantity: 0, action: 'ASSIGNMENT' })).toContain('quantity');
   });
 });
+
+describe('a cost basis adjustment states one amount', () => {
+  const adjust = {
+    accountId: 'a1',
+    action: 'ADJUST_COST_BASIS' as const,
+    transactionDate: '2026-03-31',
+    securityId: 'sec-1',
+  };
+
+  it('takes the statement figure, zero included, with no quantity or price', () => {
+    expect(errorsOn({ ...adjust, basisAdjustmentMode: 'target', targetCostBasis: 10000 })).toEqual([]);
+    expect(errorsOn({ ...adjust, basisAdjustmentMode: 'target', targetCostBasis: 0 })).toEqual([]);
+  });
+
+  it('takes a signed change either way', () => {
+    expect(errorsOn({ ...adjust, basisAdjustmentMode: 'change', basisAdjustment: -500 })).toEqual([]);
+    expect(errorsOn({ ...adjust, basisAdjustmentMode: 'change', basisAdjustment: 500 })).toEqual([]);
+  });
+
+  it('rejects an entry that states nothing, in the field its mode shows', () => {
+    expect(errorsOn(adjust)).toEqual(['targetCostBasis']);
+    expect(errorsOn({ ...adjust, basisAdjustmentMode: 'target', basisAdjustment: 5 })).toEqual(['targetCostBasis']);
+    expect(errorsOn({ ...adjust, basisAdjustmentMode: 'change', targetCostBasis: 5 })).toEqual(['basisAdjustment']);
+    expect(errorsOn({ ...adjust, basisAdjustmentMode: 'change', basisAdjustment: 0 })).toEqual(['basisAdjustment']);
+  });
+
+  it('rejects a negative statement figure', () => {
+    expect(errorsOn({ ...adjust, basisAdjustmentMode: 'target', targetCostBasis: -1 })).toContain('targetCostBasis');
+  });
+});

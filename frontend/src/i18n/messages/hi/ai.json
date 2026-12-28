@@ -148,6 +148,9 @@
     "netAmount": "शुद्ध जमा",
     "total": "कुल",
     "cashImpact": "नकद प्रभाव",
+    "costBasisChange": "लागत आधार में बदलाव",
+    "costBasisBefore": "पहले का लागत आधार",
+    "costBasisAfter": "बाद का लागत आधार",
     "bondSeries": "सीरीज़",
     "marksPaid": "भुगतान किया हुआ चिह्नित करता है",
     "accruedInterest": "उपार्जित ब्याज",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "आवंटन",
       "OPTION_VEST": "वेस्टिंग",
       "OPTION_EXERCISE": "प्रयोग (कर्मचारी ऑप्शन)",
-      "OPTION_EXPIRE": "समाप्ति (कर्मचारी ऑप्शन)"
+      "OPTION_EXPIRE": "समाप्ति (कर्मचारी ऑप्शन)",
+      "ADJUST_COST_BASIS": "लागत आधार समायोजित करें"
     },
     "createSecurityTitle": "यह प्रतिभूति बनाएँ?",
     "createdSecurity": "प्रतिभूति बनाई गई",

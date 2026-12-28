@@ -374,8 +374,10 @@
       "OPTION_GRANT": "授予",
       "OPTION_VEST": "归属",
       "OPTION_EXERCISE": "行权（员工期权）",
-      "OPTION_EXPIRE": "到期（员工期权）"
+      "OPTION_EXPIRE": "到期（员工期权）",
+      "ADJUST_COST_BASIS": "调整成本基础"
     },
+    "basisAdjustment": "成本基础调整 {amount}",
     "toasts": {
       "loadHistoryFailed": "加载历史失败",
       "loadTransactionFailed": "加载交易失败"

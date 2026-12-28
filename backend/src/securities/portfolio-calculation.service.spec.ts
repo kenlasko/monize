@@ -243,6 +243,39 @@ describe("PortfolioCalculationService.calculateRealizedGains", () => {
     expect(result[0].realizedGain).toBe(2000);
   });
 
+  it("measures a later sale against the basis an adjustment left, and lists no gain for it (#3344)", async () => {
+    txRepo.find.mockResolvedValue([
+      makeTx({
+        id: "buy",
+        action: InvestmentAction.BUY,
+        transactionDate: "2026-01-10",
+        quantity: 1000,
+        price: 10.5,
+        totalAmount: 10500,
+      }),
+      makeTx({
+        id: "adjust",
+        action: InvestmentAction.ADJUST_COST_BASIS,
+        transactionDate: "2026-03-31",
+        price: null as never,
+        basisAdjustment: -500,
+      }),
+      makeTx({
+        id: "sell",
+        action: InvestmentAction.SELL,
+        transactionDate: "2026-06-10",
+        quantity: 1000,
+        price: 12,
+        totalAmount: 12000,
+      }),
+    ]);
+
+    const result = await service.calculateRealizedGains(userId);
+
+    expect(result.map((r) => r.transactionId)).toEqual(["sell"]);
+    expect(result[0]).toMatchObject({ costBasis: 10000, realizedGain: 2000 });
+  });
+
   it("does not convert a return of capital at par when its stored rate is 0", async () => {
     // A 0 rate cannot convert the distribution, so it is not taken off the
     // basis at 1:1 -- the same as an unpriced acquisition, which this replay
@@ -6322,6 +6355,8 @@ describe("PortfolioCalculationService.computeInvestmentFlows", () => {
       ]),
     );
     expect(params[3]).not.toContain(InvestmentAction.RETURN_OF_CAPITAL);
+    // A cost basis adjustment is no flow of any kind (#3344).
+    expect(params.flat()).not.toContain(InvestmentAction.ADJUST_COST_BASIS);
     expect(flows.get("acct-1")).toEqual({ buys: 1000, sells: 250, income: 40 });
   });
 

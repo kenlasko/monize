@@ -586,6 +586,10 @@ export interface CreateInvestmentTransactionDescriptor extends BaseDescriptor {
   quantity: number | null;
   price: number | null;
   commission: number;
+  /** ADJUST_COST_BASIS only: the signed change the card showed, in the security's currency. */
+  basisAdjustment?: number;
+  /** The statement's figure that change was worked out from; the commit refuses if they no longer agree. */
+  targetCostBasis?: number;
   /** REDEEM only: the interest the card showed, written as the linked INTEREST row. */
   accruedInterest: number;
   /** Resolved at preview time so confirm persists the rate the user approved. */
@@ -668,6 +672,10 @@ export interface InvestmentTransactionRowDescriptor {
   quantity: number | null;
   price: number | null;
   commission: number;
+  /** ADJUST_COST_BASIS only: the signed change the card showed, in the security's currency. */
+  basisAdjustment?: number;
+  /** The statement's figure that change was worked out from; the commit refuses if they no longer agree. */
+  targetCostBasis?: number;
   /** REDEEM only: the interest the card showed, written as the linked INTEREST row. */
   accruedInterest: number;
   exchangeRate: number;
@@ -792,6 +800,10 @@ export interface UpdateInvestmentTransactionDescriptor extends BaseDescriptor {
   quantity: number | null;
   price: number | null;
   commission: number;
+  /** ADJUST_COST_BASIS only: the signed change the card showed, in the security's currency. */
+  basisAdjustment?: number;
+  /** The statement's figure that change was worked out from; the commit refuses if they no longer agree. */
+  targetCostBasis?: number;
   /** REDEEM only: the interest the card showed, written as the linked INTEREST row. */
   accruedInterest: number;
   exchangeRate: number;
@@ -956,6 +968,10 @@ export interface BatchUpdateInvestmentTransactionRow {
   quantity: number | null;
   price: number | null;
   commission: number;
+  /** ADJUST_COST_BASIS only: the signed change the card showed, in the security's currency. */
+  basisAdjustment?: number;
+  /** The statement's figure that change was worked out from; the commit refuses if they no longer agree. */
+  targetCostBasis?: number;
   /** REDEEM only; applied through the linked INTEREST companion. */
   accruedInterest: number;
   exchangeRate: number;
@@ -1689,6 +1705,10 @@ export interface AiActionPreview
   cashAmount?: number | null;
   /** EXERCISE / ASSIGNMENT: the account the stock trade at the strike settles in. */
   settlementAccountName?: string;
+  /** ADJUST_COST_BASIS: the signed change, and the position's cost basis before and after it. */
+  basisAdjustment?: number;
+  costBasisBefore?: number | null;
+  costBasisAfter?: number | null;
   /** REDEEM: the accrued interest riding on the cash movement. */
   accruedInterest?: number;
   /** The bond series a program-linked security's row acts on (e.g. EDO1036). */
@@ -1813,6 +1833,10 @@ export interface AiActionPreviewRow
   cashAccountName?: string | null;
   cashCurrency?: string | null;
   cashAmount?: number | null;
+  /** ADJUST_COST_BASIS: the signed change, and the position's cost basis before and after it. */
+  basisAdjustment?: number;
+  costBasisBefore?: number | null;
+  costBasisAfter?: number | null;
   /** REDEEM: the accrued interest riding on the cash movement. */
   accruedInterest?: number;
   /** The bond series a program-linked security's row acts on (e.g. EDO1036). */

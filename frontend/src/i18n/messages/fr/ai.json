@@ -148,6 +148,9 @@
     "netAmount": "Net déposé",
     "total": "Total",
     "cashImpact": "Impact sur les liquidités",
+    "costBasisChange": "Variation du prix de revient",
+    "costBasisBefore": "Prix de revient avant",
+    "costBasisAfter": "Prix de revient après",
     "bondSeries": "Série",
     "marksPaid": "Marque comme payé",
     "accruedInterest": "Intérêts courus",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "Attribution",
       "OPTION_VEST": "Acquisition des droits",
       "OPTION_EXERCISE": "Exercice (option d'employé)",
-      "OPTION_EXPIRE": "Expiration (option d'employé)"
+      "OPTION_EXPIRE": "Expiration (option d'employé)",
+      "ADJUST_COST_BASIS": "Ajustement du prix de revient"
     },
     "createSecurityTitle": "Créer ce titre ?",
     "createdSecurity": "Titre créé",

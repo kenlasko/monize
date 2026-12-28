@@ -148,6 +148,9 @@
     "netAmount": "入金純額",
     "total": "合計",
     "cashImpact": "現金への影響",
+    "costBasisChange": "取得原価の増減",
+    "costBasisBefore": "調整前の取得原価",
+    "costBasisAfter": "調整後の取得原価",
     "bondSeries": "シリーズ",
     "marksPaid": "支払い済みにします",
     "accruedInterest": "経過利子",
@@ -202,7 +205,8 @@
       "OPTION_GRANT": "付与",
       "OPTION_VEST": "権利確定",
       "OPTION_EXERCISE": "行使（従業員オプション）",
-      "OPTION_EXPIRE": "失効（従業員オプション）"
+      "OPTION_EXPIRE": "失効（従業員オプション）",
+      "ADJUST_COST_BASIS": "取得原価の調整"
     },
     "createSecurityTitle": "この証券を作成しますか？",
     "createdSecurity": "証券を作成しました",

@@ -2,7 +2,10 @@ import { InvestmentAction } from "./entities/investment-transaction.entity";
 import {
   acquisitionCost,
   applyActionToQuantity,
+  applyBasisAdjustment,
   applyReturnOfCapital,
+  basisAdjustmentAmount,
+  basisAfterAdjustment,
   baseInvestmentAction,
   CASH_INCOME_ACTIONS,
   FUNDING_ACCOUNT_ACTIONS,
@@ -489,6 +492,8 @@ describe("INVESTED_FLOW_KIND_BY_BASE_ACTION", () => {
       // BUY or SELL that carries the flow.
       EXERCISE: "none",
       ASSIGNMENT: "none",
+      // Only the basis moves: nothing was invested, paid out or earned.
+      ADJUST_COST_BASIS: "none",
     });
   });
 });
@@ -542,6 +547,8 @@ describe("incomeKind", () => {
       EXPIRATION: null,
       EXERCISE: null,
       ASSIGNMENT: null,
+      // A correction of what a holding cost is not something it paid.
+      ADJUST_COST_BASIS: null,
     });
   });
 
@@ -789,5 +796,72 @@ describe("return of capital", () => {
     expect(
       returnOfCapitalAmount({ totalAmount: "abc", exchangeRate: 1 }),
     ).toBeNull();
+  });
+});
+
+/**
+ * An Adjust Cost Basis (issue #3344) changes what a holding cost and nothing
+ * else. `docs/specs/adjust-cost-basis.md` sections 1, 2 and 5.
+ */
+describe("a cost basis adjustment", () => {
+  it("is a base action of its own that moves no shares, cash or income", () => {
+    const action = InvestmentAction.ADJUST_COST_BASIS;
+    expect(baseInvestmentAction(action)).toBe(action);
+    expect(applyActionToQuantity(10, action, 4)).toBe(10);
+    for (const list of [
+      SHARE_MOVING_ACTIONS,
+      CASH_INCOME_ACTIONS,
+      MARKET_PRICED_TRADE_ACTIONS,
+    ]) {
+      expect([...list]).not.toContain(action);
+    }
+    expect(FUNDING_ACCOUNT_ACTIONS.has(action)).toBe(false);
+    expect(investmentIncomeAmount({ action, totalAmount: 50 })).toBe(0);
+  });
+
+  it.each([
+    // quantity, basis, amount, basis after, known
+    [1000, 10500, -500, 10000, true],
+    [600, 6300, 300, 6600, true],
+    [10, 500, -500, 0, true],
+    // The stored amount is rounded and the basis is not: 66.6667 is all of it.
+    [2, 200 / 3, -66.6667, 0, true],
+    // More than there is: nothing left, and what the shares cost is unknown.
+    [10, 500, -500.01, 0, false],
+    [10, 500, null, 500, false],
+    // Nothing held, or a short whose basis is minus its credit: no effect.
+    [0, 0, 25, 0, true],
+    [0, 0, null, 0, true],
+    [-4, -99, 25, -99, true],
+  ])(
+    "takes %s units of cost %s by %s to %s",
+    (quantity, costBasis, amount, after, known) => {
+      expect(applyBasisAdjustment({ quantity, costBasis }, amount)).toEqual({
+        costBasis: after,
+        known,
+      });
+    },
+  );
+
+  it("converts at the row's own rate, and cannot say with no amount or rate", () => {
+    expect(basisAdjustmentAmount({ basisAdjustment: "-50" })).toBe(-50);
+    expect(
+      basisAdjustmentAmount({ basisAdjustment: 50, exchangeRate: "1.4" }),
+    ).toBeCloseTo(70, 10);
+    for (const row of [
+      {},
+      { basisAdjustment: null },
+      { basisAdjustment: "abc" },
+      { basisAdjustment: 50, exchangeRate: 0 },
+      { basisAdjustment: 50, exchangeRate: -1 },
+    ]) {
+      expect(basisAdjustmentAmount(row)).toBeNull();
+    }
+  });
+
+  it("reads the stored change, whatever the row's rate, in the security's currency", () => {
+    const row = { basisAdjustment: -50, exchangeRate: 1.4 };
+    expect(basisAfterAdjustment(10, 500, row)).toBe(450);
+    expect(basisAfterAdjustment(10, 500, { basisAdjustment: null })).toBe(500);
   });
 });
