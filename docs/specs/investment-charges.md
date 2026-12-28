@@ -756,7 +756,7 @@ stays a disclosed fact rather than an accident:
 
 | Surface | What it discloses, and from what |
 | --- | --- |
-| Realized Gains report; the capital gains series of the Dividend Income report; security detail (the Fees row, relabelled Fees and taxes); the investment report's Commissions column and Gain; the investment transaction history report | a fixed note: gains and cost basis are after fees and taxes, and a categorized charge also appears in category reports |
+| Realized Gains report; the capital gains series of the Dividend Income report; security detail (the Fees row, relabelled Fees and taxes); the investment report's Commissions column and Gain; the investment transaction history report; a custom report's pivot table with realized gains | a fixed note: gains and cost basis are after fees and taxes, and a categorized charge also appears in category reports |
 | Spending by Category, Monthly Category Breakdown, Income vs Expenses, Cash Flow, the category page, every budget view of a line whose category received one | `tradingCharges`: the part of the figure whose postings have `basis_charge`, in the figure's own currency, shown as "of which X is also inside your investment gains" when it is not zero |
 | The assistant and MCP shapes of the above | the same `tradingCharges` field, and a sentence in the tool description |
 

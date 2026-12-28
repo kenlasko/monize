@@ -10,7 +10,8 @@ investment reports").
 ## 1. Where it lives
 
 - **Custom report.** A new view type, `PIVOT_TABLE`, beside Table, Line, Bar
-  and Pie. Its layout is `config.pivot` (`rows`, `columns`, `percentOf`); the
+  and Pie. Its layout is `config.pivot` (`rows`, `columns`, `percentOf`, and
+  `includeRealizedGains`, section 9); the
   report's `groupBy` is not read while the view is a pivot. Filters, period,
   direction, category type, transfers and the transfer measure apply exactly
   as they do to every other view. The response carries `pivot` and an empty
@@ -230,3 +231,64 @@ moves above a Transfers section and the table closes on the Overall total:
 | category types, Include transfers and a split transfer line from PostgreSQL | integration |
 | drill-down pins, with and without a category filter | client unit |
 | each line's figure against the register it opens: a category on a purchase, a transfer and both lines of a split; a child of another type | integration |
+
+## 9. Realized capital gains and losses
+
+Issue #3379, agreed on the issue: an Income and expenses pivot can add the
+period's realized capital gains and losses, as Income vs Expenses does. The
+switch is `config.pivot.includeRealizedGains`, off by default.
+
+It applies where the table has a Net income (`hasNetIncome`, rule S4): a total
+over both directions and every category type, with no transfer measure.
+Elsewhere the builder does not offer it and the server ignores it.
+
+### 9.1 Lines
+
+| Line | Holds |
+|---|---|
+| Operating result | what Net income holds (S2), under the name Income vs Expenses gives it |
+| Realized capital gains | the sales with a gain; zero counts here |
+| Realized capital losses | the sales with a loss, negative |
+| Overall result | the three lines above, never a transfer |
+
+Without a transfer in the table the Overall result is the closing line. With
+one it is a line of its own, Transfers follow, and the closing line is still
+the Overall total, now Overall result plus Transfers.
+
+### 9.2 Rules
+
+| # | Rule |
+|---|---|
+| R1 | **The sales are the Realized Gains report's.** They come from `InvestmentTransactionsService.getRealizedGains`, the replay that report and Income vs Expenses read, in the reporting currency, each on its own date under its own account. |
+| R2 | **A sale has an account and a date, and nothing else.** The other axis is Account, Account type, Year, Quarter, Month or Week, and only account filters apply. An account filter naming either half of a brokerage and cash pair reads the pair's sales, as the Realized Gains report does. |
+| R3 | **A filtered figure is never added to an unfiltered one.** With a category, payee, tag, text or category group filter, or another field on the other axis, no sale is read, the table stays as section 8 lays it out, and `pivot.realized.leftOut` names each reason (`filter`, `axis`), which the report says in words. A condition that filters nothing (an unfinished tag pattern, every payee) is no filter. Filters whose accounts exclude each other read no sale, never every one. |
+| R4 | **An unknown gain withholds what it could be in.** A sale with no known cost, or no rate, makes the gains, the losses and the Overall result of its cell and totals partial (P3), and leaves the Operating result alone. `pivot.realized` counts such sales and names their securities and missing rates. |
+| R5 | **No sale is a gain of zero.** The four lines are always drawn, and their totals read zero with nothing in them. |
+| R6 | **A gain is no row of the register**, so the gains, the losses, the Overall result and an Overall total holding them are no link. The Operating result links as Net income does. |
+| R7 | **A trading fee with a category is in both** (INV-CHARGE-006): an expense of its category, and inside the gain. Nothing is netted out; the report carries `InvestmentGainNote`. |
+
+Each of the four lines is a whole of its own for S5.
+
+### 9.3 Worked example (the issue's)
+
+| Income and expenses | January | February | Total |
+|---|---:|---:|---:|
+| **Income** | **3,000** | **3,000** | **6,000** |
+| Pensions | 3,000 | 3,000 | 6,000 |
+| **Expenses** | **2,000** | **2,200** | **4,200** |
+| Housing | 1,200 | 1,300 | 2,500 |
+| Other expenses | 800 | 900 | 1,700 |
+| **Operating result** | **1,000** | **800** | **1,800** |
+| Realized capital gains | 500 | 300 | 800 |
+| Realized capital losses | -100 | -200 | -300 |
+| **Overall result** | **1,400** | **900** | **2,300** |
+
+### 9.4 Test matrix
+
+| Case | Where |
+|---|---|
+| the worked example; with a transfer; across the columns; no sale; only sales | unit (`report-pivot-realized.spec.ts`) |
+| a sale with no known gain; one rounding; links; shares; a truncated read | unit (same) |
+| which filters, axes and configurations read sales | unit (`report-realized-sales.spec.ts`) |
+| real sales by month, account and account type; an account filter by either half; a category filter; the sale's cash never income | integration (`report-pivot-realized-gains.integration.spec.ts`) |
+| the switch, when it is offered, what is saved; the notes and the headline | client unit |
