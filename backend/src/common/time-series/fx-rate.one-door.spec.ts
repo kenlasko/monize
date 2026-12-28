@@ -113,14 +113,6 @@ const BASELINE: ReadonlyArray<{ file: string; reason: string }> = [
       "is its own change.",
   },
   {
-    file: "scheduled-transactions/scheduled-transactions.service.ts",
-    reason:
-      "Same shape for a scheduled posting: the last resort before refusing " +
-      "to post an occurrence. The read is bounded by `getLatestRate`'s " +
-      "default of FX_MAX_RATE_AGE_DAYS; moving it onto a dated lookup is a " +
-      "posting-policy decision, not one made in a guard.",
-  },
-  {
     file: "strategies/gem-position.service.ts",
     reason:
       "GEM position valuation converts at the latest rate, bounded to the " +
