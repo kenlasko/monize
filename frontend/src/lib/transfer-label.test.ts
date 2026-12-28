@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  transferArrowLabel,
   transferCsvLabel,
   transferDirection,
   transferPayeeCsvLabel,
@@ -27,13 +26,6 @@ describe('transferDirection', () => {
     // A placeholder amount has no direction to read. What matters is that one
     // rule answers it everywhere rather than each surface guessing.
     expect(transferDirection(0)).toBe('from');
-  });
-});
-
-describe('transferArrowLabel', () => {
-  it('points the arrow at the counterpart when money left, and away from it when it arrived', () => {
-    expect(transferArrowLabel('Savings', -100)).toBe('→ Savings');
-    expect(transferArrowLabel('Chequing', '100.0000')).toBe('Chequing →');
   });
 });
 

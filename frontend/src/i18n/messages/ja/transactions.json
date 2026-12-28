@@ -231,7 +231,8 @@
       "splits": "分割明細",
       "splitTags": "分割明細のタグ",
       "transactionTags": "取引のタグ",
-      "yesterday": "昨日"
+      "yesterday": "昨日",
+      "transferLabel": "{direction, select, to {振替先: {name}} other {振替元: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "日末残高",

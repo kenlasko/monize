@@ -231,7 +231,8 @@
       "splits": "Pembagian",
       "splitTags": "Tag pembagian",
       "transactionTags": "Tag transaksi",
-      "yesterday": "Kemarin"
+      "yesterday": "Kemarin",
+      "transferLabel": "{direction, select, to {Transfer ke: {name}} other {Transfer dari: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Saldo di akhir hari",

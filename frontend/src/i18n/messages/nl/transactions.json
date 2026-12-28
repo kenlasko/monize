@@ -231,7 +231,8 @@
       "splits": "Splitsingen",
       "splitTags": "Tags van splitsing",
       "transactionTags": "Transactietags",
-      "yesterday": "Gisteren"
+      "yesterday": "Gisteren",
+      "transferLabel": "{direction, select, to {Overboeking naar: {name}} other {Overboeking van: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Saldo aan het einde van de dag",

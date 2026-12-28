@@ -17,7 +17,7 @@ import { HIGHLIGHT_FLASH, useScrollIntoViewWhen } from '@/hooks/useHighlightTarg
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
-import { transferArrowLabel } from '@/lib/transfer-label';
+import { transferDirection } from '@/lib/transfer-label';
 import {
   registerGroupLabel,
   rowAmount,
@@ -139,7 +139,9 @@ function useCategoryLabel(
     if (tx.linkedInvestmentTransactionId) return t('list.row.investmentLabel');
     if (tx.isTransfer) {
       const name = tx.linkedTransaction?.account?.name;
-      return name ? transferArrowLabel(name, tx.amount) : t('list.row.transfer');
+      return name
+        ? t('list.pebble.transferLabel', { direction: transferDirection(tx.amount), name })
+        : t('list.row.transfer');
     }
     if (tx.isSplit) return t('list.row.split');
     if (!tx.category) return null;

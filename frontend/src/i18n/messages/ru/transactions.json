@@ -231,7 +231,8 @@
       "splits": "Части",
       "splitTags": "Теги части",
       "transactionTags": "Теги операции",
-      "yesterday": "Вчера"
+      "yesterday": "Вчера",
+      "transferLabel": "{direction, select, to {Перевод на: {name}} other {Перевод из: {name}}}"
     },
     "dayHeading": {
       "closingBalance": "Остаток на конец дня",

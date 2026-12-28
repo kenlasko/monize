@@ -231,7 +231,8 @@
       "splits": "विभाजन",
       "splitTags": "विभाजन के टैग",
       "transactionTags": "लेन-देन के टैग",
-      "yesterday": "कल"
+      "yesterday": "कल",
+      "transferLabel": "{direction, select, to {ट्रांसफर (को): {name}} other {ट्रांसफर (से): {name}}}"
     },
     "dayHeading": {
       "closingBalance": "दिन के अंत में शेष राशि",
