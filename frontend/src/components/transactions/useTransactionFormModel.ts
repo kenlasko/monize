@@ -1956,6 +1956,13 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
         setIsLoading(false);
         return;
       }
+      // A typed total of the opposite sign, or of zero, derives a rate no
+      // currency pair can have; the server would refuse it by its field name.
+      if (isForeign && fxRate != null && fxRate <= 0) {
+        toast.error(t('form.toasts.fxTotalSignMismatch'));
+        setIsLoading(false);
+        return;
+      }
 
       // FX fields flow onto the transaction. When editing away from a foreign
       // entry, send explicit nulls so the stored metadata is cleared.

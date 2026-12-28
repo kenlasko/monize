@@ -127,7 +127,7 @@ The number of entries shown in the popover is configurable from **3** to **20** 
 
 ### Foreign-Currency Transactions
 
-When you were charged in a currency other than the account's, click the currency button beside the Amount field and pick the **Entry currency**. Type the amount exactly as it appears on your statement: Monize fetches the exchange rate for the transaction's date and shows the converted total in the account's currency, with the rate it used. If the account has a foreign currency conversion fee set, the fee is included and named. Where no rate is found, enter the converted amount yourself.
+When you were charged in a currency other than the account's, click the currency button beside the Amount field and pick the **Entry currency**. Type the amount exactly as it appears on your statement: Monize fetches the exchange rate for the transaction's date and shows the converted total in the account's currency, with the rate it used. If the account has a foreign currency conversion fee set, the fee is included and named. Where no rate is found, enter the converted amount yourself. You can also change the converted total to match what your bank charged; it needs the same sign as the original amount, so a purchase is negative in both currencies.
 
 The register can show such a transaction in the account's currency or the original one.
 

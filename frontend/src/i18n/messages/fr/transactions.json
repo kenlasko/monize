@@ -554,6 +554,7 @@
       "categoryCreateFailed": "Échec de la création de la catégorie",
       "tagCreated": "Étiquette « {name} » créée",
       "fxRateRequired": "Saisissez un taux de change ou le montant converti avant d'enregistrer une transaction en devise étrangère.",
+      "fxTotalSignMismatch": "Le total converti doit avoir le même signe que le montant d'origine et ne peut pas être nul.",
       "jointPayeeCreateNotGranted": "Le propriétaire du compte ne vous a pas autorisé à créer des bénéficiaires. Choisissez plutôt un de ses bénéficiaires existants.",
       "jointReferenceDataNotOwners": "Un compte partagé utilise les bénéficiaires et les catégories de son propriétaire. Choisissez à nouveau le bénéficiaire et la catégorie dans les listes affichées pour ce compte.",
       "jointMoveHasTags": "Les étiquettes sont personnelles ; une transaction avec des étiquettes ne peut donc pas être déplacée vers un compte partagé. Revenez à votre propre compte, retirez les étiquettes et enregistrez, puis déplacez-la."

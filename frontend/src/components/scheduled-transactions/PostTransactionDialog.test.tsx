@@ -2522,6 +2522,22 @@ describe('PostTransactionDialog - editing the converted total', () => {
     );
   });
 
+  it('refuses a typed total of the opposite sign with a reason', async () => {
+    await renderDialog();
+    await awaitFetchedRate();
+    const total = screen.getByLabelText('Total in CAD');
+    await act(async () => {
+      fireEvent.change(total, { target: { value: '60' } });
+      fireEvent.blur(total);
+    });
+    await post();
+
+    expect(toast.error).toHaveBeenCalledWith(
+      'The converted total must have the same sign as the original amount and cannot be zero.',
+    );
+    expect(mockPostApi).not.toHaveBeenCalled();
+  });
+
   it('does not treat a blur that changed nothing as an override', async () => {
     // Tabbing through the total field hands its own displayed figure back. The
     // field reports it, the dialog derived a rate from it -- one

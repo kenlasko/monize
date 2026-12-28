@@ -941,6 +941,12 @@ export function PostTransactionDialog({
       toast.error(t('postDialog.toasts.estimateUnknown'));
       return;
     }
+    // A typed total of the opposite sign, or of zero, derives a rate no currency
+    // pair can have; the server would refuse it by its field name.
+    if (isForeignPosting && rateOverriddenRef.current && postFxRate != null && postFxRate <= 0) {
+      toast.error(tTx('form.toasts.fxTotalSignMismatch'));
+      return;
+    }
     // A missing preview is not a reason to block: the backend resolves the rate
     // for the posting date itself (carry-forward over weekends, a fetched
     // window, then the latest stored rate) and raises a translated error only
