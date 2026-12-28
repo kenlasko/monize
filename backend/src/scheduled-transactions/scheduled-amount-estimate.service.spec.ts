@@ -470,6 +470,23 @@ describe("ScheduledAmountEstimateService", () => {
       expect(estimatedAmountFor(result.get("b")!, "2026-11-26")).toBeNull();
     });
 
+    it("converts at the ten places a rate is stored at, not at a raw reciprocal", async () => {
+      exchangeRates.getRateForDate.mockResolvedValue(1 / 184.37);
+      ledger({
+        account: { ...cardRow, currency_code: "JPY" },
+        balances: { [NOV_19]: -300000000, "2026-11-05": -100000000 },
+      });
+
+      const estimate = await service.estimateFor(
+        "user-1",
+        transferBasis(),
+        NOV_19,
+      );
+
+      // The raw reciprocal reads 542387.5902.
+      expect(estimate!.floors.map((floor) => floor.owed)).toContain(542387.59);
+    });
+
     it("converts a destination's debt in another currency at the current rate", async () => {
       ledger({
         account: { ...cardRow, currency_code: "USD" },

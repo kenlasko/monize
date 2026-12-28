@@ -550,7 +550,10 @@ export class ScheduledAmountEstimateService {
             : await this.exchangeRates.getRateForDate(from, to, today, {
                 fetchMissing: false,
               });
-        rates.set(key, rate !== null && rate > 0 ? rate : null);
+        // At the stored precision before it multiplies: the estimate reports
+        // this rate, and posting converts at the same ten places.
+        const stored = rate === null ? null : roundFxRate(rate);
+        rates.set(key, stored !== null && stored > 0 ? stored : null);
       }
       return rates.get(key) ?? null;
     };

@@ -233,7 +233,11 @@ rate to a preview rounds it with `roundFxRate` first:
 card signs the rate the confirm-time `@IsFxRate()` accepts and the row stores
 (#3005). `GET /currencies/exchange-rates/rate` answers through
 `resolveFxRateOrNull` for the same reason: a form saves the rate it was given, so
-a raw reciprocal was refused as having more than ten places (#3378). A rate a
+a raw reciprocal was refused as having more than ten places (#3378). A server
+path that converts and stores the rate rounds it before multiplying, so the
+amount is the stored rate's product and matches what the form previewed:
+`resolveFxForPosting`, the nightly schedule refresh and the scheduled amount
+estimate do. A rate a
 form derives from a typed total is positive or the save is refused in the form,
 since the two amounts of one entry share a sign.
 

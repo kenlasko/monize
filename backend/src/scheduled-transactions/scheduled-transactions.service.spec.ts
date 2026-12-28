@@ -7355,6 +7355,40 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
+    // The dialog previews with the ten-place rate the rate endpoint answers.
+    // The raw reciprocal of a pair stored the other way round books -542387.5902
+    // here, which is neither what it showed nor the stored rate's product.
+    it("books the product of the rate it stores, not of a raw reciprocal", async () => {
+      stubFindOne(
+        makeScheduled({
+          amount: -500000,
+          currencyCode: "EUR",
+          originalAmount: -100000000,
+          originalCurrencyCode: "JPY",
+          exchangeRate: 0.005,
+          account: {
+            id: "acc-1",
+            currencyCode: "EUR",
+            fxFeePercent: null,
+          } as any,
+        }),
+      );
+      stubNoOverride();
+      mockExchangeRateService.getRateForDate.mockResolvedValue(1 / 184.37);
+
+      await service.post(userId, stId, { transactionDate: "2025-03-01" });
+
+      expect(transactionsService.create).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          amount: -542387.59,
+          originalAmount: -100000000,
+          exchangeRate: 0.0054238759,
+        }),
+        { fromScheduledPosting: true, recordHistory: false },
+      );
+    });
+
     it("posts a pinned total without inventing a rate for zero foreign units", async () => {
       stubFindOne(
         makeScheduled({
@@ -7525,6 +7559,33 @@ describe("ScheduledTransactionsService", () => {
         ScheduledTransaction,
         stId,
         { amount: -57.4, exchangeRate: 1.4 },
+      );
+    });
+
+    it("stores the product of the rate it stores, not of a raw reciprocal", async () => {
+      const row = {
+        isActive: true,
+        id: stId,
+        userId,
+        name: "Tokyo lease",
+        amount: -500000,
+        currencyCode: "EUR",
+        originalAmount: -100000000,
+        originalCurrencyCode: "JPY",
+        exchangeRate: 0.005,
+        accountId: "acc-1",
+      };
+      scheduledRepo.find.mockResolvedValue([row]);
+      scheduledRepo.findOne.mockResolvedValue(row);
+      accountsRepo.findOne.mockResolvedValue({ fxFeePercent: null });
+      mockExchangeRateService.getLatestRate.mockResolvedValue(1 / 184.37);
+
+      await service.refreshForeignCurrencyEstimates();
+
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        ScheduledTransaction,
+        stId,
+        { amount: -542387.59, exchangeRate: 0.0054238759 },
       );
     });
 
