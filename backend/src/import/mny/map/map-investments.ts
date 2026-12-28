@@ -47,6 +47,7 @@ import { MnyFileFormat } from "../model/mny-money99";
 import { MnyBill, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning, MnyWarningRow } from "../model/mny-warnings";
 import { MnyInvestmentData } from "../tables/read-investments";
+import { referencedTradeCategories } from "./investment-cash";
 import { cashKeyByAccountKey } from "./map-reference";
 import { transactionTagHandles } from "./map-classifications";
 import { MnyTransactionData } from "../tables/read-transactions";
@@ -1108,17 +1109,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
         .map((transaction) => transaction.payeeHandle)
         .filter((handle): handle is number => handle !== null),
     ),
-    // An income category, and the Expense category an other expense's
-    // charge line carries: with "referenced categories only" a category no
-    // row names is not created.
-    referencedCategories: new Set(
-      transactions
-        .flatMap((transaction) => [
-          transaction.incomeCategoryHandle,
-          ...(transaction.charges ?? []).map((line) => line.categoryHandle),
-        ])
-        .filter((handle): handle is number => handle != null),
-    ),
+    referencedCategories: referencedTradeCategories(transactions),
     transfersPaired: paired.paired,
     skipped,
     rateGaps: context.rateGaps,

@@ -990,6 +990,11 @@ describe("a redemption whose interest Money put in a sibling split leg", () => {
             (row) => row.action === InvestmentAction.INTEREST,
           )?.incomeCategoryHandle,
         ).toBe(kept);
+        // What "only categories that are used" creates: none for a companion
+        // the kept split dropped.
+        expect([...investments.referencedCategories]).toEqual(
+          kept === undefined ? [] : [kept],
+        );
         expect(
           investments.warnings
             .filter((w) => w.code === "investmentCategoryNotHeld")

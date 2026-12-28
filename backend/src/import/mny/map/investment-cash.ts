@@ -95,6 +95,25 @@ export function referencedTradeTags(
 }
 
 /**
+ * The categories the investment rows name: an income category, and the Expense
+ * category an other expense's charge line carries. With "referenced categories
+ * only" a category no row names is not created, so whatever drops a row works
+ * this out again from the rows that are left.
+ */
+export function referencedTradeCategories(
+  transactions: readonly MappedInvestmentTransaction[],
+): ReadonlySet<number> {
+  return new Set(
+    transactions
+      .flatMap((transaction) => [
+        transaction.incomeCategoryHandle,
+        ...(transaction.charges ?? []).map((line) => line.categoryHandle),
+      ])
+      .filter((handle): handle is number => handle != null),
+  );
+}
+
+/**
  * The trades the transaction mapper needs to see, keyed by `TRN.htrn`.
  *
  * Only rows that will really be written are in it: a security-carrying `TRN`
@@ -294,8 +313,23 @@ export function reconcileEmbeddedAccruedInterest(
     );
   });
 
+  const kept = investments.transactions
+    .filter((transaction) => !companionIds.has(transaction.id))
+    .map((transaction) =>
+      redemptionIds.has(transaction.id)
+        ? {
+            ...transaction,
+            accruedInterest: 0,
+            linkedInvestmentId: null,
+          }
+        : transaction,
+    );
+
   return {
     ...investments,
+    // A dropped companion no longer names its category; a kept leg that holds
+    // it is counted with the banking rows.
+    referencedCategories: referencedTradeCategories(kept),
     warnings: [
       ...investments.warnings,
       ...lost.map((redemption): MnyWarning => ({
@@ -313,16 +347,6 @@ export function reconcileEmbeddedAccruedInterest(
         },
       })),
     ],
-    transactions: investments.transactions
-      .filter((transaction) => !companionIds.has(transaction.id))
-      .map((transaction) =>
-        redemptionIds.has(transaction.id)
-          ? {
-              ...transaction,
-              accruedInterest: 0,
-              linkedInvestmentId: null,
-            }
-          : transaction,
-      ),
+    transactions: kept,
   };
 }
