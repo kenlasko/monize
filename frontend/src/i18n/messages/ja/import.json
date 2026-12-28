@@ -544,6 +544,7 @@
     "allMatch": "{count} 件すべての口座が一致しました。どの残高も Money ファイルから計算した金額と同じです。",
     "someDiffer": "{count} 件の口座が Money ファイルから計算した残高と一致しません。以下の印の付いた行に差額が表示されています。",
     "someHoldingsDiffer": "残高はすべて一致しましたが、{count, plural, other {# 件の保有銘柄}} が Money ファイルに記録された株数と一致しません。下に印を付けた行に差分が表示されています。",
+    "someHoldingsNotVerified": "残高はすべて一致しましたが、{count, plural, other {# 件の保有銘柄}} を検証できませんでした。下に印を付けた行を Money と比較してください。",
     "counts": {
       "accounts": "口座",
       "transactions": "取引",
@@ -562,6 +563,7 @@
     "verificationHeading": "残高の検証",
     "holdingsHeading": "保有銘柄の検証",
     "holdingsExplainer": "Monize が現在保有している株数と、Money ファイルに記録された未決済の税務ロットとの比較です。Money 自身がこのロットで照合しているため、こちらが信頼できる数値です。",
+    "holdingsNotVerifiedNote": "「未検証」と表示された保有銘柄は、Money ファイルに税務ロットがなく、株数を変える取引が少なくとも 1 件スキップされています。株数を Money と比較し、下の注意に記載されたスキップ済みの取引を追加してください。",
     "table": {
       "account": "口座",
       "security": "有価証券",
@@ -571,7 +573,9 @@
       "lotShares": "Money の株数",
       "importedShares": "Monize の株数",
       "delta": "差額",
-      "check": "要確認"
+      "check": "要確認",
+      "notVerified": "未検証",
+      "unknown": "不明"
     },
     "warningsHeading": "このインポートに関する注意",
     "downloadReport": "レポートをダウンロード",
@@ -603,6 +607,7 @@
     "investmentAccountMismatch": "{count, plural, other {# 件の投資取引}} が投資口座ではない口座にあったため、スキップしました。",
     "securitySplitNotApplied": "ファイル内の {count, plural, other {# 件の株式分割}} は各銘柄の株式分割の履歴に入り、Money 自身も適用していないため、株数は変わりません。保有銘柄を取引報告書と照合してください。",
     "holdingsMismatch": "{count, plural, other {# 件の保有銘柄}} が Money ファイルに記録された株数と一致しません。",
+    "holdingsNotVerified": "{count, plural, other {# 件の保有銘柄}} を検証できませんでした。Money ファイルに比較対象の税務ロットがなく、株数を変える取引がスキップされました。",
     "billTemplateMissing": "{count, plural, other {# 件の予定された支払い}} にファイル内のテンプレート取引がなく、スキップしました。",
     "unusableBill": "{count, plural, other {# 件の予定された支払い}} に口座、利用可能な日付、または認識できる繰り返し設定がなく、スキップしました。",
     "billFrequencyApproximated": "{count, plural, other {# 件の予定された支払い}} は Monize が正確に表現できない繰り返し間隔を使用しているため、最も近い短い間隔を使用しました。",

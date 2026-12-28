@@ -544,6 +544,7 @@
     "allMatch": "Semua {count} akun cocok: setiap saldo sama dengan yang dihitung dari berkas Money Anda.",
     "someDiffer": "{count} akun tidak cocok dengan saldo yang dihitung dari berkas Money Anda. Baris yang ditandai di bawah menunjukkan selisihnya.",
     "someHoldingsDiffer": "Semua saldo cocok, tetapi {count, plural, other {# kepemilikan}} tidak sesuai dengan jumlah lembar yang tercatat di berkas Money Anda. Baris yang ditandai di bawah menunjukkan selisihnya.",
+    "someHoldingsNotVerified": "Semua saldo cocok, tetapi {count, plural, other {# kepemilikan}} tidak dapat diverifikasi. Bandingkan baris yang ditandai di bawah dengan Money.",
     "counts": {
       "accounts": "Akun",
       "transactions": "Transaksi",
@@ -562,6 +563,7 @@
     "verificationHeading": "Verifikasi saldo",
     "holdingsHeading": "Verifikasi kepemilikan",
     "holdingsExplainer": "Lembar yang kini dipegang Monize, dibandingkan lot pajak terbuka yang dicatat berkas Money Anda. Money sendiri merekonsiliasi terhadap lot tersebut, jadi itulah angka yang dapat dipercaya.",
+    "holdingsNotVerifiedNote": "Kepemilikan bertanda “Belum terverifikasi” tidak memiliki lot pajak di berkas Money Anda, dan impor melewati setidaknya satu transaksi yang mengubah jumlah lembarnya. Bandingkan jumlah lembarnya dengan Money, lalu tambahkan transaksi yang dilewati yang tercantum dalam catatan di bawah.",
     "table": {
       "account": "Akun",
       "security": "Sekuritas",
@@ -571,7 +573,9 @@
       "lotShares": "Lembar di Money",
       "importedShares": "Lembar di Monize",
       "delta": "Selisih",
-      "check": "Periksa"
+      "check": "Periksa",
+      "notVerified": "Belum terverifikasi",
+      "unknown": "Tidak diketahui"
     },
     "warningsHeading": "Catatan tentang impor ini",
     "downloadReport": "Unduh laporan",
@@ -603,6 +607,7 @@
     "investmentAccountMismatch": "{count, plural, other {# transaksi investasi}} berada di akun yang bukan akun investasi dan dilewati.",
     "securitySplitNotApplied": "{count, plural, other {# pemecahan saham}} dalam berkas masuk ke riwayat pemecahan efeknya dan tidak mengubah jumlah lembar, karena Money juga tidak menerapkannya. Periksa kepemilikan Anda terhadap laporan rekening.",
     "holdingsMismatch": "{count, plural, other {# kepemilikan}} tidak sesuai dengan jumlah lembar yang dicatat berkas Money Anda.",
+    "holdingsNotVerified": "{count, plural, other {# kepemilikan}} tidak dapat diverifikasi: berkas Money Anda tidak menyimpan lot pajak untuk dibandingkan, dan satu transaksi yang mengubah jumlah lembar dilewati.",
     "billTemplateMissing": "{count, plural, other {# tagihan terjadwal}} tidak memiliki transaksi templat dalam berkas dan dilewati.",
     "unusableBill": "{count, plural, other {# tagihan terjadwal}} tidak memiliki akun, tanggal yang bisa dipakai, atau pengulangan yang dikenali, sehingga dilewati.",
     "billFrequencyApproximated": "{count, plural, other {# tagihan terjadwal}} memakai interval pengulangan yang tidak bisa dinyatakan persis oleh Monize, jadi dipakai interval terpendek terdekat.",

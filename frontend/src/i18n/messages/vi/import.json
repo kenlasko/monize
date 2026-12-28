@@ -544,6 +544,7 @@
     "allMatch": "Cả {count} tài khoản đều khớp: mọi số dư trùng với số dư tính từ tệp Money của bạn.",
     "someDiffer": "{count} tài khoản không khớp với số dư tính từ tệp Money của bạn. Các dòng được đánh dấu bên dưới cho thấy khoảng lệch.",
     "someHoldingsDiffer": "Mọi số dư đều khớp, nhưng {count, plural, other {# khoản nắm giữ}} không khớp với số cổ phiếu ghi trong tệp Money của bạn. Các dòng được đánh dấu bên dưới cho thấy chênh lệch.",
+    "someHoldingsNotVerified": "Mọi số dư đều khớp, nhưng không thể xác minh {count, plural, other {# khoản nắm giữ}}. Hãy so sánh các dòng được đánh dấu bên dưới với Money.",
     "counts": {
       "accounts": "Tài khoản",
       "transactions": "Giao dịch",
@@ -562,6 +563,7 @@
     "verificationHeading": "Kiểm tra số dư",
     "holdingsHeading": "Đối chiếu nắm giữ",
     "holdingsExplainer": "Số cổ phiếu Monize đang nắm giữ, so với các lô thuế còn mở ghi trong tệp Money của bạn. Chính Money cũng đối chiếu theo các lô đó, nên đây là con số đáng tin.",
+    "holdingsNotVerifiedNote": "Khoản nắm giữ được đánh dấu “Chưa xác minh” không có lô thuế trong tệp Money của bạn, và lần nhập đã bỏ qua ít nhất một giao dịch làm thay đổi số cổ phiếu của khoản đó. Hãy so sánh số cổ phiếu với Money, rồi thêm các giao dịch bị bỏ qua được liệt kê trong ghi chú bên dưới.",
     "table": {
       "account": "Tài khoản",
       "security": "Chứng khoán",
@@ -571,7 +573,9 @@
       "lotShares": "Cổ phiếu trong Money",
       "importedShares": "Cổ phiếu trong Monize",
       "delta": "Chênh lệch",
-      "check": "Cần kiểm tra"
+      "check": "Cần kiểm tra",
+      "notVerified": "Chưa xác minh",
+      "unknown": "Không rõ"
     },
     "warningsHeading": "Ghi chú về lần nhập này",
     "downloadReport": "Tải báo cáo",
@@ -603,6 +607,7 @@
     "investmentAccountMismatch": "{count, plural, other {# giao dịch đầu tư}} nằm trong tài khoản không phải tài khoản đầu tư và đã bị bỏ qua.",
     "securitySplitNotApplied": "{count, plural, other {# lần chia tách cổ phiếu}} trong tệp được đưa vào lịch sử tách của chứng khoán tương ứng và không làm thay đổi số lượng cổ phiếu, vì bản thân Money cũng không áp dụng. Hãy đối chiếu các khoản nắm giữ với sao kê của bạn.",
     "holdingsMismatch": "{count, plural, other {# khoản nắm giữ}} không khớp với số cổ phiếu ghi trong tệp Money của bạn.",
+    "holdingsNotVerified": "Không thể xác minh {count, plural, other {# khoản nắm giữ}}: tệp Money của bạn không có lô thuế để so sánh, và một giao dịch làm thay đổi số cổ phiếu đã bị bỏ qua.",
     "billTemplateMissing": "{count, plural, other {# hóa đơn theo lịch}} không có giao dịch mẫu trong tệp và đã bị bỏ qua.",
     "unusableBill": "{count, plural, other {# hóa đơn theo lịch}} không có tài khoản, ngày dùng được hoặc chu kỳ nhận diện được, nên đã bị bỏ qua.",
     "billFrequencyApproximated": "{count, plural, other {# hóa đơn theo lịch}} dùng khoảng lặp mà Monize không thể diễn đạt chính xác, nên đã dùng khoảng ngắn hơn gần nhất.",

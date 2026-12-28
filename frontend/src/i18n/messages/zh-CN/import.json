@@ -544,6 +544,7 @@
     "allMatch": "全部 {count} 个账户均已核对一致：每个余额都与根据 Money 文件计算的结果相同。",
     "someDiffer": "{count} 个账户与根据 Money 文件计算的余额不一致。下面标记的行显示了差额。",
     "someHoldingsDiffer": "所有余额都已核对一致，但{count, plural, other {# 项持仓}}与 Money 文件记录的股数不符。下面标记的行显示了差额。",
+    "someHoldingsNotVerified": "所有余额都已核对一致，但有{count, plural, other {# 项持仓}}无法核实。请将下面标记的行与 Money 对照。",
     "counts": {
       "accounts": "账户",
       "transactions": "交易",
@@ -562,6 +563,7 @@
     "verificationHeading": "余额校验",
     "holdingsHeading": "持仓核对",
     "holdingsExplainer": "Monize 当前持有的股数，与 Money 文件记录的未平仓税务批次对照。Money 自身就以这些批次核对，因此它们是可信的数字。",
+    "holdingsNotVerifiedNote": "标记为“未核实”的持仓在 Money 文件中没有税务批次，且导入时至少跳过了一笔改变其股数的交易。请将其股数与 Money 对照，然后补录下方说明中列出的已跳过交易。",
     "table": {
       "account": "账户",
       "security": "证券",
@@ -571,7 +573,9 @@
       "lotShares": "Money 中的股数",
       "importedShares": "Monize 中的股数",
       "delta": "差额",
-      "check": "待核对"
+      "check": "待核对",
+      "notVerified": "未核实",
+      "unknown": "未知"
     },
     "warningsHeading": "关于本次导入的说明",
     "downloadReport": "下载报告",
@@ -603,6 +607,7 @@
     "investmentAccountMismatch": "{count, plural, other {# 笔投资交易}}位于非投资账户中，已跳过。",
     "securitySplitNotApplied": "文件中的{count, plural, other {# 次拆股}}会记入相应证券的拆股历史，不改变股数，因为 Money 本身也不应用。请对照您的对账单核对持仓。",
     "holdingsMismatch": "{count, plural, other {# 项持仓}}与 Money 文件记录的股数不符。",
+    "holdingsNotVerified": "{count, plural, other {# 项持仓}}无法核实：Money 文件中没有可供对照的税务批次，且有一笔改变股数的交易被跳过。",
     "billTemplateMissing": "{count, plural, other {# 个定期账单}}在文件中没有模板交易，已跳过。",
     "unusableBill": "{count, plural, other {# 个定期账单}}没有账户、可用日期或可识别的重复周期，已跳过。",
     "billFrequencyApproximated": "{count, plural, other {# 个定期账单}}使用了 Monize 无法精确表达的重复间隔，因此采用了最接近的较短间隔。",

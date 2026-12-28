@@ -544,6 +544,7 @@
     "allMatch": "Alle {count} rekeningen kloppen: elk saldo komt overeen met het saldo dat uit uw Money-bestand is berekend.",
     "someDiffer": "{count} rekeningen komen niet overeen met het saldo dat uit uw Money-bestand is berekend. De gemarkeerde regels hieronder tonen het verschil.",
     "someHoldingsDiffer": "Alle saldi kloppen, maar {count, plural, one {# positie komt} other {# posities komen}} niet overeen met de aandelen die in uw Money-bestand staan. De gemarkeerde regels hieronder tonen het verschil.",
+    "someHoldingsNotVerified": "Alle saldi kloppen, maar {count, plural, one {# positie kon} other {# posities konden}} niet worden gecontroleerd. Vergelijk de gemarkeerde regels hieronder met Money.",
     "counts": {
       "accounts": "Rekeningen",
       "transactions": "Transacties",
@@ -562,6 +563,7 @@
     "verificationHeading": "Saldoverificatie",
     "holdingsHeading": "Positiecontrole",
     "holdingsExplainer": "De aandelen die Monize nu aanhoudt, tegenover de open fiscale lots in uw Money-bestand. Money stemt zelf af op die lots, dus dat is het getal om op te vertrouwen.",
+    "holdingsNotVerifiedNote": "Een positie met de markering 'Niet gecontroleerd' heeft geen fiscale lots in uw Money-bestand, en de import heeft minstens één transactie overgeslagen die het aantal aandelen wijzigde. Vergelijk het aantal aandelen met Money en voeg daarna de overgeslagen transacties uit de opmerkingen hieronder toe.",
     "table": {
       "account": "Rekening",
       "security": "Waardepapier",
@@ -571,7 +573,9 @@
       "lotShares": "Aandelen in Money",
       "importedShares": "Aandelen in Monize",
       "delta": "Verschil",
-      "check": "Nakijken"
+      "check": "Nakijken",
+      "notVerified": "Niet gecontroleerd",
+      "unknown": "Onbekend"
     },
     "warningsHeading": "Opmerkingen over deze import",
     "downloadReport": "Rapport downloaden",
@@ -603,6 +607,7 @@
     "investmentAccountMismatch": "{count, plural, one {# beleggingstransactie stond} other {# beleggingstransacties stonden}} op een rekening die geen beleggingsrekening is en zijn overgeslagen.",
     "securitySplitNotApplied": "{count, plural, one {# aandelensplitsing in het bestand komt in de splitsingsgeschiedenis van het effect en verandert de aantallen aandelen niet, omdat Money die ook niet toepast} other {# aandelensplitsingen in het bestand komen in de splitsingsgeschiedenis van hun effecten en veranderen de aantallen aandelen niet, omdat Money die ook niet toepast}}. Controleer de posities aan de hand van uw afschriften.",
     "holdingsMismatch": "{count, plural, one {# positie komt} other {# posities komen}} niet overeen met de aandelen in uw Money-bestand.",
+    "holdingsNotVerified": "{count, plural, one {# positie kon} other {# posities konden}} niet worden gecontroleerd: uw Money-bestand bevat geen fiscale lots om mee te vergelijken en een transactie die het aantal aandelen wijzigde, is overgeslagen.",
     "billTemplateMissing": "{count, plural, one {# geplande rekening had} other {# geplande rekeningen hadden}} geen sjabloontransactie in het bestand en zijn overgeslagen.",
     "unusableBill": "{count, plural, one {# geplande rekening had} other {# geplande rekeningen hadden}} geen rekening, geen bruikbare datum of een onbekende herhaling en zijn overgeslagen.",
     "billFrequencyApproximated": "{count, plural, one {# geplande rekening gebruikt} other {# geplande rekeningen gebruiken}} een herhalingsinterval dat Monize niet exact kan weergeven, dus het dichtstbijzijnde kortere interval is gebruikt.",

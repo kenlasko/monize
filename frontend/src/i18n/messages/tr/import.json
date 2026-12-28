@@ -544,6 +544,7 @@
     "allMatch": "{count} hesabın tamamı tutuyor: her bakiye Money dosyanızdan hesaplanan değerle aynı.",
     "someDiffer": "{count} hesap, Money dosyanızdan hesaplanan bakiyeyle uyuşmuyor. Aşağıda işaretlenen satırlar farkı gösterir.",
     "someHoldingsDiffer": "Tüm bakiyeler tutuyor, ancak {count, plural, other {# pozisyon}} Money dosyanızda kayıtlı hisse adediyle uyuşmuyor. Aşağıda işaretlenen satırlar farkı gösterir.",
+    "someHoldingsNotVerified": "Tüm bakiyeler tutuyor, ancak {count, plural, other {# pozisyon}} doğrulanamadı. Aşağıda işaretlenen satırları Money ile karşılaştırın.",
     "counts": {
       "accounts": "Hesaplar",
       "transactions": "İşlemler",
@@ -562,6 +563,7 @@
     "verificationHeading": "Bakiye doğrulaması",
     "holdingsHeading": "Pozisyon doğrulaması",
     "holdingsExplainer": "Monize'nin şu anda tuttuğu hisseler ile Money dosyanızdaki açık vergi lotları. Money'nin kendisi de bu lotlarla mutabakat yapar, dolayısıyla güvenilecek sayı onlardır.",
+    "holdingsNotVerifiedNote": "“Doğrulanmadı” olarak işaretlenen bir pozisyonun Money dosyanızda vergi lotu yoktur ve içe aktarma, hisse adedini değiştiren en az bir işlemi atlamıştır. Hisse adedini Money ile karşılaştırın, ardından aşağıdaki notlarda listelenen atlanmış işlemleri ekleyin.",
     "table": {
       "account": "Hesap",
       "security": "Menkul kıymet",
@@ -571,7 +573,9 @@
       "lotShares": "Money'deki hisse",
       "importedShares": "Monize'deki hisse",
       "delta": "Fark",
-      "check": "Kontrol et"
+      "check": "Kontrol et",
+      "notVerified": "Doğrulanmadı",
+      "unknown": "Bilinmiyor"
     },
     "warningsHeading": "Bu içe aktarmayla ilgili notlar",
     "downloadReport": "Raporu indir",
@@ -603,6 +607,7 @@
     "investmentAccountMismatch": "{count, plural, other {# yatırım işlemi}} yatırım hesabı olmayan bir hesaptaydı ve atlandı.",
     "securitySplitNotApplied": "Dosyadaki {count, plural, other {# hisse bölünmesi}} ilgili menkul kıymetin bölünme geçmişine eklenir ve Money da uygulamadığı için hisse adetlerini değiştirmez. Pozisyonlarınızı ekstrelerinizle karşılaştırın.",
     "holdingsMismatch": "{count, plural, other {# pozisyon}} Money dosyanızda kayıtlı hisse adediyle uyuşmuyor.",
+    "holdingsNotVerified": "{count, plural, other {# pozisyon}} doğrulanamadı: Money dosyanızda karşılaştırılacak vergi lotu yok ve hisse adedini değiştiren bir işlem atlandı.",
     "billTemplateMissing": "{count, plural, other {# planlanmış faturanın}} dosyada şablon işlemi yoktu ve atlandı.",
     "unusableBill": "{count, plural, other {# planlanmış faturanın}} hesabı, kullanılabilir tarihi veya tanınan bir yinelenmesi yoktu ve atlandı.",
     "billFrequencyApproximated": "{count, plural, other {# planlanmış fatura}} Monize'ın tam olarak ifade edemediği bir yineleme aralığı kullanıyor; en yakın daha kısa aralık kullanıldı.",

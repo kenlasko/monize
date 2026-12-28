@@ -544,6 +544,7 @@
     "allMatch": "Todas as {count} contas conferem: cada saldo corresponde ao calculado a partir do seu arquivo do Money.",
     "someDiffer": "{count} contas não correspondem ao saldo calculado a partir do seu arquivo do Money. As linhas marcadas abaixo mostram a diferença.",
     "someHoldingsDiffer": "Todos os saldos conferem, mas {count, plural, one {# posição não corresponde} other {# posições não correspondem}} às ações registradas no seu arquivo do Money. As linhas marcadas abaixo mostram a diferença.",
+    "someHoldingsNotVerified": "Todos os saldos conferem, mas não foi possível verificar {count, plural, one {# posição} other {# posições}}. Compare com o Money as linhas marcadas abaixo.",
     "counts": {
       "accounts": "Contas",
       "transactions": "Transações",
@@ -562,6 +563,7 @@
     "verificationHeading": "Verificação de saldos",
     "holdingsHeading": "Verificação de posições",
     "holdingsExplainer": "As ações que o Monize tem agora, comparadas com os lotes fiscais abertos registrados no seu arquivo do Money. O próprio Money concilia com esses lotes, então são o número de referência.",
+    "holdingsNotVerifiedNote": "Uma posição marcada como “Não verificada” não tem lotes fiscais no seu arquivo do Money, e a importação ignorou pelo menos uma transação que alterava as ações dela. Compare o número de ações com o Money e depois adicione as transações ignoradas listadas nas observações abaixo.",
     "table": {
       "account": "Conta",
       "security": "Título",
@@ -571,7 +573,9 @@
       "lotShares": "Ações no Money",
       "importedShares": "Ações no Monize",
       "delta": "Diferença",
-      "check": "Verificar"
+      "check": "Verificar",
+      "notVerified": "Não verificada",
+      "unknown": "Desconhecido"
     },
     "warningsHeading": "Observações sobre esta importação",
     "downloadReport": "Baixar relatório",
@@ -603,6 +607,7 @@
     "investmentAccountMismatch": "{count, plural, one {# transação de investimento estava} other {# transações de investimento estavam}} em uma conta que não é de investimento e foram ignoradas.",
     "securitySplitNotApplied": "{count, plural, one {# desdobramento de ações do arquivo vai para o histórico de desdobramentos do seu ativo e não altera o número de ações, porque o Money também não o aplica} other {# desdobramentos de ações do arquivo vão para o histórico de desdobramentos dos seus ativos e não alteram o número de ações, porque o Money também não os aplica}}. Confira as posições com os seus extratos.",
     "holdingsMismatch": "{count, plural, one {# posição não corresponde} other {# posições não correspondem}} às ações registradas no seu arquivo do Money.",
+    "holdingsNotVerified": "Não foi possível verificar {count, plural, one {# posição} other {# posições}}: seu arquivo do Money não guarda lotes fiscais para comparar, e uma transação que alterava as ações foi ignorada.",
     "billTemplateMissing": "{count, plural, one {# conta agendada não tinha} other {# contas agendadas não tinham}} transação de modelo no arquivo e foram ignoradas.",
     "unusableBill": "{count, plural, one {# conta agendada não tinha} other {# contas agendadas não tinham}} conta, data utilizável nem periodicidade reconhecida e foram ignoradas.",
     "billFrequencyApproximated": "{count, plural, one {# conta agendada usa} other {# contas agendadas usam}} um intervalo de repetição que o Monize não consegue expressar exatamente, então foi usado o mais curto mais próximo.",
