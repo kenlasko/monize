@@ -87,7 +87,7 @@ export function CashFlowForecastWidget({
     <WidgetConfigRow label={t('widgets.accounts')}>
       <MultiSelect
         ariaLabel={tb('forecast.accountsAriaLabel')}
-        placeholder={tb('forecast.allAccounts')}
+        placeholder={tb('forecast.spendableAccounts')}
         options={forecast.accountOptions}
         value={forecast.orderedAccountIds}
         onChange={(ids) => updateConfig({ accountIds: ids })}

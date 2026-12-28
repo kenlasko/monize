@@ -27,6 +27,7 @@ import { ChartTooltipPanel } from '@/components/reports/ChartTooltip';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
 import { countOverdueOccurrences } from '@/lib/forecast';
+import { isSpendableAccount } from '@/lib/spendable-accounts';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import type {
@@ -42,6 +43,7 @@ import {
 } from '@/components/scheduled-transactions/useAmountEstimateText';
 import { useLoanOccurrenceMissingText } from '@/components/scheduled-transactions/useLoanOccurrenceMissingText';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
+import { BelowZeroNotes } from './BelowZeroNotes';
 
 function CashFlowTooltip({
   active,
@@ -161,19 +163,40 @@ interface CashFlowForecastPlotProps {
   scheduledTransactions: ScheduledTransaction[];
   /** Height of the chart area. Defaults to the Bills & Deposits page's. */
   chartClassName?: string;
+  /** Draw one account's own forecast, from the note that it goes below zero. */
+  onShowAccount?: (accountId: string) => void;
 }
 
 /**
- * The forecast as drawn: the missing-rate refusal, the legend, the chart and
- * the starting/ending/lowest summary. The Bills & Deposits chart and the
- * dashboard widget each wrap it in their own header and controls.
+ * The forecast as drawn: the accounts that go below zero, then the missing-rate
+ * refusal or the legend, the chart and the starting/ending/lowest summary. The
+ * Bills & Deposits chart and the dashboard widget each wrap it in their own
+ * header and controls. The notes stand outside the refusal: they are worked out
+ * in each account's own currency, so a missing display rate leaves them known.
  */
-export function CashFlowForecastPlot({
+export function CashFlowForecastPlot({ onShowAccount, ...props }: CashFlowForecastPlotProps) {
+  const { belowZero, orderedAccountIds, points } = props.forecast;
+  // A withheld total names what is missing itself, for the same accounts.
+  const totalSaysWhy = orderedAccountIds.length === 0 && points.length === 0;
+  return (
+    <>
+      <BelowZeroNotes
+        forecast={totalSaysWhy ? { ...belowZero, unchecked: [] } : belowZero}
+        shownAccountIds={orderedAccountIds}
+        onShowAccount={onShowAccount}
+        className="mb-3"
+      />
+      <CashFlowForecastFigure {...props} />
+    </>
+  );
+}
+
+function CashFlowForecastFigure({
   forecast,
   accounts,
   scheduledTransactions,
   chartClassName = 'h-72',
-}: CashFlowForecastPlotProps) {
+}: Omit<CashFlowForecastPlotProps, 'onShowAccount'>) {
   const t = useTranslations('bills');
   const tc = useTranslations('common');
   const { formatCurrency, formatCurrencyAxis, formatCurrencyFlag } =
@@ -343,8 +366,15 @@ export function CashFlowForecastPlot({
     );
   }
 
+  const isSpendableTotal = forecast.orderedAccountIds.length === 0;
+
   return (
     <>
+      {/* What the one line adds up, when no account is picked */}
+      {isSpendableTotal && forecastData.length > 0 && (
+        <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{t('forecast.spendableNote')}</p>
+      )}
+
       {/* Legend: only meaningful once there is more than one line */}
       {accountLines.length > 0 && forecastData.length > 0 && (
         <ul
@@ -374,6 +404,7 @@ export function CashFlowForecastPlot({
           <p>{t('forecast.noData')}</p>
           <p className="text-sm mt-1">
             {accounts.length === 0 ? t('forecast.noAccounts') :
+             isSpendableTotal && !accounts.some(isSpendableAccount) ? t('forecast.noSpendableAccounts') :
              scheduledTransactions.length === 0 ? t('forecast.noScheduled') :
              t('forecast.noMatchingAccount')}
           </p>

@@ -25,6 +25,7 @@ vi.mock('@/lib/utils', () => ({
 const makeAccount = (overrides: Partial<Account> = {}) => ({
   id: 'acc-1',
   name: 'Checking',
+  accountType: 'CHEQUING',
   currentBalance: 1000,
   isClosed: false,
   ...overrides,
@@ -135,17 +136,83 @@ describe('buildForecast', () => {
     expect(result).toEqual([]);
   });
 
-  it('excludes transfers in all-account mode', () => {
-    const accounts = [makeAccount({ currentBalance: 5000 })];
-    const transactions = [makeScheduled({
-      isTransfer: true,
-      transferAccountId: 'acc-2',
-      nextDueDate: '2025-01-20',
-      frequency: 'ONCE',
-    })];
-    const result = forecastPoints(accounts, transactions, 'month', 'all');
-    const allBalances = result.map(dp => dp.balance);
-    expect(allBalances.every(b => b === 5000)).toBe(true);
+  describe('the spendable total (no account picked)', () => {
+    const once = { nextDueDate: '2025-01-20', frequency: 'ONCE' as const };
+    const chequing = makeAccount({ currentBalance: 5000 });
+    const savings = makeAccount({ id: 'acc-2', accountType: 'SAVINGS', currentBalance: 2000 });
+    const others = [
+      makeAccount({ id: 'house', accountType: 'ASSET', currentBalance: 500000 }),
+      makeAccount({ id: 'mortgage', accountType: 'MORTGAGE', currentBalance: -300000 }),
+      makeAccount({ id: 'card', accountType: 'CREDIT_CARD', currentBalance: -800 }),
+      makeAccount({ id: 'broker-cash', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', currentBalance: 900 }),
+      makeAccount({ id: 'group', accountType: 'CASH', managedPurpose: 'SHARED_SETTLEMENT', currentBalance: 70 }),
+    ];
+    const totalAfter = (transaction: ScheduledTransaction) => {
+      const points = forecastPoints([chequing, savings, ...others], [transaction], 'month', 'all');
+      return points[points.length - 1].balance;
+    };
+
+    it('adds up chequing, savings and cash, not what is owned, owed or invested', () => {
+      expect(forecastPoints([chequing, savings, ...others], [], 'month', 'all')[0].balance).toBe(7000);
+    });
+
+    it('is not moved by a transfer between two of its accounts', () => {
+      expect(totalAfter(makeScheduled({ ...once, isTransfer: true, transferAccountId: 'acc-2' }))).toBe(7000);
+    });
+
+    it.each(['card', 'mortgage', 'broker-cash'])('loses what a transfer sends to %s', (transferAccountId) => {
+      expect(totalAfter(makeScheduled({ ...once, isTransfer: true, transferAccountId }))).toBe(5500);
+    });
+
+    it('gains what a transfer brings in, and ignores a bill paid by card', () => {
+      expect(totalAfter(makeScheduled({ ...once, accountId: 'broker-cash', isTransfer: true, transferAccountId: 'acc-1' }))).toBe(8500);
+      expect(totalAfter(makeScheduled({ ...once, accountId: 'card' }))).toBe(7000);
+    });
+
+    it('nets a split line only when it lands in one of its accounts', () => {
+      const split = (transferAccountId: string) =>
+        makeScheduled({
+          ...once,
+          amount: -1000,
+          isSplit: true,
+          splits: [
+            { transferAccountId: null, amount: -400 },
+            { transferAccountId, amount: -600 },
+          ] as any,
+        });
+      expect(totalAfter(split('acc-2'))).toBe(6600);
+      expect(totalAfter(split('mortgage'))).toBe(6000);
+    });
+
+    it('gains a line another account pays into it', () => {
+      const t = makeScheduled({
+        ...once,
+        accountId: 'card',
+        amount: -1000,
+        isSplit: true,
+        splits: [
+          { transferAccountId: null, amount: -400 },
+          { transferAccountId: 'acc-2', amount: -600 },
+        ] as any,
+      });
+      expect(totalAfter(t)).toBe(7600);
+    });
+  });
+
+  // The credit is fixed at the rate of the posting day; the source's figure was
+  // drawn as if it were already in the account's currency.
+  it('withholds an account a transfer from another currency pays into', () => {
+    const accounts = [
+      makeAccount({ id: 'usd', accountType: 'INVESTMENT', currencyCode: 'USD' }),
+      makeAccount({ id: 'cad', currencyCode: 'CAD' }),
+    ];
+    const t = makeScheduled({ accountId: 'usd', currencyCode: 'USD', isTransfer: true, transferAccountId: 'cad', nextDueDate: '2025-01-20' });
+    for (const scope of ['cad', 'all'] as const) {
+      const result = buildForecast(accounts, [t], 'month', scope);
+      expect(result.points).toEqual([]);
+      expect(result.crossCurrencyCredits).toEqual(['st-1']);
+    }
+    expect(buildMultiAccountForecast(accounts, [t], 'month', ['usd', 'cad']).crossCurrencyCredits).toEqual(['st-1']);
   });
 
   it('uses override amount for next due date', () => {
@@ -1984,6 +2051,15 @@ describe('getForecastSummary', () => {
     }
   });
 
+  // A bill due today is still a projection: the account shows $0.90, not -$87.30.
+  it('starts from the account balance when bills are due today, and holds nothing above its lowest', () => {
+    const due = (amount: number) => ({ name: 'Due', amount, scheduledTransactionId: 'st-1' });
+    const falls = getForecastSummary([{ date: '2025-01-01', balance: -87.3, transactions: [due(-88.2)] }]);
+    expect(falls).toMatchObject({ startingBalance: 0.9, minBalance: -87.3, goesNegative: true });
+    const rises = getForecastSummary([{ date: '2025-01-01', balance: 1100, transactions: [due(1000)] }]);
+    expect(rises).toMatchObject({ startingBalance: 100, minBalance: 100, maxBalance: 1100 });
+  });
+
   it('detects goesNegative as false when min balance is exactly zero', () => {
     const dataPoints = [
       { date: '2025-01-01', balance: 100, transactions: [] },
@@ -2295,7 +2371,7 @@ describe('buildForecast — a missing rate withholds the series', () => {
     currencyCode: 'CAD',
     currentBalance: 1000,
     isClosed: false,
-    accountType: 'CHECKING',
+    accountType: 'CHEQUING',
   } as never;
   const eurAccount = {
     id: 'acc-eur',

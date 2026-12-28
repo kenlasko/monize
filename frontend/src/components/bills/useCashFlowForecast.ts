@@ -19,6 +19,8 @@ import {
   firstUnpricedLoanOccurrence,
   type LoanProjections,
 } from '@/lib/forecast-loan-credit';
+import { belowZeroForecast, type BelowZeroForecast } from '@/lib/forecast-below-zero';
+import { isSpendableAccount } from '@/lib/spendable-accounts';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { createLogger } from '@/lib/logger';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
@@ -79,7 +81,7 @@ interface UseCashFlowForecastArgs {
   scheduledTransactions: ScheduledTransaction[];
   futureTransactions: FutureTransaction[];
   period: ForecastPeriod;
-  /** The selected account ids; empty means every account, as one line. */
+  /** The selected account ids; empty means every spendable account, as one line. */
   accountIds: string[];
 }
 
@@ -110,6 +112,8 @@ export interface CashFlowForecast {
   /** Ids of schedules with a line into an account in another currency; non-empty means no forecast. */
   crossCurrencyCredits: string[];
   summary: ReturnType<typeof getForecastSummary>;
+  /** The spendable accounts the period takes below zero, whatever is selected. */
+  belowZero: BelowZeroForecast;
   totalForecastedTransactions: number;
 }
 
@@ -218,7 +222,7 @@ export function useCashFlowForecast({
   const { chartCurrency, needsConversion } = useMemo(() => {
     const selected = new Set(orderedAccountIds);
     const targetAccounts = selected.size === 0
-      ? accounts.filter(a => !a.isClosed)
+      ? accounts.filter(isSpendableAccount)
       : accounts.filter(a => selected.has(a.id));
     const currencies = new Set(targetAccounts.map(a => a.currencyCode));
     return {
@@ -242,7 +246,7 @@ export function useCashFlowForecast({
         convert, today, loanProjections,
       );
     }
-    // One account (or none, meaning all of them) is a single line, and that
+    // One account (or none, meaning every spendable one) is a single line, and that
     // line already is the total -- so it keeps the filled-area presentation
     // unchanged.
     const single = buildForecast(
@@ -282,6 +286,11 @@ export function useCashFlowForecast({
     [forecast.points, chartCurrency],
   );
 
+  const belowZero = useMemo(
+    () => belowZeroForecast(accounts, scheduledTransactions, period, futureTransactions, today),
+    [accounts, scheduledTransactions, period, futureTransactions, today],
+  );
+
   const totalForecastedTransactions = useMemo(
     () => forecast.points.reduce((sum, dp) => sum + dp.transactions.length, 0),
     [forecast.points],
@@ -302,6 +311,7 @@ export function useCashFlowForecast({
     retryLoanProjections,
     crossCurrencyCredits: forecast.crossCurrencyCredits ?? [],
     summary,
+    belowZero,
     totalForecastedTransactions,
   };
 }
