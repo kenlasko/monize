@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import type { PivotReconciliation } from '@/types/pivot';
 import { CustomReportViewer } from './CustomReportViewer';
 
@@ -243,6 +243,43 @@ describe('CustomReportViewer reconciliation', () => {
     await waitFor(() => expect(mockExportToPdf).toHaveBeenCalledOnce());
     const [{ additionalTables }] = mockExportToPdf.mock.calls[0];
     expect(additionalTables[0].rows.slice(5)).toEqual(notes);
+  });
+
+  it('exports the block alone when the period has no transaction', async () => {
+    executeWith({ ...EXAMPLE, unassigned: figure(50) }, null);
+    await show();
+    const block = await screen.findByTestId('pivot-reconciliation');
+    const hint = within(block).getByRole('note').textContent;
+
+    await exportAs('CSV');
+    await waitFor(() => expect(mockExportCsvSections).toHaveBeenCalledOnce());
+    const [filename, sections] = mockExportCsvSections.mock.calls[0];
+    expect(filename).toBe('buckets');
+    expect(sections).toHaveLength(1);
+    expect(sections[0]).toMatchObject({
+      title: 'Reconciliation',
+      headers: ['All movements, all dates to <2026-12-31>', 'Amount'],
+    });
+    expect(sections[0].rows.slice(5)).toEqual([['Unassigned', 50], [], [hint]]);
+
+    await exportAs('PDF');
+    await waitFor(() => expect(mockExportToPdf).toHaveBeenCalledOnce());
+    const [pdf] = mockExportToPdf.mock.calls[0];
+    expect(pdf).toMatchObject({ title: 'Buckets', filename: 'buckets' });
+    expect(pdf.tableData).toBeUndefined();
+    expect(pdf.additionalTables[0].rows.slice(5)).toEqual([['Unassigned', 'CAD 50.00'], [hint]]);
+  });
+
+  it('offers one export beside a table, and none with neither table nor block', async () => {
+    executeWith(EXAMPLE);
+    await show();
+    await screen.findByTestId('pivot-table');
+    expect(screen.getAllByRole('button', { name: /export/i })).toHaveLength(1);
+    cleanup();
+
+    executeWith(undefined, null);
+    await show();
+    expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
   });
 
   it('exports the table alone when there is no block', async () => {

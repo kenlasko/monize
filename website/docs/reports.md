@@ -559,7 +559,7 @@ If you divide the money in your accounts into buckets with a tag key, such as `B
 - An account in another currency is converted at the rate of the end date, or at today's rate if the end date is still to come. Without a rate, its figures and the totals show as unknown, and a note names the missing rate
 - The accounts must be in one filter group with no other kind of condition. Otherwise the block says why it was not computed
 
-The CSV and PDF exports include the block and its notes below the table.
+The CSV and PDF exports include the block and its notes below the table. If the table is empty, **Export** saves the block on its own.
 
 ### Viewing a Custom Report
 

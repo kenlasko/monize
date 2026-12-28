@@ -1,7 +1,10 @@
 'use client';
 
 import { ProvisionalDataNotice } from '@/components/reports/ProvisionalDataNotice';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
+import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { TABLE_BODY_CLASS, TABLE_CLASS, TD_CLASS, Th } from '@/components/ui/Table';
+import { exportCsvSections } from '@/lib/csv-export';
 import { cn } from '@/lib/utils';
 import type { PivotReconciliationView } from './usePivotReconciliation';
 
@@ -12,10 +15,34 @@ const WARNING_CLASS = 'text-amber-700 dark:text-amber-400';
  * (docs/specs/custom-report-pivot.md section 9): a line per account, what they
  * hold together, what is tagged, and what is in no value of the key. A figure
  * other than zero there is coloured and explained; a refusal is one line.
+ *
+ * The table's own export carries the block. With no table above it (a period
+ * with no transaction) the block draws the export itself, from `exportAs`.
  */
-export function PivotReconciliationBlock({ view }: { view: PivotReconciliationView }) {
+export function PivotReconciliationBlock({
+  view,
+  exportAs,
+}: {
+  view: PivotReconciliationView;
+  exportAs?: { title: string; filename: string };
+}) {
+  const { title, headers, csvRows, pdfRows } = view.exportSection;
   return (
     <section className="mt-6 max-w-xl" aria-label={view.title} data-testid="pivot-reconciliation">
+      {exportAs && (
+        <ReportToolbar
+          className="px-4 pb-2"
+          actions={
+            <ReportToolbarActions
+              onExportCsv={() => exportCsvSections(exportAs.filename, [{ title, headers, rows: csvRows }])}
+              onExportPdf={async () => {
+                const { exportToPdf } = await import('@/lib/pdf-export');
+                await exportToPdf({ ...exportAs, additionalTables: [{ title, headers, rows: pdfRows }] });
+              }}
+            />
+          }
+        />
+      )}
       <h3 className="px-4 text-base font-medium text-gray-900 dark:text-gray-100">{view.title}</h3>
       {view.notComputed ? (
         <p className="mt-1 px-4 text-sm text-gray-500 dark:text-gray-400" role="note">

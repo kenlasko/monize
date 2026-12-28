@@ -267,6 +267,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
     );
   }
 
+  const exportFilename = report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+
   return (
     <div className="space-y-6">
       <ReportDetailHeader
@@ -394,7 +396,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               onDrill={drillBlockedByGroups ? undefined : handlePivotDrill}
               canDrill={(row, column) => pivotHref(row, column) !== null}
               title={report.name}
-              exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
+              exportFilename={exportFilename}
               exportSection={reconciliation?.exportSection}
             />
           ) : !result.pivot && result.data.length > 0 ? (
@@ -416,7 +418,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               onOtherClick={toggleOther}
               pieMagnitudeNote={mixedPie ? t('customReportViewer.pieMagnitudeNote') : undefined}
               reportTitle={report.name}
-              exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
+              exportFilename={exportFilename}
             />
           ) : (
             <div className="py-12 text-center text-gray-500 dark:text-gray-400">
@@ -425,7 +427,12 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           )}
 
           {/* Balances stand whether or not the period has a transaction. */}
-          {reconciliation && <PivotReconciliationBlock view={reconciliation} />}
+          {reconciliation && (
+            <PivotReconciliationBlock
+              view={reconciliation}
+              exportAs={result.pivot?.grandTotal ? undefined : { title: report.name, filename: exportFilename }}
+            />
+          )}
 
           {/* Legend for pie/bar charts */}
           {(result.viewType === ReportViewType.PIE_CHART || result.viewType === ReportViewType.BAR_CHART) &&

@@ -87,8 +87,11 @@ Unassigned 50.00.
    balance counts every movement. The block says "All movements, all
    dates to <end date>" so the difference from the table above is explicit.
 5. **Currency.** Figures in the report's currency. An account in another
-   currency converts at the end date's rate through the existing converter;
-   a missing rate withholds the figure (`value: null` plus `knownValue`),
+   currency converts at the end date's rate through the existing converter,
+   or at today's rate while the end date is still to come: no rate exists for
+   a future day, and one more than 45 days old at the date asked for is
+   refused. The missing-rate note names the day the rate was read for.
+   A missing rate withholds the figure (`value: null` plus `knownValue`),
    never treats it as 1:1 (INV-FX-001, pivot invariant P3). Unassigned is
    withheld when either side is.
 6. **Storage.** The checkbox is a field on `config.pivot` (JSONB), so no
@@ -145,6 +148,7 @@ Backend unit (`report-pivot-reconcile.spec.ts`):
 - A transfer between two included accounts tagged on both legs nets to zero
   in Tagged total and in Accounts total.
 - A foreign-currency account with and without a rate: withheld, never 1:1.
+- An end date still to come converts at today's rate.
 - Each refusal in section 3.1 returns `notComputedReason` and no figures.
 
 Backend integration: one real-PostgreSQL case for the worked example

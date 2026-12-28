@@ -301,7 +301,8 @@ An untagged 50.00 interest deposit into Tangerine makes its line 28,476.36, the
 Accounts total 81,485.64 and Unassigned 50.00; the Tagged total stays. A figure
 other than zero is in the warning colour, with a note saying what to look for.
 The block shows under an empty table too, and the CSV and PDF exports carry it
-below the table, with the notes the screen shows.
+below the table, with the notes the screen shows. With no table the block has
+the Export button itself, and the file holds the block alone.
 
 ### 9.4 Test matrix
 
@@ -313,7 +314,7 @@ below the table, with the notes the screen shows.
 | a foreign account with a rate and without one | unit, integration |
 | an end date still to come, converted at today's rate | unit |
 | each refusal of R1 | unit, integration, client unit |
-| the checkbox, the warning, withheld and refused states, both exports | client unit |
+| the checkbox, the warning, withheld and refused states, both exports, the block exported without a table | client unit |
 
 (`report-pivot-reconcile.spec.ts`, `report-pivot-reconcile.integration.spec.ts`,
 `CustomReportViewer.reconciliation.test.tsx`.)
