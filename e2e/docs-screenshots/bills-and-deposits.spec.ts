@@ -213,8 +213,13 @@ test("cash-flow-forecast", async () => {
 test("bills-list", async () => {
   await openBills();
   const list = cardOf(page.getByRole("table"));
-  await list.scrollIntoViewIfNeeded();
+  // The whole page in one window: scrolled to, a list taller than the window
+  // has the app's header across its toolbar.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width, height: 2400 });
+  await settled();
   await docShot(page, "bills-list", list);
+  await page.setViewportSize(viewport);
 });
 
 test("bills-calendar", async () => {
