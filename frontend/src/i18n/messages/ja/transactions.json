@@ -285,6 +285,7 @@
     "filterByTag": "タグ「{name}」でフィルター",
     "edit": "編集",
     "duplicate": "複製",
+    "goToLinked": "リンクされた取引へ移動",
     "scheduleRecurring": "定期取引としてスケジュール",
     "delete": "削除"
   },

@@ -89,6 +89,9 @@ export interface PebbleRegisterProps {
   highlightTransactionId?: string | null;
   onRowClick: (transaction: Transaction) => void;
   onPayeeClick?: (payeeId: string) => void;
+  /** Go to a transfer's other side from its label, on the rows `canOpenLinked` allows. */
+  onTransferClick?: (linkedAccountId: string, linkedTransactionId: string) => void;
+  canOpenLinked?: (transaction: Transaction) => boolean;
   /** Filter the register by a tag a row shows; absent, the row's tags are plain pills. */
   onTagClick?: (tagId: string) => void;
   onLongPressStart: (transaction: Transaction, e: React.MouseEvent) => void;
@@ -158,6 +161,42 @@ function phoneTransferLabel(tx: Transaction): string | null {
   const name = tx.linkedTransaction?.account?.name;
   if (tx.linkedInvestmentTransactionId || !tx.isTransfer || !name) return null;
   return transferArrowLabel(name, tx.amount);
+}
+
+/**
+ * A transfer's category label, made a button that goes to its other side when
+ * `onTransferClick` is given, as the other styles' arrow chip is. Any other
+ * row's label is plain text.
+ */
+function TransferLabel({
+  tx,
+  children,
+  className = '',
+  onTransferClick,
+}: {
+  tx: Transaction;
+  children: React.ReactNode;
+  className?: string;
+  onTransferClick?: PebbleRegisterProps['onTransferClick'];
+}) {
+  const t = useTranslations('transactions');
+  const account = tx.linkedTransaction?.account;
+  if (!onTransferClick || !tx.isTransfer || !account?.id || !tx.linkedTransactionId) {
+    return <span className={className}>{children}</span>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onTransferClick(account.id, tx.linkedTransactionId!);
+      }}
+      title={t('list.row.viewInAccountTitle', { name: account.name })}
+      className={`${className} rounded-sm text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
+    >
+      {children}
+    </button>
+  );
 }
 
 function Avatar({
@@ -284,6 +323,7 @@ interface PebbleRowProps {
   scheduled: ScheduledRegisterRow | undefined;
   onRowClick: PebbleRegisterProps['onRowClick'];
   onPayeeClick: PebbleRegisterProps['onPayeeClick'];
+  onTransferClick: PebbleRegisterProps['onTransferClick'];
   onTagClick: PebbleRegisterProps['onTagClick'];
   onToggleSelection: PebbleRegisterProps['onToggleSelection'];
   onLongPressStart: PebbleRegisterProps['onLongPressStart'];
@@ -349,6 +389,9 @@ const PebbleRow = React.memo(function PebbleRow({
   const open = () => p.onRowClick(tx);
   // The deep-link target scrolls itself into view, as the table registers do.
   const rowRef = useScrollIntoViewWhen<HTMLLIElement>(highlighted);
+  // The flash paints over the inspected row's ink, which would leave its light
+  // text on the pale amber, so the row takes its ink once the flash is over.
+  const inked = inspected && !highlighted;
   return (
     <li
       ref={rowRef}
@@ -371,7 +414,7 @@ const PebbleRow = React.memo(function PebbleRow({
       onTouchEnd={p.onLongPressEnd}
       onTouchCancel={p.onLongPressEnd}
       className={`ui-pebble-row flex items-center gap-3 sm:gap-3.5 min-h-[60px] px-3 sm:px-3.5 rounded-2xl cursor-pointer select-none touch-manipulation border-t border-gray-100 first:border-t-0 dark:border-gray-800 ${INTERACTIVE_ROW_FOCUS_CLASS} ${
-        inspected
+        inked
           ? 'bg-gray-900 text-gray-50 dark:bg-gray-100 dark:text-gray-900'
           : selected
             ? 'bg-blue-50 dark:bg-blue-900/20'
@@ -391,7 +434,7 @@ const PebbleRow = React.memo(function PebbleRow({
           />
         </span>
       )}
-      <PayeeAvatar tx={tx} label={label} color={color} size="md" onInk={inspected} onPayeeClick={p.onPayeeClick} />
+      <PayeeAvatar tx={tx} label={label} color={color} size="md" onInk={inked} onPayeeClick={p.onPayeeClick} />
       <span className="min-w-0 flex-1 sm:flex-[3_1_0%]">
         {/* The name line: the payee truncates, the pills beside it keep their
             width, and the memo only fills what is left (`basis-0`), so a long
@@ -409,7 +452,7 @@ const PebbleRow = React.memo(function PebbleRow({
           {tx.sharedLink && <SharedLinkBadge transaction={tx} />}
           {tx.description && showDescription && (
             <span
-              className={`min-w-0 flex-1 basis-0 truncate font-normal ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'} max-sm:hidden ${isVoid ? 'line-through' : ''}`}
+              className={`min-w-0 flex-1 basis-0 truncate font-normal ${inked ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'} max-sm:hidden ${isVoid ? 'line-through' : ''}`}
             >
               {' · '}<LinkifiedText text={tx.description} />
             </span>
@@ -418,19 +461,21 @@ const PebbleRow = React.memo(function PebbleRow({
         {/* Phones put the category under the name, as the mockup's phone
             does, and the status beside it as the same tappable control the
             wider row has (a tap cycles it; it never opens the row). */}
-        <span className={`sm:hidden flex items-center gap-1 min-w-0 text-xs ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>
-          <span className="truncate">{phoneTransferLabel(tx) ?? categoryLabel}</span>
+        <span className={`sm:hidden flex items-center gap-1 min-w-0 text-xs ${inked ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>
+          <TransferLabel tx={tx} className="truncate" onTransferClick={p.onTransferClick}>
+            {phoneTransferLabel(tx) ?? categoryLabel}
+          </TransferLabel>
           {!scheduled && (
           <span className="shrink-0 -ml-1 [&>button]:text-xs [&>button]:px-2">
-            <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
+            <StatusCellButton status={tx.status} dense={false} onInk={inked} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
           </span>
           )}
-          {showAttachments && <RowFileBadges tx={tx} onInk={inspected} onOpenAttachments={p.onOpenAttachments} />}
+          {showAttachments && <RowFileBadges tx={tx} onInk={inked} onOpenAttachments={p.onOpenAttachments} />}
         </span>
       </span>
       {/* The category column is the container the tags measure: they show
           beside the category only once the column has room for them. */}
-      <span className={`@container/pebble-category hidden sm:flex items-center gap-2 min-w-0 sm:flex-[2_1_0%] text-sm ${inspected ? 'opacity-80' : 'text-gray-500 dark:text-gray-400'}`}>
+      <span className={`@container/pebble-category hidden sm:flex items-center gap-2 min-w-0 sm:flex-[2_1_0%] text-sm ${inked ? 'opacity-80' : 'text-gray-500 dark:text-gray-400'}`}>
         {categoryIcon && !tx.isTransfer ? (
           <CategoryGlyph icon={categoryIcon} color={color} size={16} className="shrink-0" />
         ) : (
@@ -440,22 +485,24 @@ const PebbleRow = React.memo(function PebbleRow({
             style={!tx.isTransfer && color ? { backgroundColor: color } : undefined}
           />
         )}
-        <span className="truncate">{categoryLabel}</span>
-        {showTags && <PebbleRowTags tx={tx} onInk={inspected} onTagClick={p.onTagClick} />}
-        {showAttachments && <RowFileBadges tx={tx} onInk={inspected} onOpenAttachments={p.onOpenAttachments} />}
+        <TransferLabel tx={tx} className="truncate" onTransferClick={p.onTransferClick}>
+          {categoryLabel}
+        </TransferLabel>
+        {showTags && <PebbleRowTags tx={tx} onInk={inked} onTagClick={p.onTagClick} />}
+        {showAttachments && <RowFileBadges tx={tx} onInk={inked} onOpenAttachments={p.onOpenAttachments} />}
       </span>
       <span className="hidden sm:flex shrink-0 w-24 justify-start">
         {!scheduled && (
-        <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
+        <StatusCellButton status={tx.status} dense={false} onInk={inked} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
         )}
       </span>
-      <span className={`shrink-0 text-right font-semibold text-[15px] sm:w-28 whitespace-nowrap ${isVoid ? 'line-through' : ''} ${amountTone(amount, inspected)}`}>
+      <span className={`shrink-0 text-right font-semibold text-[15px] sm:w-28 whitespace-nowrap ${isVoid ? 'line-through' : ''} ${amountTone(amount, inked)}`}>
         <MoneyFigure amount={amount} currencyCode={tx.currencyCode} />
         {converted && <span className="ml-0.5 text-xs font-normal">*</span>}
-        <ProvisionalAmountBadge transaction={tx} onInk={inspected} />
+        <ProvisionalAmountBadge transaction={tx} onInk={inked} />
       </span>
       {balanceText !== null && (
-        <span className={`hidden md:block shrink-0 w-24 text-right text-sm ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>
+        <span className={`hidden md:block shrink-0 w-24 text-right text-sm ${inked ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>
           {balanceText}
         </span>
       )}
@@ -507,7 +554,13 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
       </div>
       <dl className="flex flex-col">
         <PebbleInspectorRow label={t('list.header.date')}>{formatDate(tx.transactionDate)}</PebbleInspectorRow>
-        {categoryLabel && <PebbleInspectorRow label={t('list.header.category')}>{categoryLabel}</PebbleInspectorRow>}
+        {categoryLabel && (
+          <PebbleInspectorRow label={t('list.header.category')}>
+            <TransferLabel tx={tx} onTransferClick={p.canOpenLinked?.(tx) ? p.onTransferClick : undefined}>
+              {categoryLabel}
+            </TransferLabel>
+          </PebbleInspectorRow>
+        )}
         {tx.account?.name && <PebbleInspectorRow label={t('list.header.account')}>{tx.account.name}</PebbleInspectorRow>}
         <PebbleInspectorRow label={t('list.header.status')}>
           <StatusCellButton
@@ -721,6 +774,7 @@ export function PebbleRegister(p: PebbleRegisterProps) {
         scheduled={p.scheduledById?.get(tx.id)}
         onRowClick={p.onRowClick}
         onPayeeClick={p.onPayeeClick}
+        onTransferClick={p.canOpenLinked?.(tx) ? p.onTransferClick : undefined}
         onTagClick={p.onTagClick}
         onToggleSelection={p.onToggleSelection}
         onLongPressStart={p.onLongPressStart}

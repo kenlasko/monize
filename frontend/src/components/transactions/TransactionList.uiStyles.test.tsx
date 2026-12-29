@@ -707,6 +707,89 @@ describe('Folio register, Description hidden', () => {
   });
 });
 
+describe('Going to a transfer\'s other side', () => {
+  const linkedTo = (id: string, name: string) => ({ id: 'other', account: { id, name } }) as any;
+  const transfer = makeTx({
+    id: 'leg',
+    isTransfer: true,
+    linkedTransactionId: 'other',
+    linkedTransaction: linkedTo('acc-2', 'Savings'),
+    categoryId: null,
+    category: null,
+    payeeName: 'Move money',
+  });
+  const rowOf = () => {
+    const name = screen.getAllByText('Move money')[0];
+    return (name.closest('tr') ?? name.closest('li'))!;
+  };
+
+  beforeEach(() => {
+    phone.value = false;
+    act(() => useDensityStore.setState({ densities: { transactions: 'normal' } } as any));
+  });
+  afterEach(() => {
+    phone.value = false;
+    style.value = 'standard';
+  });
+
+  const cases = (['standard', 'folio', 'pebble', 'money'] as const).flatMap((ui) =>
+    [false, true].map((onPhone) => ({ ui, onPhone })),
+  );
+
+  it.each(cases)('$ui (phone: $onPhone): from the label and from the menu', ({ ui, onPhone }) => {
+    style.value = ui;
+    phone.value = onPhone;
+    const onTransferClick = vi.fn();
+    const onEdit = vi.fn();
+    renderList({ transactions: [transfer], onTransferClick, onEdit });
+
+    fireEvent.click(within(rowOf() as HTMLElement).getAllByRole('button', { name: /Savings/ })[0]);
+    expect(onTransferClick).toHaveBeenLastCalledWith('acc-2', 'other');
+    expect(onEdit).not.toHaveBeenCalled();
+
+    onTransferClick.mockClear();
+    fireEvent.contextMenu(rowOf());
+    fireEvent.click(screen.getByRole('button', { name: /Go to linked transaction/ }));
+    expect(onTransferClick).toHaveBeenLastCalledWith('acc-2', 'other');
+  });
+
+  it.each(cases)('$ui (phone: $onPhone): no way to an account the reader cannot open', ({ ui, onPhone }) => {
+    style.value = ui;
+    phone.value = onPhone;
+    renderList({
+      transactions: [{ ...transfer, linkedTransaction: linkedTo('acc-9', 'Hidden account') }],
+      onTransferClick: vi.fn(),
+      openableAccountIds: new Set(['acc-1', 'acc-2']),
+    });
+    expect(screen.queryByRole('button', { name: /Hidden account/ })).not.toBeInTheDocument();
+    fireEvent.contextMenu(rowOf());
+    expect(screen.queryByText('Go to linked transaction')).not.toBeInTheDocument();
+  });
+
+  it('Pebble: the side panel links too, and follows to the row it opens', () => {
+    style.value = 'pebble';
+    const onTransferClick = vi.fn();
+    const other = makeTx({ id: 'other', payeeName: 'Arrived', transactionDate: '2024-01-10' });
+    renderList({ transactions: [transfer, other], onTransferClick });
+    const panel = () => screen.getByRole('complementary');
+    expect(within(panel()).getByText('Move money')).toBeInTheDocument();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Transfer To: Savings' }));
+    expect(onTransferClick).toHaveBeenCalledWith('acc-2', 'other');
+    expect(within(panel()).getByText('Arrived')).toBeInTheDocument();
+  });
+
+  it('Pebble: a flashing row takes its inspected ink only once the flash is over', () => {
+    style.value = 'pebble';
+    const props = { transactions: [transfer], isSingleAccountView: true };
+    const { rerender } = render(<TransactionList {...props} highlightTransactionId="leg" />);
+    const row = screen.getByTestId('pebble-row');
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(row).not.toHaveClass('bg-gray-900');
+    rerender(<TransactionList {...props} highlightTransactionId={null} />);
+    expect(screen.getByTestId('pebble-row')).toHaveClass('bg-gray-900');
+  });
+});
+
 describe('Pebble register', () => {
   beforeEach(() => {
     style.value = 'pebble';

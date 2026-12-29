@@ -7,7 +7,10 @@ import { Category } from '@/types/category';
 import { Modal } from '@/components/ui/Modal';
 import { usePayeeDisplay } from '@/hooks/usePayeeDisplay';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
-import { CheckCircleIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { transferArrowLabel } from '@/lib/transfer-label';
+import type { LinkedTransactionTarget } from '@/lib/linked-transaction';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { ArrowsRightLeftIcon, CheckCircleIcon, UsersIcon } from '@heroicons/react/24/outline';
 
 interface TransactionActionSheetProps {
   isOpen: boolean;
@@ -16,6 +19,9 @@ interface TransactionActionSheetProps {
   onClose: () => void;
   onEdit?: (transaction: Transaction) => void;
   onDuplicate?: (transaction: Transaction) => void;
+  /** The transfer's other sides the reader can go to, already limited to accounts they can open. */
+  linkedTargets?: readonly LinkedTransactionTarget[];
+  onGoToLinked?: (accountId: string, transactionId: string) => void;
   onScheduleRecurring?: (transaction: Transaction) => void;
   onShareExpense?: (transaction: Transaction) => void;
   /** Confirm a provisional amount; offered only on a provisional row. */
@@ -37,6 +43,8 @@ export function TransactionActionSheet({
   onClose,
   onEdit,
   onDuplicate,
+  linkedTargets = [],
+  onGoToLinked,
   onScheduleRecurring,
   onShareExpense,
   onConfirmAmount,
@@ -51,6 +59,7 @@ export function TransactionActionSheet({
   const t = useTranslations('transactions');
   const ts = useTranslations('sharedExpenses');
   const payeeDisplay = usePayeeDisplay();
+  const { formatCurrency } = useNumberFormat();
   // The list query joins a category's own row but not its parent, so fall back
   // to the bare name when the full-path label isn't available.
   const categoryLabel = useCallback(
@@ -238,6 +247,31 @@ export function TransactionActionSheet({
             </svg>
             {t('actionSheet.duplicate')}
           </button>
+        )}
+        {onGoToLinked && transaction && linkedTargets.length > 0 && (
+          <div className="border-y border-gray-200 dark:border-gray-700">
+            {linkedTargets.map((target) => (
+              <button
+                key={target.transactionId}
+                onClick={() => { onClose(); onGoToLinked(target.accountId, target.transactionId); }}
+                className="w-full px-4 py-3 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3"
+              >
+                <ArrowsRightLeftIcon className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block">{t('actionSheet.goToLinked')}</span>
+                  <span className="block truncate text-xs text-gray-500 dark:text-gray-400">
+                    {transferArrowLabel(target.accountName, target.amount)}
+                  </span>
+                </span>
+                {/* A split can move money to one account on two lines; the amount tells them apart. */}
+                {linkedTargets.length > 1 && (
+                  <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                    {formatCurrency(target.amount, transaction.currencyCode)}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         )}
         {onScheduleRecurring && !transaction?.linkedInvestmentTransactionId && (
           <button

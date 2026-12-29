@@ -14,6 +14,7 @@ import { investmentsApi } from '@/lib/investments';
 import { withRegisterRowFields } from '@/lib/register-row-fields';
 import { getErrorMessage } from '@/lib/errors';
 import { offerUnsplitForRefusal } from '@/store/unsplitCashLegStore';
+import { linkedTransactionTargets, type LinkedTransactionTarget } from '@/lib/linked-transaction';
 import { splitTransferParent } from '@/lib/split-transfer-leg';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ListTopToolbar, LIST_TOOLBAR_BUTTON_CLASS } from '@/components/ui/ListTopToolbar';
@@ -147,7 +148,13 @@ interface TransactionListProps {
   onRefresh?: () => void;
   onTransactionUpdate?: (transaction: Transaction) => void;
   onPayeeClick?: (payeeId: string) => void;
+  /** Go to a transfer's other side: its label in a row, and the action sheet's entry. */
   onTransferClick?: (linkedAccountId: string, linkedTransactionId: string) => void;
+  /**
+   * The accounts `onTransferClick` can open; a transfer whose other side is in
+   * any other account offers no way there. Omitted: not known, so every one is.
+   */
+  openableAccountIds?: ReadonlySet<string>;
   onCategoryClick?: (categoryId: string) => void;
   onTagClick?: (tagId: string) => void;
   onDateFilterClick?: (date: string) => void;
@@ -289,6 +296,7 @@ export function TransactionList({
   onTransactionUpdate,
   onPayeeClick,
   onTransferClick,
+  openableAccountIds,
   onCategoryClick,
   onTagClick,
   onDateFilterClick,
@@ -495,6 +503,31 @@ export function TransactionList({
       else onEdit?.(transaction);
     },
     [inspectorVisible, onEdit, openScheduled],
+  );
+  // The other sides of a row's transfer the reader can go to. A scheduled row
+  // is not posted, so it has none.
+  const linkedTargetsOf = useCallback(
+    (tx: Transaction): LinkedTransactionTarget[] =>
+      !onTransferClick || scheduledById.has(tx.id)
+        ? []
+        : linkedTransactionTargets(tx).filter(
+            (target) => !openableAccountIds || openableAccountIds.has(target.accountId),
+          ),
+    [onTransferClick, openableAccountIds, scheduledById],
+  );
+  // Whether the row's own transfer label leads there; a split's lines are
+  // reached from the action sheet.
+  const canOpenLinkedRow = useCallback(
+    (tx: Transaction) => tx.isTransfer && linkedTargetsOf(tx).length > 0,
+    [linkedTargetsOf],
+  );
+  // Pebble's side panel follows to the row it opens.
+  const handleGoToLinked = useCallback(
+    (accountId: string, transactionId: string) => {
+      setInspectedId(transactionId);
+      onTransferClick?.(accountId, transactionId);
+    },
+    [onTransferClick],
   );
   // Stable across an inspector click, so the memoised Pebble rows that did
   // not change keep their render.
@@ -1130,6 +1163,8 @@ export function TransactionList({
           highlightTransactionId={highlightTransactionId}
           onRowClick={handlePebbleRowClick}
           onPayeeClick={onPayeeClick}
+          onTransferClick={handleGoToLinked}
+          canOpenLinked={canOpenLinkedRow}
           onTagClick={onTagClick}
           onLongPressStart={handleLongPressStart}
           onLongPressStartTouch={handleLongPressStartTouch}
@@ -1541,7 +1576,7 @@ export function TransactionList({
                       onTouchMove={handleTouchMove}
                       onContextMenu={handleContextMenu}
                       onPayeeClick={onPayeeClick}
-                      onTransferClick={onTransferClick}
+                      onTransferClick={canOpenLinkedRow(transaction) ? handleGoToLinked : undefined}
                       onCategoryClick={onCategoryClick}
                       onTagClick={onTagClick}
                       onCycleStatus={handleCycleStatus}
@@ -1588,7 +1623,7 @@ export function TransactionList({
                       onTouchMove={handleTouchMove}
                       onContextMenu={handleContextMenu}
                       onPayeeClick={onPayeeClick}
-                      onTransferClick={onTransferClick}
+                      onTransferClick={canOpenLinkedRow(transaction) ? handleGoToLinked : undefined}
                       onCategoryClick={onCategoryClick}
                       onTagClick={onTagClick}
                       onCycleStatus={handleCycleStatus}
@@ -1653,6 +1688,8 @@ export function TransactionList({
         onClose={handleActionSheetClose}
         onEdit={onEdit}
         onDuplicate={onDuplicate}
+        linkedTargets={actionSheet.transaction ? linkedTargetsOf(actionSheet.transaction) : undefined}
+        onGoToLinked={handleGoToLinked}
         onScheduleRecurring={onScheduleRecurring}
         onShareExpense={
           actionSheet.transaction && canShareRow(actionSheet.transaction)

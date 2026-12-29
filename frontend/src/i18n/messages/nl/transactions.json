@@ -285,6 +285,7 @@
     "filterByTag": "Filteren op label \"{name}\"",
     "edit": "Bewerken",
     "duplicate": "Dupliceren",
+    "goToLinked": "Ga naar gekoppelde transactie",
     "scheduleRecurring": "Plannen als terugkerend",
     "delete": "Verwijderen"
   },
