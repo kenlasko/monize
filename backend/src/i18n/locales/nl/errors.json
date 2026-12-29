@@ -490,6 +490,12 @@
     "unknownName": "Geen categoriegroep met de naam \"{{ name }}\". Gebruik een groepsnaam die list_categories teruggeeft, of \"No group\".",
     "unknownToolName": "Je hebt geen categoriegroep met de naam \"{{ name }}\".{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "Opgeslagen filter niet gevonden",
+    "nameTaken": "Deze pagina heeft al een opgeslagen filter met de naam \"{{ name }}\". Kies een andere naam.",
+    "limitReached": "Deze pagina heeft al {{ max }} opgeslagen filters, meer kunnen er niet bij. Verwijder er een die je niet meer gebruikt en sla dan deze op.",
+    "nothingToUpdate": "Stuur een naam of filters om een opgeslagen filter te wijzigen."
+  },
   "abbreviations": {
     "taken": "De afkorting \"{{ abbreviation }}\" wordt al gebruikt door een andere begunstigde of categorie",
     "takenAny": "Een van deze afkortingen wordt al gebruikt door een andere begunstigde of categorie",

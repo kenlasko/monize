@@ -86,18 +86,6 @@
     "foreignAmountTitle": "प्राप्तकर्ता जो राशि लेता है, उसकी अपनी मुद्रा में",
     "estimatedLabel": "अनुमानित"
   },
-  "filters": {
-    "label": "फ़िल्टर",
-    "clear": "साफ़ करें",
-    "nameLabel": "नाम",
-    "namePlaceholder": "नाम से खोजें...",
-    "payeesLabel": "प्राप्तकर्ता",
-    "payeesPlaceholder": "सभी प्राप्तकर्ता",
-    "accountsLabel": "खाते",
-    "accountsPlaceholder": "सभी खाते",
-    "categoriesLabel": "श्रेणियाँ",
-    "categoriesPlaceholder": "सभी श्रेणियाँ"
-  },
   "postDialog": {
     "title": "लेन-देन पोस्ट करें",
     "descriptionInvestment": "{account} पर {action} {security} पोस्ट करें। यदि यह घटना भिन्न है तो नीचे मात्रा / मूल्य / कुल समायोजित करें।",
@@ -475,9 +463,5 @@
     "noBasis": "उनके भुगतान इतिहास से राशि का अनुमान लगाने के लिए एक प्राप्तकर्ता और एक श्रेणी चुनें।",
     "pending": "राशि की गणना प्राप्तकर्ता और श्रेणी के भुगतान इतिहास से की जाती है।"
   },
-  "chargesFromSchedule": "हर घटना शेड्यूल के शुल्क, कर और आय श्रेणी दर्ज करती है। इन्हें बदलने के लिए शेड्यूल संपादित करें।",
-  "filterChips": {
-    "unknownPayee": "अज्ञात भुगतानकर्ता",
-    "unknownAccount": "अज्ञात खाता"
-  }
+  "chargesFromSchedule": "हर घटना शेड्यूल के शुल्क, कर और आय श्रेणी दर्ज करती है। इन्हें बदलने के लिए शेड्यूल संपादित करें।"
 }

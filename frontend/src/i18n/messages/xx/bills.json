@@ -22,8 +22,7 @@
     "filterBills": "[XX-Bills ({count})-XX]",
     "filterDeposits": "[XX-Deposits ({count})-XX]",
     "chipBills": "[XX-Bills-XX]",
-    "chipDeposits": "[XX-Deposits-XX]",
-    "clearType": "[XX-Show all schedule types-XX]"
+    "chipDeposits": "[XX-Deposits-XX]"
   },
   "form": {
     "titleNew": "[XX-New Scheduled Transaction-XX]",
@@ -111,5 +110,9 @@
     "today": "[XX-Today-XX]",
     "nextUpOn": "[XX-Next up, {date}-XX]",
     "daysLabel": "[XX-The next fourteen days, one chip per day-XX]"
+  },
+  "filters": {
+    "showResults": "[XX-Show {count, plural, one {# bill or deposit} other {# bills and deposits}}-XX]",
+    "noMatch": "[XX-No bills or deposits match these filters-XX]"
   }
 }

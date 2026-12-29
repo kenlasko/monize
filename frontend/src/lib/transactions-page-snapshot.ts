@@ -70,6 +70,15 @@ export function registerRequestKey(
   return JSON.stringify({ filters, startDate, endDate, sort, page });
 }
 
+/** Whether two register requests ask for the same set of rows, whatever their order and page. */
+export function asksForSameRows(a: string, b: string): boolean {
+  const rowsOf = (key: string) => {
+    const { filters, startDate, endDate } = JSON.parse(key);
+    return JSON.stringify([filters, startDate, endDate]);
+  };
+  return rowsOf(a) === rowsOf(b);
+}
+
 export function readTransactionsStaticSnapshot(): TransactionsStaticSnapshot | undefined {
   return readPageSnapshot<TransactionsStaticSnapshot>(STATIC_KEY);
 }

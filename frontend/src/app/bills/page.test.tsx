@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
 import BillsPage from './page';
 import { useDensityStore } from '@/store/densityStore';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useViewModeStore } from '@/store/viewModeStore';
 import { notifyAiAction } from '@/lib/aiActionSignal';
 
@@ -365,10 +366,10 @@ describe('BillsPage', () => {
     // Filters (type tab + panel selections) now persist to localStorage;
     // reset it so each case starts from the default unfiltered view.
     localStorage.clear();
-    // The All / Bills / Deposits choice lives inside the folding filter panel;
-    // start with the panel open so the type cases can reach it. The folded
-    // panel has its own cases below.
-    localStorage.setItem('monize-bills-filters-expanded', 'true');
+    // The All / Bills / Deposits choice lives in the filter panel; start with
+    // that section open so the type cases can reach it. The closed panel has
+    // its own cases below.
+    useFilterPanelStore.setState({ open: true, section: 'type' });
     // The Table / Calendar choice lives in the shared view-mode store, which
     // outlives a render: start every case on the list.
     useViewModeStore.getState().setView('bills', 'table');
@@ -708,7 +709,7 @@ describe('BillsPage', () => {
       expect(classes).toContain('hover:bg-gray-100');
     });
 
-    it('stays visible below sm, and the type segments take the whole phone line', async () => {
+    it('stays visible below sm, and the type segments share their line', async () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
 
@@ -722,10 +723,8 @@ describe('BillsPage', () => {
       };
       expect(hiddenAncestor(screen.getByRole('button', { name: 'All (6)' }))).toBeNull();
       expect(hiddenAncestor(screen.getByTitle('Toggle row density'))).toBeNull();
-      const group = screen.getByRole('group', { name: 'Schedule type' }).className.split(/\s+/);
-      expect(group).toContain('w-full');
-      expect(group).toContain('sm:w-auto');
-      expect(screen.getByRole('button', { name: 'Bills (3)' }).className.split(/\s+/)).toContain('grow');
+      expect(screen.getByRole('group', { name: 'Schedule type' }).className.split(/\s+/)).toContain('w-full');
+      expect(screen.getByRole('button', { name: 'Bills (3)' }).className.split(/\s+/)).toContain('flex-1');
     });
 
     it('is absent in calendar view, which has no rows to tighten', async () => {
@@ -1755,43 +1754,45 @@ describe('BillsPage', () => {
   });
 
   describe('Filter panel', () => {
-    it('leads the panel with the type filter', async () => {
+    beforeEach(() => useFilterPanelStore.setState({ open: false, section: null }));
+
+    it('opens from the Filters button, with the schedule types in it', async () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
 
-      const type = screen.getByRole('group', { name: 'Schedule type' });
-      const name = screen.getByPlaceholderText('Search by name...');
-      expect(type.compareDocumentPosition(name)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      const button = screen.getByRole('button', { name: /^Filters/ });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('region', { name: 'Filters' })).not.toBeInTheDocument();
+
+      fireEvent.click(button);
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      const panel = within(screen.getByRole('region', { name: 'Filters' }));
+      fireEvent.click(panel.getByRole('button', { name: /^Schedule type/ }));
+      expect(panel.getByRole('group', { name: 'Schedule type' })).toBeInTheDocument();
     });
 
-    it('folds with the register\'s "Show filters" / "Hide" toggle', async () => {
-      localStorage.setItem('monize-bills-filters-expanded', 'false');
-      render(<BillsPage />);
-      await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
-
-      const toggle = screen.getByRole('button', { name: /Show filters/ });
-      expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByRole('group', { name: 'Schedule type' })).not.toBeInTheDocument();
-
-      fireEvent.click(toggle);
-      expect(toggle).toHaveAttribute('aria-expanded', 'true');
-      expect(toggle).toHaveTextContent('Hide');
-      expect(screen.getByRole('group', { name: 'Schedule type' })).toBeInTheDocument();
-    });
-
-    it('counts and chips a type filter folded out of sight, and Clear resets it', async () => {
+    it('says a type filter in a chip while the panel is closed, and Clear all resets it', async () => {
       localStorage.setItem('monize-bills-filter-type', '"deposits"');
-      localStorage.setItem('monize-bills-filters-expanded', 'false');
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
 
       expect(screen.queryByText('Rent')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Show filters/ })).toHaveTextContent('1');
-      expect(screen.getByText('Deposits')).toBeInTheDocument();
+      const chips = screen.getByRole('list', { name: /filter applied/ });
+      expect(chips).toHaveTextContent('Deposits');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
       expect(screen.getByText('Rent')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(screen.queryByText('Rent')).not.toBeInTheDocument();
+    });
+
+    it('says when no schedule matches, and brings every one back', async () => {
+      localStorage.setItem('monize-bills-name-search', '"nothing is called this"');
+      render(<BillsPage />);
+      expect(await screen.findByText('No bills or deposits match these filters')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+      expect(screen.getByText('Rent')).toBeInTheDocument();
     });
 
     it('shows the bill a link names even when the saved filters would hide it', async () => {
@@ -1807,12 +1808,11 @@ describe('BillsPage', () => {
 
     it('removes the type filter from its chip', async () => {
       localStorage.setItem('monize-bills-filter-type', '"bills"');
-      localStorage.setItem('monize-bills-filters-expanded', 'false');
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
 
       expect(screen.queryByText('Salary')).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Show all schedule types' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Remove the Schedule type filter' }));
       expect(screen.getByText('Salary')).toBeInTheDocument();
     });
   });

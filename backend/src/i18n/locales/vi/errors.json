@@ -490,6 +490,12 @@
     "unknownName": "Không có nhóm danh mục tên \"{{ name }}\". Hãy dùng tên nhóm mà list_categories trả về, hoặc \"No group\".",
     "unknownToolName": "Bạn không có nhóm danh mục nào tên \"{{ name }}\".{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "Không tìm thấy bộ lọc đã lưu",
+    "nameTaken": "Trang này đã có một bộ lọc đã lưu tên là \"{{ name }}\". Hãy chọn tên khác.",
+    "limitReached": "Trang này đã có {{ max }} bộ lọc đã lưu, là số lượng tối đa. Hãy xóa một bộ lọc bạn không còn dùng rồi lưu bộ lọc này.",
+    "nothingToUpdate": "Hãy gửi tên hoặc bộ lọc để thay đổi một bộ lọc đã lưu."
+  },
   "abbreviations": {
     "taken": "Chữ viết tắt \"{{ abbreviation }}\" đã được một người nhận hoặc danh mục khác sử dụng",
     "takenAny": "Một trong các chữ viết tắt này đã được một người nhận hoặc danh mục khác sử dụng",

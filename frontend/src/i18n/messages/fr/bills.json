@@ -22,8 +22,7 @@
     "filterBills": "Factures ({count})",
     "filterDeposits": "Dépôts ({count})",
     "chipBills": "Factures",
-    "chipDeposits": "Dépôts",
-    "clearType": "Afficher tous les types de planification"
+    "chipDeposits": "Dépôts"
   },
   "form": {
     "titleNew": "Nouvelle transaction récurrente",
@@ -111,5 +110,9 @@
     "today": "Aujourd'hui",
     "nextUpOn": "Prochaine échéance, {date}",
     "daysLabel": "Les quatorze prochains jours, une pastille par jour"
+  },
+  "filters": {
+    "showResults": "{count, plural, one {Afficher # facture ou dépôt} other {Afficher # factures et dépôts}}",
+    "noMatch": "Aucune facture ni aucun dépôt ne correspond à ces filtres"
   }
 }

@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "Nowa transakcja inwestycyjna",
     "duplicateInvestmentTransaction": "Duplikuj transakcję inwestycyjną",
     "newTransaction": "Nowa transakcja",
-    "filtered": "(przefiltrowane)",
     "newCashTransactionShort": "+ Nowa",
     "newCashTransaction": "+ Nowa transakcja gotówkowa",
-    "filter": "Filtruj",
-    "clearFilters": "Wyczyść filtry",
     "brokerageTab": "Maklerskie",
     "cashTab": "Gotówka",
-    "cashFilterPayees": "Odbiorcy",
-    "cashFilterCategories": "Kategorie",
-    "cashFilterFrom": "Od",
-    "cashFilterTo": "Do",
-    "cashFilterSearch": "Szukaj",
     "loadingCashTransactions": "Ładowanie transakcji gotówkowych...",
     "today": "Dzisiaj",
-    "allPayees": "Wszyscy odbiorcy",
-    "allCategories": "Wszystkie kategorie",
     "toastDeleteFailed": "Nie udało się usunąć transakcji",
     "toastLoadFailed": "Nie udało się wczytać transakcji"
   },
@@ -60,16 +50,49 @@
     "twr": "TWR",
     "twrFull": "(ważony czasem)",
     "twrTooltip": "Ważona czasem stopa zwrotu z Twoich inwestycji od pierwszej transakcji, obliczana tak samo jak Wyniki portfela: wpłaty, wypłaty i niezainwestowana gotówka są pomijane, dywidendy i odsetki są uwzględniane.",
-    "cagr": "CAGR",
-    "cagrTooltip": "Skumulowana roczna stopa wzrostu. Twój zannualizowany zwrot oparty na zainwestowanym netto względem bieżącej wartości portfela, jak gdyby wzrost był idealnie równomierny w każdym roku.",
-    "notAvailable": "Brak",
-    "unpricedHoldings": "Wycena częściowa: {count, plural, one {# pozycja nie ma} few {# pozycje nie mają} many {# pozycji nie ma} other {# pozycji nie ma}} bieżącej ceny ({symbols}), więc poniższe wartości ich nie obejmują.",
     "mwr": "MWR",
     "mwrFull": "(ważony pieniądzem)",
     "mwrTooltip": "Stopa zwrotu ważona pieniądzem (XIRR) Twoich inwestycji od pierwszej transakcji: roczna stopa zwrotu wypracowana przez Twoje własne pieniądze, ważąca każdy zakup, sprzedaż i dywidendę momentem ich wystąpienia. Wpłaty, wypłaty i niezainwestowana gotówka są pomijane. Różni się od TWR (stopy zwrotu ważonej czasem), gdy zainwestowałeś więcej przed wzrostem lub spadkiem.",
+    "cagr": "CAGR",
+    "cagrTooltip": "Skumulowana roczna stopa wzrostu. Twój zannualizowany zwrot oparty na zainwestowanym netto względem bieżącej wartości portfela, jak gdyby wzrost był idealnie równomierny w każdym roku.",
+    "notAvailable": "Brak",
     "returnDiagnosticsLead": "TWR i MWR nie są pokazywane, ponieważ w historii występują luki:",
     "returnDiagnosticsRepair": "Uzupełnij brakujące ceny w historii cen każdego papieru wartościowego; stopy zwrotu są liczone dla wyświetlanych kont.",
-    "returnDiagnosticsRepairFiltered": "Uzupełnij brakujące ceny w historii cen każdego papieru wartościowego albo wyklucz te konta z widoku za pomocą filtra kont powyżej; stopy zwrotu są liczone dla wyświetlanych kont."
+    "returnDiagnosticsRepairFiltered": "Uzupełnij brakujące ceny w historii cen każdego papieru wartościowego albo wyklucz te konta z widoku za pomocą filtra kont powyżej; stopy zwrotu są liczone dla wyświetlanych kont.",
+    "unpricedHoldings": "Wycena częściowa: {count, plural, one {# pozycja nie ma} few {# pozycje nie mają} many {# pozycji nie ma} other {# pozycji nie ma}} bieżącej ceny ({symbols}), więc poniższe wartości ich nie obejmują."
+  },
+  "unlinkedTransfers": {
+    "title": "Transfery zapisane jako dwa osobne wiersze",
+    "subtitle": "Każdy z nich wygląda jak jeden transfer wprowadzony dwa razy, po razie na każdym rachunku. Dopóki wiersze nie są powiązane, rachunek odbierający nie może przejąć kosztu oddanego przez wysyłający, więc jego koszt nabycia i zysk są nieznane.",
+    "pair": "{quantity} {security} dnia {date}, z {from} do {to}",
+    "link": "Powiąż",
+    "linking": "Wiązanie...",
+    "linkFailed": "Nie udało się powiązać tych dwóch wierszy. Odśwież stronę i spróbuj ponownie."
+  },
+  "portfolioPerformance": {
+    "title": "Wyniki portfela",
+    "subtitle": "Wynik Twoich inwestycji bez wpływu wpłat, wypłat i niezainwestowanej gotówki.",
+    "unavailable": "n/d",
+    "empty": "Za mało historii, żeby zmierzyć zwrot.",
+    "loading": "Trwa mierzenie okresów...",
+    "loadFailed": "Nie udało się wczytać wyników okresów. Wartości są wstrzymane, a nie zerowe; odśwież stronę, aby spróbować ponownie.",
+    "reasons": {
+      "incompletePrices": "Wstrzymany okres zaczyna się w dniu, w którym pozycja nie miała ceny. Odśwież ceny lub dodaj cenę ręcznie w historii cen papieru wartościowego.",
+      "incompleteCash": "Wstrzymany okres zaczyna się w dniu, w którym konto gotówkowe w tym widoku nie podało salda, więc jego stan jest nieznany, a nie zerowy.",
+      "missingRatePairs": "Wstrzymany okres wymaga kursu wymiany, którego nie ma w zapisanej historii. Dodaj historię kursów dla tej waluty na stronie Waluty."
+    },
+    "periods": {
+      "1d": "1D",
+      "1w": "1T",
+      "1m": "1M",
+      "3m": "3M",
+      "ytd": "Od pocz. roku",
+      "1y": "1R",
+      "2y": "2R",
+      "5y": "5R",
+      "10y": "10R",
+      "all": "Cały czas"
+    }
   },
   "assetAllocation": {
     "title": "Alokacja aktywów",
@@ -177,22 +200,15 @@
     "portfolioLabel": "Portfel:"
   },
   "transactionList": {
+    "title": "Transakcje",
     "itemNamePlural": "transakcji",
     "totalCount": "{count, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}",
-    "title": "Transakcje",
-    "filtered": "(przefiltrowane)",
     "newBrokerageTransaction": "+ Nowa transakcja maklerska",
     "newBrokerageTransactionShort": "+ Nowa",
-    "filter": "Filtruj",
     "symbolFilterLabel": "Symbol",
-    "allSymbols": "Wszystkie symbole",
+    "findSymbol": "Znajdź symbol",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "Akcja",
-    "fromDateLabel": "Od",
-    "toDateLabel": "Do",
-    "searchFilterLabel": "Szukaj",
-    "searchPlaceholder": "Szukaj albo spróbuj has:fees lub symbol:aapl",
-    "clearFilters": "Wyczyść filtry",
     "noTransactions": "Brak transakcji inwestycyjnych.",
     "noTransactionsFiltered": "Brak transakcji pasujących do filtrów.",
     "today": "Dzisiaj",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "Pokaż je",
     "chargeReviewShowing": "{count, plural, =0 {Nie ma już wypłat do sprawdzenia.} one {Wyświetlana jest # wypłata, której potrącenie wymaga sprawdzenia.} few {Wyświetlane są # wypłaty, których potrącenie wymaga sprawdzenia.} many {Wyświetlanych jest # wypłat, których potrącenie wymaga sprawdzenia.} other {Wyświetlane jest # wypłaty, których potrącenie wymaga sprawdzenia.}}",
     "chargeReviewShowAll": "Pokaż wszystkie transakcje",
+    "chargeReviewFilter": "Do sprawdzenia",
     "inspector": {
       "label": "Wybrana transakcja",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "Wykonaj",
       "toastSaved": "Zapisano wykonanie",
       "toastFailed": "Nie udało się zapisać wykonania"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "Transfery zapisane jako dwa osobne wiersze",
-    "subtitle": "Każdy z nich wygląda jak jeden transfer wprowadzony dwa razy, po razie na każdym rachunku. Dopóki wiersze nie są powiązane, rachunek odbierający nie może przejąć kosztu oddanego przez wysyłający, więc jego koszt nabycia i zysk są nieznane.",
-    "pair": "{quantity} {security} dnia {date}, z {from} do {to}",
-    "link": "Powiąż",
-    "linking": "Wiązanie...",
-    "linkFailed": "Nie udało się powiązać tych dwóch wierszy. Odśwież stronę i spróbuj ponownie."
-  },
-  "portfolioPerformance": {
-    "title": "Wyniki portfela",
-    "subtitle": "Wynik Twoich inwestycji bez wpływu wpłat, wypłat i niezainwestowanej gotówki.",
-    "unavailable": "n/d",
-    "empty": "Za mało historii, żeby zmierzyć zwrot.",
-    "periods": {
-      "1d": "1D",
-      "1w": "1T",
-      "1m": "1M",
-      "3m": "3M",
-      "ytd": "Od pocz. roku",
-      "1y": "1R",
-      "2y": "2R",
-      "5y": "5R",
-      "10y": "10R",
-      "all": "Cały czas"
-    },
-    "loading": "Trwa mierzenie okresów...",
-    "loadFailed": "Nie udało się wczytać wyników okresów. Wartości są wstrzymane, a nie zerowe; odśwież stronę, aby spróbować ponownie.",
-    "reasons": {
-      "incompletePrices": "Wstrzymany okres zaczyna się w dniu, w którym pozycja nie miała ceny. Odśwież ceny lub dodaj cenę ręcznie w historii cen papieru wartościowego.",
-      "incompleteCash": "Wstrzymany okres zaczyna się w dniu, w którym konto gotówkowe w tym widoku nie podało salda, więc jego stan jest nieznany, a nie zerowy.",
-      "missingRatePairs": "Wstrzymany okres wymaga kursu wymiany, którego nie ma w zapisanej historii. Dodaj historię kursów dla tej waluty na stronie Waluty."
     }
   }
 }

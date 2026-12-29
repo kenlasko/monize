@@ -7,6 +7,8 @@ import {
   REGISTER_TABLE_CONTAINER,
   REGISTER_DESCRIPTION_CELL_FLEX,
   REGISTER_DESCRIPTION_CELL_ATTR,
+  REGISTER_ACCOUNT_CELL_CAP,
+  REGISTER_NARROW_INSET,
   REGISTER_PAYEE_CELL_FLOOR,
   REGISTER_PAYEE_NAME_CAP,
   REGISTER_PAYEE_PRIORITY_SHARE,
@@ -437,6 +439,21 @@ describe('the register column contract', () => {
         'hand-written sm:min-w-[...] -- the header and the row have to agree ' +
         'on it, and two copies are how they stop agreeing.',
     ).toEqual([]);
+  });
+
+  it('gives back blank space, and caps the account name, before a column is pushed off screen', () => {
+    // Beside the docked filter panel a 1440px window leaves ~1040px of
+    // register. At Normal's 24px insets the high-tier columns needed ~1160px,
+    // which put Amount under the sticky Actions.
+    expect(REGISTER_NARROW_INSET.split(' ')).toEqual([
+      'sm:@max-[1536px]:[&_:is(th,td)]:px-3',
+      'sm:@max-[1180px]:[&_:is(th,td)]:px-2',
+    ]);
+    expect(REGISTER_ACCOUNT_CELL_CAP.split(' ')).toEqual(['@max-[1180px]:max-w-[150px]', 'truncate']);
+    const list = withoutComments(REGISTER_SOURCES['/src/components/transactions/TransactionList.tsx']);
+    const row = withoutComments(REGISTER_SOURCES['/src/components/transactions/TransactionRow.tsx']);
+    expect(list).toContain("density === 'normal' ? REGISTER_NARROW_INSET : ''");
+    expect(row).toContain('REGISTER_ACCOUNT_CELL_CAP}');
   });
 
   it('gates the Account column structurally, not with CSS', () => {

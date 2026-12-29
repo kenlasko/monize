@@ -252,6 +252,19 @@
       "allDetails": "All Details",
       "transactionForm": "Transaction Form",
       "transactionFormHelp": "Enter transactions in a form beside the register, rather than in the register itself"
+    },
+    "noMatch": {
+      "title": "No transactions match these filters",
+      "body": "To see transactions again:",
+      "remove": "Remove {label}",
+      "removeSearch": "Clear the search",
+      "clearAll": "Clear all filters",
+      "count": "{count, plural, one {# transaction} other {# transactions}}"
+    },
+    "loadError": {
+      "title": "These transactions could not be loaded",
+      "body": "The filters changed but the server did not answer with the matching rows.",
+      "retry": "Try again"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Failed to confirm the amount"
   },
   "filter": {
-    "favourites": "Favourites:",
     "panel": {
       "title": "Filters",
       "clear": "Clear",
@@ -292,28 +304,17 @@
       "show": "Show filters"
     },
     "accounts": {
-      "label": "Show Accounts",
       "allCount": "All ({count})",
       "activeCount": "Active ({count})",
       "closedCount": "Closed ({count})"
     },
     "fields": {
-      "accounts": "Accounts",
-      "payees": "Payees",
-      "categories": "Categories",
-      "tags": "Tags",
-      "timePeriod": "Time Period",
       "startDate": "Start Date",
       "endDate": "End Date",
-      "amountFrom": "Amount From",
-      "amountTo": "Amount To",
-      "status": "Status",
       "search": "Search",
       "tagKey": "Tag key",
       "tagKeyOp": "Condition",
-      "tagKeyValue": "Value",
-      "currency": "Currency",
-      "hasAttachments": "Attachments"
+      "tagKeyValue": "Value"
     },
     "hasAttachmentsOptions": {
       "any": "Any",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "All payees except {count}",
     "onlyNoPayee": "Only transactions with no payee",
     "placeholders": {
-      "accounts": "All accounts",
-      "payees": "All payees",
-      "categories": "All categories",
-      "tags": "All tags",
-      "statuses": "All statuses",
-      "amountMin": "Min",
-      "amountMax": "Max",
       "search": "Search, or try #10 or payee:costco",
       "tagKeyValue": "e.g. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "Value does not contain"
     },
     "chips": {
-      "removeAccount": "Remove {name} filter",
-      "removePayee": "Remove {name} filter",
       "notPayee": "Not: {name}",
-      "restorePayee": "Show {name} again",
-      "removeCategory": "Remove {name} filter",
-      "removeTag": "Remove {name} filter",
-      "removeDate": "Remove date filter",
-      "removeAmount": "Remove amount filter",
-      "removeSearch": "Remove search filter",
-      "dateFrom": "From {date}",
-      "dateUntil": "Until {date}",
-      "amountFrom": "From {amount}",
-      "amountUpTo": "Up to {amount}",
-      "removeCurrency": "Remove {name} currency filter",
       "hasAttachments": "Has attachments",
-      "noAttachments": "No attachments",
-      "removeAttachments": "Remove attachments filter"
+      "noAttachments": "No attachments"
     },
     "bulkUpdate": "Bulk Update",
     "cancelBulk": "Cancel Bulk",
@@ -386,7 +366,88 @@
       "all": "What the budget's float counts",
       "row": "What the budget's float counts: {name}",
       "oneRow": "One category of what the budget's float counts"
-    }
+    },
+    "names": {
+      "report": "Report",
+      "accounts": "Accounts",
+      "date": "Date",
+      "amount": "Amount",
+      "category": "Category",
+      "payee": "Payee",
+      "tags": "Tags",
+      "tagKey": "Tag key",
+      "status": "Status",
+      "attachments": "Attachments",
+      "currency": "Currency",
+      "search": "Search"
+    },
+    "find": {
+      "accounts": "Find an account",
+      "category": "Find a category",
+      "payee": "Find a payee",
+      "tags": "Find a tag",
+      "currency": "Find a currency"
+    },
+    "searchPlaceholder": "Search or type a filter",
+    "showResults": "Show {count, plural, one {# transaction} other {# transactions}}",
+    "showResultsUnknown": "Show transactions",
+    "accountRules": {
+      "status": "Show accounts",
+      "institution": "Institution",
+      "anyInstitution": "Any",
+      "type": "Account type",
+      "anyType": "Any",
+      "tax": "Tax treatment",
+      "taxAny": "Any",
+      "taxAdvantaged": "Tax-advantaged",
+      "taxable": "Taxable",
+      "active": "Active",
+      "closed": "Closed",
+      "mode": "Which accounts",
+      "ticked": "Ones I tick",
+      "everyMatch": "Every match",
+      "everyMatchHint": "An account you open later joins by itself if it matches.",
+      "tickedHint": "The choices above only shorten the list. Your ticks decide what is included.",
+      "nothingTicked": "Nothing is ticked, so every match is included.",
+      "included": "{count, plural, =0 {No account matches} one {# account included} other {# accounts included}}",
+      "outside": "{count, plural, one {# ticked account is not in this list.} other {# ticked accounts are not in this list.}}",
+      "untickOutside": "Untick"
+    },
+    "amount": {
+      "direction": "Direction",
+      "any": "Either",
+      "out": "Money out",
+      "in": "Money in",
+      "atLeast": "At least",
+      "atMost": "At most",
+      "noLimit": "No limit",
+      "hint": "Type amounts without a minus sign.",
+      "signedHint": "This range came from a link and compares amounts with their sign. Change it to compare by size."
+    },
+    "values": {
+      "dateRange": "{from} to {to}",
+      "dateFrom": "From {date}",
+      "dateUntil": "Until {date}",
+      "amountAtLeast": "{amount} or more",
+      "amountAtMost": "{amount} or less",
+      "amountBetween": "{from} to {to}",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} \"{value}\"",
+      "report": "{report}: {part}"
+    },
+    "suggestions": {
+      "payee": "Payee",
+      "category": "Category",
+      "account": "Account",
+      "tag": "Tag",
+      "status": "Status",
+      "date": "Date",
+      "amount": "Amount",
+      "attachments": "Attachments",
+      "currency": "Currency"
+    },
+    "calendarDates": "The calendar shows one month at a time, so the date filter is not used here."
   },
   "bulk": {
     "review": {

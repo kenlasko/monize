@@ -1436,7 +1436,7 @@ describe('InvestmentsPage', () => {
       await switchToCashView();
 
       await waitFor(() => {
-        expect(screen.getByText('Filter')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Filters/ })).toBeInTheDocument();
       });
     });
 
@@ -1559,18 +1559,15 @@ describe('InvestmentsPage', () => {
       await switchToCashView();
 
       await waitFor(() => {
-        expect(screen.getByText('Filter')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Filters/ })).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('Filter'));
+      fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
 
-      await waitFor(() => {
-        // MultiSelect components should be rendered (mocked as multi-select divs)
-        expect(screen.getByText('All payees')).toBeInTheDocument();
-        expect(screen.getByText('All categories')).toBeInTheDocument();
-        expect(screen.getByText('From')).toBeInTheDocument();
-        expect(screen.getByText('To')).toBeInTheDocument();
-      });
+      const panel = within(await screen.findByRole('region', { name: 'Filters' }));
+      for (const name of [/^Date/, /^Category/, /^Payee/]) {
+        expect(panel.getByRole('button', { name })).toBeInTheDocument();
+      }
     });
 
     it('switches back to brokerage view', async () => {

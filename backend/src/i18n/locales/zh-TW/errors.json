@@ -490,6 +490,12 @@
     "unknownName": "沒有名為「{{ name }}」的類別群組。請使用 list_categories 傳回的群組名稱，或 \"No group\"。",
     "unknownToolName": "您沒有名為「{{ name }}」的類別群組。{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "找不到已儲存的篩選",
+    "nameTaken": "此頁面已有名為「{{ name }}」的已儲存篩選。請換一個名稱。",
+    "limitReached": "此頁面已有 {{ max }} 個已儲存的篩選，已達上限。請先刪除一個不再使用的，再儲存此篩選。",
+    "nothingToUpdate": "請傳送名稱或篩選條件以變更已儲存的篩選。"
+  },
   "abbreviations": {
     "taken": "縮寫「{{ abbreviation }}」已被其他收款人或類別使用",
     "takenAny": "其中一個縮寫已被其他收款人或類別使用",

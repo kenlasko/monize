@@ -17,9 +17,7 @@ const NO_OPTIONS: InvestmentRegisterFilterOptions = {
  * What a brokerage register can be narrowed by: the actions and symbols its own
  * rows use, fetched for the accounts on screen.
  *
- * The sibling of `useCashFilterOptions`
- * (`components/investments/CashRegisterFilters.tsx`), and for the same reason:
- * a picker offering the whole vocabulary to narrow six rows is a list to read
+ * The sibling of `useCashFilterOptions`, and for the same reason: a picker offering the whole vocabulary to narrow six rows is a list to read
  * rather than a filter to use. The two registers of one account therefore ask
  * the same question of their own rows, each in its own terms.
  *

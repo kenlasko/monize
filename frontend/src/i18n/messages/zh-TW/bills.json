@@ -22,8 +22,7 @@
     "filterBills": "帳單 ({count})",
     "filterDeposits": "存款 ({count})",
     "chipBills": "帳單",
-    "chipDeposits": "存款",
-    "clearType": "顯示所有排程類型"
+    "chipDeposits": "存款"
   },
   "form": {
     "titleNew": "新增排程交易",
@@ -111,5 +110,9 @@
     "today": "今天",
     "nextUpOn": "下一筆，{date}",
     "daysLabel": "未來十四天，每天一個標籤"
+  },
+  "filters": {
+    "showResults": "{count, plural, other {顯示 # 筆帳單和存款}}",
+    "noMatch": "沒有符合這些篩選條件的帳單或存款"
   }
 }

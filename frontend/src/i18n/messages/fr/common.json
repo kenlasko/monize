@@ -361,5 +361,40 @@
   "tradingCharges": {
     "categoryNote": "Dont {amount} de frais et taxes sur opérations de placement, également compris dans votre prix de revient et vos plus-values réalisées.",
     "gainNote": "Les plus-values et le prix de revient s'entendent après frais et taxes d'investissement. Des frais ou une taxe auxquels vous attribuez une catégorie apparaissent aussi dans vos rapports par catégorie."
+  },
+  "filters": {
+    "title": "Filtres",
+    "applied": "{count, plural, one {# filtre appliqué} other {# filtres appliqués}}",
+    "clearAll": "Tout effacer",
+    "cleared": "Filtres effacés",
+    "undo": "Annuler",
+    "close": "Fermer les filtres",
+    "any": "Tous",
+    "chipLabel": "{label} :",
+    "edit": "Modifier le filtre {label}",
+    "remove": "Retirer le filtre {label}",
+    "andMore": "{first} +{count}",
+    "clearSearch": "Effacer la recherche",
+    "rowsContaining": "Lignes contenant « {text} »",
+    "suggestions": "Filtres correspondants",
+    "suggestionCount": "{count, plural, =0 {Aucun filtre correspondant} one {# filtre correspondant} other {# filtres correspondants}}",
+    "labelled": "{label} : {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Filtres enregistrés",
+    "empty": "Vous n’avez pas encore de filtre enregistré sur cette page.",
+    "emptyHint": "Vous n’avez pas encore de filtre enregistré sur cette page. Choisissez vos filtres, puis enregistrez-les ici pour les retrouver en un clic.",
+    "loadFailed": "Vos filtres enregistrés n’ont pas pu être chargés.",
+    "saveCurrent": "Enregistrer les filtres actuels",
+    "name": "Nom",
+    "replace": "Remplacer",
+    "rename": "Renommer",
+    "change": "Renommer ou supprimer {name}",
+    "saved": "{name} enregistré",
+    "replaced": "{name} mis à jour avec les filtres actuels",
+    "deleted": "{name} supprimé",
+    "saveFailed": "Les filtres n’ont pas pu être enregistrés.",
+    "deleteFailed": "Le filtre enregistré n’a pas pu être supprimé."
   }
 }

@@ -240,6 +240,15 @@ describe('payeesApi', () => {
     });
   });
 
+  it('a merge drops the cached saved filters, whose payee ids the server moved', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+    await payeesApi.mergePayees({ sourceId: 'p-1', targetId: 'p-2' } as any);
+    expect(invalidateCache).toHaveBeenCalledWith('saved-filters:');
+    vi.mocked(invalidateCache).mockClear();
+    await payeesApi.applyAutoMerge([]);
+    expect(invalidateCache).toHaveBeenCalledWith('saved-filters:');
+  });
+
   it('lookupContact posts the name to /payees/lookup-contact with the abort signal', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({
       data: { reason: 'none', suggestion: null },

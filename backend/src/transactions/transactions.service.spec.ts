@@ -34,6 +34,8 @@ import { TransactionTransferService } from "./transaction-transfer.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { TransactionReconciliationService } from "./transaction-reconciliation.service";
 import { TransactionAnalyticsService } from "./transaction-analytics.service";
+import type { AmountDirection } from "./amount-range.util";
+import type { RegisterTotalsFilters } from "./register-row-narrowing";
 import { TransactionBulkUpdateService } from "./transaction-bulk-update.service";
 import { TagsService } from "../tags/tags.service";
 import { TransactionTag } from "../tags/entities/transaction-tag.entity";
@@ -6436,6 +6438,154 @@ describe("TransactionsService", () => {
         );
       });
 
+      describe("under an amount direction", () => {
+        /** The queries a listing runs for Chequing, and what it answered. */
+        const listUnder = async (
+          direction: AmountDirection,
+          options: {
+            amountFrom?: number;
+            amountTo?: number;
+            categoryIds?: string[];
+          } = {},
+        ) => {
+          const listQb = createMockQueryBuilder();
+          listQb.getManyAndCount.mockResolvedValue([[mockTx], 1]);
+          const idsQb = createMockQueryBuilder();
+          const sumQb = createMockQueryBuilder({
+            setParameters: jest.fn().mockReturnThis(),
+          });
+          sumQb.getRawOne.mockResolvedValue({ totalSum: -25 });
+          transactionsRepository.createQueryBuilder
+            .mockReturnValueOnce(listQb)
+            .mockReturnValueOnce(idsQb)
+            .mockReturnValueOnce(sumQb);
+          investmentTxRepository.find.mockResolvedValue([]);
+          accountsService.getProjectedBalance.mockResolvedValue(1000);
+
+          const page = await service.findAll(
+            "user-1",
+            ["account-1"],
+            undefined,
+            undefined,
+            options.categoryIds,
+            undefined,
+            1,
+            50,
+            false,
+            undefined,
+            undefined,
+            options.amountFrom,
+            options.amountTo,
+            undefined,
+            undefined,
+            "date",
+            "DESC",
+            undefined,
+            undefined,
+            undefined,
+            [],
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            { amountDirection: direction },
+          );
+          return { listQb, idsQb, sumQb, page };
+        };
+        /** The conditions a query was given that read an amount. */
+        const amountConditions = (qb: Record<string, jest.Mock>) =>
+          qb.andWhere.mock.calls.filter(
+            ([sql]) => typeof sql === "string" && /amount/.test(sql),
+          );
+
+        it.each<[AmountDirection, (amount: string) => unknown[][]]>([
+          ["any", () => []],
+          ["in", (amount) => [[`${amount} > 0`]]],
+          ["out", (amount) => [[`${amount} < 0`]]],
+        ])(
+          "bounds the size of the whole row under %s, in the list and in its balance",
+          async (direction, sign) => {
+            const { listQb, idsQb } = await listUnder(direction, {
+              amountFrom: 20,
+              amountTo: 30,
+            });
+
+            expect(amountConditions(listQb)).toEqual([
+              ["ABS(transaction.amount) >= :amountFrom", { amountFrom: 20 }],
+              ["ABS(transaction.amount) <= :amountTo", { amountTo: 30 }],
+              ...sign("transaction.amount"),
+            ]);
+            expect(amountConditions(idsQb)).toEqual([
+              ["ABS(bf.amount) >= :bfAmountFrom", { bfAmountFrom: 20 }],
+              ["ABS(bf.amount) <= :bfAmountTo", { bfAmountTo: 30 }],
+              ...sign("bf.amount"),
+            ]);
+          },
+        );
+
+        it("reads the split line in the list, its ids and its sum under a category filter", async () => {
+          categoriesRepository.find.mockResolvedValue([
+            { id: "cat-1", parentId: null },
+          ]);
+          const { listQb, idsQb, sumQb } = await listUnder("out", {
+            amountFrom: 20,
+            categoryIds: ["cat-1"],
+          });
+
+          const line = "COALESCE(splits.amount, transaction.amount)";
+          expect(amountConditions(listQb)).toEqual([
+            [`ABS(${line}) >= :amountFrom`, { amountFrom: 20 }],
+            [`${line} < 0`],
+          ]);
+          const idsLine = "COALESCE(bfSplits.amount, bf.amount)";
+          expect(amountConditions(idsQb)).toEqual([
+            [`ABS(${idsLine}) >= :bfAmountFrom`, { bfAmountFrom: 20 }],
+            [`${idsLine} < 0`],
+          ]);
+          const sumLine = "COALESCE(saSplits.amount, sa.amount)";
+          expect(amountConditions(sumQb)).toEqual([
+            [`ABS(${sumLine}) >= :saAmountFrom`, { saAmountFrom: 20 }],
+            [`${sumLine} < 0`],
+          ]);
+        });
+
+        it.each<AmountDirection>(["in", "out"])(
+          "counts %s with no bound as a filter, so the balance is the listed rows' sum",
+          async (direction) => {
+            const { page } = await listUnder(direction);
+            expect(page.startingBalance).toBe(-25);
+          },
+        );
+
+        it("leaves the account's own balance under any with no bound, which filters nothing", async () => {
+          const { listQb, page } = await listUnder("any");
+          expect(amountConditions(listQb)).toEqual([]);
+          expect(page.startingBalance).toBe(1000);
+        });
+
+        it("bounds the export's rows as it bounds the list's", async () => {
+          const exportQb = createMockQueryBuilder();
+          transactionsRepository.createQueryBuilder.mockReturnValueOnce(
+            exportQb,
+          );
+          await service.findRegisterExportRows("user-1", {
+            accountIds: ["account-1"],
+            amountTo: 30,
+            amountDirection: "in",
+            includeInvestmentBrokerage: false,
+            jointAccountIds: [],
+            sortBy: "date",
+            sortDirection: "DESC",
+          });
+
+          expect(amountConditions(exportQb)).toEqual([
+            ["ABS(transaction.amount) <= :amountTo", { amountTo: 30 }],
+            ["transaction.amount > 0"],
+          ]);
+        });
+      });
+
       it("applies search filter to balance subquery with splits join", async () => {
         const mockQb = createMockQueryBuilder();
         mockQb.getManyAndCount.mockResolvedValue([[mockTx], 1]);
@@ -7826,6 +7976,97 @@ describe("TransactionsService", () => {
         { payeeFilterInclude: ["payee-1"] },
       );
     });
+
+    // The figures drawn above the list describe the rows it shows: each
+    // wrapper hands the register's own filters to the one filtered query.
+    it.each([
+      [
+        "getSummary",
+        (filters: RegisterTotalsFilters) =>
+          service.getSummary(
+            "user-1",
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            20,
+            undefined,
+            undefined,
+            undefined,
+            false,
+            undefined,
+            filters,
+          ),
+      ],
+      [
+        "getMonthlyTotals",
+        (filters: RegisterTotalsFilters) =>
+          service.getMonthlyTotals(
+            "user-1",
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            20,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            false,
+            undefined,
+            undefined,
+            undefined,
+            filters,
+          ),
+      ],
+      [
+        "getGroupedTotals",
+        (filters: RegisterTotalsFilters) =>
+          service.getGroupedTotals("user-1", {
+            groupBy: "payee",
+            amountFrom: 20,
+            ...filters,
+          }),
+      ],
+      [
+        "getTagKeyBreakdown",
+        (filters: RegisterTotalsFilters) =>
+          service.getTagKeyBreakdown("user-1", "country", {
+            amountFrom: 20,
+            ...filters,
+          }),
+      ],
+    ])(
+      "%s narrows by the register's status and amount direction",
+      async (_name, read) => {
+        const mockQb = createMockQueryBuilder({
+          getRawMany: jest.fn().mockResolvedValue([]),
+          innerJoin: jest.fn().mockReturnThis(),
+          addGroupBy: jest.fn().mockReturnThis(),
+          getQueryAndParameters: jest.fn().mockReturnValue(["SELECT 1", []]),
+        });
+        transactionsRepository.createQueryBuilder.mockReturnValue(mockQb);
+
+        await read({
+          statuses: [TransactionStatus.CLEARED],
+          amountDirection: "out",
+        });
+
+        expect(mockQb.andWhere).toHaveBeenCalledWith(
+          "transaction.status IN (:...totalsStatuses)",
+          { totalsStatuses: [TransactionStatus.CLEARED] },
+        );
+        expect(mockQb.andWhere).toHaveBeenCalledWith(
+          "ABS(transaction.amount) >= :amountFrom",
+          { amountFrom: 20 },
+        );
+        expect(mockQb.andWhere).toHaveBeenCalledWith("transaction.amount < 0");
+      },
+    );
 
     it("filters by search and joins splits when no category filter", async () => {
       const mockQb = createMockQueryBuilder();

@@ -227,8 +227,8 @@ describe('AccountInfoWidget', () => {
     const icons = screen.getByLabelText('Hide account info').querySelectorAll('svg');
     expect(icons).toHaveLength(2);
     // Heroicons draws each chevron as one path; the two must differ.
-    expect(icons[0]).toHaveClass('lg:hidden');
-    expect(icons[1]).toHaveClass('hidden', 'lg:block');
+    expect(icons[0]).toHaveClass('lg:@min-[54rem]:hidden');
+    expect(icons[1]).toHaveClass('hidden', 'lg:@min-[54rem]:block');
     expect(icons[0].innerHTML).not.toBe(icons[1].innerHTML);
   });
 

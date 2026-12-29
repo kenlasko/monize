@@ -86,18 +86,6 @@
     "foreignAmountTitle": "Alacaklının tahsil ettiği tutar, kendi para biriminde",
     "estimatedLabel": "Tahmini"
   },
-  "filters": {
-    "label": "Filtreler",
-    "clear": "Temizle",
-    "nameLabel": "Ad",
-    "namePlaceholder": "Ada göre ara...",
-    "payeesLabel": "Alacaklılar",
-    "payeesPlaceholder": "Tüm alacaklılar",
-    "accountsLabel": "Hesaplar",
-    "accountsPlaceholder": "Tüm hesaplar",
-    "categoriesLabel": "Kategoriler",
-    "categoriesPlaceholder": "Tüm kategoriler"
-  },
   "postDialog": {
     "title": "İşlemi Kaydet",
     "descriptionInvestment": "{account} hesabında {security} için {action} işlemini kaydet. Bu tekrar farklıysa aşağıdan miktar / fiyat / toplamı ayarlayın.",
@@ -475,9 +463,5 @@
     "noBasis": "Tutarı ödeme geçmişinden tahmin etmek için bir alıcı ve kategori seçin.",
     "pending": "Tutar, alıcının ve kategorinin ödeme geçmişinden hesaplanır."
   },
-  "chargesFromSchedule": "Her tekrar, planın ücretlerini, vergilerini ve gelir kategorisini kaydeder. Bunları değiştirmek için planı düzenleyin.",
-  "filterChips": {
-    "unknownPayee": "Bilinmeyen alacaklı",
-    "unknownAccount": "Bilinmeyen hesap"
-  }
+  "chargesFromSchedule": "Her tekrar, planın ücretlerini, vergilerini ve gelir kategorisini kaydeder. Bunları değiştirmek için planı düzenleyin."
 }

@@ -361,5 +361,40 @@
   "tradingCharges": {
     "categoryNote": "其中 {amount} 為投資交易費用與稅費，它們也已計入您的投資成本基礎與已實現收益。",
     "gainNote": "收益與成本基礎皆已扣除投資費用與稅款。您為其指定類別的費用或稅款也會出現在類別報告中。"
+  },
+  "filters": {
+    "title": "篩選",
+    "applied": "{count, plural, other {已套用 # 個篩選條件}}",
+    "clearAll": "全部清除",
+    "cleared": "篩選已清除",
+    "undo": "復原",
+    "close": "關閉篩選",
+    "any": "任何",
+    "chipLabel": "{label}：",
+    "edit": "變更{label}篩選",
+    "remove": "移除{label}篩選",
+    "andMore": "{first} +{count}",
+    "clearSearch": "清除搜尋",
+    "rowsContaining": "包含「{text}」的列",
+    "suggestions": "相符的篩選條件",
+    "suggestionCount": "{count, plural, =0 {沒有相符的篩選條件} other {# 個相符的篩選條件}}",
+    "labelled": "{label}：{value}",
+    "separator": "；"
+  },
+  "savedFilters": {
+    "title": "已儲存的篩選",
+    "empty": "此頁面還沒有已儲存的篩選。",
+    "emptyHint": "此頁面還沒有已儲存的篩選。設定好所需的篩選條件後在此儲存，之後按一下即可恢復。",
+    "loadFailed": "無法載入已儲存的篩選。",
+    "saveCurrent": "儲存目前的篩選條件",
+    "name": "名稱",
+    "replace": "取代",
+    "rename": "重新命名",
+    "change": "重新命名或刪除「{name}」",
+    "saved": "已儲存「{name}」",
+    "replaced": "已將「{name}」更新為目前的篩選條件",
+    "deleted": "已刪除「{name}」",
+    "saveFailed": "無法儲存篩選條件。",
+    "deleteFailed": "無法刪除已儲存的篩選。"
   }
 }

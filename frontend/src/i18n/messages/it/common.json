@@ -361,5 +361,40 @@
   "tradingCharges": {
     "categoryNote": "Di cui {amount} sono commissioni e imposte su operazioni di investimento, comprese anche nel costo di carico e nelle plusvalenze realizzate.",
     "gainNote": "Plusvalenze e costo di carico sono al netto di commissioni e imposte sugli investimenti. Una commissione o un'imposta a cui assegni una categoria compare anche nei report per categoria."
+  },
+  "filters": {
+    "title": "Filtri",
+    "applied": "{count, plural, one {# filtro applicato} other {# filtri applicati}}",
+    "clearAll": "Cancella tutto",
+    "cleared": "Filtri cancellati",
+    "undo": "Annulla",
+    "close": "Chiudi i filtri",
+    "any": "Qualsiasi",
+    "chipLabel": "{label}:",
+    "edit": "Modifica il filtro {label}",
+    "remove": "Rimuovi il filtro {label}",
+    "andMore": "{first} +{count}",
+    "clearSearch": "Cancella ricerca",
+    "rowsContaining": "Righe che contengono «{text}»",
+    "suggestions": "Filtri corrispondenti",
+    "suggestionCount": "{count, plural, =0 {Nessun filtro corrispondente} one {# filtro corrispondente} other {# filtri corrispondenti}}",
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Filtri salvati",
+    "empty": "Non hai ancora filtri salvati in questa pagina.",
+    "emptyHint": "Non hai ancora filtri salvati in questa pagina. Imposta i filtri che vuoi, poi salvali qui per richiamarli con un clic.",
+    "loadFailed": "Impossibile caricare i filtri salvati.",
+    "saveCurrent": "Salva i filtri attivi ora",
+    "name": "Nome",
+    "replace": "Sostituisci",
+    "rename": "Rinomina",
+    "change": "Rinomina o elimina {name}",
+    "saved": "{name} salvato",
+    "replaced": "{name} aggiornato con i filtri attivi ora",
+    "deleted": "{name} eliminato",
+    "saveFailed": "Impossibile salvare i filtri.",
+    "deleteFailed": "Impossibile eliminare il filtro salvato."
   }
 }

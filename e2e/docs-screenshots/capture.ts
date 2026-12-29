@@ -70,7 +70,10 @@ export async function docShot(
   page: Page,
   name: string,
   element?: Locator,
-  { floatingBars = false }: { floatingBars?: boolean } = {},
+  {
+    floatingBars = false,
+    keepFocus = false,
+  }: { floatingBars?: boolean; keepFocus?: boolean } = {},
 ): Promise<void> {
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
@@ -81,7 +84,7 @@ export async function docShot(
     });
   }
   const file = theme() === "light" ? `${name}.light` : name;
-  await shoot(page, file, { dir: DOCS_IMAGE_DIR, element });
+  await shoot(page, file, { dir: DOCS_IMAGE_DIR, element, keepFocus });
 }
 
 /**

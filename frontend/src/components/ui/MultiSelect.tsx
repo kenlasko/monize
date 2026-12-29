@@ -1,13 +1,17 @@
 'use client';
 
-import { Fragment, useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { ChevronDownIcon, PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { searchIncludes } from '@/lib/helpers/search-match';
-import { isTouchDevice } from '@/lib/touch-device';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import {
+  MultiSelectList,
+  flattenOptions,
+  type MultiSelectHandlers,
+  type MultiSelectOption,
+} from './MultiSelectList';
 import {
   followVisibleViewport,
   placeVisibleList,
@@ -15,29 +19,7 @@ import {
   type VisibleListPlacement,
 } from './visible-list-placement';
 
-export interface MultiSelectOption {
-  value: string;
-  label: string;
-  parentId?: string | null;  // For hierarchical options
-  children?: MultiSelectOption[];  // Child options
-  /**
-   * Close a group after this option: the row that follows it is drawn with a
-   * rule above it. Suppressed while searching, because the list is flattened
-   * to matches and the boundary the rule marks no longer holds, and it draws
-   * nothing when this option is the last one left.
-   */
-  separatorAfter?: boolean;
-  /**
-   * Heading this option sits under, drawn the way the account switcher draws
-   * its "Favourites" / "Other accounts" sections. A heading opens wherever the
-   * group changes between consecutive visible options, so the caller decides
-   * the order by ordering `options`; a group whose every option a search hid
-   * takes its heading with it. Omit on every option for a flat list.
-   */
-  group?: string;
-  /** A mark drawn between the checkbox and the label: an account's institution logo. */
-  icon?: ReactNode;
-}
+export type { MultiSelectOption } from './MultiSelectList';
 
 interface MultiSelectBaseProps {
   label?: string;
@@ -91,26 +73,6 @@ interface MultiSelectBaseProps {
   menuFitsOptions?: boolean;
 }
 
-/**
- * Every MultiSelect reports its changes: through `onChange`, through
- * `onSelectionChange`, or both. The type refuses one with neither.
- */
-type MultiSelectHandlers =
-  | {
-      onChange: (values: string[]) => void;
-      onSelectionChange?: (values: string[], exclude: boolean) => void;
-    }
-  | {
-      onChange?: (values: string[]) => void;
-      /**
-       * Offer the "all except" mode (a flat list of options only): Select all
-       * with no search typed ticks every option and from then on `value` holds
-       * the options UNticked, so "every payee but these" is a short list. Every
-       * change arrives here with the mode it is in; `exclude` is the current one.
-       */
-      onSelectionChange: (values: string[], exclude: boolean) => void;
-    };
-
 type MultiSelectProps = MultiSelectBaseProps & MultiSelectHandlers;
 
 /** The caret variant's menu: wide enough for an account name and its checkbox. */
@@ -144,211 +106,18 @@ export function MultiSelect({
   const isCaret = variant === 'caret';
   const t = useTranslations('common');
   const [isOpen, setIsOpen] = useState(false);
-  const [searchText, setSearchText] = useState('');
-  const [limitHit, setLimitHit] = useState<null | 'tick' | 'search' | 'exclude'>(null);
-  // A refused change's message belongs to the list it was refused on: it goes
-  // when the search changes or the dropdown closes.
-  const changeSearch = (text: string) => {
-    setSearchText(text);
-    setLimitHit(null);
-  };
-  const close = () => {
-    setIsOpen(false);
-    setSearchText('');
-    setLimitHit(null);
-  };
-  const toggleOpen = () => {
-    setIsOpen((open) => !open);
-    setLimitHit(null);
-  };
-  const excludable = onSelectionChange !== undefined;
-  const excluding = excludable && exclude;
+  const close = () => setIsOpen(false);
+  const toggleOpen = () => setIsOpen((open) => !open);
+  const excluding = onSelectionChange !== undefined && exclude;
   // Membership is asked once per drawn row; a Set keeps a list of thousands
   // from scanning the whole selection for every one of them.
   const valueSet = useMemo(() => new Set(value), [value]);
-
-  /**
-   * Report a change. A list longer than `maxSelected` that grows is refused,
-   * in either mode: the request it would become cannot be sent (the
-   * register's URL). The message says what to do instead: with a search
-   * typed, clear it so Select All leaves nothing out; ticking by hand, use
-   * Select All; leaving out too many, there is no shorter way to say it.
-   */
-  const emit = (next: string[], nextExclude: boolean = excluding) => {
-    const grows = nextExclude !== excluding || next.length > value.length;
-    if (maxSelected !== undefined && next.length > maxSelected && grows) {
-      setLimitHit(
-        nextExclude ? 'exclude' : !excludable ? 'tick' : searchText ? 'search' : 'tick',
-      );
-      return;
-    }
-    setLimitHit(null);
-    if (onSelectionChange) onSelectionChange(next, nextExclude);
-    else onChange?.(next);
-  };
   const [dropdownPos, setDropdownPos] = useState<VisibleListPlacement | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Build a flat list with hierarchy info for display, and a map for lookups
-  const { flatOptions, optionMap } = useMemo(() => {
-    const result: Array<MultiSelectOption & { level: number; hasChildren: boolean; parentValue?: string }> = [];
-    const map = new Map<string, MultiSelectOption>();
-
-    const addOptions = (opts: MultiSelectOption[], level: number, parentValue?: string) => {
-      opts.forEach(opt => {
-        const hasChildren = opt.children && opt.children.length > 0;
-        result.push({ ...opt, level, hasChildren: hasChildren || false, parentValue });
-        map.set(opt.value, opt);
-        if (opt.children && opt.children.length > 0) {
-          addOptions(opt.children, level + 1, opt.value);
-        }
-      });
-    };
-
-    // Separate parent (top-level) and child options
-    const topLevel = options.filter(o => !o.parentId);
-    addOptions(topLevel, 0);
-
-    return { flatOptions: result, optionMap: map };
-  }, [options]);
-
-  // Get all descendant IDs for a parent option by traversing children arrays
-  const getDescendantIds = (parentValue: string): string[] => {
-    const descendants: string[] = [];
-    const findInOption = (opt: MultiSelectOption) => {
-      if (opt.children) {
-        opt.children.forEach(child => {
-          descendants.push(child.value);
-          findInOption(child);
-        });
-      }
-    };
-    const parent = optionMap.get(parentValue);
-    if (parent) {
-      findInOption(parent);
-    }
-    return descendants;
-  };
-
-  // Check selection state for a parent option
-  const getSelectionState = (optionValue: string, hasChildren: boolean): 'none' | 'some' | 'all' => {
-    if (excluding) {
-      return valueSet.has(optionValue) ? 'none' : 'all';
-    }
-    if (!hasChildren) {
-      return valueSet.has(optionValue) ? 'all' : 'none';
-    }
-
-    const descendantIds = getDescendantIds(optionValue);
-    if (descendantIds.length === 0) {
-      return valueSet.has(optionValue) ? 'all' : 'none';
-    }
-
-    const selectedCount = descendantIds.filter(id => valueSet.has(id)).length;
-    const parentSelected = valueSet.has(optionValue);
-
-    if (selectedCount === 0 && !parentSelected) return 'none';
-    if (selectedCount === descendantIds.length && parentSelected) return 'all';
-    return 'some';
-  };
-
-  // Handle option toggle
-  const handleToggle = (optionValue: string, hasChildren: boolean) => {
-    if (excluding) {
-      // `value` is the options left out: unticking adds one, ticking frees it.
-      emit(
-        valueSet.has(optionValue)
-          ? value.filter(v => v !== optionValue)
-          : [...value, optionValue],
-      );
-      return;
-    }
-    const currentlySelected = valueSet.has(optionValue);
-    let newValue: string[];
-
-    if (hasChildren) {
-      // Parent option - toggle all descendants
-      const descendantIds = getDescendantIds(optionValue);
-      const allIds = [optionValue, ...descendantIds];
-
-      if (currentlySelected) {
-        // Uncheck parent and all descendants
-        newValue = value.filter(v => !allIds.includes(v));
-      } else {
-        // Check parent and all descendants
-        newValue = [...new Set([...value, ...allIds])];
-      }
-    } else {
-      // Child option - toggle just this one
-      if (currentlySelected) {
-        newValue = value.filter(v => v !== optionValue);
-      } else {
-        newValue = [...value, optionValue];
-      }
-
-      // Update parent state based on children
-      const flatOption = flatOptions.find(o => o.value === optionValue);
-      if (flatOption?.parentValue) {
-        const parentOpt = optionMap.get(flatOption.parentValue);
-        if (parentOpt?.children) {
-          const allSiblingsSelected = parentOpt.children.every(sibling =>
-            sibling.value === optionValue ? !currentlySelected : newValue.includes(sibling.value)
-          );
-
-          if (allSiblingsSelected && !newValue.includes(flatOption.parentValue)) {
-            newValue.push(flatOption.parentValue);
-          } else if (!allSiblingsSelected && newValue.includes(flatOption.parentValue)) {
-            newValue = newValue.filter(v => v !== flatOption.parentValue);
-          }
-        }
-      }
-    }
-
-    emit(newValue);
-  };
-
-  // Filter options by search
-  const filteredOptions = useMemo(() => {
-    if (!searchText) return flatOptions;
-    return flatOptions.filter(opt => searchIncludes(opt.label, searchText));
-  }, [flatOptions, searchText]);
-
-  // Select all / clear all - only affects visible (filtered) options. With
-  // no search typed and the "all except" mode on offer, they switch modes
-  // instead: every option ticked is the empty exclude list, none is the empty
-  // ticked list.
-  const handleSelectAll = () => {
-    if (excludable && !searchText) {
-      emit([], true);
-      return;
-    }
-    const visibleValues = filteredOptions.map(o => o.value);
-    if (excluding) {
-      const visible = new Set(visibleValues);
-      emit(value.filter(v => !visible.has(v)));
-      return;
-    }
-    // Add all visible options to current selection
-    emit([...new Set([...value, ...visibleValues])]);
-  };
-
-  const handleClearAll = () => {
-    if (excludable && !searchText) {
-      emit([], false);
-      return;
-    }
-    const visibleValues = filteredOptions.map(o => o.value);
-    if (excluding) {
-      emit([...new Set([...value, ...visibleValues])]);
-      return;
-    }
-    // Remove only visible options from current selection
-    const visible = new Set(visibleValues);
-    emit(value.filter(v => !visible.has(v)));
-  };
+  const { flatOptions } = useMemo(() => flattenOptions(options), [options]);
 
   // Calculate dropdown position from trigger button. Opens downward by
   // default, but flips above the trigger when there isn't enough room below
@@ -408,14 +177,6 @@ export function MultiSelect({
 
   // Close on click outside
   useClickOutside([wrapperRef, dropdownRef], close);
-
-  // Focus search input when opening -- not on a touch device, where focus would
-  // raise the keyboard over the list.
-  useEffect(() => {
-    if (isOpen && showSearch && !isTouchDevice()) {
-      searchInputRef.current?.focus({ preventScroll: true });
-    }
-  }, [isOpen, showSearch]);
 
   /**
    * The candidate widest labels, for the trigger's sizer. Character count is a
@@ -559,182 +320,24 @@ export function MultiSelect({
             maxHeight: dropdownPos.maxHeight,
           }}
         >
-          {/* Search input */}
-          {showSearch && (
-            <div className="p-2 border-b border-gray-200 dark:border-gray-700">
-              <div className="relative">
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchText}
-                  onChange={(e) => changeSearch(e.target.value)}
-                  placeholder={t('multiSelect.search')}
-                  className={cn(
-                    'block w-full rounded-md border-gray-300 shadow-sm text-sm pr-8',
-                    'focus:border-blue-500 focus:ring-blue-500',
-                    'dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-400'
-                  )}
-                />
-                {searchText && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      changeSearch('');
-                      searchInputRef.current?.focus();
-                    }}
-                    aria-label={t('multiSelect.clearSearch')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                  >
-                    <XMarkIcon className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Select All / Clear */}
-          <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-gray-700 text-sm">
-            <button
-              type="button"
-              onClick={handleSelectAll}
-              className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
-            >
-              {t('multiSelect.selectAll')}
-            </button>
-            <button
-              type="button"
-              onClick={handleClearAll}
-              className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-            >
-              {t('multiSelect.clear')}
-            </button>
-          </div>
-          {limitHit && (
-            <p role="alert" className="px-3 py-2 text-xs text-amber-700 dark:text-amber-400 border-b border-gray-200 dark:border-gray-700">
-              {limitHit === 'search'
-                ? t('multiSelect.tooManyClearSearch', { max: maxSelected ?? 0 })
-                : limitHit === 'tick' && excludable
-                  ? t('multiSelect.tooManyUseSelectAll', { max: maxSelected ?? 0 })
-                  : t('multiSelect.tooMany', { max: maxSelected ?? 0 })}
-            </p>
-          )}
-
-          {/* Options list */}
-          <div className="flex-1 min-h-0 overflow-auto py-1">
-            {filteredOptions.length === 0 && !onCreateNew ? (
-              <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                {t('multiSelect.noOptions')}
-              </div>
-            ) : (
-              <>
-                {filteredOptions.length === 0 && (
-                  <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                    {t('multiSelect.noOptions')}
-                  </div>
-                )}
-                {filteredOptions.map((option, index) => {
-                  // A heading opens each run of options sharing a group, and
-                  // stays while searching (unlike the rule) because it names
-                  // what the matches under it are, not a boundary between rows.
-                  const opensSection =
-                    option.group !== undefined &&
-                    filteredOptions[index - 1]?.group !== option.group;
-                  const selectionState = getSelectionState(option.value, option.hasChildren);
-                  const isChecked = selectionState === 'all';
-                  const isIndeterminate = selectionState === 'some';
-
-                  // When searching, show parent name for context (flatten the hierarchy)
-                  const isSearching = searchText.length > 0;
-                  const parentLabel = option.parentValue ? optionMap.get(option.parentValue)?.label : null;
-
-                  // The rule belongs to the row below the boundary rather than
-                  // to a divider element of its own, so it cannot outlive the
-                  // rows it separates when a search empties one side.
-                  const startsGroup =
-                    !isSearching && filteredOptions[index - 1]?.separatorAfter === true;
-
-                  const row = (
-                    <label
-                      key={option.value}
-                      className={cn(
-                        'flex items-center px-3 py-2 cursor-pointer',
-                        'transition-colors motion-reduce:transition-none hover:bg-gray-100 dark:hover:bg-gray-700',
-                        option.hasChildren && 'font-medium',
-                        startsGroup && 'mt-1 border-t border-gray-200 dark:border-gray-700'
-                      )}
-                      style={{ paddingLeft: isSearching ? '0.75rem' : `${(option.level * 1.25) + 0.75}rem` }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        ref={(el) => {
-                          if (el) el.indeterminate = isIndeterminate;
-                        }}
-                        onChange={() => handleToggle(option.value, option.hasChildren)}
-                        className={cn(
-                          'h-4 w-4 rounded border-gray-300 text-blue-600',
-                          'focus:ring-blue-500 focus:ring-offset-0',
-                          'dark:border-gray-500 dark:bg-gray-700 dark:focus:ring-blue-400'
-                        )}
-                      />
-                      {option.icon != null && (
-                        <span aria-hidden="true" className="ml-2 flex shrink-0">
-                          {option.icon}
-                        </span>
-                      )}
-                      <span className={cn(
-                        'ml-2 text-sm text-gray-900 dark:text-gray-100',
-                        option.hasChildren && 'font-medium',
-                        menuFitsOptions && 'whitespace-nowrap'
-                      )}>
-                        {isSearching && parentLabel && (
-                          <span className="text-gray-500 dark:text-gray-400">
-                            {parentLabel} &rsaquo;{' '}
-                          </span>
-                        )}
-                        {option.label}
-                      </span>
-                    </label>
-                  );
-                  if (!opensSection) return row;
-                  return (
-                    <Fragment key={option.value}>
-                      <p
-                        className={cn(
-                          'px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500',
-                          index > 0 && 'mt-1 border-t border-gray-200 dark:border-gray-700'
-                        )}
-                      >
-                        {option.group}
-                      </p>
-                      {row}
-                    </Fragment>
-                  );
-                })}
-              </>
-            )}
-          </div>
-
-          {/* Create new option */}
-          {onCreateNew && (
-            <div className="border-t border-gray-200 dark:border-gray-700">
-              <button
-                type="button"
-                onClick={() => {
-                  onCreateNew();
-                  close();
-                }}
-                className={cn(
-                  'flex items-center gap-2 w-full px-3 py-2 text-sm',
-                  'text-green-700 dark:text-green-400',
-                  'hover:bg-green-50 dark:hover:bg-green-900/30',
-                )}
-              >
-                <PlusIcon className="w-4 h-4" aria-hidden="true" />
-                {createNewLabel}
-              </button>
-            </div>
-          )}
+          <MultiSelectList
+            options={options}
+            value={value}
+            exclude={exclude}
+            maxSelected={maxSelected}
+            showSearch={showSearch}
+            autoFocusSearch
+            nowrap={menuFitsOptions}
+            onCreateNew={
+              onCreateNew &&
+              (() => {
+                onCreateNew();
+                close();
+              })
+            }
+            createNewLabel={createNewLabel}
+            {...(onSelectionChange ? { onSelectionChange } : { onChange: onChange as (values: string[]) => void })}
+          />
         </div>,
         document.body,
       )}

@@ -16,20 +16,51 @@ type BrokerageColumn = HideableColumn<'investmentRegister'>;
 const HEADER_TEXT = 'text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider';
 
 /**
- * Each column's alignment and the widths it is drawn from. Exhaustive over the
- * sort fields, so a field added to the union is a compile error here rather
- * than a column with no header, and a remembered sort with no control.
+ * The width each column appears at, read by the header and the row alike, and
+ * measured on the table itself (`BROKERAGE_TABLE_CONTAINER`), not the window:
+ * the filter panel takes 375px of it, and measured on the window the pinned
+ * Actions cell then covered the price, the fees and the total. Account gives
+ * way first, then the fees, which the total already includes, then the price:
+ * the total is the last to go. Status is the last column, so it costs the
+ * figures nothing and can be scrolled to. The phone card carries every column.
+ */
+export const BROKERAGE_COLUMN_CLASS: Record<InvestmentTransactionSortField, string> = {
+  date: '',
+  account: 'hidden @min-[1240px]/brokerage:table-cell',
+  action: '',
+  symbol: '',
+  shares: 'hidden @min-[600px]/brokerage:table-cell',
+  price: 'hidden @min-[900px]/brokerage:table-cell',
+  charges: 'hidden @min-[1120px]/brokerage:table-cell',
+  total: '',
+  status: 'hidden @min-[1000px]/brokerage:table-cell',
+};
+
+/** What the widths above are measured on. */
+export const BROKERAGE_TABLE_CONTAINER = '@container/brokerage';
+
+/** The actions as words where they fit, else as icons. */
+export const BROKERAGE_ACTIONS_WORDS = 'hidden @min-[1240px]/brokerage:block';
+export const BROKERAGE_ACTIONS_ICONS = '@min-[1240px]/brokerage:hidden';
+
+/** Folio's key to the status marks: drawn while the Status column is. */
+export const BROKERAGE_LEGEND = 'hidden @min-[1000px]/brokerage:block';
+
+/**
+ * Each column's alignment. Exhaustive over the sort fields, so a field added
+ * to the union is a compile error here rather than a column with no header,
+ * and a remembered sort with no control.
  */
 const COLUMN_CLASS: Record<InvestmentTransactionSortField, string> = {
   date: 'text-left',
-  account: 'text-left hidden lg:table-cell',
+  account: 'text-left',
   action: 'text-left',
   symbol: 'text-left',
-  shares: 'text-right hidden sm:table-cell',
-  price: 'text-right hidden md:table-cell',
-  charges: 'text-right hidden md:table-cell',
+  shares: 'text-right',
+  price: 'text-right',
+  charges: 'text-right',
   total: 'ui-register-money text-right',
-  status: 'text-center hidden lg:table-cell',
+  status: 'text-center',
 };
 
 const COLUMN_ALIGN: Partial<Record<InvestmentTransactionSortField, 'right' | 'center'>> = {
@@ -151,7 +182,7 @@ export function InvestmentRegisterHead({
     <thead className="bg-gray-50 dark:bg-gray-800">
       <tr>
         {columns.map((field) => {
-          const className = `${headerPadding} ${HEADER_TEXT} ${COLUMN_CLASS[field]}`;
+          const className = `${headerPadding} ${HEADER_TEXT} ${COLUMN_CLASS[field]} ${BROKERAGE_COLUMN_CLASS[field]}`;
           const content = (
             <>
               {field === 'action' && dateControl}

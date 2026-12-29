@@ -2,7 +2,10 @@ import type { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { withUserContext } from "@/common/db/with-context";
 import { Currency } from "@/currencies/entities/currency.entity";
+import type { AmountDirection } from "@/transactions/amount-range.util";
 import type { BulkUpdateDto } from "@/transactions/dto/bulk-update.dto";
+import type { CreateTransactionDto } from "@/transactions/dto/create-transaction.dto";
+import { TransactionStatus } from "@/transactions/entities/transaction.entity";
 import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
@@ -25,6 +28,9 @@ import {
  * and Household -40 with the memo "rent". The search "coffee" shows S by its
  * -60 line, so a range of -70 to -50 holds the line while the parent's -100
  * falls outside it, and a range of -105 to -95 holds the parent and no line.
+ *
+ * The same surfaces agree under an amount direction, which reads the bounds as
+ * sizes, and under a status filter.
  */
 describe("an amount range beside a search reads the shown split line (integration)", () => {
   let app: TestingModule;
@@ -282,5 +288,309 @@ describe("an amount range beside a search reads the shown split line (integratio
         [-40, household],
       ]);
     });
+  });
+
+  // INV-REPORT-006: with a direction the bounds are sizes, so 20..30 finds a
+  // -25 and a +25 alike and the direction alone decides the sign. The list,
+  // its balance, the export, the totals and the select-all read one amount.
+  describe("an amount direction", () => {
+    const SIZE = { amountFrom: 20, amountTo: 30 };
+    let spent: string;
+    let refund: string;
+    let mixed: string;
+
+    beforeEach(async () => {
+      const create = async (
+        dto: Pick<CreateTransactionDto, "amount" | "categoryId" | "splits">,
+      ) =>
+        (
+          await asUser(() =>
+            service.create(userId, {
+              accountId: chequing,
+              transactionDate: "2026-11-03",
+              currencyCode: "EUR",
+              ...dto,
+            }),
+          )
+        ).id;
+      spent = await create({ amount: -25, categoryId: groceries });
+      refund = await create({ amount: 25, categoryId: groceries });
+      // The parent leaves the account while its Groceries line comes in.
+      mixed = await create({
+        amount: -10,
+        splits: [
+          { categoryId: groceries, amount: 22 },
+          { categoryId: household, amount: -32 },
+        ],
+      });
+    });
+
+    type View = Range & {
+      amountDirection?: AmountDirection;
+      categoryIds?: string[];
+    };
+
+    const list = (view: View) =>
+      asUser(() =>
+        service.findAll(
+          userId,
+          [chequing],
+          undefined,
+          undefined,
+          view.categoryIds,
+          undefined,
+          1,
+          50,
+          false,
+          undefined,
+          undefined,
+          view.amountFrom,
+          view.amountTo,
+          undefined,
+          undefined,
+          "date",
+          "DESC",
+          undefined,
+          undefined,
+          undefined,
+          [],
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { amountDirection: view.amountDirection },
+        ),
+      );
+
+    /** The rows a view lists, checked against every surface beside the list. */
+    async function listedEverywhere(view: View): Promise<string[]> {
+      const page = await list(view);
+      const listed = page.data.map((row) => row.id).sort();
+      const rows = await asUser(() =>
+        service.findRegisterExportRows(userId, {
+          accountIds: [chequing],
+          includeInvestmentBrokerage: false,
+          jointAccountIds: [],
+          sortBy: "date",
+          sortDirection: "ASC",
+          ...view,
+        }),
+      );
+      const summary = await asUser(() =>
+        service.getSummary(
+          userId,
+          [chequing],
+          undefined,
+          undefined,
+          view.categoryIds,
+          undefined,
+          undefined,
+          view.amountFrom,
+          view.amountTo,
+          undefined,
+          undefined,
+          false,
+          undefined,
+          { amountDirection: view.amountDirection },
+        ),
+      );
+      const count = await asUser(() =>
+        service.countBulkSelection(userId, {
+          mode: "filter",
+          filters: { accountIds: [chequing], ...view },
+        }),
+      );
+
+      expect(rows.map((row) => row.id).sort()).toEqual(listed);
+      expect(count).toBe(listed.length);
+      expect(summary.netCashFlow).toBe(page.startingBalance);
+      return listed;
+    }
+
+    it("finds both signs under any, and one each under in and out", async () => {
+      expect(
+        await listedEverywhere({ ...SIZE, amountDirection: "any" }),
+      ).toEqual([spent, refund].sort());
+      expect(
+        await listedEverywhere({ ...SIZE, amountDirection: "in" }),
+      ).toEqual([refund]);
+      expect(
+        await listedEverywhere({ ...SIZE, amountDirection: "out" }),
+      ).toEqual([spent]);
+    });
+
+    it("keeps comparing the signed amount with no direction", async () => {
+      expect(await listedEverywhere(SIZE)).toEqual([refund]);
+      expect(
+        await listedEverywhere({ amountFrom: -30, amountTo: -20 }),
+      ).toEqual([spent]);
+    });
+
+    it("narrows by sign alone with no bound", async () => {
+      expect(await listedEverywhere({ amountDirection: "in" })).toEqual([
+        refund,
+      ]);
+      expect(await listedEverywhere({ amountDirection: "out" })).toEqual(
+        [splitId, spent, mixed].sort(),
+      );
+    });
+
+    it("reads the shown split line under a category filter, not its parent", async () => {
+      const view = { ...SIZE, categoryIds: [groceries] };
+      expect(
+        await listedEverywhere({ ...view, amountDirection: "any" }),
+      ).toEqual([spent, refund, mixed].sort());
+      expect(
+        await listedEverywhere({ ...view, amountDirection: "in" }),
+      ).toEqual([refund, mixed].sort());
+      expect(
+        await listedEverywhere({ ...view, amountDirection: "out" }),
+      ).toEqual([spent]);
+    });
+
+    it("deletes the rows it lists and no other", async () => {
+      const view: View = { ...SIZE, amountDirection: "out" };
+      const listed = await listedEverywhere(view);
+
+      const result = await asUser(() =>
+        service.bulkDelete(userId, {
+          mode: "filter",
+          filters: { accountIds: [chequing], ...view },
+        }),
+      );
+
+      expect(result.deleted).toBe(listed.length);
+      expect((await list({})).data.map((row) => row.id).sort()).toEqual(
+        [splitId, refund, mixed].sort(),
+      );
+    });
+
+    it.each<["filter" | "ids"]>([["filter"], ["ids"]])(
+      "recategorizes only the line the direction shows, in %s mode",
+      async (mode) => {
+        const both = [groceries, household];
+        await asUser(() =>
+          service.bulkUpdate(userId, {
+            ...(mode === "filter"
+              ? {
+                  mode,
+                  filters: {
+                    accountIds: [chequing],
+                    categoryIds: both,
+                    amountFrom: 20,
+                    amountDirection: "in" as const,
+                  },
+                }
+              : {
+                  mode,
+                  transactionIds: [mixed],
+                  amountFilterFrom: 20,
+                  amountFilterDirection: "in" as const,
+                }),
+            categoryFilterIds: both,
+            categoryId: dining,
+          }),
+        );
+
+        const written = await db.getRepository(TransactionSplit).find({
+          where: { transactionId: mixed },
+          order: { amount: "ASC" },
+        });
+        expect(
+          written.map((line) => [Number(line.amount), line.categoryId]),
+        ).toEqual([
+          [-32, household],
+          [22, dining],
+        ]);
+      },
+    );
+  });
+
+  // The figures above the register describe the rows it lists, so a filter
+  // that narrows the list narrows them.
+  it("totals the rows a status filter leaves in the register", async () => {
+    const create = (
+      amount: number,
+      transactionDate: string,
+      status: TransactionStatus,
+    ) =>
+      asUser(() =>
+        service.create(userId, {
+          accountId: chequing,
+          transactionDate,
+          amount,
+          currencyCode: "EUR",
+          categoryId: groceries,
+          status,
+        }),
+      );
+    await create(-25, "2026-10-05", TransactionStatus.CLEARED);
+    await create(-15, "2026-11-05", TransactionStatus.CLEARED);
+    await create(40, "2026-11-06", TransactionStatus.CLEARED);
+    await create(-500, "2026-11-07", TransactionStatus.UNRECONCILED);
+
+    const statuses = [TransactionStatus.CLEARED];
+    const rows = await asUser(() =>
+      service.findRegisterExportRows(userId, {
+        accountIds: [chequing],
+        statuses,
+        includeInvestmentBrokerage: false,
+        jointAccountIds: [],
+        sortBy: "date",
+        sortDirection: "ASC",
+      }),
+    );
+    const summary = await asUser(() =>
+      service.getSummary(
+        userId,
+        [chequing],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        false,
+        undefined,
+        { statuses },
+      ),
+    );
+    const months = await asUser(() =>
+      service.getMonthlyTotals(
+        userId,
+        [chequing],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        false,
+        undefined,
+        undefined,
+        undefined,
+        { statuses },
+      ),
+    );
+
+    expect(rows.map((row) => Number(row.amount))).toEqual([-25, -15, 40]);
+    expect(summary.transactionCount).toBe(rows.length);
+    expect(summary.netCashFlow).toBe(0);
+    expect(
+      months
+        .map((month) => [month.month, month.total, month.count])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    ).toEqual([
+      ["2026-10", -25, 1],
+      ["2026-11", 25, 2],
+    ]);
   });
 });

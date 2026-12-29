@@ -252,6 +252,19 @@
       "allDetails": "全部详细信息",
       "transactionForm": "交易表单",
       "transactionFormHelp": "在登记簿旁边的表单中输入交易，而不是直接在登记簿中输入"
+    },
+    "noMatch": {
+      "title": "没有符合这些筛选条件的交易",
+      "body": "要重新看到交易：",
+      "remove": "移除{label}",
+      "removeSearch": "清除搜索",
+      "clearAll": "清除所有筛选",
+      "count": "{count, plural, one {# 笔交易} other {# 笔交易}}"
+    },
+    "loadError": {
+      "title": "无法加载这些交易",
+      "body": "筛选条件已更改，但服务器未返回匹配的行。",
+      "retry": "重试"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "无法确认金额"
   },
   "filter": {
-    "favourites": "收藏：",
     "panel": {
       "title": "筛选",
       "clear": "清除",
@@ -292,28 +304,17 @@
       "show": "显示筛选"
     },
     "accounts": {
-      "label": "显示账户",
       "allCount": "全部 ({count})",
       "activeCount": "活跃 ({count})",
       "closedCount": "已关闭 ({count})"
     },
     "fields": {
-      "accounts": "账户",
-      "payees": "收款人",
-      "categories": "分类",
-      "tags": "标签",
-      "timePeriod": "时间段",
       "startDate": "开始日期",
       "endDate": "结束日期",
-      "amountFrom": "金额从",
-      "amountTo": "金额至",
-      "status": "状态",
       "search": "搜索",
       "tagKey": "标签键",
       "tagKeyOp": "条件",
-      "tagKeyValue": "值",
-      "currency": "币种",
-      "hasAttachments": "附件"
+      "tagKeyValue": "值"
     },
     "hasAttachmentsOptions": {
       "any": "任意",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "除 {count} 个外的所有收款人",
     "onlyNoPayee": "仅无收款人的交易",
     "placeholders": {
-      "accounts": "所有账户",
-      "payees": "所有收款人",
-      "categories": "所有分类",
-      "tags": "所有标签",
-      "statuses": "所有状态",
-      "amountMin": "最小",
-      "amountMax": "最大",
       "search": "搜索，或试试 #10 或 payee:costco",
       "tagKeyValue": "例如 usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "值不包含"
     },
     "chips": {
-      "removeAccount": "移除 {name} 筛选",
-      "removePayee": "移除 {name} 筛选",
       "notPayee": "排除：{name}",
-      "restorePayee": "重新显示 {name}",
-      "removeCategory": "移除 {name} 筛选",
-      "removeTag": "移除 {name} 筛选",
-      "removeDate": "移除日期筛选",
-      "removeAmount": "移除金额筛选",
-      "removeSearch": "移除搜索筛选",
-      "dateFrom": "从 {date}",
-      "dateUntil": "至 {date}",
-      "amountFrom": "从 {amount}",
-      "amountUpTo": "最多 {amount}",
-      "removeCurrency": "移除 {name} 币种筛选",
       "hasAttachments": "有附件",
-      "noAttachments": "无附件",
-      "removeAttachments": "移除附件筛选"
+      "noAttachments": "无附件"
     },
     "bulkUpdate": "批量更新",
     "cancelBulk": "取消批量",
@@ -386,6 +366,87 @@
       "all": "预算机动额度计入的内容",
       "row": "预算机动额度计入的内容：{name}",
       "oneRow": "预算机动额度计入内容中的一个类别"
+    },
+    "find": {
+      "accounts": "查找账户",
+      "category": "查找分类",
+      "payee": "查找收款人",
+      "tags": "查找标签",
+      "currency": "查找币种"
+    },
+    "searchPlaceholder": "搜索或输入筛选条件",
+    "showResults": "{count, plural, other {显示 # 笔交易}}",
+    "accountRules": {
+      "status": "显示账户",
+      "taxable": "应税",
+      "mode": "哪些账户",
+      "ticked": "我勾选的",
+      "everyMatch": "所有匹配的",
+      "everyMatchHint": "以后开立的账户如果匹配，会自动加入。",
+      "tickedHint": "上面的选项只会缩短列表。包含哪些账户由您的勾选决定。",
+      "nothingTicked": "未勾选任何账户，因此包含所有匹配的账户。",
+      "included": "{count, plural, =0 {没有匹配的账户} other {包含 # 个账户}}",
+      "outside": "{count, plural, other {有 # 个已勾选的账户不在此列表中。}}",
+      "untickOutside": "取消勾选",
+      "institution": "机构",
+      "anyInstitution": "任意",
+      "type": "账户类型",
+      "anyType": "任意",
+      "tax": "税务处理",
+      "taxAny": "任意",
+      "taxAdvantaged": "税收优惠账户",
+      "active": "活跃",
+      "closed": "已关闭"
+    },
+    "amount": {
+      "any": "两者",
+      "atLeast": "至少",
+      "atMost": "至多",
+      "hint": "输入金额时不要带负号。",
+      "signedHint": "此范围来自链接，按带符号的金额比较。更改后将按大小比较。",
+      "direction": "方向",
+      "out": "资金流出",
+      "in": "资金流入",
+      "noLimit": "无限制"
+    },
+    "values": {
+      "amountAtLeast": "{amount} 或以上",
+      "amountAtMost": "{amount} 或以下",
+      "amountDirection": "{direction}，{range}",
+      "tagKey": "{key}：{condition}",
+      "tagKeyTerm": "{key}：{condition}“{value}”",
+      "report": "{report}：{part}",
+      "dateRange": "{from}至{to}",
+      "dateFrom": "从 {date}",
+      "dateUntil": "至 {date}",
+      "amountBetween": "{from}至{to}"
+    },
+    "calendarDates": "日历每次显示一个月，因此此处不使用日期筛选。",
+    "names": {
+      "report": "报表",
+      "accounts": "账户",
+      "date": "日期",
+      "amount": "金额",
+      "category": "分类",
+      "payee": "收款人",
+      "tags": "标签",
+      "tagKey": "标签键",
+      "status": "状态",
+      "attachments": "附件",
+      "currency": "币种",
+      "search": "搜索"
+    },
+    "showResultsUnknown": "显示交易",
+    "suggestions": {
+      "payee": "收款人",
+      "category": "分类",
+      "account": "账户",
+      "tag": "标签",
+      "status": "状态",
+      "date": "日期",
+      "amount": "金额",
+      "attachments": "附件",
+      "currency": "币种"
     }
   },
   "bulk": {

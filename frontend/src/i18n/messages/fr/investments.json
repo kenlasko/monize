@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "Nouvelle transaction d'investissement",
     "duplicateInvestmentTransaction": "Dupliquer la transaction d'investissement",
     "newTransaction": "Nouvelle transaction",
-    "filtered": "(filtré)",
     "newCashTransactionShort": "+ Nouveau",
     "newCashTransaction": "+ Nouvelle transaction de trésorerie",
-    "filter": "Filtrer",
-    "clearFilters": "Effacer les filtres",
     "brokerageTab": "Courtage",
     "cashTab": "Trésorerie",
-    "cashFilterPayees": "Bénéficiaires",
-    "cashFilterCategories": "Catégories",
-    "cashFilterFrom": "Du",
-    "cashFilterTo": "Au",
-    "cashFilterSearch": "Rechercher",
     "loadingCashTransactions": "Chargement des transactions de trésorerie…",
     "today": "Aujourd'hui",
-    "allPayees": "Tous les bénéficiaires",
-    "allCategories": "Toutes les catégories",
     "toastDeleteFailed": "Échec de la suppression de la transaction",
     "toastLoadFailed": "Échec du chargement de la transaction"
   },
@@ -60,16 +50,49 @@
     "twr": "RTP",
     "twrFull": "(Pondéré par le temps)",
     "twrTooltip": "Rendement pondéré par le temps de vos investissements depuis la première transaction, calculé de la même manière que Performance du portefeuille : les dépôts, les retraits et les liquidités non investies sont exclus, les dividendes et les intérêts sont inclus.",
-    "cagr": "TCAC",
-    "cagrTooltip": "Taux de croissance annuel composé. Votre rendement annualisé basé sur le montant net investi par rapport à la valeur actuelle du portefeuille, comme si la croissance avait été parfaitement régulière chaque année.",
-    "notAvailable": "N/D",
-    "unpricedHoldings": "Valorisation partielle : {count, plural, one {# position n'a} other {# positions n'ont}} pas de prix actuel ({symbols}) ; les valeurs ci-dessous {count, plural, one {l'excluent} other {les excluent}}.",
     "mwr": "MWR",
     "mwrFull": "(Pondéré par l'argent)",
     "mwrTooltip": "Rendement pondéré par l'argent (XIRR) de vos investissements depuis la première transaction : le taux annuel que votre propre argent a rapporté, en pondérant chaque achat, vente et dividende selon le moment où il a eu lieu. Les dépôts, les retraits et les liquidités non investies sont exclus. Diffère du TWR lorsque vous avez investi davantage avant une hausse ou une baisse.",
+    "cagr": "TCAC",
+    "cagrTooltip": "Taux de croissance annuel composé. Votre rendement annualisé basé sur le montant net investi par rapport à la valeur actuelle du portefeuille, comme si la croissance avait été parfaitement régulière chaque année.",
+    "notAvailable": "N/D",
     "returnDiagnosticsLead": "TWR et MWR ne sont pas affichés car l'historique comporte des lacunes :",
     "returnDiagnosticsRepair": "Ajoutez les cours manquants dans l'historique des cours de chaque titre ; les rendements sont calculés sur les comptes affichés.",
-    "returnDiagnosticsRepairFiltered": "Ajoutez les cours manquants dans l'historique des cours de chaque titre, ou excluez ces comptes de la vue avec le filtre de comptes ci-dessus ; les rendements sont calculés sur les comptes affichés."
+    "returnDiagnosticsRepairFiltered": "Ajoutez les cours manquants dans l'historique des cours de chaque titre, ou excluez ces comptes de la vue avec le filtre de comptes ci-dessus ; les rendements sont calculés sur les comptes affichés.",
+    "unpricedHoldings": "Valorisation partielle : {count, plural, one {# position n'a} other {# positions n'ont}} pas de prix actuel ({symbols}) ; les valeurs ci-dessous {count, plural, one {l'excluent} other {les excluent}}."
+  },
+  "unlinkedTransfers": {
+    "title": "Transferts saisis en deux lignes distinctes",
+    "subtitle": "Chacun ressemble à un transfert saisi deux fois, une fois par compte. Tant que les deux lignes ne sont pas liées, le compte destinataire ne peut pas reprendre le coût cédé par le compte source : son prix de revient et sa plus-value restent inconnus.",
+    "pair": "{quantity} {security} le {date}, de {from} vers {to}",
+    "link": "Lier",
+    "linking": "Liaison...",
+    "linkFailed": "Ces deux lignes n'ont pas pu être liées. Rechargez la page et réessayez."
+  },
+  "portfolioPerformance": {
+    "title": "Performance du portefeuille",
+    "subtitle": "La performance de vos investissements, sans l'effet des dépôts, des retraits et des liquidités non investies.",
+    "unavailable": "n/d",
+    "empty": "Pas encore assez d'historique pour mesurer un rendement.",
+    "loading": "Mesure des périodes...",
+    "loadFailed": "Les résultats des périodes n'ont pas pu être chargés. Les chiffres sont retenus, pas mis à zéro ; rechargez la page pour réessayer.",
+    "reasons": {
+      "incompletePrices": "Une période retenue commence un jour où une position n'avait aucun cours. Actualisez les cours, ou saisissez-en un dans l'historique des cours du titre.",
+      "incompleteCash": "Une période retenue commence un jour où un compte de trésorerie de cette vue n'a signalé aucun solde, donc ce qu'il détenait est inconnu, et non nul.",
+      "missingRatePairs": "Une période retenue a besoin d'un taux de change que l'historique enregistré n'a pas. Ajoutez un historique des taux pour la devise sur la page Devises."
+    },
+    "periods": {
+      "1d": "1J",
+      "1w": "1S",
+      "1m": "1M",
+      "3m": "3M",
+      "ytd": "Depuis janvier",
+      "1y": "1A",
+      "2y": "2A",
+      "5y": "5A",
+      "10y": "10A",
+      "all": "Toute la période"
+    }
   },
   "assetAllocation": {
     "title": "Répartition des actifs",
@@ -177,22 +200,15 @@
     "portfolioLabel": "Portefeuille :"
   },
   "transactionList": {
+    "title": "Transactions",
     "itemNamePlural": "transactions",
     "totalCount": "{count, plural, one {# transaction} other {# transactions}}",
-    "title": "Transactions",
-    "filtered": "(filtré)",
     "newBrokerageTransaction": "+ Nouvelle transaction de courtage",
     "newBrokerageTransactionShort": "+ Nouveau",
-    "filter": "Filtrer",
     "symbolFilterLabel": "Symbole",
-    "allSymbols": "Tous les symboles",
+    "findSymbol": "Trouver un symbole",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "Action",
-    "fromDateLabel": "Du",
-    "toDateLabel": "Au",
-    "searchFilterLabel": "Rechercher",
-    "searchPlaceholder": "Rechercher, ou essayez has:fees ou symbol:aapl",
-    "clearFilters": "Effacer les filtres",
     "noTransactions": "Aucune transaction d'investissement.",
     "noTransactionsFiltered": "Aucune transaction ne correspond à vos filtres.",
     "today": "Aujourd'hui",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "Les afficher",
     "chargeReviewShowing": "{count, plural, =0 {Plus aucune distribution à vérifier.} one {Affichage de la # distribution dont le prélèvement doit être vérifié.} other {Affichage des # distributions dont le prélèvement doit être vérifié.}}",
     "chargeReviewShowAll": "Afficher toutes les transactions",
+    "chargeReviewFilter": "À vérifier",
     "inspector": {
       "label": "Transaction sélectionnée",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "Exercer",
       "toastSaved": "Exercice enregistré",
       "toastFailed": "Impossible d'enregistrer l'exercice"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "Transferts saisis en deux lignes distinctes",
-    "subtitle": "Chacun ressemble à un transfert saisi deux fois, une fois par compte. Tant que les deux lignes ne sont pas liées, le compte destinataire ne peut pas reprendre le coût cédé par le compte source : son prix de revient et sa plus-value restent inconnus.",
-    "pair": "{quantity} {security} le {date}, de {from} vers {to}",
-    "link": "Lier",
-    "linking": "Liaison...",
-    "linkFailed": "Ces deux lignes n'ont pas pu être liées. Rechargez la page et réessayez."
-  },
-  "portfolioPerformance": {
-    "title": "Performance du portefeuille",
-    "subtitle": "La performance de vos investissements, sans l'effet des dépôts, des retraits et des liquidités non investies.",
-    "unavailable": "n/d",
-    "empty": "Pas encore assez d'historique pour mesurer un rendement.",
-    "periods": {
-      "1d": "1J",
-      "1w": "1S",
-      "1m": "1M",
-      "3m": "3M",
-      "ytd": "Depuis janvier",
-      "1y": "1A",
-      "2y": "2A",
-      "5y": "5A",
-      "10y": "10A",
-      "all": "Toute la période"
-    },
-    "loading": "Mesure des périodes...",
-    "loadFailed": "Les résultats des périodes n'ont pas pu être chargés. Les chiffres sont retenus, pas mis à zéro ; rechargez la page pour réessayer.",
-    "reasons": {
-      "incompletePrices": "Une période retenue commence un jour où une position n'avait aucun cours. Actualisez les cours, ou saisissez-en un dans l'historique des cours du titre.",
-      "incompleteCash": "Une période retenue commence un jour où un compte de trésorerie de cette vue n'a signalé aucun solde, donc ce qu'il détenait est inconnu, et non nul.",
-      "missingRatePairs": "Une période retenue a besoin d'un taux de change que l'historique enregistré n'a pas. Ajoutez un historique des taux pour la devise sur la page Devises."
     }
   }
 }

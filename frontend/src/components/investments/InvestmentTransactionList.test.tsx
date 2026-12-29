@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within, cleanup, waitFor } from '@/test/render';
-import { countActiveBrokerageFilters, InvestmentTransactionList } from './InvestmentTransactionList';
-import { REGISTER_SEARCH_DEBOUNCE_MS } from './RegisterSearchField';
+import { InvestmentTransactionList } from './InvestmentTransactionList';
+import type { BrokerageFilterValues } from '@/lib/investment-register-filters';
 import { investmentsApi } from '@/lib/investments';
 import { TransactionStatus } from '@/types/transaction';
 import toast from 'react-hot-toast';
@@ -52,11 +53,6 @@ vi.mock('@/hooks/useExchangeRates', () => ({
 // machine's clock.
 const mockFinancialToday = vi.fn(() => '2024-01-15');
 
-/** What the Symbol picker offers: sorted by symbol, as the server sends them. */
-const SECURITIES = [
-  { id: 'sec-aapl', symbol: 'AAPL', name: 'Apple Inc' },
-  { id: 'sec-msft', symbol: 'MSFT', name: 'Microsoft Corp' },
-];
 vi.mock('@/hooks/useFinancialToday', () => ({
   useFinancialToday: () => mockFinancialToday(),
 }));
@@ -159,7 +155,7 @@ describe('InvestmentTransactionList', () => {
       });
       const notice = screen.getByTestId('charge-review-notice');
       expect(notice).toHaveTextContent('Showing the 1 distribution whose charge needs review.');
-      expect(screen.getByText('(filtered)', { exact: false })).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: '1 filter applied' })).toHaveTextContent('To review');
       await act(async () => {
         fireEvent.click(within(notice).getByRole('button', { name: 'Show all transactions' }));
       });
@@ -420,79 +416,20 @@ describe('InvestmentTransactionList', () => {
     expect(useDensityStore.getState().densities.investments).toBe('compact');
   });
 
-  it('shows filter button when onFiltersChange provided', () => {
+  it('draws the filters only where it is told how to change them', () => {
     const transactions = [makeTx()] as any[];
-    render(
+    const { rerender } = render(
+      <InvestmentTransactionList transactions={transactions} isLoading={false} />
+    );
+    expect(screen.queryByRole('button', { name: /^Filters/ })).not.toBeInTheDocument();
+    rerender(
       <InvestmentTransactionList
         transactions={transactions}
         isLoading={false}
         onFiltersChange={vi.fn()}
       />
     );
-    expect(screen.getByText('Filter')).toBeInTheDocument();
-  });
-
-  it('toggles filter bar on filter button click', () => {
-    const transactions = [makeTx()] as any[];
-    render(
-      <InvestmentTransactionList
-        transactions={transactions}
-        isLoading={false}
-        onFiltersChange={vi.fn()}
-        availableSecurities={SECURITIES}
-      />
-    );
-    fireEvent.click(screen.getByText('Filter'));
-    expect(screen.getByText('Symbol', { selector: 'label' })).toBeInTheDocument();
-    expect(screen.getByText('Action', { selector: 'label' })).toBeInTheDocument();
-    expect(screen.getByText('From')).toBeInTheDocument();
-    expect(screen.getByText('To')).toBeInTheDocument();
-  });
-
-  it('folds its filter bar from a button with aria-expanded, and offers Clear while folded', () => {
-    const onFiltersChange = vi.fn();
-    render(
-      <InvestmentTransactionList
-        transactions={[makeTx()] as any[]}
-        isLoading={false}
-        filters={{ securityIds: ['sec-aapl'] }}
-        onFiltersChange={onFiltersChange}
-      />
-    );
-    const toggle = screen.getByRole('button', { name: /^Filter/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Clear Filters' }));
-    expect(onFiltersChange).toHaveBeenCalled();
-  });
-
-  it('shows "(filtered)" and active filter count when filters are active', () => {
-    const transactions = [makeTx()] as any[];
-    render(
-      <InvestmentTransactionList
-        transactions={transactions}
-        isLoading={false}
-        onFiltersChange={vi.fn()}
-        filters={{ securityIds: ['sec-aapl'] }}
-      />
-    );
-    expect(screen.getByText('(filtered)')).toBeInTheDocument();
-  });
-
-  it('shows Clear Filters button when filters are active', () => {
-    const onFiltersChange = vi.fn();
-    const transactions = [makeTx()] as any[];
-    render(
-      <InvestmentTransactionList
-        transactions={transactions}
-        isLoading={false}
-        onFiltersChange={onFiltersChange}
-        filters={{ securityIds: ['sec-aapl'] }}
-      />
-    );
-    // Open filter bar
-    fireEvent.click(screen.getByText('Filter'));
-    fireEvent.click(screen.getByText('Clear Filters'));
-    expect(onFiltersChange).toHaveBeenCalledWith({});
+    expect(screen.getByRole('button', { name: /^Filters/ })).toBeInTheDocument();
   });
 
   it('renders different action labels correctly', () => {
@@ -949,262 +886,32 @@ describe('InvestmentTransactionList', () => {
     });
   });
 
-  describe('filter interactions', () => {
-    it('calls onFiltersChange when symbol filter changes', () => {
-      const onFiltersChange = vi.fn();
-      const transactions = [makeTx()] as any[];
-      render(
-        <InvestmentTransactionList
-          transactions={transactions}
-          isLoading={false}
-          onFiltersChange={onFiltersChange}
-          availableSecurities={SECURITIES}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-      fireEvent.click(screen.getByText('All Symbols'));
-      fireEvent.click(screen.getByText('MSFT - Microsoft Corp'));
-      expect(onFiltersChange).toHaveBeenCalledWith(
-        expect.objectContaining({ securityIds: ['sec-msft'] }),
-      );
-    });
-
-    it('offers each security with its name, in the order given, and several at once', () => {
-      const onFiltersChange = vi.fn();
-      render(
-        <InvestmentTransactionList
-          transactions={[makeTx()] as any[]}
-          isLoading={false}
-          filters={{ securityIds: ['sec-aapl'] }}
-          onFiltersChange={onFiltersChange}
-          availableSecurities={SECURITIES}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-      fireEvent.click(screen.getByRole('button', { name: /AAPL - Apple Inc/ }));
-      const apple = screen.getAllByText('AAPL - Apple Inc').at(-1)!;
-      const microsoft = screen.getByText('MSFT - Microsoft Corp');
-      expect(
-        apple.compareDocumentPosition(microsoft) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      fireEvent.click(microsoft);
-      expect(onFiltersChange).toHaveBeenCalledWith(
-        expect.objectContaining({ securityIds: ['sec-aapl', 'sec-msft'] }),
-      );
-    });
-
-    it('sends no securityIds once the last security is unticked', () => {
-      const onFiltersChange = vi.fn();
-      render(
-        <InvestmentTransactionList
-          transactions={[makeTx()] as any[]}
-          isLoading={false}
-          filters={{ securityIds: ['sec-aapl'] }}
-          onFiltersChange={onFiltersChange}
-          availableSecurities={SECURITIES}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-      fireEvent.click(screen.getByRole('button', { name: /AAPL - Apple Inc/ }));
-      fireEvent.click(screen.getAllByText('AAPL - Apple Inc').at(-1)!);
-      expect(onFiltersChange).toHaveBeenCalledWith(
-        expect.objectContaining({ securityIds: undefined }),
-      );
-    });
-
-    it('applies a typed search once typing rests, and counts it as a filter', () => {
-      vi.useFakeTimers();
-      try {
-        const onFiltersChange = vi.fn();
-        const { rerender } = render(
-          <InvestmentTransactionList
-            transactions={[makeTx()] as any[]}
-            isLoading={false}
-            filters={{}}
-            onFiltersChange={onFiltersChange}
-          />
-        );
-        fireEvent.click(screen.getByText('Filter'));
-        const box = screen.getByLabelText('Search');
-        expect(box).toHaveAttribute('placeholder', 'Search, or try has:fees or symbol:aapl');
-        fireEvent.change(box, { target: { value: 'has:fees' } });
-        expect(onFiltersChange).not.toHaveBeenCalled();
-        act(() => {
-          vi.advanceTimersByTime(REGISTER_SEARCH_DEBOUNCE_MS);
-        });
-        expect(onFiltersChange).toHaveBeenCalledWith({ search: 'has:fees' });
-
-        rerender(
-          <InvestmentTransactionList
-            transactions={[makeTx()] as any[]}
-            isLoading={false}
-            filters={{ search: 'has:fees' }}
-            onFiltersChange={onFiltersChange}
-            searchInterpretation={{
-              terms: [{ field: 'has', op: 'eq', value: 'fees', negated: false, raw: 'has:fees' }],
-            }}
-          />
-        );
-        expect(screen.getByText('Has fees')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /^Filter/ })).toHaveTextContent('1');
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it('offers the investment search syntax, and an example fills the box', () => {
-      render(
-        <InvestmentTransactionList
-          transactions={[makeTx()] as any[]}
-          isLoading={false}
-          onFiltersChange={vi.fn()}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-      fireEvent.click(screen.getByRole('button', { name: 'Search syntax' }));
-      expect(screen.getByText('Has a fee')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'payee:costco' })).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'has:fees' }));
-      expect(screen.getByLabelText('Search')).toHaveValue('has:fees');
-    });
-
-    it('does not count a blank search as a filter', () => {
-      expect(countActiveBrokerageFilters({ search: '  ' })).toBe(0);
-      expect(
-        countActiveBrokerageFilters({
-          securityIds: ['a', 'b'],
-          action: 'BUY',
-          search: 'x',
-          startDate: '2026-01-01',
-          endDate: '2026-02-01',
-          needsChargeReview: true,
-        }),
-      ).toBe(6);
-    });
-
-    it('calls onFiltersChange when action filter changes', () => {
-      const onFiltersChange = vi.fn();
-      const transactions = [makeTx()] as any[];
-      render(
-        <InvestmentTransactionList
-          transactions={transactions}
-          isLoading={false}
-          onFiltersChange={onFiltersChange}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-      fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'SELL' } });
-      expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ action: 'SELL' }));
-    });
-
-    it('offers every action when it has not been told which are in use', () => {
-      // Absent or empty means "no information" -- still loading, or the lookup
-      // failed -- and a picker that empties itself on that is worse than one
-      // offering too much.
-      render(
-        <InvestmentTransactionList
-          transactions={[makeTx()] as any[]}
-          isLoading={false}
-          onFiltersChange={vi.fn()}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-
-      const actionSelect = screen.getByLabelText('Action');
-      expect(
-        within(actionSelect).getAllByRole('option').length,
-      ).toBeGreaterThan(10);
-    });
-
-    it('offers only the actions in use when it has been told', () => {
-      render(
-        <InvestmentTransactionList
-          transactions={[makeTx()] as any[]}
-          isLoading={false}
-          onFiltersChange={vi.fn()}
-          availableActions={['BUY', 'SELL']}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-
-      const actionSelect = screen.getByLabelText('Action');
-      const offered = within(actionSelect)
-        .getAllByRole('option')
-        .map((o) => (o as HTMLOptionElement).value);
-      expect(offered).toEqual(['', 'BUY', 'SELL']);
-    });
-
-    it('keeps showing an action that is already filtering the list', () => {
-      // The rows can change under a filter set earlier; dropping the selected
-      // action from the control leaves the list narrowed by something the user
-      // can no longer see, let alone undo.
-      render(
-        <InvestmentTransactionList
-          transactions={[makeTx()] as any[]}
-          isLoading={false}
-          onFiltersChange={vi.fn()}
-          filters={{ action: 'SPLIT' }}
-          availableActions={['BUY']}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-
-      const actionSelect = screen.getByLabelText('Action');
-      const offered = within(actionSelect)
-        .getAllByRole('option')
-        .map((o) => (o as HTMLOptionElement).value);
-      expect(offered).toContain('SPLIT');
-    });
-
-    it('clears filter value when empty string is selected', () => {
-      const onFiltersChange = vi.fn();
-      const transactions = [makeTx()] as any[];
-      render(
-        <InvestmentTransactionList
-          transactions={transactions}
-          isLoading={false}
-          onFiltersChange={onFiltersChange}
-          filters={{ action: 'BUY' }}
-        />
-      );
-      fireEvent.click(screen.getByText('Filter'));
-      fireEvent.change(screen.getByLabelText('Action'), { target: { value: '' } });
-      // Empty string should produce undefined for that key
-      expect(onFiltersChange).toHaveBeenCalledWith(
-        expect.objectContaining({ action: undefined })
-      );
-    });
-
-    it('shows active filter count badge for multiple active filters', () => {
-      const transactions = [makeTx()] as any[];
-      render(
-        <InvestmentTransactionList
-          transactions={transactions}
-          isLoading={false}
-          onFiltersChange={vi.fn()}
-          filters={{ securityIds: ['sec-aapl'], action: 'BUY' }}
-        />
-      );
-      // Two active filters should show badge with "2"
-      expect(screen.getByText('2')).toBeInTheDocument();
-    });
-
-    it('shows empty state message when filters active but no transactions match', () => {
-      render(
+  describe('filters over no rows', () => {
+    function EmptyRegister({ initial }: { initial: BrokerageFilterValues }) {
+      const [filters, setFilters] = useState(initial);
+      return (
         <InvestmentTransactionList
           transactions={[]}
           isLoading={false}
-          onFiltersChange={vi.fn()}
-          filters={{ securityIds: ['sec-aapl'] }}
+          onFiltersChange={setFilters}
+          filters={filters}
         />
       );
+    }
+
+    it('says that nothing matches, and keeps the bar and its Undo once cleared', () => {
+      render(<EmptyRegister initial={{ securityIds: ['sec-aapl'] }} />);
+      expect(screen.getByText('No transactions match your filters.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+      expect(screen.queryByText('No transactions match your filters.')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
       expect(screen.getByText('No transactions match your filters.')).toBeInTheDocument();
     });
 
-    it('does not show Filter button when onFiltersChange is not provided', () => {
-      const transactions = [makeTx()] as any[];
-      render(<InvestmentTransactionList transactions={transactions} isLoading={false} />);
-      expect(screen.queryByText('Filter')).not.toBeInTheDocument();
+    it('offers no filters over a register that never had a row', () => {
+      render(<EmptyRegister initial={{}} />);
+      expect(screen.queryByRole('button', { name: /^Filters/ })).not.toBeInTheDocument();
     });
   });
 

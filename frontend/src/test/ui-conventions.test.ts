@@ -1584,7 +1584,6 @@ describe("a panel card is the shared Card surface", () => {
     "/src/components/transactions/CategoryPayeeBarChart.tsx",
     "/src/components/transactions/PayeeInfoWidget.tsx",
     "/src/components/transactions/TagKeyBreakdownChart.tsx",
-    "/src/components/transactions/TransactionFilterPanel.tsx",
     "/src/components/ui/CalendarPopover.tsx",
     "/src/components/ui/Pagination.tsx",
   ];
@@ -2037,7 +2036,6 @@ describe("a keyboard focus ring is focus-visible, never focus", () => {
     "/src/components/dashboard/TourBanner.tsx",
     "/src/components/dashboard/WidgetCard.tsx",
     "/src/components/import/CategoryMappingRow.tsx",
-    "/src/components/investments/InvestmentTransactionList.tsx",
     "/src/components/layout/DelegationBanner.tsx",
     "/src/components/payees/AutoMergePayeesDialog.tsx",
     "/src/components/payees/MergePayeeDialog.tsx",
@@ -2177,7 +2175,6 @@ describe("row hover comes from the shared pair, not a hand-picked grey", () => {
     "/src/components/dashboard/WidgetCard.tsx",
     "/src/components/institutions/InstitutionAccountsManager.tsx",
     "/src/components/institutions/InstitutionList.tsx",
-    "/src/components/investments/CashRegisterFilters.tsx",
     "/src/components/investments/GroupedHoldingsList.tsx",
     "/src/components/investments/HoldingsList.tsx",
     "/src/components/investments/InvestmentTransactionList.tsx",
@@ -2269,7 +2266,6 @@ describe("row hover comes from the shared pair, not a hand-picked grey", () => {
     "/src/components/ui/ExportDropdown.tsx",
     "/src/components/ui/ExportIconButton.tsx",
     "/src/components/ui/IconPicker.tsx",
-    "/src/components/ui/MultiSelect.tsx",
     "/src/components/ui/Pagination.tsx",
     "/src/components/ui/SortableHeader.tsx",
     "/src/components/ui/SplitSubmitButton.tsx",
@@ -2432,7 +2428,6 @@ describe("a status pill is Badge, not a hand-rolled rounded-full", () => {
     "/src/components/budgets/BudgetWizard.tsx",
     "/src/components/transactions/CategoryInfoWidget.tsx",
     "/src/components/transactions/PayeeInfoWidget.tsx",
-    "/src/components/transactions/TransactionFilterPanel.tsx",
     "/src/components/transactions/TransactionForm.tsx",
   ];
 

@@ -1125,6 +1125,7 @@ The following data is always removed when you delete data:
 - All budgets, budget periods, budget categories, and budget alerts
 - Monthly account balance summaries (net worth snapshots)
 - Custom reports
+- [Saved filters](transactions.md#saved-filters)
 - Tags
 - Import column mapping presets
 - Action history (undo/redo)

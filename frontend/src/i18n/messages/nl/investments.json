@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "Nieuwe beleggingstransactie",
     "duplicateInvestmentTransaction": "Beleggingstransactie dupliceren",
     "newTransaction": "Nieuwe transactie",
-    "filtered": "(gefilterd)",
     "newCashTransactionShort": "+ Nieuw",
     "newCashTransaction": "+ Nieuwe kastransactie",
-    "filter": "Filteren",
-    "clearFilters": "Filters wissen",
     "brokerageTab": "Effectenrekening",
     "cashTab": "Kas",
-    "cashFilterPayees": "Begunstigden",
-    "cashFilterCategories": "Categorieën",
-    "cashFilterFrom": "Van",
-    "cashFilterTo": "Tot",
-    "cashFilterSearch": "Zoeken",
     "loadingCashTransactions": "Kastransacties laden...",
     "today": "Vandaag",
-    "allPayees": "Alle begunstigden",
-    "allCategories": "Alle categorieën",
     "toastDeleteFailed": "Verwijderen van transactie mislukt",
     "toastLoadFailed": "Laden van transactie mislukt"
   },
@@ -60,16 +50,49 @@
     "twr": "TWR",
     "twrFull": "(tijdgewogen)",
     "twrTooltip": "Tijdgewogen rendement van uw beleggingen sinds de eerste transactie, op dezelfde manier berekend als Portefeuilleprestatie: stortingen, opnames en niet-belegd geld worden niet meegeteld, dividenden en rente worden wel meegeteld.",
-    "cagr": "CAGR",
-    "cagrTooltip": "Samengesteld jaarlijks groeipercentage. Jouw geannualiseerd rendement op basis van netto belegd versus huidige portefeuillewaarde, alsof de groei elk jaar precies gelijkmatig was.",
-    "notAvailable": "N/A",
-    "unpricedHoldings": "Gedeeltelijke waardering: {count, plural, one {# positie heeft} other {# posities hebben}} geen actuele prijs ({symbols}); de waarden hieronder laten {count, plural, one {die} other {ze}} buiten beschouwing.",
     "mwr": "MWR",
     "mwrFull": "(geldgewogen)",
     "mwrTooltip": "Geldgewogen rendement (XIRR) van uw beleggingen sinds de eerste transactie: het jaarlijkse rendement dat uw eigen geld heeft opgeleverd, waarbij elke aankoop, verkoop en dividend wordt gewogen naar het moment waarop het plaatsvond. Stortingen, opnames en niet-belegd geld blijven buiten beschouwing. Wijkt af van TWR wanneer u meer heeft belegd vóór een stijging of een daling.",
+    "cagr": "CAGR",
+    "cagrTooltip": "Samengesteld jaarlijks groeipercentage. Jouw geannualiseerd rendement op basis van netto belegd versus huidige portefeuillewaarde, alsof de groei elk jaar precies gelijkmatig was.",
+    "notAvailable": "N/A",
     "returnDiagnosticsLead": "TWR en MWR worden niet weergegeven omdat de historie hiaten bevat:",
     "returnDiagnosticsRepair": "Voeg de ontbrekende koersen toe aan de koershistorie van elk waardepapier; het rendement wordt berekend over de weergegeven rekeningen.",
-    "returnDiagnosticsRepairFiltered": "Voeg de ontbrekende koersen toe aan de koershistorie van elk waardepapier, of sluit die rekeningen uit van de weergave met het rekeningfilter hierboven; het rendement wordt berekend over de weergegeven rekeningen."
+    "returnDiagnosticsRepairFiltered": "Voeg de ontbrekende koersen toe aan de koershistorie van elk waardepapier, of sluit die rekeningen uit van de weergave met het rekeningfilter hierboven; het rendement wordt berekend over de weergegeven rekeningen.",
+    "unpricedHoldings": "Gedeeltelijke waardering: {count, plural, one {# positie heeft} other {# posities hebben}} geen actuele prijs ({symbols}); de waarden hieronder laten {count, plural, one {die} other {ze}} buiten beschouwing."
+  },
+  "unlinkedTransfers": {
+    "title": "Overboekingen die als twee losse regels zijn vastgelegd",
+    "subtitle": "Elk hiervan lijkt op één overboeking die twee keer is ingevoerd, één keer per rekening. Zolang de twee regels niet gekoppeld zijn, kan de ontvangende rekening de kostprijs van de verzendende niet overnemen, waardoor kostprijs en winst als onbekend gelden.",
+    "pair": "{quantity} {security} op {date}, {from} naar {to}",
+    "link": "Koppelen",
+    "linking": "Koppelen...",
+    "linkFailed": "Deze twee regels konden niet worden gekoppeld. Herlaad de pagina en probeer het opnieuw."
+  },
+  "portfolioPerformance": {
+    "title": "Portefeuilleprestatie",
+    "subtitle": "Hoe uw beleggingen presteerden, zonder het effect van stortingen, opnames en niet-belegd geld.",
+    "unavailable": "n.v.t.",
+    "empty": "Nog niet genoeg geschiedenis om een rendement te meten.",
+    "loading": "Periodes worden gemeten...",
+    "loadFailed": "De periodresultaten konden niet worden geladen. De cijfers worden achtergehouden, niet op nul gezet; laad de pagina opnieuw om het nogmaals te proberen.",
+    "reasons": {
+      "incompletePrices": "Een achtergehouden periode begint op een dag waarop een positie geen koers had. Vernieuw de koersen, of voeg er handmatig een toe in de koershistorie van het effect.",
+      "incompleteCash": "Een achtergehouden periode begint op een dag waarop een geldrekening in deze weergave geen saldo meldde, dus wat erop stond is onbekend en niet nul.",
+      "missingRatePairs": "Een achtergehouden periode heeft een wisselkoers nodig die niet in de opgeslagen historie staat. Voeg koershistorie voor de valuta toe op de pagina Valuta's."
+    },
+    "periods": {
+      "1d": "1D",
+      "1w": "1W",
+      "1m": "1M",
+      "3m": "3M",
+      "ytd": "Dit jaar",
+      "1y": "1J",
+      "2y": "2J",
+      "5y": "5J",
+      "10y": "10J",
+      "all": "Alle tijd"
+    }
   },
   "assetAllocation": {
     "title": "Activaspreiding",
@@ -177,22 +200,15 @@
     "portfolioLabel": "Portefeuille:"
   },
   "transactionList": {
+    "title": "Transacties",
     "itemNamePlural": "transacties",
     "totalCount": "{count, plural, one {# transactie} other {# transacties}}",
-    "title": "Transacties",
-    "filtered": "(gefilterd)",
     "newBrokerageTransaction": "+ Nieuwe effectentransactie",
     "newBrokerageTransactionShort": "+ Nieuw",
-    "filter": "Filteren",
     "symbolFilterLabel": "Symbool",
-    "allSymbols": "Alle symbolen",
+    "findSymbol": "Symbool zoeken",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "Actie",
-    "fromDateLabel": "Van",
-    "toDateLabel": "Tot",
-    "searchFilterLabel": "Zoeken",
-    "searchPlaceholder": "Zoeken, of probeer has:fees of symbol:aapl",
-    "clearFilters": "Filters wissen",
     "noTransactions": "Nog geen beleggingstransacties.",
     "noTransactionsFiltered": "Geen transacties komen overeen met jouw filters.",
     "today": "Vandaag",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "Ze tonen",
     "chargeReviewShowing": "{count, plural, =0 {Er is geen uitkering meer om te controleren.} one {De # uitkering waarvan de inhouding gecontroleerd moet worden, wordt getoond.} other {De # uitkeringen waarvan de inhouding gecontroleerd moet worden, worden getoond.}}",
     "chargeReviewShowAll": "Alle transacties tonen",
+    "chargeReviewFilter": "Te controleren",
     "inspector": {
       "label": "Geselecteerde transactie",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "Uitoefenen",
       "toastSaved": "Uitoefening vastgelegd",
       "toastFailed": "Uitoefening kon niet worden vastgelegd"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "Overboekingen die als twee losse regels zijn vastgelegd",
-    "subtitle": "Elk hiervan lijkt op één overboeking die twee keer is ingevoerd, één keer per rekening. Zolang de twee regels niet gekoppeld zijn, kan de ontvangende rekening de kostprijs van de verzendende niet overnemen, waardoor kostprijs en winst als onbekend gelden.",
-    "pair": "{quantity} {security} op {date}, {from} naar {to}",
-    "link": "Koppelen",
-    "linking": "Koppelen...",
-    "linkFailed": "Deze twee regels konden niet worden gekoppeld. Herlaad de pagina en probeer het opnieuw."
-  },
-  "portfolioPerformance": {
-    "title": "Portefeuilleprestatie",
-    "subtitle": "Hoe uw beleggingen presteerden, zonder het effect van stortingen, opnames en niet-belegd geld.",
-    "unavailable": "n.v.t.",
-    "empty": "Nog niet genoeg geschiedenis om een rendement te meten.",
-    "periods": {
-      "1d": "1D",
-      "1w": "1W",
-      "1m": "1M",
-      "3m": "3M",
-      "ytd": "Dit jaar",
-      "1y": "1J",
-      "2y": "2J",
-      "5y": "5J",
-      "10y": "10J",
-      "all": "Alle tijd"
-    },
-    "loading": "Periodes worden gemeten...",
-    "loadFailed": "De periodresultaten konden niet worden geladen. De cijfers worden achtergehouden, niet op nul gezet; laad de pagina opnieuw om het nogmaals te proberen.",
-    "reasons": {
-      "incompletePrices": "Een achtergehouden periode begint op een dag waarop een positie geen koers had. Vernieuw de koersen, of voeg er handmatig een toe in de koershistorie van het effect.",
-      "incompleteCash": "Een achtergehouden periode begint op een dag waarop een geldrekening in deze weergave geen saldo meldde, dus wat erop stond is onbekend en niet nul.",
-      "missingRatePairs": "Een achtergehouden periode heeft een wisselkoers nodig die niet in de opgeslagen historie staat. Voeg koershistorie voor de valuta toe op de pagina Valuta's."
     }
   }
 }

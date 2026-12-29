@@ -28,11 +28,8 @@ import { NewTransactionButton } from '@/components/investments/NewTransactionBut
 import { RefreshPricesButton } from '@/components/investments/RefreshPricesButton';
 import { InvestmentTransactionForm } from '@/components/investments/InvestmentTransactionForm';
 import { investmentTransactionModalProps } from '@/components/investments/investment-transaction-modal';
-import {
-  CashFilterBar,
-  CashFilterToggleButton,
-  useCashFilterOptions,
-} from '@/components/investments/CashRegisterFilters';
+import { CashFilterControls } from '@/components/investments/filters/CashFilterControls';
+import { useCashFilterOptions } from '@/hooks/useCashFilterOptions';
 import {
   InvestmentValueChart,
   INVESTMENT_CHART_REFRESH_EVENT,
@@ -639,6 +636,7 @@ function InvestmentsContent() {
                   currentPage={data.currentPage}
                   totalPages={data.pagination?.totalPages ?? 1}
                   totalItems={data.pagination?.total ?? 0}
+                  matching={data.transactionsMatching}
                   pageSize={PAGE_SIZE}
                   onPageChange={data.goToPage}
                   sort={data.brokerageSort}
@@ -668,33 +666,21 @@ function InvestmentsContent() {
                 <div className="flex items-center gap-3">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                     {t('transactionList.title')}
-                    {data.hasActiveCashFilters && (
-                      <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">{t('page.filtered')}</span>
-                    )}
                   </h3>
                   <InvestmentViewToggle
                     value={transactionView}
                     onChange={handleTransactionViewChange}
                   />
                 </div>
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <CashFilterToggleButton
-                    activeCount={data.activeCashFilterCount}
-                    onClick={() => data.setShowCashFilters(!data.showCashFilters)}
-                    expanded={data.showCashFilters}
-                  />
-                </div>
               </div>
 
-              {/* Cash Filter Bar */}
-              {data.showCashFilters && (
-                <CashFilterBar
-                  options={cashFilterOptions}
-                  value={data.cashFilters}
-                  onChange={data.setCashFilters}
-                  searchInterpretation={data.cashSearchInterpretation}
-                />
-              )}
+              <CashFilterControls
+                value={data.cashFilters}
+                onChange={data.setCashFilters}
+                options={cashFilterOptions}
+                searchInterpretation={data.cashSearchInterpretation}
+                matching={data.cashTransactionsLoading ? null : (data.cashPagination?.total ?? null)}
+              />
 
               <div className="mt-3 sm:mt-4" />
               {data.cashTransactionsLoading && data.cashTransactions.length === 0 ? (

@@ -8,8 +8,12 @@ type ElementRef = { readonly current: HTMLElement | null };
 interface UseClickOutsideOptions {
   /** When false, no listeners are attached (e.g. while the menu is closed). Defaults to true. */
   enabled?: boolean;
-  /** When provided, also attaches a keydown listener that calls this on Escape. */
-  onEscape?: () => void;
+  /**
+   * When provided, also attaches a keydown listener that calls this on Escape.
+   * A layer inside another that closes on Escape prevents the event's default,
+   * so one press closes one of them.
+   */
+  onEscape?: (event: KeyboardEvent) => void;
 }
 
 /**
@@ -50,7 +54,7 @@ export function useClickOutside(
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') escapeRef.current?.();
+      if (event.key === 'Escape') escapeRef.current?.(event);
     }
 
     document.addEventListener('mousedown', handleMouseDown);

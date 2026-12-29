@@ -1,18 +1,17 @@
 import { EntityManager } from "typeorm";
+import { amountRangeSql, type AmountRange } from "./amount-range.util";
 import type { CategoryPartner } from "./transfer-category-partner";
 
 /**
  * Which of a split parent's transfer lines the register showed, the lines a
  * bulk update with a Transfer category writes (issue #3053). Each key narrows
- * as the register's filter of the same name does; an absent key leaves the
- * lines unrestricted by it.
+ * as the register's filter of the same name does (the amount range is the one
+ * the register drew the split by); an absent key leaves the lines unrestricted
+ * by it.
  */
-export interface TransferLineFilter {
+export interface TransferLineFilter extends AmountRange {
   /** The lines in these categories; `undefined` for every line. */
   readonly categoryIds?: readonly string[];
-  /** The lines inside the amount range the register drew the split by. */
-  readonly amountFrom?: number;
-  readonly amountTo?: number;
   /** The lines a search matched at split grain. */
   readonly splitIds?: readonly string[];
   /** The lines carrying one of these tags, or every line of a parent that does. */
@@ -60,8 +59,7 @@ export async function readShownTransferLines(
           AND s.transaction_id = ANY($2::uuid[])
           AND s.transfer_account_id IS NOT NULL
           AND ($3::uuid[] IS NULL OR s.category_id = ANY($3::uuid[]))
-          AND ($4::numeric IS NULL OR s.amount >= $4::numeric)
-          AND ($5::numeric IS NULL OR s.amount <= $5::numeric)
+          AND ${amountRangeSql("s.amount", filter.amountDirection, { from: "$4", to: "$5" })}
           AND ($6::uuid[] IS NULL OR s.id = ANY($6::uuid[]))
           AND ($7::uuid[] IS NULL
                OR EXISTS (SELECT 1 FROM transaction_tags tl_tt

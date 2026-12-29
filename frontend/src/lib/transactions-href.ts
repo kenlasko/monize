@@ -21,8 +21,8 @@ export interface TransactionsHrefOptions {
   search?: string;
   startDate?: string;
   endDate?: string;
-  /** The register's minimum amount, signed: a positive one leaves money going out off the list. */
-  amountFrom?: string;
+  /** Only money coming in, or only money going out. */
+  amountDirection?: 'in' | 'out';
   categoryType?: 'income' | 'expense';
   reportSide?: IncomeExpenseSide;
   /** Only what one budget's float counts (Where the Float Went). */
@@ -38,7 +38,7 @@ export interface TransactionsHrefOptions {
  * The Transactions URL a report links to, in the parameters
  * `useTransactionFilters` reads: `categoryId`, `categoryType`, `categoryIds`,
  * `accountIds`, `payeeIds`, `excludePayeeIds`, `tagIds` (lists comma-separated), `search`,
- * `startDate`, `endDate`, `amountFrom`, `reportSide`, `floatBudgetId`, `floatCategoryId`,
+ * `startDate`, `endDate`, `amountDirection`, `reportSide`, `floatBudgetId`, `floatCategoryId`,
  * `flowNode`, `flowAccountIds`, `targetTransactionId`, `accountStatus`. An absent or
  * empty value is left out, since any parameter at all replaces the reader's
  * stored filters.
@@ -59,7 +59,7 @@ export function buildTransactionsHref(options: TransactionsHrefOptions): string 
   if (options.search) params.set('search', options.search);
   if (options.startDate) params.set('startDate', options.startDate);
   if (options.endDate) params.set('endDate', options.endDate);
-  if (options.amountFrom) params.set('amountFrom', options.amountFrom);
+  if (options.amountDirection) params.set('amountDirection', options.amountDirection);
   if (options.reportSide) params.set('reportSide', options.reportSide);
   if (options.budgetFloat) {
     params.set('floatBudgetId', options.budgetFloat.budgetId);

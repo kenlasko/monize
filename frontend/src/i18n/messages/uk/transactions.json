@@ -252,6 +252,19 @@
       "allDetails": "Усі подробиці",
       "transactionForm": "Форма транзакції",
       "transactionFormHelp": "Вводити транзакції у формі поруч із реєстром, а не в самому реєстрі"
+    },
+    "noMatch": {
+      "title": "Немає транзакцій, що відповідають цим фільтрам",
+      "body": "Щоб знову побачити транзакції:",
+      "remove": "Прибрати: {label}",
+      "removeSearch": "Очистити пошук",
+      "clearAll": "Скинути всі фільтри",
+      "count": "{count, plural, one {# транзакція} other {# транзакцій}}"
+    },
+    "loadError": {
+      "title": "Не вдалося завантажити ці транзакції",
+      "body": "Фільтри змінилися, але сервер не повернув відповідні рядки.",
+      "retry": "Спробувати знову"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Не вдалося підтвердити суму"
   },
   "filter": {
-    "favourites": "Вибране:",
     "panel": {
       "title": "Фільтри",
       "clear": "Очистити",
@@ -292,28 +304,17 @@
       "show": "Показати фільтри"
     },
     "accounts": {
-      "label": "Показати рахунки",
       "allCount": "Всі ({count})",
       "activeCount": "Активні ({count})",
       "closedCount": "Закриті ({count})"
     },
     "fields": {
-      "accounts": "Рахунки",
-      "payees": "Одержувачі платежів",
-      "categories": "Категорії",
-      "tags": "Теги",
-      "timePeriod": "Часовий період",
       "startDate": "Дата початку",
       "endDate": "Дата кінця",
-      "amountFrom": "Сума від",
-      "amountTo": "Сума до",
-      "status": "Статус",
       "search": "Пошук",
       "tagKey": "Ключ тегу",
       "tagKeyOp": "Умова",
-      "tagKeyValue": "Значення",
-      "currency": "Валюта",
-      "hasAttachments": "Вкладення"
+      "tagKeyValue": "Значення"
     },
     "hasAttachmentsOptions": {
       "any": "Будь-які",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "Усі одержувачі, крім {count}",
     "onlyNoPayee": "Лише операції без одержувача",
     "placeholders": {
-      "accounts": "Всі рахунки",
-      "payees": "Всі одержувачі платежів",
-      "categories": "Всі категорії",
-      "tags": "Всі теги",
-      "statuses": "Всі статуси",
-      "amountMin": "Мін",
-      "amountMax": "Макс",
       "search": "Пошук, або спробуйте #10 чи payee:costco",
       "tagKeyValue": "напр. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "Значення не містить"
     },
     "chips": {
-      "removeAccount": "Видалити фільтр {name}",
-      "removePayee": "Видалити фільтр {name}",
       "notPayee": "Не: {name}",
-      "restorePayee": "Знову показати {name}",
-      "removeCategory": "Видалити фільтр {name}",
-      "removeTag": "Видалити фільтр {name}",
-      "removeDate": "Видалити фільтр за датою",
-      "removeAmount": "Видалити фільтр за сумою",
-      "removeSearch": "Видалити фільтр пошуку",
-      "dateFrom": "Від {date}",
-      "dateUntil": "До {date}",
-      "amountFrom": "Від {amount}",
-      "amountUpTo": "До {amount}",
-      "removeCurrency": "Видалити фільтр за валютою {name}",
       "hasAttachments": "З вкладеннями",
-      "noAttachments": "Без вкладень",
-      "removeAttachments": "Прибрати фільтр вкладень"
+      "noAttachments": "Без вкладень"
     },
     "bulkUpdate": "Масове оновлення",
     "cancelBulk": "Скасувати масове",
@@ -386,6 +366,87 @@
       "all": "Що враховує вільний резерв бюджету",
       "row": "Що враховує вільний резерв бюджету: {name}",
       "oneRow": "Одна категорія з того, що враховує вільний резерв бюджету"
+    },
+    "find": {
+      "accounts": "Знайти рахунок",
+      "category": "Знайти категорію",
+      "payee": "Знайти одержувача",
+      "tags": "Знайти тег",
+      "currency": "Знайти валюту"
+    },
+    "searchPlaceholder": "Пошук або фільтр",
+    "showResults": "{count, plural, one {Показати # транзакцію} few {Показати # транзакції} many {Показати # транзакцій} other {Показати # транзакції}}",
+    "accountRules": {
+      "status": "Показати рахунки",
+      "taxable": "Оподатковувані",
+      "mode": "Які рахунки",
+      "ticked": "Позначені мною",
+      "everyMatch": "Усі відповідні",
+      "everyMatchHint": "Рахунок, відкритий пізніше, додасться сам, якщо відповідає.",
+      "tickedHint": "Вибір вище лише скорочує список. Що враховується, вирішують ваші позначки.",
+      "nothingTicked": "Нічого не позначено, тому враховуються всі відповідні.",
+      "included": "{count, plural, =0 {Немає відповідних рахунків} one {Враховано # рахунок} few {Враховано # рахунки} many {Враховано # рахунків} other {Враховано # рахунку}}",
+      "outside": "{count, plural, one {# позначеного рахунку немає в цьому списку.} few {# позначених рахунків немає в цьому списку.} many {# позначених рахунків немає в цьому списку.} other {# позначених рахунків немає в цьому списку.}}",
+      "untickOutside": "Зняти позначку",
+      "institution": "Установа",
+      "anyInstitution": "Будь-які",
+      "type": "Тип рахунку",
+      "anyType": "Будь-які",
+      "tax": "Податковий режим",
+      "taxAny": "Будь-які",
+      "taxAdvantaged": "З податковими пільгами",
+      "active": "Активний",
+      "closed": "Закритий"
+    },
+    "amount": {
+      "any": "Будь-яке",
+      "atLeast": "Щонайменше",
+      "atMost": "Щонайбільше",
+      "hint": "Вводьте суми без знака мінус.",
+      "signedHint": "Цей діапазон надійшов із посилання й порівнює суми зі знаком. Змініть його, щоб порівнювати за величиною.",
+      "direction": "Напрямок",
+      "out": "Списання",
+      "in": "Надходження",
+      "noLimit": "Без обмеження"
+    },
+    "values": {
+      "amountAtLeast": "{amount} або більше",
+      "amountAtMost": "{amount} або менше",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} «{value}»",
+      "report": "{report}: {part}",
+      "dateRange": "З {from} по {to}",
+      "dateFrom": "Від {date}",
+      "dateUntil": "До {date}",
+      "amountBetween": "З {from} по {to}"
+    },
+    "calendarDates": "Календар показує по одному місяцю, тому фільтр за датою тут не використовується.",
+    "names": {
+      "report": "Звіт",
+      "accounts": "Рахунки",
+      "date": "Дата",
+      "amount": "Сума",
+      "category": "Категорія",
+      "payee": "Одержувач платежу",
+      "tags": "Теги",
+      "tagKey": "Ключ тегу",
+      "status": "Статус",
+      "attachments": "Вкладення",
+      "currency": "Валюта",
+      "search": "Пошук"
+    },
+    "showResultsUnknown": "Показати транзакції",
+    "suggestions": {
+      "payee": "Одержувач платежу",
+      "category": "Категорія",
+      "account": "Рахунок",
+      "tag": "Мітка",
+      "status": "Статус",
+      "date": "Дата",
+      "amount": "Сума",
+      "attachments": "Вкладення",
+      "currency": "Валюта"
     }
   },
   "bulk": {

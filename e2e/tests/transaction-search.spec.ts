@@ -6,7 +6,7 @@ import { uniqueId } from '../helpers/api';
 // cheque-number case from Discussion #1723, the line that says how a search
 // was read, and the syntax help writing an example into the box. Seeded
 // through the API; the account filter in the URL scopes the register to these
-// rows, and also collapses the filter panel, so the panel is opened first.
+// rows. The search box is always on screen, above the chart.
 test.describe('Transaction search syntax', () => {
   test('#10 finds cheque 10 and not 100 or 1010', async ({ authedPage: page, api }) => {
     const account = await createAccount(api, { name: `Cheques ${uniqueId()}` });
@@ -28,7 +28,6 @@ test.describe('Transaction search syntax', () => {
     const register = page.locator('table tbody');
     await expect(register.locator('tr', { hasText: `Cheque 1010 ${tag}` })).toBeVisible();
 
-    await page.getByText('Filters', { exact: true }).click();
     const search = page.getByLabel('Search', { exact: true });
     await search.fill('#10');
 
@@ -60,8 +59,6 @@ test.describe('Transaction search syntax', () => {
     }
 
     await page.goto(`/transactions?accountIds=${account.id}`);
-    await page.getByText('Filters', { exact: true }).click();
-
     await page.getByRole('button', { name: 'Search syntax' }).click();
     const help = page.getByRole('dialog', { name: 'Search syntax' });
     await help.getByRole('button', { name: 'ref:10*', exact: true }).click();

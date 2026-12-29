@@ -1075,6 +1075,13 @@ export class UsersService {
     );
     deleted.customReports = result[1] ?? 0;
 
+    // Saved filters: they name the rows deleted above
+    result = await manager.query(
+      "DELETE FROM saved_filters WHERE user_id = $1",
+      [userId],
+    );
+    deleted.savedFilters = result[1] ?? 0;
+
     // Import column mappings
     result = await manager.query(
       "DELETE FROM import_column_mappings WHERE user_id = $1",

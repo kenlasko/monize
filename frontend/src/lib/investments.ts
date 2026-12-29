@@ -443,12 +443,15 @@ export const investmentsApi = {
     sortBy?: InvestmentTransactionSortField;
     sortDirection?: 'asc' | 'desc';
   }): Promise<PaginatedInvestmentTransactions> => {
-    const { securityIds, ...rest } = params ?? {};
+    const { securityIds, startDate, endDate, ...rest } = params ?? {};
     const response = await apiClient.get<PaginatedInvestmentTransactions>(
       '/investment-transactions',
       {
         params: {
           ...rest,
+          // A date filter taken off leaves '', which the server refuses as a date.
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
           ...(securityIds?.length ? { securityIds: securityIds.join(',') } : {}),
         },
       },

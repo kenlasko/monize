@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { ActionIcon } from './ActionIcon';
 import { TONE_SHEET_ICON_CLASS } from './actionTones';
 import type { RowAction } from './rowAction';
+import { useRowMenuPlacement } from './useRowMenuPlacement';
 
 export interface RowActionsOverflowProps {
   actions: RowAction[];
@@ -24,24 +25,16 @@ export function RowActionsOverflow({ actions, label, iconClass = 'w-4 h-4' }: Ro
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
 
-  const updatePosition = useCallback(() => {
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setDropdownPos({ top: rect.bottom + 4, left: rect.right });
-    }
-  }, []);
-
+  useRowMenuPlacement(buttonRef, dropdownRef, isOpen);
   useClickOutside([dropdownRef, buttonRef], () => setIsOpen(false), { enabled: isOpen });
 
   useEffect(() => {
     if (!isOpen) return;
-    updatePosition();
     const handleScroll = () => setIsOpen(false);
     window.addEventListener('scroll', handleScroll, true);
     return () => window.removeEventListener('scroll', handleScroll, true);
-  }, [isOpen, updatePosition]);
+  }, [isOpen]);
 
   if (actions.length === 0) return null;
 
@@ -66,7 +59,6 @@ export function RowActionsOverflow({ actions, label, iconClass = 'w-4 h-4' }: Ro
           ref={dropdownRef}
           role="menu"
           className="fixed z-50 w-56 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black/5 dark:ring-white/10 py-1"
-          style={{ top: dropdownPos.top, left: dropdownPos.left, transform: 'translateX(-100%)' }}
         >
           {actions.map((action) => (
             <button

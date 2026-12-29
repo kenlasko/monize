@@ -59,6 +59,12 @@ import {
 } from "./transaction-search-query.util";
 import { registerRangeReadsLines } from "./register-range.util";
 import {
+  amountRangeNarrows,
+  amountRangeSql,
+  applyAmountRange,
+  type AmountRange,
+} from "./amount-range.util";
+import {
   sankeyFlowFromFields,
   sankeyFlowPostingSql,
   type SankeyFlowFilter,
@@ -1589,11 +1595,6 @@ export class TransactionBulkUpdateService {
       search,
       sankeyFlow,
     });
-    const from =
-      dto.amountFilterFrom ??
-      (inFilterMode ? dto.filters?.amountFrom : undefined);
-    const to =
-      dto.amountFilterTo ?? (inFilterMode ? dto.filters?.amountTo : undefined);
     const searchIds = registerSearchNarrows(search)
       ? await this.linesMatchingSearch(m, userId, parentIds, search ?? "")
       : undefined;
@@ -1602,8 +1603,7 @@ export class TransactionBulkUpdateService {
       : searchIds;
     return {
       categoryIds: lineCategoryIds,
-      amountFrom: rangeOnLines ? from : undefined,
-      amountTo: rangeOnLines ? to : undefined,
+      ...(rangeOnLines ? this.activeAmountRange(dto) : {}),
       splitIds,
       tagIds,
     };
@@ -1776,6 +1776,19 @@ export class TransactionBulkUpdateService {
   }
 
   /**
+   * The amount range active in the UI, in either selection mode; filter-mode
+   * `filters` is the fallback, as in `resolveCategoryRestriction`.
+   */
+  private activeAmountRange(dto: BulkUpdateDto): AmountRange {
+    const filters = dto.mode === "filter" ? dto.filters : undefined;
+    return {
+      amountFrom: dto.amountFilterFrom ?? filters?.amountFrom,
+      amountTo: dto.amountFilterTo ?? filters?.amountTo,
+      amountDirection: dto.amountFilterDirection ?? filters?.amountDirection,
+    };
+  }
+
+  /**
    * The split lines a recategorization may rewrite: the category restriction
    * (`resolveCategoryRestriction`), widened by the uncategorized lines where
    * the "uncategorized" pseudo-id is in the filter, and narrowed to the lines
@@ -1799,11 +1812,7 @@ export class TransactionBulkUpdateService {
     if (this.resolveSankeyFlow(dto)) return [];
     const byCategory = await this.resolveCategoryRestriction(m, userId, dto);
     const inFilterMode = dto.mode === "filter";
-    const from =
-      dto.amountFilterFrom ??
-      (inFilterMode ? dto.filters?.amountFrom : undefined);
-    const to =
-      dto.amountFilterTo ?? (inFilterMode ? dto.filters?.amountTo : undefined);
+    const range = this.activeAmountRange(dto);
     const categoryIds =
       dto.categoryFilterIds ??
       (inFilterMode ? dto.filters?.categoryIds : undefined);
@@ -1818,7 +1827,7 @@ export class TransactionBulkUpdateService {
       !!categoryIds?.includes("uncategorized") &&
       !searchSelectsTransfersOnly(search);
     const rangeOnLines =
-      (from !== undefined || to !== undefined) &&
+      amountRangeNarrows(range) &&
       registerRangeReadsLines({ categoryIds, tagIds, search });
     // A search draws a split by the lines it matches at split grain, as the
     // listing applies it; a line it hid is not rewritten.
@@ -1857,8 +1866,11 @@ export class TransactionBulkUpdateService {
                    AND s.category_id IS NULL
                    AND s.transfer_account_id IS NULL
                    AND ${investmentLinkedSplitExclusion("s")}))
-          AND ($4::numeric IS NULL OR s.amount >= $4::numeric)
-          AND ($5::numeric IS NULL OR s.amount <= $5::numeric)
+          AND ${amountRangeSql(
+            "s.amount",
+            rangeOnLines ? range.amountDirection : undefined,
+            { from: "$4", to: "$5" },
+          )}
           AND ($7::uuid[] IS NULL OR s.id = ANY($7::uuid[]))
           AND ($8::uuid[] IS NULL
                OR EXISTS (SELECT 1 FROM transaction_tags lr_tt
@@ -1871,8 +1883,8 @@ export class TransactionBulkUpdateService {
         userId,
         parentIds,
         realIds,
-        rangeOnLines ? (from ?? null) : null,
-        rangeOnLines ? (to ?? null) : null,
+        rangeOnLines ? (range.amountFrom ?? null) : null,
+        rangeOnLines ? (range.amountTo ?? null) : null,
         uncategorizedLines,
         matchedLineIds,
         tagLines,
@@ -2807,17 +2819,7 @@ export class TransactionBulkUpdateService {
       registerRangeReadsLines({ ...filters, sankeyFlow })
         ? `COALESCE(${lineAlias}.amount, transaction.amount)`
         : "transaction.amount";
-    if (filters.amountFrom !== undefined) {
-      queryBuilder.andWhere(`${rangeAmount} >= :amountFrom`, {
-        amountFrom: filters.amountFrom,
-      });
-    }
-
-    if (filters.amountTo !== undefined) {
-      queryBuilder.andWhere(`${rangeAmount} <= :amountTo`, {
-        amountTo: filters.amountTo,
-      });
-    }
+    applyAmountRange(queryBuilder, rangeAmount, filters);
   }
 
   /**

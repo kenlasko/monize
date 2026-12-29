@@ -252,6 +252,19 @@
       "allDetails": "Alle Details",
       "transactionForm": "Buchungsformular",
       "transactionFormHelp": "Buchungen in einem Formular neben dem Register erfassen statt im Register selbst"
+    },
+    "noMatch": {
+      "title": "Keine Buchungen entsprechen diesen Filtern",
+      "body": "So sehen Sie wieder Buchungen:",
+      "remove": "{label} entfernen",
+      "removeSearch": "Suche löschen",
+      "clearAll": "Alle Filter löschen",
+      "count": "{count, plural, one {# Buchung} other {# Buchungen}}"
+    },
+    "loadError": {
+      "title": "Diese Buchungen konnten nicht geladen werden",
+      "body": "Die Filter wurden geändert, aber der Server hat die passenden Zeilen nicht geliefert.",
+      "retry": "Erneut versuchen"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Betrag konnte nicht bestätigt werden"
   },
   "filter": {
-    "favourites": "Favoriten:",
     "panel": {
       "title": "Filter",
       "clear": "Zurücksetzen",
@@ -292,28 +304,17 @@
       "show": "Filter anzeigen"
     },
     "accounts": {
-      "label": "Konten anzeigen",
       "allCount": "Alle ({count})",
       "activeCount": "Aktiv ({count})",
       "closedCount": "Geschlossen ({count})"
     },
     "fields": {
-      "accounts": "Konten",
-      "payees": "Zahlungsempfänger",
-      "categories": "Kategorien",
-      "tags": "Tags",
-      "timePeriod": "Zeitraum",
       "startDate": "Startdatum",
       "endDate": "Enddatum",
-      "amountFrom": "Betrag von",
-      "amountTo": "Betrag bis",
-      "status": "Status",
       "search": "Suche",
       "tagKey": "Tag-Schlüssel",
       "tagKeyOp": "Bedingung",
-      "tagKeyValue": "Wert",
-      "currency": "Währung",
-      "hasAttachments": "Anhänge"
+      "tagKeyValue": "Wert"
     },
     "hasAttachmentsOptions": {
       "any": "Beliebig",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "Alle Zahlungsempfänger außer {count}",
     "onlyNoPayee": "Nur Buchungen ohne Zahlungsempfänger",
     "placeholders": {
-      "accounts": "Alle Konten",
-      "payees": "Alle Zahlungsempfänger",
-      "categories": "Alle Kategorien",
-      "tags": "Alle Tags",
-      "statuses": "Alle Status",
-      "amountMin": "Min.",
-      "amountMax": "Max.",
       "search": "Suchen, oder #10 bzw. payee:costco versuchen",
       "tagKeyValue": "z. B. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "Wert enthält nicht"
     },
     "chips": {
-      "removeAccount": "Filter {name} entfernen",
-      "removePayee": "Filter {name} entfernen",
       "notPayee": "Nicht: {name}",
-      "restorePayee": "{name} wieder anzeigen",
-      "removeCategory": "Filter {name} entfernen",
-      "removeTag": "Filter {name} entfernen",
-      "removeDate": "Datumsfilter entfernen",
-      "removeAmount": "Betragsfilter entfernen",
-      "removeSearch": "Suchfilter entfernen",
-      "dateFrom": "Ab {date}",
-      "dateUntil": "Bis {date}",
-      "amountFrom": "Ab {amount}",
-      "amountUpTo": "Bis zu {amount}",
-      "removeCurrency": "Währungsfilter {name} entfernen",
       "hasAttachments": "Mit Anhängen",
-      "noAttachments": "Ohne Anhänge",
-      "removeAttachments": "Anhangsfilter entfernen"
+      "noAttachments": "Ohne Anhänge"
     },
     "bulkUpdate": "Massenaktualisierung",
     "cancelBulk": "Massenauswahl abbrechen",
@@ -386,6 +366,87 @@
       "all": "Was der Puffer des Budgets zählt",
       "row": "Was der Puffer des Budgets zählt: {name}",
       "oneRow": "Eine Kategorie dessen, was der Puffer des Budgets zählt"
+    },
+    "find": {
+      "accounts": "Konto suchen",
+      "category": "Kategorie suchen",
+      "payee": "Zahlungsempfänger suchen",
+      "tags": "Tag suchen",
+      "currency": "Währung suchen"
+    },
+    "searchPlaceholder": "Suchen oder Filter eingeben",
+    "showResults": "{count, plural, one {# Buchung anzeigen} other {# Buchungen anzeigen}}",
+    "accountRules": {
+      "status": "Konten anzeigen",
+      "taxable": "Steuerpflichtig",
+      "mode": "Welche Konten",
+      "ticked": "Von mir ausgewählte",
+      "everyMatch": "Alle passenden",
+      "everyMatchHint": "Ein später eröffnetes Konto kommt von selbst hinzu, wenn es passt.",
+      "tickedHint": "Die Auswahl oben verkürzt nur die Liste. Enthalten ist, was Sie ankreuzen.",
+      "nothingTicked": "Nichts ist angekreuzt, daher sind alle passenden enthalten.",
+      "included": "{count, plural, =0 {Kein Konto passt} one {# Konto enthalten} other {# Konten enthalten}}",
+      "outside": "{count, plural, one {# angekreuztes Konto ist nicht in dieser Liste.} other {# angekreuzte Konten sind nicht in dieser Liste.}}",
+      "untickOutside": "Abwählen",
+      "institution": "Institut",
+      "anyInstitution": "Beliebig",
+      "type": "Kontotyp",
+      "anyType": "Beliebig",
+      "tax": "Steuerbehandlung",
+      "taxAny": "Beliebig",
+      "taxAdvantaged": "Steuerbegünstigt",
+      "active": "Aktiv",
+      "closed": "Geschlossen"
+    },
+    "amount": {
+      "any": "Beides",
+      "atLeast": "Mindestens",
+      "atMost": "Höchstens",
+      "hint": "Geben Sie Beträge ohne Minuszeichen ein.",
+      "signedHint": "Dieser Bereich stammt aus einem Link und vergleicht Beträge mit Vorzeichen. Ändern Sie ihn, um nach Höhe zu vergleichen.",
+      "direction": "Richtung",
+      "out": "Geld raus",
+      "in": "Geld rein",
+      "noLimit": "Kein Limit"
+    },
+    "values": {
+      "amountAtLeast": "{amount} oder mehr",
+      "amountAtMost": "{amount} oder weniger",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} „{value}“",
+      "report": "{report}: {part}",
+      "dateRange": "{from} bis {to}",
+      "dateFrom": "Ab {date}",
+      "dateUntil": "Bis {date}",
+      "amountBetween": "{from} bis {to}"
+    },
+    "calendarDates": "Der Kalender zeigt jeweils einen Monat, daher wird der Datumsfilter hier nicht verwendet.",
+    "names": {
+      "report": "Bericht",
+      "accounts": "Konten",
+      "date": "Datum",
+      "amount": "Betrag",
+      "category": "Kategorie",
+      "payee": "Zahlungsempfänger",
+      "tags": "Tags",
+      "tagKey": "Tag-Schlüssel",
+      "status": "Status",
+      "attachments": "Anhänge",
+      "currency": "Währung",
+      "search": "Suche"
+    },
+    "showResultsUnknown": "Buchungen anzeigen",
+    "suggestions": {
+      "payee": "Zahlungsempfänger",
+      "category": "Kategorie",
+      "account": "Konto",
+      "tag": "Tag",
+      "status": "Status",
+      "date": "Datum",
+      "amount": "Betrag",
+      "attachments": "Anhänge",
+      "currency": "Währung"
     }
   },
   "bulk": {

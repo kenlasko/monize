@@ -48,6 +48,12 @@ import {
 } from "../common/transaction-split-query.util";
 import { applyTransactionSearch } from "./apply-transaction-search";
 import { registerRangeReadsLines } from "./register-range.util";
+import { amountRangeNarrows, applyAmountRange } from "./amount-range.util";
+import {
+  applyRegisterRowNarrowing,
+  registerRowNarrows,
+  RegisterTotalsFilters,
+} from "./register-row-narrowing";
 import {
   sankeyFlowPostingSql,
   type SankeyFlowFilter,
@@ -675,7 +681,7 @@ export class TransactionAnalyticsService {
       withInvestmentPostings?: boolean;
       /** Payees left out; a row with no payee is kept. */
       excludePayeeIds?: string[];
-    } = {},
+    } & RegisterTotalsFilters = {},
   ): Promise<{
     /** `null` when the period holds more than one currency: read `converted`. */
     totalIncome: number | null;
@@ -708,6 +714,11 @@ export class TransactionAnalyticsService {
         search,
         amountFrom,
         amountTo,
+        amountDirection: options.amountDirection,
+        statuses: options.statuses,
+        originalCurrencyCodes: options.originalCurrencyCodes,
+        hasAttachments: options.hasAttachments,
+        tagKeyFilter: options.tagKeyFilter,
         excludeAssetValueChanges: options.excludeAssetValueChanges,
         filterPostingAmounts: options.filterPostingAmounts,
         excludeInvestmentLinked,
@@ -1038,8 +1049,9 @@ export class TransactionAnalyticsService {
    * applies the full transaction-list filter surface (accounts incl. the
    * brokerage exclusion, dates, categories with descendant expansion and
    * the `uncategorized`/`transfer` pseudo-ids, payees, search, amount
-   * range, tags) with splits always joined so split transactions count
-   * per matching split via `COALESCE(splits.amount, transaction.amount)`.
+   * range, tags, status, entry currency, attachments, tag key) with splits
+   * always joined so split transactions count per matching split via
+   * `COALESCE(splits.amount, transaction.amount)`.
    *
    * `jointAccountIds` widens the ownership predicate only; category
    * descendant expansion still resolves against `userId`'s own tree, so a
@@ -1057,8 +1069,6 @@ export class TransactionAnalyticsService {
       endDate,
       categoryIds,
       search,
-      amountFrom,
-      amountTo,
       excludeInvestmentLinked,
       excludeTransfers,
       tagIds,
@@ -1257,12 +1267,22 @@ export class TransactionAnalyticsService {
       registerRangeReadsLines({ categoryIds, tagIds, search })
         ? "COALESCE(splits.amount, transaction.amount)"
         : "transaction.amount";
-    if (amountFrom !== undefined) {
-      queryBuilder.andWhere(`${rangeAmount} >= :amountFrom`, { amountFrom });
-    }
-    if (amountTo !== undefined) {
-      queryBuilder.andWhere(`${rangeAmount} <= :amountTo`, { amountTo });
-    }
+    applyAmountRange(queryBuilder, rangeAmount, filters);
+
+    // Status, entry currency, attachments and the KEY:VALUE tag filter: the
+    // listing's own predicate, so the totals describe the rows it shows (its
+    // VOID rows aside, which move no money: `onlyBalanceAffecting` above).
+    applyRegisterRowNarrowing(
+      queryBuilder,
+      "transaction",
+      {
+        statuses: filters.statuses,
+        originalCurrencyCodes: filters.originalCurrencyCodes,
+        hasAttachments: filters.hasAttachments,
+        tagKeyFilter: filters.tagKeyFilter,
+      },
+      "totals",
+    );
 
     if (tagIds && tagIds.length > 0) {
       // EXISTS, not joins: a join per tag multiplies a line, and SUM then
@@ -1303,7 +1323,7 @@ export class TransactionAnalyticsService {
       limit?: number;
       includeUnreconciledBeforeStart?: boolean;
       jointAccountIds?: string[];
-    },
+    } & RegisterTotalsFilters,
   ): Promise<Array<GroupedTotalRow>> {
     const read = await withScopedDb(this.dataSource, async (m) => {
       const { groupBy, limit, ...filters } = params;
@@ -1568,7 +1588,7 @@ export class TransactionAnalyticsService {
       amountFrom?: number;
       amountTo?: number;
       limit?: number;
-    } = {},
+    } & RegisterTotalsFilters = {},
   ): Promise<
     Array<{
       id: string;
@@ -1676,6 +1696,7 @@ export class TransactionAnalyticsService {
       budgetFloat,
       excludePayeeIds,
       sankeyFlow,
+      ...registerFilters
     }: {
       withInvestmentPostings?: boolean;
       /** As the register's: only what one budget's float counts. */
@@ -1684,7 +1705,7 @@ export class TransactionAnalyticsService {
       excludePayeeIds?: string[];
       /** As the register's: one Cash Flow Sankey node's transfer legs. */
       sankeyFlow?: SankeyFlowFilter;
-    } = {},
+    } & RegisterTotalsFilters = {},
   ): Promise<
     Array<{
       month: string;
@@ -1709,6 +1730,7 @@ export class TransactionAnalyticsService {
       // both sides of every transfer, a split's transfer line included
       // (issue #2337).
       const queryBuilder = await this.createFilteredAnalyticsQuery(m, userId, {
+        ...registerFilters,
         accountIds,
         startDate,
         endDate,
@@ -1720,8 +1742,12 @@ export class TransactionAnalyticsService {
         amountTo,
         tagIds,
         jointAccountIds,
-        // The register draws a split by its transfer lines under this filter.
-        filterPostingAmounts: sankeyFlow !== undefined,
+        // The register draws a split by its matching lines under either
+        // filter, and its range compares those (registerRangeReadsLines).
+        filterPostingAmounts: registerRangeReadsLines({
+          reportSide,
+          sankeyFlow,
+        }),
       });
 
       if (reportSide) {
@@ -1802,6 +1828,7 @@ export class TransactionAnalyticsService {
             userId,
             defaultCurrency,
             {
+              ...registerFilters,
               accountIds,
               startDate,
               endDate,
@@ -2696,8 +2723,10 @@ export class TransactionAnalyticsService {
    * the accounts and the categories, a category with its descendants. A
    * request for a pseudo-category alone ("uncategorized", "transfer") reaches
    * no posting, and a filter a posting has no field for (a payee, a tag,
-   * search text, an amount range) leaves them all out. A joint account widens
-   * whose ledger rows are read; the postings stay the reader's own.
+   * search text, an amount range, or one of the register's row-level filters:
+   * status, entry currency, attachments, tag key) leaves them all out. A joint
+   * account widens whose ledger rows are read; the postings stay the reader's
+   * own.
    */
   private async readPostingRows(
     m: EntityManager,
@@ -2715,7 +2744,7 @@ export class TransactionAnalyticsService {
       amountTo?: number;
       jointAccountIds?: string[];
       includeUnreconciledBeforeStart?: boolean;
-    },
+    } & RegisterTotalsFilters,
     select: string,
     where: string,
     groupExpr: string,
@@ -2730,8 +2759,8 @@ export class TransactionAnalyticsService {
       (filters.payeeIds?.length ?? 0) > 0 ||
       (filters.tagIds?.length ?? 0) > 0 ||
       filters.search ||
-      filters.amountFrom !== undefined ||
-      filters.amountTo !== undefined
+      amountRangeNarrows(filters) ||
+      registerRowNarrows(filters)
     ) {
       return [];
     }
@@ -3755,7 +3784,7 @@ const TRANSACTION_RATE_BASIS: RateBasisColumns = {
 };
 
 /** The transaction-list filter surface every analytics read applies. */
-interface AnalyticsReadFilters {
+interface AnalyticsReadFilters extends RegisterTotalsFilters {
   accountIds?: string[];
   startDate?: string;
   endDate?: string;

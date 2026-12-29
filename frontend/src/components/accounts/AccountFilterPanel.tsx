@@ -66,9 +66,8 @@ export function countActiveAccountFilters(filters: {
 }
 
 /**
- * The Accounts list's filters. On a phone they sit in the fold the Transactions
- * register and Bills use: `FilterPanelHeader` says how many apply and offers
- * Clear, and while it is folded each active filter stays on screen as a
+ * The Accounts list's filters. On a phone they sit in a fold:
+ * `FilterPanelHeader` says how many apply and offers Clear, and while it is folded each active filter stays on screen as a
  * removable chip, so folding the panel never hides what is narrowing the list.
  * Expanded, every control takes the full width of the phone's line. Wider
  * than a phone the controls fit one row and are always shown: there is no

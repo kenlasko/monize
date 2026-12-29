@@ -144,7 +144,7 @@ export function InvestmentChargePills({
       className={`flex flex-wrap items-center gap-1 ${className}`}
     >
       {legOrigin !== null && (
-        <Badge variant="amber" data-testid="option-leg-marker">
+        <Badge variant="amber" data-testid="option-leg-marker" className="whitespace-normal">
           {optionLegMarkerText(t, legOrigin)}
         </Badge>
       )}

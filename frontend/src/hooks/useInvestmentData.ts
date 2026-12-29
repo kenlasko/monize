@@ -53,18 +53,22 @@ import { useOnAutoPriceRefresh } from '@/hooks/useOnAutoPriceRefresh';
 import { useFormModal } from '@/hooks/useFormModal';
 import { createLogger } from '@/lib/logger';
 import { PAGE_SIZE } from '@/lib/constants';
-import { type TransactionFilters } from '@/components/investments/InvestmentTransactionList';
 import {
-  countActiveCashFilters,
   EMPTY_CASH_FILTERS,
+  type BrokerageFilterValues,
   type CashFilterValues,
-} from '@/components/investments/CashRegisterFilters';
+} from '@/lib/investment-register-filters';
+import { useResolvedPeriod } from '@/hooks/useResolvedPeriod';
 
 const logger = createLogger('Investments');
 
 function isPlainObject<T extends object>(value: T | null | undefined): value is T {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+/** The accounts and filters a brokerage request asks about; its page and order do not change the count. */
+const registerQuery = (accountIds: string[], filters: BrokerageFilterValues): string =>
+  JSON.stringify([selectionKey(accountIds), filters]);
 
 export function useInvestmentData() {
   const t = useTranslations('investments');
@@ -78,14 +82,16 @@ export function useInvestmentData() {
   const { sort: brokerageSort, changeSort: handleBrokerageSortChange } = useBrokerageRegisterSort(setCurrentPage);
   // Both registers' filters persist (#2737), so a reader who narrows the list
   // and leaves the page, or reloads it, comes back to the same rows.
-  const [storedTransactionFilters, setTransactionFilters] = useLocalStorage<TransactionFilters>(
+  const [storedTransactionFilters, setTransactionFilters] = useLocalStorage<BrokerageFilterValues>(
     INVESTMENTS_BROKERAGE_FILTERS_KEY,
     {},
   );
   // A corrupted entry (`null`, an array) reads as no filter, not as a crash.
-  const transactionFilters = useMemo<TransactionFilters>(
-    () => (isPlainObject(storedTransactionFilters) ? storedTransactionFilters : {}),
-    [storedTransactionFilters],
+  const transactionFilters = useResolvedPeriod(
+    useMemo<BrokerageFilterValues>(
+      () => (isPlainObject(storedTransactionFilters) ? storedTransactionFilters : {}),
+      [storedTransactionFilters],
+    ),
   );
   // The page's last answers, read once. A link that names an account
   // (`?accountId=`) is about to change the selection, so it draws nothing
@@ -120,6 +126,15 @@ export function useInvestmentData() {
     snapshot.transactions?.sort ?? DEFAULT_INVESTMENT_TRANSACTION_SORT,
   );
   const [isLoading, setIsLoading] = useState(snapshot.transactions === undefined);
+  // What the rows on screen answer. Until the request for new filters answers,
+  // and when it fails, how many rows those match is not known.
+  const [answeredQuery, setAnsweredQuery] = useState(() =>
+    snapshot.transactions ? registerQuery(selectedAccountIds, transactionFilters) : null,
+  );
+  const transactionsMatching =
+    pagination && answeredQuery === registerQuery(selectedAccountIds, transactionFilters)
+      ? pagination.total
+      : null;
   const {
     showForm: showTransactionForm, editingItem: editingTransaction,
     openCreate, openEdit, close, isEditing: _isEditing,
@@ -154,19 +169,20 @@ export function useInvestmentData() {
   // `rowsSort`): the running balance and today divider read it, not the
   // header's sort, while a reload is in flight.
   const [cashRowsSort, setCashRowsSort] = useState<TransactionSort | undefined>();
-  const [showCashFilters, setShowCashFilters] = useState(false);
-  // One object for the four cash filters: they are set, counted and cleared
-  // together, and `CashFilterBar` -- shared with the account detail page's
-  // register -- is controlled by exactly this shape.
+  // One object for the cash filters: they are set, counted and cleared
+  // together, and `CashFilterControls` -- shared with the account detail
+  // page's register -- is controlled by exactly this shape.
   const [storedCashFilters, setCashFiltersState] = useLocalStorage<CashFilterValues>(
     INVESTMENTS_CASH_FILTERS_KEY,
     EMPTY_CASH_FILTERS,
   );
-  // A stored value from an older shape still yields all five fields, and a
+  // A stored value from an older shape still yields every field, and a
   // corrupted one yields none.
-  const cashFilters = useMemo<CashFilterValues>(
-    () => ({ ...EMPTY_CASH_FILTERS, ...(isPlainObject(storedCashFilters) ? storedCashFilters : {}) }),
-    [storedCashFilters],
+  const cashFilters = useResolvedPeriod(
+    useMemo<CashFilterValues>(
+      () => ({ ...EMPTY_CASH_FILTERS, ...(isPlainObject(storedCashFilters) ? storedCashFilters : {}) }),
+      [storedCashFilters],
+    ),
   );
   // Remembered ids of a since-deleted security, payee or category match no
   // row and cannot be unticked; drop them once the catalogs answer.
@@ -293,7 +309,7 @@ export function useInvestmentData() {
   const loadAllPortfolioData = useCallback(async (
     accountIds: string[],
     page: number = 1,
-    filters: TransactionFilters = {},
+    filters: BrokerageFilterValues = {},
     {
       keepOnFailure = false,
       sort = DEFAULT_INVESTMENT_TRANSACTION_SORT,
@@ -327,6 +343,7 @@ export function useInvestmentData() {
       if (transactionsSeqRef.current === txSeq) {
         setTransactions(txResponse.data || []);
         setPagination(txResponse.pagination);
+        setAnsweredQuery(registerQuery(accountIds, filters));
         setTransactionsSearchInterpretation(txResponse.searchInterpretation);
         setTransactionsSort(adoptSort(sort));
         rememberTransactionsLanding(accountIds, page, filters, {
@@ -407,7 +424,7 @@ export function useInvestmentData() {
   const loadTransactions = useCallback((
     accountIds: string[],
     page: number = 1,
-    filters: TransactionFilters = {},
+    filters: BrokerageFilterValues = {},
     sort: InvestmentTransactionSort = DEFAULT_INVESTMENT_TRANSACTION_SORT,
   ) => {
     const fetchTransactions = async () => {
@@ -430,6 +447,7 @@ export function useInvestmentData() {
         if (transactionsSeqRef.current !== seq) return;
         setTransactions(txResponse.data || []);
         setPagination(txResponse.pagination);
+        setAnsweredQuery(registerQuery(accountIds, filters));
         setTransactionsSearchInterpretation(txResponse.searchInterpretation);
         setTransactionsSort(adoptSort(sort));
         rememberTransactionsLanding(accountIds, page, filters, {
@@ -765,15 +783,11 @@ export function useInvestmentData() {
     handleCashFormCreateAndNew();
   };
 
-  const handleFiltersChange = (newFilters: TransactionFilters) => {
+  const handleFiltersChange = (newFilters: BrokerageFilterValues) => {
     setTransactionFilters(newFilters);
     setCurrentPage(1);
   };
 
-  const clearCashFilters = () => setCashFilters(EMPTY_CASH_FILTERS);
-
-  const activeCashFilterCount = countActiveCashFilters(cashFilters);
-  const hasActiveCashFilters = activeCashFilterCount > 0;
 
   // Clicking a holding opens that security's detail page (review of discussion
   // #964). It used to filter the transaction list by symbol instead; the filters
@@ -826,7 +840,7 @@ export function useInvestmentData() {
     // register. The register answers in a fraction of the time the summary's
     // valuation takes, and gating the summary sections on it showed them as
     // "no data" until the summary arrived.
-    portfolioSummary, isLoading,
+    portfolioSummary, isLoading, transactionsMatching,
     isSummaryLoading: !initialSummarySettled && !summaryFromSnapshot,
     loadAllPortfolioData, refreshAfterWrite, writeRefreshKey,
 
@@ -853,11 +867,8 @@ export function useInvestmentData() {
     cashTransactionsLoading, cashStartingBalance, cashPayees, cashCategories,
     cashSort, cashRowsSort, cashStartingBalanceWithheld, handleCashSortChange,
     cashFilters, setCashFilters,
-    showCashFilters, setShowCashFilters,
-    hasActiveCashFilters, activeCashFilterCount,
     handleEditCashTransaction, handleCashTransactionUpdate, handleCashFormSuccess,
     handleCashFormCreateAndNew,
-    clearCashFilters,
     goToCashPage, handleCashClick,
     loadCashFilterData, loadCashTransactionsIfNeeded,
     setCashCurrentPage,

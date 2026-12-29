@@ -252,6 +252,19 @@
       "allDetails": "Alle details",
       "transactionForm": "Transactieformulier",
       "transactionFormHelp": "Voer transacties in een formulier naast het register in, in plaats van in het register zelf"
+    },
+    "noMatch": {
+      "title": "Geen transacties voldoen aan deze filters",
+      "body": "Om weer transacties te zien:",
+      "remove": "{label} verwijderen",
+      "removeSearch": "Zoekopdracht wissen",
+      "clearAll": "Alle filters wissen",
+      "count": "{count, plural, one {# transactie} other {# transacties}}"
+    },
+    "loadError": {
+      "title": "Deze transacties konden niet worden geladen",
+      "body": "De filters zijn gewijzigd, maar de server gaf de bijbehorende rijen niet terug.",
+      "retry": "Opnieuw proberen"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Bedrag bevestigen mislukt"
   },
   "filter": {
-    "favourites": "Favorieten:",
     "panel": {
       "title": "Filters",
       "clear": "Wissen",
@@ -292,28 +304,17 @@
       "show": "Filters tonen"
     },
     "accounts": {
-      "label": "Rekeningen tonen",
       "allCount": "Alle ({count})",
       "activeCount": "Actief ({count})",
       "closedCount": "Gesloten ({count})"
     },
     "fields": {
-      "accounts": "Rekeningen",
-      "payees": "Begunstigden",
-      "categories": "Categorieën",
-      "tags": "Labels",
-      "timePeriod": "Tijdperiode",
       "startDate": "Begindatum",
       "endDate": "Einddatum",
-      "amountFrom": "Bedrag vanaf",
-      "amountTo": "Bedrag tot",
-      "status": "Status",
       "search": "Zoeken",
       "tagKey": "Tagsleutel",
       "tagKeyOp": "Voorwaarde",
-      "tagKeyValue": "Waarde",
-      "currency": "Valuta",
-      "hasAttachments": "Bijlagen"
+      "tagKeyValue": "Waarde"
     },
     "hasAttachmentsOptions": {
       "any": "Alle",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "Alle begunstigden behalve {count}",
     "onlyNoPayee": "Alleen transacties zonder begunstigde",
     "placeholders": {
-      "accounts": "Alle rekeningen",
-      "payees": "Alle begunstigden",
-      "categories": "Alle categorieën",
-      "tags": "Alle labels",
-      "statuses": "Alle statussen",
-      "amountMin": "Min",
-      "amountMax": "Max",
       "search": "Zoeken, of probeer #10 of payee:costco",
       "tagKeyValue": "bijv. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "Waarde bevat niet"
     },
     "chips": {
-      "removeAccount": "Filter {name} verwijderen",
-      "removePayee": "Filter {name} verwijderen",
       "notPayee": "Niet: {name}",
-      "restorePayee": "{name} weer tonen",
-      "removeCategory": "Filter {name} verwijderen",
-      "removeTag": "Filter {name} verwijderen",
-      "removeDate": "Datumfilter verwijderen",
-      "removeAmount": "Bedragfilter verwijderen",
-      "removeSearch": "Zoekfilter verwijderen",
-      "dateFrom": "Vanaf {date}",
-      "dateUntil": "Tot {date}",
-      "amountFrom": "Vanaf {amount}",
-      "amountUpTo": "Tot {amount}",
-      "removeCurrency": "Valutafilter {name} verwijderen",
       "hasAttachments": "Met bijlagen",
-      "noAttachments": "Zonder bijlagen",
-      "removeAttachments": "Bijlagenfilter verwijderen"
+      "noAttachments": "Zonder bijlagen"
     },
     "bulkUpdate": "Bulk bijwerken",
     "cancelBulk": "Bulk annuleren",
@@ -386,6 +366,87 @@
       "all": "Wat het vrije budget van het budget telt",
       "row": "Wat het vrije budget van het budget telt: {name}",
       "oneRow": "Eén categorie van wat het vrije budget van het budget telt"
+    },
+    "find": {
+      "accounts": "Rekening zoeken",
+      "category": "Categorie zoeken",
+      "payee": "Begunstigde zoeken",
+      "tags": "Label zoeken",
+      "currency": "Valuta zoeken"
+    },
+    "searchPlaceholder": "Zoek of typ een filter",
+    "showResults": "{count, plural, one {# transactie tonen} other {# transacties tonen}}",
+    "accountRules": {
+      "status": "Rekeningen tonen",
+      "taxable": "Belastbaar",
+      "mode": "Welke rekeningen",
+      "ticked": "Die ik aanvink",
+      "everyMatch": "Alle passende",
+      "everyMatchHint": "Een rekening die je later opent, komt er vanzelf bij als die past.",
+      "tickedHint": "De keuzes hierboven maken alleen de lijst korter. Wat je aanvinkt bepaalt wat meetelt.",
+      "nothingTicked": "Er is niets aangevinkt, dus alle passende rekeningen tellen mee.",
+      "included": "{count, plural, =0 {Geen rekening past} one {# rekening meegenomen} other {# rekeningen meegenomen}}",
+      "outside": "{count, plural, one {# aangevinkte rekening staat niet in deze lijst.} other {# aangevinkte rekeningen staan niet in deze lijst.}}",
+      "untickOutside": "Uitvinken",
+      "institution": "Instelling",
+      "anyInstitution": "Alle",
+      "type": "Rekeningtype",
+      "anyType": "Alle",
+      "tax": "Fiscale behandeling",
+      "taxAny": "Alle",
+      "taxAdvantaged": "Fiscaal voordelig",
+      "active": "Actief",
+      "closed": "Gesloten"
+    },
+    "amount": {
+      "any": "Beide",
+      "atLeast": "Minstens",
+      "atMost": "Hoogstens",
+      "hint": "Typ bedragen zonder minteken.",
+      "signedHint": "Dit bereik komt uit een link en vergelijkt bedragen met hun teken. Wijzig het om op grootte te vergelijken.",
+      "direction": "Richting",
+      "out": "Geld uit",
+      "in": "Geld in",
+      "noLimit": "Geen limiet"
+    },
+    "values": {
+      "amountAtLeast": "{amount} of meer",
+      "amountAtMost": "{amount} of minder",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} \"{value}\"",
+      "report": "{report}: {part}",
+      "dateRange": "{from} tot {to}",
+      "dateFrom": "Vanaf {date}",
+      "dateUntil": "Tot {date}",
+      "amountBetween": "{from} tot {to}"
+    },
+    "calendarDates": "De kalender toont één maand tegelijk, dus het datumfilter wordt hier niet gebruikt.",
+    "names": {
+      "report": "Rapport",
+      "accounts": "Rekeningen",
+      "date": "Datum",
+      "amount": "Bedrag",
+      "category": "Categorie",
+      "payee": "Begunstigde",
+      "tags": "Labels",
+      "tagKey": "Tagsleutel",
+      "status": "Status",
+      "attachments": "Bijlagen",
+      "currency": "Valuta",
+      "search": "Zoeken"
+    },
+    "showResultsUnknown": "Transacties tonen",
+    "suggestions": {
+      "payee": "Begunstigde",
+      "category": "Categorie",
+      "account": "Rekening",
+      "tag": "Tag",
+      "status": "Status",
+      "date": "Datum",
+      "amount": "Bedrag",
+      "attachments": "Bijlagen",
+      "currency": "Valuta"
     }
   },
   "bulk": {

@@ -361,5 +361,40 @@
   "tradingCharges": {
     "categoryNote": "其中 {amount} 为投资交易费用和税费，它们也已计入您的投资成本基础和已实现收益。",
     "gainNote": "收益和成本基础均已扣除投资费用和税款。您为其指定类别的费用或税款也会出现在类别报告中。"
+  },
+  "filters": {
+    "title": "筛选",
+    "applied": "{count, plural, other {已应用 # 个筛选条件}}",
+    "clearAll": "全部清除",
+    "cleared": "筛选已清除",
+    "undo": "撤销",
+    "close": "关闭筛选",
+    "any": "任意",
+    "chipLabel": "{label}：",
+    "edit": "更改{label}筛选",
+    "remove": "移除{label}筛选",
+    "andMore": "{first} +{count}",
+    "clearSearch": "清除搜索",
+    "rowsContaining": "包含“{text}”的行",
+    "suggestions": "匹配的筛选条件",
+    "suggestionCount": "{count, plural, =0 {没有匹配的筛选条件} other {# 个匹配的筛选条件}}",
+    "labelled": "{label}：{value}",
+    "separator": "；"
+  },
+  "savedFilters": {
+    "title": "已保存的筛选",
+    "empty": "此页面还没有已保存的筛选。",
+    "emptyHint": "此页面还没有已保存的筛选。设置好所需的筛选条件后在此保存，以后点击一下即可恢复。",
+    "loadFailed": "无法加载已保存的筛选。",
+    "saveCurrent": "保存当前的筛选条件",
+    "name": "名称",
+    "replace": "替换",
+    "rename": "重命名",
+    "change": "重命名或删除“{name}”",
+    "saved": "已保存“{name}”",
+    "replaced": "已将“{name}”更新为当前的筛选条件",
+    "deleted": "已删除“{name}”",
+    "saveFailed": "无法保存筛选条件。",
+    "deleteFailed": "无法删除已保存的筛选。"
   }
 }

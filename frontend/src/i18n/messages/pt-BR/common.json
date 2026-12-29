@@ -361,5 +361,40 @@
   "tradingCharges": {
     "categoryNote": "Deste valor, {amount} são taxas e impostos de operações de investimento, que também estão incluídos no seu custo de aquisição e nos ganhos realizados.",
     "gainNote": "Os ganhos e o custo de aquisição são apresentados após taxas e impostos de investimento. Uma taxa ou um imposto ao qual você atribuir uma categoria também aparece nos seus relatórios por categoria."
+  },
+  "filters": {
+    "title": "Filtros",
+    "applied": "{count, plural, one {# filtro aplicado} other {# filtros aplicados}}",
+    "clearAll": "Limpar tudo",
+    "cleared": "Filtros limpos",
+    "undo": "Desfazer",
+    "close": "Fechar filtros",
+    "any": "Qualquer",
+    "chipLabel": "{label}:",
+    "edit": "Alterar o filtro {label}",
+    "remove": "Remover o filtro {label}",
+    "andMore": "{first} +{count}",
+    "clearSearch": "Limpar busca",
+    "rowsContaining": "Linhas que contêm \"{text}\"",
+    "suggestions": "Filtros correspondentes",
+    "suggestionCount": "{count, plural, =0 {Nenhum filtro correspondente} one {# filtro correspondente} other {# filtros correspondentes}}",
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Filtros salvos",
+    "empty": "Você ainda não tem filtros salvos nesta página.",
+    "emptyHint": "Você ainda não tem filtros salvos nesta página. Defina os filtros que quiser e salve-os aqui para trazê-los de volta com um clique.",
+    "loadFailed": "Não foi possível carregar seus filtros salvos.",
+    "saveCurrent": "Salvar os filtros ativos agora",
+    "name": "Nome",
+    "replace": "Substituir",
+    "rename": "Renomear",
+    "change": "Renomear ou excluir {name}",
+    "saved": "{name} salvo",
+    "replaced": "{name} atualizado com os filtros ativos agora",
+    "deleted": "{name} excluído",
+    "saveFailed": "Não foi possível salvar os filtros.",
+    "deleteFailed": "Não foi possível excluir o filtro salvo."
   }
 }

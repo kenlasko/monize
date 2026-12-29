@@ -3,8 +3,11 @@ import {
   filterScheduledTransactions,
   derivePayeesFromScheduledTransactions,
   deriveAccountsFromScheduledTransactions,
-  countActiveBillsFilters,
-  EMPTY_BILLS_FILTER_STATE,
+  billsFilterNames,
+  billsFiltersFromSaved,
+  savedFromBillsFilters,
+  withoutBillsFilter,
+  EMPTY_BILLS_FILTERS,
   BillsFilterState,
 } from '../bills-filters';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
@@ -35,7 +38,7 @@ function makeTransaction(
 }
 
 const filters = (overrides: Partial<BillsFilterState>): BillsFilterState => ({
-  ...EMPTY_BILLS_FILTER_STATE,
+  ...EMPTY_BILLS_FILTERS,
   ...overrides,
 });
 
@@ -65,23 +68,23 @@ describe('filterScheduledTransactions', () => {
   const all = [netflix, rent, salary];
 
   it('returns everything when no filters are active', () => {
-    expect(filterScheduledTransactions(all, EMPTY_BILLS_FILTER_STATE)).toEqual(all);
+    expect(filterScheduledTransactions(all, EMPTY_BILLS_FILTERS)).toEqual(all);
   });
 
   it('filters by name (case-insensitive substring on the name field)', () => {
-    const result = filterScheduledTransactions(all, filters({ nameSearch: 'net' }));
+    const result = filterScheduledTransactions(all, filters({ search: 'net' }));
     expect(result).toEqual([netflix]);
   });
 
   it('trims whitespace-only name searches', () => {
-    const result = filterScheduledTransactions(all, filters({ nameSearch: '   ' }));
+    const result = filterScheduledTransactions(all, filters({ search: '   ' }));
     expect(result).toEqual(all);
   });
 
   it('filters by account', () => {
     const result = filterScheduledTransactions(
       all,
-      filters({ selectedAccountIds: ['acct-2'] }),
+      filters({ accountIds: ['acct-2'] }),
     );
     expect(result).toEqual([rent]);
   });
@@ -89,7 +92,7 @@ describe('filterScheduledTransactions', () => {
   it('filters by payee and excludes transactions without a payee', () => {
     const result = filterScheduledTransactions(
       all,
-      filters({ selectedPayeeIds: ['payee-netflix', 'payee-landlord'] }),
+      filters({ payeeIds: ['payee-netflix', 'payee-landlord'] }),
     );
     expect(result).toEqual([netflix, rent]);
   });
@@ -97,7 +100,7 @@ describe('filterScheduledTransactions', () => {
   it('filters by category', () => {
     const result = filterScheduledTransactions(
       all,
-      filters({ selectedCategoryIds: ['cat-housing'] }),
+      filters({ categoryIds: ['cat-housing'] }),
     );
     expect(result).toEqual([rent]);
   });
@@ -123,7 +126,7 @@ describe('filterScheduledTransactions', () => {
     });
     const result = filterScheduledTransactions(
       [...all, split],
-      filters({ selectedCategoryIds: ['cat-housing'] }),
+      filters({ categoryIds: ['cat-housing'] }),
     );
     expect(result).toEqual([rent, split]);
   });
@@ -131,14 +134,14 @@ describe('filterScheduledTransactions', () => {
   it('combines multiple filters with AND semantics', () => {
     const result = filterScheduledTransactions(
       all,
-      filters({ selectedAccountIds: ['acct-1'], nameSearch: 'pay' }),
+      filters({ accountIds: ['acct-1'], search: 'pay' }),
     );
     expect(result).toEqual([salary]);
   });
 
   it('does not mutate the input array', () => {
     const input = [...all];
-    filterScheduledTransactions(input, filters({ nameSearch: 'net' }));
+    filterScheduledTransactions(input, filters({ search: 'net' }));
     expect(input).toEqual(all);
   });
 });
@@ -164,19 +167,41 @@ describe('derivePayeesFromScheduledTransactions', () => {
   });
 });
 
-describe('countActiveBillsFilters', () => {
-  it('counts each active filter group once', () => {
-    expect(countActiveBillsFilters(EMPTY_BILLS_FILTER_STATE)).toBe(0);
-    expect(
-      countActiveBillsFilters(
-        filters({
-          nameSearch: 'rent',
-          selectedPayeeIds: ['p1'],
-          selectedAccountIds: ['a1', 'a2'],
-          selectedCategoryIds: ['c1'],
-        }),
-      ),
-    ).toBe(4);
+describe('billsFilterNames', () => {
+  it('names each filter once, in the order the panel lists them, and not the search', () => {
+    expect(billsFilterNames(EMPTY_BILLS_FILTERS)).toEqual([]);
+    const all = filters({
+      type: 'bills',
+      search: 'rent',
+      payeeIds: ['p1'],
+      accountIds: ['a1', 'a2'],
+      categoryIds: ['c1'],
+    });
+    expect(billsFilterNames(all)).toEqual(['type', 'accounts', 'category', 'payee']);
+  });
+
+  it('takes one filter off and leaves the rest', () => {
+    const both = filters({ type: 'deposits', payeeIds: ['p1'] });
+    expect({ ...both, ...withoutBillsFilter('type') }).toEqual(filters({ payeeIds: ['p1'] }));
+    expect({ ...both, ...withoutBillsFilter('payee') }).toEqual(filters({ type: 'deposits' }));
+  });
+});
+
+describe('saved bills filters', () => {
+  it('reads back what it saved', () => {
+    const state = filters({ type: 'bills', search: 'rent', payeeIds: ['p1'], categoryIds: ['transfer'] });
+    expect(savedFromBillsFilters(state)).toEqual({
+      type: 'bills',
+      search: 'rent',
+      payeeIds: ['p1'],
+      categoryIds: ['transfer'],
+    });
+    expect(billsFiltersFromSaved(savedFromBillsFilters(state))).toEqual(state);
+  });
+
+  it('saves nothing for no filters, and reads a type it does not know as every type', () => {
+    expect(savedFromBillsFilters(filters({ search: '  ' }))).toEqual({});
+    expect(billsFiltersFromSaved({ type: 'loans' })).toEqual(EMPTY_BILLS_FILTERS);
   });
 });
 
@@ -188,7 +213,7 @@ describe('filterScheduledTransactions - special categories', () => {
     const split = makeTransaction({ id: 's', categoryId: null, isSplit: true });
     const result = filterScheduledTransactions(
       [uncat, withCat, transfer, split],
-      filters({ selectedCategoryIds: ['uncategorized'] }),
+      filters({ categoryIds: ['uncategorized'] }),
     );
     expect(result.map((t) => t.id)).toEqual(['u']);
   });
@@ -198,7 +223,7 @@ describe('filterScheduledTransactions - special categories', () => {
     const normal = makeTransaction({ id: 'n' });
     const result = filterScheduledTransactions(
       [transfer, normal],
-      filters({ selectedCategoryIds: ['transfer'] }),
+      filters({ categoryIds: ['transfer'] }),
     );
     expect(result.map((t) => t.id)).toEqual(['t']);
   });
@@ -223,12 +248,12 @@ describe('filterScheduledTransactions - special categories', () => {
     const uncat = makeTransaction({ id: 'u', categoryId: null });
     const income = filterScheduledTransactions(
       [salary, rent, split, uncat],
-      filters({ selectedCategoryIds: ['income'] }),
+      filters({ categoryIds: ['income'] }),
     );
     expect(income.map((t) => t.id).sort()).toEqual(['inc', 'split']);
     const expense = filterScheduledTransactions(
       [salary, rent, split, uncat],
-      filters({ selectedCategoryIds: ['expense'] }),
+      filters({ categoryIds: ['expense'] }),
     );
     expect(expense.map((t) => t.id)).toEqual(['exp']);
   });
@@ -239,7 +264,7 @@ describe('filterScheduledTransactions - special categories', () => {
     const other = makeTransaction({ id: 'o', categoryId: 'cat-food' });
     const result = filterScheduledTransactions(
       [transfer, rent, other],
-      filters({ selectedCategoryIds: ['transfer', 'cat-housing'] }),
+      filters({ categoryIds: ['transfer', 'cat-housing'] }),
     );
     expect(result.map((t) => t.id).sort()).toEqual(['r', 't']);
   });

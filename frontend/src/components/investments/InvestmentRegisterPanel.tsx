@@ -18,19 +18,17 @@ import { Modal } from '@/components/ui/Modal';
 import { ReportError } from '@/components/reports/ReportError';
 import { transactionModalProps } from '@/components/transactions/transaction-modal';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
-import {
-  InvestmentTransactionList,
-  type TransactionFilters,
-} from '@/components/investments/InvestmentTransactionList';
+import { InvestmentTransactionList } from '@/components/investments/InvestmentTransactionList';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
+import { CashFilterControls } from '@/components/investments/filters/CashFilterControls';
+import { useCashFilterOptions } from '@/hooks/useCashFilterOptions';
+import { useResolvedPeriod } from '@/hooks/useResolvedPeriod';
 import {
-  CashFilterBar,
-  CashFilterToggleButton,
-  countActiveCashFilters,
+  EMPTY_BROKERAGE_FILTERS,
   EMPTY_CASH_FILTERS,
-  useCashFilterOptions,
+  type BrokerageFilterValues,
   type CashFilterValues,
-} from '@/components/investments/CashRegisterFilters';
+} from '@/lib/investment-register-filters';
 import { InvestmentTransactionForm } from '@/components/investments/InvestmentTransactionForm';
 import { investmentTransactionModalProps } from '@/components/investments/investment-transaction-modal';
 import { TransactionList } from '@/components/transactions/TransactionList';
@@ -107,9 +105,11 @@ export function InvestmentRegisterPanel({
   // Each register is narrowed by its own kind of question -- a trade by symbol
   // and action, a cash row by payee and category -- so the two filters are
   // separate state, and each one's page returns to 1 when it changes.
-  const [brokerageFilters, setBrokerageFilters] = useState<TransactionFilters>({});
-  const [cashFilters, setCashFilters] = useState<CashFilterValues>(EMPTY_CASH_FILTERS);
-  const [showCashFilters, setShowCashFilters] = useState(false);
+  const [chosenBrokerageFilters, setBrokerageFilters] =
+    useState<BrokerageFilterValues>(EMPTY_BROKERAGE_FILTERS);
+  const [chosenCashFilters, setCashFilters] = useState<CashFilterValues>(EMPTY_CASH_FILTERS);
+  const brokerageFilters = useResolvedPeriod(chosenBrokerageFilters);
+  const cashFilters = useResolvedPeriod(chosenCashFilters);
   // How the server read each register's applied search, adopted with the rows
   // of the response that carried it.
   const [brokerageSearchInterpretation, setBrokerageSearchInterpretation] = useState<
@@ -267,7 +267,7 @@ export function InvestmentRegisterPanel({
 
   // Narrowing a register changes which rows page 1 holds, so both filters take
   // their list back to it.
-  const handleBrokerageFiltersChange = useCallback((next: TransactionFilters) => {
+  const handleBrokerageFiltersChange = useCallback((next: BrokerageFilterValues) => {
     setBrokerageFilters(next);
     setBrokeragePage(1);
   }, []);
@@ -398,6 +398,7 @@ export function InvestmentRegisterPanel({
                 currentPage={brokeragePage}
                 totalPages={Math.ceil(brokerageTotal / PAGE_SIZE) || 1}
                 totalItems={brokerageTotal}
+                matching={loadedKey === requestKey && brokerageRead === 'ok' ? brokerageTotal : null}
                 pageSize={PAGE_SIZE}
                 onPageChange={setBrokeragePage}
               />
@@ -436,20 +437,15 @@ export function InvestmentRegisterPanel({
                   <span className="sm:hidden">{tInv('page.newCashTransactionShort')}</span>
                   <span className="hidden sm:inline">{tInv('page.newCashTransaction')}</span>
                 </button>
-                <CashFilterToggleButton
-                  activeCount={countActiveCashFilters(cashFilters)}
-                  onClick={() => setShowCashFilters((open) => !open)}
-                />
               </div>
             </div>
-            {showCashFilters && (
-              <CashFilterBar
-                options={cashFilterOptions}
-                value={cashFilters}
-                onChange={handleCashFiltersChange}
-                searchInterpretation={cashSearchInterpretation}
-              />
-            )}
+            <CashFilterControls
+              value={cashFilters}
+              onChange={handleCashFiltersChange}
+              options={cashFilterOptions}
+              searchInterpretation={cashSearchInterpretation}
+              matching={loadedKey === requestKey && cashRead === 'ok' ? cashTotal : null}
+            />
             {/* The same gap the brokerage list keeps between its header and the
               strip below, so switching ledgers moves nothing. */}
             <div className="mt-3 sm:mt-4" />

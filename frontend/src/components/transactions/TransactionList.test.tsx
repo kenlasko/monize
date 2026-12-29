@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act, cleanup } from '@/test/render';
+import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
 import { TransactionList } from './TransactionList';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 import { useDensityStore } from '@/store/densityStore';
@@ -119,6 +119,28 @@ describe('TransactionList', () => {
       expect(screen.getByText('No transactions')).toBeInTheDocument();
       expect(screen.getByText('Get started by creating a new transaction.')).toBeInTheDocument();
     });
+  });
+
+  it('draws the page\'s own message in place of the first-use one when it is given', () => {
+    render(
+      <TransactionList transactions={[]} onRefresh={mockOnRefresh} emptyState={<p>Nothing matches</p>} />
+    );
+    expect(screen.getByText('Nothing matches')).toBeInTheDocument();
+    expect(screen.queryByText('No transactions')).not.toBeInTheDocument();
+  });
+
+  it('starts and leaves bulk selection from its toolbar, only where the page offers it', () => {
+    const onToggleSelectionMode = vi.fn();
+    const list = (props: { selectionMode?: boolean; onToggleSelectionMode?: () => void }) => (
+      <TransactionList transactions={[createTransaction()]} onRefresh={mockOnRefresh} {...props} />
+    );
+    const { rerender } = render(list({}));
+    expect(screen.queryByRole('button', { name: 'Bulk Update' })).not.toBeInTheDocument();
+    rerender(list({ onToggleSelectionMode }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bulk Update' }));
+    expect(onToggleSelectionMode).toHaveBeenCalledTimes(1);
+    rerender(list({ onToggleSelectionMode, selectionMode: true }));
+    expect(screen.getByRole('button', { name: 'Cancel Bulk' })).toBeInTheDocument();
   });
 
   it('renders transaction rows with data', async () => {
@@ -3744,6 +3766,28 @@ describe('TransactionList hidden columns', () => {
     expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
     // Ten unconditional columns plus Account on a multi-account register.
     expect(dividerSpan()).toBe(11);
+  });
+
+  it('stands between Export and the density toggle', async () => {
+    seed(undefined);
+    render(
+      <TransactionList
+        transactions={[past]}
+        onEdit={vi.fn()}
+        onRefresh={vi.fn()}
+        onExport={vi.fn()}
+        onToggleSelectionMode={vi.fn()}
+        sort={{ field: 'date', direction: 'desc' }}
+        onSortChange={vi.fn()}
+      />,
+    );
+    const columns = await screen.findByRole('button', { name: 'Columns' });
+    const toolbar = columns.closest<HTMLElement>('.ui-list-toolbar')!;
+    const labels = within(toolbar)
+      .getAllByRole('button')
+      .map((button) => button.textContent?.trim());
+    const order = ['Bulk Update', 'Export', 'Columns', 'Normal'];
+    expect(labels.filter((label) => order.includes(label ?? ''))).toEqual(order);
   });
 
   it('removes a hidden column from the header, the rows and the divider span', async () => {

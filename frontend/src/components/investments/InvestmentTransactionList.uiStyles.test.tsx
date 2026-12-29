@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@/test/render';
 import { InvestmentTransactionList } from './InvestmentTransactionList';
+import { BROKERAGE_COLUMN_CLASS } from './InvestmentRegisterHead';
 import { investmentsApi } from '@/lib/investments';
 import { TransactionStatus } from '@/types/transaction';
 import { useDensityStore } from '@/store/densityStore';
@@ -182,9 +183,11 @@ describe('the brokerage register in Folio on a desktop width (issue #2510)', () 
     expect(legend!.textContent).toContain('reconciled');
   });
 
-  it('hides the legend below lg, where the Status cells are not drawn', () => {
+  it('draws the legend only while the Status cells are drawn', () => {
     const { container } = renderList();
-    expect(container.querySelector('.ui-register-legend')!.parentElement!.className).toBe('hidden lg:block');
+    const width = /@min-\[\d+px\]\/brokerage/;
+    const legend = container.querySelector('.ui-register-legend')!.parentElement!;
+    expect(legend.className.match(width)![0]).toBe(BROKERAGE_COLUMN_CLASS.status.match(width)![0]);
   });
 
   it('drops the legend with the Status column', () => {

@@ -48,7 +48,7 @@ vi.mock('@/hooks/useDateFormat', () => ({
 }));
 
 vi.mock('@/lib/utils', async (importOriginal) => ({
-  formatChartDate: (await importOriginal<typeof import('@/lib/utils')>()).formatChartDate,
+  ...(await importOriginal<typeof import('@/lib/utils')>()),
   parseLocalDate: (d: string) => new Date(d + 'T00:00:00'),
   cn: (...inputs: any[]) => inputs.flat(Infinity).filter(Boolean).join(' '),
 }));

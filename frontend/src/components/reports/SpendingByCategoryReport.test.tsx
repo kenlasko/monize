@@ -248,7 +248,7 @@ describe("SpendingByCategoryReport", () => {
 
     // A saved register preference for closed accounts must not hide the report's active accounts.
     localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('closed'));
-    const { result } = renderHook(() => useTransactionFilters({ accounts, categories, payees: [], tags: [], weekStartsOn: 1 }));
+    const { result } = renderHook(() => useTransactionFilters({ accounts, categories, payees: [], tags: [], institutions: [], weekStartsOn: 1 }));
     await waitFor(() => expect(result.current.filtersInitialized).toBe(true));
     expect(result.current.filterAccountStatus).toBe('');
     expect([...result.current.filterAccountIds].sort()).toEqual([...selected].sort());

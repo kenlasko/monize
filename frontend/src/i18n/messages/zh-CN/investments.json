@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "新建投资交易",
     "duplicateInvestmentTransaction": "复制投资交易",
     "newTransaction": "新建交易",
-    "filtered": "（已筛选）",
     "newCashTransactionShort": "+ 新建",
     "newCashTransaction": "+ 新建现金交易",
-    "filter": "筛选",
-    "clearFilters": "清除筛选",
     "brokerageTab": "经纪账户",
     "cashTab": "现金",
-    "cashFilterPayees": "收款人",
-    "cashFilterCategories": "分类",
-    "cashFilterFrom": "开始日期",
-    "cashFilterTo": "结束日期",
-    "cashFilterSearch": "搜索",
     "loadingCashTransactions": "正在加载现金交易...",
     "today": "今天",
-    "allPayees": "所有收款人",
-    "allCategories": "所有分类",
     "toastDeleteFailed": "删除交易失败",
     "toastLoadFailed": "加载交易失败"
   },
@@ -60,16 +50,49 @@
     "twr": "时间加权回报率",
     "twrFull": "（时间加权）",
     "twrTooltip": "自首笔交易以来您投资的时间加权回报率，计算方式与投资组合表现相同：存入、取出资金和未投资现金不计入，股息和利息计入。",
-    "cagr": "年复合增长率",
-    "cagrTooltip": "复合年增长率。基于净投入金额与当前投资组合价值，计算每年保持稳定增长时的年化回报率。",
-    "notAvailable": "不适用",
-    "unpricedHoldings": "部分估值：{count, plural, one {# 项持仓} other {# 项持仓}}没有当前价格（{symbols}），以下数值不包含这些持仓。",
     "mwr": "MWR",
     "mwrFull": "（资金加权）",
     "mwrTooltip": "自首笔交易以来您投资的资金加权回报率（XIRR）：按每笔买入、卖出和股息发生的时间加权计算得出的，您自己资金所赚取的年化收益率。存入、取出资金和未投资现金不计入。如果您在上涨或下跌之前投入了更多资金，其结果会与 TWR 不同。",
+    "cagr": "年复合增长率",
+    "cagrTooltip": "复合年增长率。基于净投入金额与当前投资组合价值，计算每年保持稳定增长时的年化回报率。",
+    "notAvailable": "不适用",
     "returnDiagnosticsLead": "由于历史记录存在缺口，TWR 和 MWR 未显示：",
     "returnDiagnosticsRepair": "请在每个证券的价格历史中补全缺失的价格；回报是按显示的账户计算的。",
-    "returnDiagnosticsRepairFiltered": "请在每个证券的价格历史中补全缺失的价格，或使用上方的账户筛选器将这些账户排除在视图之外；回报是按显示的账户计算的。"
+    "returnDiagnosticsRepairFiltered": "请在每个证券的价格历史中补全缺失的价格，或使用上方的账户筛选器将这些账户排除在视图之外；回报是按显示的账户计算的。",
+    "unpricedHoldings": "部分估值：{count, plural, one {# 项持仓} other {# 项持仓}}没有当前价格（{symbols}），以下数值不包含这些持仓。"
+  },
+  "unlinkedTransfers": {
+    "title": "记为两条独立记录的转移",
+    "subtitle": "每一项看起来都像同一笔转移被录入了两次，每个账户各一次。在两条记录关联之前，接收账户无法承接转出账户放弃的成本，因此其成本基础和收益显示为未知。",
+    "pair": "{date} 的 {quantity} {security}，从 {from} 到 {to}",
+    "link": "关联",
+    "linking": "正在关联...",
+    "linkFailed": "无法关联这两条记录。请重新加载页面后再试。"
+  },
+  "portfolioPerformance": {
+    "title": "投资组合表现",
+    "subtitle": "扣除存入、取出资金和未投资现金影响后，你的投资本身的表现。",
+    "unavailable": "无",
+    "empty": "历史数据还不足以计算回报。",
+    "loading": "正在计算各时间段...",
+    "loadFailed": "无法加载各时间段的结果。这些数字是被搁置的，不是零；请重新加载页面再试一次。",
+    "reasons": {
+      "incompletePrices": "被搁置的时间段始于某个持仓当天没有价格的日子。请刷新价格，或在该证券的价格历史中手动添加一条。",
+      "incompleteCash": "被搁置的时间段始于此视图中某个现金账户当天未报告余额的日子，因此其持有金额是未知，而不是零。",
+      "missingRatePairs": "被搁置的时间段需要一个已存历史中没有的汇率。请在“货币”页面为该货币添加汇率历史。"
+    },
+    "periods": {
+      "1d": "1天",
+      "1w": "1周",
+      "1m": "1个月",
+      "3m": "3个月",
+      "ytd": "年初至今",
+      "1y": "1年",
+      "2y": "2年",
+      "5y": "5年",
+      "10y": "10年",
+      "all": "所有时间"
+    }
   },
   "assetAllocation": {
     "title": "资产配置",
@@ -177,22 +200,15 @@
     "portfolioLabel": "投资组合："
   },
   "transactionList": {
+    "title": "交易",
     "itemNamePlural": "笔交易",
     "totalCount": "{count, plural, one {# 笔交易} other {# 笔交易}}",
-    "title": "交易",
-    "filtered": "（已筛选）",
     "newBrokerageTransaction": "+ 新建经纪交易",
     "newBrokerageTransactionShort": "+ 新建",
-    "filter": "筛选",
     "symbolFilterLabel": "代码",
-    "allSymbols": "所有代码",
+    "findSymbol": "查找代码",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "操作",
-    "fromDateLabel": "开始日期",
-    "toDateLabel": "结束日期",
-    "searchFilterLabel": "搜索",
-    "searchPlaceholder": "搜索，或试试 has:fees 或 symbol:aapl",
-    "clearFilters": "清除筛选",
     "noTransactions": "暂无投资交易。",
     "noTransactionsFiltered": "没有交易符合您的筛选条件。",
     "today": "今天",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "显示这些派息",
     "chargeReviewShowing": "{count, plural, =0 {没有待复核的派息了。} other {正在显示扣费需要复核的 # 笔派息。}}",
     "chargeReviewShowAll": "显示所有交易",
+    "chargeReviewFilter": "待核对",
     "inspector": {
       "label": "所选交易",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "行权",
       "toastSaved": "已记录行权",
       "toastFailed": "无法记录行权"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "记为两条独立记录的转移",
-    "subtitle": "每一项看起来都像同一笔转移被录入了两次，每个账户各一次。在两条记录关联之前，接收账户无法承接转出账户放弃的成本，因此其成本基础和收益显示为未知。",
-    "pair": "{date} 的 {quantity} {security}，从 {from} 到 {to}",
-    "link": "关联",
-    "linking": "正在关联...",
-    "linkFailed": "无法关联这两条记录。请重新加载页面后再试。"
-  },
-  "portfolioPerformance": {
-    "title": "投资组合表现",
-    "subtitle": "扣除存入、取出资金和未投资现金影响后，你的投资本身的表现。",
-    "unavailable": "无",
-    "empty": "历史数据还不足以计算回报。",
-    "periods": {
-      "1d": "1天",
-      "1w": "1周",
-      "1m": "1个月",
-      "3m": "3个月",
-      "ytd": "年初至今",
-      "1y": "1年",
-      "2y": "2年",
-      "5y": "5年",
-      "10y": "10年",
-      "all": "所有时间"
-    },
-    "loading": "正在计算各时间段...",
-    "loadFailed": "无法加载各时间段的结果。这些数字是被搁置的，不是零；请重新加载页面再试一次。",
-    "reasons": {
-      "incompletePrices": "被搁置的时间段始于某个持仓当天没有价格的日子。请刷新价格，或在该证券的价格历史中手动添加一条。",
-      "incompleteCash": "被搁置的时间段始于此视图中某个现金账户当天未报告余额的日子，因此其持有金额是未知，而不是零。",
-      "missingRatePairs": "被搁置的时间段需要一个已存历史中没有的汇率。请在“货币”页面为该货币添加汇率历史。"
     }
   }
 }

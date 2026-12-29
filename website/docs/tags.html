@@ -85,7 +85,7 @@
 <h3 id="portfolio-allocation-by-key">Portfolio Allocation by Key<a class="hlink" href="#portfolio-allocation-by-key" aria-label="Link to this section">#</a></h3>
 <p>On the <a href="/docs/investments#asset-allocation">Investments</a> page, the <strong>Asset Allocation</strong> chart gains a <strong>By key</strong> grouping mode when your holdings carry <code>key:value</code> tags. Pick a key (e.g. <code>country</code> or <code>strategy</code>) and the chart shows your portfolio&#x27;s <strong>value-weighted split across that key&#x27;s values</strong>, with holdings that lack the key rolled into an untagged band.</p>
 <h3 id="filtering-transactions-by-tag-key">Filtering Transactions by Tag Key<a class="hlink" href="#filtering-transactions-by-tag-key" aria-label="Link to this section">#</a></h3>
-<p>The transactions filter panel can match on a tag <strong>key</strong> rather than a specific tag. Choose the <strong>Tag key</strong> (or <strong>Any (no key filter)</strong>), then a <strong>Condition</strong>:</p>
+<p>The transactions filters can match on a tag <strong>key</strong> rather than a specific tag. Open <strong>Tag key</strong> in the filter panel and choose the <strong>Tag key</strong> (or <strong>Any (no key filter)</strong>), then a <strong>Condition</strong>:</p>
 <div class="table-wrap"><table><thead><tr><th>Condition</th><th>Matches</th></tr></thead><tbody><tr><td><strong>Has a value</strong></td><td>Any tag with that key, whatever its value</td></tr><tr><td><strong>Has no value</strong></td><td>Transactions with no tag using that key</td></tr><tr><td><strong>Value contains</strong></td><td>The key&#x27;s value contains the text you type</td></tr><tr><td><strong>Value does not contain</strong></td><td>The key&#x27;s value does not contain the text you type</td></tr></tbody></table></div>
 <p>Key filters cover split rows too, so a split line tagged <code>project:reno</code> is found the same way a whole transaction would be.</p>
 <h3 id="breaking-reports-down-by-key">Breaking Reports Down by Key<a class="hlink" href="#breaking-reports-down-by-key" aria-label="Link to this section">#</a></h3>
@@ -96,11 +96,11 @@
 <figure><img src="/docs/images/tags-filtered-transactions.png" alt="The Transactions page filtered to one tag, with the tag&#x27;s chip above the list" width="1600" height="1000" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/tags-filtered-transactions.light.png" alt="The Transactions page filtered to one tag, with the tag&#x27;s chip above the list" width="1600" height="1000" loading="lazy" decoding="async" class="shot-light"/><figcaption>The Transactions page filtered to one tag, with the tag&#x27;s chip above the list</figcaption></figure>
 <h3 id="filtering-in-the-transaction-list">Filtering in the Transaction List<a class="hlink" href="#filtering-in-the-transaction-list" aria-label="Link to this section">#</a></h3>
 <ol>
-<li>Open the <strong>Filters</strong> panel on the Transactions page</li>
-<li>In the <strong>Tags</strong> filter, select one or more tags</li>
+<li>Click <strong>Filters</strong> on the Transactions page and open <strong>Tags</strong>, or type the tag&#x27;s name in the search box and pick it from the list</li>
+<li>Tick one or more tags</li>
 <li>The transaction list updates to show only transactions (or splits) matching the selected tags</li>
 </ol>
-<p>Tag filters work alongside other filters (accounts, categories, payees, date range, search). Active tag filters appear as coloured chips above the transaction list for easy visibility.</p>
+<p>Tag filters work alongside other filters (accounts, categories, payees, date range, search). The tags you chose appear in a <strong>Tags</strong> chip beside the <strong>Filters</strong> button.</p>
 <p>The search box understands tags too: <code>tag:lisbon</code> finds transactions with a tag whose name contains &quot;lisbon&quot;, and <code>has:tag</code> finds the transactions that carry any tag.</p>
 <h3 id="quick-tag-filtering">Quick Tag Filtering<a class="hlink" href="#quick-tag-filtering" aria-label="Link to this section">#</a></h3>
 <p>On desktop, tags displayed on transaction rows are clickable. Click a tag directly in the transaction list to instantly filter the list to all transactions with that tag. On mobile, tap a transaction and select the tag from the action sheet to apply the same filter.</p>

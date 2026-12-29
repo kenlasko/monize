@@ -2,6 +2,7 @@ import { SHARED_EXPORT_GROUPS, exportedAttachment } from "./shared-backup";
 import { BUDGET_EXPORTS } from "./export-table-queries.budgets";
 import { CATEGORY_TAX_LINE_FILTER_EXPORTS } from "./export-table-queries.category-tax";
 import { RETIREMENT_PLAN_EXPORTS } from "./export-table-queries.retirement-plans";
+import { SAVED_FILTER_EXPORTS } from "./export-table-queries.saved-filters";
 import { SECURITY_RECORD_EXPORTS } from "./export-table-queries.security-records";
 /**
  * What a backup reads, in the order it is read, plus the tables it deliberately
@@ -700,6 +701,7 @@ export function buildExportTableQueries(
       key: "investment_reports",
       sql: "SELECT * FROM investment_reports WHERE user_id = $1",
     },
+    ...SAVED_FILTER_EXPORTS,
     {
       key: "import_column_mappings",
       sql: "SELECT * FROM import_column_mappings WHERE user_id = $1",

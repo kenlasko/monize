@@ -361,5 +361,40 @@
   "tradingCharges": {
     "categoryNote": "Deste valor, {amount} são comissões e impostos de transações de investimento, que também estão incluídos no seu custo de aquisição e nas mais-valias realizadas.",
     "gainNote": "Os ganhos e o custo de aquisição são apresentados após comissões e impostos de investimento. Uma comissão ou um imposto a que atribua uma categoria também aparece nos seus relatórios por categoria."
+  },
+  "filters": {
+    "title": "Filtros",
+    "applied": "{count, plural, one {# filtro aplicado} other {# filtros aplicados}}",
+    "clearAll": "Limpar tudo",
+    "cleared": "Filtros limpos",
+    "undo": "Desfazer",
+    "close": "Fechar filtros",
+    "any": "Qualquer",
+    "chipLabel": "{label}:",
+    "edit": "Alterar o filtro {label}",
+    "remove": "Remover o filtro {label}",
+    "andMore": "{first} +{count}",
+    "clearSearch": "Limpar pesquisa",
+    "rowsContaining": "Linhas que contêm «{text}»",
+    "suggestions": "Filtros correspondentes",
+    "suggestionCount": "{count, plural, =0 {Nenhum filtro correspondente} one {# filtro correspondente} other {# filtros correspondentes}}",
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Filtros guardados",
+    "empty": "Ainda não tem filtros guardados nesta página.",
+    "emptyHint": "Ainda não tem filtros guardados nesta página. Defina os filtros que quer e guarde-os aqui para os recuperar com um clique.",
+    "loadFailed": "Não foi possível carregar os seus filtros guardados.",
+    "saveCurrent": "Guardar os filtros ativos agora",
+    "name": "Nome",
+    "replace": "Substituir",
+    "rename": "Mudar o nome",
+    "change": "Mudar o nome de {name} ou eliminar",
+    "saved": "{name} guardado",
+    "replaced": "{name} atualizado com os filtros ativos agora",
+    "deleted": "{name} eliminado",
+    "saveFailed": "Não foi possível guardar os filtros.",
+    "deleteFailed": "Não foi possível eliminar o filtro guardado."
   }
 }

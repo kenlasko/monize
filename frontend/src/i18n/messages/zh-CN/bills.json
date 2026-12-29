@@ -22,8 +22,7 @@
     "filterBills": "账单（{count}）",
     "filterDeposits": "存款（{count}）",
     "chipBills": "账单",
-    "chipDeposits": "存款",
-    "clearType": "显示所有计划类型"
+    "chipDeposits": "存款"
   },
   "form": {
     "titleNew": "新建定期交易",
@@ -111,5 +110,9 @@
     "today": "今天",
     "nextUpOn": "下一笔，{date}",
     "daysLabel": "未来十四天，每天一个标签"
+  },
+  "filters": {
+    "showResults": "{count, plural, other {显示 # 笔账单和存款}}",
+    "noMatch": "没有符合这些筛选条件的账单或存款"
   }
 }

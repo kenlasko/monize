@@ -5223,13 +5223,22 @@ Enforcement         The Cash Flow Sankey (wholeTransferLegsQuery /
                     (createFilteredAnalyticsQuery), the export rows and the
                     select-all (registerRangeReadsLines,
                     registerSearchNarrows; a search other than is:transfer
-                    since issue #2925), and a recategorization under a
+                    since issue #2925). The comparison is written once, in
+                    applyAmountRange and its raw form amountRangeSql
+                    (amount-range.util.ts): signed with no amountDirection,
+                    and with one the bounds are sizes and in / out also hold
+                    the sign, with or without a bound. The filtered totals
+                    also take the register's status, entry-currency,
+                    attachment and tag-key filters, through its own
+                    applyRegisterRowNarrowing, and add no investment posting
+                    under one (registerRowNarrows). A recategorization under a
                     category or tag filter or a search rewrites only the
                     in-range lines the register showed, and with no range a
                     tag filter or a search still only the lines it drew
                     (resolveLineRestriction, linesMatchingSearch; the client
                     sends the range and the
                     tag filter as amountFilterFrom / amountFilterTo /
+                    amountFilterDirection /
                     tagFilterIds in both modes; an income/expense view
                     rewrites the postings it listed). A bulk tag change
                     through any such view writes the same category lines,
@@ -5278,7 +5287,10 @@ Required tests      report-transfer-fx-surfaces.integration.spec.ts: the
                     split whose parent (-100) and matched line (-60) fall on
                     opposite sides of the range under a search: the listing,
                     its balance, the totals, the export, the select-all and a
-                    recategorization in both modes read the line.
+                    recategorization in both modes read the line; the same
+                    surfaces agree under each amount direction, and the
+                    summary and monthly totals under a status filter equal
+                    the listed rows.
                     monthly-breakdown-transfer-investment-scope.integration.spec.ts:
                     a brokerage sleeve's whole leg and an investment
                     transaction's cash leg leave the breakdown's transfer rows
@@ -9563,7 +9575,8 @@ Statement           Merging a payee into another (the Merge dialog, POST
                     loan's overpayment payee and shared-expense people lost
                     theirs). The same holds for a payee id stored in JSON, where
                     no foreign key exists: the condition and actions of
-                    transaction_rules and the filters of custom_reports.
+                    transaction_rules and the filters of custom_reports and
+                    of saved_filters.
 Source of truth     The foreign keys to payees(id) in database/schema.sql, and
                     PAYEE_JSON_REFERENCES for the ids kept in JSON.
 Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.ts)
@@ -9585,6 +9598,10 @@ Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.t
                     { kind, count } per kind and nothing written;
                     previewDeletePayee (AI/MCP) refuses the same way.
                     PAYEE_REFERENCE_COUNTS is typed to PAYEE_REFERENCE_MOVES' keys.
+                    saved_filters.filters is moved by a merge and counted by no
+                    delete, of a payee, an account, a category or a tag: a saved
+                    filter is a convenience, and an id in it that no longer
+                    exists matches nothing.
                     Categories and securities are refused the same way (#2368):
                     CATEGORY_REFERENCES and SECURITY_REFERENCES give every
                     foreign key to the table a refuse, part or clear policy
@@ -9640,7 +9657,10 @@ Required tests      Present: payee-references.spec.ts (schema parity and the
                     remove); backend/test/integration/payee-merge-references.integration.spec.ts
                     (both merges under enforced RLS leave warranties, parsers,
                     loan overpayment links and shared people on the target, and
-                    another payee's references untouched).
+                    another payee's references untouched);
+                    backend/test/integration/saved-filters.integration.spec.ts
+                    (both merges move the ids in a saved filter; a delete of a
+                    payee, tag, category or account it names goes through).
 Status              enforced
 ```
 ### INV-BACKUP-001 -- a backup is complete, verified, owner-namespaced

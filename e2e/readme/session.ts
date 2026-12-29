@@ -154,6 +154,8 @@ export async function shoot(
     element?: Locator;
     /** Where the PNG lands; the README's `docs/images/readme` by default. */
     dir?: string;
+    /** Leave the focused control focused: a list that closes when its box loses it. */
+    keepFocus?: boolean;
   } = {},
 ): Promise<void> {
   const dir = options.dir ?? IMAGE_DIR;
@@ -162,7 +164,9 @@ export async function shoot(
   // Nothing hovered, nothing focused: a button under the pointer or a focus
   // ring left by the last click is a state a frame can flicker between.
   await page.mouse.move(0, 0);
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  if (!options.keepFocus) {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  }
   await chartsSettled(page);
   let previous: Buffer | undefined;
   await expect

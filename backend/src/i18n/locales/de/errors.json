@@ -490,6 +490,12 @@
     "unknownName": "Keine Kategoriegruppe namens „{{ name }}“. Verwenden Sie einen von list_categories zurückgegebenen Gruppennamen oder „No group“.",
     "unknownToolName": "Sie haben keine Kategoriegruppe namens „{{ name }}“.{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "Gespeicherter Filter nicht gefunden",
+    "nameTaken": "Diese Seite hat bereits einen gespeicherten Filter mit dem Namen „{{ name }}“. Wählen Sie einen anderen Namen.",
+    "limitReached": "Diese Seite hat bereits {{ max }} gespeicherte Filter, mehr sind nicht möglich. Löschen Sie einen, den Sie nicht mehr brauchen, und speichern Sie dann diesen.",
+    "nothingToUpdate": "Senden Sie einen Namen oder Filter, um einen gespeicherten Filter zu ändern."
+  },
   "abbreviations": {
     "taken": "Die Abkürzung „{{ abbreviation }}“ wird bereits von einem anderen Zahlungsempfänger oder einer anderen Kategorie verwendet",
     "takenAny": "Eine dieser Abkürzungen wird bereits von einem anderen Zahlungsempfänger oder einer anderen Kategorie verwendet",

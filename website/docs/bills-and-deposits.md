@@ -171,7 +171,13 @@ A **modified** badge counts the upcoming occurrences you have changed (see [Over
 
 ### Filtering
 
-**Show filters** opens the filter panel and **Hide** folds it away again. At the top of the panel, the **All**, **Bills**, and **Deposits** buttons narrow the list to one kind of schedule; below them you can search by **Name** and narrow by **Payees**, **Accounts**, and **Categories**. The panel's header counts the filters in use and lists each one as a chip you can remove, and **Clear** removes them all. On a wider screen the chips sit on the header's top line, beside the **Filters** title, and stay there while the panel is open; on a phone they appear below the header while the panel is folded.
+The search box and the **Filters** button sit above the list, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page. **Filters** opens a panel beside the list (from the bottom of the screen on a phone) with four filters: **Schedule type** (all, bills only, or deposits only, each with its count), **Accounts**, **Category** and **Payee**. Each filter you set becomes a chip beside the button: click the chip to change it, or its **x** to remove it. **Clear all** removes everything, and **Undo** puts it back.
+
+![Bills & Deposits with the filter panel open and two filters applied](images/bills-filters.png)
+
+The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip.
+
+The filters stay on in this browser until you change them. To keep a set you use often, [save it](transactions.md#saved-filters) from the bookmark button beside **Filters**.
 
 ### The Bar Above the List
 

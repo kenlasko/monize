@@ -261,7 +261,7 @@ export function CategoryInfoWidget({
     : '';
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow dark:shadow-gray-700/50 p-4 sm:p-6 mb-6 lg:mb-0 lg:absolute lg:inset-x-0 lg:top-0 lg:bottom-6 lg:overflow-y-auto flex flex-col">
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow dark:shadow-gray-700/50 p-4 sm:p-6 mb-6 lg:@min-[54rem]:mb-0 lg:@min-[54rem]:absolute lg:@min-[54rem]:inset-x-0 lg:@min-[54rem]:top-0 lg:@min-[54rem]:bottom-6 lg:@min-[54rem]:overflow-y-auto flex flex-col">
       <div className="flex items-start justify-between gap-2 mb-4">
         <div className="flex items-center gap-3 min-w-0">
           <CategoryGlyph

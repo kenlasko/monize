@@ -22,8 +22,7 @@
     "filterBills": "बिल ({count})",
     "filterDeposits": "जमा ({count})",
     "chipBills": "बिल",
-    "chipDeposits": "जमा",
-    "clearType": "सभी शेड्यूल प्रकार दिखाएँ"
+    "chipDeposits": "जमा"
   },
   "form": {
     "titleNew": "नया निर्धारित लेनदेन",
@@ -111,5 +110,9 @@
     "today": "आज",
     "nextUpOn": "अगला, {date}",
     "daysLabel": "अगले चौदह दिन, प्रति दिन एक चिप"
+  },
+  "filters": {
+    "showResults": "{count, plural, one {# बिल या जमा दिखाएं} other {# बिल और जमा दिखाएं}}",
+    "noMatch": "कोई बिल या जमा इन फ़िल्टर से मेल नहीं खाता"
   }
 }

@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { CalendarIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
-import { ActionIcon, TONE_TEXT_CLASS } from '@/components/ui/row-actions';
+import { ActionIcon, TONE_TEXT_CLASS, useRowMenuPlacement } from '@/components/ui/row-actions';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import type { DensityLevel } from '@/hooks/useTableDensity';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
@@ -43,24 +43,16 @@ function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpens
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
 
-  const updatePosition = useCallback(() => {
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setDropdownPos({ top: rect.bottom + 4, left: rect.right });
-    }
-  }, []);
-
+  useRowMenuPlacement(buttonRef, dropdownRef, isOpen);
   useClickOutside([dropdownRef, buttonRef], () => setIsOpen(false), { enabled: isOpen });
 
   useEffect(() => {
     if (!isOpen) return;
-    updatePosition();
     const handleScroll = () => setIsOpen(false);
     window.addEventListener('scroll', handleScroll, true);
     return () => window.removeEventListener('scroll', handleScroll, true);
-  }, [isOpen, updatePosition]);
+  }, [isOpen]);
 
   // If only one action is available, render a simple button
   if (onDuplicate && !onScheduleRecurring && !onShareExpense) {
@@ -92,7 +84,7 @@ function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpens
         <ActionIcon name="duplicate" className={registerActionIconClass(density)} />
       </button>
       {isOpen && createPortal(
-        <div ref={dropdownRef} className="fixed z-50 w-56 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black/5 dark:ring-white/10 py-1" style={{ top: dropdownPos.top, left: dropdownPos.left, transform: 'translateX(-100%)' }}>
+        <div ref={dropdownRef} className="fixed z-50 w-56 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black/5 dark:ring-white/10 py-1">
           {onDuplicate && (
             <button
               onClick={(e) => { e.stopPropagation(); setIsOpen(false); onDuplicate(); }}

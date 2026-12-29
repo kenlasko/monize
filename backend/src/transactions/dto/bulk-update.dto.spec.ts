@@ -105,6 +105,40 @@ describe("BulkUpdateDto filter fields", () => {
     expect(constraintNames(errors)).toContain("isNumber");
   });
 
+  it.each(["any", "in", "out"])(
+    "accepts %s as the direction of both amount ranges",
+    async (direction) => {
+      const dto = buildDto({
+        mode: "filter",
+        filters: { amountDirection: direction },
+        amountFilterDirection: direction,
+        description: "x",
+      });
+
+      expect(await validate(dto)).toHaveLength(0);
+    },
+  );
+
+  it.each(["both", "", null])(
+    "refuses %j as the direction of either amount range",
+    async (direction) => {
+      const inFilters = buildDto({
+        mode: "filter",
+        filters: { amountDirection: direction },
+        description: "x",
+      });
+      const beside = buildDto({
+        mode: "ids",
+        transactionIds: [uuid],
+        amountFilterDirection: direction,
+        description: "x",
+      });
+
+      expect(constraintNames(await validate(inFilters))).toEqual(["isIn"]);
+      expect(constraintNames(await validate(beside))).toEqual(["isIn"]);
+    },
+  );
+
   // The register's status, entry-currency, attachment and KEY:VALUE tag
   // filters ride on a select-all; without them the command reached the rows
   // those filters hid. The global pipe forbids unknown fields, so a filter

@@ -22,8 +22,7 @@
     "filterBills": "Facturen ({count})",
     "filterDeposits": "Stortingen ({count})",
     "chipBills": "Facturen",
-    "chipDeposits": "Stortingen",
-    "clearType": "Alle schematypen tonen"
+    "chipDeposits": "Stortingen"
   },
   "form": {
     "titleNew": "Nieuwe geplande transactie",
@@ -111,5 +110,9 @@
     "today": "Vandaag",
     "nextUpOn": "Eerstvolgende, {date}",
     "daysLabel": "De komende veertien dagen, één chip per dag"
+  },
+  "filters": {
+    "showResults": "{count, plural, one {# factuur of storting tonen} other {# facturen en stortingen tonen}}",
+    "noMatch": "Geen facturen of stortingen voldoen aan deze filters"
   }
 }

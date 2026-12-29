@@ -20,6 +20,7 @@ import { HelpSearchShortcut } from '@/components/help/HelpSearchShortcut';
 import { CommandPaletteShortcut } from '@/components/command-palette/CommandPaletteShortcut';
 import { KeyboardShortcutsHost } from '@/components/help/KeyboardShortcutsHost';
 import { UnsplitCashLegHost } from '@/components/transactions/UnsplitCashLegHost';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
 import { useSwipeNavigation } from '@/hooks/useSwipeNavigation';
 import { useScrollToTopOnNavigation } from '@/hooks/useScrollToTopOnNavigation';
@@ -80,6 +81,11 @@ export function SwipeShell({ children, httpsHeadersActive = false }: SwipeShellP
   // nothing and does not re-render while the panel is dragged. Narrower screens
   // leave the panel over the page, as the assistant sheet is.
   const helpDocked = useHelpStore((s) => s.open && !s.expanded);
+  // The filter panel (`FilterPanel`, `w-94`) shares that edge and is never open
+  // beside it. It exists to be used together with the list, so the page makes
+  // room from `lg`, where it still keeps the width of a tablet. It hangs below
+  // the app header, which stays as wide as the window (`AppHeader`).
+  const filtersDocked = useFilterPanelStore((s) => s.open);
 
   if (isAuthRoute) {
     return (
@@ -96,6 +102,7 @@ export function SwipeShell({ children, httpsHeadersActive = false }: SwipeShellP
       className={cn(
         'min-h-screen bg-gray-50 dark:bg-gray-900 overflow-x-clip',
         helpDocked && 'xl:pr-(--help-panel-width)',
+        filtersDocked && 'lg:pr-94',
       )}
     >
       <AppHeader />

@@ -367,14 +367,14 @@ describe('BankingDetailView', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Money In' }));
     });
     expect(mockPush).toHaveBeenCalledWith(
-      expect.stringMatching(/accountId=chq-1&amountFrom=0\.01&startDate=/),
+      expect.stringMatching(/accountId=chq-1&amountDirection=in&startDate=/),
     );
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Money Out' }));
     });
     expect(mockPush).toHaveBeenCalledWith(
-      expect.stringMatching(/accountId=chq-1&amountTo=-0\.01&startDate=/),
+      expect.stringMatching(/accountId=chq-1&amountDirection=out&startDate=/),
     );
   });
 

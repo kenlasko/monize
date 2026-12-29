@@ -22,8 +22,7 @@
     "filterBills": "청구서 ({count})",
     "filterDeposits": "입금 ({count})",
     "chipBills": "청구서",
-    "chipDeposits": "입금",
-    "clearType": "모든 일정 유형 표시"
+    "chipDeposits": "입금"
   },
   "form": {
     "titleNew": "새 예정 거래",
@@ -111,5 +110,9 @@
     "today": "오늘",
     "nextUpOn": "다음 예정, {date}",
     "daysLabel": "앞으로 14일, 하루에 칩 하나"
+  },
+  "filters": {
+    "showResults": "{count, plural, other {청구서 및 입금 #건 보기}}",
+    "noMatch": "이 필터와 일치하는 청구서나 입금이 없습니다"
   }
 }

@@ -505,7 +505,7 @@ Accounts with transactions waiting too long to be reconciled show a reconciliati
 Mark accounts as favourites to have them displayed on the Dashboard:
 
 1. In the account list, click the star icon next to an account (or turn on **Favourite** in the account form)
-2. The account will appear in the [Favourite Accounts](dashboard.md#favourite-accounts) widget on the Dashboard, and as a quick filter on the Transactions page
+2. The account will appear in the [Favourite Accounts](dashboard.md#favourite-accounts) widget on the Dashboard, and at the top of the account list in the Transactions page's filters
 
 ---
 

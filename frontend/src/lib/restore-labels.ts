@@ -60,6 +60,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   notificationPortfolioState: 'Portfolio Movement Alerts',
   notifications: 'Notifications',
   customReports: 'Custom Reports',
+  savedFilters: { translationKey: 'restoreResult.counts.savedFilters' },
   importColumnMappings: 'Import Column Mappings',
   monthlyAccountBalances: 'Monthly Account Balances',
   autoBackupSettings: 'Auto-Backup Settings',

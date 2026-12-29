@@ -1,7 +1,7 @@
 import { readPageSnapshot, writePageSnapshot } from '@/lib/page-snapshot';
 import type { Account } from '@/types/account';
 import type { InvestmentTransaction, InvestmentTransactionPaginationInfo } from '@/types/investment';
-import type { TransactionFilters } from '@/components/investments/InvestmentTransactionList';
+import { isBrokerageFiltered, type BrokerageFilterValues } from '@/lib/investment-register-filters';
 import {
   DEFAULT_INVESTMENT_TRANSACTION_SORT,
   type InvestmentTransactionSort,
@@ -72,15 +72,8 @@ export function readTransactionsSnapshot(
  * remembered landing page answers. A filter remembered across visits (#2737)
  * asks for other rows, so a return under one draws nothing from the snapshot.
  */
-export function isUnfilteredLanding(filters: TransactionFilters): boolean {
-  return (
-    !filters.securityIds?.length &&
-    !filters.action &&
-    !filters.search?.trim() &&
-    !filters.startDate &&
-    !filters.endDate &&
-    !filters.needsChargeReview
-  );
+export function isUnfilteredLanding(filters: BrokerageFilterValues): boolean {
+  return !isBrokerageFiltered(filters);
 }
 
 /**
@@ -90,7 +83,7 @@ export function isUnfilteredLanding(filters: TransactionFilters): boolean {
 export function rememberTransactionsLanding(
   accountIds: readonly string[],
   page: number,
-  filters: TransactionFilters,
+  filters: BrokerageFilterValues,
   snapshot: InvestmentTransactionsSnapshot & { sort: InvestmentTransactionSort },
 ): void {
   if (page === 1 && isUnfilteredLanding(filters)) {

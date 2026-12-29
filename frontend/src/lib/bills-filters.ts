@@ -1,5 +1,6 @@
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { type CategoryTypeSource, isIncomeCategory } from '@/lib/category-type';
+import { filterValues, savedList, savedText, type SavedFilterValues } from '@/lib/saved-filters';
 import { Payee } from '@/types/payee';
 import { Account } from '@/types/account';
 
@@ -7,18 +8,67 @@ import { Account } from '@/types/account';
 export type BillsTypeFilter = 'all' | 'bills' | 'deposits';
 
 export interface BillsFilterState {
-  nameSearch: string;
-  selectedPayeeIds: string[];
-  selectedAccountIds: string[];
-  selectedCategoryIds: string[];
+  type: BillsTypeFilter;
+  /** Part of the schedule's name. */
+  search: string;
+  payeeIds: string[];
+  accountIds: string[];
+  categoryIds: string[];
 }
 
-export const EMPTY_BILLS_FILTER_STATE: BillsFilterState = {
-  nameSearch: '',
-  selectedPayeeIds: [],
-  selectedAccountIds: [],
-  selectedCategoryIds: [],
+export const EMPTY_BILLS_FILTERS: BillsFilterState = {
+  type: 'all',
+  search: '',
+  payeeIds: [],
+  accountIds: [],
+  categoryIds: [],
 };
+
+/** A filter as the reader sees it: one name, one chip, one section of the panel. */
+export type BillsFilterName = 'type' | 'accounts' | 'category' | 'payee';
+
+/** The change that takes each filter off, in the order the panel lists them. */
+const WITHOUT: Record<BillsFilterName, Partial<BillsFilterState>> = {
+  type: { type: 'all' },
+  accounts: { accountIds: [] },
+  category: { categoryIds: [] },
+  payee: { payeeIds: [] },
+};
+
+export const withoutBillsFilter = (name: BillsFilterName): Partial<BillsFilterState> =>
+  WITHOUT[name];
+
+/** The filters in force. The search is not one: its text stays in its box. */
+export function billsFilterNames(state: BillsFilterState): BillsFilterName[] {
+  const applies: Record<BillsFilterName, boolean> = {
+    type: state.type !== 'all',
+    accounts: state.accountIds.length > 0,
+    category: state.categoryIds.length > 0,
+    payee: state.payeeIds.length > 0,
+  };
+  return (Object.keys(WITHOUT) as BillsFilterName[]).filter((name) => applies[name]);
+}
+
+export function savedFromBillsFilters(state: BillsFilterState): SavedFilterValues {
+  return filterValues({
+    type: state.type === 'all' ? undefined : state.type,
+    search: state.search.trim(),
+    payeeIds: state.payeeIds,
+    accountIds: state.accountIds,
+    categoryIds: state.categoryIds,
+  });
+}
+
+export function billsFiltersFromSaved(values: SavedFilterValues): BillsFilterState {
+  const type = savedText(values, 'type');
+  return {
+    type: type === 'bills' || type === 'deposits' ? type : 'all',
+    search: savedText(values, 'search'),
+    payeeIds: savedList(values, 'payeeIds'),
+    accountIds: savedList(values, 'accountIds'),
+    categoryIds: savedList(values, 'categoryIds'),
+  };
+}
 
 /** Minimal payee shape needed to populate the filter dropdown. */
 export type BillsPayeeOption = Pick<Payee, 'id' | 'name'>;
@@ -93,13 +143,14 @@ function scheduledTransactionMatchesCategories(
 
 /**
  * Apply the Bills & Deposits filters (name, payee, account, category) to a
- * list of scheduled transactions. Filtering is client-side and immutable.
+ * list of scheduled transactions. Filtering is client-side and immutable. The
+ * page applies the type itself: it depends on the occurrence's amount.
  */
 export function filterScheduledTransactions(
   transactions: ScheduledTransaction[],
-  filters: BillsFilterState,
+  filters: Omit<BillsFilterState, 'type'>,
 ): ScheduledTransaction[] {
-  const name = filters.nameSearch.trim().toLowerCase();
+  const name = filters.search.trim().toLowerCase();
 
   return transactions.filter((t) => {
     if (name && !(t.name || '').toLowerCase().includes(name)) {
@@ -107,21 +158,21 @@ export function filterScheduledTransactions(
     }
 
     if (
-      filters.selectedAccountIds.length > 0 &&
-      !filters.selectedAccountIds.includes(t.accountId)
+      filters.accountIds.length > 0 &&
+      !filters.accountIds.includes(t.accountId)
     ) {
       return false;
     }
 
-    if (filters.selectedPayeeIds.length > 0) {
-      if (!t.payeeId || !filters.selectedPayeeIds.includes(t.payeeId)) {
+    if (filters.payeeIds.length > 0) {
+      if (!t.payeeId || !filters.payeeIds.includes(t.payeeId)) {
         return false;
       }
     }
 
     if (
-      filters.selectedCategoryIds.length > 0 &&
-      !scheduledTransactionMatchesCategories(t, filters.selectedCategoryIds)
+      filters.categoryIds.length > 0 &&
+      !scheduledTransactionMatchesCategories(t, filters.categoryIds)
     ) {
       return false;
     }
@@ -143,13 +194,4 @@ export function deriveAccountsFromScheduledTransactions(
   return accounts
     .filter((a) => usedIds.has(a.id))
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-export function countActiveBillsFilters(filters: BillsFilterState): number {
-  let count = 0;
-  if (filters.nameSearch.trim()) count++;
-  if (filters.selectedPayeeIds.length > 0) count++;
-  if (filters.selectedAccountIds.length > 0) count++;
-  if (filters.selectedCategoryIds.length > 0) count++;
-  return count;
 }

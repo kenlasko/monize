@@ -75,7 +75,7 @@ test.describe('Help search', () => {
 
     // The register's own search box (payee:costco, #10, ...) is an ordinary
     // text field a reader can legitimately end with a question mark.
-    const search = page.getByRole('textbox', { name: 'Search' });
+    const search = page.getByRole('combobox', { name: 'Search', exact: true });
     await search.pressSequentially('Who?');
 
     await expect(search).toHaveValue('Who?');

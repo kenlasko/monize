@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act, waitFor, cleanup } from '@/test/render';
+import { render, screen, fireEvent, act, waitFor, cleanup, within } from '@/test/render';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import toast from 'react-hot-toast';
 import { InvestmentRegisterPanel } from './InvestmentRegisterPanel';
 import { accountsApi } from '@/lib/accounts';
@@ -615,40 +616,35 @@ describe('InvestmentRegisterPanel', () => {
       });
     });
 
-    /** Open the filter row of whichever register is on screen. */
-    const openFilters = async () => {
-      await act(async () => {
-        fireEvent.click(screen.getByText('Filter'));
-      });
+    beforeEach(() => useFilterPanelStore.setState({ open: false, section: null }));
+
+    /** Open one filter of whichever register is on screen. */
+    const openFilters = async (section: string) => {
+      await act(async () => useFilterPanelStore.getState().openPanel(section));
+      return within(screen.getByRole('region', { name: 'Filters' }));
     };
 
-    it('offers the brokerage register a filter row', async () => {
+    it('offers the brokerage register its filters', async () => {
       await renderPanel(brokerage, cash);
-      await openFilters();
+      const panel = await openFilters('symbol');
 
-      expect(screen.getByText('Symbol', { selector: 'label' })).toBeInTheDocument();
-      expect(screen.getByLabelText('Action')).toBeInTheDocument();
-      expect(screen.getByLabelText('Search')).toBeInTheDocument();
+      expect(panel.getByRole('button', { name: /^Symbol/ })).toBeInTheDocument();
+      expect(panel.getByRole('button', { name: /^Action/ })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Search' })).toBeInTheDocument();
     });
 
     it('offers the symbols the rows use, sold-out positions included', async () => {
       await renderPanel(brokerage, cash);
-      await openFilters();
+      await openFilters('symbol');
 
-      await act(async () => {
-        fireEvent.click(screen.getByText('All Symbols'));
-      });
       expect(screen.getByText('VTI - Vanguard Total Market')).toBeInTheDocument();
       expect(screen.getByText('XEQT - iShares Core Equity')).toBeInTheDocument();
     });
 
     it('narrows the trades to the chosen symbols', async () => {
       await renderPanel(brokerage, cash);
-      await openFilters();
+      await openFilters('symbol');
 
-      await act(async () => {
-        fireEvent.click(screen.getByText('All Symbols'));
-      });
       await act(async () => {
         fireEvent.click(screen.getByText('VTI - Vanguard Total Market'));
       });
@@ -665,10 +661,9 @@ describe('InvestmentRegisterPanel', () => {
 
     it('sends a typed search with the trades request', async () => {
       await renderPanel(brokerage, cash);
-      await openFilters();
 
       await act(async () => {
-        fireEvent.change(screen.getByLabelText('Search'), {
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), {
           target: { value: 'has:fees' },
         });
       });
@@ -683,13 +678,13 @@ describe('InvestmentRegisterPanel', () => {
     it('offers the cash register its own kind of filter', async () => {
       await renderPanel(brokerage, cash);
       await switchToCash();
-      await openFilters();
+      const panel = await openFilters('payee');
 
       // Payees and categories, which is what a cash row is filed under -- the
       // brokerage side's symbol and action mean nothing here.
-      expect(screen.getByText('Payees')).toBeInTheDocument();
-      expect(screen.getByText('Categories')).toBeInTheDocument();
-      expect(screen.queryByText('All Symbols')).not.toBeInTheDocument();
+      expect(panel.getByRole('button', { name: /^Payee/ })).toBeInTheDocument();
+      expect(panel.getByRole('button', { name: /^Category/ })).toBeInTheDocument();
+      expect(panel.queryByRole('button', { name: /^Symbol/ })).not.toBeInTheDocument();
     });
 
     it("asks for the filter options of this account's cash ledger", async () => {
@@ -720,11 +715,9 @@ describe('InvestmentRegisterPanel', () => {
           resolveSecond = res;
         }),
       );
-      await openFilters();
+      const panel = await openFilters('action');
       await act(async () => {
-        fireEvent.change(screen.getByLabelText('Action'), {
-          target: { value: 'BUY' },
-        });
+        fireEvent.click(panel.getByRole('button', { name: 'Buy' }));
       });
 
       // Mid-flight: the previous page's rows are still drawn.
@@ -738,17 +731,45 @@ describe('InvestmentRegisterPanel', () => {
       });
     });
 
+    it('names no count on the phone button until the new filter has one', async () => {
+      const matchMedia = window.matchMedia;
+      window.matchMedia = ((query: string) => ({
+        matches: query.includes('max-width'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as never;
+      try {
+        await renderPanel(brokerage, cash);
+        await act(async () => useFilterPanelStore.getState().openPanel('action'));
+        const sheet = within(screen.getByRole('dialog', { name: 'Filters' }));
+        expect(sheet.getByRole('button', { name: 'Show 1 transaction' })).toBeInTheDocument();
+
+        let fail!: (reason: unknown) => void;
+        (investmentsApi.getTransactions as ReturnType<typeof vi.fn>).mockReturnValue(
+          new Promise((_, reject) => {
+            fail = reject;
+          }),
+        );
+        await act(async () => {
+          fireEvent.click(sheet.getByRole('button', { name: 'Buy' }));
+        });
+        // The count on screen is the previous filter's, and a failed request
+        // leaves the new one unknown.
+        expect(sheet.queryByRole('button', { name: /^Show \d/ })).toBeNull();
+        await act(async () => fail(new Error('offline')));
+        expect(sheet.queryByRole('button', { name: /^Show \d/ })).toBeNull();
+      } finally {
+        window.matchMedia = matchMedia;
+      }
+    });
+
     it('narrows the cash rows to the chosen payee', async () => {
       await renderPanel(brokerage, cash);
       await switchToCash();
-      await openFilters();
-
-      // The picker is a dropdown: open it, then choose.
+      const panel = await openFilters('payee');
       await act(async () => {
-        fireEvent.click(screen.getByText('All payees'));
-      });
-      await act(async () => {
-        fireEvent.click(screen.getByText('Payroll'));
+        fireEvent.click(panel.getByText('Payroll'));
       });
 
       await waitFor(() => {
@@ -761,10 +782,8 @@ describe('InvestmentRegisterPanel', () => {
     it('sends a typed search with the cash rows request', async () => {
       await renderPanel(brokerage, cash);
       await switchToCash();
-      await openFilters();
-
       await act(async () => {
-        fireEvent.change(screen.getByLabelText('Search'), {
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), {
           target: { value: 'payee:costco' },
         });
       });
@@ -979,7 +998,6 @@ describe('InvestmentRegisterPanel', () => {
       });
       await renderPanel(brokerage, cash);
       await switchToCash();
-
       await act(async () => {
         fireEvent.click(screen.getByText('Cash deposit'));
       });

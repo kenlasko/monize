@@ -5,6 +5,7 @@ import { act, render, screen } from '@/test/render';
 import { SwipeShell } from './SwipeShell';
 import { PUBLIC_PATHS } from '@/lib/public-paths';
 import { sharedExpensesApi } from '@/lib/shared-expenses';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
 
 vi.mock('@/lib/shared-expenses', () => ({ sharedExpensesApi: { review: vi.fn() } }));
@@ -127,6 +128,18 @@ describe('SwipeShell', () => {
     mockPathname = '/forgot-password';
     render(<SwipeShell><p>Forgot password</p></SwipeShell>);
     expect(screen.queryByTestId('app-header')).not.toBeInTheDocument();
+  });
+
+  it('makes room beside the page for the docked filter panel', () => {
+    mockPathname = '/transactions';
+    const { container, unmount } = render(<SwipeShell><p>Content</p></SwipeShell>);
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper).not.toHaveClass('lg:pr-94');
+    act(() => useFilterPanelStore.getState().openPanel());
+    expect(wrapper).toHaveClass('lg:pr-94');
+    act(() => useFilterPanelStore.getState().close());
+    expect(wrapper).not.toHaveClass('lg:pr-94');
+    unmount();
   });
 
   it('makes room beside the page for the docked help panel on a wide screen, as wide as the variable says', () => {

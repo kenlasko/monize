@@ -2592,6 +2592,25 @@ CREATE INDEX idx_investment_reports_user_id ON investment_reports(user_id);
 CREATE INDEX idx_investment_reports_user_favourite ON investment_reports(user_id, is_favourite);
 CREATE INDEX idx_investment_reports_user_sort ON investment_reports(user_id, sort_order);
 
+-- Saved filters: a name for the filters a person has on, on one page.
+-- filters: the page's own URL parameters, { <parameter>: string | string[] }. The
+-- ids inside have no foreign key on purpose: a saved filter never stops the
+-- record it names from being deleted.
+CREATE TABLE saved_filters (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    surface VARCHAR(20) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    filters JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT saved_filters_surface_check CHECK (surface IN ('transactions', 'bills', 'investmentCash', 'investmentTrades'))
+);
+
+-- One name per person and page, ignoring case; also serves the list.
+CREATE UNIQUE INDEX uq_saved_filters_user_surface_name
+    ON saved_filters (user_id, surface, lower(name));
+
 -- Row-Level Security identity helpers (see docs/specs/row-level-security.md).
 --
 -- app.current_user_id -- effective user (the owner when a delegate is acting).
@@ -2666,6 +2685,7 @@ CREATE TRIGGER update_trusted_devices_updated_at BEFORE UPDATE ON trusted_device
 CREATE TRIGGER update_refresh_tokens_updated_at BEFORE UPDATE ON refresh_tokens FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_custom_reports_updated_at BEFORE UPDATE ON custom_reports FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_investment_reports_updated_at BEFORE UPDATE ON investment_reports FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_saved_filters_updated_at BEFORE UPDATE ON saved_filters FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- NOTE: Account balances (current_balance) are managed by application code
 -- (accounts.service.ts, transactions.service.ts, import.service.ts) via updateBalance() calls.
@@ -6455,6 +6475,16 @@ CREATE POLICY security_documents_isolation ON security_documents
 -- security_splits carries its own user_id
 DROP POLICY IF EXISTS security_splits_isolation ON security_splits;
 CREATE POLICY security_splits_isolation ON security_splits
+  USING (
+    user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
+  )
+  WITH CHECK (
+    user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
+  );
+
+-- saved_filters carries its own user_id
+DROP POLICY IF EXISTS saved_filters_isolation ON saved_filters;
+CREATE POLICY saved_filters_isolation ON saved_filters
   USING (
     user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
   )

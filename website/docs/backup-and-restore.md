@@ -394,7 +394,7 @@ A backup includes all of your own data:
 
 | Category | Data Included |
 |----------|---------------|
-| **Preferences** | User preferences, currency preferences, notification preferences, reminders and notifications |
+| **Preferences** | User preferences, currency preferences, notification preferences, saved filters, reminders and notifications |
 | **Accounts** | All account types and their settings, financial institutions, reconciliation statements, and account documents **including the files themselves** |
 | **Transactions** | Transactions, splits, tags, and attachments **including the files themselves**, and the record of deleted transactions |
 | **Scheduled Transactions** | Recurring bills/deposits, splits, overrides, postings and payroll deduction rules |

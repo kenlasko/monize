@@ -6,7 +6,7 @@ Transactions are the core of your financial data in Monize. This page covers cre
 
 ## Overview
 
-The Transactions page (the register) shows your transactions across all accounts, or the accounts you filter to. From top to bottom it has a chart summarizing what is in view, a row of your favourite accounts, the filter panel, and the list itself, which you can also read as a month calendar.
+The Transactions page (the register) shows your transactions across all accounts, or the accounts you filter to. From top to bottom it has the search box with the filters you applied, a chart summarizing what is in view, and the list itself, which you can also read as a month calendar.
 
 ![The Transactions page](images/transactions-page.png)
 
@@ -313,40 +313,56 @@ The **Table** and **Calendar** buttons at the left of the bar above the list swi
 
 ## Searching and Filtering
 
-The filter panel provides powerful options for finding specific transactions. **Hide** folds it away.
+The search box and the **Filters** button sit above the chart. **Filters** opens a panel beside the list (from the bottom of the screen on a phone), where every filter is one line that shows what it is set to. Click a line to change it; the list and the chart update as you choose. Click **Filters** again, or the **x** in the panel, to close it.
 
-![The filter panel](images/transaction-filters.png)
+![The filter panel open beside the transactions, with two filters applied](images/transaction-filters.png)
+
+Each filter you apply becomes a chip beside the **Filters** button, and the button shows how many there are. The chips stay when the panel is closed:
+
+- Click a chip to change that filter
+- Click the **x** on a chip to remove that filter and keep the rest
+- **Clear all** removes every filter and the search; **Undo** puts them back
+- Your browser's **Back** button undoes the last filter you applied
+
+### Type a Filter
+
+Start typing in the search box and Monize offers the filters that match: a payee, category, account, tag, status, date period, currency, or an amount. Pick one with the mouse or the arrow keys and **Enter**, and it becomes a chip. The first line, **Rows containing**, keeps what you typed as a text search instead, which is also what happens if you just keep typing.
+
+![Typing in the search box, with the matching filters listed below it](images/transactions-type-a-filter.png)
 
 ### Available Filters
 
 | Filter | Description |
 |--------|-------------|
-| **Show Accounts** | Offer **All**, **Active**, or **Closed** accounts in the account filter |
-| **Accounts** | Filter by one or more accounts. Your [favourite accounts](accounts.md#favourite-accounts) are listed first under **Favourites**, in the order you arranged them, then the rest alphabetically under **Other accounts** |
-| **Payees** | Filter by one or more payees, or by [every payee but a few](#every-payee-but-a-few) |
-| **Categories** | Filter by one or more categories |
-| **Tags** | Filter by one or more [tags](tags.md). A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |
-| **Status** | Filter by one or more reconciliation statuses (Unreconciled, Cleared, Reconciled, Void) |
-| **Tag key** and **Condition** | Filter by a [key:value tag](tags.md#filtering-transactions-by-tag-key): has a value, has no value, value contains, or value does not contain |
-| **Time Period** | Quick presets that set the date range for you: All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year, or Custom |
-| **Start Date** and **End Date** | Set the date range yourself |
-| **Amount From** and **Amount To** | Set a minimum and/or maximum amount |
-| **Currency** | Transactions entered in a particular foreign currency |
+| **Accounts** | Tick one or more accounts, or [choose them by what they have in common](#accounts-by-institution-type-or-tax-treatment). Your [favourite accounts](accounts.md#favourite-accounts) are listed first under **Favourites**, in the order you arranged them, then the rest alphabetically under **Other accounts** |
+| **Date** | Quick periods that set the date range for you (All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year), or a **Start Date** and **End Date** of your own. A period you picked by name moves with the calendar: **Month to Date** saved in June shows July in July |
+| **Amount** | **At least** and **At most**, typed without a minus sign, and **Either**, **Money out**, or **Money in**. 40 to 50 with **Either** finds a payment of 42.50 and a refund of 42.50 |
+| **Category** | One or more categories |
+| **Payee** | One or more payees, or [every payee but a few](#every-payee-but-a-few) |
+| **Tags** | One or more [tags](tags.md). A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |
+| **Tag key** | A [key:value tag](tags.md#filtering-transactions-by-tag-key) and a **Condition**: has a value, has no value, value contains, or value does not contain |
+| **Status** | One or more reconciliation statuses (Unreconciled, Cleared, Reconciled, Void) |
 | **Attachments** | **Yes** or **No** to find transactions with or without attachments |
-| **Search** | Free text, or the [search syntax](#search-syntax) |
+| **Currency** | Transactions entered in a particular foreign currency |
+
+When nothing matches, the list says which filter to remove to see transactions again, and how many each would bring back.
+
+#### Accounts by Institution, Type or Tax Treatment
+
+The top of **Accounts** narrows the list of accounts: **All**, **Active** or **Closed**, and by **Institution**, **Account type** and **Tax treatment**. Once you narrow it, choose what is included:
+
+- **Every match** -- All the accounts that match, such as every credit card at one bank. An account you open later joins by itself if it matches
+- **Ones I tick** -- Only the accounts you tick. The choices above just shorten the list
 
 #### Every payee but a few
 
-To see every payee except a few, open **Payees**, click **Select All** with the search box empty, then untick the payees you want to hide. In this mode the list also offers inactive payees, so you can hide them too; otherwise their transactions show. The box then reads **All payees except** and the number you unticked, and each hidden payee gets a **Not:** chip above the list. Click the **x** on a chip to show that payee again, or **Clear** in the list to start over. Transactions with no payee still show; untick every payee and the box reads **Only transactions with no payee**. Bulk edits made with **Select all matching** leave the hidden payees out too.
+To see every payee except a few, open **Payee** in the filter panel, click **Select All** with the search box empty, then untick the payees you want to hide. In this mode the list also offers inactive payees, so you can hide them too; otherwise their transactions show. The filter then reads **Not:** and the payee's name, or **All payees except** and the number you unticked. Tick a payee to show it again, or remove the chip to start over. Transactions with no payee still show; untick every payee and the filter reads **Only transactions with no payee**. Bulk edits made with **Select all matching** leave the hidden payees out too.
 
 With a search typed, **Select All** and **Clear** affect only the payees that match it. The filter can name up to 315 payees, ticked or hidden: for more ticked, clear the search, use **Select All** and untick the ones you don't want.
 
 Choosing **Transfers** in the category filter, or searching `is:transfer`, lists every transfer, including a split's transfer line: the split shows only that line and its amount, as a split filtered by category shows only its matching lines. A bulk edit through either view reaches such a split, but changing the category there leaves the split's category lines as they are; filter by their category to change them.
 
-While a category, transfer or tag filter, or a search, shows only some lines of a split, **Amount From** and **Amount To** compare the amounts of the lines shown, and the totals, the export and a bulk change read those lines: a split of −60 and −40 searched for a word in the −60 line's memo is listed under a range of −70 to −50, and not under one of −105 to −95.
-
-> [!NOTE]
-> Each active filter appears as a removable chip -- click the **x** on a chip to clear just that filter. On a wider screen the chips sit on the panel's top line, beside the **Filters** title, and stay there while the panel is open; on a phone they appear below the header while the panel is collapsed. If any of your accounts are marked as favourites, a **Favourites** row of quick-select buttons appears above the panel so you can limit the list to a favourite account in one tap.
+While a category, transfer or tag filter, or a search, shows only some lines of a split, the **Amount** filter compares the amounts of the lines shown, and the totals, the export and a bulk change read those lines: a split of −60 and −40 searched for a word in the −60 line's memo is listed under a range of 50 to 70, and not under one of 95 to 105.
 
 ### Search Syntax
 
@@ -404,9 +420,28 @@ On a phone or tablet, once you scroll the page title away, the header bar reads 
 
 ![The header bar on a phone showing the account, with its account menu open](images/transactions-phone-header.png)
 
+### Saved Filters
+
+The bookmark button beside **Filters** keeps sets of filters you use often under a name:
+
+![The saved filters menu, with two saved filters and the box to save the ones that are on](images/transactions-saved-filters.png)
+
+- To save, set the filters you want, open the menu, type a name and choose **Save**. The search is saved with them
+- Click a saved filter to put it on. It replaces the filters that are on, and a check marks it while nothing has been changed
+- To change one, put it on, change the filters, then open the menu and choose **Replace**. Its name is already filled in; type a new one to save a second filter instead
+- The pencil beside a filter renames or deletes it
+
+A period such as **Last Month** is saved by its name, so it always means the month before the current one. Dates you typed yourself stay as they are.
+
+A saved **Show Accounts** choice (Active or Closed) applies while the saved filter is on. The choice you normally use is not changed.
+
+A saved filter never stops you from deleting an account, institution, payee, category or tag it names. The filter keeps looking for it and finds nothing; remove its chip, then **Replace** the saved filter. Merging a payee into another moves the saved filters that name it to the payee you kept.
+
+Saved filters are kept with your account and not in the browser, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). [Bills & Deposits](bills-and-deposits.md#filtering) and each of the two registers on [Investments](investments.md#transactions) have their own. The menu is not shown while you act for another person.
+
 ### Filter Persistence
 
-Your filter selections are saved in your browser's local storage, so they persist between sessions. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override your saved filters temporarily. When you came from a report, a **Back to report** button beside **Quick Add** returns you to it with its settings as you left them; see [Reports](reports.md).
+The filters you leave on are remembered in this browser, so they persist between sessions. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override the remembered ones temporarily. When you came from a report, a **Back to report** button beside **Quick Add** returns you to it with its settings as you left them; see [Reports](reports.md).
 
 ---
 
@@ -416,11 +451,11 @@ Above the list, a chart summarizes the transactions currently in view. Which cha
 
 ### Account Balances
 
-With more than one account in view and no payee, category, tag, or search filter, a bar chart shows the current balance of each account, with the average and total. The **Auto**, **Linear**, and **Log** buttons set the scale, and clicking a bar filters the list to that account. The chart can be downloaded as a PNG. Accounts with a zero balance are left out to keep the chart readable, except the ones you pick in the **Accounts** filter: those are always drawn, so a credit card paid in full shows at $0 rather than disappearing (on the **Log** scale, where zero has no bar, the $0 is written on the axis).
+With more than one account in view and no filter but the accounts and the dates, a bar chart shows the current balance of each account, with the average and total. The **Auto**, **Linear**, and **Log** buttons set the scale, and clicking a bar filters the list to that account. The chart can be downloaded as a PNG. Accounts with a zero balance are left out to keep the chart readable, except the ones you pick in the **Accounts** filter, by ticking them or by institution, type or tax treatment: those are always drawn, so a credit card paid in full shows at $0 rather than disappearing (on the **Log** scale, where zero has no bar, the $0 is written on the axis).
 
 ### Monthly Totals
 
-When you filter by payee, category, tag, or search, a bar chart of the income and expense totals of the matching transactions. It rolls up to an **adaptive Month / Quarter / Year granularity** (auto-selected by the span in view, with a manual toggle) and **gap-fills empty periods**, so bars are spaced by real elapsed time rather than one equal-width bar per active period. Click a bar to narrow the list to that period. Averages are computed over elapsed periods.
+When you filter by anything else, such as a payee, category, tag, amount, status, or search, a bar chart of the income and expense totals of the matching transactions. It rolls up to an **adaptive Month / Quarter / Year granularity** (auto-selected by the span in view, with a manual toggle) and **gap-fills empty periods**, so bars are spaced by real elapsed time rather than one equal-width bar per active period. Click a bar to narrow the list to that period. Averages are computed over elapsed periods.
 
 ![The register filtered to one payee, with the payee panel and monthly totals](images/transactions-payee-view.png)
 
@@ -533,8 +568,8 @@ Bulk Update allows you to modify multiple transactions at once, such as changing
 
 ### Entering Bulk Update Mode
 
-1. Open the **Filters** panel on the Transactions page
-2. Click the **Bulk Update** button (beside the **Show Accounts** controls on desktop, or at the bottom of the filter panel on a phone)
+1. Filter the Transactions page to the rows you want to change, if you need to
+2. Click the **Bulk Update** button in the bar above the list
 3. Checkboxes will appear next to each transaction in the list
 
 ### Selecting Transactions
@@ -571,7 +606,7 @@ Changing the category or the tags affects only the lines that contributed to the
 
 ### Exiting Bulk Update Mode
 
-- Click **Cancel Bulk** in the filter panel to exit without making changes
+- Click **Cancel Bulk** in the bar above the list to exit without making changes
 - Completing a bulk update automatically exits bulk mode
 - Clicking **Clear selection** in the selection banner also exits bulk mode
 
@@ -583,7 +618,7 @@ You can delete multiple transactions at once using the same selection mechanism 
 
 ### How to Bulk Delete
 
-1. Enter bulk mode using the **Bulk Update** button in the filter panel
+1. Enter bulk mode using the **Bulk Update** button in the bar above the list
 2. Select transactions using checkboxes (individual, page-level, or all matching)
 3. Click **Delete** in the selection banner
 4. Confirm the deletion in the dialog

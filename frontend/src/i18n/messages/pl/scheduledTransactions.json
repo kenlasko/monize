@@ -86,18 +86,6 @@
     "foreignAmountTitle": "Kwota, którą nalicza odbiorca, w jego własnej walucie",
     "estimatedLabel": "Szacowane"
   },
-  "filters": {
-    "label": "Filtry",
-    "clear": "Wyczyść",
-    "nameLabel": "Nazwa",
-    "namePlaceholder": "Szukaj po nazwie...",
-    "payeesLabel": "Odbiorcy",
-    "payeesPlaceholder": "Wszyscy odbiorcy",
-    "accountsLabel": "Konta",
-    "accountsPlaceholder": "Wszystkie konta",
-    "categoriesLabel": "Kategorie",
-    "categoriesPlaceholder": "Wszystkie kategorie"
-  },
   "postDialog": {
     "title": "Zaksięguj transakcję",
     "descriptionInvestment": "Zaksięguj {action} {security} na koncie {account}. Dostosuj ilość / cenę / sumę poniżej, jeśli to wystąpienie się różni.",
@@ -475,9 +463,5 @@
     "noBasis": "Wybierz odbiorcę i kategorię, aby oszacować kwotę na podstawie ich historii płatności.",
     "pending": "Kwota jest obliczana na podstawie historii płatności odbiorcy i kategorii."
   },
-  "chargesFromSchedule": "Każde wystąpienie księguje opłaty, podatki i kategorię przychodu z harmonogramu. Edytuj harmonogram, aby je zmienić.",
-  "filterChips": {
-    "unknownPayee": "Nieznany odbiorca",
-    "unknownAccount": "Nieznane konto"
-  }
+  "chargesFromSchedule": "Każde wystąpienie księguje opłaty, podatki i kategorię przychodu z harmonogramu. Edytuj harmonogram, aby je zmienić."
 }

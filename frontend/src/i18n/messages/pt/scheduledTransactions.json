@@ -86,18 +86,6 @@
     "foreignAmountTitle": "O montante cobrado pelo beneficiário, na moeda dele",
     "estimatedLabel": "Estimado"
   },
-  "filters": {
-    "label": "Filtros",
-    "clear": "Limpar",
-    "nameLabel": "Nome",
-    "namePlaceholder": "Pesquisar por nome...",
-    "payeesLabel": "Beneficiários",
-    "payeesPlaceholder": "Todos os beneficiários",
-    "accountsLabel": "Contas",
-    "accountsPlaceholder": "Todas as contas",
-    "categoriesLabel": "Categorias",
-    "categoriesPlaceholder": "Todas as categorias"
-  },
   "postDialog": {
     "title": "Lançar Transação",
     "descriptionInvestment": "Lançar {action} {security} em {account}. Ajuste a quantidade / preço / total abaixo se esta ocorrência for diferente.",
@@ -475,9 +463,5 @@
     "noBasis": "Escolha um beneficiário e uma categoria para estimar o montante a partir do respetivo histórico de pagamentos.",
     "pending": "O montante é calculado a partir do histórico de pagamentos do beneficiário e da categoria."
   },
-  "chargesFromSchedule": "Cada ocorrência regista as comissões, os impostos e a categoria de receita do agendamento. Edite o agendamento para os alterar.",
-  "filterChips": {
-    "unknownPayee": "Beneficiário desconhecido",
-    "unknownAccount": "Conta desconhecida"
-  }
+  "chargesFromSchedule": "Cada ocorrência regista as comissões, os impostos e a categoria de receita do agendamento. Edite o agendamento para os alterar."
 }

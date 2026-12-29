@@ -1,0 +1,131 @@
+import { test, expect } from '../fixtures';
+import {
+  createAccount,
+  createCategory,
+  createPayee,
+  createTransaction,
+} from '../helpers/factories';
+import { uniqueId } from '../helpers/api';
+import type { ApiClient } from '../helpers/api';
+
+// The Transactions filters: typing one into the search box, the chips, the side
+// panel, and what Back, a reload and Undo do with them. The URL behaviour runs
+// here because no unit suite has a real browser history.
+async function seed(api: ApiClient) {
+  const tag = uniqueId();
+  const account = await createAccount(api, { name: `Everyday ${tag}` });
+  const groceries = await createCategory(api, { name: `Groceries ${tag}` });
+  // A second one: every expense category there is reads as "All expense categories".
+  const rent = await createCategory(api, { name: `Rent ${tag}` });
+  const payee = await createPayee(api, { name: `Corner Shop ${tag}` });
+  await createTransaction(api, {
+    accountId: account.id,
+    amount: -42.5,
+    payeeId: payee.id,
+    payeeName: payee.name,
+    categoryId: groceries.id,
+  });
+  await createTransaction(api, {
+    accountId: account.id,
+    amount: 42.5,
+    payeeName: `Refund ${tag}`,
+    categoryId: groceries.id,
+  });
+  await createTransaction(api, {
+    accountId: account.id,
+    amount: -900,
+    payeeName: `Landlord ${tag}`,
+    categoryId: rent.id,
+  });
+  return { tag, account, groceries, payee };
+}
+
+test.describe('Transaction filters', () => {
+  test('a filter can be typed, and Back and Forward undo and redo it', async ({
+    authedPage: page,
+    api,
+  }) => {
+    const { tag, groceries } = await seed(api);
+    await page.goto('/transactions');
+    const register = page.locator('table tbody');
+    const landlord = register.locator('tr', { hasText: `Landlord ${tag}` });
+    await expect(landlord).toBeVisible();
+
+    const search = page.getByRole('combobox', { name: 'Search', exact: true });
+    await search.pressSequentially(`Groceries ${tag}`);
+    await page.getByRole('option', { name: new RegExp(`Groceries ${tag}.*Category`) }).click();
+
+    // The typed text became a chip, so the box is empty again.
+    const chip = page.getByRole('button', { name: `Category: ${groceries.name}` });
+    await expect(chip).toBeVisible();
+    await expect(search).toHaveValue('');
+    await expect(landlord).toHaveCount(0);
+    await expect(register.locator('tr', { hasText: `Corner Shop ${tag}` })).toBeVisible();
+
+    await page.goBack();
+    await expect(chip).toHaveCount(0);
+    await expect(landlord).toBeVisible();
+
+    await page.goForward();
+    await expect(chip).toBeVisible();
+    await expect(landlord).toHaveCount(0);
+
+    await page.reload();
+    await expect(chip).toBeVisible();
+    await expect(landlord).toHaveCount(0);
+  });
+
+  test('the panel narrows by an unsigned amount and by direction', async ({
+    authedPage: page,
+    api,
+  }) => {
+    const { tag } = await seed(api);
+    await page.goto('/transactions');
+    const register = page.locator('table tbody');
+    const shop = register.locator('tr', { hasText: `Corner Shop ${tag}` });
+    const refund = register.locator('tr', { hasText: `Refund ${tag}` });
+    const landlord = register.locator('tr', { hasText: `Landlord ${tag}` });
+    await expect(landlord).toBeVisible();
+
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    const panel = page.getByRole('region', { name: 'Filters' });
+    await panel.getByRole('button', { name: /^Amount/ }).click();
+    await panel.getByLabel('At least').fill('40');
+    await panel.getByLabel('At most').fill('50');
+    await panel.getByLabel('At most').press('Tab');
+
+    // Both sides of 42.50 are listed: the sign is not part of the amount.
+    await expect(landlord).toHaveCount(0);
+    await expect(shop).toBeVisible();
+    await expect(refund).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Money out' }).click();
+    await expect(refund).toHaveCount(0);
+    await expect(shop).toBeVisible();
+  });
+
+  test('Clear all can be taken back, and a dead end says which filter to drop', async ({
+    authedPage: page,
+    api,
+  }) => {
+    const { tag, account, payee } = await seed(api);
+    await page.goto(`/transactions?accountIds=${account.id}&payeeIds=${payee.id}`);
+    const register = page.locator('table tbody');
+    const shop = register.locator('tr', { hasText: `Corner Shop ${tag}` });
+    const landlord = register.locator('tr', { hasText: `Landlord ${tag}` });
+    await expect(shop).toBeVisible();
+    await expect(landlord).toHaveCount(0);
+
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Clear all' }).click();
+    await expect(landlord).toBeVisible();
+    await main.getByRole('button', { name: 'Undo' }).click();
+    await expect(landlord).toHaveCount(0);
+    await expect(shop).toBeVisible();
+
+    await page.getByRole('combobox', { name: 'Search', exact: true }).fill('nothing says this');
+    await expect(page.getByText('No transactions match these filters')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear the search' }).click();
+    await expect(shop).toBeVisible();
+  });
+});

@@ -252,6 +252,19 @@
       "allDetails": "Tüm ayrıntılar",
       "transactionForm": "İşlem Formu",
       "transactionFormHelp": "İşlemleri kaydın içinde değil, yanındaki bir formda girin"
+    },
+    "noMatch": {
+      "title": "Bu filtrelerle eşleşen işlem yok",
+      "body": "İşlemleri yeniden görmek için:",
+      "remove": "{label} filtresini kaldır",
+      "removeSearch": "Aramayı temizle",
+      "clearAll": "Tüm filtreleri temizle",
+      "count": "{count, plural, one {# işlem} other {# işlem}}"
+    },
+    "loadError": {
+      "title": "Bu işlemler yüklenemedi",
+      "body": "Filtreler değişti ama sunucu eşleşen satırları döndürmedi.",
+      "retry": "Tekrar dene"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "Tutar onaylanamadı"
   },
   "filter": {
-    "favourites": "Favoriler:",
     "panel": {
       "title": "Filtreler",
       "clear": "Temizle",
@@ -292,28 +304,17 @@
       "show": "Filtreleri göster"
     },
     "accounts": {
-      "label": "Hesapları göster",
       "allCount": "Tümü ({count})",
       "activeCount": "Aktif ({count})",
       "closedCount": "Kapalı ({count})"
     },
     "fields": {
-      "accounts": "Hesaplar",
-      "payees": "Alacaklılar",
-      "categories": "Kategoriler",
-      "tags": "Etiketler",
-      "timePeriod": "Zaman Dönemi",
       "startDate": "Başlangıç Tarihi",
       "endDate": "Bitiş Tarihi",
-      "amountFrom": "Tutardan",
-      "amountTo": "Tutara",
-      "status": "Durum",
       "search": "Ara",
       "tagKey": "Etiket anahtarı",
       "tagKeyOp": "Koşul",
-      "tagKeyValue": "Değer",
-      "currency": "Para birimi",
-      "hasAttachments": "Ekler"
+      "tagKeyValue": "Değer"
     },
     "hasAttachmentsOptions": {
       "any": "Herhangi biri",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "{count} hariç tüm alacaklılar",
     "onlyNoPayee": "Yalnızca alacaklısı olmayan işlemler",
     "placeholders": {
-      "accounts": "Tüm hesaplar",
-      "payees": "Tüm alacaklılar",
-      "categories": "Tüm kategoriler",
-      "tags": "Tüm etiketler",
-      "statuses": "Tüm durumlar",
-      "amountMin": "Min",
-      "amountMax": "Maks",
       "search": "Arayın ya da #10 veya payee:costco deneyin",
       "tagKeyValue": "örn. usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "Değer içermez"
     },
     "chips": {
-      "removeAccount": "{name} filtresini kaldır",
-      "removePayee": "{name} filtresini kaldır",
       "notPayee": "Değil: {name}",
-      "restorePayee": "{name} öğesini yeniden göster",
-      "removeCategory": "{name} filtresini kaldır",
-      "removeTag": "{name} filtresini kaldır",
-      "removeDate": "Tarih filtresini kaldır",
-      "removeAmount": "Tutar filtresini kaldır",
-      "removeSearch": "Arama filtresini kaldır",
-      "dateFrom": "{date} tarihinden",
-      "dateUntil": "{date} tarihine kadar",
-      "amountFrom": "{amount} tutarından",
-      "amountUpTo": "{amount} tutarına kadar",
-      "removeCurrency": "{name} para birimi filtresini kaldır",
       "hasAttachments": "Ekleri var",
-      "noAttachments": "Ek yok",
-      "removeAttachments": "Ek filtresini kaldır"
+      "noAttachments": "Ek yok"
     },
     "bulkUpdate": "Toplu Güncelle",
     "cancelBulk": "Toplu İptal",
@@ -386,6 +366,87 @@
       "all": "Bütçenin serbest bütçesinin saydıkları",
       "row": "Bütçenin serbest bütçesinin saydıkları: {name}",
       "oneRow": "Bütçenin serbest bütçesinin saydıklarından bir kategori"
+    },
+    "find": {
+      "accounts": "Hesap bul",
+      "category": "Kategori bul",
+      "payee": "Alacaklı bul",
+      "tags": "Etiket bul",
+      "currency": "Para birimi bul"
+    },
+    "searchPlaceholder": "Ara veya filtre yaz",
+    "showResults": "{count, plural, one {# işlemi göster} other {# işlemi göster}}",
+    "accountRules": {
+      "status": "Hesapları göster",
+      "taxable": "Vergiye tabi",
+      "mode": "Hangi hesaplar",
+      "ticked": "İşaretlediklerim",
+      "everyMatch": "Eşleşen hepsi",
+      "everyMatchHint": "Daha sonra açtığınız bir hesap eşleşirse kendiliğinden eklenir.",
+      "tickedHint": "Yukarıdaki seçimler yalnızca listeyi kısaltır. Neyin dahil olduğuna işaretledikleriniz karar verir.",
+      "nothingTicked": "Hiçbir şey işaretli değil, bu yüzden eşleşen her hesap dahil.",
+      "included": "{count, plural, =0 {Eşleşen hesap yok} one {# hesap dahil} other {# hesap dahil}}",
+      "outside": "{count, plural, one {İşaretli # hesap bu listede değil.} other {İşaretli # hesap bu listede değil.}}",
+      "untickOutside": "İşareti kaldır",
+      "institution": "Kurum",
+      "anyInstitution": "Herhangi biri",
+      "type": "Hesap türü",
+      "anyType": "Herhangi biri",
+      "tax": "Vergi işlemi",
+      "taxAny": "Herhangi biri",
+      "taxAdvantaged": "Vergi avantajlı",
+      "active": "Aktif",
+      "closed": "Kapalı"
+    },
+    "amount": {
+      "any": "Her ikisi",
+      "atLeast": "En az",
+      "atMost": "En fazla",
+      "hint": "Tutarları eksi işareti olmadan yazın.",
+      "signedHint": "Bu aralık bir bağlantıdan geldi ve tutarları işaretleriyle karşılaştırır. Büyüklüğe göre karşılaştırmak için değiştirin.",
+      "direction": "Yön",
+      "out": "Giden para",
+      "in": "Gelen para",
+      "noLimit": "Sınır yok"
+    },
+    "values": {
+      "amountAtLeast": "{amount} veya daha fazla",
+      "amountAtMost": "{amount} veya daha az",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} \"{value}\"",
+      "report": "{report}: {part}",
+      "dateRange": "{from} ile {to} arası",
+      "dateFrom": "{date} tarihinden",
+      "dateUntil": "{date} tarihine kadar",
+      "amountBetween": "{from} ile {to} arası"
+    },
+    "calendarDates": "Takvim her seferinde bir ay gösterir, bu yüzden tarih filtresi burada kullanılmaz.",
+    "names": {
+      "report": "Rapor",
+      "accounts": "Hesaplar",
+      "date": "Tarih",
+      "amount": "Tutar",
+      "category": "Kategori",
+      "payee": "Alacaklı",
+      "tags": "Etiketler",
+      "tagKey": "Etiket anahtarı",
+      "status": "Durum",
+      "attachments": "Ekler",
+      "currency": "Para birimi",
+      "search": "Ara"
+    },
+    "showResultsUnknown": "İşlemleri göster",
+    "suggestions": {
+      "payee": "Alacaklı",
+      "category": "Kategori",
+      "account": "Hesap",
+      "tag": "Etiket",
+      "status": "Durum",
+      "date": "Tarih",
+      "amount": "Tutar",
+      "attachments": "Ekler",
+      "currency": "Para birimi"
     }
   },
   "bulk": {

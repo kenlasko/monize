@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 
 /**
  * The app header's surface: opaque where the browser cannot blur, otherwise
@@ -33,6 +34,8 @@ interface FloatingPageBarProps {
  */
 export function FloatingPageBar({ visible, testId, children }: FloatingPageBarProps) {
   const [hasContent, setHasContent] = useState(visible);
+  // It ends where the filter panel (`FilterPanel`, `w-94`) begins.
+  const filtersDocked = useFilterPanelStore((state) => state.open);
   if (visible && !hasContent) setHasContent(true);
 
   return (
@@ -45,7 +48,7 @@ export function FloatingPageBar({ visible, testId, children }: FloatingPageBarPr
       onTransitionEnd={(event) => {
         if (!visible && event.target === event.currentTarget) setHasContent(false);
       }}
-      className={`pointer-events-none fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] z-30 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
+      className={`pointer-events-none fixed inset-x-0 ${filtersDocked ? 'lg:right-94' : ''} top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] z-30 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
         visible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'
       }`}
     >

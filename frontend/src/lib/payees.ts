@@ -297,6 +297,8 @@ export const payeesApi = {
   mergePayees: async (data: MergePayeeData): Promise<MergePayeeResult> => {
     const response = await apiClient.post<MergePayeeResult>('/payees/merge', data);
     invalidateCache('payees:');
+    // The server moved the merged ids in saved filters too.
+    invalidateCache('saved-filters:');
     return response.data;
   },
 
@@ -330,6 +332,8 @@ export const payeesApi = {
   applyAutoMerge: async (groups: ApplyAutoMergeGroup[]): Promise<ApplyAutoMergeResult> => {
     const response = await apiClient.post<ApplyAutoMergeResult>('/payees/auto-merge/apply', { groups });
     invalidateCache('payees:');
+    // The server moved the merged ids in saved filters too.
+    invalidateCache('saved-filters:');
     return response.data;
   },
 };

@@ -22,8 +22,7 @@
     "filterBills": "Hóa đơn ({count})",
     "filterDeposits": "Tiền gửi ({count})",
     "chipBills": "Hóa đơn",
-    "chipDeposits": "Tiền gửi",
-    "clearType": "Hiển thị tất cả loại lịch"
+    "chipDeposits": "Tiền gửi"
   },
   "form": {
     "titleNew": "Giao dịch theo lịch mới",
@@ -111,5 +110,9 @@
     "today": "Hôm nay",
     "nextUpOn": "Sắp tới, {date}",
     "daysLabel": "Mười bốn ngày tới, mỗi ngày một thẻ"
+  },
+  "filters": {
+    "showResults": "{count, plural, other {Hiển thị # hóa đơn và khoản tiền gửi}}",
+    "noMatch": "Không có hóa đơn hay khoản tiền gửi nào khớp với các bộ lọc này"
   }
 }

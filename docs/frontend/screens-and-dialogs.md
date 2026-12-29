@@ -117,7 +117,7 @@ The page is `<main className="px-(--page-gutter) pt-6 pb-8">` at full width (a s
 
 - **A filter of one list is the segmented control** (`SEGMENTED_TOOLBAR_GROUP_CLASS` + `toolbarSegmentClass` in a list toolbar), next to the search, **with counts**: "All (9)", "Active (3)", "Inactive (6)".
 - **A control alone on its line on a phone fills the line.** The search, a filter's segmented control, a `Select` and a disclosure button below a list all take `w-full sm:w-auto`; see `ui-conventions.md`, "A control alone on a phone line fills it".
-- **Filters are always visible.** Do not fold People / From date / To date behind a `<details>` "Filter by ..." disclosure. A filter the user cannot see is a filter the user forgets is applied. The exceptions are a register's many-field filter panel (below) and the Accounts list's panel (`AccountFilterPanel`), which folds on a phone only (`useIsMobile`), on the same terms: `FilterPanelHeader` counts the filters and offers Clear, and while folded each active filter stays on screen as a removable `Badge` chip. Wider than a phone it has no fold, and a fold remembered on a phone-sized window does not apply.
+- **Filters are always visible.** Do not fold People / From date / To date behind a `<details>` "Filter by ..." disclosure. A filter the user cannot see is a filter the user forgets is applied. The exceptions are the filter side panel (below), whose chips stay on screen while it is closed, and the Accounts list's panel (`AccountFilterPanel`), which folds on a phone only (`useIsMobile`), on the same terms: `FilterPanelHeader` counts the filters and offers Clear, and while folded each active filter stays on screen as a removable `Badge` chip. Wider than a phone it has no fold, and a fold remembered on a phone-sized window does not apply.
 
 ### Refresh and export
 
@@ -129,10 +129,27 @@ The page is `<main className="px-(--page-gutter) pt-6 pb-8">` at full width (a s
 Transactions and Investments are registers: long, dated lists of entries with many filter fields. They follow the list page above, with these differences:
 
 - **The summary row may be a chart** instead of `SummaryCard`s (Transactions).
-- **The filter panel may fold away**, because it holds more fields than fit above the list (accounts, categories, payees, dates, amounts). The folded header must still show how many filters are applied and a Clear button, as `TransactionFilterPanel` does, and its fold toggle is a `<button aria-expanded>` that the keyboard reaches, not a clickable `<div>`. A filter that fits in a segmented control stays visible.
+- **Many filters go in the side panel**, not above the list (accounts, categories, payees, dates, amounts). See "The filter side panel" below. A filter that fits in a segmented control stays visible.
 - **The search field** still follows the search rules: no label, first in its row.
 - **One primary "New" button**, the one in `PageHeader` (`NewTransactionButton`). No second blue "New" button in the list or below it.
 - **Density and columns** live in `ListTopToolbar` (`DensityToggle`, `ColumnChooserMenu`).
+
+### The filter side panel
+
+A surface with more filters than fit in one row uses the kit in `components/filters/`. `components/scheduled-transactions/BillsFilterControls.tsx` is the one to copy for a surface that keeps its filters as one value; Transactions keeps them in its link (`components/transactions/filters/TransactionFilterControls.tsx`).
+
+- **`FilterBar`** is the one row the page keeps: the search, the Filters button with its count, a `FilterChip` for each applied filter, Clear all and Undo. It sits above everything the filters change, charts included. A filter added to a surface costs the page nothing until it is used.
+- **One filter is one chip and one `FilterSection`**, under the same label, both described by one `AppliedFilter`. The chip's text opens its section; its x removes that filter and keeps the rest. A filter that arrives by link and has no section is still a chip, with `editable: false`: a filter the reader cannot see is one they forget is applied.
+- **`FilterPanel`** is mounted by the page while `useFilterPanelStore` is open, and closes when the page unmounts. From `sm` it is a region beside the page and not a dialog: nothing is dimmed, focus is not trapped, and each choice applies at once. From `lg` `SwipeShell` makes room for it (`lg:pr-94`, the panel's own `w-94`). On a phone it is a modal sheet with a button naming how many rows match. It hangs below `AppHeader` and stands on the tab bar. It shares the right edge with the help panel and the assistant, so opening one closes the others.
+- **What sits beside a docked panel measures the page, not the window**: a container query (`@min-[...]`), as the register's columns and the Transactions summary band do. A `lg:` layout believes it has the panel's 376px.
+- **`FilterSearch`** offers the filters that match what is being typed. The caller supplies the suggestions (`matchFilterSuggestions` in `filter-suggestions.ts` picks from them); the first option is always the text search, so typing without choosing does what it did before. A typed filter is the one the panel would set: a surface filtered in the browser (Bills) expands a category to the ones under it itself (`buildDescendantIdSet`), which the server does for the others.
+- **A list inside a section is `MultiSelectList`**, the list `MultiSelect` opens in its popover. One choice out of a few is `FilterChoices`; dates are `DateFilterFields` over a `PeriodFilter`.
+- **What the bar does to the filters is `useFilterControls`**: the search box's text and its pause, a typed filter, Clear all and Undo. How a filter reads in a chip is `useFilterText`, so a chip, a section and a saved filter say it the same way.
+- **A named period is kept by its name** and worked out against today on each read (`useResolvedPeriod`, `lib/period-filter.ts`); stored dates would list November under "This month" in December.
+- **`FilterBar` takes `saved`**, the surface's saved filters (`SavedFiltersMenu`, `lib/saved-filters.ts`). A surface supplies its name in the server's list, its filters as saved values, how to read them back and how to put them on. A saved filter is applied as it was saved: an id that no longer exists stays in it, because dropping the id would show more than the reader asked for. The filters carry that origin (`fromSaved`, in the link and in the browser's copy too), so the clean-up of deleted ids never takes a saved filter's last one, on a reload either; the mark goes once the reader has taken out every record the saved filter named (`editedFilters`, `recordLists`). Its Show Accounts goes in the URL as a link's does, never into the reader's saved preference; it is remembered apart from that (`rememberSavedFilterStatus`) so the filter comes back whole on the next visit, and Clear all takes off only what is in force over the preference. A surface whose filters a link or Back can replace passes `replacements`, so the menu does not offer to overwrite the saved filter that was on before. Nobody acting for another person is offered them.
+- **`inset="card"`** puts the bar inside a register's card, under its heading, where the filters change that register only.
+- **A selection belongs to the filters it was made under.** Every filter that decides which rows are listed is part of the selection's key (`selectionUserFilterKey` on the Transactions page), the rules that name accounts included; one left out lets a bulk delete reach rows the chips exclude.
+- **An empty result names the way out.** `NoMatchingTransactions` offers each filter whose removal brings rows back, with the count, and never a filter that would not help. A request that failed is `RegisterLoadError`, never an empty list. A filter by institution, type, tax treatment or Show Accounts names accounts by rule, so the register asks for nothing until the accounts are known (`scopeNeedsAccounts` on the Transactions page); `accountIdsForFilters` answers no account, never every account, for a rule it cannot evaluate.
 
 ## Navigation between views is `Tabs`; a segmented control filters one list
 
@@ -218,7 +235,7 @@ Put the new screen next to its reference screen at the same width and check:
 - [ ] money: currency picker beside the amount, currency shown once
 - [ ] list page: `PageHeader` with `help` and actions, `SummaryCardGrid`, search with placeholder and live filter, segments with counts, table with `Th` and sortable `<button>` headers, `ListBottomPager`
 - [ ] navigation with `Tabs`, filters with the segmented control
-- [ ] filters always visible (a register's folded panel shows its count and Clear); refresh and export in their standard places
+- [ ] filters always visible (a side panel's chips stay on screen while it is closed); refresh and export in their standard places
 - [ ] report: toolbar stays mounted, `ReportError`, `DateRangeSelector`, `ChartViewToggle`
 - [ ] states: skeleton or spinner by place, `EmptyState` error with "Try Again", `isLoading` on save, toast on write
 - [ ] existing sections (attachments, warranties) use their component and layout

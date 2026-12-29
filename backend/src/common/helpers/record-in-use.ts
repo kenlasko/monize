@@ -233,7 +233,14 @@ function jsonPathIdCounts(
      GROUP BY t.id`,
   };
 }
-/** Custom reports keep ids in `filters`. */
+/**
+ * Custom reports keep ids in `filters`.
+ *
+ * `saved_filters.filters` holds ids the same way and is deliberately counted
+ * nowhere: a saved filter is a convenience, so it never stops an account, a
+ * category, a payee or a tag from being deleted. An id that names nothing any
+ * more stays in it and matches nothing.
+ */
 export const REPORTS_JSON = {
   from: "custom_reports r",
   rowId: "r.id",

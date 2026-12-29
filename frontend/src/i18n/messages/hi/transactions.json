@@ -252,6 +252,19 @@
       "allDetails": "सभी विवरण",
       "transactionForm": "लेन-देन फ़ॉर्म",
       "transactionFormHelp": "लेन-देन को रजिस्टर में नहीं, बल्कि उसके बगल में एक फ़ॉर्म में दर्ज करें"
+    },
+    "noMatch": {
+      "title": "कोई लेन-देन इन फ़िल्टर से मेल नहीं खाता",
+      "body": "लेन-देन फिर से देखने के लिए:",
+      "remove": "{label} हटाएं",
+      "removeSearch": "खोज साफ़ करें",
+      "clearAll": "सभी फ़िल्टर साफ़ करें",
+      "count": "{count, plural, one {# लेन-देन} other {# लेन-देन}}"
+    },
+    "loadError": {
+      "title": "ये लेन-देन लोड नहीं हो सके",
+      "body": "फ़िल्टर बदल गए, लेकिन सर्वर ने मेल खाती पंक्तियां नहीं भेजीं।",
+      "retry": "पुनः प्रयास करें"
     }
   },
   "row": {
@@ -284,7 +297,6 @@
     "confirmFailed": "राशि की पुष्टि नहीं हो सकी"
   },
   "filter": {
-    "favourites": "पसंदीदा:",
     "panel": {
       "title": "फ़िल्टर",
       "clear": "साफ करें",
@@ -292,28 +304,17 @@
       "show": "फ़िल्टर दिखाएं"
     },
     "accounts": {
-      "label": "खाते दिखाएं",
       "allCount": "सभी ({count})",
       "activeCount": "सक्रिय ({count})",
       "closedCount": "बंद ({count})"
     },
     "fields": {
-      "accounts": "खाते",
-      "payees": "भुगतानकर्ता",
-      "categories": "श्रेणियां",
-      "tags": "टैग",
-      "timePeriod": "समय अवधि",
       "startDate": "प्रारंभ तिथि",
       "endDate": "समाप्ति तिथि",
-      "amountFrom": "राशि से",
-      "amountTo": "राशि तक",
-      "status": "स्थिति",
       "search": "खोज",
       "tagKey": "टैग कुंजी",
       "tagKeyOp": "शर्त",
-      "tagKeyValue": "मान",
-      "currency": "मुद्रा",
-      "hasAttachments": "अटैचमेंट"
+      "tagKeyValue": "मान"
     },
     "hasAttachmentsOptions": {
       "any": "कोई भी",
@@ -323,13 +324,6 @@
     "allPayeesExcept": "{count} को छोड़कर सभी प्राप्तकर्ता",
     "onlyNoPayee": "केवल बिना प्राप्तकर्ता वाले लेन-देन",
     "placeholders": {
-      "accounts": "सभी खाते",
-      "payees": "सभी भुगतानकर्ता",
-      "categories": "सभी श्रेणियां",
-      "tags": "सभी टैग",
-      "statuses": "सभी स्थितियां",
-      "amountMin": "न्यूनतम",
-      "amountMax": "अधिकतम",
       "search": "खोजें, या #10 या payee:costco आज़माएँ",
       "tagKeyValue": "जैसे usa"
     },
@@ -341,23 +335,9 @@
       "notContains": "मान में शामिल नहीं है"
     },
     "chips": {
-      "removeAccount": "{name} फ़िल्टर हटाएं",
-      "removePayee": "{name} फ़िल्टर हटाएं",
       "notPayee": "नहीं: {name}",
-      "restorePayee": "{name} फिर से दिखाएँ",
-      "removeCategory": "{name} फ़िल्टर हटाएं",
-      "removeTag": "{name} फ़िल्टर हटाएं",
-      "removeDate": "तिथि फ़िल्टर हटाएं",
-      "removeAmount": "राशि फ़िल्टर हटाएं",
-      "removeSearch": "खोज फ़िल्टर हटाएं",
-      "dateFrom": "{date} से",
-      "dateUntil": "{date} तक",
-      "amountFrom": "{amount} से",
-      "amountUpTo": "{amount} तक",
-      "removeCurrency": "{name} मुद्रा फ़िल्टर हटाएँ",
       "hasAttachments": "अटैचमेंट हैं",
-      "noAttachments": "कोई अटैचमेंट नहीं",
-      "removeAttachments": "अटैचमेंट फ़िल्टर हटाएं"
+      "noAttachments": "कोई अटैचमेंट नहीं"
     },
     "bulkUpdate": "बल्क अपडेट",
     "cancelBulk": "बल्क रद्द करें",
@@ -386,6 +366,87 @@
       "all": "बजट की लचीली राशि में क्या गिना जाता है",
       "row": "बजट की लचीली राशि में क्या गिना जाता है: {name}",
       "oneRow": "बजट की लचीली राशि में गिनी जाने वाली एक श्रेणी"
+    },
+    "find": {
+      "accounts": "खाता खोजें",
+      "category": "श्रेणी खोजें",
+      "payee": "भुगतानकर्ता खोजें",
+      "tags": "टैग खोजें",
+      "currency": "मुद्रा खोजें"
+    },
+    "searchPlaceholder": "खोजें या फ़िल्टर टाइप करें",
+    "showResults": "{count, plural, one {# लेन-देन दिखाएं} other {# लेन-देन दिखाएं}}",
+    "accountRules": {
+      "status": "खाते दिखाएं",
+      "taxable": "कर योग्य",
+      "mode": "कौन से खाते",
+      "ticked": "जिन्हें मैं चुनूं",
+      "everyMatch": "हर मेल खाता",
+      "everyMatchHint": "बाद में खोला गया खाता मेल खाने पर अपने आप जुड़ जाता है।",
+      "tickedHint": "ऊपर के विकल्प केवल सूची छोटी करते हैं। क्या शामिल होगा, यह आपके चुने हुए खाते तय करते हैं।",
+      "nothingTicked": "कुछ चुना नहीं गया है, इसलिए मेल खाने वाले सभी शामिल हैं।",
+      "included": "{count, plural, =0 {कोई खाता मेल नहीं खाता} one {# खाता शामिल} other {# खाते शामिल}}",
+      "outside": "{count, plural, one {चुना हुआ # खाता इस सूची में नहीं है।} other {चुने हुए # खाते इस सूची में नहीं हैं।}}",
+      "untickOutside": "चयन हटाएं",
+      "institution": "संस्थान",
+      "anyInstitution": "कोई भी",
+      "type": "खाते का प्रकार",
+      "anyType": "कोई भी",
+      "tax": "कर उपचार",
+      "taxAny": "कोई भी",
+      "taxAdvantaged": "कर-लाभ वाला",
+      "active": "सक्रिय",
+      "closed": "बंद"
+    },
+    "amount": {
+      "any": "दोनों",
+      "atLeast": "कम से कम",
+      "atMost": "अधिक से अधिक",
+      "hint": "राशियां ऋण चिह्न के बिना लिखें।",
+      "signedHint": "यह सीमा एक लिंक से आई है और राशियों की तुलना उनके चिह्न के साथ करती है। आकार से तुलना करने के लिए इसे बदलें।",
+      "direction": "दिशा",
+      "out": "गया पैसा",
+      "in": "आया पैसा",
+      "noLimit": "कोई सीमा नहीं"
+    },
+    "values": {
+      "amountAtLeast": "{amount} या अधिक",
+      "amountAtMost": "{amount} या कम",
+      "amountDirection": "{direction}, {range}",
+      "tagKey": "{key}: {condition}",
+      "tagKeyTerm": "{key}: {condition} \"{value}\"",
+      "report": "{report}: {part}",
+      "dateRange": "{from} से {to} तक",
+      "dateFrom": "{date} से",
+      "dateUntil": "{date} तक",
+      "amountBetween": "{from} से {to} तक"
+    },
+    "calendarDates": "कैलेंडर एक बार में एक महीना दिखाता है, इसलिए यहां तारीख फ़िल्टर का उपयोग नहीं होता।",
+    "names": {
+      "report": "रिपोर्ट",
+      "accounts": "खाते",
+      "date": "तारीख",
+      "amount": "राशि",
+      "category": "श्रेणी",
+      "payee": "भुगतानकर्ता",
+      "tags": "टैग",
+      "tagKey": "टैग कुंजी",
+      "status": "स्थिति",
+      "attachments": "अटैचमेंट",
+      "currency": "मुद्रा",
+      "search": "खोज"
+    },
+    "showResultsUnknown": "लेन-देन दिखाएं",
+    "suggestions": {
+      "payee": "भुगतानकर्ता",
+      "category": "श्रेणी",
+      "account": "खाता",
+      "tag": "टैग",
+      "status": "स्थिति",
+      "date": "तारीख",
+      "amount": "राशि",
+      "attachments": "अटैचमेंट",
+      "currency": "मुद्रा"
     }
   },
   "bulk": {

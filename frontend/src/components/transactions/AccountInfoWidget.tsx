@@ -234,7 +234,7 @@ export function AccountInfoWidget({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow dark:shadow-gray-700/50 p-4 sm:p-6 mb-6 lg:mb-0 lg:absolute lg:inset-x-0 lg:top-0 lg:bottom-6 lg:overflow-y-auto flex flex-col">
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow dark:shadow-gray-700/50 p-4 sm:p-6 mb-6 lg:@min-[54rem]:mb-0 lg:@min-[54rem]:absolute lg:@min-[54rem]:inset-x-0 lg:@min-[54rem]:top-0 lg:@min-[54rem]:bottom-6 lg:@min-[54rem]:overflow-y-auto flex flex-col">
       <div className="flex items-start justify-between gap-2 mb-4">
         <AccountIdentity
           account={account}
@@ -284,8 +284,8 @@ export function AccountInfoWidget({
           >
             {/* The widget folds up into a bar on a phone, where it sits above
                 the chart, and slides away to the left beside it on a desktop. */}
-            <ChevronUpIcon className="h-5 w-5 lg:hidden" aria-hidden="true" />
-            <ChevronLeftIcon className="hidden h-5 w-5 lg:block" aria-hidden="true" />
+            <ChevronUpIcon className="h-5 w-5 lg:@min-[54rem]:hidden" aria-hidden="true" />
+            <ChevronLeftIcon className="hidden h-5 w-5 lg:@min-[54rem]:block" aria-hidden="true" />
           </button>
         </div>
       </div>

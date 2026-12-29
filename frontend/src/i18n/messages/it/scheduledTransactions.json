@@ -86,18 +86,6 @@
     "foreignAmountTitle": "L'importo addebitato dal beneficiario, nella sua valuta",
     "estimatedLabel": "Stimato"
   },
-  "filters": {
-    "label": "Filtri",
-    "clear": "Cancella",
-    "nameLabel": "Nome",
-    "namePlaceholder": "Cerca per nome...",
-    "payeesLabel": "Beneficiari",
-    "payeesPlaceholder": "Tutti i beneficiari",
-    "accountsLabel": "Conti",
-    "accountsPlaceholder": "Tutti i conti",
-    "categoriesLabel": "Categorie",
-    "categoriesPlaceholder": "Tutte le categorie"
-  },
   "postDialog": {
     "title": "Registra transazione",
     "descriptionInvestment": "Registra {action} {security} su {account}. Modifica quantità / prezzo / totale se questa occorrenza differisce.",
@@ -475,9 +463,5 @@
     "noBasis": "Scegli un beneficiario e una categoria per stimare l'importo dal loro storico dei pagamenti.",
     "pending": "L'importo viene calcolato dallo storico dei pagamenti del beneficiario e della categoria."
   },
-  "chargesFromSchedule": "Ogni occorrenza registra le commissioni, le imposte e la categoria di entrata della pianificazione. Modifica la pianificazione per cambiarle.",
-  "filterChips": {
-    "unknownPayee": "Beneficiario sconosciuto",
-    "unknownAccount": "Conto sconosciuto"
-  }
+  "chargesFromSchedule": "Ogni occorrenza registra le commissioni, le imposte e la categoria di entrata della pianificazione. Modifica la pianificazione per cambiarle."
 }

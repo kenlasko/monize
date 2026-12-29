@@ -1,98 +1,38 @@
-import { useMemo, useCallback } from 'react';
-import {
-  BillsFilterState,
-  BillsTypeFilter,
-  countActiveBillsFilters,
-} from '@/lib/bills-filters';
+import { useCallback, useMemo } from 'react';
+import type { BillsFilterState, BillsTypeFilter } from '@/lib/bills-filters';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 const STORAGE_KEYS = {
-  filterType: 'monize-bills-filter-type',
-  nameSearch: 'monize-bills-name-search',
+  type: 'monize-bills-filter-type',
+  search: 'monize-bills-name-search',
   payeeIds: 'monize-bills-payee-ids',
   accountIds: 'monize-bills-account-ids',
   categoryIds: 'monize-bills-category-ids',
-  filtersExpanded: 'monize-bills-filters-expanded',
 } as const;
 
-/**
- * State management for the Bills & Deposits filter panel. Mirrors the
- * useTransactionFilters pattern: derived active count and a clear helper.
- * Filter selections persist to localStorage so they survive page reloads.
- */
-export function useBillsFilters() {
-  // The All / Bills / Deposits choice sits inside the folding panel with the
-  // other filters, so it is counted, chipped and cleared with them: a filter
-  // folded out of sight that still narrowed the list would be one the reader
-  // forgets is applied.
-  const [filterType, setFilterType] = useLocalStorage<BillsTypeFilter>(
-    STORAGE_KEYS.filterType,
-    'all',
-  );
-  const [nameSearch, setNameSearch] = useLocalStorage(
-    STORAGE_KEYS.nameSearch,
-    '',
-  );
-  const [selectedPayeeIds, setSelectedPayeeIds] = useLocalStorage<string[]>(
-    STORAGE_KEYS.payeeIds,
-    [],
-  );
-  const [selectedAccountIds, setSelectedAccountIds] = useLocalStorage<string[]>(
-    STORAGE_KEYS.accountIds,
-    [],
-  );
-  const [selectedCategoryIds, setSelectedCategoryIds] = useLocalStorage<
-    string[]
-  >(STORAGE_KEYS.categoryIds, []);
-  const [filtersExpanded, setFiltersExpanded] = useLocalStorage(
-    STORAGE_KEYS.filtersExpanded,
-    false,
-  );
+const NONE: string[] = [];
 
-  const filterState: BillsFilterState = useMemo(
-    () => ({
-      nameSearch,
-      selectedPayeeIds,
-      selectedAccountIds,
-      selectedCategoryIds,
-    }),
-    [nameSearch, selectedPayeeIds, selectedAccountIds, selectedCategoryIds],
+/** The Bills & Deposits filters as one value, remembered in this browser. */
+export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) => void] {
+  const [type, setType] = useLocalStorage<BillsTypeFilter>(STORAGE_KEYS.type, 'all');
+  const [search, setSearch] = useLocalStorage(STORAGE_KEYS.search, '');
+  const [payeeIds, setPayeeIds] = useLocalStorage<string[]>(STORAGE_KEYS.payeeIds, NONE);
+  const [accountIds, setAccountIds] = useLocalStorage<string[]>(STORAGE_KEYS.accountIds, NONE);
+  const [categoryIds, setCategoryIds] = useLocalStorage<string[]>(STORAGE_KEYS.categoryIds, NONE);
+
+  const filters = useMemo(
+    () => ({ type, search, payeeIds, accountIds, categoryIds }),
+    [type, search, payeeIds, accountIds, categoryIds],
   );
-
-  const activeFilterCount = useMemo(
-    () => countActiveBillsFilters(filterState) + (filterType === 'all' ? 0 : 1),
-    [filterState, filterType],
+  const setFilters = useCallback(
+    (next: BillsFilterState) => {
+      setType(next.type);
+      setSearch(next.search);
+      setPayeeIds(next.payeeIds);
+      setAccountIds(next.accountIds);
+      setCategoryIds(next.categoryIds);
+    },
+    [setType, setSearch, setPayeeIds, setAccountIds, setCategoryIds],
   );
-
-  const clearFilters = useCallback(() => {
-    setFilterType('all');
-    setNameSearch('');
-    setSelectedPayeeIds([]);
-    setSelectedAccountIds([]);
-    setSelectedCategoryIds([]);
-  }, [
-    setFilterType,
-    setNameSearch,
-    setSelectedPayeeIds,
-    setSelectedAccountIds,
-    setSelectedCategoryIds,
-  ]);
-
-  return {
-    filterType,
-    setFilterType,
-    nameSearch,
-    setNameSearch,
-    selectedPayeeIds,
-    setSelectedPayeeIds,
-    selectedAccountIds,
-    setSelectedAccountIds,
-    selectedCategoryIds,
-    setSelectedCategoryIds,
-    filtersExpanded,
-    setFiltersExpanded,
-    filterState,
-    activeFilterCount,
-    clearFilters,
-  };
+  return [filters, setFilters];
 }

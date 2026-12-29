@@ -2,6 +2,7 @@ import { SelectQueryBuilder } from "typeorm";
 import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
 import { attachmentReachableFromTransactionSql } from "../attachments/attachment-parent";
 import { TransactionStatus } from "./entities/transaction.entity";
+import type { AmountDirection } from "./amount-range.util";
 import { buildTagKeyFilterClause, TagKeyFilter } from "./tag-key-filter.util";
 
 /**
@@ -21,13 +22,36 @@ export interface RegisterRowNarrowing {
 }
 
 /**
+ * The register filters a totals read takes in its options, so the figures
+ * drawn beside the list (its monthly chart, its summary, its grouped totals)
+ * describe the rows the list shows. Absent ones filter nothing.
+ */
+export interface RegisterTotalsFilters extends Partial<RegisterRowNarrowing> {
+  /** How the amount bounds read the sign (`amount-range.util.ts`). */
+  amountDirection?: AmountDirection;
+}
+
+/** Whether any of the row-level register filters is set. */
+export function registerRowNarrows(
+  filters: Partial<RegisterRowNarrowing> | undefined,
+): boolean {
+  return !!(
+    (filters?.statuses && filters.statuses.length > 0) ||
+    (filters?.originalCurrencyCodes &&
+      filters.originalCurrencyCodes.length > 0) ||
+    filters?.hasAttachments !== undefined ||
+    filters?.tagKeyFilter
+  );
+}
+
+/**
  * Apply the row-level register filters to a query over `transactionAlias`.
  *
  * Written once for every query that must select the register's rows: the paged
- * listing and its export, the running balance's id subquery, and the
- * select-all bulk update and delete. `paramPrefix` keeps each caller's
- * parameter names and subquery aliases unique, because the balance subquery's
- * parameters are copied onto the listing that embeds it.
+ * listing and its export, the running balance's id subquery, the select-all
+ * bulk update and delete, and the totals drawn beside the list. `paramPrefix`
+ * keeps each caller's parameter names and subquery aliases unique, because the
+ * balance subquery's parameters are copied onto the listing that embeds it.
  */
 export function applyRegisterRowNarrowing<T extends object>(
   queryBuilder: SelectQueryBuilder<T>,
