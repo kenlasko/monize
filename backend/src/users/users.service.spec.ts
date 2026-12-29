@@ -123,6 +123,7 @@ describe("UsersService", () => {
 
   beforeEach(async () => {
     usersRepository = {
+      update: jest.fn(),
       findOne: jest.fn(),
       find: jest.fn(),
       save: jest.fn().mockImplementation((data) => data),

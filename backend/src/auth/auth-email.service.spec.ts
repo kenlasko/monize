@@ -51,6 +51,7 @@ describe("AuthEmailService", () => {
   beforeEach(async () => {
     configValues = {};
     usersRepository = {
+      update: jest.fn(),
       findOne: jest.fn(),
       save: jest.fn(),
       createQueryBuilder: jest.fn(),

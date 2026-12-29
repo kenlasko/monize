@@ -8440,13 +8440,14 @@ Statement           When a password is set because the old one may be known to
                     an owner's reset of a delegate, emergency-access claim, an
                     administrator making a delegate login an account) or an
                     account is linked to an identity provider, no personal access
-                    token, trusted device, refresh token or OAuth grant issued
-                    before it keeps working. Minting a new PAT needs a step-up.
+                    token, trusted device, refresh token, OAuth grant or link to
+                    confirm an email change issued before it keeps working.
+                    Minting a new PAT needs a step-up.
 Source of truth     personal_access_tokens.is_revoked, trusted_devices,
-                    refresh_tokens.is_revoked, the OAuth provider's payload store
+                    refresh_tokens.is_revoked, users.email_change_token, the OAuth provider's payload store
 Enforcement         backend/src/auth/credential-revocation.ts.
-                    revokeStandingCredentials revokes PATs and deletes trusted
-                    devices inside the password write's own withScopedDb
+                    revokeStandingCredentials revokes PATs, deletes trusted
+                    devices and clears a pending email change inside the password write's own withScopedDb
                     transaction, so a refused reset revokes nothing and a committed
                     one leaves neither live; on every path, the admin reset and
                     disable and the owner-of-delegate reset included (A26-L07).
@@ -8496,7 +8497,9 @@ Required tests      Unit: auth-email.service.spec.ts, users.service.spec.ts,
                     owner-of-delegate reset), and installs a statement-level
                     BEFORE UPDATE trigger on personal_access_tokens to assert a
                     failed PAT revocation leaves the admin and delegate resets'
-                    password, and the disable, unchanged.
+                    password, and the disable, unchanged. It also follows an
+                    email-change link after a change, an admin reset and an
+                    owner's reset and asserts the address has not moved.
                     test/integration/delegate-claim-reset-race.integration.spec.ts
                     commits an owner's reset between a delegate claim's password
                     check and its write, under the unprivileged role, and asserts

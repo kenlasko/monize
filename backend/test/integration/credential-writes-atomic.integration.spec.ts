@@ -4,6 +4,7 @@ import { JwtModule, JwtService } from "@nestjs/jwt";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { AuthService } from "@/auth/auth.service";
+import { AuthEmailService } from "@/auth/auth-email.service";
 import { TokenService } from "@/auth/token.service";
 import { hashToken } from "@/auth/crypto.util";
 import { lockTokenFamily } from "@/common/db/locks";
@@ -89,7 +90,14 @@ describe("credential writes are atomic (integration)", () => {
       {
         validateTrustedDevice: jest.fn(() => Promise.resolve(true)),
       } as never,
-      {} as never,
+      new AuthEmailService(
+        dataSource,
+        { isBreached: jest.fn(() => Promise.resolve(false)) } as never,
+        tokens,
+        new AuthAttemptCounterService(dataSource),
+        moduleRefStub as never,
+        config,
+      ),
       {} as never,
       {} as never,
       moduleRefStub as never,
@@ -446,6 +454,68 @@ describe("credential writes are atomic (integration)", () => {
         ),
       );
       expect(live).toBe(0);
+    });
+  });
+
+  describe("an email change waiting for its link (INV-AUTH-005)", () => {
+    const LINK = "link-asked-for-with-the-old-password";
+    const NEW_ADDRESS = "somebody-else@example.com";
+
+    const stage = (userId: string) =>
+      dataSource.query(
+        `UPDATE users SET pending_email = $2, email_change_token = $3,
+                email_change_token_expiry = now() + interval '1 day'
+          WHERE id = $1`,
+        [userId, NEW_ADDRESS, hashToken(LINK)],
+      );
+    const follow = () => withSystemContext(() => auth.confirmEmailChange(LINK));
+    const addressOf = async (userId: string): Promise<string> => {
+      const rows: { email: string }[] = await dataSource.query(
+        `SELECT email FROM users WHERE id = $1`,
+        [userId],
+      );
+      return rows[0].email;
+    };
+
+    it("control: moves the address while the password stands", async () => {
+      await stage(user.id);
+      await follow();
+      expect(await addressOf(user.id)).toBe(NEW_ADDRESS);
+    });
+
+    it.each([
+      [
+        "change password",
+        () =>
+          withUserContext(user.id, () =>
+            users.changePassword(user.id, {
+              currentPassword: PASSWORD,
+              newPassword: `${PASSWORD}-next`,
+            } as never),
+          ),
+      ],
+      ["admin reset", () => admin.resetUserPassword(ADMIN_ID, user.id)],
+    ])("ends with the password: %s", async (_label, replacePassword) => {
+      const before = await addressOf(user.id);
+      await stage(user.id);
+
+      await replacePassword();
+
+      await expect(follow()).rejects.toThrow(/Invalid or expired/);
+      expect(await addressOf(user.id)).toBe(before);
+    });
+
+    it("ends with the password: owner-of-delegate reset", async () => {
+      const { delegate, delegationId } = await seedDelegate(user);
+      const before = await addressOf(delegate.id);
+      await stage(delegate.id);
+
+      await withUserContext(user.id, () =>
+        delegation.resetDelegatePassword(user.id, delegationId),
+      );
+
+      await expect(follow()).rejects.toThrow(/Invalid or expired/);
+      expect(await addressOf(delegate.id)).toBe(before);
     });
   });
 

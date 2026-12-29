@@ -64,7 +64,12 @@ describe("DelegationService", () => {
       exists: jest.fn().mockResolvedValue(true),
     };
     grantsRepo = { findOne: jest.fn(), find: jest.fn(), count: jest.fn() };
-    usersRepo = { findOne: jest.fn(), find: jest.fn(), save: jest.fn() };
+    usersRepo = {
+      findOne: jest.fn(),
+      find: jest.fn(),
+      save: jest.fn(),
+      update: jest.fn(),
+    };
     prefsRepo = { findOne: jest.fn() };
     refreshRepo = { update: jest.fn() };
     patRepo = { update: jest.fn() };

@@ -258,11 +258,6 @@ export class AdminService {
           // a standalone account (visible in User Management, gets its own
           // "self" context) while keeping every delegation others granted it.
           user.isDelegateOnly = false;
-          // An email change staged on the delegate login would move the
-          // account's sign-in address after the promotion.
-          user.pendingEmail = null;
-          user.emailChangeToken = null;
-          user.emailChangeTokenExpiry = null;
           // Admin-created accounts are trusted (the admin vouches for the
           // email, and any invite link is delivered to it), so they bypass the
           // self-service email-verification gate.

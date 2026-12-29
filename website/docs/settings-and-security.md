@@ -43,7 +43,7 @@ The **Profile** section holds your **First Name**, **Last Name** and **Email**. 
 
 ![The Profile section](images/settings-profile.png)
 
-Changing your email address asks for your **Current Password** as well. When the server can send email, the change does not take effect straight away: Monize sends a confirmation link to the new address (and a notice to the old one), and the section shows *"A confirmation link was sent to ... Your email address changes once you follow it."* Follow the link, then sign in again with the new address. A newer request replaces a pending one, so only the latest link works. On a server without email, the change applies as soon as you save.
+Changing your email address asks for your **Current Password** as well. When the server can send email, the change does not take effect straight away: Monize sends a confirmation link to the new address (and a notice to the old one), and the section shows *"A confirmation link was sent to ... Your email address changes once you follow it."* Follow the link, then sign in again with the new address. A newer request replaces a pending one, so only the latest link works, and changing or resetting your password cancels it. On a server without email, the change applies as soon as you save.
 
 ### Preferences
 

@@ -141,6 +141,7 @@ describe("AdminService", () => {
 
   beforeEach(async () => {
     usersRepository = {
+      update: jest.fn(),
       find: jest.fn(),
       findOne: jest.fn(),
       save: jest.fn().mockImplementation((data) => data),
@@ -548,9 +549,6 @@ describe("AdminService", () => {
           isDelegateOnly: true,
           passwordHash: await bcrypt.hash(ownerKnown, 4),
           mustChangePassword: true,
-          pendingEmail: "owner@example.com",
-          emailChangeToken: "staged",
-          emailChangeTokenExpiry: new Date(Date.now() + 60_000),
         });
 
         await service.createUser({
@@ -565,11 +563,13 @@ describe("AdminService", () => {
         expect(await bcrypt.compare(ownerKnown, savedUser.passwordHash)).toBe(
           false,
         );
-        expect(savedUser).toMatchObject({
-          pendingEmail: null,
-          emailChangeToken: null,
-          emailChangeTokenExpiry: null,
-        });
+        expect(usersRepository.update).toHaveBeenCalledWith(
+          { id: "delegate-1" },
+          expect.objectContaining({
+            pendingEmail: null,
+            emailChangeToken: null,
+          }),
+        );
         expect(refreshTokensRepository.update).toHaveBeenCalledWith(
           { userId: "delegate-1", isRevoked: false },
           { isRevoked: true },

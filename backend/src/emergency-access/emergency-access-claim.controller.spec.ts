@@ -68,7 +68,7 @@ describe("EmergencyAccessClaimController", () => {
       }),
     };
     settingsRepo = { findOne: jest.fn() };
-    usersRepo = { findOne: jest.fn() };
+    usersRepo = { findOne: jest.fn(), update: jest.fn() };
     patRepo = { update: jest.fn() };
     trustedDevicesRepo = { delete: jest.fn() };
     oauthProviderService = { revokeAllForUser: jest.fn().mockResolvedValue(0) };
