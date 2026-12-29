@@ -3,7 +3,7 @@ title: "Saving filters is offered at the foot of the filter panel as well as bes
 author: Ken
 date: 2026-12-29
 branch: feat/saved-filters-visible
-cost: { minutes: 44, tokens: 264205 }
+cost: { minutes: 79, tokens: 502448 }
 id: l-fc48ae94
 scope: repo
 status: active
@@ -33,6 +33,8 @@ In the code: `frontend/src/components/filters/FilterPanelSave.tsx`, `frontend/sr
 - On a phone the row scrolls sideways and brings the account in force into view. On a wider screen it wraps, because a mouse cannot scroll a row without a visible bar.
 
 In the code: `frontend/src/components/transactions/filters/FavouriteAccountsRow.tsx`; `bg-blue-600 text-white` in both modes.
+- A failure in the transaction form's test file is not by itself evidence against a branch. Measured 2026-12-29 on an idle machine: 2 of 6 runs failed on main and 2 of 6 on the branch, with one to three failures a run (one other run on the branch had eight). Two tests recur: the new payee contact lookup that waits for the confirm dialogue, and the shared expense section for a saved row. The cause was not looked for.
+- After retaking guide pictures, keep only the ones that show what the branch changed and put the committed versions of the others back: the rest differ only in dates and demo figures.
 
 ## Tried and ruled out
 - Opening the bar's own menu from the panel: on a phone it would stand over the sheet, with two focus traps, to show a list the person did not ask for.
@@ -40,6 +42,7 @@ In the code: `frontend/src/components/transactions/filters/FavouriteAccountsRow.
 - The row in place of the page's subtitle, which was 32 pixels shorter: Ken was shown both and chose the row on a line of its own. It has the full width there; under the title it shares the line with Quick Add and New Transaction.
 - The lighter accent step that the main buttons use in dark mode: white text on it is under 4.5:1 in 11 of the 18 palettes. The darker step is under it only in Nord.
 - The shared Button component for the buttons: Pebble draws its primary button in black and MS Money draws every button grey, so the account in force would not have worn the accent.
+- Blaming machine load for the payee test: it failed on an idle machine too, and running only its group always passed, which hid the problem.
 
 ## Watch out
 - The panel now asks the server for the saved list as soon as it is open with a filter on, so a test that opens it needs `savedFiltersApi` mocked and the click or render awaited in `act`.
@@ -47,3 +50,7 @@ In the code: `frontend/src/components/transactions/filters/FavouriteAccountsRow.
 - `npm run test:changed` runs nearly the whole suite once `en/*.json` changes. Run the touched folders and the guards instead.
 - Two full-page mockups that differ by one row read as the same picture. Ken could not see the difference until they were cropped to the part that changed and put one above the other.
 - Beside the open filter panel the account card is 256 pixels wide, and its four icons left the account's name no room at all. The name now keeps a width of its own and the icons wrap under it.
+- A capture copy of the app that stays up past midnight collects notifications, so every picture gains a red "9+" on the bell. Mark them read before capturing.
+- A guide picture taken in a window narrower than the desktop one gets the tablet layout with the bottom bar. Make the window shorter, not narrower.
+
+In the code: `frontend/src/components/transactions/TransactionForm.test.tsx`, `e2e/docs-screenshots/transactions.spec.ts` (`transactions-favourites`), `update notifications set is_read = true where not is_read` in the capture database only.
