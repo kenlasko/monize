@@ -1,6 +1,10 @@
-import { ExtractJwt, Strategy } from "passport-jwt";
+import { Strategy } from "passport-jwt";
 import { PassportStrategy } from "@nestjs/passport";
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Request } from "express";
 import { AuthService } from "../auth.service";
@@ -11,27 +15,10 @@ import {
 } from "../../common/db/with-context";
 import { tr } from "../../i18n/translate";
 import { isAccessTokenPayload } from "../access-token";
+import { accessTokenOf, isActingTokenAdmitted } from "../request-access-token";
 import { jwtSecretFatalProblem } from "../../common/jwt-secret-policy";
 import { admittedPatOf, patBearerOf } from "../pat-access/pat-bearer";
 import type { ValidatedToken } from "../pat.service";
-
-/**
- * Extract JWT from request - tries Authorization header first, then auth_token cookie
- */
-const extractJwtFromRequest = (req: Request): string | null => {
-  // Try Authorization header first (Bearer token)
-  const authHeader = ExtractJwt.fromAuthHeaderAsBearerToken()(req);
-  if (authHeader) {
-    return authHeader;
-  }
-
-  // Fall back to httpOnly cookie
-  if (req.cookies && req.cookies["auth_token"]) {
-    return req.cookies["auth_token"];
-  }
-
-  return null;
-};
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -57,9 +44,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     super({
-      jwtFromRequest: extractJwtFromRequest,
+      jwtFromRequest: accessTokenOf,
       ignoreExpiration: false,
       secretOrKey: jwtSecret,
+      // validate() needs the request to read what AccountDelegateGuard admitted.
+      passReqToCallback: true,
     });
   }
 
@@ -118,7 +107,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     };
   }
 
-  async validate(payload: any) {
+  async validate(req: Request, payload: any) {
     // SECURITY: Reject 2FA pending tokens — they should only be used at /auth/2fa/verify
     if (payload.type === "2fa_pending") {
       throw new UnauthorizedException(
@@ -134,6 +123,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!isAccessTokenPayload(payload)) {
       throw new UnauthorizedException(
         tr("errors.auth.invalidTokenType", "Invalid token type"),
+      );
+    }
+    // SECURITY: below, an acting token becomes the OWNER's id. That is safe only
+    // for the token AccountDelegateGuard checked against this route, so its
+    // record is required here rather than assumed (INV-DELEGATION-003).
+    const isActing = !!payload.actingAsUserId && !!payload.delegationId;
+    if (isActing && !isActingTokenAdmitted(req)) {
+      throw new ForbiddenException(
+        tr(
+          "errors.delegation.actionNotAvailableAsDelegate",
+          "This action isn't available while you're acting on behalf of another user. Only the account owner can do this.",
+        ),
       );
     }
     // mustChangePassword is intentionally NOT enforced here — the global
@@ -161,7 +162,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       }
 
       // Acting-as-self / normal user: unchanged shape plus passthrough fields.
-      if (!payload.actingAsUserId || !payload.delegationId) {
+      if (!isActing) {
         return {
           ...user,
           realUserId: user.id,
