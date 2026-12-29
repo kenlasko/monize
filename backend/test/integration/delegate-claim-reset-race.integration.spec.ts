@@ -93,7 +93,12 @@ describe("Delegate claim against an owner's password reset (integration)", () =>
       {} as never,
       delegation,
       {} as never,
-      { get: () => ({ rewrapBackupKey: () => Promise.resolve() }) } as never,
+      {
+        get: () => ({
+          rewrapBackupKey: () => Promise.resolve(),
+          revokeAllForUser: () => Promise.resolve(0),
+        }),
+      } as never,
       new AuthAttemptCounterService(app),
     );
   });
@@ -202,5 +207,55 @@ describe("Delegate claim against an owner's password reset (integration)", () =>
     expect(after.is_delegate_only).toBe(false);
     expect(after.failed_login_attempts).toBe(0);
     expect(await carolRefreshTokens()).toBe(1);
+  });
+
+  it("the claim ends what the owner opened on the temporary password (INV-AUTH-005)", async () => {
+    await owner.query(
+      `INSERT INTO refresh_tokens
+         (user_id, token_hash, family_id, is_revoked, expires_at)
+       VALUES ($1, 'owner-session', gen_random_uuid(), false,
+               now() + interval '1 day')`,
+      [carolId],
+    );
+    await owner.query(
+      `INSERT INTO personal_access_tokens
+         (user_id, name, token_prefix, token_hash, scopes)
+       VALUES ($1, 'owner token', 'pat_owne', 'owner-pat', 'read')`,
+      [carolId],
+    );
+    await owner.query(
+      `UPDATE users SET pending_email = 'alice-too@example.com',
+              email_change_token = 'owner-link',
+              email_change_token_expiry = now() + interval '1 day'
+        WHERE id = $1`,
+      [carolId],
+    );
+
+    const result = await claim();
+
+    expect(result.refreshToken).toBeDefined();
+    const sessions: { owners: boolean; is_revoked: boolean }[] =
+      await owner.query(
+        `SELECT token_hash = 'owner-session' AS owners, is_revoked
+           FROM refresh_tokens WHERE user_id = $1 ORDER BY owners`,
+        [carolId],
+      );
+    // The claimant's own session is the only live one.
+    expect(sessions).toEqual([
+      { owners: false, is_revoked: false },
+      { owners: true, is_revoked: true },
+    ]);
+    const [left] = await owner.query(
+      `SELECT (SELECT bool_and(is_revoked) FROM personal_access_tokens
+                WHERE user_id = u.id) AS tokens_revoked,
+              u.pending_email, u.email_change_token
+         FROM users u WHERE u.id = $1`,
+      [carolId],
+    );
+    expect(left).toEqual({
+      tokens_revoked: true,
+      pending_email: null,
+      email_change_token: null,
+    });
   });
 });

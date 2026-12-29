@@ -38,7 +38,8 @@ export const NO_PENDING_EMAIL_CHANGE = {
  *
  * Every path that sets a password because the old one may be known to someone
  * else -- the emailed reset link, a change from settings, an admin or owner
- * reset, an emergency-access claim -- and the confirmation of an OIDC account
+ * reset, an emergency-access claim, a delegate login becoming an account
+ * (/register or an administrator) -- and the confirmation of an OIDC account
  * link must end every credential the old holder could still use. Revoking only
  * the web sessions left a personal access token or an MCP client's OAuth grant
  * working for whoever held it, which is the access a reset exists to cut.

@@ -478,6 +478,15 @@ export class AuthService implements OnModuleInit {
       }
       const upgraded = outcome.user;
 
+      // The owner who issued the login may still be signed in to it. Before the
+      // claimant's own session is created, so that one survives (INV-AUTH-005).
+      await this.tokenService.revokeAllUserRefreshTokens(upgraded.id);
+      await revokeOAuthGrantsAfterCommit(
+        this.moduleRef,
+        upgraded.id,
+        this.logger,
+      );
+
       const { accessToken, refreshToken } =
         await this.tokenService.generateTokenPair(upgraded);
       return {

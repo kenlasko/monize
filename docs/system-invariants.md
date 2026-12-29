@@ -8466,7 +8466,8 @@ Status              enforced
 Statement           When a password is set because the old one may be known to
                     someone else (emailed reset, change from settings, admin reset,
                     an owner's reset of a delegate, emergency-access claim, an
-                    administrator making a delegate login an account) or an
+                    administrator making a delegate login an account, or its
+                    holder claiming it at /register) or an
                     account is linked to an identity provider, no personal access
                     token, trusted device, refresh token, OAuth grant or link to
                     confirm an email change issued before it keeps working.
@@ -8533,7 +8534,8 @@ Required tests      Unit: auth-email.service.spec.ts, users.service.spec.ts,
                     commits an owner's reset between a delegate claim's password
                     check and its write, under the unprivileged role, and asserts
                     the claim with the old temporary password is refused and the
-                    reset's hash stands. Still owed: a
+                    reset's hash stands, and that a claim leaves none of the
+                    owner's sessions, tokens or email changes live. Still owed: a
                     real-database test that a PAT minted before a reset is refused
                     by the bearer guard after it.
 Status              enforced

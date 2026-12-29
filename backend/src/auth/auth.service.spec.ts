@@ -518,6 +518,11 @@ describe("AuthService", () => {
       expect(tempDelegate.lockedUntil).toBeNull();
       expect(result.accessToken).toBeDefined();
       expect(result.user).not.toHaveProperty("passwordHash");
+      // Whoever was signed in on the owner's password is not any more; the
+      // claimant's own session is created after that.
+      expect(oauthProviderService.revokeAllForUser).toHaveBeenCalledWith(
+        "deleg-3",
+      );
       // The claim path reuses the existing row: no SERIALIZABLE create
       // transaction is opened (every other scoped read is transaction(cb)).
       expect(

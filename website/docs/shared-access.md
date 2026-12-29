@@ -74,7 +74,7 @@ After the delegate is added, they appear in the list with zero accounts granted.
 
 ### Turning a Delegate Login Into a Full Account
 
-A delegate you created with a password can later make the login their own: they open the registration page, enter the same email, and register with the password you gave them (or with a new password, entering yours to prove they hold the login). From then on the login is theirs -- you can no longer reset its password, and once they have data of their own you can share accounts with them jointly. A login protected by two-factor authentication cannot be claimed this way; that person simply signs in.
+A delegate you created with a password can later make the login their own: they open the registration page, enter the same email, and register with the password you gave them (or with a new password, entering yours to prove they hold the login). From then on the login is theirs -- anyone still signed in with the old password is signed out, you can no longer reset its password, and once they have data of their own you can share accounts with them jointly. A login protected by two-factor authentication cannot be claimed this way; that person simply signs in.
 
 ---
 

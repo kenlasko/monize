@@ -2,6 +2,9 @@ import * as bcrypt from "bcryptjs";
 import type { EntityManager } from "typeorm";
 import { User } from "../users/entities/user.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
+import { TrustedDevice } from "../users/entities/trusted-device.entity";
+import { PersonalAccessToken } from "./entities/personal-access-token.entity";
+import { NO_PENDING_EMAIL_CHANGE } from "./credential-revocation";
 import {
   DelegateClaimWrite,
   commitDelegateClaim,
@@ -70,14 +73,20 @@ describe("delegate claim", () => {
         save: jest.fn(),
       };
       const prefs = { findOne: jest.fn().mockResolvedValue(preferences) };
+      const pats = { update: jest.fn().mockResolvedValue({ affected: 1 }) };
+      const devices = { delete: jest.fn().mockResolvedValue({ affected: 1 }) };
       const query = jest.fn().mockResolvedValue([[], 0]);
+      const repositories = new Map<unknown, unknown>([
+        [User, users],
+        [UserPreference, prefs],
+        [PersonalAccessToken, pats],
+        [TrustedDevice, devices],
+      ]);
       const manager = {
-        getRepository: jest.fn((entity: unknown) =>
-          entity === User ? users : prefs,
-        ),
+        getRepository: jest.fn((entity: unknown) => repositories.get(entity)),
         query,
       } as unknown as EntityManager;
-      return { manager, users, query };
+      return { manager, users, pats, devices, query };
     };
 
     const delegateRow = (extra: Partial<User> = {}): Partial<User> => ({
@@ -138,6 +147,25 @@ describe("delegate claim", () => {
       expect(user.lastName).toBeUndefined();
     });
 
+    it("ends what was issued on the owner's password with the claim (INV-AUTH-005)", async () => {
+      const { manager, users, pats, devices } = managerWith(
+        delegateRow({ pendingEmail: "owner@example.com" }),
+      );
+
+      const outcome = await commitDelegateClaim(manager, claim());
+
+      expect(pats.update).toHaveBeenCalledWith(
+        { userId: "deleg-1", isRevoked: false },
+        { isRevoked: true },
+      );
+      expect(devices.delete).toHaveBeenCalledWith({ userId: "deleg-1" });
+      expect(users.update).toHaveBeenCalledWith(
+        { id: "deleg-1" },
+        NO_PENDING_EMAIL_CHANGE,
+      );
+      expect((outcome as { user: User }).user.pendingEmail).toBeNull();
+    });
+
     it("refuses the old temporary password once a reset has rotated the hash, and counts it", async () => {
       const { manager, users, query } = managerWith(
         delegateRow({ passwordHash: otherHash }),
@@ -168,7 +196,10 @@ describe("delegate claim", () => {
       );
 
       expect(outcome.kind).toBe("claimed");
-      expect(users.update).toHaveBeenCalledTimes(1);
+      expect(users.update).toHaveBeenCalledWith(
+        { id: "deleg-1" },
+        expect.objectContaining({ passwordHash: "new-hash" }),
+      );
     });
 
     it.each<[string, Partial<User> | null, boolean]>([
