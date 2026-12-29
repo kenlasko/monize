@@ -10,10 +10,11 @@ Paths beginning with `src/` or `scripts/`, and layer configuration filenames, ar
 
 **Interceptors (non-obvious behavior):**
 - **Request:** Reads `csrf_token` cookie, injects `X-CSRF-Token` header
-- **Response (403 CSRF):** Transparent refresh via `/auth/csrf-refresh`, retries request. Recognised by `errorCode`, never by the message, which is translated
+- **Response (403 CSRF):** Transparent refresh via `/auth/csrf-refresh`, retries request. The CSRF cookie outlives the access token, so an expired one usually gets a 401 there, and `/auth/refresh` then renews both; only a 401 from that ends the session, since an unreachable server says nothing about it. Recognised by `errorCode`, never by the message, which is translated
 - **Response (403 `PASSWORD_CHANGE_REQUIRED`):** The password was reset while the tab was open: reads the profile again, so `ProtectedRoute` goes to `/change-password`. While acting for an owner the profile is refused too, and the session ends
 - **Response (401):** Token refresh via `/auth/refresh`, queues concurrent requests during refresh
-- **Fallback:** On refresh failure, logs out and redirects to `/login`
+- **Fallback:** When the refresh after a 401 fails, for any reason, logs out and redirects to `/login`
+- **A caller that uses `fetch`** (the assistant's stream, `queryStream`) misses the interceptor, so it calls the same recoveries itself: `attemptTokenRefresh` on a 401, `recoverFromForbidden` on a 403
 
 Feature API modules (one per feature, typed axios wrappers) live alongside `api.ts`.
 

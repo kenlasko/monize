@@ -1,5 +1,5 @@
 import Cookies from 'js-cookie';
-import apiClient, { attemptTokenRefresh } from './api';
+import apiClient, { attemptTokenRefresh, recoverFromForbidden } from './api';
 import { clearAllCache, dedupe, invalidateCache } from './apiCache';
 import type {
   AiProviderConfig,
@@ -18,6 +18,22 @@ import type {
   AttachmentPayload,
   PendingAction,
 } from '@/types/ai';
+
+/** What a refused stream request says: the API's error body, when it is one. */
+async function readFailure(
+  response: Response,
+): Promise<{ message: string; errorCode?: string }> {
+  const fallback = `Request failed: ${response.status}`;
+  try {
+    const body = JSON.parse(await response.text());
+    return {
+      message: body?.message || fallback,
+      errorCode: typeof body?.errorCode === 'string' ? body.errorCode : undefined,
+    };
+  } catch {
+    return { message: fallback };
+  }
+}
 
 export const aiApi = {
   // Read by every surface that has to know whether an AI provider can answer
@@ -161,16 +177,17 @@ export const aiApi = {
           }
         }
 
-        if (!response.ok) {
-          const text = await response.text();
-          let message = `Request failed: ${response.status}`;
-          try {
-            const json = JSON.parse(text);
-            message = json.message || message;
-          } catch {
-            // Use default message
-          }
-          callbacks.onError?.(new Error(message));
+        let failure = response.ok ? null : await readFailure(response);
+        // The interceptor's 403 recovery, for the same reason.
+        if (response.status === 403 && (await recoverFromForbidden(failure?.errorCode))) {
+          response = await openStream();
+          failure = response.ok ? null : await readFailure(response);
+        }
+
+        if (failure) {
+          // The reader dropped the question while its refusal was handled.
+          if (controller.signal.aborted) return;
+          callbacks.onError?.(new Error(failure.message));
           return;
         }
 

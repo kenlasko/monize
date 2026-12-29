@@ -79,12 +79,13 @@ vi.mock('js-cookie', () => ({
 const logoutSpy = vi.fn();
 const setUserSpy = vi.fn();
 let signedInUser: { id: string; mustChangePassword: boolean } | null = null;
+let isAuthenticated = true;
 vi.mock('@/store/authStore', () => ({
   useAuthStore: {
     getState: () => ({
       logout: logoutSpy,
       setUser: setUserSpy,
-      isAuthenticated: true,
+      isAuthenticated,
       user: signedInUser,
     }),
   },
@@ -242,6 +243,101 @@ describe('apiClient interceptors', () => {
       expect(clientCalls.length).toBe(0);
     });
 
+    describe('a CSRF token that expired after the access token', () => {
+      const refused = (url: string) =>
+        makeError({
+          config: { url, headers: {} },
+          response: { status: 403, data: { errorCode: 'CSRF_TOKEN_REJECTED' } },
+        });
+      const refreshCalls = () =>
+        mockAxiosPost.mock.calls.filter(([url]) => url === '/api/v1/auth/refresh');
+
+      beforeEach(() => {
+        mockAxiosGet.mockRejectedValue(makeError({ response: { status: 401, data: {} } }));
+      });
+      afterEach(() => {
+        isAuthenticated = true;
+      });
+
+      it('renews the session and retries', async () => {
+        mockAxiosPost.mockResolvedValue({});
+        mockCookieGet.mockReturnValue('renewed-csrf');
+
+        await expect(responseHandlers.onRejected!(refused('/data'))).resolves.toMatchObject({
+          data: 'retried',
+        });
+
+        expect(refreshCalls()).toHaveLength(1);
+        const retried = clientCalls[0] as { headers: Record<string, string> };
+        expect(retried.headers['X-CSRF-Token']).toBe('renewed-csrf');
+      });
+
+      it('renews it once for a save and a read refused together', async () => {
+        mockAxiosPost.mockResolvedValue({});
+        const read = makeError({
+          config: { url: '/accounts', headers: {} },
+          response: { status: 401 },
+        });
+        await Promise.all([
+          responseHandlers.onRejected!(refused('/data')),
+          responseHandlers.onRejected!(read),
+        ]);
+        expect(refreshCalls()).toHaveLength(1);
+        expect(clientCalls).toHaveLength(2);
+      });
+
+      const refusedRefresh = () => makeError({ response: { status: 401, data: {} } });
+
+      it('ends a session the server refuses to renew', async () => {
+        mockAxiosPost.mockRejectedValueOnce(refusedRefresh()).mockResolvedValue({});
+        const error = refused('/data');
+        await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
+        expect(logoutSpy).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ['the server cannot be reached', undefined],
+        ['the server is restarting', { status: 502, data: {} }],
+        ['the refresh is rate-limited', { status: 429, data: {} }],
+      ])('keeps the session and the page when %s', async (_label, response) => {
+        mockAxiosPost.mockRejectedValue(makeError({ response }));
+        const error = refused('/data');
+        await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
+        expect(logoutSpy).not.toHaveBeenCalled();
+      });
+
+      it('ends it once for a save and a read refused together', async () => {
+        mockAxiosPost.mockRejectedValueOnce(refusedRefresh()).mockResolvedValue({});
+        const read = makeError({
+          config: { url: '/accounts', headers: {} },
+          response: { status: 401 },
+        });
+        await Promise.allSettled([
+          responseHandlers.onRejected!(refused('/data')),
+          responseHandlers.onRejected!(read),
+        ]);
+        expect(logoutSpy).toHaveBeenCalledTimes(1);
+      });
+
+      it('leaves a sign-out that started meanwhile to finish by itself', async () => {
+        mockAxiosPost.mockImplementationOnce(async () => {
+          isAuthenticated = false;
+          throw refusedRefresh();
+        });
+        const error = refused('/data');
+        await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
+        expect(logoutSpy).not.toHaveBeenCalled();
+      });
+
+      it('leaves a request that outlived its sign-out alone', async () => {
+        isAuthenticated = false;
+        const error = refused('/push/subscriptions');
+        await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
+        expect(refreshCalls()).toHaveLength(0);
+        expect(logoutSpy).not.toHaveBeenCalled();
+      });
+    });
+
     it('ignores 403 that is not a CSRF error', async () => {
       const error = makeError({
         config: { url: '/data', headers: {} },
@@ -299,6 +395,16 @@ describe('apiClient interceptors', () => {
         expect(logoutSpy).toHaveBeenCalledTimes(1);
         expect(mockAxiosPost).toHaveBeenCalledWith('/api/v1/auth/logout', {}, { withCredentials: true });
         expect(replaceSpy).toHaveBeenCalledWith('/login');
+      });
+
+      it('still learns of it on a request whose CSRF token was just replaced', async () => {
+        mockAxiosGet.mockResolvedValue({ data: { id: 'u1', mustChangePassword: true } });
+        const error = makeError({
+          config: { url: '/accounts', headers: {}, _csrfRetried: true },
+          response: refusal,
+        });
+        await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
+        expect(setUserSpy).toHaveBeenCalledTimes(1);
       });
 
       it('keeps the session when the profile could not be read', async () => {
