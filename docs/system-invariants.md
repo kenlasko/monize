@@ -64,6 +64,7 @@ implied.
 | INV-IMPORT-006 | A KMyMoney sync never overwrites a Monize change | partial |
 | INV-IMPORT-007 | An import never invents a tax meaning it cannot resolve | enforced |
 | INV-IMPORT-008 | An MNY or KMY import is verified against the file's own figures, never its own mapped rows | partial |
+| INV-IMPORT-009 | An OFX statement is imported into an account in its own currency, apart from other bank accounts, unless the person confirms it | enforced |
 | INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
@@ -677,6 +678,36 @@ security with no tax lots, which way an `act` code moves shares (`mny-actions.ts
 are read through the same tables by both sides, so a wrong entry there still agrees
 with itself. A split leg whose parent row is missing from the file is in neither
 figure; it is counted as not imported instead.
+
+### INV-IMPORT-009 -- an OFX statement goes only where the person confirmed it
+
+```text
+Statement           A request imports one statement of an OFX file. It is refused
+                    when the file has several and it names none, when the
+                    statement's currency is not the account's, and when the
+                    account is remembered only for other bank accounts; the last
+                    two pass on the person's confirmation. The bank's account
+                    number is never stored.
+Source of truth     The file's STMTRS / CCSTMTRS; import_source_accounts
+Enforcement         ImportService.ofxStatementForImport, and
+                    ImportSourceAccountsService.assertDestination inside the
+                    import's transaction before its first write; remember is an
+                    upsert in that same transaction on
+                    uq_import_source_accounts_user_identity.
+Concurrency scope   user and bank account
+Retry semantics     A refusal wrote nothing. Rows already imported are skipped by
+                    FITID (INV-API-001).
+Failure response    400
+Required tests      Unit: ofx-statements.spec.ts,
+                    import-source-accounts.service.spec.ts, import.service.spec.ts.
+                    Integration: ofx-statement-accounts.integration.spec.ts.
+Status              enforced
+```
+
+The specification is `docs/specs/ofx-statement-accounts.md`. A statement that
+names no currency or no account cannot be checked and is imported; the wizard
+says so. Two statements of one file sent to one account in separate requests are
+caught by the server only once the first is remembered there.
 
 ## Bank sync
 

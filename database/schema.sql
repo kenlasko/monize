@@ -3397,6 +3397,24 @@ CREATE INDEX idx_import_column_mappings_user ON import_column_mappings(user_id);
 
 CREATE TRIGGER update_import_column_mappings_updated_at BEFORE UPDATE ON import_column_mappings FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+-- The Monize account a bank account's OFX statements go to, as the person
+-- confirmed it on an import (docs/specs/ofx-statement-accounts.md).
+-- identity_hash is an HMAC-SHA256 of the statement's account identity under a
+-- key derived from JWT_SECRET; the account number itself is never stored.
+CREATE TABLE import_source_accounts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    identity_hash VARCHAR(64) NOT NULL,
+    account_masked VARCHAR(50) NOT NULL,
+    account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_import_source_accounts_user_identity
+      UNIQUE (user_id, identity_hash)
+);
+CREATE INDEX idx_import_source_accounts_account
+    ON import_source_accounts(account_id);
+
 -- Staged import files: the decrypted bytes of a binary upload (.mny today),
 -- held between the wizard's parse/preview call and the background import so any
 -- backend replica can run the job. The user's Money password is request-scoped
@@ -5944,6 +5962,7 @@ DECLARE
         'gem_strategy_signals',
         'import_column_mappings',
         'import_jobs',
+        'import_source_accounts',
         'import_staged_files',
         'institutions',
         'investment_reports',

@@ -176,6 +176,10 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "bank_sync_connections",
   "bank_sync_accounts",
   "bank_sync_imported_transactions",
+  // Which account a bank's OFX statements go to (issue #3399). Keyed by an HMAC
+  // under a key derived from THIS instance's JWT_SECRET, so a row restored
+  // elsewhere would match no statement; the next import asks once more.
+  "import_source_accounts",
   // Reclamation bookkeeping for objects in *this* instance's storage provider,
   // keyed by (provider, storage_key). Those keys name nothing on the machine a
   // backup is restored onto, and a future sweeper reading a restored row could

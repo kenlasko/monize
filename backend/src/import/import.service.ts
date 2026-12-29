@@ -37,7 +37,18 @@ import {
   accountsMissingType,
   applyAccountTypeChoices,
 } from "./qif-account-type-choice";
-import { parseOfx, validateOfxContent } from "./ofx-parser";
+import {
+  parseOfxStatements,
+  summarizeOfxFile,
+  validateOfxContent,
+  type OfxStatement,
+} from "./ofx-parser";
+import {
+  ImportSourceAccountsService,
+  ImportSourceRefusedException,
+} from "./import-source-accounts.service";
+import { maskIdentifier } from "../bank-sync/providers/enable-banking/enable-banking.mapper";
+import type { ParsedOfxResponseDto } from "./dto/import-source.dto";
 import {
   parseCsv,
   parseCsvHeaders as parseCsvHeadersFn,
@@ -118,6 +129,17 @@ import {
   type FileDuplicatePlan,
 } from "./import-duplicates";
 
+/** What one format adds to the import's own transaction. */
+interface ImportTransactionHooks {
+  /** Before the first write: refuses the import by throwing. */
+  beforeWrite?: (manager: EntityManager, account: Account) => Promise<void>;
+  /** After the last row, with what the import did. */
+  afterWrite?: (
+    manager: EntityManager,
+    importResult: ImportResultDto,
+  ) => Promise<void>;
+}
+
 @Injectable()
 export class ImportService {
   private readonly logger = new Logger(ImportService.name);
@@ -129,6 +151,7 @@ export class ImportService {
     private investmentProcessor: ImportInvestmentProcessorService,
     private regularProcessor: ImportRegularProcessorService,
     private rulesApplier: TransactionRulesApplierService,
+    private sourceAccounts: ImportSourceAccountsService,
     @Inject(forwardRef(() => HoldingsService))
     private holdingsService: HoldingsService,
     @Inject(forwardRef(() => TransactionsService))
@@ -1136,31 +1159,66 @@ export class ImportService {
   async parseOfxFile(
     userId: string,
     content: string,
-  ): Promise<ParsedQifResponseDto> {
+  ): Promise<ParsedOfxResponseDto> {
     const validation = validateOfxContent(content);
     if (!validation.valid) {
       throw new BadRequestException(validation.error);
     }
 
-    const result = parseOfx(content);
-    return this.buildParsedResponse(result);
+    const file = parseOfxStatements(content);
+    return {
+      ...this.buildParsedResponse(summarizeOfxFile(file)),
+      statements: file.statements.map(({ source, result }, statementIndex) => ({
+        ...this.buildParsedResponse(result),
+        statementIndex,
+        institution: source.institution,
+        accountMasked: maskIdentifier(source.accountNumber),
+        sourceKey: this.sourceAccounts.sourceKey(userId, source),
+        currencyCode: source.currencyCode,
+      })),
+      investmentStatements: file.investmentStatements,
+      rememberedSources: await this.sourceAccounts.list(userId),
+    };
   }
 
   async importOfxFile(
     userId: string,
     dto: ImportOfxDto,
   ): Promise<ImportResultDto> {
+    const { source, result } = this.ofxStatementForImport(dto);
     // The figures are read at the storage scale; the processor refuses any
     // that carry more places than the destination account's currency does.
     return this.importParsedTransactions(
       userId,
-      this.parseOfxForImport(dto),
+      result,
       dto.accountId,
       dto.categoryMappings,
       dto.accountMappings,
       [],
       dto.dateFormat as DateFormat,
       dto.duplicateDecisions,
+      {
+        beforeWrite: (manager, account) =>
+          this.sourceAccounts.assertDestination(
+            manager,
+            userId,
+            account,
+            source,
+            dto,
+          ),
+        afterWrite: async (manager, importResult) => {
+          // A statement none of whose rows could be written is no confirmation
+          // that it belongs here; one whose rows were all duplicates is.
+          const failed = importResult.errors > 0 && importResult.imported === 0;
+          if (dto.rememberAccount !== true || failed) return;
+          await this.sourceAccounts.remember(
+            manager,
+            userId,
+            dto.accountId,
+            source,
+          );
+        },
+      },
     );
   }
 
@@ -1171,18 +1229,47 @@ export class ImportService {
   ): Promise<ImportDuplicatesResponseDto> {
     return this.findFileDuplicates(
       userId,
-      this.parseOfxForImport(dto),
+      this.ofxStatementForImport(dto).result,
       dto.accountId,
       dto.categoryMappings,
     );
   }
 
-  private parseOfxForImport(dto: ImportOfxDto): QifParseResult {
+  /**
+   * The one statement a request imports. A file of several is refused unless
+   * the request says which: they are different accounts, and merging them would
+   * put one account's rows in another's.
+   */
+  private ofxStatementForImport(dto: ImportOfxDto): OfxStatement {
     const validation = validateOfxContent(dto.content);
     if (!validation.valid) {
       throw new BadRequestException(validation.error);
     }
-    return parseOfx(dto.content);
+    const { statements } = parseOfxStatements(dto.content);
+    if (dto.statementIndex === undefined && statements.length > 1) {
+      throw new BadRequestException(
+        tr(
+          "errors.import.statementIndexRequired",
+          `The file holds ${statements.length} statements. Import them one at a time, naming each with statementIndex.`,
+          { count: statements.length },
+        ),
+      );
+    }
+    const statement = statements[dto.statementIndex ?? 0];
+    if (statement === undefined) {
+      throw new BadRequestException(
+        tr(
+          "errors.import.statementNotFound",
+          "The file has no statement at that statementIndex.",
+        ),
+      );
+    }
+    return statement;
+  }
+
+  /** The remembered account of a bank account's statements, forgotten. */
+  async forgetSourceAccount(userId: string, id: string): Promise<void> {
+    await this.sourceAccounts.forget(userId, id);
   }
 
   // --- CSV ---
@@ -1554,6 +1641,7 @@ export class ImportService {
     securityMappings?: SecurityMappingDto[],
     _dateFormat?: DateFormat,
     duplicateDecisions: readonly ImportDuplicateDecisionDto[] = [],
+    hooks: ImportTransactionHooks = {},
   ): Promise<ImportResultDto> {
     // The account currency's money precision is read with the account; the
     // processors refuse a file amount that carries more places than it.
@@ -1707,6 +1795,7 @@ export class ImportService {
         // category lock holds a type change off every category the rows take.
         await this.lockImportedHoldingScopes(manager, userId);
         await lockCategoryOwnerShared(manager, userId);
+        await hooks.beforeWrite?.(manager, account);
 
         const ctx: ImportContext = {
           manager,
@@ -1917,10 +2006,13 @@ export class ImportService {
         await ctx.bond?.guard.verify();
 
         await this.rebuildImportedHoldings(manager, userId, affectedAccountIds);
+        await hooks.afterWrite?.(manager, importResult);
       });
     } catch (error) {
-      // A refused set of duplicate decisions wrote nothing: it is the answer.
+      // A refused destination or set of duplicate decisions wrote nothing: it
+      // is the answer.
       if (
+        error instanceof ImportSourceRefusedException ||
         error instanceof ImportDuplicatesChangedException ||
         error instanceof ImportDuplicateDecisionRefusedException
       ) {

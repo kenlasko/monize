@@ -62,7 +62,9 @@ jest.mock("./qif-parser", () => ({
 
 // Mock the ofx-parser module
 jest.mock("./ofx-parser", () => ({
-  parseOfx: jest.fn(),
+  parseOfxStatements: jest.fn(),
+  summarizeOfxFile: (file: { statements: Array<{ result: unknown }> }) =>
+    file.statements[0].result,
   validateOfxContent: jest.fn(),
 }));
 
@@ -79,7 +81,16 @@ import {
   isMultiAccountQif,
   validateQifContent,
 } from "./qif-parser";
-import { parseOfx, validateOfxContent } from "./ofx-parser";
+import {
+  parseOfxStatements,
+  validateOfxContent,
+  type OfxStatement,
+} from "./ofx-parser";
+import {
+  ImportSourceAccountsService,
+  ImportSourceRefusedException,
+} from "./import-source-accounts.service";
+import type { OfxStatementSource } from "./ofx-statements";
 import {
   parseCsv,
   parseCsvHeaders as parseCsvHeadersFn,
@@ -104,7 +115,22 @@ const mockedIsMultiAccountQif = isMultiAccountQif as jest.MockedFunction<
 const mockedValidateQifContent = validateQifContent as jest.MockedFunction<
   typeof validateQifContent
 >;
-const mockedParseOfx = parseOfx as jest.MockedFunction<typeof parseOfx>;
+const mockedParseOfxStatements = parseOfxStatements as jest.MockedFunction<
+  typeof parseOfxStatements
+>;
+const OFX_SOURCE: OfxStatementSource = {
+  kind: "bank",
+  institution: "First Bank",
+  accountNumber: "000111222",
+  currencyCode: "CAD",
+  identity: ["BANK", "1", "", "000111222", "CHECKING", "CAD"],
+};
+/** The parser answers these statements, all of the one test account. */
+const mockOfxStatements = (...results: Array<OfxStatement["result"]>) =>
+  mockedParseOfxStatements.mockReturnValue({
+    statements: results.map((result) => ({ source: OFX_SOURCE, result })),
+    investmentStatements: 0,
+  });
 const mockedValidateOfxContent = validateOfxContent as jest.MockedFunction<
   typeof validateOfxContent
 >;
@@ -138,6 +164,12 @@ describe("ImportService", () => {
   };
   let mockDeliveryRematch: { schedule: jest.Mock };
   let mockRulesApplier: Record<string, jest.Mock>;
+  let mockSourceAccounts: jest.Mocked<
+    Pick<
+      ImportSourceAccountsService,
+      "sourceKey" | "list" | "assertDestination" | "remember" | "forget"
+    >
+  >;
   /** How many categories the import created via the guarded insert. */
   let importedCategoryCount: number;
   let mockQueryRunner: {
@@ -207,7 +239,7 @@ describe("ImportService", () => {
     mockedParseQifFull.mockReset();
     mockedIsMultiAccountQif.mockReset();
     mockedValidateQifContent.mockReset();
-    mockedParseOfx.mockReset();
+    mockedParseOfxStatements.mockReset();
     mockedValidateOfxContent.mockReset();
     mockedParseCsv.mockReset();
     mockedParseCsvHeaders.mockReset();
@@ -376,9 +408,18 @@ describe("ImportService", () => {
       applyToNew: jest.fn().mockResolvedValue([]),
     };
 
+    mockSourceAccounts = {
+      sourceKey: jest.fn().mockReturnValue("source-key"),
+      list: jest.fn().mockResolvedValue([]),
+      assertDestination: jest.fn().mockResolvedValue(undefined),
+      remember: jest.fn().mockResolvedValue(undefined),
+      forget: jest.fn().mockResolvedValue(undefined),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ImportService,
+        { provide: ImportSourceAccountsService, useValue: mockSourceAccounts },
         { provide: TransactionRulesApplierService, useValue: mockRulesApplier },
         { provide: DataSource, useValue: mockDataSource },
         { provide: NetWorthService, useValue: mockNetWorthService },
@@ -3503,7 +3544,7 @@ describe("ImportService", () => {
 
     it("returns parsed OFX data with date range and metadata", async () => {
       mockedValidateOfxContent.mockReturnValue({ valid: true });
-      mockedParseOfx.mockReturnValue({
+      mockOfxStatements({
         accountType: "CHEQUING",
         accountName: "",
         transactions: [
@@ -3556,7 +3597,7 @@ describe("ImportService", () => {
       const result = await service.parseOfxFile(userId, validOfxContent);
 
       expect(mockedValidateOfxContent).toHaveBeenCalledWith(validOfxContent);
-      expect(mockedParseOfx).toHaveBeenCalledWith(validOfxContent);
+      expect(mockedParseOfxStatements).toHaveBeenCalledWith(validOfxContent);
       expect(result.accountType).toBe("CHEQUING");
       expect(result.transactionCount).toBe(2);
       expect(result.dateRange.start).toBe("2025-03-01");
@@ -3596,7 +3637,7 @@ describe("ImportService", () => {
 
     it("parses OFX and imports transactions into the specified account", async () => {
       mockedValidateOfxContent.mockReturnValue({ valid: true });
-      mockedParseOfx.mockReturnValue({
+      mockOfxStatements({
         accountType: "CHEQUING",
         accountName: "",
         transactions: [
@@ -3641,7 +3682,7 @@ describe("ImportService", () => {
 
       // The statement is read at the storage scale; the processor refuses any
       // amount past the destination account's places.
-      expect(mockedParseOfx).toHaveBeenCalledWith(dto.content);
+      expect(mockedParseOfxStatements).toHaveBeenCalledWith(dto.content);
       expect(result).toBeDefined();
       expect(result.imported).toBeDefined();
     });
@@ -3669,7 +3710,7 @@ describe("ImportService", () => {
 
       const importTwoRows = async (constraint: string) => {
         mockedValidateOfxContent.mockReturnValue({ valid: true });
-        mockedParseOfx.mockReturnValue({
+        mockOfxStatements({
           accountType: "CHEQUING",
           accountName: "",
           transactions: [
@@ -3740,6 +3781,165 @@ describe("ImportService", () => {
         expect(result.skippedRows).toEqual([]);
         expect(result.imported).toBe(1);
       });
+    });
+  });
+
+  // --- OFX statements and their accounts (docs/specs/ofx-statement-accounts.md) ---
+
+  describe("OFX statements", () => {
+    const statement = (...dates: string[]) =>
+      ({
+        accountType: "CHEQUING",
+        accountName: "",
+        transactions: dates.map((date) => ({
+          date,
+          amount: -5,
+          payee: "Store",
+          memo: "",
+          number: "",
+          cleared: true,
+          reconciled: false,
+          category: "",
+          isTransfer: false,
+          transferAccount: "",
+          splits: [],
+          security: "",
+          action: "",
+          price: 0,
+          quantity: 0,
+          commission: 0,
+        })),
+        categories: [],
+        transferAccounts: [],
+        securities: [],
+        detectedDateFormat: "YYYY-MM-DD",
+        sampleDates: [],
+        openingBalance: null,
+        openingBalanceDate: null,
+      }) as unknown as OfxStatement["result"];
+    const dto = {
+      content: "<OFX>...</OFX>",
+      accountId: "acct-1",
+      categoryMappings: [],
+      accountMappings: [],
+    };
+
+    beforeEach(() => {
+      mockedValidateOfxContent.mockReturnValue({ valid: true });
+      accountsRepository.findOne.mockResolvedValue(mockChequingAccount);
+    });
+
+    it("answers each statement with its account masked, never the number", async () => {
+      mockOfxStatements(
+        statement("2026-01-01"),
+        statement("2026-02-01", "2026-02-03"),
+      );
+      const remembered = {
+        id: "source-1",
+        sourceKey: "source-key",
+        accountMasked: "**** 1222",
+        accountId: "acct-1",
+        accountName: "My Chequing",
+        status: "ok" as const,
+      };
+      mockSourceAccounts.list.mockResolvedValue([remembered]);
+
+      const answer = await service.parseOfxFile(userId, dto.content);
+
+      expect(answer.statements).toHaveLength(2);
+      expect(answer.statements[1]).toMatchObject({
+        statementIndex: 1,
+        transactionCount: 2,
+        dateRange: { start: "2026-02-01", end: "2026-02-03" },
+        institution: "First Bank",
+        accountMasked: "**** 1222",
+        sourceKey: "source-key",
+        currencyCode: "CAD",
+      });
+      expect(answer.rememberedSources).toEqual([remembered]);
+      expect(JSON.stringify(answer)).not.toContain("000111222");
+    });
+
+    it("refuses a file of several statements that does not say which, on the import and the check", async () => {
+      mockOfxStatements(statement("2026-01-01"), statement("2026-02-01"));
+
+      await expect(service.importOfxFile(userId, dto)).rejects.toThrow(
+        /holds 2 statements/,
+      );
+      await expect(service.findOfxDuplicates(userId, dto)).rejects.toThrow(
+        /holds 2 statements/,
+      );
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    it("imports the named statement alone", async () => {
+      mockOfxStatements(
+        statement("2026-01-01"),
+        statement("2026-02-01", "2026-02-03"),
+      );
+
+      const result = await service.importOfxFile(userId, {
+        ...dto,
+        statementIndex: 1,
+      });
+
+      expect(result.imported).toBe(2);
+    });
+
+    it("refuses a statement the file does not have", async () => {
+      mockOfxStatements(statement("2026-01-01"));
+
+      await expect(
+        service.importOfxFile(userId, { ...dto, statementIndex: 1 }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("reports a refused destination as it is, with nothing written", async () => {
+      mockOfxStatements(statement("2026-01-01"));
+      const refusal = new ImportSourceRefusedException("wrong currency");
+      mockSourceAccounts.assertDestination.mockRejectedValue(refusal);
+
+      await expect(
+        service.importOfxFile(userId, { ...dto, rememberAccount: true }),
+      ).rejects.toBe(refusal);
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(mockSourceAccounts.remember).not.toHaveBeenCalled();
+    });
+
+    it("remembers the account only when asked to", async () => {
+      mockOfxStatements(statement("2026-01-01"));
+
+      await service.importOfxFile(userId, dto);
+      expect(mockSourceAccounts.remember).not.toHaveBeenCalled();
+
+      await service.importOfxFile(userId, { ...dto, rememberAccount: true });
+      expect(mockSourceAccounts.remember).toHaveBeenCalledWith(
+        expect.anything(),
+        userId,
+        "acct-1",
+        OFX_SOURCE,
+      );
+    });
+
+    it("remembers nothing when no row could be written", async () => {
+      mockOfxStatements(statement("2026-01-01"));
+      mockQueryRunner.manager.save.mockRejectedValue(new Error("no"));
+
+      const result = await service.importOfxFile(userId, {
+        ...dto,
+        rememberAccount: true,
+      });
+
+      expect(result).toMatchObject({ imported: 0, errors: 1 });
+      expect(mockSourceAccounts.remember).not.toHaveBeenCalled();
+    });
+
+    it("forgets a remembered account", async () => {
+      await service.forgetSourceAccount(userId, "source-1");
+      expect(mockSourceAccounts.forget).toHaveBeenCalledWith(
+        userId,
+        "source-1",
+      );
     });
   });
 

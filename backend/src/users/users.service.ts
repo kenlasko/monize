@@ -1089,6 +1089,13 @@ export class UsersService {
     );
     deleted.importMappings = result[1] ?? 0;
 
+    // Which account a bank's OFX statements go to: accounts may be kept by
+    // this flow, so the cascade from them is not enough.
+    await manager.query(
+      "DELETE FROM import_source_accounts WHERE user_id = $1",
+      [userId],
+    );
+
     // KMyMoney sync keys, the keyless marker included (docs/specs/kmymoney-sync.md
     // 6.5): the rows they describe are gone, so the next KMyMoney import starts
     // a new sync history and is not gated. Children first; they would cascade

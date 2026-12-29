@@ -14,6 +14,7 @@ describe("ImportController", () => {
       parseQifMultiAccountFile: jest.fn(),
       importQifMultiAccountFile: jest.fn(),
       parseOfxFile: jest.fn(),
+      forgetSourceAccount: jest.fn(),
       importOfxFile: jest.fn(),
       parseCsvHeaders: jest.fn(),
       parseCsvFile: jest.fn(),
@@ -84,6 +85,19 @@ describe("ImportController", () => {
       expect(mockImportService.parseOfxFile).toHaveBeenCalledWith(
         "user-1",
         dto.content,
+      );
+    });
+  });
+
+  describe("forgetSourceAccount()", () => {
+    it("delegates to importService.forgetSourceAccount with userId and id", async () => {
+      mockImportService.forgetSourceAccount!.mockResolvedValue(undefined);
+
+      await controller.forgetSourceAccount(mockReq, "source-1");
+
+      expect(mockImportService.forgetSourceAccount).toHaveBeenCalledWith(
+        "user-1",
+        "source-1",
       );
     });
   });

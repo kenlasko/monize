@@ -906,6 +906,39 @@ export class ImportOfxDto extends DuplicateDecisionsField {
   })
   @MaxLength(20)
   dateFormat?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Which statement of the file to import, as its 0-based position (statementIndex in the parse answer). Required for a file of several statements",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  statementIndex?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "Import a statement whose currency is not the account's: the file's currency code is wrong, and its amounts are in the account's currency",
+  })
+  @IsOptional()
+  @IsBoolean()
+  confirmCurrencyMismatch?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Import into an account that another bank account's statements already go to",
+  })
+  @IsOptional()
+  @IsBoolean()
+  confirmSharedAccount?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Remember that this bank account's statements go to accountId, once the import succeeds",
+  })
+  @IsOptional()
+  @IsBoolean()
+  rememberAccount?: boolean;
 }
 
 // --- CSV DTOs ---
