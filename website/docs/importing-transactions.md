@@ -44,7 +44,7 @@ Navigate to **Tools > Import Transactions** to open the import wizard. A **Befor
 
 Click the upload area to pick your files, or drag them from your computer and drop them onto it. A file the wizard cannot read is refused with its name, before anything is uploaded.
 
-You can also start an import from a specific account: on the **Accounts** page, open the account for editing and click **Import** at the bottom of the form. The import page then shows "Importing to: *account name*" and uses that account as the destination. For a single QIF, OFX or CSV file the account selection step is skipped entirely.
+You can also start an import from a specific account: on the **Accounts** page, open the account for editing and click **Import** at the bottom of the form. The import page then shows "Importing to: *account name*" and uses that account as the destination. For a single QIF, OFX or CSV file the account selection step is skipped entirely, unless an OFX statement has something for you to confirm (see [Choosing the Account of Each Statement](#choosing-the-account-of-each-statement)).
 
 ### Sharing Files from Another App
 
@@ -166,7 +166,7 @@ Choose which Monize account the transactions should be imported into.
 
 ![Select Destination Account](images/import-select-account.png)
 
-- Select from the **Import into account** dropdown. Monize pre-selects the account whose name best matches the file name, or else an account of the type the file suggests
+- Select from the **Import into account** dropdown. Monize pre-selects the account whose name best matches the file name, or else an account of the type the file suggests. An OFX or QFX file is not matched by name: see [Choosing the Account of Each Statement](#choosing-the-account-of-each-statement)
 - Or click **+ Create new account** to create a new account inline: enter the **Account name**, **Account type** and **Currency**, then click **Create**. The new account is selected as the destination straight away
 
 ![Creating an account during import](images/import-create-account.png)
@@ -307,11 +307,30 @@ Most banks offer OFX or QFX downloads from their online banking portals, typical
 The OFX/QFX import follows the same wizard but skips the column mapping step:
 
 1. **Upload** -- Select your `.ofx` or `.qfx` file(s)
-2. **Select Account** -- Choose the destination account
+2. **Select Account** -- Choose the destination account of each statement in the file
 3. **Map Categories** -- Map any categories found (OFX files rarely include categories)
 4. **Map Transfer Accounts** -- Map accounts for transfer transactions
 5. **Review and Import** -- Confirm and execute
 6. **Complete** -- View results
+
+### Choosing the Account of Each Statement
+
+One OFX file can hold statements for several bank accounts, for example a chequing account and a credit card. Monize lists each statement on its own, with the bank, the end of the bank account number and the currency the file gives, and imports each one into the account you choose for it. If one statement fails to import, the others still do.
+
+![Choosing the account of each statement in an OFX file](images/import-ofx-statements.png)
+
+**Remembered accounts.** Leave **Remember this account for statements from ...** ticked, and the next import of a statement from the same bank account has your choice already selected, with a note saying why. The first time, no account is selected: Monize does not guess from the file name. The choice is remembered once the import succeeds, even if every row was already in the account.
+
+- Choose another account to change what is remembered, or click **Forget** to remove it
+- If the remembered account is closed, no longer available to you or in another currency than the statement, it is not selected, and the step says why
+- If you started the import from an account, that account is used, and the step shows a warning when earlier statements from the same bank account went somewhere else
+- Monize does not store the bank account number. It keeps a one-way fingerprint of it, and its last four digits to show you which account it means. Remembered accounts are not part of a backup
+
+**Currency.** A statement in another currency than the account is not imported until you choose an account in that currency, or confirm that the currency in the file is wrong. When the file gives no currency, Monize says so and leaves the check to you.
+
+**Two bank accounts in one Monize account.** Monize asks you to confirm when statements of two different bank accounts would go to the same Monize account.
+
+Statements without transactions and investment statements are left out, and the step says how many.
 
 ### Re-Importing Overlapping Downloads
 
