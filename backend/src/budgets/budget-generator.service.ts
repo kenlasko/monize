@@ -22,6 +22,7 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Budget } from "./entities/budget.entity";
+import { consumeBudgetWizardDraft } from "./budget-wizard-draft.util";
 import {
   groupOfMark,
   loadEffectiveBudgetMarks,
@@ -336,9 +337,15 @@ export class BudgetGeneratorService {
    * ownership check first, then the budget row, its
    * buckets, and its lines with each `bucketKey` resolved to the new bucket's
    * id. A refusal anywhere leaves nothing written (design 6.6).
+   *
+   * A request that names its wizard draft closes it in the same transaction,
+   * under the draft's row lock, so one draft creates one budget at most
+   * (INV-BUDGET-008) and a refused request keeps the draft.
    */
   async apply(userId: string, dto: ApplyGeneratedBudgetDto): Promise<Budget> {
     return withScopedDb(this.dataSource, async (m) => {
+      if (dto.draft) await consumeBudgetWizardDraft(m, userId, dto.draft);
+
       const lines = dto.categories ?? [];
       const transferLines = lines.filter((cat) => cat.transferAccountId);
       assertOneTransferLinePerAccount(

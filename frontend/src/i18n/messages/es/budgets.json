@@ -229,6 +229,71 @@
     "ariaLabel": "Pasos del asistente",
     "back": "Atrás"
   },
+  "wizardDraft": {
+    "savedAt": "Borrador guardado: {when}",
+    "saving": "Guardando borrador...",
+    "notSaved": "Tus últimos cambios no están guardados. Monize seguirá intentándolo.",
+    "retry": "Reintentar",
+    "saveAndExit": "Guardar y salir",
+    "leaveWithoutSaving": "Salir sin guardar",
+    "unsavable": "Este presupuesto es demasiado grande para guardarlo como borrador o contiene algo que un borrador no admite. Aún puedes crearlo, pero se perderá si sales.",
+    "exitFailed": "No se pudo guardar tu borrador, así que el asistente sigue abierto. Inténtalo de nuevo en un momento.",
+    "leftUnsaved": "No se pudieron guardar tus últimos cambios en el presupuesto sin terminar.",
+    "createNeedsSave": "No se pudo guardar tu borrador, así que el presupuesto no se creó. Inténtalo de nuevo en un momento.",
+    "discardFailed": "No se pudo descartar el borrador",
+    "looking": "Buscando un presupuesto sin terminar...",
+    "lookupFailed": "Monize no pudo comprobar si tienes un presupuesto sin terminar.",
+    "opening": "Abriendo tu borrador...",
+    "openFailed": "No se pudo abrir tu borrador porque no se cargaron tus categorías y cuentas. El borrador sigue guardado.",
+    "analyzedOn": "Los importes sugeridos y el historial proceden de tu análisis del {date}. Para actualizarlos, vuelve al paso 1 y analiza de nuevo, lo que reemplaza tus elecciones.",
+    "goToBudgets": "Ir a Presupuestos",
+    "openSaved": "Abrir el borrador guardado",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Este borrador ya no existe: ya se usó para crear un presupuesto o se descartó. Revisa tus presupuestos antes de empezar de nuevo.",
+      "BUDGET_DRAFT_CHANGED": "Este borrador se modificó en otra pestaña o en otro dispositivo. Lo que cambies aquí ya no se guarda.",
+      "BUDGET_DRAFT_EXISTS": "Ya tienes un borrador de otra pestaña o dispositivo. Lo que cambies aquí no se guarda."
+    },
+    "card": {
+      "title": "Presupuesto sin terminar",
+      "where": "{name}, paso {step} de {total}: {stepName}",
+      "unnamed": "Presupuesto sin nombre",
+      "incompatible": "Este borrador se guardó con otra versión de Monize y esta versión no puede abrirlo. Se conserva hasta que lo descartes.",
+      "resume": "Continuar borrador",
+      "discard": "Descartar borrador",
+      "discardAndStart": "Descartar borrador y empezar de nuevo"
+    },
+    "confirm": {
+      "title": "Descartar borrador",
+      "message": "¿Descartar este presupuesto sin terminar? Se perderán las categorías y los importes que elegiste. Esta acción no se puede deshacer.",
+      "confirm": "Descartar"
+    },
+    "stale": {
+      "title": "Algunas de tus elecciones ya no están disponibles",
+      "hint": "Quítalas antes de crear el presupuesto. Anota los importes que quieras usar en otro lugar.",
+      "remove": "Quitar",
+      "removeNamed": "Quitar {name}",
+      "removeAll": "Quitar todo",
+      "unnamedCategory": "Una categoría",
+      "unnamedAccount": "Una cuenta",
+      "what": {
+        "category": {
+          "deleted": "(esta categoría ya no existe)",
+          "retyped": "(el tipo de esta categoría ha cambiado)"
+        },
+        "transfer": {
+          "deleted": "(transferencia a una cuenta que ya no está disponible)",
+          "closed": "(transferencia a una cuenta cerrada)"
+        },
+        "transferIn": {
+          "deleted": "(transferencia desde una cuenta que ya no está disponible)",
+          "closed": "(transferencia desde una cuenta cerrada)"
+        },
+        "excludedAccount": {
+          "deleted": "(cuenta excluida que ya no está disponible)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Elige una estrategia de presupuesto",
     "analysisPeriod": "Período de análisis",

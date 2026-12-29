@@ -229,6 +229,71 @@
     "ariaLabel": "精靈步驟",
     "back": "返回"
   },
+  "wizardDraft": {
+    "savedAt": "草稿儲存時間：{when}",
+    "saving": "正在儲存草稿...",
+    "notSaved": "您最近的變更尚未儲存。Monize 會繼續嘗試。",
+    "retry": "重試",
+    "saveAndExit": "儲存並離開",
+    "leaveWithoutSaving": "不儲存並離開",
+    "unsavable": "此預算過大，無法保留為草稿，或包含草稿無法儲存的內容。您仍可建立該預算，但離開後將會遺失。",
+    "exitFailed": "無法儲存您的草稿，因此精靈保持開啟。請稍後重試。",
+    "leftUnsaved": "無法儲存您對未完成預算的最近變更。",
+    "createNeedsSave": "無法儲存您的草稿，因此未建立預算。請稍後重試。",
+    "discardFailed": "無法捨棄草稿",
+    "looking": "正在尋找未完成的預算...",
+    "lookupFailed": "Monize 無法檢查您是否有未完成的預算。",
+    "opening": "正在開啟您的草稿...",
+    "openFailed": "您的類別和帳戶未能載入，因此無法開啟草稿。草稿仍已儲存。",
+    "analyzedOn": "建議金額和歷史記錄來自您在 {date} 的分析。如需更新，請返回步驟 1 重新分析，這會取代您的選擇。",
+    "goToBudgets": "前往預算",
+    "openSaved": "開啟已儲存的草稿",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "此草稿已不存在：它已用於建立預算，或已被捨棄。重新開始之前，請先查看您的預算。",
+      "BUDGET_DRAFT_CHANGED": "此草稿已在其他分頁或其他裝置上變更。您在此處的變更不再儲存。",
+      "BUDGET_DRAFT_EXISTS": "您已有來自其他分頁或裝置的草稿。您在此處的變更不會儲存。"
+    },
+    "card": {
+      "title": "未完成的預算",
+      "where": "{name}，第 {step} 步，共 {total} 步：{stepName}",
+      "unnamed": "未命名預算",
+      "incompatible": "此草稿由其他版本的 Monize 儲存，目前版本無法開啟。在您捨棄之前，草稿會一直保留。",
+      "resume": "繼續草稿",
+      "discard": "捨棄草稿",
+      "discardAndStart": "捨棄草稿並重新開始"
+    },
+    "confirm": {
+      "title": "捨棄草稿",
+      "message": "捨棄這個未完成的預算？您選擇的類別和金額將會遺失。此操作無法復原。",
+      "confirm": "捨棄"
+    },
+    "stale": {
+      "title": "您的部分選擇已無法使用",
+      "hint": "請在建立預算前將其移除。如有金額要用於其他地方，請先記下。",
+      "remove": "移除",
+      "removeNamed": "移除 {name}",
+      "removeAll": "全部移除",
+      "unnamedCategory": "某個類別",
+      "unnamedAccount": "某個帳戶",
+      "what": {
+        "category": {
+          "deleted": "（此類別已不存在）",
+          "retyped": "（此類別的類型已變更）"
+        },
+        "transfer": {
+          "deleted": "（轉帳至已無法使用的帳戶）",
+          "closed": "（轉帳至已關閉的帳戶）"
+        },
+        "transferIn": {
+          "deleted": "（從已無法使用的帳戶轉帳）",
+          "closed": "（從已關閉的帳戶轉帳）"
+        },
+        "excludedAccount": {
+          "deleted": "（已無法使用的排除帳戶）"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "選擇預算策略",
     "analysisPeriod": "分析期間",

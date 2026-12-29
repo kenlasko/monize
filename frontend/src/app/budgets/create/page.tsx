@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { BudgetWizard } from '@/components/budgets/BudgetWizard';
+import { BudgetWizardEntry } from '@/components/budgets/BudgetWizardEntry';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { accountsApi } from '@/lib/accounts';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
@@ -41,7 +41,7 @@ function BudgetCreateContent() {
           />
         </div>
         <div className={`${CARD_CLASS} p-0 sm:p-6 max-sm:rounded-none max-sm:border-0 max-sm:shadow-none`}>
-          <BudgetWizard
+          <BudgetWizardEntry
             onComplete={() => router.push('/budgets')}
             onCancel={() => router.push('/budgets')}
             defaultCurrency={defaultCurrency}

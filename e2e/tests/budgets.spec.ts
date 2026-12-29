@@ -86,4 +86,51 @@ test.describe('Budgets', () => {
     await page.reload();
     await expect(page.getByRole('row', { name: new RegExp(budget.name) })).toHaveCount(0);
   });
+
+  test('keeps an unfinished budget through a reload, and creates it once', async ({
+    authedPage: page,
+    api,
+  }) => {
+    const food = await createCategory(api, { name: `Food ${uniqueId()}` });
+    const fun = await createCategory(api, { name: `Fun ${uniqueId()}` });
+    const name = `Household ${uniqueId()}`;
+
+    await page.goto('/budgets');
+    await page.getByRole('button', { name: '+ New Budget' }).click();
+    await page.getByTestId('strategy-FIXED').click();
+    await page.getByRole('button', { name: 'Skip Analysis' }).click();
+    for (const [category, amount] of [[food, '455.5'], [fun, '80']] as const) {
+      await page.getByRole('checkbox', { name: category.name }).check();
+      const input = page.getByRole('row', { name: new RegExp(category.name) }).getByRole('textbox');
+      await input.fill(amount);
+      await input.blur();
+    }
+    await page.getByRole('button', { name: 'Next: Configure' }).click();
+    await page.getByRole('textbox', { name: 'Budget Name' }).fill(name);
+    // The status goes from saving to saved once the server holds the last change.
+    await expect
+      .poll(async () => {
+        const { draft } = await api.get<{
+          draft: { payload: { state: { budgetName: string } } } | null;
+        }>('/budgets/wizard-draft');
+        return draft?.payload.state.budgetName;
+      })
+      .toBe(name);
+
+    await page.reload();
+    const card = page.getByRole('region', { name: 'Unfinished budget' });
+    await expect(card).toContainText(name);
+    await card.getByRole('button', { name: 'Resume draft' }).click();
+    await expect(page.getByRole('textbox', { name: 'Budget Name' })).toHaveValue(name);
+
+    await page.getByRole('button', { name: 'Next: Review' }).click();
+    await expect(page.getByRole('row', { name: new RegExp(food.name) })).toContainText('455.50');
+    await expect(page.getByRole('row', { name: new RegExp(fun.name) })).toContainText('80.00');
+    await page.getByRole('button', { name: 'Create Budget' }).click();
+
+    await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(1);
+    await page.reload();
+    await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(1);
+    await expect(card).toHaveCount(0);
+  });
 });

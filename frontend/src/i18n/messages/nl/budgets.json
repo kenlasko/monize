@@ -229,6 +229,71 @@
     "ariaLabel": "Wizardstappen",
     "back": "Terug"
   },
+  "wizardDraft": {
+    "savedAt": "Concept opgeslagen: {when}",
+    "saving": "Concept opslaan...",
+    "notSaved": "Je laatste wijzigingen zijn niet opgeslagen. Monize blijft het proberen.",
+    "retry": "Opnieuw proberen",
+    "saveAndExit": "Opslaan en afsluiten",
+    "leaveWithoutSaving": "Afsluiten zonder opslaan",
+    "unsavable": "Dit budget is te groot om als concept te bewaren, of bevat iets wat niet in een concept kan. Je kunt het nog steeds aanmaken, maar het gaat verloren als je afsluit.",
+    "exitFailed": "Je concept kon niet worden opgeslagen, dus de wizard bleef open. Probeer het zo opnieuw.",
+    "leftUnsaved": "Je laatste wijzigingen in je onvoltooide budget konden niet worden opgeslagen.",
+    "createNeedsSave": "Je concept kon niet worden opgeslagen, dus het budget is niet aangemaakt. Probeer het zo opnieuw.",
+    "discardFailed": "Het concept kon niet worden verwijderd",
+    "looking": "Zoeken naar een onvoltooid budget...",
+    "lookupFailed": "Monize kon niet controleren of je een onvoltooid budget hebt.",
+    "opening": "Je concept wordt geopend...",
+    "openFailed": "Je concept kon niet worden geopend omdat je categorieën en rekeningen niet zijn geladen. Het concept is nog steeds opgeslagen.",
+    "analyzedOn": "De voorgestelde bedragen en de geschiedenis komen uit je analyse van {date}. Ga terug naar stap 1 en analyseer opnieuw om ze bij te werken. Dat vervangt je keuzes.",
+    "goToBudgets": "Naar budgetten",
+    "openSaved": "Het opgeslagen concept openen",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Dit concept bestaat niet meer: het is al gebruikt om een budget aan te maken of het is verwijderd. Bekijk je budgetten voordat je opnieuw begint.",
+      "BUDGET_DRAFT_CHANGED": "Dit concept is gewijzigd in een ander tabblad of op een ander apparaat. Wat je hier wijzigt, wordt niet meer opgeslagen.",
+      "BUDGET_DRAFT_EXISTS": "Je hebt al een concept uit een ander tabblad of van een ander apparaat. Wat je hier wijzigt, wordt niet opgeslagen."
+    },
+    "card": {
+      "title": "Onvoltooid budget",
+      "where": "{name}, stap {step} van {total}: {stepName}",
+      "unnamed": "Budget zonder naam",
+      "incompatible": "Dit concept is opgeslagen door een andere versie van Monize en deze versie kan het niet openen. Het blijft bewaard totdat je het verwijdert.",
+      "resume": "Concept hervatten",
+      "discard": "Concept verwijderen",
+      "discardAndStart": "Concept verwijderen en opnieuw beginnen"
+    },
+    "confirm": {
+      "title": "Concept verwijderen",
+      "message": "Dit onvoltooide budget verwijderen? De categorieën en bedragen die je hebt gekozen gaan verloren. Dit kan niet ongedaan worden gemaakt.",
+      "confirm": "Verwijderen"
+    },
+    "stale": {
+      "title": "Sommige van je keuzes zijn niet meer beschikbaar",
+      "hint": "Verwijder ze voordat je het budget aanmaakt. Noteer bedragen die je ergens anders wilt gebruiken.",
+      "remove": "Verwijderen",
+      "removeNamed": "{name} verwijderen",
+      "removeAll": "Alles verwijderen",
+      "unnamedCategory": "Een categorie",
+      "unnamedAccount": "Een rekening",
+      "what": {
+        "category": {
+          "deleted": "(deze categorie bestaat niet meer)",
+          "retyped": "(het type van deze categorie is gewijzigd)"
+        },
+        "transfer": {
+          "deleted": "(overboeking naar een rekening die niet meer beschikbaar is)",
+          "closed": "(overboeking naar een gesloten rekening)"
+        },
+        "transferIn": {
+          "deleted": "(overboeking van een rekening die niet meer beschikbaar is)",
+          "closed": "(overboeking van een gesloten rekening)"
+        },
+        "excludedAccount": {
+          "deleted": "(uitgesloten rekening die niet meer beschikbaar is)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Kies een budgetstrategie",
     "analysisPeriod": "Analyseperiode",

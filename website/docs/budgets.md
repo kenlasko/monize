@@ -18,6 +18,8 @@ The budget system integrates with your transactions, scheduled bills, and catego
 
 Monize includes a **Budget Wizard** that analyzes your historical spending to suggest realistic targets -- no manual data entry required. If you would rather enter every amount yourself, for example by copying the figures of a budget you already keep, you can skip the analysis (see [Starting without the analysis](#starting-without-the-analysis)). The wizard walks you through four steps, shown along the top as **Analyze**, **Categories**, **Configure**, and **Review**. Use **Back** at any step to return to the previous one.
 
+Your work is saved as you go, so you can stop at any point and finish later (see [Leaving the wizard and coming back](#leaving-the-wizard-and-coming-back)).
+
 ### Step 1: Analyze Spending
 
 ![Budget wizard step 1: choosing a strategy, the analysis period and a budget profile](images/budget-wizard-step1.png)
@@ -110,6 +112,25 @@ On a budget linked to income, income amounts stay monthly and expense and transf
 On mobile, the Type column is hidden to give category names and amounts more room, and the yearly amounts sit under the monthly ones.
 
 Click **Create Budget** to finish. The new budget appears on the Budgets page.
+
+### Leaving the wizard and coming back
+
+From your first change, Monize saves a draft of the step you are on and everything you have chosen. The line above the step says when it was last saved. A page reload, an expired session, a closed browser or an upgrade of Monize costs you a second or two of work at most.
+
+![An unfinished budget on the Budgets page, with Resume draft and Discard draft](images/budget-draft.png)
+
+- **Save and exit**, on every step, saves the draft and returns you to the Budgets page. Going back past the first step does the same.
+- **Leave without saving** appears only while Monize cannot save your latest changes. It gives them up; a draft saved earlier stays.
+- **Resume draft**, on the Budgets page, opens the wizard at the step you left, on this device or another one.
+- **Discard draft** deletes it. If you click **+ New Budget** while you have a draft, Monize asks whether to resume it or start new.
+
+A draft is not a budget: it appears in no report, total or alert until you click **Create Budget**, and it is then removed. You can have one draft at a time, and it is kept until you create the budget or discard it. Drafts are not part of a backup, and restoring one or deleting your data removes the draft.
+
+A resumed draft shows the suggested amounts and history from the day you ran the analysis. To bring them up to date, go back to step 1 and analyze again, which replaces your choices.
+
+If a category you chose was deleted or changed its type since, or an account was deleted or closed, the wizard lists it with its amount. Click **Remove** beside each one before you create the budget.
+
+If you open the same draft in two tabs, the older tab tells you when the other one has saved, and stops saving. Click **Open the saved draft** there to go on with the newer version.
 
 ---
 

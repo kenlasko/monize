@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "[XX-This line has monthly amounts in the annual plan. Clear them before turning on rollover.-XX]",
     "budgetTypeNeedsNoMonthPlan": "[XX-This budget has monthly amounts in its annual plan. Clear them before changing the budget type.-XX]",
     "floatCannotBeIncome": "[XX-The float is an expense line and cannot be made an income line.-XX]",
-    "floatNotFound": "[XX-Budget with ID {{ id }} has no float-XX]"
+    "floatNotFound": "[XX-Budget with ID {{ id }} has no float-XX]",
+    "draftGone": "[XX-This draft no longer exists. It was already used to create a budget, or it was discarded.-XX]",
+    "draftChangedElsewhere": "[XX-This draft was changed in another tab or on another device since you opened it.-XX]",
+    "draftExists": "[XX-You already have an unfinished budget draft. Resume it or discard it first.-XX]"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "[XX-A payroll deduction rule tracks a bill paid in a fiat currency; this bill's account holds the cryptocurrency {{ code }}. Choose a bill paid from a fiat account.-XX]",

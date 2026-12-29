@@ -148,6 +148,9 @@ describe('BudgetWizard', () => {
   const originalReplaceState = window.history.replaceState;
   const originalBack = window.history.back;
   const mockPushState = vi.fn();
+  /** The history entry the wizard pushed for a step, as the browser hands it back. */
+  const pushedEntry = (step: number) =>
+    mockPushState.mock.calls.map(([state]) => state).findLast((state) => state.wizardStep === step);
   const mockReplaceState = vi.fn();
   const mockHistoryBack = vi.fn();
 
@@ -303,7 +306,7 @@ describe('BudgetWizard', () => {
       />,
     );
 
-    expect(mockPushState).toHaveBeenCalledWith({ wizardStep: 0 }, '');
+    expect(mockPushState).toHaveBeenCalledWith({ wizardStep: 0, wizardId: expect.any(String) }, '');
   });
 
   it('pushes history state when advancing steps', () => {
@@ -316,10 +319,10 @@ describe('BudgetWizard', () => {
     );
 
     fireEvent.click(screen.getByTestId('analyze-btn'));
-    expect(mockPushState).toHaveBeenCalledWith({ wizardStep: 1 }, '');
+    expect(mockPushState).toHaveBeenCalledWith({ wizardStep: 1, wizardId: expect.any(String) }, '');
 
     fireEvent.click(screen.getByTestId('categories-next'));
-    expect(mockPushState).toHaveBeenCalledWith({ wizardStep: 2 }, '');
+    expect(mockPushState).toHaveBeenCalledWith({ wizardStep: 2, wizardId: expect.any(String) }, '');
   });
 
   it('calls history.back when going back', () => {
@@ -352,7 +355,7 @@ describe('BudgetWizard', () => {
     // Simulate browser back button via popstate
     act(() => {
       const popStateEvent = new PopStateEvent('popstate', {
-        state: { wizardStep: 0 },
+        state: pushedEntry(0),
       });
       window.dispatchEvent(popStateEvent);
     });
@@ -416,7 +419,7 @@ describe('BudgetWizard', () => {
       render(<BudgetWizard onComplete={mockOnComplete} onCancel={mockOnCancel} defaultCurrency="USD" />);
     const popTo = (step: number) =>
       act(() => {
-        window.dispatchEvent(new PopStateEvent('popstate', { state: { wizardStep: step } }));
+        window.dispatchEvent(new PopStateEvent('popstate', { state: pushedEntry(step) }));
       });
 
     it('pre-applies the Three buckets preset with translated names and assigns no line', () => {

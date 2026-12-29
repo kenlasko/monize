@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { rangeAnchor } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
 import { BudgetWizardAnalysis } from './BudgetWizardAnalysis';
 import { BudgetWizardCategories } from './BudgetWizardCategories';
 import { BudgetWizardStrategy } from './BudgetWizardStrategy';
@@ -26,6 +27,21 @@ import {
   type BudgetBucketEditorRow,
 } from './utils/budget-bucket-presets';
 import type { WizardFloat } from './BudgetWizardFloat';
+import type { BudgetDraftRef, SavedBudgetDraft } from '@/lib/budget-wizard-draft';
+import { useDateFormat } from '@/hooks/useDateFormat';
+import { BudgetWizardDraftBar } from './BudgetWizardDraftBar';
+import { BudgetWizardStaleLines } from './BudgetWizardStaleLines';
+import { useWizardDraft } from './useWizardDraft';
+import {
+  NOTHING_MISSING,
+  dropUnchosenMissingRows,
+  removeStaleLine,
+  staleLines,
+  stillMissingAfterAnalysis,
+  type MissingReferences,
+  type StaleLine,
+} from './utils/wizard-draft-references';
+import { WIZARD_STEPS } from './utils/wizard-steps';
 
 export interface WizardState {
   // Step 1: Analysis
@@ -39,6 +55,8 @@ export interface WizardState {
    * the Categories step hides the history column and the profile switch.
    */
   analysisSkipped: boolean;
+  /** The day the analysis was made (YYYY-MM-DD): a resumed draft keeps its figures. */
+  analyzedOn?: string | null;
 
   // Step 2: Categories
   selectedCategories: Map<string, ApplyBudgetCategoryData>;
@@ -82,28 +100,53 @@ export interface WizardState {
   isSubmitting: boolean;
 }
 
-interface BudgetWizardProps {
+/** A draft that is being gone on with. */
+export interface ResumedWizard {
+  step: number;
+  state: WizardState;
+  draft: SavedBudgetDraft;
+  missing: MissingReferences;
+}
+
+export interface BudgetWizardProps {
   onComplete: () => void;
+  /** Leaves the wizard. With `autosave`, what was done is kept. */
   onCancel: () => void;
   defaultCurrency: string;
   accounts?: Account[];
+  /** Keep a draft of the work (docs/specs/budget-wizard-draft.md). */
+  autosave?: boolean;
+  resumed?: ResumedWizard;
+  /** Opens the draft another tab or device saved, in place of this wizard. */
+  onOpenSaved?: () => void;
 }
 
-const STEPS = ['analyze', 'categories', 'configure', 'review'] as const;
+const STEPS = WIZARD_STEPS;
+
+/** One history entry per step up to `last`, so Back goes through them. */
+function pushSteps(last: number, wizardId: string): void {
+  for (let step = 0; step <= last; step += 1) {
+    window.history.pushState({ wizardStep: step, wizardId }, '');
+  }
+}
 
 export function BudgetWizard({
   onComplete,
   onCancel,
   defaultCurrency,
   accounts = [],
+  autosave = false,
+  resumed,
+  onOpenSaved,
 }: BudgetWizardProps) {
   const t = useTranslations('budgets');
-  const [currentStep, setCurrentStep] = useState(0);
+  const { formatDate } = useDateFormat();
+  const [currentStep, setCurrentStep] = useState(resumed?.step ?? 0);
   const financialToday = useFinancialToday();
   const now = rangeAnchor({ today: financialToday });
   const defaultPeriodStart = `${financialToday.slice(0, 7)}-01`;
 
-  const [state, setState] = useState<WizardState>({
+  const [state, setState] = useState<WizardState>(() => resumed ? dropUnchosenMissingRows(resumed.state, resumed.missing) : {
     analysisMonths: 6,
     profile: 'ON_TRACK',
     strategy: typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
@@ -138,32 +181,114 @@ export function BudgetWizard({
     [],
   );
 
+  const [missing, setMissing] = useState(resumed?.missing ?? NOTHING_MISSING);
+  const stale = useMemo(() => staleLines(state, missing), [state, missing]);
+  const removeStale = useCallback(
+    (lines: readonly StaleLine[]) =>
+      setState((prev) => dropUnchosenMissingRows(lines.reduce(removeStaleLine, prev), missing)),
+    [missing],
+  );
+
+  const { saver, status: draftStatus } = useWizardDraft(currentStep, state, autosave, resumed?.draft);
+  const [isExiting, setIsExiting] = useState(false);
+
+  // Raised by whatever ends a leave that is still waiting for its save.
+  const leaveAttempt = useRef(0);
+  /** Saves before leaving; `null` when the leave was ended or replaced meanwhile. */
+  const saveToLeave = async (): Promise<boolean | null> => {
+    leaveAttempt.current += 1;
+    const attempt = leaveAttempt.current;
+    setIsExiting(true);
+    const saved = await saver.flush();
+    if (attempt !== leaveAttempt.current) return null;
+    setIsExiting(false);
+    return saved;
+  };
+
+  const saveAndExit = async () => {
+    const saved = await saveToLeave();
+    if (saved === null) return;
+    // Unsaved work stays on screen; the bar says why.
+    if (saved) onCancel();
+    else toast.error(t('wizardDraft.exitFailed'));
+  };
+
+  /** The stored draft the budget is created from; false when it could not be saved. */
+  const saveBeforeCreate = async (): Promise<BudgetDraftRef | null | false> => {
+    return autosave ? saver.prepareCreate() : null;
+  };
+
+  /** Leaves as asked, so nothing is sent behind the person's back. */
+  const leaveWithoutSaving = () => {
+    leaveAttempt.current += 1;
+    saver.finish();
+    onCancel();
+  };
+
+  const handleCreated = () => {
+    saver.finish();
+    onComplete();
+  };
+
+  // An earlier wizard's entries stay in the history after Save and exit or a
+  // reload; its steps are not this one's.
+  const [wizardId] = useState(newClientId);
+
+  /** Back past the first step: the same as Save and exit, so it loses nothing either. */
+  const leaveByHistory = async () => {
+    if (!autosave || !draftStatus.hasWork || draftStatus.refusal) {
+      onCancel();
+      return;
+    }
+    const saved = await saveToLeave();
+    if (saved === null) return;
+    if (saved) {
+      onCancel();
+      return;
+    }
+    // Back where it was, with the bar offering the ways out.
+    pushSteps(currentStep, wizardId);
+    toast.error(t('wizardDraft.exitFailed'));
+  };
+  // It is new on every render, and the entries below are pushed once.
+  const leaveByHistoryRef = useRef(leaveByHistory);
+  useEffect(() => {
+    leaveByHistoryRef.current = leaveByHistory;
+  });
+  const [firstStep] = useState(currentStep);
+
   // Sync wizard steps with browser history so the back button works
   useEffect(() => {
-    // Push a new entry so the Budgets page stays in history behind us
-    window.history.pushState({ wizardStep: 0 }, '');
+    // Push a new entry so the Budgets page stays in history behind us, and one
+    // per step a resumed draft is already past, so Back goes through them.
+    pushSteps(firstStep, wizardId);
 
     const handlePopState = (e: PopStateEvent) => {
       const step = e.state?.wizardStep;
-      if (typeof step === 'number') {
+      if (typeof step === 'number' && e.state.wizardId === wizardId) {
+        leaveAttempt.current += 1;
+        setIsExiting(false);
         setCurrentStep(step);
       } else {
         // Navigated back past the wizard — return to the Budgets page
-        onCancel();
+        void leaveByHistoryRef.current();
       }
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [onCancel]);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      leaveAttempt.current += 1;
+    };
+  }, [firstStep, wizardId]);
 
   const goNext = useCallback(() => {
     setCurrentStep((prev) => {
       const next = Math.min(prev + 1, STEPS.length - 1);
-      window.history.pushState({ wizardStep: next }, '');
+      window.history.pushState({ wizardStep: next, wizardId }, '');
       return next;
     });
-  }, []);
+  }, [wizardId]);
 
   const goBack = useCallback(() => {
     setCurrentStep((prev) => {
@@ -236,9 +361,12 @@ export function BudgetWizard({
         ? Math.round(result.estimatedMonthlyIncome * 100) / 100
         : null;
 
+      // The new lines are current; only what was kept from the draft can be stale.
+      setMissing(stillMissingAfterAnalysis);
       updateState({
         analysisResult: result,
         analysisSkipped: skipped,
+        analyzedOn: financialToday,
         // A new analysis starts with every subcategory on its own row.
         foldedCategoryIds: new Set(),
         selectedCategories: categories,
@@ -250,7 +378,7 @@ export function BudgetWizard({
         ...(isBucket ? { buckets, bucketsPresetApplied: true } : {}),
       });
     },
-    [updateState, state.strategy, state.buckets, state.bucketsPresetApplied, state.selectedCategories, state.selectedTransfers, t],
+    [updateState, state.strategy, state.buckets, state.bucketsPresetApplied, state.selectedCategories, state.selectedTransfers, financialToday, t],
   );
 
   return (
@@ -297,6 +425,28 @@ export function BudgetWizard({
         </ol>
       </nav>
 
+      {autosave && (
+        <BudgetWizardDraftBar
+          status={draftStatus}
+          isExiting={isExiting}
+          onSaveAndExit={saveAndExit}
+          onRetry={() => void saver.flush()}
+          onOpenSaved={() => onOpenSaved?.()}
+          onLeave={leaveWithoutSaving}
+        />
+      )}
+      {resumed && state.analyzedOn && !state.analysisSkipped && (
+        <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
+          {t('wizardDraft.analyzedOn', { date: formatDate(state.analyzedOn) })}
+        </p>
+      )}
+      <BudgetWizardStaleLines
+        lines={stale}
+        currencyCode={state.currencyCode}
+        incomeLinked={state.incomeLinked}
+        onRemove={removeStale}
+      />
+
       {/* Step content */}
       {currentStep === 0 && (
         <BudgetWizardAnalysis
@@ -304,7 +454,8 @@ export function BudgetWizard({
           updateState={updateState}
           onAnalysisComplete={initCategoriesFromAnalysis}
           onNext={goNext}
-          onCancel={onCancel}
+          // Once there is work to keep, the way out is Save and exit.
+          onCancel={autosave && draftStatus.hasWork ? undefined : onCancel}
         />
       )}
       {currentStep === 1 && (
@@ -328,7 +479,11 @@ export function BudgetWizard({
         <BudgetWizardReview
           state={state}
           updateState={updateState}
-          onComplete={onComplete}
+          onComplete={handleCreated}
+          saveBeforeCreate={saveBeforeCreate}
+          onDraftRefused={(refusal) => saver.refuse(refusal)}
+          blockedByStaleLines={stale.length > 0}
+          disabled={draftStatus.refusal !== null}
           onBack={goBack}
         />
       )}

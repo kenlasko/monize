@@ -229,6 +229,71 @@
     "ariaLabel": "[XX-Wizard steps-XX]",
     "back": "[XX-Back-XX]"
   },
+  "wizardDraft": {
+    "savedAt": "[XX-Draft saved {when}-XX]",
+    "saving": "[XX-Saving draft...-XX]",
+    "notSaved": "[XX-Your latest changes are not saved. Monize will keep trying.-XX]",
+    "retry": "[XX-Try again-XX]",
+    "saveAndExit": "[XX-Save and exit-XX]",
+    "leaveWithoutSaving": "[XX-Leave without saving-XX]",
+    "unsavable": "[XX-This budget is too large to keep as a draft, or holds something a draft cannot. You can still create it, but it is lost if you leave.-XX]",
+    "exitFailed": "[XX-Your draft could not be saved, so the wizard stayed open. Try again in a moment.-XX]",
+    "leftUnsaved": "[XX-Your last changes to your unfinished budget could not be saved.-XX]",
+    "createNeedsSave": "[XX-Your draft could not be saved, so the budget was not created. Try again in a moment.-XX]",
+    "discardFailed": "[XX-The draft could not be discarded-XX]",
+    "looking": "[XX-Looking for an unfinished budget...-XX]",
+    "lookupFailed": "[XX-Monize could not check whether you have an unfinished budget.-XX]",
+    "opening": "[XX-Opening your draft...-XX]",
+    "openFailed": "[XX-Your draft could not be opened because your categories and accounts did not load. The draft is still saved.-XX]",
+    "analyzedOn": "[XX-The suggested amounts and history come from your analysis of {date}. To bring them up to date, go back to step 1 and analyze again, which replaces your choices.-XX]",
+    "goToBudgets": "[XX-Go to Budgets-XX]",
+    "openSaved": "[XX-Open the saved draft-XX]",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "[XX-This draft no longer exists: it was already used to create a budget, or it was discarded. Check your budgets before you start again.-XX]",
+      "BUDGET_DRAFT_CHANGED": "[XX-This draft was changed in another tab or on another device. What you change here is no longer saved.-XX]",
+      "BUDGET_DRAFT_EXISTS": "[XX-You already have a draft from another tab or device. What you change here is not saved.-XX]"
+    },
+    "card": {
+      "title": "[XX-Unfinished budget-XX]",
+      "where": "[XX-{name}, step {step} of {total}: {stepName}-XX]",
+      "unnamed": "[XX-Unnamed budget-XX]",
+      "incompatible": "[XX-This draft was saved by a different version of Monize, and this version cannot open it. It is kept until you discard it.-XX]",
+      "resume": "[XX-Resume draft-XX]",
+      "discard": "[XX-Discard draft-XX]",
+      "discardAndStart": "[XX-Discard draft and start new-XX]"
+    },
+    "confirm": {
+      "title": "[XX-Discard draft-XX]",
+      "message": "[XX-Discard this unfinished budget? The categories and amounts you chose will be lost. This cannot be undone.-XX]",
+      "confirm": "[XX-Discard-XX]"
+    },
+    "stale": {
+      "title": "[XX-Some of your choices are no longer available-XX]",
+      "hint": "[XX-Remove them before you create the budget. Note any amount you want to use elsewhere.-XX]",
+      "remove": "[XX-Remove-XX]",
+      "removeNamed": "[XX-Remove {name}-XX]",
+      "removeAll": "[XX-Remove all-XX]",
+      "unnamedCategory": "[XX-A category-XX]",
+      "unnamedAccount": "[XX-An account-XX]",
+      "what": {
+        "category": {
+          "deleted": "[XX-(this category no longer exists)-XX]",
+          "retyped": "[XX-(this category's type has changed)-XX]"
+        },
+        "transfer": {
+          "deleted": "[XX-(transfer to an account that is no longer available)-XX]",
+          "closed": "[XX-(transfer to a closed account)-XX]"
+        },
+        "transferIn": {
+          "deleted": "[XX-(transfer from an account that is no longer available)-XX]",
+          "closed": "[XX-(transfer from a closed account)-XX]"
+        },
+        "excludedAccount": {
+          "deleted": "[XX-(excluded account that is no longer available)-XX]"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "[XX-Choose a Budget Strategy-XX]",
     "analysisPeriod": "[XX-Analysis Period-XX]",

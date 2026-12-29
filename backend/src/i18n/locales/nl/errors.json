@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Deze regel heeft maandbedragen in het jaarplan. Wis die voordat je overdracht inschakelt.",
     "budgetTypeNeedsNoMonthPlan": "Dit budget heeft maandbedragen in het jaarplan. Wis die voordat je het budgettype wijzigt.",
     "floatCannotBeIncome": "Het vrije budget is een uitgavenregel en kan geen inkomstenregel worden.",
-    "floatNotFound": "Budget met ID {{ id }} heeft geen vrij budget"
+    "floatNotFound": "Budget met ID {{ id }} heeft geen vrij budget",
+    "draftGone": "Dit concept bestaat niet meer. Het is al gebruikt om een budget aan te maken of het is verwijderd.",
+    "draftChangedElsewhere": "Dit concept is gewijzigd in een ander tabblad of op een ander apparaat sinds je het hebt geopend.",
+    "draftExists": "Je hebt al een onvoltooid budgetconcept. Hervat of verwijder dat eerst."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Een looninhoudingsregel volgt een rekening die in een fiatvaluta wordt betaald; de rekening van deze betaling bevat de cryptovaluta {{ code }}. Kies een betaling die vanaf een fiatrekening wordt voldaan.",

@@ -229,6 +229,71 @@
     "ariaLabel": "Étapes de l'assistant",
     "back": "Retour"
   },
+  "wizardDraft": {
+    "savedAt": "Brouillon enregistré : {when}",
+    "saving": "Enregistrement du brouillon...",
+    "notSaved": "Vos dernières modifications ne sont pas enregistrées. Monize continuera d'essayer.",
+    "retry": "Réessayer",
+    "saveAndExit": "Enregistrer et quitter",
+    "leaveWithoutSaving": "Quitter sans enregistrer",
+    "unsavable": "Ce budget est trop volumineux pour être conservé comme brouillon, ou contient un élément qu'un brouillon n'accepte pas. Vous pouvez toujours le créer, mais il sera perdu si vous quittez.",
+    "exitFailed": "Votre brouillon n'a pas pu être enregistré, l'assistant est donc resté ouvert. Réessayez dans un instant.",
+    "leftUnsaved": "Vos dernières modifications du budget inachevé n'ont pas pu être enregistrées.",
+    "createNeedsSave": "Votre brouillon n'a pas pu être enregistré, le budget n'a donc pas été créé. Réessayez dans un instant.",
+    "discardFailed": "Le brouillon n'a pas pu être supprimé",
+    "looking": "Recherche d'un budget inachevé...",
+    "lookupFailed": "Monize n'a pas pu vérifier si vous avez un budget inachevé.",
+    "opening": "Ouverture de votre brouillon...",
+    "openFailed": "Votre brouillon n'a pas pu être ouvert, car vos catégories et vos comptes n'ont pas été chargés. Le brouillon est toujours enregistré.",
+    "analyzedOn": "Les montants suggérés et l'historique proviennent de votre analyse du {date}. Pour les actualiser, revenez à l'étape 1 et relancez l'analyse, ce qui remplace vos choix.",
+    "goToBudgets": "Aller aux budgets",
+    "openSaved": "Ouvrir le brouillon enregistré",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Ce brouillon n'existe plus : il a déjà servi à créer un budget ou il a été supprimé. Vérifiez vos budgets avant de recommencer.",
+      "BUDGET_DRAFT_CHANGED": "Ce brouillon a été modifié dans un autre onglet ou sur un autre appareil. Ce que vous modifiez ici n'est plus enregistré.",
+      "BUDGET_DRAFT_EXISTS": "Vous avez déjà un brouillon provenant d'un autre onglet ou appareil. Ce que vous modifiez ici n'est pas enregistré."
+    },
+    "card": {
+      "title": "Budget inachevé",
+      "where": "{name}, étape {step} sur {total} : {stepName}",
+      "unnamed": "Budget sans nom",
+      "incompatible": "Ce brouillon a été enregistré par une autre version de Monize, et cette version ne peut pas l'ouvrir. Il est conservé jusqu'à ce que vous le supprimiez.",
+      "resume": "Reprendre le brouillon",
+      "discard": "Supprimer le brouillon",
+      "discardAndStart": "Supprimer le brouillon et recommencer"
+    },
+    "confirm": {
+      "title": "Supprimer le brouillon",
+      "message": "Supprimer ce budget inachevé ? Les catégories et les montants que vous avez choisis seront perdus. Cette action est irréversible.",
+      "confirm": "Supprimer"
+    },
+    "stale": {
+      "title": "Certains de vos choix ne sont plus disponibles",
+      "hint": "Retirez-les avant de créer le budget. Notez les montants que vous souhaitez utiliser ailleurs.",
+      "remove": "Retirer",
+      "removeNamed": "Retirer {name}",
+      "removeAll": "Tout retirer",
+      "unnamedCategory": "Une catégorie",
+      "unnamedAccount": "Un compte",
+      "what": {
+        "category": {
+          "deleted": "(cette catégorie n'existe plus)",
+          "retyped": "(le type de cette catégorie a changé)"
+        },
+        "transfer": {
+          "deleted": "(virement vers un compte qui n'est plus disponible)",
+          "closed": "(virement vers un compte clôturé)"
+        },
+        "transferIn": {
+          "deleted": "(virement depuis un compte qui n'est plus disponible)",
+          "closed": "(virement depuis un compte clôturé)"
+        },
+        "excludedAccount": {
+          "deleted": "(compte exclu qui n'est plus disponible)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Choisissez une stratégie budgétaire",
     "analysisPeriod": "Période d'analyse",

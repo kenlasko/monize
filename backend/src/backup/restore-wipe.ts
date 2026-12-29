@@ -233,6 +233,10 @@ export async function deleteAllUserData(
     [userId],
   );
   await manager.query("DELETE FROM budgets WHERE user_id = $1", [userId]);
+  // In no backup, so nothing restores it: it names the rows this wipe replaces.
+  await manager.query("DELETE FROM budget_wizard_drafts WHERE user_id = $1", [
+    userId,
+  ]);
 
   // Transaction tags
   await manager.query(

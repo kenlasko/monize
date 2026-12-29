@@ -100,7 +100,15 @@ vi.mock('@/lib/budgets', () => ({
     getAll: (...args: any[]) => mockGetAll(...args),
     generate: vi.fn(),
     applyGenerated: vi.fn(),
+    forgetCached: vi.fn(),
   },
+}));
+
+// No unfinished budget unless a test puts one there
+const mockGetDraft = vi.fn().mockResolvedValue(null);
+vi.mock('@/lib/budget-wizard-draft', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/budget-wizard-draft')>()),
+  budgetDraftApi: { get: () => mockGetDraft(), discard: vi.fn(), save: vi.fn() },
 }));
 
 // Mock components
@@ -135,6 +143,7 @@ vi.mock('@/components/ui/LoadingSpinner', () => ({
 describe('BudgetsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetDraft.mockResolvedValue(null);
     mockGetAll.mockResolvedValue([]);
     for (const key of Object.keys(mockPreferences)) delete mockPreferences[key];
   });
@@ -288,6 +297,8 @@ describe('BudgetsPage', () => {
     await waitFor(() => {
       expect(screen.getByText('No budgets yet')).toBeInTheDocument();
     });
+    // A create whose answer was lost may have made a budget all the same.
+    expect(mockGetAll).toHaveBeenCalledTimes(2);
   });
 
   it('opens a budget from a click anywhere on its row, or Enter on the focused row', async () => {
@@ -343,4 +354,31 @@ describe('BudgetsPage', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+
+  describe('an unfinished budget', () => {
+    const draft = {
+      id: 'd-1',
+      revision: 3,
+      formatVersion: 99,
+      payload: {},
+      updatedAt: '2026-12-29T10:42:00Z',
+    };
+
+    it('is offered above the list, apart from the budgets', async () => {
+      mockGetDraft.mockResolvedValue(draft);
+      render(<BudgetsPage />);
+      const card = await screen.findByRole('region', { name: 'Unfinished budget' });
+      expect(within(card).getByText(/^Draft saved /)).toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: 'Discard draft' })).toBeInTheDocument();
+    });
+
+    it('says so when it could not be looked for, and looks again', async () => {
+      mockGetDraft.mockRejectedValueOnce(new Error('offline'));
+      render(<BudgetsPage />);
+      expect(await screen.findByText(/could not check whether you have an unfinished budget/)).toBeInTheDocument();
+      mockGetDraft.mockResolvedValue(draft);
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByRole('region', { name: 'Unfinished budget' })).toBeInTheDocument();
+    });
+  });
 });

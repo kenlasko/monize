@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "此预算行在年度计划中有月度金额。请先清除这些金额，再开启滚存。",
     "budgetTypeNeedsNoMonthPlan": "此预算在年度计划中有月度金额。请先清除这些金额，再更改预算类型。",
     "floatCannotBeIncome": "机动额度是支出行，不能改为收入行。",
-    "floatNotFound": "ID 为 {{ id }} 的预算没有机动额度"
+    "floatNotFound": "ID 为 {{ id }} 的预算没有机动额度",
+    "draftGone": "此草稿已不存在。它已用于创建预算，或已被放弃。",
+    "draftChangedElsewhere": "自您打开后，此草稿已在其他标签页或其他设备上更改。",
+    "draftExists": "您已有一个未完成的预算草稿。请先继续或放弃该草稿。"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "工资扣款规则跟踪以法定货币支付的账单；此账单的账户持有加密货币 {{ code }}。请选择从法定货币账户支付的账单。",

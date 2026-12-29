@@ -229,6 +229,71 @@
     "ariaLabel": "Assistent-Schritte",
     "back": "Zurück"
   },
+  "wizardDraft": {
+    "savedAt": "Entwurf gespeichert: {when}",
+    "saving": "Entwurf wird gespeichert...",
+    "notSaved": "Ihre letzten Änderungen sind nicht gespeichert. Monize versucht es weiter.",
+    "retry": "Erneut versuchen",
+    "saveAndExit": "Speichern und beenden",
+    "leaveWithoutSaving": "Ohne Speichern verlassen",
+    "unsavable": "Dieses Budget ist zu groß für einen Entwurf oder enthält etwas, das ein Entwurf nicht aufnehmen kann. Sie können es trotzdem erstellen, aber es geht verloren, wenn Sie den Assistenten verlassen.",
+    "exitFailed": "Ihr Entwurf konnte nicht gespeichert werden, deshalb blieb der Assistent geöffnet. Versuchen Sie es gleich noch einmal.",
+    "leftUnsaved": "Ihre letzten Änderungen an Ihrem unfertigen Budget konnten nicht gespeichert werden.",
+    "createNeedsSave": "Ihr Entwurf konnte nicht gespeichert werden, deshalb wurde das Budget nicht erstellt. Versuchen Sie es gleich noch einmal.",
+    "discardFailed": "Der Entwurf konnte nicht verworfen werden",
+    "looking": "Suche nach einem unfertigen Budget...",
+    "lookupFailed": "Monize konnte nicht prüfen, ob Sie ein unfertiges Budget haben.",
+    "opening": "Ihr Entwurf wird geöffnet...",
+    "openFailed": "Ihr Entwurf konnte nicht geöffnet werden, weil Ihre Kategorien und Konten nicht geladen wurden. Der Entwurf ist weiterhin gespeichert.",
+    "analyzedOn": "Die vorgeschlagenen Beträge und der Verlauf stammen aus Ihrer Analyse vom {date}. Um sie zu aktualisieren, gehen Sie zurück zu Schritt 1 und analysieren Sie erneut. Das ersetzt Ihre Auswahl.",
+    "goToBudgets": "Zu den Budgets",
+    "openSaved": "Gespeicherten Entwurf öffnen",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Dieser Entwurf existiert nicht mehr: Er wurde bereits zum Erstellen eines Budgets verwendet oder verworfen. Sehen Sie in Ihren Budgets nach, bevor Sie neu beginnen.",
+      "BUDGET_DRAFT_CHANGED": "Dieser Entwurf wurde in einem anderen Tab oder auf einem anderen Gerät geändert. Was Sie hier ändern, wird nicht mehr gespeichert.",
+      "BUDGET_DRAFT_EXISTS": "Sie haben bereits einen Entwurf aus einem anderen Tab oder von einem anderen Gerät. Was Sie hier ändern, wird nicht gespeichert."
+    },
+    "card": {
+      "title": "Unfertiges Budget",
+      "where": "{name}, Schritt {step} von {total}: {stepName}",
+      "unnamed": "Unbenanntes Budget",
+      "incompatible": "Dieser Entwurf wurde mit einer anderen Version von Monize gespeichert und kann von dieser Version nicht geöffnet werden. Er bleibt erhalten, bis Sie ihn verwerfen.",
+      "resume": "Entwurf fortsetzen",
+      "discard": "Entwurf verwerfen",
+      "discardAndStart": "Entwurf verwerfen und neu beginnen"
+    },
+    "confirm": {
+      "title": "Entwurf verwerfen",
+      "message": "Dieses unfertige Budget verwerfen? Die gewählten Kategorien und Beträge gehen verloren. Dies kann nicht rückgängig gemacht werden.",
+      "confirm": "Verwerfen"
+    },
+    "stale": {
+      "title": "Einige Ihrer Auswahlen sind nicht mehr verfügbar",
+      "hint": "Entfernen Sie sie, bevor Sie das Budget erstellen. Notieren Sie sich Beträge, die Sie anderswo verwenden möchten.",
+      "remove": "Entfernen",
+      "removeNamed": "{name} entfernen",
+      "removeAll": "Alle entfernen",
+      "unnamedCategory": "Eine Kategorie",
+      "unnamedAccount": "Ein Konto",
+      "what": {
+        "category": {
+          "deleted": "(diese Kategorie existiert nicht mehr)",
+          "retyped": "(der Typ dieser Kategorie hat sich geändert)"
+        },
+        "transfer": {
+          "deleted": "(Überweisung auf ein nicht mehr verfügbares Konto)",
+          "closed": "(Überweisung auf ein geschlossenes Konto)"
+        },
+        "transferIn": {
+          "deleted": "(Überweisung von einem nicht mehr verfügbaren Konto)",
+          "closed": "(Überweisung von einem geschlossenen Konto)"
+        },
+        "excludedAccount": {
+          "deleted": "(ausgeschlossenes Konto, das nicht mehr verfügbar ist)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Budget-Strategie wählen",
     "analysisPeriod": "Analysezeitraum",

@@ -28,7 +28,8 @@ vi.mock('@/lib/format', async (importOriginal) => ({
 }));
 
 // Mock errors
-vi.mock('@/lib/errors', () => ({
+vi.mock('@/lib/errors', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/errors')>()),
   getErrorMessage: vi.fn((_e: any, fallback: string) => fallback),
 }));
 

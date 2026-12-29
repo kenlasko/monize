@@ -7,6 +7,9 @@
       "analyze": "Analyse"
     }
   },
+  "wizardDraft": {
+    "analyzedOn": "The suggested amounts and history come from your analysis of {date}. To bring them up to date, go back to step 1 and analyse again, which replaces your choices."
+  },
   "wizardAnalysis": {
     "analysisPeriodHint": "How many months of transaction history should we analyse to suggest budget amounts?",
     "analyzeButton": "Analyse My Spending",

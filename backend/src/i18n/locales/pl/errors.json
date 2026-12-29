@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Ta pozycja ma kwoty miesięczne w planie rocznym. Wyczyść je przed włączeniem przenoszenia.",
     "budgetTypeNeedsNoMonthPlan": "Ten budżet ma kwoty miesięczne w planie rocznym. Wyczyść je przed zmianą typu budżetu.",
     "floatCannotBeIncome": "Pula swobodna jest pozycją wydatków i nie może stać się pozycją dochodów.",
-    "floatNotFound": "Budżet o ID {{ id }} nie ma puli swobodnej"
+    "floatNotFound": "Budżet o ID {{ id }} nie ma puli swobodnej",
+    "draftGone": "Ta wersja robocza już nie istnieje. Została użyta do utworzenia budżetu albo odrzucona.",
+    "draftChangedElsewhere": "Ta wersja robocza została zmieniona w innej karcie lub na innym urządzeniu od czasu jej otwarcia.",
+    "draftExists": "Masz już niedokończoną wersję roboczą budżetu. Najpierw ją wznów lub odrzuć."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Reguła potrącenia z wynagrodzenia śledzi rachunek opłacany w walucie fiducjarnej; konto tego rachunku zawiera kryptowalutę {{ code }}. Wybierz rachunek opłacany z konta w walucie fiducjarnej.",

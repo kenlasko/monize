@@ -3035,6 +3035,27 @@ CREATE TABLE budgets (
 CREATE INDEX idx_budgets_user ON budgets(user_id);
 CREATE INDEX idx_budgets_user_active ON budgets(user_id, is_active);
 
+-- Budget wizard drafts: one unfinished Create Budget wizard per person
+-- (docs/specs/budget-wizard-draft.md). payload is the client's own document in
+-- the shape format_version names; the ids inside have no foreign key on purpose.
+-- Never read by a report, and never a budget until the wizard is submitted.
+CREATE TABLE budget_wizard_drafts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_id UUID NOT NULL, -- the open wizard that wrote the row last
+    revision INTEGER NOT NULL,
+    format_version INTEGER NOT NULL,
+    payload JSONB, -- NULL once closed
+    closed_at TIMESTAMPTZ, -- used or discarded; the next draft takes the row's place
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_budget_wizard_drafts_user UNIQUE (user_id),
+    CONSTRAINT chk_budget_wizard_drafts_closed
+        CHECK ((closed_at IS NULL) = (payload IS NOT NULL))
+);
+
+CREATE TRIGGER update_budget_wizard_drafts_updated_at BEFORE UPDATE ON budget_wizard_drafts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 -- Budget Buckets - the named pots of a Bucket-strategy budget
 -- (docs/specs/bucket-budget.md section 6.1). A target is a percent of
 -- bucket income or an amount per period; the percent upper bound and the
@@ -6495,6 +6516,16 @@ CREATE POLICY security_documents_isolation ON security_documents
 -- security_splits carries its own user_id
 DROP POLICY IF EXISTS security_splits_isolation ON security_splits;
 CREATE POLICY security_splits_isolation ON security_splits
+  USING (
+    user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
+  )
+  WITH CHECK (
+    user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
+  );
+
+-- budget_wizard_drafts carries its own user_id
+DROP POLICY IF EXISTS budget_wizard_drafts_isolation ON budget_wizard_drafts;
+CREATE POLICY budget_wizard_drafts_isolation ON budget_wizard_drafts
   USING (
     user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls())
   )

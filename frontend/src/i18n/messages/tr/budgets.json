@@ -229,6 +229,71 @@
     "ariaLabel": "Sihirbaz adımları",
     "back": "Geri"
   },
+  "wizardDraft": {
+    "savedAt": "Taslak kaydedildi: {when}",
+    "saving": "Taslak kaydediliyor...",
+    "notSaved": "Son değişiklikleriniz kaydedilmedi. Monize denemeye devam edecek.",
+    "retry": "Tekrar dene",
+    "saveAndExit": "Kaydet ve çık",
+    "leaveWithoutSaving": "Kaydetmeden çık",
+    "unsavable": "Bu bütçe taslak olarak saklanamayacak kadar büyük ya da taslağa kaydedilemeyen bir şey içeriyor. Yine de oluşturabilirsiniz, ancak çıkarsanız kaybolur.",
+    "exitFailed": "Taslağınız kaydedilemediği için sihirbaz açık kaldı. Birazdan tekrar deneyin.",
+    "leftUnsaved": "Tamamlanmamış bütçenizdeki son değişiklikler kaydedilemedi.",
+    "createNeedsSave": "Taslağınız kaydedilemediği için bütçe oluşturulmadı. Birazdan tekrar deneyin.",
+    "discardFailed": "Taslak silinemedi",
+    "looking": "Tamamlanmamış bütçe aranıyor...",
+    "lookupFailed": "Monize, tamamlanmamış bir bütçeniz olup olmadığını denetleyemedi.",
+    "opening": "Taslağınız açılıyor...",
+    "openFailed": "Kategorileriniz ve hesaplarınız yüklenemediği için taslağınız açılamadı. Taslak hâlâ kayıtlı.",
+    "analyzedOn": "Önerilen tutarlar ve geçmiş, {date} tarihli analizinizden alınmıştır. Güncellemek için 1. adıma dönüp yeniden analiz edin; bu, seçimlerinizin yerini alır.",
+    "goToBudgets": "Bütçelere git",
+    "openSaved": "Kayıtlı taslağı aç",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Bu taslak artık yok: bir bütçe oluşturmak için kullanıldı ya da silindi. Yeniden başlamadan önce bütçelerinizi kontrol edin.",
+      "BUDGET_DRAFT_CHANGED": "Bu taslak başka bir sekmede veya başka bir cihazda değiştirildi. Burada yaptığınız değişiklikler artık kaydedilmiyor.",
+      "BUDGET_DRAFT_EXISTS": "Başka bir sekmeden veya cihazdan zaten bir taslağınız var. Burada yaptığınız değişiklikler kaydedilmiyor."
+    },
+    "card": {
+      "title": "Tamamlanmamış bütçe",
+      "where": "{name}, adım {step}/{total}: {stepName}",
+      "unnamed": "Adsız bütçe",
+      "incompatible": "Bu taslak Monize'ın farklı bir sürümüyle kaydedildi ve bu sürüm onu açamıyor. Siz silene kadar saklanır.",
+      "resume": "Taslağa devam et",
+      "discard": "Taslağı sil",
+      "discardAndStart": "Taslağı sil ve yeniden başla"
+    },
+    "confirm": {
+      "title": "Taslağı sil",
+      "message": "Bu tamamlanmamış bütçe silinsin mi? Seçtiğiniz kategoriler ve tutarlar kaybolacak. Bu işlem geri alınamaz.",
+      "confirm": "Sil"
+    },
+    "stale": {
+      "title": "Seçimlerinizden bazıları artık kullanılamıyor",
+      "hint": "Bütçeyi oluşturmadan önce bunları kaldırın. Başka yerde kullanmak istediğiniz tutarları not alın.",
+      "remove": "Kaldır",
+      "removeNamed": "Kaldır: {name}",
+      "removeAll": "Tümünü kaldır",
+      "unnamedCategory": "Bir kategori",
+      "unnamedAccount": "Bir hesap",
+      "what": {
+        "category": {
+          "deleted": "(bu kategori artık yok)",
+          "retyped": "(bu kategorinin türü değişti)"
+        },
+        "transfer": {
+          "deleted": "(artık kullanılamayan bir hesaba transfer)",
+          "closed": "(kapalı bir hesaba transfer)"
+        },
+        "transferIn": {
+          "deleted": "(artık kullanılamayan bir hesaptan transfer)",
+          "closed": "(kapalı bir hesaptan transfer)"
+        },
+        "excludedAccount": {
+          "deleted": "(artık kullanılamayan hariç tutulmuş hesap)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Bütçe Stratejisi Seçin",
     "analysisPeriod": "Analiz Dönemi",

@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Dòng này có số tiền hàng tháng trong kế hoạch năm. Hãy xóa chúng trước khi bật chuyển tiếp.",
     "budgetTypeNeedsNoMonthPlan": "Ngân sách này có số tiền hàng tháng trong kế hoạch năm. Hãy xóa chúng trước khi thay đổi loại ngân sách.",
     "floatCannotBeIncome": "Quỹ linh hoạt là một dòng chi và không thể chuyển thành dòng thu.",
-    "floatNotFound": "Ngân sách với ID {{ id }} không có quỹ linh hoạt"
+    "floatNotFound": "Ngân sách với ID {{ id }} không có quỹ linh hoạt",
+    "draftGone": "Bản nháp này không còn tồn tại. Nó đã được dùng để tạo ngân sách hoặc đã bị hủy.",
+    "draftChangedElsewhere": "Bản nháp này đã được thay đổi ở một tab hoặc thiết bị khác kể từ khi bạn mở.",
+    "draftExists": "Bạn đã có một bản nháp ngân sách chưa hoàn tất. Hãy tiếp tục hoặc hủy bản nháp đó trước."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Quy tắc khấu trừ lương theo dõi một hóa đơn được thanh toán bằng tiền pháp định; tài khoản của hóa đơn này giữ tiền mã hóa {{ code }}. Hãy chọn một hóa đơn được thanh toán từ tài khoản tiền pháp định.",

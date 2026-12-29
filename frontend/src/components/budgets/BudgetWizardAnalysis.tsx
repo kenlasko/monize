@@ -22,7 +22,8 @@ interface BudgetWizardAnalysisProps {
     options?: { skipped?: boolean },
   ) => void;
   onNext: () => void;
-  onCancel: () => void;
+  /** Absent once the wizard has a draft: Save and exit is the way out then. */
+  onCancel?: () => void;
 }
 
 const STRATEGY_VALUES: BudgetStrategy[] = ['FIXED', 'ROLLOVER', 'ZERO_BASED', 'FIFTY_THIRTY_TWENTY', 'BUCKET'];
@@ -236,10 +237,12 @@ export function BudgetWizardAnalysis({
       {/* Actions */}
       <div className="pt-4 space-y-3 border-t border-gray-200 dark:border-gray-700">
         <div className="flex flex-col-reverse sm:flex-row justify-between gap-3">
-          <Button variant="outline" onClick={onCancel}>
-            {tc('cancel')}
-          </Button>
-          <div className="flex flex-col-reverse sm:flex-row gap-3">
+          {onCancel && (
+            <Button variant="outline" onClick={onCancel}>
+              {tc('cancel')}
+            </Button>
+          )}
+          <div className="sm:ml-auto flex flex-col-reverse sm:flex-row gap-3">
             <Button
               variant="outline"
               onClick={handleSkip}

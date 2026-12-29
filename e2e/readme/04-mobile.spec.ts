@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { apiFor, open, openSession, scrollUnderHeader, shoot, waitForReady } from './session';
 import { loadIds, type Ids } from './ids';
+import { leaveBudgetWizard } from './leave-wizard';
 import { MOBILE_CONTEXT, showcaseMonth } from './settings';
 
 // The same app on a phone: 390x844 at 2x, with touch. The register is a list of
@@ -126,7 +127,5 @@ test('the budget wizard, on the step with the suggested amounts', async () => {
   await scrollTo(page.getByRole('heading', { name: 'Review Categories' }), 12);
   await shoot(page, 'mobile-budget-wizard');
 
-  await page.getByRole('button', { name: 'Back' }).click();
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { name: 'Create Budget' })).toHaveCount(0);
+  await leaveBudgetWizard(page);
 });

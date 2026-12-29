@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Diese Zeile hat Monatsbeträge im Jahresplan. Entfernen Sie diese, bevor Sie den Übertrag aktivieren.",
     "budgetTypeNeedsNoMonthPlan": "Dieses Budget hat Monatsbeträge in seinem Jahresplan. Entfernen Sie diese, bevor Sie den Budget-Typ ändern.",
     "floatCannotBeIncome": "Der Puffer ist eine Ausgabenzeile und kann nicht zu einer Einnahmenzeile werden.",
-    "floatNotFound": "Budget mit ID {{ id }} hat keinen Puffer"
+    "floatNotFound": "Budget mit ID {{ id }} hat keinen Puffer",
+    "draftGone": "Dieser Entwurf existiert nicht mehr. Er wurde bereits zum Erstellen eines Budgets verwendet oder verworfen.",
+    "draftChangedElsewhere": "Dieser Entwurf wurde in einem anderen Tab oder auf einem anderen Gerät geändert, seit Sie ihn geöffnet haben.",
+    "draftExists": "Sie haben bereits einen unfertigen Budgetentwurf. Setzen Sie ihn fort oder verwerfen Sie ihn zuerst."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Eine Lohnabzugsregel erfasst eine Rechnung, die in einer Fiat-Währung bezahlt wird; das Konto dieser Rechnung enthält die Kryptowährung {{ code }}. Wählen Sie eine Rechnung, die von einem Fiat-Konto bezahlt wird.",

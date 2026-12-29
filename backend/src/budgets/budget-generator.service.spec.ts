@@ -5,6 +5,7 @@ import {
   BudgetGeneratorService,
   CategoryAnalysis,
 } from "./budget-generator.service";
+import { BudgetWizardDraft } from "./entities/budget-wizard-draft.entity";
 import { Budget, BudgetType, BudgetStrategy } from "./entities/budget.entity";
 import {
   BudgetCategory,
@@ -32,6 +33,7 @@ jest.mock("../common/db/scoped-db", () =>
 );
 
 describe("BudgetGeneratorService", () => {
+  let draftsRepository: Record<string, jest.Mock>;
   let scopedDataSource: DataSourceMock;
   let service: BudgetGeneratorService;
   let transactionsRepository: Record<string, jest.Mock>;
@@ -113,6 +115,11 @@ describe("BudgetGeneratorService", () => {
         ),
     };
 
+    draftsRepository = {
+      findOne: jest.fn().mockResolvedValue(null),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
+    };
+
     let scopedManager: { query: jest.Mock };
     ({ dataSource: scopedDataSource, manager: scopedManager } =
       createScopedDbMocks([
@@ -123,6 +130,7 @@ describe("BudgetGeneratorService", () => {
         [Budget, budgetsRepository as never],
         [BudgetCategory, budgetCategoriesRepository as never],
         [BudgetBucket, budgetBucketsRepository as never],
+        [BudgetWizardDraft, draftsRepository as never],
       ]) as never);
     // The investment category postings read (spec 9.3): none by default.
     scopedManager.query.mockResolvedValue([]);
@@ -1371,6 +1379,59 @@ describe("BudgetGeneratorService", () => {
       await expect(
         scopedDataSource.transaction.mock.results[0].value,
       ).rejects.toThrow("cat-not-mine");
+    });
+
+    describe("from a wizard draft", () => {
+      const dto = {
+        name: "B",
+        periodStart: "2026-02-01",
+        strategy: BudgetStrategy.FIXED,
+        currencyCode: "USD",
+        categories: [],
+        draft: { id: "d-1", revision: 4 },
+      };
+
+      it("closes the draft with the budget's creation", async () => {
+        draftsRepository.findOne.mockResolvedValue({ id: "d-1", revision: 4 });
+        budgetsRepository.save.mockResolvedValue({ id: "new-budget" });
+        budgetsRepository.findOne.mockResolvedValue({ id: "new-budget" });
+
+        await service.apply("user-1", dto);
+
+        expect(draftsRepository.findOne).toHaveBeenCalledWith({
+          where: { userId: "user-1" },
+          lock: { mode: "pessimistic_write" },
+        });
+        expect(draftsRepository.update).toHaveBeenCalledWith(
+          expect.objectContaining({ id: "d-1", userId: "user-1" }),
+          { payload: null, closedAt: expect.any(Date) },
+        );
+        expect(scopedDataSource.transaction).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ["that is not there", null, "BUDGET_DRAFT_GONE"],
+        [
+          "already used",
+          { id: "d-1", revision: 4, closedAt: new Date() },
+          "BUDGET_DRAFT_GONE",
+        ],
+        [
+          "a later draft replaced",
+          { id: "d-2", revision: 4 },
+          "BUDGET_DRAFT_GONE",
+        ],
+        ["changed since", { id: "d-1", revision: 5 }, "BUDGET_DRAFT_CHANGED"],
+      ])("creates nothing from one %s", async (_label, row, errorCode) => {
+        draftsRepository.findOne.mockResolvedValue(row);
+
+        await expect(service.apply("user-1", dto)).rejects.toMatchObject({
+          status: 409,
+          response: expect.objectContaining({ errorCode }),
+        });
+        expect(draftsRepository.update).not.toHaveBeenCalled();
+        expect(budgetsRepository.save).not.toHaveBeenCalled();
+      });
     });
 
     it("refuses two transfer lines for one account before writing (issue #2141)", async () => {

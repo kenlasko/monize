@@ -48,6 +48,12 @@ export const categoriesApi = {
     );
   },
 
+  /** For a check against what another device may have changed: skips the cached copy. */
+  getAllFresh: async (): Promise<Category[]> => {
+    invalidateCache('categories:all');
+    return categoriesApi.getAll();
+  },
+
   // Detail-page aggregate. Uncached: the page refetches on every mutation.
   getDetail: async (id: string): Promise<CategoryDetail> => {
     const response = await apiClient.get<CategoryDetail>(`/categories/${id}/detail`);

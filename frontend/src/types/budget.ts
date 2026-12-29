@@ -430,6 +430,8 @@ export interface ApplyGeneratedBudgetData {
   config?: Record<string, unknown>;
   categories: ApplyBudgetCategoryData[];
   buckets?: ApplyBudgetBucketData[];
+  /** The wizard draft the budget comes from, closed with its creation. */
+  draft?: { id: string; revision: number };
   /** The budget's float line, written in the same apply. */
   float?: CreateFloatLineData;
 }

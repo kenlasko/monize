@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "この行には年間計画に月ごとの金額があります。繰越をオンにする前にそれらをクリアしてください。",
     "budgetTypeNeedsNoMonthPlan": "この予算の年間計画には月ごとの金額があります。予算タイプを変更する前にそれらをクリアしてください。",
     "floatCannotBeIncome": "自由枠は支出の行のため、収入の行にはできません。",
-    "floatNotFound": "ID {{ id }} の予算には自由枠がありません"
+    "floatNotFound": "ID {{ id }} の予算には自由枠がありません",
+    "draftGone": "この下書きはもう存在しません。すでに予算の作成に使用されたか、破棄されています。",
+    "draftChangedElsewhere": "この下書きは、開いた後に別のタブまたは別のデバイスで変更されました。",
+    "draftExists": "未完成の予算の下書きがすでにあります。先に再開するか破棄してください。"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "給与控除ルールは法定通貨で支払う請求を対象にします。この請求の口座は暗号資産 {{ code }} を保有しています。法定通貨の口座から支払う請求を選択してください。",

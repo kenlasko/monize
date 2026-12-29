@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { render, screen, act } from '@/test/render';
 import { BackendDownBanner } from './BackendDownBanner';
+import { onBeforeAppReload } from '@/lib/before-reload';
 import { useConnectionStore } from '@/store/connectionStore';
 
 describe('BackendDownBanner', () => {
@@ -112,6 +113,47 @@ describe('BackendDownBanner', () => {
 
     await vi.advanceTimersByTimeAsync(5000);
     expect(reloadMock).toHaveBeenCalled();
+  });
+
+  it('stores unsaved work before it reloads, and does not reload over work it cannot store', async () => {
+    const reloadMock = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, reload: reloadMock },
+      writable: true,
+    });
+    const task = vi.fn().mockResolvedValueOnce('later').mockRejectedValueOnce(new Error('x'))
+      .mockResolvedValueOnce('never').mockResolvedValue('ready');
+    const release = onBeforeAppReload(task);
+    const isDown = () => useConnectionStore.getState().isBackendDown;
+    useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() });
+    render(<BackendDownBanner />);
+
+    // It may be stored by the next poll, so the banner stays and asks again.
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(task).toHaveBeenCalledTimes(2);
+    expect(isDown()).toBe(true);
+    // It never will be, and the server is back.
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(isDown()).toBe(false);
+    expect(reloadMock).not.toHaveBeenCalled();
+
+    act(() => useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() }));
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    release();
+  });
+
+  it('stops saying the connection is lost when only the save keeps failing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+    const release = onBeforeAppReload(() => Promise.resolve('later'));
+    useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() });
+    render(<BackendDownBanner />);
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(useConnectionStore.getState().isBackendDown).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(useConnectionStore.getState().isBackendDown).toBe(false);
+    release();
   });
 
   it('continues polling when health check returns non-ok', async () => {

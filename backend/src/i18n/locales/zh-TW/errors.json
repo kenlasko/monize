@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "此預算列在年度計畫中有每月金額。請先清除這些金額，再開啟結轉。",
     "budgetTypeNeedsNoMonthPlan": "此預算在年度計畫中有每月金額。請先清除這些金額，再變更預算類型。",
     "floatCannotBeIncome": "機動額度是支出列，無法改為收入列。",
-    "floatNotFound": "ID 為 {{ id }} 的預算沒有機動額度"
+    "floatNotFound": "ID 為 {{ id }} 的預算沒有機動額度",
+    "draftGone": "此草稿已不存在。它已用於建立預算，或已被捨棄。",
+    "draftChangedElsewhere": "自您開啟後，此草稿已在其他分頁或其他裝置上變更。",
+    "draftExists": "您已有一個未完成的預算草稿。請先繼續或捨棄該草稿。"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "薪資扣款規則會追蹤以法定貨幣支付的帳單；此帳單的科目持有加密貨幣 {{ code }}。請選擇從法定貨幣科目支付的帳單。",

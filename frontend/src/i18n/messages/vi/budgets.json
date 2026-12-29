@@ -229,6 +229,71 @@
     "ariaLabel": "Các bước thuật sĩ",
     "back": "Quay lại"
   },
+  "wizardDraft": {
+    "savedAt": "Đã lưu bản nháp: {when}",
+    "saving": "Đang lưu bản nháp...",
+    "notSaved": "Các thay đổi mới nhất của bạn chưa được lưu. Monize sẽ tiếp tục thử.",
+    "retry": "Thử lại",
+    "saveAndExit": "Lưu và thoát",
+    "leaveWithoutSaving": "Thoát mà không lưu",
+    "unsavable": "Ngân sách này quá lớn để giữ làm bản nháp hoặc chứa nội dung mà bản nháp không lưu được. Bạn vẫn có thể tạo ngân sách, nhưng nó sẽ bị mất nếu bạn thoát.",
+    "exitFailed": "Không thể lưu bản nháp nên trình hướng dẫn vẫn mở. Hãy thử lại sau giây lát.",
+    "leftUnsaved": "Không thể lưu các thay đổi mới nhất của ngân sách chưa hoàn tất.",
+    "createNeedsSave": "Không thể lưu bản nháp nên ngân sách chưa được tạo. Hãy thử lại sau giây lát.",
+    "discardFailed": "Không thể hủy bản nháp",
+    "looking": "Đang tìm ngân sách chưa hoàn tất...",
+    "lookupFailed": "Monize không thể kiểm tra xem bạn có ngân sách chưa hoàn tất hay không.",
+    "opening": "Đang mở bản nháp của bạn...",
+    "openFailed": "Không thể mở bản nháp vì danh mục và tài khoản của bạn chưa tải được. Bản nháp vẫn được lưu.",
+    "analyzedOn": "Số tiền đề xuất và lịch sử lấy từ phân tích ngày {date} của bạn. Để cập nhật, hãy quay lại bước 1 và phân tích lại, việc này sẽ thay thế các lựa chọn của bạn.",
+    "goToBudgets": "Đi tới Ngân sách",
+    "openSaved": "Mở bản nháp đã lưu",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Bản nháp này không còn tồn tại: nó đã được dùng để tạo ngân sách hoặc đã bị hủy. Hãy kiểm tra các ngân sách của bạn trước khi bắt đầu lại.",
+      "BUDGET_DRAFT_CHANGED": "Bản nháp này đã được thay đổi ở một tab hoặc thiết bị khác. Những gì bạn thay đổi ở đây không còn được lưu.",
+      "BUDGET_DRAFT_EXISTS": "Bạn đã có một bản nháp từ tab hoặc thiết bị khác. Những gì bạn thay đổi ở đây không được lưu."
+    },
+    "card": {
+      "title": "Ngân sách chưa hoàn tất",
+      "where": "{name}, bước {step}/{total}: {stepName}",
+      "unnamed": "Ngân sách chưa đặt tên",
+      "incompatible": "Bản nháp này được lưu bởi một phiên bản Monize khác và phiên bản này không thể mở nó. Bản nháp được giữ lại cho đến khi bạn hủy.",
+      "resume": "Tiếp tục bản nháp",
+      "discard": "Hủy bản nháp",
+      "discardAndStart": "Hủy bản nháp và bắt đầu mới"
+    },
+    "confirm": {
+      "title": "Hủy bản nháp",
+      "message": "Hủy ngân sách chưa hoàn tất này? Các danh mục và số tiền bạn đã chọn sẽ bị mất. Không thể hoàn tác thao tác này.",
+      "confirm": "Hủy bản nháp"
+    },
+    "stale": {
+      "title": "Một số lựa chọn của bạn không còn khả dụng",
+      "hint": "Hãy gỡ bỏ chúng trước khi tạo ngân sách. Ghi lại số tiền bạn muốn dùng ở nơi khác.",
+      "remove": "Xóa",
+      "removeNamed": "Gỡ bỏ {name}",
+      "removeAll": "Gỡ bỏ tất cả",
+      "unnamedCategory": "Một danh mục",
+      "unnamedAccount": "Một tài khoản",
+      "what": {
+        "category": {
+          "deleted": "(danh mục này không còn tồn tại)",
+          "retyped": "(loại của danh mục này đã thay đổi)"
+        },
+        "transfer": {
+          "deleted": "(chuyển khoản đến tài khoản không còn khả dụng)",
+          "closed": "(chuyển khoản đến tài khoản đã đóng)"
+        },
+        "transferIn": {
+          "deleted": "(chuyển khoản từ tài khoản không còn khả dụng)",
+          "closed": "(chuyển khoản từ tài khoản đã đóng)"
+        },
+        "excludedAccount": {
+          "deleted": "(tài khoản bị loại trừ không còn khả dụng)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Chọn chiến lược ngân sách",
     "analysisPeriod": "Kỳ phân tích",
