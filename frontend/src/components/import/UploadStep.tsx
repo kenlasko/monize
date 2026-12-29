@@ -9,11 +9,17 @@ import { formatAccountType } from '@/lib/account-utils';
 import { HelpLink } from '@/components/help/HelpLink';
 import type { DocsLink } from '@/lib/docs-links';
 import { BinaryImportFormat, MNY_FORMAT } from '@/lib/binary-import-format';
+import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 interface UploadStepProps {
   preselectedAccount: Account | undefined;
   isLoading: boolean;
+  /** The accounts a file is matched against are not in yet: no file is taken. */
+  isPreparing?: boolean;
+  /** They could not be loaded; the step offers `onRetryLoad` instead. */
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
   onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   /** Files dropped onto the drop zone, already checked against the accept list. */
   onFilesDrop: (files: File[]) => void;
@@ -60,6 +66,9 @@ function carriesFiles(e: React.DragEvent): boolean {
 export function UploadStep({
   preselectedAccount,
   isLoading,
+  isPreparing = false,
+  loadFailed = false,
+  onRetryLoad,
   onFileSelect,
   onFilesDrop,
   mnyError = null,
@@ -67,6 +76,7 @@ export function UploadStep({
 }: UploadStepProps) {
   const t = useTranslations('import');
   const tc = useTranslations('common');
+  const isBusy = isLoading || isPreparing;
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   // dragenter and dragleave fire for every child the pointer crosses; counting
@@ -80,7 +90,7 @@ export function UploadStep({
   const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
     if (!carriesFiles(e)) return;
     e.preventDefault();
-    if (isLoading) return;
+    if (isBusy) return;
     dragDepth.current += 1;
     setIsDragging(true);
   };
@@ -88,7 +98,7 @@ export function UploadStep({
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     if (!carriesFiles(e)) return;
     e.preventDefault();
-    e.dataTransfer.dropEffect = isLoading ? 'none' : 'copy';
+    e.dataTransfer.dropEffect = isBusy ? 'none' : 'copy';
   };
 
   const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
@@ -101,7 +111,7 @@ export function UploadStep({
     e.preventDefault();
     dragDepth.current = 0;
     setIsDragging(false);
-    if (isLoading) return;
+    if (isBusy) return;
     const files = Array.from(e.dataTransfer?.files ?? []);
     if (files.length === 0) return;
     const accept = inputRef.current?.accept ?? '';
@@ -212,7 +222,7 @@ export function UploadStep({
             onChange={onFileSelect}
             className="hidden"
             id="import-file"
-            disabled={isLoading}
+            disabled={isBusy}
           />
           <label
             htmlFor="import-file"
@@ -234,11 +244,13 @@ export function UploadStep({
             <span className="text-gray-600 dark:text-gray-400">
               {isLoading
                 ? t('upload.processing')
-                : isDragging
-                  ? t('upload.dropToImport')
-                  : t('upload.clickToSelect')}
+                : isPreparing
+                  ? loadFailed ? t('toasts.loadDataFailed') : tc('loading')
+                  : isDragging
+                    ? t('upload.dropToImport')
+                    : t('upload.clickToSelect')}
             </span>
-            {!isLoading && !isDragging && (
+            {!isBusy && !isDragging && (
               <span className="text-sm text-gray-500 dark:text-gray-400">
                 {t('upload.orDragAndDrop')}
               </span>
@@ -247,6 +259,11 @@ export function UploadStep({
               {t('upload.acceptedFormats')}
             </span>
           </label>
+          {isPreparing && loadFailed && (
+            <div className="mt-4">
+              <Button variant="outline" onClick={onRetryLoad}>{tc('errorPage.tryAgain')}</Button>
+            </div>
+          )}
         </div>
       </div>
     </div>

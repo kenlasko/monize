@@ -176,6 +176,8 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "bank_sync_connections",
   "bank_sync_accounts",
   "bank_sync_imported_transactions",
+  // Hashed under THIS instance's JWT_SECRET: elsewhere it matches no statement.
+  "import_source_accounts",
   // Reclamation bookkeeping for objects in *this* instance's storage provider,
   // keyed by (provider, storage_key). Those keys name nothing on the machine a
   // backup is restored onto, and a future sweeper reading a restored row could

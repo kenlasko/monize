@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Importeer Microsoft Money-bestanden één voor één -- een .mny-bestand bevat een volledig profiel.",
     "kmySingleFileOnly": "Importeer één KMyMoney-bestand tegelijk: een .kmy-bestand bevat een volledig profiel.",
     "unrecognizedXml": "{count, plural, one {Dit XML-bestand is} other {Deze XML-bestanden zijn}} geen KMyMoney-bestand en ook geen OFX-bestand, dus er is niets geïmporteerd: {names}. Kies het .kmy- of .xml-bestand dat KMyMoney opslaat, of een OFX- of QFX-bankafschrift.",
-    "duplicateCheckFailed": "Het bestand kon niet op mogelijke duplicaten worden gecontroleerd. Er is niets geïmporteerd; probeer het opnieuw."
+    "duplicateCheckFailed": "Het bestand kon niet op mogelijke duplicaten worden gecontroleerd. Er is niets geïmporteerd; probeer het opnieuw.",
+    "forgetSourceFailed": "De onthouden rekening kon niet worden vergeten. Probeer het opnieuw."
   },
   "page": {
     "title": "Transacties importeren",
@@ -988,5 +989,33 @@
     "noPayee": "Geen begunstigde",
     "back": "Terug",
     "import": "Importeren"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, afschrift {number}",
+    "nameWithAccount": "{fileName}, afschrift {number} ({account})",
+    "institutionLabel": "Bank:",
+    "accountLabel": "Bankrekening:",
+    "currencyLabel": "Valuta van het afschrift:",
+    "notInFile": "niet vermeld in het bestand",
+    "chooseAccount": "Kies een rekening",
+    "descriptionBulk": "Kies voor elk afschrift de rekening waarin het wordt geïmporteerd. Een rekening die u bij een eerdere import hebt bevestigd, is al geselecteerd.",
+    "remembered": "Geselecteerd omdat eerdere afschriften van {account} hier zijn geïmporteerd.",
+    "forget": "Vergeten",
+    "forgetLabel": "De onthouden rekening voor {account} vergeten",
+    "rememberAccount": "Deze rekening onthouden voor afschriften van {account}",
+    "cannotRemember": "Het bestand vermeldt niet duidelijk van welke bankrekening dit afschrift is, dus Monize kan de gekozen rekening niet onthouden.",
+    "currencyNotChecked": "Het bestand vermeldt niet in welke valuta dit afschrift is. Controleer of het de valuta is van de rekening die u kiest.",
+    "currencyMismatch": "Dit afschrift is in {statement}, maar {account} is in {currency}. Kies een rekening in {statement} of bevestig hieronder.",
+    "confirmCurrency": "De valuta in het bestand klopt niet: de bedragen zijn in {currency}",
+    "sharedRemembered": "Afschriften van een andere bankrekening, {masked}, worden al in {account} geïmporteerd.",
+    "sharedInImport": "{fileName} wordt ook in {account} geïmporteerd.",
+    "confirmShared": "Beide bankrekeningen horen bij {account}",
+    "differs": "Eerdere afschriften van {masked} zijn in {remembered} geïmporteerd, niet in {account}.",
+    "rememberedClosed": "Eerdere afschriften van {masked} zijn in {remembered} geïmporteerd, maar die rekening is gesloten. Heropen deze of kies een andere rekening.",
+    "rememberedUnavailable": "De rekening die voor {masked} is onthouden, kan niet meer worden gebruikt. Kies een andere rekening.",
+    "rememberedCurrency": "Eerdere afschriften van {masked} zijn in {remembered} geïmporteerd, maar die rekening is niet in {statement}.",
+    "leftOutEmpty": "{count, plural, one {# afschrift heeft geen transacties en wordt} other {# afschriften hebben geen transacties en worden}} overgeslagen.",
+    "leftOutInvestment": "{count, plural, one {# beleggingsafschrift wordt} other {# beleggingsafschriften worden}} overgeslagen: Monize leest geen beleggingstransacties uit OFX-bestanden.",
+    "willRemember": "Monize onthoudt {account} voor het volgende afschrift van {masked}."
   }
 }

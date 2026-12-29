@@ -38,6 +38,7 @@ import {
   ColumnMappingResponseDto,
   ImportDuplicatesResponseDto,
 } from "./dto/import.dto";
+import { ParsedOfxResponseDto } from "./dto/import-source.dto";
 import { AllowPat, PatScope } from "../auth/pat-access/pat-access.decorator";
 
 @ApiTags("Import")
@@ -148,12 +149,12 @@ export class ImportController {
   @ApiResponse({
     status: 200,
     description: "OFX file parsed successfully",
-    type: ParsedQifResponseDto,
+    type: ParsedOfxResponseDto,
   })
   async parseOfx(
     @Request() req,
     @Body() dto: ParseOfxDto,
-  ): Promise<ParsedQifResponseDto> {
+  ): Promise<ParsedOfxResponseDto> {
     return this.importService.parseOfxFile(req.user.id, dto.content);
   }
 
@@ -188,6 +189,20 @@ export class ImportController {
     @Body() dto: ImportOfxDto,
   ): Promise<ImportDuplicatesResponseDto> {
     return this.importService.findOfxDuplicates(req.user.id, dto);
+  }
+
+  @Delete("source-accounts/:id")
+  @ApiOperation({
+    summary:
+      "Forget which account a bank account's OFX statements go to (rememberedSources in the parse answer)",
+  })
+  @ApiResponse({ status: 200, description: "Remembered account forgotten" })
+  @ApiResponse({ status: 404, description: "Remembered account not found" })
+  async forgetSourceAccount(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.importService.forgetSourceAccount(req.user.id, id);
   }
 
   // --- CSV ---

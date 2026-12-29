@@ -104,6 +104,9 @@ function ImportContent() {
           <UploadStep
             preselectedAccount={wizard.preselectedAccount}
             isLoading={wizard.isLoading}
+            isPreparing={!wizard.dataLoaded}
+            loadFailed={wizard.dataLoadFailed}
+            onRetryLoad={wizard.retryDataLoad}
             onFileSelect={wizard.handleFileSelect}
             onFilesDrop={wizard.handleFiles}
             // A .mny that would not open leaves the wizard right here, so this
@@ -161,6 +164,7 @@ function ImportContent() {
             setNewAccountType={wizard.setNewAccountType}
             newAccountCurrency={wizard.newAccountCurrency}
             setNewAccountCurrency={wizard.setNewAccountCurrency}
+            defaultCurrency={wizard.defaultCurrency}
             isCreatingAccount={wizard.isCreatingAccount}
             handleCreateAccount={wizard.handleCreateAccount}
             accountTypeOptions={wizard.accountTypeOptions}
@@ -169,6 +173,12 @@ function ImportContent() {
             securityMappings={wizard.securityMappings}
             shouldShowMapAccounts={wizard.shouldShowMapAccounts}
             setStep={wizard.setStep}
+            ofx={{
+              rememberedSources: wizard.rememberedSources,
+              leftOut: wizard.ofxLeftOut,
+              onChange: wizard.updateOfxStatement,
+              onForget: (source) => void wizard.forgetSourceAccount(source),
+            }}
           />
         );
 

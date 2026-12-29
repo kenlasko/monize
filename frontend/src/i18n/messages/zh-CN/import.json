@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "请一次导入一个 Microsoft Money 文件 -- 一个 .mny 文件包含完整的账套。",
     "kmySingleFileOnly": "请一次导入一个 KMyMoney 文件：一个 .kmy 文件包含完整的账套。",
     "unrecognizedXml": "{count, plural, other {这些 XML 文件}}既不是 KMyMoney 文件，也不是 OFX 文件，因此未导入任何内容：{names}。请选择 KMyMoney 保存的 .kmy 或 .xml 文件，或 OFX、QFX 银行对账单。",
-    "duplicateCheckFailed": "无法检查文件中的可能重复项。未导入任何内容；请重试。"
+    "duplicateCheckFailed": "无法检查文件中的可能重复项。未导入任何内容；请重试。",
+    "forgetSourceFailed": "无法忘记已记住的账户。请重试。"
   },
   "page": {
     "title": "导入交易",
@@ -988,5 +989,33 @@
     "noPayee": "无收款人",
     "back": "返回",
     "import": "导入"
+  },
+  "ofxStatement": {
+    "name": "{fileName}，对账单 {number}",
+    "nameWithAccount": "{fileName}，对账单 {number}（{account}）",
+    "institutionLabel": "银行：",
+    "accountLabel": "银行账户：",
+    "currencyLabel": "对账单币种：",
+    "notInFile": "文件中未提供",
+    "chooseAccount": "选择账户",
+    "descriptionBulk": "选择每份对账单要导入的账户。您在之前导入时确认过的账户已自动选中。",
+    "remembered": "已选中，因为 {account} 之前的对账单导入到了这里。",
+    "forget": "忘记",
+    "forgetLabel": "忘记为 {account} 记住的账户",
+    "rememberAccount": "为 {account} 的对账单记住此账户",
+    "cannotRemember": "文件未明确说明此对账单来自哪个银行账户，因此 Monize 无法记住您选择的账户。",
+    "currencyNotChecked": "文件未说明此对账单的币种。请确认它与您所选账户的币种一致。",
+    "currencyMismatch": "此对账单的币种为 {statement}，但 {account} 的币种为 {currency}。请选择币种为 {statement} 的账户，或在下方确认。",
+    "confirmCurrency": "文件中的币种有误：金额的币种为 {currency}",
+    "sharedRemembered": "另一个银行账户 {masked} 的对账单已导入到 {account}。",
+    "sharedInImport": "{fileName} 也会导入到 {account}。",
+    "confirmShared": "两个银行账户都属于 {account}",
+    "differs": "{masked} 之前的对账单导入到了 {remembered}，而不是 {account}。",
+    "rememberedClosed": "{masked} 之前的对账单导入到了 {remembered}，但该账户已关闭。请重新打开或选择其他账户。",
+    "rememberedUnavailable": "为 {masked} 记住的账户已无法使用。请选择其他账户。",
+    "rememberedCurrency": "{masked} 之前的对账单导入到了 {remembered}，但该账户的币种不是 {statement}。",
+    "leftOutEmpty": "{count, plural, other {# 份对账单没有交易，已略过}}。",
+    "leftOutInvestment": "{count, plural, other {# 份投资对账单已略过}}：Monize 不从 OFX 文件读取投资交易。",
+    "willRemember": "Monize 会为 {masked} 的下一份对账单记住 {account}。"
   }
 }

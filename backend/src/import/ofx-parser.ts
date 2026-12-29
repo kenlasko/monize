@@ -3,7 +3,7 @@
  *
  * OFX files use an SGML-based format (not proper XML).
  * This parser handles bank and credit card statements (BANKMSGSRSV1, CREDITCARDMSGSRSV1).
- * Investment statements (INVSTMTMSGSRSV1) are not supported.
+ * Trades in investment statements (INVSTMTMSGSRSV1) are not supported.
  *
  * OFX Format Reference:
  * - Headers appear before the <OFX> tag as key:value pairs
@@ -26,6 +26,12 @@ import type {
   CsvUnreadableDateRow,
 } from "./csv-parser";
 import { MONEY_SCALE, roundMoney } from "../common/round.util";
+import {
+  getTagValue,
+  splitOfxStatements,
+  type OfxStatementBlock,
+  type OfxStatementSource,
+} from "./ofx-statements";
 
 // Strip HTML angle brackets to prevent stored XSS.
 function stripHtml(value: string): string {
@@ -89,16 +95,6 @@ function mapAccountType(acctType: string): string {
 }
 
 /**
- * Extract a tag value from OFX SGML content.
- * OFX tags are like <TAGNAME>value (no closing tag for leaf values).
- */
-function getTagValue(content: string, tagName: string): string {
-  const regex = new RegExp(`<${tagName}>([^<\\r\\n]*)`, "i");
-  const match = content.match(regex);
-  return match ? match[1].trim() : "";
-}
-
-/**
  * Extract all occurrences of a block between open and close tags.
  */
 function extractBlocks(
@@ -133,7 +129,7 @@ function extractBlocks(
 
 /**
  * The rows with the `FITID` dropped from every row whose `FITID` another row of
- * the same file also carries. The specification makes a `FITID` unique per
+ * the same statement also carries. The specification makes a `FITID` unique per
  * account, but some banks give several rows the same one, and keying on it
  * would skip every row after the first as already imported. Such rows import
  * without a key, as every OFX row did before the import read it.
@@ -185,34 +181,86 @@ export function validateOfxContent(content: string): {
   return { valid: true };
 }
 
+/** One statement of an OFX file, read as an import of its own. */
+export interface OfxStatement {
+  source: OfxStatementSource;
+  result: QifParseResult;
+}
+
+export interface OfxFile {
+  statements: OfxStatement[];
+  /** Investment statements with no cash row, which are left out. */
+  investmentStatements: number;
+}
+
 /**
- * Parse an OFX file into the standard QifParseResult format.
+ * Parse an OFX file, one result per statement in file order.
  *
  * Amounts are read at the storage scale (`MONEY_SCALE`, eight places), never at
  * the destination account's precision: the import processor refuses an amount
  * with more places than the account's currency carries (INV-MONEY-001), exactly
  * as it does for QIF and CSV, so a figure is never silently rounded here.
+ *
+ * `rowNumber` counts the transactions of the whole file, so a row that could
+ * not be read is found in it whichever statement it is in.
  */
-export function parseOfx(content: string): QifParseResult {
+export function parseOfxStatements(content: string): OfxFile {
+  const { statements, investmentStatements } = splitOfxStatements(content);
+  const parsed: OfxStatement[] = [];
+  let rowsBefore = 0;
+  for (const block of statements) {
+    const txBlocks = extractBlocks(block.body, "<STMTTRN>", "</STMTTRN>");
+    parsed.push({
+      source: block.source,
+      result: parseStatement(block, txBlocks, rowsBefore),
+    });
+    rowsBefore += txBlocks.length;
+  }
+  return { statements: parsed, investmentStatements };
+}
+
+/** What every statement of the file holds together: a summary, never imported. */
+export function summarizeOfxFile(file: OfxFile): QifParseResult {
+  const results = file.statements.map((statement) => statement.result);
+  const [first] = results;
+  if (results.length === 1) return first;
+  const unreadableDateRows = results.flatMap((r) => r.unreadableDateRows ?? []);
+  const unreadableAmountRows = results.flatMap(
+    (r) => r.unreadableAmountRows ?? [],
+  );
+  const {
+    unreadableDateRows: _dates,
+    unreadableAmountRows: _amounts,
+    ...rest
+  } = first;
+  return {
+    ...rest,
+    transactions: results.flatMap((r) => r.transactions),
+    transferAccounts: [...new Set(results.flatMap((r) => r.transferAccounts))],
+    sampleDates: results.flatMap((r) => r.sampleDates).slice(0, 3),
+    ...(unreadableDateRows.length > 0 ? { unreadableDateRows } : {}),
+    ...(unreadableAmountRows.length > 0 ? { unreadableAmountRows } : {}),
+  };
+}
+
+function parseStatement(
+  { source, head }: OfxStatementBlock,
+  txBlocks: readonly string[],
+  rowsBefore: number,
+): QifParseResult {
   const transactions: QifTransaction[] = [];
   const transferAccountNames = new Set<string>();
   const sampleDates: string[] = [];
   const unreadableAmountRows: CsvUnreadableAmountRow[] = [];
   const unreadableDateRows: CsvUnreadableDateRow[] = [];
 
-  // Determine if this is a credit card statement
-  const upper = content.toUpperCase();
-  const isCreditCard = upper.includes("<CREDITCARDMSGSRSV1>");
-
-  // Extract account type
-  let accountType = isCreditCard ? "CREDIT_CARD" : "CHEQUING";
-  const acctTypeValue = getTagValue(content, "ACCTTYPE");
-  if (acctTypeValue) {
-    accountType = mapAccountType(acctTypeValue);
-  }
-
-  // Extract transaction blocks
-  const txBlocks = extractBlocks(content, "<STMTTRN>", "</STMTTRN>");
+  // The statement's own account type; a row may name its counterpart's.
+  const acctTypeValue = getTagValue(head, "ACCTTYPE");
+  const accountType = acctTypeValue
+    ? mapAccountType(acctTypeValue)
+    : source.kind === "creditCard"
+      ? "CREDIT_CARD"
+      : "CHEQUING";
 
   for (const [blockIndex, block] of txBlocks.entries()) {
     const dateStr = getTagValue(block, "DTPOSTED");
@@ -227,7 +275,7 @@ export function parseOfx(content: string): QifParseResult {
     if (!date) {
       // Never dropped silently, never given a date the file does not hold.
       unreadableDateRows.push({
-        rowNumber: blockIndex + 1,
+        rowNumber: rowsBefore + blockIndex + 1,
         rawDate: truncate(dateStr, 50),
         amount: isNaN(amount) ? 0 : roundMoney(amount, MONEY_SCALE),
         ...(isNaN(amount) ? { rawAmount: truncate(amountStr, 50) } : {}),
@@ -247,7 +295,7 @@ export function parseOfx(content: string): QifParseResult {
     if (isNaN(amount)) {
       // Never dropped silently: the preview counts it and the import lists it.
       unreadableAmountRows.push({
-        rowNumber: blockIndex + 1,
+        rowNumber: rowsBefore + blockIndex + 1,
         rawAmount: truncate(amountStr, 50),
         date,
         payee: truncate(

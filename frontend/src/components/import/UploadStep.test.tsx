@@ -94,6 +94,27 @@ describe('UploadStep', () => {
     expect(input.disabled).toBe(true);
   });
 
+  it('takes no file until the accounts are loaded', () => {
+    render(<UploadStep preselectedAccount={undefined} isLoading={false} isPreparing onFileSelect={onFileSelect} onFilesDrop={onFilesDrop} />);
+
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(document.getElementById('import-file')).toBeDisabled();
+    fireEvent.drop(screen.getByTestId('import-drop-zone'), {
+      dataTransfer: { files: [new File(['x'], 'bank.ofx')], types: ['Files'] },
+    });
+    expect(onFilesDrop).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('offers to load the accounts again when that failed', () => {
+    const onRetryLoad = vi.fn();
+    render(<UploadStep preselectedAccount={undefined} isLoading={false} isPreparing loadFailed onRetryLoad={onRetryLoad} onFileSelect={onFileSelect} onFilesDrop={onFilesDrop} />);
+
+    expect(screen.getByText('Failed to load data')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetryLoad).toHaveBeenCalledOnce();
+  });
+
   it('displays preselected account info when provided', () => {
     const account = createAccount({ name: 'My Savings', accountType: 'SAVINGS' });
     render(<UploadStep preselectedAccount={account} isLoading={false} onFileSelect={onFileSelect} onFilesDrop={onFilesDrop} />);

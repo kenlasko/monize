@@ -149,6 +149,9 @@ export const ACCOUNT_REFERENCES = {
   // transactions, which refuse the delete above.
   "account_statements.account_id": { policy: "part" },
   "transaction_attachments.account_id": { policy: "part" },
+  // The bank accounts whose OFX statements go to this account
+  // (docs/specs/ofx-statement-accounts.md): the next import asks again.
+  "import_source_accounts.account_id": { policy: "part" },
   // A KMyMoney sync's mapping of its account id (docs/specs/kmymoney-sync.md 4.3).
   "kmy_sync_entities.account_id": { policy: "part" },
 } as const satisfies Record<

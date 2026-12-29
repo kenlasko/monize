@@ -4,6 +4,7 @@ import { cardOf, docShot, openDocsSession } from "./capture";
 import {
   CHEQUING_CSV,
   INVESTMENT_QIF,
+  TWO_STATEMENT_OFX,
   bankQif,
   fieldSelect,
   leaveWizard,
@@ -232,6 +233,28 @@ test("import-select-account-bulk", async () => {
   await expect(card).toBeVisible({ timeout: 60_000 });
   await waitForReady(page);
   await docShot(page, "import-select-account-bulk", card);
+  await leaveWizard(page);
+});
+
+test("import-ofx-statements", async () => {
+  await openImport(page);
+  await upload(page, [
+    { name: "maple-bank-october.ofx", content: TWO_STATEMENT_OFX },
+  ]);
+  const card = stepCard(page, "Select Destination Accounts");
+  await expect(card).toBeVisible({ timeout: 60_000 });
+  for (const [statement, account] of [
+    ["statement 1", "Primary Chequing"],
+    ["statement 2", "Visa Rewards"],
+  ]) {
+    await chooseIconSelectOption(
+      card.getByRole("combobox", { name: new RegExp(statement) }),
+      { label: new RegExp(account) },
+    );
+  }
+  await expect(nextButton(page)).toBeEnabled();
+  await waitForReady(page);
+  await docShot(page, "import-ofx-statements", card);
   await leaveWizard(page);
 });
 

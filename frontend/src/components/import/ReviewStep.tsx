@@ -13,6 +13,7 @@ import {
 } from '@/lib/import';
 import { Account } from '@/types/account';
 import { ImportFileData, ImportStep } from '@/app/import/import-utils';
+import { OfxStatementReview } from './OfxStatementReview';
 import { UnreadableDatesNotice } from './UnreadableDatesNotice';
 import { UnreadableAmountsNotice } from './UnreadableAmountsNotice';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -114,6 +115,7 @@ export function ReviewStep({
                       <p className="ml-4">
                         {t('review.fileTransactions', { count: fileData.parsedData.transactionCount })} {t('review.arrow')} {targetAcc?.name}
                       </p>
+                      <OfxStatementReview file={fileData} account={targetAcc} className="ml-4" />
                     </div>
                   );
                 })}
@@ -132,6 +134,14 @@ export function ReviewStep({
                 <li>
                   <strong>{t('review.targetAccount')}</strong> {accounts.find((a) => a.id === selectedAccountId)?.name}
                 </li>
+                {importFiles[0]?.ofx && (
+                  <li>
+                    <OfxStatementReview
+                      file={importFiles[0]}
+                      account={accounts.find((a) => a.id === selectedAccountId)}
+                    />
+                  </li>
+                )}
               </ul>
             )}
           </div>

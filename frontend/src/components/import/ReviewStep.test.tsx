@@ -525,4 +525,30 @@ describe('ReviewStep', () => {
       expect(screen.queryByText('Investment Transactions')).not.toBeInTheDocument();
     });
   });
+
+  it('shows whose account an OFX statement is, and that it will be remembered', () => {
+    const file = {
+      fileName: 'bank.qfx',
+      fileContent: 'OFX',
+      fileType: 'ofx' as const,
+      parsedData: { transactionCount: 2, dateRange: { start: '2026-01-01', end: '2026-01-31' } },
+      selectedAccountId: 'cad',
+      matchConfidence: 'exact' as const,
+      ofx: {
+        statementIndex: 0, institution: 'First Bank', accountMasked: '**** 1111', sourceKey: 'k', currencyCode: null,
+        rememberAccount: true, confirmedCurrency: false, confirmedShared: false,
+      },
+    };
+    const props = { accounts: [{ id: 'cad', name: 'Chequing' }] as any[], selectedAccountId: 'cad' };
+    const { unmount } = render(<ReviewStep {...defaultProps} {...props} importFiles={[file] as any[]} />);
+    expect(screen.getByText('First Bank')).toBeInTheDocument();
+    expect(screen.getByText(/2026-01-01 to 2026-01-31/)).toBeInTheDocument();
+    expect(screen.getByText('Monize will remember Chequing for the next statement from **** 1111.')).toBeInTheDocument();
+    expect(screen.getByText(/does not say which currency/)).toBeInTheDocument();
+    unmount();
+
+    const other = { ...file, fileName: 'b', ofx: { ...file.ofx, rememberAccount: false, currencyCode: 'CAD' } };
+    render(<ReviewStep {...defaultProps} {...props} isBulkImport importFiles={[file, other] as any[]} />);
+    expect(screen.getAllByText(/Monize will remember/)).toHaveLength(1);
+  });
 });

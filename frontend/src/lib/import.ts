@@ -152,6 +152,35 @@ export interface ParsedQifResponse {
   unreadableAmounts?: CsvUnreadableAmounts;
 }
 
+/** One statement of an OFX file (docs/specs/ofx-statement-accounts.md section 4). */
+export interface ParsedOfxStatement extends ParsedQifResponse {
+  /** Its 0-based position in the file, which the import names it by. */
+  statementIndex: number;
+  institution: string | null;
+  /** The bank account's last four characters; null when the file does not say. */
+  accountMasked: string | null;
+  /** The bank account as an opaque key; null when the file does not say. */
+  sourceKey: string | null;
+  currencyCode: string | null;
+}
+
+/** A bank account whose OFX statements were confirmed to go to an account. */
+export interface RememberedImportSource {
+  id: string;
+  sourceKey: string;
+  accountMasked: string;
+  accountId: string;
+  accountName: string | null;
+  status: 'ok' | 'closed' | 'unavailable';
+}
+
+export interface ParsedOfxResponse extends ParsedQifResponse {
+  statements: ParsedOfxStatement[];
+  /** Investment statements with no cash row, which are left out. */
+  investmentStatements: number;
+  rememberedSources: RememberedImportSource[];
+}
+
 /** A CSV row, QIF record (by its line) or OFX transaction (by its position) whose date cannot be read. */
 export interface CsvUnreadableDateRow {
   rowNumber: number;
@@ -451,6 +480,11 @@ export interface SavedColumnMapping {
 }
 
 export interface ImportOfxRequest {
+  /** Which statement of the file; the server refuses a file of several without it. */
+  statementIndex?: number;
+  confirmCurrencyMismatch?: boolean;
+  confirmSharedAccount?: boolean;
+  rememberAccount?: boolean;
   duplicateDecisions?: ImportDuplicateDecision[];
   content: string;
   accountId: string;
@@ -667,9 +701,14 @@ export const importApi = {
   },
 
   // OFX
-  parseOfx: async (content: string): Promise<ParsedQifResponse> => {
+  parseOfx: async (content: string): Promise<ParsedOfxResponse> => {
     const response = await apiClient.post('/import/ofx/parse', { content }, { timeout: 60000 });
     return response.data;
+  },
+
+  /** Forget which account a bank account's statements go to. */
+  forgetSourceAccount: async (id: string): Promise<void> => {
+    await apiClient.delete(`/import/source-accounts/${id}`);
   },
 
   importOfx: async (data: ImportOfxRequest): Promise<ImportResult> => {

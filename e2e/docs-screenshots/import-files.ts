@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { open } from "../readme/session";
+import { cardOf } from "./capture";
 
 // What the import pages' captures share: the sample files they upload, and
 // the steps that get the wizard to a state. Every capture stops at the review
@@ -62,6 +63,34 @@ export function bankQif(transfer = "Vacation Fund"): string {
     "",
   ].join("\n");
 }
+
+/** One `<STMTTRN>` of an OFX download, in the older tag-only form banks send. */
+function ofxRow(date: string, amount: string, id: string, name: string): string {
+  const type = amount.startsWith("-") ? "DEBIT" : "CREDIT";
+  return `<STMTTRN><TRNTYPE>${type}<DTPOSTED>${date}<TRNAMT>${amount}<FITID>${id}<NAME>${name}</STMTTRN>`;
+}
+
+/** A bank's OFX download of two accounts: chequing and a credit card. */
+export const TWO_STATEMENT_OFX = [
+  "OFXHEADER:100",
+  "DATA:OFXSGML",
+  "VERSION:102",
+  "",
+  "<OFX><SIGNONMSGSRSV1><SONRS><FI><ORG>Maple Bank<FID>1001</FI></SONRS></SIGNONMSGSRSV1>",
+  "<BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD",
+  "<BANKACCTFROM><BANKID>001001<ACCTID>0012344821<ACCTTYPE>CHECKING</BANKACCTFROM>",
+  "<BANKTRANLIST>",
+  ofxRow("20261002", "-84.12", "C-1", "LOBLAWS 1043"),
+  ofxRow("20261005", "2450.00", "C-2", "PAYROLL DEPOSIT"),
+  ofxRow("20261018", "-250.00", "C-3", "PLUMBER"),
+  "</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1>",
+  "<CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><CURDEF>CAD",
+  "<CCACCTFROM><ACCTID>4500000000007730</CCACCTFROM>",
+  "<BANKTRANLIST>",
+  ofxRow("20261003", "-61.80", "V-1", "SHELL"),
+  ofxRow("20261007", "-142.35", "V-2", "THE KEG"),
+  "</BANKTRANLIST></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>",
+].join("\n");
 
 /** An investment account's QIF export: one known security, two new ones. */
 export const INVESTMENT_QIF = [
@@ -222,11 +251,7 @@ export async function upload(page: Page, files: UploadFile[]): Promise<void> {
 
 /** The card a wizard step is drawn in, found by its heading. */
 export function stepCard(page: Page, heading: string): Locator {
-  return page
-    .getByRole("heading", { name: heading, exact: true })
-    .locator(
-      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " shadow ")][1]',
-    );
+  return cardOf(page.getByRole("heading", { name: heading, exact: true }));
 }
 
 /** The wizard's own Next button (the dev build adds a "Next.js" one). */

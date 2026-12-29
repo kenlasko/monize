@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Microsoft Money फ़ाइलें एक-एक करके आयात करें -- एक .mny फ़ाइल में पूरी प्रोफ़ाइल होती है।",
     "kmySingleFileOnly": "KMyMoney फ़ाइलें एक-एक करके आयात करें -- एक .kmy फ़ाइल में पूरी प्रोफ़ाइल होती है।",
     "unrecognizedXml": "{count, plural, one {यह XML फ़ाइल} other {ये XML फ़ाइलें}} न तो KMyMoney फ़ाइल {count, plural, one {है} other {हैं}} और न OFX फ़ाइल, इसलिए कुछ भी आयात नहीं हुआ: {names}। KMyMoney द्वारा सहेजी गई .kmy या .xml फ़ाइल चुनें, या OFX अथवा QFX बैंक स्टेटमेंट चुनें।",
-    "duplicateCheckFailed": "फ़ाइल में संभावित डुप्लिकेट की जाँच नहीं हो सकी। कुछ भी आयात नहीं हुआ; फिर से प्रयास करें।"
+    "duplicateCheckFailed": "फ़ाइल में संभावित डुप्लिकेट की जाँच नहीं हो सकी। कुछ भी आयात नहीं हुआ; फिर से प्रयास करें।",
+    "forgetSourceFailed": "याद रखा गया खाता भुलाया नहीं जा सका। फिर से प्रयास करें।"
   },
   "page": {
     "title": "लेनदेन आयात करें",
@@ -988,5 +989,33 @@
     "noPayee": "कोई भुगतानकर्ता नहीं",
     "back": "वापस",
     "import": "आयात करें"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, स्टेटमेंट {number}",
+    "nameWithAccount": "{fileName}, स्टेटमेंट {number} ({account})",
+    "institutionLabel": "बैंक:",
+    "accountLabel": "बैंक खाता:",
+    "currencyLabel": "स्टेटमेंट की मुद्रा:",
+    "notInFile": "फ़ाइल में नहीं दिया गया",
+    "chooseAccount": "खाता चुनें",
+    "descriptionBulk": "चुनें कि हर स्टेटमेंट किस खाते में जाए। पिछले आयात में आपने जिस खाते की पुष्टि की थी, वह पहले से चुना हुआ है।",
+    "remembered": "चुना गया, क्योंकि {account} के पिछले स्टेटमेंट यहाँ आयात हुए थे।",
+    "forget": "भूल जाएँ",
+    "forgetLabel": "{account} के लिए याद रखा गया खाता भूल जाएँ",
+    "rememberAccount": "{account} के स्टेटमेंट के लिए यह खाता याद रखें",
+    "cannotRemember": "फ़ाइल से यह स्पष्ट नहीं होता कि यह स्टेटमेंट किस बैंक खाते का है, इसलिए Monize आपका चुना हुआ खाता याद नहीं रख सकता।",
+    "currencyNotChecked": "फ़ाइल यह नहीं बताती कि यह स्टेटमेंट किस मुद्रा में है। जाँच लें कि यह आपके चुने हुए खाते की मुद्रा है।",
+    "currencyMismatch": "यह स्टेटमेंट {statement} में है, लेकिन {account} {currency} में है। {statement} वाला खाता चुनें या नीचे पुष्टि करें।",
+    "confirmCurrency": "फ़ाइल में दी गई मुद्रा गलत है: राशियाँ {currency} में हैं",
+    "sharedRemembered": "एक अन्य बैंक खाते, {masked}, के स्टेटमेंट पहले से {account} में जाते हैं।",
+    "sharedInImport": "{fileName} भी {account} में जाता है।",
+    "confirmShared": "दोनों बैंक खाते {account} के हैं",
+    "differs": "{masked} के पिछले स्टेटमेंट {remembered} में गए थे, {account} में नहीं।",
+    "rememberedClosed": "{masked} के पिछले स्टेटमेंट {remembered} में गए थे, जो बंद है। इसे फिर से खोलें या कोई दूसरा खाता चुनें।",
+    "rememberedUnavailable": "{masked} के लिए याद रखा गया खाता अब इस्तेमाल नहीं किया जा सकता। कोई दूसरा खाता चुनें।",
+    "rememberedCurrency": "{masked} के पिछले स्टेटमेंट {remembered} में गए थे, जो {statement} में नहीं है।",
+    "leftOutEmpty": "{count, plural, one {# स्टेटमेंट में कोई लेनदेन नहीं है, इसलिए उसे छोड़ा गया है} other {# स्टेटमेंट में कोई लेनदेन नहीं है, इसलिए उन्हें छोड़ा गया है}}।",
+    "leftOutInvestment": "{count, plural, one {# निवेश स्टेटमेंट छोड़ा गया है} other {# निवेश स्टेटमेंट छोड़े गए हैं}}: Monize OFX फ़ाइलों से निवेश के सौदे नहीं पढ़ता।",
+    "willRemember": "Monize {masked} के अगले स्टेटमेंट के लिए {account} याद रखेगा।"
   }
 }

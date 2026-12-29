@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "請一次匯入一個 Microsoft Money 檔案 -- 一個 .mny 檔案包含完整的帳務資料。",
     "kmySingleFileOnly": "請一次匯入一個 KMyMoney 檔案：一個 .kmy 檔案包含完整的帳務資料。",
     "unrecognizedXml": "{count, plural, other {這些 XML 檔案}}既不是 KMyMoney 檔案，也不是 OFX 檔案，因此未匯入任何內容：{names}。請選取 KMyMoney 儲存的 .kmy 或 .xml 檔案，或 OFX、QFX 銀行對帳單。",
-    "duplicateCheckFailed": "無法檢查檔案中的可能重複項目。未匯入任何內容；請再試一次。"
+    "duplicateCheckFailed": "無法檢查檔案中的可能重複項目。未匯入任何內容；請再試一次。",
+    "forgetSourceFailed": "無法忘記已記住的科目。請再試一次。"
   },
   "page": {
     "title": "匯入交易",
@@ -988,5 +989,33 @@
     "noPayee": "無收款人",
     "back": "返回",
     "import": "匯入"
+  },
+  "ofxStatement": {
+    "name": "{fileName}，對帳單 {number}",
+    "nameWithAccount": "{fileName}，對帳單 {number}（{account}）",
+    "institutionLabel": "銀行：",
+    "accountLabel": "銀行帳戶：",
+    "currencyLabel": "對帳單幣別：",
+    "notInFile": "檔案中未提供",
+    "chooseAccount": "選擇科目",
+    "descriptionBulk": "選擇每份對帳單要匯入的科目。您在先前匯入時確認過的科目已自動選取。",
+    "remembered": "已選取，因為 {account} 先前的對帳單匯入到了這裡。",
+    "forget": "忘記",
+    "forgetLabel": "忘記為 {account} 記住的科目",
+    "rememberAccount": "為 {account} 的對帳單記住此科目",
+    "cannotRemember": "檔案未明確說明此對帳單來自哪個銀行帳戶，因此 Monize 無法記住您選擇的科目。",
+    "currencyNotChecked": "檔案未說明此對帳單的幣別。請確認它與您所選科目的幣別一致。",
+    "currencyMismatch": "此對帳單的幣別為 {statement}，但 {account} 的幣別為 {currency}。請選擇幣別為 {statement} 的科目，或在下方確認。",
+    "confirmCurrency": "檔案中的幣別有誤：金額的幣別為 {currency}",
+    "sharedRemembered": "另一個銀行帳戶 {masked} 的對帳單已匯入至 {account}。",
+    "sharedInImport": "{fileName} 也會匯入至 {account}。",
+    "confirmShared": "兩個銀行帳戶都屬於 {account}",
+    "differs": "{masked} 先前的對帳單匯入到了 {remembered}，而不是 {account}。",
+    "rememberedClosed": "{masked} 先前的對帳單匯入到了 {remembered}，但該科目已關閉。請重新開啟或選擇其他科目。",
+    "rememberedUnavailable": "為 {masked} 記住的科目已無法使用。請選擇其他科目。",
+    "rememberedCurrency": "{masked} 先前的對帳單匯入到了 {remembered}，但該科目的幣別不是 {statement}。",
+    "leftOutEmpty": "{count, plural, other {# 份對帳單沒有交易，已略過}}。",
+    "leftOutInvestment": "{count, plural, other {# 份投資對帳單已略過}}：Monize 不從 OFX 檔案讀取投資交易。",
+    "willRemember": "Monize 會為 {masked} 的下一份對帳單記住 {account}。"
   }
 }

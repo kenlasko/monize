@@ -1,4 +1,11 @@
-import { validateOfxContent, parseOfx } from "./ofx-parser";
+import {
+  parseOfxStatements,
+  summarizeOfxFile,
+  validateOfxContent,
+} from "./ofx-parser";
+
+const parseOfx = (content: string) =>
+  summarizeOfxFile(parseOfxStatements(content));
 
 describe("OFX Parser", () => {
   describe("validateOfxContent", () => {

@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Microsoft Money dosyalarını tek tek içe aktarın -- bir .mny dosyası bütün bir profili içerir.",
     "kmySingleFileOnly": "KMyMoney dosyalarını tek tek içe aktarın: bir .kmy dosyası bütün bir profili içerir.",
     "unrecognizedXml": "{count, plural, one {Bu XML dosyası} other {Bu XML dosyaları}} ne KMyMoney dosyası ne de OFX dosyası olduğundan hiçbir şey içe aktarılmadı: {names}. KMyMoney'in kaydettiği .kmy veya .xml dosyasını ya da bir OFX veya QFX banka ekstresi seçin.",
-    "duplicateCheckFailed": "Dosya olası mükerrerler için denetlenemedi. Hiçbir şey içe aktarılmadı; yeniden deneyin."
+    "duplicateCheckFailed": "Dosya olası mükerrerler için denetlenemedi. Hiçbir şey içe aktarılmadı; yeniden deneyin.",
+    "forgetSourceFailed": "Hatırlanan hesap unutulamadı. Yeniden deneyin."
   },
   "page": {
     "title": "İşlem İçe Aktar",
@@ -988,5 +989,33 @@
     "noPayee": "Alacaklı yok",
     "back": "Geri",
     "import": "İçe aktar"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, ekstre {number}",
+    "nameWithAccount": "{fileName}, ekstre {number} ({account})",
+    "institutionLabel": "Banka:",
+    "accountLabel": "Banka hesabı:",
+    "currencyLabel": "Ekstre para birimi:",
+    "notInFile": "dosyada belirtilmemiş",
+    "chooseAccount": "Bir hesap seçin",
+    "descriptionBulk": "Her ekstrenin aktarılacağı hesabı seçin. Önceki bir içe aktarmada onayladığınız hesap zaten seçilidir.",
+    "remembered": "Önceki {account} ekstreleri buraya aktarıldığı için seçildi.",
+    "forget": "Unut",
+    "forgetLabel": "{account} için hatırlanan hesabı unut",
+    "rememberAccount": "{account} ekstreleri için bu hesabı hatırla",
+    "cannotRemember": "Dosya bu ekstrenin hangi banka hesabına ait olduğunu açıkça belirtmiyor; bu yüzden Monize seçtiğiniz hesabı hatırlayamaz.",
+    "currencyNotChecked": "Dosya bu ekstrenin para birimini belirtmiyor. Seçtiğiniz hesabın para birimiyle aynı olduğunu denetleyin.",
+    "currencyMismatch": "Bu ekstrenin para birimi {statement}, ancak {account} hesabının para birimi {currency}. Para birimi {statement} olan bir hesap seçin veya aşağıda onaylayın.",
+    "confirmCurrency": "Dosyadaki para birimi yanlış: tutarların para birimi {currency}",
+    "sharedRemembered": "Başka bir banka hesabının ({masked}) ekstreleri zaten {account} hesabına aktarılıyor.",
+    "sharedInImport": "{fileName} de {account} hesabına aktarılıyor.",
+    "confirmShared": "Her iki banka hesabı da {account} hesabına ait",
+    "differs": "Önceki {masked} ekstreleri {account} hesabına değil, {remembered} hesabına aktarıldı.",
+    "rememberedClosed": "Önceki {masked} ekstreleri {remembered} hesabına aktarıldı, ancak bu hesap kapalı. Yeniden açın veya başka bir hesap seçin.",
+    "rememberedUnavailable": "{masked} için hatırlanan hesap artık kullanılamıyor. Başka bir hesap seçin.",
+    "rememberedCurrency": "Önceki {masked} ekstreleri {remembered} hesabına aktarıldı, ancak bu hesabın para birimi {statement} değil.",
+    "leftOutEmpty": "{count, plural, one {# ekstrede işlem yok ve atlanıyor} other {# ekstrede işlem yok ve atlanıyor}}.",
+    "leftOutInvestment": "{count, plural, one {# yatırım ekstresi atlanıyor} other {# yatırım ekstresi atlanıyor}}: Monize, OFX dosyalarından yatırım işlemlerini okumaz.",
+    "willRemember": "Monize, bir sonraki {masked} ekstresi için {account} hesabını hatırlayacak."
   }
 }

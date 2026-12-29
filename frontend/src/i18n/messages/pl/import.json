@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Importuj pliki Microsoft Money pojedynczo -- plik .mny zawiera cały profil.",
     "kmySingleFileOnly": "Importuj pliki KMyMoney pojedynczo: plik .kmy zawiera cały profil.",
     "unrecognizedXml": "{count, plural, one {Ten plik XML nie jest} few {Te pliki XML nie są} many {Te pliki XML nie są} other {Te pliki XML nie są}} ani plikiem KMyMoney, ani plikiem OFX, więc nic nie zaimportowano: {names}. Wybierz plik .kmy lub .xml zapisywany przez KMyMoney albo wyciąg bankowy OFX lub QFX.",
-    "duplicateCheckFailed": "Nie udało się sprawdzić pliku pod kątem możliwych duplikatów. Nic nie zaimportowano; spróbuj ponownie."
+    "duplicateCheckFailed": "Nie udało się sprawdzić pliku pod kątem możliwych duplikatów. Nic nie zaimportowano; spróbuj ponownie.",
+    "forgetSourceFailed": "Nie udało się zapomnieć zapamiętanego konta. Spróbuj ponownie."
   },
   "page": {
     "title": "Import transakcji",
@@ -988,5 +989,33 @@
     "noPayee": "Brak odbiorcy",
     "back": "Wstecz",
     "import": "Importuj"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, wyciąg {number}",
+    "nameWithAccount": "{fileName}, wyciąg {number} ({account})",
+    "institutionLabel": "Bank:",
+    "accountLabel": "Rachunek bankowy:",
+    "currencyLabel": "Waluta wyciągu:",
+    "notInFile": "nie podano w pliku",
+    "chooseAccount": "Wybierz konto",
+    "descriptionBulk": "Wybierz konto, na które trafi każdy wyciąg. Konto potwierdzone przy wcześniejszym imporcie jest już wybrane.",
+    "remembered": "Wybrano, ponieważ wcześniejsze wyciągi z {account} trafiły tutaj.",
+    "forget": "Zapomnij",
+    "forgetLabel": "Zapomnij konto zapamiętane dla {account}",
+    "rememberAccount": "Zapamiętaj to konto dla wyciągów z {account}",
+    "cannotRemember": "Plik nie określa jednoznacznie, z którego rachunku bankowego pochodzi ten wyciąg, więc Monize nie może zapamiętać wybranego konta.",
+    "currencyNotChecked": "Plik nie podaje waluty tego wyciągu. Sprawdź, czy jest to waluta wybranego konta.",
+    "currencyMismatch": "Waluta tego wyciągu to {statement}, a waluta konta {account} to {currency}. Wybierz konto w walucie {statement} lub potwierdź poniżej.",
+    "confirmCurrency": "Waluta w pliku jest błędna: kwoty są w {currency}",
+    "sharedRemembered": "Wyciągi z innego rachunku bankowego, {masked}, trafiają już na konto {account}.",
+    "sharedInImport": "{fileName} również trafi na konto {account}.",
+    "confirmShared": "Oba rachunki bankowe należą do konta {account}",
+    "differs": "Wcześniejsze wyciągi z {masked} trafiły na konto {remembered}, a nie {account}.",
+    "rememberedClosed": "Wcześniejsze wyciągi z {masked} trafiły na konto {remembered}, które jest zamknięte. Otwórz je ponownie lub wybierz inne konto.",
+    "rememberedUnavailable": "Konta zapamiętanego dla {masked} nie można już użyć. Wybierz inne konto.",
+    "rememberedCurrency": "Wcześniejsze wyciągi z {masked} trafiły na konto {remembered}, którego waluta to nie {statement}.",
+    "leftOutEmpty": "{count, plural, one {Pominięto # wyciąg bez transakcji} few {Pominięto # wyciągi bez transakcji} many {Pominięto # wyciągów bez transakcji} other {Pominięto # wyciągu bez transakcji}}.",
+    "leftOutInvestment": "{count, plural, one {Pominięto # wyciąg inwestycyjny} few {Pominięto # wyciągi inwestycyjne} many {Pominięto # wyciągów inwestycyjnych} other {Pominięto # wyciągu inwestycyjnego}}: Monize nie odczytuje operacji inwestycyjnych z plików OFX.",
+    "willRemember": "Monize zapamięta {account} dla następnego wyciągu z {masked}."
   }
 }

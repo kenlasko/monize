@@ -5,6 +5,7 @@ import { KmyImportController } from "./kmy/kmy-import.controller";
 import { KmyParserService } from "./kmy/kmy-parser.service";
 import { KMY_SOURCE_PARSER } from "./mny/model/import-source";
 import { ImportService } from "./import.service";
+import { ImportSourceAccountsService } from "./import-source-accounts.service";
 import { ImportEntityCreatorService } from "./import-entity-creator.service";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
@@ -42,6 +43,7 @@ import { DeliveriesModule } from "../deliveries/deliveries.module";
   controllers: [ImportController, MnyImportController, KmyImportController],
   providers: [
     ImportService,
+    ImportSourceAccountsService,
     ImportPostProcessingService,
     ImportEntityCreatorService,
     ImportInvestmentProcessorService,

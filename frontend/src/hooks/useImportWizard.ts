@@ -24,6 +24,7 @@ import {
   autoMatchCsvColumns,
   autoMatchInvestmentColumns,
   looksLikeInvestmentCsv,
+  type RememberedImportSource,
 } from '@/lib/import';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
@@ -71,6 +72,15 @@ import {
   findMatchingSecurityBySymbol,
   getCategoryPath,
 } from '@/app/import/import-matching';
+import {
+  ofxDestination,
+  ofxDestinationsSettled,
+  ofxRequestFields,
+  ofxStatementsToImport,
+  rememberedAccountId,
+  type OfxLeftOut,
+  type OfxStatementSource,
+} from '@/app/import/ofx-statement-review';
 import { preferredCurrency } from '@/lib/default-currency';
 import { readXmlHead, sniffXmlImportKind } from '@/lib/xml-import-sniff';
 import { accountSelectOption } from '@/lib/account-utils';
@@ -267,6 +277,11 @@ export function useImportWizard() {
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
   const [creatingForFileIndex, setCreatingForFileIndex] = useState(-1);
 
+  // OFX: every bank account with a remembered account, and the statements of
+  // the files that are not imported (docs/specs/ofx-statement-accounts.md).
+  const [rememberedSources, setRememberedSources] = useState<RememberedImportSource[]>([]);
+  const [ofxLeftOut, setOfxLeftOut] = useState<OfxLeftOut>({ empty: 0, investment: 0 });
+
   // Multi-account QIF state
   const [multiAccountData, setMultiAccountData] = useState<ParsedQifMultiAccountResponse | null>(null);
   const [multiAccountContent, setMultiAccountContent] = useState<string>('');
@@ -296,6 +311,8 @@ export function useImportWizard() {
    * for a retry rather than handed to a wizard that knows nothing.
    */
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [dataLoadFailed, setDataLoadFailed] = useState(false);
+  const [dataLoadAttempt, setDataLoadAttempt] = useState(0);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isBulkImport = importFiles.length > 1;
@@ -315,10 +332,46 @@ export function useImportWizard() {
   };
 
   const setFileAccountId = useCallback((fileIndex: number, accountId: string, confidence: MatchConfidence = 'exact') => {
-    setImportFiles(prev => prev.map((f, i) =>
-      i === fileIndex ? { ...f, selectedAccountId: accountId, matchConfidence: confidence } : f
-    ));
+    setImportFiles(prev => {
+      const moved = prev[fileIndex]?.ofx;
+      return prev.map((f, i) => {
+        if (i === fileIndex) {
+          return {
+            ...f,
+            selectedAccountId: accountId,
+            matchConfidence: confidence,
+            // What was confirmed was confirmed of the account it had.
+            ...(f.ofx ? { ofx: { ...f.ofx, confirmedCurrency: false, confirmedShared: false } } : {}),
+          };
+        }
+        // Whether another statement shares its account may depend on this one.
+        return moved && f.ofx && f.selectedAccountId === accountId && i > fileIndex
+          ? { ...f, ofx: { ...f.ofx, confirmedShared: false } }
+          : f;
+      });
+    });
   }, []);
+
+  /** What the person says about one OFX statement and its account. */
+  const updateOfxStatement = useCallback(
+    (fileIndex: number, change: Partial<Pick<OfxStatementSource, 'rememberAccount' | 'confirmedCurrency' | 'confirmedShared'>>) => {
+      setImportFiles(prev => prev.map((f, i) => (i === fileIndex && f.ofx ? { ...f, ofx: { ...f.ofx, ...change } } : f)));
+    },
+    [],
+  );
+
+  const forgetSourceAccount = useCallback(async (source: RememberedImportSource) => {
+    try {
+      await importApi.forgetSourceAccount(source.id);
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('toasts.forgetSourceFailed')));
+      return;
+    }
+    setRememberedSources(prev => prev.filter((r) => r.id !== source.id));
+    // Not remembered again by the import about to run, unless ticked again.
+    setImportFiles(prev => prev.map((f) =>
+      f.ofx?.sourceKey === source.sourceKey ? { ...f, ofx: { ...f.ofx, rememberAccount: false } } : f));
+  }, [t]);
 
   const setSelectedAccountId = useCallback((accountId: string, confidence: MatchConfidence = 'exact') => setFileAccountId(0, accountId, confidence), [setFileAccountId]);
 
@@ -360,7 +413,9 @@ export function useImportWizard() {
     }
   };
 
-  // Load accounts, categories, securities, and saved column mappings
+  // Load accounts, categories, securities, and saved column mappings. A file is
+  // matched against them once, as it is read, so the upload step takes none
+  // before `dataLoaded`; a failed load is asked for again from there.
   useEffect(() => {
     const loadData = async () => {
       try {
@@ -377,19 +432,18 @@ export function useImportWizard() {
         setCurrencies(currenciesData);
         setSavedColumnMappings(columnMappingsData);
         setDataLoaded(true);
-
-        if (preselectedAccountId) {
-          const accountExists = accountsData.some((a) => a.id === preselectedAccountId);
-          if (accountExists) {
-            setSelectedAccountId(preselectedAccountId);
-          }
-        }
       } catch (error) {
+        setDataLoadFailed(true);
         toast.error(getErrorMessage(error, t('toasts.loadDataFailed')));
       }
     };
     loadData();
-  }, [preselectedAccountId, setSelectedAccountId, t]);
+  }, [dataLoadAttempt, t]);
+
+  const retryDataLoad = useCallback(() => {
+    setDataLoadFailed(false);
+    setDataLoadAttempt((attempt) => attempt + 1);
+  }, []);
 
   // Scroll to top whenever the step changes
   useEffect(() => {
@@ -400,10 +454,11 @@ export function useImportWizard() {
   }, [step]);
 
   // Auto-select best matching account when on selectAccount step with no selection.
+  // Never for an OFX statement: it says whose account it is, so it is not guessed.
   // Applied during render, not in an effect: the selection it writes is what
   // ends the condition, so it settles in one extra render pass. Without a file
   // there is no row to write it to, and the condition would never end.
-  if (step === 'selectAccount' && !selectedAccountId && accounts.length > 0 && importFiles.length > 0) {
+  if (step === 'selectAccount' && fileType !== 'ofx' && !selectedAccountId && accounts.length > 0 && importFiles.length > 0) {
     const qifType = parsedData?.accountType;
     const isQifInvestment = qifType === 'INVESTMENT';
     const compatibleAccounts = accounts.filter((a) => {
@@ -556,6 +611,9 @@ export function useImportWizard() {
       // than left to the retention sweep.
       resetMny();
       resetKmy();
+      // Nor does what a previous OFX file left out belong to this one.
+      setRememberedSources([]);
+      setOfxLeftOut({ empty: 0, investment: 0 });
 
       if (detectedFileType === 'mny' || detectedFileType === 'kmy') {
         const format = detectedFileType === 'kmy' ? KMY_FORMAT : MNY_FORMAT;
@@ -667,12 +725,13 @@ export function useImportWizard() {
         const allSecs: Set<string> = new Set();
         let detectedFormat: DateFormat | null = null;
         let detectedConclusive = false;
+        let remembered: RememberedImportSource[] = [];
+        const leftOut: OfxLeftOut = { empty: 0, investment: 0 };
 
         for (const file of fileArray) {
           const content = await file.text();
-          const parsed = detectedFileType === 'ofx'
-            ? await importApi.parseOfx(content)
-            : await importApi.parseQif(content);
+          const ofx = detectedFileType === 'ofx' ? await importApi.parseOfx(content) : null;
+          const parsed = ofx ?? await importApi.parseQif(content);
 
           // The batch's order is the first file's, unless a later file's dates prove one
           // (a file of only ambiguous dates says nothing).
@@ -684,6 +743,40 @@ export function useImportWizard() {
           parsed.categories.forEach((cat) => allCats.add(cat));
           parsed.transferAccounts.forEach((acc) => allTransferAccounts.add(acc));
           (parsed.securities || []).forEach((sec) => allSecs.add(sec));
+
+          if (ofx) {
+            remembered = ofx.rememberedSources;
+            const toImport = ofxStatementsToImport(ofx);
+            leftOut.empty += toImport.leftOut.empty;
+            leftOut.investment += toImport.leftOut.investment;
+            const several = toImport.statements.length > 1;
+            for (const statement of toImport.statements) {
+              const { statementIndex, institution, accountMasked, sourceKey, currencyCode } = statement;
+              const source: OfxStatementSource = {
+                statementIndex, institution, accountMasked, sourceKey, currencyCode,
+                rememberAccount: true, confirmedCurrency: false, confirmedShared: false,
+              };
+              // An import started from an account keeps it for a file of one
+              // statement; the others are different accounts.
+              const accountId = preselectedAccountId && !several
+                ? preselectedAccountId
+                : rememberedAccountId(source, remembered, accounts);
+              fileDataArray.push({
+                fileName: !several
+                  ? file.name
+                  : accountMasked
+                    ? t('ofxStatement.nameWithAccount', { fileName: file.name, number: statementIndex + 1, account: accountMasked })
+                    : t('ofxStatement.name', { fileName: file.name, number: statementIndex + 1 }),
+                fileContent: content,
+                fileType: 'ofx',
+                parsedData: statement,
+                selectedAccountId: accountId,
+                matchConfidence: accountId ? 'exact' : 'none',
+                ofx: source,
+              });
+            }
+            continue;
+          }
 
           const isInvestmentType = parsed.accountType === 'INVESTMENT';
           const match = matchFilenameToAccount(file.name, isInvestmentType, accounts, parsed.accountType);
@@ -711,12 +804,20 @@ export function useImportWizard() {
         const newAccMappings = buildAccountMappings(allTransferAccounts, accounts, defaultCurrency);
         const newSecMappings = buildSecurityMappings(allSecs, securities, defaultCurrency);
         setImportFiles(fileDataArray);
+        setRememberedSources(remembered);
+        setOfxLeftOut(leftOut);
         setCategoryMappings(newCatMappings);
         setAccountMappings(newAccMappings);
         setSecurityMappings(newSecMappings);
 
-        // Skip account selection when a single file is imported with a preselected account
-        if (preselectedAccountId && fileDataArray.length === 1) {
+        // Skip account selection when a single file is imported with a preselected account,
+        // unless an OFX statement has something to say or ask about it.
+        const destination = ofxDestination(fileDataArray, 0, remembered, accounts);
+        const accountNeedsLook =
+          leftOut.empty + leftOut.investment > 0 ||
+          destination?.differsFromRemembered === true ||
+          !ofxDestinationsSettled(fileDataArray, remembered, accounts);
+        if (preselectedAccountId && fileDataArray.length === 1 && !accountNeedsLook) {
           const isInvestment = fileDataArray[0].parsedData?.accountType === 'INVESTMENT';
           setStep(getStepAfterAccountSelection(newCatMappings, newSecMappings, newAccMappings, isInvestment));
         } else {
@@ -1152,6 +1253,7 @@ export function useImportWizard() {
         categoryMappings: catMappings,
         accountMappings: accMappings,
         dateFormat,
+        ...(fileData.ofx ? ofxRequestFields(fileData.ofx) : {}),
         ...decisions,
       };
     }
@@ -1478,6 +1580,8 @@ export function useImportWizard() {
   const handleImportMore = () => {
     setStep('upload');
     setImportFiles([]);
+    setRememberedSources([]);
+    setOfxLeftOut({ empty: 0, investment: 0 });
     setImportResult(null);
     setBulkImportResult(null);
     setDuplicateReview([]);
@@ -1561,8 +1665,10 @@ export function useImportWizard() {
     accounts, categories, securities,
     categoryMappings, setCategoryMappings, accountMappings, securityMappings,
     handleAccountMappingChange, handleSecurityMappingChange, handleSecurityLookup,
-    isLoading, dataLoaded, importResult, bulkImportResult, handleImport, handleFileSelect, handleFiles, handleImportMore,
+    isLoading, dataLoaded, dataLoadFailed, retryDataLoad, importResult, bulkImportResult, handleImport, handleFileSelect, handleFiles, handleImportMore,
     duplicateReview, handleImportWithDuplicates,
+    // OFX statements and their accounts
+    rememberedSources, ofxLeftOut, updateOfxStatement, forgetSourceAccount,
     lookupLoadingIndex, bulkLookupInProgress,
     lookupPickerQuery, lookupPickerCandidates, handleLookupPickerPick, handleLookupPickerCancel,
     showCreateAccount, setShowCreateAccount, creatingForFileIndex, setCreatingForFileIndex,
