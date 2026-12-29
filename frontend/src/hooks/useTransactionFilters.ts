@@ -257,7 +257,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     linked: LinkedAccountStatus | null;
   } | null>(null);
   // Counts the times something other than the reader's own work on the filters
-  // replaced them: a link, a header search, Back / Forward.
+  // replaced them: a link, a header search, a transfer's other side, Back / Forward.
   const [outsideReplacements, setOutsideReplacements] = useState(0);
   // Transaction id to flash/scroll to after a deep link (e.g. the AI chat's
   // "View transaction" link). Initialized from the URL once on mount.
@@ -690,12 +690,17 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     patchFilters({ tagIds: [tagId] });
   }, [patchFilters]);
 
-  const handleTransferClick = useCallback((linkedAccountId: string, _linkedTransactionId: string) => {
-    targetTransactionIdRef.current = _linkedTransactionId;
-    // A Sankey node lists one leg of each transfer; the other leg is outside
-    // its report scope, so keeping the filter would show an empty register.
-    patchFilters({ accountIds: [linkedAccountId], sankeyFlow: undefined });
-  }, [patchFilters]);
+  // Go to a transfer's other side: that account's register, on the page that
+  // holds the row, which flashes and scrolls into view as a deep link's does.
+  // The other filters go, as they do for a deep link: the two sides can differ
+  // in date, category, payee or status, so any one left on can hide the row.
+  // It is the reader's own change, so Back returns to the filters they had.
+  const handleTransferClick = useCallback((linkedAccountId: string, linkedTransactionId: string) => {
+    isFilterChange.current = true;
+    targetTransactionIdRef.current = linkedTransactionId;
+    setHighlightTransactionId(linkedTransactionId);
+    replaceFromOutside({ ...EMPTY_TRANSACTION_FILTERS, accountIds: [linkedAccountId] });
+  }, [replaceFromOutside]);
 
   // Clears what the chips and the search box show, Show Accounts included
   // (the reader's own choice, unless a link's or a saved filter's is over it),

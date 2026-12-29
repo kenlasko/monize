@@ -1278,6 +1278,28 @@ describe('useTransactionFilters - filter handlers', () => {
     expect(result.current.targetTransactionIdRef.current).toBe('tx-1');
   });
 
+  it('handleTransferClick highlights the row and drops every filter that could hide it', () => {
+    mockSearchParams = new URLSearchParams({
+      accountIds: 'a1',
+      startDate: '2024-01-01',
+      endDate: '2024-01-31',
+      categoryIds: 'c1',
+      search: 'coffee',
+    });
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => {
+      result.current.handleTransferClick('linked-acc', 'tx-1');
+    });
+    expect(result.current.highlightTransactionId).toBe('tx-1');
+    expect(result.current.filterState).toEqual({
+      ...EMPTY_TRANSACTION_FILTERS,
+      accountIds: ['linked-acc'],
+    });
+    expect(result.current.searchInput).toBe('');
+    // The reader's own change, so Back returns to the filters they had.
+    expect(result.current.isFilterChange.current).toBe(true);
+  });
+
   it('handleTransferClick drops the Sankey node filter, which never lists the other leg', () => {
     mockSearchParams = new URLSearchParams({
       flowNode: 'class:savings',
