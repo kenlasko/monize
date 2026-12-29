@@ -192,10 +192,22 @@ export function BudgetWizard({
   const { saver, status: draftStatus } = useWizardDraft(currentStep, state, autosave, resumed?.draft);
   const [isExiting, setIsExiting] = useState(false);
 
-  const saveAndExit = async () => {
+  // Raised by whatever ends a leave that is still waiting for its save.
+  const leaveAttempt = useRef(0);
+  /** Saves before leaving; `null` when the leave was ended or replaced meanwhile. */
+  const saveToLeave = async (): Promise<boolean | null> => {
+    leaveAttempt.current += 1;
+    const attempt = leaveAttempt.current;
     setIsExiting(true);
     const saved = await saver.flush();
+    if (attempt !== leaveAttempt.current) return null;
     setIsExiting(false);
+    return saved;
+  };
+
+  const saveAndExit = async () => {
+    const saved = await saveToLeave();
+    if (saved === null) return;
     // Unsaved work stays on screen; the bar says why.
     if (saved) onCancel();
     else toast.error(t('wizardDraft.exitFailed'));
@@ -208,6 +220,7 @@ export function BudgetWizard({
 
   /** Leaves as asked, so nothing is sent behind the person's back. */
   const leaveWithoutSaving = () => {
+    leaveAttempt.current += 1;
     saver.finish();
     onCancel();
   };
@@ -221,21 +234,14 @@ export function BudgetWizard({
   // reload; its steps are not this one's.
   const [wizardId] = useState(newClientId);
 
-  // Raised by whatever ends a leave that is still waiting for its save.
-  const leaveAttempt = useRef(0);
   /** Back past the first step: the same as Save and exit, so it loses nothing either. */
   const leaveByHistory = async () => {
     if (!autosave || !draftStatus.hasWork || draftStatus.refusal) {
       onCancel();
       return;
     }
-    leaveAttempt.current += 1;
-    const attempt = leaveAttempt.current;
-    setIsExiting(true);
-    const saved = await saver.flush();
-    // Meanwhile the person went elsewhere, or came forward again to a step.
-    if (attempt !== leaveAttempt.current) return;
-    setIsExiting(false);
+    const saved = await saveToLeave();
+    if (saved === null) return;
     if (saved) {
       onCancel();
       return;

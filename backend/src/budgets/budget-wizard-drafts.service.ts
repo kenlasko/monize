@@ -53,7 +53,8 @@ export class BudgetWizardDraftsService {
    * A save follows the stored row when it was built on it (`baseRevision`), or
    * when the same open wizard wrote it: that is how a save whose answer was
    * lost is followed by the next one. Its revision must still be the higher, so
-   * a delayed request never replaces a later one.
+   * a delayed request never replaces a later one. The stored save sent again is
+   * answered as it was the first time, and writes nothing.
    */
   async save(
     userId: string,
@@ -91,6 +92,11 @@ export class BudgetWizardDraftsService {
         if (!row.closedAt) throw draftExists();
         // The place of the draft before this one, which is over.
         await repo.delete({ id: row.id, userId });
+      }
+      // The save that is stored, sent again by a browser or a proxy whose
+      // connection dropped: a client never gives two contents one revision.
+      if (stored?.sessionId === sessionId && stored.revision === revision) {
+        return { id, revision, updatedAt: stored.updatedAt };
       }
       if (
         stored &&

@@ -57,13 +57,16 @@ object's keys.
 | none, or another draft | `baseRevision` above 0 | 409 `BUDGET_DRAFT_GONE` |
 | this draft, closed | any | 409 `BUDGET_DRAFT_GONE` |
 | written by the same session | higher `revision` | stored |
+| written by the same session | the stored `revision` | answered again, nothing written |
 | written by another session | `baseRevision` is the stored revision, higher `revision` | stored |
 | written by another session | any other `baseRevision` | 409 `BUDGET_DRAFT_CHANGED` |
-| any | `revision` not higher | 409 `BUDGET_DRAFT_CHANGED` |
+| any other case | `revision` not higher | 409 `BUDGET_DRAFT_CHANGED` |
 
 The same session may follow a save whose answer it never received, which is why
 the base revision is not asked of it. The revision must still rise, so a request
-that was delayed never replaces a later one.
+that was delayed never replaces a later one. A PUT may be sent again by a browser
+or a proxy whose connection dropped, so the stored save itself is no conflict: a
+client never gives two contents one revision.
 
 A 409 ends autosave for that wizard, which says so and offers the way out. A
 400, 413 or 422 is about the content: it is not sent again until the content

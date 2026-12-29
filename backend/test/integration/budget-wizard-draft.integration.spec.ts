@@ -169,6 +169,20 @@ describe("Budget wizard draft (integration)", () => {
     });
   });
 
+  it("answers a save that is sent again as it did the first time", async () => {
+    const first = await save();
+    await expect(save()).resolves.toEqual(first);
+    const second = await save({ baseRevision: 1, revision: 2 });
+    await expect(save({ baseRevision: 1, revision: 2 })).resolves.toEqual(
+      second,
+    );
+    // An older one, or another tab's of the same number, is still refused.
+    await expect(save()).rejects.toMatchObject(refusal("BUDGET_DRAFT_CHANGED"));
+    await expect(
+      save({ sessionId: TAB_B, baseRevision: 1, revision: 2 }),
+    ).rejects.toMatchObject(refusal("BUDGET_DRAFT_CHANGED"));
+  });
+
   it("is seen, saved over and discarded by its owner alone", async () => {
     await save();
     await expect(

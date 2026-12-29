@@ -283,7 +283,7 @@ export class ApplyGeneratedBudgetDto {
 
   @ApiPropertyOptional({
     description:
-      "The wizard draft this budget comes from. It is deleted with the budget's creation, so the same draft creates one budget at most; 409 when it is gone or was changed since",
+      "The wizard draft this budget comes from. It is closed with the budget's creation, so the same draft creates one budget at most; 409 when it is gone or was changed since",
     type: ApplyBudgetDraftDto,
   })
   @IsOptional()

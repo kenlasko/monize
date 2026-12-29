@@ -116,12 +116,24 @@ describe("BudgetWizardDraftsService", () => {
       "another tab built on an older revision",
       { sessionId: "tab-b", baseRevision: 4 },
     ],
-    ["a delayed save, older than the stored one", { revision: 5 }],
+    ["a delayed save, older than the stored one", { revision: 4 }],
+    [
+      "another tab's save of the same number",
+      { sessionId: "tab-b", revision: 5 },
+    ],
   ])("refuses %s, writing nothing", async (_label, change) => {
     await expect(
       service.save(USER, "d-1", { ...save, ...change }),
     ).rejects.toMatchObject(refusal("BUDGET_DRAFT_CHANGED"));
     expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it("answers the stored save again when it is sent again, writing nothing", async () => {
+    await expect(
+      service.save(USER, "d-1", { ...save, baseRevision: 4, revision: 5 }),
+    ).resolves.toEqual({ id: "d-1", revision: 5, updatedAt: AT });
+    expect(repo.save).not.toHaveBeenCalled();
+    expect(repo.insert).not.toHaveBeenCalled();
   });
 
   it.each([

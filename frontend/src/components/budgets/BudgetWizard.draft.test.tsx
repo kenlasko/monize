@@ -32,6 +32,9 @@ vi.mock('@/lib/api', () => ({
       const stored = server.draft;
       if (stored && stored.id !== id) throw refuse('BUDGET_DRAFT_EXISTS');
       if (!stored && data.baseRevision > 0) throw refuse('BUDGET_DRAFT_GONE');
+      if (stored && stored.sessionId === data.sessionId && stored.revision === data.revision) {
+        return { data: { id, revision: stored.revision, updatedAt: stored.updatedAt } };
+      }
       if (stored && (data.revision <= stored.revision || (stored.sessionId !== data.sessionId && stored.revision !== data.baseRevision))) {
         throw refuse('BUDGET_DRAFT_CHANGED');
       }
@@ -455,5 +458,47 @@ describe('the budget wizard draft', () => {
     server.failSaves = true;
     await popTo(null);
     expect(vi.mocked(window.history.pushState).mock.calls.slice(pushed).map(([state]) => state.wizardStep)).toEqual([0, 1, 2]);
+  });
+
+  describe('a Save and exit that is still waiting for its save', () => {
+    /** Clicks it with the save held back; answers the way to let the save end. */
+    const holdSave = async () => {
+      const { default: api } = await import('@/lib/api');
+      await open();
+      await click('12 months');
+      let end!: { save: () => void; fail: () => void };
+      vi.mocked(api.put).mockImplementationOnce((url: string, data: any) => new Promise((resolve, reject) => {
+        end = {
+          save: () => resolve({ data: { id: url.split('/').pop(), revision: data.revision, updatedAt: '2026-12-29T10:42:00Z' } }),
+          fail: () => reject(new Error('timeout')),
+        };
+      }));
+      await click('Save and exit');
+      expect(onCancel).not.toHaveBeenCalled();
+      return end;
+    };
+
+    it('takes nobody off the page they went to meanwhile', async () => {
+      const end = await holdSave();
+      cleanup();
+      await act(async () => end.save());
+      expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it('leaves once when Back is pressed as well', async () => {
+      const end = await holdSave();
+      await popTo(null);
+      await act(async () => end.save());
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('says once that it stayed open when Back is pressed as well', async () => {
+      const end = await holdSave();
+      server.failSaves = true;
+      await popTo(null);
+      await act(async () => end.fail());
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(vi.mocked(toast.error)).toHaveBeenCalledTimes(1);
+    });
   });
 });
