@@ -154,6 +154,22 @@ export function summaryFigure(summary: FigureSource, figure: SummaryFigure): Con
 }
 
 /**
+ * The securities in the accounts net worth counts, for a figure shown beside
+ * net worth: `holdingsValue` also holds the accounts excluded from it. `null`
+ * when the server did not send it.
+ */
+export function netWorthHoldingsFigure(
+  valuation: Pick<PortfolioSummary, 'netWorthHoldings'>,
+): ConvertedTotal | null {
+  const own = valuation.netWorthHoldings;
+  if (!own) return null;
+  return summaryTotal(own.totalValue, own.knownValueSubtotal, null, {
+    pairs: own.missingRatePairs,
+    unpriced: own.unpricedSecurityIds.length,
+  });
+}
+
+/**
  * The portfolio value a share of it ("% Port") may be measured against: the
  * server's total, and `null` whenever it is withheld or only a subtotal (an
  * older backend sends a numeric subtotal with `valuationComplete: false`).

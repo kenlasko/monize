@@ -167,7 +167,9 @@ same nulls. Each figure's own causes travel with it (`cashMissingRatePairs`,
 `netInvestedMissingRatePairs`, `portfolioValueMissingRatePairs`), so a surface
 names the cash gap on the cash and the unpriced holding on the value. Clients
 print the subtotal under a partial marker from whether the figure's own total is
-null, never from the summary-wide `valuationComplete`. The net-worth `assets` / `liabilities` / `netWorth`
+null, never from the summary-wide `valuationComplete`. `netWorthHoldings` is the
+holdings value over the accounts not excluded from net worth, with its own
+total, subtotal and causes, for the figure shown beside net worth. The net-worth `assets` / `liabilities` / `netWorth`
 fields remain stage 1.
 
 Stage 1 is therefore strictly better than the previous behaviour and does not

@@ -61,6 +61,7 @@ import {
   provisionalCountRows,
 } from "../test-helpers/provisional-count-testing";
 import { todayYMD } from "../common/date-utils";
+import { portfolioSummaryMemo } from "../securities/portfolio-summary-memo";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -5385,6 +5386,29 @@ describe("AccountsService", () => {
           excludeFromNetWorth: excluded,
         });
         expect(linkedUpdate("linked-1")?.excludeFromNetWorth).toBe(excluded);
+      },
+    );
+
+    // Issue #3401: the memoized valuation carries what net worth counts as
+    // invested, and this edit moves no balance that would drop it.
+    it.each([
+      [true, 1],
+      [false, 0],
+    ])(
+      "forgets the memoized valuation only when the exclusion changed (sent %s)",
+      async (sent, computedAgain) => {
+        const compute = jest.fn().mockResolvedValue("valuation");
+        await portfolioSummaryMemo.run("user-1", "issue-3401", compute);
+        mockQueryRunner.manager.findOne.mockResolvedValueOnce({
+          ...mockAccount,
+          excludeFromNetWorth: false,
+        });
+        await service.update("user-1", "account-1", {
+          excludeFromNetWorth: sent,
+        });
+        await portfolioSummaryMemo.run("user-1", "issue-3401", compute);
+        expect(compute).toHaveBeenCalledTimes(1 + computedAgain);
+        portfolioSummaryMemo.clearAll();
       },
     );
 

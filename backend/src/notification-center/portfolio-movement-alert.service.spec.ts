@@ -73,6 +73,12 @@ const summaryOf = (over: Partial<PortfolioSummary> = {}): PortfolioSummary => ({
   totalGainLoss: 20_000,
   knownCashValueSubtotal: 0,
   knownHoldingsValueSubtotal: 100_000,
+  netWorthHoldings: {
+    totalValue: 100_000,
+    knownValueSubtotal: 100_000,
+    missingRatePairs: [],
+    unpricedSecurityIds: [],
+  },
   knownCostBasisSubtotal: 80_000,
   knownNetInvestedSubtotal: 80_000,
   knownPortfolioValueSubtotal: 100_000,

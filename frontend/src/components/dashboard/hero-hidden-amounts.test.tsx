@@ -32,6 +32,12 @@ vi.mock('@/lib/net-worth', () => ({
 const valuation = {
   totalPortfolioValue: 154523.85,
   totalHoldingsValue: 150000.4,
+  netWorthHoldings: {
+    totalValue: 150000.4,
+    knownValueSubtotal: 150000.4,
+    missingRatePairs: [],
+    unpricedSecurityIds: [],
+  },
   totalCashValue: 4523.45,
   totalGainLossPercent: 12.345,
   holdings: [],

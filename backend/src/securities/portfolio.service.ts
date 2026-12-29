@@ -275,12 +275,29 @@ export interface AccountHoldings {
 }
 
 /**
+ * What the securities are worth in the accounts that count towards net worth
+ * (`accounts.exclude_from_net_worth = false`), in the reporting currency: the
+ * figure a net worth surface shows as invested. The summary's own totals are
+ * the whole portfolio's, whatever net worth leaves out.
+ */
+export interface NetWorthHoldings {
+  /** null when one of these holdings is unpriced or has no rate. */
+  totalValue: number | null;
+  knownValueSubtotal: number;
+  /** `"EUR->CAD"` for each pair one of these holdings has no rate for. */
+  missingRatePairs: string[];
+  unpricedSecurityIds: string[];
+}
+
+/**
  * Each `total*` figure of the summary is `null` unless every component of it is
  * known (`AGENTS.md`, "A subtotal is not a total"); the sum of what did
  * convert and was priced is in the `known*Subtotal` beside it. An empty portfolio
  * holds zero and is complete, so its totals are 0, never null.
  */
 export interface PortfolioSummary {
+  /** The securities of the accounts net worth counts; see `NetWorthHoldings`. */
+  netWorthHoldings: NetWorthHoldings;
   /** null when a cash balance could not be converted into the reporting currency. */
   totalCashValue: number | null;
   knownCashValueSubtotal: number;
@@ -1537,8 +1554,21 @@ export class PortfolioService {
       netInvestedAgg,
     ).knownSubtotalAt(places);
 
+    const netWorthValue = holdingsAggregates.netWorthHoldingsValue;
+    const netWorthUnpriced = holdingsResult.netWorthUnpricedSecurityIds;
+    const netWorthKnownValue = netWorthValue.knownSubtotalAt(places);
+
     return {
       valuation: {
+        netWorthHoldings: {
+          totalValue:
+            netWorthValue.isComplete && netWorthUnpriced.length === 0
+              ? netWorthKnownValue
+              : null,
+          knownValueSubtotal: netWorthKnownValue,
+          missingRatePairs: sortedPairs(netWorthValue.missingPairs),
+          unpricedSecurityIds: netWorthUnpriced,
+        },
         totalCashValue: cashResult.fxComplete ? totalCashValue : null,
         knownCashValueSubtotal: totalCashValue,
         totalHoldingsValue: holdingsValueComplete

@@ -39,7 +39,7 @@ Above the widgets, under the greeting, the dashboard hero sums up where you stan
 
 - **Net worth** -- your net worth as of the current month, in your default currency
 - **Change this month** -- how far net worth has moved since the end of last month, as an amount and a percentage
-- **Assets, liabilities and invested** -- what you own, what you owe, and the value of the securities you hold (the cash in your investment accounts is not counted as invested)
+- **Assets, liabilities and invested** -- what you own, what you owe, and the value of the securities you hold (the cash in your investment accounts is not counted as invested). An account with **Exclude from net worth** turned on is in none of them
 - **Net worth chart** -- net worth month by month over **1Y**, **2Y**, **5Y** or **10Y**
 
 ![The dashboard hero showing net worth](images/dashboard-header.png)

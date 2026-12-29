@@ -1966,6 +1966,97 @@ describe("PortfolioService", () => {
       expect(result.knownGainLossPercentSubtotal).toBeGreaterThan(0);
     });
 
+    describe("the securities net worth counts (issue #3401)", () => {
+      const excluded = {
+        ...mockHoldingVFV,
+        account: { ...mockHoldingVFV.account, excludeFromNetWorth: true },
+      };
+      const usdToCad = (from: string, to: string) =>
+        Promise.resolve(from === "USD" && to === "CAD" ? 1.35 : null);
+      const price = (id: string, close: string) => ({
+        security_id: id,
+        close_price: close,
+        price_date: "2026-02-07",
+      });
+
+      beforeEach(() => {
+        prefRepository.findOne.mockResolvedValue(mockPref);
+        accountsRepository.find.mockResolvedValue([
+          mockBrokerageAccount,
+          mockCashAccount,
+        ]);
+        exchangeRateService.getLatestRate.mockImplementation(usdToCad);
+      });
+
+      it("leaves out an excluded account's holding, which stays in the portfolio total", async () => {
+        holdingsRepository.find.mockResolvedValue([mockHoldingAAPL, excluded]);
+        securityPriceRepository.query.mockResolvedValue([
+          price("sec-1", "175"),
+          price("sec-2", "95"),
+        ]);
+
+        const result = await service.getPortfolioValuation(userId);
+
+        // AAPL alone: 10 x 175 USD at 1.35.
+        expect(result.netWorthHoldings).toEqual({
+          totalValue: 2362.5,
+          knownValueSubtotal: 2362.5,
+          missingRatePairs: [],
+          unpricedSecurityIds: [],
+        });
+        expect(result.totalHoldingsValue).toBeGreaterThan(2362.5);
+      });
+
+      it("is not made partial by an excluded account's unpriced holding", async () => {
+        holdingsRepository.find.mockResolvedValue([mockHoldingAAPL, excluded]);
+        securityPriceRepository.query.mockResolvedValue([
+          price("sec-1", "175"),
+        ]);
+
+        const result = await service.getPortfolioValuation(userId);
+
+        expect(result.totalHoldingsValue).toBeNull();
+        expect(result.netWorthHoldings.totalValue).toBe(2362.5);
+        expect(result.netWorthHoldings.unpricedSecurityIds).toEqual([]);
+      });
+
+      it("is withheld, naming the cause, when a counted holding has no price", async () => {
+        holdingsRepository.find.mockResolvedValue([
+          mockHoldingAAPL,
+          mockHoldingVFV,
+        ]);
+        securityPriceRepository.query.mockResolvedValue([
+          price("sec-1", "175"),
+        ]);
+
+        const result = await service.getPortfolioValuation(userId);
+
+        expect(result.netWorthHoldings).toEqual({
+          totalValue: null,
+          knownValueSubtotal: 2362.5,
+          missingRatePairs: [],
+          unpricedSecurityIds: ["sec-2"],
+        });
+      });
+
+      it("is withheld, naming the pair, when a counted holding has no rate", async () => {
+        exchangeRateService.getLatestRate.mockResolvedValue(null);
+        holdingsRepository.find.mockResolvedValue([mockHoldingAAPL]);
+        securityPriceRepository.query.mockResolvedValue([
+          price("sec-1", "175"),
+        ]);
+
+        const result = await service.getPortfolioValuation(userId);
+
+        expect(result.netWorthHoldings).toEqual({
+          totalValue: null,
+          knownValueSubtotal: 0,
+          missingRatePairs: ["USD->CAD"],
+          unpricedSecurityIds: [],
+        });
+      });
+    });
+
     it("stays complete when every held position is priced", async () => {
       // The control: the price gate must not fire on a fully priced portfolio.
       prefRepository.findOne.mockResolvedValue(mockPref);
@@ -2219,6 +2310,12 @@ describe("PortfolioService", () => {
           totalGainLoss: 900.55,
           knownCashValueSubtotal: 100.12,
           knownHoldingsValueSubtotal: 9900.57,
+          netWorthHoldings: {
+            totalValue: 9900.57,
+            knownValueSubtotal: 9900.57,
+            missingRatePairs: [],
+            unpricedSecurityIds: [],
+          },
           knownCostBasisSubtotal: 9000.12,
           knownNetInvestedSubtotal: 9000,
           knownPortfolioValueSubtotal: 10000.69,
@@ -2392,6 +2489,12 @@ describe("PortfolioService", () => {
         totalGainLoss: 0,
         knownCashValueSubtotal: 0,
         knownHoldingsValueSubtotal: 0,
+        netWorthHoldings: {
+          totalValue: 0,
+          knownValueSubtotal: 0,
+          missingRatePairs: [],
+          unpricedSecurityIds: [],
+        },
         knownCostBasisSubtotal: 0,
         knownNetInvestedSubtotal: 0,
         knownPortfolioValueSubtotal: 0,
@@ -2445,6 +2548,12 @@ describe("PortfolioService", () => {
         totalGainLoss: 0,
         knownCashValueSubtotal: 100,
         knownHoldingsValueSubtotal: 0,
+        netWorthHoldings: {
+          totalValue: 0,
+          knownValueSubtotal: 0,
+          missingRatePairs: [],
+          unpricedSecurityIds: [],
+        },
         knownCostBasisSubtotal: 0,
         knownNetInvestedSubtotal: 0,
         knownPortfolioValueSubtotal: 100,
@@ -2494,6 +2603,12 @@ describe("PortfolioService", () => {
         totalGainLoss: 0,
         knownCashValueSubtotal: 0,
         knownHoldingsValueSubtotal: 100,
+        netWorthHoldings: {
+          totalValue: 100,
+          knownValueSubtotal: 100,
+          missingRatePairs: [],
+          unpricedSecurityIds: [],
+        },
         knownCostBasisSubtotal: 0,
         knownNetInvestedSubtotal: 0,
         knownPortfolioValueSubtotal: 100,
@@ -2567,6 +2682,12 @@ describe("PortfolioService", () => {
         totalGainLoss: 300,
         knownCashValueSubtotal: 0,
         knownHoldingsValueSubtotal: 1800,
+        netWorthHoldings: {
+          totalValue: 1800,
+          knownValueSubtotal: 1800,
+          missingRatePairs: [],
+          unpricedSecurityIds: [],
+        },
         knownCostBasisSubtotal: 1500,
         knownNetInvestedSubtotal: 1500,
         knownPortfolioValueSubtotal: 1800,
@@ -5780,6 +5901,12 @@ describe("PortfolioService", () => {
         totalGainLoss: 0,
         knownCashValueSubtotal: 50,
         knownHoldingsValueSubtotal: 150,
+        netWorthHoldings: {
+          totalValue: 150,
+          knownValueSubtotal: 150,
+          missingRatePairs: [],
+          unpricedSecurityIds: [],
+        },
         knownCostBasisSubtotal: 0,
         knownNetInvestedSubtotal: 0,
         knownPortfolioValueSubtotal: 200,
