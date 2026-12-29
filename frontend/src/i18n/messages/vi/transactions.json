@@ -285,6 +285,7 @@
     "filterByTag": "Lọc theo thẻ \"{name}\"",
     "edit": "Chỉnh sửa",
     "duplicate": "Nhân bản",
+    "goToLinked": "Đi tới giao tác liên kết",
     "scheduleRecurring": "Lên lịch định kỳ",
     "delete": "Xóa"
   },
