@@ -96,7 +96,7 @@ test.describe('Help panel', () => {
     await expect(panel.getByRole('heading', { level: 2, name: 'Reports', exact: true })).toBeVisible();
     expect(page.url()).toMatch(/\/budgets$/);
 
-    await panel.getByRole('button', { name: 'Back' }).click();
+    await panel.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(panel.getByRole('heading', { level: 2, name: 'Budgets', exact: true })).toBeVisible();
   });
 
@@ -166,8 +166,8 @@ test.describe('Help panel', () => {
     const panel = page.getByRole('complementary', { name: 'Help' });
     await expect(panel.getByRole('heading', { level: 2, name: 'Budgets', exact: true })).toBeVisible();
 
-    const back = panel.getByRole('button', { name: 'Back' });
-    const forward = panel.getByRole('button', { name: 'Forward' });
+    const back = panel.getByRole('button', { name: 'Back', exact: true });
+    const forward = panel.getByRole('button', { name: 'Forward', exact: true });
     await expect(back).toBeDisabled();
     await expect(forward).toBeDisabled();
 
@@ -210,12 +210,12 @@ test.describe('Help panel', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Accounts', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Help for this page' }).click();
 
-    await expect(panel.getByRole('button', { name: 'Back' })).toBeEnabled();
-    await expect(panel.getByRole('button', { name: 'Forward' })).toBeDisabled();
-    await panel.getByRole('button', { name: 'Back' }).click();
+    await expect(panel.getByRole('button', { name: 'Back', exact: true })).toBeEnabled();
+    await expect(panel.getByRole('button', { name: 'Forward', exact: true })).toBeDisabled();
+    await panel.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(section).toBeFocused();
-    await expect(panel.getByRole('button', { name: 'Back' })).toBeDisabled();
-    await expect(panel.getByRole('button', { name: 'Forward' })).toBeEnabled();
+    await expect(panel.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+    await expect(panel.getByRole('button', { name: 'Forward', exact: true })).toBeEnabled();
   });
 });
 
