@@ -1,5 +1,8 @@
 import { simplefinEqual } from "./providers/simplefin/simplefin-equal";
-import { simplefinRedactor } from "./providers/simplefin/simplefin-redact";
+import {
+  simplefinMessageRedactor,
+  simplefinRedactor,
+} from "./providers/simplefin/simplefin-redact";
 import { ConflictException, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { createHash } from "node:crypto";
@@ -17,7 +20,16 @@ import { simplefinAccessRequest } from "./providers/simplefin/simplefin.urls";
 import {
   mapSimplefinAccountSet,
   simplefinAccountBlocked,
+  simplefinErrorConnectionIds,
 } from "./providers/simplefin/simplefin.mapper";
+import {
+  reviewListedInstitution,
+  reviewUnlistedInstitution,
+  simplefinErrorScope,
+  simplefinReportedMessage,
+  type SimplefinDiscoveryIssue,
+  type SimplefinInstitutionReview,
+} from "./simplefin-discovery-review";
 
 export type SimplefinReadError =
   | "unauthorized"
@@ -32,6 +44,8 @@ export interface SimplefinDiscoveryView {
   ok: boolean;
   reviewRequired: boolean;
   errors: SimplefinReadError[];
+  /** What to review, by institution. Empty when the read itself failed. */
+  issues: SimplefinDiscoveryIssue[];
   connections: Array<{
     id: string;
     name: string;
@@ -77,6 +91,7 @@ export class SimplefinDiscoveryService {
     );
     const request = simplefinAccessRequest(credential.accessUrl);
     const safeText = simplefinRedactor(credential.accessUrl);
+    const safeMessage = simplefinMessageRedactor(credential.accessUrl);
     const reservation = await this.budget.reserve(
       userId,
       credential.credentialId,
@@ -126,35 +141,53 @@ export class SimplefinDiscoveryService {
       const existing = await connections.find({
         where: { userId, provider: "simplefin" },
       });
-      const seenConnections = new Set<string>();
-      const result: SimplefinDiscoveryView = {
-        ok: set.errors.length === 0 && set.accounts.length > 0,
-        reviewRequired: set.errors.length > 0 || set.accounts.length === 0,
-        errors: set.errors.length
-          ? ["partial_data"]
-          : set.accounts.length
-            ? []
-            : ["no_accounts"],
-        connections: [],
-      };
-      const reviewMessage = tr(
-        "errors.bankSync.simplefinIdentityReview",
-        "SimpleFIN account identities changed or are missing. Review the accounts before enabling syncing; existing mappings were preserved.",
-      );
-      for (const remote of set.connections) {
-        // Including origin prevents a reconnect to another Bridge server from
-        // silently inheriting a former institution's account mappings.
-        const externalSessionId =
-          "sf2:" +
-          createHash("sha256")
-            .update(JSON.stringify([request.root.origin, remote.id]))
-            .digest("hex");
-        seenConnections.add(externalSessionId);
-        let connection = existing.find(
+      // Including origin prevents a reconnect to another Bridge server from
+      // silently inheriting a former institution's account mappings.
+      const sessionIdOf = (remoteId: string): string =>
+        "sf2:" +
+        createHash("sha256")
+          .update(JSON.stringify([request.root.origin, remoteId]))
+          .digest("hex");
+      const rowOf = (remoteId: string): BankSyncConnection | undefined => {
+        const sessionId = sessionIdOf(remoteId);
+        return existing.find(
           (row) =>
             row.externalSessionId !== null &&
-            simplefinEqual(row.externalSessionId, externalSessionId),
+            simplefinEqual(row.externalSessionId, sessionId),
         );
+      };
+      const scope = simplefinErrorScope(
+        set,
+        (remoteId) => rowOf(remoteId)?.status === "revoked",
+      );
+      const seenConnections = new Set<string>();
+      const result: SimplefinDiscoveryView = {
+        ok: true,
+        reviewRequired: false,
+        errors: [],
+        issues: [],
+        connections: [],
+      };
+      // Stopping an institution is the person's answer to whatever is wrong with
+      // it: it keeps its status and is never raised again.
+      const applyReview = (
+        connection: BankSyncConnection,
+        review: SimplefinInstitutionReview,
+      ): void => {
+        if (connection.status === "revoked") return;
+        connection.status = review.lastError === null ? "active" : "failed";
+        connection.lastError = review.lastError;
+        for (const issue of review.issues)
+          result.issues.push({
+            ...issue,
+            connectionId: connection.id,
+            institution: connection.institutionName,
+          });
+      };
+      for (const remote of set.connections) {
+        const externalSessionId = sessionIdOf(remote.id);
+        seenConnections.add(externalSessionId);
+        let connection = rowOf(remote.id);
         if (!connection) {
           connection = connections.create({
             userId,
@@ -185,41 +218,35 @@ export class SimplefinDiscoveryService {
         const seenAccounts = new Set(
           found.map((account) => account.descriptor.externalAccountId),
         );
-        const missing = previous.some(
-          (account) => !seenAccounts.has(account.externalAccountId),
+        // An account nobody linked has no mapping to review, so losing it asks
+        // nothing: unlinking is how a person settles one that went away.
+        const missing = previous.filter(
+          (account) =>
+            account.accountId !== null &&
+            !seenAccounts.has(account.externalAccountId),
         );
-        const currencyChanged = found.some((remoteAccount) =>
-          previous.some(
-            (old) =>
-              old.externalAccountId ===
-                remoteAccount.descriptor.externalAccountId &&
-              old.accountId !== null &&
-              old.currencyCode !== remoteAccount.descriptor.currencyCode,
-          ),
-        );
-        const blocked =
-          found.some((account) =>
-            simplefinAccountBlocked(
-              set.errors,
-              remote.id,
-              account.remoteAccountId,
+        const currencyChanged = previous.filter(
+          (old) =>
+            old.accountId !== null &&
+            found.some(
+              ({ descriptor }) =>
+                descriptor.externalAccountId === old.externalAccountId &&
+                descriptor.currencyCode !== old.currencyCode,
             ),
-          ) ||
-          (set.errors.length > 0 && found.length === 0);
-        if (missing || blocked || currencyChanged) {
-          if (connection.status !== "revoked") connection.status = "failed";
-          connection.lastError = reviewMessage;
-          result.reviewRequired = true;
-          result.ok = false;
-          if (
-            (missing || currencyChanged) &&
-            !result.errors.includes("identity_review")
-          )
-            result.errors.push("identity_review");
-        } else if (connection.status !== "revoked") {
-          connection.status = "active";
-          connection.lastError = null;
-        }
+        );
+        const nameOf = (account: BankSyncAccount): string =>
+          account.displayName ?? connection!.institutionName;
+        applyReview(
+          connection,
+          reviewListedInstitution({
+            connectionId: remote.id,
+            accounts: found,
+            scope,
+            missing: missing.map(nameOf),
+            currencyChanged: currencyChanged.map(nameOf),
+            redact: safeMessage,
+          }),
+        );
         await connections.save(connection);
         const view: SimplefinDiscoveryView["connections"][number] = {
           id: connection.id,
@@ -296,21 +323,57 @@ export class SimplefinDiscoveryService {
         }
         result.connections.push(view);
       }
+      // The stored session id is a hash, so an absent institution is matched to
+      // the errors that name one by hashing the ids they carry.
+      const reportedIds = [
+        ...new Set(
+          set.errors.flatMap(
+            (error) => simplefinErrorConnectionIds(error, set.accounts) ?? [],
+          ),
+        ),
+      ];
       for (const old of existing) {
         if (
           old.externalSessionId &&
+          old.status !== "revoked" &&
           !seenConnections.has(old.externalSessionId)
         ) {
           // Absence is a review condition, never permission to erase or remap.
-          if (old.status !== "revoked") old.status = "failed";
-          old.lastError = reviewMessage;
+          applyReview(
+            old,
+            reviewUnlistedInstitution(
+              reportedIds.find((id) => rowOf(id) === old) ?? null,
+              scope,
+              safeMessage,
+            ),
+          );
           await connections.save(old);
-          result.ok = false;
-          result.reviewRequired = true;
-          if (!result.errors.includes("identity_review"))
-            result.errors.push("identity_review");
         }
       }
+      // What SimpleFIN said about no institution Monize has a row for.
+      const listedIds = new Set(set.connections.map((remote) => remote.id));
+      const elsewhere = [
+        ...scope.global,
+        ...scope.unattributed,
+        ...reportedIds
+          .filter((id) => !listedIds.has(id) && !rowOf(id))
+          .flatMap((id) => scope.named(id)),
+      ];
+      if (elsewhere.length > 0)
+        result.issues.unshift({
+          code: "partial_data",
+          connectionId: null,
+          institution: null,
+          message: simplefinReportedMessage(elsewhere, safeMessage),
+        });
+      const codes = new Set(result.issues.map((issue) => issue.code));
+      result.errors = (["partial_data", "identity_review"] as const).filter(
+        (code) => codes.has(code),
+      );
+      if (set.accounts.length === 0 && !codes.has("partial_data"))
+        result.errors.unshift("no_accounts");
+      result.ok = result.errors.length === 0;
+      result.reviewRequired = !result.ok;
       return result;
     });
   }
@@ -320,6 +383,7 @@ export class SimplefinDiscoveryService {
       ok: false,
       reviewRequired: true,
       errors: [error],
+      issues: [],
       connections: [],
     };
   }

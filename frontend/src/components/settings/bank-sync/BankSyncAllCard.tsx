@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { bankSyncApi } from "@/lib/bank-sync";
 import { isUnknownSyncOutcome } from "@/lib/bank-sync-outcome";
 import { getErrorMessage } from "@/lib/errors";
+import { formatNameList } from "@/lib/helpers/format-name-list";
 import type { BankSyncConnection, BankSyncSchedule } from "@/types/bank-sync";
 import { useBankSyncToast } from "./useBankSyncToast";
 
@@ -33,14 +34,23 @@ export function BankSyncAllCard({
 }: BankSyncAllCardProps) {
   const t = useTranslations("settings.bankSync.all");
   const tSync = useTranslations("settings.bankSync.sync");
+  const tAccount = useTranslations("settings.bankSync.account");
+  const locale = useLocale();
   const notifySync = useBankSyncToast();
   const hintId = useId();
   const [syncing, setSyncing] = useState(false);
 
-  const linked = connections
+  const banks = connections
     .filter((connection) => connection.status === "active")
-    .flatMap((connection) => connection.accounts)
-    .filter((account) => account.accountId !== null);
+    .map((connection) => ({
+      id: connection.id,
+      name: connection.institutionName,
+      linked: connection.accounts.filter(
+        (account) => account.accountId !== null,
+      ),
+    }))
+    .filter((bank) => bank.linked.length > 0);
+  const linked = banks.flatMap((bank) => bank.linked);
   if (linked.length === 0) return null;
   // Some waiting for their first import do not hold up the others: the server
   // leaves them out and the toast names them. All of them waiting is nothing
@@ -85,12 +95,30 @@ export function BankSyncAllCard({
         </Button>
       </div>
       {nothingToSync && (
-        <p
+        <div
           id={hintId}
           className="mt-2 text-sm text-gray-600 dark:text-gray-300"
         >
-          {t("needsPreview")}
-        </p>
+          <p>{t("needsPreview")}</p>
+          <ul className="list-disc pl-5">
+            {banks.map((bank) => (
+              <li key={bank.id}>
+                {t("waitingAccounts", {
+                  bank: bank.name,
+                  accounts: formatNameList(
+                    locale,
+                    bank.linked.map(
+                      (account) =>
+                        account.displayName ||
+                        account.identifierMasked ||
+                        tAccount("unnamed"),
+                    ),
+                  ),
+                })}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <DailySyncTime disabled={disabled} />
     </Card>

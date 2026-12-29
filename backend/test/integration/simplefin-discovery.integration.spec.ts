@@ -62,6 +62,39 @@ describe("SimpleFIN discovery on PostgreSQL with enforced RLS", () => {
   const scoped = <T>(id: string, fn: () => Promise<T>) =>
     withUserContext(id, fn);
   const discover = () => scoped(alice, () => service.discover(alice));
+  const linkFirstAccount = async (bankId: string): Promise<string> => {
+    const local = await createTestAccount(harness.owner, alice, {
+      currencyCode: "USD",
+    });
+    await harness.owner.query(
+      "UPDATE bank_sync_accounts SET account_id=$1, sync_from_date='2026-01-01' WHERE id=$2",
+      [local.id, bankId],
+    );
+    return local.id;
+  };
+  /** The demo institution beside a second one, with one account of its own. */
+  const twoBanks = (): Demo => {
+    const payload = demo();
+    payload.connections.push({
+      ...payload.connections[0],
+      conn_id: "CON-SECOND",
+      name: "Second Bank",
+    });
+    payload.accounts.push({
+      ...payload.accounts[0],
+      id: "SECOND-CHECKING",
+      conn_id: "CON-SECOND",
+      name: "Second Checking",
+    });
+    return payload;
+  };
+  const connectionRow = async (id: string) =>
+    (
+      await harness.owner.query(
+        "SELECT status, last_error FROM bank_sync_connections WHERE id=$1",
+        [id],
+      )
+    )[0];
   beforeAll(async () => {
     harness = await createEnforcedIntegrationModule([]);
     alice = (
@@ -243,8 +276,9 @@ describe("SimpleFIN discovery on PostgreSQL with enforced RLS", () => {
     ).toHaveLength(3);
   });
 
-  it("requires review when a provider identity changes and retains the old row", async () => {
+  it("requires review when a linked provider identity changes and retains the old row", async () => {
     const first = await discover();
+    await linkFirstAccount(first.connections[0].accounts[0].id);
     const payload = demo();
     payload.accounts[0].id = "CHANGED-ID";
     client.accounts.mockResolvedValue(payload);
@@ -580,5 +614,167 @@ describe("SimpleFIN discovery on PostgreSQL with enforced RLS", () => {
         )
       )[0].currency_code,
     ).toBe("EUR");
+  });
+
+  describe("institutions and accounts taken away at SimpleFIN Bridge (#3388)", () => {
+    const second = (view: Awaited<ReturnType<typeof discover>>) =>
+      view.connections.find((row) => row.name === "Second Bank")!;
+
+    it("names a removed institution, keeps its links and leaves the others active", async () => {
+      client.accounts.mockResolvedValue(twoBanks());
+      const first = await discover();
+      const removed = second(first);
+      const localId = await linkFirstAccount(removed.accounts[0].id);
+      client.accounts.mockResolvedValue(demo());
+
+      const result = await discover();
+      expect(result).toMatchObject({
+        ok: false,
+        errors: ["identity_review"],
+        issues: [
+          {
+            code: "identity_review",
+            connectionId: removed.id,
+            institution: "Second Bank",
+            message: expect.stringContaining("Stop syncing"),
+          },
+        ],
+      });
+      expect(await connectionRow(removed.id)).toMatchObject({
+        status: "failed",
+        last_error: expect.stringContaining("no longer lists"),
+      });
+      expect(await connectionRow(result.connections[0].id)).toEqual({
+        status: "active",
+        last_error: null,
+      });
+      const [mapping] = await harness.owner.query(
+        "SELECT account_id FROM bank_sync_accounts WHERE connection_id=$1",
+        [removed.id],
+      );
+      expect(mapping.account_id).toBe(localId);
+    });
+
+    it("asks nothing more once the removed institution is stopped", async () => {
+      client.accounts.mockResolvedValue(twoBanks());
+      const removed = second(await discover());
+      await linkFirstAccount(removed.accounts[0].id);
+      await harness.owner.query(
+        "UPDATE bank_sync_connections SET status='revoked' WHERE id=$1",
+        [removed.id],
+      );
+      // Removed outright, listed without its accounts, or listed with an error.
+      const noAccounts = twoBanks();
+      noAccounts.accounts.pop();
+      const failing = twoBanks();
+      failing.errlist = [
+        { code: "con.auth", msg: "Log in again", conn_id: "CON-SECOND" },
+      ];
+      const failingUnlisted = demo();
+      failingUnlisted.errlist = failing.errlist;
+      for (const payload of [demo(), noAccounts, failing, failingUnlisted]) {
+        client.accounts.mockResolvedValue(payload);
+        expect(await discover()).toMatchObject({
+          ok: true,
+          reviewRequired: false,
+          errors: [],
+          issues: [],
+        });
+        expect((await connectionRow(removed.id)).status).toBe("revoked");
+      }
+    });
+
+    it("keeps a stopped institution stopped through removal and a reconnect", async () => {
+      client.accounts.mockResolvedValue(twoBanks());
+      const stopped = second(await discover());
+      await harness.owner.query(
+        "UPDATE bank_sync_connections SET status='revoked' WHERE id=$1",
+        [stopped.id],
+      );
+      await scoped(alice, () => storage.remove(alice));
+      await scoped(alice, () =>
+        storage.storeClaimedAccessUrl(alice, replacementAccess),
+      );
+      expect(await discover()).toMatchObject({ ok: true, issues: [] });
+      expect((await connectionRow(stopped.id)).status).toBe("revoked");
+    });
+
+    it("reports an institution's own error by name without blocking another", async () => {
+      client.accounts.mockResolvedValue(twoBanks());
+      const first = await discover();
+      const failing = twoBanks();
+      failing.accounts.pop();
+      failing.errlist = [
+        { code: "con.auth", msg: "Log in again", conn_id: "CON-SECOND" },
+      ];
+      client.accounts.mockResolvedValue(failing);
+      const result = await discover();
+      expect(result.errors).toEqual(["partial_data"]);
+      expect(result.issues).toEqual([
+        expect.objectContaining({
+          institution: "Second Bank",
+          message: expect.stringContaining("Log in again"),
+        }),
+      ]);
+      expect((await connectionRow(second(first).id)).status).toBe("failed");
+      expect((await connectionRow(first.connections[0].id)).status).toBe(
+        "active",
+      );
+    });
+
+    it("does not call an institution removed while an unscoped error may explain it", async () => {
+      client.accounts.mockResolvedValue(twoBanks());
+      const removed = second(await discover());
+      const partial = demo();
+      partial.errlist = [{ code: "gen.api", msg: "Try later" }];
+      client.accounts.mockResolvedValue(partial);
+      const result = await discover();
+      expect(result.errors).toEqual(["partial_data"]);
+      expect(result.issues).toEqual([
+        expect.objectContaining({
+          institution: null,
+          message: expect.stringContaining("Try later"),
+        }),
+      ]);
+      expect((await connectionRow(removed.id)).last_error).not.toContain(
+        "no longer lists",
+      );
+    });
+
+    it("settles a missing account once it is unlinked", async () => {
+      const first = await discover();
+      const bank = first.connections[0];
+      const gone = bank.accounts[0];
+      await linkFirstAccount(gone.id);
+      const payload = demo();
+      payload.accounts.shift();
+      client.accounts.mockResolvedValue(payload);
+
+      const flagged = await discover();
+      expect(flagged.errors).toEqual(["identity_review"]);
+      expect(flagged.issues[0].message).toContain(gone.name);
+      expect((await connectionRow(bank.id)).status).toBe("failed");
+
+      await harness.owner.query(
+        "UPDATE bank_sync_accounts SET account_id=NULL WHERE id=$1",
+        [gone.id],
+      );
+      expect(await discover()).toMatchObject({ ok: true, issues: [] });
+      expect(await connectionRow(bank.id)).toEqual({
+        status: "active",
+        last_error: null,
+      });
+    });
+
+    it("never echoes a credential in what SimpleFIN said", async () => {
+      const payload = demo();
+      payload.errlist = [
+        { code: "gen.auth", msg: "Denied for discovery-opaque" },
+      ];
+      client.accounts.mockResolvedValue(payload);
+      const result = await discover();
+      expect(result.issues[0].message).toContain("[redacted]");
+      expect(JSON.stringify(result)).not.toContain("discovery-opaque");
+    });
   });
 });
