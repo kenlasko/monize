@@ -8,12 +8,11 @@ import { ConfigService } from "@nestjs/config";
 import { DataSource, EntityManager } from "typeorm";
 import { Account, AccountSubType } from "../accounts/entities/account.entity";
 import { derivePurposeKey } from "../auth/crypto.util";
-import { maskIdentifier } from "../bank-sync/providers/enable-banking/enable-banking.mapper";
 import { withScopedDb } from "../common/db/scoped-db";
 import { tr } from "../i18n/translate";
 import type { RememberedImportSourceDto } from "./dto/import-source.dto";
 import { ImportSourceAccount } from "./entities/import-source-account.entity";
-import type { OfxStatementSource } from "./ofx-statements";
+import { maskAccountNumber, type OfxStatementSource } from "./ofx-statements";
 
 /** Bumped when the hashed fields change, so an old row matches nothing. */
 const IDENTITY_VERSION = "ofx-1";
@@ -195,7 +194,7 @@ export class ImportSourceAccountsService {
         userId,
         this.keyId,
         sourceKey,
-        maskIdentifier(source.accountNumber),
+        maskAccountNumber(source.accountNumber),
         accountId,
       ],
     );

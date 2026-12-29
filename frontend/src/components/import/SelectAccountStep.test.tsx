@@ -908,6 +908,13 @@ describe('SelectAccountStep', () => {
       expect(onChange).toHaveBeenCalledWith(0, { rememberAccount: false });
     });
 
+    it('tells two accounts of one bank number apart by their type', () => {
+      const typed = (accountType: string) => ({ parsedData: { ...defaultProps.parsedData, accountType } });
+      show([statement(typed('CHEQUING')), statement(typed('SAVINGS'), { sourceKey: 'key-2' })]);
+      const types = screen.getAllByText('Detected Type:', { exact: false }).map((e) => e.parentElement?.textContent);
+      expect(types).toEqual([expect.stringMatching(/Chequing/), expect.stringMatching(/Savings/)]);
+    });
+
     it('counts the statements that are left out', () => {
       show([statement()], { leftOut: { empty: 1, investment: 2 } });
       expect(screen.getByText('1 statement has no transactions and is left out.')).toBeInTheDocument();

@@ -1,5 +1,5 @@
 import { parseOfxStatements, summarizeOfxFile } from "./ofx-parser";
-import { splitOfxStatements } from "./ofx-statements";
+import { maskAccountNumber, splitOfxStatements } from "./ofx-statements";
 
 interface Statement {
   account?: string;
@@ -173,6 +173,29 @@ describe("OFX statements", () => {
     const alone = parseOfxStatements(file(investment("77005678", "")));
     expect(alone.investmentStatements).toBe(1);
     expect(alone.statements[0].result.transactions).toHaveLength(0);
+  });
+
+  it("shows the end of an account number, and never more than half of it", () => {
+    expect(maskAccountNumber("000111222333")).toBe("**** 2333");
+    expect(maskAccountNumber("1234 567")).toBe("**** 567");
+    expect(maskAccountNumber("7654")).toBe("**** 54");
+    expect(maskAccountNumber("7")).toBe("****");
+    expect(maskAccountNumber(null)).toBeNull();
+  });
+
+  it("reads the bank of a file once, however many statements it has", () => {
+    // Scanned per statement, a long header times many statements is hours.
+    const content = `<OFX>${"<A>".repeat(200_000)}${"<STMTRS>".repeat(50_000)}`;
+    const match = jest.spyOn(String.prototype, "match");
+    try {
+      expect(splitOfxStatements(content).statements).toHaveLength(50_000);
+      const headerScans = match.mock.contexts.filter(
+        (text) => String(text).length > 100_000,
+      );
+      expect(headerScans).toHaveLength(2);
+    } finally {
+      match.mockRestore();
+    }
   });
 
   it("reads a file with no statement tag as one statement", () => {

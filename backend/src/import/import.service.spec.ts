@@ -3941,6 +3941,23 @@ describe("ImportService", () => {
       expect(mockSourceAccounts.remember).not.toHaveBeenCalled();
     });
 
+    it("remembers nothing when no row could be read", async () => {
+      mockOfxStatements({
+        ...statement(),
+        unreadableDateRows: [
+          { rowNumber: 1, rawDate: "?", amount: -1, payee: "" },
+        ],
+      });
+
+      const result = await service.importOfxFile(userId, {
+        ...dto,
+        rememberAccount: true,
+      });
+
+      expect(result).toMatchObject({ imported: 0, errors: 0, skipped: 1 });
+      expect(mockSourceAccounts.remember).not.toHaveBeenCalled();
+    });
+
     it("forgets a remembered account", async () => {
       await service.forgetSourceAccount(userId, "source-1");
       expect(mockSourceAccounts.forget).toHaveBeenCalledWith(

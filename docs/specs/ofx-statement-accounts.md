@@ -60,7 +60,8 @@ account its statements go to.
   read, so a bank account remembered before `JWT_SECRET` changed is unknown
   rather than another account, and they are deleted when the user next has an
   account remembered.
-- `account_masked`: the last four characters, for the screen.
+- `account_masked`: the last four characters, for the screen; fewer of a short
+  number, so at least half of it stays hidden.
 
 It is left out of backups: under another installation's key the hash matches
 nothing. After a restore, or a change of `JWT_SECRET`, each account is
@@ -103,7 +104,7 @@ them is remembered there.
 
 **Remembering** is an upsert in the same transaction as the rows, so an import
 that rolls back remembers nothing. An import whose rows were all duplicates
-does remember; one where no row could be written does not. The unique index on
+does remember; one where no row could be read or written does not. The unique index on
 (user, bank account) keeps one row under concurrent imports, and the last to
 commit wins.
 

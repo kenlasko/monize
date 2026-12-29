@@ -315,7 +315,7 @@ The OFX/QFX import follows the same wizard but skips the column mapping step:
 
 ### Choosing the Account of Each Statement
 
-One OFX file can hold statements for several bank accounts, for example a chequing account and a credit card. Monize lists each statement on its own, with the bank, the end of the bank account number and the currency the file gives, and imports each one into the account you choose for it. If one statement fails to import, the others still do.
+One OFX file can hold statements for several bank accounts, for example a chequing account and a credit card. Monize lists each statement on its own, with the account type, the bank, the end of the bank account number and the currency the file gives, and imports each one into the account you choose for it. If one statement fails to import, the others still do.
 
 ![Choosing the account of each statement in an OFX file](images/import-ofx-statements.png)
 
@@ -324,7 +324,7 @@ One OFX file can hold statements for several bank accounts, for example a chequi
 - Choose another account to change what is remembered, or click **Forget** to remove it
 - If the remembered account is closed, no longer available to you or in another currency than the statement, it is not selected, and the step says why
 - If you started the import from an account, that account is used, and the step shows a warning when earlier statements from the same bank account went somewhere else
-- Monize does not store the bank account number. It keeps a one-way fingerprint of it, and its last four digits to show you which account it means. Remembered accounts are not part of a backup
+- Monize does not store the bank account number. It keeps a one-way fingerprint of it, and up to four of its last digits to show you which account it means. Remembered accounts are not part of a backup
 
 **Currency.** A statement in another currency than the account is not imported until you choose an account in that currency, or confirm that the currency in the file is wrong. When the file gives no currency, Monize says so and leaves the check to you.
 

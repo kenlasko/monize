@@ -70,12 +70,37 @@ function identityPart(value: string): string {
     .slice(0, MAX_IDENTITY_PART_LENGTH);
 }
 
+/** The bank the file is from, as its header says it. */
+interface OfxBank {
+  org: string;
+  fid: string;
+}
+
+/** Read once per file: a statement's own reading never scans the header. */
+function readBank(fileHeader: string): OfxBank {
+  return {
+    org: getTagValue(fileHeader, "ORG").replace(/[<>]/g, ""),
+    fid: getTagValue(fileHeader, "FID"),
+  };
+}
+
+/**
+ * A bank account number as the screen shows it: `**** ` and its last four
+ * characters, fewer of a short one, so that two accounts can be told apart
+ * and at least half of the number stays hidden.
+ */
+export function maskAccountNumber(accountNumber: string | null): string | null {
+  if (accountNumber === null) return null;
+  const compact = accountNumber.replace(/\s+/g, "");
+  const shown = Math.min(4, Math.floor(compact.length / 2));
+  return shown === 0 ? "****" : `**** ${compact.slice(-shown)}`;
+}
+
 function readSource(
   kind: OfxStatementKind,
   head: string,
-  fileHeader: string,
+  { org, fid }: OfxBank,
 ): OfxStatementSource {
-  const org = getTagValue(fileHeader, "ORG").replace(/[<>]/g, "");
   const currency = getTagValue(head, "CURDEF").toUpperCase();
   const currencyCode = CURRENCY_CODE.test(currency) ? currency : null;
   const written = getTagValue(head, "ACCTID");
@@ -98,7 +123,7 @@ function readSource(
             // A card statement carries no bank number, and two issuers may
             // mask a card down to the same last digits, so the bank is told
             // by its own id (or name) when no `BANKID` does it.
-            bankId || getTagValue(fileHeader, "FID") || org,
+            bankId || fid || org,
             getTagValue(head, "BRANCHID"),
             accountNumber,
             // Some credit unions give one member number to a chequing and a
@@ -130,7 +155,7 @@ export function splitOfxStatements(content: string): OfxStatementSplit {
     at: match.index,
     tag: match[1].toUpperCase(),
   }));
-  const fileHeader = content.slice(0, starts[0]?.at ?? content.length);
+  const fileBank = readBank(content.slice(0, starts[0]?.at ?? content.length));
 
   const statements: OfxStatementBlock[] = [];
   let investmentStatements = 0;
@@ -143,7 +168,7 @@ export function splitOfxStatements(content: string): OfxStatementSplit {
     }
     const head = headOf(text);
     statements.push({
-      source: readSource(KIND_BY_TAG[tag], head, fileHeader),
+      source: readSource(KIND_BY_TAG[tag], head, fileBank),
       head,
       body: position === 0 ? content.slice(0, end) : text,
     });
@@ -155,7 +180,7 @@ export function splitOfxStatements(content: string): OfxStatementSplit {
   return {
     statements: [
       {
-        source: readSource(kind, head, head),
+        source: readSource(kind, head, readBank(head)),
         head,
         // With only investment statements there is no row to read.
         body: investmentStatements > 0 ? "" : content,

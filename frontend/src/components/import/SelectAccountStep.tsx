@@ -290,6 +290,10 @@ export function SelectAccountStep({
                     {fileData.ofx && (
                       <>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
+                          <strong>{t('selectAccount.detectedTypeLabel')}</strong>{' '}
+                          {formatAccountType(fileData.parsedData.accountType as AccountType, tc)}
+                        </p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
                           <strong>{t('selectAccount.dateRangeLabel')}</strong>{' '}
                           {t('selectAccount.dateRange', {
                             start: fileData.parsedData.dateRange.start,

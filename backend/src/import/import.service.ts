@@ -47,7 +47,7 @@ import {
   ImportSourceAccountsService,
   ImportSourceRefusedException,
 } from "./import-source-accounts.service";
-import { maskIdentifier } from "../bank-sync/providers/enable-banking/enable-banking.mapper";
+import { maskAccountNumber } from "./ofx-statements";
 import type { ParsedOfxResponseDto } from "./dto/import-source.dto";
 import {
   parseCsv,
@@ -1172,7 +1172,7 @@ export class ImportService {
         ...this.buildParsedResponse(result),
         statementIndex,
         institution: source.institution,
-        accountMasked: maskIdentifier(source.accountNumber),
+        accountMasked: maskAccountNumber(source.accountNumber),
         sourceKey: this.sourceAccounts.sourceKey(userId, source),
         currencyCode: source.currencyCode,
       })),
@@ -1207,10 +1207,15 @@ export class ImportService {
             dto,
           ),
         afterWrite: async (manager, importResult) => {
-          // A statement none of whose rows could be written is no confirmation
-          // that it belongs here; one whose rows were all duplicates is.
-          const failed = importResult.errors > 0 && importResult.imported === 0;
-          if (dto.rememberAccount !== true || failed) return;
+          // A statement none of whose rows could be read or written is no
+          // confirmation that it belongs here; one whose rows are already in
+          // the account is. Unreadable rows are the only others skipped.
+          const unreadable =
+            (result.unreadableDateRows?.length ?? 0) +
+            (result.unreadableAmountRows?.length ?? 0);
+          const inAccount =
+            importResult.imported + importResult.skipped - unreadable;
+          if (dto.rememberAccount !== true || inAccount <= 0) return;
           await this.sourceAccounts.remember(
             manager,
             userId,
