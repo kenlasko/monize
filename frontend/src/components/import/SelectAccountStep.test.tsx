@@ -48,6 +48,12 @@ describe('SelectAccountStep', () => {
     securityMappings: { length: 0 },
     shouldShowMapAccounts: false,
     setStep: vi.fn(),
+    ofx: {
+      rememberedSources: [],
+      leftOut: { empty: 0, investment: 0 },
+      onChange: vi.fn(),
+      onForget: vi.fn(),
+    },
   };
 
   beforeEach(() => {
@@ -763,5 +769,155 @@ describe('SelectAccountStep', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Next/i }));
     expect(defaultProps.setStep).toHaveBeenCalledWith('mapAccounts');
+  });
+
+  // --- OFX statements (docs/specs/ofx-statement-accounts.md) ---
+
+  describe('OFX statements', () => {
+    const accounts = [
+      { id: 'cad', name: 'Chequing', accountType: 'CHEQUING', currencyCode: 'CAD' },
+      { id: 'usd', name: 'US Savings', accountType: 'SAVINGS', currencyCode: 'USD' },
+    ] as any[];
+    const statement = (overrides: any = {}, ofx: any = {}) => ({
+      fileName: 'bank.qfx',
+      fileContent: 'OFX',
+      fileType: 'ofx' as const,
+      parsedData: defaultProps.parsedData,
+      selectedAccountId: '',
+      matchConfidence: 'none' as const,
+      ...overrides,
+      ofx: {
+        statementIndex: 0,
+        institution: 'First Bank',
+        accountMasked: '**** 1111',
+        sourceKey: 'key-1',
+        currencyCode: 'CAD',
+        rememberAccount: true,
+        confirmedCurrency: false,
+        confirmedShared: false,
+        ...ofx,
+      },
+    });
+    const show = (files: any[], ofx: any = {}, props: any = {}) =>
+      render(
+        <SelectAccountStep
+          {...defaultProps}
+          accounts={accounts}
+          importFiles={files}
+          isBulkImport={files.length > 1}
+          selectedAccountId={files[0].selectedAccountId}
+          ofx={{ ...defaultProps.ofx, ...ofx }}
+          {...props}
+        />,
+      );
+    const next = () => screen.getByRole('button', { name: 'Next' });
+
+    it('shows whose account the statement is, and asks for an account instead of guessing', () => {
+      show([statement()]);
+      expect(screen.getByText('First Bank')).toBeInTheDocument();
+      expect(screen.getByText('**** 1111')).toBeInTheDocument();
+      expect(nativeSelectOf(screen.getByLabelText('Import into account')).value).toBe('');
+      expect(screen.getAllByText('Choose an account').length).toBeGreaterThan(0);
+      expect(next()).toBeDisabled();
+    });
+
+    it('holds a statement in another currency until that is confirmed', () => {
+      const onChange = vi.fn();
+      const { unmount } = show([statement({ selectedAccountId: 'usd' })], { onChange });
+      expect(screen.getByText(/This statement is in CAD, but US Savings is in USD/)).toBeInTheDocument();
+      expect(next()).toBeDisabled();
+      fireEvent.click(screen.getByLabelText(/The currency in the file is wrong/));
+      expect(onChange).toHaveBeenCalledWith(0, { confirmedCurrency: true });
+      unmount();
+
+      show([statement({ selectedAccountId: 'usd' }, { confirmedCurrency: true })]);
+      expect(next()).toBeEnabled();
+    });
+
+    it('holds two bank accounts sent to one account until that is confirmed', () => {
+      const files = (confirmedShared: boolean) => [
+        statement({ selectedAccountId: 'cad', fileName: 'one' }),
+        statement({ selectedAccountId: 'cad', fileName: 'two' }, { sourceKey: 'key-2', confirmedShared }),
+      ];
+      const { unmount } = show(files(false));
+      expect(screen.getByText('one goes to Chequing too.')).toBeInTheDocument();
+      expect(next()).toBeDisabled();
+      unmount();
+      show(files(true));
+      expect(next()).toBeEnabled();
+    });
+
+    it('names the other bank account an account is remembered for', () => {
+      show([statement({ selectedAccountId: 'cad' })], {
+        rememberedSources: [
+          { id: 's', sourceKey: 'key-9', accountMasked: '**** 9999', accountId: 'cad', accountName: 'Chequing', status: 'ok' },
+        ],
+      });
+      expect(screen.getByText('Statements from another bank account, **** 9999, already go to Chequing.')).toBeInTheDocument();
+      expect(next()).toBeDisabled();
+    });
+
+    it('says where a remembered account came from, and forgets it', () => {
+      const onForget = vi.fn();
+      const source = { id: 's', sourceKey: 'key-1', accountMasked: '**** 1111', accountId: 'cad', accountName: 'Chequing', status: 'ok' as const };
+      show([statement({ selectedAccountId: 'cad' })], { rememberedSources: [source], onForget });
+      expect(screen.getByText(/earlier statements from \*{4} 1111 went here/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Forget the account remembered for **** 1111' }));
+      expect(onForget).toHaveBeenCalledWith(source);
+      expect(next()).toBeEnabled();
+    });
+
+    it.each([
+      ['closed', 'gone', {}, /which is closed/],
+      ['unavailable', 'gone', {}, /can no longer be used/],
+      ['ok', 'usd', {}, /which is not in CAD/],
+      ['ok', 'cad', { currencyCode: 'USD', sourceKey: 'key-1' }, /which is not in USD/],
+    ])('says why a remembered account is not offered (%s, %s)', (status, accountId, ofx, message) => {
+      show([statement({}, ofx)], {
+        rememberedSources: [
+          { id: 's', sourceKey: 'key-1', accountMasked: '**** 1111', accountId, accountName: 'Old', status },
+        ],
+      });
+      expect(screen.getByText(message)).toBeInTheDocument();
+    });
+
+    it('says a chosen account is not the remembered one', () => {
+      show([statement({ selectedAccountId: 'cad' })], {
+        rememberedSources: [
+          { id: 's', sourceKey: 'key-1', accountMasked: '**** 1111', accountId: 'cad2', accountName: 'Joint', status: 'ok' },
+        ],
+      }, { accounts: [...accounts, { ...accounts[0], id: 'cad2', name: 'Joint' }] });
+      expect(screen.getByText('Earlier statements from **** 1111 went to Joint, not Chequing.')).toBeInTheDocument();
+      expect(next()).toBeEnabled();
+    });
+
+    it('says what a statement without an account or a currency cannot do', () => {
+      show([statement({ selectedAccountId: 'cad' }, { accountMasked: null, sourceKey: null, currencyCode: null })]);
+      expect(screen.getAllByText('not given in the file', { exact: false })).toHaveLength(2);
+      expect(screen.getByText(/cannot remember the account/)).toBeInTheDocument();
+      expect(screen.getByText(/does not say which currency/)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Remember this account/)).toBeNull();
+      expect(next()).toBeEnabled();
+    });
+
+    it('lets the person not remember the account', () => {
+      const onChange = vi.fn();
+      show([statement({ selectedAccountId: 'cad' })], { onChange });
+      fireEvent.click(screen.getByLabelText('Remember this account for statements from **** 1111'));
+      expect(onChange).toHaveBeenCalledWith(0, { rememberAccount: false });
+    });
+
+    it('counts the statements that are left out', () => {
+      show([statement()], { leftOut: { empty: 1, investment: 2 } });
+      expect(screen.getByText('1 statement has no transactions and is left out.')).toBeInTheDocument();
+      expect(screen.getByText(/2 investment statements are left out/)).toBeInTheDocument();
+    });
+
+    it("starts a new account from the bank's name and the statement's currency", () => {
+      show([statement({}, { currencyCode: 'CAD' })]);
+      fireEvent.click(screen.getByText('+ Create new account'));
+      expect(defaultProps.setNewAccountName).toHaveBeenCalledWith('First Bank 1111');
+      expect(defaultProps.setNewAccountCurrency).toHaveBeenCalledWith('CAD');
+    });
   });
 });

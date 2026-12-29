@@ -169,6 +169,12 @@ function ImportContent() {
             securityMappings={wizard.securityMappings}
             shouldShowMapAccounts={wizard.shouldShowMapAccounts}
             setStep={wizard.setStep}
+            ofx={{
+              rememberedSources: wizard.rememberedSources,
+              leftOut: wizard.ofxLeftOut,
+              onChange: wizard.updateOfxStatement,
+              onForget: (source) => void wizard.forgetSourceAccount(source),
+            }}
           />
         );
 

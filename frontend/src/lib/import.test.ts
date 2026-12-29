@@ -79,6 +79,12 @@ describe('importApi', () => {
     );
   });
 
+  it('forgetSourceAccount deletes the remembered account', async () => {
+    vi.mocked(api.delete).mockResolvedValue({ data: undefined });
+    await importApi.forgetSourceAccount('source-1');
+    expect(api.delete).toHaveBeenCalledWith('/import/source-accounts/source-1');
+  });
+
   it('importOfx posts to /import/ofx', async () => {
     vi.mocked(api.post).mockResolvedValue({ data: { imported: 1 } });
     const data = { content: 'ofx', accountId: 'a1', categoryMappings: [], accountMappings: [] } as any;

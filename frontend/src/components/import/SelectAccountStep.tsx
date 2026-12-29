@@ -8,6 +8,18 @@ import { ParsedQifResponse } from '@/lib/import';
 import { Account, AccountType } from '@/types/account';
 import { formatAccountType, isInvestmentBrokerageAccount, buildAccountDropdownOptions } from '@/lib/account-utils';
 import { ImportFileData, ImportStep } from '@/app/import/import-utils';
+import {
+  hasOpenQuestion,
+  ofxDestination,
+  ofxDestinationsSettled,
+  suggestedAccountName,
+} from '@/app/import/ofx-statement-review';
+import {
+  OfxLeftOutNotice,
+  OfxStatementAccount,
+  OfxStatementDetails,
+  type OfxAccountControls,
+} from './OfxStatementAccount';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { CARD_CLASS } from '@/components/ui/Card';
 
@@ -38,6 +50,8 @@ interface SelectAccountStepProps {
   securityMappings: { length: number };
   shouldShowMapAccounts: boolean;
   setStep: (step: ImportStep) => void;
+  /** The statements of OFX files; every entry of `importFiles` is one then. */
+  ofx: OfxAccountControls;
 }
 
 export function SelectAccountStep({
@@ -67,6 +81,7 @@ export function SelectAccountStep({
   securityMappings,
   shouldShowMapAccounts,
   setStep,
+  ofx,
 }: SelectAccountStepProps) {
   const t = useTranslations('import');
   const tc = useTranslations('common');
@@ -79,6 +94,24 @@ export function SelectAccountStep({
   };
 
   const allFilesHaveAccounts = importFiles.every((f) => f.selectedAccountId);
+  const isOfx = importFiles.some((f) => f.ofx);
+  const ofxSettled = ofxDestinationsSettled(importFiles, ofx.rememberedSources, accounts);
+  // An OFX statement starts with no account unless one is remembered for it,
+  // so the picker needs a row that says so.
+  const withUnchosen = (options: ReturnType<typeof getCompatibleAccountOptions>, accountId: string) =>
+    isOfx && !accountId ? [{ value: '', label: t('ofxStatement.chooseAccount') }, ...options] : options;
+  // A statement's account is created in the statement's currency when that is
+  // one the form offers.
+  const startCreating = (index: number, name: string, accountType: string) => {
+    setShowCreateAccount(true);
+    setCreatingForFileIndex(index);
+    setNewAccountName(name);
+    setNewAccountType(accountType);
+    const statementCurrency = importFiles[index]?.ofx?.currencyCode;
+    if (statementCurrency && currencyOptions.some((option) => option.value === statementCurrency)) {
+      setNewAccountCurrency(statementCurrency);
+    }
+  };
 
   if (!isBulkImport && parsedData) {
     const isQifInvestment = parsedData.accountType === 'INVESTMENT';
@@ -104,7 +137,10 @@ export function SelectAccountStep({
               <strong>{t('selectAccount.detectedTypeLabel')}</strong>{' '}
               {formatAccountType(parsedData.accountType as AccountType, tc)}
             </p>
+            {importFiles[0]?.ofx && <OfxStatementDetails source={importFiles[0].ofx} />}
           </div>
+
+          <OfxLeftOutNotice leftOut={ofx.leftOut} />
 
           {isQifInvestment && (
             <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 mb-4">
@@ -117,7 +153,7 @@ export function SelectAccountStep({
           {compatibleAccountOptions.length > 0 && (
             <AccountSelect
               label={t('selectAccount.importIntoAccount')}
-              options={compatibleAccountOptions}
+              options={withUnchosen(compatibleAccountOptions, selectedAccountId)}
               value={selectedAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
             />
@@ -126,12 +162,13 @@ export function SelectAccountStep({
           {!showCreateAccount ? (
             <button
               type="button"
-              onClick={() => {
-                setShowCreateAccount(true);
-                setCreatingForFileIndex(0);
-                setNewAccountName(fileName.replace(/\.[^/.]+$/, '').trim());
-                setNewAccountType(parsedData.accountType || 'CHEQUING');
-              }}
+              onClick={() =>
+                startCreating(
+                  0,
+                  importFiles[0] ? suggestedAccountName(importFiles[0]) : fileName.replace(/\.[^/.]+$/, '').trim(),
+                  parsedData.accountType || 'CHEQUING',
+                )
+              }
               className="mt-3 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
             >
               {t('selectAccount.createNewAccount')}
@@ -176,6 +213,8 @@ export function SelectAccountStep({
             </div>
           )}
 
+          <OfxStatementAccount {...ofx} files={importFiles} index={0} accounts={accounts} />
+
           <div className="flex justify-between mt-6">
             <Button variant="outline" onClick={() => setStep('upload')}>
               {t('navigation.back')}
@@ -192,7 +231,7 @@ export function SelectAccountStep({
                   setStep('review');
                 }
               }}
-              disabled={!selectedAccountId}
+              disabled={!selectedAccountId || !ofxSettled}
             >
               {t('navigation.next')}
             </Button>
@@ -209,14 +248,20 @@ export function SelectAccountStep({
           {t('selectAccount.headingBulk')}
         </h2>
         <p className="text-gray-600 dark:text-gray-400 mb-6">
-          {t('selectAccount.descriptionBulk')}
+          {isOfx ? t('ofxStatement.descriptionBulk') : t('selectAccount.descriptionBulk')}
         </p>
+
+        <OfxLeftOutNotice leftOut={ofx.leftOut} />
 
         <div className="space-y-4 max-h-[32rem] overflow-y-auto">
           {importFiles.map((fileData, index) => {
             const isInvestment = fileData.parsedData.accountType === 'INVESTMENT';
             const compatibleAccountOptions = getCompatibleAccountOptions(isInvestment);
-            const isHighConfidence = fileData.selectedAccountId && fileData.matchConfidence === 'exact';
+            const destination = fileData.ofx && ofxDestination(importFiles, index, ofx.rememberedSources, accounts);
+            const isHighConfidence =
+              fileData.selectedAccountId &&
+              fileData.matchConfidence === 'exact' &&
+              !(fileData.ofx && destination && hasOpenQuestion(fileData.ofx, destination));
 
             return (
               <div
@@ -236,23 +281,36 @@ export function SelectAccountStep({
                       {t('selectAccount.transactionCount', { count: fileData.parsedData.transactionCount })}
                       {isInvestment && ` ${t('selectAccount.investmentLabel')}`}
                     </p>
+                    {fileData.ofx && (
+                      <>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          <strong>{t('selectAccount.dateRangeLabel')}</strong>{' '}
+                          {t('selectAccount.dateRange', {
+                            start: fileData.parsedData.dateRange.start,
+                            end: fileData.parsedData.dateRange.end,
+                          })}
+                        </p>
+                        <OfxStatementDetails source={fileData.ofx} />
+                      </>
+                    )}
                   </div>
                   <div className="sm:w-80">
                     <AccountSelect
                       aria-label={t('selectAccount.importFileIntoAccount', { fileName: fileData.fileName })}
-                      options={compatibleAccountOptions}
+                      options={withUnchosen(compatibleAccountOptions, fileData.selectedAccountId)}
                       value={fileData.selectedAccountId}
                       onChange={(e) => setFileAccountId(index, e.target.value)}
                     />
                     {creatingForFileIndex !== index ? (
                       <button
                         type="button"
-                        onClick={() => {
-                          setCreatingForFileIndex(index);
-                          setShowCreateAccount(true);
-                          setNewAccountType(fileData.parsedData.accountType || 'CHEQUING');
-                          setNewAccountName(fileData.fileName.replace(/\.[^/.]+$/, '').trim());
-                        }}
+                        onClick={() =>
+                          startCreating(
+                            index,
+                            suggestedAccountName(fileData),
+                            fileData.parsedData.accountType || 'CHEQUING',
+                          )
+                        }
                         className="mt-1 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
                       >
                         {t('selectAccount.createNew')}
@@ -287,6 +345,7 @@ export function SelectAccountStep({
                         </div>
                       </div>
                     )}
+                    <OfxStatementAccount {...ofx} files={importFiles} index={index} accounts={accounts} />
                   </div>
                 </div>
               </div>
@@ -315,7 +374,7 @@ export function SelectAccountStep({
                 setStep('review');
               }
             }}
-            disabled={!allFilesHaveAccounts}
+            disabled={!allFilesHaveAccounts || !ofxSettled}
           >
             {t('navigation.next')}
           </Button>

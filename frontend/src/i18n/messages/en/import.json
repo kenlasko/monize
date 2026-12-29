@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Import one Microsoft Money file at a time -- a .mny file holds a whole profile.",
     "kmySingleFileOnly": "Import one KMyMoney file at a time: a .kmy file holds a whole profile.",
     "unrecognizedXml": "{count, plural, one {This XML file is} other {These XML files are}} neither a KMyMoney file nor an OFX file, so nothing was imported: {names}. Choose the .kmy or .xml file KMyMoney saves, or an OFX or QFX bank statement.",
-    "duplicateCheckFailed": "Could not check the file for possible duplicates. Nothing was imported; try again."
+    "duplicateCheckFailed": "Could not check the file for possible duplicates. Nothing was imported; try again.",
+    "forgetSourceFailed": "Could not forget the remembered account. Try again."
   },
   "page": {
     "title": "Import Transactions",
@@ -988,5 +989,33 @@
     "noPayee": "No payee",
     "back": "Back",
     "import": "Import"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, statement {number}",
+    "nameWithAccount": "{fileName}, statement {number} ({account})",
+    "institutionLabel": "Bank:",
+    "accountLabel": "Bank account:",
+    "currencyLabel": "Statement currency:",
+    "notInFile": "not given in the file",
+    "chooseAccount": "Choose an account",
+    "descriptionBulk": "Choose the account each statement goes to. An account you confirmed on an earlier import is already selected.",
+    "remembered": "Selected because earlier statements from {account} went here.",
+    "forget": "Forget",
+    "forgetLabel": "Forget the account remembered for {account}",
+    "rememberAccount": "Remember this account for statements from {account}",
+    "cannotRemember": "The file does not say which bank account this statement is from, so Monize cannot remember the account you choose.",
+    "currencyNotChecked": "The file does not say which currency this statement is in. Check that it is the currency of the account you choose.",
+    "currencyMismatch": "This statement is in {statement}, but {account} is in {currency}. Choose an account in {statement}, or confirm below.",
+    "confirmCurrency": "The currency in the file is wrong: the amounts are in {currency}",
+    "sharedRemembered": "Statements from another bank account, {masked}, already go to {account}.",
+    "sharedInImport": "{fileName} goes to {account} too.",
+    "confirmShared": "Both bank accounts belong in {account}",
+    "differs": "Earlier statements from {masked} went to {remembered}, not {account}.",
+    "rememberedClosed": "Earlier statements from {masked} went to {remembered}, which is closed. Reopen it or choose another account.",
+    "rememberedUnavailable": "The account remembered for {masked} can no longer be used. Choose another account.",
+    "rememberedCurrency": "Earlier statements from {masked} went to {remembered}, which is not in {statement}.",
+    "leftOutEmpty": "{count, plural, one {# statement has no transactions and is} other {# statements have no transactions and are}} left out.",
+    "leftOutInvestment": "{count, plural, one {# investment statement is} other {# investment statements are}} left out: Monize reads only bank and card statements from OFX files.",
+    "willRemember": "Monize will remember {account} for the next statement from {masked}."
   }
 }

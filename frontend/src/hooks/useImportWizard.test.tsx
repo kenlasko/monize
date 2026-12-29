@@ -16,6 +16,7 @@ const mockFindOfxDuplicates = vi.fn(noDuplicates);
 const mockFindCsvDuplicates = vi.fn(noDuplicates);
 const mockParseOfx = vi.fn();
 const mockImportOfx = vi.fn();
+const mockForgetSourceAccount = vi.fn();
 const mockParseQifMulti = vi.fn();
 const mockImportQifMulti = vi.fn();
 const mockParseCsvHeaders = vi.fn();
@@ -35,6 +36,7 @@ vi.mock('@/lib/import', async (importOriginal) => ({
     importQif: (...args: any[]) => mockImportQif(...args),
     parseOfx: (...args: any[]) => mockParseOfx(...args),
     importOfx: (...args: any[]) => mockImportOfx(...args),
+    forgetSourceAccount: (...args: any[]) => mockForgetSourceAccount(...args),
     parseQifMultiAccount: (...args: any[]) => mockParseQifMulti(...args),
     importQifMultiAccount: (...args: any[]) => mockImportQifMulti(...args),
     parseCsvHeaders: (...args: any[]) => mockParseCsvHeaders(...args),
@@ -205,6 +207,23 @@ const baseParsedQif = (overrides: any = {}) => ({
   ...overrides,
 });
 
+/** What the server answers for an OFX file: by default one identified statement. */
+const parsedOfx = (statements: any[] = [{}], overrides: any = {}) => ({
+  ...baseParsedQif({ categories: [] }),
+  statements: statements.map((statement, statementIndex) => ({
+    ...baseParsedQif({ categories: [] }),
+    statementIndex,
+    institution: 'First Bank',
+    accountMasked: '**** 1111',
+    sourceKey: 'key-1',
+    currencyCode: 'CAD',
+    ...statement,
+  })),
+  investmentStatements: 0,
+  rememberedSources: [],
+  ...overrides,
+});
+
 const importResult = (overrides: any = {}) => ({
   imported: 5,
   skipped: 0,
@@ -366,7 +385,7 @@ describe('useImportWizard - QIF file upload', () => {
   });
 
   it('parses OFX file (.ofx detected by extension)', async () => {
-    mockParseOfx.mockResolvedValue(baseParsedQif());
+    mockParseOfx.mockResolvedValue(parsedOfx());
     const { result } = renderHook(() => useImportWizard());
     await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());
 
@@ -1564,7 +1583,7 @@ describe('useImportWizard - import handlers', () => {
 
   it('imports OFX successfully', async () => {
     mockGetAllAccounts.mockResolvedValue([baseAccount()]);
-    mockParseOfx.mockResolvedValue(baseParsedQif({ categories: [] }));
+    mockParseOfx.mockResolvedValue(parsedOfx());
     mockImportOfx.mockResolvedValue(importResult({ imported: 2 }));
 
     const { result } = renderHook(() => useImportWizard());
@@ -2756,7 +2775,7 @@ describe('useImportWizard - KMyMoney files', () => {
       ['an OFX 2.x XML document', OFX_XML],
     ])('sends %s saved as .xml down the OFX path, as an .ofx file would go', async (_label, content) => {
       const result = await renderWizard();
-      mockParseOfx.mockResolvedValue(baseParsedQif());
+      mockParseOfx.mockResolvedValue(parsedOfx());
 
       await act(async () => {
         await result.current.handleFiles([makeFile('statement.xml', content)]);
@@ -2772,7 +2791,7 @@ describe('useImportWizard - KMyMoney files', () => {
 
     it('takes several OFX statements saved as .xml together, without the KMyMoney one-file refusal', async () => {
       const result = await renderWizard();
-      mockParseOfx.mockResolvedValue(baseParsedQif());
+      mockParseOfx.mockResolvedValue(parsedOfx());
 
       await act(async () => {
         await result.current.handleFiles([makeFile('a.xml', OFX_XML), makeFile('b.ofx', OFX_SGML)]);
@@ -2815,7 +2834,7 @@ describe('useImportWizard - KMyMoney files', () => {
 
     it('refuses the whole drop when one of several .xml files is unrecognised', async () => {
       const result = await renderWizard();
-      mockParseOfx.mockResolvedValue(baseParsedQif());
+      mockParseOfx.mockResolvedValue(parsedOfx());
 
       await act(async () => {
         await result.current.handleFiles([makeFile('a.xml', OFX_XML), makeFile('b.xml', '<x/>')]);
@@ -2878,7 +2897,7 @@ describe('useImportWizard - KMyMoney files', () => {
     it('does not leave the refused .kmy error behind a CSV or OFX file chosen next', async () => {
       const result = await renderWizard();
       mockKmyParse.mockRejectedValueOnce(refusal);
-      mockParseOfx.mockResolvedValue(baseParsedQif());
+      mockParseOfx.mockResolvedValue(parsedOfx());
 
       await act(async () => {
         await result.current.handleFiles([makeFile('a.kmy', 'x')]);
@@ -2987,5 +3006,140 @@ describe('useImportWizard - KMyMoney files', () => {
 
     expect(result.current.kmy.preview).toBeNull();
     expect(result.current.step).toBe('upload');
+  });
+});
+
+describe('useImportWizard - OFX statements and their accounts', () => {
+  const remembered = (overrides: any = {}) => ({
+    id: 'source-1',
+    sourceKey: 'key-1',
+    accountMasked: '**** 1111',
+    accountId: 'acc-1',
+    accountName: 'Chequing',
+    status: 'ok',
+    ...overrides,
+  });
+  const accounts = () => [
+    baseAccount({ id: 'acc-1', name: 'Chequing', currencyCode: 'CAD' }),
+    baseAccount({ id: 'acc-2', name: 'US Savings', currencyCode: 'USD' }),
+  ];
+
+  const open = async (parsed: any, fileName = 'chequing.ofx') => {
+    mockGetAllAccounts.mockResolvedValue(accounts());
+    mockParseOfx.mockResolvedValue(parsed);
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(result.current.accounts).toHaveLength(2));
+    await act(async () => {
+      await result.current.handleFiles([makeFile(fileName, 'OFX')]);
+    });
+    return result;
+  };
+
+  it('does not guess an account from the file name or its type', async () => {
+    const result = await open(parsedOfx());
+    expect(result.current.step).toBe('selectAccount');
+    expect(result.current.selectedAccountId).toBe('');
+  });
+
+  it('preselects the remembered account', async () => {
+    const result = await open(parsedOfx([{}], { rememberedSources: [remembered()] }));
+    expect(result.current.selectedAccountId).toBe('acc-1');
+  });
+
+  it('imports each statement of a file on its own, into its own account', async () => {
+    const result = await open(
+      parsedOfx([
+        {},
+        { sourceKey: 'key-2', accountMasked: '**** 2222', currencyCode: 'USD' },
+        { sourceKey: 'key-3', transactionCount: 0 },
+      ]),
+    );
+    expect(result.current.importFiles.map((f) => f.fileName)).toEqual([
+      'chequing.ofx, statement 1 (**** 1111)',
+      'chequing.ofx, statement 2 (**** 2222)',
+    ]);
+    expect(result.current.ofxLeftOut).toEqual({ empty: 1, investment: 0 });
+
+    act(() => result.current.setFileAccountId(0, 'acc-1'));
+    act(() => result.current.setFileAccountId(1, 'acc-2'));
+    act(() => result.current.updateOfxStatement(1, { rememberAccount: false }));
+    mockImportOfx.mockResolvedValue(importResult());
+    await act(async () => {
+      await result.current.handleImport();
+    });
+
+    const sent = mockImportOfx.mock.calls.map(([body]) => body);
+    expect(sent[0]).toMatchObject({ statementIndex: 0, accountId: 'acc-1', rememberAccount: true });
+    expect(sent[1]).toMatchObject({ statementIndex: 1, accountId: 'acc-2' });
+    expect(sent[1]).not.toHaveProperty('rememberAccount');
+    expect(mockFindOfxDuplicates.mock.calls.map(([body]: any[]) => body.statementIndex)).toEqual([0, 1]);
+  });
+
+  it('sends what was confirmed, and drops it when the account changes', async () => {
+    const result = await open(parsedOfx());
+    act(() => result.current.setSelectedAccountId('acc-2'));
+    act(() => result.current.updateOfxStatement(0, { confirmedCurrency: true, confirmedShared: true }));
+    expect(result.current.importFiles[0].ofx).toMatchObject({ confirmedCurrency: true, confirmedShared: true });
+
+    mockImportOfx.mockResolvedValue(importResult());
+    await act(async () => {
+      await result.current.handleImport();
+    });
+    expect(mockImportOfx.mock.calls[0][0]).toMatchObject({
+      confirmCurrencyMismatch: true,
+      confirmSharedAccount: true,
+    });
+
+    act(() => result.current.setSelectedAccountId('acc-1'));
+    expect(result.current.importFiles[0].ofx).toMatchObject({ confirmedCurrency: false, confirmedShared: false });
+  });
+
+  it('forgets a remembered account and does not remember it again by itself', async () => {
+    const result = await open(parsedOfx([{}], { rememberedSources: [remembered()] }));
+    mockForgetSourceAccount.mockResolvedValue(undefined);
+    await act(async () => {
+      await result.current.forgetSourceAccount(result.current.rememberedSources[0]);
+    });
+    expect(mockForgetSourceAccount).toHaveBeenCalledWith('source-1');
+    expect(result.current.rememberedSources).toEqual([]);
+    expect(result.current.importFiles[0].ofx?.rememberAccount).toBe(false);
+  });
+
+  it('keeps the remembered account when forgetting it failed', async () => {
+    const result = await open(parsedOfx([{}], { rememberedSources: [remembered()] }));
+    mockForgetSourceAccount.mockRejectedValue(new Error('down'));
+    await act(async () => {
+      await result.current.forgetSourceAccount(result.current.rememberedSources[0]);
+    });
+    expect(result.current.rememberedSources).toHaveLength(1);
+    expect(toast.error).toHaveBeenCalled();
+  });
+
+  describe('started from an account', () => {
+    beforeEach(() => {
+      mockSearchParamsGet = (key) => (key === 'accountId' ? 'acc-1' : null);
+    });
+
+    it('goes past the account step when nothing has to be asked', async () => {
+      const result = await open(parsedOfx());
+      expect(result.current.selectedAccountId).toBe('acc-1');
+      expect(result.current.step).toBe('review');
+    });
+
+    it.each([
+      ['the currency differs', parsedOfx([{ currencyCode: 'USD' }])],
+      ['another account is remembered', parsedOfx([{}], { rememberedSources: [remembered({ accountId: 'acc-2' })] })],
+      ['the account is another bank account\'s', parsedOfx([{}], { rememberedSources: [remembered({ sourceKey: 'key-9' })] })],
+      ['part of the file is left out', parsedOfx([{}], { investmentStatements: 1 })],
+    ])('keeps the account but stops at the account step when %s', async (_why, parsed) => {
+      const result = await open(parsed);
+      expect(result.current.selectedAccountId).toBe('acc-1');
+      expect(result.current.step).toBe('selectAccount');
+    });
+
+    it('does not send every statement of a file to it', async () => {
+      const result = await open(parsedOfx([{}, { sourceKey: 'key-2' }]));
+      expect(result.current.importFiles.map((f) => f.selectedAccountId)).toEqual(['', '']);
+    });
   });
 });

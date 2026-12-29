@@ -1,4 +1,5 @@
 import { CsvColumnMappingConfig, ImportDuplicateRow, ImportSkippedRow, ParsedQifResponse } from '@/lib/import';
+import type { OfxStatementSource } from './ofx-statement-review';
 export { formatAccountType, isInvestmentBrokerageAccount } from '@/lib/account-utils';
 
 /**
@@ -21,6 +22,8 @@ export interface ImportFileData {
   matchConfidence: MatchConfidence;
   /** CSV only: this file's own column mapping, set when its headers differ from the first file's. */
   columnMapping?: CsvColumnMappingConfig;
+  /** OFX only: the one statement of the file this entry imports. */
+  ofx?: OfxStatementSource;
 }
 
 /**
