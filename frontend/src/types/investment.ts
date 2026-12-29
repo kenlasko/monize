@@ -493,6 +493,19 @@ export interface PortfolioSummary {
   knownCashValueSubtotal?: number;
   totalHoldingsValue: number | null;
   knownHoldingsValueSubtotal?: number;
+  /**
+   * The securities of the accounts that count towards net worth, without those
+   * excluded from it: what a net worth surface shows as invested, never
+   * `totalHoldingsValue`. Absent from an older backend, which leaves the
+   * figure unknown.
+   */
+  netWorthHoldings?: {
+    /** null when one of these holdings is unpriced or has no rate. */
+    totalValue: number | null;
+    knownValueSubtotal: number;
+    missingRatePairs: string[];
+    unpricedSecurityIds: string[];
+  };
   totalCostBasis: number | null;
   knownCostBasisSubtotal?: number;
   totalNetInvested: number | null;

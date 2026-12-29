@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { netWorthApi } from '@/lib/net-worth';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
-import { summaryFigure } from '@/lib/portfolio-headline';
+import { netWorthHoldingsFigure } from '@/lib/portfolio-headline';
 import { isComplete } from '@/lib/currency-total';
 import { moneyDecimalsForCurrency } from '@/lib/format';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -100,11 +100,13 @@ export function NetWorthHero({
   if (error) return <HeroMessage>{t('netWorth.loadFailed')}</HeroMessage>;
   if (!snapshot) return null;
 
-  // The securities alone: the cash beside them is not invested.
+  // The securities alone: the cash beside them is not invested. Only those in
+  // accounts net worth counts, as every other figure here.
   const heldTotal =
     hasInvestments && portfolioValuation
-      ? summaryFigure(portfolioValuation, 'holdingsValue')
+      ? netWorthHoldingsFigure(portfolioValuation)
       : null;
+  const unpricedIds = portfolioValuation?.netWorthHoldings?.unpricedSecurityIds ?? [];
   const invested =
     hasInvestments && portfolioValuation && heldTotal
       ? {
@@ -113,9 +115,9 @@ export function NetWorthHero({
           // A gap from an unpriced holding is not a missing rate, so it says so
           // and names the holdings, with where a price comes from.
           explanation:
-            portfolioValuation.pricesComplete === false
+            unpricedIds.length > 0
               ? t('hero.investedUnpriced', {
-                  symbols: (portfolioValuation.unpricedSecurityIds ?? [])
+                  symbols: unpricedIds
                     .map(
                       (id) =>
                         portfolioValuation.holdings.find((h) => h.securityId === id)?.symbol ?? id,

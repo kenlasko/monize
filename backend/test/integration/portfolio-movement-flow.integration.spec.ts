@@ -142,6 +142,12 @@ describe("portfolio movement external flow (integration)", () => {
       totalGainLoss: 0,
       knownCashValueSubtotal: 0,
       knownHoldingsValueSubtotal: mvToday,
+      netWorthHoldings: {
+        totalValue: mvToday,
+        knownValueSubtotal: mvToday,
+        missingRatePairs: [],
+        unpricedSecurityIds: [],
+      },
       knownCostBasisSubtotal: 0,
       knownNetInvestedSubtotal: 0,
       knownPortfolioValueSubtotal: mvToday,

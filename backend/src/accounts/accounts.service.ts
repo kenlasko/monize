@@ -141,6 +141,7 @@ import {
   derivedInstallmentFacts,
 } from "./mortgage-installment-facts";
 import { ScheduledOccurrenceService } from "../scheduled-transactions/scheduled-occurrence.service";
+import { invalidatePortfolioSummary } from "../securities/portfolio-summary-memo";
 
 /**
  * Assets, liabilities and net worth as the summary and the LLM shape state them.
@@ -1377,9 +1378,8 @@ export class AccountsService {
     id: string,
     updateAccountDto: UpdateAccountDto,
   ): Promise<Account> {
-    const { savedAccount, beforeData } = await withScopedDb(
-      this.dataSource,
-      async (m) => {
+    const { savedAccount, beforeData, netWorthExclusionChanged } =
+      await withScopedDb(this.dataSource, async (m) => {
         // Use pessimistic lock to prevent concurrent balance modifications
         const account = await m.findOne(Account, {
           where: { id, userId },
@@ -1916,14 +1916,14 @@ export class AccountsService {
 
         return {
           savedAccount: saved,
+          netWorthExclusionChanged,
           // Not a column of this row: what the other half held, for the undo.
           beforeData:
             pairedExclusionBefore === undefined
               ? before
               : { ...before, pairedExcludeFromNetWorth: pairedExclusionBefore },
         };
-      },
-    );
+      });
 
     this.actionHistoryService.record(userId, {
       entityType: "account",
@@ -1935,6 +1935,10 @@ export class AccountsService {
       descriptionKey: "updatedAccount",
       descriptionParams: { name: savedAccount.name },
     });
+
+    // The memoized valuation carries the securities net worth counts, which
+    // this flag decides, and no balance moved to drop it (INV-CACHE-001).
+    if (netWorthExclusionChanged) invalidatePortfolioSummary(userId);
 
     // Trigger net worth recalculation if balance-affecting fields changed
     const needsRecalc =

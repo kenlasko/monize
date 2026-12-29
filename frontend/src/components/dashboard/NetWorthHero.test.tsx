@@ -60,7 +60,14 @@ const SERIES: MonthlyNetWorth[] = [
 
 const portfolio = (overrides: Partial<PortfolioSummary> = {}): PortfolioSummary =>
   ({
-    totalHoldingsValue: 5000,
+    // The whole portfolio's, an account excluded from net worth included.
+    totalHoldingsValue: 9000,
+    netWorthHoldings: {
+      totalValue: 5000,
+      knownValueSubtotal: 5000,
+      missingRatePairs: [],
+      unpricedSecurityIds: [],
+    },
     totalCashValue: 250,
     holdings: [{ securityId: 'sec-1', symbol: 'VFV' }],
     holdingsByAccount: [],
@@ -172,6 +179,26 @@ describe('NetWorthHero', () => {
     expect(within(hero).getByText(/invested/)).toHaveTextContent(/5,000/);
   });
 
+  it('leaves an account excluded from net worth out of the invested figure, its gaps included', async () => {
+    await renderHero({
+      portfolioValuation: portfolio({
+        totalHoldingsValue: null,
+        knownHoldingsValueSubtotal: 9000,
+        valuationComplete: false,
+        pricesComplete: false,
+        unpricedSecurityIds: ['sec-1'],
+      }),
+    });
+    const invested = screen.getByText(/invested/);
+    expect(invested).toHaveTextContent(/5,000/);
+    expect(within(invested).queryByTestId('partial-total-marker')).toBeNull();
+  });
+
+  it('shows no invested figure when the server did not say what net worth counts', async () => {
+    await renderHero({ portfolioValuation: portfolio({ netWorthHoldings: undefined }) });
+    expect(screen.queryByText(/invested/)).not.toBeInTheDocument();
+  });
+
   it('leaves out the invested figure when there are no investments', async () => {
     await renderHero({ hasInvestments: false, portfolioValuation: null });
     expect(screen.queryByText(/invested/)).not.toBeInTheDocument();
@@ -266,9 +293,12 @@ describe('NetWorthHero', () => {
   it('marks an invested figure with an unpriced holding and names the holding', async () => {
     await renderHero({
       portfolioValuation: portfolio({
-        valuationComplete: false,
-        pricesComplete: false,
-        unpricedSecurityIds: ['sec-1'],
+        netWorthHoldings: {
+          totalValue: null,
+          knownValueSubtotal: 5000,
+          missingRatePairs: [],
+          unpricedSecurityIds: ['sec-1'],
+        },
       }),
     });
     const invested = screen.getByText(/invested/);

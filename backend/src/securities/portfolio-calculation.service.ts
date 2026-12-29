@@ -2592,7 +2592,11 @@ export class PortfolioCalculationService {
       gainCost: FxAggregate;
       gainValue: FxAggregate;
       unpricedCost: FxAggregate;
+      /** `holdingsValue` over the accounts net worth counts alone. */
+      netWorthHoldingsValue: FxAggregate;
     };
+    /** `unpricedSecurityIds` over the accounts net worth counts alone. */
+    netWorthUnpricedSecurityIds: string[];
   }> {
     let holdings: Holding[] = [];
     if (holdingsAccountIds.length > 0) {
@@ -2661,6 +2665,9 @@ export class PortfolioCalculationService {
     const gainValueTotal = new FxAggregate();
     const unpricedCostTotal = new FxAggregate();
     const unpricedSecurityIds = new Set<string>();
+    // The same value and gaps without the accounts excluded from net worth.
+    const netWorthHoldingsValueTotal = new FxAggregate();
+    const netWorthUnpricedSecurityIds = new Set<string>();
     const holdingsWithValues: HoldingWithMarketValue[] = [];
     // The person's own day decides which option is past its expiry, the day
     // the price read withheld its close on.
@@ -2674,6 +2681,7 @@ export class PortfolioCalculationService {
       if (isUnvaluedSecurity(h.security)) continue;
 
       const quantity = Number(h.quantity);
+      const inNetWorth = !h.account?.excludeFromNetWorth;
       const averageCost = Number(h.averageCost || 0);
       const costBasis = quantity * averageCost;
       // A linked security is never priced from the blend or a stored close:
@@ -2805,6 +2813,13 @@ export class PortfolioCalculationService {
           holdingCurrency,
           defaultCurrency,
         );
+        if (inNetWorth) {
+          netWorthHoldingsValueTotal.add(
+            marketValueDefaultConversion,
+            holdingCurrency,
+            defaultCurrency,
+          );
+        }
         // The gain takes a holding only when both its value and its cost are
         // in the reporting currency; one without the other is in neither side.
         if (
@@ -2822,6 +2837,7 @@ export class PortfolioCalculationService {
         // The position is held and its value is unknown. Recorded rather than
         // silently dropped, so the total can say it is a subtotal.
         unpricedSecurityIds.add(h.securityId);
+        if (inNetWorth) netWorthUnpricedSecurityIds.add(h.securityId);
         // Its cost is not part of the gain; it is reported apart so a reader
         // sees how much cost the gain leaves out.
         if (costBasisDefaultCurrency !== null) {
@@ -2894,7 +2910,9 @@ export class PortfolioCalculationService {
         gainCost: gainCostTotal,
         gainValue: gainValueTotal,
         unpricedCost: unpricedCostTotal,
+        netWorthHoldingsValue: netWorthHoldingsValueTotal,
       },
+      netWorthUnpricedSecurityIds: [...netWorthUnpricedSecurityIds].sort(),
     };
   }
 
