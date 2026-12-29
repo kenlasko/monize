@@ -1135,6 +1135,28 @@ describe('useTransactionFilters - URL update', () => {
     expect(mockPush).toHaveBeenCalledWith('/transactions', { scroll: false });
   });
 
+  it('pushes, not replaces, a change made while its own push is still on the way', () => {
+    window.history.replaceState({}, '', '/transactions?accountIds=a1&startDate=2024-01-01');
+    mockSearchParams = new URLSearchParams('accountIds=a1&startDate=2024-01-01');
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => result.current.handleTransferClick('a2', 'tx-1'));
+    act(() => result.current.updateUrl(1, true));
+    expect(mockPush).toHaveBeenLastCalledWith('/transactions?accountIds=a2', { scroll: false });
+
+    // The same URL again has nothing to add; the row's page does. A replace here
+    // would drop the push and overwrite the filters Back should return to.
+    act(() => result.current.updateUrl(1));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    act(() => result.current.updateUrl(2));
+    expect(mockPush).toHaveBeenLastCalledWith('/transactions?page=2&accountIds=a2', { scroll: false });
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    // Once it has landed, a page change replaces as ever.
+    window.history.replaceState({}, '', '/transactions?page=2&accountIds=a2');
+    act(() => result.current.updateUrl(1));
+    expect(mockReplace).toHaveBeenLastCalledWith('/transactions?accountIds=a2', { scroll: false });
+  });
+
   it('initializes hasAttachments from the URL and counts it as active', () => {
     mockSearchParams = new URLSearchParams('hasAttachments=no');
     const { result } = renderHook(() => useTransactionFilters(defaultOptions));
