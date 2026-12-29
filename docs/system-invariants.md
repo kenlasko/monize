@@ -1020,6 +1020,8 @@ Required tests      Source scan: common/db/derived-state-writers.guard.spec.ts -
                     imported opening balance beside a concurrent movement:
                     backend/test/integration/investment-pair-stale-balance.integration.spec.ts,
                     backend/test/integration/import-balance-delta.integration.spec.ts.
+                    An investment file's opening balance on the cash half:
+                    backend/test/integration/import-qif-investment-opening-balance.integration.spec.ts.
                     Two concurrent edits of one BUY (exactly one cash row, balance
                     equals the ledger, the second refused 409) and an edit racing
                     a delete (no ownerless cash row, the loser refused 409 or

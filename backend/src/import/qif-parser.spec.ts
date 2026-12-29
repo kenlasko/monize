@@ -457,6 +457,41 @@ PGrocery Store
       expect(result.transactions).toHaveLength(1);
       expect(result.transactions[0].payee).toBe("Grocery Store");
     });
+
+    // Issue #3387: the opening balance is posted as cash, so a record that
+    // opens a share position must stay a row.
+    const openingShares = `D01/01/2026
+NShrsIn
+POpening Balance
+YAcme
+I10.00
+Q50
+T500.00
+^`;
+
+    it("keeps an opening balance record naming a security as a row", () => {
+      const result = parseQif(`!Type:Invst\n${openingShares}`);
+      expect(result.openingBalance).toBeNull();
+      expect(result.transactions).toEqual([
+        expect.objectContaining({
+          action: "ShrsIn",
+          security: "Acme",
+          quantity: 50,
+        }),
+      ]);
+    });
+
+    it.each([
+      ["terminated", openingShares],
+      ["unterminated", openingShares.replace("\n^", "\n")],
+    ])("keeps a %s one as a row in a multi-account file", (_label, record) => {
+      const { accountBlocks } = parseQifFull(
+        `!Account\nNBroker\nTInvst\n^\n!Type:Invst\n${record}`,
+        "MM/DD/YYYY",
+      );
+      expect(accountBlocks[0].openingBalance).toBeNull();
+      expect(accountBlocks[0].transactions).toHaveLength(1);
+    });
   });
 
   describe("parseQif - date format detection", () => {
