@@ -227,6 +227,10 @@ function TransactionsContent() {
     }
     return map;
   }, [accounts]);
+  // The accounts whose register this page can show, the reader's own and the
+  // joint ones: a transfer whose other side is in any other account (someone
+  // else's, named "Hidden account") has nowhere to go.
+  const accountIdSet = useMemo(() => new Set(accounts.map((a) => a.id)), [accounts]);
   // Whether `accounts` is an answer: an empty list is no accounts only once the
   // request came back, and a filter over accounts cannot be asked before then.
   const [accountsAnswer, setAccountsAnswer] = useState<'pending' | 'known' | 'failed'>(
@@ -2664,6 +2668,7 @@ function TransactionsContent() {
               onTransactionUpdate={handleTransactionUpdate}
               onPayeeClick={handlePayeeView}
               onTransferClick={filters.handleTransferClick}
+              openableAccountIds={accountsAnswer === 'known' ? accountIdSet : undefined}
               onCategoryClick={filters.handleCategoryClick}
               onTagClick={filters.handleTagFilterClick}
               onDateFilterClick={filters.handleDateFilterClick}

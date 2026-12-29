@@ -241,7 +241,7 @@ The transaction list displays your transactions in a table with the following co
 | **Status** | Reconciliation status; click to change it |
 | **Actions** | Icons for **Edit** (a pencil), **Copy** (two pages) and **Delete** (a bin); point at one for its name |
 
-Click a row to open it in the edit form. Click a payee, category, account, date, or tag in a row to filter the list by it. On a phone, each transaction is a card, and a long press opens its actions.
+Click a row to open it in the edit form. Click a payee, category, account, date, or tag in a row to filter the list by it. On a phone, each transaction is a card, and a long press opens its actions; on a computer, right-click a row for the same actions.
 
 ![The transaction list on a phone, one card for each transaction](images/transactions-phone-list.png)
 
@@ -531,6 +531,14 @@ You can also turn an existing transaction into a transfer, or a transfer back in
 > A transfer is never counted as income or an expense. Assigning it a category is optional and does not change that -- but a categorised transfer does appear in the monthly category breakdown, which is handy for tracking things like recurring investment contributions.
 
 Accounts other people share with you as [joint accounts](shared-access.md#transfers-between-two-peoples-accounts) can be a transfer's destination too.
+
+### Going to the Other Side of a Transfer
+
+Click the other account's name in a transfer's **Category** (`→ Savings`, or `Transfer To: Savings` in the Pebble style) to go to the linked transaction. Or right-click the transaction (long-press it on a phone) and choose **Go to linked transaction**, which works in every UI style.
+
+Monize opens the other account's register on the page that holds the linked transaction, scrolls to it and highlights it for a few seconds. It works from either side, also when the two sides have different dates. Your other filters are cleared so that none of them hides the transaction; use your browser's **Back** button to return to them. On a split, the menu has one entry for each transfer line, with its amount when there is more than one.
+
+If the other side is in an account you do not have access to, there is no link.
 
 ### Cross-Currency Transfers
 
