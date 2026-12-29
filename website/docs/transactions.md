@@ -324,6 +324,12 @@ Each filter you apply becomes a chip beside the **Filters** button, and the butt
 - **Clear all** removes every filter and the search; **Undo** puts them back
 - Your browser's **Back** button undoes the last filter you applied
 
+### Switch Between Favourite Accounts
+
+Your [favourite accounts](accounts.md#favourite-accounts) are a row of buttons above the search box, each with the account's icon, in the order you arranged them. Click one to see only that account; it is filled with your colour theme's accent while the list shows it. Click another to switch to it, or click the same one again to go back to all accounts. Your other filters stay on as you switch. On a phone, swipe the row sideways to reach the rest.
+
+The row shows the favourites that the **Accounts** filter offers, so **Show Accounts**, an institution, or an account type narrows it too. Without any favourites there is no row.
+
 ### Type a Filter
 
 Start typing in the search box and Monize offers the filters that match: a payee, category, account, tag, status, date period, currency, or an amount. Pick one with the mouse or the arrow keys and **Enter**, and it becomes a chip. The first line, **Rows containing**, keeps what you typed as a text search instead, which is also what happens if you just keep typing.

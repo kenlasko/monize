@@ -96,6 +96,7 @@ function Host({ calendarView = false, matching = 14 as number | null }) {
       searchInterpretation={undefined}
       calendarView={calendarView}
       matching={matching}
+      onSwitchAccount={(id) => answer.patchFilters({ accountIds: [id] })}
     />
   );
 }
@@ -139,6 +140,23 @@ describe('TransactionFilterControls', () => {
       'Attachments: No attachments',
       'Currency: USD',
     ]);
+  });
+
+  it('switches between the favourite accounts and leaves the other filters alone', async () => {
+    await open('accountIds=everyday&payeeIds=costco');
+    const favourites = within(screen.getByRole('group', { name: 'Favourites' }));
+    expect(favourites.getAllByRole('button').map((b) => b.textContent)).toEqual(['Rainy day']);
+    fireEvent.click(favourites.getByRole('button', { name: 'Rainy day' }));
+    expect(filters.filterAccountIds).toEqual(['rainy']);
+    expect(chips()).toEqual(['Accounts: Rainy day', 'Payee: Costco']);
+    fireEvent.click(favourites.getByRole('button', { name: 'Rainy day' }));
+    expect(filters.filterAccountIds).toEqual([]);
+    expect(chips()).toEqual(['Payee: Costco']);
+  });
+
+  it('offers only the favourites the Accounts filter offers', async () => {
+    await open('institutionIds=south');
+    expect(screen.queryByRole('group', { name: 'Favourites' })).not.toBeInTheDocument();
   });
 
   it('filters by what is typed, and drops the text', async () => {
