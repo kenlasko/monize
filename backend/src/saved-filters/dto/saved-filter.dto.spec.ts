@@ -48,6 +48,7 @@ describe("CreateSavedFilterDto", () => {
     ["no name", { name: undefined }],
     ["a name that is not text", { name: 5 }],
     ["a name over 100 characters", { name: "a".repeat(101) }],
+    ["a name PostgreSQL cannot store", { name: "Rent\u0000x" }],
     ["no filters", { filters: undefined }],
     ["empty filters", { filters: {} }],
     // class-transformer drops the key while copying; the DTO reads the raw body.

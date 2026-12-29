@@ -1674,6 +1674,23 @@ describe("Backup export/restore round-trip (integration)", () => {
         }),
       ],
     );
+    // A Cash Flow Sankey account: its id sits inside a longer text.
+    const [{ id: accountA }] = await dataSource.query(
+      `INSERT INTO accounts (user_id, name, account_type, currency_code)
+       VALUES ($1, 'Sankey savings', 'SAVINGS', 'USD') RETURNING id`,
+      [userA.id],
+    );
+    await dataSource.query(
+      `INSERT INTO saved_filters (user_id, surface, name, filters)
+       VALUES ($1, 'transactions', 'Sankey', $2::jsonb)`,
+      [
+        userA.id,
+        JSON.stringify({
+          flowNode: `account:${accountA}`,
+          accountIds: [accountA],
+        }),
+      ],
+    );
     // Cleared by the restore, like everything else the user had.
     await dataSource.query(
       `INSERT INTO saved_filters (user_id, surface, name, filters)
@@ -1691,7 +1708,7 @@ describe("Backup export/restore round-trip (integration)", () => {
       }),
     );
 
-    expect(result.restored.savedFilters).toBe(1);
+    expect(result.restored.savedFilters).toBe(2);
     const [{ id: payeeB }] = await dataSource.query(
       `SELECT id FROM payees WHERE user_id = $1`,
       [userB.id],
@@ -1702,9 +1719,15 @@ describe("Backup export/restore round-trip (integration)", () => {
     );
     expect(payeeB).not.toBe(payeeA);
     const restored = await dataSource.query(
-      `SELECT surface, name, filters FROM saved_filters WHERE user_id = $1`,
+      `SELECT surface, name, filters FROM saved_filters WHERE user_id = $1
+       ORDER BY surface`,
       [userB.id],
     );
+    const [{ id: accountB }] = await dataSource.query(
+      `SELECT id FROM accounts WHERE user_id = $1`,
+      [userB.id],
+    );
+    expect(accountB).not.toBe(accountA);
     expect(restored).toEqual([
       {
         surface: "bills",
@@ -1716,6 +1739,11 @@ describe("Backup export/restore round-trip (integration)", () => {
           categoryIds: ["uncategorized"],
           search: "rent, home",
         },
+      },
+      {
+        surface: "transactions",
+        name: "Sankey",
+        filters: { flowNode: `account:${accountB}`, accountIds: [accountB] },
       },
     ]);
     expect(restored[0].filters.payeeIds[1]).not.toBe(gone);

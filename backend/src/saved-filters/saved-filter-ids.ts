@@ -44,6 +44,45 @@ function canonicalIds(value: unknown): unknown {
 
 const canonicalId = (id: unknown): unknown => canonicalUuid(id) ?? id;
 
+const ACCOUNT_NODE = "account:";
+
+/**
+ * A `saved_filters` row through whatever gives every id in it a new value (a
+ * restore's remap). Lists are split first, and `flowNode` is opened: a Cash
+ * Flow Sankey account is `account:<id>`, the one parameter whose id sits inside
+ * a longer text, where a comparison of whole strings does not find it.
+ */
+export function rewriteSavedFilterRow(
+  row: unknown,
+  rewrite: (row: unknown) => unknown,
+): unknown {
+  const listed = savedFilterRowIdLists(row);
+  const filters = filtersOf(listed);
+  const accountId = accountOfNode(filters?.flowNode);
+  if (!filters || accountId === null) return rewrite(listed);
+
+  const next = rewrite({
+    ...(listed as Record<string, unknown>),
+    filters: { ...filters, flowNode: accountId },
+  });
+  const nextFilters = filtersOf(next);
+  return {
+    ...(next as Record<string, unknown>),
+    filters: {
+      ...nextFilters,
+      flowNode: `${ACCOUNT_NODE}${String(nextFilters?.flowNode)}`,
+    },
+  };
+}
+
+const filtersOf = (row: unknown): Record<string, unknown> | undefined =>
+  isRecord(row) && isRecord(row.filters) ? row.filters : undefined;
+
+const accountOfNode = (node: unknown): string | null =>
+  typeof node === "string" && node.startsWith(ACCOUNT_NODE)
+    ? canonicalUuid(node.slice(ACCOUNT_NODE.length))
+    : null;
+
 /** The same for a whole `saved_filters` row of a backup file. */
 export function savedFilterRowIdLists(row: unknown): unknown {
   return isRecord(row) && "filters" in row

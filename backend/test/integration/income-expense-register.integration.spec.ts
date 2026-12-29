@@ -173,6 +173,48 @@ describe("Income vs Expenses register drill-down", () => {
           );
           expect(monthly).toHaveLength(1);
           expect(monthly[0]).toMatchObject({ total, currency: "EUR" });
+
+          // With a direction the list compares the lines it shows, so the
+          // chart does as well: the split's -8 line is money out on a -3 row.
+          for (const amountDirection of ["in", "out"] as const) {
+            const args: Parameters<TransactionsService["findAll"]> = [
+              userId,
+              undefined,
+              start,
+              end,
+            ];
+            args[22] = side;
+            args[26] = { amountDirection };
+            const listed: { amount: number }[] = [];
+            for (const row of (await register.findAll(...args)).data) {
+              listed.push(...(row.isSplit ? row.splits : [row]));
+            }
+            const [month] = await register.getMonthlyTotals(
+              userId,
+              undefined,
+              start,
+              end,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              side,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              { amountDirection },
+            );
+            expect(month.total).toBe(
+              sumMoney(
+                listed.map((row) => Number(row.amount)),
+                4,
+              ),
+            );
+          }
           expect(postings.map((row) => row.id).sort()).toEqual(
             [...classified.map((row) => row.id), uncategorized].sort(),
           );

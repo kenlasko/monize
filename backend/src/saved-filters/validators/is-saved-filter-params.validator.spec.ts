@@ -61,6 +61,12 @@ describe("IsSavedFilterParamsConstraint", () => {
     expect(ok({ ids: ["a".repeat(101)] })).toBe(false);
   });
 
+  it("holds the whole document to 64 KB, though every part is within its own bound", () => {
+    const ids = (n: number) => Array.from({ length: n }, () => "a".repeat(36));
+    expect(ok({ payeeIds: ids(1000), categoryIds: ids(600) })).toBe(true);
+    expect(ok({ payeeIds: ids(1000), categoryIds: ids(1000) })).toBe(false);
+  });
+
   it("refuses text JSONB cannot store, and keeps a whole surrogate pair", () => {
     expect(ok({ search: "a\u0000b" })).toBe(false);
     expect(ok({ tagIds: ["\ud83d"] })).toBe(false);

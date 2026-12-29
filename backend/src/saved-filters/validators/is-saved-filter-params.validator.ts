@@ -10,6 +10,8 @@ const MAX_KEYS = 40;
 const MAX_TEXT_LENGTH = 500;
 const MAX_LIST_LENGTH = 1000;
 const MAX_LIST_ITEM_LENGTH = 100;
+/** The whole document: some 1,600 ids. A list, a backup and a restore carry it. */
+const MAX_BYTES = 64 * 1024;
 
 /** Must start with a letter, so `__proto__` is refused by the shape. */
 const KEY = /^[A-Za-z][A-Za-z0-9]{0,39}$/;
@@ -48,14 +50,16 @@ export class IsSavedFilterParamsConstraint implements ValidatorConstraintInterfa
     const keys = Object.keys(value);
     if (keys.length === 0 || keys.length > MAX_KEYS) return false;
 
-    return keys.every(
-      (key) =>
-        KEY.test(key) && !DANGEROUS_KEYS.has(key) && isParamValue(value[key]),
+    return (
+      keys.every(
+        (key) =>
+          KEY.test(key) && !DANGEROUS_KEYS.has(key) && isParamValue(value[key]),
+      ) && Buffer.byteLength(JSON.stringify(value)) <= MAX_BYTES
     );
   }
 
   defaultMessage(): string {
-    return `filters must be an object of 1 to ${MAX_KEYS} parameters, each named with letters and digits and holding either text of at most ${MAX_TEXT_LENGTH} characters or a list of at most ${MAX_LIST_LENGTH} texts of at most ${MAX_LIST_ITEM_LENGTH} characters`;
+    return `filters must be an object of 1 to ${MAX_KEYS} parameters, each named with letters and digits and holding either text of at most ${MAX_TEXT_LENGTH} characters or a list of at most ${MAX_LIST_LENGTH} texts of at most ${MAX_LIST_ITEM_LENGTH} characters, and at most ${MAX_BYTES} bytes in all`;
   }
 }
 

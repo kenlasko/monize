@@ -399,7 +399,8 @@ filters) cannot be classified by column, so one that names no row of the file is
 replaced with a fresh id that names nothing (`remapRestoreRow`); it was a stale
 reference or someone else's, and neither may come back as a working pointer.
 A saved filter may hold its ids joined by commas, which the remap would read as
-one string that is no id; `savedFilterRowIdLists` splits them into a list first.
+one string that is no id, and a Cash Flow Sankey account inside a longer text
+(`account:<id>`); `rewriteSavedFilterRow` hands the remap each id on its own.
 Finally, every Phase-3 repair is confined to the restoring user's rows --
 `user_id = $3`, or the owning parent's for a table without one
 (`DeferredFkRepair.ownedThrough`) -- as the guard that still holds if an id ever

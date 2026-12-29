@@ -3564,11 +3564,15 @@ export class TransactionsService {
       );
       sumQb.andWhere(flow.sql, flow.params);
     }
-    // The listing's range at line grain: the ids subquery keeps a split with
-    // one line in range, and only that line is the register's to add.
+    // The listing's range at its own grain. Where it compares lines, the ids
+    // subquery keeps a split with one line in range and only that line is the
+    // register's to add; a budget float alone compares the whole row, and the
+    // register adds every line the float counts.
     applyAmountRange(
       sumQb,
-      "COALESCE(saSplits.amount, sa.amount)",
+      registerRangeReadsLines(filters)
+        ? "COALESCE(saSplits.amount, sa.amount)"
+        : "sa.amount",
       filters,
       "sa",
     );

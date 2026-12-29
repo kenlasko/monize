@@ -39,7 +39,7 @@ import { preferredCurrency } from "../common/default-currency.util";
 import { getEffectiveTimezoneOfUser } from "../common/users-by-timezone.util";
 import { UserMaintenanceService } from "../common/jobs/user-maintenance.service";
 import { EncryptionService } from "../common/encryption/encryption.service";
-import { savedFilterRowIdLists } from "../saved-filters/saved-filter-ids";
+import { rewriteSavedFilterRow } from "../saved-filters/saved-filter-ids";
 import { OidcReauthService } from "../auth/oidc/oidc-reauth.service";
 import { User } from "../users/entities/user.entity";
 import { tr } from "../i18n/translate";
@@ -1185,15 +1185,18 @@ export class BackupRestoreService {
     const result: Record<string, unknown> = { ...data };
     for (const [table, rows] of Object.entries(data)) {
       if (table === "currencies" || !Array.isArray(rows)) continue;
-      result[table] = rows.map((row) =>
+      const remapRow = (row: unknown) =>
         remapRestoreRow(
-          // A comma-joined list of ids is no id to the remap: split first.
-          table === "saved_filters" ? savedFilterRowIdLists(row) : row,
+          row,
           remap,
           unresolved,
           randomUUID,
           RESTORE_HISTORICAL_JSON_COLUMNS[table],
-        ),
+        );
+      result[table] = rows.map((row) =>
+        table === "saved_filters"
+          ? rewriteSavedFilterRow(row, remapRow)
+          : remapRow(row),
       );
     }
     return result as unknown as BackupData;

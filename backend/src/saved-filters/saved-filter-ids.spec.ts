@@ -1,5 +1,6 @@
 import {
   isSavedFilterIdKey,
+  rewriteSavedFilterRow,
   savedFilterIdLists,
   savedFilterRowIdLists,
 } from "./saved-filter-ids";
@@ -40,6 +41,25 @@ describe("saved filter ids", () => {
     expect(savedFilterIdLists(["a,b"])).toEqual(["a,b"]);
     expect(savedFilterRowIdLists("row")).toBe("row");
     expect(savedFilterRowIdLists({ id: "x" })).toEqual({ id: "x" });
+  });
+
+  it("gives a Sankey account node a new id, and leaves every other node", () => {
+    const old = "6a7b8c9d-0000-4000-8000-000000000001";
+    const rewrite = (row: unknown) =>
+      JSON.parse(JSON.stringify(row).replaceAll(`"${old}"`, '"new"'));
+    const through = (flowNode: string) =>
+      rewriteSavedFilterRow(
+        { id: "x", filters: { flowNode, flowAccountIds: `${old},b` } },
+        rewrite,
+      );
+    expect(through(`account:${old.toUpperCase()}`)).toEqual({
+      id: "x",
+      filters: { flowNode: "account:new", flowAccountIds: ["new", "b"] },
+    });
+    for (const node of ["account:unlinked", "class:savings"]) {
+      expect(through(node)).toMatchObject({ filters: { flowNode: node } });
+    }
+    expect(rewriteSavedFilterRow("row", (row) => row)).toBe("row");
   });
 
   it("splits them inside a row of a backup file", () => {

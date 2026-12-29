@@ -87,6 +87,20 @@ describe("SavedFiltersService", () => {
       expect(repo.save).toHaveBeenCalledWith({ userId: USER, ...dto });
     });
 
+    it("stores each id as PostgreSQL spells it, so a payee merge finds it", async () => {
+      const id = "6a7b8c9d-0000-4000-8000-000000000001";
+      const filters = { payeeIds: [id.toUpperCase()], search: "ABC" };
+      const stored = { payeeIds: [id], search: "ABC" };
+      await service.create(USER, { ...dto, filters });
+      expect(repo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ filters: stored }),
+      );
+      await service.update(USER, "f-1", { filters });
+      expect(repo.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: stored }),
+      );
+    });
+
     it("refuses one more than a page can keep, before writing", async () => {
       repo.count.mockResolvedValue(MAX_SAVED_FILTERS_PER_SURFACE);
       await expect(service.create(USER, dto)).rejects.toThrow(

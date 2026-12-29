@@ -1742,8 +1742,12 @@ export class TransactionAnalyticsService {
         amountTo,
         tagIds,
         jointAccountIds,
-        // The register draws a split by its transfer lines under this filter.
-        filterPostingAmounts: sankeyFlow !== undefined,
+        // The register draws a split by its matching lines under either
+        // filter, and its range compares those (registerRangeReadsLines).
+        filterPostingAmounts: registerRangeReadsLines({
+          reportSide,
+          sankeyFlow,
+        }),
       });
 
       if (reportSide) {

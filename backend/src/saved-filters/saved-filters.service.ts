@@ -14,8 +14,10 @@ import {
   SAVED_FILTER_NAME_UNIQUE_INDEX,
   SavedFilter,
 } from "./entities/saved-filter.entity";
+import { savedFilterIdLists } from "./saved-filter-ids";
 import {
   MAX_SAVED_FILTERS_PER_SURFACE,
+  SavedFilterParams,
   SavedFilterSurface,
 } from "./saved-filter.types";
 
@@ -74,7 +76,14 @@ export class SavedFiltersService {
           );
         }
         return toView(
-          await repo.save(repo.create({ userId, surface, name, filters })),
+          await repo.save(
+            repo.create({
+              userId,
+              surface,
+              name,
+              filters: storedParams(filters),
+            }),
+          ),
         );
       }),
     );
@@ -112,7 +121,7 @@ export class SavedFiltersService {
             repo.create({
               ...saved,
               name: name ?? saved.name,
-              filters: filters ?? saved.filters,
+              filters: filters ? storedParams(filters) : saved.filters,
             }),
           ),
         );
@@ -152,6 +161,13 @@ export class SavedFiltersService {
     }
   }
 }
+
+/**
+ * Every id in the spelling PostgreSQL gives it, so a payee merge, which finds
+ * the filters to rewrite by the id's text, finds this one.
+ */
+const storedParams = (filters: SavedFilterParams): SavedFilterParams =>
+  savedFilterIdLists(filters) as SavedFilterParams;
 
 function savedFilterNotFound(): NotFoundException {
   return new NotFoundException(

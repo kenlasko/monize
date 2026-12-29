@@ -97,7 +97,7 @@ describe("Saved filters (integration)", () => {
     otherUserId = (await createTestUserDirect(db)).id;
   });
 
-  it("stores what was sent, lists by name ignoring case, and never says whose it is", async () => {
+  it("stores what was sent with its ids as lists, lists by name ignoring case, and never says whose it is", async () => {
     const filters = {
       search: "50% off, café 'x'; --",
       payeeIds: "a,b",
@@ -117,7 +117,7 @@ describe("Saved filters (integration)", () => {
     );
     expect(listed.map((f) => f.name)).toEqual(["Bills", "rent", "Zoo"]);
     expect(listed[1]).toEqual(rent);
-    expect(listed[1].filters).toEqual(filters);
+    expect(listed[1].filters).toEqual({ ...filters, payeeIds: ["a", "b"] });
   });
 
   describe("a name", () => {
@@ -223,6 +223,10 @@ describe("Saved filters (integration)", () => {
       const joined = await create("joined", {
         filters: { payeeIds: `${source},${target}` },
       });
+      // An id a client sent in capitals is the same payee.
+      const capitals = await create("capitals", {
+        filters: { payeeIds: [source.toUpperCase()] },
+      });
       const hidden = await create("hidden", {
         filters: { excludePayeeIds: `${source},${bystander}` },
       });
@@ -249,11 +253,12 @@ describe("Saved filters (integration)", () => {
         search: "tea, milk",
       });
       expect(await filtersOf(joined.id)).toEqual({ payeeIds: [target] });
+      expect(await filtersOf(capitals.id)).toEqual({ payeeIds: [target] });
       expect(await filtersOf(hidden.id)).toEqual({
         excludePayeeIds: [bystander],
       });
       expect(await filtersOf(untouched.id)).toEqual({
-        payeeIds: `${bystander},${target}`,
+        payeeIds: [bystander, target],
       });
       expect(await filtersOf(theirs.id)).toEqual({ payeeIds: [source] });
     });

@@ -461,6 +461,7 @@ describe("the budget float line (integration)", () => {
     const register = (
       filter: { budgetId: string; categoryId?: string },
       userIdFor = userId,
+      amountFrom?: number,
     ) =>
       withUserContext(userIdFor, () =>
         module
@@ -477,7 +478,7 @@ describe("the budget float line (integration)", () => {
             false,
             undefined,
             undefined,
-            undefined,
+            amountFrom,
             undefined,
             undefined,
             undefined,
@@ -490,6 +491,9 @@ describe("the budget float line (integration)", () => {
             undefined,
             undefined,
             filter,
+            undefined,
+            undefined,
+            amountFrom === undefined ? {} : { amountDirection: "any" },
           ),
       );
     /** What a listed row adds: its hydrated split lines, or its own amount. */
@@ -598,6 +602,16 @@ describe("the budget float line (integration)", () => {
         ]);
       },
     );
+
+    it("starts the balance from what it lists under an amount filter", async () => {
+      await truthTableLedger();
+      await lines();
+      // A size of 50 keeps the split for its whole amount, and the register
+      // shows its -20 line: the balance counts that line as well.
+      const page = await register({ budgetId: budget.id }, userId, 50);
+      expect(page.data.some((row) => row.isSplit)).toBe(true);
+      expect(page.startingBalance).toBe(shown(page.data));
+    });
 
     it("totals the month and selects for a bulk command as it lists", async () => {
       await truthTableLedger();
