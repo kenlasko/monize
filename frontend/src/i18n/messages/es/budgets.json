@@ -818,6 +818,20 @@
     "thisPeriod": "Este periodo",
     "parts": "Ingresos reales {income}, financiación por transferencias {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "Monto mensual",
+    "annualAmount": "Monto anual",
+    "monthlyAmountFor": "Monto mensual de {name}",
+    "amountFor": "Monto de {name}",
+    "monthlyTotals": "Totales mensuales",
+    "total": "Total",
+    "perYear": "{amount}/año",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Importe mensual del fondo flexible",
+    "monthlyHint": "Introduzca cada monto por mes. En un presupuesto anual, que puede elegir en el paso siguiente, se guardan doce meses de cada monto.",
+    "annualNote": "Los montos de este asistente son mensuales. Un presupuesto anual guarda doce meses de cada uno.",
+    "annualNoteIncomeLinked": "Un presupuesto anual guarda doce meses de cada monto de ingresos y de cada objetivo fijo de bolsillo. Los porcentajes de los ingresos se guardan sin cambios."
+  },
   "amountPeriod": {
     "ANNUAL": "Por año. Cada mes planifica una doceava parte.",
     "PAY_PERIOD": "Por periodo de pago. Cada mes planifica los periodos de pago de un año divididos entre doce."

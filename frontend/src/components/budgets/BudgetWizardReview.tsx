@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { gainLossColor } from '@/lib/format';
-import { transferCategoryIds, wizardPlannedTotals } from './utils/wizard-totals';
+import { transferCategoryIds, wizardStateTotals } from './utils/wizard-totals';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { budgetsApi } from '@/lib/budgets';
@@ -14,6 +14,7 @@ import { monthlyToPeriodAmount, wizardLineForBudgetType } from './utils/wizard-p
 import type { WizardState } from './BudgetWizard';
 import type { ApplyBudgetBucketData, ApplyBudgetCategoryData } from '@/types/budget';
 import { BudgetWizardBucketReview, liveBucketKey, withBucketKey } from './BudgetWizardBuckets';
+import { AnnualEquivalent, BudgetWizardAnnualNote } from './BudgetWizardAmounts';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { wizardCategoryRows } from './utils/wizard-rollups';
 import { Badge } from '@/components/ui/Badge';
@@ -61,14 +62,24 @@ export function BudgetWizardReview({
     totalExpenses,
     totalTransfers,
     net,
-  } = wizardPlannedTotals({
-    selectedCategories: state.selectedCategories,
-    selectedTransfers: state.selectedTransfers,
-    selectedIncomeTransfers: state.selectedIncomeTransfers,
-    transferCategoryIds: transferTypeIds,
-    floatAmount: state.float?.amount,
-  });
+  } = wizardStateTotals(state);
   const expenseLineCount = expenseCategories.filter((c) => !isTransferType(c)).length;
+
+  // Every money amount below is monthly. Linked to income, an expense amount is
+  // a percentage: no period to name, and no yearly figure.
+  const isMonthly = !state.incomeLinked;
+  const showAnnualColumn = isMonthly && state.budgetType === 'ANNUAL';
+  const annualEquivalent = (amount: number) =>
+    isMonthly ? <AnnualEquivalent amount={amount} currencyCode={state.currencyCode} /> : null;
+  const annualCell = (amount: number, color: string) =>
+    showAnnualColumn ? (
+      <td className={`py-2 px-2 sm:px-4 text-sm text-right ${color}`}>
+        {formatCurrency(
+          monthlyToPeriodAmount(amount, state.budgetType, state.currencyCode),
+          state.currencyCode,
+        )}
+      </td>
+    ) : null;
 
   const unknownLabel = 'Unknown';
 
@@ -261,7 +272,14 @@ export function BudgetWizardReview({
         </dl>
       </div>
 
+      <BudgetWizardAnnualNote state={state} />
+
       {/* Summary cards */}
+      {isMonthly && (
+        <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+          {t('wizardAmounts.monthlyTotals')}
+        </h4>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <div className={`${CARD_CLASS} p-4 text-center`}>
           <div className="text-sm text-gray-500 dark:text-gray-400">
@@ -270,6 +288,7 @@ export function BudgetWizardReview({
           <div className="text-lg sm:text-xl font-bold text-green-600 dark:text-green-400">
             {formatCurrency(totalIncome, state.currencyCode)}
           </div>
+          {annualEquivalent(totalIncome)}
           <div className="text-xs text-gray-400 dark:text-gray-500">
             {t('funding.parts', {
               income: formatCurrency(categoryIncome, state.currencyCode),
@@ -284,6 +303,7 @@ export function BudgetWizardReview({
           <div className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
             {formatCurrency(totalExpenses, state.currencyCode)}
           </div>
+          {annualEquivalent(totalExpenses)}
           <div className="text-xs text-gray-400 dark:text-gray-500">
             {t('wizardReview.categoryCount', { count: expenseLineCount })}
           </div>
@@ -295,6 +315,7 @@ export function BudgetWizardReview({
           <div className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400">
             {formatCurrency(totalTransfers, state.currencyCode)}
           </div>
+          {annualEquivalent(totalTransfers)}
           <div className="text-xs text-gray-400 dark:text-gray-500">
             {t('wizardReview.accountsCount', { count: transferEntries.length })}
           </div>
@@ -310,6 +331,7 @@ export function BudgetWizardReview({
           >
             {formatCurrency(net, state.currencyCode)}
           </div>
+          {annualEquivalent(net)}
         </div>
       </div>
 
@@ -324,8 +346,13 @@ export function BudgetWizardReview({
                 {t('wizardReview.tableHeaders.category')}
               </th>
               <th className="text-right py-2 px-2 sm:px-4 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                {t('wizardReview.tableHeaders.amount')}
+                {isMonthly ? t('wizardAmounts.monthlyAmount') : t('wizardReview.tableHeaders.amount')}
               </th>
+              {showAnnualColumn && (
+                <th className="text-right py-2 px-2 sm:px-4 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                  {t('wizardAmounts.annualAmount')}
+                </th>
+              )}
               <th className="hidden sm:table-cell text-right py-2 px-4 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                 {t('wizardReview.tableHeaders.type')}
               </th>
@@ -346,6 +373,7 @@ export function BudgetWizardReview({
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-green-600 dark:text-green-400">
                   {formatCurrency(cat.amount, state.currencyCode)}
                 </td>
+                {annualCell(cat.amount, 'text-green-600 dark:text-green-400')}
                 <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
                   {t('wizardReview.categoryTypes.income')}
                 </td>
@@ -362,6 +390,7 @@ export function BudgetWizardReview({
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-green-600 dark:text-green-400">
                   {formatCurrency(entry.amount, state.currencyCode)}
                 </td>
+                {annualCell(entry.amount, 'text-green-600 dark:text-green-400')}
                 <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
                   {t('wizardReview.categoryTypes.transferIn')}
                 </td>
@@ -383,6 +412,7 @@ export function BudgetWizardReview({
                   <td className={`py-2 px-2 sm:px-4 text-sm text-right ${isTransferType(cat) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-gray-100'}`}>
                     {formatCurrency(cat.amount, state.currencyCode)}
                   </td>
+                  {annualCell(cat.amount, isTransferType(cat) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-gray-100')}
                   <td className={`hidden sm:table-cell py-2 px-4 text-sm text-right ${isTransferType(cat) ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}>
                     {isTransferType(cat)
                       ? t('wizardReview.categoryTypes.transfer')
@@ -398,6 +428,7 @@ export function BudgetWizardReview({
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-gray-900 dark:text-gray-100">
                   {formatCurrency(state.float.amount, state.currencyCode)}
                 </td>
+                {annualCell(state.float.amount, 'text-gray-900 dark:text-gray-100')}
                 <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
                   {t('wizardReview.categoryTypes.expense')}
                 </td>
@@ -416,6 +447,7 @@ export function BudgetWizardReview({
                   <td className="py-2 px-2 sm:px-4 text-sm text-right text-blue-600 dark:text-blue-400">
                     {formatCurrency(entry.amount, state.currencyCode)}
                   </td>
+                  {annualCell(entry.amount, 'text-blue-600 dark:text-blue-400')}
                   <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-blue-500 dark:text-blue-400">
                     {t('wizardReview.categoryTypes.transfer')}
                   </td>

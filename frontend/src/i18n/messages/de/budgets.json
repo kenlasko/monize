@@ -818,6 +818,20 @@
     "thisPeriod": "Dieser Zeitraum",
     "parts": "Tatsächliche Einnahmen {income}, Überweisungsfinanzierung {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "Monatsbetrag",
+    "annualAmount": "Jahresbetrag",
+    "monthlyAmountFor": "Monatsbetrag für {name}",
+    "amountFor": "Betrag für {name}",
+    "monthlyTotals": "Monatliche Summen",
+    "total": "Summe",
+    "perYear": "{amount}/Jahr",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Monatlicher Pufferbetrag",
+    "monthlyHint": "Geben Sie jeden Betrag pro Monat ein. Bei einem jährlichen Budget, das Sie im nächsten Schritt wählen können, werden zwölf Monate jedes Betrags gespeichert.",
+    "annualNote": "Die Beträge in diesem Assistenten sind monatlich. Ein jährliches Budget speichert jeweils zwölf Monate.",
+    "annualNoteIncomeLinked": "Ein jährliches Budget speichert zwölf Monate jedes Einkommensbetrags und jedes festen Topfziels. Prozentsätze des Einkommens werden unverändert gespeichert."
+  },
   "amountPeriod": {
     "ANNUAL": "Pro Jahr. Jeder Monat plant ein Zwölftel davon.",
     "PAY_PERIOD": "Pro Zahlungszeitraum. Jeder Monat plant die Zahlungszeiträume eines Jahres geteilt durch zwölf."

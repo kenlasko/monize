@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@/test/render';
+import { render, screen, fireEvent, within } from '@/test/render';
 import { BudgetWizardStrategy } from './BudgetWizardStrategy';
 import type { WizardState } from './BudgetWizard';
 import type { ApplyBudgetCategoryData, GenerateBudgetResponse } from '@/types/budget';
@@ -965,6 +965,46 @@ describe('BudgetWizardStrategy', () => {
     fireEvent.change(select, { target: { value: 'ANNUAL' } });
 
     expect(mockUpdateState).toHaveBeenCalledWith({ budgetType: 'ANNUAL' });
+  });
+
+  // --- Annual equivalents (issue #3400) ---
+  describe('annual equivalents', () => {
+    const renderType = (overrides: Partial<WizardState>) =>
+      render(
+        <BudgetWizardStrategy
+          state={{ ...defaultState, ...overrides }}
+          updateState={mockUpdateState}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />,
+      );
+
+    it('shows each total per month and per year for an Annual budget, the float included', () => {
+      renderType({ budgetType: 'ANNUAL', float: { amount: 100, rolloverType: 'MONTHLY' } });
+
+      const note = screen.getByRole('note');
+      expect(note).toHaveTextContent('The amounts in this wizard are monthly.');
+      const row = (name: string) =>
+        within(within(note).getByRole('rowheader', { name }).closest('tr')!)
+          .getAllByRole('cell')
+          .map((td) => td.textContent);
+      expect(row('Total Budget Funding')).toEqual(['$5,000.00', '$60,000.00']);
+      expect(row('Total Expenses')).toEqual(['$500.00', '$6,000.00']);
+      expect(row('Transfers')).toEqual(['$0.00', '$0.00']);
+      expect(row('Remaining')).toEqual(['$4,500.00', '$54,000.00']);
+    });
+
+    it.each(['MONTHLY', 'PAY_PERIOD'] as const)('converts nothing for a %s budget', (budgetType) => {
+      renderType({ budgetType });
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    });
+
+    it('says an income-linked budget keeps its percentages, with no totals of them', () => {
+      renderType({ budgetType: 'ANNUAL', incomeLinked: true, baseIncome: 5000 });
+      const note = screen.getByRole('note');
+      expect(note).toHaveTextContent('Percentages of income are saved as they are.');
+      expect(within(note).queryByRole('table')).not.toBeInTheDocument();
+    });
   });
 
   // --- Institution display in excluded accounts ---

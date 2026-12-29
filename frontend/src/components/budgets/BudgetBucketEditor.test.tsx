@@ -244,7 +244,7 @@ describe('BudgetBucketEditor', () => {
         row({ key: 'c', name: 'C', targetValue: 5, carryOver: true }),
       ]);
       expect(screen.getByText('20% of income · Starts each period fresh')).toBeInTheDocument();
-      expect(screen.getByText('$100.00 per period · Carries over, up to $300.00')).toBeInTheDocument();
+      expect(screen.getByText('$100.00/mo · Carries over, up to $300.00')).toBeInTheDocument();
       expect(screen.getByText('5% of income · Carries over')).toBeInTheDocument();
     });
 

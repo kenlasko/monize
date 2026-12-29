@@ -818,6 +818,20 @@
     "thisPeriod": "Questo periodo",
     "parts": "Entrate effettive {income}, finanziamento da trasferimenti {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "Importo mensile",
+    "annualAmount": "Importo annuale",
+    "monthlyAmountFor": "Importo mensile per {name}",
+    "amountFor": "Importo per {name}",
+    "monthlyTotals": "Totali mensili",
+    "total": "Totale",
+    "perYear": "{amount}/anno",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Importo mensile del fondo flessibile",
+    "monthlyHint": "Inserisci ogni importo al mese. Per un budget annuale, che puoi scegliere nel passaggio successivo, vengono salvati dodici mesi di ogni importo.",
+    "annualNote": "Gli importi in questa procedura guidata sono mensili. Un budget annuale salva dodici mesi di ciascuno.",
+    "annualNoteIncomeLinked": "Un budget annuale salva dodici mesi di ogni importo delle entrate e di ogni obiettivo fisso delle buste. Le percentuali delle entrate vengono salvate così come sono."
+  },
   "amountPeriod": {
     "ANNUAL": "All’anno. Ogni mese ne pianifica un dodicesimo.",
     "PAY_PERIOD": "Per periodo di paga. Ogni mese pianifica i periodi di paga di un anno divisi per dodici."

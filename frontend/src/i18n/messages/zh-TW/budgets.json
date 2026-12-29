@@ -818,6 +818,20 @@
     "thisPeriod": "本期",
     "parts": "實際收入 {income}，轉帳資金 {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "每月金額",
+    "annualAmount": "每年金額",
+    "monthlyAmountFor": "{name} 的每月金額",
+    "amountFor": "{name} 的金額",
+    "monthlyTotals": "每月合計",
+    "total": "合計",
+    "perYear": "{amount}/年",
+    "monthlyAndYearly": "{monthly}（{yearly}）",
+    "monthlyFloat": "每月機動額度金額",
+    "monthlyHint": "請按月輸入每個金額。若在下一步選擇年度預算，將儲存每個金額的十二個月總額。",
+    "annualNote": "此精靈中的金額均為每月金額。年度預算會儲存每個金額的十二個月總額。",
+    "annualNoteIncomeLinked": "年度預算會儲存每個收入金額和每個資金桶固定目標的十二個月總額。收入百分比會原樣儲存。"
+  },
   "amountPeriod": {
     "ANNUAL": "每年金額。每月規劃其十二分之一。",
     "PAY_PERIOD": "每個發薪週期的金額。每月規劃一年中的發薪週期數除以十二。"

@@ -818,6 +818,20 @@
     "thisPeriod": "This period",
     "parts": "Actual Income {income}, Transfer Funding {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "Monthly Amount",
+    "annualAmount": "Annual Amount",
+    "monthlyAmountFor": "Monthly amount for {name}",
+    "amountFor": "Amount for {name}",
+    "monthlyTotals": "Monthly Totals",
+    "total": "Total",
+    "perYear": "{amount}/yr",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Monthly Float Amount",
+    "monthlyHint": "Enter every amount per month. For an Annual budget, which you can choose in the next step, twelve months of each amount are saved.",
+    "annualNote": "The amounts in this wizard are monthly. An Annual budget saves twelve months of each.",
+    "annualNoteIncomeLinked": "An Annual budget saves twelve months of each income amount and fixed bucket target. Percentages of income are saved as they are."
+  },
   "amountPeriod": {
     "ANNUAL": "Per year. Each month plans a twelfth of it.",
     "PAY_PERIOD": "Per pay period. Each month plans the pay periods in a year divided by twelve."

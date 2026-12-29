@@ -818,6 +818,20 @@
     "thisPeriod": "Este período",
     "parts": "Receitas reais {income}, financiamento por transferências {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "Valor mensal",
+    "annualAmount": "Valor anual",
+    "monthlyAmountFor": "Valor mensal de {name}",
+    "amountFor": "Valor de {name}",
+    "monthlyTotals": "Totais mensais",
+    "total": "Total",
+    "perYear": "{amount}/ano",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Valor mensal do fundo flexível",
+    "monthlyHint": "Informe cada valor por mês. Em um orçamento anual, que você pode escolher na próxima etapa, são salvos doze meses de cada valor.",
+    "annualNote": "Os valores neste assistente são mensais. Um orçamento anual salva doze meses de cada um.",
+    "annualNoteIncomeLinked": "Um orçamento anual salva doze meses de cada valor de receita e de cada meta fixa de caixinha. Os percentuais da renda são salvos como estão."
+  },
   "amountPeriod": {
     "ANNUAL": "Por ano. Cada mês planeja um doze avos.",
     "PAY_PERIOD": "Por período de pagamento. Cada mês planeja os períodos de pagamento de um ano divididos por doze."

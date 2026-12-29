@@ -818,6 +818,20 @@
     "thisPeriod": "Cette période",
     "parts": "Revenus réels {income}, financement par virements {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "Montant mensuel",
+    "annualAmount": "Montant annuel",
+    "monthlyAmountFor": "Montant mensuel pour {name}",
+    "amountFor": "Montant pour {name}",
+    "monthlyTotals": "Totaux mensuels",
+    "total": "Total",
+    "perYear": "{amount}/an",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Montant mensuel de la réserve flexible",
+    "monthlyHint": "Saisissez chaque montant par mois. Pour un budget annuel, que vous pouvez choisir à l'étape suivante, douze mois de chaque montant sont enregistrés.",
+    "annualNote": "Les montants de cet assistant sont mensuels. Un budget annuel enregistre douze mois de chacun.",
+    "annualNoteIncomeLinked": "Un budget annuel enregistre douze mois de chaque montant de revenu et de chaque objectif fixe d'enveloppe. Les pourcentages du revenu sont enregistrés tels quels."
+  },
   "amountPeriod": {
     "ANNUAL": "Par an. Chaque mois en prévoit un douzième.",
     "PAY_PERIOD": "Par période de paie. Chaque mois prévoit les périodes de paie d’une année divisées par douze."

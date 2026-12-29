@@ -818,6 +818,20 @@
     "thisPeriod": "今期",
     "parts": "実際の収入 {income}、振替による資金 {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "月額",
+    "annualAmount": "年額",
+    "monthlyAmountFor": "{name} の月額",
+    "amountFor": "{name} の金額",
+    "monthlyTotals": "月間合計",
+    "total": "合計",
+    "perYear": "{amount}/年",
+    "monthlyAndYearly": "{monthly}（{yearly}）",
+    "monthlyFloat": "自由枠の月額",
+    "monthlyHint": "金額はすべて1か月あたりで入力してください。次のステップで年次予算を選ぶと、各金額の12か月分が保存されます。",
+    "annualNote": "このウィザードの金額は月額です。年次予算では各金額の12か月分が保存されます。",
+    "annualNoteIncomeLinked": "年次予算では、各収入金額と各バケットの固定目標額の12か月分が保存されます。収入に対する割合はそのまま保存されます。"
+  },
   "amountPeriod": {
     "ANNUAL": "年額です。各月にその12分の1を計画します。",
     "PAY_PERIOD": "給与期間ごとの金額です。各月に、1年の給与期間数を12で割った分を計画します。"

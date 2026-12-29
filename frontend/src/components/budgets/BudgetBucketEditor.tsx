@@ -36,7 +36,10 @@ interface BudgetBucketEditorBaseProps {
   currencyCode: string;
 }
 
-/** The wizard: the list lives in the host's state and nothing is saved here. */
+/**
+ * The wizard: the list lives in the host's state and nothing is saved here. Its
+ * amount targets are monthly, as every wizard amount is.
+ */
 export interface BudgetBucketEditorMemoryProps extends BudgetBucketEditorBaseProps {
   mode: 'memory';
   rows: BudgetBucketEditorRow[];
@@ -221,10 +224,15 @@ export function BudgetBucketEditor(props: BudgetBucketEditorProps) {
     if (id) void applyPreset(id);
   };
 
+  const formatTargetAmount = (amount: number) =>
+    props.mode === 'memory'
+      ? t('wizardReview.perMonth', { amount: formatCurrency(amount, currencyCode) })
+      : t('bucketEditor.row.amountTarget', { amount: formatCurrency(amount, currencyCode) });
+
   const targetCaption = (row: BudgetBucketEditorRow) =>
     row.targetType === 'PERCENT'
       ? t('bucketEditor.row.percentTarget', { percent: formatPercentTrimmed(row.targetValue) })
-      : t('bucketEditor.row.amountTarget', { amount: formatCurrency(row.targetValue, currencyCode) });
+      : formatTargetAmount(row.targetValue);
 
   const carryCaption = (row: BudgetBucketEditorRow) => {
     if (!row.carryOver) return t('bucketEditor.row.noCarry');
@@ -340,6 +348,7 @@ export function BudgetBucketEditor(props: BudgetBucketEditorProps) {
           key={editingItem?.key ?? 'new'}
           bucket={editingItem}
           currencyCode={currencyCode}
+          monthlyAmounts={props.mode === 'memory'}
           otherNames={otherNames}
           onSubmit={handleFormSubmit}
           onCancel={close}

@@ -818,6 +818,20 @@
     "thisPeriod": "Este período",
     "parts": "Receitas reais {income}, financiamento por transferências {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "Montante mensal",
+    "annualAmount": "Montante anual",
+    "monthlyAmountFor": "Montante mensal de {name}",
+    "amountFor": "Montante de {name}",
+    "monthlyTotals": "Totais mensais",
+    "total": "Total",
+    "perYear": "{amount}/ano",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Montante mensal do fundo flexível",
+    "monthlyHint": "Introduza cada montante por mês. Num orçamento anual, que pode escolher no passo seguinte, são guardados doze meses de cada montante.",
+    "annualNote": "Os montantes neste assistente são mensais. Um orçamento anual guarda doze meses de cada um.",
+    "annualNoteIncomeLinked": "Um orçamento anual guarda doze meses de cada montante de receita e de cada objetivo fixo de cofre. As percentagens do rendimento são guardadas tal como estão."
+  },
   "amountPeriod": {
     "ANNUAL": "Por ano. Cada mês planeia um duodécimo.",
     "PAY_PERIOD": "Por período de pagamento. Cada mês planeia os períodos de pagamento de um ano divididos por doze."

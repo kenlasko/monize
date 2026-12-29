@@ -818,6 +818,20 @@
     "thisPeriod": "Deze periode",
     "parts": "Werkelijke inkomsten {income}, financiering via overboekingen {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "Maandbedrag",
+    "annualAmount": "Jaarbedrag",
+    "monthlyAmountFor": "Maandbedrag voor {name}",
+    "amountFor": "Bedrag voor {name}",
+    "monthlyTotals": "Maandtotalen",
+    "total": "Totaal",
+    "perYear": "{amount}/jaar",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Maandbedrag vrij budget",
+    "monthlyHint": "Vul elk bedrag per maand in. Voor een jaarlijks budget, dat je in de volgende stap kunt kiezen, worden twaalf maanden van elk bedrag opgeslagen.",
+    "annualNote": "De bedragen in deze wizard zijn per maand. Een jaarlijks budget slaat van elk bedrag twaalf maanden op.",
+    "annualNoteIncomeLinked": "Een jaarlijks budget slaat twaalf maanden op van elk inkomstenbedrag en elk vast potjesdoel. Percentages van het inkomen worden ongewijzigd opgeslagen."
+  },
   "amountPeriod": {
     "ANNUAL": "Per jaar. Elke maand plant een twaalfde ervan.",
     "PAY_PERIOD": "Per betaalperiode. Elke maand plant het aantal betaalperioden in een jaar gedeeld door twaalf."

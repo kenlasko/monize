@@ -10,7 +10,7 @@ describe('BudgetWizardFloat', () => {
       <BudgetWizardFloat float={null} currencyCode="CAD" incomeLinked={false} onChange={onChange} />,
     );
 
-    expect(screen.queryByLabelText('Float Amount')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Monthly Float Amount')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: /Add a float/ }));
 
     expect(onChange).toHaveBeenCalledWith({ amount: 0, rolloverType: 'MONTHLY' });
@@ -27,7 +27,7 @@ describe('BudgetWizardFloat', () => {
       />,
     );
 
-    const amount = screen.getByLabelText('Float Amount');
+    const amount = screen.getByLabelText('Monthly Float Amount');
     fireEvent.focus(amount);
     fireEvent.change(amount, { target: { value: '1200' } });
     fireEvent.blur(amount);

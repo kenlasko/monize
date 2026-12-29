@@ -818,6 +818,20 @@
     "thisPeriod": "이번 기간",
     "parts": "실제 수입 {income}, 이체 자금 {transfers}"
   },
+  "wizardAmounts": {
+    "monthlyAmount": "월 금액",
+    "annualAmount": "연간 금액",
+    "monthlyAmountFor": "{name}의 월 금액",
+    "amountFor": "{name}의 금액",
+    "monthlyTotals": "월 합계",
+    "total": "합계",
+    "perYear": "{amount}/년",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "월 자유 예산 금액",
+    "monthlyHint": "모든 금액을 월 단위로 입력하세요. 다음 단계에서 연간 예산을 선택하면 각 금액의 12개월분이 저장됩니다.",
+    "annualNote": "이 마법사의 금액은 월 단위입니다. 연간 예산은 각 금액의 12개월분을 저장합니다.",
+    "annualNoteIncomeLinked": "연간 예산은 각 수입 금액과 각 버킷 고정 목표의 12개월분을 저장합니다. 수입의 백분율은 그대로 저장됩니다."
+  },
   "amountPeriod": {
     "ANNUAL": "연간 금액입니다. 매월 12분의 1을 계획합니다.",
     "PAY_PERIOD": "급여 기간당 금액입니다. 매월 1년의 급여 기간 수를 12로 나눈 만큼 계획합니다."

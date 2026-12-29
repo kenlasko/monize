@@ -51,17 +51,19 @@ export function useWizardTableSort<T>(
 /**
  * The name, trend/median and amount headers of a wizard table, each sortable.
  * `showHistory` false drops the trend/median header, for a table built without
- * an analysis.
+ * an analysis. `amountLabel` names the period the amounts cover.
  */
 export function BudgetWizardTableHead({
   tone,
   nameLabel,
   table: { sort, onSort },
+  amountLabel,
   showHistory = true,
 }: {
   tone: WizardTableTone;
   nameLabel: string;
   table: Pick<WizardTableSortState<unknown>, 'sort' | 'onSort'>;
+  amountLabel: string;
   showHistory?: boolean;
 }) {
   const t = useTranslations('budgets');
@@ -98,9 +100,9 @@ export function BudgetWizardTableHead({
           field="amount"
           align="right"
           {...shared}
-          className={`w-24 sm:w-48 py-2 pl-0.5 pr-1 sm:px-4 text-xs font-medium uppercase text-right ${cell}`}
+          className={`w-28 sm:w-48 py-2 pl-0.5 pr-1 sm:px-4 text-xs font-medium uppercase text-right ${cell}`}
         >
-          {t('wizardCategories.tableHeaders.amount')}
+          {amountLabel}
         </SortableHeader>
       </tr>
     </thead>
