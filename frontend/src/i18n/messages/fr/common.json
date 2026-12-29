@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Filtres enregistrés",
+    "button": "Enregistrés",
     "empty": "Vous n’avez pas encore de filtre enregistré sur cette page.",
     "emptyHint": "Vous n’avez pas encore de filtre enregistré sur cette page. Choisissez vos filtres, puis enregistrez-les ici pour les retrouver en un clic.",
     "loadFailed": "Vos filtres enregistrés n’ont pas pu être chargés.",
+    "saveThese": "Enregistrer ces filtres",
     "saveCurrent": "Enregistrer les filtres actuels",
     "name": "Nom",
     "replace": "Remplacer",

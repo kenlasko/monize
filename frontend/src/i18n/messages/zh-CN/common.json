@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "已保存的筛选",
+    "button": "已保存",
     "empty": "此页面还没有已保存的筛选。",
     "emptyHint": "此页面还没有已保存的筛选。设置好所需的筛选条件后在此保存，以后点击一下即可恢复。",
     "loadFailed": "无法加载已保存的筛选。",
+    "saveThese": "保存这些筛选条件",
     "saveCurrent": "保存当前的筛选条件",
     "name": "名称",
     "replace": "替换",

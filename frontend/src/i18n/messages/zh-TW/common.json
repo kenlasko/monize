@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "已儲存的篩選",
+    "button": "已儲存",
     "empty": "此頁面還沒有已儲存的篩選。",
     "emptyHint": "此頁面還沒有已儲存的篩選。設定好所需的篩選條件後在此儲存，之後按一下即可恢復。",
     "loadFailed": "無法載入已儲存的篩選。",
+    "saveThese": "儲存這些篩選條件",
     "saveCurrent": "儲存目前的篩選條件",
     "name": "名稱",
     "replace": "取代",

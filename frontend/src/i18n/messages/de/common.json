@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Gespeicherte Filter",
+    "button": "Gespeichert",
     "empty": "Sie haben auf dieser Seite noch keine gespeicherten Filter.",
     "emptyHint": "Sie haben auf dieser Seite noch keine gespeicherten Filter. Stellen Sie die gewünschten Filter ein und speichern Sie sie hier, um sie mit einem Klick zurückzuholen.",
     "loadFailed": "Ihre gespeicherten Filter konnten nicht geladen werden.",
+    "saveThese": "Diese Filter speichern",
     "saveCurrent": "Die aktuell aktiven Filter speichern",
     "name": "Name",
     "replace": "Ersetzen",

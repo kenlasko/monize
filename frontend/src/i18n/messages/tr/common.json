@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Kayıtlı filtreler",
+    "button": "Kayıtlı",
     "empty": "Bu sayfada henüz kayıtlı filtreniz yok.",
     "emptyHint": "Bu sayfada henüz kayıtlı filtreniz yok. İstediğiniz filtreleri ayarlayın, ardından tek tıkla geri getirmek için buraya kaydedin.",
     "loadFailed": "Kayıtlı filtreleriniz yüklenemedi.",
+    "saveThese": "Bu filtreleri kaydet",
     "saveCurrent": "Şu anda açık olan filtreleri kaydet",
     "name": "Ad",
     "replace": "Değiştir",

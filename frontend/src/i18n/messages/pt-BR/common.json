@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Filtros salvos",
+    "button": "Salvos",
     "empty": "Você ainda não tem filtros salvos nesta página.",
     "emptyHint": "Você ainda não tem filtros salvos nesta página. Defina os filtros que quiser e salve-os aqui para trazê-los de volta com um clique.",
     "loadFailed": "Não foi possível carregar seus filtros salvos.",
+    "saveThese": "Salvar estes filtros",
     "saveCurrent": "Salvar os filtros ativos agora",
     "name": "Nome",
     "replace": "Substituir",
