@@ -175,6 +175,43 @@ test("transactions-type-a-filter", async () => {
   await page.getByRole("button", { name: "Clear all" }).click();
 });
 
+test("transactions-saved-filters", async () => {
+  // Two that were saved before; a second run finds them there.
+  const api = apiFor(page);
+  const surface = "transactions";
+  const existing = await api.get<{ name: string }[]>(
+    `/saved-filters?surface=${surface}`,
+  );
+  for (const [name, filters] of [
+    [
+      "Eating out last month",
+      { categoryIds: [ids.restaurants], timePeriod: "last_month" },
+    ],
+    [
+      "Missing a receipt",
+      { amountFrom: "100", amountDirection: "out", hasAttachments: "no" },
+    ],
+  ] as const) {
+    if (!existing.some((row) => row.name === name))
+      await api.post("/saved-filters", { surface, name, filters });
+  }
+  await openRegister();
+  await page
+    .getByRole("combobox", { name: "Search" })
+    .fill("payee:tim amount:<10");
+  await expect(page.getByText("Searching:")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Saved filters" }).click();
+  const menu = page.getByRole("dialog", { name: "Saved filters" });
+  await expect(
+    menu.getByRole("button", { name: /^Eating out last month/ }),
+  ).toBeVisible();
+  await menu.getByRole("textbox", { name: "Name" }).fill("Small coffees");
+  await settled();
+  await docShot(page, "transactions-saved-filters");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Clear all" }).click();
+});
+
 test("transactions-search", async () => {
   await openRegister();
   await page

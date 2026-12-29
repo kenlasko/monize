@@ -222,6 +222,30 @@ test("bills-list", async () => {
   await page.setViewportSize(viewport);
 });
 
+test("bills-filters", async () => {
+  await openBills();
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const panel = page.getByRole("region", { name: "Filters" });
+  await panel.getByRole("button", { name: /^Schedule type/ }).click();
+  await panel.getByRole("button", { name: /^Bills/ }).click();
+  await panel.getByRole("button", { name: /^Category/ }).click();
+  await panel
+    .getByRole("textbox", { name: "Find a category" })
+    .fill("Entertainment");
+  await panel
+    .getByRole("checkbox", { name: /Entertainment/ })
+    .first()
+    .check();
+  await settled();
+  await scrollUnderHeader(
+    page,
+    page.getByRole("combobox", { name: "Search", exact: true }),
+  );
+  await docShot(page, "bills-filters");
+  await panel.getByRole("button", { name: "Clear all" }).click();
+  await panel.getByRole("button", { name: "Close filters" }).click();
+});
+
 test("bills-calendar", async () => {
   await openBills();
   await page.getByRole("button", { name: "Calendar", exact: true }).click();

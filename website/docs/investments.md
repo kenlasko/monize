@@ -155,7 +155,18 @@ The **Transactions** section at the bottom of the page is the investment registe
 - **Brokerage** / **Cash** -- the security transactions, or the transactions in the investment accounts' cash
 - **Table** / **Calendar** -- a list, or a month calendar (see below)
 
-In the table, the **Filter** button filters by **Symbol**, **Action**, **Search**, and date range (**From** / **To**); the Cash register filters by **Payees**, **Categories**, **Search**, and dates. The **Symbol** list shows each security with its name, sorted by symbol, and you can tick several at once. The Cash register's **Search** box works exactly like the one on the [Transactions](transactions.md#search-syntax) page; the Brokerage one is described under [Searching the Brokerage Register](#searching-the-brokerage-register). Both registers' filters are remembered in this browser, so they still apply when you come back to the page or reload it; **Clear Filters** removes them. Signing out or switching to another person's finances forgets them, and a remembered security, payee or category that has since been deleted is dropped from the filter. Each row shows its date, account, action, symbol, shares, price, **Fees/Taxes** (the transaction's fees and taxes together, or a dash when it has none), total, and reconciliation status, with **Edit**, **Duplicate** and **Delete** buttons (see [Duplicating a Transaction](#duplicating-a-transaction)). **+ New Brokerage Transaction** (or **+ New Cash Transaction**) adds a transaction.
+In the table, the search box and the **Filters** button above the list narrow it, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page: each filter you set becomes a chip you can click to change or remove, and typing in the search box offers the filters that match, such as a symbol, an action or a period.
+
+![The brokerage register with the filter panel open and two filters applied](images/investments-filters.png)
+
+- **Brokerage** filters by **Symbol**, **Action** and **Date**. The symbols are listed with their names, and you can tick several
+- **Cash** filters by **Date**, **Category** and **Payee**
+
+Only the symbols, actions, categories and payees your transactions use are offered. The Cash register's search works exactly like the one on the [Transactions](transactions.md#search-syntax) page; the Brokerage one is described under [Searching the Brokerage Register](#searching-the-brokerage-register).
+
+Both registers' filters are remembered in this browser, so they still apply when you come back to the page or reload it; **Clear all** removes them. Signing out or switching to another person's finances forgets them, and a remembered security, payee or category that has since been deleted is dropped from the filter. To keep a set of filters you use often, [save it](transactions.md#saved-filters) from the bookmark button beside **Filters**; the two registers each keep their own.
+
+Each row shows its date, account, action, symbol, shares, price, **Fees/Taxes** (the transaction's fees and taxes together, or a dash when it has none), total, and reconciliation status, with **Edit**, **Duplicate** and **Delete** buttons (see [Duplicating a Transaction](#duplicating-a-transaction)). **+ New Brokerage Transaction** (or **+ New Cash Transaction**) adds a transaction.
 
 Click a column heading to sort the register by that column, and click it again to reverse the order, the same way as on the [Transactions](transactions.md) page. Both tabs can be sorted: the Brokerage register by date, account, action, symbol, shares, price, Fees/Taxes, total or status, and the Cash register by the same columns as the Transactions page. On a phone the columns appear as a row of buttons above the list. Each tab remembers its own sort in this browser. The cash balance beside each row is shown only while the Cash register is sorted by date; sorted by any other column, a note above the list says so.
 

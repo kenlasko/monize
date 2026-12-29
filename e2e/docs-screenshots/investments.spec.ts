@@ -324,6 +324,24 @@ async function closeCalendar(): Promise<void> {
   await page.getByRole("button", { name: "Table", exact: true }).click();
 }
 
+test("investments-filters", async () => {
+  await openInvestments();
+  const button = page.getByRole("button", { name: /^Filters/ });
+  await button.click();
+  const panel = page.getByRole("region", { name: "Filters" });
+  await panel.getByRole("button", { name: /^Action/ }).click();
+  await panel.getByRole("button", { name: "Dividend", exact: true }).click();
+  await panel.getByRole("button", { name: /^Date/ }).click();
+  await panel
+    .getByRole("button", { name: "Last 365 Days", exact: true })
+    .click();
+  await waitForReady(page);
+  await scrollUnderHeader(page, button);
+  await docShot(page, "investments-filters");
+  await panel.getByRole("button", { name: "Clear all" }).click();
+  await panel.getByRole("button", { name: "Close filters" }).click();
+});
+
 test("investments-calendar", async () => {
   await openCalendar();
   await scrollUnderHeader(page, page.getByRole("group", { name: "Layers" }));
