@@ -48,6 +48,20 @@ const ACCOUNTS = [
   account('rainy', 'Rainy day', { accountType: 'SAVINGS', institutionId: 'north', isFavourite: true }),
   account('old', 'Old savings', { accountType: 'SAVINGS', institutionId: 'south', isClosed: true }),
 ];
+/** An investment account starred in the accounts list, which stars its brokerage half. */
+const STARRED_PAIR = [
+  account('main', 'RRSP - Brokerage', {
+    accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_BROKERAGE',
+    linkedAccountId: 'cash',
+    isFavourite: true,
+  }),
+  account('cash', 'RRSP - Cash', {
+    accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_CASH',
+    linkedAccountId: 'main',
+  }),
+];
 const INSTITUTIONS = [
   { id: 'north', name: 'Northern Bank' },
   { id: 'south', name: 'Southern Bank' },
@@ -68,9 +82,9 @@ let filters: TransactionFilters;
 const publish = (next: TransactionFilters) => {
   filters = next;
 };
-function Host({ calendarView = false, matching = 14 as number | null }) {
+function Host({ calendarView = false, matching = 14 as number | null, accounts = ACCOUNTS }) {
   const answer = useTransactionFilters({
-    accounts: ACCOUNTS,
+    accounts,
     categories: CATEGORIES,
     payees: PAYEES,
     tags: TAGS,
@@ -79,7 +93,7 @@ function Host({ calendarView = false, matching = 14 as number | null }) {
   });
   useLayoutEffect(() => publish(answer));
   const describe = useTransactionFilterText({
-    accounts: ACCOUNTS,
+    accounts,
     categories: CATEGORIES,
     payees: PAYEES,
     tags: TAGS,
@@ -91,7 +105,7 @@ function Host({ calendarView = false, matching = 14 as number | null }) {
       filters={answer}
       applied={applied}
       describe={describe}
-      accounts={ACCOUNTS}
+      accounts={accounts}
       institutions={INSTITUTIONS}
       searchInterpretation={undefined}
       calendarView={calendarView}
@@ -152,6 +166,14 @@ describe('TransactionFilterControls', () => {
     fireEvent.click(favourites.getByRole('button', { name: 'Rainy day' }));
     expect(filters.filterAccountIds).toEqual([]);
     expect(chips()).toEqual(['Payee: Costco']);
+  });
+
+  it('offers a starred investment account as the cash half the register shows', async () => {
+    await open('', { accounts: [...ACCOUNTS, ...STARRED_PAIR] });
+    const favourites = within(screen.getByRole('group', { name: 'Favourites' }));
+    fireEvent.click(favourites.getByRole('button', { name: 'RRSP - Cash' }));
+    expect(filters.filterAccountIds).toEqual(['cash']);
+    expect(favourites.queryByRole('button', { name: 'RRSP - Brokerage' })).not.toBeInTheDocument();
   });
 
   it('offers only the favourites the Accounts filter offers', async () => {

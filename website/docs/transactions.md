@@ -328,7 +328,7 @@ Each filter you apply becomes a chip beside the **Filters** button, and the butt
 
 Your [favourite accounts](accounts.md#favourite-accounts) are a row of buttons above the search box, each with the account's icon, in the order you arranged them. Click one to see only that account; it is filled with your colour theme's accent while the list shows it. Click another to switch to it, or click the same one again to go back to all accounts. Your other filters stay on as you switch. On a phone, swipe the row sideways to reach the rest.
 
-The row shows the favourites that the **Accounts** filter offers, so **Show Accounts**, an institution, or an account type narrows it too. Without any favourites there is no row.
+The row shows the favourites that the **Accounts** filter offers, so **Show Accounts**, an institution, or an account type narrows it too. An investment account kept as a [cash and brokerage pair](accounts.md#investment-account-pairs) shows as its cash account, such as **RRSP - Cash**. Without any favourites there is no row.
 
 ![The row of favourite accounts above the search box, with one of them selected](images/transactions-favourites.png)
 

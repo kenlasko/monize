@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Account } from '@/types/account';
-import { NO_ACCOUNT_ID, accountIdsForFilters, accountMatchesFacets } from './account-scope';
+import {
+  NO_ACCOUNT_ID,
+  accountIdsForFilters,
+  accountMatchesFacets,
+  registerAccounts,
+} from './account-scope';
 
 const account = (id: string, fields: Partial<Account> = {}) =>
   ({
@@ -50,6 +55,33 @@ describe('accountIdsForFilters', () => {
     // No scope at all would list, export and bulk-change every account.
     expect(accountIdsForFilters({ ...ANY, taxAdvantaged: 'yes' }, '', [])).toEqual([NO_ACCOUNT_ID]);
     expect(accountIdsForFilters(ANY, 'closed', [])).toEqual([NO_ACCOUNT_ID]);
+  });
+});
+
+describe('registerAccounts', () => {
+  const half = (id: string, linkedAccountId: string | null, fields: Partial<Account>) =>
+    account(id, { accountType: 'INVESTMENT', linkedAccountId, ...fields });
+  const pair = (brokerage: Partial<Account>, cash: Partial<Account>) => [
+    half('main', 'cash', { accountSubType: 'INVESTMENT_BROKERAGE', ...brokerage }),
+    half('cash', 'main', { accountSubType: 'INVESTMENT_CASH', ...cash }),
+  ];
+
+  it("gives an investment account's cash half the star of the half the accounts list stars", () => {
+    const starred = registerAccounts(
+      pair({ isFavourite: true, favouriteSortOrder: 3 }, { isFavourite: false, favouriteSortOrder: 0 }),
+    );
+    expect(starred).toEqual([
+      expect.objectContaining({ id: 'cash', isFavourite: true, favouriteSortOrder: 3 }),
+    ]);
+    // Both halves are starred when the account is created as a favourite; the
+    // accounts list then takes the star off the main half alone.
+    const [unstarred] = registerAccounts(pair({ isFavourite: false }, { isFavourite: true }));
+    expect(unstarred.isFavourite).toBe(false);
+  });
+
+  it('leaves the star of an account that has no other half here', () => {
+    const alone = half('cash', 'main', { accountSubType: 'INVESTMENT_CASH', isFavourite: true });
+    expect(registerAccounts([alone, ACCOUNTS[0]])).toEqual([alone, ACCOUNTS[0]]);
   });
 });
 
