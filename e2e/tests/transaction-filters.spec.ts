@@ -4,6 +4,7 @@ import {
   createCategory,
   createPayee,
   createTransaction,
+  createTransfer,
 } from '../helpers/factories';
 import { uniqueId } from '../helpers/api';
 import type { ApiClient } from '../helpers/api';
@@ -127,5 +128,62 @@ test.describe('Transaction filters', () => {
     await expect(page.getByText('No transactions match these filters')).toBeVisible();
     await page.getByRole('button', { name: 'Clear the search' }).click();
     await expect(shop).toBeVisible();
+  });
+
+  // Next drops a push that has not landed when a replace follows, and the
+  // replace then takes the place of the entry before it. A jump learns the
+  // linked row's page while its own push is on the way, so Back could skip the
+  // filters it came from. The router's request is held back to make the page
+  // answer first every time.
+  test('going to a linked transaction shows its row, and Back returns to the filters', async ({
+    authedPage: page,
+    api,
+  }) => {
+    const tag = uniqueId();
+    const everyday = await createAccount(api, { name: `Everyday ${tag}`, openingBalance: 5000 });
+    const savings = await createAccount(api, { name: `Savings ${tag}`, accountType: 'SAVINGS' });
+    await createTransfer(api, {
+      fromAccountId: everyday.id,
+      toAccountId: savings.id,
+      amount: 123.45,
+      transactionDate: '2024-03-05',
+    });
+    // Newer rows than one page holds, so the linked row is on page 2.
+    for (let done = 0; done < 55; done += 11) {
+      await Promise.all(
+        Array.from({ length: 11 }, () =>
+          createTransaction(api, {
+            accountId: savings.id,
+            amount: -1,
+            transactionDate: '2024-03-20',
+          }),
+        ),
+      );
+    }
+
+    await page.route(/\/transactions\?.*_rsc=/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto(
+      `/transactions?accountIds=${everyday.id}&startDate=2024-03-01&endDate=2024-03-10`,
+    );
+    const row = page.locator('table tbody tr', { hasText: '123.45' });
+    await expect(row).toBeVisible();
+
+    await row.click({ button: 'right' });
+    await page.getByRole('button', { name: /Go to linked transaction/ }).click();
+
+    await expect(page).toHaveURL(new RegExp(`accountIds=${savings.id}`));
+    await expect(page).toHaveURL(/page=2/);
+    expect(page.url()).not.toContain('startDate');
+    // From this side the money came from the other account.
+    await expect(row.getByRole('button', { name: `Everyday ${tag} \u2192` })).toBeVisible();
+    await expect(row).toBeInViewport();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/startDate=2024-03-01/);
+    await expect(page).toHaveURL(new RegExp(`accountIds=${everyday.id}`));
+    await expect(row.getByRole('button', { name: `\u2192 Savings ${tag}` })).toBeVisible();
   });
 });
