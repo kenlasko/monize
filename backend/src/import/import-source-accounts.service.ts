@@ -7,7 +7,7 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { DataSource, EntityManager } from "typeorm";
 import { Account, AccountSubType } from "../accounts/entities/account.entity";
-import { derivePurposeKey } from "../auth/crypto.util";
+import { derivePurposeKey, tokenHashesEqual } from "../auth/crypto.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import { tr } from "../i18n/translate";
 import type { RememberedImportSourceDto } from "./dto/import-source.dto";
@@ -159,7 +159,8 @@ export class ImportSourceAccountsService {
     const remembered = await manager.getRepository(ImportSourceAccount).find({
       where: { userId, keyId: this.keyId, accountId: account.id },
     });
-    if (remembered.some((row) => row.identityHash === sourceKey)) return;
+    if (remembered.some((row) => tokenHashesEqual(row.identityHash, sourceKey)))
+      return;
     const [other] = remembered;
     if (other === undefined) return;
     throw new ImportSourceRefusedException(
