@@ -434,10 +434,11 @@ export interface SpendingRow {
   fx_exchange_rate?: string | null;
   fx_transfer_rate?: string | null;
   /**
-   * The income line's or toggle's source a transfer leg faces, on the rows of
-   * a category no line counts (`unlinedCategoryIds`) alone.
+   * The income lines' or toggle's sources a transfer moves money with, comma
+   * separated and empty for none, on the rows of a category no line counts
+   * (`unlinedCategoryIds`) alone.
    */
-  incomeSource?: string | null;
+  incomeSources?: string | null;
 }
 
 /**
@@ -700,7 +701,8 @@ export async function queryCategorySpendingBuckets(
    *
    * An outgoing line shows every leg it reads, so those are left out here. An
    * income line or the toggle shows a net that stops at zero, so a leg facing
-   * one is tagged with its source and settled per bucket (`shownAsIncome`).
+   * one is tagged with its source and settled per bucket (`shownAsIncome`);
+   * between two such accounts both legs carry both, and settle alike.
    */
   const leaveShownTransfers = <T extends ObjectLiteral>(
     qb: SelectQueryBuilder<T>,
@@ -715,10 +717,10 @@ export async function queryCategorySpendingBuckets(
         `COALESCE((${amount} < 0 AND ${among(counterpart, "outgoingTargets")}) OR (${amount} > 0 AND ${among("t.account_id", "outgoingTargets")} AND ${partnerRead}), false) = false`,
       )
       .addSelect(
-        `CASE WHEN ${among(counterpart, "incomeSources")} THEN ${counterpart}::text WHEN ${among("t.account_id", "incomeSources")} AND ${partnerRead} THEN t.account_id::text END`,
-        "incomeSource",
+        `CONCAT_WS(',', CASE WHEN ${among(counterpart, "incomeSources")} THEN ${counterpart}::text END, CASE WHEN ${among("t.account_id", "incomeSources")} AND ${partnerRead} THEN t.account_id::text END)`,
+        "incomeSources",
       )
-      .addGroupBy('"incomeSource"')
+      .addGroupBy('"incomeSources"')
       .setParameters({
         outgoingTargets,
         incomeSources,
@@ -1129,7 +1131,7 @@ export async function queryCategorySpendingBuckets(
       ((outsideSources.has(source) ? outsideAgg : lineIncome.totals.get(source))
         ?.sign ?? 0) > 0;
     const bucketCategoryRows = (categoryByBucket.get(bucket) ?? []).filter(
-      (row) => !row.incomeSource || !shownAsIncome(row.incomeSource),
+      (row) => !row.incomeSources?.split(",").some(shownAsIncome),
     );
     const categories = fold(bucketCategoryRows);
     for (const [key, agg] of categories.totals) {

@@ -427,6 +427,40 @@ describe("the Rolling Annual Forecast (integration)", () => {
       ]);
     });
 
+    it("keeps neither leg of a transfer between two accounts with income lines", async () => {
+      await exclude();
+      const reserveId = (
+        await createTestAccount(dataSource, userId, { name: "Reserve" })
+      ).id;
+      const holidayId = (
+        await createTestAccount(dataSource, userId, { name: "Holiday" })
+      ).id;
+      for (const transferAccountId of [reserveId, holidayId]) {
+        await line({
+          isTransfer: true,
+          isIncome: true,
+          transferAccountId,
+          amount: 0,
+        });
+      }
+      const out = await post("2026-03-15", -500, {
+        accountId: reserveId,
+        isTransfer: true,
+        categoryId: category.Repairs,
+      });
+      const into = await post("2026-03-15", 500, {
+        accountId: holidayId,
+        isTransfer: true,
+        categoryId: category.Repairs,
+        linkedTransactionId: out.id,
+      });
+      await dataSource.manager.update(Transaction, out.id, {
+        linkedTransactionId: into.id,
+      });
+      const report = await forecast();
+      expect(totalOf(report.expenses.rows, "Repairs")).toBe(-2500);
+    });
+
     it("keeps money from an account no line reads: another person's, or a void leg", async () => {
       await exclude();
       const other = (await createTestUserDirect(dataSource)).id;
