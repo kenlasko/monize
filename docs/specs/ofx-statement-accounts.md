@@ -45,8 +45,11 @@ The **identity** of a bank account is its kind (bank, card or investment),
 its name, when there is none), `BRANCHID`, `ACCTID`, `ACCTTYPE` and `CURDEF`,
 without spaces and in upper case. The type and the currency are part of it
 because some institutions give one number to several
-accounts. A statement with no account number has no identity: it is never
-remembered and never matched.
+accounts. A statement with no account number has no identity, nor
+has one whose number is partly hidden (a `*`, or a run of `X`) when the file
+names no bank: cards of two issuers can end in the same digits. Such a
+statement is never remembered and never matched; its last digits are still
+shown.
 
 ## 3. What is stored
 
@@ -87,7 +90,10 @@ confirmed once more.
 ## 5. The checks
 
 `ImportSourceAccountsService.assertDestination` runs in the import's
-transaction, before its first write (400, nothing written).
+transaction, before its first write (400, nothing written). The account is
+row-locked first and read again under the lock, so two imports into one account
+are checked one after the other, and the rows are written in the currency that
+was checked.
 
 | Statement | Account | Answer |
 |---|---|---|
@@ -142,5 +148,5 @@ being recognized.
 | Statements split, sources read, identity stable and distinct, missing closing tag | unit, `ofx-statements.spec.ts` |
 | Key, refusals, confirmations, what is stored | unit, `import-source-accounts.service.spec.ts` |
 | Which statement is imported; when it is remembered | unit, `import.service.spec.ts` |
-| Two statements to two accounts, refusals write nothing, another user sees nothing, cascade | integration, `ofx-statement-accounts.integration.spec.ts` |
+| Two statements to two accounts, refusals write nothing, another user sees nothing, cascade, two imports at once, a currency change during one | integration, `ofx-statement-accounts.integration.spec.ts` |
 | Preselection, reasons, ticks, requests | unit, `ofx-statement-review.test.ts`, `useImportWizard` and step tests |

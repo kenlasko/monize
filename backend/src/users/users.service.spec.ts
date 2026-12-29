@@ -2420,6 +2420,11 @@ describe("UsersService", () => {
       expect(
         queries.some((q: string) => q.includes("DELETE FROM saved_filters")),
       ).toBe(true);
+      expect(
+        queries.some((q: string) =>
+          q.includes("DELETE FROM import_source_accounts"),
+        ),
+      ).toBe(true);
       expect(queries.some((q: string) => q.includes("DELETE FROM tags"))).toBe(
         true,
       );

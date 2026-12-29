@@ -12,7 +12,11 @@ import { I18nService } from "nestjs-i18n";
 import { markSuperseded } from "../common/db/delete-audit";
 import { DataSource, EntityManager, In, IsNull } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
-import { lockCategoryOwnerShared, lockHoldingScope } from "../common/db/locks";
+import {
+  lockAccountRow,
+  lockCategoryOwnerShared,
+  lockHoldingScope,
+} from "../common/db/locks";
 import { holdDeliveriesOf } from "../deliveries/delivery-carry-over";
 import { holdSharedLinkOf } from "../shared-expenses/shared-transaction-links";
 import {
@@ -44,6 +48,7 @@ import {
   type OfxStatement,
 } from "./ofx-parser";
 import {
+  ImportDestinationMissingException,
   ImportSourceAccountsService,
   ImportSourceRefusedException,
 } from "./import-source-accounts.service";
@@ -129,10 +134,19 @@ import {
   type FileDuplicatePlan,
 } from "./import-duplicates";
 
+/** The account an import writes to, with its currency's money precision. */
+interface ImportDestination {
+  account: Account;
+  moneyDecimals: number;
+}
+
 /** What one format adds to the import's own transaction. */
 interface ImportTransactionHooks {
-  /** Before the first write: refuses the import by throwing. */
-  beforeWrite?: (manager: EntityManager, account: Account) => Promise<void>;
+  /**
+   * Before the first write: refuses the import by throwing, or answers the
+   * destination as it is under its lock, which the rows are then written for.
+   */
+  beforeWrite?: (manager: EntityManager) => Promise<ImportDestination>;
   /** After the last row, with what the import did. */
   afterWrite?: (
     manager: EntityManager,
@@ -1198,14 +1212,21 @@ export class ImportService {
       dto.dateFormat as DateFormat,
       dto.duplicateDecisions,
       {
-        beforeWrite: (manager, account) =>
-          this.sourceAccounts.assertDestination(
+        beforeWrite: async (manager) => {
+          const destination = await this.lockDestination(
             manager,
             userId,
-            account,
+            dto.accountId,
+          );
+          await this.sourceAccounts.assertDestination(
+            manager,
+            userId,
+            destination.account,
             source,
             dto,
-          ),
+          );
+          return destination;
+        },
         afterWrite: async (manager, importResult) => {
           // A statement none of whose rows could be read or written is no
           // confirmation that it belongs here; one whose rows are already in
@@ -1639,6 +1660,48 @@ export class ImportService {
     };
   }
 
+  /** The user's account and its precision, or null when it is not theirs. */
+  private async readDestination(
+    manager: EntityManager,
+    userId: string,
+    accountId: string,
+  ): Promise<ImportDestination | null> {
+    const account = await manager.getRepository(Account).findOne({
+      where: { id: accountId, userId },
+    });
+    if (!account) return null;
+    return {
+      account,
+      moneyDecimals: await loadMoneyDecimals(manager, account.currencyCode),
+    };
+  }
+
+  /**
+   * The destination row-locked and read again under the lock, so what is
+   * checked about it still holds when the rows are written: the first read is
+   * a transaction of its own, and an account without transactions may change
+   * currency after it. Accounts come before transactions and after the
+   * advisory locks (docs/concurrency-and-idempotency.md section 5).
+   */
+  private async lockDestination(
+    manager: EntityManager,
+    userId: string,
+    accountId: string,
+  ): Promise<ImportDestination> {
+    const locked = await lockAccountRow(manager, accountId, userId);
+    const destination =
+      locked && (await this.readDestination(manager, userId, accountId));
+    if (!destination) {
+      throw new ImportDestinationMissingException(
+        tr("errors.import.accountNotFound", "Account not found"),
+      );
+    }
+    if (destination.account.isClosed) {
+      throw new ImportSourceRefusedException(closedAccountError().message);
+    }
+    return destination;
+  }
+
   private async importParsedTransactions(
     userId: string,
     result: QifParseResult,
@@ -1652,25 +1715,15 @@ export class ImportService {
   ): Promise<ImportResultDto> {
     // The account currency's money precision is read with the account; the
     // processors refuse a file amount that carries more places than it.
-    const { account, moneyDecimals } = await withScopedDb(
-      this.dataSource,
-      async (manager) => {
-        const found = await manager.getRepository(Account).findOne({
-          where: { id: accountId, userId },
-        });
-        return {
-          account: found,
-          moneyDecimals: found
-            ? await loadMoneyDecimals(manager, found.currencyCode)
-            : undefined,
-        };
-      },
+    const firstRead = await withScopedDb(this.dataSource, (manager) =>
+      this.readDestination(manager, userId, accountId),
     );
-    if (!account || moneyDecimals === undefined) {
+    if (!firstRead) {
       throw new NotFoundException(
         tr("errors.import.accountNotFound", "Account not found"),
       );
     }
+    const { account } = firstRead;
     if (account.isClosed) throw closedAccountError();
 
     // Validate file type matches destination account type
@@ -1802,7 +1855,8 @@ export class ImportService {
         // category lock holds a type change off every category the rows take.
         await this.lockImportedHoldingScopes(manager, userId);
         await lockCategoryOwnerShared(manager, userId);
-        await hooks.beforeWrite?.(manager, account);
+        const { account, moneyDecimals } =
+          (await hooks.beforeWrite?.(manager)) ?? firstRead;
 
         const ctx: ImportContext = {
           manager,
@@ -2020,6 +2074,7 @@ export class ImportService {
       // is the answer.
       if (
         error instanceof ImportSourceRefusedException ||
+        error instanceof ImportDestinationMissingException ||
         error instanceof ImportDuplicatesChangedException ||
         error instanceof ImportDuplicateDecisionRefusedException
       ) {

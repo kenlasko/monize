@@ -21,7 +21,8 @@ export interface OfxStatementSource {
   currencyCode: string | null;
   /**
    * What tells this account from every other, or null when the file does not
-   * say (`accountNumber` is null). Never guessed from anything else.
+   * say: `accountNumber` is null, or it is partly hidden and no bank is named,
+   * which two issuers' accounts can share. Never guessed from anything else.
    */
   identity: readonly string[] | null;
 }
@@ -49,6 +50,8 @@ const KIND_BY_TAG: Readonly<Record<string, OfxStatementKind>> = {
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 /** An account number that only hides one: zeros, `X`, `*` and separators. */
 const PLACEHOLDER_NUMBER = /^[0X*.\s-]*$/i;
+/** An account number with part of it hidden: a `*`, or a run of `X`. */
+const MASKED_NUMBER = /\*|X{2,}/i;
 const MAX_IDENTITY_PART_LENGTH = 255;
 const MAX_INSTITUTION_LENGTH = 255;
 
@@ -110,20 +113,23 @@ function readSource(
     kind === "investment" ? "BROKERID" : "BANKID",
   );
 
+  // A card statement carries no bank number, and two issuers may mask a card
+  // down to the same last digits, so the bank is told by its own id (or name)
+  // when no `BANKID` does it. With none of them, a masked number is ambiguous.
+  const bank = bankId || fid || org;
+  const ambiguous = bank === "" && MASKED_NUMBER.test(written);
+
   return {
     kind,
     institution: org ? org.slice(0, MAX_INSTITUTION_LENGTH) : null,
     accountNumber,
     currencyCode,
     identity:
-      accountNumber === null
+      accountNumber === null || ambiguous
         ? null
         : [
             kind,
-            // A card statement carries no bank number, and two issuers may
-            // mask a card down to the same last digits, so the bank is told
-            // by its own id (or name) when no `BANKID` does it.
-            bankId || fid || org,
+            bank,
             getTagValue(head, "BRANCHID"),
             accountNumber,
             // Some credit unions give one member number to a chequing and a

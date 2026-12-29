@@ -172,6 +172,8 @@ describe("ImportService", () => {
   >;
   /** How many categories the import created via the guarded insert. */
   let importedCategoryCount: number;
+  /** Whether the destination row is there when an import locks it. */
+  let lockedDestination = true;
   let mockQueryRunner: {
     query: jest.Mock;
     manager: Record<string, jest.Mock>;
@@ -246,15 +248,22 @@ describe("ImportService", () => {
     mockedValidateCsvContent.mockReset();
 
     importedCategoryCount = 0;
+    lockedDestination = true;
     mockQueryRunner = {
       // Categories are created with `INSERT ... ON CONFLICT DO NOTHING RETURNING
       // id` so a lost race adopts the existing row instead of aborting the whole
       // import transaction.
-      query: jest.fn(async (sql: string) =>
-        typeof sql === "string" && sql.includes("INSERT INTO categories")
-          ? [{ id: `cat-${++importedCategoryCount}` }]
-          : [],
-      ),
+      query: jest.fn(async (sql: string, params?: unknown[]) => {
+        if (typeof sql !== "string") return [];
+        if (sql.includes("INSERT INTO categories")) {
+          return [{ id: `cat-${++importedCategoryCount}` }];
+        }
+        // An OFX import's lock on its destination (`lockAccountRow`).
+        if (/FROM accounts\s+WHERE id = \$1 AND user_id = \$2/.test(sql)) {
+          return lockedDestination ? [{ id: params?.[0] }] : [];
+        }
+        return [];
+      }),
       manager: {
         save: jest
           .fn()
@@ -3911,6 +3920,41 @@ describe("ImportService", () => {
       ).rejects.toBe(refusal);
       expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
       expect(mockSourceAccounts.remember).not.toHaveBeenCalled();
+    });
+
+    it("checks and writes for the account as it is under its lock", async () => {
+      mockOfxStatements(statement("2026-01-01"));
+      accountsRepository.findOne
+        .mockResolvedValueOnce(mockChequingAccount)
+        .mockResolvedValue({ ...mockChequingAccount, currencyCode: "JPY" });
+
+      await service.importOfxFile(userId, dto);
+
+      expect(mockSourceAccounts.assertDestination).toHaveBeenCalledWith(
+        expect.anything(),
+        userId,
+        expect.objectContaining({ currencyCode: "JPY" }),
+        OFX_SOURCE,
+        dto,
+      );
+    });
+
+    it("reports an account deleted or closed before its lock, with nothing written", async () => {
+      mockOfxStatements(statement("2026-01-01"));
+      lockedDestination = false;
+      await expect(service.importOfxFile(userId, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+
+      lockedDestination = true;
+      accountsRepository.findOne
+        .mockResolvedValueOnce(mockChequingAccount)
+        .mockResolvedValue({ ...mockChequingAccount, isClosed: true });
+      await expect(service.importOfxFile(userId, dto)).rejects.toThrow(
+        /^The account is closed/,
+      );
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(mockSourceAccounts.assertDestination).not.toHaveBeenCalled();
     });
 
     it("remembers the account only when asked to", async () => {

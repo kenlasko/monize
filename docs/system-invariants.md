@@ -691,21 +691,26 @@ Statement           A request imports one statement of an OFX file. It is refuse
 Source of truth     The file's STMTRS / CCSTMTRS; import_source_accounts
 Enforcement         ImportService.ofxStatementForImport, and
                     ImportSourceAccountsService.assertDestination inside the
-                    import's transaction before its first write; remember is an
+                    import's transaction before its first write, on the account
+                    row-locked FOR UPDATE and read again under that lock
+                    (ImportService.lockDestination); remember is an
                     upsert in that same transaction on
                     uq_import_source_accounts_user_identity.
-Concurrency scope   user and bank account
+Concurrency scope   the destination account (its row lock, held to the commit),
+                    and user and bank account (the unique index)
 Retry semantics     A refusal wrote nothing. Rows already imported are skipped by
                     FITID (INV-API-001).
 Failure response    400
 Required tests      Unit: ofx-statements.spec.ts,
                     import-source-accounts.service.spec.ts, import.service.spec.ts.
-                    Integration: ofx-statement-accounts.integration.spec.ts.
+                    Integration: ofx-statement-accounts.integration.spec.ts,
+                    with two bank accounts imported at once into one account and
+                    a currency change racing the import.
 Status              enforced
 ```
 
 The specification is `docs/specs/ofx-statement-accounts.md`. A statement that
-names no currency or no account cannot be checked and is imported; the wizard
+names no currency, or does not identify its account, cannot be checked and is imported; the wizard
 says so. Two statements of one file sent to one account in separate requests are
 caught by the server only once the first is remembered there.
 

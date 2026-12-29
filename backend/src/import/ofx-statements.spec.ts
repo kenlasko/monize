@@ -175,6 +175,28 @@ describe("OFX statements", () => {
     expect(alone.statements[0].result.transactions).toHaveLength(0);
   });
 
+  it.each(["XXXXXXXXXXXX1234", "************1234", "4111xxxxxxxx1234"])(
+    "does not identify the masked number %s without a bank, and still shows its end",
+    (masked) => {
+      const read = (header: string) =>
+        splitOfxStatements(file(card(masked), header)).statements[0].source;
+      expect(read("").identity).toBeNull();
+      expect(maskAccountNumber(read("").accountNumber)).toBe("**** 1234");
+      // The bank's id or its name tells one issuer's 1234 from another's.
+      expect(read("<FI><FID>42</FI>").identity).not.toBeNull();
+      expect(read("<FI><ORG>First Bank</FI>").identity).not.toEqual(
+        read("<FI><ORG>Second Bank</FI>").identity,
+      );
+    },
+  );
+
+  it("identifies a whole number without a bank", () => {
+    const [{ source }] = splitOfxStatements(
+      file(card("4111111111111234"), ""),
+    ).statements;
+    expect(source.identity).not.toBeNull();
+  });
+
   it("shows the end of an account number, and never more than half of it", () => {
     expect(maskAccountNumber("000111222333")).toBe("**** 2333");
     expect(maskAccountNumber("1234 567")).toBe("**** 567");

@@ -25,6 +25,9 @@ const KEY_ID_LENGTH = 16;
  */
 export class ImportSourceRefusedException extends BadRequestException {}
 
+/** The destination was deleted between the request's first read and its lock. */
+export class ImportDestinationMissingException extends NotFoundException {}
+
 /** What the person confirmed about the account a statement goes to. */
 export interface ImportSourceConfirmations {
   confirmCurrencyMismatch?: boolean;
@@ -115,7 +118,10 @@ export class ImportSourceAccountsService {
 
   /**
    * Refuse a statement that does not belong in `account` unless the person said
-   * it does. Runs in the import's own transaction, before its first write.
+   * it does. Runs in the import's own transaction, before its first write, on
+   * the account as read under its row lock (`ImportService.lockDestination`):
+   * the lock is what keeps a second import from passing this check beside one
+   * that is about to remember another bank account here.
    */
   async assertDestination(
     manager: EntityManager,

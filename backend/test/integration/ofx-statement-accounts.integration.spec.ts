@@ -10,6 +10,7 @@ import {
   createTestUserDirect,
   EnforcedIntegrationHarness,
 } from "../helpers/integration-setup";
+import { holdLock, raceTwo, waitForLockWaiters } from "../helpers/race";
 import { createTestAccount } from "../helpers/test-factories";
 
 /**
@@ -166,6 +167,56 @@ describe("OFX statements and their accounts (integration)", () => {
       rememberAccount: true,
     });
     expect((await importOfx(other, cadId)).skipped).toBe(1);
+  });
+
+  it("lets one of two bank accounts imported at once into an account through, and asks of the other", async () => {
+    const other = ofx(statement("5550003333", "CAD", "-30.00"));
+    const outcome = await raceTwo(
+      db,
+      () => importOfx(ofx(CAD), cadId, { rememberAccount: true }),
+      () => importOfx(other, cadId, { rememberAccount: true }),
+      // Both start before either can touch the account.
+      {
+        gate: {
+          sql: "SELECT id FROM accounts WHERE id = $1 FOR UPDATE",
+          params: [cadId],
+        },
+      },
+    );
+
+    expect(outcome.fulfilled).toBe(1);
+    expect(String(outcome.reasons[0])).toMatch(/already go to/);
+    expect(await amounts(cadId)).toHaveLength(1);
+    expect(await remembered()).toHaveLength(1);
+  });
+
+  describe("an account whose currency changes while the import waits for it", () => {
+    const importDuringChange = async (content: string) => {
+      const change = await holdLock(
+        db,
+        "UPDATE accounts SET currency_code = 'USD' WHERE id = $1",
+        [cadId],
+      );
+      const importing = importOfx(content, cadId);
+      importing.catch(() => undefined);
+      await waitForLockWaiters(db, 1, { blockedBy: change });
+      await change.release();
+      return importing;
+    };
+
+    it("refuses the statement that matched the old currency", async () => {
+      await expect(importDuringChange(ofx(CAD))).rejects.toThrow(/CAD.*USD/);
+      expect(await amounts(cadId)).toEqual([]);
+    });
+
+    it("writes the statement that matches the new one in it", async () => {
+      await importDuringChange(ofx(USD));
+      const rows = await db.query(
+        "SELECT currency_code FROM transactions WHERE account_id = $1",
+        [cadId],
+      );
+      expect(rows).toEqual([{ currency_code: "USD" }]);
+    });
   });
 
   it("remembers a statement whose rows were all imported before, and follows a correction", async () => {
