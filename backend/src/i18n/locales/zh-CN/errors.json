@@ -490,6 +490,12 @@
     "unknownName": "没有名为“{{ name }}”的分类分组。请使用 list_categories 返回的分组名称，或 \"No group\"。",
     "unknownToolName": "您没有名为“{{ name }}”的分类分组。{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "未找到已保存的筛选",
+    "nameTaken": "此页面已有名为“{{ name }}”的已保存筛选。请换一个名称。",
+    "limitReached": "此页面已有 {{ max }} 个已保存的筛选，已达上限。请先删除一个不再使用的，再保存此筛选。",
+    "nothingToUpdate": "请发送名称或筛选条件以更改已保存的筛选。"
+  },
   "abbreviations": {
     "taken": "缩写“{{ abbreviation }}”已被其他收款人或类别使用",
     "takenAny": "其中一个缩写已被其他收款人或类别使用",

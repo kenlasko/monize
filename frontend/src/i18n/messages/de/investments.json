@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "Neue Investitionsbuchung",
     "duplicateInvestmentTransaction": "Investitionsbuchung duplizieren",
     "newTransaction": "Neue Buchung",
-    "filtered": "(gefiltert)",
     "newCashTransactionShort": "+ Neu",
     "newCashTransaction": "+ Neue Barmittelbuchung",
-    "filter": "Filtern",
-    "clearFilters": "Filter zurücksetzen",
     "brokerageTab": "Brokerage",
     "cashTab": "Barmittel",
-    "cashFilterPayees": "Zahlungsempfänger",
-    "cashFilterCategories": "Kategorien",
-    "cashFilterFrom": "Von",
-    "cashFilterTo": "Bis",
-    "cashFilterSearch": "Suche",
     "loadingCashTransactions": "Barmittelbuchungen werden geladen...",
     "today": "Heute",
-    "allPayees": "Alle Zahlungsempfänger",
-    "allCategories": "Alle Kategorien",
     "toastDeleteFailed": "Buchung konnte nicht gelöscht werden",
     "toastLoadFailed": "Buchung konnte nicht geladen werden"
   },
@@ -60,16 +50,49 @@
     "twr": "TWR",
     "twrFull": "(Zeitgewichtet)",
     "twrTooltip": "Zeitgewichtete Rendite Ihrer Investitionen seit der ersten Transaktion, berechnet auf die gleiche Weise wie Portfolio-Performance: Einzahlungen, Auszahlungen und nicht investierte Barmittel werden ausgeschlossen, Dividenden und Zinsen werden eingerechnet.",
-    "cagr": "CAGR",
-    "cagrTooltip": "Compound Annual Growth Rate. Ihre annualisierte Rendite basierend auf der Nettoinvestition gegenüber dem aktuellen Portfoliowert, als ob das Wachstum jedes Jahr gleichmäßig gewesen wäre.",
-    "notAvailable": "N/A",
-    "unpricedHoldings": "Teilbewertung: {count, plural, one {# Bestand hat} other {# Bestände haben}} keinen aktuellen Preis ({symbols}); die Werte unten schließen {count, plural, one {ihn} other {sie}} aus.",
     "mwr": "MWR",
     "mwrFull": "(Geldgewichtet)",
     "mwrTooltip": "Geldgewichtete Rendite (XIRR) Ihrer Investitionen seit der ersten Transaktion: die jährliche Rendite, die Ihr eigenes Geld erwirtschaftet hat, wobei jeder Kauf, Verkauf und jede Dividende nach ihrem Zeitpunkt gewichtet wird. Einzahlungen, Auszahlungen und nicht investierte Barmittel bleiben unberücksichtigt. Weicht von der TWR ab, wenn Sie vor einem Anstieg oder Rückgang mehr investiert haben.",
+    "cagr": "CAGR",
+    "cagrTooltip": "Compound Annual Growth Rate. Ihre annualisierte Rendite basierend auf der Nettoinvestition gegenüber dem aktuellen Portfoliowert, als ob das Wachstum jedes Jahr gleichmäßig gewesen wäre.",
+    "notAvailable": "N/A",
     "returnDiagnosticsLead": "TWR und MWR werden zurückgehalten, weil der Verlauf Lücken aufweist:",
     "returnDiagnosticsRepair": "Ergänzen Sie die fehlenden Kurse im Kursverlauf des jeweiligen Wertpapiers; die Renditen werden über die angezeigten Konten berechnet.",
-    "returnDiagnosticsRepairFiltered": "Ergänzen Sie die fehlenden Kurse im Kursverlauf des jeweiligen Wertpapiers, oder blenden Sie diese Konten mit dem Kontofilter oben aus der Ansicht aus; die Renditen werden über die angezeigten Konten berechnet."
+    "returnDiagnosticsRepairFiltered": "Ergänzen Sie die fehlenden Kurse im Kursverlauf des jeweiligen Wertpapiers, oder blenden Sie diese Konten mit dem Kontofilter oben aus der Ansicht aus; die Renditen werden über die angezeigten Konten berechnet.",
+    "unpricedHoldings": "Teilbewertung: {count, plural, one {# Bestand hat} other {# Bestände haben}} keinen aktuellen Preis ({symbols}); die Werte unten schließen {count, plural, one {ihn} other {sie}} aus."
+  },
+  "unlinkedTransfers": {
+    "title": "Als zwei getrennte Zeilen erfasste Übertragungen",
+    "subtitle": "Jede dieser Buchungen sieht nach einer Übertragung aus, die zweimal erfasst wurde -- einmal je Konto. Solange die beiden Zeilen nicht verknüpft sind, kann das empfangende Konto die Kosten des abgebenden nicht übernehmen, sodass Einstandswert und Gewinn als unbekannt gelten.",
+    "pair": "{quantity} {security} am {date}, {from} nach {to}",
+    "link": "Verknüpfen",
+    "linking": "Wird verknüpft...",
+    "linkFailed": "Diese beiden Zeilen konnten nicht verknüpft werden. Laden Sie die Seite neu und versuchen Sie es erneut."
+  },
+  "portfolioPerformance": {
+    "title": "Portfolio-Performance",
+    "subtitle": "Wie sich Ihre Investitionen entwickelt haben, ohne den Effekt von Einzahlungen, Auszahlungen und nicht investierten Barmitteln.",
+    "unavailable": "n/a",
+    "empty": "Noch zu wenig Historie, um eine Rendite zu messen.",
+    "loading": "Zeiträume werden gemessen...",
+    "loadFailed": "Die Ergebnisse der Zeiträume konnten nicht geladen werden. Die Werte werden zurückgehalten, nicht auf null gesetzt; laden Sie die Seite neu, um es erneut zu versuchen.",
+    "reasons": {
+      "incompletePrices": "Ein zurückgehaltener Zeitraum beginnt an einem Tag, an dem für eine Position kein Kurs vorlag. Aktualisieren Sie die Kurse oder tragen Sie einen im Kursverlauf des Wertpapiers ein.",
+      "incompleteCash": "Ein zurückgehaltener Zeitraum beginnt an einem Tag, an dem ein Geldkonto in dieser Ansicht keinen Saldo gemeldet hat, sein Bestand ist also unbekannt und nicht null.",
+      "missingRatePairs": "Für einen zurückgehaltenen Zeitraum fehlt ein Wechselkurs, den der gespeicherte Verlauf nicht enthält. Ergänzen Sie den Kursverlauf für die Währung auf der Seite Währungen."
+    },
+    "periods": {
+      "1d": "1T",
+      "1w": "1W",
+      "1m": "1M",
+      "3m": "3M",
+      "ytd": "Seit Jahresbeginn",
+      "1y": "1J",
+      "2y": "2J",
+      "5y": "5J",
+      "10y": "10J",
+      "all": "Gesamter Zeitraum"
+    }
   },
   "assetAllocation": {
     "title": "Vermögensaufteilung",
@@ -177,22 +200,15 @@
     "portfolioLabel": "Portfolio:"
   },
   "transactionList": {
+    "title": "Buchungen",
     "itemNamePlural": "Buchungen",
     "totalCount": "{count, plural, one {# Buchung} other {# Buchungen}}",
-    "title": "Buchungen",
-    "filtered": "(gefiltert)",
     "newBrokerageTransaction": "+ Neue Brokeragebuchung",
     "newBrokerageTransactionShort": "+ Neu",
-    "filter": "Filtern",
     "symbolFilterLabel": "Symbol",
-    "allSymbols": "Alle Symbole",
+    "findSymbol": "Symbol suchen",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "Aktion",
-    "fromDateLabel": "Von",
-    "toDateLabel": "Bis",
-    "searchFilterLabel": "Suche",
-    "searchPlaceholder": "Suchen, oder has:fees bzw. symbol:aapl versuchen",
-    "clearFilters": "Filter zurücksetzen",
     "noTransactions": "Noch keine Investitionsbuchungen.",
     "noTransactionsFiltered": "Keine Buchungen entsprechen Ihren Filtern.",
     "today": "Heute",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "Anzeigen",
     "chargeReviewShowing": "{count, plural, =0 {Keine Ausschüttung muss mehr geprüft werden.} one {Angezeigt wird die # Ausschüttung, deren Abzug geprüft werden muss.} other {Angezeigt werden die # Ausschüttungen, deren Abzug geprüft werden muss.}}",
     "chargeReviewShowAll": "Alle Buchungen anzeigen",
+    "chargeReviewFilter": "Zu prüfen",
     "inspector": {
       "label": "Ausgewählte Buchung",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "Ausüben",
       "toastSaved": "Ausübung erfasst",
       "toastFailed": "Die Ausübung konnte nicht erfasst werden"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "Als zwei getrennte Zeilen erfasste Übertragungen",
-    "subtitle": "Jede dieser Buchungen sieht nach einer Übertragung aus, die zweimal erfasst wurde -- einmal je Konto. Solange die beiden Zeilen nicht verknüpft sind, kann das empfangende Konto die Kosten des abgebenden nicht übernehmen, sodass Einstandswert und Gewinn als unbekannt gelten.",
-    "pair": "{quantity} {security} am {date}, {from} nach {to}",
-    "link": "Verknüpfen",
-    "linking": "Wird verknüpft...",
-    "linkFailed": "Diese beiden Zeilen konnten nicht verknüpft werden. Laden Sie die Seite neu und versuchen Sie es erneut."
-  },
-  "portfolioPerformance": {
-    "title": "Portfolio-Performance",
-    "subtitle": "Wie sich Ihre Investitionen entwickelt haben, ohne den Effekt von Einzahlungen, Auszahlungen und nicht investierten Barmitteln.",
-    "unavailable": "n/a",
-    "empty": "Noch zu wenig Historie, um eine Rendite zu messen.",
-    "periods": {
-      "1d": "1T",
-      "1w": "1W",
-      "1m": "1M",
-      "3m": "3M",
-      "ytd": "Seit Jahresbeginn",
-      "1y": "1J",
-      "2y": "2J",
-      "5y": "5J",
-      "10y": "10J",
-      "all": "Gesamter Zeitraum"
-    },
-    "loading": "Zeiträume werden gemessen...",
-    "loadFailed": "Die Ergebnisse der Zeiträume konnten nicht geladen werden. Die Werte werden zurückgehalten, nicht auf null gesetzt; laden Sie die Seite neu, um es erneut zu versuchen.",
-    "reasons": {
-      "incompletePrices": "Ein zurückgehaltener Zeitraum beginnt an einem Tag, an dem für eine Position kein Kurs vorlag. Aktualisieren Sie die Kurse oder tragen Sie einen im Kursverlauf des Wertpapiers ein.",
-      "incompleteCash": "Ein zurückgehaltener Zeitraum beginnt an einem Tag, an dem ein Geldkonto in dieser Ansicht keinen Saldo gemeldet hat, sein Bestand ist also unbekannt und nicht null.",
-      "missingRatePairs": "Für einen zurückgehaltenen Zeitraum fehlt ein Wechselkurs, den der gespeicherte Verlauf nicht enthält. Ergänzen Sie den Kursverlauf für die Währung auf der Seite Währungen."
     }
   }
 }

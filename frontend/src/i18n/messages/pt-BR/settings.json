@@ -590,7 +590,7 @@
         "securities": "Todos os títulos, preços, posições e transações de investimento",
         "budgets": "Todos os orçamentos e alertas de orçamento",
         "monthlySummaries": "Resumos mensais do saldo da conta",
-        "customReports": "Relatórios personalizados, tags e mapeamentos de importação",
+        "customReports": "Relatórios personalizados, filtros salvos, tags e mapeamentos de importação",
         "actionHistory": "Histórico de ações (desfazer/refazer)",
         "rules": "Todas as regras de transações",
         "institutions": "Instituições financeiras",

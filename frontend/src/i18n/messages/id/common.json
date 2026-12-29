@@ -363,20 +363,38 @@
     "gainNote": "Keuntungan dan basis biaya dihitung setelah biaya dan pajak investasi. Biaya atau pajak yang Anda beri kategori juga muncul di laporan kategori Anda."
   },
   "filters": {
+    "title": "Filter",
     "applied": "{count, plural, other {# filter diterapkan}}",
     "clearAll": "Hapus semua",
     "cleared": "Filter dihapus",
+    "undo": "Batalkan",
     "close": "Tutup filter",
+    "any": "Semua",
     "chipLabel": "{label}:",
     "edit": "Ubah filter {label}",
     "remove": "Hapus filter {label}",
     "andMore": "{first} +{count}",
+    "clearSearch": "Hapus pencarian",
     "rowsContaining": "Baris yang berisi \"{text}\"",
     "suggestions": "Filter yang cocok",
     "suggestionCount": "{count, plural, =0 {Tidak ada filter yang cocok} other {# filter yang cocok}}",
-    "title": "Filter",
-    "undo": "Batalkan",
-    "any": "Semua",
-    "clearSearch": "Hapus pencarian"
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Filter tersimpan",
+    "empty": "Anda belum punya filter tersimpan di halaman ini.",
+    "emptyHint": "Anda belum punya filter tersimpan di halaman ini. Atur filter yang Anda inginkan, lalu simpan di sini agar bisa dipakai lagi dengan satu klik.",
+    "loadFailed": "Filter tersimpan Anda tidak dapat dimuat.",
+    "saveCurrent": "Simpan filter yang sedang aktif",
+    "name": "Nama",
+    "replace": "Ganti",
+    "rename": "Ubah nama",
+    "change": "Ubah nama atau hapus {name}",
+    "saved": "{name} disimpan",
+    "replaced": "{name} diperbarui dengan filter yang sedang aktif",
+    "deleted": "{name} dihapus",
+    "saveFailed": "Filter tidak dapat disimpan.",
+    "deleteFailed": "Filter tersimpan tidak dapat dihapus."
   }
 }

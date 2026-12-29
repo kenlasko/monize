@@ -490,6 +490,12 @@
     "unknownName": "Aucun groupe de catégories nommé « {{ name }} ». Utilisez un nom de groupe renvoyé par list_categories, ou « No group ».",
     "unknownToolName": "Vous n'avez aucun groupe de catégories nommé « {{ name }} ».{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "Filtre enregistré introuvable",
+    "nameTaken": "Cette page a déjà un filtre enregistré nommé « {{ name }} ». Choisissez un autre nom.",
+    "limitReached": "Cette page a déjà {{ max }} filtres enregistrés, le maximum possible. Supprimez-en un dont vous ne vous servez plus, puis enregistrez celui-ci.",
+    "nothingToUpdate": "Envoyez un nom ou des filtres pour modifier un filtre enregistré."
+  },
   "abbreviations": {
     "taken": "L’abréviation « {{ abbreviation }} » est déjà utilisée par un autre bénéficiaire ou une autre catégorie",
     "takenAny": "L’une de ces abréviations est déjà utilisée par un autre bénéficiaire ou une autre catégorie",

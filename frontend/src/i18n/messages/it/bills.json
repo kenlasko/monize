@@ -22,8 +22,7 @@
     "filterBills": "Fatture ({count})",
     "filterDeposits": "Versamenti ({count})",
     "chipBills": "Fatture",
-    "chipDeposits": "Versamenti",
-    "clearType": "Mostra tutti i tipi di pianificazione"
+    "chipDeposits": "Versamenti"
   },
   "form": {
     "titleNew": "Nuova transazione pianificata",
@@ -111,5 +110,9 @@
     "today": "Oggi",
     "nextUpOn": "Prossima scadenza, {date}",
     "daysLabel": "I prossimi quattordici giorni, un chip per giorno"
+  },
+  "filters": {
+    "showResults": "{count, plural, one {Mostra # fattura o versamento} other {Mostra # fatture e versamenti}}",
+    "noMatch": "Nessuna fattura o versamento corrisponde a questi filtri"
   }
 }

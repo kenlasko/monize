@@ -86,18 +86,6 @@
     "foreignAmountTitle": "Số tiền người nhận tính phí, bằng đơn vị tiền tệ của họ",
     "estimatedLabel": "Ước tính"
   },
-  "filters": {
-    "label": "Bộ lọc",
-    "clear": "Xóa",
-    "nameLabel": "Tên",
-    "namePlaceholder": "Tìm kiếm theo tên...",
-    "payeesLabel": "Người nhận",
-    "payeesPlaceholder": "Tất cả người nhận",
-    "accountsLabel": "Tài khoản",
-    "accountsPlaceholder": "Tất cả tài khoản",
-    "categoriesLabel": "Danh mục",
-    "categoriesPlaceholder": "Tất cả danh mục"
-  },
   "postDialog": {
     "title": "Đăng giao tác",
     "descriptionInvestment": "Đăng {action} {security} trên {account}. Điều chỉnh số lượng / giá / tổng số bên dưới nếu lần xuất hiện này khác.",
@@ -475,9 +463,5 @@
     "noBasis": "Chọn người nhận và danh mục để ước tính số tiền từ lịch sử thanh toán của chúng.",
     "pending": "Số tiền được tính từ lịch sử thanh toán của người nhận và danh mục."
   },
-  "chargesFromSchedule": "Mỗi lần phát sinh ghi nhận phí, thuế và danh mục thu nhập của lịch. Hãy sửa lịch để thay đổi chúng.",
-  "filterChips": {
-    "unknownPayee": "Người nhận không xác định",
-    "unknownAccount": "Tài khoản không xác định"
-  }
+  "chargesFromSchedule": "Mỗi lần phát sinh ghi nhận phí, thuế và danh mục thu nhập của lịch. Hãy sửa lịch để thay đổi chúng."
 }

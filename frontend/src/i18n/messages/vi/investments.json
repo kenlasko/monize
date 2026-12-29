@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "Giao dịch đầu tư mới",
     "duplicateInvestmentTransaction": "Sao chép giao tác đầu tư",
     "newTransaction": "Giao dịch mới",
-    "filtered": "(đã lọc)",
     "newCashTransactionShort": "+ Mới",
     "newCashTransaction": "+ Giao dịch tiền mặt mới",
-    "filter": "Lọc",
-    "clearFilters": "Xóa bộ lọc",
     "brokerageTab": "Môi giới",
     "cashTab": "Tiền mặt",
-    "cashFilterPayees": "Người nhận thanh toán",
-    "cashFilterCategories": "Danh mục",
-    "cashFilterFrom": "Từ",
-    "cashFilterTo": "Đến",
-    "cashFilterSearch": "Tìm kiếm",
     "loadingCashTransactions": "Đang tải giao dịch tiền mặt...",
     "today": "Hôm nay",
-    "allPayees": "Tất cả người nhận",
-    "allCategories": "Tất cả danh mục",
     "toastDeleteFailed": "Xóa giao dịch thất bại",
     "toastLoadFailed": "Tải giao dịch thất bại"
   },
@@ -60,16 +50,49 @@
     "twr": "TWR",
     "twrFull": "(Tỷ lệ có trọng số thời gian)",
     "twrTooltip": "Lợi nhuận có trọng số thời gian của khoản đầu tư của bạn kể từ giao dịch đầu tiên, được tính theo cùng cách với Hiệu suất danh mục: các khoản nạp, rút và tiền mặt chưa đầu tư không được tính, cổ tức và lãi được tính vào.",
-    "cagr": "CAGR",
-    "cagrTooltip": "Tỷ lệ tăng trưởng kép hàng năm. Lợi nhuận hàng năm của bạn dựa trên Đã đầu tư ròng so với giá trị danh mục hiện tại, như thể tăng trưởng hoàn toàn đều đặn mỗi năm.",
-    "notAvailable": "N/A",
-    "unpricedHoldings": "Định giá một phần: {count, plural, one {# vị thế} other {# vị thế}} không có giá hiện tại ({symbols}), nên các giá trị bên dưới không bao gồm chúng.",
     "mwr": "MWR",
     "mwrFull": "(Tỷ lệ có trọng số tiền)",
     "mwrTooltip": "Lợi nhuận có trọng số tiền (XIRR) của khoản đầu tư của bạn kể từ giao dịch đầu tiên: tỷ lệ hàng năm mà tiền của chính bạn kiếm được, trong đó mỗi lần mua, bán và cổ tức được tính trọng số theo thời điểm xảy ra. Các khoản nạp, rút và tiền mặt chưa đầu tư không được tính. Khác với TWR khi bạn đầu tư nhiều hơn trước một đợt tăng hoặc giảm.",
+    "cagr": "CAGR",
+    "cagrTooltip": "Tỷ lệ tăng trưởng kép hàng năm. Lợi nhuận hàng năm của bạn dựa trên Đã đầu tư ròng so với giá trị danh mục hiện tại, như thể tăng trưởng hoàn toàn đều đặn mỗi năm.",
+    "notAvailable": "N/A",
     "returnDiagnosticsLead": "TWR và MWR không được hiển thị vì lịch sử có khoảng trống:",
     "returnDiagnosticsRepair": "Thêm các mức giá còn thiếu vào lịch sử giá của từng chứng khoán; lợi nhuận được tính trên các tài khoản đang hiển thị.",
-    "returnDiagnosticsRepairFiltered": "Thêm các mức giá còn thiếu vào lịch sử giá của từng chứng khoán, hoặc loại các tài khoản đó khỏi chế độ xem bằng bộ lọc tài khoản ở trên; lợi nhuận được tính trên các tài khoản đang hiển thị."
+    "returnDiagnosticsRepairFiltered": "Thêm các mức giá còn thiếu vào lịch sử giá của từng chứng khoán, hoặc loại các tài khoản đó khỏi chế độ xem bằng bộ lọc tài khoản ở trên; lợi nhuận được tính trên các tài khoản đang hiển thị.",
+    "unpricedHoldings": "Định giá một phần: {count, plural, one {# vị thế} other {# vị thế}} không có giá hiện tại ({symbols}), nên các giá trị bên dưới không bao gồm chúng."
+  },
+  "unlinkedTransfers": {
+    "title": "Giao dịch chuyển được ghi thành hai dòng riêng",
+    "subtitle": "Mỗi mục trông như một giao dịch chuyển được nhập hai lần, mỗi tài khoản một lần. Chừng nào hai dòng chưa được liên kết, tài khoản nhận không thể tiếp nhận giá vốn mà tài khoản gửi đã nhường, nên giá vốn và lãi của nó hiển thị là không xác định.",
+    "pair": "{quantity} {security} ngày {date}, từ {from} đến {to}",
+    "link": "Liên kết",
+    "linking": "Đang liên kết...",
+    "linkFailed": "Không thể liên kết hai dòng này. Hãy tải lại trang và thử lại."
+  },
+  "portfolioPerformance": {
+    "title": "Hiệu suất danh mục",
+    "subtitle": "Khoản đầu tư của bạn đã hoạt động thế nào, không tính ảnh hưởng của các khoản nạp, rút và tiền mặt chưa đầu tư.",
+    "unavailable": "k/c",
+    "empty": "Lịch sử còn quá ít để đo lợi nhuận.",
+    "loading": "Đang đo các giai đoạn...",
+    "loadFailed": "Không thể tải kết quả các giai đoạn. Các số liệu đang bị giữ lại, không phải bằng không; hãy tải lại trang để thử lại.",
+    "reasons": {
+      "incompletePrices": "Một giai đoạn bị giữ lại bắt đầu vào ngày một khoản nắm giữ không có giá. Hãy làm mới giá, hoặc tự thêm một giá trong lịch sử giá của chứng khoán.",
+      "incompleteCash": "Một giai đoạn bị giữ lại bắt đầu vào ngày một tài khoản tiền mặt trong chế độ xem này không báo cáo số dư, nên số tiền nó nắm giữ là không xác định chứ không phải bằng không.",
+      "missingRatePairs": "Một giai đoạn bị giữ lại cần một tỷ giá mà lịch sử đã lưu không có. Hãy thêm lịch sử tỷ giá cho đơn vị tiền tệ đó trên trang Tiền tệ."
+    },
+    "periods": {
+      "1d": "1N",
+      "1w": "1T",
+      "1m": "1TH",
+      "3m": "3TH",
+      "ytd": "Từ đầu năm",
+      "1y": "1N",
+      "2y": "2N",
+      "5y": "5N",
+      "10y": "10N",
+      "all": "Tất cả thời gian"
+    }
   },
   "assetAllocation": {
     "title": "Phân bổ tài sản",
@@ -177,22 +200,15 @@
     "portfolioLabel": "Danh mục:"
   },
   "transactionList": {
+    "title": "Giao tác",
     "itemNamePlural": "giao tác",
     "totalCount": "{count, plural, one {# giao tác} other {# giao tác}}",
-    "title": "Giao tác",
-    "filtered": "(đã lọc)",
     "newBrokerageTransaction": "+ Giao dịch môi giới mới",
     "newBrokerageTransactionShort": "+ Mới",
-    "filter": "Lọc",
     "symbolFilterLabel": "Ký hiệu",
-    "allSymbols": "Tất cả ký hiệu",
+    "findSymbol": "Tìm ký hiệu",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "Hành động",
-    "fromDateLabel": "Từ",
-    "toDateLabel": "Đến",
-    "searchFilterLabel": "Tìm kiếm",
-    "searchPlaceholder": "Tìm kiếm, hoặc thử has:fees hay symbol:aapl",
-    "clearFilters": "Xóa bộ lọc",
     "noTransactions": "Chưa có giao dịch đầu tư.",
     "noTransactionsFiltered": "Không có giao dịch phù hợp với bộ lọc.",
     "today": "Hôm nay",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "Hiển thị chúng",
     "chargeReviewShowing": "{count, plural, =0 {Không còn khoản phân phối nào cần xem lại.} other {Đang hiển thị # khoản phân phối có khoản khấu trừ cần xem lại.}}",
     "chargeReviewShowAll": "Hiển thị tất cả giao dịch",
+    "chargeReviewFilter": "Cần xem lại",
     "inspector": {
       "label": "Giao dịch đã chọn",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "Thực hiện",
       "toastSaved": "Đã ghi nhận việc thực hiện",
       "toastFailed": "Không thể ghi nhận việc thực hiện"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "Giao dịch chuyển được ghi thành hai dòng riêng",
-    "subtitle": "Mỗi mục trông như một giao dịch chuyển được nhập hai lần, mỗi tài khoản một lần. Chừng nào hai dòng chưa được liên kết, tài khoản nhận không thể tiếp nhận giá vốn mà tài khoản gửi đã nhường, nên giá vốn và lãi của nó hiển thị là không xác định.",
-    "pair": "{quantity} {security} ngày {date}, từ {from} đến {to}",
-    "link": "Liên kết",
-    "linking": "Đang liên kết...",
-    "linkFailed": "Không thể liên kết hai dòng này. Hãy tải lại trang và thử lại."
-  },
-  "portfolioPerformance": {
-    "title": "Hiệu suất danh mục",
-    "subtitle": "Khoản đầu tư của bạn đã hoạt động thế nào, không tính ảnh hưởng của các khoản nạp, rút và tiền mặt chưa đầu tư.",
-    "unavailable": "k/c",
-    "empty": "Lịch sử còn quá ít để đo lợi nhuận.",
-    "periods": {
-      "1d": "1N",
-      "1w": "1T",
-      "1m": "1TH",
-      "3m": "3TH",
-      "ytd": "Từ đầu năm",
-      "1y": "1N",
-      "2y": "2N",
-      "5y": "5N",
-      "10y": "10N",
-      "all": "Tất cả thời gian"
-    },
-    "loading": "Đang đo các giai đoạn...",
-    "loadFailed": "Không thể tải kết quả các giai đoạn. Các số liệu đang bị giữ lại, không phải bằng không; hãy tải lại trang để thử lại.",
-    "reasons": {
-      "incompletePrices": "Một giai đoạn bị giữ lại bắt đầu vào ngày một khoản nắm giữ không có giá. Hãy làm mới giá, hoặc tự thêm một giá trong lịch sử giá của chứng khoán.",
-      "incompleteCash": "Một giai đoạn bị giữ lại bắt đầu vào ngày một tài khoản tiền mặt trong chế độ xem này không báo cáo số dư, nên số tiền nó nắm giữ là không xác định chứ không phải bằng không.",
-      "missingRatePairs": "Một giai đoạn bị giữ lại cần một tỷ giá mà lịch sử đã lưu không có. Hãy thêm lịch sử tỷ giá cho đơn vị tiền tệ đó trên trang Tiền tệ."
     }
   }
 }

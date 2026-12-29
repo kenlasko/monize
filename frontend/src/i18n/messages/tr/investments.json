@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "Yeni Yatırım İşlemi",
     "duplicateInvestmentTransaction": "Yatırım İşlemini Çoğalt",
     "newTransaction": "Yeni İşlem",
-    "filtered": "(filtrelenmiş)",
     "newCashTransactionShort": "+ Yeni",
     "newCashTransaction": "+ Yeni Nakit İşlemi",
-    "filter": "Filtrele",
-    "clearFilters": "Filtreleri Temizle",
     "brokerageTab": "Aracı Kurum",
     "cashTab": "Nakit",
-    "cashFilterPayees": "Alacaklılar",
-    "cashFilterCategories": "Kategoriler",
-    "cashFilterFrom": "Başlangıç",
-    "cashFilterTo": "Bitiş",
-    "cashFilterSearch": "Ara",
     "loadingCashTransactions": "Nakit işlemler yükleniyor...",
     "today": "Bugün",
-    "allPayees": "Tüm alacaklılar",
-    "allCategories": "Tüm kategoriler",
     "toastDeleteFailed": "İşlem silinemedi",
     "toastLoadFailed": "İşlem yüklenemedi"
   },
@@ -60,16 +50,49 @@
     "twr": "ZAG",
     "twrFull": "(Zaman Ağırlıklı)",
     "twrTooltip": "Yatırımlarınızın ilk işlemden bu yana zaman ağırlıklı getirisi, Portföy performansı ile aynı şekilde hesaplanır: para yatırma, para çekme ve yatırıma dönüştürülmemiş nakit hariç tutulur, temettü ve faiz dahil edilir.",
-    "cagr": "BYOB",
-    "cagrTooltip": "Bileşik Yıllık Ortalama Büyüme. Net Yatırım ile mevcut portföy değeri arasına dayalı yıllık getiriniz, büyüme her yıl mükemmel şekilde sabit olmuş gibi.",
-    "notAvailable": "Yok",
-    "unpricedHoldings": "Kısmi değerleme: {count, plural, one {# pozisyonun} other {# pozisyonun}} güncel fiyatı yok ({symbols}); aşağıdaki değerler bunları içermez.",
     "mwr": "MWR",
     "mwrFull": "(Para Ağırlıklı)",
     "mwrTooltip": "Yatırımlarınızın ilk işlemden bu yana para ağırlıklı getirisi (XIRR): her alış, satış ve temettüyü gerçekleştiği zamana göre ağırlıklandırarak kendi paranızın kazandığı yıllık oran. Para yatırma, para çekme ve yatırıma dönüştürülmemiş nakit hariç tutulur. Bir yükselişten veya düşüşten önce daha fazla yatırım yaptığınızda TWR'den farklılaşır.",
+    "cagr": "BYOB",
+    "cagrTooltip": "Bileşik Yıllık Ortalama Büyüme. Net Yatırım ile mevcut portföy değeri arasına dayalı yıllık getiriniz, büyüme her yıl mükemmel şekilde sabit olmuş gibi.",
+    "notAvailable": "Yok",
     "returnDiagnosticsLead": "Geçmişte boşluklar olduğu için TWR ve MWR gösterilmiyor:",
     "returnDiagnosticsRepair": "Her menkul kıymetin fiyat geçmişindeki eksik fiyatları ekleyin; getiriler gösterilen hesaplar üzerinden hesaplanır.",
-    "returnDiagnosticsRepairFiltered": "Her menkul kıymetin fiyat geçmişindeki eksik fiyatları ekleyin veya yukarıdaki hesap filtresiyle bu hesapları görünümden çıkarın; getiriler gösterilen hesaplar üzerinden hesaplanır."
+    "returnDiagnosticsRepairFiltered": "Her menkul kıymetin fiyat geçmişindeki eksik fiyatları ekleyin veya yukarıdaki hesap filtresiyle bu hesapları görünümden çıkarın; getiriler gösterilen hesaplar üzerinden hesaplanır.",
+    "unpricedHoldings": "Kısmi değerleme: {count, plural, one {# pozisyonun} other {# pozisyonun}} güncel fiyatı yok ({symbols}); aşağıdaki değerler bunları içermez."
+  },
+  "unlinkedTransfers": {
+    "title": "İki ayrı satır olarak kaydedilmiş transferler",
+    "subtitle": "Her biri, her hesapta bir kez olmak üzere iki kez girilmiş tek bir transfer gibi görünüyor. İki satır bağlanana kadar alan hesap, veren hesabın bıraktığı maliyeti devralamaz; bu yüzden maliyet esası ve kazancı bilinmiyor olarak görünür.",
+    "pair": "{date} tarihinde {quantity} {security}, {from} hesabından {to} hesabına",
+    "link": "Bağla",
+    "linking": "Bağlanıyor...",
+    "linkFailed": "Bu iki satır bağlanamadı. Sayfayı yenileyip tekrar deneyin."
+  },
+  "portfolioPerformance": {
+    "title": "Portföy performansı",
+    "subtitle": "Yatırımlarınızın, para yatırma, para çekme ve yatırıma dönüştürülmemiş nakdin etkisi çıkarıldıktan sonraki performansı.",
+    "unavailable": "yok",
+    "empty": "Getiri ölçmek için henüz yeterli geçmiş yok.",
+    "loading": "Dönemler ölçülüyor...",
+    "loadFailed": "Dönem sonuçları yüklenemedi. Rakamlar sıfır değil, bekletiliyor; yeniden denemek için sayfayı yeniden yükleyin.",
+    "reasons": {
+      "incompletePrices": "Bekletilen bir dönem, bir pozisyonun fiyatı olmadığı bir günde başlar. Fiyatları yenileyin veya menkul kıymetin fiyat geçmişine elle bir fiyat ekleyin.",
+      "incompleteCash": "Bekletilen bir dönem, bu görünümdeki bir nakit hesabın bakiye bildirmediği bir günde başlar, dolayısıyla içindeki tutar sıfır değil, bilinmiyor.",
+      "missingRatePairs": "Bekletilen bir dönem, kayıtlı geçmişte bulunmayan bir kur gerektirir. Bu para birimi için kur geçmişini Para Birimleri sayfasından ekleyin."
+    },
+    "periods": {
+      "1d": "1G",
+      "1w": "1H",
+      "1m": "1A",
+      "3m": "3A",
+      "ytd": "Yıl başından",
+      "1y": "1Y",
+      "2y": "2Y",
+      "5y": "5Y",
+      "10y": "10Y",
+      "all": "Tüm zamanlar"
+    }
   },
   "assetAllocation": {
     "title": "Varlık Dağılımı",
@@ -177,22 +200,15 @@
     "portfolioLabel": "Portföy:"
   },
   "transactionList": {
+    "title": "İşlemler",
     "itemNamePlural": "işlemler",
     "totalCount": "{count, plural, one {# işlem} other {# işlem}}",
-    "title": "İşlemler",
-    "filtered": "(filtrelenmiş)",
     "newBrokerageTransaction": "+ Yeni Aracı Kurum İşlemi",
     "newBrokerageTransactionShort": "+ Yeni",
-    "filter": "Filtrele",
     "symbolFilterLabel": "Sembol",
-    "allSymbols": "Tüm Semboller",
+    "findSymbol": "Sembol bul",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "Eylem",
-    "fromDateLabel": "Başlangıç",
-    "toDateLabel": "Bitiş",
-    "searchFilterLabel": "Ara",
-    "searchPlaceholder": "Arayın ya da has:fees veya symbol:aapl deneyin",
-    "clearFilters": "Filtreleri Temizle",
     "noTransactions": "Henüz yatırım işlemi yok.",
     "noTransactionsFiltered": "Filtrelerinizle eşleşen işlem yok.",
     "today": "Bugün",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "Bunları göster",
     "chargeReviewShowing": "{count, plural, =0 {İncelenecek dağıtım kalmadı.} one {Kesintisi incelenmesi gereken # dağıtım gösteriliyor.} other {Kesintisi incelenmesi gereken # dağıtım gösteriliyor.}}",
     "chargeReviewShowAll": "Tüm işlemleri göster",
+    "chargeReviewFilter": "İncelenecek",
     "inspector": {
       "label": "Seçili işlem",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "Kullan",
       "toastSaved": "Kullanım kaydedildi",
       "toastFailed": "Kullanım kaydedilemedi"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "İki ayrı satır olarak kaydedilmiş transferler",
-    "subtitle": "Her biri, her hesapta bir kez olmak üzere iki kez girilmiş tek bir transfer gibi görünüyor. İki satır bağlanana kadar alan hesap, veren hesabın bıraktığı maliyeti devralamaz; bu yüzden maliyet esası ve kazancı bilinmiyor olarak görünür.",
-    "pair": "{date} tarihinde {quantity} {security}, {from} hesabından {to} hesabına",
-    "link": "Bağla",
-    "linking": "Bağlanıyor...",
-    "linkFailed": "Bu iki satır bağlanamadı. Sayfayı yenileyip tekrar deneyin."
-  },
-  "portfolioPerformance": {
-    "title": "Portföy performansı",
-    "subtitle": "Yatırımlarınızın, para yatırma, para çekme ve yatırıma dönüştürülmemiş nakdin etkisi çıkarıldıktan sonraki performansı.",
-    "unavailable": "yok",
-    "empty": "Getiri ölçmek için henüz yeterli geçmiş yok.",
-    "periods": {
-      "1d": "1G",
-      "1w": "1H",
-      "1m": "1A",
-      "3m": "3A",
-      "ytd": "Yıl başından",
-      "1y": "1Y",
-      "2y": "2Y",
-      "5y": "5Y",
-      "10y": "10Y",
-      "all": "Tüm zamanlar"
-    },
-    "loading": "Dönemler ölçülüyor...",
-    "loadFailed": "Dönem sonuçları yüklenemedi. Rakamlar sıfır değil, bekletiliyor; yeniden denemek için sayfayı yeniden yükleyin.",
-    "reasons": {
-      "incompletePrices": "Bekletilen bir dönem, bir pozisyonun fiyatı olmadığı bir günde başlar. Fiyatları yenileyin veya menkul kıymetin fiyat geçmişine elle bir fiyat ekleyin.",
-      "incompleteCash": "Bekletilen bir dönem, bu görünümdeki bir nakit hesabın bakiye bildirmediği bir günde başlar, dolayısıyla içindeki tutar sıfır değil, bilinmiyor.",
-      "missingRatePairs": "Bekletilen bir dönem, kayıtlı geçmişte bulunmayan bir kur gerektirir. Bu para birimi için kur geçmişini Para Birimleri sayfasından ekleyin."
     }
   }
 }

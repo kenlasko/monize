@@ -363,20 +363,38 @@
     "gainNote": "Zyski i koszt nabycia są podane po opłatach i podatkach inwestycyjnych. Opłata lub podatek, którym przypiszesz kategorię, pojawiają się także w raportach kategorii."
   },
   "filters": {
+    "title": "Filtry",
     "applied": "{count, plural, one {Zastosowano # filtr} few {Zastosowano # filtry} many {Zastosowano # filtrów} other {Zastosowano # filtra}}",
     "clearAll": "Wyczyść wszystko",
     "cleared": "Filtry wyczyszczone",
+    "undo": "Cofnij",
     "close": "Zamknij filtry",
+    "any": "Dowolne",
     "chipLabel": "{label}:",
     "edit": "Zmień filtr: {label}",
     "remove": "Usuń filtr: {label}",
     "andMore": "{first} +{count}",
+    "clearSearch": "Wyczyść wyszukiwanie",
     "rowsContaining": "Wiersze zawierające „{text}”",
     "suggestions": "Pasujące filtry",
     "suggestionCount": "{count, plural, =0 {Brak pasujących filtrów} one {# pasujący filtr} few {# pasujące filtry} many {# pasujących filtrów} other {# pasującego filtra}}",
-    "title": "Filtry",
-    "undo": "Cofnij",
-    "any": "Dowolne",
-    "clearSearch": "Wyczyść wyszukiwanie"
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Zapisane filtry",
+    "empty": "Nie masz jeszcze zapisanych filtrów na tej stronie.",
+    "emptyHint": "Nie masz jeszcze zapisanych filtrów na tej stronie. Ustaw potrzebne filtry, a potem zapisz je tutaj, aby przywracać je jednym kliknięciem.",
+    "loadFailed": "Nie udało się wczytać zapisanych filtrów.",
+    "saveCurrent": "Zapisz filtry, które są teraz włączone",
+    "name": "Nazwa",
+    "replace": "Zastąp",
+    "rename": "Zmień nazwę",
+    "change": "Zmień nazwę lub usuń: {name}",
+    "saved": "Zapisano: {name}",
+    "replaced": "Zaktualizowano {name} do filtrów, które są teraz włączone",
+    "deleted": "Usunięto: {name}",
+    "saveFailed": "Nie udało się zapisać filtrów.",
+    "deleteFailed": "Nie udało się usunąć zapisanego filtra."
   }
 }

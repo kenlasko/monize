@@ -590,7 +590,7 @@
         "securities": "Tüm menkul kıymetler, fiyatlar, pozisyonlar ve yatırım işlemleri",
         "budgets": "Tüm bütçeler ve bütçe uyarıları",
         "monthlySummaries": "Aylık hesap bakiyesi özetleri",
-        "customReports": "Özel raporlar, etiketler ve içe aktarma eşlemeleri",
+        "customReports": "Özel raporlar, kayıtlı filtreler, etiketler ve içe aktarma eşlemeleri",
         "actionHistory": "İşlem geçmişi (geri al/yeniden yap)",
         "rules": "Tüm işlem kuralları",
         "institutions": "Finansal kurumlar",

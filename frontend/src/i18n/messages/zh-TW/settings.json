@@ -590,7 +590,7 @@
         "securities": "所有證券、價格、持股與投資交易",
         "budgets": "所有預算與預算提醒",
         "monthlySummaries": "每月科目結餘摘要",
-        "customReports": "自訂報表、標籤與匯入對應",
+        "customReports": "自訂報表、已儲存的篩選、標籤與匯入對應",
         "actionHistory": "操作紀錄（復原/重做）",
         "rules": "所有交易規則",
         "institutions": "金融機構",

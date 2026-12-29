@@ -22,8 +22,7 @@
     "filterBills": "Rachunki ({count})",
     "filterDeposits": "Wpłaty ({count})",
     "chipBills": "Rachunki",
-    "chipDeposits": "Wpłaty",
-    "clearType": "Pokaż wszystkie typy harmonogramów"
+    "chipDeposits": "Wpłaty"
   },
   "form": {
     "titleNew": "Nowa zaplanowana transakcja",
@@ -111,5 +110,9 @@
     "today": "Dziś",
     "nextUpOn": "Następne, {date}",
     "daysLabel": "Najbliższe czternaście dni, jeden znacznik na dzień"
+  },
+  "filters": {
+    "showResults": "{count, plural, one {Pokaż # rachunek lub wpłatę} few {Pokaż # rachunki i wpłaty} many {Pokaż # rachunków i wpłat} other {Pokaż # rachunku i wpłaty}}",
+    "noMatch": "Żadne rachunki ani wpłaty nie pasują do tych filtrów"
   }
 }

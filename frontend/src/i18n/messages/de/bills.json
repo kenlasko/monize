@@ -22,8 +22,7 @@
     "filterBills": "Rechnungen ({count})",
     "filterDeposits": "Einzahlungen ({count})",
     "chipBills": "Rechnungen",
-    "chipDeposits": "Einzahlungen",
-    "clearType": "Alle Zeitplantypen anzeigen"
+    "chipDeposits": "Einzahlungen"
   },
   "form": {
     "titleNew": "Neue terminierte Buchung",
@@ -111,5 +110,9 @@
     "today": "Heute",
     "nextUpOn": "Als Nächstes, {date}",
     "daysLabel": "Die nächsten vierzehn Tage, ein Chip pro Tag"
+  },
+  "filters": {
+    "showResults": "{count, plural, one {# Rechnung oder Einzahlung anzeigen} other {# Rechnungen und Einzahlungen anzeigen}}",
+    "noMatch": "Keine Rechnungen oder Einzahlungen entsprechen diesen Filtern"
   }
 }

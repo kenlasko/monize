@@ -363,20 +363,38 @@
     "gainNote": "손익과 취득 원가는 투자 수수료와 세금을 반영한 금액입니다. 카테고리를 지정한 수수료나 세금은 카테고리 보고서에도 표시됩니다."
   },
   "filters": {
+    "title": "필터",
     "applied": "{count, plural, other {필터 #개 적용됨}}",
     "clearAll": "모두 지우기",
     "cleared": "필터를 지웠습니다",
+    "undo": "실행 취소",
     "close": "필터 닫기",
+    "any": "전체",
     "chipLabel": "{label}:",
     "edit": "{label} 필터 변경",
     "remove": "{label} 필터 제거",
     "andMore": "{first} +{count}",
+    "clearSearch": "검색 지우기",
     "rowsContaining": "\"{text}\"이(가) 포함된 행",
     "suggestions": "일치하는 필터",
     "suggestionCount": "{count, plural, =0 {일치하는 필터 없음} other {일치하는 필터 #개}}",
-    "title": "필터",
-    "undo": "실행 취소",
-    "any": "전체",
-    "clearSearch": "검색 지우기"
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "저장된 필터",
+    "empty": "이 페이지에 저장된 필터가 아직 없습니다.",
+    "emptyHint": "이 페이지에 저장된 필터가 아직 없습니다. 원하는 필터를 설정한 다음 여기에 저장하면 클릭 한 번으로 다시 불러올 수 있습니다.",
+    "loadFailed": "저장된 필터를 불러올 수 없습니다.",
+    "saveCurrent": "현재 적용된 필터 저장",
+    "name": "이름",
+    "replace": "바꾸기",
+    "rename": "이름 변경",
+    "change": "{name} 이름 변경 또는 삭제",
+    "saved": "{name} 저장됨",
+    "replaced": "{name}을(를) 현재 적용된 필터로 업데이트했습니다",
+    "deleted": "{name} 삭제됨",
+    "saveFailed": "필터를 저장할 수 없습니다.",
+    "deleteFailed": "저장된 필터를 삭제할 수 없습니다."
   }
 }

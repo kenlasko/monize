@@ -490,6 +490,12 @@
     "unknownName": "No hay ningún grupo de categorías llamado \"{{ name }}\". Usa un nombre de grupo que devuelva list_categories, o \"No group\".",
     "unknownToolName": "No tiene ningún grupo de categorías llamado «{{ name }}».{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "No se encontró el filtro guardado",
+    "nameTaken": "Esta página ya tiene un filtro guardado llamado «{{ name }}». Elige otro nombre.",
+    "limitReached": "Esta página ya tiene {{ max }} filtros guardados, el máximo que admite. Elimina uno que ya no uses y luego guarda este.",
+    "nothingToUpdate": "Envía un nombre o filtros para cambiar un filtro guardado."
+  },
   "abbreviations": {
     "taken": "La abreviatura \"{{ abbreviation }}\" ya la usa otro beneficiario u otra categoría",
     "takenAny": "Una de estas abreviaturas ya la usa otro beneficiario u otra categoría",

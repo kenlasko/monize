@@ -590,7 +590,7 @@
         "securities": "Tous les titres, cours, positions et transactions d'investissement",
         "budgets": "Tous les budgets et alertes de budget",
         "monthlySummaries": "Résumés mensuels du solde des comptes",
-        "customReports": "Rapports personnalisés, étiquettes et correspondances d'importation",
+        "customReports": "Rapports personnalisés, filtres enregistrés, étiquettes et correspondances d'importation",
         "actionHistory": "Historique des actions (annuler/rétablir)",
         "rules": "Toutes les règles de transaction",
         "institutions": "Institutions financières",

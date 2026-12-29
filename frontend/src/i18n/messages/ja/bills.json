@@ -22,8 +22,7 @@
     "filterBills": "請求 ({count})",
     "filterDeposits": "入金 ({count})",
     "chipBills": "請求",
-    "chipDeposits": "入金",
-    "clearType": "すべてのスケジュールの種類を表示"
+    "chipDeposits": "入金"
   },
   "form": {
     "titleNew": "新規スケジュール済み取引",
@@ -111,5 +110,9 @@
     "today": "今日",
     "nextUpOn": "次の予定、{date}",
     "daysLabel": "今後14日間、1日につき1つのチップ"
+  },
+  "filters": {
+    "showResults": "{count, plural, other {# 件の請求と入金を表示}}",
+    "noMatch": "これらのフィルターに一致する請求や入金はありません"
   }
 }

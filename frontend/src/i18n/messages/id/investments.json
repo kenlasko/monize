@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "Transaksi Investasi Baru",
     "duplicateInvestmentTransaction": "Duplikat Transaksi Investasi",
     "newTransaction": "Transaksi Baru",
-    "filtered": "(difilter)",
     "newCashTransactionShort": "+ Baru",
     "newCashTransaction": "+ Transaksi Tunai Baru",
-    "filter": "Filter",
-    "clearFilters": "Hapus Filter",
     "brokerageTab": "Perantara",
     "cashTab": "Tunai",
-    "cashFilterPayees": "Penerima",
-    "cashFilterCategories": "Kategori",
-    "cashFilterFrom": "Dari",
-    "cashFilterTo": "Hingga",
-    "cashFilterSearch": "Cari",
     "loadingCashTransactions": "Memuat transaksi tunai...",
     "today": "Hari ini",
-    "allPayees": "Semua penerima",
-    "allCategories": "Semua kategori",
     "toastDeleteFailed": "Gagal menghapus transaksi",
     "toastLoadFailed": "Gagal memuat transaksi"
   },
@@ -60,16 +50,49 @@
     "twr": "TWR",
     "twrFull": "(Tertimbang Waktu)",
     "twrTooltip": "Imbal hasil tertimbang waktu dari investasi Anda sejak transaksi pertama, dihitung dengan cara yang sama seperti Kinerja portofolio: setoran, penarikan, dan tunai yang belum diinvestasikan tidak dihitung, dividen dan bunga dihitung.",
-    "cagr": "CAGR",
-    "cagrTooltip": "Tingkat Pertumbuhan Tahunan Majemuk. Imbal hasil tahunan Anda berdasarkan Net Diinvestasikan vs. nilai portofolio saat ini, seolah-olah pertumbuhan telah steady setiap tahun.",
-    "notAvailable": "N/A",
-    "unpricedHoldings": "Penilaian sebagian: {count, plural, one {# posisi} other {# posisi}} tidak memiliki harga saat ini ({symbols}), jadi nilai di bawah tidak menyertakannya.",
     "mwr": "MWR",
     "mwrFull": "(Tertimbang Uang)",
     "mwrTooltip": "Imbal hasil tertimbang uang (XIRR) dari investasi Anda sejak transaksi pertama: tingkat tahunan yang dihasilkan oleh uang Anda sendiri, dengan menimbang setiap pembelian, penjualan, dan dividen berdasarkan kapan itu terjadi. Setoran, penarikan, dan tunai yang belum diinvestasikan tidak dihitung. Berbeda dari TWR ketika Anda berinvestasi lebih banyak sebelum kenaikan atau penurunan.",
+    "cagr": "CAGR",
+    "cagrTooltip": "Tingkat Pertumbuhan Tahunan Majemuk. Imbal hasil tahunan Anda berdasarkan Net Diinvestasikan vs. nilai portofolio saat ini, seolah-olah pertumbuhan telah steady setiap tahun.",
+    "notAvailable": "N/A",
     "returnDiagnosticsLead": "TWR dan MWR tidak ditampilkan karena riwayat memiliki celah:",
     "returnDiagnosticsRepair": "Tambahkan harga yang hilang pada riwayat harga setiap sekuritas; imbal hasil diukur berdasarkan akun yang ditampilkan.",
-    "returnDiagnosticsRepairFiltered": "Tambahkan harga yang hilang pada riwayat harga setiap sekuritas, atau keluarkan akun tersebut dari tampilan dengan filter akun di atas; imbal hasil diukur berdasarkan akun yang ditampilkan."
+    "returnDiagnosticsRepairFiltered": "Tambahkan harga yang hilang pada riwayat harga setiap sekuritas, atau keluarkan akun tersebut dari tampilan dengan filter akun di atas; imbal hasil diukur berdasarkan akun yang ditampilkan.",
+    "unpricedHoldings": "Penilaian sebagian: {count, plural, one {# posisi} other {# posisi}} tidak memiliki harga saat ini ({symbols}), jadi nilai di bawah tidak menyertakannya."
+  },
+  "unlinkedTransfers": {
+    "title": "Transfer yang tercatat sebagai dua baris terpisah",
+    "subtitle": "Masing-masing tampak seperti satu transfer yang dimasukkan dua kali, sekali di tiap akun. Selama kedua baris belum ditautkan, akun penerima tidak dapat mengambil biaya yang dilepas akun pengirim, sehingga basis biaya dan keuntungannya terbaca tidak diketahui.",
+    "pair": "{quantity} {security} pada {date}, {from} ke {to}",
+    "link": "Tautkan",
+    "linking": "Menautkan...",
+    "linkFailed": "Kedua baris ini tidak dapat ditautkan. Muat ulang halaman dan coba lagi."
+  },
+  "portfolioPerformance": {
+    "title": "Kinerja portofolio",
+    "subtitle": "Bagaimana investasi Anda berkinerja, tanpa pengaruh setoran, penarikan, dan tunai yang belum diinvestasikan.",
+    "unavailable": "t/a",
+    "empty": "Riwayat belum cukup untuk mengukur hasil.",
+    "loading": "Mengukur periode...",
+    "loadFailed": "Hasil periode tidak dapat dimuat. Angka-angka ini ditahan, bukan nol; muat ulang halaman untuk mencoba lagi.",
+    "reasons": {
+      "incompletePrices": "Periode yang ditahan dimulai pada hari saat sebuah posisi tidak memiliki harga. Segarkan harga, atau tambahkan satu secara manual di riwayat harga efek tersebut.",
+      "incompleteCash": "Periode yang ditahan dimulai pada hari saat sebuah akun kas dalam tampilan ini tidak melaporkan saldo, sehingga isinya tidak diketahui, bukan nol.",
+      "missingRatePairs": "Periode yang ditahan memerlukan nilai tukar yang tidak ada dalam riwayat yang tersimpan. Tambahkan riwayat kurs untuk mata uang tersebut di halaman Mata Uang."
+    },
+    "periods": {
+      "1d": "1H",
+      "1w": "1M",
+      "1m": "1B",
+      "3m": "3B",
+      "ytd": "Sejak awal tahun",
+      "1y": "1T",
+      "2y": "2T",
+      "5y": "5T",
+      "10y": "10T",
+      "all": "Sepanjang waktu"
+    }
   },
   "assetAllocation": {
     "title": "Alokasi Aset",
@@ -177,22 +200,15 @@
     "portfolioLabel": "Portofolio:"
   },
   "transactionList": {
+    "title": "Transaksi",
     "itemNamePlural": "transaksi",
     "totalCount": "{count, plural, one {# transaksi} other {# transaksi}}",
-    "title": "Transaksi",
-    "filtered": "(difilter)",
     "newBrokerageTransaction": "+ Transaksi Perantara Baru",
     "newBrokerageTransactionShort": "+ Baru",
-    "filter": "Filter",
     "symbolFilterLabel": "Simbol",
-    "allSymbols": "Semua Simbol",
+    "findSymbol": "Cari simbol",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "Tindakan",
-    "fromDateLabel": "Dari",
-    "toDateLabel": "Hingga",
-    "searchFilterLabel": "Cari",
-    "searchPlaceholder": "Cari, atau coba has:fees atau symbol:aapl",
-    "clearFilters": "Hapus Filter",
     "noTransactions": "Belum ada transaksi investasi.",
     "noTransactionsFiltered": "Tidak ada transaksi yang cocok dengan filter Anda.",
     "today": "Hari ini",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "Tampilkan",
     "chargeReviewShowing": "{count, plural, =0 {Tidak ada distribusi yang tersisa untuk ditinjau.} other {Menampilkan # distribusi yang potongannya perlu ditinjau.}}",
     "chargeReviewShowAll": "Tampilkan semua transaksi",
+    "chargeReviewFilter": "Perlu ditinjau",
     "inspector": {
       "label": "Transaksi terpilih",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "Laksanakan",
       "toastSaved": "Pelaksanaan dicatat",
       "toastFailed": "Pelaksanaan tidak dapat dicatat"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "Transfer yang tercatat sebagai dua baris terpisah",
-    "subtitle": "Masing-masing tampak seperti satu transfer yang dimasukkan dua kali, sekali di tiap akun. Selama kedua baris belum ditautkan, akun penerima tidak dapat mengambil biaya yang dilepas akun pengirim, sehingga basis biaya dan keuntungannya terbaca tidak diketahui.",
-    "pair": "{quantity} {security} pada {date}, {from} ke {to}",
-    "link": "Tautkan",
-    "linking": "Menautkan...",
-    "linkFailed": "Kedua baris ini tidak dapat ditautkan. Muat ulang halaman dan coba lagi."
-  },
-  "portfolioPerformance": {
-    "title": "Kinerja portofolio",
-    "subtitle": "Bagaimana investasi Anda berkinerja, tanpa pengaruh setoran, penarikan, dan tunai yang belum diinvestasikan.",
-    "unavailable": "t/a",
-    "empty": "Riwayat belum cukup untuk mengukur hasil.",
-    "periods": {
-      "1d": "1H",
-      "1w": "1M",
-      "1m": "1B",
-      "3m": "3B",
-      "ytd": "Sejak awal tahun",
-      "1y": "1T",
-      "2y": "2T",
-      "5y": "5T",
-      "10y": "10T",
-      "all": "Sepanjang waktu"
-    },
-    "loading": "Mengukur periode...",
-    "loadFailed": "Hasil periode tidak dapat dimuat. Angka-angka ini ditahan, bukan nol; muat ulang halaman untuk mencoba lagi.",
-    "reasons": {
-      "incompletePrices": "Periode yang ditahan dimulai pada hari saat sebuah posisi tidak memiliki harga. Segarkan harga, atau tambahkan satu secara manual di riwayat harga efek tersebut.",
-      "incompleteCash": "Periode yang ditahan dimulai pada hari saat sebuah akun kas dalam tampilan ini tidak melaporkan saldo, sehingga isinya tidak diketahui, bukan nol.",
-      "missingRatePairs": "Periode yang ditahan memerlukan nilai tukar yang tidak ada dalam riwayat yang tersimpan. Tambahkan riwayat kurs untuk mata uang tersebut di halaman Mata Uang."
     }
   }
 }

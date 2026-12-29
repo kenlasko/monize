@@ -22,8 +22,7 @@
     "filterBills": "Tagihan ({count})",
     "filterDeposits": "Setoran ({count})",
     "chipBills": "Tagihan",
-    "chipDeposits": "Setoran",
-    "clearType": "Tampilkan semua jenis jadwal"
+    "chipDeposits": "Setoran"
   },
   "form": {
     "titleNew": "Transaksi Terjadwal Baru",
@@ -111,5 +110,9 @@
     "today": "Hari ini",
     "nextUpOn": "Berikutnya, {date}",
     "daysLabel": "Empat belas hari ke depan, satu chip per hari"
+  },
+  "filters": {
+    "showResults": "{count, plural, other {Tampilkan # tagihan dan setoran}}",
+    "noMatch": "Tidak ada tagihan atau setoran yang cocok dengan filter ini"
   }
 }

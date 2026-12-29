@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "Nuova transazione di investimento",
     "duplicateInvestmentTransaction": "Duplica transazione di investimento",
     "newTransaction": "Nuova transazione",
-    "filtered": "(filtrato)",
     "newCashTransactionShort": "+ Nuova",
     "newCashTransaction": "+ Nuova transazione di cassa",
-    "filter": "Filtra",
-    "clearFilters": "Cancella filtri",
     "brokerageTab": "Intermediazione",
     "cashTab": "Cassa",
-    "cashFilterPayees": "Beneficiari",
-    "cashFilterCategories": "Categorie",
-    "cashFilterFrom": "Dal",
-    "cashFilterTo": "Al",
-    "cashFilterSearch": "Cerca",
     "loadingCashTransactions": "Caricamento transazioni di cassa...",
     "today": "Oggi",
-    "allPayees": "Tutti i beneficiari",
-    "allCategories": "Tutte le categorie",
     "toastDeleteFailed": "Eliminazione transazione non riuscita",
     "toastLoadFailed": "Caricamento transazione non riuscito"
   },
@@ -60,16 +50,49 @@
     "twr": "TWR",
     "twrFull": "(Ponderato nel tempo)",
     "twrTooltip": "Rendimento ponderato nel tempo dei tuoi investimenti dalla prima transazione, calcolato allo stesso modo di Performance del portafoglio: depositi, prelievi e liquidità non investita sono esclusi, dividendi e interessi sono inclusi.",
-    "cagr": "CAGR",
-    "cagrTooltip": "Tasso di crescita annuo composto. Il tuo rendimento annualizzato basato su investito netto vs. valore corrente del portafoglio, come se la crescita fosse stata perfettamente costante ogni anno.",
-    "notAvailable": "N/A",
-    "unpricedHoldings": "Valutazione parziale: {count, plural, one {# posizione non ha} other {# posizioni non hanno}} un prezzo corrente ({symbols}), quindi i valori qui sotto {count, plural, one {la escludono} other {le escludono}}.",
     "mwr": "MWR",
     "mwrFull": "(Ponderato per il denaro)",
     "mwrTooltip": "Rendimento ponderato per il denaro (XIRR) dei tuoi investimenti dalla prima transazione: il tasso annuo guadagnato dal tuo denaro, ponderando ogni acquisto, vendita e dividendo in base a quando è avvenuto. Depositi, prelievi e liquidità non investita sono esclusi. Differisce dal TWR quando hai investito di più prima di un rialzo o di un ribasso.",
+    "cagr": "CAGR",
+    "cagrTooltip": "Tasso di crescita annuo composto. Il tuo rendimento annualizzato basato su investito netto vs. valore corrente del portafoglio, come se la crescita fosse stata perfettamente costante ogni anno.",
+    "notAvailable": "N/A",
     "returnDiagnosticsLead": "TWR e MWR non vengono mostrati perché lo storico presenta delle lacune:",
     "returnDiagnosticsRepair": "Aggiungi le quotazioni mancanti nello storico delle quotazioni di ciascun titolo; i rendimenti sono calcolati sui conti mostrati.",
-    "returnDiagnosticsRepairFiltered": "Aggiungi le quotazioni mancanti nello storico delle quotazioni di ciascun titolo, oppure escludi quei conti dalla vista con il filtro conti sopra; i rendimenti sono calcolati sui conti mostrati."
+    "returnDiagnosticsRepairFiltered": "Aggiungi le quotazioni mancanti nello storico delle quotazioni di ciascun titolo, oppure escludi quei conti dalla vista con il filtro conti sopra; i rendimenti sono calcolati sui conti mostrati.",
+    "unpricedHoldings": "Valutazione parziale: {count, plural, one {# posizione non ha} other {# posizioni non hanno}} un prezzo corrente ({symbols}), quindi i valori qui sotto {count, plural, one {la escludono} other {le escludono}}."
+  },
+  "unlinkedTransfers": {
+    "title": "Trasferimenti registrati come due righe separate",
+    "subtitle": "Ognuno sembra un trasferimento inserito due volte, una per conto. Finché le due righe non sono collegate, il conto ricevente non può prendere il costo ceduto da quello di partenza, quindi il suo costo di carico e la plusvalenza risultano sconosciuti.",
+    "pair": "{quantity} {security} il {date}, da {from} a {to}",
+    "link": "Collega",
+    "linking": "Collegamento...",
+    "linkFailed": "Non è stato possibile collegare queste due righe. Ricarica la pagina e riprova."
+  },
+  "portfolioPerformance": {
+    "title": "Performance del portafoglio",
+    "subtitle": "Come si sono comportati i tuoi investimenti, senza l'effetto di depositi, prelievi e liquidità non investita.",
+    "unavailable": "n/d",
+    "empty": "Storico ancora insufficiente per misurare un rendimento.",
+    "loading": "Misurazione dei periodi in corso...",
+    "loadFailed": "Non è stato possibile caricare i risultati dei periodi. I valori sono sospesi, non azzerati; ricarica la pagina per riprovare.",
+    "reasons": {
+      "incompletePrices": "Un periodo sospeso inizia in un giorno in cui una posizione non aveva prezzo. Aggiorna i prezzi, oppure inseriscine uno nello storico prezzi del titolo.",
+      "incompleteCash": "Un periodo sospeso inizia in un giorno in cui un conto di liquidità in questa vista non ha riportato alcun saldo, quindi ciò che conteneva è sconosciuto, non zero.",
+      "missingRatePairs": "Un periodo sospeso richiede un tasso di cambio che lo storico salvato non ha. Aggiungi lo storico dei tassi per la valuta nella pagina Valute."
+    },
+    "periods": {
+      "1d": "1G",
+      "1w": "1S",
+      "1m": "1M",
+      "3m": "3M",
+      "ytd": "Da inizio anno",
+      "1y": "1A",
+      "2y": "2A",
+      "5y": "5A",
+      "10y": "10A",
+      "all": "Tutto il periodo"
+    }
   },
   "assetAllocation": {
     "title": "Allocazione attività",
@@ -177,22 +200,15 @@
     "portfolioLabel": "Portafoglio:"
   },
   "transactionList": {
+    "title": "Transazioni",
     "itemNamePlural": "transazioni",
     "totalCount": "{count, plural, one {# transazione} other {# transazioni}}",
-    "title": "Transazioni",
-    "filtered": "(filtrato)",
     "newBrokerageTransaction": "+ Nuova transazione di intermediazione",
     "newBrokerageTransactionShort": "+ Nuova",
-    "filter": "Filtra",
     "symbolFilterLabel": "Simbolo",
-    "allSymbols": "Tutti i simboli",
+    "findSymbol": "Trova un simbolo",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "Azione",
-    "fromDateLabel": "Dal",
-    "toDateLabel": "Al",
-    "searchFilterLabel": "Cerca",
-    "searchPlaceholder": "Cerca, oppure prova has:fees o symbol:aapl",
-    "clearFilters": "Cancella filtri",
     "noTransactions": "Nessuna transazione di investimento ancora.",
     "noTransactionsFiltered": "Nessuna transazione corrisponde ai filtri.",
     "today": "Oggi",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "Mostrale",
     "chargeReviewShowing": "{count, plural, =0 {Non resta nessuna distribuzione da verificare.} one {Visualizzazione della # distribuzione il cui addebito va verificato.} other {Visualizzazione delle # distribuzioni il cui addebito va verificato.}}",
     "chargeReviewShowAll": "Mostra tutte le transazioni",
+    "chargeReviewFilter": "Da verificare",
     "inspector": {
       "label": "Transazione selezionata",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "Esercita",
       "toastSaved": "Esercizio registrato",
       "toastFailed": "Impossibile registrare l'esercizio"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "Trasferimenti registrati come due righe separate",
-    "subtitle": "Ognuno sembra un trasferimento inserito due volte, una per conto. Finché le due righe non sono collegate, il conto ricevente non può prendere il costo ceduto da quello di partenza, quindi il suo costo di carico e la plusvalenza risultano sconosciuti.",
-    "pair": "{quantity} {security} il {date}, da {from} a {to}",
-    "link": "Collega",
-    "linking": "Collegamento...",
-    "linkFailed": "Non è stato possibile collegare queste due righe. Ricarica la pagina e riprova."
-  },
-  "portfolioPerformance": {
-    "title": "Performance del portafoglio",
-    "subtitle": "Come si sono comportati i tuoi investimenti, senza l'effetto di depositi, prelievi e liquidità non investita.",
-    "unavailable": "n/d",
-    "empty": "Storico ancora insufficiente per misurare un rendimento.",
-    "periods": {
-      "1d": "1G",
-      "1w": "1S",
-      "1m": "1M",
-      "3m": "3M",
-      "ytd": "Da inizio anno",
-      "1y": "1A",
-      "2y": "2A",
-      "5y": "5A",
-      "10y": "10A",
-      "all": "Tutto il periodo"
-    },
-    "loading": "Misurazione dei periodi in corso...",
-    "loadFailed": "Non è stato possibile caricare i risultati dei periodi. I valori sono sospesi, non azzerati; ricarica la pagina per riprovare.",
-    "reasons": {
-      "incompletePrices": "Un periodo sospeso inizia in un giorno in cui una posizione non aveva prezzo. Aggiorna i prezzi, oppure inseriscine uno nello storico prezzi del titolo.",
-      "incompleteCash": "Un periodo sospeso inizia in un giorno in cui un conto di liquidità in questa vista non ha riportato alcun saldo, quindi ciò che conteneva è sconosciuto, non zero.",
-      "missingRatePairs": "Un periodo sospeso richiede un tasso di cambio che lo storico salvato non ha. Aggiungi lo storico dei tassi per la valuta nella pagina Valute."
     }
   }
 }

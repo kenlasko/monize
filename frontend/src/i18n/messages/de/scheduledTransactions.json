@@ -86,18 +86,6 @@
     "foreignAmountTitle": "Der Betrag, den der Zahlungsempfänger berechnet, in dessen Währung",
     "estimatedLabel": "Geschätzt"
   },
-  "filters": {
-    "label": "Filter",
-    "clear": "Zurücksetzen",
-    "nameLabel": "Name",
-    "namePlaceholder": "Nach Name suchen...",
-    "payeesLabel": "Zahlungsempfänger",
-    "payeesPlaceholder": "Alle Zahlungsempfänger",
-    "accountsLabel": "Konten",
-    "accountsPlaceholder": "Alle Konten",
-    "categoriesLabel": "Kategorien",
-    "categoriesPlaceholder": "Alle Kategorien"
-  },
   "postDialog": {
     "title": "Buchung ausführen",
     "descriptionInvestment": "{action} {security} auf {account} buchen. Menge / Kurs / Gesamtbetrag unten anpassen, falls diese Ausführung abweicht.",
@@ -475,9 +463,5 @@
     "noBasis": "Wählen Sie einen Zahlungsempfänger und eine Kategorie, um den Betrag aus deren Zahlungsverlauf zu schätzen.",
     "pending": "Der Betrag wird aus dem Zahlungsverlauf des Zahlungsempfängers und der Kategorie berechnet."
   },
-  "chargesFromSchedule": "Jedes Vorkommen bucht die Gebühren, Steuern und die Einnahmenkategorie der Planung. Bearbeiten Sie die Planung, um sie zu ändern.",
-  "filterChips": {
-    "unknownPayee": "Unbekannter Zahlungsempfänger",
-    "unknownAccount": "Unbekanntes Konto"
-  }
+  "chargesFromSchedule": "Jedes Vorkommen bucht die Gebühren, Steuern und die Einnahmenkategorie der Planung. Bearbeiten Sie die Planung, um sie zu ändern."
 }

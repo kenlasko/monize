@@ -490,6 +490,12 @@
     "unknownName": "\"{{ name }}\" adlı kategori grubu yok. list_categories'in döndürdüğü bir grup adını veya \"Grup yok\" değerini kullanın.",
     "unknownToolName": "\"{{ name }}\" adlı bir kategori grubunuz yok.{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "Kayıtlı filtre bulunamadı",
+    "nameTaken": "Bu sayfada zaten \"{{ name }}\" adlı bir kayıtlı filtre var. Başka bir ad seçin.",
+    "limitReached": "Bu sayfada zaten {{ max }} kayıtlı filtre var; en fazla bu kadar tutulabilir. Artık kullanmadığınız birini silin, sonra bunu kaydedin.",
+    "nothingToUpdate": "Kayıtlı bir filtreyi değiştirmek için bir ad veya filtre gönderin."
+  },
   "abbreviations": {
     "taken": "\"{{ abbreviation }}\" kısaltması zaten başka bir alacaklı veya kategori tarafından kullanılıyor",
     "takenAny": "Bu kısaltmalardan biri zaten başka bir alacaklı veya kategori tarafından kullanılıyor",

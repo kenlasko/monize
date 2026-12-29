@@ -590,7 +590,7 @@
         "securities": "Alle Wertpapiere, Kurse, Bestände und Anlagetransaktionen",
         "budgets": "Alle Budgets und Budgetwarnungen",
         "monthlySummaries": "Monatliche Kontosaldo-Zusammenfassungen",
-        "customReports": "Benutzerdefinierte Berichte, Tags und Importzuordnungen",
+        "customReports": "Benutzerdefinierte Berichte, gespeicherte Filter, Tags und Importzuordnungen",
         "actionHistory": "Aktionsverlauf (Rückgängig/Wiederholen)",
         "rules": "Alle Transaktionsregeln",
         "institutions": "Finanzinstitute",

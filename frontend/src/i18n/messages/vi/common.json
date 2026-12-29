@@ -363,20 +363,38 @@
     "gainNote": "Lãi và giá vốn đã trừ phí và thuế đầu tư. Khoản phí hoặc thuế mà bạn gán danh mục cũng xuất hiện trong báo cáo theo danh mục."
   },
   "filters": {
+    "title": "Bộ lọc",
     "applied": "{count, plural, other {Đang áp dụng # bộ lọc}}",
     "clearAll": "Xóa tất cả",
     "cleared": "Đã xóa bộ lọc",
+    "undo": "Hoàn tác",
     "close": "Đóng bộ lọc",
+    "any": "Bất kỳ",
     "chipLabel": "{label}:",
     "edit": "Thay đổi bộ lọc {label}",
     "remove": "Bỏ bộ lọc {label}",
     "andMore": "{first} +{count}",
+    "clearSearch": "Xóa tìm kiếm",
     "rowsContaining": "Các dòng chứa \"{text}\"",
     "suggestions": "Bộ lọc phù hợp",
     "suggestionCount": "{count, plural, =0 {Không có bộ lọc phù hợp} other {# bộ lọc phù hợp}}",
-    "title": "Bộ lọc",
-    "undo": "Hoàn tác",
-    "any": "Bất kỳ",
-    "clearSearch": "Xóa tìm kiếm"
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Bộ lọc đã lưu",
+    "empty": "Bạn chưa có bộ lọc đã lưu nào trên trang này.",
+    "emptyHint": "Bạn chưa có bộ lọc đã lưu nào trên trang này. Hãy đặt các bộ lọc bạn muốn rồi lưu tại đây để dùng lại chỉ với một lần nhấp.",
+    "loadFailed": "Không thể tải các bộ lọc đã lưu của bạn.",
+    "saveCurrent": "Lưu các bộ lọc đang bật",
+    "name": "Tên",
+    "replace": "Thay thế",
+    "rename": "Đổi tên",
+    "change": "Đổi tên hoặc xóa {name}",
+    "saved": "Đã lưu {name}",
+    "replaced": "Đã cập nhật {name} theo các bộ lọc đang bật",
+    "deleted": "Đã xóa {name}",
+    "saveFailed": "Không thể lưu các bộ lọc.",
+    "deleteFailed": "Không thể xóa bộ lọc đã lưu."
   }
 }

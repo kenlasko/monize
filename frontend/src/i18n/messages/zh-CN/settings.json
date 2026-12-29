@@ -590,7 +590,7 @@
         "securities": "所有证券、价格、持仓和投资交易",
         "budgets": "所有预算和预算提醒",
         "monthlySummaries": "每月账户余额摘要",
-        "customReports": "自定义报表、标签和导入映射",
+        "customReports": "自定义报表、已保存的筛选、标签和导入映射",
         "actionHistory": "操作历史记录（撤销/重做）",
         "rules": "所有交易规则",
         "institutions": "金融机构",

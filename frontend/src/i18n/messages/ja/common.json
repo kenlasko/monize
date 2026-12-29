@@ -363,20 +363,38 @@
     "gainNote": "損益と取得原価は投資の手数料・税金を差し引いた後の金額です。カテゴリを設定した手数料や税金は、カテゴリ別レポートにも表示されます。"
   },
   "filters": {
+    "title": "フィルター",
     "applied": "{count, plural, other {# 件のフィルターを適用中}}",
     "clearAll": "すべてクリア",
     "cleared": "フィルターをクリアしました",
+    "undo": "元に戻す",
     "close": "フィルターを閉じる",
+    "any": "すべて",
     "chipLabel": "{label}:",
     "edit": "{label}フィルターを変更",
     "remove": "{label}フィルターを外す",
     "andMore": "{first} +{count}",
+    "clearSearch": "検索をクリア",
     "rowsContaining": "「{text}」を含む行",
     "suggestions": "一致するフィルター",
     "suggestionCount": "{count, plural, =0 {一致するフィルターはありません} other {一致するフィルター # 件}}",
-    "title": "フィルター",
-    "undo": "元に戻す",
-    "any": "すべて",
-    "clearSearch": "検索をクリア"
+    "labelled": "{label}: {value}",
+    "separator": "；"
+  },
+  "savedFilters": {
+    "title": "保存したフィルター",
+    "empty": "このページに保存したフィルターはまだありません。",
+    "emptyHint": "このページに保存したフィルターはまだありません。使いたいフィルターを設定してここに保存すると、ワンクリックで呼び出せます。",
+    "loadFailed": "保存したフィルターを読み込めませんでした。",
+    "saveCurrent": "現在のフィルターを保存",
+    "name": "名前",
+    "replace": "置き換える",
+    "rename": "名前を変更",
+    "change": "{name}の名前を変更または削除",
+    "saved": "{name}を保存しました",
+    "replaced": "{name}を現在のフィルターに更新しました",
+    "deleted": "{name}を削除しました",
+    "saveFailed": "フィルターを保存できませんでした。",
+    "deleteFailed": "保存したフィルターを削除できませんでした。"
   }
 }

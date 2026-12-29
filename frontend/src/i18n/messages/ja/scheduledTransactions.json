@@ -86,18 +86,6 @@
     "foreignAmountTitle": "支払先が請求する金額（支払先の通貨）",
     "estimatedLabel": "見積もり"
   },
-  "filters": {
-    "label": "フィルター",
-    "clear": "クリア",
-    "nameLabel": "名前",
-    "namePlaceholder": "名前で検索...",
-    "payeesLabel": "支払先",
-    "payeesPlaceholder": "すべての支払先",
-    "accountsLabel": "口座",
-    "accountsPlaceholder": "すべての口座",
-    "categoriesLabel": "カテゴリ",
-    "categoriesPlaceholder": "すべてのカテゴリ"
-  },
   "postDialog": {
     "title": "取引を投稿",
     "descriptionInvestment": "{account}で{security}の{action}を投稿します。この発生が異なる場合は以下で数量/価格/合計を調整してください。",
@@ -475,9 +463,5 @@
     "noBasis": "支払先とカテゴリを選択すると、その支払い履歴から金額を見積もります。",
     "pending": "金額は支払先とカテゴリの支払い履歴から算出されます。"
   },
-  "chargesFromSchedule": "各回はスケジュールの手数料、税金、収入カテゴリで記帳されます。変更するにはスケジュールを編集してください。",
-  "filterChips": {
-    "unknownPayee": "不明な支払先",
-    "unknownAccount": "不明な口座"
-  }
+  "chargesFromSchedule": "各回はスケジュールの手数料、税金、収入カテゴリで記帳されます。変更するにはスケジュールを編集してください。"
 }

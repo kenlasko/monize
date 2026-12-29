@@ -490,6 +490,12 @@
     "unknownName": "Tidak ada grup kategori bernama \"{{ name }}\". Gunakan nama grup yang dikembalikan list_categories, atau \"No group\".",
     "unknownToolName": "Anda tidak memiliki grup kategori bernama \"{{ name }}\".{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "Filter tersimpan tidak ditemukan",
+    "nameTaken": "Halaman ini sudah punya filter tersimpan bernama \"{{ name }}\". Pilih nama lain.",
+    "limitReached": "Halaman ini sudah punya {{ max }} filter tersimpan, jumlah maksimumnya. Hapus salah satu yang tidak lagi dipakai, lalu simpan yang ini.",
+    "nothingToUpdate": "Kirim nama atau filter untuk mengubah filter tersimpan."
+  },
   "abbreviations": {
     "taken": "Singkatan \"{{ abbreviation }}\" sudah digunakan oleh penerima atau kategori lain",
     "takenAny": "Salah satu singkatan ini sudah digunakan oleh penerima atau kategori lain",

@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "新增投資交易",
     "duplicateInvestmentTransaction": "複製投資交易",
     "newTransaction": "新增交易",
-    "filtered": "（已篩選）",
     "newCashTransactionShort": "+ 新增",
     "newCashTransaction": "+ 新增現金交易",
-    "filter": "篩選",
-    "clearFilters": "清除篩選",
     "brokerageTab": "券商",
     "cashTab": "現金",
-    "cashFilterPayees": "收款人",
-    "cashFilterCategories": "類別",
-    "cashFilterFrom": "起始",
-    "cashFilterTo": "結束",
-    "cashFilterSearch": "搜尋",
     "loadingCashTransactions": "載入現金交易中...",
     "today": "今天",
-    "allPayees": "所有收款人",
-    "allCategories": "所有類別",
     "toastDeleteFailed": "刪除交易失敗",
     "toastLoadFailed": "載入交易失敗"
   },
@@ -60,16 +50,49 @@
     "twr": "TWR",
     "twrFull": "（時間加權）",
     "twrTooltip": "自首筆交易以來您投資的時間加權報酬率，計算方式與投資組合表現相同：存入、提出資金與未投資現金不計入，股利和利息計入。",
-    "cagr": "CAGR",
-    "cagrTooltip": "複合年均成長率。以淨投入金額對比目前投資組合價值計算的年化報酬率，假設每年增長均勻穩定。",
-    "notAvailable": "不適用",
-    "unpricedHoldings": "部分估值：{count, plural, one {# 項持倉} other {# 項持倉}}沒有目前價格（{symbols}），以下數值不包含這些持倉。",
     "mwr": "MWR",
     "mwrFull": "（資金加權）",
     "mwrTooltip": "自首筆交易以來您投資的資金加權報酬率（XIRR）：按每筆買入、賣出和股利發生的時間加權計算得出的，您自己資金所賺取的年化報酬率。存入、提出資金和未投資現金不計入。如果您在上漲或下跌之前投入了更多資金，其結果會與 TWR 不同。",
+    "cagr": "CAGR",
+    "cagrTooltip": "複合年均成長率。以淨投入金額對比目前投資組合價值計算的年化報酬率，假設每年增長均勻穩定。",
+    "notAvailable": "不適用",
     "returnDiagnosticsLead": "由於歷史記錄中有缺口，TWR 與 MWR 未顯示：",
     "returnDiagnosticsRepair": "請在每個證券的價格歷史中補齊缺少的價格；報酬是依顯示的科目計算。",
-    "returnDiagnosticsRepairFiltered": "請在每個證券的價格歷史中補齊缺少的價格，或使用上方的科目篩選器將這些科目排除在檢視之外；報酬是依顯示的科目計算。"
+    "returnDiagnosticsRepairFiltered": "請在每個證券的價格歷史中補齊缺少的價格，或使用上方的科目篩選器將這些科目排除在檢視之外；報酬是依顯示的科目計算。",
+    "unpricedHoldings": "部分估值：{count, plural, one {# 項持倉} other {# 項持倉}}沒有目前價格（{symbols}），以下數值不包含這些持倉。"
+  },
+  "unlinkedTransfers": {
+    "title": "記為兩筆獨立記錄的轉移",
+    "subtitle": "每一項看起來都像同一筆轉移被輸入了兩次，每個帳戶各一次。在兩筆記錄關聯之前，接收帳戶無法承接轉出帳戶放棄的成本，因此其成本基礎與收益顯示為未知。",
+    "pair": "{date} 的 {quantity} {security}，從 {from} 到 {to}",
+    "link": "關聯",
+    "linking": "正在關聯...",
+    "linkFailed": "無法關聯這兩筆記錄。請重新載入頁面後再試。"
+  },
+  "portfolioPerformance": {
+    "title": "投資組合表現",
+    "subtitle": "扣除存入、提出資金與未投資現金影響後，你的投資本身的表現。",
+    "unavailable": "無",
+    "empty": "歷史資料還不足以計算報酬。",
+    "loading": "正在計算各時間段...",
+    "loadFailed": "無法載入各時間段的結果。這些數字是被保留的，不是零；請重新載入頁面再試一次。",
+    "reasons": {
+      "incompletePrices": "被保留的時間段始於某個持倉當天沒有價格的日子。請重新整理價格，或在該證券的價格記錄中手動新增一筆。",
+      "incompleteCash": "被保留的時間段始於此檢視中某個現金帳戶當天未回報餘額的日子，因此其持有金額是未知，而不是零。",
+      "missingRatePairs": "被保留的時間段需要一個已存記錄中沒有的匯率。請在「貨幣」頁面為該貨幣新增匯率記錄。"
+    },
+    "periods": {
+      "1d": "1天",
+      "1w": "1週",
+      "1m": "1個月",
+      "3m": "3個月",
+      "ytd": "年初至今",
+      "1y": "1年",
+      "2y": "2年",
+      "5y": "5年",
+      "10y": "10年",
+      "all": "所有時間"
+    }
   },
   "assetAllocation": {
     "title": "資產配置",
@@ -177,22 +200,15 @@
     "portfolioLabel": "投資組合："
   },
   "transactionList": {
+    "title": "交易",
     "itemNamePlural": "筆交易",
     "totalCount": "{count, plural, one {# 筆交易} other {# 筆交易}}",
-    "title": "交易",
-    "filtered": "（已篩選）",
     "newBrokerageTransaction": "+ 新增券商交易",
     "newBrokerageTransactionShort": "+ 新增",
-    "filter": "篩選",
     "symbolFilterLabel": "代號",
-    "allSymbols": "所有代號",
+    "findSymbol": "尋找代號",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "操作",
-    "fromDateLabel": "起始",
-    "toDateLabel": "結束",
-    "searchFilterLabel": "搜尋",
-    "searchPlaceholder": "搜尋，或試試 has:fees 或 symbol:aapl",
-    "clearFilters": "清除篩選",
     "noTransactions": "尚無投資交易。",
     "noTransactionsFiltered": "沒有符合篩選條件的交易。",
     "today": "今天",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "顯示這些配息",
     "chargeReviewShowing": "{count, plural, =0 {沒有待複核的配息了。} other {正在顯示扣費需要複核的 # 筆配息。}}",
     "chargeReviewShowAll": "顯示所有交易",
+    "chargeReviewFilter": "待核對",
     "inspector": {
       "label": "所選交易",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "行使",
       "toastSaved": "已記錄行使",
       "toastFailed": "無法記錄行使"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "記為兩筆獨立記錄的轉移",
-    "subtitle": "每一項看起來都像同一筆轉移被輸入了兩次，每個帳戶各一次。在兩筆記錄關聯之前，接收帳戶無法承接轉出帳戶放棄的成本，因此其成本基礎與收益顯示為未知。",
-    "pair": "{date} 的 {quantity} {security}，從 {from} 到 {to}",
-    "link": "關聯",
-    "linking": "正在關聯...",
-    "linkFailed": "無法關聯這兩筆記錄。請重新載入頁面後再試。"
-  },
-  "portfolioPerformance": {
-    "title": "投資組合表現",
-    "subtitle": "扣除存入、提出資金與未投資現金影響後，你的投資本身的表現。",
-    "unavailable": "無",
-    "empty": "歷史資料還不足以計算報酬。",
-    "periods": {
-      "1d": "1天",
-      "1w": "1週",
-      "1m": "1個月",
-      "3m": "3個月",
-      "ytd": "年初至今",
-      "1y": "1年",
-      "2y": "2年",
-      "5y": "5年",
-      "10y": "10年",
-      "all": "所有時間"
-    },
-    "loading": "正在計算各時間段...",
-    "loadFailed": "無法載入各時間段的結果。這些數字是被保留的，不是零；請重新載入頁面再試一次。",
-    "reasons": {
-      "incompletePrices": "被保留的時間段始於某個持倉當天沒有價格的日子。請重新整理價格，或在該證券的價格記錄中手動新增一筆。",
-      "incompleteCash": "被保留的時間段始於此檢視中某個現金帳戶當天未回報餘額的日子，因此其持有金額是未知，而不是零。",
-      "missingRatePairs": "被保留的時間段需要一個已存記錄中沒有的匯率。請在「貨幣」頁面為該貨幣新增匯率記錄。"
     }
   }
 }

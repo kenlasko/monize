@@ -363,20 +363,38 @@
     "gainNote": "Las ganancias y la base de coste se indican después de comisiones e impuestos de inversión. Una comisión o un impuesto al que asigne una categoría también aparece en sus informes por categoría."
   },
   "filters": {
+    "title": "Filtros",
     "applied": "{count, plural, one {# filtro aplicado} other {# filtros aplicados}}",
     "clearAll": "Borrar todo",
     "cleared": "Filtros borrados",
+    "undo": "Deshacer",
     "close": "Cerrar filtros",
+    "any": "Cualquiera",
     "chipLabel": "{label}:",
     "edit": "Cambiar el filtro {label}",
     "remove": "Quitar el filtro {label}",
     "andMore": "{first} +{count}",
+    "clearSearch": "Borrar búsqueda",
     "rowsContaining": "Filas que contienen «{text}»",
     "suggestions": "Filtros que coinciden",
     "suggestionCount": "{count, plural, =0 {Ningún filtro coincide} one {# filtro coincide} other {# filtros coinciden}}",
-    "title": "Filtros",
-    "undo": "Deshacer",
-    "any": "Cualquiera",
-    "clearSearch": "Borrar búsqueda"
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Filtros guardados",
+    "empty": "Aún no tienes filtros guardados en esta página.",
+    "emptyHint": "Aún no tienes filtros guardados en esta página. Elige los filtros que quieras y guárdalos aquí para recuperarlos con un clic.",
+    "loadFailed": "No se pudieron cargar tus filtros guardados.",
+    "saveCurrent": "Guardar los filtros activos ahora",
+    "name": "Nombre",
+    "replace": "Reemplazar",
+    "rename": "Cambiar nombre",
+    "change": "Cambiar el nombre de {name} o eliminarlo",
+    "saved": "{name} guardado",
+    "replaced": "{name} actualizado con los filtros activos ahora",
+    "deleted": "{name} eliminado",
+    "saveFailed": "No se pudieron guardar los filtros.",
+    "deleteFailed": "No se pudo eliminar el filtro guardado."
   }
 }

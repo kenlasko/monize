@@ -86,18 +86,6 @@
     "foreignAmountTitle": "수취인이 청구하는 금액(수취인 통화 기준)",
     "estimatedLabel": "예상"
   },
-  "filters": {
-    "label": "필터",
-    "clear": "지우기",
-    "nameLabel": "이름",
-    "namePlaceholder": "이름으로 검색...",
-    "payeesLabel": "수취인",
-    "payeesPlaceholder": "모든 수취인",
-    "accountsLabel": "계정",
-    "accountsPlaceholder": "모든 계정",
-    "categoriesLabel": "카테고리",
-    "categoriesPlaceholder": "모든 카테고리"
-  },
   "postDialog": {
     "title": "거래 게시",
     "descriptionInvestment": "{account}에서 {security}의 {action}을(를) 게시합니다. 이번 발생이 다른 경우 아래 수량 / 가격 / 합계를 조정하세요.",
@@ -475,9 +463,5 @@
     "noBasis": "수취인과 카테고리를 선택하면 그 결제 내역으로 금액을 예상합니다.",
     "pending": "금액은 수취인과 카테고리의 결제 내역으로 계산됩니다."
   },
-  "chargesFromSchedule": "각 회차는 일정의 수수료, 세금, 수입 카테고리로 기록됩니다. 변경하려면 일정을 수정하세요.",
-  "filterChips": {
-    "unknownPayee": "알 수 없는 수취인",
-    "unknownAccount": "알 수 없는 계좌"
-  }
+  "chargesFromSchedule": "각 회차는 일정의 수수료, 세금, 수입 카테고리로 기록됩니다. 변경하려면 일정을 수정하세요."
 }

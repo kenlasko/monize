@@ -490,6 +490,12 @@
     "unknownName": "\"{{ name }}\" 카테고리 그룹이 없습니다. list_categories가 반환하는 그룹 이름 또는 \"No group\"을 사용하세요",
     "unknownToolName": "\"{{ name }}\" 카테고리 그룹이 없습니다.{{ suggestion }}"
   },
+  "savedFilters": {
+    "notFound": "저장된 필터를 찾을 수 없습니다",
+    "nameTaken": "이 페이지에 이름이 \"{{ name }}\"인 저장된 필터가 이미 있습니다. 다른 이름을 선택하세요.",
+    "limitReached": "이 페이지에 저장된 필터가 이미 {{ max }}개 있으며, 이것이 최대 개수입니다. 더 이상 사용하지 않는 필터를 삭제한 다음 이 필터를 저장하세요.",
+    "nothingToUpdate": "저장된 필터를 변경하려면 이름이나 필터를 보내세요."
+  },
   "abbreviations": {
     "taken": "약어 \"{{ abbreviation }}\"은(는) 이미 다른 수취인 또는 카테고리에서 사용 중입니다",
     "takenAny": "이 약어 중 하나가 이미 다른 수취인 또는 카테고리에서 사용 중입니다",

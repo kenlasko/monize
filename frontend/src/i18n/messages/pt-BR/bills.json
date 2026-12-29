@@ -22,8 +22,7 @@
     "filterBills": "Faturas ({count})",
     "filterDeposits": "Depósitos ({count})",
     "chipBills": "Faturas",
-    "chipDeposits": "Depósitos",
-    "clearType": "Mostrar todos os tipos de agendamento"
+    "chipDeposits": "Depósitos"
   },
   "form": {
     "titleNew": "Nova transação agendada",
@@ -111,5 +110,9 @@
     "today": "Hoje",
     "nextUpOn": "Próximo, {date}",
     "daysLabel": "Os próximos catorze dias, um chip por dia"
+  },
+  "filters": {
+    "showResults": "{count, plural, one {Mostrar # fatura ou depósito} other {Mostrar # faturas e depósitos}}",
+    "noMatch": "Nenhuma fatura ou depósito corresponde a estes filtros"
   }
 }

@@ -86,18 +86,6 @@
     "foreignAmountTitle": "收款人收取的金額，以其自身貨幣計",
     "estimatedLabel": "估算"
   },
-  "filters": {
-    "label": "篩選",
-    "clear": "清除",
-    "nameLabel": "名稱",
-    "namePlaceholder": "依名稱搜尋...",
-    "payeesLabel": "收款人",
-    "payeesPlaceholder": "所有收款人",
-    "accountsLabel": "科目",
-    "accountsPlaceholder": "所有科目",
-    "categoriesLabel": "類別",
-    "categoriesPlaceholder": "所有類別"
-  },
   "postDialog": {
     "title": "過帳交易",
     "descriptionInvestment": "在 {account} 過帳 {action} {security}。如此次付款金額不同，請在下方調整數量 / 價格 / 總額。",
@@ -475,9 +463,5 @@
     "noBasis": "請選擇收款對象和類別，以根據其付款紀錄估算金額。",
     "pending": "金額根據收款對象和類別的付款紀錄計算。"
   },
-  "chargesFromSchedule": "每次發生都會記入排程的費用、稅款和收入類別。如需變更，請編輯排程。",
-  "filterChips": {
-    "unknownPayee": "未知收款人",
-    "unknownAccount": "未知帳戶"
-  }
+  "chargesFromSchedule": "每次發生都會記入排程的費用、稅款和收入類別。如需變更，請編輯排程。"
 }

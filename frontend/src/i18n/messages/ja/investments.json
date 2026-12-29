@@ -13,22 +13,12 @@
     "newInvestmentTransaction": "新規投資取引",
     "duplicateInvestmentTransaction": "投資取引を複製",
     "newTransaction": "新規取引",
-    "filtered": "（フィルタ済み）",
     "newCashTransactionShort": "+ 新規",
     "newCashTransaction": "+ 新規現金取引",
-    "filter": "フィルタ",
-    "clearFilters": "フィルタをクリア",
     "brokerageTab": "証券",
     "cashTab": "現金",
-    "cashFilterPayees": "支払先",
-    "cashFilterCategories": "カテゴリ",
-    "cashFilterFrom": "開始日",
-    "cashFilterTo": "終了日",
-    "cashFilterSearch": "検索",
     "loadingCashTransactions": "現金取引を読み込み中...",
     "today": "今日",
-    "allPayees": "すべての支払先",
-    "allCategories": "すべてのカテゴリ",
     "toastDeleteFailed": "取引の削除に失敗しました",
     "toastLoadFailed": "取引の読み込みに失敗しました"
   },
@@ -60,16 +50,49 @@
     "twr": "TWR",
     "twrFull": "（時間加重）",
     "twrTooltip": "最初の取引以降の投資の時間加重リターンで、ポートフォリオパフォーマンスと同じ方法で計算されます。入金、出金、未投資の現金は除外され、配当と利息は含まれます。",
-    "cagr": "CAGR",
-    "cagrTooltip": "年平均成長率。成長が毎年完全に安定しているかのように、純投資額対現在のポートフォリオ価値に基づいた年率リターン。",
-    "notAvailable": "N/A",
-    "unpricedHoldings": "部分評価：{count, plural, one {# 件の保有} other {# 件の保有}}に現在価格がありません（{symbols}）。以下の値はそれらを除きます。",
     "mwr": "MWR",
     "mwrFull": "（金額加重）",
     "mwrTooltip": "最初の取引以降の投資の金額加重リターン（XIRR）：各購入、売却、配当をその発生時点で加重して計算した、自分のお金が稼いだ年率です。入金、出金、未投資の現金は除外されます。上昇や下落の前により多く投資していた場合、TWRと異なります。",
+    "cagr": "CAGR",
+    "cagrTooltip": "年平均成長率。成長が毎年完全に安定しているかのように、純投資額対現在のポートフォリオ価値に基づいた年率リターン。",
+    "notAvailable": "N/A",
     "returnDiagnosticsLead": "履歴に欠落があるため、TWRとMWRは表示されません:",
     "returnDiagnosticsRepair": "各銘柄の株価履歴に不足している価格を追加してください。リターンは表示されている口座について計測されます。",
-    "returnDiagnosticsRepairFiltered": "各銘柄の株価履歴に不足している価格を追加するか、上の勘定科目フィルターでそれらの口座を表示対象から除外してください。リターンは表示されている口座について計測されます。"
+    "returnDiagnosticsRepairFiltered": "各銘柄の株価履歴に不足している価格を追加するか、上の勘定科目フィルターでそれらの口座を表示対象から除外してください。リターンは表示されている口座について計測されます。",
+    "unpricedHoldings": "部分評価：{count, plural, one {# 件の保有} other {# 件の保有}}に現在価格がありません（{symbols}）。以下の値はそれらを除きます。"
+  },
+  "unlinkedTransfers": {
+    "title": "2行に分かれて記録された振替",
+    "subtitle": "いずれも1件の振替が口座ごとに2回入力されたように見えます。2つの行が紐付くまで、受取口座は渡し口座が手放した取得費を引き継げないため、取得原価と損益は不明と表示されます。",
+    "pair": "{date} の {quantity} {security}、{from} から {to} へ",
+    "link": "紐付ける",
+    "linking": "紐付け中...",
+    "linkFailed": "この2行を紐付けられませんでした。ページを再読み込みしてやり直してください。"
+  },
+  "portfolioPerformance": {
+    "title": "ポートフォリオパフォーマンス",
+    "subtitle": "入金、出金、未投資の現金の影響を除いた、投資自体の成績です。",
+    "unavailable": "該当なし",
+    "empty": "リターンを測るには履歴がまだ足りません。",
+    "loading": "期間を計測しています...",
+    "loadFailed": "期間の結果を読み込めませんでした。数値はゼロではなく保留されています。もう一度試すにはページを再読み込みしてください。",
+    "reasons": {
+      "incompletePrices": "保留された期間は、保有銘柄に株価がなかった日から始まります。株価を更新するか、銘柄の「価格履歴」で手動で追加してください。",
+      "incompleteCash": "保留された期間は、このビューの現金口座が残高を報告しなかった日から始まるため、保有額はゼロではなく不明です。",
+      "missingRatePairs": "保留された期間には、保存されている履歴にない為替レートが必要です。「通貨」ページでその通貨のレート履歴を追加してください。"
+    },
+    "periods": {
+      "1d": "1日",
+      "1w": "1週間",
+      "1m": "1か月",
+      "3m": "3か月",
+      "ytd": "年初来",
+      "1y": "1年",
+      "2y": "2年",
+      "5y": "5年",
+      "10y": "10年",
+      "all": "全期間"
+    }
   },
   "assetAllocation": {
     "title": "資産配分",
@@ -177,22 +200,15 @@
     "portfolioLabel": "ポートフォリオ："
   },
   "transactionList": {
+    "title": "取引",
     "itemNamePlural": "件の取引",
     "totalCount": "{count, plural, one {# 件の取引} other {# 件の取引}}",
-    "title": "取引",
-    "filtered": "（フィルタ済み）",
     "newBrokerageTransaction": "+ 新規証券取引",
     "newBrokerageTransactionShort": "+ 新規",
-    "filter": "フィルタ",
     "symbolFilterLabel": "シンボル",
-    "allSymbols": "すべてのシンボル",
+    "findSymbol": "シンボルを検索",
     "securityOption": "{symbol} - {name}",
     "actionFilterLabel": "アクション",
-    "fromDateLabel": "開始日",
-    "toDateLabel": "終了日",
-    "searchFilterLabel": "検索",
-    "searchPlaceholder": "検索、または has:fees や symbol:aapl を試す",
-    "clearFilters": "フィルタをクリア",
     "noTransactions": "まだ投資取引がありません。",
     "noTransactionsFiltered": "フィルタに一致する取引がありません。",
     "today": "今日",
@@ -264,6 +280,7 @@
     "chargeReviewShow": "表示する",
     "chargeReviewShowing": "{count, plural, =0 {確認が必要な分配金は残っていません。} other {手数料・税金の確認が必要な分配金 #件を表示しています。}}",
     "chargeReviewShowAll": "すべての取引を表示",
+    "chargeReviewFilter": "要確認",
     "inspector": {
       "label": "選択した取引",
       "subtitle": "{action} · {date}",
@@ -750,39 +767,6 @@
       "submit": "行使",
       "toastSaved": "行使を記録しました",
       "toastFailed": "行使を記録できませんでした"
-    }
-  },
-  "unlinkedTransfers": {
-    "title": "2行に分かれて記録された振替",
-    "subtitle": "いずれも1件の振替が口座ごとに2回入力されたように見えます。2つの行が紐付くまで、受取口座は渡し口座が手放した取得費を引き継げないため、取得原価と損益は不明と表示されます。",
-    "pair": "{date} の {quantity} {security}、{from} から {to} へ",
-    "link": "紐付ける",
-    "linking": "紐付け中...",
-    "linkFailed": "この2行を紐付けられませんでした。ページを再読み込みしてやり直してください。"
-  },
-  "portfolioPerformance": {
-    "title": "ポートフォリオパフォーマンス",
-    "subtitle": "入金、出金、未投資の現金の影響を除いた、投資自体の成績です。",
-    "unavailable": "該当なし",
-    "empty": "リターンを測るには履歴がまだ足りません。",
-    "periods": {
-      "1d": "1日",
-      "1w": "1週間",
-      "1m": "1か月",
-      "3m": "3か月",
-      "ytd": "年初来",
-      "1y": "1年",
-      "2y": "2年",
-      "5y": "5年",
-      "10y": "10年",
-      "all": "全期間"
-    },
-    "loading": "期間を計測しています...",
-    "loadFailed": "期間の結果を読み込めませんでした。数値はゼロではなく保留されています。もう一度試すにはページを再読み込みしてください。",
-    "reasons": {
-      "incompletePrices": "保留された期間は、保有銘柄に株価がなかった日から始まります。株価を更新するか、銘柄の「価格履歴」で手動で追加してください。",
-      "incompleteCash": "保留された期間は、このビューの現金口座が残高を報告しなかった日から始まるため、保有額はゼロではなく不明です。",
-      "missingRatePairs": "保留された期間には、保存されている履歴にない為替レートが必要です。「通貨」ページでその通貨のレート履歴を追加してください。"
     }
   }
 }
