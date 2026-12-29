@@ -1006,15 +1006,21 @@ function TransactionsContent() {
     }
   }, [filters.currentPage, filters.updateUrl, loadTransactions, filters.filtersInitialized, undoRedoTick, sortRequestTick, phoneCardHoldsSortBack]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The row to flash, once the rows on screen answer the request that asked for
+  // it. The previous rows stay up while a jump loads, and can hold the row
+  // already: flashed there, it would neither scroll at its new place nor have
+  // its flash left when the register it belongs to arrives.
+  const shownHighlightId = rowsAreCurrent ? filters.highlightTransactionId : null;
+
   // Once the deep-linked transaction is actually on the page, let the flash
   // linger briefly then clear it, so the highlight does not stick around on
   // later interactions.
   useEffect(() => {
-    const id = filters.highlightTransactionId;
+    const id = shownHighlightId;
     if (!id || !transactions.some((tx) => tx.id === id)) return;
     const timer = setTimeout(() => filters.setHighlightTransactionId(null), 5000);
     return () => clearTimeout(timer);
-  }, [transactions, filters.highlightTransactionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [transactions, shownHighlightId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Patch popstate handler to skip when modals open
   useEffect(() => {
@@ -2704,7 +2710,7 @@ function TransactionsContent() {
               categoryIconMap={filters.categoryIconMap}
               categoryLabelMap={filters.categoryLabelMap}
               budgetStatusMap={budgetStatusMap}
-              highlightTransactionId={filters.highlightTransactionId}
+              highlightTransactionId={shownHighlightId}
               activeTransactionId={dockForm && showForm ? (editingTransaction?.id ?? null) : null}
               moneyEntryToggle
               guardEntryModeChange={whenEntryFormFree}
