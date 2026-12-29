@@ -16,6 +16,10 @@ const SRC_ROOT = join(__dirname, "..");
 const ALLOWED: ReadonlyMap<string, string> = new Map([
   ["auth/request-access-token.ts", "the one reader"],
   [
+    "auth/pat-access/pat-bearer.ts",
+    "the one reader of a personal access token, which is not a session token",
+  ],
+  [
     "mcp/mcp-http.controller.ts",
     "sole authenticator of its own route, which takes no session token",
   ],
@@ -33,11 +37,18 @@ const ALLOWED: ReadonlyMap<string, string> = new Map([
   ],
 ]);
 
+/** Matched over the whole file, so a read broken across lines still counts. */
 const TOKEN_READS: readonly RegExp[] = [
-  /\bfromAuthHeader\w*\s*\(/,
-  /startsWith\(\s*["'`]bearer/i,
-  /\bcookies\s*(\?\.|!)?\s*\[\s*["'`]auth_token["'`]\s*\]/,
-  /\bcookies\s*(\?|!)?\.\s*auth_token\b/,
+  /\bfromAuthHeader\w*\s*\(/g,
+  /\bheaders\s*[?!]?\s*\.\s*authorization\b/gi,
+  /\bheaders\s*(\?\.|!)?\s*\[\s*["'`]authorization["'`]\s*\]/gi,
+  /\.\s*(get|header)\(\s*["'`]authorization["'`]\s*\)/gi,
+  /\bauthorization\b[^{};]*\}\s*=[^;]*\bheaders\b/gi,
+  /startsWith\(\s*["'`]bearer/gi,
+  /\/\^?\(?bearer\b/gi,
+  /\bcookies\s*[?!]?\s*\.\s*auth_token\b/g,
+  /\bcookies\s*(\?\.|!)?\s*\[\s*["'`]auth_token["'`]\s*\]/g,
+  /\bauth_token\b[^{};]*\}\s*=[^;]*\bcookies\b/g,
 ];
 
 function sourceFiles(dir: string): string[] {
@@ -56,11 +67,13 @@ function stripComments(source: string): string {
 }
 
 function tokenReads(source: string): number[] {
-  return stripComments(source)
-    .split("\n")
-    .flatMap((line, index) =>
-      TOKEN_READS.some((read) => read.test(line)) ? [index + 1] : [],
-    );
+  const code = stripComments(source);
+  const lines = TOKEN_READS.flatMap((read) =>
+    [...code.matchAll(read)].map(
+      (match) => code.slice(0, match.index).split("\n").length,
+    ),
+  );
+  return [...new Set(lines)].sort((a, b) => a - b);
 }
 
 describe("a request's access token is read in one place", () => {
@@ -96,8 +109,24 @@ describe("a request's access token is read in one place", () => {
     'const token = req.cookies?.["auth_token"];',
     "const token = req.cookies?.auth_token;",
     "ExtractJwt.fromAuthHeaderAsBearerToken()(req)",
-  ])("recognises %s", (line) => {
+    'const token = req.headers.authorization?.split(" ")[1];',
+    'const header = request.headers?.["authorization"];',
+    'const header = req.get("Authorization");',
+    "const { authorization } = req.headers;",
+    "const { auth_token: token } = req.cookies;",
+    "const match = /^Bearer (.+)$/.exec(header);",
+    "const token = req.cookies\n  ?.auth_token;",
+  ])("recognises %j", (line) => {
     expect(tokenReads(line)).toEqual([1]);
-    expect(tokenReads(`// ${line}\n/* ${line} */`)).toEqual([]);
+    expect(tokenReads(`/* ${line} */`)).toEqual([]);
+    expect(tokenReads(line.replace(/^/gm, "// "))).toEqual([]);
+  });
+
+  it.each([
+    "headers: { Authorization: `Bearer ${this.apiKey}` },",
+    'res.cookie("auth_token", accessToken, options);',
+    "headers?: { authorization?: unknown };",
+  ])("leaves %j alone", (line) => {
+    expect(tokenReads(line)).toEqual([]);
   });
 });

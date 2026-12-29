@@ -210,6 +210,41 @@ describe("a delegate's acting token over HTTP", () => {
     );
   });
 
+  describe("a write carrying one session in the header and another in the cookie", () => {
+    let app: INestApplication;
+
+    beforeAll(async () => {
+      app = await createApp([CsrfGuard, AccountDelegateGuard]);
+    });
+    afterAll(() => app.close());
+
+    const write = (csrfFor: string) => {
+      const csrf = generateCsrfToken(
+        csrfFor,
+        derivePurposeKey(SECRET, "csrf-token"),
+      );
+      const cookieSession = new JwtService({ secret: SECRET }).sign({
+        sub: OWNER,
+        type: ACCESS_TOKEN_TYPE,
+      });
+      return request(app.getHttpServer())
+        .post("/probe/owner-only")
+        .set("Authorization", `Bearer ${self}`)
+        .set("Cookie", [`auth_token=${cookieSession}`, `csrf_token=${csrf}`])
+        .set("X-CSRF-Token", csrf);
+    };
+
+    it("runs as the header's session, with that session's CSRF token", async () => {
+      await write(DELEGATE).expect(201, { id: DELEGATE, isActing: false });
+    });
+
+    it("is refused with the cookie session's CSRF token", async () => {
+      await write(OWNER)
+        .expect(403)
+        .expect((res) => expect(res.body.message).toBe("Invalid CSRF token"));
+    });
+  });
+
   describe("when the delegate guard did not run", () => {
     let app: INestApplication;
 
