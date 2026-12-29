@@ -202,6 +202,7 @@ export function AttachmentPreviewDialog({
     pushHistory: true,
     fullScreenOnPhone: true,
     fixedHeight: 'viewport',
+    footerTopPadding: true,
   } as const;
 
   if (!target) {

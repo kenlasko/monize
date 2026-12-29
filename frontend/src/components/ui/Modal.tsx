@@ -107,6 +107,12 @@ interface ModalProps {
   descriptionLearnMore?: DocsLink;
   /** Right-aligned action row along the bottom. */
   footer?: ReactNode;
+  /**
+   * Pad the button row above as much as below, so it sits centred in the bar
+   * it makes. For a body that runs to its own edge with a background of its
+   * own (a preview pane); a padded body already leaves that space.
+   */
+  footerTopPadding?: boolean;
   /** Padding for the body.
    *
    *  Defaults to `none`, which is not a style choice: the 74 call sites that
@@ -179,6 +185,7 @@ export function Modal({
   description,
   descriptionLearnMore,
   footer,
+  footerTopPadding = false,
   padding = 'none',
   fullScreenOnPhone = false,
   fixedHeight = false,
@@ -467,7 +474,7 @@ export function Modal({
   }${fixed ? ' shrink-0' : ''}`;
   const footerClassName = `flex flex-wrap items-center justify-end gap-2 ${
     padded ? 'px-4 pb-4 sm:px-6 sm:pb-6' : 'pt-4'
-  }${fixed ? ' shrink-0' : ''}`;
+  }${padded && footerTopPadding ? ' pt-4 sm:pt-6' : ''}${fixed ? ' shrink-0' : ''}`;
 
   return createPortal(
     <div
