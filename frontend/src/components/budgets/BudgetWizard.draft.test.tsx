@@ -264,7 +264,7 @@ describe('the budget wizard draft', () => {
     await work();
     await reload();
     mockCategories.mockResolvedValue(categories.filter((c) => c.id !== 'c-food'));
-    mockAccounts.mockResolvedValue([{ id: 'a-save', name: 'Savings', isClosed: true }]);
+    mockAccounts.mockResolvedValue([{ id: 'a-save', name: 'Savings', isClosed: true, closedDate: null }]);
     await open({ resume: true });
 
     const notice = screen.getByRole('alert');
@@ -437,5 +437,23 @@ describe('the budget wizard draft', () => {
     await popTo(null);
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(server.draft).not.toBeNull();
+  });
+
+  it('forgets a Back that is still saving once the person comes forward again', async () => {
+    await work();
+    const { default: api } = await import('@/lib/api');
+    let fail!: () => void;
+    vi.mocked(api.put).mockImplementationOnce(() => new Promise((_, reject) => { fail = () => reject(new Error('timeout')); }));
+    const pushed = vi.mocked(window.history.pushState).mock.calls.length;
+    await popTo(null);
+    await popTo(entryOf(2));
+    await act(async () => fail());
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(window.history.pushState).toHaveBeenCalledTimes(pushed);
+
+    // A Back that fails puts every step it passed back.
+    server.failSaves = true;
+    await popTo(null);
+    expect(vi.mocked(window.history.pushState).mock.calls.slice(pushed).map(([state]) => state.wizardStep)).toEqual([0, 1, 2]);
   });
 });

@@ -123,6 +123,13 @@ export interface BudgetWizardProps {
 
 const STEPS = WIZARD_STEPS;
 
+/** One history entry per step up to `last`, so Back goes through them. */
+function pushSteps(last: number, wizardId: string): void {
+  for (let step = 0; step <= last; step += 1) {
+    window.history.pushState({ wizardStep: step, wizardId }, '');
+  }
+}
+
 export function BudgetWizard({
   onComplete,
   onCancel,
@@ -214,14 +221,27 @@ export function BudgetWizard({
   // reload; its steps are not this one's.
   const [wizardId] = useState(newClientId);
 
+  // Raised by whatever ends a leave that is still waiting for its save.
+  const leaveAttempt = useRef(0);
   /** Back past the first step: the same as Save and exit, so it loses nothing either. */
   const leaveByHistory = async () => {
-    if (!autosave || !draftStatus.hasWork || draftStatus.refusal || (await saver.flush())) {
+    if (!autosave || !draftStatus.hasWork || draftStatus.refusal) {
       onCancel();
       return;
     }
-    // Back on the entry it left, with the bar offering the ways out.
-    window.history.pushState({ wizardStep: currentStep, wizardId }, '');
+    leaveAttempt.current += 1;
+    const attempt = leaveAttempt.current;
+    setIsExiting(true);
+    const saved = await saver.flush();
+    // Meanwhile the person went elsewhere, or came forward again to a step.
+    if (attempt !== leaveAttempt.current) return;
+    setIsExiting(false);
+    if (saved) {
+      onCancel();
+      return;
+    }
+    // Back where it was, with the bar offering the ways out.
+    pushSteps(currentStep, wizardId);
     toast.error(t('wizardDraft.exitFailed'));
   };
   // It is new on every render, and the entries below are pushed once.
@@ -235,13 +255,13 @@ export function BudgetWizard({
   useEffect(() => {
     // Push a new entry so the Budgets page stays in history behind us, and one
     // per step a resumed draft is already past, so Back goes through them.
-    for (let step = 0; step <= firstStep; step += 1) {
-      window.history.pushState({ wizardStep: step, wizardId }, '');
-    }
+    pushSteps(firstStep, wizardId);
 
     const handlePopState = (e: PopStateEvent) => {
       const step = e.state?.wizardStep;
       if (typeof step === 'number' && e.state.wizardId === wizardId) {
+        leaveAttempt.current += 1;
+        setIsExiting(false);
         setCurrentStep(step);
       } else {
         // Navigated back past the wizard — return to the Budgets page
@@ -250,7 +270,10 @@ export function BudgetWizard({
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      leaveAttempt.current += 1;
+    };
   }, [firstStep, wizardId]);
 
   const goNext = useCallback(() => {

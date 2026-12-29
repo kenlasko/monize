@@ -107,6 +107,14 @@ describe('WizardDraftSaver', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('says the last change was lost when leaving is what finds the draft refused', async () => {
+    save.mockRejectedValue(refusal('BUDGET_DRAFT_CHANGED'));
+    saver.update(named('one'));
+    await expect(saver.detach()).resolves.toBe(false);
+    // Refused before, the wizard has said so.
+    await expect(saver.detach()).resolves.toBe(true);
+  });
+
   it('never saves again once the budget is created', async () => {
     saver.update(named('one'));
     await saver.flush();
@@ -170,6 +178,16 @@ describe('WizardDraftSaver', () => {
       get.mockResolvedValueOnce({ id: save.mock.calls[0][0], sessionId: 'other', revision: 2 });
       await expect(saver.prepareCreate()).resolves.toBe(false);
       expect(saver.getStatus().refusal).toBe('BUDGET_DRAFT_CHANGED');
+    });
+
+    it('creates from a resumed draft nobody saved since', async () => {
+      const resumed = new WizardDraftSaver(named('start'), { id: 'd-1', revision: 5, updatedAt: 'then' });
+      save.mockRejectedValueOnce(new Error('timeout')).mockRejectedValueOnce(tooLarge);
+      resumed.update(named('one'));
+      await resumed.flush();
+      resumed.update(named('huge'));
+      get.mockResolvedValueOnce({ id: 'd-1', sessionId: 'the one before', revision: 5 });
+      await expect(resumed.prepareCreate()).resolves.toEqual({ id: 'd-1', revision: 5 });
     });
 
     it('is told apart from what is saved, whichever way the person goes back', async () => {

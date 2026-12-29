@@ -88,8 +88,12 @@ export function missingReferences(
   };
 }
 
-/** The analysis offers an account closed before it, and a budget may name one. */
+/**
+ * The analysis offers an account closed before it, and a budget may name one.
+ * A shared account does not say when it was closed, so it is not called stale.
+ */
 function wasClosedBefore(closedDate?: string | null, analyzedOn?: string | null): boolean {
+  if (closedDate === undefined) return true;
   return !!closedDate && !!analyzedOn && closedDate.slice(0, 10) < analyzedOn;
 }
 

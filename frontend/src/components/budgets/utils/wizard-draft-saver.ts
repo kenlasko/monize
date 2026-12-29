@@ -88,12 +88,12 @@ export class WizardDraftSaver {
 
   /**
    * The wizard has left the screen: what is unsaved is sent once, now. False
-   * when it was lost; a refused draft said so before.
+   * when it was lost; a draft refused earlier said so on the wizard.
    */
   async detach(): Promise<boolean> {
     this.attached = false;
-    if (this.finished) return true;
-    return (await this.flush()) || this.status.refusal !== null;
+    if (this.finished || this.status.refusal !== null) return true;
+    return this.flush();
   }
 
   update(payload: WizardDraftPayload): void {
@@ -131,7 +131,9 @@ export class WizardDraftSaver {
     if (this.isUncertain) {
       try {
         const stored = await budgetDraftApi.get();
-        if (stored?.id === this.id && stored.sessionId !== this.sessionId) {
+        // Another wizard's row is still the one this was built on until either saves.
+        const isOurs = stored?.sessionId === this.sessionId || stored?.revision === this.confirmed;
+        if (stored?.id === this.id && !isOurs) {
           this.refuse('BUDGET_DRAFT_CHANGED');
           return false;
         }

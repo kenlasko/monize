@@ -144,6 +144,18 @@ describe('BackendDownBanner', () => {
     release();
   });
 
+  it('stops saying the connection is lost when only the save keeps failing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+    const release = onBeforeAppReload(() => Promise.resolve('later'));
+    useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() });
+    render(<BackendDownBanner />);
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(useConnectionStore.getState().isBackendDown).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(useConnectionStore.getState().isBackendDown).toBe(false);
+    release();
+  });
+
   it('continues polling when health check returns non-ok', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false });
     vi.stubGlobal('fetch', fetchMock);

@@ -20,7 +20,7 @@ describe('what a resumed draft names that is gone', () => {
     const missing = missingReferences(
       fullWizardState(),
       categories.filter((c) => c.id !== 'c-food'),
-      [{ id: 'a-save', isClosed: true }, { id: 'a-old', isClosed: false }],
+      [{ id: 'a-save', isClosed: true, closedDate: null }, { id: 'a-old', isClosed: false }],
     );
     expect(staleLines(fullWizardState(), missing)).toEqual([
       { kind: 'category', id: 'c-food', name: 'Food', amount: 412.37, isIncome: false, reason: 'deleted' },
@@ -32,10 +32,12 @@ describe('what a resumed draft names that is gone', () => {
 
   it('leaves a line to an account that was closed before the analysis offered it', () => {
     // The fixture was analysed on 2026-12-28.
-    const closedOn = (closedDate: string) =>
+    const closedOn = (closedDate?: string) =>
       staleLines(fullWizardState(), missingReferences(fullWizardState(), categories,
         accounts.map((a) => (a.id === 'a-save' ? { ...a, isClosed: true, closedDate } : a))));
     expect(closedOn('2026-12-27')).toEqual([]);
+    // Somebody else's account, which does not say when.
+    expect(closedOn()).toEqual([]);
     expect(closedOn('2026-12-28')).toMatchObject([{ id: 'a-save', reason: 'closed' }]);
   });
 
