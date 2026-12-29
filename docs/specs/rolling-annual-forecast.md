@@ -36,8 +36,14 @@ report reads the plan and the ledger.
    per-account transfer line or `config.transfersInAsIncome` already counts
    (a mortgage payment with an Expense category stays on "Transfers to
    Mortgage"): money out on an outgoing line, money in on an income line or the
-   toggle. Those two never show money out, so it stays with its category. A line the budget does have keeps such a transfer, as on the
-   budget page (`docs/specs/transfer-categories.md` section 6.4).
+   toggle, both legs together where both accounts are the budget's. Money out
+   to an income line's source or an account the toggle sweeps stays with its
+   category: those rows are a net that stops at zero, so it would otherwise be
+   on no row at all. In a month whose net is above zero it lowers that net too;
+   nothing adds the two, since the Transfers section is in no result. A line
+   the budget does have, its float included, keeps such a transfer, as on the
+   budget page (`docs/specs/transfer-categories.md` section 6.4,
+   INV-BUDGET-005).
 4. **A transfer is not a result.** Transfer lines, lines on a Transfer category
    and the transfers in of `config.transfersInAsIncome` are listed in a section
    of their own under the results, money in positive and money out negative, and

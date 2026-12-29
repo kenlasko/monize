@@ -339,12 +339,18 @@ describe("the Rolling Annual Forecast (integration)", () => {
   describe("a transfer with an Income or Expense category no line claims", () => {
     let mortgageId: string;
 
-    /** Money leaves (or enters) Chequing against Mortgage, on the ledger's two rows. */
-    const move = async (date: string, amount: number, categoryId: string) => {
+    /** Money leaves (or enters) Chequing, its category on both legs as the writer stores it. */
+    const move = async (
+      date: string,
+      amount: number,
+      categoryId: string,
+      accountId = mortgageId,
+    ) => {
       const own = await post(date, amount, { isTransfer: true, categoryId });
       const other = await post(date, -amount, {
-        accountId: mortgageId,
+        accountId,
         isTransfer: true,
+        categoryId,
         linkedTransactionId: own.id,
       });
       await dataSource.manager.update(Transaction, own.id, {
@@ -382,6 +388,15 @@ describe("the Rolling Annual Forecast (integration)", () => {
       expect(totalOf(report.expenses.rows, "Repairs")).toBe(-400);
       expect(report.operatingResult.total.value).toBe(41490);
       expect(report.transfers!.total.value).toBe(-(450 + 8 * 500 + 2100));
+    });
+
+    it("leaves neither leg behind when both accounts are the budget's", async () => {
+      await exclude();
+      // Savings is in the budget and has the example's transfer line.
+      await move("2026-03-15", -500, category.Repairs, savingsId);
+      const report = await forecast();
+      expect(totalOf(report.expenses.rows, "Repairs")).toBe(-2500);
+      expect(report.transfers!.total.value).toBe(-(450 + 500 + 8 * 500));
     });
 
     it("is spending when no transfer line counts it", async () => {

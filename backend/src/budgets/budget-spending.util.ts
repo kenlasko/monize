@@ -688,17 +688,32 @@ export async function queryCategorySpendingBuckets(
     (bc) => bc.transferAccountId as string,
   );
   /**
-   * Whether a transfer line or the toggle shows a leg, by its counterpart: an
-   * outgoing line the money out, an income line or the toggle the money in.
-   * Money out to an income line's source only lowers that line, which stops at
-   * zero, so such a leg stays with its category rather than on no row at all.
+   * Whether a transfer line or the toggle shows a transfer, asked of either
+   * leg by its amount, its account (`t.account_id`) and its counterpart: an
+   * outgoing line shows the money out, an income line or the toggle the money
+   * in. Both legs hold the category, so when both accounts are the budget's
+   * the partner of a shown leg goes with it, or its amount would stay behind
+   * alone. Money out to an income line's source only lowers that line, which
+   * stops at zero, so such a transfer stays with its category.
    */
-  const countedLegSql = (amount: string, counterpart: string): string =>
-    `((${amount} < 0 AND ${counterpart} = ANY(CAST(:outgoingTargets AS uuid[]))) OR (${amount} > 0 AND ${counterpart} = ANY(CAST(:incomeSources AS uuid[]))))`;
+  const shownTransferSql = (amount: string, counterpart: string): string => {
+    const among = (column: string, list: string) =>
+      `${column} = ANY(CAST(:${list} AS uuid[]))`;
+    const partnerRead = `NOT ${among(counterpart, "unreadAccounts")}`;
+    return `((${amount} < 0 AND ${among(counterpart, "outgoingTargets")})
+      OR (${amount} > 0 AND ${among(counterpart, "incomeSources")})
+      OR (${amount} > 0 AND ${among("t.account_id", "outgoingTargets")} AND ${partnerRead})
+      OR (${amount} < 0 AND ${among("t.account_id", "incomeSources")} AND ${partnerRead}))`;
+  };
+  const shownTransferParams = {
+    outgoingTargets,
+    incomeSources,
+    unreadAccounts: excludedAccountIds,
+  };
   const readCategoryRows = async (
     ids: string[],
     transferBasis: boolean,
-    leaveCountedLegs = false,
+    leaveShownTransfers = false,
   ): Promise<void> => {
     if (ids.length === 0) return;
     const directQb = transactionsRepository
@@ -722,10 +737,10 @@ export async function queryCategorySpendingBuckets(
       // income, whatever line holds its category
       // (docs/specs/physical-asset-revaluation.md).
       .andWhere(assetValueChangeExclusionSql("t"));
-    if (leaveCountedLegs)
+    if (leaveShownTransfers)
       directQb.andWhere(
-        `NOT EXISTS (SELECT 1 FROM transactions counted WHERE counted.id = t.linked_transaction_id AND t.is_transfer = true AND ${countedLegSql("t.amount", "counted.account_id")})`,
-        { outgoingTargets, incomeSources },
+        `NOT EXISTS (SELECT 1 FROM transactions counted WHERE counted.id = t.linked_transaction_id AND t.is_transfer = true AND ${shownTransferSql("t.amount", "counted.account_id")})`,
+        shownTransferParams,
       );
     if (paceThrough)
       directQb.addSelect("SUM(-LEAST(t.amount, 0))", "purchases");
@@ -765,10 +780,10 @@ export async function queryCategorySpendingBuckets(
       .andWhere("t.status != :void", { void: "VOID" })
       .andWhere(investmentLinkedSplitExclusion("s"))
       .andWhere(assetValueChangeExclusionSql("t", "s"));
-    if (leaveCountedLegs)
+    if (leaveShownTransfers)
       splitQb.andWhere(
-        `(s.transfer_account_id IS NULL OR NOT ${countedLegSql("s.amount", "s.transfer_account_id")})`,
-        { outgoingTargets, incomeSources },
+        `(s.transfer_account_id IS NULL OR NOT ${shownTransferSql("s.amount", "s.transfer_account_id")})`,
+        shownTransferParams,
       );
     if (paceThrough) splitQb.addSelect("SUM(-LEAST(s.amount, 0))", "purchases");
     excludeBudgetAccounts(splitQb, excludedAccountIds)
