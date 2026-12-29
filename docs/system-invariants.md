@@ -8574,11 +8574,16 @@ Statement           While users.must_change_password is set, a request signed in
                     for an owner no route is exempt, and switching to an owner
                     is refused. A personal
                     access token, the MCP transport and OAuth consent refuse the
-                    account themselves. An SSO sign-in clears the flag where the
-                    local password does not sign in: that password cannot be
-                    changed either (AuthService.findOrCreateOidcUser).
-Source of truth     users.must_change_password, read on every request by
-                    JwtStrategy.validate (while a delegate acts, the delegate's).
+                    account themselves. An account whose local password does not
+                    sign in is not held: that password cannot be changed either.
+                    Neither an SSO sign-in nor linking SSO clears the flag, so
+                    it counts again if the password signs in again.
+                    Choosing a password through a reset or invite link ends it.
+Source of truth     users.must_change_password through passwordChangeDue
+                    (backend/src/auth/oidc/oidc-password-login.ts), read on every
+                    request by JwtStrategy.validate (while a delegate acts, the
+                    delegate's). The profile sent to the account's holder carries
+                    the same answer (toOwnProfile).
 Enforcement         backend/src/auth/interceptors/must-change-password.interceptor.ts,
                     a global interceptor (APP_INTERCEPTOR in app.module.ts, before
                     the others). Not a global guard: those run before
@@ -8596,8 +8601,9 @@ Required tests      must-change-password.http.spec.ts (the real guards, strategy
                     route, a public one),
                     must-change-password.guard.spec.ts (scans the source: no
                     APP_GUARD reads the request's user, the interceptor is
-                    registered, and @SkipPasswordCheck() is on the reviewed list
-                    only), must-change-password.interceptor.spec.ts.
+                    registered, @SkipPasswordCheck() is on the reviewed list
+                    only, and the stored flag is read through passwordChangeDue),
+                    must-change-password.interceptor.spec.ts.
 Status              enforced
 ```
 

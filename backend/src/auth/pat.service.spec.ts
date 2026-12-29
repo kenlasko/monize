@@ -1,3 +1,4 @@
+import { ConfigService } from "@nestjs/config";
 import { Test, TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import {
@@ -7,6 +8,7 @@ import {
 } from "@nestjs/common";
 import * as crypto from "crypto";
 import { DEFAULT_PAT_LIFETIME_DAYS, PatService } from "./pat.service";
+import { AUTH_STATE_COLUMNS } from "./user-state.util";
 import { PersonalAccessToken } from "./entities/personal-access-token.entity";
 import { User } from "../users/entities/user.entity";
 import { getRequestContext } from "../common/request-context";
@@ -62,6 +64,10 @@ describe("PatService", () => {
         {
           provide: DataSource,
           useValue: scoped.dataSource,
+        },
+        {
+          provide: ConfigService,
+          useValue: { get: (_key: string, fallback?: string) => fallback },
         },
         PatService,
       ],
@@ -314,7 +320,7 @@ describe("PatService", () => {
       });
       expect(userRepository.findOne).toHaveBeenCalledWith(
         expect.objectContaining({
-          select: ["id", "isActive", "mustChangePassword", "role"],
+          select: [...AUTH_STATE_COLUMNS],
         }),
       );
       expect(repository.update).toHaveBeenCalledWith(
@@ -445,6 +451,34 @@ describe("PatService", () => {
       );
     });
 
+    it("accepts a token of an SSO user whose password does not sign in", async () => {
+      const rawToken = "pat_" + crypto.randomBytes(32).toString("hex");
+      repository.findOne.mockResolvedValue({
+        ...mockToken,
+        tokenHash: crypto.createHash("sha256").update(rawToken).digest("hex"),
+        isRevoked: false,
+        expiresAt: null,
+      });
+      userRepository.findOne.mockResolvedValue({
+        id: "user-1",
+        isActive: true,
+        role: "user",
+        mustChangePassword: true,
+        passwordHash: "stored-hash",
+        authProvider: "oidc",
+      });
+
+      const { owner } = await service.validateToken(rawToken);
+
+      // The state goes on to `req.user`, so the hash it was read with must not.
+      expect(owner).toEqual({
+        id: "user-1",
+        isActive: true,
+        role: "user",
+        mustChangePassword: false,
+      });
+    });
+
     it("should reject token when user must change password", async () => {
       const rawToken = "pat_" + crypto.randomBytes(32).toString("hex");
       const tokenHash = crypto
@@ -462,6 +496,8 @@ describe("PatService", () => {
         id: "user-1",
         isActive: true,
         mustChangePassword: true,
+        passwordHash: "stored-hash",
+        authProvider: "local",
       });
 
       await expect(service.validateToken(rawToken)).rejects.toThrow(

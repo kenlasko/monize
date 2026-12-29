@@ -812,7 +812,7 @@ When OIDC is configured, a **Sign in with SSO** button appears on the login page
 | `LOCAL_AUTH_ENABLED` | `true` | Set to `false` for SSO-only sign-in, with no email and password form |
 | `REGISTRATION_ENABLED` | `true` | Set to `false` to stop new accounts being registered |
 | `OIDC_PROVIDER_NAME` | unset | Names your provider on the SSO buttons (up to 40 characters) instead of "SSO" |
-| `OIDC_ALLOW_PASSWORD_LOGIN` | `false` | Lets an SSO account that also has a local password sign in with it when the identity provider is down. Enable 2FA on those accounts, or the password is a single factor. |
+| `OIDC_ALLOW_PASSWORD_LOGIN` | `false` | Lets an SSO account that also has a local password sign in with it when the identity provider is down. Enable 2FA on those accounts, or the password is a single factor. An account that still has an unchanged temporary password must change it once this is on; if it is forgotten, use the emailed reset link or **Reset Password** in user management (a delegate-only login is not listed there and needs the link). |
 | `OIDC_REQUIRE_VERIFIED_EMAIL` | `true` | Trusts the provider's email only when it asserts `email_verified`; an SSO sign-in then joins an existing password account only after an email confirmation (needs SMTP). Turn off only if you trust your provider to verify email ownership. |
 
 An administrator can turn an SSO account back into a local one with **Unlink SSO** in [User Management](#user-management).

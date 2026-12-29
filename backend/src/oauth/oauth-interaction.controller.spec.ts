@@ -767,6 +767,31 @@ describe("OAuthInteractionController", () => {
       expect(res.redirect).toHaveBeenCalled();
     });
 
+    it("accepts an SSO user whose flagged password does not sign in", async () => {
+      const { controller } = makeController({
+        interactionDetails: jest.fn().mockResolvedValue({
+          uid: "u1",
+          prompt: { name: "login" },
+          params: { client_id: "claude-desktop", scope: "monize:read" },
+        }),
+        findUser: jest.fn().mockResolvedValue({
+          id: "u1",
+          email: "x",
+          isActive: true,
+          mustChangePassword: true,
+          passwordHash: "stored-hash",
+          authProvider: "oidc",
+        }),
+      });
+      const req = {
+        cookies: { auth_token: "tok" },
+        originalUrl: "/oauth-consent/u1",
+      } as any;
+      const res = makeRes();
+      await controller.render(req, res);
+      expect(res.redirect).not.toHaveBeenCalled();
+    });
+
     it("returns null when user must change password", async () => {
       const { controller } = makeController({
         interactionDetails: jest.fn().mockResolvedValue({
@@ -779,6 +804,8 @@ describe("OAuthInteractionController", () => {
           email: "x",
           isActive: true,
           mustChangePassword: true,
+          passwordHash: "stored-hash",
+          authProvider: "local",
         }),
       });
       const req = {

@@ -2,7 +2,7 @@
 
 NestJS API server (TypeORM, PostgreSQL, class-validator, nestjs-i18n, Jest). All commands run from this directory.
 
-This file is an index. The rules themselves live in `docs/backend/` (start at `docs/backend/README.md`) and are read when the work touches their subject. Most are also enforced by a source-scanning spec that names the thing to use: fix the code, never widen its grandfather list.
+This file is an index. The rules live in `docs/backend/` (start at `docs/backend/README.md`) and are read when the work touches their subject. Most are also enforced by a source-scanning spec that names the thing to use: fix the code, never widen its grandfather list.
 
 Most of this layer's hardest rules are cross-layer and live in `docs/`, indexed by `docs/system-invariants.md`, which also records, per invariant, whether the code currently upholds it. Before changing a balance, a holding, a transfer, a scheduled occurrence, a cron, a token, or anything that writes outside PostgreSQL, read the relevant one and name its ID in the PR:
 
@@ -40,7 +40,7 @@ npm run migration:lint:test # Self-test for the migration lint
 
 ## Module Structure
 
-Each feature module under `src/` follows the standard layout. Use `ls src/` or LSP `workspaceSymbol` to discover modules; the cron schedule lives in `docs/cron-jobs.md`.
+Each module under `src/` follows the standard layout. Find modules with `ls src/` or LSP `workspaceSymbol`; the cron schedule lives in `docs/cron-jobs.md`.
 
 Each module holds `{feature}.module.ts`, controller, service, their specs, `entities/` and `dto/`. Controllers are thin and delegate to services. Services always take `userId` as the first parameter and filter by it for multi-tenancy. An `imports` entry or constructor parameter whose class can reach the declaring file back through `import` statements is `forwardRef(() => X)`; `src/module-graph.spec.ts` names the offending edge.
 
@@ -68,7 +68,8 @@ Each module holds `{feature}.module.ts`, controller, service, their specs, `enti
 | A raw `SELECT` of a DATE or numeric | `TO_CHAR(col, 'YYYY-MM-DD')` and `Number(...)` at the boundary | trusting the entity transformer or the global DATE parser |
 | An optional DTO field with a format validator | `@ValidateIf((_o, v) => v !== null && v !== "")` beside `@IsOptional()` | `@IsOptional()` alone |
 | A request-supplied array | `@ArrayMaxSize(n)`; iterate with `entries()` | an unbounded array, `.length` as a loop bound in a scoped callback |
-| A check on every route that needs `req.user` | a global interceptor | an `APP_GUARD`, which runs before `AuthGuard('jwt')` sets it |
+| A check on every route that needs `req.user` | a global interceptor | an `APP_GUARD`, run before `AuthGuard` |
+| `mustChangePassword` | `passwordChangeDue` | the stored flag |
 | A user-facing exception message | `tr(key, fallback, args)` | a hardcoded string |
 | Copy composed outside a request (email, push body) | `emailTranslator(i18n, recipientLang)` | the request locale or English |
 | A notification | `NotificationService.create` | a second `INSERT` into `notifications` |

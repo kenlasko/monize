@@ -77,7 +77,7 @@ import { encrypt, decrypt, derivePurposeKey } from "./crypto.util";
 import { LOGIN_DEVICE_MAX_AGE_MS } from "./login-device";
 import { withSystemContext } from "../common/db/with-context";
 import { tr } from "../i18n/translate";
-import { toDelegatedUserProfile, toUserProfile } from "../users/user-profile";
+import { toDelegatedUserProfile, toOwnProfile } from "../users/user-profile";
 
 @ApiTags("Authentication")
 @Controller("auth")
@@ -842,7 +842,7 @@ export class AuthController {
     if (!user) return null;
     return req.user.isActing
       ? toDelegatedUserProfile(user)
-      : toUserProfile(user);
+      : toOwnProfile(user, oidcPasswordLoginAllowed(this.configService));
   }
 
   @Get("me-self")
@@ -859,7 +859,7 @@ export class AuthController {
     // caller's own: the full profile, credential-state booleans included.
     const user = await this.authService.getUserById(req.user.realUserId);
     if (!user) return null;
-    return toUserProfile(user);
+    return toOwnProfile(user, oidcPasswordLoginAllowed(this.configService));
   }
 
   @Get("contexts")

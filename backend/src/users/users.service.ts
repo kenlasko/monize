@@ -58,7 +58,7 @@ import {
   localPasswordUsable,
   oidcPasswordLoginAllowed,
 } from "../auth/oidc/oidc-password-login";
-import { toUserProfile } from "./user-profile";
+import { toOwnProfile, type UserProfile } from "./user-profile";
 import { isTwoFactorActive } from "../auth/two-factor-state";
 import { UserMaintenanceService } from "../common/jobs/user-maintenance.service";
 import { assertReportingCurrencyIsFiatIn } from "../currencies/reporting-currency-kind.util";
@@ -110,6 +110,11 @@ export class UsersService {
 
   async findById(id: string): Promise<User | null> {
     return this.scoped(User, (repo) => repo.findOne({ where: { id } }));
+  }
+
+  /** `user` as sent to the person whose account it is. */
+  ownProfile(user: User): UserProfile {
+    return toOwnProfile(user, oidcPasswordLoginAllowed(this.configService));
   }
 
   async findByEmail(email: string): Promise<User | null> {
@@ -205,7 +210,7 @@ export class UsersService {
     if (stagedChange) {
       await this.emailChange.sendMessages(saved, stagedChange);
     }
-    return toUserProfile(saved);
+    return this.ownProfile(saved);
   }
 
   async getPreferences(userId: string): Promise<UserPreference> {

@@ -26,7 +26,12 @@ import {
 import * as crypto from "crypto";
 
 import { User } from "../users/entities/user.entity";
-import { toUserProfile } from "../users/user-profile";
+import { toOwnProfile } from "../users/user-profile";
+import {
+  AUTH_STATE_COLUMNS,
+  toAuthState,
+  type UserAuthStateRow,
+} from "./user-state.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { buildDefaultPreferences } from "../users/user-preference.factory";
 import { TrustedDevice } from "../users/entities/trusted-device.entity";
@@ -76,19 +81,15 @@ import {
  * Make `user` an SSO account. The local password and any backup key wrapped
  * under it stay: whether the password may sign in is OIDC_ALLOW_PASSWORD_LOGIN's
  * decision (`loginWithinContext`), not the link's. A reset link minted before
- * the link always ends (INV-AUTH-005). With password sign-in off the account
- * can never finish a forced password change, so that flag is cleared too.
+ * the link always ends (INV-AUTH-005). A stored password-change flag stays:
+ * `passwordChangeDue` decides whether it counts, and clearing it would make a
+ * temporary password a permanent one.
  */
-function adoptOidcIdentity(
-  user: User,
-  subject: string | null,
-  passwordLoginAllowed: boolean,
-): void {
+function adoptOidcIdentity(user: User, subject: string | null): void {
   user.oidcSubject = subject;
   user.authProvider = "oidc";
   user.resetToken = null;
   user.resetTokenExpiry = null;
-  if (!passwordLoginAllowed) user.mustChangePassword = false;
 }
 
 @Injectable()
@@ -144,7 +145,7 @@ export class AuthService implements OnModuleInit {
   private async mergeOidcIdentity(user: User, subject: string): Promise<void> {
     // Only a merge that turns a password account into SSO revokes credentials.
     const revoke = !!user.passwordHash && user.authProvider !== "oidc";
-    adoptOidcIdentity(user, subject, this.oidcPasswordLogin);
+    adoptOidcIdentity(user, subject);
     await withScopedDb(this.dataSource, async (manager) => {
       await manager.getRepository(User).save(user);
       if (revoke) await revokeStandingCredentials(manager, user.id);
@@ -997,17 +998,7 @@ export class AuthService implements OnModuleInit {
 
       // Ensure authProvider reflects OIDC usage
       if (user.authProvider !== "oidc") {
-        adoptOidcIdentity(user, user.oidcSubject, this.oidcPasswordLogin);
-        needsUpdate = true;
-      }
-
-      // A temporary password that does not sign in cannot be changed either, so
-      // the flag would hold the account for good (INV-AUTH-007).
-      if (
-        user.mustChangePassword &&
-        !localPasswordUsable(user, this.oidcPasswordLogin)
-      ) {
-        user.mustChangePassword = false;
+        adoptOidcIdentity(user, user.oidcSubject);
         needsUpdate = true;
       }
 
@@ -1091,18 +1082,11 @@ export class AuthService implements OnModuleInit {
     return isTwoFactorActive(prefs, user);
   }
 
-  async getUserStateById(
-    id: string,
-  ): Promise<Pick<
-    User,
-    "id" | "isActive" | "mustChangePassword" | "role"
-  > | null> {
-    return this.scoped(User, (repo) =>
-      repo.findOne({
-        where: { id },
-        select: ["id", "isActive", "mustChangePassword", "role"],
-      }),
+  async getUserStateById(id: string): Promise<UserAuthStateRow | null> {
+    const user = await this.scoped(User, (repo) =>
+      repo.findOne({ where: { id }, select: [...AUTH_STATE_COLUMNS] }),
     );
+    return user && toAuthState(user, this.oidcPasswordLogin);
   }
 
   // M6: OIDC account linking with confirmation
@@ -1187,7 +1171,7 @@ export class AuthService implements OnModuleInit {
     // provider, so every credential issued on the local password ends with the
     // change of method: PATs and trusted devices in the same transaction,
     // sessions and OAuth grants after it (`credential-revocation.ts`).
-    adoptOidcIdentity(user, user.pendingOidcSubject, this.oidcPasswordLogin);
+    adoptOidcIdentity(user, user.pendingOidcSubject);
     user.oidcLinkPending = false;
     user.oidcLinkToken = null;
     user.oidcLinkExpiresAt = null;
@@ -1208,7 +1192,7 @@ export class AuthService implements OnModuleInit {
    * cannot drift apart -- they did, and the shortest list forgot the most.
    */
   sanitizeUser(user: User) {
-    return toUserProfile(user);
+    return toOwnProfile(user, this.oidcPasswordLogin);
   }
 
   // --- Delegated methods (preserve public API for controller/strategies) ---

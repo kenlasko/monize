@@ -1901,6 +1901,37 @@ describe("AuthService", () => {
     });
   });
 
+  describe("getUserStateById", () => {
+    it.each([
+      ["a local account", "local", false, true],
+      ["an SSO account while password sign-in is on", "oidc", true, true],
+      ["an SSO account while password sign-in is off", "oidc", false, false],
+    ])(
+      "says whether %s has a password change due",
+      async (_label, authProvider, allowed, due) => {
+        Object.assign(service, { oidcPasswordLogin: allowed });
+        const stored = { ...mockUser, authProvider, mustChangePassword: true };
+        usersRepository.findOne.mockResolvedValue(stored);
+
+        // Spread into `req.user`, so exactly these: never the password hash.
+        await expect(service.getUserStateById(mockUser.id)).resolves.toEqual({
+          id: mockUser.id,
+          isActive: true,
+          role: mockUser.role,
+          mustChangePassword: due,
+        });
+        expect(service.sanitizeUser(stored as User).mustChangePassword).toBe(
+          due,
+        );
+      },
+    );
+
+    it("answers null for nobody", async () => {
+      usersRepository.findOne.mockResolvedValue(null);
+      await expect(service.getUserStateById("gone")).resolves.toBeNull();
+    });
+  });
+
   describe("sanitizeUser", () => {
     it("strips sensitive fields from user", async () => {
       usersRepository.findOne.mockResolvedValue(null);
@@ -2744,7 +2775,7 @@ describe("AuthService", () => {
         usersRepository.save.mockImplementation((u) => u);
       });
 
-      it("merges directly, revokes nothing and clears reset state and the forced change with the flag off", async () => {
+      it("merges directly, revokes nothing, clears reset state and keeps the password-change flag with the option off", async () => {
         stageOneTokenFamily();
         const existing = ssoByEmail();
         usersRepository.findOne
@@ -2758,7 +2789,8 @@ describe("AuthService", () => {
         expect(existing.passwordHash).toBe("kept-hash");
         expect(existing.resetToken).toBeNull();
         expect(existing.resetTokenExpiry).toBeNull();
-        expect(existing.mustChangePassword).toBe(false);
+        // A temporary password stays temporary if the option is turned on.
+        expect(existing.mustChangePassword).toBe(true);
         expect(refreshTokensRepository.update).not.toHaveBeenCalled();
       });
 
@@ -2819,36 +2851,29 @@ describe("AuthService", () => {
       expect(result.user.firstName).toBe("New");
     });
 
-    // The API refuses a flagged account everything but the change (INV-AUTH-007),
-    // and the change refuses a password that does not sign in.
-    it.each([
-      ["clears", "off", undefined, false],
-      ["keeps", "on", "true", true],
-    ])(
-      "%s a forced password change at an SSO sign-in with password sign-in %s",
-      async (_verb, _state, allowed, expected) => {
-        const flagged = {
-          ...mockUser,
-          id: "oidc-existing",
-          oidcSubject: "oidc-sub-existing",
-          authProvider: "oidc",
-          mustChangePassword: true,
-        };
-        usersRepository.findOne.mockResolvedValue(flagged);
-        usersRepository.save.mockImplementation((u) => u);
-        Object.assign(service, { oidcPasswordLogin: allowed === "true" });
+    // Whether a change is due is `passwordChangeDue`'s question. Clearing the
+    // flag here would let a temporary password sign in unchanged once password
+    // sign-in is turned back on.
+    it("leaves a stored password-change flag alone at an SSO sign-in", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        id: "oidc-existing",
+        oidcSubject: "oidc-sub-existing",
+        authProvider: "oidc",
+        mustChangePassword: true,
+      });
+      usersRepository.save.mockImplementation((u) => u);
 
-        await service.findOrCreateOidcUser({
-          sub: "oidc-sub-existing",
-          email: mockUser.email,
-          email_verified: true,
-        });
+      await service.findOrCreateOidcUser({
+        sub: "oidc-sub-existing",
+        email: mockUser.email,
+        email_verified: true,
+      });
 
-        expect(usersRepository.save).toHaveBeenLastCalledWith(
-          expect.objectContaining({ mustChangePassword: expected }),
-        );
-      },
-    );
+      expect(usersRepository.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ mustChangePassword: true }),
+      );
+    });
 
     it("does not update when info has not changed", async () => {
       const existingOidcUser = {

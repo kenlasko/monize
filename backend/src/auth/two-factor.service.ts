@@ -26,7 +26,7 @@ import { UAParser } from "ua-parser-js";
 
 import { User } from "../users/entities/user.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
-import { toUserProfile } from "../users/user-profile";
+import { toOwnProfile } from "../users/user-profile";
 import { TrustedDevice } from "../users/entities/trusted-device.entity";
 import { encrypt, decrypt, derivePurposeKey, hashToken } from "./crypto.util";
 import { TokenService } from "./token.service";
@@ -1251,6 +1251,6 @@ export class TwoFactorService {
 
   /** See `AuthService.sanitizeUser`: one audited allowlist for every surface. */
   sanitizeUser(user: User) {
-    return toUserProfile(user);
+    return toOwnProfile(user, oidcPasswordLoginAllowed(this.configService));
   }
 }

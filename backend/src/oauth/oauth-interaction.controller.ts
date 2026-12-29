@@ -12,6 +12,10 @@ import {
 import { renderConsentPage } from "./consent-template";
 import { describeRedirectTarget } from "./redirect-target";
 import { AuthService } from "../auth/auth.service";
+import {
+  oidcPasswordLoginAllowed,
+  passwordChangeDue,
+} from "../auth/oidc/oidc-password-login";
 import { isAccessTokenPayload } from "../auth/access-token";
 import { withUserContext } from "../common/db/with-context";
 import { SecurityNoticeService } from "../notifications/security-notice.service";
@@ -420,7 +424,12 @@ export class OAuthInteractionController {
       const user = await withUserContext(payload.sub, () =>
         this.authService.getUserById(payload.sub),
       );
-      if (!user || !user.isActive || user.mustChangePassword) return null;
+      if (!user || !user.isActive) return null;
+      if (
+        passwordChangeDue(user, oidcPasswordLoginAllowed(this.configService))
+      ) {
+        return null;
+      }
       return { id: user.id, email: user.email ?? null };
     } catch {
       return null;

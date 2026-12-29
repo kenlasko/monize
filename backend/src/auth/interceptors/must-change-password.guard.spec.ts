@@ -60,6 +60,14 @@ const READS_USER = [
   /getRequest(?:<[\s\S]*?>)?\(\)\s*(?:!|\?)?\.\s*user\b/,
 ];
 
+/** The flag read as a property, by key, or destructured; never a write to it. */
+const READS_FLAG = [
+  /\.\s*mustChangePassword\b(?!\s*=[^=])/,
+  /\[\s*["'`]mustChangePassword["'`]\s*\](?!\s*=[^=])/,
+  /\{[^{}]*\bmustChangePassword\b[^{}]*\}\s*(?::[^=;]+)?=(?!=)/,
+  /\(\s*\{[^{}]*\bmustChangePassword\b[^{}]*\}\s*(?::|\)\s*=>)/,
+];
+
 describe("the forced password change is enforced where a user is known", () => {
   /**
    * A global guard runs before the route's `AuthGuard("jwt")`, so `req.user` is
@@ -131,5 +139,48 @@ describe("the forced password change is enforced where a user is known", () => {
         Object.entries(EXEMPT).map(([file, { on }]) => [file, on]),
       ),
     );
+  });
+
+  /**
+   * The stored flag is not the question a caller asks: where the password does
+   * not sign in the change cannot be made, and an account held to it is stuck.
+   * `passwordChangeDue` answers it; these files read its answer or are it.
+   */
+  it("reads the stored flag only through passwordChangeDue", () => {
+    const readers = files.filter((file) =>
+      READS_FLAG.some((shape) => shape.test(codeOf(file))),
+    );
+    expect(readers.sort()).toEqual([
+      "auth/interceptors/must-change-password.interceptor.ts",
+      "auth/oidc/oidc-password-login.ts",
+      "auth/pat.service.ts",
+      "auth/strategies/jwt.strategy.ts",
+      "auth/user-state.util.ts",
+    ]);
+  });
+
+  it.each([
+    ["if (user.mustChangePassword) return null;", true],
+    ["if (user?.mustChangePassword === true) {}", true],
+    ['return user["mustChangePassword"];', true],
+    ["const { isActive, mustChangePassword } = await load(id);", true],
+    ["const { mustChangePassword: due }: User = user;", true],
+    ["refuse(({ mustChangePassword }) => mustChangePassword);", true],
+    ["function due({ mustChangePassword }: User) {}", true],
+    ["user.mustChangePassword = false;", false],
+    ["repo.create({ email, mustChangePassword: true });", false],
+    ['select: ["id", "mustChangePassword", "role"],', false],
+  ])("reads the flag in %s: %s", (source, reads) => {
+    expect(READS_FLAG.some((shape) => shape.test(source))).toBe(reads);
+  });
+
+  it("sends an account's own holder toOwnProfile, not the stored flag", () => {
+    const senders = files.filter((file) =>
+      /\btoUserProfile\(/.test(codeOf(file)),
+    );
+    expect(senders.sort()).toEqual([
+      "admin/admin.service.ts",
+      "users/user-profile.ts",
+    ]);
   });
 });
