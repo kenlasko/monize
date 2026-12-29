@@ -1863,6 +1863,12 @@ describe("AuthService", () => {
       );
       expect(oauthProviderService.revokeAllForUser).toHaveBeenCalledWith("u1");
       expect(sendSpy).not.toHaveBeenCalled();
+      // Nothing saves the row after the merge revoked on it.
+      expect(usersRepository.save).toHaveBeenCalledTimes(1);
+      expect(usersRepository.update).toHaveBeenLastCalledWith(
+        { id: "u1" },
+        { lastLogin: expect.any(Date) },
+      );
     });
 
     it("with OIDC_REQUIRE_VERIFIED_EMAIL=false also merges directly on the duplicate-email (23505) catch path", async () => {
@@ -2553,7 +2559,12 @@ describe("AuthService", () => {
       expect(existing.passwordHash).toBe("linked-before-1858");
       expect(existing.resetToken).toBe("pending-reset");
       expect(existing.oidcSubject).toBe("oidc-sub-123");
-      expect(usersRepository.save).toHaveBeenCalledWith(existing);
+      // Neither is written: only the sign-in time is.
+      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "oidc-existing" },
+        { lastLogin: expect.any(Date) },
+      );
     });
 
     it("with OIDC_ALLOW_PASSWORD_LOGIN keeps the password and the TOTP secret on an OIDC login", async () => {
@@ -2870,8 +2881,11 @@ describe("AuthService", () => {
         email_verified: true,
       });
 
-      expect(usersRepository.save).toHaveBeenLastCalledWith(
-        expect.objectContaining({ mustChangePassword: true }),
+      // The flag is not written: only the sign-in time is.
+      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "oidc-existing" },
+        { lastLogin: expect.any(Date) },
       );
     });
 
@@ -2898,8 +2912,12 @@ describe("AuthService", () => {
         family_name: "User",
       });
 
-      // save called once for lastLogin update only (not for field updates)
-      expect(usersRepository.save).toHaveBeenCalledTimes(1);
+      // Only lastLogin is written, and no field update.
+      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: existingOidcUser.id },
+        { lastLogin: expect.any(Date) },
+      );
     });
 
     it("throws ForbiddenException when registration is disabled", async () => {
@@ -3090,6 +3108,15 @@ describe("AuthService", () => {
       expect(result.user.twoFactorSecret).toBeNull();
       expect(result.user.pendingTwoFactorSecret).toBeNull();
       expect(result.user.backupCodes).toBeNull();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "oidc-2fa" },
+        {
+          lastLogin: expect.any(Date),
+          twoFactorSecret: null,
+          pendingTwoFactorSecret: null,
+          backupCodes: null,
+        },
+      );
       expect(preferencesRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({ twoFactorEnabled: false }),
       );

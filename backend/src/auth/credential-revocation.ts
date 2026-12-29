@@ -23,6 +23,17 @@ export interface OAuthGrantRevoker {
 }
 
 /**
+ * The columns of an email change waiting for its link, emptied. An entity read
+ * before `revokeStandingCredentials` ran still holds the old values: assign
+ * these to it before it is saved or returned, or a save writes the link back.
+ */
+export const NO_PENDING_EMAIL_CHANGE = {
+  pendingEmail: null,
+  emailChangeToken: null,
+  emailChangeTokenExpiry: null,
+} as const;
+
+/**
  * What a replaced password takes with it.
  *
  * Every path that sets a password because the old one may be known to someone
@@ -63,14 +74,9 @@ export async function revokeStandingCredentials(
   await manager.getRepository(TrustedDevice).delete({ userId });
   // The link moves the sign-in address, and with it every later reset link, to
   // whoever asked for it with the old password.
-  await manager.getRepository(User).update(
-    { id: userId },
-    {
-      pendingEmail: null,
-      emailChangeToken: null,
-      emailChangeTokenExpiry: null,
-    },
-  );
+  await manager
+    .getRepository(User)
+    .update({ id: userId }, NO_PENDING_EMAIL_CHANGE);
 }
 
 /**

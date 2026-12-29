@@ -64,6 +64,7 @@ import {
 import {
   revokeOAuthGrantsAfterCommit,
   revokeStandingCredentials,
+  NO_PENDING_EMAIL_CHANGE,
 } from "./credential-revocation";
 import { tr } from "../i18n/translate";
 import { currentRequestLocale } from "../i18n/request-locale";
@@ -151,6 +152,7 @@ export class AuthService implements OnModuleInit {
       if (revoke) await revokeStandingCredentials(manager, user.id);
     });
     if (revoke) {
+      Object.assign(user, NO_PENDING_EMAIL_CHANGE);
       await this.tokenService.revokeAllUserRefreshTokens(user.id);
       await revokeOAuthGrantsAfterCommit(this.moduleRef, user.id, this.logger);
     }
@@ -1022,6 +1024,10 @@ export class AuthService implements OnModuleInit {
       }
     }
 
+    // Only the columns this path owns are written at the end (CONC-008): a save
+    // of `user`, read before the merge, would put back what the merge revoked.
+    const signIn: Partial<User> = { lastLogin: new Date() };
+
     // Strip any 2FA config from SSO users -- 2FA is managed by the identity
     // provider. Skipped with OIDC_ALLOW_PASSWORD_LOGIN: the kept password then
     // needs the app TOTP as its second factor.
@@ -1029,9 +1035,9 @@ export class AuthService implements OnModuleInit {
       !this.oidcPasswordLogin &&
       (user.twoFactorSecret || user.pendingTwoFactorSecret || user.backupCodes)
     ) {
-      user.twoFactorSecret = null;
-      user.pendingTwoFactorSecret = null;
-      user.backupCodes = null;
+      signIn.twoFactorSecret = null;
+      signIn.pendingTwoFactorSecret = null;
+      signIn.backupCodes = null;
       this.logger.log(`Cleared 2FA config for SSO user ${user.id}`);
 
       const preferences = await this.scoped(UserPreference, (repo) =>
@@ -1049,9 +1055,9 @@ export class AuthService implements OnModuleInit {
       );
     }
 
-    // Update last login
-    user.lastLogin = new Date();
-    await this.scoped(User, (repo) => repo.save(user));
+    const userId = user.id;
+    await this.scoped(User, (repo) => repo.update({ id: userId }, signIn));
+    Object.assign(user, signIn);
 
     return { user, isNewUser };
   }

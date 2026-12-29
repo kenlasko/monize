@@ -67,7 +67,13 @@ describe("credential writes are atomic (integration)", () => {
       imports: [
         ConfigModule.forRoot({
           isGlobal: true,
-          load: [() => ({ JWT_SECRET: SECRET })],
+          // The second lets an SSO sign-in merge into a password account.
+          load: [
+            () => ({
+              JWT_SECRET: SECRET,
+              OIDC_REQUIRE_VERIFIED_EMAIL: "false",
+            }),
+          ],
         }),
         JwtModule.register({ secret: SECRET }),
         TypeOrmModule.forRoot(INTEGRATION_TYPEORM_OPTIONS),
@@ -500,6 +506,18 @@ describe("credential writes are atomic (integration)", () => {
       await stage(user.id);
 
       await replacePassword();
+
+      await expect(follow()).rejects.toThrow(/Invalid or expired/);
+      expect(await addressOf(user.id)).toBe(before);
+    });
+
+    it("ends when an SSO sign-in is merged into the account", async () => {
+      const before = await addressOf(user.id);
+      await stage(user.id);
+
+      await withSystemContext(() =>
+        auth.findOrCreateOidcUser({ sub: "idp-subject", email: before }),
+      );
 
       await expect(follow()).rejects.toThrow(/Invalid or expired/);
       expect(await addressOf(user.id)).toBe(before);

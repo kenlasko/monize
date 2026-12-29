@@ -8527,7 +8527,8 @@ Required tests      Unit: auth-email.service.spec.ts, users.service.spec.ts,
                     failed PAT revocation leaves the admin and delegate resets'
                     password, and the disable, unchanged. It also follows an
                     email-change link after a change, an admin reset and an
-                    owner's reset and asserts the address has not moved.
+                    owner's reset and an SSO merge and asserts the address has not
+                    moved.
                     test/integration/delegate-claim-reset-race.integration.spec.ts
                     commits an owner's reset between a delegate claim's password
                     check and its write, under the unprivileged role, and asserts
