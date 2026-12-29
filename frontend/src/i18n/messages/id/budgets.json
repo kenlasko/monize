@@ -229,6 +229,67 @@
     "ariaLabel": "Langkah-langkah wizard",
     "back": "Kembali"
   },
+  "wizardDraft": {
+    "savedAt": "Draf disimpan: {when}",
+    "saving": "Menyimpan draf...",
+    "notSaved": "Perubahan terakhir Anda belum tersimpan. Monize akan terus mencoba.",
+    "retry": "Coba lagi",
+    "saveAndExit": "Simpan dan keluar",
+    "exitFailed": "Draf Anda tidak dapat disimpan, jadi wizard tetap terbuka. Coba lagi sebentar lagi.",
+    "createNeedsSave": "Draf Anda tidak dapat disimpan, jadi anggaran tidak dibuat. Coba lagi sebentar lagi.",
+    "discardFailed": "Draf tidak dapat dibuang",
+    "looking": "Mencari anggaran yang belum selesai...",
+    "lookupFailed": "Monize tidak dapat memeriksa apakah Anda memiliki anggaran yang belum selesai.",
+    "opening": "Membuka draf Anda...",
+    "openFailed": "Draf Anda tidak dapat dibuka karena kategori dan akun Anda tidak termuat. Draf masih tersimpan.",
+    "analyzedOn": "Jumlah yang disarankan dan riwayatnya berasal dari analisis Anda pada {date}. Untuk memperbaruinya, kembali ke langkah 1 dan analisis lagi, yang akan menggantikan pilihan Anda.",
+    "goToBudgets": "Buka Anggaran",
+    "openSaved": "Buka draf tersimpan",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Draf ini sudah tidak ada: sudah digunakan untuk membuat anggaran, atau telah dibuang. Periksa anggaran Anda sebelum memulai lagi.",
+      "BUDGET_DRAFT_CHANGED": "Draf ini diubah di tab atau perangkat lain. Perubahan Anda di sini tidak lagi disimpan.",
+      "BUDGET_DRAFT_EXISTS": "Anda sudah memiliki draf dari tab atau perangkat lain. Perubahan Anda di sini tidak disimpan."
+    },
+    "card": {
+      "title": "Anggaran yang belum selesai",
+      "where": "{name}, langkah {step} dari {total}: {stepName}",
+      "unnamed": "Anggaran tanpa nama",
+      "incompatible": "Draf ini disimpan oleh versi Monize yang berbeda, dan versi ini tidak dapat membukanya. Draf tetap disimpan sampai Anda membuangnya.",
+      "resume": "Lanjutkan draf",
+      "discard": "Buang draf",
+      "discardAndStart": "Buang draf dan mulai baru"
+    },
+    "confirm": {
+      "title": "Buang draf",
+      "message": "Buang anggaran yang belum selesai ini? Kategori dan jumlah yang Anda pilih akan hilang. Tindakan ini tidak dapat dibatalkan.",
+      "confirm": "Buang"
+    },
+    "stale": {
+      "title": "Beberapa pilihan Anda sudah tidak tersedia",
+      "hint": "Hapus pilihan tersebut sebelum membuat anggaran. Catat jumlah yang ingin Anda gunakan di tempat lain.",
+      "remove": "Hapus",
+      "removeNamed": "Hapus {name}",
+      "removeAll": "Hapus semua",
+      "unnamedCategory": "Sebuah kategori",
+      "unnamedAccount": "Sebuah akun",
+      "what": {
+        "category": {
+          "deleted": "(kategori ini sudah tidak ada)"
+        },
+        "transfer": {
+          "deleted": "(transfer ke akun yang sudah tidak tersedia)",
+          "closed": "(transfer ke akun yang ditutup)"
+        },
+        "transferIn": {
+          "deleted": "(transfer dari akun yang sudah tidak tersedia)",
+          "closed": "(transfer dari akun yang ditutup)"
+        },
+        "excludedAccount": {
+          "deleted": "(akun yang dikecualikan dan sudah tidak tersedia)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Pilih Strategi Anggaran",
     "analysisPeriod": "Periode Analisis",

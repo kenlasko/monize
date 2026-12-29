@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Bu satırın yıllık planda aylık tutarları var. Devri açmadan önce bunları temizleyin.",
     "budgetTypeNeedsNoMonthPlan": "Bu bütçenin yıllık planında aylık tutarlar var. Bütçe türünü değiştirmeden önce bunları temizleyin.",
     "floatCannotBeIncome": "Serbest bütçe bir gider satırıdır ve gelir satırına dönüştürülemez.",
-    "floatNotFound": "{{ id }} kimliğine sahip bütçenin serbest bütçesi yok"
+    "floatNotFound": "{{ id }} kimliğine sahip bütçenin serbest bütçesi yok",
+    "draftGone": "Bu taslak artık yok. Bir bütçe oluşturmak için kullanıldı ya da silindi.",
+    "draftChangedElsewhere": "Bu taslak, siz açtıktan sonra başka bir sekmede veya başka bir cihazda değiştirildi.",
+    "draftExists": "Zaten tamamlanmamış bir bütçe taslağınız var. Önce ona devam edin veya onu silin."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Bordro kesinti kuralı, fiat para biriminde ödenen bir faturayı izler; bu faturanın hesabı {{ code }} kripto parasını tutuyor. Fiat bir hesaptan ödenen bir fatura seçin.",

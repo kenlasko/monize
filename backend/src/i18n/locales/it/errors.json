@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Questa riga ha importi mensili nel piano annuale. Cancellali prima di attivare il riporto.",
     "budgetTypeNeedsNoMonthPlan": "Questo budget ha importi mensili nel suo piano annuale. Cancellali prima di cambiare il tipo di budget.",
     "floatCannotBeIncome": "Il fondo flessibile è una riga di spesa e non può diventare una riga di entrata.",
-    "floatNotFound": "Il budget con ID {{ id }} non ha un fondo flessibile"
+    "floatNotFound": "Il budget con ID {{ id }} non ha un fondo flessibile",
+    "draftGone": "Questa bozza non esiste più. È già stata usata per creare un budget oppure è stata eliminata.",
+    "draftChangedElsewhere": "Questa bozza è stata modificata in un'altra scheda o su un altro dispositivo da quando l'hai aperta.",
+    "draftExists": "Hai già una bozza di budget non completata. Riprendila o eliminala prima."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Una regola di trattenuta sullo stipendio tiene traccia di una fattura pagata in una valuta fiat; il conto di questa fattura contiene la criptovaluta {{ code }}. Scegli una fattura pagata da un conto in valuta fiat.",

@@ -229,6 +229,67 @@
     "ariaLabel": "Kroki kreatora",
     "back": "Wstecz"
   },
+  "wizardDraft": {
+    "savedAt": "Wersja robocza zapisana: {when}",
+    "saving": "Zapisywanie wersji roboczej...",
+    "notSaved": "Twoje ostatnie zmiany nie są zapisane. Monize będzie ponawiać próby.",
+    "retry": "Spróbuj ponownie",
+    "saveAndExit": "Zapisz i wyjdź",
+    "exitFailed": "Nie udało się zapisać wersji roboczej, więc kreator pozostał otwarty. Spróbuj ponownie za chwilę.",
+    "createNeedsSave": "Nie udało się zapisać wersji roboczej, więc budżet nie został utworzony. Spróbuj ponownie za chwilę.",
+    "discardFailed": "Nie udało się odrzucić wersji roboczej",
+    "looking": "Szukanie niedokończonego budżetu...",
+    "lookupFailed": "Monize nie może sprawdzić, czy masz niedokończony budżet.",
+    "opening": "Otwieranie wersji roboczej...",
+    "openFailed": "Nie udało się otworzyć wersji roboczej, ponieważ nie wczytano kategorii i kont. Wersja robocza jest nadal zapisana.",
+    "analyzedOn": "Sugerowane kwoty i historia pochodzą z Twojej analizy z dnia {date}. Aby je zaktualizować, wróć do kroku 1 i przeprowadź analizę ponownie, co zastąpi Twoje wybory.",
+    "goToBudgets": "Przejdź do budżetów",
+    "openSaved": "Otwórz zapisaną wersję roboczą",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Ta wersja robocza już nie istnieje: została użyta do utworzenia budżetu albo odrzucona. Sprawdź swoje budżety, zanim zaczniesz od nowa.",
+      "BUDGET_DRAFT_CHANGED": "Ta wersja robocza została zmieniona w innej karcie lub na innym urządzeniu. Wprowadzane tutaj zmiany nie są już zapisywane.",
+      "BUDGET_DRAFT_EXISTS": "Masz już wersję roboczą z innej karty lub urządzenia. Wprowadzane tutaj zmiany nie są zapisywane."
+    },
+    "card": {
+      "title": "Niedokończony budżet",
+      "where": "{name}, krok {step} z {total}: {stepName}",
+      "unnamed": "Budżet bez nazwy",
+      "incompatible": "Ta wersja robocza została zapisana przez inną wersję Monize i ta wersja nie może jej otworzyć. Zostanie zachowana, dopóki jej nie odrzucisz.",
+      "resume": "Wznów wersję roboczą",
+      "discard": "Odrzuć wersję roboczą",
+      "discardAndStart": "Odrzuć wersję roboczą i zacznij od nowa"
+    },
+    "confirm": {
+      "title": "Odrzuć wersję roboczą",
+      "message": "Odrzucić ten niedokończony budżet? Wybrane kategorie i kwoty zostaną utracone. Tej operacji nie można cofnąć.",
+      "confirm": "Odrzuć"
+    },
+    "stale": {
+      "title": "Niektóre z Twoich wyborów nie są już dostępne",
+      "hint": "Usuń je przed utworzeniem budżetu. Zanotuj kwoty, których chcesz użyć gdzie indziej.",
+      "remove": "Usuń",
+      "removeNamed": "Usuń: {name}",
+      "removeAll": "Usuń wszystkie",
+      "unnamedCategory": "Kategoria",
+      "unnamedAccount": "Konto",
+      "what": {
+        "category": {
+          "deleted": "(ta kategoria już nie istnieje)"
+        },
+        "transfer": {
+          "deleted": "(przelew na konto, które nie jest już dostępne)",
+          "closed": "(przelew na zamknięte konto)"
+        },
+        "transferIn": {
+          "deleted": "(przelew z konta, które nie jest już dostępne)",
+          "closed": "(przelew z zamkniętego konta)"
+        },
+        "excludedAccount": {
+          "deleted": "(wykluczone konto, które nie jest już dostępne)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Wybierz strategię budżetu",
     "analysisPeriod": "Okres analizy",

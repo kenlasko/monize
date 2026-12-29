@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Esta linha tem valores mensais no plano anual. Limpe-os antes de ativar a transição.",
     "budgetTypeNeedsNoMonthPlan": "Este orçamento tem valores mensais no plano anual. Limpe-os antes de alterar o tipo de orçamento.",
     "floatCannotBeIncome": "O fundo flexível é uma linha de despesa e não pode virar uma linha de receita.",
-    "floatNotFound": "O orçamento com ID {{ id }} não tem fundo flexível"
+    "floatNotFound": "O orçamento com ID {{ id }} não tem fundo flexível",
+    "draftGone": "Este rascunho não existe mais. Já foi usado para criar um orçamento ou foi descartado.",
+    "draftChangedElsewhere": "Este rascunho foi alterado em outra aba ou em outro dispositivo desde que você o abriu.",
+    "draftExists": "Você já tem um rascunho de orçamento não concluído. Retome-o ou descarte-o primeiro."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Uma regra de dedução salarial acompanha uma conta a pagar paga em uma moeda fiduciária; a conta desta fatura contém a criptomoeda {{ code }}. Escolha uma conta a pagar paga a partir de uma conta em moeda fiduciária.",

@@ -229,6 +229,67 @@
     "ariaLabel": "Passos do assistente",
     "back": "Voltar"
   },
+  "wizardDraft": {
+    "savedAt": "Rascunho salvo: {when}",
+    "saving": "Salvando rascunho...",
+    "notSaved": "Suas alterações mais recentes não foram salvas. O Monize continuará tentando.",
+    "retry": "Tentar novamente",
+    "saveAndExit": "Salvar e sair",
+    "exitFailed": "Não foi possível salvar o rascunho, então o assistente continuou aberto. Tente novamente em instantes.",
+    "createNeedsSave": "Não foi possível salvar o rascunho, então o orçamento não foi criado. Tente novamente em instantes.",
+    "discardFailed": "Não foi possível descartar o rascunho",
+    "looking": "Procurando um orçamento não concluído...",
+    "lookupFailed": "O Monize não conseguiu verificar se você tem um orçamento não concluído.",
+    "opening": "Abrindo seu rascunho...",
+    "openFailed": "Não foi possível abrir o rascunho porque suas categorias e contas não foram carregadas. O rascunho continua salvo.",
+    "analyzedOn": "Os valores sugeridos e o histórico vêm da sua análise de {date}. Para atualizá-los, volte à etapa 1 e analise novamente, o que substitui suas escolhas.",
+    "goToBudgets": "Ir para Orçamentos",
+    "openSaved": "Abrir o rascunho salvo",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Este rascunho não existe mais: já foi usado para criar um orçamento ou foi descartado. Verifique seus orçamentos antes de recomeçar.",
+      "BUDGET_DRAFT_CHANGED": "Este rascunho foi alterado em outra aba ou em outro dispositivo. O que você alterar aqui não será mais salvo.",
+      "BUDGET_DRAFT_EXISTS": "Você já tem um rascunho de outra aba ou dispositivo. O que você alterar aqui não será salvo."
+    },
+    "card": {
+      "title": "Orçamento não concluído",
+      "where": "{name}, etapa {step} de {total}: {stepName}",
+      "unnamed": "Orçamento sem nome",
+      "incompatible": "Este rascunho foi salvo por uma versão diferente do Monize, e esta versão não consegue abri-lo. Ele é mantido até que você o descarte.",
+      "resume": "Retomar rascunho",
+      "discard": "Descartar rascunho",
+      "discardAndStart": "Descartar rascunho e recomeçar"
+    },
+    "confirm": {
+      "title": "Descartar rascunho",
+      "message": "Descartar este orçamento não concluído? As categorias e os valores que você escolheu serão perdidos. Esta ação não pode ser desfeita.",
+      "confirm": "Descartar"
+    },
+    "stale": {
+      "title": "Algumas das suas escolhas não estão mais disponíveis",
+      "hint": "Remova-as antes de criar o orçamento. Anote os valores que queira usar em outro lugar.",
+      "remove": "Remover",
+      "removeNamed": "Remover {name}",
+      "removeAll": "Remover tudo",
+      "unnamedCategory": "Uma categoria",
+      "unnamedAccount": "Uma conta",
+      "what": {
+        "category": {
+          "deleted": "(esta categoria não existe mais)"
+        },
+        "transfer": {
+          "deleted": "(transferência para uma conta que não está mais disponível)",
+          "closed": "(transferência para uma conta fechada)"
+        },
+        "transferIn": {
+          "deleted": "(transferência de uma conta que não está mais disponível)",
+          "closed": "(transferência de uma conta fechada)"
+        },
+        "excludedAccount": {
+          "deleted": "(conta excluída da análise que não está mais disponível)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Escolha uma Estratégia de Orçamento",
     "analysisPeriod": "Período de Análise",

@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Cette ligne a des montants mensuels dans le plan annuel. Effacez-les avant d'activer le report.",
     "budgetTypeNeedsNoMonthPlan": "Ce budget a des montants mensuels dans son plan annuel. Effacez-les avant de changer le type de budget.",
     "floatCannotBeIncome": "La réserve flexible est une ligne de dépenses et ne peut pas devenir une ligne de revenus.",
-    "floatNotFound": "Le budget avec l'ID {{ id }} n'a pas de réserve flexible"
+    "floatNotFound": "Le budget avec l'ID {{ id }} n'a pas de réserve flexible",
+    "draftGone": "Ce brouillon n'existe plus. Il a déjà servi à créer un budget ou il a été supprimé.",
+    "draftChangedElsewhere": "Ce brouillon a été modifié dans un autre onglet ou sur un autre appareil depuis que vous l'avez ouvert.",
+    "draftExists": "Vous avez déjà un brouillon de budget inachevé. Reprenez-le ou supprimez-le d'abord."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Une règle de retenue salariale suit une facture payée dans une devise fiduciaire ; le compte de cette facture contient la cryptomonnaie {{ code }}. Choisissez une facture payée depuis un compte en devise fiduciaire.",

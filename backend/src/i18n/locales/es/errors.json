@@ -379,7 +379,10 @@
     "rolloverNeedsNoMonthPlan": "Esta línea tiene importes mensuales en el plan anual. Bórrelos antes de activar el traspaso.",
     "budgetTypeNeedsNoMonthPlan": "Este presupuesto tiene importes mensuales en su plan anual. Bórrelos antes de cambiar el tipo de presupuesto.",
     "floatCannotBeIncome": "El fondo flexible es una línea de gastos y no puede convertirse en una línea de ingresos.",
-    "floatNotFound": "El presupuesto con ID {{ id }} no tiene fondo flexible"
+    "floatNotFound": "El presupuesto con ID {{ id }} no tiene fondo flexible",
+    "draftGone": "Este borrador ya no existe. Ya se usó para crear un presupuesto o se descartó.",
+    "draftChangedElsewhere": "Este borrador se modificó en otra pestaña o en otro dispositivo desde que lo abriste.",
+    "draftExists": "Ya tienes un borrador de presupuesto sin terminar. Continúalo o descártalo primero."
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Una regla de deducción de nómina hace seguimiento de una factura pagada en una moneda fiduciaria; la cuenta de esta factura contiene la criptomoneda {{ code }}. Elige una factura pagada desde una cuenta en moneda fiduciaria.",

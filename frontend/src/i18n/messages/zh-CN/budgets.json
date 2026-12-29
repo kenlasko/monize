@@ -229,6 +229,67 @@
     "ariaLabel": "向导步骤",
     "back": "返回"
   },
+  "wizardDraft": {
+    "savedAt": "草稿保存时间：{when}",
+    "saving": "正在保存草稿...",
+    "notSaved": "您最近的更改尚未保存。Monize 会继续尝试。",
+    "retry": "重试",
+    "saveAndExit": "保存并退出",
+    "exitFailed": "无法保存您的草稿，因此向导保持打开。请稍后重试。",
+    "createNeedsSave": "无法保存您的草稿，因此未创建预算。请稍后重试。",
+    "discardFailed": "无法放弃草稿",
+    "looking": "正在查找未完成的预算...",
+    "lookupFailed": "Monize 无法检查您是否有未完成的预算。",
+    "opening": "正在打开您的草稿...",
+    "openFailed": "您的分类和账户未能加载，因此无法打开草稿。草稿仍已保存。",
+    "analyzedOn": "建议金额和历史记录来自您在 {date} 的分析。如需更新，请返回第 1 步重新分析，这会替换您的选择。",
+    "goToBudgets": "前往预算",
+    "openSaved": "打开已保存的草稿",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "此草稿已不存在：它已用于创建预算，或已被放弃。重新开始之前，请先查看您的预算。",
+      "BUDGET_DRAFT_CHANGED": "此草稿已在其他标签页或其他设备上更改。您在此处的更改不再保存。",
+      "BUDGET_DRAFT_EXISTS": "您已有来自其他标签页或设备的草稿。您在此处的更改不会保存。"
+    },
+    "card": {
+      "title": "未完成的预算",
+      "where": "{name}，第 {step} 步，共 {total} 步：{stepName}",
+      "unnamed": "未命名预算",
+      "incompatible": "此草稿由其他版本的 Monize 保存，当前版本无法打开。在您放弃之前，草稿会一直保留。",
+      "resume": "继续草稿",
+      "discard": "放弃草稿",
+      "discardAndStart": "放弃草稿并重新开始"
+    },
+    "confirm": {
+      "title": "放弃草稿",
+      "message": "放弃这个未完成的预算？您选择的分类和金额将会丢失。此操作无法撤销。",
+      "confirm": "放弃"
+    },
+    "stale": {
+      "title": "您的部分选择已不可用",
+      "hint": "请在创建预算前将其移除。如有金额要用于其他地方，请先记下。",
+      "remove": "移除",
+      "removeNamed": "移除 {name}",
+      "removeAll": "全部移除",
+      "unnamedCategory": "某个分类",
+      "unnamedAccount": "某个账户",
+      "what": {
+        "category": {
+          "deleted": "（此分类已不存在）"
+        },
+        "transfer": {
+          "deleted": "（转账至已不可用的账户）",
+          "closed": "（转账至已关闭的账户）"
+        },
+        "transferIn": {
+          "deleted": "（从已不可用的账户转账）",
+          "closed": "（从已关闭的账户转账）"
+        },
+        "excludedAccount": {
+          "deleted": "（已不可用的排除账户）"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "选择预算策略",
     "analysisPeriod": "分析周期",

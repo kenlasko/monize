@@ -229,6 +229,67 @@
     "ariaLabel": "Passaggi della procedura guidata",
     "back": "Indietro"
   },
+  "wizardDraft": {
+    "savedAt": "Bozza salvata: {when}",
+    "saving": "Salvataggio della bozza...",
+    "notSaved": "Le tue ultime modifiche non sono salvate. Monize continuerà a provare.",
+    "retry": "Riprova",
+    "saveAndExit": "Salva ed esci",
+    "exitFailed": "Non è stato possibile salvare la bozza, quindi la procedura guidata è rimasta aperta. Riprova tra un momento.",
+    "createNeedsSave": "Non è stato possibile salvare la bozza, quindi il budget non è stato creato. Riprova tra un momento.",
+    "discardFailed": "Non è stato possibile eliminare la bozza",
+    "looking": "Ricerca di un budget non completato...",
+    "lookupFailed": "Monize non ha potuto verificare se hai un budget non completato.",
+    "opening": "Apertura della bozza...",
+    "openFailed": "Non è stato possibile aprire la bozza perché le categorie e i conti non sono stati caricati. La bozza è ancora salvata.",
+    "analyzedOn": "Gli importi suggeriti e la cronologia provengono dalla tua analisi del {date}. Per aggiornarli, torna al passaggio 1 e ripeti l'analisi, che sostituisce le tue scelte.",
+    "goToBudgets": "Vai ai budget",
+    "openSaved": "Apri la bozza salvata",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "Questa bozza non esiste più: è già stata usata per creare un budget oppure è stata eliminata. Controlla i tuoi budget prima di ricominciare.",
+      "BUDGET_DRAFT_CHANGED": "Questa bozza è stata modificata in un'altra scheda o su un altro dispositivo. Le modifiche che fai qui non vengono più salvate.",
+      "BUDGET_DRAFT_EXISTS": "Hai già una bozza da un'altra scheda o da un altro dispositivo. Le modifiche che fai qui non vengono salvate."
+    },
+    "card": {
+      "title": "Budget non completato",
+      "where": "{name}, passaggio {step} di {total}: {stepName}",
+      "unnamed": "Budget senza nome",
+      "incompatible": "Questa bozza è stata salvata da un'altra versione di Monize e questa versione non può aprirla. Viene conservata finché non la elimini.",
+      "resume": "Riprendi bozza",
+      "discard": "Elimina bozza",
+      "discardAndStart": "Elimina bozza e ricomincia"
+    },
+    "confirm": {
+      "title": "Elimina bozza",
+      "message": "Eliminare questo budget non completato? Le categorie e gli importi che hai scelto andranno persi. Questa azione non può essere annullata.",
+      "confirm": "Elimina"
+    },
+    "stale": {
+      "title": "Alcune delle tue scelte non sono più disponibili",
+      "hint": "Rimuovile prima di creare il budget. Annota gli importi che vuoi usare altrove.",
+      "remove": "Rimuovi",
+      "removeNamed": "Rimuovi {name}",
+      "removeAll": "Rimuovi tutto",
+      "unnamedCategory": "Una categoria",
+      "unnamedAccount": "Un conto",
+      "what": {
+        "category": {
+          "deleted": "(questa categoria non esiste più)"
+        },
+        "transfer": {
+          "deleted": "(trasferimento a un conto non più disponibile)",
+          "closed": "(trasferimento a un conto chiuso)"
+        },
+        "transferIn": {
+          "deleted": "(trasferimento da un conto non più disponibile)",
+          "closed": "(trasferimento da un conto chiuso)"
+        },
+        "excludedAccount": {
+          "deleted": "(conto escluso non più disponibile)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Scegli una strategia di budget",
     "analysisPeriod": "Periodo di analisi",
