@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "{masked} について記憶した勘定科目は使用できなくなりました。別の勘定科目を選択してください。",
     "rememberedCurrency": "{masked} の以前の明細は {remembered} にインポートされましたが、この勘定科目の通貨は {statement} ではありません。",
     "leftOutEmpty": "{count, plural, other {取引のない明細 # 件は除外されます}}。",
-    "leftOutInvestment": "{count, plural, other {投資明細 # 件は除外されます}}: Monize が OFX ファイルから読み取るのは銀行とカードの明細のみです。",
+    "leftOutInvestment": "{count, plural, other {投資明細 # 件は除外されます}}: Monize は OFX ファイルから投資の売買取引を読み取りません。",
     "willRemember": "Monize は {masked} の次回の明細用に {account} を記憶します。"
   }
 }

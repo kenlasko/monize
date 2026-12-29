@@ -102,6 +102,34 @@ describe("ImportSourceAccountsService", () => {
     expect(listed[0].sourceKey).toBe("hash-s1");
   });
 
+  it("reads only the rows of the current secret, so a replaced one leaves no conflict", async () => {
+    const readUnder = async (secret: string) => {
+      sources.find.mockClear();
+      const under = build(secret);
+      await under.list("user-1");
+      await under.assertDestination(
+        scoped.manager as never,
+        "user-1",
+        account,
+        source(),
+        {},
+      );
+      const keyIds = sources.find.mock.calls.map(([q]) => q.where.keyId);
+      expect(keyIds).toHaveLength(2);
+      expect(keyIds[0]).toMatch(/^[0-9a-f]{16}$/);
+      expect(keyIds[1]).toBe(keyIds[0]);
+      return keyIds[0];
+    };
+    const before = await readUnder("a-test-secret-of-thirty-two-characters");
+    const after = await readUnder("another-secret-of-thirty-two-characters");
+    expect(after).not.toBe(before);
+  });
+
+  it("remembers and lists nothing without a secret", async () => {
+    await expect(build(undefined).list("user-1")).resolves.toEqual([]);
+    expect(sources.find).not.toHaveBeenCalled();
+  });
+
   it("reads no account when nothing is remembered", async () => {
     await expect(service.list("user-1")).resolves.toEqual([]);
     expect(accounts.find).not.toHaveBeenCalled();
@@ -182,15 +210,29 @@ describe("ImportSourceAccountsService", () => {
         "acct-1",
         source(),
       );
-      const [sql, params] = scoped.manager.query.mock.calls[0];
+      const [sql, params] = scoped.manager.query.mock.calls[1];
       expect(sql).toContain("ON CONFLICT (user_id, identity_hash) DO UPDATE");
       expect(params).toEqual([
         "user-1",
+        expect.stringMatching(/^[0-9a-f]{16}$/),
         service.sourceKey("user-1", source()),
         "**** 1222",
         "acct-1",
       ]);
       expect(JSON.stringify(params)).not.toContain("000111222");
+    });
+
+    it("clears the user's rows of a replaced secret, which match nothing", async () => {
+      await service.remember(
+        scoped.manager as never,
+        "user-1",
+        "acct-1",
+        source(),
+      );
+      const [[sql, [userId, keyId]], [, stored]] =
+        scoped.manager.query.mock.calls;
+      expect(sql).toContain("key_id <> $2");
+      expect([userId, keyId]).toEqual(["user-1", stored[1]]);
     });
 
     it("stores nothing for an unidentified account", async () => {

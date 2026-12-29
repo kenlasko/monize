@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "{masked}에 대해 기억한 계정을 더 이상 사용할 수 없습니다. 다른 계정을 선택하세요.",
     "rememberedCurrency": "{masked}의 이전 명세서를 가져온 {remembered} 계정의 통화는 {statement}이(가) 아닙니다.",
     "leftOutEmpty": "{count, plural, other {거래가 없는 명세서 #개는 제외됩니다}}.",
-    "leftOutInvestment": "{count, plural, other {투자 명세서 #개는 제외됩니다}}. Monize는 OFX 파일에서 은행 및 카드 명세서만 읽습니다.",
+    "leftOutInvestment": "{count, plural, other {투자 명세서 #개는 제외됩니다}}. Monize는 OFX 파일에서 투자 거래를 읽지 않습니다.",
     "willRemember": "Monize가 {masked}의 다음 명세서를 위해 {account} 계정을 기억합니다."
   }
 }

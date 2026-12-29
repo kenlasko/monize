@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "{masked} के लिए याद रखा गया खाता अब इस्तेमाल नहीं किया जा सकता। कोई दूसरा खाता चुनें।",
     "rememberedCurrency": "{masked} के पिछले स्टेटमेंट {remembered} में गए थे, जो {statement} में नहीं है।",
     "leftOutEmpty": "{count, plural, one {# स्टेटमेंट में कोई लेनदेन नहीं है, इसलिए उसे छोड़ा गया है} other {# स्टेटमेंट में कोई लेनदेन नहीं है, इसलिए उन्हें छोड़ा गया है}}।",
-    "leftOutInvestment": "{count, plural, one {# निवेश स्टेटमेंट छोड़ा गया है} other {# निवेश स्टेटमेंट छोड़े गए हैं}}: Monize OFX फ़ाइलों से केवल बैंक और कार्ड के स्टेटमेंट पढ़ता है।",
+    "leftOutInvestment": "{count, plural, one {# निवेश स्टेटमेंट छोड़ा गया है} other {# निवेश स्टेटमेंट छोड़े गए हैं}}: Monize OFX फ़ाइलों से निवेश के सौदे नहीं पढ़ता।",
     "willRemember": "Monize {masked} के अगले स्टेटमेंट के लिए {account} याद रखेगा।"
   }
 }

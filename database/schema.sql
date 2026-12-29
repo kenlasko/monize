@@ -3404,6 +3404,7 @@ CREATE TRIGGER update_import_column_mappings_updated_at BEFORE UPDATE ON import_
 CREATE TABLE import_source_accounts (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key_id VARCHAR(16) NOT NULL,
     identity_hash VARCHAR(64) NOT NULL,
     account_masked VARCHAR(50) NOT NULL,
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,

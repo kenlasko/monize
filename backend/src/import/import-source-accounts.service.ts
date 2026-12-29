@@ -17,6 +17,7 @@ import type { OfxStatementSource } from "./ofx-statements";
 
 /** Bumped when the hashed fields change, so an old row matches nothing. */
 const IDENTITY_VERSION = "ofx-1";
+const KEY_ID_LENGTH = 16;
 
 /**
  * A statement refused for the account it was sent to: the wrong currency, or
@@ -39,6 +40,13 @@ export interface ImportSourceConfirmations {
 @Injectable()
 export class ImportSourceAccountsService {
   private readonly key: string | null;
+  /**
+   * Names the key and the version the rows are hashed with. A row of another
+   * one matches no statement, so read as "another bank account" it would
+   * conflict with the very account it is of: such rows are never read, and go
+   * when the user next has something remembered.
+   */
+  private readonly keyId: string | null;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -48,6 +56,13 @@ export class ImportSourceAccountsService {
     this.key = secret
       ? derivePurposeKey(secret, "import-source-account")
       : null;
+    this.keyId =
+      this.key === null
+        ? null
+        : createHmac("sha256", this.key)
+            .update(`key-id:${IDENTITY_VERSION}`)
+            .digest("hex")
+            .slice(0, KEY_ID_LENGTH);
   }
 
   /**
@@ -67,9 +82,11 @@ export class ImportSourceAccountsService {
   async list(
     userId: string,
   ): Promise<Array<RememberedImportSourceDto & { sourceKey: string }>> {
+    const { keyId } = this;
+    if (keyId === null) return [];
     return withScopedDb(this.dataSource, async (manager) => {
       const sources = await manager.getRepository(ImportSourceAccount).find({
-        where: { userId },
+        where: { userId, keyId },
         order: { createdAt: "ASC", id: "ASC" },
       });
       if (sources.length === 0) return [];
@@ -127,9 +144,15 @@ export class ImportSourceAccountsService {
     }
 
     const sourceKey = this.sourceKey(userId, source);
-    if (sourceKey === null || confirmed.confirmSharedAccount === true) return;
+    if (
+      sourceKey === null ||
+      this.keyId === null ||
+      confirmed.confirmSharedAccount === true
+    ) {
+      return;
+    }
     const remembered = await manager.getRepository(ImportSourceAccount).find({
-      where: { userId, accountId: account.id },
+      where: { userId, keyId: this.keyId, accountId: account.id },
     });
     if (remembered.some((row) => row.identityHash === sourceKey)) return;
     const [other] = remembered;
@@ -158,13 +181,23 @@ export class ImportSourceAccountsService {
     const sourceKey = this.sourceKey(userId, source);
     if (sourceKey === null) return;
     await manager.query(
-      `INSERT INTO import_source_accounts (user_id, identity_hash, account_masked, account_id)
-       VALUES ($1, $2, $3, $4)
+      `DELETE FROM import_source_accounts WHERE user_id = $1 AND key_id <> $2`,
+      [userId, this.keyId],
+    );
+    await manager.query(
+      `INSERT INTO import_source_accounts (user_id, key_id, identity_hash, account_masked, account_id)
+       VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (user_id, identity_hash) DO UPDATE
          SET account_id = EXCLUDED.account_id,
              account_masked = EXCLUDED.account_masked,
              updated_at = CURRENT_TIMESTAMP`,
-      [userId, sourceKey, maskIdentifier(source.accountNumber), accountId],
+      [
+        userId,
+        this.keyId,
+        sourceKey,
+        maskIdentifier(source.accountNumber),
+        accountId,
+      ],
     );
   }
 

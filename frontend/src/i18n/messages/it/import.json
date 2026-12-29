@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "Il conto memorizzato per {masked} non può più essere usato. Scegli un altro conto.",
     "rememberedCurrency": "Gli estratti conto precedenti di {masked} sono stati importati in {remembered}, che non è in {statement}.",
     "leftOutEmpty": "{count, plural, one {# estratto conto non contiene transazioni e viene escluso} other {# estratti conto non contengono transazioni e vengono esclusi}}.",
-    "leftOutInvestment": "{count, plural, one {# estratto conto di investimento viene escluso} other {# estratti conto di investimento vengono esclusi}}: dai file OFX Monize legge solo estratti conto bancari e di carte.",
+    "leftOutInvestment": "{count, plural, one {# estratto conto di investimento viene escluso} other {# estratti conto di investimento vengono esclusi}}: Monize non legge le operazioni di investimento dai file OFX.",
     "willRemember": "Monize ricorderà {account} per il prossimo estratto conto di {masked}."
   }
 }

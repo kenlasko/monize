@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "De rekening die voor {masked} is onthouden, kan niet meer worden gebruikt. Kies een andere rekening.",
     "rememberedCurrency": "Eerdere afschriften van {masked} zijn in {remembered} geïmporteerd, maar die rekening is niet in {statement}.",
     "leftOutEmpty": "{count, plural, one {# afschrift heeft geen transacties en wordt} other {# afschriften hebben geen transacties en worden}} overgeslagen.",
-    "leftOutInvestment": "{count, plural, one {# beleggingsafschrift wordt} other {# beleggingsafschriften worden}} overgeslagen: Monize leest uit OFX-bestanden alleen bank- en kaartafschriften.",
+    "leftOutInvestment": "{count, plural, one {# beleggingsafschrift wordt} other {# beleggingsafschriften worden}} overgeslagen: Monize leest geen beleggingstransacties uit OFX-bestanden.",
     "willRemember": "Monize onthoudt {account} voor het volgende afschrift van {masked}."
   }
 }

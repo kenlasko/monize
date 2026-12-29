@@ -149,14 +149,29 @@ describe("OFX statements", () => {
     });
   });
 
-  it("leaves an investment statement and its cash rows out, and counts it", () => {
-    const investment = `<INVSTMTRS><CURDEF>USD<INVTRANLIST><INVBANKTRAN>${row("i1")}</INVBANKTRAN></INVTRANLIST></INVSTMTRS>`;
-    const parsed = parseOfxStatements(file(bank() + investment));
-    expect(parsed.investmentStatements).toBe(1);
-    expect(parsed.statements).toHaveLength(1);
-    expect(parsed.statements[0].result.transactions).toHaveLength(1);
+  it("reads an investment statement's cash rows as a statement of their own", () => {
+    const investment = (account: string, rows: string) =>
+      `<INVSTMTRS><CURDEF>USD<INVACCTFROM><BROKERID>broker.example<ACCTID>${account}</INVACCTFROM><INVTRANLIST><BUYSTOCK><UNITS>5</BUYSTOCK>${rows}</INVTRANLIST></INVSTMTRS>`;
+    const cash = `<INVBANKTRAN>${row("i1", "50.00")}</INVBANKTRAN>`;
+    const parsed = parseOfxStatements(
+      file(bank() + investment("77001234", cash) + investment("77005678", "")),
+    );
 
-    const alone = parseOfxStatements(file(investment));
+    // The one with trades alone is left out, and counted.
+    expect(parsed.investmentStatements).toBe(1);
+    expect(parsed.statements).toHaveLength(2);
+    expect(parsed.statements[1].source).toMatchObject({
+      kind: "investment",
+      accountNumber: "77001234",
+      currencyCode: "USD",
+    });
+    expect(parsed.statements[1].source.identity).toContain("BROKER.EXAMPLE");
+    expect(
+      parsed.statements[1].result.transactions.map((tx) => tx.amount),
+    ).toEqual([50]);
+
+    const alone = parseOfxStatements(file(investment("77005678", "")));
+    expect(alone.investmentStatements).toBe(1);
     expect(alone.statements[0].result.transactions).toHaveLength(0);
   });
 

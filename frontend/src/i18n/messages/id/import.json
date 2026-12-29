@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "Akun yang diingat untuk {masked} tidak dapat digunakan lagi. Pilih akun lain.",
     "rememberedCurrency": "Laporan sebelumnya dari {masked} diimpor ke {remembered}, yang tidak dalam {statement}.",
     "leftOutEmpty": "{count, plural, other {# laporan tidak memiliki transaksi dan dilewati}}.",
-    "leftOutInvestment": "{count, plural, other {# laporan investasi dilewati}}: Monize hanya membaca laporan bank dan kartu dari file OFX.",
+    "leftOutInvestment": "{count, plural, other {# laporan investasi dilewati}}: Monize tidak membaca transaksi investasi dari file OFX.",
     "willRemember": "Monize akan mengingat {account} untuk laporan berikutnya dari {masked}."
   }
 }

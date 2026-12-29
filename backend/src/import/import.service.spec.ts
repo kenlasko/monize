@@ -3869,6 +3869,13 @@ describe("ImportService", () => {
       await expect(service.findOfxDuplicates(userId, dto)).rejects.toThrow(
         /holds 2 statements/,
       );
+      // `@IsOptional()` lets a null through, and it names none either.
+      await expect(
+        service.importOfxFile(userId, {
+          ...dto,
+          statementIndex: null as never,
+        }),
+      ).rejects.toThrow(/holds 2 statements/);
       expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
     });
 

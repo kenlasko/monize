@@ -177,13 +177,13 @@
 </ul>
 <p><strong>Currency.</strong> A statement in another currency than the account is not imported until you choose an account in that currency, or confirm that the currency in the file is wrong. When the file gives no currency, Monize says so and leaves the check to you.</p>
 <p><strong>Two bank accounts in one Monize account.</strong> Monize asks you to confirm when statements of two different bank accounts would go to the same Monize account.</p>
-<p>Statements without transactions and investment statements are left out, and the step says how many.</p>
+<p>Statements without transactions are left out, and the step says how many. So are investment statements, unless they hold cash rows such as deposits and withdrawals: those are listed as a statement of their own, without the trades.</p>
 <h3 id="re-importing-overlapping-downloads">Re-Importing Overlapping Downloads<a class="hlink" href="#re-importing-overlapping-downloads" aria-label="Link to this section">#</a></h3>
 <p>Every OFX row carries the bank&#x27;s own transaction ID. Monize remembers it, so when you import a download that overlaps one you imported before, the rows already in the account are skipped and listed under <strong>Skipped rows</strong> as &quot;already imported&quot;. You can therefore download a generous date range each time without creating duplicates. A row you have since edited to a different date or amount is no longer recognized and imports again.</p>
 <h4 id="supported-ofx-statement-types">Supported OFX Statement Types<a class="hlink" href="#supported-ofx-statement-types" aria-label="Link to this section">#</a></h4>
 <div class="table-wrap"><table><thead><tr><th>Statement Type</th><th>Description</th></tr></thead><tbody><tr><td>BANKMSGSRSV1</td><td>Chequing and savings accounts</td></tr><tr><td>CREDITCARDMSGSRSV1</td><td>Credit card accounts</td></tr></tbody></table></div>
 <blockquote>
-<p><strong>Note:</strong> Investment statements (INVSTMTMSGSRSV1) are not supported in OFX format. Use QIF or a brokerage CSV export for investment account imports.</p>
+<p><strong>Note:</strong> Trades in investment statements (INVSTMTMSGSRSV1) are not supported in OFX format. Use QIF or a brokerage CSV export for investment account imports.</p>
 </blockquote>
 <h4 id="ofx-transaction-types">OFX Transaction Types<a class="hlink" href="#ofx-transaction-types" aria-label="Link to this section">#</a></h4>
 <p>Monize recognizes the following OFX transaction types:</p>

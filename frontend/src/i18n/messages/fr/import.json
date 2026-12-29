@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "Le compte mémorisé pour {masked} ne peut plus être utilisé. Choisissez un autre compte.",
     "rememberedCurrency": "Les relevés précédents de {masked} ont été importés dans {remembered}, qui n'est pas en {statement}.",
     "leftOutEmpty": "{count, plural, one {# relevé ne contient aucune transaction et est ignoré} other {# relevés ne contiennent aucune transaction et sont ignorés}}.",
-    "leftOutInvestment": "{count, plural, one {# relevé d’investissement est ignoré} other {# relevés d’investissement sont ignorés}} : Monize ne lit que les relevés de compte et de carte des fichiers OFX.",
+    "leftOutInvestment": "{count, plural, one {# relevé d’investissement est ignoré} other {# relevés d’investissement sont ignorés}} : Monize ne lit pas les opérations d’investissement des fichiers OFX.",
     "willRemember": "Monize mémorisera {account} pour le prochain relevé de {masked}."
   }
 }

@@ -3,7 +3,7 @@
  *
  * OFX files use an SGML-based format (not proper XML).
  * This parser handles bank and credit card statements (BANKMSGSRSV1, CREDITCARDMSGSRSV1).
- * Investment statements (INVSTMTMSGSRSV1) are not supported.
+ * Trades in investment statements (INVSTMTMSGSRSV1) are not supported.
  *
  * OFX Format Reference:
  * - Headers appear before the <OFX> tag as key:value pairs
@@ -189,7 +189,7 @@ export interface OfxStatement {
 
 export interface OfxFile {
   statements: OfxStatement[];
-  /** Investment statements in the file, which are not read. */
+  /** Investment statements with no cash row, which are left out. */
   investmentStatements: number;
 }
 

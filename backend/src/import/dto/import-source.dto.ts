@@ -88,7 +88,8 @@ export class ParsedOfxResponseDto extends ParsedQifResponseDto {
   statements: ParsedOfxStatementDto[];
 
   @ApiProperty({
-    description: "Investment statements in the file, which are not imported",
+    description:
+      "Investment statements in the file with no cash rows, which are left out",
   })
   investmentStatements: number;
 

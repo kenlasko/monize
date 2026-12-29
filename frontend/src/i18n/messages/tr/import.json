@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "{masked} için hatırlanan hesap artık kullanılamıyor. Başka bir hesap seçin.",
     "rememberedCurrency": "Önceki {masked} ekstreleri {remembered} hesabına aktarıldı, ancak bu hesabın para birimi {statement} değil.",
     "leftOutEmpty": "{count, plural, one {# ekstrede işlem yok ve atlanıyor} other {# ekstrede işlem yok ve atlanıyor}}.",
-    "leftOutInvestment": "{count, plural, one {# yatırım ekstresi atlanıyor} other {# yatırım ekstresi atlanıyor}}: Monize, OFX dosyalarından yalnızca banka ve kart ekstrelerini okur.",
+    "leftOutInvestment": "{count, plural, one {# yatırım ekstresi atlanıyor} other {# yatırım ekstresi atlanıyor}}: Monize, OFX dosyalarından yatırım işlemlerini okumaz.",
     "willRemember": "Monize, bir sonraki {masked} ekstresi için {account} hesabını hatırlayacak."
   }
 }

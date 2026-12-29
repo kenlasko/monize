@@ -133,17 +133,21 @@ export function ofxDestination(
     return { ...known, differsFromRemembered: false, currencyMismatch: null, shared: null };
   }
 
-  // Asked once per pair, of the later statement, and never of a bank account
-  // already remembered to share the account.
+  // Asked once per pair: of the later statement, or of the earlier one when the
+  // later is already remembered to go there and so is never asked itself.
   let shared: OfxDestination['shared'] = null;
   if (entry?.accountId !== chosen) {
     const other =
       source.sourceKey === null ? undefined : remembered.find((r) => r.accountId === chosen);
-    const earlier = files
-      .slice(0, index)
-      .find((f) => f.selectedAccountId === chosen && areDifferentAccounts(f, file));
+    const peer = files.find(
+      (f, i) =>
+        i !== index &&
+        f.selectedAccountId === chosen &&
+        areDifferentAccounts(f, file) &&
+        (i < index || (f.ofx && rememberedFor(f.ofx, remembered)?.accountId === chosen)),
+    );
     if (other) shared = { by: 'remembered', accountMasked: other.accountMasked };
-    else if (earlier) shared = { by: 'import', fileName: earlier.fileName };
+    else if (peer) shared = { by: 'import', fileName: peer.fileName };
   }
 
   return {

@@ -7,7 +7,8 @@
  * and so are the currency and the account the rows belong to.
  */
 
-export type OfxStatementKind = "bank" | "creditCard";
+/** `investment` is the cash side of an `INVSTMTRS`: its trades are not read. */
+export type OfxStatementKind = "bank" | "creditCard" | "investment";
 
 /** Whose account a statement is, as the file says it. Never leaves the server. */
 export interface OfxStatementSource {
@@ -35,11 +36,16 @@ export interface OfxStatementBlock {
 
 export interface OfxStatementSplit {
   statements: OfxStatementBlock[];
-  /** Investment statements beside the others. They are not read. */
+  /** Investment statements with no cash row, so with nothing that is read. */
   investmentStatements: number;
 }
 
 const STATEMENT_TAG = /<(STMTRS|CCSTMTRS|INVSTMTRS)>/gi;
+const KIND_BY_TAG: Readonly<Record<string, OfxStatementKind>> = {
+  STMTRS: "bank",
+  CCSTMTRS: "creditCard",
+  INVSTMTRS: "investment",
+};
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 /** An account number that only hides one: zeros, `X`, `*` and separators. */
 const PLACEHOLDER_NUMBER = /^[0X*.\s-]*$/i;
@@ -74,7 +80,10 @@ function readSource(
   const currencyCode = CURRENCY_CODE.test(currency) ? currency : null;
   const written = getTagValue(head, "ACCTID");
   const accountNumber = PLACEHOLDER_NUMBER.test(written) ? null : written;
-  const bankId = getTagValue(head, "BANKID");
+  const bankId = getTagValue(
+    head,
+    kind === "investment" ? "BROKERID" : "BANKID",
+  );
 
   return {
     kind,
@@ -113,7 +122,8 @@ function headOf(text: string): string {
  * closing tag does, so a missing or misplaced closing tag never puts one
  * account's rows in another's statement and never drops a row. Rows before the
  * first opening tag belong to the first statement. A file with no statement tag
- * at all is one statement.
+ * at all is one statement. An investment statement is one when it holds cash
+ * rows (`INVBANKTRAN`), which import like a bank's; its trades are not read.
  */
 export function splitOfxStatements(content: string): OfxStatementSplit {
   const starts = [...content.matchAll(STATEMENT_TAG)].map((match) => ({
@@ -125,19 +135,15 @@ export function splitOfxStatements(content: string): OfxStatementSplit {
   const statements: OfxStatementBlock[] = [];
   let investmentStatements = 0;
   for (const [position, { at, tag }] of starts.entries()) {
-    if (tag === "INVSTMTRS") {
+    const end = starts[position + 1]?.at ?? content.length;
+    const text = content.slice(at, end);
+    if (tag === "INVSTMTRS" && !/<STMTTRN>/i.test(text)) {
       investmentStatements++;
       continue;
     }
-    const end = starts[position + 1]?.at ?? content.length;
-    const text = content.slice(at, end);
     const head = headOf(text);
     statements.push({
-      source: readSource(
-        tag === "CCSTMTRS" ? "creditCard" : "bank",
-        head,
-        fileHeader,
-      ),
+      source: readSource(KIND_BY_TAG[tag], head, fileHeader),
       head,
       body: position === 0 ? content.slice(0, end) : text,
     });

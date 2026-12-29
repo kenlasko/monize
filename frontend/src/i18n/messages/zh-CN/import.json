@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "为 {masked} 记住的账户已无法使用。请选择其他账户。",
     "rememberedCurrency": "{masked} 之前的对账单导入到了 {remembered}，但该账户的币种不是 {statement}。",
     "leftOutEmpty": "{count, plural, other {# 份对账单没有交易，已略过}}。",
-    "leftOutInvestment": "{count, plural, other {# 份投资对账单已略过}}：Monize 仅从 OFX 文件读取银行和银行卡对账单。",
+    "leftOutInvestment": "{count, plural, other {# 份投资对账单已略过}}：Monize 不从 OFX 文件读取投资交易。",
     "willRemember": "Monize 会为 {masked} 的下一份对账单记住 {account}。"
   }
 }

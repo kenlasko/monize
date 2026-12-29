@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "The account remembered for {masked} can no longer be used. Choose another account.",
     "rememberedCurrency": "Earlier statements from {masked} went to {remembered}, which is not in {statement}.",
     "leftOutEmpty": "{count, plural, one {# statement has no transactions and is} other {# statements have no transactions and are}} left out.",
-    "leftOutInvestment": "{count, plural, one {# investment statement is} other {# investment statements are}} left out: Monize reads only bank and card statements from OFX files.",
+    "leftOutInvestment": "{count, plural, one {# investment statement is} other {# investment statements are}} left out: Monize does not read investment trades from OFX files.",
     "willRemember": "Monize will remember {account} for the next statement from {masked}."
   }
 }

@@ -176,7 +176,7 @@ export interface RememberedImportSource {
 
 export interface ParsedOfxResponse extends ParsedQifResponse {
   statements: ParsedOfxStatement[];
-  /** Investment statements in the file, which are not imported. */
+  /** Investment statements with no cash row, which are left out. */
   investmentStatements: number;
   rememberedSources: RememberedImportSource[];
 }

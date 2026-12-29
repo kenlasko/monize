@@ -330,7 +330,7 @@ One OFX file can hold statements for several bank accounts, for example a chequi
 
 **Two bank accounts in one Monize account.** Monize asks you to confirm when statements of two different bank accounts would go to the same Monize account.
 
-Statements without transactions and investment statements are left out, and the step says how many.
+Statements without transactions are left out, and the step says how many. So are investment statements, unless they hold cash rows such as deposits and withdrawals: those are listed as a statement of their own, without the trades.
 
 ### Re-Importing Overlapping Downloads
 
@@ -343,7 +343,7 @@ Every OFX row carries the bank's own transaction ID. Monize remembers it, so whe
 | BANKMSGSRSV1 | Chequing and savings accounts |
 | CREDITCARDMSGSRSV1 | Credit card accounts |
 
-> **Note:** Investment statements (INVSTMTMSGSRSV1) are not supported in OFX format. Use QIF or a brokerage CSV export for investment account imports.
+> **Note:** Trades in investment statements (INVSTMTMSGSRSV1) are not supported in OFX format. Use QIF or a brokerage CSV export for investment account imports.
 
 #### OFX Transaction Types
 

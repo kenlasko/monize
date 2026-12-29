@@ -95,6 +95,16 @@ describe('ofxDestination', () => {
     expect(ofxDestination(twoFiles, 1, [], accounts)?.shared).toBeNull();
   });
 
+  it('asks of an unidentified statement when the later one is remembered there', () => {
+    const files = [
+      file('cad', { sourceKey: null, accountMasked: null }),
+      file('cad', {}, { fileName: 'two' }),
+    ];
+    expect(ofxDestination(files, 0, [remembered()], accounts)?.shared).toEqual({ by: 'import', fileName: 'two' });
+    expect(ofxDestination(files, 1, [remembered()], accounts)?.shared).toBeNull();
+    expect(ofxDestinationsSettled(files, [remembered()], accounts)).toBe(false);
+  });
+
   it('does not ask again of a bank account already remembered to share the account', () => {
     const both = [remembered(), remembered({ id: 's2', sourceKey: 'key-2', accountMasked: '**** 2222' })];
     const files = [file('cad'), file('cad', { sourceKey: 'key-2' })];

@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "La cuenta recordada para {masked} ya no se puede usar. Elija otra cuenta.",
     "rememberedCurrency": "Los extractos anteriores de {masked} se importaron en {remembered}, que no está en {statement}.",
     "leftOutEmpty": "{count, plural, one {Se omite # extracto porque no tiene transacciones} other {Se omiten # extractos porque no tienen transacciones}}.",
-    "leftOutInvestment": "{count, plural, one {Se omite # extracto de inversiones} other {Se omiten # extractos de inversiones}}: Monize solo lee extractos bancarios y de tarjetas de los archivos OFX.",
+    "leftOutInvestment": "{count, plural, one {Se omite # extracto de inversiones} other {Se omiten # extractos de inversiones}}: Monize no lee operaciones de inversión de los archivos OFX.",
     "willRemember": "Monize recordará {account} para el próximo extracto de {masked}."
   }
 }

@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "Tài khoản đã ghi nhớ cho {masked} không còn dùng được. Hãy chọn tài khoản khác.",
     "rememberedCurrency": "Các sao kê trước của {masked} được nhập vào {remembered}, nhưng tài khoản này không dùng {statement}.",
     "leftOutEmpty": "{count, plural, other {# sao kê không có giao dịch và được bỏ qua}}.",
-    "leftOutInvestment": "{count, plural, other {# sao kê đầu tư được bỏ qua}}: Monize chỉ đọc sao kê ngân hàng và sao kê thẻ từ tệp OFX.",
+    "leftOutInvestment": "{count, plural, other {# sao kê đầu tư được bỏ qua}}: Monize không đọc giao dịch đầu tư từ tệp OFX.",
     "willRemember": "Monize sẽ ghi nhớ {account} cho sao kê tiếp theo của {masked}."
   }
 }

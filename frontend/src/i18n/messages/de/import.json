@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "Das für {masked} gemerkte Konto kann nicht mehr verwendet werden. Wählen Sie ein anderes Konto.",
     "rememberedCurrency": "Frühere Auszüge von {masked} wurden in {remembered} importiert. Dieses Konto wird nicht in {statement} geführt.",
     "leftOutEmpty": "{count, plural, one {# Auszug enthält keine Buchungen und wird} other {# Auszüge enthalten keine Buchungen und werden}} ausgelassen.",
-    "leftOutInvestment": "{count, plural, one {# Depotauszug wird} other {# Depotauszüge werden}} ausgelassen: Monize liest aus OFX-Dateien nur Bank- und Kartenauszüge.",
+    "leftOutInvestment": "{count, plural, one {# Depotauszug wird} other {# Depotauszüge werden}} ausgelassen: Monize liest keine Wertpapiergeschäfte aus OFX-Dateien.",
     "willRemember": "Monize merkt sich {account} für den nächsten Auszug von {masked}."
   }
 }

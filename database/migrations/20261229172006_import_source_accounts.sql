@@ -5,8 +5,10 @@
 -- The bank's account number is never stored: identity_hash is an HMAC-SHA256
 -- of the statement's own account identity under a key derived from this
 -- installation's JWT_SECRET, and account_masked is its last four characters
--- for the screen. One row per user and bank account; several bank accounts may
--- name one Monize account, which the import asks about.
+-- for the screen. key_id names the key, so a row hashed under a JWT_SECRET
+-- since replaced is known to say nothing. One row per user and bank account;
+-- several bank accounts may name one Monize account, which the import asks
+-- about.
 --
 -- Direct RLS bucket (user_id, owner only): the uniform policy and the table's
 -- own enable ship here, and the table joins direct_tables in
@@ -19,6 +21,7 @@
 CREATE TABLE IF NOT EXISTS import_source_accounts (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key_id VARCHAR(16) NOT NULL,
     identity_hash VARCHAR(64) NOT NULL,
     account_masked VARCHAR(50) NOT NULL,
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,

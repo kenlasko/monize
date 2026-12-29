@@ -1246,7 +1246,9 @@ export class ImportService {
       throw new BadRequestException(validation.error);
     }
     const { statements } = parseOfxStatements(dto.content);
-    if (dto.statementIndex === undefined && statements.length > 1) {
+    // A null is a client's unset field: it names no statement either.
+    const statementIndex = dto.statementIndex ?? null;
+    if (statementIndex === null && statements.length > 1) {
       throw new BadRequestException(
         tr(
           "errors.import.statementIndexRequired",
@@ -1255,7 +1257,7 @@ export class ImportService {
         ),
       );
     }
-    const statement = statements[dto.statementIndex ?? 0];
+    const statement = statements[statementIndex ?? 0];
     if (statement === undefined) {
       throw new BadRequestException(
         tr(

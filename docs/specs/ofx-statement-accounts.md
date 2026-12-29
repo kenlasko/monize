@@ -18,8 +18,10 @@ Now each statement is imported on its own, its currency is checked against the
 account's, and the account a person confirmed for a bank account is offered
 again on the next import.
 
-Out of scope: investment statements (`INVSTMTRS`), which stay unread, and QIF
-and CSV files, which carry no account identity and keep their filename match.
+Out of scope: the trades of an investment statement (`INVSTMTRS`), which stay
+unread, and QIF and CSV files, which carry no account identity and keep their
+filename match. The cash rows of an investment statement (`INVBANKTRAN`) were
+imported before and still are, as a statement of their own.
 
 ## 2. A statement and its source
 
@@ -38,10 +40,11 @@ can name its counterpart's account.
 | Account | `ACCTID` | absent, or only zeros, `X`, `*` and separators |
 | Currency | `CURDEF` | absent, or not three letters |
 
-The **identity** of a bank account is its kind (bank or card), `BANKID` (the
-institution's `FID`, else its name, when there is none), `BRANCHID`, `ACCTID`,
-`ACCTTYPE` and `CURDEF`, without spaces and in upper case. The type and the
-currency are part of it because some institutions give one number to several
+The **identity** of a bank account is its kind (bank, card or investment),
+`BANKID` (`BROKERID` for an investment statement; the institution's `FID`, else
+its name, when there is none), `BRANCHID`, `ACCTID`, `ACCTTYPE` and `CURDEF`,
+without spaces and in upper case. The type and the currency are part of it
+because some institutions give one number to several
 accounts. A statement with no account number has no identity: it is never
 remembered and never matched.
 
@@ -53,6 +56,10 @@ account its statements go to.
 - `identity_hash`: HMAC-SHA256 of the user id and the identity, under a key
   derived from `JWT_SECRET` (`derivePurposeKey`). The account number is never
   stored, logged or sent back.
+- `key_id`: which key the hash was made with. Rows of another key are never
+  read, so a bank account remembered before `JWT_SECRET` changed is unknown
+  rather than another account, and they are deleted when the user next has an
+  account remembered.
 - `account_masked`: the last four characters, for the screen.
 
 It is left out of backups: under another installation's key the hash matches
@@ -69,7 +76,7 @@ confirmed once more.
 
 | Field | Meaning |
 |---|---|
-| `statementIndex` | Which statement. Required when the file has several (400 without it) |
+| `statementIndex` | Which statement. Required when the file has several (400 when absent or null) |
 | `confirmCurrencyMismatch` | The file's currency code is wrong; the amounts are in the account's currency |
 | `confirmSharedAccount` | Two bank accounts belong in this account |
 | `rememberAccount` | Remember the account once the import succeeds |
@@ -117,7 +124,7 @@ commit wins.
   tick before the import can go on. A tick answers for the account it was made
   for; choosing another account clears it.
 - Statements with no transactions are left out, and so are investment
-  statements; the step says how many.
+  statements with no cash rows; the step says how many.
 
 ## 7. A limit that stays
 

@@ -203,12 +203,24 @@ describe("OFX statements and their accounts (integration)", () => {
     expect(await remembered()).toHaveLength(1);
   });
 
+  it("reads a bank account remembered under a replaced secret as unknown, not as another one", async () => {
+    await importOfx(ofx(CAD), cadId, { rememberAccount: true });
+    // What the row is once JWT_SECRET is another: a hash and a key of the past.
+    await db.query(
+      "UPDATE import_source_accounts SET key_id = 'old', identity_hash = 'old'",
+    );
+    expect((await parse(ofx(CAD))).rememberedSources).toEqual([]);
+    await importOfx(ofx(CAD), cadId, { rememberAccount: true });
+    expect(await remembered()).toHaveLength(1);
+    expect((await parse(ofx(CAD))).rememberedSources).toHaveLength(1);
+  });
+
   it("goes with the account it names", async () => {
     // An account no import touched: a net worth recompute an import dispatched
     // could write a balance row for it while it is being deleted.
     await db.query(
-      `INSERT INTO import_source_accounts (user_id, identity_hash, account_masked, account_id)
-       VALUES ($1, 'hash', '**** 1111', $2)`,
+      `INSERT INTO import_source_accounts (user_id, key_id, identity_hash, account_masked, account_id)
+       VALUES ($1, 'key', 'hash', '**** 1111', $2)`,
       [aliceId, cadId],
     );
     await db.query("DELETE FROM accounts WHERE id = $1", [cadId]);

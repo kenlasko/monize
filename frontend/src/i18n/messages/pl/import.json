@@ -1015,7 +1015,7 @@
     "rememberedUnavailable": "Konta zapamiętanego dla {masked} nie można już użyć. Wybierz inne konto.",
     "rememberedCurrency": "Wcześniejsze wyciągi z {masked} trafiły na konto {remembered}, którego waluta to nie {statement}.",
     "leftOutEmpty": "{count, plural, one {Pominięto # wyciąg bez transakcji} few {Pominięto # wyciągi bez transakcji} many {Pominięto # wyciągów bez transakcji} other {Pominięto # wyciągu bez transakcji}}.",
-    "leftOutInvestment": "{count, plural, one {Pominięto # wyciąg inwestycyjny} few {Pominięto # wyciągi inwestycyjne} many {Pominięto # wyciągów inwestycyjnych} other {Pominięto # wyciągu inwestycyjnego}}: z plików OFX Monize odczytuje tylko wyciągi bankowe i karciane.",
+    "leftOutInvestment": "{count, plural, one {Pominięto # wyciąg inwestycyjny} few {Pominięto # wyciągi inwestycyjne} many {Pominięto # wyciągów inwestycyjnych} other {Pominięto # wyciągu inwestycyjnego}}: Monize nie odczytuje operacji inwestycyjnych z plików OFX.",
     "willRemember": "Monize zapamięta {account} dla następnego wyciągu z {masked}."
   }
 }

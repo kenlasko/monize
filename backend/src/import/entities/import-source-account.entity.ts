@@ -22,6 +22,10 @@ export class ImportSourceAccount {
   @Column({ type: "uuid", name: "user_id" })
   userId: string;
 
+  /** Which key `identityHash` was made with; another key's rows match nothing. */
+  @Column({ type: "varchar", length: 16, name: "key_id" })
+  keyId: string;
+
   @Column({ type: "varchar", length: 64, name: "identity_hash" })
   identityHash: string;
 
