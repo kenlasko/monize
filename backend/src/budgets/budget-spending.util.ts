@@ -433,6 +433,11 @@ export interface SpendingRow {
   fx_original_currency?: string | null;
   fx_exchange_rate?: string | null;
   fx_transfer_rate?: string | null;
+  /**
+   * The income line's or toggle's source a transfer leg faces, on the rows of
+   * a category no line counts (`unlinedCategoryIds`) alone.
+   */
+  incomeSource?: string | null;
 }
 
 /**
@@ -688,32 +693,42 @@ export async function queryCategorySpendingBuckets(
     (bc) => bc.transferAccountId as string,
   );
   /**
-   * Whether a transfer line or the toggle shows a transfer, asked of either
-   * leg by its amount, its account (`t.account_id`) and its counterpart: an
-   * outgoing line shows the money out, an income line or the toggle the money
-   * in. Both legs hold the category, so when both accounts are the budget's
-   * the partner of a shown leg goes with it, or its amount would stay behind
-   * alone. Money out to an income line's source only lowers that line, which
-   * stops at zero, so such a transfer stays with its category.
+   * A category no line counts leaves a transfer to the row that shows it, so
+   * each is counted once. Both legs hold the category: a leg is shown when a
+   * line reads it, or reads its partner (`other`, the linked row), which only
+   * a row of the same person, not VOID and in a budget account can be.
+   *
+   * An outgoing line shows every leg it reads, so those are left out here. An
+   * income line or the toggle shows a net that stops at zero, so a leg facing
+   * one is tagged with its source and settled per bucket (`shownAsIncome`).
    */
-  const shownTransferSql = (amount: string, counterpart: string): string => {
+  const leaveShownTransfers = <T extends ObjectLiteral>(
+    qb: SelectQueryBuilder<T>,
+    amount: string,
+    counterpart: string,
+  ): SelectQueryBuilder<T> => {
     const among = (column: string, list: string) =>
       `${column} = ANY(CAST(:${list} AS uuid[]))`;
-    const partnerRead = `NOT ${among(counterpart, "unreadAccounts")}`;
-    return `((${amount} < 0 AND ${among(counterpart, "outgoingTargets")})
-      OR (${amount} > 0 AND ${among(counterpart, "incomeSources")})
-      OR (${amount} > 0 AND ${among("t.account_id", "outgoingTargets")} AND ${partnerRead})
-      OR (${amount} < 0 AND ${among("t.account_id", "incomeSources")} AND ${partnerRead}))`;
-  };
-  const shownTransferParams = {
-    outgoingTargets,
-    incomeSources,
-    unreadAccounts: excludedAccountIds,
+    const partnerRead = `other.user_id = t.user_id AND other.status != 'VOID' AND NOT ${among("other.account_id", "unreadAccounts")}`;
+    return qb
+      .andWhere(
+        `COALESCE((${amount} < 0 AND ${among(counterpart, "outgoingTargets")}) OR (${amount} > 0 AND ${among("t.account_id", "outgoingTargets")} AND ${partnerRead}), false) = false`,
+      )
+      .addSelect(
+        `CASE WHEN ${among(counterpart, "incomeSources")} THEN ${counterpart}::text WHEN ${among("t.account_id", "incomeSources")} AND ${partnerRead} THEN t.account_id::text END`,
+        "incomeSource",
+      )
+      .addGroupBy('"incomeSource"')
+      .setParameters({
+        outgoingTargets,
+        incomeSources,
+        unreadAccounts: excludedAccountIds,
+      });
   };
   const readCategoryRows = async (
     ids: string[],
     transferBasis: boolean,
-    leaveShownTransfers = false,
+    unlined = false,
   ): Promise<void> => {
     if (ids.length === 0) return;
     const directQb = transactionsRepository
@@ -737,11 +752,6 @@ export async function queryCategorySpendingBuckets(
       // income, whatever line holds its category
       // (docs/specs/physical-asset-revaluation.md).
       .andWhere(assetValueChangeExclusionSql("t"));
-    if (leaveShownTransfers)
-      directQb.andWhere(
-        `NOT EXISTS (SELECT 1 FROM transactions counted WHERE counted.id = t.linked_transaction_id AND t.is_transfer = true AND ${shownTransferSql("t.amount", "counted.account_id")})`,
-        shownTransferParams,
-      );
     if (paceThrough)
       directQb.addSelect("SUM(-LEAST(t.amount, 0))", "purchases");
     // The estimates among the transfer legs a Transfer category's line takes
@@ -756,6 +766,12 @@ export async function queryCategorySpendingBuckets(
       .groupBy("t.category_id")
       .addGroupBy("t.currency_code")
       .addGroupBy("t.transaction_date");
+    if (unlined)
+      leaveShownTransfers(
+        directQb.leftJoin("t.linkedTransaction", "other", "t.is_transfer"),
+        "t.amount",
+        "other.account_id",
+      );
     splitByRateBasis(
       directQb,
       transferBasis
@@ -780,16 +796,17 @@ export async function queryCategorySpendingBuckets(
       .andWhere("t.status != :void", { void: "VOID" })
       .andWhere(investmentLinkedSplitExclusion("s"))
       .andWhere(assetValueChangeExclusionSql("t", "s"));
-    if (leaveShownTransfers)
-      splitQb.andWhere(
-        `(s.transfer_account_id IS NULL OR NOT ${shownTransferSql("s.amount", "s.transfer_account_id")})`,
-        shownTransferParams,
-      );
     if (paceThrough) splitQb.addSelect("SUM(-LEAST(s.amount, 0))", "purchases");
     excludeBudgetAccounts(splitQb, excludedAccountIds)
       .groupBy("s.category_id")
       .addGroupBy("t.currency_code")
       .addGroupBy("t.transaction_date");
+    if (unlined)
+      leaveShownTransfers(
+        splitQb.leftJoin("s.linkedTransaction", "other"),
+        "s.amount",
+        "s.transfer_account_id",
+      );
     splitByRateBasis(
       splitQb,
       transferBasis
@@ -1102,7 +1119,19 @@ export async function queryCategorySpendingBuckets(
   ]);
   for (const bucket of bucketKeys) {
     const spending = emptyCategorySpending(currency);
-    const categories = fold(categoryByBucket.get(bucket) ?? []);
+    const lineIncome = fold(lineIncomeByBucket.get(bucket) ?? []);
+    const outsideIncome = fold(outsideIncomeByBucket.get(bucket) ?? []);
+    const outsideAgg = outsideIncome.totals.get("");
+    // Whether the source's net of this bucket is above zero, the only time its
+    // row shows it (`resolveCategorySpentAggregate`): it then takes both
+    // directions, and otherwise the category keeps both.
+    const shownAsIncome = (source: string): boolean =>
+      ((outsideSources.has(source) ? outsideAgg : lineIncome.totals.get(source))
+        ?.sign ?? 0) > 0;
+    const bucketCategoryRows = (categoryByBucket.get(bucket) ?? []).filter(
+      (row) => !row.incomeSource || !shownAsIncome(row.incomeSource),
+    );
+    const categories = fold(bucketCategoryRows);
     for (const [key, agg] of categories.totals) {
       spending.spendingMap.set(key, agg.knownSubtotal);
       spending.spendingAggregates?.set(key, agg);
@@ -1113,7 +1142,7 @@ export async function queryCategorySpendingBuckets(
     }
     // The trading part of each category's figure, converted as its rows were.
     const trading = fold(
-      (categoryByBucket.get(bucket) ?? [])
+      bucketCategoryRows
         .filter((row) => row.trading != null)
         .map((row) => ({ ...row, total: row.trading as string })),
     );
@@ -1163,7 +1192,6 @@ export async function queryCategorySpendingBuckets(
         spending.transferMissingPairs.set(key, agg.missingPairs);
       }
     }
-    const lineIncome = fold(lineIncomeByBucket.get(bucket) ?? []);
     for (const [key, agg] of lineIncome.totals) {
       spending.transferIncomeMap.set(key, agg.knownSubtotal);
       spending.transferIncomeAggregates?.set(key, agg);
@@ -1172,8 +1200,6 @@ export async function queryCategorySpendingBuckets(
         spending.transferIncomeMissingPairs.set(key, agg.missingPairs);
       }
     }
-    const outsideIncome = fold(outsideIncomeByBucket.get(bucket) ?? []);
-    const outsideAgg = outsideIncome.totals.get("");
     if (outsideAgg) {
       spending.outsideTransferIncome = outsideAgg.knownSubtotal;
       spending.outsideTransferIncomeAggregate = outsideAgg;
@@ -1211,7 +1237,7 @@ export async function queryCategorySpendingBuckets(
       ]),
     ].sort();
     if (paceThrough) {
-      const elapsedRows = (categoryByBucket.get(bucket) ?? []).filter(
+      const elapsedRows = bucketCategoryRows.filter(
         (row) => row.txDate <= paceThrough,
       );
       const net = fold(elapsedRows).totals;

@@ -181,6 +181,7 @@ describe("the Rolling Annual Forecast (integration)", () => {
     });
     for (const [name, categoryType, parent] of [
       ["Pension", "income"],
+      ["Gifts", "income"],
       ["Housing", "expense"],
       ["Rent", "expense", "Housing"],
       ["Repairs", "expense", "Housing"],
@@ -405,16 +406,50 @@ describe("the Rolling Annual Forecast (integration)", () => {
       expect(totalOf(report.expenses.rows, "Repairs")).toBe(-2500);
     });
 
-    it("counts money in on the transfers from outside, and keeps money out as spending", async () => {
-      await move("2026-03-15", 250, category.Repairs);
+    it("gives a month's transfers with an outside account to one row, by the month's net", async () => {
+      // January nets 1,250 out: spending. March nets 300 in: a transfer in.
+      await move("2026-01-20", 250, category.Repairs);
+      await move("2026-03-15", 500, category.Repairs);
+      await move("2026-03-16", -200, category.Repairs);
       await exclude({ transfersInAsIncome: true });
       const report = await forecast();
-      // The 250 in is not taken off the 2,500 spent, which no other row shows.
-      expect(totalOf(report.expenses.rows, "Repairs")).toBe(-2500);
+      const repairs = flat(report.expenses.rows).find(
+        (row) => row.name === "Repairs",
+      )!;
+      expect(repairs.months.slice(0, 4).map((cell) => cell.value)).toEqual([
+        -1250, -700, -300, 0,
+      ]);
       const outside = report.transfers!.rows.find(
         (row) => row.kind === "outsideTransferIncome",
-      );
-      expect(outside?.total.value).toBe(250);
+      )!;
+      expect(outside.months.slice(0, 4).map((cell) => cell.value)).toEqual([
+        0, 0, 300, 0,
+      ]);
+    });
+
+    it("keeps money from an account no line reads: another person's, or a void leg", async () => {
+      await exclude();
+      const other = (await createTestUserDirect(dataSource)).id;
+      const theirs = (
+        await createTestAccount(dataSource, other, { name: "Theirs" })
+      ).id;
+      for (const [date, over] of [
+        ["2026-03-10", { userId: other, accountId: theirs }],
+        ["2026-03-11", { status: TransactionStatus.VOID }],
+      ] as const) {
+        const out = await post(date, -500, { isTransfer: true, ...over });
+        const into = await post(date, 500, {
+          accountId: savingsId,
+          isTransfer: true,
+          categoryId: category.Gifts,
+          linkedTransactionId: out.id,
+        });
+        await dataSource.manager.update(Transaction, out.id, {
+          linkedTransactionId: into.id,
+        });
+      }
+      const report = await forecast();
+      expect(totalOf(report.income.rows, "Gifts")).toBe(1000);
     });
   });
 });
