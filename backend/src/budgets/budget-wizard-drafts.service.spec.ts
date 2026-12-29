@@ -71,6 +71,7 @@ describe("BudgetWizardDraftsService", () => {
   it("answers the caller's draft without saying whose it is", async () => {
     await expect(service.find(USER)).resolves.toEqual({
       id: "d-1",
+      sessionId: "tab-a",
       revision: 5,
       formatVersion: 1,
       payload: { step: 1 },

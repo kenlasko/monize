@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Esci senza salvare",
     "unsavable": "Questo budget è troppo grande per essere conservato come bozza, oppure contiene qualcosa che una bozza non può contenere. Puoi comunque crearlo, ma andrà perso se esci.",
     "exitFailed": "Non è stato possibile salvare la bozza, quindi la procedura guidata è rimasta aperta. Riprova tra un momento.",
+    "leftUnsaved": "Non è stato possibile salvare le ultime modifiche al budget non completato.",
     "createNeedsSave": "Non è stato possibile salvare la bozza, quindi il budget non è stato creato. Riprova tra un momento.",
     "discardFailed": "Non è stato possibile eliminare la bozza",
     "looking": "Ricerca di un budget non completato...",

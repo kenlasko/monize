@@ -27,7 +27,7 @@ import {
   type BudgetBucketEditorRow,
 } from './utils/budget-bucket-presets';
 import type { WizardFloat } from './BudgetWizardFloat';
-import type { BudgetDraftRef, StoredBudgetDraft } from '@/lib/budget-wizard-draft';
+import type { BudgetDraftRef, SavedBudgetDraft } from '@/lib/budget-wizard-draft';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { BudgetWizardDraftBar } from './BudgetWizardDraftBar';
 import { BudgetWizardStaleLines } from './BudgetWizardStaleLines';
@@ -104,7 +104,7 @@ export interface WizardState {
 export interface ResumedWizard {
   step: number;
   state: WizardState;
-  draft: Omit<StoredBudgetDraft, 'payload' | 'formatVersion'>;
+  draft: SavedBudgetDraft;
   missing: MissingReferences;
 }
 
@@ -210,16 +210,26 @@ export function BudgetWizard({
     onComplete();
   };
 
-  // The callers pass a new function on every render, and the entries below are
-  // pushed once.
-  const onCancelRef = useRef(onCancel);
-  useEffect(() => {
-    onCancelRef.current = onCancel;
-  }, [onCancel]);
-  const [firstStep] = useState(currentStep);
   // An earlier wizard's entries stay in the history after Save and exit or a
   // reload; its steps are not this one's.
   const [wizardId] = useState(newClientId);
+
+  /** Back past the first step: the same as Save and exit, so it loses nothing either. */
+  const leaveByHistory = async () => {
+    if (!autosave || !draftStatus.hasWork || draftStatus.refusal || (await saver.flush())) {
+      onCancel();
+      return;
+    }
+    // Back on the entry it left, with the bar offering the ways out.
+    window.history.pushState({ wizardStep: currentStep, wizardId }, '');
+    toast.error(t('wizardDraft.exitFailed'));
+  };
+  // It is new on every render, and the entries below are pushed once.
+  const leaveByHistoryRef = useRef(leaveByHistory);
+  useEffect(() => {
+    leaveByHistoryRef.current = leaveByHistory;
+  });
+  const [firstStep] = useState(currentStep);
 
   // Sync wizard steps with browser history so the back button works
   useEffect(() => {
@@ -235,7 +245,7 @@ export function BudgetWizard({
         setCurrentStep(step);
       } else {
         // Navigated back past the wizard — return to the Budgets page
-        onCancelRef.current();
+        void leaveByHistoryRef.current();
       }
     };
 

@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Salir sin guardar",
     "unsavable": "Este presupuesto es demasiado grande para guardarlo como borrador o contiene algo que un borrador no admite. Aún puedes crearlo, pero se perderá si sales.",
     "exitFailed": "No se pudo guardar tu borrador, así que el asistente sigue abierto. Inténtalo de nuevo en un momento.",
+    "leftUnsaved": "No se pudieron guardar tus últimos cambios en el presupuesto sin terminar.",
     "createNeedsSave": "No se pudo guardar tu borrador, así que el presupuesto no se creó. Inténtalo de nuevo en un momento.",
     "discardFailed": "No se pudo descartar el borrador",
     "looking": "Buscando un presupuesto sin terminar...",

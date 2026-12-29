@@ -84,7 +84,7 @@ unseen.
 2. An older version goes through its migration in `wizard-draft-format.ts`
    first. Changing the stored shape means a new version and a migration.
 3. The categories and accounts are read again. A chosen line whose category is
-   gone, or whose account is gone or closed, is listed by name with its amount,
+   gone, or whose account is gone or closed since the analysis, is listed by name with its amount,
    and the budget cannot be created until it is removed. So is a category whose
    type changed since, because its line would count the wrong way. A row nobody
    chose is left out. If the read fails, the draft is not opened: a failed read is not an

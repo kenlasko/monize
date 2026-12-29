@@ -3,8 +3,9 @@ import {
   budgetDraftApi,
   type BudgetDraftRef,
   type BudgetDraftRefusal,
-  type StoredBudgetDraft,
+  type SavedBudgetDraft,
 } from '@/lib/budget-wizard-draft';
+import type { ReloadReadiness } from '@/lib/before-reload';
 import { newClientId } from '@/lib/client-id';
 import { getErrorCode } from '@/lib/errors';
 import { WIZARD_DRAFT_FORMAT_VERSION, type WizardDraftPayload } from './wizard-draft-format';
@@ -58,7 +59,7 @@ export class WizardDraftSaver {
   private readonly listeners = new Set<() => void>();
 
   /** `initial` is what is on screen before the person changes anything. */
-  constructor(initial: WizardDraftPayload, draft?: Omit<StoredBudgetDraft, 'payload' | 'formatVersion'>) {
+  constructor(initial: WizardDraftPayload, draft?: SavedBudgetDraft) {
     this.id = draft?.id ?? newClientId();
     this.confirmed = draft?.revision ?? 0;
     this.sent = this.confirmed;
@@ -85,10 +86,14 @@ export class WizardDraftSaver {
     if (this.isDirty()) this.schedule(DRAFT_SAVE_DELAY_MS);
   }
 
-  /** The wizard has left the screen: what is unsaved is sent once, now. */
-  detach(): void {
+  /**
+   * The wizard has left the screen: what is unsaved is sent once, now. False
+   * when it was lost; a refused draft said so before.
+   */
+  async detach(): Promise<boolean> {
     this.attached = false;
-    void this.flush();
+    if (this.finished) return true;
+    return (await this.flush()) || this.status.refusal !== null;
   }
 
   update(payload: WizardDraftPayload): void {
@@ -108,8 +113,9 @@ export class WizardDraftSaver {
   }
 
   /** Whether the page can go away now: all is stored, or the draft is over for this wizard. */
-  async settle(): Promise<boolean> {
-    return (await this.flush()) || this.status.refusal !== null;
+  async settle(): Promise<ReloadReadiness> {
+    if ((await this.flush()) || this.status.refusal !== null) return 'ready';
+    return this.status.phase === 'unsavable' ? 'never' : 'later';
   }
 
   /**
@@ -125,8 +131,11 @@ export class WizardDraftSaver {
     if (this.isUncertain) {
       try {
         const stored = await budgetDraftApi.get();
-        // A revision this wizard never sent is another tab's, for the server to refuse.
-        if (stored?.id === this.id && stored.revision <= this.sent) this.confirmed = stored.revision;
+        if (stored?.id === this.id && stored.sessionId !== this.sessionId) {
+          this.refuse('BUDGET_DRAFT_CHANGED');
+          return false;
+        }
+        if (stored?.id === this.id) this.confirmed = stored.revision;
         this.isUncertain = false;
       } catch {
         return false;

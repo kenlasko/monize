@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import toast from 'react-hot-toast';
 import { act, cleanup, fireEvent, render, screen, within } from '@/test/render';
 import { readyForAppReload } from '@/lib/before-reload';
 import { useAuthStore } from '@/store/authStore';
@@ -19,6 +20,7 @@ const server = vi.hoisted(() => ({
 }));
 const refuse = (errorCode: string) => Object.assign(new Error(errorCode), { response: { status: 409, data: { errorCode, message: errorCode } } });
 
+vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/lib/api', () => ({
   default: {
     get: vi.fn(async () => ({
@@ -408,11 +410,32 @@ describe('the budget wizard draft', () => {
     await open();
     server.failSaves = true;
     await click('12 months');
-    await act(async () => expect(await readyForAppReload()).toBe(false));
+    await act(async () => expect(await readyForAppReload()).toBe('later'));
     server.failSaves = false;
-    await act(async () => expect(await readyForAppReload()).toBe(true));
+    await act(async () => expect(await readyForAppReload()).toBe('ready'));
     expect(JSON.parse(server.draft!.payload).state.analysisMonths).toBe(12);
     cleanup();
-    await expect(readyForAppReload()).resolves.toBe(true);
+    await expect(readyForAppReload()).resolves.toBe('ready');
+  });
+
+  it('stays open when Back would lose what cannot be saved, and says so when a link does', async () => {
+    await open();
+    await click('12 months');
+    server.failSaves = true;
+    await popTo(null);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('not saved');
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('the wizard stayed open'));
+
+    await act(async () => cleanup());
+    expect(vi.mocked(toast.error)).toHaveBeenLastCalledWith(expect.stringContaining('changes to your unfinished budget'));
+  });
+
+  it('saves and leaves when Back passes the first step', async () => {
+    await open();
+    await click('12 months');
+    await popTo(null);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(server.draft).not.toBeNull();
   });
 });

@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
 import { onBeforeAppReload } from '@/lib/before-reload';
-import type { StoredBudgetDraft } from '@/lib/budget-wizard-draft';
+import type { SavedBudgetDraft } from '@/lib/budget-wizard-draft';
 import { encodeWizardDraft } from './utils/wizard-draft-format';
 import { WizardDraftSaver, type DraftStatus } from './utils/wizard-draft-saver';
 import type { WizardState } from './BudgetWizard';
@@ -10,10 +12,16 @@ export function useWizardDraft(
   step: number,
   state: WizardState,
   enabled: boolean,
-  resumed?: Omit<StoredBudgetDraft, 'payload' | 'formatVersion'>,
+  resumed?: SavedBudgetDraft,
 ): { saver: WizardDraftSaver; status: DraftStatus } {
   const payload = useMemo(() => encodeWizardDraft({ step, state }), [step, state]);
   const [saver] = useState(() => new WizardDraftSaver(payload, resumed));
+  // Said once the wizard is gone, by a menu link for one: nothing on it can say so.
+  const t = useTranslations('budgets');
+  const leftUnsaved = useRef('');
+  useEffect(() => {
+    leftUnsaved.current = t('wizardDraft.leftUnsaved');
+  }, [t]);
   const status = useSyncExternalStore(saver.subscribe, saver.getStatus, saver.getStatus);
 
   useEffect(() => {
@@ -32,7 +40,9 @@ export function useWizardDraft(
     return () => {
       releaseReload();
       document.removeEventListener('visibilitychange', saveWhenHidden);
-      saver.detach();
+      void saver.detach().then((isKept) => {
+        if (!isKept) toast.error(leftUnsaved.current);
+      });
     };
   }, [enabled, saver]);
 

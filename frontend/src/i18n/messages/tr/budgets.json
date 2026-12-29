@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Kaydetmeden çık",
     "unsavable": "Bu bütçe taslak olarak saklanamayacak kadar büyük ya da taslağa kaydedilemeyen bir şey içeriyor. Yine de oluşturabilirsiniz, ancak çıkarsanız kaybolur.",
     "exitFailed": "Taslağınız kaydedilemediği için sihirbaz açık kaldı. Birazdan tekrar deneyin.",
+    "leftUnsaved": "Tamamlanmamış bütçenizdeki son değişiklikler kaydedilemedi.",
     "createNeedsSave": "Taslağınız kaydedilemediği için bütçe oluşturulmadı. Birazdan tekrar deneyin.",
     "discardFailed": "Taslak silinemedi",
     "looking": "Tamamlanmamış bütçe aranıyor...",

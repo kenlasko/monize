@@ -3,6 +3,8 @@ import apiClient from './api';
 /** The unfinished budget as the server keeps it; only the wizard reads `payload`. */
 export interface StoredBudgetDraft {
   id: string;
+  /** The open wizard that saved it last. */
+  sessionId: string;
   revision: number;
   formatVersion: number;
   payload: unknown;

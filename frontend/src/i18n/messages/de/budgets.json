@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Ohne Speichern verlassen",
     "unsavable": "Dieses Budget ist zu groß für einen Entwurf oder enthält etwas, das ein Entwurf nicht aufnehmen kann. Sie können es trotzdem erstellen, aber es geht verloren, wenn Sie den Assistenten verlassen.",
     "exitFailed": "Ihr Entwurf konnte nicht gespeichert werden, deshalb blieb der Assistent geöffnet. Versuchen Sie es gleich noch einmal.",
+    "leftUnsaved": "Ihre letzten Änderungen an Ihrem unfertigen Budget konnten nicht gespeichert werden.",
     "createNeedsSave": "Ihr Entwurf konnte nicht gespeichert werden, deshalb wurde das Budget nicht erstellt. Versuchen Sie es gleich noch einmal.",
     "discardFailed": "Der Entwurf konnte nicht verworfen werden",
     "looking": "Suche nach einem unfertigen Budget...",

@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Afsluiten zonder opslaan",
     "unsavable": "Dit budget is te groot om als concept te bewaren, of bevat iets wat niet in een concept kan. Je kunt het nog steeds aanmaken, maar het gaat verloren als je afsluit.",
     "exitFailed": "Je concept kon niet worden opgeslagen, dus de wizard bleef open. Probeer het zo opnieuw.",
+    "leftUnsaved": "Je laatste wijzigingen in je onvoltooide budget konden niet worden opgeslagen.",
     "createNeedsSave": "Je concept kon niet worden opgeslagen, dus het budget is niet aangemaakt. Probeer het zo opnieuw.",
     "discardFailed": "Het concept kon niet worden verwijderd",
     "looking": "Zoeken naar een onvoltooid budget...",

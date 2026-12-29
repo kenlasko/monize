@@ -18,7 +18,7 @@ import {
 
 export type BudgetWizardDraftView = Pick<
   BudgetWizardDraft,
-  "id" | "revision" | "formatVersion" | "payload" | "updatedAt"
+  "id" | "sessionId" | "revision" | "formatVersion" | "payload" | "updatedAt"
 >;
 
 /** What a save answers: the client already has the payload it sent. */
@@ -43,8 +43,8 @@ export class BudgetWizardDraftsService {
       }),
     );
     if (!row) return null;
-    const { id, revision, formatVersion, payload, updatedAt } = row;
-    return { id, revision, formatVersion, payload, updatedAt };
+    const { id, sessionId, revision, formatVersion, payload, updatedAt } = row;
+    return { id, sessionId, revision, formatVersion, payload, updatedAt };
   }
 
   /**

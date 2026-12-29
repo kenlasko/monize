@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Wyjdź bez zapisywania",
     "unsavable": "Ten budżet jest zbyt duży, aby zachować go jako wersję roboczą, lub zawiera coś, czego wersja robocza nie może przechować. Nadal możesz go utworzyć, ale przepadnie, jeśli wyjdziesz.",
     "exitFailed": "Nie udało się zapisać wersji roboczej, więc kreator pozostał otwarty. Spróbuj ponownie za chwilę.",
+    "leftUnsaved": "Nie udało się zapisać ostatnich zmian w niedokończonym budżecie.",
     "createNeedsSave": "Nie udało się zapisać wersji roboczej, więc budżet nie został utworzony. Spróbuj ponownie za chwilę.",
     "discardFailed": "Nie udało się odrzucić wersji roboczej",
     "looking": "Szukanie niedokończonego budżetu...",

@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Keluar tanpa menyimpan",
     "unsavable": "Anggaran ini terlalu besar untuk disimpan sebagai draf, atau berisi sesuatu yang tidak dapat disimpan dalam draf. Anda tetap dapat membuatnya, tetapi anggaran ini hilang jika Anda keluar.",
     "exitFailed": "Draf Anda tidak dapat disimpan, jadi wizard tetap terbuka. Coba lagi sebentar lagi.",
+    "leftUnsaved": "Perubahan terakhir pada anggaran Anda yang belum selesai tidak dapat disimpan.",
     "createNeedsSave": "Draf Anda tidak dapat disimpan, jadi anggaran tidak dibuat. Coba lagi sebentar lagi.",
     "discardFailed": "Draf tidak dapat dibuang",
     "looking": "Mencari anggaran yang belum selesai...",

@@ -4,8 +4,12 @@
  * could not be saved while it was down.
  */
 
-/** Answers false while a reload would still lose something. */
-type BeforeReload = () => Promise<boolean>;
+/**
+ * `later`: a reload now would lose something that can still be saved.
+ * `never`: it would lose something the server will not take.
+ */
+export type ReloadReadiness = 'ready' | 'later' | 'never';
+type BeforeReload = () => Promise<ReloadReadiness>;
 
 const tasks = new Set<BeforeReload>();
 
@@ -18,7 +22,9 @@ export function onBeforeAppReload(task: BeforeReload): () => void {
 }
 
 /** Whether the page can be reloaded with nothing lost. */
-export async function readyForAppReload(): Promise<boolean> {
-  const answers = await Promise.all([...tasks].map((task) => task().catch(() => false)));
-  return answers.every(Boolean);
+export async function readyForAppReload(): Promise<ReloadReadiness> {
+  const answers = await Promise.all(
+    [...tasks].map((task) => task().catch((): ReloadReadiness => 'later')),
+  );
+  return (['never', 'later'] as const).find((answer) => answers.includes(answer)) ?? 'ready';
 }

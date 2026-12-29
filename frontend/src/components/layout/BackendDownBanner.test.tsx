@@ -122,20 +122,23 @@ describe('BackendDownBanner', () => {
       value: { ...window.location, reload: reloadMock },
       writable: true,
     });
-    const task = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('x')).mockResolvedValue(true);
-    const goDown = () => act(() => useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() }));
+    const task = vi.fn().mockResolvedValueOnce('later').mockRejectedValueOnce(new Error('x'))
+      .mockResolvedValueOnce('never').mockResolvedValue('ready');
     const release = onBeforeAppReload(task);
+    const isDown = () => useConnectionStore.getState().isBackendDown;
     useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() });
     render(<BackendDownBanner />);
 
-    for (let outage = 1; outage <= 2; outage += 1) {
-      await act(() => vi.advanceTimersByTimeAsync(5000));
-      expect(task).toHaveBeenCalledTimes(outage);
-      // The server is back, so nothing says otherwise.
-      expect(useConnectionStore.getState().isBackendDown).toBe(false);
-      goDown();
-    }
+    // It may be stored by the next poll, so the banner stays and asks again.
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(task).toHaveBeenCalledTimes(2);
+    expect(isDown()).toBe(true);
+    // It never will be, and the server is back.
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(isDown()).toBe(false);
     expect(reloadMock).not.toHaveBeenCalled();
+
+    act(() => useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() }));
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(reloadMock).toHaveBeenCalledTimes(1);
     release();

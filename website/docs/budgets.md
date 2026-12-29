@@ -115,7 +115,7 @@ From your first change, Monize saves a draft of the step you are on and everythi
 
 ![An unfinished budget on the Budgets page, with Resume draft and Discard draft](images/budget-draft.png)
 
-- **Save and exit**, on every step, saves the draft and returns you to the Budgets page.
+- **Save and exit**, on every step, saves the draft and returns you to the Budgets page. Going back past the first step does the same.
 - **Leave without saving** appears only while Monize cannot save your latest changes. It gives them up; a draft saved earlier stays.
 - **Resume draft**, on the Budgets page, opens the wizard at the step you left, on this device or another one.
 - **Discard draft** deletes it. If you click **+ New Budget** while you have a draft, Monize asks whether to resume it or start new.

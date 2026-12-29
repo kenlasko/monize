@@ -51,7 +51,7 @@ type LineMap = ReadonlyMap<string, ApplyBudgetCategoryData>;
 export function missingReferences(
   state: WizardState,
   categories: readonly Pick<Category, 'id' | 'categoryType'>[],
-  accounts: readonly Pick<Account, 'id' | 'isClosed'>[],
+  accounts: readonly (Pick<Account, 'id' | 'isClosed'> & Partial<Pick<Account, 'closedDate'>>)[],
 ): MissingReferences {
   const analysis = state.analysisResult;
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
@@ -80,12 +80,17 @@ export function missingReferences(
   for (const id of namedAccounts) {
     const account = accountsById.get(id);
     if (!account) missingAccounts.set(id, 'deleted');
-    else if (account.isClosed) missingAccounts.set(id, 'closed');
+    else if (account.isClosed && !wasClosedBefore(account.closedDate, state.analyzedOn)) missingAccounts.set(id, 'closed');
   }
   return {
     categories: missingCategories,
     accounts: missingAccounts,
   };
+}
+
+/** The analysis offers an account closed before it, and a budget may name one. */
+function wasClosedBefore(closedDate?: string | null, analyzedOn?: string | null): boolean {
+  return !!closedDate && !!analyzedOn && closedDate.slice(0, 10) < analyzedOn;
 }
 
 /** Whether a drafted row was made while the category had another type. */

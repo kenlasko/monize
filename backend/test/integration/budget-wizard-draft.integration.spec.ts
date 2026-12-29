@@ -133,6 +133,7 @@ describe("Budget wizard draft (integration)", () => {
     );
     await expect(asUser(() => drafts.find(userId))).resolves.toEqual({
       id: DRAFT,
+      sessionId: TAB_A,
       revision: 2,
       formatVersion: 1,
       payload,

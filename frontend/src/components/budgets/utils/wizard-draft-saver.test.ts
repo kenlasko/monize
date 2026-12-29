@@ -102,7 +102,7 @@ describe('WizardDraftSaver', () => {
   it('sends the last change when the wizard leaves the screen, once', async () => {
     save.mockRejectedValue(new Error('offline'));
     saver.update(named('one'));
-    saver.detach();
+    await expect(saver.detach()).resolves.toBe(false);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(save).toHaveBeenCalledTimes(1);
   });
@@ -112,7 +112,7 @@ describe('WizardDraftSaver', () => {
     await saver.flush();
     saver.finish();
     saver.update(named('two'));
-    saver.detach();
+    await expect(saver.detach()).resolves.toBe(true);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(save).toHaveBeenCalledTimes(1);
   });
@@ -126,7 +126,7 @@ describe('WizardDraftSaver', () => {
       await vi.advanceTimersByTimeAsync(60_000);
       expect(save).toHaveBeenCalledTimes(1);
       expect(saver.getStatus()).toMatchObject({ phase: 'unsavable', hasWork: true });
-      await expect(saver.settle()).resolves.toBe(false);
+      await expect(saver.settle()).resolves.toBe('never');
 
       saver.update(named('smaller'));
       await vi.advanceTimersByTimeAsync(DRAFT_SAVE_DELAY_MS);
@@ -151,15 +151,25 @@ describe('WizardDraftSaver', () => {
       save.mockRejectedValueOnce(new Error('timeout')).mockRejectedValueOnce(tooLarge);
       saver.update(named('one'));
       await saver.flush();
-      const id = save.mock.calls[0][0];
+      const [id, { sessionId }] = save.mock.calls[0];
       saver.update(named('huge'));
       get.mockRejectedValueOnce(new Error('offline'));
       await expect(saver.prepareCreate()).resolves.toBe(false);
-      get.mockResolvedValueOnce({ id, revision: 1 });
+      get.mockResolvedValueOnce({ id, sessionId, revision: 1 });
       await expect(saver.prepareCreate()).resolves.toEqual({ id, revision: 1 });
       // A retry names the same draft, which the first request may have used.
       get.mockResolvedValue(null);
       await expect(saver.prepareCreate()).resolves.toEqual({ id, revision: 1 });
+    });
+
+    it('does not use up what another tab saved meanwhile', async () => {
+      save.mockRejectedValueOnce(new Error('timeout')).mockRejectedValueOnce(tooLarge);
+      saver.update(named('one'));
+      await saver.flush();
+      saver.update(named('huge'));
+      get.mockResolvedValueOnce({ id: save.mock.calls[0][0], sessionId: 'other', revision: 2 });
+      await expect(saver.prepareCreate()).resolves.toBe(false);
+      expect(saver.getStatus().refusal).toBe('BUDGET_DRAFT_CHANGED');
     });
 
     it('is told apart from what is saved, whichever way the person goes back', async () => {
@@ -179,9 +189,9 @@ describe('WizardDraftSaver', () => {
     save.mockRejectedValue(new Error('offline'));
     saver.update(named('one'));
     await expect(saver.prepareCreate()).resolves.toBe(false);
-    await expect(saver.settle()).resolves.toBe(false);
+    await expect(saver.settle()).resolves.toBe('later');
     save.mockReset().mockImplementation(confirm);
-    await expect(saver.settle()).resolves.toBe(true);
+    await expect(saver.settle()).resolves.toBe('ready');
   });
 
   it('goes on from the revision a resumed draft has', async () => {

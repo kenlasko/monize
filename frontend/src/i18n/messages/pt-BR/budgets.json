@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Sair sem salvar",
     "unsavable": "Este orçamento é grande demais para ser mantido como rascunho ou contém algo que um rascunho não aceita. Você ainda pode criá-lo, mas ele será perdido se você sair.",
     "exitFailed": "Não foi possível salvar o rascunho, então o assistente continuou aberto. Tente novamente em instantes.",
+    "leftUnsaved": "Não foi possível salvar suas alterações mais recentes no orçamento não concluído.",
     "createNeedsSave": "Não foi possível salvar o rascunho, então o orçamento não foi criado. Tente novamente em instantes.",
     "discardFailed": "Não foi possível descartar o rascunho",
     "looking": "Procurando um orçamento não concluído...",

@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Quitter sans enregistrer",
     "unsavable": "Ce budget est trop volumineux pour être conservé comme brouillon, ou contient un élément qu'un brouillon n'accepte pas. Vous pouvez toujours le créer, mais il sera perdu si vous quittez.",
     "exitFailed": "Votre brouillon n'a pas pu être enregistré, l'assistant est donc resté ouvert. Réessayez dans un instant.",
+    "leftUnsaved": "Vos dernières modifications du budget inachevé n'ont pas pu être enregistrées.",
     "createNeedsSave": "Votre brouillon n'a pas pu être enregistré, le budget n'a donc pas été créé. Réessayez dans un instant.",
     "discardFailed": "Le brouillon n'a pas pu être supprimé",
     "looking": "Recherche d'un budget inachevé...",

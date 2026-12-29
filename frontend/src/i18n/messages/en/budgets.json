@@ -238,6 +238,7 @@
     "leaveWithoutSaving": "Leave without saving",
     "unsavable": "This budget is too large to keep as a draft, or holds something a draft cannot. You can still create it, but it is lost if you leave.",
     "exitFailed": "Your draft could not be saved, so the wizard stayed open. Try again in a moment.",
+    "leftUnsaved": "Your last changes to your unfinished budget could not be saved.",
     "createNeedsSave": "Your draft could not be saved, so the budget was not created. Try again in a moment.",
     "discardFailed": "The draft could not be discarded",
     "looking": "Looking for an unfinished budget...",

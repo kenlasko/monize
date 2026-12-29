@@ -30,6 +30,15 @@ describe('what a resumed draft names that is gone', () => {
     ]);
   });
 
+  it('leaves a line to an account that was closed before the analysis offered it', () => {
+    // The fixture was analysed on 2026-12-28.
+    const closedOn = (closedDate: string) =>
+      staleLines(fullWizardState(), missingReferences(fullWizardState(), categories,
+        accounts.map((a) => (a.id === 'a-save' ? { ...a, isClosed: true, closedDate } : a))));
+    expect(closedOn('2026-12-27')).toEqual([]);
+    expect(closedOn('2026-12-28')).toMatchObject([{ id: 'a-save', reason: 'closed' }]);
+  });
+
   it('leaves a closed account excluded: its past rows are what that is for', () => {
     const closed = accounts.map((a) => ({ ...a, isClosed: a.id === 'a-business' }));
     expect(staleLines(fullWizardState(), missingReferences(fullWizardState(), categories, closed))).toEqual([]);
