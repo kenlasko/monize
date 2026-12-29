@@ -286,6 +286,7 @@
     "edit": "Bewerken",
     "duplicate": "Dupliceren",
     "goToLinked": "Ga naar gekoppelde transactie",
+    "goToRegister": "Ga naar transactie in het overzicht",
     "scheduleRecurring": "Plannen als terugkerend",
     "delete": "Verwijderen"
   },

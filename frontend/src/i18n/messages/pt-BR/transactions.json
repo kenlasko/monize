@@ -286,6 +286,7 @@
     "edit": "Editar",
     "duplicate": "Duplicar",
     "goToLinked": "Ir para a transação vinculada",
+    "goToRegister": "Ir para a transação no registro",
     "scheduleRecurring": "Agendar como Recorrente",
     "delete": "Excluir"
   },

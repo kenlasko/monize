@@ -37,6 +37,8 @@ interface PayeeTransactionsTabProps {
   onChanged: () => void;
   /** Open the full register, filtered to this payee. */
   onViewInRegister: () => void;
+  /** Open one row in its account's register (the row's action sheet). */
+  onGoToRegister: (transaction: Transaction) => void;
   /** Narrow the register to one day (a row's date link). */
   onSelectDate: (date: string) => void;
 }
@@ -62,6 +64,7 @@ export function PayeeTransactionsTab({
   categoryIconMap,
   onChanged,
   onViewInRegister,
+  onGoToRegister,
   onSelectDate,
 }: PayeeTransactionsTabProps) {
   const t = useTranslations('payeeDetail');
@@ -182,6 +185,7 @@ export function PayeeTransactionsTab({
           onRefresh={handleChanged}
           onTransactionUpdate={handleTransactionUpdate}
           onDateFilterClick={onSelectDate}
+          onGoToRegister={onGoToRegister}
           currentPage={page}
           totalPages={totalPages}
           totalItems={pagination?.total ?? 0}

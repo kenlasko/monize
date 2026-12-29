@@ -151,6 +151,11 @@ interface TransactionListProps {
   /** Go to a transfer's other side: its label in a row, and the action sheet's entry. */
   onTransferClick?: (linkedAccountId: string, linkedTransactionId: string) => void;
   /**
+   * Go to a row in its account's register: the action sheet's entry, for a page
+   * that shows this list outside the register. Omitted: not offered.
+   */
+  onGoToRegister?: (transaction: Transaction) => void;
+  /**
    * The accounts `onTransferClick` can open; a transfer whose other side is in
    * any other account offers no way there. Omitted: not known, so every one is.
    */
@@ -296,6 +301,7 @@ export function TransactionList({
   onTransactionUpdate,
   onPayeeClick,
   onTransferClick,
+  onGoToRegister,
   openableAccountIds,
   onCategoryClick,
   onTagClick,
@@ -1690,6 +1696,7 @@ export function TransactionList({
         onDuplicate={onDuplicate}
         linkedTargets={actionSheet.transaction ? linkedTargetsOf(actionSheet.transaction) : undefined}
         onGoToLinked={handleGoToLinked}
+        onGoToRegister={onGoToRegister}
         onScheduleRecurring={onScheduleRecurring}
         onShareExpense={
           actionSheet.transaction && canShareRow(actionSheet.transaction)
