@@ -82,8 +82,14 @@ export function CalendarPopover({ value, onSelect, onClose, anchorRef }: Calenda
     setPosition({ top, left });
   }, [anchorRef]);
 
-  // Close on outside click or Escape
-  useClickOutside(popoverRef, onClose, { onEscape: onClose });
+  // Close on outside click or Escape, which is then spent: the filter panel
+  // the field can stand in stays open.
+  useClickOutside(popoverRef, onClose, {
+    onEscape: (event) => {
+      event.preventDefault();
+      onClose();
+    },
+  });
 
   const prevMonth = useCallback(() => {
     setViewMonth((m) => {

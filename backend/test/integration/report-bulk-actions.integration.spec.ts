@@ -153,6 +153,57 @@ describe("Transaction register bulk actions", () => {
     });
   });
 
+  it("reaches only the side of zero the register is narrowed to, inside a report's expenses", async () => {
+    // A refund counts under expenses, so "money in" there lists the refund and
+    // a select-all that dropped the direction would take every purchase too.
+    const supplies = await createTestCategory(db, userId, {
+      name: "Supplies",
+      categoryType: "expense",
+    });
+    await withUserContext(userId, async () => {
+      const save = (amount: number) =>
+        service.create(userId, {
+          accountId,
+          amount,
+          currencyCode: "EUR",
+          transactionDate: "2026-11-02",
+          categoryId: supplies.id,
+        });
+      const small = await save(-4);
+      const purchase = await save(-30);
+      const refund = await save(9);
+      const select = (filters: BulkUpdateDto["filters"]): BulkUpdateDto => ({
+        mode: "filter",
+        filters: { accountIds: [accountId], ...filters },
+        reportCategoryScope: { reportSide: IncomeExpenseSide.Expense },
+      });
+      const count = async (filters: BulkUpdateDto["filters"]) =>
+        (await service.previewReportBulk(userId, "delete", select(filters)))
+          .count;
+      expect(await count({})).toBe(3);
+      expect(await count({ amountDirection: "out" })).toBe(2);
+      expect(await count({ amountDirection: "out", amountFrom: 5 })).toBe(1);
+
+      const refunds = select({ amountDirection: "in" });
+      const preview = await service.previewReportBulk(
+        userId,
+        "delete",
+        refunds,
+      );
+      expect(preview.count).toBe(1);
+      await service.bulkDelete(userId, {
+        ...refunds,
+        previewDigest: preview.digest,
+      });
+      const left = await db.getRepository(Transaction).findBy({ userId });
+      expect(left.map(({ id }) => id).sort()).toEqual(
+        [small.id, purchase.id].sort(),
+      );
+      expect(left.map(({ id }) => id)).not.toContain(refund.id);
+      expect(await balance()).toBe(-34);
+    });
+  });
+
   it("counts a split once and intersects tag and attachment filters", async () => {
     await withUserContext(userId, async () => {
       const parent = await create(-3, {

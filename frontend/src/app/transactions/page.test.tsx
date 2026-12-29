@@ -323,6 +323,7 @@ const mockCountBulkSelection = vi.fn();
 const mockGetMonthlyTotals = vi.fn();
 const mockConfirmAmount = vi.fn();
 
+const mockGetTagKeyBreakdown = vi.fn().mockResolvedValue([]);
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
@@ -333,6 +334,7 @@ vi.mock('@/lib/transactions', () => ({
     bulkUpdate: (...args: any[]) => mockBulkUpdate(...args),
     countBulkSelection: (...args: any[]) => mockCountBulkSelection(...args),
     getMonthlyTotals: (...args: any[]) => mockGetMonthlyTotals(...args),
+    getTagKeyBreakdown: (...args: any[]) => mockGetTagKeyBreakdown(...args),
     confirmAmount: (...args: any[]) => mockConfirmAmount(...args),
     // Used by the payee/category info widgets that mount on single-entity filters
     getGroupedTotals: vi.fn().mockResolvedValue([]),
@@ -543,6 +545,9 @@ vi.mock('@/components/transactions/filters/TransactionFilterControls', () => ({
       <button data-testid="set-account-status-active" onClick={() => filters.setFilterAccountStatus('active')}>Show Active Accounts</button>
       <button data-testid="set-account-status-closed" onClick={() => filters.setFilterAccountStatus('closed')}>Show Closed Accounts</button>
       <button data-testid="set-account-type-filter" onClick={() => filters.patchFilters({ accountTypes: ['SAVINGS'] })}>Set Account Type Filter</button>
+      <button data-testid="set-institution-filter" onClick={() => filters.patchFilters({ institutionIds: ['inst-1'] })}>Set Institution Filter</button>
+      <button data-testid="set-tax-filter" onClick={() => filters.patchFilters({ taxAdvantaged: 'yes' })}>Set Tax Filter</button>
+      <button data-testid="remove-accounts-filter" onClick={() => filters.removeFilter('accounts')}>Remove Accounts Filter</button>
       <button data-testid="set-category-filter" onClick={() => filters.patchFilters({ categoryIds: ['cat-1'] })}>Set Category Filter</button>
       <button data-testid="set-payee-filter" onClick={() => filters.patchFilters({ payeeIds: ['payee-1'], payeeExclude: false })}>Set Payee Filter</button>
       <button data-testid="set-payee-exclude" onClick={() => filters.patchFilters({ payeeIds: ['payee-1'], payeeExclude: true })}>Hide Payee</button>
@@ -1418,6 +1423,31 @@ describe('TransactionsPage', () => {
       });
       expect(await screen.findByTestId('tx-tx-1')).toBeInTheDocument();
       expect(mockGetAll).toHaveBeenLastCalledWith(expect.objectContaining({ accountIds: ['acc-2'] }));
+    });
+
+    it.each(['0', '-2', 'abc'])('reads page %s of a link as the first page, and settles', async (page) => {
+      mockGetAll.mockResolvedValue({ data: mockTransactions, pagination: { page: 1, totalPages: 1, total: 3 } });
+      mockSearchParams.value = `payeeIds=payee-1&page=${page}`;
+      try {
+        await act(async () => {
+          render(<TransactionsPage />);
+        });
+        await waitFor(() => expect(screen.getByTestId('matching')).toHaveTextContent('3'));
+        expect(mockGetAll.mock.calls[0][0]).toEqual(expect.objectContaining({ page: 1 }));
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
+    it('asks for no tag chart either while it does not know the accounts', async () => {
+      localStorage.setItem('transactions.filter.accountTypes', JSON.stringify(['SAVINGS']));
+      localStorage.setItem('transactions.filter.tagKey', 'country');
+      mockGetAllAccounts.mockRejectedValue(new Error('offline'));
+      await act(async () => {
+        render(<TransactionsPage />);
+      });
+      expect(await screen.findByText('These transactions could not be loaded')).toBeInTheDocument();
+      expect(mockGetTagKeyBreakdown).not.toHaveBeenCalled();
     });
 
     it('says so in the calendar too, and never draws an empty month for accounts it does not know', async () => {
@@ -3615,6 +3645,44 @@ describe('TransactionsPage', () => {
       });
 
       expect(screen.getByTestId('bulk-update-btn')).toBeInTheDocument();
+    });
+  });
+
+  describe('Selection under an account rule', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      mockGetAll.mockResolvedValue({ data: mockTransactions, pagination: { page: 1, totalPages: 1, total: 3 } });
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+    });
+
+    it.each(['set-account-type-filter', 'set-institution-filter', 'set-tax-filter', 'set-account-status-closed'])(
+      'drops a selection made before %s, which may name none of its rows',
+      async (change) => {
+        await act(async () => {
+          render(<TransactionsPage />);
+        });
+        fireEvent.click(await screen.findByTestId('select-tx-1'));
+        expect(screen.getByTestId('bulk-selection-banner')).toBeInTheDocument();
+        // The new rows never come: the old selection must not outlive its filters.
+        mockGetAll.mockRejectedValue(new Error('offline'));
+        await act(async () => {
+          fireEvent.click(screen.getByTestId(change));
+        });
+        expect(screen.queryByTestId('bulk-selection-banner')).not.toBeInTheDocument();
+      },
+    );
+
+    it('drops a select-all when the rule it was made under comes off, never widening it', async () => {
+      localStorage.setItem('transactions.filter.accountTypes', JSON.stringify(['SAVINGS']));
+      await act(async () => {
+        render(<TransactionsPage />);
+      });
+      fireEvent.click(await screen.findByTestId('select-tx-1'));
+      fireEvent.click(screen.getByTestId('select-all-matching'));
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('remove-accounts-filter'));
+      });
+      expect(screen.queryByTestId('bulk-selection-banner')).not.toBeInTheDocument();
     });
   });
 

@@ -851,7 +851,7 @@ save. Leaving the entry's dialog for the register goes through
 Shared overview and entry rows use `SharedGroupTable` and `SharedEntryTable`,
 with `Th`/`Td`, `CellLabel` with `CAPTION_CLASS`, CSS-wrapped phone rows and
 `useLongPress` plus `activateOnKey` and `INTERACTIVE_ROW_FOCUS_CLASS` from
-`components/ui/interactive-row.ts`. `FilterPanelHeader` is shared with Accounts and Bills & Deposits; filter state and
+`components/ui/interactive-row.ts`. `FilterPanelHeader` is the Accounts list's; filter state and
 request keys stay in each page. `components/shared-expenses/SharedTables.test.tsx` holds stale-row refusal
 and collapsed-filter state. Money uses the square `CurrencyPickerButton` beside
 `CurrencyInput` through `SharedMoneyInput`; dependent portions have a bound currency.

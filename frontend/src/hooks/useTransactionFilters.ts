@@ -30,13 +30,17 @@ import {
 import {
   ACCOUNT_STATUS_STORAGE_KEY,
   EMPTY_TRANSACTION_FILTERS,
+  FROM_SAVED_PARAM,
   clearTransactionFilterStorage,
   editedFilters,
   filtersFromParams,
   filtersFromStorage,
   filtersToParams,
   hasTransactionFilterParams,
+  pageFromParams,
+  rememberSavedFilterStatus,
   saveFiltersToStorage,
+  savedFilterStatusParams,
   type TransactionFilterState,
 } from '@/lib/transaction-filters';
 import { withResolvedDates } from '@/lib/period-filter';
@@ -108,6 +112,12 @@ function buildEntityParamSignature(
   return `a:${accountId ?? ''}|c:${categoryId ?? ''}|p:${payeeId ?? ''}`;
 }
 
+/** A Show Accounts choice over the reader's own: a link's, or a saved filter's. */
+interface LinkedAccountStatus {
+  status: AccountStatusFilter;
+  fromSaved: boolean;
+}
+
 interface UseTransactionFiltersOptions {
   accounts: Account[];
   institutions: Institution[];
@@ -157,10 +167,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const isActing = useAuthStore((s) => s.actingAsUserId !== null);
 
   // Pagination state - initialize from URL
-  const [currentPage, setCurrentPage] = useState(() => {
-    const pageParam = searchParams.get('page');
-    return pageParam ? parseInt(pageParam, 10) : 1;
-  });
+  const [currentPage, setCurrentPage] = useState(() => pageFromParams(searchParams));
 
   // Every filter but Show Accounts, as one value (`lib/transaction-filters.ts`).
   // The report's scope is read at once, the rest on mount: the saved filters
@@ -193,11 +200,19 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   // The reader's own change is remembered. A link's `accountStatus` is for this
   // visit and must not replace the Show Accounts preference the reader comes
   // back to, so it is held apart and `updateUrl` keeps it in the URL: a reload or
-  // a Back into this page then still shows what the link did.
-  const linkedAccountStatus = useRef<AccountStatusFilter | null>(null);
-  const applyLinkedAccountStatus = useCallback((status: AccountStatusFilter) => {
-    linkedAccountStatus.current = status;
-    applyAccountStatus(status);
+  // a Back into this page then still shows what the link did. A saved filter's
+  // is held the same way, and is remembered with the filter it belongs to.
+  const linkedAccountStatus = useRef<LinkedAccountStatus | null>(null);
+  const applyLinkedAccountStatus = useCallback((linked: LinkedAccountStatus) => {
+    linkedAccountStatus.current = linked;
+    applyAccountStatus(linked.status);
+  }, []);
+  /** The Show Accounts a link names, or the reader's own where it names none. */
+  const applyAccountStatusFrom = useCallback((params: Pick<URLSearchParams, 'get'>) => {
+    const status = accountStatusFromLink(params);
+    linkedAccountStatus.current =
+      status === null ? null : { status, fromSaved: params.get(FROM_SAVED_PARAM) === 'yes' };
+    applyAccountStatus(status ?? savedAccountStatus());
   }, []);
   const setFilterAccountStatus = useCallback((status: AccountStatusFilter) => {
     applyAccountStatus(status);
@@ -215,6 +230,22 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     router.replace(query ? `/transactions?${query}` : '/transactions', { scroll: false });
   }, [router]);
 
+  /**
+   * Show every account again. A link's or a saved filter's choice comes off for
+   * this visit without touching the reader's own; `remembered` keeps "every
+   * account" with a saved filter that stays on.
+   */
+  const clearAccountStatus = useCallback((remembered: boolean) => {
+    const linked = linkedAccountStatus.current;
+    if (linked === null) {
+      if (filterAccountStatus !== '') setFilterAccountStatus('');
+      return;
+    }
+    linkedAccountStatus.current =
+      savedAccountStatus() === '' ? null : { status: '', fromSaved: remembered && linked.fromSaved };
+    applyAccountStatus('');
+  }, [filterAccountStatus, setFilterAccountStatus]);
+
   const [searchInput, setSearchInput] = useState<string>('');
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const [filtersInitialized, setFiltersInitialized] = useState(false);
@@ -222,8 +253,8 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const [clearedFilters, setClearedFilters] = useState<{
     filters: TransactionFilterState;
     accountStatus: AccountStatusFilter;
-    /** The saved Show Accounts choice, where a link's was in force over it. */
-    linkedOver: AccountStatusFilter | null;
+    /** The link's or the saved filter's choice, where one was in force. */
+    linked: LinkedAccountStatus | null;
   } | null>(null);
   // Counts the times something other than the reader's own work on the filters
   // replaced them: a link, a header search, Back / Forward.
@@ -316,7 +347,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const updateUrl = useCallback((page: number, push: boolean = false) => {
     const queryString = filtersToParams(filterState, {
       page,
-      accountStatus: linkedAccountStatus.current,
+      accountStatus: linkedAccountStatus.current?.status ?? null,
     }).toString();
     appliedQueryRef.current = queryString;
     const newUrl = queryString ? `/transactions?${queryString}` : '/transactions';
@@ -444,13 +475,11 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   /* eslint-disable react-hooks/set-state-in-effect -- mount-time initialization from URL/localStorage */
   useEffect(() => {
     // Any filter in the URL (a report's link) replaces the saved ones entirely.
-    replaceFilters(
-      hasTransactionFilterParams(searchParams) ? filtersFromParams(searchParams) : filtersFromStorage(),
-    );
     // An explicit accountStatus param (e.g. when opening a closed account from
     // the Institutions page) overrides the saved Show Accounts choice.
-    const accountStatusParam = accountStatusFromLink(searchParams);
-    if (accountStatusParam !== null) applyLinkedAccountStatus(accountStatusParam);
+    const isLink = hasTransactionFilterParams(searchParams);
+    replaceFilters(isLink ? filtersFromParams(searchParams) : filtersFromStorage());
+    applyAccountStatusFrom(isLink ? searchParams : savedFilterStatusParams());
     // Deep link to a specific transaction (e.g. the AI chat "View transaction"
     // link). The backend resolves which page contains it; we flash/scroll to it
     // once it renders. A bogus value is ignored so the list still loads.
@@ -491,18 +520,14 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     appliedTargetRef.current = targetId;
     // Resolve the target's page from the backend rather than resetting to 1.
     isFilterChange.current = false;
-    // Note: filterAccountStatus (the Show Accounts toggle) is left untouched
-    // unless the link names one -- the cross-page deep-link path behaves the same
-    // (it is seeded from localStorage and only overridden by an explicit
-    // ?accountStatus param), so clearing it here would diverge and permanently
-    // wipe the user's preference.
-    const targetAccountStatus = accountStatusFromLink(searchParams);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- apply deep link from URL
-    if (targetAccountStatus !== null) applyLinkedAccountStatus(targetAccountStatus);
+    // Show Accounts is what the link names, else the reader's own choice, as on
+    // a fresh page load: an earlier link's or saved filter's goes with the
+    // filters it came with, or it would hide the row the link points at.
+    applyAccountStatusFrom(searchParams);
     replaceFromOutside(EMPTY_TRANSACTION_FILTERS);
     targetTransactionIdRef.current = targetId;
     setHighlightTransactionId(targetId);
-  }, [searchParams, filtersInitialized, applyLinkedAccountStatus, replaceFromOutside]);
+  }, [searchParams, filtersInitialized, applyAccountStatusFrom, replaceFromOutside]);
 
   // Honour a single-entity deep link (`?accountId=`/`?categoryId=`/`?payeeId=`,
   // singular) that arrives while this page is already mounted -- e.g. an AI
@@ -552,18 +577,22 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     });
     // Deep links to accounts carry `accountStatus` (e.g. `all`) so a closed
     // account is not pruned by the stored Show Accounts toggle; apply it the
-    // same way the mount-time init does. Absent the param, the toggle is left
-    // untouched (same rationale as the targetTransactionId watcher).
-    const accountStatusParam = accountStatusFromLink(searchParams);
-    if (accountStatusParam !== null) applyLinkedAccountStatus(accountStatusParam);
+    // same way the mount-time init does. Absent the param, the reader's own
+    // choice applies (same rationale as the targetTransactionId watcher).
+    applyAccountStatusFrom(searchParams);
     setCurrentPage(1);
-  }, [searchParams, filtersInitialized, applyLinkedAccountStatus, replaceFromOutside]);
+  }, [searchParams, filtersInitialized, applyAccountStatusFrom, replaceFromOutside]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Save the filters for the next visit
   useEffect(() => {
-    if (filtersInitialized) saveFiltersToStorage(filterState);
-  }, [filterState, filtersInitialized]);
+    if (!filtersInitialized) return;
+    saveFiltersToStorage(filterState);
+    // With every filter off there is no saved filter left for it to belong to.
+    const linked = linkedAccountStatus.current;
+    const filtered = activeFilterCount > 0 || filterState.search !== '';
+    rememberSavedFilterStatus(linked?.fromSaved && filtered ? linked.status : null);
+  }, [filterState, filterAccountStatus, activeFilterCount, filtersInitialized]);
 
   // Helper to update array filter and mark as filter change
   const handleArrayFilterChange = useCallback(<T,>(setter: (value: T) => void, value: T) => {
@@ -632,16 +661,13 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
       syncingFromPopstateRef.current = true;
       replaceFromOutside(filtersFromParams(params));
       // The entry's own link, or the saved preference where it has none.
-      const linkedStatus = accountStatusFromLink(params);
-      linkedAccountStatus.current = linkedStatus;
-      applyAccountStatus(linkedStatus ?? savedAccountStatus());
-      const pageParam = params.get('page');
-      setCurrentPage(pageParam ? parseInt(pageParam, 10) : 1);
+      applyAccountStatusFrom(params);
+      setCurrentPage(pageFromParams(params));
     };
 
     window.addEventListener('popstate', handlePopstate);
     return () => window.removeEventListener('popstate', handlePopstate);
-  }, [replaceFromOutside]);
+  }, [applyAccountStatusFrom, replaceFromOutside]);
 
   // A click on a value in a row sets that one filter and keeps the others.
   const handleCategoryClick = useCallback((categoryId: string) => {
@@ -671,19 +697,20 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     patchFilters({ accountIds: [linkedAccountId], sankeyFlow: undefined });
   }, [patchFilters]);
 
-  // Clears what the chips and the search box show, Show Accounts included,
+  // Clears what the chips and the search box show, Show Accounts included
+  // (the reader's own choice, unless a link's or a saved filter's is over it),
   // and keeps it for Undo.
   const clearFilters = useCallback(() => {
     isFilterChange.current = true;
     setClearedFilters({
       filters: storedFilters,
       accountStatus: filterAccountStatus,
-      linkedOver: linkedAccountStatus.current === null ? null : savedAccountStatus(),
+      linked: linkedAccountStatus.current,
     });
     setCurrentPage(1);
     replaceFilters(EMPTY_TRANSACTION_FILTERS);
-    if (filterAccountStatus !== '') setFilterAccountStatus('');
-  }, [storedFilters, filterAccountStatus, replaceFilters, setFilterAccountStatus]);
+    clearAccountStatus(false);
+  }, [storedFilters, filterAccountStatus, replaceFilters, clearAccountStatus]);
 
   const putInForce = useCallback((next: TransactionFilterState) => {
     isFilterChange.current = true;
@@ -700,26 +727,25 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const applyFilterSet = useCallback(
     (next: TransactionFilterState, accountStatus: AccountStatusFilter) => {
       putInForce(next);
-      applyLinkedAccountStatus(accountStatus);
+      applyLinkedAccountStatus({ status: accountStatus, fromSaved: true });
     },
     [putInForce, applyLinkedAccountStatus],
   );
 
   const undoClearFilters = useCallback(() => {
     if (!clearedFilters) return;
-    const { filters, accountStatus, linkedOver } = clearedFilters;
+    const { filters, accountStatus, linked } = clearedFilters;
     putInForce(filters);
-    const own = linkedOver ?? accountStatus;
-    if (own !== filterAccountStatus) setFilterAccountStatus(own);
     // A link's choice comes back as the link's, over the reader's own.
-    if (linkedOver !== null) applyLinkedAccountStatus(accountStatus);
+    if (linked !== null) applyLinkedAccountStatus(linked);
+    else if (accountStatus !== filterAccountStatus) setFilterAccountStatus(accountStatus);
   }, [clearedFilters, putInForce, filterAccountStatus, setFilterAccountStatus, applyLinkedAccountStatus]);
 
   /** Take one filter off: what the × on its chip does. */
   const removeFilter = useCallback((name: TransactionFilterName) => {
     patchFilters(withoutFilter(name));
-    if (name === 'accounts' && filterAccountStatus !== '') setFilterAccountStatus('');
-  }, [patchFilters, filterAccountStatus, setFilterAccountStatus]);
+    if (name === 'accounts') clearAccountStatus(true);
+  }, [patchFilters, clearAccountStatus]);
 
   /** Search the rows now rather than when the debounce runs out. */
   const submitSearch = useCallback(() => {

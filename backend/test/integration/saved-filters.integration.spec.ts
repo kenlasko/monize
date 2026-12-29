@@ -24,6 +24,7 @@ import {
   createTestUserDirect,
   EnforcedIntegrationHarness,
 } from "../helpers/integration-setup";
+import { holdLock, waitForLockWaiters } from "../helpers/race";
 
 /**
  * Saved filters against PostgreSQL as the unprivileged runtime role: the unique
@@ -261,6 +262,36 @@ describe("Saved filters (integration)", () => {
         payeeIds: [bystander, target],
       });
       expect(await filtersOf(theirs.id)).toEqual({ payeeIds: [source] });
+    });
+
+    it("waits for a save in progress and keeps what it wrote", async () => {
+      const from = await seedPayee("Costco #12");
+      const to = await seedPayee("Costco");
+      const saved = await create("Shop", { filters: { payeeIds: [from] } });
+      // Another device's Replace, written and not yet committed. A merge that
+      // read the row without its lock would put the old filters back over it.
+      const saving = await holdLock(
+        db,
+        `UPDATE saved_filters SET filters = $1::jsonb WHERE id = $2`,
+        [JSON.stringify({ payeeIds: [from], search: "fuel" }), saved.id],
+      );
+      const merging = asUser(() =>
+        harness.module.get(PayeesService).mergePayees(userId, {
+          sourcePayeeId: from,
+          targetPayeeId: to,
+          addAsAlias: false,
+        }),
+      );
+      try {
+        await waitForLockWaiters(db, 1, { blockedBy: saving });
+      } finally {
+        await saving.release();
+      }
+      await merging;
+      expect(await filtersOf(saved.id)).toEqual({
+        payeeIds: [to],
+        search: "fuel",
+      });
     });
 
     it("moves it through Auto-Merge as well", async () => {

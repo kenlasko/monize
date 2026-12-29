@@ -139,6 +139,12 @@ export const FROM_SAVED_PARAM = 'fromSaved';
 export const ACCOUNT_STATUS_STORAGE_KEY = `${STORAGE_PREFIX}accountStatus`;
 
 /**
+ * The Show Accounts of the saved filter left on, as a link spells it. The next
+ * visit finds the filter whole, and the reader's own choice is still theirs.
+ */
+const SAVED_FILTER_STATUS_KEY = `${STORAGE_PREFIX}savedFilterStatus`;
+
+/**
  * Every parameter that makes a URL a filtered link. Any one of them replaces
  * the reader's saved filters for the visit.
  */
@@ -237,6 +243,12 @@ function readAmount(from: string, to: string, direction: string | null): AmountR
     : amountRangeFromSigned(from, to);
 }
 
+/** The page a URL names; page 1 for anything that is not a page. */
+export function pageFromParams(params: Pick<URLSearchParams, 'get'>): number {
+  const page = Number(params.get('page'));
+  return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
+
 /** The filters a URL carries, singular deep-link forms included. */
 export function filtersFromParams(params: ReadParams): TransactionFilterState {
   const text = (name: string) => params.get(name) ?? '';
@@ -326,10 +338,26 @@ export function saveFiltersToStorage(state: TransactionFilterState): void {
   }
 }
 
+/** What `accountStatusFromLink` reads, for the saved filter left on; none without one. */
+export function savedFilterStatusParams(): URLSearchParams {
+  const status = typeof window === 'undefined' ? null : localStorage.getItem(SAVED_FILTER_STATUS_KEY);
+  return new URLSearchParams(status ? { accountStatus: status, [FROM_SAVED_PARAM]: 'yes' } : {});
+}
+
+/** `null` when no saved filter's Show Accounts is in force. */
+export function rememberSavedFilterStatus(status: string | null): void {
+  if (status === null) localStorage.removeItem(SAVED_FILTER_STATUS_KEY);
+  else localStorage.setItem(SAVED_FILTER_STATUS_KEY, status || 'all');
+}
+
 /** Forget every saved filter, the Show Accounts choice included. */
 export function clearTransactionFilterStorage(): void {
   if (typeof window === 'undefined') return;
-  for (const key of [...Object.values(STORAGE_KEYS), ACCOUNT_STATUS_STORAGE_KEY]) {
+  for (const key of [
+    ...Object.values(STORAGE_KEYS),
+    ACCOUNT_STATUS_STORAGE_KEY,
+    SAVED_FILTER_STATUS_KEY,
+  ]) {
     localStorage.removeItem(key);
   }
 }

@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
+import { DateInput } from '@/components/ui/DateInput';
 import { FilterBar, type AppliedFilter } from './FilterBar';
 import { FilterPanel } from './FilterPanel';
 import { FilterSection } from './FilterSection';
@@ -159,6 +160,54 @@ describe('filter bar and panel', () => {
     expect(undo).toHaveFocus();
     fireEvent.click(undo);
     expect(screen.getByText('Costco')).toBeInTheDocument();
+    expect(openButton()).toHaveFocus();
+  });
+
+  it('keeps the keyboard in the bar when Clear all leaves nothing to undo, and in the panel after that', () => {
+    function TypedOnly() {
+      const [typed, setTyped] = useState(true);
+      const [cleared, setCleared] = useState(false);
+      return (
+        <>
+          <button onClick={() => setCleared(true)}>Clear in the panel</button>
+          <FilterBar
+            filters={[]}
+            canClear={typed}
+            onClearAll={() => setTyped(false)}
+            canUndo={cleared}
+            onUndo={() => {}}
+            saved={{ surface: 'transactions', current: {}, describe: () => '', onApply: vi.fn() }}
+          />
+        </>
+      );
+    }
+    render(<TypedOnly />);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(openButton()).toHaveFocus();
+    // Undo appearing for a clear made elsewhere does not pull the keyboard here.
+    const elsewhere = screen.getByRole('button', { name: 'Clear in the panel' });
+    act(() => elsewhere.focus());
+    fireEvent.click(elsewhere);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it('closes one layer for each Escape: the calendar in it, then the panel', () => {
+    render(
+      <FilterPanel canClear={false} onClearAll={() => {}} doneLabel="Show">
+        <DateInput label="From" value="2026-01-05" onDateChange={() => {}} />
+      </FilterPanel>,
+    );
+    act(() => useFilterPanelStore.getState().openPanel());
+    const calendarButton = within(panel()!).getByRole('button', { name: 'Open date picker' });
+    act(() => calendarButton.focus());
+    fireEvent.click(calendarButton);
+    expect(calendarButton).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(calendarButton).toHaveAttribute('aria-expanded', 'false');
+    expect(panel()).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(panel()).not.toBeInTheDocument();
   });
 
   it('is a dialog over the page on a phone, closed by the button that says what is behind it', () => {

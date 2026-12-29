@@ -62,8 +62,9 @@ export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, 
     if (ranRef.current) return;
     ranRef.current = true;
 
-    const keepTrades = !!brokerage.fromSaved && !isActing;
-    const keepCash = !!cash.fromSaved && !isActing;
+    // Read from the filters as they are when a lookup answers: a saved one may
+    // have been put on meanwhile.
+    const keepLast = (filters: { fromSaved?: boolean }) => !!filters.fromSaved && !isActing;
     const securityIds = brokerage.securityIds ?? [];
     const payeeIds = cash.payeeIds ?? [];
     const categoryIds = cash.categoryIds ?? [];
@@ -73,10 +74,10 @@ export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, 
         .getSecurities(true)
         .then((securities) => {
           const known = new Set(securities.map((s) => s.id));
-          if (keepKnown(securityIds, known, keepTrades) === securityIds) return;
+          if (keepKnown(securityIds, known, keepLast(brokerage)) === securityIds) return;
           setBrokerage((prev) => {
             const ids = prev.securityIds ?? [];
-            const kept = keepKnown(ids, known, keepTrades);
+            const kept = keepKnown(ids, known, keepLast(prev));
             if (kept === ids) return prev;
             return { ...prev, securityIds: kept.length > 0 ? kept : undefined };
           });
@@ -89,9 +90,9 @@ export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, 
         .getAll('all')
         .then((payees) => {
           const known = new Set(payees.map((p) => p.id));
-          if (keepKnown(payeeIds, known, keepCash) === payeeIds) return;
+          if (keepKnown(payeeIds, known, keepLast(cash)) === payeeIds) return;
           setCash((prev) => {
-            const kept = keepKnown(prev.payeeIds ?? [], known, keepCash);
+            const kept = keepKnown(prev.payeeIds ?? [], known, keepLast(prev));
             return kept === prev.payeeIds ? prev : { ...prev, payeeIds: kept };
           });
         })
@@ -103,9 +104,9 @@ export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, 
         .getAll()
         .then((categories) => {
           const known = new Set(categories.map((c) => c.id));
-          if (keepKnown(categoryIds, known, keepCash, isSpecialCategoryFilterId) === categoryIds) return;
+          if (keepKnown(categoryIds, known, keepLast(cash), isSpecialCategoryFilterId) === categoryIds) return;
           setCash((prev) => {
-            const kept = keepKnown(prev.categoryIds ?? [], known, keepCash, isSpecialCategoryFilterId);
+            const kept = keepKnown(prev.categoryIds ?? [], known, keepLast(prev), isSpecialCategoryFilterId);
             return kept === prev.categoryIds ? prev : { ...prev, categoryIds: kept };
           });
         })

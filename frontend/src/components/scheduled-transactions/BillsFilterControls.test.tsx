@@ -96,6 +96,16 @@ describe('BillsFilterControls', () => {
     expect(box).toHaveValue('');
   });
 
+  it('ticks what is under a category named by typing, as the panel does', () => {
+    show();
+    const box = screen.getByRole('combobox', { name: 'Search' });
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'bills' } });
+    fireEvent.click(screen.getByRole('option', { name: /^Bills\s*Category/ }));
+    // This list is filtered here, so the parent alone would hide its children's.
+    expect(filters.categoryIds).toEqual(['bills', 'power']);
+  });
+
   it('brings a saved filter back in place of the filters on', async () => {
     vi.mocked(savedFiltersApi.getAll).mockResolvedValue([
       {

@@ -940,6 +940,86 @@ describe('useTransactionFilters - sync effects when entity lists change', () => 
     expect(result.current.filterAccountStatus).toBe('closed');
   });
 
+  describe('Show Accounts of a saved filter, over the reader\'s own', () => {
+    const own = () => localStorage.getItem('transactions.filter.accountStatus');
+    const visit = (query = '') => {
+      mockSearchParams = new URLSearchParams(query);
+      return renderHook(() => useTransactionFilters(defaultOptions));
+    };
+    const withClosed = () => {
+      localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('active'));
+      const view = visit();
+      act(() =>
+        view.result.current.applyFilterSet(
+          { ...EMPTY_TRANSACTION_FILTERS, payeeIds: ['p1'], fromSaved: true },
+          'closed',
+        ),
+      );
+      return view;
+    };
+
+    it('comes back with the filter on the next visit', () => {
+      withClosed().unmount();
+      const { result, unmount } = visit();
+      expect(result.current.filterPayeeIds).toEqual(['p1']);
+      expect(result.current.filterAccountStatus).toBe('closed');
+      expect(own()).toBe('"active"');
+
+      // The reader's own choice from here on, so nothing is left over it.
+      act(() => result.current.setFilterAccountStatus('active'));
+      unmount();
+      expect(visit().result.current.filterAccountStatus).toBe('active');
+    });
+
+    it('is not remembered for a link, whose choice is for one visit', () => {
+      localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('active'));
+      visit('payeeIds=p1&accountStatus=closed').unmount();
+      expect(visit().result.current.filterAccountStatus).toBe('active');
+    });
+
+    it('goes with Clear all, which leaves the reader\'s own alone, and comes back with Undo', () => {
+      const { result, unmount } = withClosed();
+      act(() => result.current.clearFilters());
+      expect(result.current.filterAccountStatus).toBe('');
+      expect(own()).toBe('"active"');
+      act(() => result.current.undoClearFilters());
+      expect(result.current.filterAccountStatus).toBe('closed');
+      expect(own()).toBe('"active"');
+
+      act(() => result.current.clearFilters());
+      unmount();
+      expect(visit().result.current.filterAccountStatus).toBe('active');
+    });
+
+    it('goes with its chip, and stays off while the rest of the filter is on', () => {
+      const { result, unmount } = withClosed();
+      act(() => result.current.removeFilter('accounts'));
+      expect(result.current.filterAccountStatus).toBe('');
+      expect(own()).toBe('"active"');
+      unmount();
+      const again = visit();
+      expect(again.result.current.filterAccountStatus).toBe('');
+      // With its last filter gone there is no saved filter left to remember.
+      act(() => again.result.current.removeFilter('payee'));
+      again.unmount();
+      expect(visit().result.current.filterAccountStatus).toBe('active');
+    });
+
+    it('goes when a link replaces the filters it came with', () => {
+      const payee = '11111111-1111-4111-8111-111111111111';
+      const { result, rerender } = withClosed();
+      mockSearchParams = new URLSearchParams(`payeeId=${payee}`);
+      rerender();
+      expect(result.current.filterPayeeIds).toEqual([payee]);
+      expect(result.current.filterAccountStatus).toBe('active');
+
+      act(() => result.current.applyFilterSet(EMPTY_TRANSACTION_FILTERS, 'closed'));
+      mockSearchParams = new URLSearchParams('targetTransactionId=22222222-2222-4222-8222-222222222222');
+      rerender();
+      expect(result.current.filterAccountStatus).toBe('active');
+    });
+  });
+
   it('counts what replaced the filters from outside, and nothing the reader did to them', () => {
     const { result } = renderHook(() => useTransactionFilters(defaultOptions));
     const before = result.current.outsideReplacements;

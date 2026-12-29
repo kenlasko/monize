@@ -1644,8 +1644,7 @@ function TransactionsContent() {
   }, []);
 
   // Selecting from the widget's caret is the same command as picking one
-  // account in the Accounts filter, never `handleAccountFilterClick`, which
-  // resets the Show Accounts toggle to All.
+  // account in the Accounts filter.
   const { handleArrayFilterChange, setFilterAccountIds, sankeyFlow, setSankeyFlow } = filters;
   const handleWidgetAccountSwitch = useCallback(
     (accountId: string) => {
@@ -1794,16 +1793,17 @@ function TransactionsContent() {
   // no account filter is set, so it changes the moment the accounts request
   // lands, and clearing there dropped a selection the user had already made.
   // Derived from `bulkUpdateFilters` -- with only the derived account scope
-  // swapped for the user's own choice -- so the two lists cannot drift apart.
+  // swapped for the user's own choices, every one that decides it -- so the two
+  // lists cannot drift apart.
   const selectionUserFilterKey = useMemo(
     () =>
       JSON.stringify({
         ...bulkUpdateFilters,
         accountIds: filters.filterAccountIds,
-        accountStatus: filters.filterAccountStatus,
+        accountFacets: filters.accountFacets,
         reportCategoryScope,
       }),
-    [bulkUpdateFilters, filters.filterAccountIds, filters.filterAccountStatus, reportCategoryScope],
+    [bulkUpdateFilters, filters.filterAccountIds, filters.accountFacets, reportCategoryScope],
   );
 
   const selection = useTransactionSelection(
@@ -2523,8 +2523,9 @@ function TransactionsContent() {
           </Modal>
         )}
 
-        {/* Spending broken down by the selected KEY:VALUE tag key. */}
-        {filters.filterTagKey && (
+        {/* Spending broken down by the selected KEY:VALUE tag key. It asks with
+            the register's accounts, so it waits for them as the register does. */}
+        {filters.filterTagKey && !loadFailed && !scopeNeedsAccounts && (
           <div className="mb-6">
             <TagKeyBreakdownChart
               tagKey={filters.filterTagKey}

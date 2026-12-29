@@ -3,7 +3,7 @@ title: "Every filter lives in one side panel with chips and typed filters, on Tr
 author: Ken
 date: 2026-12-29
 branch: feat/filter-side-panel
-cost: { minutes: 1, tokens: 5055 }
+cost: { minutes: 106, tokens: 1109741 }
 id: l-a11dfee0
 scope: repo
 status: active
@@ -16,6 +16,10 @@ touches:
   - frontend/src/components/investments/InvestmentRegisterHead.tsx
   - backend/src/saved-filters/saved-filter-ids.ts
   - docs/future-plans/filter-panel.md
+  - docs/frontend/screens-and-dialogs.md
+  - frontend/src/app/transactions/page.test.tsx
+  - frontend/src/app/transactions/page.tsx
+  - frontend/src/components/filters/FilterPanel.test.tsx
 ---
 
 ## Decided
@@ -27,12 +31,14 @@ Ken (2026-12-28) picked candidate A of three clickable mockups, a docked panel o
 - Closed to delegates and personal access tokens: a filter names accounts a delegate may not see.
 
 In the code: `frontend/src/components/filters/` is the kit, `frontend/src/components/scheduled-transactions/BillsFilterControls.tsx` the smallest surface to copy, `backend/src/saved-filters/` the store. What is left is in `docs/future-plans/filter-panel-tasks.md`.
+A saved filter's Active or Closed is remembered beside the filters in the browser, under its own key, because the rest of the filter comes back on the next visit and without it the list was silently wider. It never goes into the reader's saved preference. Clear all, removing the Accounts chip and following a new link take off only what is in force over the preference. A plain link's choice still lasts for that visit only.
 
 ## Tried and ruled out
 - Running the panel to the top of the window: at 1440 pixels it squeezed the app header until its icons were cut off. It hangs below the header.
 - Keeping the brokerage columns on window widths: with the panel open the pinned actions covered price, fees and total. The table now measures itself; account, then fees, then price give way, the total last.
 - Keeping a saved filter's name in the box after the last filter is removed: the next, unrelated set would then offer to replace it.
 - Not built: Accounts and Reports on the kit, account holder, detailed tax treatment.
+Clearing through the ordinary setter: it saves "every account" as the reader's preference while a saved filter was the one narrowing.
 
 ## Watch out
 - Anything drawn beside the docked panel must measure its own container. A `lg:` rule counts the panel's 376 pixels as its own.
@@ -42,3 +48,7 @@ In the code: `frontend/src/components/filters/` is the kit, `frontend/src/compon
 - `next dev` writes a `frontend/AGENTS.md` of its own; do not commit it. Chromium does not start on this host, so browser scripts run in the Playwright image.
 
 In the code: `BROKERAGE_COLUMN_CLASS` in `frontend/src/components/investments/InvestmentRegisterHead.tsx`, `getTransactions` in `frontend/src/lib/investments.ts`, `savedFilterIdLists` in `backend/src/saved-filters/saved-filter-ids.ts`.
+Every filter that decides which rows are listed has to be in the bulk selection's key. The account rules (institution, type, tax treatment) were left out once, so a select-all delete could reach rows the chips excluded.
+An end-to-end test must find a register column by its heading: Description is drawn only where it fits, so counting cells passes or fails with the length of the random names.
+
+In the code: frontend/src/hooks/useTransactionFilters.ts (applyAccountStatusFrom, clearAccountStatus), frontend/src/lib/transaction-filters.ts (rememberSavedFilterStatus), frontend/src/app/transactions/page.tsx (selectionUserFilterKey)

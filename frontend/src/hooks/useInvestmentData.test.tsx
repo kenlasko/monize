@@ -289,6 +289,23 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     expect(result.current.cashFilters.payeeIds).toEqual(['deleted-payee']);
   });
 
+  it('keeps the ids of a saved filter put on while the lookup was out', async () => {
+    mockStoredValues['monize-investments-cash-filters'] = { ...EMPTY_CASH_FILTERS, payeeIds: ['stale'] };
+    let answer = (_payees: { id: string }[]) => {};
+    vi.mocked(payeesApi.getAll).mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve as never;
+      }) as never,
+    );
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    act(() =>
+      result.current.setCashFilters({ ...EMPTY_CASH_FILTERS, payeeIds: ['deleted-payee'], fromSaved: true }),
+    );
+    await act(async () => answer([{ id: 'payee-1' }]));
+    expect(result.current.cashFilters.payeeIds).toEqual(['deleted-payee']);
+  });
+
   it('drops remembered payees and categories that no longer exist', async () => {
     mockStoredValues['monize-investments-cash-filters'] = {
       payeeIds: ['deleted-payee'],

@@ -241,6 +241,54 @@ describe('SavedFiltersMenu', () => {
     expect(said).toHaveBeenCalledWith('No such saved filter');
   });
 
+  it('never draws a list asked for before a change over that change', async () => {
+    const renamed = deferred<SavedFilter>();
+    api.update.mockReturnValue(renamed.promise);
+    api.delete.mockRejectedValue(refusal(404, 'No such saved filter'));
+    await open();
+    await click('Rename or delete Travel');
+    type('Rome');
+    await click('Rename');
+    // Groceries is gone already, so the list is read again, slowly.
+    const older = deferred<SavedFilter[]>();
+    api.getAll.mockReturnValueOnce(older.promise);
+    await click('Rename or delete Groceries');
+    await click('Delete');
+
+    const ROME = { ...TRAVEL, name: 'Rome' };
+    api.getAll.mockResolvedValue([ROME]);
+    await act(async () => renamed.resolve(ROME));
+    await act(async () => older.resolve([TRAVEL]));
+    expect(menu().getByRole('button', { name: /^Rome/ })).toBeInTheDocument();
+    expect(menu().queryByText('Travel')).not.toBeInTheDocument();
+  });
+
+  it('says why a change failed after its menu was closed, and shows one that landed in the next', async () => {
+    const said = vi.spyOn(toast, 'error');
+    const failing = deferred<SavedFilter>();
+    api.update.mockReturnValueOnce(failing.promise.then(() => Promise.reject(new Error('offline'))));
+    await open();
+    await click('Rename or delete Travel');
+    type('Rome');
+    await click('Rename');
+    await act(async () => fireEvent.click(trigger()));
+    await act(async () => failing.resolve(TRAVEL));
+    expect(said).toHaveBeenCalledWith('offline');
+
+    const landing = deferred<SavedFilter>();
+    api.update.mockReturnValueOnce(landing.promise);
+    await act(async () => fireEvent.click(trigger()));
+    await click('Rename or delete Travel');
+    type('Rome');
+    await click('Rename');
+    await act(async () => fireEvent.click(trigger()));
+    await act(async () => fireEvent.click(trigger()));
+    const ROME = { ...TRAVEL, name: 'Rome' };
+    api.getAll.mockResolvedValue([GROCERIES, ROME]);
+    await act(async () => landing.resolve(ROME));
+    expect(menu().getByRole('button', { name: /^Rome/ })).toBeInTheDocument();
+  });
+
   it('leaves a menu opened since alone when a slow save lands', async () => {
     const saving = deferred<SavedFilter>();
     api.create.mockReturnValue(saving.promise);

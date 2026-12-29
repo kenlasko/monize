@@ -33,6 +33,7 @@ import {
   SPECIAL_CATEGORY_FILTER_IDS,
   buildCategoryFilterOptions,
   buildCategoryLabelMap,
+  buildDescendantIdSet,
   isSpecialCategoryFilterId,
 } from '@/lib/categoryUtils';
 import type { Account } from '@/types/account';
@@ -137,7 +138,14 @@ export function BillsFilterControls({
         id: `category-${o.value}`,
         label: o.label,
         kind: tTx('filter.suggestions.category'),
-        patch: { categoryIds: [...value.categoryIds, o.value] },
+        // The list is filtered here and not by the server, which would expand a
+        // category to the ones under it: named by typing, it is ticked as the
+        // panel ticks it.
+        patch: {
+          categoryIds: [
+            ...new Set([...value.categoryIds, ...buildDescendantIdSet(categories, o.value)]),
+          ],
+        },
       })),
       ...notChosen(accountOptions, value.accountIds).map((o) => ({
         id: `account-${o.value}`,
@@ -155,7 +163,7 @@ export function BillsFilterControls({
           patch: { type },
         })),
     ],
-    [value, payeeOptions, categoryLabels, categoryTypeLabels, accountOptions, t, tTx],
+    [value, payeeOptions, categories, categoryLabels, categoryTypeLabels, accountOptions, t, tTx],
   );
   const suggestions = useMemo(
     () => matchFilterSuggestions(candidates, controls.searchText),

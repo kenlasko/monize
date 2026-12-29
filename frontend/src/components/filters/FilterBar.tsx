@@ -78,12 +78,14 @@ export function FilterBar({
   const count = filters.length;
 
   // Clear all takes its own button away, so the keyboard moves to Undo, which
-  // appears in its place.
+  // appears in its place, or to Filters when only typed text went and there is
+  // nothing to undo. Checked on the render the click causes, whatever changed.
   const clearedHere = useRef(false);
   useEffect(() => {
-    if (canUndo && clearedHere.current) undoRef.current?.focus();
+    if (!clearedHere.current) return;
     clearedHere.current = false;
-  }, [canUndo]);
+    (undoRef.current ?? buttonRef.current)?.focus({ preventScroll: true });
+  });
 
   return (
     <div className={inset === 'page' ? 'mb-4' : 'px-3 pt-3 sm:px-4'}>
@@ -154,7 +156,16 @@ export function FilterBar({
                 <span role="status" className="shrink-0 text-sm text-gray-600 dark:text-gray-300">
                   {t('filters.cleared')}
                 </span>
-                <button ref={undoRef} type="button" onClick={onUndo} className={TEXT_BUTTON}>
+                <button
+                  ref={undoRef}
+                  type="button"
+                  onClick={() => {
+                    onUndo();
+                    // Undo takes itself away as well.
+                    buttonRef.current?.focus({ preventScroll: true });
+                  }}
+                  className={TEXT_BUTTON}
+                >
                   {t('filters.undo')}
                 </button>
               </>

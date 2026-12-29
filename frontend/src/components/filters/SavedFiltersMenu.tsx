@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -93,6 +94,7 @@ export function SavedFiltersMenu({
   }
   // Raised to read the list again, whichever opening of the menu is on screen.
   const [version, setVersion] = useState(0);
+  const readAgain = useCallback(() => setVersion((n) => n + 1), []);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -135,7 +137,7 @@ export function SavedFiltersMenu({
               onUsed={setAppliedId}
               onDone={closeToTrigger}
               version={version}
-              onOutOfDate={() => setVersion((n) => n + 1)}
+              onOutOfDate={readAgain}
             />
           </div>,
           document.body,
@@ -168,12 +170,17 @@ function SavedFilterList({
   // The row whose editor just closed, so its pencil takes the keyboard back.
   const returnTo = useRef<string | null>(null);
   const onScreen = useOnScreen();
+  // Changes that landed here, so a list asked for before one is not drawn over it.
+  const changes = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
+    const asked = changes.current;
     savedFiltersApi.getAll(surface).then(
       (rows) => {
-        if (!cancelled) setSaved(rows);
+        if (cancelled) return;
+        if (changes.current === asked) setSaved(rows);
+        else onOutOfDate();
       },
       () => {
         // A list already on screen stays: it was read, and it can still be used.
@@ -183,7 +190,7 @@ function SavedFilterList({
     return () => {
       cancelled = true;
     };
-  }, [surface, version]);
+  }, [surface, version, onOutOfDate]);
 
   // The keyboard moves in with the list, onto the first thing to use.
   const loaded = saved !== null;
@@ -223,6 +230,7 @@ function SavedFilterList({
   // Two rows can be waiting on the server at once, so a reply changes its own
   // row in the list as it is then, and closes its own editor only.
   const replaceRow = (id: string, row?: SavedFilter) => {
+    changes.current += 1;
     setSaved((was) => {
       if (!Array.isArray(was)) return was;
       const others = was.filter((other) => other.id !== id);
