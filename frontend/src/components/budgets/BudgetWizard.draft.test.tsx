@@ -119,6 +119,7 @@ describe('the budget wizard draft', () => {
   });
 
   afterEach(() => {
+    cleanup();
     window.history.pushState = pushState;
     window.history.back = back;
     useAuthStore.setState({ actingAsUserId: null });
