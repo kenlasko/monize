@@ -72,6 +72,10 @@ work on screen, says it is not saved, and is tried again; Create Budget waits
 for it. The reload the connection banner makes when the server is back waits for
 the save too (`frontend/src/lib/before-reload.ts`).
 
+Discarding names the revision the person was shown. A newer one is refused with
+409 `BUDGET_DRAFT_CHANGED`, so work another device added is not thrown away
+unseen.
+
 ## 5. Resuming
 
 1. A payload with a newer `format_version`, or one that does not have the shape

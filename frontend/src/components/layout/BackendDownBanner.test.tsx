@@ -115,7 +115,7 @@ describe('BackendDownBanner', () => {
     expect(reloadMock).toHaveBeenCalled();
   });
 
-  it('waits for unsaved work before it reloads, and asks again', async () => {
+  it('stores unsaved work before it reloads, and does not reload over work it cannot store', async () => {
     const reloadMock = vi.fn();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
     Object.defineProperty(window, 'location', {
@@ -123,14 +123,20 @@ describe('BackendDownBanner', () => {
       writable: true,
     });
     const task = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('x')).mockResolvedValue(true);
+    const goDown = () => act(() => useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() }));
     const release = onBeforeAppReload(task);
     useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() });
     render(<BackendDownBanner />);
 
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(task).toHaveBeenCalledTimes(2);
+    for (let outage = 1; outage <= 2; outage += 1) {
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(task).toHaveBeenCalledTimes(outage);
+      // The server is back, so nothing says otherwise.
+      expect(useConnectionStore.getState().isBackendDown).toBe(false);
+      goDown();
+    }
     expect(reloadMock).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(5000);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(reloadMock).toHaveBeenCalledTimes(1);
     release();
   });

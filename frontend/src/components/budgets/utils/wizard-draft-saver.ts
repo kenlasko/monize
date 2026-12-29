@@ -94,8 +94,7 @@ export class WizardDraftSaver {
   update(payload: WizardDraftPayload): void {
     this.latest = JSON.stringify(payload);
     if (this.isDirty()) this.schedule(DRAFT_SAVE_DELAY_MS);
-    const isBackToStored = this.status.phase === 'unsavable' && this.latest === this.stored;
-    this.publish(isBackToStored ? { phase: this.confirmed > 0 ? 'saved' : 'idle' } : {});
+    this.publish({});
   }
 
   /** Saves everything up to now; false when some of it could not be. */
@@ -117,18 +116,23 @@ export class WizardDraftSaver {
    * The stored draft the budget is created from, brought up to date first;
    * `null` when the server holds none and will not take one, and false when it
    * could not be reached. A budget is not held back by a draft that can never
-   * be saved.
+   * be saved. The stored revision is kept once it is known, so a second request
+   * names the same draft.
    */
   async prepareCreate(): Promise<BudgetDraftRef | null | false> {
     if (await this.flush()) return this.getRef();
     if (this.status.phase !== 'unsavable') return false;
-    if (this.confirmed > 0 || !this.isUncertain) return this.getRef();
-    try {
-      const stored = await budgetDraftApi.get();
-      return stored?.id === this.id ? { id: stored.id, revision: stored.revision } : null;
-    } catch {
-      return false;
+    if (this.isUncertain) {
+      try {
+        const stored = await budgetDraftApi.get();
+        // A revision this wizard never sent is another tab's, for the server to refuse.
+        if (stored?.id === this.id && stored.revision <= this.sent) this.confirmed = stored.revision;
+        this.isUncertain = false;
+      } catch {
+        return false;
+      }
     }
+    return this.getRef();
   }
 
   /** The stored draft, for the request that turns it into a budget. */
@@ -226,6 +230,13 @@ export class WizardDraftSaver {
 
   private publish(change: Partial<DraftStatus>): void {
     const next = { ...this.status, ...change };
+    // The one thing on screen decides, whichever way the person came back to it.
+    if (next.refusal === null) {
+      if (this.isRejected()) next.phase = 'unsavable';
+      else if (next.phase === 'unsavable' && this.latest === this.stored) {
+        next.phase = this.confirmed > 0 ? 'saved' : 'idle';
+      }
+    }
     next.hasWork = this.confirmed > 0 || this.latest !== this.stored;
     const keys = Object.keys(next) as (keyof DraftStatus)[];
     if (keys.every((key) => next[key] === this.status[key])) return;

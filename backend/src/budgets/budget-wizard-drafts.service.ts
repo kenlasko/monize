@@ -111,11 +111,18 @@ export class BudgetWizardDraftsService {
     });
   }
 
-  /** Discards the draft. One that is already gone is what was asked for. */
-  async remove(userId: string, id: string): Promise<void> {
-    await withScopedDb(this.dataSource, (m) =>
-      closeBudgetWizardDraft(m, userId, id),
-    );
+  /**
+   * Discards the draft at the revision the person was shown: what another
+   * device has added since is refused, not thrown away unseen. A draft that is
+   * already gone is what was asked for.
+   */
+  async remove(userId: string, id: string, revision: number): Promise<void> {
+    await withScopedDb(this.dataSource, async (m) => {
+      const row = await lockBudgetWizardDraft(m, userId);
+      if (row?.id !== id || row.closedAt) return;
+      if (row.revision !== revision) throw draftChangedElsewhere();
+      await closeBudgetWizardDraft(m, userId, id);
+    });
   }
 }
 

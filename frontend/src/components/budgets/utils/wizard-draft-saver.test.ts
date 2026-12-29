@@ -153,10 +153,25 @@ describe('WizardDraftSaver', () => {
       await saver.flush();
       const id = save.mock.calls[0][0];
       saver.update(named('huge'));
-      get.mockResolvedValueOnce({ id, revision: 1 });
-      await expect(saver.prepareCreate()).resolves.toEqual({ id, revision: 1 });
       get.mockRejectedValueOnce(new Error('offline'));
       await expect(saver.prepareCreate()).resolves.toBe(false);
+      get.mockResolvedValueOnce({ id, revision: 1 });
+      await expect(saver.prepareCreate()).resolves.toEqual({ id, revision: 1 });
+      // A retry names the same draft, which the first request may have used.
+      get.mockResolvedValue(null);
+      await expect(saver.prepareCreate()).resolves.toEqual({ id, revision: 1 });
+    });
+
+    it('is told apart from what is saved, whichever way the person goes back', async () => {
+      save.mockRejectedValueOnce(tooLarge);
+      saver.update(named('huge'));
+      await saver.flush();
+      saver.update(named('one'));
+      await saver.flush();
+      expect(saver.getStatus().phase).toBe('saved');
+      saver.update(named('huge'));
+      expect(saver.getStatus().phase).toBe('unsavable');
+      await expect(saver.prepareCreate()).resolves.toMatchObject({ revision: 2 });
     });
   });
 

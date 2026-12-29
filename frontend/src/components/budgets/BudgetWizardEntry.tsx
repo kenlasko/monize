@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { accountsApi } from '@/lib/accounts';
+import { budgetsApi } from '@/lib/budgets';
 import type { StoredBudgetDraft } from '@/lib/budget-wizard-draft';
 import { categoriesApi } from '@/lib/categories';
 import { BudgetDraftCard } from './BudgetDraftCard';
@@ -25,12 +26,20 @@ type BudgetWizardEntryProps = Pick<
  * The way into the Create Budget wizard: a new one, or the draft the person
  * left. With a draft and no choice made yet, it asks which.
  */
-export function BudgetWizardEntry({ resume = false, onCancel, ...wizard }: BudgetWizardEntryProps) {
+export function BudgetWizardEntry({ resume = false, onCancel: leave, onComplete, ...props }: BudgetWizardEntryProps) {
   const t = useTranslations('budgets');
   const tc = useTranslations('common');
   const canDraft = useCanDraftBudget();
   const { lookup, reload } = useBudgetDraft();
   const [wantsDraft, setWantsDraft] = useState(resume);
+
+  // The list this returns to must not be an older copy than the draft's fate.
+  const leaving = (then: () => void) => () => {
+    budgetsApi.forgetCached();
+    then();
+  };
+  const onCancel = leaving(leave);
+  const wizard = { ...props, onComplete: leaving(onComplete) };
 
   const openSaved = useCallback(() => {
     setWantsDraft(true);
@@ -45,7 +54,7 @@ export function BudgetWizardEntry({ resume = false, onCancel, ...wizard }: Budge
   }
 
   const { draft } = lookup;
-  if (!draft && wantsDraft) return <DraftGone onLeave={wizard.onComplete} />;
+  if (!draft && wantsDraft) return <DraftGone onLeave={onCancel} />;
   if (!draft) {
     return (
       <BudgetWizard {...wizard} onCancel={onCancel} autosave={canDraft} onOpenSaved={openSaved} />

@@ -99,6 +99,17 @@ function isRetyped(
   return !isTransferCategory(category) && (drafted.isIncome ?? false) !== isIncomeCategory(category);
 }
 
+/**
+ * What a resumed draft can still name after a new analysis replaced its lines:
+ * the excluded accounts, which stay chosen, and only `deleted` matters for one.
+ */
+export function stillMissingAfterAnalysis({ accounts }: MissingReferences): MissingReferences {
+  return {
+    categories: new Map(),
+    accounts: new Map([...accounts].filter(([, reason]) => reason === 'deleted')),
+  };
+}
+
 function accountName(analysis: GenerateBudgetResponse | null, id: string): string | null {
   const rows = [...(analysis?.transfers ?? []), ...(analysis?.incomeTransfers ?? [])];
   return rows.find((a) => a.accountId === id)?.accountName ?? null;

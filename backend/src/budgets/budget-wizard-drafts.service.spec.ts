@@ -208,11 +208,23 @@ describe("BudgetWizardDraftsService", () => {
   });
 
   it("discards only the caller's own, and twice is no error", async () => {
-    repo.update.mockResolvedValue({ affected: 0 });
-    await expect(service.remove(USER, "d-1")).resolves.toBeUndefined();
+    await service.remove(USER, "d-1", 5);
     expect(repo.update).toHaveBeenCalledWith(
       { id: "d-1", userId: USER, closedAt: IsNull() },
       { payload: null, closedAt: expect.any(Date) },
     );
+    repo.update.mockClear();
+    for (const gone of [null, closed("d-1"), row({ id: "d-2" })]) {
+      repo.findOne.mockResolvedValue(gone);
+      await expect(service.remove(USER, "d-1", 5)).resolves.toBeUndefined();
+    }
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it("does not discard work another device saved since", async () => {
+    await expect(service.remove(USER, "d-1", 4)).rejects.toMatchObject(
+      refusal("BUDGET_DRAFT_CHANGED"),
+    );
+    expect(repo.update).not.toHaveBeenCalled();
   });
 });

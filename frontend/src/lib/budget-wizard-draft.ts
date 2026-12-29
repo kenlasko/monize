@@ -61,7 +61,8 @@ export const budgetDraftApi = {
     return request;
   },
 
-  discard: async (id: string): Promise<void> => {
-    await apiClient.delete(`/budgets/wizard-draft/${id}`);
+  /** Only the revision the person was shown: a newer one is refused. */
+  discard: async ({ id, revision }: BudgetDraftRef): Promise<void> => {
+    await apiClient.delete(`/budgets/wizard-draft/${id}`, { params: { revision } });
   },
 };

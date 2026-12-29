@@ -180,18 +180,18 @@ describe("Budget wizard draft (integration)", () => {
     await expect(
       save({ payload: { step: 9 } }, { owner: otherUserId }),
     ).rejects.toMatchObject(refusal("BUDGET_DRAFT_EXISTS"));
-    await asUser(() => drafts.remove(otherUserId, DRAFT), otherUserId);
+    await asUser(() => drafts.remove(otherUserId, DRAFT, 1), otherUserId);
     expect((await asUser(() => drafts.find(userId)))?.payload).toEqual({
       step: 1,
     });
 
-    await asUser(() => drafts.remove(userId, DRAFT));
+    await asUser(() => drafts.remove(userId, DRAFT, 1));
     expect(await openDrafts()).toBe(0);
   });
 
   it("keeps nothing a person entered once a draft is over, and no way back", async () => {
     await save();
-    await asUser(() => drafts.remove(userId, DRAFT));
+    await asUser(() => drafts.remove(userId, DRAFT, 1));
     await expect(asUser(() => drafts.find(userId))).resolves.toBeNull();
     const [row] = await db.query(`SELECT payload FROM budget_wizard_drafts`);
     expect(row.payload).toBeNull();

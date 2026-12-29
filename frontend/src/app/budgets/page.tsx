@@ -95,7 +95,9 @@ function BudgetsContent() {
   // Refresh on AI chat-bubble writes (budget spending can change).
   useOnAiAction(fetchBudgets);
 
-  const handleWizardComplete = () => {
+  // Reloads however the wizard was left: a create whose answer was lost, or
+  // another device, may have made the budget.
+  const handleWizardClosed = () => {
     setWizard('closed');
     fetchBudgets();
   };
@@ -112,8 +114,8 @@ function BudgetsContent() {
           <div className={`${CARD_CLASS} p-6`}>
             <BudgetWizardEntry
               resume={wizard === 'resume'}
-              onComplete={handleWizardComplete}
-              onCancel={() => setWizard('closed')}
+              onComplete={handleWizardClosed}
+              onCancel={handleWizardClosed}
               defaultCurrency={defaultCurrency}
               accounts={accounts}
             />

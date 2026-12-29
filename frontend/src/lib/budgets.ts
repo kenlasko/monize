@@ -45,6 +45,9 @@ export const budgetsApi = {
     return response.data;
   },
 
+  /** The next read of the list asks the server: another device may have made a budget. */
+  forgetCached: (): void => invalidateCache('budgets:'),
+
   getAll: async (): Promise<Budget[]> => {
     return dedupe(
       'budgets:all',
@@ -221,12 +224,13 @@ export const budgetsApi = {
   },
 
   applyGenerated: async (data: ApplyGeneratedBudgetData): Promise<Budget> => {
-    const response = await apiClient.post<Budget>(
-      '/budgets/generate/apply',
-      data,
-    );
-    invalidateCache('budgets:');
-    return response.data;
+    try {
+      const response = await apiClient.post<Budget>('/budgets/generate/apply', data);
+      return response.data;
+    } finally {
+      // A request that failed without an answer may have made the budget.
+      invalidateCache('budgets:');
+    }
   },
 
   // Execution

@@ -100,6 +100,7 @@ vi.mock('@/lib/budgets', () => ({
     getAll: (...args: any[]) => mockGetAll(...args),
     generate: vi.fn(),
     applyGenerated: vi.fn(),
+    forgetCached: vi.fn(),
   },
 }));
 
@@ -296,6 +297,8 @@ describe('BudgetsPage', () => {
     await waitFor(() => {
       expect(screen.getByText('No budgets yet')).toBeInTheDocument();
     });
+    // A create whose answer was lost may have made a budget all the same.
+    expect(mockGetAll).toHaveBeenCalledTimes(2);
   });
 
   it('opens a budget from a click anywhere on its row, or Enter on the focused row', async () => {

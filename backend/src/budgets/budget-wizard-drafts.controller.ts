@@ -5,8 +5,10 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Put,
+  Query,
   Request,
   UseGuards,
 } from "@nestjs/common";
@@ -15,6 +17,7 @@ import {
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
@@ -70,12 +73,15 @@ export class BudgetWizardDraftsController {
   @HttpCode(204)
   @ApiOperation({ summary: "Discard the unfinished budget" })
   @ApiParam({ name: "id", description: "Draft UUID" })
+  @ApiQuery({ name: "revision", description: "The revision being discarded" })
   @ApiResponse({ status: 204, description: "Discarded, or already gone" })
+  @ApiResponse({ status: 409, description: "The draft was changed elsewhere" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   remove(
     @Request() req,
     @Param("id", ParseUUIDPipe) id: string,
+    @Query("revision", ParseIntPipe) revision: number,
   ): Promise<void> {
-    return this.drafts.remove(req.user.id, id);
+    return this.drafts.remove(req.user.id, id, revision);
   }
 }

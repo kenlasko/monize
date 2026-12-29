@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { apiFor, open, openSession, scrollUnderHeader, shoot, waitForReady } from './session';
 import { loadIds, type Ids } from './ids';
+import { leaveBudgetWizard } from './leave-wizard';
 import { DESKTOP_CONTEXT, DOCS_IMAGE_DIR, showcaseMonth, todayYmd } from './settings';
 import { firstOfMonth } from './seed-finance';
 
@@ -82,11 +83,7 @@ test('the budget wizard, on the step with the suggested amounts', async () => {
   await page.evaluate(() => window.scrollTo(0, 0));
   await shoot(page, 'budget-wizard');
 
-  // Leave without saving: back to the first step, then Cancel.
-  await page.getByRole('button', { name: 'Back' }).click();
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByText('Budget', { exact: false }).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Create Budget' })).toHaveCount(0);
+  await leaveBudgetWizard(page);
 });
 
 test('a rule in the editor', async () => {

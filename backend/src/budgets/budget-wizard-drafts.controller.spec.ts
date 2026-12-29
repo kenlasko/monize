@@ -31,11 +31,11 @@ describe("BudgetWizardDraftsController", () => {
     // An empty body would reach the client as "", so no draft is said outright.
     await expect(controller.find(req)).resolves.toEqual({ draft: null });
     await expect(controller.save(req, "d-1", dto)).resolves.toBe(saved);
-    await expect(controller.remove(req, "d-1")).resolves.toBeUndefined();
+    await expect(controller.remove(req, "d-1", 2)).resolves.toBeUndefined();
 
     expect(service.find).toHaveBeenCalledWith("user-1");
     expect(service.save).toHaveBeenCalledWith("user-1", "d-1", dto);
-    expect(service.remove).toHaveBeenCalledWith("user-1", "d-1");
+    expect(service.remove).toHaveBeenCalledWith("user-1", "d-1", 2);
   });
 
   it("is registered before the controller whose :id would match its path", () => {

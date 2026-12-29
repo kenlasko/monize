@@ -36,7 +36,8 @@ vi.mock('@/lib/api', () => ({
       server.draft = { id, ...data, payload: JSON.stringify(data.payload), updatedAt: '2026-12-29T10:42:00Z' };
       return { data: { id, revision: data.revision, updatedAt: '2026-12-29T10:42:00Z' } };
     }),
-    delete: vi.fn(async () => {
+    delete: vi.fn(async (_url: string, { params }: { params: { revision: number } }) => {
+      if (server.draft && server.draft.revision !== params.revision) throw refuse('BUDGET_DRAFT_CHANGED');
       server.draft = null;
       return {};
     }),
@@ -49,10 +50,12 @@ const statistics = (suggested: number) => ({
 });
 const mockGenerate = vi.fn();
 const mockApply = vi.fn();
+const mockForget = vi.fn();
 vi.mock('@/lib/budgets', () => ({
   budgetsApi: {
     generate: (...args: unknown[]) => mockGenerate(...args),
     applyGenerated: (...args: unknown[]) => mockApply(...args),
+    forgetCached: () => mockForget(),
   },
 }));
 
@@ -209,7 +212,8 @@ describe('the budget wizard draft', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('already used to create a budget');
     expect(screen.getByRole('button', { name: 'Create Budget' })).toBeDisabled();
     await click('Go to Budgets');
-    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(mockForget).toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the draft when the budget is refused', async () => {
@@ -272,6 +276,37 @@ describe('the budget wizard draft', () => {
     await click('Remove Savings');
     await click('Create Budget');
     expect(server.budgets[0].categories.map((l: ApplyBudgetCategoryData) => l.categoryId)).toEqual(['c-pay']);
+  });
+
+  it('is current again once the analysis is, though its category changed type', async () => {
+    await work();
+    await reload();
+    mockCategories.mockResolvedValue(categories.map((c) => (c.id === 'c-food' ? { ...c, categoryType: 'income' } : c)));
+    await open({ resume: true });
+    expect(screen.getByRole('alert')).toHaveTextContent("Food (this category's type has changed)$455.50");
+
+    await popTo(entryOf(0));
+    const analysis = await mockGenerate.mock.results[0].value;
+    mockGenerate.mockResolvedValue({
+      ...analysis,
+      categories: analysis.categories.map((c: any) => (c.categoryId === 'c-food' ? { ...c, isIncome: true } : c)),
+    });
+    await click('Analyze My Spending');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Food' })).toBeChecked();
+  });
+
+  it('does not discard what another device added since the card was read', async () => {
+    await work();
+    await reload();
+    await open();
+    server.draft!.revision += 1;
+    await click('Discard draft and start new');
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard' }));
+    });
+    expect(server.draft).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Resume draft' })).toBeEnabled();
   });
 
   it('does not take an account somebody shares for a deleted one', async () => {
@@ -354,7 +389,7 @@ describe('the budget wizard draft', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Check your budgets');
     expect(screen.queryByText('Choose a Budget Strategy')).not.toBeInTheDocument();
     await click('Go to Budgets');
-    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('always leaves a way out, sending nothing when told not to save', async () => {

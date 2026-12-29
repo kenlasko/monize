@@ -31,11 +31,11 @@ export function BackendDownBanner({ httpsHeadersActive = false }: BackendDownBan
       isPolling = true;
       try {
         const res = await fetch('/api/v1/health/live', { cache: 'no-store' });
-        // Unsaved work is stored first; what cannot be stored yet waits for the next poll.
-        if (res.ok && (await readyForAppReload())) {
-          // Backend is back -- full reload to refetch all data and auth state
-          window.location.reload();
-        }
+        if (!res.ok) return;
+        // Backend is back -- full reload to refetch all data and auth state,
+        // unless it would lose work that could not be stored
+        if (await readyForAppReload()) window.location.reload();
+        else useConnectionStore.getState().setBackendUp();
       } catch {
         // Still unreachable
       } finally {

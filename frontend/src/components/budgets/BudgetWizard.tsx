@@ -37,6 +37,7 @@ import {
   dropUnchosenMissingRows,
   removeStaleLine,
   staleLines,
+  stillMissingAfterAnalysis,
   type MissingReferences,
   type StaleLine,
 } from './utils/wizard-draft-references';
@@ -173,7 +174,7 @@ export function BudgetWizard({
     [],
   );
 
-  const missing = resumed?.missing ?? NOTHING_MISSING;
+  const [missing, setMissing] = useState(resumed?.missing ?? NOTHING_MISSING);
   const stale = useMemo(() => staleLines(state, missing), [state, missing]);
   const removeStale = useCallback(
     (lines: readonly StaleLine[]) =>
@@ -201,9 +202,7 @@ export function BudgetWizard({
   /** Leaves as asked, so nothing is sent behind the person's back. */
   const leaveWithoutSaving = () => {
     saver.finish();
-    // A draft that is gone may be a budget by now, which the list has to show.
-    if (draftStatus.refusal === 'BUDGET_DRAFT_GONE') onComplete();
-    else onCancel();
+    onCancel();
   };
 
   const handleCreated = () => {
@@ -323,6 +322,8 @@ export function BudgetWizard({
         ? Math.round(result.estimatedMonthlyIncome * 100) / 100
         : null;
 
+      // The new lines are current; only what was kept from the draft can be stale.
+      setMissing(stillMissingAfterAnalysis);
       updateState({
         analysisResult: result,
         analysisSkipped: skipped,

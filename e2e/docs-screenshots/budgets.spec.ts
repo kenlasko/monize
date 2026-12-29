@@ -114,10 +114,16 @@ async function seedFloat(api: ApiClient, budgetId: string): Promise<void> {
 
 /** The wizard keeps a draft: one an earlier run left would be offered instead of step 1. */
 async function discardDraft(api: ApiClient): Promise<void> {
-  const { draft } = await api.get<{ draft: { id: string } | null }>(
+  const { draft } = await api.get<{
+    draft: { id: string; revision: number } | null;
+  }>(
     "/budgets/wizard-draft",
   );
-  if (draft) await api.delete(`/budgets/wizard-draft/${draft.id}`);
+  if (draft) {
+    await api.delete(
+      `/budgets/wizard-draft/${draft.id}?revision=${draft.revision}`,
+    );
+  }
 }
 
 /** Open `path` and wait for it; the development build compiles a route on its first visit. */

@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useDateFormat } from '@/hooks/useDateFormat';
-import { budgetDraftApi, type StoredBudgetDraft } from '@/lib/budget-wizard-draft';
-import { getErrorMessage } from '@/lib/errors';
+import { asBudgetDraftRefusal, budgetDraftApi, type StoredBudgetDraft } from '@/lib/budget-wizard-draft';
+import { getErrorCode, getErrorMessage } from '@/lib/errors';
 import { WIZARD_STEPS } from './utils/wizard-steps';
 import { decodeWizardDraft } from './utils/wizard-draft-format';
 
@@ -18,6 +18,7 @@ interface BudgetDraftCardProps {
   startsNew?: boolean;
   isResuming?: boolean;
   onResume: () => void;
+  /** Reads the draft again: it was discarded, or is not what the card shows. */
   onDiscarded: () => void;
 }
 
@@ -43,11 +44,13 @@ export function BudgetDraftCard({
     setIsConfirming(false);
     setIsDiscarding(true);
     try {
-      await budgetDraftApi.discard(draft.id);
+      await budgetDraftApi.discard(draft);
       onDiscarded();
     } catch (error) {
       toast.error(getErrorMessage(error, t('wizardDraft.discardFailed')));
-      setIsDiscarding(false);
+      // Another device went on with it: what the card says is out of date.
+      if (asBudgetDraftRefusal(getErrorCode(error))) onDiscarded();
+      else setIsDiscarding(false);
     }
   };
 
