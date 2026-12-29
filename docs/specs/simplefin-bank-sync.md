@@ -289,7 +289,9 @@ warning never outlives its cause (issue #3388):
 
 - A **stopped** institution is never raised again, whether Bridge drops it, lists it without
   accounts or reports an error confined to it. Stopping it is the answer to all three.
+  Removing the SimpleFIN credential leaves it stopped too, so a reconnect does not take it up.
 - Only a **linked** account is missed. Unlinking it, then refreshing, settles it.
+  An error about an account that is listed does not explain a missing one.
 - An error confined to one institution (`simplefinErrorConnectionIds`) neither blocks nor
   marks another. An unscoped error still blocks every one, and is reported once.
 - An institution or account is called no longer listed only by a response with no error

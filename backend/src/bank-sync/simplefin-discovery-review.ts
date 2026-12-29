@@ -83,10 +83,37 @@ export function simplefinReportedMessage(
   ).message;
 }
 
+/**
+ * The messages that fit the column whole, in order, so none is stored without
+ * the instruction it ends in. One left out is found again by the next refresh.
+ */
 function stored(messages: readonly string[]): string | null {
-  return messages.length === 0
-    ? null
-    : messages.join(" ").slice(0, BANK_SYNC_STORED_MESSAGE_MAX_LENGTH);
+  if (messages.length === 0) return null;
+  return messages
+    .reduce((text, message) => {
+      const joined = `${text} ${message}`;
+      return joined.length <= BANK_SYNC_STORED_MESSAGE_MAX_LENGTH
+        ? joined
+        : text;
+    })
+    .slice(0, BANK_SYNC_STORED_MESSAGE_MAX_LENGTH);
+}
+
+const MAX_LISTED_NAMES = 3;
+const MAX_NAME_LENGTH = 40;
+
+/** The first few names and how many more, bounded so the instruction fits. */
+function nameList(names: readonly string[]): string {
+  const shown = names
+    .slice(0, MAX_LISTED_NAMES)
+    .map((name) =>
+      name.length > MAX_NAME_LENGTH
+        ? `${name.slice(0, MAX_NAME_LENGTH - 1)}…`
+        : name,
+    )
+    .join(", ");
+  const more = names.length - MAX_LISTED_NAMES;
+  return more > 0 ? `${shown} (+${more})` : shown;
 }
 
 /** An institution the response lists, against the rows Monize has for it. */
@@ -104,7 +131,14 @@ export function reviewListedInstitution(input: {
   const named = scope.named(input.connectionId);
   const unexplained = [...scope.global, ...scope.unattributed];
   const relevant = [...named, ...unexplained];
-  const messages: string[] = [];
+  // An error about an account that IS listed says nothing about a missing one.
+  const explaining = relevant.filter(
+    (error) =>
+      !(
+        error.code.split(".")[0] === "act" &&
+        accounts.some((account) => account.remoteAccountId === error.accountId)
+      ),
+  );
   const issues: SimplefinInstitutionReview["issues"] = [];
 
   const blocked =
@@ -119,8 +153,10 @@ export function reviewListedInstitution(input: {
         );
   // An account missing beside an error that can explain it is incomplete data,
   // not an account taken away.
-  if (blocked || (missing.length > 0 && relevant.length > 0))
-    messages.push(simplefinReportedMessage(relevant, redact));
+  const reported =
+    blocked || (missing.length > 0 && explaining.length > 0)
+      ? [simplefinReportedMessage(relevant, redact)]
+      : [];
   // Reported even when it blocks no listed account: the person is told which
   // institution SimpleFIN means. The unnamed errors are reported once, not here.
   if (named.length > 0)
@@ -131,7 +167,7 @@ export function reviewListedInstitution(input: {
 
   const identity: string[] = [];
   if (currencyChanged.length > 0) {
-    const names = currencyChanged.join(", ");
+    const names = nameList(currencyChanged);
     identity.push(
       tr(
         "errors.bankSync.simplefinCurrencyChanged",
@@ -140,8 +176,8 @@ export function reviewListedInstitution(input: {
       ),
     );
   }
-  if (missing.length > 0 && relevant.length === 0) {
-    const names = missing.join(", ");
+  if (missing.length > 0 && explaining.length === 0) {
+    const names = nameList(missing);
     identity.push(
       tr(
         "errors.bankSync.simplefinAccountsMissing",
@@ -152,7 +188,7 @@ export function reviewListedInstitution(input: {
   }
   for (const message of identity)
     issues.push({ code: "identity_review", message });
-  return { lastError: stored([...messages, ...identity]), issues };
+  return { lastError: stored([...identity, ...reported]), issues };
 }
 
 /**

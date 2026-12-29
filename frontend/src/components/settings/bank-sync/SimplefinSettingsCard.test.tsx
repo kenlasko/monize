@@ -140,6 +140,20 @@ describe("SimpleFIN settings", () => {
         .map((row) => row.textContent),
     ).toEqual(["Old Bank: No longer listed."]);
   });
+  it("does not claim a refresh that saved nothing", async () => {
+    api.getStatus.mockResolvedValue(status(true));
+    api.discover.mockResolvedValue({
+      ...discovered,
+      ok: false,
+      errors: ["identity_review"],
+    });
+    await mount();
+    await click("Refresh accounts");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /discovery needs attention/,
+    );
+    expect(screen.queryByText(/Accounts refreshed/)).not.toBeInTheDocument();
+  });
   it("shows a report about no institution as it is, beside the codes without one", async () => {
     api.getStatus.mockResolvedValue(status(true));
     api.discover.mockResolvedValue({

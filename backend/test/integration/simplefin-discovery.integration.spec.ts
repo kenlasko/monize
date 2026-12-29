@@ -684,6 +684,21 @@ describe("SimpleFIN discovery on PostgreSQL with enforced RLS", () => {
       }
     });
 
+    it("keeps a stopped institution stopped through removal and a reconnect", async () => {
+      client.accounts.mockResolvedValue(twoBanks());
+      const stopped = second(await discover());
+      await harness.owner.query(
+        "UPDATE bank_sync_connections SET status='revoked' WHERE id=$1",
+        [stopped.id],
+      );
+      await scoped(alice, () => storage.remove(alice));
+      await scoped(alice, () =>
+        storage.storeClaimedAccessUrl(alice, replacementAccess),
+      );
+      expect(await discover()).toMatchObject({ ok: true, issues: [] });
+      expect((await connectionRow(stopped.id)).status).toBe("revoked");
+    });
+
     it("reports an institution's own error by name without blocking another", async () => {
       client.accounts.mockResolvedValue(twoBanks());
       const first = await discover();

@@ -236,10 +236,12 @@ export function SimplefinSettingsCard({
           role="alert"
           className="mt-3 text-sm text-amber-700 dark:text-amber-300"
         >
-          {/* A review is settled by the person: another refresh changes nothing. */}
+          {/* A review is settled by the person: another refresh changes nothing.
+              With no issue the credential changed mid-read and nothing was saved. */}
           <p>
             {t(
-              discovery.errors.every((code) => code === "identity_review")
+              discovery.issues.length > 0 &&
+                discovery.errors.every((code) => code === "identity_review")
                 ? "reviewNeeded"
                 : "savedDiscoveryFailed",
             )}

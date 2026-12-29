@@ -108,9 +108,29 @@ describe("a listed institution", () => {
     expect(review.lastError).toContain("currency");
   });
 
-  it("keeps the stored message within its column", () => {
-    const review = listed([], { missing: ["x".repeat(900)] });
-    expect(review.lastError).toHaveLength(500);
+  it("still names a missing account beside an error about a listed one", () => {
+    const review = listed([error("act.failed", "a", "a1")], {
+      missing: ["Savings"],
+    });
+    expect(review.issues.map((issue) => issue.code)).toEqual([
+      "partial_data",
+      "identity_review",
+    ]);
+    expect(review.lastError).toContain("Savings");
+    expect(review.lastError).toContain("said act.failed");
+  });
+
+  it("keeps the instruction in the stored message however many names there are", () => {
+    const names = Array.from({ length: 12 }, (_, i) => `${i}`.padEnd(255, "x"));
+    const review = listed([error("con.auth", "a")], {
+      missing: names,
+      currencyChanged: names,
+    });
+    expect(review.lastError!.length).toBeLessThanOrEqual(500);
+    expect(review.lastError).toContain("(+9)");
+    expect(review.lastError).toContain("then link them again.");
+    const missing = listed([], { missing: names });
+    expect(missing.lastError).toContain("already imported are kept.");
   });
 });
 
