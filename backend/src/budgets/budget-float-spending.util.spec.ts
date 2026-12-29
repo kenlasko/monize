@@ -293,6 +293,38 @@ describe("the float's actual through queryCategorySpending", () => {
     expect(claimedOf(txQbs[0])).toEqual(["G", "H"]);
   });
 
+  it("sums the inflows it leaves out, converted, without moving its own figure", async () => {
+    const manager = makeManager();
+    const { txRepo, splitRepo } = repos(
+      manager,
+      [
+        row(UNCATEGORIZED_FLOAT_KEY, "-80", {
+          skippedInflows: "1",
+          skippedInflowTotal: "25.50",
+        }),
+      ],
+      [
+        row(UNCATEGORIZED_FLOAT_KEY, "0", {
+          skippedInflows: "1",
+          skippedInflowTotal: "4.50",
+        }),
+      ],
+    );
+
+    const spending = await queryCategorySpending(
+      txRepo,
+      splitRepo,
+      "user-1",
+      [floatLine()],
+      "2026-01-01",
+      "2026-01-31",
+      "b-1",
+    );
+
+    expect(spending.floatSkippedInflowAggregate!.knownSubtotalAt(2)).toBe(30);
+    expect(spending.spendingMap.get(FLOAT_SPENDING_KEY)).toBe(-80);
+  });
+
   it("claims the categories a passed line names even before the database lists them", async () => {
     const manager = makeManager();
     const { txRepo, splitRepo, txQbs } = repos(manager, []);

@@ -386,6 +386,8 @@ export interface CategorySpending {
    * category is incomplete. Absent for a category with none.
    */
   tradingChargesMap?: Map<string, number | null>;
+  /** The aggregates behind `tradingChargesMap`, for a caller that folds them. */
+  tradingChargesAggregates?: Map<string, FxAggregate>;
   /**
    * The float line's figure by the category its postings hold
    * (`UNCATEGORIZED_FLOAT_KEY` for none): the known converted part of each,
@@ -400,6 +402,11 @@ export interface CategorySpending {
   floatBreakdownMissingPairs?: Map<string, string[]>;
   /** The uncategorized inflows the float left out of its figure. */
   floatSkippedInflows?: number;
+  /**
+   * The sum of those inflows: no figure of the float's, only what a report
+   * that lists them as income reads (docs/specs/rolling-annual-forecast.md).
+   */
+  floatSkippedInflowAggregate?: FxAggregate;
 }
 
 export interface SpendingRow {
@@ -420,6 +427,8 @@ export interface SpendingRow {
    * (`readFloatRows`, docs/specs/budget-float-line.md section 3).
    */
   skippedInflows?: string | number | null;
+  /** The sum of those inflows, in the row's currency. */
+  skippedInflowTotal?: string | null;
   /** The row's own rate columns (`splitByRateBasis`). */
   fx_original_currency?: string | null;
   fx_exchange_rate?: string | null;
@@ -1061,6 +1070,8 @@ export async function queryCategorySpendingBuckets(
     );
     for (const [key, agg] of trading.totals) {
       if (agg.isComplete && agg.sign === 0) continue;
+      spending.tradingChargesAggregates ??= new Map();
+      spending.tradingChargesAggregates.set(key, agg);
       spending.tradingChargesMap ??= new Map();
       spending.tradingChargesMap.set(
         key,
@@ -1082,6 +1093,16 @@ export async function queryCategorySpendingBuckets(
       spending.floatSkippedInflows = floatBucketRows.reduce(
         (count, row) => count + Number(row.skippedInflows ?? 0),
         0,
+      );
+      spending.floatSkippedInflowAggregate = FxAggregate.sum(
+        fold(
+          floatBucketRows
+            .filter((row) => row.skippedInflowTotal != null)
+            .map((row) => ({
+              ...row,
+              total: row.skippedInflowTotal as string,
+            })),
+        ).totals.values(),
       );
     }
     const transfers = fold(transferByBucket.get(bucket) ?? []);
