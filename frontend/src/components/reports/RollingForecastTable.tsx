@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { TABLE_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/Table';
@@ -68,13 +69,14 @@ export function RollingForecastTable({
   const columnCount = 2 + report.months.length + (compare ? 2 : 0);
   const firstBudgetMonth = report.months.findIndex((_, i) => !isActualMonth(report, i));
 
-  const figure = (cell: ForecastCell) =>
+  /** `drawn` stands for the amount where it is a control: the partial marker is one too, so it goes beside it. */
+  const figure = (cell: ForecastCell, drawn: ReactNode = formatCurrency(cell.value ?? cell.known)) =>
     cell.value === null ? (
       <PartialTrendFigure points={[{ valuationComplete: false, missingRatePairs: cell.missingRatePairs }]}>
-        {formatCurrency(cell.known)}
+        {drawn}
       </PartialTrendFigure>
     ) : (
-      formatCurrency(cell.value)
+      drawn
     );
 
   const monthCell = (line: ForecastLine, cell: ForecastCell, index: number) => {
@@ -82,6 +84,21 @@ export function RollingForecastTable({
     const actual = isActualMonth(report, index);
     const { startDate, endDate } = monthBounds(monthKey);
     const href = actual && line.row ? annualRowHref(report.budgetId, line.row, startDate, endDate) : null;
+    const amount = formatCurrency(cell.value ?? cell.known);
+    const amountLabel = cell.value === null ? `${amount} ${t('partialData.pdfSuffix')}` : amount;
+    const drill = href ? (
+      <button
+        type="button"
+        className="rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        aria-label={t('pivot.drill', {
+          where: `${line.name}, ${formatDate(startDate, 'MMMM yyyy')}`,
+          amount: amountLabel,
+        })}
+        onClick={() => onOpenTransactions(href)}
+      >
+        {amount}
+      </button>
+    ) : undefined;
     return (
       <td
         key={monthKey}
@@ -91,21 +108,7 @@ export function RollingForecastTable({
           !actual && line.kind !== 'realized' && BUDGET_FIGURE,
         )}
       >
-        {isUnestimated(report, line, index) ? null : href ? (
-          <button
-            type="button"
-            className="rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            aria-label={t('pivot.drill', {
-              where: `${line.name}, ${formatDate(startDate, 'MMMM yyyy')}`,
-              amount: formatCurrency(cell.value ?? cell.known),
-            })}
-            onClick={() => onOpenTransactions(href)}
-          >
-            {figure(cell)}
-          </button>
-        ) : (
-          figure(cell)
-        )}
+        {!isUnestimated(report, line, index) && figure(cell, drill)}
       </td>
     );
   };

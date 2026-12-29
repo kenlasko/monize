@@ -160,6 +160,18 @@ describe('RollingForecastReport', () => {
     expect(cellsOf('Operating Result')[12].textContent).not.toBe(cellsOf('Total income')[12].textContent);
   });
 
+  it('keeps the partial marker beside the drill-down, which says the amount is partial', async () => {
+    const report = forecastFixture();
+    const [pension] = report.income.rows;
+    answer({
+      income: { ...report.income, rows: [{ ...pension, months: [unknownCell(4000), ...pension.months.slice(1)] }] },
+    });
+    await renderReport();
+    const [january] = cellsOf('Pension');
+    expect(january.querySelector('button button')).toBeNull();
+    expect(within(january).getByRole('button', { name: /January 2027.*4,000.*\(partial\)/ })).toBeInTheDocument();
+  });
+
   it('names the security whose sale has no known gain', async () => {
     getAnnualForecast.mockImplementation(({ includeRealizedGains }: AnnualForecastParams) =>
       Promise.resolve(

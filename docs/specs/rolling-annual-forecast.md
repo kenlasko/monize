@@ -32,7 +32,12 @@ report reads the plan and the ledger.
    outflows (an expense) and uncategorized inflows (income). On a budget with a
    float line the float already counts the unclaimed spending (INV-BUDGET-005),
    so only the income rows are added. A row is read once: the synthetic lines
-   name only categories no line claims.
+   name only categories no line claims, and leave out a transfer that a
+   per-account transfer line or `config.transfersInAsIncome` already counts
+   (a mortgage payment with an Expense category stays on "Transfers to
+   Mortgage"): money out on an outgoing line, money in on an income line or the
+   toggle. Those two never show money out, so it stays with its category. A line the budget does have keeps such a transfer, as on the
+   budget page (`docs/specs/transfer-categories.md` section 6.4).
 4. **A transfer is not a result.** Transfer lines, lines on a Transfer category
    and the transfers in of `config.transfersInAsIncome` are listed in a section
    of their own under the results, money in positive and money out negative, and
@@ -114,6 +119,7 @@ difference, not the forecast.
 |---|---|
 | Actual through the last finished month, plan from the current one; past and future years | `annual-forecast.service.spec.ts` |
 | Unclaimed categories and uncategorized rows with and without a float | `annual-forecast.service.spec.ts`, `annual-forecast.integration.spec.ts` |
+| A categorized transfer a transfer line or the toggle counts is on no row of its own; without one it is | `annual-forecast.integration.spec.ts` |
 | Transfers out of the result | `annual-forecast.service.spec.ts`, `annual-forecast.integration.spec.ts` |
 | Trading charge added back once, disclosed when the realized figures are off | `annual-forecast.service.spec.ts`, `annual-forecast.integration.spec.ts` |
 | A sale in the current month counts, one with no known gain withholds the total | `annual-forecast.service.spec.ts` |

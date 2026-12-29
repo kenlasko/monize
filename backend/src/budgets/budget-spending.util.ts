@@ -538,6 +538,12 @@ const PROVISIONAL_IDS_SQL =
  * `budgetId` names the budget when `budgetCategories` may be empty: a budget
  * with no line can still count `config.transfersInAsIncome` (issue #2141).
  * Without it, the budget is the one its first line belongs to.
+ *
+ * `unlinedCategoryIds` names categories a caller reads although no line of the
+ * budget counts them (the Rolling Annual Forecast). Their figure is what no
+ * line counts, so a transfer a per-account transfer line or the toggle already
+ * counts is left out of it. A category with a line of its own keeps the leg
+ * (docs/specs/transfer-categories.md section 6.4).
  */
 export async function queryCategorySpendingBuckets(
   transactionsRepository: Repository<Transaction>,
@@ -549,6 +555,7 @@ export async function queryCategorySpendingBuckets(
   bucketOf: (txDate: string) => string,
   budgetId: string | undefined = budgetCategories[0]?.budgetId,
   paceThrough?: string,
+  unlinedCategoryIds: ReadonlySet<string> = new Set(),
 ): Promise<{ currency: string; buckets: Map<string, CategorySpending> }> {
   const buckets = new Map<string, CategorySpending>();
 
@@ -635,6 +642,7 @@ export async function queryCategorySpendingBuckets(
       ? excludedAccountIds.filter((id) => !namedTransferAccounts.has(id))
       : [],
   );
+  const incomeSources = [...new Set(transferIncomeSources), ...outsideSources];
 
   // The overlap rule (docs/specs/transfer-categories.md section 6.3): a
   // transfer leg holding a Transfer category that has its own line here is
@@ -676,9 +684,21 @@ export async function queryCategorySpendingBuckets(
   // imply, as they did on the per-account line the overlap rule took them
   // from (INV-FX-002); every other category reads as it always has.
   const transferTyped = new Set(lineTransferCategoryIds);
+  const outgoingTargets = transferBudgetCategories.map(
+    (bc) => bc.transferAccountId as string,
+  );
+  /**
+   * Whether a transfer line or the toggle shows a leg, by its counterpart: an
+   * outgoing line the money out, an income line or the toggle the money in.
+   * Money out to an income line's source only lowers that line, which stops at
+   * zero, so such a leg stays with its category rather than on no row at all.
+   */
+  const countedLegSql = (amount: string, counterpart: string): string =>
+    `((${amount} < 0 AND ${counterpart} = ANY(CAST(:outgoingTargets AS uuid[]))) OR (${amount} > 0 AND ${counterpart} = ANY(CAST(:incomeSources AS uuid[]))))`;
   const readCategoryRows = async (
     ids: string[],
     transferBasis: boolean,
+    leaveCountedLegs = false,
   ): Promise<void> => {
     if (ids.length === 0) return;
     const directQb = transactionsRepository
@@ -702,6 +722,11 @@ export async function queryCategorySpendingBuckets(
       // income, whatever line holds its category
       // (docs/specs/physical-asset-revaluation.md).
       .andWhere(assetValueChangeExclusionSql("t"));
+    if (leaveCountedLegs)
+      directQb.andWhere(
+        `NOT EXISTS (SELECT 1 FROM transactions counted WHERE counted.id = t.linked_transaction_id AND t.is_transfer = true AND ${countedLegSql("t.amount", "counted.account_id")})`,
+        { outgoingTargets, incomeSources },
+      );
     if (paceThrough)
       directQb.addSelect("SUM(-LEAST(t.amount, 0))", "purchases");
     // The estimates among the transfer legs a Transfer category's line takes
@@ -740,6 +765,11 @@ export async function queryCategorySpendingBuckets(
       .andWhere("t.status != :void", { void: "VOID" })
       .andWhere(investmentLinkedSplitExclusion("s"))
       .andWhere(assetValueChangeExclusionSql("t", "s"));
+    if (leaveCountedLegs)
+      splitQb.andWhere(
+        `(s.transfer_account_id IS NULL OR NOT ${countedLegSql("s.amount", "s.transfer_account_id")})`,
+        { outgoingTargets, incomeSources },
+      );
     if (paceThrough) splitQb.addSelect("SUM(-LEAST(s.amount, 0))", "purchases");
     excludeBudgetAccounts(splitQb, excludedAccountIds)
       .groupBy("s.category_id")
@@ -801,8 +831,15 @@ export async function queryCategorySpendingBuckets(
   const readIds = [...categoryIds, ...ownedBy(new Set(categoryIds))];
   // In turn, not together: one transaction, one connection.
   await readCategoryRows(
-    readIds.filter((id) => !transferTyped.has(id)),
+    readIds.filter(
+      (id) => !transferTyped.has(id) && !unlinedCategoryIds.has(id),
+    ),
     false,
+  );
+  await readCategoryRows(
+    readIds.filter((id) => unlinedCategoryIds.has(id)),
+    false,
+    true,
   );
   await readCategoryRows(
     readIds.filter((id) => transferTyped.has(id)),
@@ -847,9 +884,7 @@ export async function queryCategorySpendingBuckets(
       userId,
       periodStart,
       periodEnd,
-      transferAccountIds: transferBudgetCategories.map(
-        (bc) => bc.transferAccountId as string,
-      ),
+      transferAccountIds: outgoingTargets,
       excludedAccountIds,
     };
 
@@ -898,7 +933,6 @@ export async function queryCategorySpendingBuckets(
     transferRows.push(...(await splitTransferQb.getRawMany()));
   }
 
-  const incomeSources = [...new Set(transferIncomeSources), ...outsideSources];
   if (incomeSources.length > 0) {
     const window: IncomingTransferWindow = {
       userId,

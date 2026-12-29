@@ -335,4 +335,71 @@ describe("the Rolling Annual Forecast (integration)", () => {
     expect(uncategorized(report.expenses.rows)).toBe(-40);
     expect(totalOf(report.expenses.rows, "Repairs")).toBe(-360);
   });
+
+  describe("a transfer with an Income or Expense category no line claims", () => {
+    let mortgageId: string;
+
+    /** Money leaves (or enters) Chequing against Mortgage, on the ledger's two rows. */
+    const move = async (date: string, amount: number, categoryId: string) => {
+      const own = await post(date, amount, { isTransfer: true, categoryId });
+      const other = await post(date, -amount, {
+        accountId: mortgageId,
+        isTransfer: true,
+        linkedTransactionId: own.id,
+      });
+      await dataSource.manager.update(Transaction, own.id, {
+        linkedTransactionId: other.id,
+      });
+    };
+
+    beforeEach(async () => {
+      mortgageId = (
+        await createTestAccount(dataSource, userId, { name: "Mortgage" })
+      ).id;
+      await move("2026-01-15", -1500, category.Repairs);
+      const split = await post("2026-02-15", -700, { isSplit: true });
+      await dataSource.query(
+        `INSERT INTO transaction_splits (transaction_id, kind, category_id, amount, transfer_account_id)
+         VALUES ($1, 'transfer', $2, -600, $3), ($1, 'category', $2, -100, NULL)`,
+        [split.id, category.Repairs, mortgageId],
+      );
+    });
+
+    const exclude = (config: Record<string, unknown> = {}) =>
+      dataSource.manager.update(Budget, budget.id, {
+        config: { excludedAccountIds: [mortgageId], ...config } as never,
+      });
+
+    it("stays on the transfer line that counts it, and out of the result", async () => {
+      await exclude();
+      await line({
+        isTransfer: true,
+        transferAccountId: mortgageId,
+        amount: 0,
+      });
+      const report = await forecast();
+      // 300 of the example, and the split's 100 that is no transfer.
+      expect(totalOf(report.expenses.rows, "Repairs")).toBe(-400);
+      expect(report.operatingResult.total.value).toBe(41490);
+      expect(report.transfers!.total.value).toBe(-(450 + 8 * 500 + 2100));
+    });
+
+    it("is spending when no transfer line counts it", async () => {
+      await exclude();
+      const report = await forecast();
+      expect(totalOf(report.expenses.rows, "Repairs")).toBe(-2500);
+    });
+
+    it("counts money in on the transfers from outside, and keeps money out as spending", async () => {
+      await move("2026-03-15", 250, category.Repairs);
+      await exclude({ transfersInAsIncome: true });
+      const report = await forecast();
+      // The 250 in is not taken off the 2,500 spent, which no other row shows.
+      expect(totalOf(report.expenses.rows, "Repairs")).toBe(-2500);
+      const outside = report.transfers!.rows.find(
+        (row) => row.kind === "outsideTransferIncome",
+      );
+      expect(outside?.total.value).toBe(250);
+    });
+  });
 });

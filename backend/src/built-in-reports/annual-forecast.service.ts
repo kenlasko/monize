@@ -253,7 +253,8 @@ export class AnnualForecastService {
    * The ledger through the last month that is over, by the budget's own read.
    * A category no line claims is read through a line of its own planned at
    * nothing, and uncategorized rows through a float, so every rule of that
-   * read (accounts, splits, postings, conversion) holds for them too. On a
+   * read (accounts, splits, postings, conversion) holds for them too; a
+   * transfer one of the budget's transfer lines counts stays on that line. On a
    * budget with a float the float already counts the unclaimed spending
    * (INV-BUDGET-005), so only the income categories are added.
    */
@@ -323,6 +324,8 @@ export class AnnualForecastService {
         lastDayOf(months[lastActual]),
         (txDate) => txDate.slice(0, 7),
         budget.id,
+        undefined,
+        new Set(unbudgeted.map((bc) => bc.categoryId as string)),
       );
       return { buckets, tree, unbudgeted, uncategorized };
     });
