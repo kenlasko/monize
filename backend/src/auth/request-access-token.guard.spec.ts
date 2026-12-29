@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
+import { extractTsComments } from "../common/repo-paths.util";
 
 /**
  * Which token a request presents is read in one place, `accessTokenOf`
@@ -59,11 +60,27 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Blank comments, keeping line numbers: prose may name the banned shape. */
+/**
+ * Blank comments, keeping line numbers: prose may name the banned shape. The
+ * comments come from the string-aware scanner, so the `/*` in an
+ * `Accept: "text/html,..."` header does not blank the code after it.
+ */
 function stripComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, " "))
-    .replace(/^[ \t]*\/\/.*$/gm, "");
+  let code = source;
+  let from = 0;
+  for (const body of extractTsComments(source)) {
+    const starts = [`//${body}`, `/*${body}`]
+      .map((comment) => source.indexOf(comment, from))
+      .filter((at) => at >= 0);
+    if (starts.length === 0) continue;
+    const start = Math.min(...starts);
+    from = start + 2 + body.length;
+    code =
+      code.slice(0, start) +
+      code.slice(start, from).replace(/[^\n]/g, " ") +
+      code.slice(from);
+  }
+  return code;
 }
 
 function tokenReads(source: string): number[] {
@@ -120,6 +137,15 @@ describe("a request's access token is read in one place", () => {
     expect(tokenReads(line)).toEqual([1]);
     expect(tokenReads(`/* ${line} */`)).toEqual([]);
     expect(tokenReads(line.replace(/^/gm, "// "))).toEqual([]);
+  });
+
+  it("is not blinded by a comment opener inside a string", () => {
+    const source = [
+      'const accept = "text/html,*/*;q=0.8";',
+      "const header = req.headers.authorization;",
+      "/* the end of a real comment */",
+    ].join("\n");
+    expect(tokenReads(source)).toEqual([2]);
   });
 
   it.each([
