@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from 'react';
 import type { AnchorPoint } from '@/lib/attachment-preview/scroll-anchor';
-import { stepZoom, wheelZoom, type PreviewZoom } from '@/lib/attachment-preview/zoom';
+import { stepZoom, wheelZoom, type PreviewZoom, type ScaleRange } from '@/lib/attachment-preview/zoom';
 
 export interface PreviewZoomControls {
   /** The scale on screen (1 is actual size); `null` until a fit is measured. */
@@ -51,11 +51,22 @@ export function usePreviewZoom({
   const [measured, setMeasured] = useState<{ subject: string | null; scale: number } | null>(
     null,
   );
+  // How far out and in this file has been shown, which is what bounds the wheel.
+  const seenRef = useRef<{ subject: string | null; range: ScaleRange } | null>(null);
   const onScaleChange = useCallback(
-    (scale: number) =>
+    (scale: number) => {
+      const seen = seenRef.current?.subject === subject ? seenRef.current.range : null;
+      seenRef.current = {
+        subject,
+        range: {
+          min: Math.min(scale, seen?.min ?? scale),
+          max: Math.max(scale, seen?.max ?? scale),
+        },
+      };
       setMeasured((prev) =>
         prev?.subject === subject && prev.scale === scale ? prev : { subject, scale },
-      ),
+      );
+    },
     [subject],
   );
   const scale =
@@ -87,7 +98,11 @@ export function usePreviewZoom({
         event.preventDefault();
         const current = scaleRef.current;
         if (current === null) return;
-        const next = wheelZoom(current, event);
+        const next = wheelZoom(
+          current,
+          event,
+          seenRef.current?.range ?? { min: current, max: current },
+        );
         if (next === current) return;
         scaleRef.current = next;
         anchorRef.current = { clientX: event.clientX, clientY: event.clientY };

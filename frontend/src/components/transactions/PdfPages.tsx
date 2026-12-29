@@ -30,6 +30,23 @@ import { createLogger } from '@/lib/logger';
 
 const logger = createLogger('PdfPages');
 
+/** The number of the page across the middle of the view. */
+function pageBeingRead(
+  root: HTMLElement | null,
+  canvases: readonly (HTMLCanvasElement | null)[],
+): number {
+  const view = root?.getBoundingClientRect();
+  const middle = view ? view.top + view.height / 2 : window.innerHeight / 2;
+  let reading = 1;
+  for (let index = 0; index < canvases.length; index++) {
+    const box = canvases[index]?.getBoundingClientRect();
+    if (!box || box.height === 0) continue;
+    reading = index + 1;
+    if (box.bottom > middle) break;
+  }
+  return reading;
+}
+
 /** How far outside the scroller a page is drawn before the reader reaches it. */
 const PRERENDER_MARGIN = '400px 0px';
 
@@ -79,8 +96,9 @@ export function PdfPages({
   /** The point to hold still through the next change of zoom, set by whoever
    *  changes it and cleared here. Without one the top of the view is held. */
   anchorRef?: RefObject<AnchorPoint | null>;
-  /** Told the first page's scale (1 is its printed size) as it changes, since
-   *  what Fit comes to is only known here. */
+  /** Told the scale (1 is the printed size) of the page being read as it
+   *  changes. What a fit comes to is only known here, and in a document of
+   *  mixed page sizes each page fits at its own. */
   onScaleChange?: (scale: number) => void;
 }) {
   const t = useTranslations('attachments');
@@ -116,6 +134,13 @@ export function PdfPages({
     return { kind: 'fit', cssWidth: width, cssHeight: zoom === 'fit' ? height : null };
   }, [zoom, width, height]);
   const scaleKey = scale === null ? null : scaleKeyOf(scale);
+
+  const reportScale = useCallback(() => {
+    const handle = handleRef.current;
+    if (!handle || scale === null || !onScaleChange) return;
+    const page = pageBeingRead(scrollRootRef?.current ?? null, canvasRefs.current);
+    onScaleChange(viewportScale(scale, handle.pageSize(page)) / PDF_CSS_UNITS);
+  }, [scale, scrollRootRef, onScaleChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,7 +226,6 @@ export function PdfPages({
         : null;
 
     for (let page = 1; page <= document.pageCount; page++) {
-      if (drawnRef.current.pages.get(page) === scaleKey) continue;
       const canvas = canvasRefs.current[page - 1];
       if (!canvas) continue;
       const size = handle.pageSize(page);
@@ -214,8 +238,15 @@ export function PdfPages({
       restoreScrollPosition(root, canvasRefs.current, position);
     }
     laidOutRef.current = { document, scaleKey };
-    onScaleChange?.(viewportScale(scale, handle.pageSize(1)) / PDF_CSS_UNITS);
-  }, [document, scale, scaleKey, scrollRootRef, anchorRef, onScaleChange]);
+    reportScale();
+  }, [document, scale, scaleKey, scrollRootRef, anchorRef, reportScale]);
+
+  // Scrolling to a page of another size changes the scale a fit comes to.
+  useEffect(() => {
+    const scroller: HTMLElement | Window = scrollRootRef?.current ?? window;
+    scroller.addEventListener('scroll', reportScale, { passive: true });
+    return () => scroller.removeEventListener('scroll', reportScale);
+  }, [scrollRootRef, reportScale]);
 
   useEffect(() => {
     if (pageCount === null) return;
@@ -256,6 +287,7 @@ export function PdfPages({
     scaleKey,
     visible,
     viewportKey: `${width}x${height}`,
+    onDrawn: reportScale,
     onFailure: failToDraw,
   });
 

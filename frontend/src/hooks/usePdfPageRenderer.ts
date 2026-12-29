@@ -70,6 +70,7 @@ export function usePdfPageRenderer({
   scaleKey,
   visible,
   viewportKey,
+  onDrawn,
   onFailure,
 }: {
   handleRef: RefObject<PdfHandle | null>;
@@ -84,6 +85,9 @@ export function usePdfPageRenderer({
   visible: number[];
   /** Changes with the window's size: a larger one shows more of the page. */
   viewportKey: string;
+  /** Called once the visible pages are drawn, when their own sizes are known.
+   *  Has to be stable for one scale. */
+  onDrawn: () => void;
   /** Called when a page cannot be drawn at all. Has to be stable. */
   onFailure: () => void;
 }): void {
@@ -169,6 +173,7 @@ export function usePdfPageRenderer({
         if (cancelled) return false;
         pages.set(page, scaleKey);
       }
+      onDrawn();
       for (const page of visible) {
         if (cancelled) return false;
         await drawDetail(page);
@@ -224,6 +229,7 @@ export function usePdfPageRenderer({
     scaleKey,
     visible,
     viewportKey,
+    onDrawn,
     onFailure,
   ]);
 }

@@ -345,6 +345,24 @@ describe('PdfPages', () => {
       expect(scroll.left).toBeCloseTo(408 - 300);
     });
 
+    it('reports the scale of the page being read when page sizes differ', async () => {
+      const handle = handleOf(2);
+      handle.pageSize.mockImplementation(((page: number) =>
+        page === 1 ? { width: 612, height: 856.8 } : { width: 306, height: 306 }) as never);
+      mockOpen.mockResolvedValue(handle);
+      const onScaleChange = vi.fn();
+      await act(async () => {
+        render(<InScroller zoom="width" onScaleChange={onScaleChange} />);
+      });
+      const { scroller, scroll } = layOut();
+      expect(onScaleChange.mock.lastCall![0]).toBeCloseTo(600 / 816);
+      scroll.top = 840;
+      await act(async () => {
+        scroller.dispatchEvent(new Event('scroll'));
+      });
+      expect(onScaleChange.mock.lastCall![0]).toBeCloseTo(600 / 408);
+    });
+
     it('holds the point under the pointer still, once', async () => {
       const { rerender } = await mountInScroller(1, 1);
       const { scroll } = layOut();
@@ -416,6 +434,17 @@ describe('PdfPages', () => {
     expect(page1.style.width).toBe('1224px');
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
     expect(handle.renderPage.mock.calls[1][2]).toEqual({ kind: 'zoom', zoom: 1.5 });
+  });
+
+  it('gives a page its box back when a zoom is undone before it was redrawn', async () => {
+    const { handle, rerender } = await mount(1, 1);
+    await show([1]);
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+    const page1 = screen.getByRole('img', { name: 'Page 1 of 1' }) as HTMLCanvasElement;
+    await act(async () => rerender(<PdfPages bytes={bytes} zoom={1.25} />));
+    expect(page1.style.width).toBe('1020px');
+    await act(async () => rerender(<PdfPages bytes={bytes} zoom={1} />));
+    expect(page1.style.width).toBe('816px');
   });
 
   it('cancels the render a new zoom supersedes', async () => {

@@ -35,20 +35,27 @@ const MAX_WHEEL_DELTA = 40;
 const WHEEL_RATE = 0.005;
 const PIXELS_PER_LINE = 16;
 
+/** The smallest and largest scale a file has been shown at. */
+export interface ScaleRange {
+  min: number;
+  max: number;
+}
+
 /**
- * The scale after one wheel event. A fitted page can already be outside the
- * listed range (a long receipt fits at 20%), and the wheel then never moves it
- * further out, nor jumps it to the nearest end.
+ * The scale after one wheel event. A fit can be outside the listed range (a long
+ * receipt fits at 20%), so the wheel's range reaches as far as the file has been
+ * `seen`: the reader can always wheel back to the fit they started from.
  */
 export function wheelZoom(
   scale: number,
   event: Pick<WheelEvent, 'deltaY' | 'deltaMode'>,
+  seen: ScaleRange,
 ): number {
   const pixels = event.deltaMode === 0 ? event.deltaY : event.deltaY * PIXELS_PER_LINE;
   const delta = clamp(pixels, -MAX_WHEEL_DELTA, MAX_WHEEL_DELTA);
   return clamp(
     scale * Math.exp(-delta * WHEEL_RATE),
-    Math.min(MIN_ZOOM, scale),
-    Math.max(MAX_ZOOM, scale),
+    Math.min(MIN_ZOOM, seen.min),
+    Math.max(MAX_ZOOM, seen.max),
   );
 }

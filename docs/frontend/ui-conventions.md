@@ -300,7 +300,8 @@ The rules the viewer holds, each with a test:
   drew a desktop page taller than the screen. 100% is the printed size
   (`PDF_CSS_UNITS`, 96/72 CSS px per point) or the image's own pixels. The step
   buttons and the wheel start from the scale on screen, which the viewer reports
-  (`onScaleChange`), since what a fit comes to is known only there.
+  (`onScaleChange`) for the page being read, since what a fit comes to is known
+  only there.
 - **A zoom keeps the reader's place.** `scroll-anchor.ts` notes the point under
   the pointer (Ctrl or Cmd and the wheel) or the top of the view (a button)
   before the boxes change size, and scrolls it back after. The wheel alone still
