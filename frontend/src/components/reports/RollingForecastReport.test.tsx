@@ -187,16 +187,26 @@ describe('RollingForecastReport', () => {
     expect(screen.getByTestId('realized-gaps-note')).toHaveTextContent('ACME');
   });
 
-  it('exports what it shows', async () => {
+  it.each([
+    { realized: false, says: [/Of this, \D*10\D* is investment trading fees/], omits: [/No future gains are estimated/, /added back here/] },
+    { realized: true, says: [/No future gains are estimated/, /added back here/], omits: [/Of this, \D*10\D* is investment trading fees/] },
+  ])('exports what it shows, notes included (realized gains: $realized)', async ({ realized, says, omits }) => {
     await renderReport();
+    if (realized) await click('switch', 'Include realized capital gains and losses');
     await click('button', /export/i);
     await act(async () => void fireEvent.click(screen.getByText(/csv/i)));
-    expect(exportCsvSections).toHaveBeenCalledWith('annual-forecast-2027', expect.any(Array));
     await click('button', /export/i);
     await act(async () => void fireEvent.click(screen.getByText(/pdf/i)));
-    expect(exportToPdf).toHaveBeenCalledWith(
-      expect.objectContaining({ subtitle: 'Household', orientation: 'landscape', filename: 'annual-forecast-2027' }),
-    );
+
+    const [filename, [section]] = exportCsvSections.mock.calls[0] as [string, { rows: unknown[][] }[]];
+    expect(filename).toBe('annual-forecast-2027');
+    const pdf = exportToPdf.mock.calls[0][0] as { description: string };
+    expect(pdf).toMatchObject({ subtitle: 'Household', orientation: 'landscape', filename: 'annual-forecast-2027' });
+    const csvNotes = section.rows.filter((row) => row.length === 1).join(' ');
+    for (const text of [csvNotes, pdf.description]) {
+      for (const note of says) expect(text).toMatch(note);
+      for (const note of omits) expect(text).not.toMatch(note);
+    }
   });
 
   it('says so when there is no budget, and asks for no forecast', async () => {

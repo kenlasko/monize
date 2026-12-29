@@ -42,6 +42,7 @@ const NO_COMPLETENESS = { missingCurrencies: [], excludedCount: 0 };
 export function RollingForecastReport() {
   const t = useTranslations('reports');
   const tb = useTranslations('budgets');
+  const tc = useTranslations('common');
   const { formatCurrencyCompact } = useNumberFormat();
   const formatDate = useChartDateFormat();
   const router = useReportRouter();
@@ -125,7 +126,11 @@ export function RollingForecastReport() {
     const pairs = trendPartialPairs([report]);
     return [
       t('annualForecast.hint'),
+      ...(report.realized ? [t('annualForecast.realizedHint')] : []),
       ...(report.realized?.tradingCharges ? [t('annualForecast.tradingChargesHint')] : []),
+      ...(!report.realized && report.tradingCharges
+        ? [tc('tradingCharges.categoryNote', { amount: formatAmount(report.tradingCharges) })]
+        : []),
       ...(report.transfers ? [t('annualForecast.transfersHint')] : []),
       ...(pairs === null ? [] : [t('partialData.weightingNoRate', { pairs: pairs.join(', ') })]),
       ...(realizedGap ? [realizedGap] : []),
