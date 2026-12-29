@@ -60,6 +60,7 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["ai_review_requests", "user_id"],
   ["transaction_rules", "user_id"],
   ["budgets", "user_id"],
+  ["budget_wizard_drafts", "user_id"],
   ["tags", "user_id"],
   // A plan references accounts, categories, payees and tax forms only through
   // its accounts and kinds, which cascade from it or clear; it has no parent

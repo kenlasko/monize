@@ -7,6 +7,7 @@ import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
 import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
+import { BudgetWizardDraft } from "./entities/budget-wizard-draft.entity";
 import { Notification } from "../notification-center/entities/notification.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
@@ -29,6 +30,8 @@ import { BudgetHealthReportsService } from "./budget-health-reports.service";
 import { BudgetActivityReportsService } from "./budget-activity-reports.service";
 import { BudgetPlanService } from "./budget-plan.service";
 import { BudgetAnnualReportService } from "./budget-annual-report.service";
+import { BudgetWizardDraftsService } from "./budget-wizard-drafts.service";
+import { BudgetWizardDraftsController } from "./budget-wizard-drafts.controller";
 import { BudgetsController } from "./budgets.controller";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { ActionHistoryModule } from "../action-history/action-history.module";
@@ -46,6 +49,7 @@ import { NotificationCenterModule } from "../notification-center/notification-ce
       BudgetBucket,
       BudgetPeriodBucket,
       BudgetCategoryMonth,
+      BudgetWizardDraft,
       Notification,
       Transaction,
       TransactionSplit,
@@ -83,8 +87,10 @@ import { NotificationCenterModule } from "../notification-center/notification-ce
     BudgetBucketReportsService,
     BudgetPlanService,
     BudgetAnnualReportService,
+    BudgetWizardDraftsService,
   ],
-  controllers: [BudgetsController],
+  // Before BudgetsController, whose `:id` would take "wizard-draft" for an id.
+  controllers: [BudgetWizardDraftsController, BudgetsController],
   exports: [
     BudgetsService,
     BudgetPeriodService,

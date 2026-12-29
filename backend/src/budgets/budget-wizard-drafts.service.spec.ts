@@ -1,0 +1,177 @@
+import { QueryFailedError } from "typeorm";
+import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
+import { BudgetWizardDraftsService } from "./budget-wizard-drafts.service";
+import {
+  BUDGET_WIZARD_DRAFT_PRIMARY_KEY,
+  BUDGET_WIZARD_DRAFT_USER_CONSTRAINT,
+  BudgetWizardDraft,
+} from "./entities/budget-wizard-draft.entity";
+
+jest.mock("../common/db/scoped-db", () =>
+  jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
+);
+
+const USER = "user-1";
+const AT = new Date("2026-12-29T10:42:00Z");
+
+const row = (over: Partial<BudgetWizardDraft> = {}): BudgetWizardDraft => ({
+  id: "d-1",
+  userId: USER,
+  sessionId: "tab-a",
+  revision: 5,
+  formatVersion: 1,
+  payload: { step: 1 },
+  createdAt: AT,
+  updatedAt: AT,
+  ...over,
+});
+
+const save = {
+  sessionId: "tab-a",
+  baseRevision: 5,
+  revision: 6,
+  formatVersion: 1,
+  payload: { step: 2 },
+};
+
+function uniqueViolation(constraint: string): QueryFailedError {
+  const error = new QueryFailedError("INSERT", [], new Error("duplicate"));
+  Object.assign(error, { driverError: { code: "23505", constraint } });
+  return error;
+}
+
+const refusal = (errorCode: string) => ({
+  status: 409,
+  response: expect.objectContaining({ errorCode }),
+});
+
+describe("BudgetWizardDraftsService", () => {
+  let repo: Record<string, jest.Mock>;
+  let service: BudgetWizardDraftsService;
+
+  beforeEach(() => {
+    repo = {
+      findOne: jest.fn().mockResolvedValue(row()),
+      create: jest.fn((data) => ({ ...data })),
+      save: jest.fn((data) => Promise.resolve(row(data))),
+      insert: jest.fn((data) => {
+        Object.assign(data, { createdAt: AT, updatedAt: AT });
+        return Promise.resolve();
+      }),
+      delete: jest.fn().mockResolvedValue({ affected: 1 }),
+    };
+    const { dataSource } = createScopedDbMocks([[BudgetWizardDraft, repo]]);
+    service = new BudgetWizardDraftsService(dataSource as never);
+  });
+
+  it("answers the caller's draft without saying whose it is", async () => {
+    await expect(service.find(USER)).resolves.toEqual({
+      id: "d-1",
+      revision: 5,
+      formatVersion: 1,
+      payload: { step: 1 },
+      updatedAt: AT,
+    });
+    expect(repo.findOne).toHaveBeenCalledWith({ where: { userId: USER } });
+    repo.findOne.mockResolvedValue(null);
+    await expect(service.find(USER)).resolves.toBeNull();
+  });
+
+  it("reads the row under a lock before it overwrites it", async () => {
+    await expect(service.save(USER, "d-1", save)).resolves.toEqual({
+      id: "d-1",
+      revision: 6,
+      updatedAt: AT,
+    });
+    expect(repo.findOne).toHaveBeenCalledWith({
+      where: { id: "d-1", userId: USER },
+      lock: { mode: "pessimistic_write" },
+    });
+    expect(repo.save).toHaveBeenCalledWith(
+      expect.objectContaining({ revision: 6, payload: { step: 2 } }),
+    );
+  });
+
+  it.each([
+    ["another tab that resumed this revision", { sessionId: "tab-b" }],
+    [
+      "the same wizard after a save whose answer was lost",
+      { baseRevision: 4, revision: 6 },
+    ],
+  ])("lets %s follow it", async (_label, change) => {
+    await expect(
+      service.save(USER, "d-1", { ...save, ...change }),
+    ).resolves.toMatchObject({ revision: 6 });
+  });
+
+  it.each([
+    [
+      "another tab built on an older revision",
+      { sessionId: "tab-b", baseRevision: 4 },
+    ],
+    ["a delayed save, older than the stored one", { revision: 5 }],
+  ])("refuses %s, writing nothing", async (_label, change) => {
+    await expect(
+      service.save(USER, "d-1", { ...save, ...change }),
+    ).rejects.toMatchObject(refusal("BUDGET_DRAFT_CHANGED"));
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it("does not bring back a draft that was submitted or discarded", async () => {
+    repo.findOne.mockResolvedValue(null);
+    await expect(service.save(USER, "d-1", save)).rejects.toMatchObject(
+      refusal("BUDGET_DRAFT_GONE"),
+    );
+    expect(repo.insert).not.toHaveBeenCalled();
+  });
+
+  describe("a first save", () => {
+    const first = { ...save, baseRevision: 0, revision: 1 };
+
+    beforeEach(() => repo.findOne.mockResolvedValue(null));
+
+    it("inserts the row", async () => {
+      await expect(service.save(USER, "d-1", first)).resolves.toEqual({
+        id: "d-1",
+        revision: 1,
+        updatedAt: AT,
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it("is refused while the person has another draft", async () => {
+      repo.insert.mockRejectedValue(
+        uniqueViolation(BUDGET_WIZARD_DRAFT_USER_CONSTRAINT),
+      );
+      await expect(service.save(USER, "d-1", first)).rejects.toMatchObject(
+        refusal("BUDGET_DRAFT_EXISTS"),
+      );
+    });
+
+    it("follows its own earlier save that was still on its way", async () => {
+      repo.insert.mockRejectedValue(
+        uniqueViolation(BUDGET_WIZARD_DRAFT_PRIMARY_KEY),
+      );
+      repo.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(row({ revision: 1 }));
+      await expect(
+        service.save(USER, "d-1", { ...first, revision: 2 }),
+      ).resolves.toMatchObject({ revision: 2 });
+    });
+
+    it("passes any other failure on", async () => {
+      repo.insert.mockRejectedValue(uniqueViolation("something_else"));
+      await expect(service.save(USER, "d-1", first)).rejects.toBeInstanceOf(
+        QueryFailedError,
+      );
+      expect(repo.insert).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("discards only the caller's own, and twice is no error", async () => {
+    repo.delete.mockResolvedValue({ affected: 0 });
+    await expect(service.remove(USER, "d-1")).resolves.toBeUndefined();
+    expect(repo.delete).toHaveBeenCalledWith({ id: "d-1", userId: USER });
+  });
+});

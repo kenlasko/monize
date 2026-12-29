@@ -167,6 +167,19 @@ export class ApplyBudgetCategoryDto {
   bucketKey?: string;
 }
 
+/** The wizard draft a budget is created from, as the client last saved it. */
+export class ApplyBudgetDraftDto {
+  @ApiProperty({ description: "Id of the caller's wizard draft" })
+  @IsUUID()
+  id: string;
+
+  @ApiProperty({ description: "The revision the client last saved" })
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  revision: number;
+}
+
 export class ApplyGeneratedBudgetDto {
   @ApiProperty({ description: "Budget name" })
   @IsString()
@@ -267,4 +280,14 @@ export class ApplyGeneratedBudgetDto {
   @ValidateNested()
   @Type(() => CreateFloatLineDto)
   float?: CreateFloatLineDto;
+
+  @ApiPropertyOptional({
+    description:
+      "The wizard draft this budget comes from. It is deleted with the budget's creation, so the same draft creates one budget at most; 409 when it is gone or was changed since",
+    type: ApplyBudgetDraftDto,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ApplyBudgetDraftDto)
+  draft?: ApplyBudgetDraftDto;
 }

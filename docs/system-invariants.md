@@ -311,6 +311,7 @@ implied.
 | INV-BUDGET-005 | The float line counts exactly the spending no other line of its budget counts | enforced |
 | INV-BUDGET-006 | A budget has at most one float line, and it has no category, no transfer account and is not income | enforced |
 | INV-BUDGET-007 | A line's plan for a month is its month amount when one is stored, else its amount, on every surface that reads it | enforced |
+| INV-BUDGET-008 | A wizard draft creates at most one budget, and a refused request keeps the draft | enforced |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -14369,6 +14370,33 @@ Required tests      budget-month-plan.util.spec.ts, budget-plan.service.spec.ts
                     and a rollover switch on one line, exactly one winning);
                     budget-create-undo.integration.spec.ts (a deleted
                     budget's undo restores the month amounts)
+Status              enforced
+```
+
+### INV-BUDGET-008 -- one wizard draft creates one budget
+
+```text
+Statement           A request that creates a budget and names a wizard draft
+                    creates it at most once: a double click, or a retry after
+                    the answer was lost, makes no second budget. A request that
+                    is refused, or fails, leaves the draft as it was.
+Source of truth     budget_wizard_drafts (docs/specs/budget-wizard-draft.md)
+Enforcement         consumeBudgetWizardDraft
+                    (backend/src/budgets/budget-wizard-draft.util.ts), the first
+                    statement of BudgetGeneratorService.apply's transaction:
+                    it locks the draft, checks its revision and deletes it. The
+                    wizard always names its draft. A request without one (the
+                    API) is not covered.
+Concurrency scope   the draft's row (FOR UPDATE), before any other lock; the
+                    second request waits, then finds no row
+Retry semantics     refused with 409 BUDGET_DRAFT_GONE, nothing written
+Crash semantics     the budget, its lines and the draft's deletion commit in one
+                    withScopedDb transaction
+Failure response    409 BUDGET_DRAFT_GONE, or BUDGET_DRAFT_CHANGED when another
+                    tab saved the draft since
+Required tests      budget-generator.service.spec.ts (a refusal writes nothing);
+                    budget-wizard-draft.integration.spec.ts (two requests at
+                    once, a retry, a refused budget)
 Status              enforced
 ```
 

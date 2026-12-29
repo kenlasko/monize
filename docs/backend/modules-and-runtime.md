@@ -196,6 +196,14 @@ Four decisions are load-bearing:
 - **The unique index decides whether a name is taken** (`uq_saved_filters_user_surface_name`, ignoring case); the service turns the violation into a 409. The limit of 100 per page is a soft check: two saves at once can both pass it.
 - **The routes are not `@AllowDelegate`** and not `@AllowPat`. A filter names accounts a delegate may not see; `saved-filters.controller.spec.ts` runs the real `AccountDelegateGuard` over every route.
 
+## A budget wizard draft is the client's, and one draft makes one budget
+
+`BudgetWizardDraftsService` (`src/budgets/budget-wizard-drafts.service.ts`) owns `budget_wizard_drafts`, one unfinished Create Budget wizard per person; `docs/specs/budget-wizard-draft.md` has the save rules and the refusals.
+
+- **The server never reads the payload.** `@IsDraftPayload()` checks its size, its depth and that PostgreSQL can store it. A change to the wizard's state is a change to the client's format version, not to this module.
+- **Creating the budget deletes the draft in the same transaction** (`consumeBudgetWizardDraft`, INV-BUDGET-008). A separate delete after the create would let a retry make a second budget.
+- **Its controller is registered before `BudgetsController`**, whose `:id` would otherwise take `wizard-draft` for an id.
+
 ## Environment
 
 Key env vars (see `.env.example` for full list):
