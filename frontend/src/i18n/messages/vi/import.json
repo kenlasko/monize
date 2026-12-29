@@ -1003,7 +1003,7 @@
     "forget": "Quên",
     "forgetLabel": "Quên tài khoản đã ghi nhớ cho {account}",
     "rememberAccount": "Ghi nhớ tài khoản này cho các sao kê của {account}",
-    "cannotRemember": "Tệp không cho biết sao kê này thuộc tài khoản ngân hàng nào, nên Monize không thể ghi nhớ tài khoản bạn chọn.",
+    "cannotRemember": "Tệp không cho biết rõ sao kê này thuộc tài khoản ngân hàng nào, nên Monize không thể ghi nhớ tài khoản bạn chọn.",
     "currencyNotChecked": "Tệp không cho biết sao kê này dùng tiền tệ nào. Hãy kiểm tra xem đó có phải là tiền tệ của tài khoản bạn chọn không.",
     "currencyMismatch": "Sao kê này dùng {statement}, nhưng {account} dùng {currency}. Hãy chọn tài khoản dùng {statement} hoặc xác nhận bên dưới.",
     "confirmCurrency": "Tiền tệ trong tệp không đúng: các số tiền tính bằng {currency}",

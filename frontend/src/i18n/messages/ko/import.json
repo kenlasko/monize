@@ -1003,7 +1003,7 @@
     "forget": "기억 삭제",
     "forgetLabel": "{account}에 대해 기억한 계정 삭제",
     "rememberAccount": "{account}의 명세서에 이 계정 기억하기",
-    "cannotRemember": "이 명세서가 어느 은행 계좌의 것인지 파일에 나와 있지 않아 Monize가 선택한 계정을 기억할 수 없습니다.",
+    "cannotRemember": "이 명세서가 어느 은행 계좌의 것인지 파일에서 명확히 확인할 수 없어 Monize가 선택한 계정을 기억할 수 없습니다.",
     "currencyNotChecked": "이 명세서의 통화가 파일에 나와 있지 않습니다. 선택하는 계정의 통화와 같은지 확인하세요.",
     "currencyMismatch": "이 명세서의 통화는 {statement}이지만 {account}의 통화는 {currency}입니다. 통화가 {statement}인 계정을 선택하거나 아래에서 확인하세요.",
     "confirmCurrency": "파일의 통화가 잘못되었습니다. 금액의 통화는 {currency}입니다",

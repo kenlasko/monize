@@ -1003,7 +1003,7 @@
     "forget": "Forget",
     "forgetLabel": "Forget the account remembered for {account}",
     "rememberAccount": "Remember this account for statements from {account}",
-    "cannotRemember": "The file does not say which bank account this statement is from, so Monize cannot remember the account you choose.",
+    "cannotRemember": "The file does not clearly identify the bank account this statement is from, so Monize cannot remember the account you choose.",
     "currencyNotChecked": "The file does not say which currency this statement is in. Check that it is the currency of the account you choose.",
     "currencyMismatch": "This statement is in {statement}, but {account} is in {currency}. Choose an account in {statement}, or confirm below.",
     "confirmCurrency": "The currency in the file is wrong: the amounts are in {currency}",

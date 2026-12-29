@@ -152,8 +152,9 @@ vi.mock('@/lib/import-kmy', () => ({
 
 // Mock child components with data-testid markers
 vi.mock('@/components/import/UploadStep', () => ({
-  UploadStep: ({ isLoading, onFileSelect, onFilesDrop }: any) => (
-    <div data-testid="upload-step">
+  UploadStep: ({ isLoading, isPreparing, loadFailed, onRetryLoad, onFileSelect, onFilesDrop }: any) => (
+    <div data-testid="upload-step" data-preparing={String(isPreparing)}>
+      {loadFailed && <button type="button" onClick={onRetryLoad}>Retry load</button>}
       <span>{isLoading ? 'Processing...' : 'Upload QIF Files'}</span>
       <input
         data-testid="file-input"
@@ -959,6 +960,22 @@ describe('ImportPage', () => {
   });
 
   describe('loading states', () => {
+    it('holds the upload step until the accounts are loaded, and loads them again on request', async () => {
+      let fail: (error: Error) => void = () => undefined;
+      mockGetAllAccounts.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+      render(<ImportPage />);
+      const step = await screen.findByTestId('upload-step');
+      expect(step).toHaveAttribute('data-preparing', 'true');
+
+      fail(new Error('offline'));
+      const retry = await screen.findByRole('button', { name: 'Retry load' });
+      expect(step).toHaveAttribute('data-preparing', 'true');
+
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+      fireEvent.click(retry);
+      await waitFor(() => expect(step).toHaveAttribute('data-preparing', 'false'));
+    });
+
     it('passes isLoading to upload step during file processing', async () => {
       // Create a deferred promise to control when parseQif resolves
       let resolveParseQif: (value: any) => void;

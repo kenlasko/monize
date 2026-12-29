@@ -1003,7 +1003,7 @@
     "forget": "忘记",
     "forgetLabel": "忘记为 {account} 记住的账户",
     "rememberAccount": "为 {account} 的对账单记住此账户",
-    "cannotRemember": "文件未说明此对账单来自哪个银行账户，因此 Monize 无法记住您选择的账户。",
+    "cannotRemember": "文件未明确说明此对账单来自哪个银行账户，因此 Monize 无法记住您选择的账户。",
     "currencyNotChecked": "文件未说明此对账单的币种。请确认它与您所选账户的币种一致。",
     "currencyMismatch": "此对账单的币种为 {statement}，但 {account} 的币种为 {currency}。请选择币种为 {statement} 的账户，或在下方确认。",
     "confirmCurrency": "文件中的币种有误：金额的币种为 {currency}",

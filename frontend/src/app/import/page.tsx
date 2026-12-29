@@ -104,6 +104,9 @@ function ImportContent() {
           <UploadStep
             preselectedAccount={wizard.preselectedAccount}
             isLoading={wizard.isLoading}
+            isPreparing={!wizard.dataLoaded}
+            loadFailed={wizard.dataLoadFailed}
+            onRetryLoad={wizard.retryDataLoad}
             onFileSelect={wizard.handleFileSelect}
             onFilesDrop={wizard.handleFiles}
             // A .mny that would not open leaves the wizard right here, so this

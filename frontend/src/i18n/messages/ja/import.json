@@ -1003,7 +1003,7 @@
     "forget": "記憶を削除",
     "forgetLabel": "{account} について記憶した勘定科目を削除",
     "rememberAccount": "{account} の明細用にこの勘定科目を記憶する",
-    "cannotRemember": "この明細がどの銀行口座のものかファイルに記載がないため、選択した勘定科目を Monize が記憶することはできません。",
+    "cannotRemember": "この明細がどの銀行口座のものかファイルから明確に特定できないため、選択した勘定科目を Monize が記憶することはできません。",
     "currencyNotChecked": "この明細の通貨がファイルに記載されていません。選択する勘定科目の通貨と同じか確認してください。",
     "currencyMismatch": "この明細は {statement} ですが、{account} は {currency} です。{statement} の勘定科目を選択するか、下で確認してください。",
     "confirmCurrency": "ファイルの通貨が誤っています: 金額は {currency} です",

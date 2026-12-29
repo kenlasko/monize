@@ -289,12 +289,17 @@ describe('useImportWizard - initial load', () => {
     expect(result.current.fileType).toBe('qif');
   });
 
-  it('handles initial load failure by showing toast error', async () => {
-    mockGetAllAccounts.mockRejectedValue(new Error('boom'));
-    renderHook(() => useImportWizard());
-    await waitFor(() => {
-      expect(mockGetAllAccounts).toHaveBeenCalled();
-    });
+  it('says a failed load is one, and loads again when asked', async () => {
+    mockGetAllAccounts.mockRejectedValueOnce(new Error('boom'));
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(result.current.dataLoadFailed).toBe(true));
+    expect(result.current.dataLoaded).toBe(false);
+
+    mockGetAllAccounts.mockResolvedValue([baseAccount()]);
+    act(() => result.current.retryDataLoad());
+    await waitFor(() => expect(result.current.dataLoaded).toBe(true));
+    expect(result.current.dataLoadFailed).toBe(false);
+    expect(result.current.accounts).toHaveLength(1);
   });
 
   it('handles getColumnMappings rejection without breaking load', async () => {
@@ -3034,6 +3039,21 @@ describe('useImportWizard - OFX statements and their accounts', () => {
     });
     return result;
   };
+
+  it('sends no statement anywhere when the accounts arrive after the file', async () => {
+    // The upload step takes no file this early; this is what holds if one gets in.
+    mockSearchParamsGet = (key) => (key === 'accountId' ? 'acc-1' : null);
+    let arrive: (list: unknown[]) => void = () => undefined;
+    mockGetAllAccounts.mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+    mockParseOfx.mockResolvedValue(parsedOfx([{}, { sourceKey: 'key-2' }]));
+    const { result } = renderHook(() => useImportWizard());
+    await act(async () => {
+      await result.current.handleFiles([makeFile('chequing.ofx', 'OFX')]);
+    });
+    await act(async () => arrive(accounts()));
+    await waitFor(() => expect(result.current.dataLoaded).toBe(true));
+    expect(result.current.importFiles.map((f) => f.selectedAccountId)).toEqual(['', '']);
+  });
 
   it('does not guess an account from the file name or its type', async () => {
     const result = await open(parsedOfx());

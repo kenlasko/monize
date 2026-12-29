@@ -322,6 +322,7 @@ One OFX file can hold statements for several bank accounts, for example a chequi
 **Remembered accounts.** Leave **Remember this account for statements from ...** ticked, and the next import of a statement from the same bank account has your choice already selected, with a note saying why. The first time, no account is selected: Monize does not guess from the file name. The choice is remembered once the import succeeds, even if every row was already in the account.
 
 - Choose another account to change what is remembered, or click **Forget** to remove it
+- When the file does not clearly identify the bank account, for example a card number with hidden digits and no bank name, the choice is not remembered, and the step says so
 - If the remembered account is closed, no longer available to you or in another currency than the statement, it is not selected, and the step says why
 - If you started the import from an account, that account is used, and the step shows a warning when earlier statements from the same bank account went somewhere else
 - Monize does not store the bank account number. It keeps a one-way fingerprint of it, and up to four of its last digits to show you which account it means. Remembered accounts are not part of a backup

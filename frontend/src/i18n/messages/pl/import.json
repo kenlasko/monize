@@ -1003,7 +1003,7 @@
     "forget": "Zapomnij",
     "forgetLabel": "Zapomnij konto zapamiętane dla {account}",
     "rememberAccount": "Zapamiętaj to konto dla wyciągów z {account}",
-    "cannotRemember": "Plik nie podaje, z którego rachunku bankowego pochodzi ten wyciąg, więc Monize nie może zapamiętać wybranego konta.",
+    "cannotRemember": "Plik nie określa jednoznacznie, z którego rachunku bankowego pochodzi ten wyciąg, więc Monize nie może zapamiętać wybranego konta.",
     "currencyNotChecked": "Plik nie podaje waluty tego wyciągu. Sprawdź, czy jest to waluta wybranego konta.",
     "currencyMismatch": "Waluta tego wyciągu to {statement}, a waluta konta {account} to {currency}. Wybierz konto w walucie {statement} lub potwierdź poniżej.",
     "confirmCurrency": "Waluta w pliku jest błędna: kwoty są w {currency}",

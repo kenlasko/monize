@@ -1003,7 +1003,7 @@
     "forget": "Unut",
     "forgetLabel": "{account} için hatırlanan hesabı unut",
     "rememberAccount": "{account} ekstreleri için bu hesabı hatırla",
-    "cannotRemember": "Dosya bu ekstrenin hangi banka hesabına ait olduğunu belirtmiyor; bu yüzden Monize seçtiğiniz hesabı hatırlayamaz.",
+    "cannotRemember": "Dosya bu ekstrenin hangi banka hesabına ait olduğunu açıkça belirtmiyor; bu yüzden Monize seçtiğiniz hesabı hatırlayamaz.",
     "currencyNotChecked": "Dosya bu ekstrenin para birimini belirtmiyor. Seçtiğiniz hesabın para birimiyle aynı olduğunu denetleyin.",
     "currencyMismatch": "Bu ekstrenin para birimi {statement}, ancak {account} hesabının para birimi {currency}. Para birimi {statement} olan bir hesap seçin veya aşağıda onaylayın.",
     "confirmCurrency": "Dosyadaki para birimi yanlış: tutarların para birimi {currency}",

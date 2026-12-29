@@ -311,6 +311,8 @@ export function useImportWizard() {
    * for a retry rather than handed to a wizard that knows nothing.
    */
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [dataLoadFailed, setDataLoadFailed] = useState(false);
+  const [dataLoadAttempt, setDataLoadAttempt] = useState(0);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isBulkImport = importFiles.length > 1;
@@ -411,7 +413,9 @@ export function useImportWizard() {
     }
   };
 
-  // Load accounts, categories, securities, and saved column mappings
+  // Load accounts, categories, securities, and saved column mappings. A file is
+  // matched against them once, as it is read, so the upload step takes none
+  // before `dataLoaded`; a failed load is asked for again from there.
   useEffect(() => {
     const loadData = async () => {
       try {
@@ -428,19 +432,18 @@ export function useImportWizard() {
         setCurrencies(currenciesData);
         setSavedColumnMappings(columnMappingsData);
         setDataLoaded(true);
-
-        if (preselectedAccountId) {
-          const accountExists = accountsData.some((a) => a.id === preselectedAccountId);
-          if (accountExists) {
-            setSelectedAccountId(preselectedAccountId);
-          }
-        }
       } catch (error) {
+        setDataLoadFailed(true);
         toast.error(getErrorMessage(error, t('toasts.loadDataFailed')));
       }
     };
     loadData();
-  }, [preselectedAccountId, setSelectedAccountId, t]);
+  }, [dataLoadAttempt, t]);
+
+  const retryDataLoad = useCallback(() => {
+    setDataLoadFailed(false);
+    setDataLoadAttempt((attempt) => attempt + 1);
+  }, []);
 
   // Scroll to top whenever the step changes
   useEffect(() => {
@@ -1662,7 +1665,7 @@ export function useImportWizard() {
     accounts, categories, securities,
     categoryMappings, setCategoryMappings, accountMappings, securityMappings,
     handleAccountMappingChange, handleSecurityMappingChange, handleSecurityLookup,
-    isLoading, dataLoaded, importResult, bulkImportResult, handleImport, handleFileSelect, handleFiles, handleImportMore,
+    isLoading, dataLoaded, dataLoadFailed, retryDataLoad, importResult, bulkImportResult, handleImport, handleFileSelect, handleFiles, handleImportMore,
     duplicateReview, handleImportWithDuplicates,
     // OFX statements and their accounts
     rememberedSources, ofxLeftOut, updateOfxStatement, forgetSourceAccount,

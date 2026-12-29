@@ -1003,7 +1003,7 @@
     "forget": "Oublier",
     "forgetLabel": "Oublier le compte mémorisé pour {account}",
     "rememberAccount": "Mémoriser ce compte pour les relevés de {account}",
-    "cannotRemember": "Le fichier n'indique pas de quel compte bancaire provient ce relevé. Monize ne peut donc pas mémoriser le compte que vous choisissez.",
+    "cannotRemember": "Le fichier n'indique pas clairement de quel compte bancaire provient ce relevé. Monize ne peut donc pas mémoriser le compte que vous choisissez.",
     "currencyNotChecked": "Le fichier n'indique pas la devise de ce relevé. Vérifiez qu'il s'agit de la devise du compte que vous choisissez.",
     "currencyMismatch": "Ce relevé est en {statement}, mais {account} est en {currency}. Choisissez un compte en {statement} ou confirmez ci-dessous.",
     "confirmCurrency": "La devise du fichier est erronée : les montants sont en {currency}",

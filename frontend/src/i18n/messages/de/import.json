@@ -1003,7 +1003,7 @@
     "forget": "Vergessen",
     "forgetLabel": "Das für {account} gemerkte Konto vergessen",
     "rememberAccount": "Dieses Konto für Auszüge von {account} merken",
-    "cannotRemember": "Die Datei gibt nicht an, von welchem Bankkonto dieser Auszug stammt. Monize kann sich das gewählte Konto daher nicht merken.",
+    "cannotRemember": "Die Datei gibt nicht eindeutig an, von welchem Bankkonto dieser Auszug stammt. Monize kann sich das gewählte Konto daher nicht merken.",
     "currencyNotChecked": "Die Datei gibt nicht an, in welcher Währung dieser Auszug geführt wird. Prüfen Sie, ob es die Währung des gewählten Kontos ist.",
     "currencyMismatch": "Dieser Auszug ist in {statement}, aber {account} wird in {currency} geführt. Wählen Sie ein Konto in {statement} oder bestätigen Sie unten.",
     "confirmCurrency": "Die Währung in der Datei ist falsch: Die Beträge sind in {currency}",

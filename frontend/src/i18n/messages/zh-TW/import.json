@@ -1003,7 +1003,7 @@
     "forget": "忘記",
     "forgetLabel": "忘記為 {account} 記住的科目",
     "rememberAccount": "為 {account} 的對帳單記住此科目",
-    "cannotRemember": "檔案未說明此對帳單來自哪個銀行帳戶，因此 Monize 無法記住您選擇的科目。",
+    "cannotRemember": "檔案未明確說明此對帳單來自哪個銀行帳戶，因此 Monize 無法記住您選擇的科目。",
     "currencyNotChecked": "檔案未說明此對帳單的幣別。請確認它與您所選科目的幣別一致。",
     "currencyMismatch": "此對帳單的幣別為 {statement}，但 {account} 的幣別為 {currency}。請選擇幣別為 {statement} 的科目，或在下方確認。",
     "confirmCurrency": "檔案中的幣別有誤：金額的幣別為 {currency}",

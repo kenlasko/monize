@@ -1003,7 +1003,7 @@
     "forget": "Dimentica",
     "forgetLabel": "Dimentica il conto memorizzato per {account}",
     "rememberAccount": "Ricorda questo conto per gli estratti conto di {account}",
-    "cannotRemember": "Il file non indica a quale conto bancario appartiene questo estratto conto, quindi Monize non può ricordare il conto scelto.",
+    "cannotRemember": "Il file non indica chiaramente a quale conto bancario appartiene questo estratto conto, quindi Monize non può ricordare il conto scelto.",
     "currencyNotChecked": "Il file non indica la valuta di questo estratto conto. Verifica che sia quella del conto scelto.",
     "currencyMismatch": "Questo estratto conto è in {statement}, ma {account} è in {currency}. Scegli un conto in {statement} o conferma qui sotto.",
     "confirmCurrency": "La valuta nel file è errata: gli importi sono in {currency}",

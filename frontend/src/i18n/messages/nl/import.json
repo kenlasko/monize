@@ -1003,7 +1003,7 @@
     "forget": "Vergeten",
     "forgetLabel": "De onthouden rekening voor {account} vergeten",
     "rememberAccount": "Deze rekening onthouden voor afschriften van {account}",
-    "cannotRemember": "Het bestand vermeldt niet van welke bankrekening dit afschrift is, dus Monize kan de gekozen rekening niet onthouden.",
+    "cannotRemember": "Het bestand vermeldt niet duidelijk van welke bankrekening dit afschrift is, dus Monize kan de gekozen rekening niet onthouden.",
     "currencyNotChecked": "Het bestand vermeldt niet in welke valuta dit afschrift is. Controleer of het de valuta is van de rekening die u kiest.",
     "currencyMismatch": "Dit afschrift is in {statement}, maar {account} is in {currency}. Kies een rekening in {statement} of bevestig hieronder.",
     "confirmCurrency": "De valuta in het bestand klopt niet: de bedragen zijn in {currency}",

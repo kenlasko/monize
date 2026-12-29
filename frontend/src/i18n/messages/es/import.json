@@ -1003,7 +1003,7 @@
     "forget": "Olvidar",
     "forgetLabel": "Olvidar la cuenta recordada para {account}",
     "rememberAccount": "Recordar esta cuenta para los extractos de {account}",
-    "cannotRemember": "El archivo no indica de qué cuenta bancaria es este extracto, así que Monize no puede recordar la cuenta que elija.",
+    "cannotRemember": "El archivo no indica con claridad de qué cuenta bancaria es este extracto, así que Monize no puede recordar la cuenta que elija.",
     "currencyNotChecked": "El archivo no indica en qué moneda está este extracto. Compruebe que sea la moneda de la cuenta que elija.",
     "currencyMismatch": "Este extracto está en {statement}, pero {account} está en {currency}. Elija una cuenta en {statement} o confirme abajo.",
     "confirmCurrency": "La moneda del archivo es incorrecta: los importes están en {currency}",

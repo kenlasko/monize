@@ -1003,7 +1003,7 @@
     "forget": "Lupakan",
     "forgetLabel": "Lupakan akun yang diingat untuk {account}",
     "rememberAccount": "Ingat akun ini untuk laporan dari {account}",
-    "cannotRemember": "File tidak menyebutkan asal rekening bank laporan ini, jadi Monize tidak dapat mengingat akun yang Anda pilih.",
+    "cannotRemember": "File tidak menyebutkan dengan jelas asal rekening bank laporan ini, jadi Monize tidak dapat mengingat akun yang Anda pilih.",
     "currencyNotChecked": "File tidak menyebutkan mata uang laporan ini. Pastikan mata uangnya sama dengan akun yang Anda pilih.",
     "currencyMismatch": "Laporan ini dalam {statement}, tetapi {account} dalam {currency}. Pilih akun dalam {statement}, atau konfirmasi di bawah.",
     "confirmCurrency": "Mata uang dalam file salah: jumlahnya dalam {currency}",
