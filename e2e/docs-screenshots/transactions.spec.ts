@@ -398,6 +398,10 @@ test("split-transaction-cross-currency", async () => {
     .getByRole("button", { name: "Add remaining to this split" })
     .click();
   await settled();
+  const memo = rest.locator("textarea");
+  await memo.fill(["Weekly groceries", "Delivery included", "Invoice reference 1234"].join(String.fromCharCode(10)));
+  await memo.blur();
+  await settled();
   await docShot(page, "split-transaction-cross-currency", dialog);
   await cancel(dialog);
 });

@@ -230,7 +230,7 @@ export function NormalTransactionFields({
               <Combobox
                 label={t('form.fields.category')}
                 placeholder={t('form.placeholders.selectOrCreateCategory')}
-                options={categoryOptions}
+                wrapLabels options={categoryOptions}
                 value={selectedCategoryId}
                 initialDisplayValue={transaction?.category?.name || ''}
                 onChange={handleCategoryChange}

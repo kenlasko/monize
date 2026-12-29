@@ -1773,3 +1773,42 @@ describe('Combobox', () => {
     });
   });
 });
+
+describe('wrapped combobox labels', () => {
+  const label = 'Home: Maintenance: Heating and ventilation';
+
+  it('shows the complete selected label without replacing the input', () => {
+    render(
+      <Combobox
+        wrapLabels
+        options={[{ value: 'heating', label }]}
+        value="heating"
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('textbox')).toHaveValue(label);
+    expect(screen.getByText(label)).toHaveAttribute('aria-hidden', 'true');
+
+    fireEvent.focus(screen.getByRole('textbox'));
+
+    const option = screen.getAllByText(label).find(
+      (element) => element.closest('[data-option-index]'),
+    );
+
+    expect(option).toHaveClass('whitespace-normal');
+  });
+
+  it('keeps ordinary comboboxes single-line by default', () => {
+    render(
+      <Combobox
+        options={[{ value: 'heating', label }]}
+        value="heating"
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('textbox')).toHaveValue(label);
+    expect(screen.queryByText(label)).not.toBeInTheDocument();
+  });
+});

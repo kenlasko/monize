@@ -643,6 +643,48 @@ describe('SplitEditor', () => {
     });
   });
 
+  it('preserves multiline split memos in both layouts', () => {
+    const memo = 'Replacement filter\nInvoice reference';
+    const splits: SplitRow[] = [
+      createSplitRow({ id: 'split-1', amount: -30, memo }),
+      createSplitRow({ id: 'split-2', amount: -20 }),
+    ];
+
+    render(
+      <SplitEditor
+        splits={splits}
+        onChange={mockOnChange}
+        categories={mockCategories}
+        transactionAmount={-50}
+      />
+    );
+
+    for (const placeholder of ['Memo', 'Optional memo']) {
+      const field = screen.getAllByPlaceholderText(placeholder)[0];
+      expect(field.tagName).toBe('TEXTAREA');
+      expect(field).toHaveValue(memo);
+      expect(field).toHaveAttribute('rows', '1');
+    }
+
+    for (const placeholder of ['Memo', 'Optional memo']) {
+      const field = screen.getAllByPlaceholderText(placeholder)[0];
+      const updatedMemo = memo + '\nAdditional detail ' + placeholder;
+
+      fireEvent.change(field, {
+        target: { value: updatedMemo },
+      });
+
+      expect(mockOnChange).toHaveBeenLastCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: 'split-1',
+            memo: updatedMemo,
+          }),
+        ]),
+      );
+    }
+  });
+
   it('updates memo field for a split', () => {
     const splits: SplitRow[] = [
       createSplitRow({ id: 'split-1', amount: -30 }),
