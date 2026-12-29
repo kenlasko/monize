@@ -168,6 +168,15 @@ describe('TransactionFilterControls', () => {
     expect(chips()).toEqual(['Payee: Costco']);
   });
 
+  it('lets the search box give way to buttons with long words', async () => {
+    await open();
+    // jsdom has no layout. In Russian the buttons ran 24px past an Investments
+    // register beside the docked panel while the box kept its full width.
+    const box = screen.getByRole('combobox', { name: 'Search' }).parentElement!.parentElement!;
+    expect(box).toHaveClass('min-w-0', 'sm:flex-initial');
+    expect(box.parentElement).toHaveClass('min-w-0');
+  });
+
   it('offers a starred investment account as the cash half the register shows', async () => {
     await open('', { accounts: [...ACCOUNTS, ...STARRED_PAIR] });
     const favourites = within(screen.getByRole('group', { name: 'Favourites' }));

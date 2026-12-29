@@ -91,8 +91,9 @@ export function FilterBar({
   return (
     <div className={inset === 'page' ? 'mb-4' : 'px-3 pt-3 sm:px-4'}>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          {search && <div className="min-w-0 flex-1 sm:w-72 sm:flex-none">{search}</div>}
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+          {/* Gives way where the buttons' words are long and the bar is narrow. */}
+          {search && <div className="min-w-0 flex-1 sm:w-72 sm:flex-initial">{search}</div>}
           <div ref={buttonsRef} className="flex shrink-0">
             <Button
               ref={buttonRef}
