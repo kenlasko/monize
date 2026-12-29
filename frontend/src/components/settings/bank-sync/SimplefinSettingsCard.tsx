@@ -236,10 +236,31 @@ export function SimplefinSettingsCard({
           role="alert"
           className="mt-3 text-sm text-amber-700 dark:text-amber-300"
         >
-          <p>{t("savedDiscoveryFailed")}</p>
+          {/* A review is settled by the person: another refresh changes nothing. */}
+          <p>
+            {t(
+              discovery.errors.every((code) => code === "identity_review")
+                ? "reviewNeeded"
+                : "savedDiscoveryFailed",
+            )}
+          </p>
           <ul className="list-disc pl-5">
-            {discovery.errors.map((code) => (
-              <li key={code}>{t(`errors.${code}`)}</li>
+            {discovery.errors
+              .filter(
+                (code) => !discovery.issues.some((issue) => issue.code === code),
+              )
+              .map((code) => (
+                <li key={code}>{t(`errors.${code}`)}</li>
+              ))}
+            {discovery.issues.map((issue, index) => (
+              <li key={`${issue.code}:${issue.connectionId ?? ""}:${index}`}>
+                {issue.institution
+                  ? t("issue", {
+                      bank: issue.institution,
+                      message: issue.message,
+                    })
+                  : issue.message}
+              </li>
             ))}
           </ul>
         </div>

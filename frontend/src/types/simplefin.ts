@@ -18,10 +18,18 @@ export type SimplefinReadError =
   | "partial_data"
   | "identity_review"
   | "no_accounts";
+/** One thing to review after a refresh; `message` is the server's own sentence. */
+export interface SimplefinDiscoveryIssue {
+  code: "partial_data" | "identity_review";
+  connectionId: string | null;
+  institution: string | null;
+  message: string;
+}
 export interface SimplefinDiscovery {
   ok: boolean;
   reviewRequired: boolean;
   errors: SimplefinReadError[];
+  issues: SimplefinDiscoveryIssue[];
   connections: Array<{
     id: string;
     name: string;

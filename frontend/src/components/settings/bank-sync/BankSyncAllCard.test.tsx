@@ -115,6 +115,28 @@ describe("Sync all banks", () => {
     expect(button()).toHaveAccessibleDescription(/Preview and import each/);
   });
 
+  it("names the accounts that wait, by bank, and only those a sync would read", async () => {
+    const waiting = { needsPreview: true };
+    await renderCard([
+      connection(
+        "c1",
+        [
+          account("a", waiting),
+          account("b", { ...waiting, displayName: null, identifierMasked: "*42" }),
+          account("unlinked", { accountId: null }),
+        ],
+        { institutionName: "First Bank" },
+      ),
+      connection("c2", [account("c", waiting)], {
+        institutionName: "Stopped Bank",
+        status: "revoked",
+      }),
+    ]);
+    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(
+      ["First Bank: Account a and *42"],
+    );
+  });
+
   it.each([
     [
       { isAxiosError: true, response: { status: 504 } },

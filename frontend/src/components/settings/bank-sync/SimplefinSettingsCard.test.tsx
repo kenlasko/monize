@@ -26,6 +26,7 @@ const discovered: SimplefinDiscovery = {
   ok: true,
   reviewRequired: false,
   errors: [],
+  issues: [],
   connections: [],
 };
 const token = "private-one-time-setup-token";
@@ -113,6 +114,59 @@ describe("SimpleFIN settings", () => {
     await click("Refresh accounts");
     expect(api.discover).toHaveBeenCalledTimes(1);
     expect(api.connect).toHaveBeenCalledTimes(1);
+  });
+  it("names each institution to review instead of asking for another refresh", async () => {
+    api.getStatus.mockResolvedValue(status(true));
+    api.discover.mockResolvedValue({
+      ...discovered,
+      ok: false,
+      errors: ["identity_review"],
+      issues: [
+        {
+          code: "identity_review",
+          connectionId: "c1",
+          institution: "Old Bank",
+          message: "No longer listed.",
+        },
+      ],
+    });
+    await mount();
+    await click("Refresh accounts");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("These institutions need your review");
+    expect(
+      within(alert)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["Old Bank: No longer listed."]);
+  });
+  it("shows a report about no institution as it is, beside the codes without one", async () => {
+    api.getStatus.mockResolvedValue(status(true));
+    api.discover.mockResolvedValue({
+      ...discovered,
+      ok: false,
+      errors: ["no_accounts", "partial_data"],
+      issues: [
+        {
+          code: "partial_data",
+          connectionId: null,
+          institution: null,
+          message: "SimpleFIN said: try later",
+        },
+      ],
+    });
+    await mount();
+    await click("Refresh accounts");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/discovery needs attention/);
+    expect(
+      within(alert)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      "No accounts were shared. Check account access in Bridge.",
+      "SimpleFIN said: try later",
+    ]);
   });
   it("requires explicit confirmation before replacing credentials for all institutions", async () => {
     api.getStatus.mockResolvedValue(status(true));
