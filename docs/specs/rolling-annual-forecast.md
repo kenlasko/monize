@@ -129,5 +129,6 @@ difference, not the forecast.
 | A sale in the current month counts, one with no known gain withholds the total | `annual-forecast.service.spec.ts` |
 | Income-linked plan in a budget month | `annual-forecast.service.spec.ts` |
 | The section 4 example on real PostgreSQL | `annual-forecast.integration.spec.ts` |
-| Uncategorized inflows summed and converted | `budget-spending.util.spec.ts` |
+| Uncategorized inflows summed and converted, unknown without a rate | `budget-float-spending.util.spec.ts` |
+| The query string: the switch read as a boolean, the year's bounds, a malformed budget | `annual-forecast-query.dto.spec.ts` |
 | Table, comparison, exports, unknown figures | `RollingForecastReport.test.tsx`, `annual-forecast.test.ts` |
