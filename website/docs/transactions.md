@@ -330,6 +330,8 @@ Your [favourite accounts](accounts.md#favourite-accounts) are a row of buttons a
 
 The row shows the favourites that the **Accounts** filter offers, so **Show Accounts**, an institution, or an account type narrows it too. Without any favourites there is no row.
 
+![The row of favourite accounts above the search box, with one of them selected](images/transactions-favourites.png)
+
 ### Type a Filter
 
 Start typing in the search box and Monize offers the filters that match: a payee, category, account, tag, status, date period, currency, or an amount. Pick one with the mouse or the arrow keys and **Enter**, and it becomes a chip. The first line, **Rows containing**, keeps what you typed as a text search instead, which is also what happens if you just keep typing.
