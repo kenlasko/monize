@@ -587,6 +587,49 @@ describe("AdminService", () => {
       },
     );
 
+    it("sends a promoted delegate's invite even when ending the old sessions fails", async () => {
+      transactionManager.findOne.mockResolvedValue({
+        id: "delegate-1",
+        email: "delegate@example.com",
+        authProvider: "local",
+        role: "user",
+        isDelegateOnly: true,
+        passwordHash: "$2a$10$existing",
+      });
+      oauthProviderService.revokeAllForUser.mockRejectedValue(
+        new Error("payload store down"),
+      );
+
+      await expect(
+        service.createUser({ email: "delegate@example.com", sendInvite: true }),
+      ).rejects.toThrow("payload store down");
+
+      expect(emailService.sendMail).toHaveBeenCalledWith(
+        "delegate@example.com",
+        expect.any(String),
+        expect.stringContaining("/reset-password?token="),
+      );
+    });
+
+    it("answers without the email change the promotion cancelled", async () => {
+      transactionManager.findOne.mockResolvedValue({
+        id: "delegate-1",
+        email: "delegate@example.com",
+        authProvider: "local",
+        role: "user",
+        isDelegateOnly: true,
+        passwordHash: "$2a$10$existing",
+        pendingEmail: "owner@example.com",
+      });
+
+      const result = await service.createUser({
+        email: "delegate@example.com",
+        password: "Sup3rStr0ng!Pass",
+      });
+
+      expect(result.pendingEmail).toBeNull();
+    });
+
     it("rejects creating a user whose email is already a full account", async () => {
       transactionManager.findOne.mockResolvedValue({
         id: "real-1",
