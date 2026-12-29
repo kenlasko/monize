@@ -40,6 +40,7 @@ describe('SelectAccountStep', () => {
     setNewAccountType: vi.fn(),
     newAccountCurrency: 'CAD',
     setNewAccountCurrency: vi.fn(),
+    defaultCurrency: 'CAD',
     isCreatingAccount: false,
     handleCreateAccount: vi.fn(),
     accountTypeOptions: [{ value: 'CHEQUING', label: 'Chequing' }],
@@ -918,6 +919,16 @@ describe('SelectAccountStep', () => {
       fireEvent.click(screen.getByText('+ Create new account'));
       expect(defaultProps.setNewAccountName).toHaveBeenCalledWith('First Bank 1111');
       expect(defaultProps.setNewAccountCurrency).toHaveBeenCalledWith('CAD');
+    });
+
+    it('starts a new account in the default currency when the statement names none', () => {
+      // The form still holds the currency of the statement it was last opened for.
+      show([statement({}, { currencyCode: null })], {}, {
+        newAccountCurrency: 'USD',
+        currencyOptions: [{ value: 'CAD', label: 'CAD' }, { value: 'USD', label: 'USD' }],
+      });
+      fireEvent.click(screen.getByText('+ Create new account'));
+      expect(defaultProps.setNewAccountCurrency).toHaveBeenLastCalledWith('CAD');
     });
   });
 });

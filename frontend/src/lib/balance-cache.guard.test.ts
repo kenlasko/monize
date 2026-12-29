@@ -66,6 +66,7 @@ export const MOVES_NO_MONEY: readonly Classified[] = [
   { route: /^\/strategies\//, why: 'investment strategy settings and signals' },
   { route: /^\/calendar\//, why: 'calendar day notes' },
   { route: /^\/saved-filters(\/:x)?$/, why: 'the filters a person named; they choose which rows a page lists' },
+  { route: /^\/import\/source-accounts\/:x$/, why: 'forgets which account a bank statement goes to; no row is written' },
   { route: /^\/backup\/(?!restore(?:\/keep-original-uuids)?$)/, why: 'backup exports and settings (a restore invalidates)' },
   { route: /^\/tags(\/:x)?$/, why: 'a tag; a row keeps its amount, account, category and status' },
   { route: /^\/category-groups(\/:x)?$/, why: "a named category group; a row keeps its amount, account and category" },

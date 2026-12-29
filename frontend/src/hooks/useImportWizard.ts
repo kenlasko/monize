@@ -608,6 +608,9 @@ export function useImportWizard() {
       // than left to the retention sweep.
       resetMny();
       resetKmy();
+      // Nor does what a previous OFX file left out belong to this one.
+      setRememberedSources([]);
+      setOfxLeftOut({ empty: 0, investment: 0 });
 
       if (detectedFileType === 'mny' || detectedFileType === 'kmy') {
         const format = detectedFileType === 'kmy' ? KMY_FORMAT : MNY_FORMAT;

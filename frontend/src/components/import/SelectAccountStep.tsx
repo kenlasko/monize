@@ -42,6 +42,8 @@ interface SelectAccountStepProps {
   setNewAccountType: (type: string) => void;
   newAccountCurrency: string;
   setNewAccountCurrency: (currency: string) => void;
+  /** What a new account's currency starts as when no statement names one. */
+  defaultCurrency: string;
   isCreatingAccount: boolean;
   handleCreateAccount: (fileIndex: number) => void;
   accountTypeOptions: Array<{ value: string; label: string }>;
@@ -73,6 +75,7 @@ export function SelectAccountStep({
   setNewAccountType,
   newAccountCurrency,
   setNewAccountCurrency,
+  defaultCurrency,
   isCreatingAccount,
   handleCreateAccount,
   accountTypeOptions,
@@ -101,16 +104,19 @@ export function SelectAccountStep({
   const withUnchosen = (options: ReturnType<typeof getCompatibleAccountOptions>, accountId: string) =>
     isOfx && !accountId ? [{ value: '', label: t('ofxStatement.chooseAccount') }, ...options] : options;
   // A statement's account is created in the statement's currency when that is
-  // one the form offers.
+  // one the form offers, and in the default otherwise: the form is shared, so
+  // it still holds the currency of the statement it was last opened for.
   const startCreating = (index: number, name: string, accountType: string) => {
     setShowCreateAccount(true);
     setCreatingForFileIndex(index);
     setNewAccountName(name);
     setNewAccountType(accountType);
     const statementCurrency = importFiles[index]?.ofx?.currencyCode;
-    if (statementCurrency && currencyOptions.some((option) => option.value === statementCurrency)) {
-      setNewAccountCurrency(statementCurrency);
-    }
+    setNewAccountCurrency(
+      statementCurrency && currencyOptions.some((option) => option.value === statementCurrency)
+        ? statementCurrency
+        : defaultCurrency,
+    );
   };
 
   if (!isBulkImport && parsedData) {

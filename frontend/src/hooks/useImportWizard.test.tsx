@@ -3046,6 +3046,19 @@ describe('useImportWizard - OFX statements and their accounts', () => {
     expect(result.current.selectedAccountId).toBe('acc-1');
   });
 
+  it('forgets what an OFX file left out when another kind of file is picked', async () => {
+    const result = await open(
+      parsedOfx([{}], { investmentStatements: 1, rememberedSources: [remembered()] }),
+    );
+    expect(result.current.ofxLeftOut).toEqual({ empty: 0, investment: 1 });
+    mockParseCsvHeaders.mockResolvedValue({ headers: ['Date'], sampleRows: [], rowCount: 0, columnDateFormats: [null] });
+    await act(async () => {
+      await result.current.handleFiles([makeFile('a.csv', 'Date')]);
+    });
+    expect(result.current.ofxLeftOut).toEqual({ empty: 0, investment: 0 });
+    expect(result.current.rememberedSources).toEqual([]);
+  });
+
   it('imports each statement of a file on its own, into its own account', async () => {
     const result = await open(
       parsedOfx([

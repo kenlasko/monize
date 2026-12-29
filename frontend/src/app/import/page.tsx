@@ -161,6 +161,7 @@ function ImportContent() {
             setNewAccountType={wizard.setNewAccountType}
             newAccountCurrency={wizard.newAccountCurrency}
             setNewAccountCurrency={wizard.setNewAccountCurrency}
+            defaultCurrency={wizard.defaultCurrency}
             isCreatingAccount={wizard.isCreatingAccount}
             handleCreateAccount={wizard.handleCreateAccount}
             accountTypeOptions={wizard.accountTypeOptions}
