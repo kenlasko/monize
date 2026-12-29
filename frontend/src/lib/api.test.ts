@@ -62,6 +62,7 @@ vi.mock('axios', () => {
   });
 
   return {
+    AxiosError: class AxiosError extends Error {},
     default: {
       create,
       get: rawAxios.get,
@@ -204,7 +205,11 @@ describe('apiClient interceptors', () => {
       mockCookieGet.mockReturnValue('new-csrf');
       const error = makeError({
         config: { url: '/data', headers: {} },
-        response: { status: 403, data: { message: 'Invalid CSRF token' } },
+        response: {
+          status: 403,
+          // The message is translated; only the code is the same for everybody.
+          data: { message: 'Jeton CSRF invalide', errorCode: 'CSRF_TOKEN_REJECTED' },
+        },
       });
       const result = (await responseHandlers.onRejected!(error)) as {
         data: string;
@@ -221,7 +226,10 @@ describe('apiClient interceptors', () => {
       mockAxiosGet.mockRejectedValue(new Error('refresh failed'));
       const error = makeError({
         config: { url: '/data', headers: {} },
-        response: { status: 403, data: { message: 'CSRF token mismatch' } },
+        response: {
+          status: 403,
+          data: { message: 'Invalid CSRF token', errorCode: 'CSRF_TOKEN_REJECTED' },
+        },
       });
       await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
       expect(clientCalls.length).toBe(0);

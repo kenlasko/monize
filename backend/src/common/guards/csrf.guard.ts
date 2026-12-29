@@ -14,6 +14,14 @@ import { verifyCsrfToken } from "../csrf.util";
 import { derivePurposeKey } from "../../auth/crypto.util";
 import { patBearerOf } from "../../auth/pat-access/pat-bearer";
 
+/**
+ * The client refreshes its token and retries on `errorCode`; the message is
+ * translated, so it cannot be what the client recognises.
+ */
+function csrfRefusal(message: string): ForbiddenException {
+  return new ForbiddenException({ message, errorCode: "CSRF_TOKEN_REJECTED" });
+}
+
 @Injectable()
 export class CsrfGuard implements CanActivate {
   private readonly csrfKey: string;
@@ -60,9 +68,7 @@ export class CsrfGuard implements CanActivate {
     const headerToken = request.headers?.["x-csrf-token"];
 
     if (!cookieToken || !headerToken) {
-      throw new ForbiddenException(
-        tr("errors.common.csrfMissing", "Missing CSRF token"),
-      );
+      throw csrfRefusal(tr("errors.common.csrfMissing", "Missing CSRF token"));
     }
 
     // Timing-safe comparison to prevent timing attacks
@@ -74,15 +80,13 @@ export class CsrfGuard implements CanActivate {
         cookieBuf.length !== headerBuf.length ||
         !crypto.timingSafeEqual(cookieBuf, headerBuf)
       ) {
-        throw new ForbiddenException(
+        throw csrfRefusal(
           tr("errors.common.csrfInvalid", "Invalid CSRF token"),
         );
       }
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
-      throw new ForbiddenException(
-        tr("errors.common.csrfInvalid", "Invalid CSRF token"),
-      );
+      throw csrfRefusal(tr("errors.common.csrfInvalid", "Invalid CSRF token"));
     }
 
     // Verify HMAC session binding by extracting the user ID directly from the
@@ -94,7 +98,7 @@ export class CsrfGuard implements CanActivate {
       const sessionId = this.extractSessionId(request);
       if (sessionId) {
         if (!verifyCsrfToken(headerToken, sessionId, this.csrfKey)) {
-          throw new ForbiddenException(
+          throw csrfRefusal(
             tr("errors.common.csrfInvalid", "Invalid CSRF token"),
           );
         }

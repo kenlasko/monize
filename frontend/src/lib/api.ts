@@ -1,6 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import Cookies from 'js-cookie';
 import { useAuthStore } from '@/store/authStore';
+import { getErrorCode } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { isSigningOut } from '@/lib/logout-state';
 import { clearUndoRefused } from '@/lib/undoRedoSignal';
@@ -68,6 +69,10 @@ function isUnauthEndpoint(url: string | undefined): boolean {
     (path) => url === path || url.startsWith(path + '?'),
   );
 }
+
+// The API's machine-readable code for a refused CSRF pair. The message beside
+// it is translated, so it is never what is matched.
+const CSRF_TOKEN_REJECTED = 'CSRF_TOKEN_REJECTED';
 
 // Response interceptor to handle errors
 let isLoggingOut = false;
@@ -185,8 +190,7 @@ apiClient.interceptors.response.use(
     if (
       error.response?.status === 403 &&
       !originalRequest?._csrfRetried &&
-      typeof (error.response?.data as any)?.message === 'string' &&
-      (error.response.data as any).message.includes('CSRF token')
+      getErrorCode(error) === CSRF_TOKEN_REJECTED
     ) {
       originalRequest._csrfRetried = true;
 

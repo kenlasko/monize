@@ -8,6 +8,16 @@ import { SKIP_CSRF_KEY } from "../decorators/skip-csrf.decorator";
 import { generateCsrfToken } from "../csrf.util";
 import { derivePurposeKey } from "../../auth/crypto.util";
 
+/** What the client reads to refresh its token and retry; the message is translated. */
+const refusalCode = (attempt: () => unknown): unknown => {
+  try {
+    attempt();
+  } catch (error) {
+    return (error as ForbiddenException).getResponse();
+  }
+  return undefined;
+};
+
 describe("CsrfGuard", () => {
   let guard: CsrfGuard;
   let reflector: Reflector;
@@ -177,6 +187,9 @@ describe("CsrfGuard", () => {
         cookies: { csrf_token: "token-from-cookie" },
         headers: { "x-csrf-token": "different-token-from-header" },
       });
+      expect(refusalCode(() => guard.canActivate(context))).toMatchObject({
+        errorCode: "CSRF_TOKEN_REJECTED",
+      });
 
       expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
       expect(() => guard.canActivate(context)).toThrow("Invalid CSRF token");
@@ -316,6 +329,9 @@ describe("CsrfGuard", () => {
         method: "POST",
         cookies: { csrf_token: "nonce:short", auth_token: "fake-jwt" },
         headers: { "x-csrf-token": "nonce:short" },
+      });
+      expect(refusalCode(() => hmacGuard.canActivate(context))).toMatchObject({
+        errorCode: "CSRF_TOKEN_REJECTED",
       });
 
       expect(() => hmacGuard.canActivate(context)).toThrow(ForbiddenException);

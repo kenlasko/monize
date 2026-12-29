@@ -10,7 +10,7 @@ Paths beginning with `src/` or `scripts/`, and layer configuration filenames, ar
 
 **Interceptors (non-obvious behavior):**
 - **Request:** Reads `csrf_token` cookie, injects `X-CSRF-Token` header
-- **Response (403 CSRF):** Transparent refresh via `/auth/csrf-refresh`, retries request
+- **Response (403 CSRF):** Transparent refresh via `/auth/csrf-refresh`, retries request. Recognised by `errorCode`, never by the message, which is translated
 - **Response (401):** Token refresh via `/auth/refresh`, queues concurrent requests during refresh
 - **Fallback:** On refresh failure, logs out and redirects to `/login`
 

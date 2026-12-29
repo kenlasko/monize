@@ -61,6 +61,8 @@ Also configured: `ConfigModule` (global), `TypeOrmModule` (async, PostgreSQL), `
 
 `CsrfGuard` checks a token against the access token's `sub`, which is the delegate while one acts, and `req.user.id` is the owner then. Everything that mints one uses the same identity: `setAuthCookies` takes the user who signed in and `GET /auth/csrf-refresh` takes `req.user.realUserId`. The refresh bound it to the owner, so once a delegate's cookie needed refreshing every write failed until they signed in again. `verifyCsrfToken` answers false for a signature of any length: `timingSafeEqual` throws on unequal lengths, which turned a malformed token into a 500.
 
+The refusal carries `errorCode: "CSRF_TOKEN_REJECTED"`, and the client refreshes and retries on that. It used to look for `CSRF token` in the message, which is translated: a reader in French, German, Spanish and most other languages was never given the retry.
+
 ## A personal access token reaches REST only on a route that opted in
 
 A `pat_...` token authenticates the REST API (`Authorization: Bearer pat_...`) as well as MCP, so a script can call `/api/v1` with no interactive sign-in. `PatAccessGuard` (`src/auth/guards/pat-access.guard.ts`) is global and fail-closed: a PAT is refused with 403 on any route not annotated `@AllowPat()`, and on any handler carrying `@RequireStepUp` or `@Roles` even inside an allowed controller. The route is decided first, from metadata alone, so a closed route costs no token lookup; on an open route an invalid, expired or revoked token is 401. Cookie and JWT requests never reach this logic. INV-AUTH-006.
