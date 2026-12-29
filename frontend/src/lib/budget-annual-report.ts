@@ -15,9 +15,15 @@ import { buildTransactionsHref } from '@/lib/transactions-href';
 
 export type AnnualSectionKind = 'income' | 'expense';
 
+/** A row of a category tree, as this report's and the forecast's tables fold it. */
+interface TreeRow<T> {
+  key: string;
+  children: readonly T[];
+}
+
 /** One row as the table draws it: where it sits in the tree and whether it is open. */
-export interface AnnualVisibleRow {
-  row: AnnualReportRow;
+export interface AnnualVisibleRow<T = AnnualReportRow> {
+  row: T;
   depth: number;
   hasChildren: boolean;
   expanded: boolean;
@@ -27,21 +33,21 @@ export interface AnnualVisibleRow {
  * The rows to draw, depth first: a group's children follow it unless its key
  * is in `collapsed`. With nothing collapsed this is every row of the tree.
  */
-export function flattenAnnualRows(
-  rows: readonly AnnualReportRow[],
+export function flattenAnnualRows<T extends TreeRow<T>>(
+  rows: readonly T[],
   collapsed: ReadonlySet<string>,
   depth = 0,
-): AnnualVisibleRow[] {
+): AnnualVisibleRow<T>[] {
   return rows.flatMap((row) => {
     const hasChildren = row.children.length > 0;
     const expanded = hasChildren && !collapsed.has(row.key);
-    const own: AnnualVisibleRow = { row, depth, hasChildren, expanded };
+    const own: AnnualVisibleRow<T> = { row, depth, hasChildren, expanded };
     return expanded ? [own, ...flattenAnnualRows(row.children, collapsed, depth + 1)] : [own];
   });
 }
 
 /** Every key with children in the tree: what "Collapse all" collapses. */
-export function annualGroupKeys(rows: readonly AnnualReportRow[]): string[] {
+export function annualGroupKeys<T extends TreeRow<T>>(rows: readonly T[]): string[] {
   return rows.flatMap((row) =>
     row.children.length > 0 ? [row.key, ...annualGroupKeys(row.children)] : [],
   );
@@ -78,8 +84,17 @@ export function monthBounds(monthKey: string): { startDate: string; endDate: str
   return { startDate: `${monthKey}-01`, endDate: `${monthKey}-${String(days).padStart(2, '0')}` };
 }
 
+/** What of a row decides where its actual leads; the forecast's rows have it too. */
+export interface AnnualDrillRow {
+  kind: string;
+  categoryId: string | null;
+  isFloat?: true;
+  isTransfer?: true;
+  children: readonly AnnualDrillRow[];
+}
+
 /** The category ids a row's actual is read from: its own line's, or every category line below a group. */
-function rowCategoryIds(row: AnnualReportRow): string[] {
+function rowCategoryIds(row: AnnualDrillRow): string[] {
   if (row.kind === 'line') {
     return row.isTransfer === true || row.isFloat === true || !row.categoryId ? [] : [row.categoryId];
   }
@@ -95,7 +110,7 @@ function rowCategoryIds(row: AnnualReportRow): string[] {
  */
 export function annualRowHref(
   budgetId: string,
-  row: AnnualReportRow,
+  row: AnnualDrillRow,
   startDate: string,
   endDate: string,
 ): string | null {

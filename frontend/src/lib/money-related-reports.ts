@@ -38,7 +38,7 @@ export const MONEY_RELATED_REPORTS: Readonly<Record<string, readonly string[]>> 
   '/currencies': ['currency-exposure', 'foreign-currency-fees'],
   '/accounts': ['account-balances', 'net-worth', 'credit-utilization', 'debt-payoff-timeline', 'loan-amortization'],
   '/institutions': ['account-balances', 'net-worth'],
-  '/budgets': ['budget-vs-actual', 'budget-health-score', 'budget-trend', 'category-performance', 'savings-rate'],
+  '/budgets': ['budget-vs-actual', 'rolling-annual-forecast', 'budget-health-score', 'budget-trend', 'category-performance', 'savings-rate'],
   '/categories': ['spending-by-category', 'monthly-category-breakdown', 'year-over-year'],
   '/payees': ['spending-by-payee', 'recurring-expenses'],
   '/tags': ['spending-by-category', 'income-vs-expenses'],

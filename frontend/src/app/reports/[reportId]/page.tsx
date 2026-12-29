@@ -57,6 +57,7 @@ const reportComponents: Record<string, React.LazyExoticComponent<React.Component
   'bill-payment-history': lazy(() => import('@/components/reports/BillPaymentHistoryReport').then(m => ({ default: m.BillPaymentHistoryReport }))),
   // Budget
   'budget-vs-actual': lazy(() => import('@/components/reports/BudgetVsActualReport').then(m => ({ default: m.BudgetVsActualReport }))),
+  'rolling-annual-forecast': lazy(() => import('@/components/reports/RollingForecastReport').then(m => ({ default: m.RollingForecastReport }))),
   'budget-health-score': lazy(() => import('@/components/reports/BudgetHealthScoreReport').then(m => ({ default: m.BudgetHealthScoreReport }))),
   'budget-seasonal-patterns': lazy(() => import('@/components/reports/BudgetSeasonalPatternsReport').then(m => ({ default: m.BudgetSeasonalPatternsReport }))),
   'budget-trend': lazy(() => import('@/components/reports/BudgetTrendReport').then(m => ({ default: m.BudgetTrendReport }))),

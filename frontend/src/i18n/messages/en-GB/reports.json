@@ -12,7 +12,8 @@
       "weekend-weekday-spending": "Analyse your spending patterns based on day of week to understand habits.",
       "uncategorized-transactions": "Find and categorise transactions that are missing categories.",
       "dividend-income": "Track capital gains and losses (realised + unrealised) alongside dividend and interest income.",
-      "realized-gains": "Track realised gains and losses from sold securities for tax planning and performance review."
+      "realized-gains": "Track realised gains and losses from sold securities for tax planning and performance review.",
+      "rolling-annual-forecast": "See where the year is heading: what happened in the finished months plus the budget for the rest, with realised investment gains and losses."
     }
   },
   "accountBalances": {
@@ -100,5 +101,9 @@
       "filter": "Realised gains and losses are left out. A sale has only an account and a date, and this report filters by something else.",
       "axis": "Realised gains and losses are left out. A sale has only an account and a date, so set the other field to a period, Account or Account type to include them."
     }
+  },
+  "annualForecast": {
+    "tradingChargesHint": "The fees and taxes on your trades that have a category are in the expenses above and already inside the realised gains and losses, so they are added back here and count once.",
+    "realizedHint": "Realised gains and losses are your actual sales up to today, the current month included. No future gains are estimated."
   }
 }

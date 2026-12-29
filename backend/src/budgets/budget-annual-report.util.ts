@@ -41,7 +41,9 @@ export interface AnnualCell {
   budgetedMissingRatePairs?: string[];
 }
 
-export type AnnualRowKind = "line" | "group" | "outsideTransferIncome";
+/** `uncategorized` is the forecast's only (docs/specs/rolling-annual-forecast.md). */
+export type AnnualRowKind =
+  "line" | "group" | "outsideTransferIncome" | "uncategorized";
 
 /** A row of a section: a budget line, a category group, or income no line carries. */
 export interface AnnualRow {
@@ -150,6 +152,15 @@ export function sumFigures(parts: Iterable<AnnualFigure>): AnnualFigure {
   };
 }
 
+/** The figure with its sign turned, budget and actual alike. */
+export function negateFigure(figure: AnnualFigure): AnnualFigure {
+  const budgeted = new FxAggregate();
+  budgeted.mergeNegated(figure.budgeted);
+  const actual = new FxAggregate();
+  actual.mergeNegated(figure.actual);
+  return { ...figure, budgeted, actual };
+}
+
 /** `minuend` less `subtrahend`, budget and actual alike (the net cash flow). */
 export function differenceOfFigures(
   minuend: AnnualFigure,
@@ -219,7 +230,7 @@ interface Figures {
   months: AnnualFigure[];
 }
 
-function cellsOf(
+export function cellsOf(
   figures: Figures,
   places: number,
   ytdIndex: number | null,

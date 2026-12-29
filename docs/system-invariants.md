@@ -12327,7 +12327,11 @@ Status              enforced
 Statement           A categorized charge on a BUY, SELL, REINVEST or
                     RETURN_OF_CAPITAL is reported as an expense of its
                     category and is also inside the cost basis or the
-                    realized gain. No figure adds the two. Giving a line a
+                    realized gain. No figure counts it twice: the Rolling
+                    Annual Forecast, the one report that adds an operating
+                    result to realized gains it says are after fees, adds
+                    the finished months' tradingCharges back on a line of
+                    its own. Giving a line a
                     category, a kind or a memo, or taking one away, moves no
                     basis, no proceeds, no gain and no balance. Every
                     surface that shows either side discloses the other: the
@@ -12358,7 +12362,16 @@ Enforcement         The replays read commission and total_amount and never
                     investment report, the investment transaction
                     history report and a custom report's pivot table with
                     realized gains) carry its fixed note
-                    (InvestmentGainNote, same file).
+                    (InvestmentGainNote, same file). The Rolling Annual
+                    Forecast works the part out in backend/src
+                    /built-in-reports/annual-forecast.service.ts
+                    (tradingChargeMonths, realizedOf);
+                    RollingForecastReport.tsx (frontend/src/components
+                    /reports/RollingForecastReport.tsx) discloses it with
+                    TradingChargesNote, and in its exports' notes, while the
+                    realized figures are off, and shows it as its added-back
+                    line while they are on
+                    (docs/specs/rolling-annual-forecast.md).
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
@@ -12372,7 +12385,9 @@ Required tests      PG integration: the BUY and SELL of specification 6.1
                     .spec.ts holds the first, with the stored totals and the
                     cash balance unmoved; investment-category-postings
                     .integration.spec.ts the same 25.25 across the category
-                    consumers; TradingChargesNote.test.tsx and the test of
+                    consumers; annual-forecast.integration.spec.ts the
+                    forecast's total with the charge counted once;
+                    TradingChargesNote.test.tsx and the test of
                     each surface named above the second.)
 Status              enforced
 ```
@@ -14342,7 +14357,9 @@ Source of truth     budget_category_months (one row per line per month)
 Enforcement         lineMonthAmount / linePlanForMonth / linePlanOverWindow
                     (backend/src/budgets/budget-month-plan.util.ts), called by
                     resolveBudgetLineBudgeted and openingLineBudgeted, which
-                    take the period; budget-month-plan.guard.spec.ts fails a
+                    take the period, for the Rolling Annual Forecast's budget
+                    months too (annual-forecast.service.ts), which writes
+                    nothing; budget-month-plan.guard.spec.ts fails a
                     budget read that loads the lines without their month
                     amounts. BudgetPlanService refuses a write to a budget
                     that is not Fixed and monthly or is income-linked, and to
@@ -14361,7 +14378,8 @@ Failure response    400 with errors.budgets.planNeedsFixedBudget,
 Required tests      budget-month-plan.util.spec.ts, budget-plan.service.spec.ts
                     (refusals write nothing, period restatement),
                     budget-spending.util.spec.ts (resolveBudgetLineBudgeted),
-                    budget-annual-report.service.spec.ts;
+                    budget-annual-report.service.spec.ts,
+                    annual-forecast.service.spec.ts;
                     test/integration/budget-monthly-plan.integration.spec.ts
                     (the upsert, the restated period and total, the cascade,
                     every refusal writing nothing on real PostgreSQL, a save

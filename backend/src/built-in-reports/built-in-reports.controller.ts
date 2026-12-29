@@ -7,10 +7,13 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { BuiltInReportsService } from "./built-in-reports.service";
+import { AnnualForecastService } from "./annual-forecast.service";
 import { resolveYearOverYearWindow } from "./year-over-year-window";
 import { todayYMD } from "../common/date-utils";
 import type { WeekStartsOn } from "./income-expense-buckets";
 import {
+  AnnualForecastQueryDto,
+  AnnualForecastResponse,
   IncomeVsExpensesQueryDto,
   CashFlowQueryDto,
   ReportQueryDto,
@@ -49,7 +52,27 @@ import { AllowPat } from "../auth/pat-access/pat-access.decorator";
 @UseGuards(AuthGuard("jwt"))
 @ApiBearerAuth()
 export class BuiltInReportsController {
-  constructor(private readonly reportsService: BuiltInReportsService) {}
+  constructor(
+    private readonly reportsService: BuiltInReportsService,
+    private readonly annualForecast: AnnualForecastService,
+  ) {}
+
+  @Get("annual-forecast")
+  @ApiOperation({
+    summary:
+      "Get a year's forecast: finished months as they happened, the rest as the budget plans them",
+  })
+  @ApiResponse({ status: 200, type: AnnualForecastResponse })
+  getAnnualForecast(
+    @Request() req,
+    @Query() query: AnnualForecastQueryDto,
+  ): Promise<AnnualForecastResponse> {
+    return this.annualForecast.getAnnualForecast(req.user.id, {
+      budgetId: query.budgetId,
+      year: query.year,
+      includeRealizedGains: query.includeRealizedGains,
+    });
+  }
 
   @Get("spending-by-category")
   @ApiOperation({ summary: "Get spending aggregated by category" })

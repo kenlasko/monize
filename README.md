@@ -399,7 +399,7 @@ Every screenshot comes from the built-in demo data ([Try It with Demo Data](#try
 <td width="50%" align="center"><a href="docs/images/readme/budgets.png"><img src="docs/images/readme/budgets.png" alt="Monthly budget with health score and spending velocity"/></a><br/><sub><b>Budget</b>: health score, velocity and bills still to come</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><a href="docs/images/readme/reports.png"><img src="docs/images/readme/reports.png" alt="Reports catalogue"/></a><br/><sub><b>Reports</b>: 46 built-in reports and your own</sub></td>
+<td width="50%" align="center"><a href="docs/images/readme/reports.png"><img src="docs/images/readme/reports.png" alt="Reports catalogue"/></a><br/><sub><b>Reports</b>: 49 built-in reports and your own</sub></td>
 <td width="50%" align="center"><a href="docs/images/readme/report-income-vs-expenses.png"><img src="docs/images/readme/report-income-vs-expenses.png" alt="Income vs Expenses report"/></a><br/><sub><b>Income vs Expenses</b></sub></td>
 </tr>
 <tr>

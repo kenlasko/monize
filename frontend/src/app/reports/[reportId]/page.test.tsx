@@ -77,6 +77,7 @@ vi.mock('@/components/reports/UncategorizedTransactionsReport', () => ({ Uncateg
 vi.mock('@/components/reports/DuplicateTransactionReport', () => ({ DuplicateTransactionReport: () => <div data-testid="r-duplicate-transactions" /> }));
 vi.mock('@/components/reports/UpcomingBillsReport', () => ({ UpcomingBillsReport: () => <div data-testid="r-upcoming-bills" /> }));
 vi.mock('@/components/reports/BillPaymentHistoryReport', () => ({ BillPaymentHistoryReport: () => <div data-testid="r-bill-payment-history" /> }));
+vi.mock('@/components/reports/RollingForecastReport', () => ({ RollingForecastReport: () => <div data-testid="r-rolling-annual-forecast" /> }));
 vi.mock('@/components/reports/BudgetVsActualReport', () => ({ BudgetVsActualReport: () => <div data-testid="r-budget-vs-actual" /> }));
 vi.mock('@/components/reports/BudgetHealthScoreReport', () => ({ BudgetHealthScoreReport: () => <div data-testid="r-budget-health-score" /> }));
 vi.mock('@/components/reports/BudgetSeasonalPatternsReport', () => ({ BudgetSeasonalPatternsReport: () => <div data-testid="r-budget-seasonal-patterns" /> }));
@@ -125,6 +126,7 @@ const ALL_REPORT_IDS = [
   'upcoming-bills',
   'bill-payment-history',
   'budget-vs-actual',
+  'rolling-annual-forecast',
   'budget-health-score',
   'budget-seasonal-patterns',
   'budget-trend',
