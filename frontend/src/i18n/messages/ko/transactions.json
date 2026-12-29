@@ -286,6 +286,7 @@
     "edit": "편집",
     "duplicate": "복사본 만들기",
     "goToLinked": "연결된 거래로 이동",
+    "goToRegister": "거래 목록에서 이 거래로 이동",
     "scheduleRecurring": "반복 거래로 예약",
     "delete": "삭제"
   },

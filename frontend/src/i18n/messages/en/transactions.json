@@ -286,6 +286,7 @@
     "edit": "Edit",
     "duplicate": "Duplicate",
     "goToLinked": "Go to linked transaction",
+    "goToRegister": "Go to transaction in the register",
     "scheduleRecurring": "Schedule as Recurring",
     "delete": "Delete"
   },

@@ -3,6 +3,9 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import { render, screen, act, fireEvent, waitFor, within, cleanup } from '@/test/render';
 import toast from 'react-hot-toast';
 import PayeeDetailPage from './page';
+// Loaded up front: the page imports this tab lazily, and its first load (the
+// whole register) can outlast a `findBy` wait.
+import '@/components/payees/detail/PayeeTransactionsTab';
 import { notifyUndoRedo } from '@/lib/undoRedoSignal';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import type { PayeeDetail } from '@/types/payee';
@@ -394,6 +397,44 @@ describe('PayeeDetailPage', () => {
 
     expect(mockPush).toHaveBeenCalledWith(
       '/transactions?payeeId=payee-1&accountStatus=all&startDate=2025-12-24&endDate=2025-12-24',
+    );
+  });
+
+  it('opens a transaction in its account register from a right-click on its row', async () => {
+    searchParams.current = new URLSearchParams('tab=transactions');
+    mockGetAllTransactions.mockResolvedValue({
+      data: [
+        {
+          id: 'tx-9',
+          accountId: 'acct-7',
+          account: { id: 'acct-7', name: 'Travel Card', currencyCode: 'CAD' },
+          transactionDate: '2026-07-15',
+          payeeId: 'payee-1',
+          payeeName: 'Starbucks',
+          description: 'Airport latte',
+          amount: -6.45,
+          currencyCode: 'CAD',
+          exchangeRate: 1,
+          status: 'UNRECONCILED',
+          splits: [],
+          tags: [],
+        },
+      ],
+      pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasMore: false },
+    });
+    await renderPage();
+
+    const row = (await screen.findAllByText('Travel Card'))
+      .map((cell) => cell.closest('tr'))
+      .find((tr) => tr !== null)!;
+    fireEvent.contextMenu(row);
+    fireEvent.click(screen.getByRole('button', { name: 'Go to transaction in the register' }));
+
+    // The account alone, not the payee; accountStatus=all so a closed account's
+    // row is still found.
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(
+      '/transactions?accountIds=acct-7&accountStatus=all&targetTransactionId=tx-9',
     );
   });
 
