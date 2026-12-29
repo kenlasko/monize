@@ -18,6 +18,7 @@ import type { RolloverType } from '@/types/budget';
 import type { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { wizardCategoryRows } from './utils/wizard-rollups';
+import { BudgetWizardAnnualNote } from './BudgetWizardAmounts';
 import { BudgetWizardFloat } from './BudgetWizardFloat';
 import { floatAmountAsPercent, suggestedFloatAmount } from './utils/wizard-float';
 
@@ -220,6 +221,8 @@ export function BudgetWizardStrategy({
             }
           />
         </div>
+
+        <BudgetWizardAnnualNote state={state} withTotals />
 
         {/* Strategy summary */}
         <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">

@@ -524,6 +524,7 @@
     "perMonth": "[XX-{amount}/mo-XX]"
   },
   "wizardBuckets": {
+    "targetSummary": "[XX-Percent targets add up to {percent}. Amount targets add up to {amount} per month.-XX]",
     "title": "[XX-Buckets-XX]",
     "description": "[XX-Split your income into buckets, then choose a bucket for each expense and transfer below.-XX]",
     "selectLabel": "[XX-Bucket for {name}-XX]",
@@ -882,6 +883,20 @@
     "hint": "[XX-Transfer Funding is money moved in from your own accounts. It funds the budget but is not income in your reports.-XX]",
     "thisPeriod": "[XX-This period-XX]",
     "parts": "[XX-Actual Income {income}, Transfer Funding {transfers}-XX]"
+  },
+  "wizardAmounts": {
+    "monthlyAmount": "[XX-Monthly Amount-XX]",
+    "annualAmount": "[XX-Annual Amount-XX]",
+    "monthlyAmountFor": "[XX-Monthly amount for {name}-XX]",
+    "amountFor": "[XX-Amount for {name}-XX]",
+    "monthlyTotals": "[XX-Monthly Totals-XX]",
+    "total": "[XX-Total-XX]",
+    "perYear": "[XX-{amount}/yr-XX]",
+    "monthlyAndYearly": "[XX-{monthly} ({yearly})-XX]",
+    "monthlyFloat": "[XX-Monthly Float Amount-XX]",
+    "monthlyHint": "[XX-Enter every amount per month. For an Annual budget, which you can choose in the next step, twelve months of each amount are saved.-XX]",
+    "annualNote": "[XX-The amounts in this wizard are monthly. An Annual budget saves twelve months of each.-XX]",
+    "annualNoteIncomeLinked": "[XX-An Annual budget saves twelve months of each income amount and fixed bucket target. Percentages of income are saved as they are.-XX]"
   },
   "amountPeriod": {
     "ANNUAL": "[XX-Per year. Each month plans a twelfth of it.-XX]",

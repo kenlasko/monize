@@ -92,6 +92,8 @@ interface BudgetBucketFormProps {
   bucket?: BudgetBucketDraft;
   /** The budget's currency: an amount target and the cap are in it. */
   currencyCode: string;
+  /** The amount target is monthly (the wizard) rather than per budget period. */
+  monthlyAmounts?: boolean;
   /** Names of the other buckets in the list, for the duplicate check. */
   otherNames: readonly string[];
   onSubmit: (draft: BudgetBucketDraft) => Promise<void> | void;
@@ -103,6 +105,7 @@ interface BudgetBucketFormProps {
 export function BudgetBucketForm({
   bucket,
   currencyCode,
+  monthlyAmounts = false,
   otherNames,
   onSubmit,
   onCancel,
@@ -197,7 +200,7 @@ export function BudgetBucketForm({
           ) : (
             <CurrencyInput
               id="bucket-target-amount"
-              label={t('bucketEditor.form.targetAmount')}
+              label={t(monthlyAmounts ? 'wizardAmounts.monthlyAmount' : 'bucketEditor.form.targetAmount')}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}

@@ -28,11 +28,12 @@ export function BudgetWizardStaleLines({
   const { formatCurrency, formatPercentTrimmed } = useNumberFormat();
   if (lines.length === 0) return null;
 
+  // The wizard's money amounts are monthly whatever the budget type.
   const amountOf = (line: StaleLine): string | null => {
     if (line.amount === null) return null;
     return incomeLinked && !line.isIncome
       ? formatPercentTrimmed(line.amount)
-      : formatCurrency(line.amount, currencyCode);
+      : t('wizardReview.perMonth', { amount: formatCurrency(line.amount, currencyCode) });
   };
   const nameOf = (line: StaleLine): string =>
     line.name ??

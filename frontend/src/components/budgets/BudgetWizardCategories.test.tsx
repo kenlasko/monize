@@ -226,6 +226,51 @@ describe('BudgetWizardCategories', () => {
     expect(screen.getByText('Remaining').nextElementSibling!.textContent).toContain('3,900.00');
   });
 
+  describe('the period of the amounts (issue #3400)', () => {
+    const renderStep = (overrides: Partial<WizardState> = {}) =>
+      render(
+        <BudgetWizardCategories
+          state={{ ...defaultState, ...overrides }}
+          updateState={mockUpdateState}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />,
+      );
+
+    it.each([false, true])('says every amount is monthly (analysis skipped: %s)', (analysisSkipped) => {
+      renderStep({ analysisSkipped });
+      expect(screen.getByText(/^Enter every amount per month\./)).toBeInTheDocument();
+      const headers = screen.getAllByRole('columnheader', { name: /Amount/ });
+      expect(headers.length).toBeGreaterThan(0);
+      headers.forEach((th) => expect(th).toHaveTextContent('Monthly Amount'));
+      expect(screen.getByRole('textbox', { name: 'Monthly amount for Groceries' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Monthly Totals' })).toBeInTheDocument();
+    });
+
+    it('shows twelve months of each total under the monthly one', () => {
+      renderStep();
+      const annual = (label: string) =>
+        screen.getByText(label).nextElementSibling!.nextElementSibling!.textContent;
+      expect(annual('Total Budget Funding')).toBe('$60,000.00/yr');
+      expect(annual('Total Expenses')).toBe('$7,200.00/yr');
+      expect(annual('Transfers')).toBe('$0.00/yr');
+      expect(annual('Remaining')).toBe('$52,800.00/yr');
+    });
+
+    it('keeps income monthly but names no period for percentages of income', () => {
+      renderStep({ incomeLinked: true, baseIncome: 5000 });
+      expect(screen.queryByText(/^Enter every amount per month\./)).not.toBeInTheDocument();
+      const header = (table: string) =>
+        within(screen.getByText(table).closest('table')!).getByRole('columnheader', { name: /Amount/ });
+      expect(header('Income')).toHaveTextContent('Monthly Amount');
+      expect(header('Expenses')).not.toHaveTextContent('Monthly');
+      expect(screen.getByRole('textbox', { name: 'Monthly amount for Salary' })).toBeInTheDocument();
+      expect(screen.queryByText('Monthly Totals')).not.toBeInTheDocument();
+      expect(screen.queryByText(/\/yr$/)).not.toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Amount for Groceries' })).toBeInTheDocument();
+    });
+  });
+
   it('treats income equal to expenses as zero remaining, not a float-noise deficit', () => {
     const categories = new Map<string, ApplyBudgetCategoryData>();
     categories.set('cat-salary', { categoryId: 'cat-salary', amount: 0.3, isIncome: true });
@@ -995,9 +1040,9 @@ describe('BudgetWizardCategories', () => {
       const tally = screen.getByTestId('wizard-bucket-tally');
       const items = within(tally).getAllByRole('listitem').map((li) => li.textContent);
       expect(items).toEqual([
-        expect.stringMatching(/^Fixed costs1 line · \$400\.00$/),
-        expect.stringMatching(/^Savings pot0 lines · \$0\.00$/),
-        expect.stringMatching(/^Unassigned1 line · \$200\.00$/),
+        expect.stringMatching(/^Fixed costs1 line · \$400\.00\/mo$/),
+        expect.stringMatching(/^Savings pot0 lines · \$0\.00\/mo$/),
+        expect.stringMatching(/^Unassigned1 line · \$200\.00\/mo$/),
       ]);
     });
 

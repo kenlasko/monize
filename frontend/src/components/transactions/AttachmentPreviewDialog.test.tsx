@@ -254,6 +254,13 @@ describe('AttachmentPreviewDialog', () => {
       expect(shownLevel()).toBe('60%');
     });
 
+    // The unlayered `select` rule in globals.css beats a plain utility, and its
+    // text-base and 40px arrow padding clipped the percentage in this narrow box.
+    it('sizes the level list with classes the global select rule cannot override', async () => {
+      await openPdf();
+      expect(level()).toHaveClass('py-0!', 'pl-2!', 'pr-7!', 'text-sm!');
+    });
+
     it('steps through the levels from wherever the fit is, and resets', async () => {
       const { pages } = await openPdf();
       fireEvent.click(pages);
@@ -388,6 +395,14 @@ describe('AttachmentPreviewDialog', () => {
     expect(close.className).toContain(buttonClassName('outline'));
     fireEvent.click(close);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('pads the button row above as much as below, so it is centred in the bottom bar', async () => {
+    await open(saved());
+    const footer = screen.getByRole('button', { name: 'Close' }).parentElement!;
+    for (const cls of ['pt-4', 'pb-4', 'sm:pt-6', 'sm:pb-6']) {
+      expect(footer.classList).toContain(cls);
+    }
   });
 
   it('draws its view switches as segmented controls, never as primary buttons', async () => {

@@ -293,6 +293,69 @@ describe("the float's actual through queryCategorySpending", () => {
     expect(claimedOf(txQbs[0])).toEqual(["G", "H"]);
   });
 
+  describe("the inflows it leaves out", () => {
+    const inflow = (total: string, currencyCode = "CAD") => ({
+      ...row(UNCATEGORIZED_FLOAT_KEY, "0", {
+        skippedInflows: "1",
+        skippedInflowTotal: total,
+      }),
+      currencyCode,
+    });
+    /** Both reads' inflows, with 1 USD stored at 1.35 CAD and no JPY rate. */
+    const read = (whole: unknown[], split: unknown[]) => {
+      const manager = makeManager();
+      const answer = manager.query.getMockImplementation()!;
+      manager.query.mockImplementation(async (sql: string) =>
+        sql.includes("exchange_rates")
+          ? [
+              {
+                from_currency: "USD",
+                to_currency: "CAD",
+                rate: "1.35",
+                rate_date: "2026-01-09",
+              },
+            ]
+          : answer(sql),
+      );
+      const { txRepo, splitRepo } = repos(
+        manager,
+        [row(UNCATEGORIZED_FLOAT_KEY, "-80"), ...whole],
+        split,
+      );
+      return queryCategorySpending(
+        txRepo,
+        splitRepo,
+        "user-1",
+        [floatLine()],
+        "2026-01-01",
+        "2026-01-31",
+        "b-1",
+      );
+    };
+
+    it("sums them converted, without moving its own figure", async () => {
+      const spending = await read(
+        [inflow("25.50"), inflow("100", "USD")],
+        [inflow("4.50")],
+      );
+
+      const inflows = spending.floatSkippedInflowAggregate!;
+      expect(inflows.isComplete).toBe(true);
+      // 25.50 + 4.50 + 100 USD at 1.35.
+      expect(inflows.knownSubtotalAt(2)).toBe(165);
+      expect(spending.spendingMap.get(FLOAT_SPENDING_KEY)).toBe(-80);
+    });
+
+    it("leaves the sum unknown, naming the pair, when one has no rate", async () => {
+      const spending = await read([inflow("25.50")], [inflow("5000", "JPY")]);
+
+      const inflows = spending.floatSkippedInflowAggregate!;
+      expect(inflows.isComplete).toBe(false);
+      expect(inflows.missingPairs).toEqual(["JPY->CAD"]);
+      expect(inflows.knownSubtotalAt(2)).toBe(25.5);
+    });
+  });
+
   it("claims the categories a passed line names even before the database lists them", async () => {
     const manager = makeManager();
     const { txRepo, splitRepo, txQbs } = repos(manager, []);

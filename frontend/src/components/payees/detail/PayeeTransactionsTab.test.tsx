@@ -78,6 +78,7 @@ async function renderTab() {
         categoryIconMap={new Map()}
         onChanged={onChanged}
         onViewInRegister={onViewInRegister}
+        onGoToRegister={vi.fn()}
         onSelectDate={onSelectDate}
       />,
     );

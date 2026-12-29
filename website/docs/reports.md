@@ -1,6 +1,6 @@
 # Reports
 
-Monize includes 48 built-in reports across 10 categories, plus custom report builders for your transactions and your investment holdings.
+Monize includes 49 built-in reports across 10 categories, plus custom report builders for your transactions and your investment holdings.
 
 ---
 
@@ -332,6 +332,7 @@ The report then reloads without the deleted transactions. If **Lock reconciled t
 | Report | Description |
 |--------|-------------|
 | **Budget vs Actual** | Compare your budgeted amounts to actual spending over time across all categories. **By Category** adds the **Annual Budget vs Actual** table for a whole year (see [Budgets](budgets.md#annual-budget-vs-actual)) |
+| **Rolling Annual Forecast** | The whole year month by month: what happened in the finished months, the budget for the current month and the rest, and optionally the investment gains and losses you have realized (see [Budgets](budgets.md#rolling-annual-forecast)) |
 | **Budget Health Score** | Get a 0--100 health score for your budget with detailed per-category impact analysis, for the current month or any period you pick (the budget and spending of every month in it are added together and scored as one) |
 | **Seasonal Spending Patterns** | Discover seasonal trends and high-spending months across your budget categories |
 | **Budget Trend** | Line chart showing total budgeted vs total actual spending over the period you pick, to track improvement |

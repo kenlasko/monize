@@ -524,6 +524,7 @@
     "perMonth": "{amount}/mo"
   },
   "wizardBuckets": {
+    "targetSummary": "Percent targets add up to {percent}. Amount targets add up to {amount} per month.",
     "title": "Buckets",
     "description": "Split your income into buckets, then choose a bucket for each expense and transfer below.",
     "selectLabel": "Bucket for {name}",
@@ -882,6 +883,20 @@
     "hint": "Transfer Funding is money moved in from your own accounts. It funds the budget but is not income in your reports.",
     "thisPeriod": "This period",
     "parts": "Actual Income {income}, Transfer Funding {transfers}"
+  },
+  "wizardAmounts": {
+    "monthlyAmount": "Monthly Amount",
+    "annualAmount": "Annual Amount",
+    "monthlyAmountFor": "Monthly amount for {name}",
+    "amountFor": "Amount for {name}",
+    "monthlyTotals": "Monthly Totals",
+    "total": "Total",
+    "perYear": "{amount}/yr",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Monthly Float Amount",
+    "monthlyHint": "Enter every amount per month. For an Annual budget, which you can choose in the next step, twelve months of each amount are saved.",
+    "annualNote": "The amounts in this wizard are monthly. An Annual budget saves twelve months of each.",
+    "annualNoteIncomeLinked": "An Annual budget saves twelve months of each income amount and fixed bucket target. Percentages of income are saved as they are."
   },
   "amountPeriod": {
     "ANNUAL": "Per year. Each month plans a twelfth of it.",

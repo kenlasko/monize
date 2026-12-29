@@ -286,6 +286,7 @@
     "edit": "編輯",
     "duplicate": "複製",
     "goToLinked": "前往連結的交易",
+    "goToRegister": "在交易列表中前往該交易",
     "scheduleRecurring": "設為固定排程",
     "delete": "刪除"
   },

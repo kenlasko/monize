@@ -105,7 +105,8 @@ export interface FloatReadInput {
  * 2. its category is an Expense one no line claims, or it has none;
  * 3. with no category, it is an outflow. An uncategorized inflow may be a
  *    paycheque as easily as a refund, so it is left out of the figure and
- *    counted in the row's `skippedInflows` instead (spec section 3, F1).
+ *    counted in the row's `skippedInflows` instead (spec section 3, F1), with
+ *    its sum in `skippedInflowTotal` for a report that shows it as income.
  *
  * Investment charge postings in an unclaimed Expense category count, as they
  * would on a line of their category.
@@ -156,6 +157,10 @@ export async function readFloatRows(
       `COUNT(*) FILTER (WHERE ${wholeUncategorized} AND t.amount > 0)`,
       "skippedInflows",
     )
+    .addSelect(
+      `SUM(t.amount) FILTER (WHERE ${wholeUncategorized} AND t.amount > 0)`,
+      "skippedInflowTotal",
+    )
     .where("t.user_id = :userId", { userId })
     .andWhere("t.transaction_date >= :periodStart", { periodStart })
     .andWhere("t.transaction_date <= :periodEnd", { periodEnd })
@@ -188,6 +193,10 @@ export async function readFloatRows(
     .addSelect(
       `COUNT(*) FILTER (WHERE ${splitUncategorized} AND s.amount > 0)`,
       "skippedInflows",
+    )
+    .addSelect(
+      `SUM(s.amount) FILTER (WHERE ${splitUncategorized} AND s.amount > 0)`,
+      "skippedInflowTotal",
     )
     .where("t.user_id = :userId", { userId })
     .andWhere("t.transaction_date >= :periodStart", { periodStart })

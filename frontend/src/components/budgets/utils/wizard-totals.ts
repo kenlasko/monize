@@ -1,5 +1,7 @@
 import { roundMoney, sumMoney } from '@/lib/format';
 import type { ApplyBudgetCategoryData, CategoryAnalysis, CategoryGroup } from '@/types/budget';
+import type { WizardState } from '../BudgetWizard';
+import { wizardCategoryRows } from './wizard-rollups';
 
 /**
  * The wizard's planned figures, read the way the budget reads its actuals
@@ -68,6 +70,29 @@ export function wizardPlannedTotals(input: {
     totalTransfers,
     net: roundMoney(totalIncome - totalExpenses - totalTransfers),
   };
+}
+
+/** The planned totals of the wizard's whole state, its float included. */
+export function wizardStateTotals(
+  state: Pick<
+    WizardState,
+    | 'analysisResult'
+    | 'foldedCategoryIds'
+    | 'selectedCategories'
+    | 'selectedTransfers'
+    | 'selectedIncomeTransfers'
+    | 'float'
+  >,
+): WizardPlannedTotals {
+  return wizardPlannedTotals({
+    selectedCategories: state.selectedCategories,
+    selectedTransfers: state.selectedTransfers,
+    selectedIncomeTransfers: state.selectedIncomeTransfers,
+    transferCategoryIds: transferCategoryIds(
+      wizardCategoryRows(state.analysisResult, state.foldedCategoryIds),
+    ),
+    floatAmount: state.float?.amount,
+  });
 }
 
 /**

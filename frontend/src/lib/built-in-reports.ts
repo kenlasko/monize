@@ -24,6 +24,7 @@ import {
   IncomeBySourceParams,
   MonthlyCategoryBreakdownParams,
 } from '@/types/built-in-reports';
+import type { AnnualForecast, AnnualForecastParams } from '@/types/annual-forecast';
 import { MonthlyComparisonResponse } from '@/types/monthly-comparison';
 
 /** Which years a Year Over Year request covers (see `getYearOverYear`). */
@@ -116,6 +117,12 @@ export const builtInReportsApi = {
       '/built-in-reports/income-vs-expenses',
       { params: serializeAccountIds(params) },
     );
+    return response.data;
+  },
+
+  /** A year's forecast: finished months as they happened, the rest as budgeted. */
+  getAnnualForecast: async (params: AnnualForecastParams): Promise<AnnualForecast> => {
+    const response = await apiClient.get<AnnualForecast>('/built-in-reports/annual-forecast', { params });
     return response.data;
   },
 

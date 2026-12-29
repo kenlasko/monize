@@ -286,6 +286,7 @@
     "edit": "Bearbeiten",
     "duplicate": "Duplizieren",
     "goToLinked": "Zur verknüpften Buchung",
+    "goToRegister": "Zur Buchung im Kontobuch",
     "scheduleRecurring": "Als wiederkehrend planen",
     "delete": "Löschen"
   },

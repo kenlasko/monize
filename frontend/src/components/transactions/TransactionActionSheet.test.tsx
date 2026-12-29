@@ -130,6 +130,20 @@ describe('TransactionActionSheet', () => {
     expect(screen.queryByText('Go to linked transaction')).not.toBeInTheDocument();
   });
 
+  it('goes to the row in the register where the page offers it', () => {
+    const onGoToRegister = vi.fn();
+    const onClose = vi.fn();
+    render(<TransactionActionSheet {...baseProps} onClose={onClose} onGoToRegister={onGoToRegister} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Go to transaction in the register' }));
+    expect(onGoToRegister).toHaveBeenCalledWith(tx);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('does not offer the register on the register itself', () => {
+    render(<TransactionActionSheet {...baseProps} />);
+    expect(screen.queryByText('Go to transaction in the register')).not.toBeInTheDocument();
+  });
+
   it('hides Duplicate/Delete for investment-linked transactions', () => {
     render(
       <TransactionActionSheet

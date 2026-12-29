@@ -524,6 +524,7 @@
     "perMonth": "{amount}/ay"
   },
   "wizardBuckets": {
+    "targetSummary": "Yüzde hedefleri toplamı {percent}. Tutar hedefleri toplamı aylık {amount}.",
     "title": "Zarflar",
     "description": "Gelirinizi zarflara bölün, ardından aşağıdaki her gider ve transfer için bir zarf seçin.",
     "selectLabel": "{name} için zarf",
@@ -882,6 +883,20 @@
     "hint": "Transfer finansmanı, kendi hesaplarınızdan aktarılan paradır. Bütçeyi finanse eder ancak raporlarınızda gelir değildir.",
     "thisPeriod": "Bu dönem",
     "parts": "Gerçekleşen gelir {income}, transfer finansmanı {transfers}"
+  },
+  "wizardAmounts": {
+    "monthlyAmount": "Aylık Tutar",
+    "annualAmount": "Yıllık Tutar",
+    "monthlyAmountFor": "{name} için aylık tutar",
+    "amountFor": "{name} için tutar",
+    "monthlyTotals": "Aylık Toplamlar",
+    "total": "Toplam",
+    "perYear": "{amount}/yıl",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Aylık serbest bütçe tutarı",
+    "monthlyHint": "Her tutarı aylık olarak girin. Bir sonraki adımda seçebileceğiniz yıllık bütçede her tutarın on iki aylığı kaydedilir.",
+    "annualNote": "Bu sihirbazdaki tutarlar aylıktır. Yıllık bütçe her birinin on iki aylığını kaydeder.",
+    "annualNoteIncomeLinked": "Yıllık bütçe her gelir tutarının ve her sabit zarf hedefinin on iki aylığını kaydeder. Gelir yüzdeleri olduğu gibi kaydedilir."
   },
   "amountPeriod": {
     "ANNUAL": "Yıllık. Her ay bunun on ikide birini planlar.",

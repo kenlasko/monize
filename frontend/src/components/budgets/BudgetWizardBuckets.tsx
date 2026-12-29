@@ -10,6 +10,7 @@ import type { ApplyBudgetCategoryData } from '@/types/budget';
 import { BudgetBucketEditor } from './BudgetBucketEditor';
 import type { BudgetBucketEditorRow } from './utils/budget-bucket-presets';
 import type { WizardState } from './BudgetWizard';
+import { monthlyToPeriodAmount } from './utils/wizard-period-amount';
 
 type LineMap = Map<string, ApplyBudgetCategoryData>;
 
@@ -192,13 +193,13 @@ export function BudgetWizardBucketSelect({
 /** Below the category list: lines per bucket and the unassigned remainder. */
 export function BudgetWizardBucketTallyCard({
   tally,
-  currencyCode,
+  formatPlanned,
 }: {
   tally: BudgetWizardBucketTally;
-  currencyCode: string;
+  /** Formats a planned sum, naming its period where it has one. */
+  formatPlanned: (amount: number) => string;
 }) {
   const t = useTranslations('budgets');
-  const { formatCurrency } = useNumberFormat();
   const rows = [
     ...tally.buckets.map((b) => ({ key: b.row.key, name: b.row.name, count: b.count, planned: b.planned })),
     {
@@ -223,7 +224,7 @@ export function BudgetWizardBucketTallyCard({
             <span className="text-gray-600 dark:text-gray-400">
               {t('wizardBuckets.tallyValue', {
                 count: row.count,
-                amount: formatCurrency(row.planned, currencyCode),
+                amount: formatPlanned(row.planned),
               })}
             </span>
           </li>
@@ -244,10 +245,21 @@ export function BudgetWizardBucketReview({ state }: { state: WizardState }) {
     state.currencyCode,
   );
 
-  const targetCaption = (row: BudgetBucketEditorRow) =>
-    row.targetType === 'PERCENT'
-      ? t('bucketEditor.row.percentTarget', { percent: formatPercentTrimmed(row.targetValue) })
-      : t('bucketEditor.row.amountTarget', { amount: formatCurrency(row.targetValue, state.currencyCode) });
+  // An amount target is monthly here, and saved per budget period.
+  const targetCaption = (row: BudgetBucketEditorRow) => {
+    if (row.targetType === 'PERCENT') {
+      return t('bucketEditor.row.percentTarget', { percent: formatPercentTrimmed(row.targetValue) });
+    }
+    const monthly = t('wizardReview.perMonth', {
+      amount: formatCurrency(row.targetValue, state.currencyCode),
+    });
+    if (state.budgetType !== 'ANNUAL') return monthly;
+    const annual = monthlyToPeriodAmount(row.targetValue, 'ANNUAL', state.currencyCode);
+    return t('wizardAmounts.monthlyAndYearly', {
+      monthly,
+      yearly: t('wizardAmounts.perYear', { amount: formatCurrency(annual, state.currencyCode) }),
+    });
+  };
 
   const carryCaption = (row: BudgetBucketEditorRow) => {
     if (!row.carryOver) return t('bucketEditor.row.noCarry');

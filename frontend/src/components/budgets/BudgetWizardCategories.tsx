@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Sparkline } from './Sparkline';
-import { getCurrencySymbol, formatAmount, getDecimalPlacesForCurrency, gainLossColor, roundToDecimals } from '@/lib/format';
+import { getCurrencySymbol, formatAmount, getDecimalPlacesForCurrency, roundToDecimals } from '@/lib/format';
 import { parseLocaleNumber, formatNumberForEdit } from '@/lib/number-parse';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { WizardState } from './BudgetWizard';
@@ -24,6 +24,7 @@ import {
   withBucketKey,
 } from './BudgetWizardBuckets';
 import { BudgetWizardTableHead, useWizardTableSort } from './BudgetWizardTableHead';
+import { BudgetWizardTotals } from './BudgetWizardAmounts';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { transferCategoryIds, wizardEffectiveGroup, wizardPlannedTotals, wizardStartGroupField } from './utils/wizard-totals';
 import {
@@ -37,11 +38,13 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 
 function BudgetAmountInput({
   categoryId,
+  label,
   amount,
   currencyCode,
   onChange,
 }: {
   categoryId: string;
+  label: string;
   amount: number;
   currencyCode: string;
   onChange: (categoryId: string, amount: number) => void;
@@ -61,6 +64,7 @@ function BudgetAmountInput({
       <input
         type="text"
         inputMode="decimal"
+        aria-label={label}
         value={displayValue}
         onFocus={() => {
           setEditing(true);
@@ -147,10 +151,24 @@ export function BudgetWizardCategories({
     strategy,
     currencyCode,
     analysisSkipped,
+    incomeLinked,
     foldedCategoryIds,
     defaultRolloverType,
   } = state;
   const showHistory = !analysisSkipped;
+  // The wizard's money amounts are monthly whatever the budget type
+  // (`monthlyToPeriodAmount`). Linked to income, an outgoing amount is a
+  // percentage, which has no period to name; an income amount is still money.
+  const amountLabel = (isIncome: boolean) =>
+    incomeLinked && !isIncome
+      ? t('wizardCategories.tableHeaders.amount')
+      : t('wizardAmounts.monthlyAmount');
+  const amountLabelFor = (name: string, isIncome: boolean) =>
+    incomeLinked && !isIncome ? t('wizardAmounts.amountFor', { name }) : t('wizardAmounts.monthlyAmountFor', { name });
+  const formatPlanned = (amount: number) => {
+    const formatted = formatCurrency(amount, currencyCode);
+    return incomeLinked ? formatted : t('wizardReview.perMonth', { amount: formatted });
+  };
   const is503020 = strategy === 'FIFTY_THIRTY_TWENTY';
   const isBucket = strategy === 'BUCKET';
 
@@ -529,6 +547,7 @@ export function BudgetWizardCategories({
           {isSelected ? (
             <BudgetAmountInput
               categoryId={transfer.accountId}
+              label={amountLabelFor(transfer.accountName, incoming)}
               amount={currentAmount}
               currencyCode={currencyCode}
               onChange={incoming ? handleIncomeTransferAmountChange : handleTransferAmountChange}
@@ -637,6 +656,7 @@ export function BudgetWizardCategories({
           {isSelected ? (
             <BudgetAmountInput
               categoryId={cat.categoryId}
+              label={amountLabelFor(cat.categoryName, cat.isIncome)}
               amount={currentAmount}
               currencyCode={currencyCode}
               onChange={handleAmountChange}
@@ -718,6 +738,12 @@ export function BudgetWizardCategories({
         )}
       </div>
 
+      {!incomeLinked && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {t('wizardAmounts.monthlyHint')}
+        </p>
+      )}
+
       {analysisSkipped && (
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {t('wizardCategories.skippedHint')}
@@ -734,6 +760,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="income"
                 nameLabel={t('wizardCategories.tableHeaders.income')}
+                amountLabel={amountLabel(true)}
                 showHistory={showHistory}
                 table={incomeTable}
               />
@@ -753,6 +780,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="income"
                 nameLabel={t('wizardCategories.tableHeaders.transfersIn')}
+                amountLabel={amountLabel(true)}
                 showHistory={showHistory}
                 table={incomeTransferTable}
               />
@@ -774,6 +802,7 @@ export function BudgetWizardCategories({
             <BudgetWizardTableHead
               tone="expense"
               nameLabel={t('wizardCategories.tableHeaders.expenses')}
+              amountLabel={amountLabel(false)}
               showHistory={showHistory}
               table={expenseTable}
             />
@@ -792,6 +821,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="transfer"
                 nameLabel={t('wizardCategories.tableHeaders.transferCategories')}
+                amountLabel={amountLabel(false)}
                 showHistory={showHistory}
                 table={transferCategoryTable}
               />
@@ -811,6 +841,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="transfer"
                 nameLabel={t('wizardCategories.tableHeaders.transfers')}
+                amountLabel={amountLabel(false)}
                 showHistory={showHistory}
                 table={transferTable}
               />
@@ -823,52 +854,7 @@ export function BudgetWizardCategories({
       )}
 
       {/* Totals */}
-      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-center">
-          <div>
-            <div className="text-sm text-gray-500 dark:text-gray-400">
-              {t('funding.totalFunding')}
-            </div>
-            <div className="text-lg font-semibold text-green-600 dark:text-green-400">
-              {formatCurrency(totals.totalIncome, currencyCode)}
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              {t('funding.parts', {
-                income: formatCurrency(totals.categoryIncome, currencyCode),
-                transfers: formatCurrency(totals.transferFunding, currencyCode),
-              })}
-            </div>
-          </div>
-          <div>
-            <div className="text-sm text-gray-500 dark:text-gray-400">
-              {t('wizardCategories.totals.totalExpenses')}
-            </div>
-            <div className="text-lg font-semibold text-red-600 dark:text-red-400">
-              {formatCurrency(totals.totalExpenses, currencyCode)}
-            </div>
-          </div>
-          <div>
-            <div className="text-sm text-gray-500 dark:text-gray-400">
-              {t('wizardCategories.totals.transfers')}
-            </div>
-            <div className="text-lg font-semibold text-blue-600 dark:text-blue-400">
-              {formatCurrency(totals.totalTransfers, currencyCode)}
-            </div>
-          </div>
-          <div>
-            <div className="text-sm text-gray-500 dark:text-gray-400">
-              {t('wizardCategories.totals.remaining')}
-            </div>
-            <div
-              className={`text-lg font-semibold ${
-                gainLossColor(totals.net)
-              }`}
-            >
-              {formatCurrency(totals.net, currencyCode)}
-            </div>
-          </div>
-        </div>
-      </div>
+      <BudgetWizardTotals totals={totals} currencyCode={currencyCode} incomeLinked={incomeLinked} />
 
       {/* 50/30/20 allocation summary */}
       {allocation503020 && (
@@ -892,7 +878,7 @@ export function BudgetWizardCategories({
                       {g.label} <span className="text-gray-400">{t('wizardCategories.allocationTarget', { percent: String(g.target) })}</span>
                     </span>
                     <span className={`font-medium ${statusColor}`}>
-                      {formatPercentTrimmed(g.percent)} &middot; {formatCurrency(g.amount, currencyCode)}
+                      {formatPercentTrimmed(g.percent)} &middot; {formatPlanned(g.amount)}
                     </span>
                   </div>
                   <div className="relative w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
@@ -912,7 +898,7 @@ export function BudgetWizardCategories({
         </div>
       )}
 
-      {bucketTally && <BudgetWizardBucketTallyCard tally={bucketTally} currencyCode={currencyCode} />}
+      {bucketTally && <BudgetWizardBucketTallyCard tally={bucketTally} formatPlanned={formatPlanned} />}
 
       {/* Actions */}
       <div className="flex justify-between pt-4 border-t border-gray-200 dark:border-gray-700">

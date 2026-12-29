@@ -524,6 +524,7 @@
     "perMonth": "{amount}/mese"
   },
   "wizardBuckets": {
+    "targetSummary": "Gli obiettivi in percentuale sommano a {percent}. Gli obiettivi in importo sommano a {amount} al mese.",
     "title": "Buste",
     "description": "Dividi le tue entrate in buste, poi scegli una busta per ogni spesa e trasferimento qui sotto.",
     "selectLabel": "Busta per {name}",
@@ -882,6 +883,20 @@
     "hint": "Il finanziamento da trasferimenti è denaro spostato dai tuoi conti. Finanzia il budget ma non è un'entrata nei tuoi report.",
     "thisPeriod": "Questo periodo",
     "parts": "Entrate effettive {income}, finanziamento da trasferimenti {transfers}"
+  },
+  "wizardAmounts": {
+    "monthlyAmount": "Importo mensile",
+    "annualAmount": "Importo annuale",
+    "monthlyAmountFor": "Importo mensile per {name}",
+    "amountFor": "Importo per {name}",
+    "monthlyTotals": "Totali mensili",
+    "total": "Totale",
+    "perYear": "{amount}/anno",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Importo mensile del fondo flessibile",
+    "monthlyHint": "Inserisci ogni importo al mese. Per un budget annuale, che puoi scegliere nel passaggio successivo, vengono salvati dodici mesi di ogni importo.",
+    "annualNote": "Gli importi in questa procedura guidata sono mensili. Un budget annuale salva dodici mesi di ciascuno.",
+    "annualNoteIncomeLinked": "Un budget annuale salva dodici mesi di ogni importo delle entrate e di ogni obiettivo fisso delle buste. Le percentuali delle entrate vengono salvate così come sono."
   },
   "amountPeriod": {
     "ANNUAL": "All’anno. Ogni mese ne pianifica un dodicesimo.",

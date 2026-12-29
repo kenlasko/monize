@@ -271,8 +271,8 @@ describe('the budget wizard draft', () => {
     await open({ resume: true });
 
     const notice = screen.getByRole('alert');
-    expect(notice).toHaveTextContent('Food (this category no longer exists)$455.50');
-    expect(notice).toHaveTextContent('Savings (transfer to a closed account)$300.00');
+    expect(notice).toHaveTextContent('Food (this category no longer exists)$455.50/mo');
+    expect(notice).toHaveTextContent('Savings (transfer to a closed account)$300.00/mo');
     await click('Next: Review');
     expect(screen.getByRole('button', { name: 'Create Budget' })).toBeDisabled();
 
@@ -288,7 +288,7 @@ describe('the budget wizard draft', () => {
     await reload();
     mockCategories.mockResolvedValue(categories.map((c) => (c.id === 'c-food' ? { ...c, categoryType: 'income' } : c)));
     await open({ resume: true });
-    expect(screen.getByRole('alert')).toHaveTextContent("Food (this category's type has changed)$455.50");
+    expect(screen.getByRole('alert')).toHaveTextContent("Food (this category's type has changed)$455.50/mo");
 
     await popTo(entryOf(0));
     const analysis = await mockGenerate.mock.results[0].value;

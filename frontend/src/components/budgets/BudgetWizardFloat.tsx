@@ -97,7 +97,7 @@ export function BudgetWizardFloat({
             />
           ) : (
             <CurrencyInput
-              label={t('floatForm.amount')}
+              label={t('wizardAmounts.monthlyFloat')}
               prefix={getCurrencySymbol(currencyCode)}
               value={float.amount}
               onChange={(value) => onChange({ ...float, amount: value ?? 0 })}

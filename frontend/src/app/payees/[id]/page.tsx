@@ -7,6 +7,7 @@ import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { payeeListHref } from '@/lib/payeeListUrl';
+import { buildTransactionsHref } from '@/lib/transactions-href';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
@@ -54,6 +55,7 @@ import type {
   MonthlyTotal,
   RecurringChargeInfo,
   TransactionSummary,
+  Transaction,
 } from '@/types/transaction';
 import type {
   PayeePeriodTotals,
@@ -445,7 +447,8 @@ function PayeeDetailContent() {
     [scheduled, detail],
   );
 
-  // Every link out of this page goes to the register filtered to this payee.
+  // Every link out of this page but `goToTransaction` below goes to the register
+  // filtered to this payee.
   //
   // `accountStatus=all` is not optional here: the register prunes selected
   // accounts against its stored Show Accounts toggle, and when that toggle is
@@ -464,6 +467,20 @@ function PayeeDetailContent() {
       router.push(`/transactions?${search.toString()}`);
     },
     [router, payeeId],
+  );
+
+  // One row, among its account's other transactions rather than this payee's.
+  // `accountStatus` for the reason above.
+  const goToTransaction = useCallback(
+    (transaction: Transaction) =>
+      router.push(
+        buildTransactionsHref({
+          accountIds: [transaction.accountId],
+          accountStatus: 'all',
+          targetTransactionId: transaction.id,
+        }),
+      ),
+    [router],
   );
 
   // Stable, so the memoized chart is not re-rendered by unrelated page state
@@ -774,6 +791,7 @@ function PayeeDetailContent() {
                   categoryIconMap={categoryIconMap}
                   onChanged={loadData}
                   onViewInRegister={() => goToRegister()}
+                  onGoToRegister={goToTransaction}
                   onSelectDate={(date) =>
                     goToRegister({ startDate: date, endDate: date })
                   }

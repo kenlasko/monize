@@ -1,11 +1,13 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { BuiltInReportsController } from "./built-in-reports.controller";
 import { BuiltInReportsService } from "./built-in-reports.service";
+import { AnnualForecastService } from "./annual-forecast.service";
 import { requestContextStorage } from "../common/request-context";
 
 describe("BuiltInReportsController", () => {
   let controller: BuiltInReportsController;
   let mockService: Record<string, jest.Mock>;
+  const mockForecast = { getAnnualForecast: jest.fn() };
   const mockReq = { user: { id: "user-1" } };
 
   beforeEach(async () => {
@@ -35,10 +37,29 @@ describe("BuiltInReportsController", () => {
           provide: BuiltInReportsService,
           useValue: mockService,
         },
+        { provide: AnnualForecastService, useValue: mockForecast },
       ],
     }).compile();
 
     controller = module.get<BuiltInReportsController>(BuiltInReportsController);
+  });
+
+  it("getAnnualForecast() passes the budget, the year and the switch", async () => {
+    const answer = { year: 2027 };
+    mockForecast.getAnnualForecast.mockResolvedValue(answer);
+
+    await expect(
+      controller.getAnnualForecast(mockReq, {
+        budgetId: "budget-1",
+        year: 2027,
+        includeRealizedGains: true,
+      }),
+    ).resolves.toBe(answer);
+    expect(mockForecast.getAnnualForecast).toHaveBeenCalledWith("user-1", {
+      budgetId: "budget-1",
+      year: 2027,
+      includeRealizedGains: true,
+    });
   });
 
   describe("getSpendingByCategory()", () => {

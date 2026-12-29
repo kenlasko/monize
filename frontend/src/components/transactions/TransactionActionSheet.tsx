@@ -10,7 +10,7 @@ import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { transferArrowLabel } from '@/lib/transfer-label';
 import type { LinkedTransactionTarget } from '@/lib/linked-transaction';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { ArrowsRightLeftIcon, CheckCircleIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { ArrowsRightLeftIcon, ArrowTopRightOnSquareIcon, CheckCircleIcon, UsersIcon } from '@heroicons/react/24/outline';
 
 interface TransactionActionSheetProps {
   isOpen: boolean;
@@ -22,6 +22,8 @@ interface TransactionActionSheetProps {
   /** The transfer's other sides the reader can go to, already limited to accounts they can open. */
   linkedTargets?: readonly LinkedTransactionTarget[];
   onGoToLinked?: (accountId: string, transactionId: string) => void;
+  /** Go to this row in its account's register, from a page that is not the register. */
+  onGoToRegister?: (transaction: Transaction) => void;
   onScheduleRecurring?: (transaction: Transaction) => void;
   onShareExpense?: (transaction: Transaction) => void;
   /** Confirm a provisional amount; offered only on a provisional row. */
@@ -45,6 +47,7 @@ export function TransactionActionSheet({
   onDuplicate,
   linkedTargets = [],
   onGoToLinked,
+  onGoToRegister,
   onScheduleRecurring,
   onShareExpense,
   onConfirmAmount,
@@ -246,6 +249,15 @@ export function TransactionActionSheet({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
             {t('actionSheet.duplicate')}
+          </button>
+        )}
+        {onGoToRegister && transaction && (
+          <button
+            onClick={() => { onClose(); onGoToRegister(transaction); }}
+            className="w-full px-4 py-3 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3"
+          >
+            <ArrowTopRightOnSquareIcon className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
+            {t('actionSheet.goToRegister')}
           </button>
         )}
         {onGoToLinked && transaction && linkedTargets.length > 0 && (
