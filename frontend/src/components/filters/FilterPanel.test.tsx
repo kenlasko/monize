@@ -43,6 +43,7 @@ function Surface({ onRemove }: { onRemove?: (name: string) => void }) {
           setNames(['payee', 'report']);
           setCleared(false);
         }}
+        saved={{ surface: 'transactions', current: {}, describe: () => '', onApply: vi.fn() }}
       />
       <FilterPanel canClear={names.length > 0} onClearAll={clear} doneLabel="Show 14 transactions">
         <FilterSection name="payee" label="Payee" value={applied[0]?.value}>

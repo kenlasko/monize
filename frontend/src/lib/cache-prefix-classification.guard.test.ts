@@ -61,6 +61,7 @@ const REFERENCE_DATA: ReadonlyArray<[string, string]> = [
   ['categories:', 'category tree'],
   ['institutions:', 'institution records'],
   ['tags:', 'tag records'],
+  ['saved-filters:', 'filters a person named; ids and dates, no figure'],
   [
     'loan-fees:',
     "a mortgage's fee terms (docs/specs/mortgage-fees.md); the priced fee lines live on the scheduled read model, and a transaction write cannot change a fee's terms",

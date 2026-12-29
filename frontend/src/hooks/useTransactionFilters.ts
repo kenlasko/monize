@@ -14,7 +14,12 @@ import {
   isSpecialCategoryFilterId,
   resolveSelectedCategories,
 } from '@/lib/categoryUtils';
-import { accountMatchesFacets, registerAccounts, type AccountStatusFilter } from '@/lib/account-scope';
+import {
+  accountMatchesFacets,
+  accountStatusFromLink,
+  registerAccounts,
+  type AccountStatusFilter,
+} from '@/lib/account-scope';
 import {
   accountFacetsOf,
   appliedFilterNames,
@@ -30,9 +35,9 @@ import {
   filtersToParams,
   hasTransactionFilterParams,
   saveFiltersToStorage,
-  withResolvedDates,
   type TransactionFilterState,
 } from '@/lib/transaction-filters';
+import { withResolvedDates } from '@/lib/period-filter';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { Account } from '@/types/account';
@@ -43,13 +48,6 @@ import { isUuid } from '@/lib/uuid';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
-
-/** The Show Accounts value a link names, or `null` when it names none. */
-function accountStatusFromLink(params: Pick<URLSearchParams, 'get'>): AccountStatusFilter | null {
-  const value = params.get('accountStatus');
-  if (value === 'all') return '';
-  return value === 'active' || value === 'closed' ? value : null;
-}
 
 function savedAccountStatus(): AccountStatusFilter {
   if (typeof window === 'undefined') return '';
@@ -648,13 +646,21 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     if (filterAccountStatus !== '') setFilterAccountStatus('');
   }, [storedFilters, filterAccountStatus, replaceFilters, setFilterAccountStatus]);
 
+  /** Put a whole set of filters in force in place of the ones on now: a saved filter. */
+  const applyFilterSet = useCallback(
+    (next: TransactionFilterState, accountStatus: AccountStatusFilter) => {
+      isFilterChange.current = true;
+      setClearedFilters(null);
+      setCurrentPage(1);
+      replaceFilters(next);
+      if (accountStatus !== filterAccountStatus) setFilterAccountStatus(accountStatus);
+    },
+    [filterAccountStatus, replaceFilters, setFilterAccountStatus],
+  );
+
   const undoClearFilters = useCallback(() => {
-    if (!clearedFilters) return;
-    isFilterChange.current = true;
-    setClearedFilters(null);
-    replaceFilters(clearedFilters.filters);
-    if (clearedFilters.accountStatus !== '') setFilterAccountStatus(clearedFilters.accountStatus);
-  }, [clearedFilters, replaceFilters, setFilterAccountStatus]);
+    if (clearedFilters) applyFilterSet(clearedFilters.filters, clearedFilters.accountStatus);
+  }, [clearedFilters, applyFilterSet]);
 
   /** Take one filter off: what the × on its chip does. */
   const removeFilter = useCallback((name: TransactionFilterName) => {
@@ -752,6 +758,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     clearFilters,
     canUndoClear: clearedFilters !== null,
     undoClearFilters,
+    applyFilterSet,
     goToPage,
 
     // URL sync internals (needed by the page component)

@@ -5,10 +5,7 @@ import { useState, useMemo, useCallback, memo, Fragment } from 'react';
 import { useTranslations } from 'next-intl';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
-import { DateInput } from '@/components/ui/DateInput';
 import { InvestmentTransaction, type InvestmentRegisterFilterSecurity } from '@/types/investment';
-import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
-import { RegisterSearchField } from '@/components/investments/RegisterSearchField';
 import type { SearchInterpretation } from '@/types/transaction';
 import {
   buildInvestmentTxActions,
@@ -50,49 +47,26 @@ import { useHiddenColumns } from '@/hooks/useHiddenColumns';
 import { useColumnHeaderActions } from '@/hooks/useColumnHeaderActions';
 import type { HideableColumn } from '@/lib/hidden-columns';
 import { Button } from '@/components/ui/Button';
-import { InvestmentRegisterHead } from '@/components/investments/InvestmentRegisterHead';
+import { BrokerageFilterControls } from '@/components/investments/filters/BrokerageFilterControls';
+import {
+  EMPTY_BROKERAGE_FILTERS,
+  isBrokerageFiltered,
+  type BrokerageFilterValues,
+} from '@/lib/investment-register-filters';
+import {
+  BROKERAGE_ACTIONS_ICONS,
+  BROKERAGE_ACTIONS_WORDS,
+  BROKERAGE_COLUMN_CLASS,
+  BROKERAGE_LEGEND,
+  BROKERAGE_TABLE_CONTAINER,
+  InvestmentRegisterHead,
+} from '@/components/investments/InvestmentRegisterHead';
 import type {
   InvestmentTransactionSort,
   InvestmentTransactionSortField,
 } from '@/lib/investment-transaction-sort';
-import { FunnelIcon } from '@heroicons/react/24/outline';
 
 type BrokerageColumn = HideableColumn<'investmentRegister'>;
-
-export interface TransactionFilters {
-  /** The rows of any of these securities, from the Symbol picker. */
-  securityIds?: string[];
-  action?: string;
-  /**
-   * The search box: the Transactions search grammar over a trade's own fields
-   * (`docs/specs/advanced-search.md` section 15).
-   */
-  search?: string;
-  startDate?: string;
-  endDate?: string;
-  /**
-   * Only the rows whose fees and taxes the charge lines migration left for
-   * review (`docs/specs/investment-charges.md` section 11.3), set from the
-   * notice above the register.
-   */
-  needsChargeReview?: boolean;
-}
-
-/**
- * How many filters are narrowing a brokerage register: the number on the
- * Filter button's badge. A blank search narrows nothing.
- */
-export function countActiveBrokerageFilters(filters: TransactionFilters | undefined): number {
-  if (!filters) return 0;
-  return (
-    (filters.securityIds?.length ? 1 : 0) +
-    (filters.action ? 1 : 0) +
-    (filters.search?.trim() ? 1 : 0) +
-    (filters.startDate ? 1 : 0) +
-    (filters.endDate ? 1 : 0) +
-    (filters.needsChargeReview ? 1 : 0)
-  );
-}
 
 interface InvestmentTransactionListProps {
   transactions: InvestmentTransaction[];
@@ -109,8 +83,8 @@ interface InvestmentTransactionListProps {
    * the row locally.
    */
   onStatusChanged?: () => void;
-  filters?: TransactionFilters;
-  onFiltersChange?: (filters: TransactionFilters) => void;
+  filters?: BrokerageFilterValues;
+  onFiltersChange?: (filters: BrokerageFilterValues) => void;
   /**
    * The accounts the register lists, for the notice that counts the rows left
    * for a charge review and narrows the list to them. Absent, no notice.
@@ -203,10 +177,9 @@ interface InvestmentTransactionRowProps {
    * The card carries EIGHT of this register's nine columns -- Date, Action,
    * Symbol (with the security name that hangs under it at Normal density),
    * Shares, Price, Total, Account and Status. FOUR of those are ones a
-   * phone-width tier row does not show at all: Shares is `hidden
-   * sm:table-cell`, Price `hidden md:table-cell`, Account and Status `hidden
-   * lg:table-cell` -- so the card is how they get back on screen. Nothing is
-   * omitted for width; the one column left out is **Actions**, because the
+   * phone-width tier row does not show at all, Shares, Price, Account and
+   * Status (`BROKERAGE_COLUMN_CLASS`), so the card is how they get back on
+   * screen. Nothing is omitted for width; the one column left out is **Actions**, because the
    * long-press (and right-click) sheet these same row handlers open already
    * carries Edit and Delete.
    *
@@ -358,10 +331,12 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
           {formatDate(tx.transactionDate)}
         </td>
       )}
-      <td className={`${cellPadding} whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 hidden lg:table-cell`}>
+      <td className={`${cellPadding} whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 ${BROKERAGE_COLUMN_CLASS.account}`}>
         <span title={accountName}>{accountName || '-'}</span>
       </td>
-      <td className={`${cellPadding} whitespace-nowrap`}>
+      {/* Wraps where the table is short of room: one long action would otherwise
+          hold the column at twice its width and push the total out of view. */}
+      <td className={cellPadding}>
         <span className={`text-sm font-medium ${actionInfo.color}`}>
           {density === 'dense' ? actionInfo.shortLabel : actionInfo.label}
         </span>
@@ -388,12 +363,12 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
         )}
       </td>
       {isVisible('shares') && (
-        <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-900 dark:text-gray-100 hidden sm:table-cell ${voidText}`}>
+        <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-900 dark:text-gray-100 ${BROKERAGE_COLUMN_CLASS.shares} ${voidText}`}>
           <InvestmentSharesValue tx={tx} formatQuantity={formatQuantity} />
         </td>
       )}
       {isVisible('price') && (
-        <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-900 dark:text-gray-100 hidden md:table-cell ${voidText}`}>
+        <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-900 dark:text-gray-100 ${BROKERAGE_COLUMN_CLASS.price} ${voidText}`}>
           <InvestmentPriceValue
             tx={tx}
             formatCurrency={formatCurrency}
@@ -402,7 +377,7 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
         </td>
       )}
       {isVisible('charges') && (
-        <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-900 dark:text-gray-100 hidden md:table-cell ${voidText}`}>
+        <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-900 dark:text-gray-100 ${BROKERAGE_COLUMN_CLASS.charges} ${voidText}`}>
           <InvestmentChargesValue
             tx={tx}
             formatCurrency={formatCurrency}
@@ -418,7 +393,7 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
         />
       </td>
       {isVisible('status') && (
-        <td className={`${cellPadding} whitespace-nowrap text-center hidden lg:table-cell`}>
+        <td className={`${cellPadding} whitespace-nowrap text-center ${BROKERAGE_COLUMN_CLASS.status}`}>
           <StatusCellButton
             status={tx.status}
             dense={density === 'dense' || ledger}
@@ -429,7 +404,18 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
       )}
       {hasActions && (
         <td className={`${cellPadding} whitespace-nowrap text-right text-sm hidden min-[480px]:table-cell sticky right-0 ${density !== 'normal' && index % 2 === 1 ? 'bg-gray-50 dark:bg-table-stripe-dark' : 'bg-white dark:bg-gray-900'} group-hover:bg-gray-100 dark:group-hover:bg-gray-800`} onClick={(e) => e.stopPropagation()}>
-          <RowActions actions={actions} density={density} />
+          {density === 'normal' ? (
+            <>
+              <div className={BROKERAGE_ACTIONS_WORDS}>
+                <RowActions actions={actions} density="normal" />
+              </div>
+              <div className={BROKERAGE_ACTIONS_ICONS}>
+                <RowActions actions={actions} density="compact" />
+              </div>
+            </>
+          ) : (
+            <RowActions actions={actions} density={density} />
+          )}
         </td>
       )}
     </tr>
@@ -469,59 +455,6 @@ export function InvestmentTransactionList({
   // density toggle lives, because the strip is where it belongs once there is
   // a strip.
   const ownsPaging = onPageChange !== undefined;
-  const ACTION_OPTIONS = [
-    { value: '', label: t('transactionList.allActions') },
-    { value: 'BUY', label: t('transactionList.actionBuy') },
-    { value: 'SELL', label: t('transactionList.actionSell') },
-    { value: 'DIVIDEND', label: t('transactionList.actionDividend') },
-    { value: 'INTEREST', label: t('transactionList.actionInterest') },
-    { value: 'CAPITAL_GAIN', label: t('transactionList.actionCapitalGain') },
-    { value: 'REINVEST', label: t('transactionList.actionReinvest') },
-    { value: 'SPLIT', label: t('transactionList.actionSplit') },
-    { value: 'TRANSFER_IN', label: t('transactionList.actionTransferIn') },
-    { value: 'TRANSFER_OUT', label: t('transactionList.actionTransferOut') },
-    { value: 'ADD_SHARES', label: t('transactionList.actionAddShares') },
-    { value: 'REMOVE_SHARES', label: t('transactionList.actionRemoveShares') },
-    { value: 'REINVEST_INTEREST', label: t('transactionList.actionReinvestInterest') },
-    { value: 'REINVEST_CAPITAL_GAIN_SHORT', label: t('transactionList.actionReinvestCapitalGainShort') },
-    { value: 'REINVEST_CAPITAL_GAIN_LONG', label: t('transactionList.actionReinvestCapitalGainLong') },
-    { value: 'CAPITAL_GAIN_SHORT', label: t('transactionList.actionCapitalGainShort') },
-    { value: 'CAPITAL_GAIN_LONG', label: t('transactionList.actionCapitalGainLong') },
-    { value: 'REDEEM', label: t('transactionList.actionRedeem') },
-    { value: 'RETURN_OF_CAPITAL', label: t('transactionList.actionReturnOfCapital') },
-    { value: 'SHORT_SELL', label: t('transactionList.actionShortSell') },
-    { value: 'BUY_TO_COVER', label: t('transactionList.actionBuyToCover') },
-    { value: 'CAPITAL_GAIN_MEDIUM', label: t('transactionList.actionCapitalGainMedium') },
-    { value: 'REINVEST_CAPITAL_GAIN_MEDIUM', label: t('transactionList.actionReinvestCapitalGainMedium') },
-    { value: 'MISC_INCOME', label: t('transactionList.actionMiscIncome') },
-    { value: 'MISC_EXPENSE', label: t('transactionList.actionMiscExpense') },
-    { value: 'OPTION_GRANT', label: t('transactionList.actionOptionGrant') },
-    { value: 'OPTION_VEST', label: t('transactionList.actionOptionVest') },
-    { value: 'OPTION_EXERCISE', label: t('transactionList.actionOptionExercise') },
-    { value: 'OPTION_EXPIRE', label: t('transactionList.actionOptionExpire') },
-    { value: 'BUY_TO_OPEN', label: t('transactionList.actionBuyToOpen') },
-    { value: 'SELL_TO_CLOSE', label: t('transactionList.actionSellToClose') },
-    { value: 'SELL_TO_OPEN', label: t('transactionList.actionSellToOpen') },
-    { value: 'BUY_TO_CLOSE', label: t('transactionList.actionBuyToClose') },
-    { value: 'EXPIRATION', label: t('transactionList.actionExpiration') },
-    { value: 'EXERCISE', label: t('transactionList.actionExercise') },
-    { value: 'ASSIGNMENT', label: t('transactionList.actionAssignment') },
-    { value: 'ADJUST_COST_BASIS', label: t('transactionList.actionAdjustCostBasis') },
-  ];
-  // "All actions" always stands, and so does whatever is currently selected --
-  // a filter set before the rows changed must stay visible in the control that
-  // set it, or the user cannot see what is narrowing the list, let alone undo
-  // it.
-  const actionOptions = useMemo(() => {
-    if (!availableActions || availableActions.length === 0) return ACTION_OPTIONS;
-    const offered = new Set(availableActions);
-    return ACTION_OPTIONS.filter(
-      (opt) => opt.value === '' || offered.has(opt.value) || opt.value === filters?.action,
-    );
-    // ACTION_OPTIONS is rebuilt each render from the translator; the values are
-    // what this depends on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [availableActions, filters?.action, t]);
   // The same action vocabulary the rows read, so the delete confirmation and
   // the action sheet's title cannot name an action differently from the row
   // they were opened on.
@@ -563,7 +496,6 @@ export function InvestmentTransactionList({
     );
   }, [transactions, today, sortedByDate, dataSort?.direction]);
   const { density } = useDensityPreference(densityView);
-  const [showFilters, setShowFilters] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; transaction: InvestmentTransaction | null }>({ isOpen: false, transaction: null });
 
   // Long-press opens a per-row action sheet on mobile (and via right-click).
@@ -633,31 +565,20 @@ export function InvestmentTransactionList({
     }
   }, [onStatusChanged, tStatus]);
 
-  // How many filters are narrowing the list -- the number on the badge.
-  const activeFilterCount = countActiveBrokerageFilters(filters);
-  const hasActiveFilters = activeFilterCount > 0;
-
-  const securityOptions = useMemo(
-    (): MultiSelectOption[] =>
-      (availableSecurities ?? []).map((security) => ({
-        value: security.id,
-        label: security.name
-          ? t('transactionList.securityOption', {
-              symbol: security.symbol,
-              name: security.name,
-            })
-          : security.symbol,
-      })),
-    [availableSecurities, t],
-  );
+  const hasActiveFilters = isBrokerageFiltered(filters);
+  // Filters keep the full register up once they have been used: cleared over
+  // no rows, the list would otherwise lose its bar, and the Undo in it, until
+  // the rows come back.
+  const [wasFiltered, setWasFiltered] = useState(hasActiveFilters);
+  if (hasActiveFilters && !wasFiltered) setWasFiltered(true);
 
   // Wide scale: this register carries more columns than any other table.
   const { cellPadding, headerPadding } = useTableDensity(density, 'wide');
 
   // Model B: on a phone, density picks the LAYOUT rather than only the row
-  // height. At Normal each trade is a wrapped card carrying the Shares this
-  // table hides below `sm`, the Price it hides below `md` and the Account and
-  // Status it hides below `lg`; Compact and Dense keep the tier table,
+  // height. At Normal each trade is a wrapped card carrying the Shares,
+  // Price, Account and Status this table has no room for
+  // (`BROKERAGE_COLUMN_CLASS`); Compact and Dense keep the tier table,
   // unchanged, and so does every non-phone width. Exactly one branch renders
   // per row, chosen here. Both mounting surfaces wrap: the Investments page
   // and the account detail page's register panel differ only in the scope of
@@ -747,7 +668,7 @@ export function InvestmentTransactionList({
     );
   }
 
-  if (transactions.length === 0 && !hasActiveFilters) {
+  if (transactions.length === 0 && !wasFiltered) {
     return (
       <div className={`${CARD_CLASS} p-3 sm:p-4`}>
         <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
@@ -771,23 +692,9 @@ export function InvestmentTransactionList({
     );
   }
 
-  const handleFilterChange = (
-    key: 'action' | 'startDate' | 'endDate' | 'search',
-    value: string,
-  ) => {
-    if (onFiltersChange) {
-      onFiltersChange({
-        ...filters,
-        [key]: value || undefined,
-      });
-    }
-  };
-
-  const clearFilters = () => {
-    if (onFiltersChange) {
-      onFiltersChange({});
-    }
-  };
+  const emptyText = t(
+    hasActiveFilters ? 'transactionList.noTransactionsFiltered' : 'transactionList.noTransactions',
+  );
 
   return (
     // `ui-register-card`: Pebble clips this card rather than hiding its
@@ -799,11 +706,6 @@ export function InvestmentTransactionList({
         <div className="flex items-center gap-3">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
             {t('transactionList.title')}
-            {hasActiveFilters && (
-              <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
-                {t('transactionList.filtered')}
-              </span>
-            )}
           </h3>
           {viewToggle}
         </div>
@@ -813,36 +715,6 @@ export function InvestmentTransactionList({
             <span className="sm:hidden">{t('transactionList.newBrokerageTransactionShort')}</span>
             <span className="hidden sm:inline">{t('transactionList.newBrokerageTransaction')}</span>
           </Button>
-        )}
-        {onFiltersChange && (
-          <button
-            type="button"
-            onClick={() => setShowFilters(!showFilters)}
-            aria-expanded={showFilters}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md ${
-              hasActiveFilters
-                ? 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30'
-                : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-            }`}
-          >
-            <FunnelIcon className="w-4 h-4" aria-hidden="true" />
-            {t('transactionList.filter')}
-            {hasActiveFilters && (
-              <span className="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-blue-600 rounded-full">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-        )}
-        {/* A folded filter bar still offers Clear beside its count. */}
-        {onFiltersChange && hasActiveFilters && !showFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-          >
-            {t('transactionList.clearFilters')}
-          </button>
         )}
         {!ownsPaging && (
           <div className="ml-auto flex items-center gap-2">
@@ -865,89 +737,15 @@ export function InvestmentTransactionList({
         />
       )}
 
-      {/* Filter Bar */}
-      {showFilters && onFiltersChange && (
-        <div className="px-3 sm:px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-b border-gray-200 dark:border-gray-700">
-          {/* One line at lg: Symbol, Action and Search two columns each, the
-              two dates one each, since a date needs half the room. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-4">
-            {/* Symbol Filter: several at once, each with its name */}
-            <div className="lg:col-span-2">
-              <MultiSelect
-                label={t('transactionList.symbolFilterLabel')}
-                options={securityOptions}
-                value={filters?.securityIds ?? []}
-                onChange={(securityIds) =>
-                  onFiltersChange({
-                    ...filters,
-                    securityIds: securityIds.length > 0 ? securityIds : undefined,
-                  })
-                }
-                placeholder={t('transactionList.allSymbols')}
-              />
-            </div>
-
-            {/* Action Filter */}
-            <div className="lg:col-span-2">
-              <label
-                htmlFor="investment-tx-filter-action"
-                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-              >
-                {t('transactionList.actionFilterLabel')}
-              </label>
-              <select
-                id="investment-tx-filter-action"
-                name="investment-tx-filter-action"
-                value={filters?.action || ''}
-                onChange={(e) => handleFilterChange('action', e.target.value)}
-                className="w-full text-sm font-sans border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-blue-500 focus:border-blue-500"
-              >
-                {actionOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Search: the Transactions syntax over a trade's own fields */}
-            <div className="sm:col-span-2">
-              <RegisterSearchField
-                id="investment-tx-filter-search"
-                label={t('transactionList.searchFilterLabel')}
-                placeholder={t('transactionList.searchPlaceholder')}
-                value={filters?.search ?? ''}
-                onChange={(search) => handleFilterChange('search', search)}
-                interpretation={searchInterpretation}
-                variant="investments"
-              />
-            </div>
-
-            {/* Date Range — onDateChange always emits an ISO date string;
-                pairing it with a manual onChange caused the user's date
-                format preference to be ignored on these two inputs. */}
-            <DateInput
-              label={t('transactionList.fromDateLabel')}
-              value={filters?.startDate || ''}
-              onDateChange={(date) => handleFilterChange('startDate', date)}
-            />
-            <DateInput
-              label={t('transactionList.toDateLabel')}
-              value={filters?.endDate || ''}
-              onDateChange={(date) => handleFilterChange('endDate', date)}
-            />
-          </div>
-
-          {/* Clear Filters */}
-          {hasActiveFilters && (
-            <div className="mt-3 flex justify-end">
-              <button
-                onClick={clearFilters}
-                className="text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 font-medium"
-              >
-                {t('transactionList.clearFilters')}
-              </button>
-            </div>
-          )}
-        </div>
+      {onFiltersChange && (
+        <BrokerageFilterControls
+          value={filters ?? EMPTY_BROKERAGE_FILTERS}
+          onChange={onFiltersChange}
+          securities={availableSecurities ?? []}
+          actions={availableActions ?? []}
+          searchInterpretation={searchInterpretation}
+          matching={totalItems ?? null}
+        />
       )}
 
       {/* Spacer between controls and table */}
@@ -968,6 +766,7 @@ export function InvestmentTransactionList({
       )}
 
       {/* Brokerage Transactions Table */}
+      <div className={pebbleList ? undefined : BROKERAGE_TABLE_CONTAINER}>
       {pebbleList ? (
         <InvestmentPebbleRegister
           transactions={transactions}
@@ -988,7 +787,7 @@ export function InvestmentTransactionList({
           onInspect={handleInspect}
           onCycleStatus={handleCycleStatus}
           hidden={hiddenColumns}
-          emptyText={t('transactionList.noTransactionsFiltered')}
+          emptyText={emptyText}
           sortStrip={
             sort && onSortChange ? (
               <table className="ui-pebble-sortstrip">
@@ -1033,7 +832,7 @@ export function InvestmentTransactionList({
                     `onDelete`, so with nothing hidden it is the nine it has
                     always been. */}
                 <td colSpan={wrapped ? 1 : colCount} className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
-                  {t('transactionList.noTransactionsFiltered')}
+                  {emptyText}
                 </td>
               </tr>
             ) : transactions.map((tx, index) => {
@@ -1087,18 +886,19 @@ export function InvestmentTransactionList({
       </div>
       )}
       {/* Folio's ledger prints each status as its mark; the legend reads them,
-          as under the cash register. Absent with the Status column, and below
-          `lg`, where that column's cells are not drawn. The wrapper carries
-          the breakpoint because the legend's own `display` rule is unlayered
+          as under the cash register. Absent with the Status column, and where
+          the table has no room for that column. The wrapper carries
+          the width because the legend's own `display` rule is unlayered
           and would override a utility on it. */}
       {ledger && !wrapped && isVisible('status') && (
-        <div className="hidden lg:block">
+        <div className={BROKERAGE_LEGEND}>
           <p className="ui-register-legend">
             <span><span className="ui-register-mark">{tStatus('list.folio.markCleared')}</span> {tStatus('list.folio.legendCleared')}</span>
             <span><span className="ui-register-mark">{tStatus('list.folio.markReconciled')}</span> {tStatus('list.folio.legendReconciled')}</span>
           </p>
         </div>
       )}
+      </div>
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

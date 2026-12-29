@@ -19,7 +19,10 @@ import {
   RegisterLoadError,
   type FilterRemoval,
 } from '@/components/transactions/filters/FilteredRegisterStates';
-import { useAppliedTransactionFilters } from '@/components/transactions/filters/useAppliedTransactionFilters';
+import {
+  useAppliedTransactionFilters,
+  useTransactionFilterText,
+} from '@/components/transactions/filters/useAppliedTransactionFilters';
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { TransactionList } from '@/components/transactions/TransactionList';
@@ -2024,11 +2027,16 @@ function TransactionsContent() {
     }
   }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.categoryLabelMap, t]);
 
-  const appliedFilters = useAppliedTransactionFilters({
-    filters,
+  const describeFilters = useTransactionFilterText({
     accounts,
     categories,
+    payees,
+    tags,
     institutions,
+  });
+  const appliedFilters = useAppliedTransactionFilters({
+    filters,
+    describe: describeFilters,
     calendarView: view === 'calendar',
   });
 
@@ -2144,6 +2152,7 @@ function TransactionsContent() {
         <TransactionFilterControls
           filters={filters}
           applied={appliedFilters}
+          describe={describeFilters}
           accounts={accounts}
           institutions={institutions}
           searchInterpretation={

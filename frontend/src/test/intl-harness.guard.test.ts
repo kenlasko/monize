@@ -98,14 +98,12 @@ const ALLOWED_PROVIDER = new Set([
  * and importing from `@/test/render`.
  */
 const RTL_IMPORT_BASELINE = new Set([
-  '/src/components/investments/CashRegisterFilters.test.tsx',
   '/src/components/ui/LoadingSkeleton.test.tsx',
   '/src/components/ui/LoadingSpinner.test.tsx',
   '/src/components/ui/NumericInput.test.tsx',
   '/src/components/ui/Select.test.tsx',
   '/src/components/ui/SummaryCard.test.tsx',
   '/src/hooks/useAnchorRect.test.ts',
-  '/src/hooks/useBillsFilters.test.ts',
   '/src/hooks/useBrokerageFilterOptions.test.tsx',
   '/src/hooks/useClickOutside.test.ts',
   '/src/hooks/useDateFormat.test.ts',

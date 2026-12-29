@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within, cleanup } from '@/test/render';
-import { InvestmentTransactionList, type TransactionFilters } from './InvestmentTransactionList';
+import { InvestmentTransactionList } from './InvestmentTransactionList';
+import type { BrokerageFilterValues } from '@/lib/investment-register-filters';
 import { investmentsApi } from '@/lib/investments';
 import { TransactionStatus } from '@/types/transaction';
 import { useDensityStore } from '@/store/densityStore';
@@ -101,8 +102,8 @@ type ListOverrides = {
   onEdit?: (tx: any) => void;
   onDelete?: (id: string) => void;
   densityView?: 'investments' | 'accountRegister';
-  filters?: TransactionFilters;
-  onFiltersChange?: (filters: TransactionFilters) => void;
+  filters?: BrokerageFilterValues;
+  onFiltersChange?: (filters: BrokerageFilterValues) => void;
 };
 
 function renderList(overrides: ListOverrides = {}) {
@@ -152,8 +153,8 @@ describe('the investment register on a phone', () => {
     expect(rows[0].querySelectorAll('td')).toHaveLength(1);
 
     // Eight of the nine columns, four of them ones a phone-width tier row does
-    // not show at all: Shares is `hidden sm:table-cell`, Price
-    // `hidden md:table-cell`, Account and Status `hidden lg:table-cell`.
+    // not show at all: Shares, Price, Account and Status
+    // (`BROKERAGE_COLUMN_CLASS`).
     const text = rows[0].textContent ?? '';
     expect(text).toContain('2024-01-15');
     expect(text).toContain('Buy');

@@ -86,18 +86,6 @@
     "foreignAmountTitle": "The amount the biller charges, in its own currency",
     "estimatedLabel": "Estimated"
   },
-  "filters": {
-    "label": "Filters",
-    "clear": "Clear",
-    "nameLabel": "Name",
-    "namePlaceholder": "Search by name...",
-    "payeesLabel": "Payees",
-    "payeesPlaceholder": "All payees",
-    "accountsLabel": "Accounts",
-    "accountsPlaceholder": "All accounts",
-    "categoriesLabel": "Categories",
-    "categoriesPlaceholder": "All categories"
-  },
   "postDialog": {
     "title": "Post Transaction",
     "descriptionInvestment": "Post {action} {security} on {account}. Adjust quantity / price / total below if this occurrence differs.",
@@ -475,9 +463,5 @@
     "noBasis": "Choose a payee and a category to estimate the amount from their payment history.",
     "pending": "The amount is worked out from the payee and category's payment history."
   },
-  "chargesFromSchedule": "Every occurrence posts the schedule's fees, taxes and income category. Edit the schedule to change them.",
-  "filterChips": {
-    "unknownPayee": "Unknown payee",
-    "unknownAccount": "Unknown account"
-  }
+  "chargesFromSchedule": "Every occurrence posts the schedule's fees, taxes and income category. Edit the schedule to change them."
 }

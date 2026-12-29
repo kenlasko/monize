@@ -7,7 +7,10 @@ import { useFilterPanelStore } from '@/store/filterPanelStore';
 import type { Account } from '@/types/account';
 import type { Institution } from '@/types/institution';
 import { TransactionFilterControls } from './TransactionFilterControls';
-import { useAppliedTransactionFilters } from './useAppliedTransactionFilters';
+import {
+  useAppliedTransactionFilters,
+  useTransactionFilterText,
+} from './useAppliedTransactionFilters';
 
 let mockParams = new URLSearchParams();
 vi.mock('next/navigation', () => ({
@@ -73,17 +76,19 @@ function Host({ calendarView = false, matching = 14 as number | null }) {
     weekStartsOn: 1,
   });
   useLayoutEffect(() => publish(answer));
-  const applied = useAppliedTransactionFilters({
-    filters: answer,
+  const describe = useTransactionFilterText({
     accounts: ACCOUNTS,
     categories: CATEGORIES,
+    payees: PAYEES,
+    tags: TAGS,
     institutions: INSTITUTIONS,
-    calendarView,
   });
+  const applied = useAppliedTransactionFilters({ filters: answer, describe, calendarView });
   return (
     <TransactionFilterControls
       filters={answer}
       applied={applied}
+      describe={describe}
       accounts={ACCOUNTS}
       institutions={INSTITUTIONS}
       searchInterpretation={undefined}

@@ -1,6 +1,6 @@
 # The filter side panel: remaining surfaces
 
-Transactions has the filter side panel (`docs/frontend/screens-and-dialogs.md`, "The filter side panel"): a chip per filter, a docked panel, and a search box that offers filters as you type. The kit in `frontend/src/components/filters/` was built to be shared. This plan covers the surfaces that still have their own filters, and the parts of issue #3272 the first step left out. Every item here needs the maintainer's go-ahead before it starts.
+Transactions, Bills & Deposits and both Investments registers have the filter side panel (`docs/frontend/screens-and-dialogs.md`, "The filter side panel"): a chip per filter, a docked panel, a search box that offers filters as you type, and saved filters. This plan covers the surfaces that still have their own filters, and the parts of issue #3272 that are left. Every item here needs the maintainer's go-ahead before it starts.
 
 ## What is already true
 
@@ -10,11 +10,9 @@ Transactions has the filter side panel (`docs/frontend/screens-and-dialogs.md`, 
 
 ## What is left
 
-1. **Bills & Deposits and Accounts.** Both fold a `FilterPanelHeader` panel above the list. Moving them to the kit lets that component go. Their filter state stays theirs.
-2. **Investments.** The holdings table's filter popover and the cash register's filters. The cash register is the shared `TransactionList`, so its filters should be the same sections Transactions uses, with the account section left out.
-3. **Report account pickers.** Several reports take a list of accounts. Offering the account section's institution, type and tax choices there is the core request of issue #3272. A saved report that says "every match" needs the rule stored with it, not the ids it matched on the day.
-4. **Saved views.** A name for a set of filters. This needs a table and an API, so it needs its own approved spec first.
-5. **Account holder, and tax treatment in detail** (RRSP, TFSA, ISA and so on). Monize stores neither today, so this is a schema change and its own decision.
+1. **Accounts.** `AccountFilterPanel` folds a `FilterPanelHeader` above the list and is the last to use it, so moving it to the kit lets that component go.
+2. **Report account pickers.** Several reports take a list of accounts. Offering the account section's institution, type and tax choices there is the core request of issue #3272. A saved report that says "every match" needs the rule stored with it, not the ids it matched on the day.
+3. **Account holder, and tax treatment in detail** (RRSP, TFSA, ISA and so on). Monize stores neither today, so this is a schema change and its own decision.
 
 ## Decisions to keep
 
@@ -22,6 +20,7 @@ Transactions has the filter side panel (`docs/frontend/screens-and-dialogs.md`, 
 - Clicking a category, payee or tag in a list adds that filter and keeps the others.
 - A filter that arrives by link and has no section still shows as a chip.
 - The list and the charts beside it always answer the same filters.
+- A saved filter keeps what was chosen, not what it matched: a period by its name, an account rule as the rule. It is applied as saved, and is never stored for somebody acting for another person.
 
 ## Verify
 

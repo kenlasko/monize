@@ -377,6 +377,24 @@
     "clearSearch": "Clear search",
     "rowsContaining": "Rows containing \"{text}\"",
     "suggestions": "Matching filters",
-    "suggestionCount": "{count, plural, =0 {No matching filters} one {# matching filter} other {# matching filters}}"
+    "suggestionCount": "{count, plural, =0 {No matching filters} one {# matching filter} other {# matching filters}}",
+    "labelled": "{label}: {value}",
+    "separator": "; "
+  },
+  "savedFilters": {
+    "title": "Saved filters",
+    "empty": "You have no saved filters on this page yet.",
+    "emptyHint": "You have no saved filters on this page yet. Set the filters you want, then save them here to bring them back in one click.",
+    "loadFailed": "Your saved filters could not be loaded.",
+    "saveCurrent": "Save the filters that are on now",
+    "name": "Name",
+    "replace": "Replace",
+    "rename": "Rename",
+    "change": "Rename or delete {name}",
+    "saved": "{name} saved",
+    "replaced": "{name} updated to the filters that are on now",
+    "deleted": "{name} deleted",
+    "saveFailed": "The filters could not be saved.",
+    "deleteFailed": "The saved filter could not be deleted."
   }
 }

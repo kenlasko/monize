@@ -45,7 +45,6 @@ const KEPT_KEYS: ReadonlySet<string> = new Set([
   'monize-account-detail-register-view',
   'monize-investments-transaction-view',
   'monize-categories-group-by',
-  'monize-bills-filters-expanded',
   'accounts.groupBy',
   'accounts.filter.expanded',
   'accounts.filter.sortField',

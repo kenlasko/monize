@@ -6,13 +6,13 @@ import { FunnelIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
+import { useAuthStore } from '@/store/authStore';
 import { FilterChip } from './FilterChip';
+import { SavedFiltersMenu, type SavedFiltersMenuProps } from './SavedFiltersMenu';
+import type { FilterText } from './useFilterText';
 
 /** One applied filter, as the bar and the panel both describe it. */
-export interface AppliedFilter {
-  name: string;
-  label: string;
-  value: string;
+export interface AppliedFilter extends FilterText {
   onRemove: () => void;
   /** Whether the panel has a section to change it in. */
   editable: boolean;
@@ -28,9 +28,19 @@ interface FilterBarProps {
   /** Whether the last Clear all can still be taken back. */
   canUndo: boolean;
   onUndo: () => void;
+  /** The filters this person named for the surface, and how to save these. */
+  saved: SavedFiltersMenuProps;
   /** A line under the row: how the search was read. */
   note?: ReactNode;
+  /** Where the bar stands: on the page, or inside the list's own card. */
+  inset?: 'page' | 'card';
 }
+
+// On a phone the chips scroll sideways to the very edge of what the bar is in.
+const CHIPS_TO_THE_EDGE = {
+  page: '-mx-(--page-gutter) max-w-[calc(100%+2*var(--page-gutter))] px-(--page-gutter)',
+  card: '-mx-3 max-w-[calc(100%+1.5rem)] px-3',
+} as const;
 
 const TEXT_BUTTON =
   'inline-flex h-11 shrink-0 items-center rounded-md px-2 text-sm font-medium text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:h-8 dark:text-blue-300 dark:hover:bg-blue-900/30';
@@ -48,12 +58,18 @@ export function FilterBar({
   onClearAll,
   canUndo,
   onUndo,
+  saved,
   note,
+  inset = 'page',
 }: FilterBarProps) {
   const t = useTranslations('common');
   const { formatNumber } = useNumberFormat();
   const open = useFilterPanelStore((s) => s.open);
   const { openPanel, close } = useFilterPanelStore.getState();
+  // Saved filters name accounts, so they stay with their owner: nobody acting
+  // for them is shown the menu, and the server refuses the request.
+  const isActing = useAuthStore((s) => s.actingAsUserId !== null);
+  const buttonsRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
   const count = filters.length;
@@ -67,33 +83,38 @@ export function FilterBar({
   }, [canUndo]);
 
   return (
-    <div className="mb-4">
+    <div className={inset === 'page' ? 'mb-4' : 'px-3 pt-3 sm:px-4'}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex w-full items-center gap-2 sm:w-auto">
           {search && <div className="min-w-0 flex-1 sm:w-72 sm:flex-none">{search}</div>}
-          <Button
-            ref={buttonRef}
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => (open ? close() : openPanel())}
-            aria-expanded={open}
-            className="h-11 shrink-0 gap-2 sm:h-10"
-          >
-            <FunnelIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-            {t('filters.title')}
-            {count > 0 && (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-semibold text-white">
-                <span aria-hidden="true">{formatNumber(count, 0)}</span>
-                <span className="sr-only">{t('filters.applied', { count })}</span>
-              </span>
-            )}
-          </Button>
+          <div ref={buttonsRef} className="flex shrink-0">
+            <Button
+              ref={buttonRef}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => (open ? close() : openPanel())}
+              aria-expanded={open}
+              className={`h-11 shrink-0 gap-2 focus-visible:z-10 sm:h-10 ${isActing ? '' : 'rounded-r-none'}`}
+            >
+              <FunnelIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+              {t('filters.title')}
+              {count > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-semibold text-white">
+                  <span aria-hidden="true">{formatNumber(count, 0)}</span>
+                  <span className="sr-only">{t('filters.applied', { count })}</span>
+                </span>
+              )}
+            </Button>
+            {!isActing && <SavedFiltersMenu {...saved} anchorRef={buttonsRef} />}
+          </div>
         </div>
         {(count > 0 || canClear || canUndo) && (
           // On a phone the chips are one line that scrolls sideways, so a long
           // set of filters never pushes the list off the screen.
-          <div className="-mx-(--page-gutter) flex max-w-[100vw] min-w-0 items-center gap-2 overflow-x-auto px-(--page-gutter) py-0.5 scrollbar-hide sm:mx-0 sm:max-w-full sm:flex-wrap sm:overflow-visible sm:p-0">
+          <div
+            className={`flex min-w-0 items-center gap-2 overflow-x-auto py-0.5 scrollbar-hide sm:mx-0 sm:max-w-full sm:flex-wrap sm:overflow-visible sm:p-0 ${CHIPS_TO_THE_EDGE[inset]}`}
+          >
             {count > 0 && (
               <ul className="contents" aria-label={t('filters.applied', { count })}>
                 {filters.map((filter) => (

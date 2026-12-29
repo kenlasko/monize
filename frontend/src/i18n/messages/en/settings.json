@@ -590,7 +590,7 @@
         "securities": "All securities, prices, holdings, and investment transactions",
         "budgets": "All budgets and budget alerts",
         "monthlySummaries": "Monthly account balance summaries",
-        "customReports": "Custom reports, tags, and import mappings",
+        "customReports": "Custom reports, saved filters, tags, and import mappings",
         "actionHistory": "Action history (undo/redo)",
         "rules": "All transaction rules",
         "institutions": "Financial institutions",

@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@/test/render';
+import { useFinancialToday } from './useFinancialToday';
 import { useInvestmentData } from './useInvestmentData';
+import { resolveTimePeriod } from '@/lib/time-periods';
 import { transactionsApi } from '@/lib/transactions';
 import { notifyAutoPriceRefresh } from '@/lib/autoPriceRefreshSignal';
 import { readPageSnapshot } from '@/lib/page-snapshot';
 import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
+import { EMPTY_CASH_FILTERS } from '@/lib/investment-register-filters';
 import { payeesApi } from '@/lib/payees';
 import { categoriesApi } from '@/lib/categories';
 import toast from 'react-hot-toast';
@@ -213,6 +216,7 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     const values = {
       payeeIds: ['p1'],
       categoryIds: [],
+      timePeriod: 'custom',
       startDate: '2024-01-01',
       endDate: '',
       search: 'rent',
@@ -229,7 +233,6 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     const { result } = renderHook(() => useInvestmentData());
     await settle();
     expect(result.current.cashFilters).toEqual(values);
-    expect(result.current.activeCashFilterCount).toBe(3);
   });
 
   it('reads a corrupted stored value as no filter', async () => {
@@ -238,7 +241,7 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     const { result } = renderHook(() => useInvestmentData());
     await settle();
     expect(result.current.transactionFilters).toEqual({});
-    expect(result.current.activeCashFilterCount).toBe(0);
+    expect(result.current.cashFilters).toEqual(EMPTY_CASH_FILTERS);
   });
 
   it('drops a remembered security that no longer exists, keeping the rest', async () => {
@@ -285,7 +288,6 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     expect(payeesApi.getAll).toHaveBeenCalledWith('all');
     expect(result.current.cashFilters.payeeIds).toEqual([]);
     expect(result.current.cashFilters.categoryIds).toEqual(['cat-1', 'uncategorized']);
-    expect(result.current.activeCashFilterCount).toBe(1);
   });
 
   it('keeps the remembered ids when the lookup fails', async () => {
@@ -305,6 +307,22 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     expect(categoriesApi.getAll).not.toHaveBeenCalled();
   });
 
+  it('works a remembered period out against today, not the day it was set', async () => {
+    mockStoredValues['monize-investments-brokerage-filters'] = {
+      timePeriod: 'last_month',
+      startDate: '2020-01-01',
+      endDate: '2020-01-31',
+    };
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    const today = renderHook(() => useFinancialToday()).result.current;
+    const { startDate, endDate } = resolveTimePeriod('last_month', 1, today);
+    expect(result.current.transactionFilters).toEqual({ timePeriod: 'last_month', startDate, endDate });
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ startDate, endDate }),
+    );
+  });
+
   it('fills the fields a stored cash filter value lacks', async () => {
     mockStoredValues['monize-investments-cash-filters'] = { search: 'rent' };
     const { result } = renderHook(() => useInvestmentData());
@@ -312,6 +330,7 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     expect(result.current.cashFilters).toEqual({
       payeeIds: [],
       categoryIds: [],
+      timePeriod: '',
       startDate: '',
       endDate: '',
       search: 'rent',
@@ -703,25 +722,6 @@ describe('useInvestmentData – pagination, filters, handlers', () => {
     expect(result.current.currentPage).toBe(1);
   });
 
-  it('clearCashFilters resets all cash filter state', async () => {
-    const { result } = renderHook(() => useInvestmentData());
-    await act(async () => { await new Promise(res => setTimeout(res, 0)); });
-    await act(async () => {
-      result.current.setCashFilters({
-        payeeIds: ['p1'],
-        categoryIds: ['c1'],
-        startDate: '2024-01-01',
-        endDate: '2024-12-31',
-        search: 'has:memo',
-      });
-    });
-    expect(result.current.hasActiveCashFilters).toBe(true);
-    expect(result.current.activeCashFilterCount).toBe(5);
-
-    await act(async () => { result.current.clearCashFilters(); });
-    expect(result.current.hasActiveCashFilters).toBe(false);
-  });
-
   it('handleCashClick navigates to transactions page', async () => {
     const { result } = renderHook(() => useInvestmentData());
     await act(async () => { await new Promise(res => setTimeout(res, 0)); });
@@ -764,13 +764,6 @@ describe('useInvestmentData – pagination, filters, handlers', () => {
 
     await act(async () => { result.current.handleAccountChange(['b1']); });
     expect(result.current.cashAccountIds).toEqual(['c1']);
-  });
-
-  it('hasActiveCashFilters returns false when none set', async () => {
-    const { result } = renderHook(() => useInvestmentData());
-    await act(async () => { await new Promise(res => setTimeout(res, 0)); });
-    expect(result.current.hasActiveCashFilters).toBe(false);
-    expect(result.current.activeCashFilterCount).toBe(0);
   });
 });
 

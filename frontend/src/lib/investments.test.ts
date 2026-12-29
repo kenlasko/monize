@@ -148,6 +148,15 @@ describe('investmentsApi', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/investment-transactions', { params: {} });
   });
 
+  it('getTransactions sends no date for a date filter that was taken off', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { data: [], pagination: {} } });
+    await investmentsApi.getTransactions({ startDate: '', endDate: '', action: 'BUY' });
+    expect(vi.mocked(apiClient.get).mock.calls.at(-1)).toStrictEqual([
+      '/investment-transactions',
+      { params: { action: 'BUY' } },
+    ]);
+  });
+
   describe('getAllTransactionPages', () => {
     /** A page of `count` rows, reporting whether another follows it. */
     function page(count: number, hasMore: boolean, idPrefix = 'it') {

@@ -86,18 +86,6 @@
     "foreignAmountTitle": "[XX-The amount the biller charges, in its own currency-XX]",
     "estimatedLabel": "[XX-Estimated-XX]"
   },
-  "filters": {
-    "label": "[XX-Filters-XX]",
-    "clear": "[XX-Clear-XX]",
-    "nameLabel": "[XX-Name-XX]",
-    "namePlaceholder": "[XX-Search by name...-XX]",
-    "payeesLabel": "[XX-Payees-XX]",
-    "payeesPlaceholder": "[XX-All payees-XX]",
-    "accountsLabel": "[XX-Accounts-XX]",
-    "accountsPlaceholder": "[XX-All accounts-XX]",
-    "categoriesLabel": "[XX-Categories-XX]",
-    "categoriesPlaceholder": "[XX-All categories-XX]"
-  },
   "postDialog": {
     "title": "[XX-Post Transaction-XX]",
     "descriptionInvestment": "[XX-Post {action} {security} on {account}. Adjust quantity / price / total below if this occurrence differs.-XX]",
@@ -475,9 +463,5 @@
     "noBasis": "[XX-Choose a payee and a category to estimate the amount from their payment history.-XX]",
     "pending": "[XX-The amount is worked out from the payee and category's payment history.-XX]"
   },
-  "chargesFromSchedule": "[XX-Every occurrence posts the schedule's fees, taxes and income category. Edit the schedule to change them.-XX]",
-  "filterChips": {
-    "unknownPayee": "[XX-Unknown payee-XX]",
-    "unknownAccount": "[XX-Unknown account-XX]"
-  }
+  "chargesFromSchedule": "[XX-Every occurrence posts the schedule's fees, taxes and income category. Edit the schedule to change them.-XX]"
 }

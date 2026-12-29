@@ -1,9 +1,11 @@
 'use client';
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import { useAnchoredList } from '@/hooks/useAnchoredList';
 import { cn, inputBaseClasses } from '@/lib/utils';
 
 /** A filter the typed text names: "Costco", a payee. */
@@ -50,6 +52,7 @@ export function FilterSearch<S extends FilterSuggestion>({
   const t = useTranslations('common');
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   // -1 is nothing highlighted, 0 the search itself, then the suggestions.
   const [active, setActive] = useState(-1);
@@ -58,6 +61,7 @@ export function FilterSearch<S extends FilterSuggestion>({
   const listOpen = open && text !== '' && suggestions.length > 0;
   const optionCount = suggestions.length + 1;
   const highlighted = active < optionCount ? active : -1;
+  useAnchoredList(inputRef, listRef, listOpen, { minWidth: 384, maxListHeight: 384 });
   const optionId = (index: number) => `${listId}-${index}`;
 
   const dismiss = () => {
@@ -103,8 +107,6 @@ export function FilterSearch<S extends FilterSuggestion>({
     role: 'option',
     'aria-selected': highlighted === index,
     className: optionClass(index),
-    // Keep the cursor in the box: a press would blur it before the click.
-    onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault(),
   });
 
   return (
@@ -159,30 +161,35 @@ export function FilterSearch<S extends FilterSuggestion>({
         )}
         {trailing}
       </div>
-      {listOpen && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label={t('filters.suggestions')}
-          className="absolute top-full left-0 z-30 mt-1 max-h-96 w-full min-w-72 overflow-y-auto rounded-md border border-gray-200 bg-white py-1 shadow-lg sm:w-96 dark:border-gray-700 dark:bg-gray-800"
-        >
-          <li {...option(0)} onClick={() => choose(0)}>
-            <MagnifyingGlassIcon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-            <span className="min-w-0 truncate">{t('filters.rowsContaining', { text })}</span>
-          </li>
-          {suggestions.map((suggestion, index) => (
-            <li key={suggestion.id} {...option(index + 1)} onClick={() => choose(index + 1)}>
-              {suggestion.icon != null && (
-                <span aria-hidden="true" className="flex shrink-0">
-                  {suggestion.icon}
-                </span>
-              )}
-              <span className="min-w-0 flex-1 truncate">{suggestion.label}</span>
-              <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{suggestion.kind}</span>
+      {listOpen &&
+        createPortal(
+          <ul
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-label={t('filters.suggestions')}
+            // Keep the cursor in the box: a press would blur it before the click.
+            onMouseDown={(event) => event.preventDefault()}
+            className="fixed z-[100] overflow-y-auto overscroll-contain rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+          >
+            <li {...option(0)} onClick={() => choose(0)}>
+              <MagnifyingGlassIcon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+              <span className="min-w-0 truncate">{t('filters.rowsContaining', { text })}</span>
             </li>
-          ))}
-        </ul>
-      )}
+            {suggestions.map((suggestion, index) => (
+              <li key={suggestion.id} {...option(index + 1)} onClick={() => choose(index + 1)}>
+                {suggestion.icon != null && (
+                  <span aria-hidden="true" className="flex shrink-0">
+                    {suggestion.icon}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 truncate">{suggestion.label}</span>
+                <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{suggestion.kind}</span>
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
       <span role="status" className="sr-only">
         {listOpen ? t('filters.suggestionCount', { count: suggestions.length }) : ''}
       </span>

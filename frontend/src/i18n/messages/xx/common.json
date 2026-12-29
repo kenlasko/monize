@@ -377,6 +377,24 @@
     "clearSearch": "[XX-Clear search-XX]",
     "rowsContaining": "[XX-Rows containing \"{text}\"-XX]",
     "suggestions": "[XX-Matching filters-XX]",
-    "suggestionCount": "[XX-{count, plural, =0 {No matching filters} one {# matching filter} other {# matching filters}}-XX]"
+    "suggestionCount": "[XX-{count, plural, =0 {No matching filters} one {# matching filter} other {# matching filters}}-XX]",
+    "labelled": "[XX-{label}: {value}-XX]",
+    "separator": "[XX-; -XX]"
+  },
+  "savedFilters": {
+    "title": "[XX-Saved filters-XX]",
+    "empty": "[XX-You have no saved filters on this page yet.-XX]",
+    "emptyHint": "[XX-You have no saved filters on this page yet. Set the filters you want, then save them here to bring them back in one click.-XX]",
+    "loadFailed": "[XX-Your saved filters could not be loaded.-XX]",
+    "saveCurrent": "[XX-Save the filters that are on now-XX]",
+    "name": "[XX-Name-XX]",
+    "replace": "[XX-Replace-XX]",
+    "rename": "[XX-Rename-XX]",
+    "change": "[XX-Rename or delete {name}-XX]",
+    "saved": "[XX-{name} saved-XX]",
+    "replaced": "[XX-{name} updated to the filters that are on now-XX]",
+    "deleted": "[XX-{name} deleted-XX]",
+    "saveFailed": "[XX-The filters could not be saved.-XX]",
+    "deleteFailed": "[XX-The saved filter could not be deleted.-XX]"
   }
 }

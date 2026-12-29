@@ -197,7 +197,7 @@ export function buildCategoryIconMap(
  * transaction action sheet.
  */
 export function buildCategoryLabelMap(
-  categories: Category[],
+  categories: readonly NamedCategory[],
 ): Map<string, string> {
   const byId = new Map(categories.map((c) => [c.id, c]));
   return new Map(
@@ -317,6 +317,28 @@ export function isSpecialCategoryFilterId(id: string): id is SpecialCategoryFilt
   return (SPECIAL_CATEGORY_FILTER_IDS as readonly string[]).includes(id);
 }
 
+/** What naming and nesting a category takes. */
+type NamedCategory = Pick<Category, 'id' | 'name' | 'parentId'>;
+
+/** The categories as a picker's options, each under its parent, A to Z. */
+export function buildCategoryTreeOptions(
+  categories: readonly NamedCategory[],
+  parentId: string | null = null,
+): MultiSelectOption[] {
+  return categories
+    .filter((c) => c.parentId === parentId)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((cat) => {
+      const children = buildCategoryTreeOptions(categories, cat.id);
+      return {
+        value: cat.id,
+        label: cat.name,
+        parentId: cat.parentId,
+        children: children.length > 0 ? children : undefined,
+      };
+    });
+}
+
 /**
  * Build the category filter options used by the filter panels: the pseudo-ids
  * (labelled by the caller, see `useCategoryFilterLabels`) followed by the
@@ -328,21 +350,6 @@ export function buildCategoryFilterOptions(
   categories: Category[],
   labels: SpecialCategoryFilterLabels,
 ): MultiSelectOption[] {
-  const buildOptions = (parentId: string | null = null): MultiSelectOption[] =>
-    categories
-      .filter((c) => c.parentId === parentId)
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .flatMap((cat) => {
-        const children = buildOptions(cat.id);
-        return [
-          {
-            value: cat.id,
-            label: cat.name,
-            parentId: cat.parentId,
-            children: children.length > 0 ? children : undefined,
-          },
-        ];
-      });
   // A group rule under the last pseudo-id: the four above it filter by what a
   // record *is* (no category, a transfer, a whole type) and everything below
   // is a category you can pick. Marked on the option rather than drawn by the
@@ -354,7 +361,7 @@ export function buildCategoryFilterOptions(
     label: labels[id],
     separatorAfter: index === SPECIAL_CATEGORY_FILTER_IDS.length - 1,
   }));
-  return [...special, ...buildOptions()];
+  return [...special, ...buildCategoryTreeOptions(categories)];
 }
 
 /**

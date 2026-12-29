@@ -1,4 +1,3 @@
-import { TIME_PERIOD_OPTIONS, resolveTimePeriod, type TimePeriod } from '@/lib/time-periods';
 import { budgetFloatParams, type BudgetFloatFilter } from '@/lib/budget-float-filter';
 import {
   sankeyFlowFromLink,
@@ -6,6 +5,7 @@ import {
   type SankeyFlowFilter,
 } from '@/lib/sankey-flow-filter';
 import { payeeSelectionParams } from '@/lib/payee-selection';
+import { readPeriod } from '@/lib/period-filter';
 import { isUuid } from '@/lib/uuid';
 import type { IncomeExpenseSide } from '@/lib/transactions';
 import { TransactionStatus, type AmountDirection, type TagKeyOp } from '@/types/transaction';
@@ -132,7 +132,6 @@ export function hasTransactionFilterParams(params: ReadParams): boolean {
 
 const TAG_KEY_OPS = new Set<string>(['hasValue', 'noValue', 'contains', 'notContains']);
 const STATUSES = new Set<string>(Object.values(TransactionStatus));
-const PERIODS = new Set<string>(TIME_PERIOD_OPTIONS.map((o) => o.value));
 const DIRECTIONS = new Set<string>(['any', 'in', 'out']);
 
 const toTagKeyOp = (value: string | null): TagKeyOp =>
@@ -194,12 +193,6 @@ function readAmount(from: string, to: string, direction: string | null): AmountR
   return direction !== null && DIRECTIONS.has(direction)
     ? { amountFrom: from, amountTo: to, amountDirection: direction as AmountDirection }
     : amountRangeFromSigned(from, to);
-}
-
-/** The period a link or a saved filter names; dates without one are custom. */
-function readPeriod(period: string, startDate: string, endDate: string): string {
-  if (period !== '' && period !== 'custom' && PERIODS.has(period)) return period;
-  return startDate || endDate ? 'custom' : '';
 }
 
 /** The filters a URL carries, singular deep-link forms included. */
@@ -366,23 +359,6 @@ function amountDirectionParam(state: AmountRange): AmountDirection | undefined {
   if (state.amountDirection === 'signed') return undefined;
   const bounded = state.amountFrom !== '' || state.amountTo !== '';
   return bounded || state.amountDirection !== 'any' ? state.amountDirection : undefined;
-}
-
-/** The state with a named period's dates resolved against `today`. */
-export function withResolvedDates(
-  state: TransactionFilterState,
-  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6,
-  today: string,
-): TransactionFilterState {
-  if (state.timePeriod === '' || state.timePeriod === 'custom') return state;
-  const { startDate, endDate } = resolveTimePeriod(
-    state.timePeriod as TimePeriod,
-    weekStartsOn,
-    today,
-  );
-  return startDate === state.startDate && endDate === state.endDate
-    ? state
-    : { ...state, startDate, endDate };
 }
 
 const listOrUndefined = <T,>(values: T[]): T[] | undefined =>

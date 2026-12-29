@@ -4,6 +4,13 @@ import type { Account } from '@/types/account';
 
 export type AccountStatusFilter = 'active' | 'closed' | '';
 
+/** The Show Accounts value a link names, or `null` when it names none. */
+export function accountStatusFromLink(params: Pick<URLSearchParams, 'get'>): AccountStatusFilter | null {
+  const value = params.get('accountStatus');
+  if (value === 'all') return '';
+  return value === 'active' || value === 'closed' ? value : null;
+}
+
 /**
  * What narrows the accounts a filter offers. With no account ticked it is also
  * a rule: every account that matches is in view, one opened later included.

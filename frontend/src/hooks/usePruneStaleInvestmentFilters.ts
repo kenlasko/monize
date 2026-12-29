@@ -6,8 +6,7 @@ import { payeesApi } from '@/lib/payees';
 import { categoriesApi } from '@/lib/categories';
 import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { createLogger } from '@/lib/logger';
-import type { TransactionFilters } from '@/components/investments/InvestmentTransactionList';
-import type { CashFilterValues } from '@/components/investments/CashRegisterFilters';
+import type { BrokerageFilterValues, CashFilterValues } from '@/lib/investment-register-filters';
 
 const logger = createLogger('InvestmentFilterPrune');
 
@@ -15,10 +14,10 @@ type Updater<T> = (update: (prev: T) => T) => void;
 
 interface PruneTargets {
   /** The brokerage filters as remembered when the page mounted. */
-  brokerage: TransactionFilters;
+  brokerage: BrokerageFilterValues;
   /** The cash filters as remembered when the page mounted. */
   cash: CashFilterValues;
-  setBrokerage: Updater<TransactionFilters>;
+  setBrokerage: Updater<BrokerageFilterValues>;
   setCash: Updater<CashFilterValues>;
 }
 

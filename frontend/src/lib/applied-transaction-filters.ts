@@ -1,4 +1,5 @@
 import { hasAccountFacets, type AccountFacets, type AccountStatusFilter } from '@/lib/account-scope';
+import { hasDates } from '@/lib/period-filter';
 import {
   EMPTY_TRANSACTION_FILTERS,
   tagKeyConditionApplies,
@@ -47,7 +48,7 @@ export function appliedFilterNames(
     report: !!(state.reportSide || state.budgetFloat || state.sankeyFlow),
     accounts:
       state.accountIds.length > 0 || hasAccountFacets(accountFacetsOf(state, accountStatus)),
-    date: !!(state.startDate || state.endDate),
+    date: hasDates(state),
     amount:
       !!(state.amountFrom || state.amountTo) ||
       state.amountDirection === 'in' ||

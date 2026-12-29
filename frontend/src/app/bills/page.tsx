@@ -5,14 +5,14 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { DocumentArrowDownIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon, ExclamationTriangleIcon, FunnelIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { ScheduledTransactionForm } from '@/components/scheduled-transactions/ScheduledTransactionForm';
 import { CashFlowForecastChart } from '@/components/bills/CashFlowForecastChart';
 import { ScheduledCalendarGrid } from '@/components/bills/ScheduledCalendarGrid';
 import { CalendarMonthNav } from '@/components/calendar/CalendarMonthNav';
 import { ScheduledTransactionList } from '@/components/scheduled-transactions/ScheduledTransactionList';
-import { BillsFilterPanel } from '@/components/scheduled-transactions/BillsFilterPanel';
+import { BillsFilterControls } from '@/components/scheduled-transactions/BillsFilterControls';
 import { OverrideEditorDialog } from '@/components/scheduled-transactions/OverrideEditorDialog';
 import { OccurrenceDatePicker } from '@/components/scheduled-transactions/OccurrenceDatePicker';
 import { PostTransactionDialog } from '@/components/scheduled-transactions/PostTransactionDialog';
@@ -178,8 +178,7 @@ function BillsContent() {
   useEffect(() => {
     if (highlightId) setViewMode('table');
   }, [highlightId, setViewMode]);
-  const filters = useBillsFilters();
-  const { filterType } = filters;
+  const [filters, setFilters] = useBillsFilters();
   const [calendarMonth, setCalendarMonth] = useState(() => rangeAnchor({ today: financialToday }));
   const [overrideEditor, setOverrideEditor] = useState<OverrideEditorState>({
     isOpen: false,
@@ -532,12 +531,12 @@ function BillsContent() {
   // the list's sort, below.
   const shownTransactions = useMemo(() => {
     const byType = scheduledTransactions.filter((t) => {
-      if (filterType === 'bills') return billKind(t) === 'bill';
-      if (filterType === 'deposits') return billKind(t) === 'deposit';
+      if (filters.type === 'bills') return billKind(t) === 'bill';
+      if (filters.type === 'deposits') return billKind(t) === 'deposit';
       return true;
     });
 
-    const shown = filterScheduledTransactions(byType, filters.filterState);
+    const shown = filterScheduledTransactions(byType, filters);
     // A link names one row, so the remembered filters must not hide it. Kept
     // while the URL names it, without touching what the reader has saved.
     const linked = shown.some((t) => t.id === linkedBillId)
@@ -545,7 +544,7 @@ function BillsContent() {
       : scheduledTransactions.filter((t) => t.id === linkedBillId);
 
     return [...shown, ...linked];
-  }, [scheduledTransactions, filterType, filters.filterState, linkedBillId]);
+  }, [scheduledTransactions, filters, linkedBillId]);
 
   // How many schedules each type segment would show, for its label. The same
   // `billKind` the filter above uses, so a count never disagrees with its list.
@@ -828,28 +827,15 @@ function BillsContent() {
 
             {viewMode === 'table' ? (
               <>
-                <div className="mb-6">
-                  <BillsFilterPanel
-                    filterType={filters.filterType}
-                    setFilterType={filters.setFilterType}
-                    typeCounts={typeCounts}
-                    filtersExpanded={filters.filtersExpanded}
-                    setFiltersExpanded={filters.setFiltersExpanded}
-                    nameSearch={filters.nameSearch}
-                    setNameSearch={filters.setNameSearch}
-                    selectedPayeeIds={filters.selectedPayeeIds}
-                    setSelectedPayeeIds={filters.setSelectedPayeeIds}
-                    selectedAccountIds={filters.selectedAccountIds}
-                    setSelectedAccountIds={filters.setSelectedAccountIds}
-                    selectedCategoryIds={filters.selectedCategoryIds}
-                    setSelectedCategoryIds={filters.setSelectedCategoryIds}
-                    accounts={billsAccounts}
-                    categories={categories}
-                    payees={payees}
-                    activeFilterCount={filters.activeFilterCount}
-                    onClearFilters={filters.clearFilters}
-                  />
-                </div>
+                <BillsFilterControls
+                  value={filters}
+                  onChange={setFilters}
+                  typeCounts={typeCounts}
+                  accounts={billsAccounts}
+                  categories={categories}
+                  payees={payees}
+                  matching={filteredTransactions.length}
+                />
 
                 {/* Scheduled Transactions List. The bar above the rows is the
                     register's: the Table / Calendar switch and the count on the
@@ -884,6 +870,11 @@ function BillsContent() {
                   />
                   {isLoading ? (
                     <LoadingSpinner text={t('page.loadingText')} />
+                  ) : filteredTransactions.length === 0 && scheduledTransactions.length > 0 ? (
+                    <EmptyState
+                      icon={<FunnelIcon />}
+                      title={t('filters.noMatch')}
+                    />
                   ) : (
                     <ScheduledTransactionList
                       transactions={filteredTransactions}

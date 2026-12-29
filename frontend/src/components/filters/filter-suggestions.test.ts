@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_FILTER_SUGGESTIONS, matchFilterSuggestions } from './transaction-filter-suggestions';
+import { MAX_FILTER_SUGGESTIONS, matchFilterSuggestions } from './filter-suggestions';
 
 const named = (...labels: string[]) => labels.map((label) => ({ id: label, label, kind: 'Payee', patch: {} }));
 const labels = (candidates: ReturnType<typeof named>, text: string) =>

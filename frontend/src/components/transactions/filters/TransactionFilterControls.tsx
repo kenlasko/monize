@@ -2,10 +2,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { DateFilterFields } from '@/components/filters/DateFilterFields';
+import {
+  matchFilterSuggestions,
+  notChosen,
+  periodSuggestions,
+  type PatchSuggestion,
+} from '@/components/filters/filter-suggestions';
 import { FilterBar, type AppliedFilter } from '@/components/filters/FilterBar';
 import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
+import { useFilterText } from '@/components/filters/useFilterText';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
@@ -13,8 +21,13 @@ import type { TransactionFilterName } from '@/lib/applied-transaction-filters';
 import { SPECIAL_CATEGORY_FILTER_IDS } from '@/lib/categoryUtils';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { MAX_FILTER_IDS } from '@/lib/payee-selection';
+import {
+  savedFromTransactionFilters,
+  transactionFiltersFromSaved,
+} from '@/lib/saved-transaction-filters';
+import type { SavedFilterValues } from '@/lib/saved-filters';
 import { collectTagKeys } from '@/lib/tag-key-value';
-import { TIME_PERIOD_OPTIONS } from '@/lib/time-periods';
+import type { TransactionFilterState } from '@/lib/transaction-filters';
 import type { Account } from '@/types/account';
 import type { Institution } from '@/types/institution';
 import { TransactionStatus, type SearchInterpretation } from '@/types/transaction';
@@ -24,14 +37,9 @@ import { AccountFilterFields } from './AccountFilterFields';
 import {
   AmountFilterFields,
   AttachmentFilterFields,
-  DateFilterFields,
   TagKeyFilterFields,
 } from './TransactionFilterFields';
-import {
-  matchFilterSuggestions,
-  type TransactionFilterSuggestion,
-} from './transaction-filter-suggestions';
-import { STATUS_LABEL_KEYS } from './useAppliedTransactionFilters';
+import { STATUS_LABEL_KEYS, type DescribeTransactionFilters } from './useAppliedTransactionFilters';
 
 /** The currencies the reader works in; empty until known, or when the lookup fails. */
 function useActiveCurrencyCodes(): string[] {
@@ -57,6 +65,7 @@ interface TransactionFilterControlsProps {
   filters: TransactionFilters;
   /** The filters in force in words (`useAppliedTransactionFilters`). */
   applied: AppliedFilter[];
+  describe: DescribeTransactionFilters;
   accounts: Account[];
   institutions: Institution[];
   /** How the server read the search now applied. */
@@ -74,6 +83,7 @@ interface TransactionFilterControlsProps {
 export function TransactionFilterControls({
   filters,
   applied,
+  describe,
   accounts,
   institutions,
   searchInterpretation,
@@ -83,6 +93,8 @@ export function TransactionFilterControls({
   const t = useTranslations('transactions');
   const {
     filterState: state,
+    filterAccountStatus,
+    applyFilterSet,
     searchInput,
     handleSearchChange,
     submitSearch,
@@ -98,6 +110,7 @@ export function TransactionFilterControls({
     tagFilterOptions,
   } = filters;
   const categoryTypeLabels = useCategoryFilterLabels();
+  const { summary } = useFilterText();
   const activeCurrencies = useActiveCurrencyCodes();
   const currencyCodes = useMemo(
     () => [...new Set([...activeCurrencies, ...state.originalCurrencyCodes])].sort(),
@@ -110,18 +123,14 @@ export function TransactionFilterControls({
   }, [tagFilterOptions, state.tagKey]);
 
   // Everything the typed text can name, less what is already set.
-  const candidates = useMemo<TransactionFilterSuggestion[]>(() => {
-    const unset = <T extends { value: string }>(options: readonly T[], chosen: readonly string[]) => {
-      const taken = new Set(chosen);
-      return options.filter((option) => !taken.has(option.value));
-    };
+  const candidates = useMemo<PatchSuggestion<TransactionFilterState>[]>(() => {
     const kind = (name: string) => t(`filter.suggestions.${name}`);
     const categoryOptions = [
       ...[...categoryLabelMap].map(([value, label]) => ({ value, label })),
       ...SPECIAL_CATEGORY_FILTER_IDS.map((value) => ({ value, label: categoryTypeLabels[value] })),
     ];
     return [
-      ...unset(payeeFilterOptions, state.payeeExclude ? [] : state.payeeIds).map((o) => ({
+      ...notChosen(payeeFilterOptions, state.payeeExclude ? [] : state.payeeIds).map((o) => ({
         id: `payee-${o.value}`,
         label: o.label,
         icon: o.icon,
@@ -132,20 +141,20 @@ export function TransactionFilterControls({
           payeeExclude: false,
         },
       })),
-      ...unset(categoryOptions, state.categoryIds).map((o) => ({
+      ...notChosen(categoryOptions, state.categoryIds).map((o) => ({
         id: `category-${o.value}`,
         label: o.label,
         kind: kind('category'),
         patch: { categoryIds: [...state.categoryIds, o.value] },
       })),
-      ...unset(accountFilterOptions, state.accountIds).map((o) => ({
+      ...notChosen(accountFilterOptions, state.accountIds).map((o) => ({
         id: `account-${o.value}`,
         label: o.label,
         icon: o.icon,
         kind: kind('account'),
         patch: { accountIds: [...state.accountIds, o.value] },
       })),
-      ...unset(tagFilterOptions, state.tagIds).map((o) => ({
+      ...notChosen(tagFilterOptions, state.tagIds).map((o) => ({
         id: `tag-${o.value}`,
         label: o.label,
         kind: kind('tag'),
@@ -159,16 +168,7 @@ export function TransactionFilterControls({
           kind: kind('status'),
           patch: { statuses: [...state.statuses, status] },
         })),
-      ...(calendarView
-        ? []
-        : TIME_PERIOD_OPTIONS.filter(
-            (o) => !['', 'custom', 'all_dates', state.timePeriod].includes(o.value),
-          ).map((o) => ({
-            id: `date-${o.value}`,
-            label: t(o.labelKey),
-            kind: kind('date'),
-            patch: { timePeriod: o.value, startDate: '', endDate: '' },
-          }))),
+      ...(calendarView ? [] : periodSuggestions(t, state.timePeriod)),
       ...(['out', 'in'] as const)
         .filter((direction) => direction !== state.amountDirection)
         .map((direction) => ({
@@ -217,6 +217,10 @@ export function TransactionFilterControls({
     value: valueOf.get(name),
   });
   const canClear = applied.length > 0 || state.search !== '' || searchInput !== '';
+  const describeSaved = (values: SavedFilterValues) => {
+    const { filters: saved, accountStatus } = transactionFiltersFromSaved(values);
+    return summary(describe(saved, accountStatus), saved.search);
+  };
 
   return (
     <>
@@ -238,6 +242,15 @@ export function TransactionFilterControls({
         onClearAll={clearFilters}
         canUndo={canUndoClear}
         onUndo={undoClearFilters}
+        saved={{
+          surface: 'transactions',
+          current: savedFromTransactionFilters(state, filterAccountStatus),
+          describe: describeSaved,
+          onApply: (values) => {
+            const { filters: saved, accountStatus } = transactionFiltersFromSaved(values);
+            applyFilterSet(saved, accountStatus);
+          },
+        }}
         note={
           state.search !== '' && <SearchInterpretationLine interpretation={searchInterpretation} />
         }
@@ -258,7 +271,7 @@ export function TransactionFilterControls({
           {calendarView ? (
             <p className="text-sm text-gray-600 dark:text-gray-300">{t('filter.calendarDates')}</p>
           ) : (
-            <DateFilterFields filters={filters} />
+            <DateFilterFields value={state} onChange={patchFilters} />
           )}
         </FilterSection>
         <FilterSection {...section('amount')}>

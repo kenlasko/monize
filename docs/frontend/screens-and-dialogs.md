@@ -136,14 +136,18 @@ Transactions and Investments are registers: long, dated lists of entries with ma
 
 ### The filter side panel
 
-A surface with more filters than fit in one row uses the kit in `components/filters/`; Transactions is the one to copy (`components/transactions/filters/TransactionFilterControls.tsx`).
+A surface with more filters than fit in one row uses the kit in `components/filters/`. `components/scheduled-transactions/BillsFilterControls.tsx` is the one to copy for a surface that keeps its filters as one value; Transactions keeps them in its link (`components/transactions/filters/TransactionFilterControls.tsx`).
 
 - **`FilterBar`** is the one row the page keeps: the search, the Filters button with its count, a `FilterChip` for each applied filter, Clear all and Undo. It sits above everything the filters change, charts included. A filter added to a surface costs the page nothing until it is used.
 - **One filter is one chip and one `FilterSection`**, under the same label, both described by one `AppliedFilter`. The chip's text opens its section; its x removes that filter and keeps the rest. A filter that arrives by link and has no section is still a chip, with `editable: false`: a filter the reader cannot see is one they forget is applied.
 - **`FilterPanel`** is mounted by the page while `useFilterPanelStore` is open, and closes when the page unmounts. From `sm` it is a region beside the page and not a dialog: nothing is dimmed, focus is not trapped, and each choice applies at once. From `lg` `SwipeShell` makes room for it (`lg:pr-94`, the panel's own `w-94`). On a phone it is a modal sheet with a button naming how many rows match. It hangs below `AppHeader` and stands on the tab bar. It shares the right edge with the help panel and the assistant, so opening one closes the others.
 - **What sits beside a docked panel measures the page, not the window**: a container query (`@min-[...]`), as the register's columns and the Transactions summary band do. A `lg:` layout believes it has the panel's 376px.
-- **`FilterSearch`** offers the filters that match what is being typed. The caller supplies the suggestions (`transaction-filter-suggestions.ts`); the first option is always the text search, so typing without choosing does what it did before.
-- **A list inside a section is `MultiSelectList`**, the list `MultiSelect` opens in its popover.
+- **`FilterSearch`** offers the filters that match what is being typed. The caller supplies the suggestions (`matchFilterSuggestions` in `filter-suggestions.ts` picks from them); the first option is always the text search, so typing without choosing does what it did before.
+- **A list inside a section is `MultiSelectList`**, the list `MultiSelect` opens in its popover. One choice out of a few is `FilterChoices`; dates are `DateFilterFields` over a `PeriodFilter`.
+- **What the bar does to the filters is `useFilterControls`**: the search box's text and its pause, a typed filter, Clear all and Undo. How a filter reads in a chip is `useFilterText`, so a chip, a section and a saved filter say it the same way.
+- **A named period is kept by its name** and worked out against today on each read (`useResolvedPeriod`, `lib/period-filter.ts`); stored dates would list November under "This month" in December.
+- **`FilterBar` takes `saved`**, the surface's saved filters (`SavedFiltersMenu`, `lib/saved-filters.ts`). A surface supplies its name in the server's list, its filters as saved values, how to read them back and how to put them on. A saved filter is applied as it was saved: an id that no longer exists stays in it, because dropping the id would show more than the reader asked for. Nobody acting for another person is offered them.
+- **`inset="card"`** puts the bar inside a register's card, under its heading, where the filters change that register only.
 - **An empty result names the way out.** `NoMatchingTransactions` offers each filter whose removal brings rows back, with the count, and never a filter that would not help. A request that failed is `RegisterLoadError`, never an empty list.
 
 ## Navigation between views is `Tabs`; a segmented control filters one list

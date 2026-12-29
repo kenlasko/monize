@@ -93,9 +93,8 @@ test('the mortgage, with its overpayment scenarios', async () => {
 test('bills and deposits', async () => {
   await open(page, '/bills');
   await expect(page.getByText('Massage therapy').first()).toBeVisible();
-  // The schedule type sits inside the folded filter panel, so the picture
-  // starts at the panel's header, just above the list.
-  await scrollTo(page.getByRole('button', { name: /Show filters|Hide/ }), 40);
+  // The picture starts at the search and the Filters button, just above the list.
+  await scrollTo(page.getByRole('button', { name: /^Filters/ }), 40);
   await shoot(page, 'mobile-bills');
 });
 

@@ -51,7 +51,6 @@ describe('clearDataLocalStorage', () => {
       'monize-payees-sort-field',
       'monize-payees-sort-dir',
       'monize-transactions-chart-collapsed',
-      'monize-bills-filters-expanded',
       'accounts.filter.sortField',
     ];
     kept.forEach((key) => window.localStorage.setItem(key, '"x"'));
