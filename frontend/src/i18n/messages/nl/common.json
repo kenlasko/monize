@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Opgeslagen filters",
+    "button": "Opgeslagen",
     "empty": "Je hebt nog geen opgeslagen filters op deze pagina.",
     "emptyHint": "Je hebt nog geen opgeslagen filters op deze pagina. Stel de filters in die je wilt en sla ze hier op, zodat je ze met één klik terughaalt.",
     "loadFailed": "Je opgeslagen filters konden niet worden geladen.",
+    "saveThese": "Deze filters opslaan",
     "saveCurrent": "De filters van nu opslaan",
     "name": "Naam",
     "replace": "Vervangen",

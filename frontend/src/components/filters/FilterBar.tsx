@@ -8,8 +8,9 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useAuthStore } from '@/store/authStore';
 import { FilterChip } from './FilterChip';
-import { SavedFiltersMenu, type SavedFiltersMenuProps } from './SavedFiltersMenu';
+import { SavedFiltersMenu } from './SavedFiltersMenu';
 import type { FilterText } from './useFilterText';
+import type { SavedFilters } from './useSavedFilters';
 
 /** One applied filter, as the bar and the panel both describe it. */
 export interface AppliedFilter extends FilterText {
@@ -29,7 +30,7 @@ interface FilterBarProps {
   canUndo: boolean;
   onUndo: () => void;
   /** The filters this person named for the surface, and how to save these. */
-  saved: SavedFiltersMenuProps;
+  saved: SavedFilters;
   /** A line under the row: how the search was read. */
   note?: ReactNode;
   /** Where the bar stands: on the page, or inside the list's own card. */
@@ -90,8 +91,9 @@ export function FilterBar({
   return (
     <div className={inset === 'page' ? 'mb-4' : 'px-3 pt-3 sm:px-4'}>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          {search && <div className="min-w-0 flex-1 sm:w-72 sm:flex-none">{search}</div>}
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+          {/* Gives way where the buttons' words are long and the bar is narrow. */}
+          {search && <div className="min-w-0 flex-1 sm:w-72 sm:flex-initial">{search}</div>}
           <div ref={buttonsRef} className="flex shrink-0">
             <Button
               ref={buttonRef}
@@ -112,7 +114,7 @@ export function FilterBar({
                 </span>
               )}
             </Button>
-            {!isActing && <SavedFiltersMenu {...saved} anchorRef={buttonsRef} />}
+            {!isActing && <SavedFiltersMenu saved={saved} anchorRef={buttonsRef} />}
           </div>
         </div>
         {(count > 0 || canClear || canUndo) && (

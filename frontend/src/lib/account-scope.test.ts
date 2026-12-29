@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Account } from '@/types/account';
-import { NO_ACCOUNT_ID, accountIdsForFilters, accountMatchesFacets } from './account-scope';
+import {
+  NO_ACCOUNT_ID,
+  accountIdsForFilters,
+  accountMatchesFacets,
+  registerAccounts,
+} from './account-scope';
 
 const account = (id: string, fields: Partial<Account> = {}) =>
   ({
@@ -50,6 +55,18 @@ describe('accountIdsForFilters', () => {
     // No scope at all would list, export and bulk-change every account.
     expect(accountIdsForFilters({ ...ANY, taxAdvantaged: 'yes' }, '', [])).toEqual([NO_ACCOUNT_ID]);
     expect(accountIdsForFilters(ANY, 'closed', [])).toEqual([NO_ACCOUNT_ID]);
+  });
+});
+
+describe('registerAccounts', () => {
+  it("shows an investment account as its cash half, with the pair's star", () => {
+    const half = (id: string, linkedAccountId: string, fields: Partial<Account>) =>
+      account(id, { accountType: 'INVESTMENT', linkedAccountId, ...fields });
+    const shown = registerAccounts([
+      half('main', 'cash', { accountSubType: 'INVESTMENT_BROKERAGE', isFavourite: true, favouriteSortOrder: 3 }),
+      half('cash', 'main', { accountSubType: 'INVESTMENT_CASH', isFavourite: false, favouriteSortOrder: 0 }),
+    ]);
+    expect(shown).toEqual([expect.objectContaining({ id: 'cash', isFavourite: true, favouriteSortOrder: 3 })]);
   });
 });
 

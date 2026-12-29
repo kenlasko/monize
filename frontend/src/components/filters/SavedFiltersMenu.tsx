@@ -1,15 +1,6 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type Dispatch,
-  type FormEvent,
-  type RefObject,
-  type SetStateAction,
-} from 'react';
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
@@ -30,40 +21,9 @@ import {
   savedFiltersApi,
   SAVED_FILTER_NAME_MAX,
   type SavedFilter,
-  type SavedFilterSurface,
-  type SavedFilterValues,
 } from '@/lib/saved-filters';
-
-export interface SavedFiltersMenuProps {
-  surface: SavedFilterSurface;
-  /** The filters on now, as they would be saved. */
-  current: SavedFilterValues;
-  /** A saved filter in words: "Category: Groceries; Date: Last Month". */
-  describe: (filters: SavedFilterValues) => string;
-  /** Put a saved filter in force in place of whatever is on. */
-  onApply: (filters: SavedFilterValues) => void;
-  /**
-   * Changes when something else replaced the filters (a link, Back). They are
-   * then no longer an edit of the saved filter last put in force.
-   */
-  replacements?: number;
-}
-
-/** The server's list is no longer the one on screen: a name taken, a filter gone. */
-const listIsOutOfDate = (cause: unknown) =>
-  isAxiosError(cause) && (cause.response?.status === 404 || cause.response?.status === 409);
-
-/** Whether the component is still on screen, for a request that outlives it. */
-function useOnScreen(): RefObject<boolean> {
-  const onScreen = useRef(false);
-  useEffect(() => {
-    onScreen.current = true;
-    return () => {
-      onScreen.current = false;
-    };
-  }, []);
-  return onScreen;
-}
+import { SaveCurrentFilters, listIsOutOfDate, useOnScreen } from './SaveCurrentFilters';
+import type { SavedFilters } from './useSavedFilters';
 
 const ROW_FOCUS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500';
@@ -74,27 +34,20 @@ const ROW_FOCUS =
  * account, so they are the same on every device.
  */
 export function SavedFiltersMenu({
+  saved,
   anchorRef,
-  ...props
-}: SavedFiltersMenuProps & {
+}: {
+  saved: SavedFilters;
   /** What the menu hangs from: the Filters button and this one together. */
   anchorRef: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations('common');
   const [open, setOpen] = useState(false);
-  // The one last put in force, which "save" offers to replace until the
-  // filters are cleared.
-  const [appliedId, setAppliedId] = useState<string | null>(null);
-  if (appliedId !== null && !hasFilterValues(props.current)) setAppliedId(null);
-  const [seenReplacements, setSeenReplacements] = useState(props.replacements);
-  if (props.replacements !== seenReplacements) {
-    setSeenReplacements(props.replacements);
-    setAppliedId(null);
+  const [seenReplacements, setSeenReplacements] = useState(saved.replacements);
+  if (saved.replacements !== seenReplacements) {
+    setSeenReplacements(saved.replacements);
     setOpen(false);
   }
-  // Raised to read the list again, whichever opening of the menu is on screen.
-  const [version, setVersion] = useState(0);
-  const readAgain = useCallback(() => setVersion((n) => n + 1), []);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -118,9 +71,11 @@ export function SavedFiltersMenu({
         aria-expanded={open}
         aria-label={t('savedFilters.title')}
         title={t('savedFilters.title')}
-        className="-ml-px h-11 shrink-0 gap-0.5 rounded-l-none px-2 focus-visible:z-10 sm:h-10"
+        className="-ml-px h-11 shrink-0 gap-0.5 rounded-l-none px-2 focus-visible:z-10 sm:h-10 sm:gap-1.5 sm:px-3"
       >
         <BookmarkIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+        {/* A phone's bar has room for the icon only. */}
+        <span className="hidden sm:inline">{t('savedFilters.button')}</span>
         <ChevronDownIcon className="h-4 w-4 text-gray-500 dark:text-gray-400" aria-hidden="true" />
       </Button>
       {open &&
@@ -131,14 +86,7 @@ export function SavedFiltersMenu({
             aria-label={t('savedFilters.title')}
             className={`fixed z-[100] flex flex-col overflow-y-auto overscroll-contain rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800 ${MENU_ENTER_CLASS} ${MENU_ORIGIN_LEFT}`}
           >
-            <SavedFilterList
-              {...props}
-              appliedId={appliedId}
-              onUsed={setAppliedId}
-              onDone={closeToTrigger}
-              version={version}
-              onOutOfDate={readAgain}
-            />
+            <SavedFilterList saved={saved} onDone={closeToTrigger} />
           </div>,
           document.body,
         )}
@@ -147,21 +95,11 @@ export function SavedFiltersMenu({
 }
 
 function SavedFilterList({
-  surface,
-  current,
-  describe,
-  onApply,
-  appliedId,
-  onUsed,
+  saved: { surface, current, describe, onApply, appliedId, onUsed, version, readAgain, onChanged },
   onDone,
-  version,
-  onOutOfDate,
-}: SavedFiltersMenuProps & {
-  appliedId: string | null;
-  onUsed: Dispatch<SetStateAction<string | null>>;
+}: {
+  saved: SavedFilters;
   onDone: () => void;
-  version: number;
-  onOutOfDate: () => void;
 }) {
   const t = useTranslations('common');
   const [saved, setSaved] = useState<SavedFilter[] | 'failed' | null>(null);
@@ -180,7 +118,7 @@ function SavedFilterList({
       (rows) => {
         if (cancelled) return;
         if (changes.current === asked) setSaved(rows);
-        else onOutOfDate();
+        else readAgain();
       },
       () => {
         // A list already on screen stays: it was read, and it can still be used.
@@ -190,7 +128,7 @@ function SavedFilterList({
     return () => {
       cancelled = true;
     };
-  }, [surface, version, onOutOfDate]);
+  }, [surface, version, readAgain]);
 
   // The keyboard moves in with the list, onto the first thing to use.
   const loaded = saved !== null;
@@ -214,7 +152,7 @@ function SavedFilterList({
               size="sm"
               onClick={() => {
                 setSaved(null);
-                onOutOfDate();
+                readAgain();
               }}
             >
               {t('errorPage.tryAgain')}
@@ -237,7 +175,8 @@ function SavedFilterList({
       return row ? byName([...others, row]) : others;
     });
     setEditingId((open) => (open === id ? null : open));
-    if (!onScreen.current) onOutOfDate();
+    if (!onScreen.current) readAgain();
+    onChanged();
   };
   const isOn = (row: SavedFilter) => sameFilterValues(row.filters, current);
   const canSave = hasFilterValues(current) && !saved.some(isOn);
@@ -268,7 +207,7 @@ function SavedFilterList({
                   returnTo.current = row.id;
                   setEditingId(null);
                 }}
-                onOutOfDate={onOutOfDate}
+                onOutOfDate={readAgain}
               />
             ) : (
               <li key={row.id} className="flex items-stretch">
@@ -323,95 +262,20 @@ function SavedFilterList({
           saved={saved}
           initialName={saved.find((row) => row.id === appliedId)?.name ?? ''}
           onSaved={(row, stillOpen) => {
+            onChanged();
             // Saved after the menu was closed: the one opened since stays as
             // it is, and only learns of the new filter.
             if (!stillOpen) {
-              onOutOfDate();
+              readAgain();
               return;
             }
             onUsed(row.id);
             onDone();
           }}
-          onOutOfDate={onOutOfDate}
+          onOutOfDate={readAgain}
         />
       )}
     </div>
-  );
-}
-
-/** Name the filters on now. A name already taken replaces that one's filters. */
-function SaveCurrentFilters({
-  surface,
-  current,
-  saved,
-  initialName,
-  onSaved,
-  onOutOfDate,
-}: {
-  surface: SavedFilterSurface;
-  current: SavedFilterValues;
-  saved: readonly SavedFilter[];
-  initialName: string;
-  /** `stillOpen` is whether this form is still the one on screen. */
-  onSaved: (row: SavedFilter, stillOpen: boolean) => void;
-  onOutOfDate: () => void;
-}) {
-  const t = useTranslations('common');
-  const onScreen = useOnScreen();
-  const [name, setName] = useState(initialName);
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const trimmed = name.trim();
-  const taken = saved.find((row) => row.name.toLowerCase() === trimmed.toLowerCase());
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    // The page around the menu has forms of its own.
-    event.stopPropagation();
-    if (trimmed === '' || busy) return;
-    setBusy(true);
-    try {
-      const row = taken
-        ? await savedFiltersApi.update(taken.id, { filters: current })
-        : await savedFiltersApi.create({ surface, name: trimmed, filters: current });
-      toast.success(t(taken ? 'savedFilters.replaced' : 'savedFilters.saved', { name: row.name }));
-      onSaved(row, onScreen.current);
-    } catch (cause) {
-      const message = getErrorMessage(cause, t('savedFilters.saveFailed'));
-      if (onScreen.current) setError(message);
-      else toast.error(message);
-      if (listIsOutOfDate(cause)) onOutOfDate();
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form
-      onSubmit={submit}
-      className="space-y-2 border-t border-gray-200 px-4 py-3 first:border-t-0 dark:border-gray-700"
-    >
-      <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-        {t('savedFilters.saveCurrent')}
-      </p>
-      <div className="flex items-start gap-2">
-        <Input
-          id="saved-filter-name"
-          aria-label={t('savedFilters.name')}
-          placeholder={t('savedFilters.name')}
-          value={name}
-          maxLength={SAVED_FILTER_NAME_MAX}
-          error={error}
-          autoComplete="off"
-          onChange={(event) => {
-            setName(event.target.value);
-            setError(undefined);
-          }}
-        />
-        <Button type="submit" size="sm" disabled={trimmed === ''} isLoading={busy} className="h-10 shrink-0">
-          {t(taken ? 'savedFilters.replace' : 'save')}
-        </Button>
-      </div>
-    </form>
   );
 }
 

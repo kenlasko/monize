@@ -11,7 +11,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { buildAccountDropdownOptions } from '@/lib/account-utils';
+import { buildAccountDropdownOptions, withPairStars } from '@/lib/account-utils';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
 import type { Account } from '@/types/account';
@@ -30,7 +30,7 @@ import type { QuickAddChipField } from './quick-add-chips';
  * not a brokerage and not a shared-expense settlement account.
  */
 export function quickAddEligibleAccounts(accounts: readonly Account[]): Account[] {
-  return accounts.filter(
+  return withPairStars(accounts).filter(
     (account) =>
       !account.isJoint &&
       !account.isClosed &&

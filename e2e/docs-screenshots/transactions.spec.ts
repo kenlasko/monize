@@ -274,6 +274,25 @@ test("transactions-account-view", async () => {
   await docShot(page, "transactions-account-view");
 });
 
+test("transactions-favourites", async () => {
+  // The row belongs to the page, not to a card a picture can crop to, so the
+  // window is made just tall enough for what a click on it changes.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width, height: 560 });
+  await openRegister();
+  const row = page.getByRole("group", { name: "Favourites", exact: true });
+  const visa = row.getByRole("button", { name: "Visa Rewards", exact: true });
+  await visa.click();
+  await expect(visa).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Current Balance").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await chartDrawn();
+  await settled();
+  await docShot(page, "transactions-favourites");
+  await page.setViewportSize(viewport);
+});
+
 test("transactions-payee-view", async () => {
   await openRegister(`?payeeId=${ids.tim}`);
   await expect(page.getByText("Total Spent").first()).toBeVisible({

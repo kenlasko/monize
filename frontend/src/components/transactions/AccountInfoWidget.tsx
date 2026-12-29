@@ -235,15 +235,19 @@ export function AccountInfoWidget({
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow dark:shadow-gray-700/50 p-4 sm:p-6 mb-6 lg:@min-[54rem]:mb-0 lg:@min-[54rem]:absolute lg:@min-[54rem]:inset-x-0 lg:@min-[54rem]:top-0 lg:@min-[54rem]:bottom-6 lg:@min-[54rem]:overflow-y-auto flex flex-col">
-      <div className="flex items-start justify-between gap-2 mb-4">
-        <AccountIdentity
-          account={account}
-          institution={institution}
-          switchableAccounts={switchableAccounts}
-          onSwitchAccount={onSwitchAccount}
-          nameRef={nameRef}
-        />
-        <div className="flex items-center gap-0.5 flex-shrink-0">
+      {/* The name keeps room for itself: beside the docked filter panel the card
+          is too narrow for both, and the icons take a line of their own. */}
+      <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+        <div className="min-w-0 flex-1 basis-40">
+          <AccountIdentity
+            account={account}
+            institution={institution}
+            switchableAccounts={switchableAccounts}
+            onSwitchAccount={onSwitchAccount}
+            nameRef={nameRef}
+          />
+        </div>
+        <div className="ml-auto flex items-center gap-0.5 flex-shrink-0">
           <button
             type="button"
             onClick={() => router.push(`/accounts/${account.id}`)}

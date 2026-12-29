@@ -34,6 +34,12 @@ vi.mock('@/lib/accounts', () => ({
   accountsApi: { getAll: vi.fn() },
 }));
 
+// The filter panel asks whether the filters on now are saved already.
+vi.mock('@/lib/saved-filters', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/saved-filters')>()),
+  savedFiltersApi: { getAll: vi.fn(() => Promise.resolve([])) },
+}));
+
 vi.mock('@/lib/apiCache', () => ({
   invalidateBalanceCaches: vi.fn(),
 }));

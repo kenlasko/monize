@@ -1653,8 +1653,8 @@ function TransactionsContent() {
     }
   }, []);
 
-  // Selecting from the widget's caret is the same command as picking one
-  // account in the Accounts filter.
+  // Selecting from the widget's caret or the favourites row is the same command
+  // as picking one account in the Accounts filter.
   const { handleArrayFilterChange, setFilterAccountIds, sankeyFlow, setSankeyFlow } = filters;
   const handleWidgetAccountSwitch = useCallback(
     (accountId: string) => {
@@ -2200,6 +2200,7 @@ function TransactionsContent() {
           }
           calendarView={view === 'calendar'}
           matching={rowsAreCurrent ? (pagination?.total ?? null) : null}
+          onSwitchAccount={handleWidgetAccountSwitch}
         />
         {/* A failed load leaves the previous filters' figures, which are not
             drawn: the register says what happened and offers the retry. */}

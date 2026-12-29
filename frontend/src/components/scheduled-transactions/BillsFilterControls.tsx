@@ -15,6 +15,7 @@ import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterControls } from '@/components/filters/useFilterControls';
 import { useFilterText, type FilterText } from '@/components/filters/useFilterText';
+import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
@@ -169,6 +170,15 @@ export function BillsFilterControls({
     () => matchFilterSuggestions(candidates, controls.searchText),
     [candidates, controls.searchText],
   );
+  const saved = useSavedFilters({
+    surface: 'bills',
+    current: savedFromBillsFilters(value),
+    describe: (values) => {
+      const state = billsFiltersFromSaved(values);
+      return summary(describe(state), state.search);
+    },
+    onApply: (values) => controls.replace(billsFiltersFromSaved(values)),
+  });
 
   return (
     <>
@@ -193,17 +203,10 @@ export function BillsFilterControls({
         onClearAll={controls.clear}
         canUndo={controls.canUndo}
         onUndo={controls.undo}
-        saved={{
-          surface: 'bills',
-          current: savedFromBillsFilters(value),
-          describe: (values) => {
-            const state = billsFiltersFromSaved(values);
-            return summary(describe(state), state.search);
-          },
-          onApply: (values) => controls.replace(billsFiltersFromSaved(values)),
-        }}
+        saved={saved}
       />
       <FilterPanel
+        saved={saved}
         canClear={controls.canClear}
         onClearAll={controls.clear}
         doneLabel={t('filters.showResults', { count: matching })}

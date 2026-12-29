@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Bộ lọc đã lưu",
+    "button": "Đã lưu",
     "empty": "Bạn chưa có bộ lọc đã lưu nào trên trang này.",
     "emptyHint": "Bạn chưa có bộ lọc đã lưu nào trên trang này. Hãy đặt các bộ lọc bạn muốn rồi lưu tại đây để dùng lại chỉ với một lần nhấp.",
     "loadFailed": "Không thể tải các bộ lọc đã lưu của bạn.",
+    "saveThese": "Lưu các bộ lọc này",
     "saveCurrent": "Lưu các bộ lọc đang bật",
     "name": "Tên",
     "replace": "Thay thế",

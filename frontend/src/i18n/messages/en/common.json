@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Saved filters",
+    "button": "Saved",
     "empty": "You have no saved filters on this page yet.",
     "emptyHint": "You have no saved filters on this page yet. Set the filters you want, then save them here to bring them back in one click.",
     "loadFailed": "Your saved filters could not be loaded.",
+    "saveThese": "Save these filters",
     "saveCurrent": "Save the filters that are on now",
     "name": "Name",
     "replace": "Replace",

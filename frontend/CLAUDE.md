@@ -28,7 +28,7 @@ npm run docs:build         # Regenerate website/docs/ from its Markdown
 
 - **Path alias:** `@/*` maps to `src/*` (tsconfig + Vitest resolve alias).
 - **Tailwind CSS v4:** utilities compile to `var(--color-*)`; theme variables live in the `globals.css` `@theme` block and colour themes in `src/app/themes.css`.
-- **Next.js:** standalone output (Docker); security headers and the CSP nonce come from `next.config.js` and `src/proxy.ts` (Next middleware, not this project's deprecated middleware pattern).
+- **Next.js:** standalone output (Docker); security headers come from `next.config.js` and `src/proxy.ts`.
 
 ## Rules that apply to every change
 
@@ -65,6 +65,8 @@ npm run docs:build         # Regenerate website/docs/ from its Markdown
 | Loading placeholder | `Skeleton`, or `animate-pulse skeleton-shimmer` | a bare `animate-pulse` |
 | Widget title that opens the fuller view | `titleHref` on `WidgetCard`, `href` on `WidgetHeading` | a button or link hand-rolled around the heading |
 | More filters than fit in one row | `FilterBar` + `FilterPanel` (`components/filters/`), as `TransactionFilterControls` does | a panel of fields above the list |
+| A feature's only way in | a control with a word on it, where the work before it ends | a bare icon |
+| Switching to one of a filter's values | its own control beside the filter, as `FavouriteAccountsRow` | only the filter, which adds |
 | Month grid | `MonthGrid` + `monthGridDays` (`lib/calendar-month.ts`); occurrence placement stays `buildScheduledCalendarDays` + `ScheduledCalendarGrid` until the bills grid migrates | a third month grid, or a `Date` built from a calendar date |
 | Table / Calendar choice for a screen | `useViewMode(surface)` (`store/viewModeStore.ts`) and `ViewModeToggle` | a local `useState`, a second store or a URL parameter |
 | Segmented control (a pill of buttons, one pressed) | `SEGMENTED_GROUP_CLASS` + `segmentClass` (`components/ui/segmented-control.ts`) | a local `BUTTON_BASE`/`BUTTON_ACTIVE` trio, or the pressed classes inlined |
@@ -132,7 +134,5 @@ Run the focused test for what you changed while developing, then:
 2. `npm run test:cov` (CI runs the coverage thresholds, not a bare `npm run test`)
 3. `npm run build` (bundle size is checked on every PR)
 4. `node scripts/check-env-docs.mjs` from the repository root when a `process.env` read was added
-
-Deleting or renaming a control an E2E spec drives means grepping `e2e/` for its accessible name in the same commit -- `npm run test` never loads that suite.
 
 Shared expense review stays on its explicit page and activity uses Notifications; the dashboard greeting offers Customize, and feature navigation belongs in the app menus (`docs/frontend/screens-and-dialogs.md`).

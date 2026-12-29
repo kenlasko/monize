@@ -14,6 +14,7 @@ import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterText } from '@/components/filters/useFilterText';
+import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
@@ -39,6 +40,7 @@ import {
   AttachmentFilterFields,
   TagKeyFilterFields,
 } from './TransactionFilterFields';
+import { FavouriteAccountsRow } from './FavouriteAccountsRow';
 import { STATUS_LABEL_KEYS, type DescribeTransactionFilters } from './useAppliedTransactionFilters';
 
 /** The currencies the reader works in; empty until known, or when the lookup fails. */
@@ -74,11 +76,14 @@ interface TransactionFilterControlsProps {
   calendarView: boolean;
   /** Rows matching now; `null` while they are being counted. */
   matching: number | null;
+  /** Narrow the list to one account, as the account card's own switcher does. */
+  onSwitchAccount: (accountId: string) => void;
 }
 
 /**
- * The Transactions page's filters: the bar above the chart, and the panel it
- * opens. Both read and change the one state `useTransactionFilters` holds.
+ * The Transactions page's filters: the favourite accounts and the bar above the
+ * chart, and the panel the bar opens. All of them read and change the one state
+ * `useTransactionFilters` holds.
  */
 export function TransactionFilterControls({
   filters,
@@ -89,6 +94,7 @@ export function TransactionFilterControls({
   searchInterpretation,
   calendarView,
   matching,
+  onSwitchAccount,
 }: TransactionFilterControlsProps) {
   const t = useTranslations('transactions');
   const {
@@ -222,9 +228,25 @@ export function TransactionFilterControls({
     const { filters: saved, accountStatus } = transactionFiltersFromSaved(values);
     return summary(describe(saved, accountStatus), saved.search);
   };
+  const saved = useSavedFilters({
+    surface: 'transactions',
+    current: savedFromTransactionFilters(state, filterAccountStatus),
+    describe: describeSaved,
+    onApply: (values) => {
+      const { filters: saved, accountStatus } = transactionFiltersFromSaved(values);
+      applyFilterSet(saved, accountStatus);
+    },
+    replacements: outsideReplacements,
+  });
 
   return (
     <>
+      <FavouriteAccountsRow
+        accounts={filters.filteredAccounts}
+        selectedIds={state.accountIds}
+        onSwitchAccount={onSwitchAccount}
+        onShowAll={() => patchFilters({ accountIds: [] })}
+      />
       <FilterBar
         search={
           <FilterSearch
@@ -243,21 +265,13 @@ export function TransactionFilterControls({
         onClearAll={clearFilters}
         canUndo={canUndoClear}
         onUndo={undoClearFilters}
-        saved={{
-          surface: 'transactions',
-          current: savedFromTransactionFilters(state, filterAccountStatus),
-          describe: describeSaved,
-          onApply: (values) => {
-            const { filters: saved, accountStatus } = transactionFiltersFromSaved(values);
-            applyFilterSet(saved, accountStatus);
-          },
-          replacements: outsideReplacements,
-        }}
+        saved={saved}
         note={
           state.search !== '' && <SearchInterpretationLine interpretation={searchInterpretation} />
         }
       />
       <FilterPanel
+        saved={saved}
         canClear={canClear}
         onClearAll={clearFilters}
         doneLabel={

@@ -16,6 +16,7 @@ import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterControls } from '@/components/filters/useFilterControls';
 import { useFilterText, type FilterText } from '@/components/filters/useFilterText';
+import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { SearchInterpretationLine } from '@/components/transactions/SearchInterpretationLine';
 import { SearchSyntaxHelp } from '@/components/transactions/SearchSyntaxHelp';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
@@ -189,6 +190,15 @@ export function BrokerageFilterControls({
     () => matchFilterSuggestions(candidates, controls.searchText),
     [candidates, controls.searchText],
   );
+  const saved = useSavedFilters({
+    surface: 'investmentTrades',
+    current: savedFromBrokerageFilters(value),
+    describe: (values) => {
+      const filters = brokerageFiltersFromSaved(values);
+      return text.summary(describe(filters), filters.search);
+    },
+    onApply: (values) => controls.replace(brokerageFiltersFromSaved(values)),
+  });
 
   return (
     <>
@@ -216,18 +226,11 @@ export function BrokerageFilterControls({
         onClearAll={controls.clear}
         canUndo={controls.canUndo}
         onUndo={controls.undo}
-        saved={{
-          surface: 'investmentTrades',
-          current: savedFromBrokerageFilters(value),
-          describe: (values) => {
-            const filters = brokerageFiltersFromSaved(values);
-            return text.summary(describe(filters), filters.search);
-          },
-          onApply: (values) => controls.replace(brokerageFiltersFromSaved(values)),
-        }}
+        saved={saved}
         note={value.search && <SearchInterpretationLine interpretation={searchInterpretation} />}
       />
       <FilterPanel
+        saved={saved}
         canClear={controls.canClear}
         onClearAll={controls.clear}
         doneLabel={

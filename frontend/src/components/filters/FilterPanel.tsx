@@ -11,13 +11,17 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
 import { FILTER_BUTTON_ATTR } from './FilterBar';
+import { FilterPanelSave } from './FilterPanelSave';
 import { FILTER_SECTION_ATTR } from './FilterSection';
+import type { SavedFilters } from './useSavedFilters';
 
 interface FilterPanelProps {
   canClear: boolean;
   onClearAll: () => void;
   /** The phone sheet's button that closes it: "Show 14 transactions". */
   doneLabel: string;
+  /** The surface's saved filters, the same as its `FilterBar`'s. */
+  saved: SavedFilters;
   /** The `FilterSection`s, in order. */
   children: ReactNode;
 }
@@ -50,7 +54,7 @@ export function FilterPanel(props: FilterPanelProps) {
   return open ? createPortal(<FilterPanelSheet {...props} />, document.body) : null;
 }
 
-function FilterPanelSheet({ canClear, onClearAll, doneLabel, children }: FilterPanelProps) {
+function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: FilterPanelProps) {
   const t = useTranslations('common');
   const isMobile = useIsMobile();
   const section = useFilterPanelStore((s) => s.section);
@@ -160,6 +164,10 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, children }: FilterP
         <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
+        <FilterPanelSave
+          saved={saved}
+          onSaved={() => titleRef.current?.focus({ preventScroll: true })}
+        />
         {isMobile && (
           <div className="shrink-0 border-t border-gray-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-gray-700">
             <Button className="h-11 w-full" onClick={closeByReader}>
