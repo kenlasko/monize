@@ -61,11 +61,13 @@ export function PreviewZoomToolbar({
         >
           <MinusIcon className="h-4 w-4" aria-hidden="true" />
         </Button>
+        {/* The global `select` rule is unlayered, so it outranks plain utilities:
+            without `!` its padding and text-base clip the percentage. */}
         <div className="w-24">
           <Select
             id="attachment-preview-zoom"
             aria-label={t('preview.zoomLevel')}
-            className="h-10 py-1 text-sm sm:h-9"
+            className="h-10 py-0! pl-2! pr-7! text-sm! sm:h-9"
             options={options}
             value={level === null ? BETWEEN_LEVELS : String(level)}
             disabled={scale === null}
