@@ -537,8 +537,9 @@ vi.mock('@/components/transactions/TransactionList', () => ({
 // The filter bar and panel are tested on their own; the page is driven through
 // the one state they change.
 vi.mock('@/components/transactions/filters/TransactionFilterControls', () => ({
-  TransactionFilterControls: ({ filters, applied, matching }: any) => (
+  TransactionFilterControls: ({ filters, applied, matching, onSwitchAccount }: any) => (
     <div data-testid="filter-panel">
+      <button data-testid="switch-favourite" onClick={() => onSwitchAccount('acc-2')}>Switch To A Favourite Account</button>
       <button data-testid="clear-filters" onClick={filters.clearFilters}>Clear Filters</button>
       <button data-testid="set-account-filter" onClick={() => filters.patchFilters({ accountIds: ['acc-1'] })}>Set Account Filter</button>
       <button data-testid="set-two-account-filter" onClick={() => filters.patchFilters({ accountIds: ['acc-1', 'acc-2'] })}>Set Two Account Filter</button>
@@ -4146,6 +4147,28 @@ describe('TransactionsPage', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Switch to another account' }));
         fireEvent.click(screen.getByRole('menuitem', { name: /Savings/ }));
+        await waitFor(() =>
+          expect(mockGetAll).toHaveBeenLastCalledWith(
+            expect.objectContaining({ accountIds: ['acc-2'], sankeyFlow: undefined }),
+          ),
+        );
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
+    it('lets go of the node when a favourite the report did not cover is clicked', async () => {
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+      mockGetDailyBalances.mockResolvedValue([]);
+      mockSearchParams.value = 'flowNode=class:savings&flowAccountIds=11111111-2222-4333-8444-555555555555';
+      try {
+        render(<TransactionsPage />);
+        await waitFor(() =>
+          expect(mockGetAll).toHaveBeenLastCalledWith(
+            expect.objectContaining({ sankeyFlow: expect.objectContaining({ node: 'class:savings' }) }),
+          ),
+        );
+        fireEvent.click(screen.getByTestId('switch-favourite'));
         await waitFor(() =>
           expect(mockGetAll).toHaveBeenLastCalledWith(
             expect.objectContaining({ accountIds: ['acc-2'], sankeyFlow: undefined }),
