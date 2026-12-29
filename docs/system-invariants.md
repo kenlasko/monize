@@ -178,6 +178,7 @@ implied.
 | INV-AUTH-004 | A logout reports only what it achieved | enforced |
 | INV-AUTH-005 | A replaced password ends every credential issued on the old one | enforced |
 | INV-AUTH-006 | A personal access token reaches only opted-in routes, with the scope the request needs | enforced |
+| INV-AUTH-007 | An account that must change its password can do nothing else first | enforced |
 | INV-ACTIVITY-001 | Activity is attributed to whoever acted, not to whoever was acted for | enforced |
 | INV-PROFILE-001 | A user-profile response is an allowlist | enforced |
 | INV-DISPLAY-001 | A figure addressed to a person is rendered in that person's number locale | partial |
@@ -8560,6 +8561,43 @@ Required tests      Unit: pat-access.guard.spec.ts (route policy, scope matrix,
                     csrf.guard.spec.ts (a PAT bearer skips the CSRF check). Still
                     owed: there is no real-HTTP or integration test that sends a
                     PAT through the full global guard chain to a real controller.
+Status              enforced
+```
+
+### INV-AUTH-007 -- an account that must change its password can do nothing else first
+
+```text
+Statement           While users.must_change_password is set, a request signed in
+                    as that user is refused, except on a route marked
+                    @SkipPasswordCheck(): the password change, the CSRF token it
+                    needs and the profile that says one is due. While they act
+                    for an owner no route is exempt, and switching to an owner
+                    is refused. A personal
+                    access token, the MCP transport and OAuth consent refuse the
+                    account themselves. An SSO sign-in clears the flag where the
+                    local password does not sign in: that password cannot be
+                    changed either (AuthService.findOrCreateOidcUser).
+Source of truth     users.must_change_password, read on every request by
+                    JwtStrategy.validate (while a delegate acts, the delegate's).
+Enforcement         backend/src/auth/interceptors/must-change-password.interceptor.ts,
+                    a global interceptor (APP_INTERCEPTOR in app.module.ts, before
+                    the others). Not a global guard: those run before
+                    AuthGuard('jwt') sets req.user, which is how this went
+                    unenforced. PatService.validateToken,
+                    OAuthProviderService and
+                    OAuthInteractionController.resolveCookieUser check the flag
+                    for the credentials they accept.
+Concurrency scope   per request
+Failure response    403 with errorCode PASSWORD_CHANGE_REQUIRED before the pipes
+                    and the handler; nothing is written.
+Required tests      must-change-password.http.spec.ts (the real guards, strategy
+                    and interceptor over HTTP: a read, a write, an acting
+                    delegate on a shared and on an exempt route, an exempt
+                    route, a public one),
+                    must-change-password.guard.spec.ts (scans the source: no
+                    APP_GUARD reads the request's user, the interceptor is
+                    registered, and @SkipPasswordCheck() is on the reviewed list
+                    only), must-change-password.interceptor.spec.ts.
 Status              enforced
 ```
 

@@ -49,13 +49,21 @@ Registered globally via `APP_FILTER`, `APP_GUARD`, `APP_INTERCEPTOR`:
 | `GlobalExceptionFilter` | Catches all exceptions; handles HttpException and TypeORM QueryFailedError |
 | `ThrottlerGuard` | Rate limiting (100 requests/minute). It never sees `/oauth/*`, which the provider answers before the Nest router: `createOAuthEndpointThrottle` (`src/oauth/oauth-endpoint-throttle.ts`), mounted in `main.ts` ahead of the provider, caps the routes that store a row for an anonymous caller per IP, in the same storage under a hashed key |
 | `CsrfGuard` | CSRF double-submit cookie validation |
-| `MustChangePasswordGuard` | Blocks access until password change (admin-reset users) |
 | `DemoModeGuard` | Restricts write operations in demo mode |
 | `PatAccessGuard` | Decides whether a personal access token may reach a REST route (opt-in, scope). Registered from `AuthModule` (`APP_GUARD` with `useExisting`), as `AccountDelegateGuard` is from `DelegationModule`, so it applies app-wide |
+| `MustChangePasswordInterceptor` | Refuses an account with a temporary password (403) until it is changed, except on a `@SkipPasswordCheck()` route. First of the interceptors |
 | `CsrfRefreshInterceptor` | Refreshes CSRF token cookie on responses |
 | `ClassSerializerInterceptor` | Applies `@Exclude()` / `@Expose()` from class-transformer |
 
 Also configured: `ConfigModule` (global), `TypeOrmModule` (async, PostgreSQL), `ThrottlerModule`, `ScheduleModule`.
+
+## A check that needs the signed-in user is not a global guard
+
+Nest runs every global guard before the route's own, so in an `APP_GUARD` `AuthGuard('jwt')` has not run and `req.user` is always undefined. The forced password change was one, `if (!user) return true` was its first line, and it let every request through: an account holding a temporary password had the whole API, and only the client's redirect to `/change-password` said otherwise. Its unit spec put a user on the request and passed.
+
+- **Use a global interceptor.** `MustChangePasswordInterceptor` (`src/auth/interceptors/must-change-password.interceptor.ts`) runs after every guard and before the pipes and the handler. `must-change-password.guard.spec.ts` fails an `APP_GUARD` that reads the request's user, and holds the interceptor's registration in `app.module.ts`. A guard that must decide earlier reads the token itself, as `AccountDelegateGuard` does.
+- **Prove it over HTTP.** A spec that builds the context by hand cannot see the order; `must-change-password.http.spec.ts` sends requests through the global guards, passport-jwt and the interceptor.
+- **`@SkipPasswordCheck()` is a reviewed list of handlers**, in the same guard spec: the password change, the CSRF token it needs, the profile that says one is due, and two controllers that authenticate some other way. It goes on the handler, never on a controller of several: on the whole of `AuthController` it left `switch-context` open, so a delegate with a temporary password was switched into the owner's account, where nothing told the client a change was due and every request was refused. While a person acts for somebody else no route is exempt, because the profile route answers with the owner's profile there. A 403 on another route is the client asking too early, not a missing exemption (`docs/frontend/api-and-cache.md`). INV-AUTH-007.
 
 ## A CSRF token is bound to the authenticated identity
 

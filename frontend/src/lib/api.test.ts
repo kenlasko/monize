@@ -77,9 +77,16 @@ vi.mock('js-cookie', () => ({
 }));
 
 const logoutSpy = vi.fn();
+const setUserSpy = vi.fn();
+let signedInUser: { id: string; mustChangePassword: boolean } | null = null;
 vi.mock('@/store/authStore', () => ({
   useAuthStore: {
-    getState: () => ({ logout: logoutSpy }),
+    getState: () => ({
+      logout: logoutSpy,
+      setUser: setUserSpy,
+      isAuthenticated: true,
+      user: signedInUser,
+    }),
   },
 }));
 
@@ -242,6 +249,71 @@ describe('apiClient interceptors', () => {
       });
       await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
       expect(mockAxiosGet).not.toHaveBeenCalled();
+    });
+
+    describe('when the API starts asking for a password change', () => {
+      const refusal = {
+        status: 403,
+        data: { message: 'refused', errorCode: 'PASSWORD_CHANGE_REQUIRED' },
+      };
+      const refused = () => makeError({ config: { url: '/accounts', headers: {} }, response: refusal });
+      let replaceSpy: ReturnType<typeof vi.fn>;
+
+      beforeEach(() => {
+        signedInUser = { id: 'u1', mustChangePassword: false };
+        replaceSpy = vi.fn();
+        Object.defineProperty(window, 'location', {
+          value: { pathname: '/dashboard', replace: replaceSpy },
+          writable: true,
+          configurable: true,
+        });
+      });
+
+      afterEach(() => {
+        signedInUser = null;
+      });
+
+      it('reads the profile again, once, so the reader is sent to the change', async () => {
+        const profile = { id: 'u1', mustChangePassword: true };
+        mockAxiosGet.mockResolvedValue({ data: profile });
+        const errors = [refused(), refused()];
+
+        await Promise.all(
+          errors.map((error) => expect(responseHandlers.onRejected!(error)).rejects.toBe(error)),
+        );
+
+        expect(mockAxiosGet).toHaveBeenCalledTimes(1);
+        expect(mockAxiosGet).toHaveBeenCalledWith('/api/v1/auth/profile', { withCredentials: true });
+        expect(setUserSpy).toHaveBeenCalledWith(profile);
+        expect(logoutSpy).not.toHaveBeenCalled();
+      });
+
+      it('signs out when the profile is refused too, as it is while acting for an owner', async () => {
+        mockAxiosGet.mockRejectedValue({ response: refusal });
+        mockAxiosPost.mockResolvedValue({});
+        const error = refused();
+
+        await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
+
+        expect(setUserSpy).not.toHaveBeenCalled();
+        expect(logoutSpy).toHaveBeenCalledTimes(1);
+        expect(mockAxiosPost).toHaveBeenCalledWith('/api/v1/auth/logout', {}, { withCredentials: true });
+        expect(replaceSpy).toHaveBeenCalledWith('/login');
+      });
+
+      it('keeps the session when the profile could not be read', async () => {
+        mockAxiosGet.mockRejectedValue(new Error('offline'));
+        const error = refused();
+        await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
+        expect(logoutSpy).not.toHaveBeenCalled();
+      });
+
+      it('does nothing more once the change is known to be due', async () => {
+        signedInUser = { id: 'u1', mustChangePassword: true };
+        const error = refused();
+        await expect(responseHandlers.onRejected!(error)).rejects.toBe(error);
+        expect(mockAxiosGet).not.toHaveBeenCalled();
+      });
     });
 
     /**

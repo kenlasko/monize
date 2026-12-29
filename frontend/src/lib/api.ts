@@ -1,6 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import Cookies from 'js-cookie';
 import { useAuthStore } from '@/store/authStore';
+import type { User } from '@/types/auth';
 import { getErrorCode } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { isSigningOut } from '@/lib/logout-state';
@@ -70,9 +71,10 @@ function isUnauthEndpoint(url: string | undefined): boolean {
   );
 }
 
-// The API's machine-readable code for a refused CSRF pair. The message beside
-// it is translated, so it is never what is matched.
+// The API's machine-readable codes for its two session-wide 403s. The messages
+// beside them are translated, so they are never what is matched.
 const CSRF_TOKEN_REJECTED = 'CSRF_TOKEN_REJECTED';
+const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
 
 // Response interceptor to handle errors
 let isLoggingOut = false;
@@ -148,6 +150,51 @@ async function attemptTokenRefresh(): Promise<boolean> {
 // match the axios interceptor's 401 refresh-and-retry behavior.
 export { attemptTokenRefresh };
 
+/** End the session here and on the server, then show the login page. */
+async function endSession(): Promise<void> {
+  isLoggingOut = true;
+  useAuthStore.getState().logout();
+
+  try {
+    await axios.post('/api/v1/auth/logout', {}, { withCredentials: true });
+  } catch (_) {
+    // Ignore
+  }
+
+  if (
+    typeof window !== 'undefined' &&
+    !window.location.pathname.includes('/login')
+  ) {
+    // Use replace() rather than assigning href so the post-401 page does
+    // not stay in history. On PWAs (especially iOS standalone), an
+    // assigned href can be deferred during BFCache restore and leave the
+    // app stuck on the splash screen until force-quit; replace() is
+    // synchronous and doesn't accumulate a back-button trap.
+    window.location.replace('/login');
+  }
+  isLoggingOut = false;
+}
+
+let passwordChangePromise: Promise<void> | null = null;
+
+/**
+ * The API now wants a password change this tab does not know about: the
+ * password was reset while it was open. Read the profile again, so
+ * `ProtectedRoute` goes to the change. While acting for somebody else the
+ * profile is refused too, and the change is made after signing in again.
+ */
+async function learnOfPasswordChange(): Promise<void> {
+  try {
+    // Raw axios, so a refusal here does not come back through the interceptor.
+    const { data } = await axios.get<User>('/api/v1/auth/profile', {
+      withCredentials: true,
+    });
+    if (useAuthStore.getState().isAuthenticated) useAuthStore.getState().setUser(data);
+  } catch (error) {
+    if (getErrorCode(error) === PASSWORD_CHANGE_REQUIRED) await endSession();
+  }
+}
+
 apiClient.interceptors.response.use(
   (response) => {
     // Any successful write (a new action, a redo, a successful undo) changes
@@ -214,6 +261,20 @@ apiClient.interceptors.response.use(
       logger.warn('CSRF refresh failed, session expired');
     }
 
+    if (
+      error.response?.status === 403 &&
+      getErrorCode(error) === PASSWORD_CHANGE_REQUIRED &&
+      !useAuthStore.getState().user?.mustChangePassword &&
+      !isLoggingOut &&
+      !isSigningOut()
+    ) {
+      passwordChangePromise ??= learnOfPasswordChange().finally(() => {
+        passwordChangePromise = null;
+      });
+      await passwordChangePromise;
+      return Promise.reject(error);
+    }
+
     // Handle 401 — attempt token refresh before logging out
     if (
       error.response?.status === 401 &&
@@ -251,29 +312,8 @@ apiClient.interceptors.response.use(
 
       // Refresh failed — log out
       processQueue(false);
-      isLoggingOut = true;
       logger.warn('Token refresh failed, logging out');
-      const { logout } = useAuthStore.getState();
-      logout();
-
-      try {
-        await axios.post('/api/v1/auth/logout', {}, { withCredentials: true });
-      } catch (_) {
-        // Ignore
-      }
-
-      if (
-        typeof window !== 'undefined' &&
-        !window.location.pathname.includes('/login')
-      ) {
-        // Use replace() rather than assigning href so the post-401 page does
-        // not stay in history. On PWAs (especially iOS standalone), an
-        // assigned href can be deferred during BFCache restore and leave the
-        // app stuck on the splash screen until force-quit; replace() is
-        // synchronous and doesn't accumulate a back-button trap.
-        window.location.replace('/login');
-      }
-      isLoggingOut = false;
+      await endSession();
     }
 
     return Promise.reject(error);

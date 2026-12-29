@@ -25,8 +25,7 @@ import {
 } from "@modelcontextprotocol/node";
 import { SkipCsrf } from "../common/decorators/skip-csrf.decorator";
 import { PatSelfAuthenticated } from "../auth/pat-access/pat-access.decorator";
-import { SetMetadata } from "@nestjs/common";
-import { SKIP_PASSWORD_CHECK_KEY } from "../auth/guards/must-change-password.guard";
+import { SkipPasswordCheck } from "../auth/decorators/skip-password-check.decorator";
 import { McpServerService } from "./mcp-server.service";
 import { PatService } from "../auth/pat.service";
 import { McpUserContext, toAuthInfo } from "./mcp-context";
@@ -36,8 +35,6 @@ import { DataSource } from "typeorm";
 import { withRequestSource, withUserContext } from "../common/db/with-context";
 import { withScopedDb } from "../common/db/scoped-db";
 import { getStoredTimezoneOfUser } from "../common/users-by-timezone.util";
-
-const SkipPasswordCheck = () => SetMetadata(SKIP_PASSWORD_CHECK_KEY, true);
 
 /**
  * RLS: this transport is bearer-authenticated with no JWT guard, so `req.user`

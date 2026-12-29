@@ -81,7 +81,6 @@ import { toDelegatedUserProfile, toUserProfile } from "../users/user-profile";
 
 @ApiTags("Authentication")
 @Controller("auth")
-@SkipPasswordCheck()
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
   private localAuthEnabled: boolean;
@@ -505,7 +504,6 @@ export class AuthController {
    */
   @Get("oidc/reauth")
   @UseGuards(AuthGuard("jwt"))
-  @SkipPasswordCheck()
   @ApiBearerAuth()
   @ApiOperation({
     summary: "Start an OIDC re-authentication for a destructive action",
@@ -805,6 +803,7 @@ export class AuthController {
 
   @Get("csrf-refresh")
   @UseGuards(AuthGuard("jwt"))
+  @SkipPasswordCheck()
   @AllowDelegate()
   @ApiBearerAuth()
   @ApiOperation({ summary: "Refresh CSRF token cookie" })
@@ -828,6 +827,7 @@ export class AuthController {
 
   @Get("profile")
   @UseGuards(AuthGuard("jwt"))
+  @SkipPasswordCheck()
   @AllowDelegate()
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get current user profile" })

@@ -2819,6 +2819,37 @@ describe("AuthService", () => {
       expect(result.user.firstName).toBe("New");
     });
 
+    // The API refuses a flagged account everything but the change (INV-AUTH-007),
+    // and the change refuses a password that does not sign in.
+    it.each([
+      ["clears", "off", undefined, false],
+      ["keeps", "on", "true", true],
+    ])(
+      "%s a forced password change at an SSO sign-in with password sign-in %s",
+      async (_verb, _state, allowed, expected) => {
+        const flagged = {
+          ...mockUser,
+          id: "oidc-existing",
+          oidcSubject: "oidc-sub-existing",
+          authProvider: "oidc",
+          mustChangePassword: true,
+        };
+        usersRepository.findOne.mockResolvedValue(flagged);
+        usersRepository.save.mockImplementation((u) => u);
+        Object.assign(service, { oidcPasswordLogin: allowed === "true" });
+
+        await service.findOrCreateOidcUser({
+          sub: "oidc-sub-existing",
+          email: mockUser.email,
+          email_verified: true,
+        });
+
+        expect(usersRepository.save).toHaveBeenLastCalledWith(
+          expect.objectContaining({ mustChangePassword: expected }),
+        );
+      },
+    );
+
     it("does not update when info has not changed", async () => {
       const existingOidcUser = {
         ...mockUser,

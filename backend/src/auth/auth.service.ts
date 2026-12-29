@@ -1001,6 +1001,16 @@ export class AuthService implements OnModuleInit {
         needsUpdate = true;
       }
 
+      // A temporary password that does not sign in cannot be changed either, so
+      // the flag would hold the account for good (INV-AUTH-007).
+      if (
+        user.mustChangePassword &&
+        !localPasswordUsable(user, this.oidcPasswordLogin)
+      ) {
+        user.mustChangePassword = false;
+        needsUpdate = true;
+      }
+
       // SECURITY: Only update email if verified by OIDC provider
       if (trustedEmail && user.email !== trustedEmail) {
         user.email = trustedEmail;

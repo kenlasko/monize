@@ -12,6 +12,7 @@ import {
 import { whatsNewApi, type ReleaseNotes } from '@/lib/whats-new';
 import { createLogger } from '@/lib/logger';
 import { isPublicPath } from '@/lib/public-paths';
+import { selectSessionReady } from '@/lib/session-ready';
 import { WhatsNewModal } from './WhatsNewModal';
 
 const logger = createLogger('WhatsNew');
@@ -41,7 +42,7 @@ const logger = createLogger('WhatsNew');
  * signed-out variant.
  */
 export function WhatsNewHost() {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
   const onPublicRoute = isPublicPath(usePathname());
   const isOpen = useWhatsNewStore((s) => s.isOpen);
   const open = useWhatsNewStore((s) => s.open);
@@ -59,7 +60,7 @@ export function WhatsNewHost() {
   useEffect(() => {
     let cancelled = false;
 
-    const request = isAuthenticated
+    const request = sessionReady
       ? whatsNewApi.getWhatsNew()
       : whatsNewApi.getReleaseNotes();
 
@@ -102,7 +103,7 @@ export function WhatsNewHost() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, onPublicRoute, open, setBackendVersion]);
+  }, [sessionReady, onPublicRoute, open, setBackendVersion]);
 
   // A tour started from the offer list has to have the modal out of its way (it
   // drives the app underneath), so bring the modal back once the tour is done --
@@ -148,7 +149,7 @@ export function WhatsNewHost() {
       isOpen={isOpen}
       notes={notes}
       loading={loading}
-      authenticated={isAuthenticated && !onPublicRoute}
+      authenticated={sessionReady && !onPublicRoute}
       currentVersion={currentVersion}
       onClose={close}
       onTourStart={closeForTour}

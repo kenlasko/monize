@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
+import { selectSessionReady } from '@/lib/session-ready';
 import {
   currentDeviceFingerprint,
   defaultDeviceName,
@@ -61,7 +62,7 @@ export function PushEnableBanner() {
   // banner and the settings panel report the same three outcomes, and two copies
   // of a message are two copies to keep in step across twenty locales.
   const tPermission = useTranslations('settings.notifications.push.toasts');
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const pathname = usePathname();
 
@@ -86,7 +87,7 @@ export function PushEnableBanner() {
   // panel, where the reader goes looking, and says why there.
   const inUnsupportedShell = pushUnavailableShell() !== null;
   const active =
-    isAuthenticated && !onSettings && !dismissed && !inUnsupportedShell;
+    sessionReady && !onSettings && !dismissed && !inUnsupportedShell;
 
   useEffect(() => {
     if (!active) return;

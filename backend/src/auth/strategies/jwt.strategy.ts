@@ -137,9 +137,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
     // mustChangePassword is intentionally NOT enforced here — the global
-    // MustChangePasswordGuard handles it, which lets the password-change
+    // MustChangePasswordInterceptor handles it, which lets the password-change
     // endpoints themselves remain reachable. The OAuth/PAT bearer paths
-    // bypass that guard via @SkipPasswordCheck and enforce it inline instead.
+    // bypass it via @SkipPasswordCheck and enforce the flag inline instead.
     //
     // RLS: this runs in the guard phase, before the RequestContextInterceptor's
     // scope exists — but it is not identity-less. The verified token's `sub` IS
