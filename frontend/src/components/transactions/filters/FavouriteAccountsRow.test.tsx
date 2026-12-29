@@ -29,9 +29,9 @@ const ACCOUNTS = [
 async function show(selectedIds: string[] = [], accounts = ACCOUNTS) {
   const onSwitchAccount = vi.fn();
   const onShowAll = vi.fn();
-  const row = (ids: string[]) => (
+  const row = (ids: string[], offered = accounts) => (
     <FavouriteAccountsRow
-      accounts={accounts}
+      accounts={offered}
       selectedIds={ids}
       onSwitchAccount={onSwitchAccount}
       onShowAll={onShowAll}
@@ -41,7 +41,7 @@ async function show(selectedIds: string[] = [], accounts = ACCOUNTS) {
   await act(async () => {
     view = render(row(selectedIds));
   });
-  return { onSwitchAccount, onShowAll, select: (ids: string[]) => view.rerender(row(ids)) };
+  return { onSwitchAccount, onShowAll, select: (ids: string[], offered?: Account[]) => view.rerender(row(ids, offered)) };
 }
 const pill = (name: string) => screen.getByRole('button', { name });
 
@@ -106,5 +106,9 @@ describe('FavouriteAccountsRow', () => {
     expect(row.scrollLeft).toBe(0);
     select(['visa']);
     expect(row.scrollLeft).toBe(300);
+    // Swiped away since: the same accounts read again leave the row alone.
+    row.scrollLeft = 20;
+    select(['visa'], [...ACCOUNTS]);
+    expect(row.scrollLeft).toBe(20);
   });
 });

@@ -48,8 +48,11 @@ export function FavouriteAccountsRow({
 
   // On a phone the row scrolls sideways. The account in force is brought into
   // it by moving the row alone: `scrollIntoView` would move the page as well,
-  // which has a reading position of its own.
+  // which has a reading position of its own. Only when the selection or the
+  // buttons change: a reload of the same accounts leaves the row where the
+  // reader swiped it.
   const selection = selectedIds.join();
+  const offered = favourites.map((account) => account.id).join();
   useEffect(() => {
     const row = rowRef.current;
     const pressed = row?.querySelector('[aria-pressed="true"]');
@@ -59,7 +62,7 @@ export function FavouriteAccountsRow({
     if (pill.left < edges.left || pill.right > edges.right) {
       row.scrollLeft += pill.left - edges.left - (edges.width - pill.width) / 2;
     }
-  }, [selection, favourites]);
+  }, [selection, offered]);
 
   if (favourites.length === 0) return null;
 
