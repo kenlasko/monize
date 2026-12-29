@@ -459,6 +459,7 @@
     "perMonth": "{amount}/माह"
   },
   "wizardBuckets": {
+    "targetSummary": "प्रतिशत लक्ष्यों का योग {percent} है। राशि लक्ष्यों का योग प्रति माह {amount} है।",
     "title": "बकेट",
     "description": "अपनी आय को बकेट में बाँटें, फिर नीचे हर व्यय और ट्रांसफ़र के लिए एक बकेट चुनें।",
     "selectLabel": "{name} के लिए बकेट",

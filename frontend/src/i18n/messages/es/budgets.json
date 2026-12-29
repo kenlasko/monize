@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mes"
   },
   "wizardBuckets": {
+    "targetSummary": "Los objetivos en porcentaje suman {percent}. Los objetivos en monto suman {amount} al mes.",
     "title": "Bolsillos",
     "description": "Divide tus ingresos en bolsillos y elige un bolsillo para cada gasto y transferencia a continuación.",
     "selectLabel": "Bolsillo para {name}",

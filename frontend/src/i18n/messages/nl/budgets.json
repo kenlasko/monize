@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mnd"
   },
   "wizardBuckets": {
+    "targetSummary": "Procentdoelen tellen op tot {percent}. Bedragdoelen tellen op tot {amount} per maand.",
     "title": "Potjes",
     "description": "Verdeel je inkomsten over potjes en kies hieronder een potje voor elke uitgave en overboeking.",
     "selectLabel": "Potje voor {name}",

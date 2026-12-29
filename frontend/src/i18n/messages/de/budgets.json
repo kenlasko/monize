@@ -459,6 +459,7 @@
     "perMonth": "{amount}/Monat"
   },
   "wizardBuckets": {
+    "targetSummary": "Prozentziele ergeben zusammen {percent}. Betragsziele ergeben zusammen {amount} pro Monat.",
     "title": "Töpfe",
     "description": "Verteilen Sie Ihr Einkommen auf Töpfe und wählen Sie unten für jede Ausgabe und Überweisung einen Topf.",
     "selectLabel": "Topf für {name}",

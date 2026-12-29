@@ -459,6 +459,7 @@
     "perMonth": "{amount}/월"
   },
   "wizardBuckets": {
+    "targetSummary": "비율 목표의 합계는 {percent}, 금액 목표의 합계는 월 {amount}입니다.",
     "title": "버킷",
     "description": "소득을 버킷으로 나눈 다음, 아래의 각 지출과 이체에 버킷을 선택하세요.",
     "selectLabel": "{name}의 버킷",

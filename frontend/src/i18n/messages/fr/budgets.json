@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mois"
   },
   "wizardBuckets": {
+    "targetSummary": "Les objectifs en pourcentage totalisent {percent}. Les objectifs en montant totalisent {amount} par mois.",
     "title": "Enveloppes",
     "description": "Répartissez vos revenus en enveloppes, puis choisissez une enveloppe pour chaque dépense et chaque virement ci-dessous.",
     "selectLabel": "Enveloppe pour {name}",

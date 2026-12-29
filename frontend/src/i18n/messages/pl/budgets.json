@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mies."
   },
   "wizardBuckets": {
+    "targetSummary": "Cele procentowe sumują się do {percent}. Cele kwotowe sumują się do {amount} miesięcznie.",
     "title": "Koperty",
     "description": "Podziel przychód na koperty, a potem wybierz kopertę dla każdego wydatku i przelewu poniżej.",
     "selectLabel": "Koperta dla: {name}",

@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mês"
   },
   "wizardBuckets": {
+    "targetSummary": "As metas em percentual somam {percent}. As metas em valor somam {amount} por mês.",
     "title": "Caixinhas",
     "description": "Divida sua receita em caixinhas e depois escolha uma caixinha para cada despesa e transferência abaixo.",
     "selectLabel": "Caixinha para {name}",

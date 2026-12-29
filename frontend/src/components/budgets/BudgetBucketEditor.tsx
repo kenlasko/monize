@@ -312,7 +312,7 @@ export function BudgetBucketEditor(props: BudgetBucketEditorProps) {
 
       {rows.length > 0 && (
         <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="bucket-target-summary">
-          {t('bucketEditor.summary', {
+          {t(props.mode === 'memory' ? 'wizardBuckets.targetSummary' : 'bucketEditor.summary', {
             percent: formatPercentTrimmed(percentTotal),
             amount: formatCurrency(amountTotal, currencyCode),
           })}

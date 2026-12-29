@@ -232,9 +232,17 @@ describe('BudgetBucketEditor', () => {
         row({ key: 'd', name: 'D', targetType: 'AMOUNT', targetValue: 0.5 }),
       ]);
       expect(screen.getByTestId('bucket-target-summary')).toHaveTextContent(
-        'Percent targets add up to 80.25%. Amount targets add up to $200.50.',
+        'Percent targets add up to 80.25%. Amount targets add up to $200.50 per month.',
       );
       expect(screen.getByRole('button', { name: 'Add Bucket' })).toBeEnabled();
+    });
+
+    it('asks for a fixed target as a monthly amount', async () => {
+      renderMemory([]);
+      await click(screen.getByRole('button', { name: 'Add Bucket' }));
+      await click(screen.getByRole('button', { name: 'Fixed Amount' }));
+      expect(screen.getByLabelText('Monthly Amount')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Amount per Period')).not.toBeInTheDocument();
     });
 
     it('describes each bucket by its target and carry-over', () => {
@@ -275,6 +283,15 @@ describe('BudgetBucketEditor', () => {
       const list = screen.getByRole('list', { name: 'Buckets' });
       expect(within(list).getByText('Savings')).toBeInTheDocument();
       expect(within(list).getByText('$1500.00 per period · Starts each period fresh')).toBeInTheDocument();
+    });
+
+    it('names the budget period, not a month, for a fixed target and the total', async () => {
+      renderPersisted([bucket({ targetType: 'AMOUNT', targetValue: 1500 })]);
+      expect(screen.getByTestId('bucket-target-summary')).toHaveTextContent(/add up to \$1500\.00\.$/);
+      await click(screen.getByRole('button', { name: 'Add Bucket' }));
+      await click(screen.getByRole('button', { name: 'Fixed Amount' }));
+      expect(screen.getByLabelText('Amount per Period')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Monthly Amount')).not.toBeInTheDocument();
     });
 
     it('creates a bucket after the last sort order, then asks the host to re-read', async () => {

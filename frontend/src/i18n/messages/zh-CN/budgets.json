@@ -459,6 +459,7 @@
     "perMonth": "{amount}/月"
   },
   "wizardBuckets": {
+    "targetSummary": "百分比目标合计为 {percent}，金额目标合计为每月 {amount}。",
     "title": "资金桶",
     "description": "将收入分成资金桶，然后为下方的每个支出和转账选择资金桶。",
     "selectLabel": "{name} 的资金桶",

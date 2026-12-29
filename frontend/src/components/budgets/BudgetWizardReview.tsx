@@ -65,29 +65,38 @@ export function BudgetWizardReview({
   } = wizardStateTotals(state);
   const expenseLineCount = expenseCategories.filter((c) => !isTransferType(c)).length;
 
-  // Every money amount below is monthly. Linked to income, an expense amount is
-  // a percentage: no period to name, and no yearly figure.
+  // Every money amount below is monthly. Linked to income, the outgoing lines
+  // and the float are percentages, with no period to name and no yearly figure
+  // (`wizardLineForBudgetType`); the income lines stay monthly money. The totals
+  // mix the two, so they name no period either.
   const isMonthly = !state.incomeLinked;
-  const showAnnualColumn = isMonthly && state.budgetType === 'ANNUAL';
+  const showAnnualColumn = state.budgetType === 'ANNUAL';
   const annualEquivalent = (amount: number) =>
     isMonthly ? <AnnualEquivalent amount={amount} currencyCode={state.currencyCode} /> : null;
   // A phone has no room for the annual column: there the figure sits under the
   // monthly one.
-  const annualBelow = (amount: number) =>
-    showAnnualColumn ? (
+  const annualBelow = (amount: number, isIncome = false) =>
+    showAnnualColumn && (isMonthly || isIncome) ? (
       <div className="sm:hidden">
         <AnnualEquivalent amount={amount} currencyCode={state.currencyCode} />
       </div>
     ) : null;
-  const annualCell = (amount: number, color: string) =>
+  const annualCell = (amount: number, color: string, isIncome = false) =>
     showAnnualColumn ? (
       <td className={`hidden sm:table-cell py-2 px-4 text-sm text-right ${color}`}>
-        {formatCurrency(
-          monthlyToPeriodAmount(amount, state.budgetType, state.currencyCode),
-          state.currencyCode,
-        )}
+        {(isMonthly || isIncome) &&
+          formatCurrency(
+            monthlyToPeriodAmount(amount, state.budgetType, state.currencyCode),
+            state.currencyCode,
+          )}
       </td>
     ) : null;
+  // The column header cannot name the period of a linked budget's income lines,
+  // because the percentages share it, so each figure does.
+  const incomeAmount = (amount: number) => {
+    const formatted = formatCurrency(amount, state.currencyCode);
+    return isMonthly ? formatted : t('wizardReview.perMonth', { amount: formatted });
+  };
 
   const unknownLabel = 'Unknown';
 
@@ -379,10 +388,10 @@ export function BudgetWizardReview({
                   )}
                 </td>
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-green-600 dark:text-green-400">
-                  {formatCurrency(cat.amount, state.currencyCode)}
-                  {annualBelow(cat.amount)}
+                  {incomeAmount(cat.amount)}
+                  {annualBelow(cat.amount, true)}
                 </td>
-                {annualCell(cat.amount, 'text-green-600 dark:text-green-400')}
+                {annualCell(cat.amount, 'text-green-600 dark:text-green-400', true)}
                 <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
                   {t('wizardReview.categoryTypes.income')}
                 </td>
@@ -397,10 +406,10 @@ export function BudgetWizardReview({
                   {getIncomeTransferName(entry.transferAccountId)}
                 </td>
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-green-600 dark:text-green-400">
-                  {formatCurrency(entry.amount, state.currencyCode)}
-                  {annualBelow(entry.amount)}
+                  {incomeAmount(entry.amount)}
+                  {annualBelow(entry.amount, true)}
                 </td>
-                {annualCell(entry.amount, 'text-green-600 dark:text-green-400')}
+                {annualCell(entry.amount, 'text-green-600 dark:text-green-400', true)}
                 <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
                   {t('wizardReview.categoryTypes.transferIn')}
                 </td>

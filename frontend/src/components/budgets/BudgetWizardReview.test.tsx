@@ -301,21 +301,63 @@ describe('BudgetWizardReview', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
-  it('calls no income-linked percentage monthly or annual', () => {
+  it('shows what an annual income-linked budget saves for income, and no yearly figure for a percentage', async () => {
+    mockApplyGenerated.mockResolvedValue({ id: 'b-new' });
     render(
       <BudgetWizardReview
-        state={{ ...defaultState, budgetType: 'ANNUAL', incomeLinked: true, baseIncome: 5000 }}
+        state={{
+          ...defaultState,
+          budgetType: 'ANNUAL',
+          incomeLinked: true,
+          baseIncome: 5000,
+          selectedCategories: new Map([
+            ['cat-salary', { categoryId: 'cat-salary', amount: 5000, isIncome: true }],
+            ['cat-groceries', { categoryId: 'cat-groceries', amount: 8, isIncome: false }],
+          ]),
+          selectedIncomeTransfers: new Map([
+            ['acc-reserve', { transferAccountId: 'acc-reserve', isTransfer: true, isIncome: true, amount: 1000 }],
+          ]),
+          float: { amount: 2, rolloverType: 'NONE' },
+        }}
         updateState={mockUpdateState}
         onComplete={mockOnComplete}
         onBack={mockOnBack}
       />,
     );
 
-    expect(screen.getByRole('columnheader', { name: 'Amount' })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Annual Amount' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Category', 'Amount', 'Annual Amount', 'Type',
+    ]);
+    const cells = (name: string) =>
+      within(screen.getAllByRole('cell', { name })[0].closest('tr')!).getAllByRole('cell').map((td) => td.textContent);
+    expect(cells('Salary').slice(1, 3)).toEqual(['$5,000.00/mo$60,000.00/yr', '$60,000.00']);
+    expect(cells('Transfer in').slice(1, 3)).toEqual(['$1,000.00/mo$12,000.00/yr', '$12,000.00']);
+    expect(cells('Groceries').slice(1, 3)).toEqual(['$8.00', '']);
+    expect(cells('Float').slice(1, 3)).toEqual(['$2.00', '']);
+    // The totals mix money and percentages, so they name no period.
     expect(screen.queryByText('Monthly Totals')).not.toBeInTheDocument();
-    expect(screen.queryByText(/\/yr$/)).not.toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent('Percentages of income are saved as they are.');
+
+    fireEvent.click(screen.getByText('Create Budget'));
+    await waitFor(() => expect(mockApplyGenerated).toHaveBeenCalled());
+    const payload = mockApplyGenerated.mock.calls[0][0];
+    expect(payload.categories.map((c: { amount: number }) => c.amount)).toEqual([60000, 8, 12000]);
+    expect(payload.float.amount).toBe(2);
+  });
+
+  it('names the period of a monthly income-linked budget\'s income, with no annual column', () => {
+    render(
+      <BudgetWizardReview
+        state={{ ...defaultState, incomeLinked: true, baseIncome: 5000 }}
+        updateState={mockUpdateState}
+        onComplete={mockOnComplete}
+        onBack={mockOnBack}
+      />,
+    );
+
+    const salary = screen.getByRole('cell', { name: 'Salary' }).closest('tr')!;
+    expect(within(salary).getByText('$5,000.00/mo')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Annual Amount' })).not.toBeInTheDocument();
   });
 
   it('sends no float when none was added', async () => {

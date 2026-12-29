@@ -459,6 +459,7 @@
     "perMonth": "{amount}/bln"
   },
   "wizardBuckets": {
+    "targetSummary": "Target persen berjumlah {percent}. Target jumlah berjumlah {amount} per bulan.",
     "title": "Kantong",
     "description": "Bagi pendapatan Anda menjadi kantong, lalu pilih kantong untuk setiap pengeluaran dan transfer di bawah ini.",
     "selectLabel": "Kantong untuk {name}",

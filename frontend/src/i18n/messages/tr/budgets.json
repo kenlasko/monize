@@ -459,6 +459,7 @@
     "perMonth": "{amount}/ay"
   },
   "wizardBuckets": {
+    "targetSummary": "Yüzde hedefleri toplamı {percent}. Tutar hedefleri toplamı aylık {amount}.",
     "title": "Zarflar",
     "description": "Gelirinizi zarflara bölün, ardından aşağıdaki her gider ve transfer için bir zarf seçin.",
     "selectLabel": "{name} için zarf",

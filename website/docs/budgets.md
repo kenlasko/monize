@@ -105,7 +105,7 @@ The review step shows a complete summary of your budget before it is created:
 - **Category table** -- every included category with its **Monthly Amount** and type (Income, Transfer in, Expense, or Transfer). An Annual budget adds an **Annual Amount** column: the amount the budget is saved with
 - **Buckets** (Bucket budgets) -- each bucket with its target, whether it carries over, and how many categories it holds. A warning tells you how many categories are not in any bucket; you can still create the budget, and they show up as **Unassigned** on the dashboard
 
-On a budget linked to income, expense amounts are percentages, so the wizard shows them without a period or a yearly equivalent. An Annual budget then saves twelve months of the income amounts and leaves the percentages as they are.
+On a budget linked to income, income amounts stay monthly and expense and transfer amounts become percentages. The income rows show their amount per month and, for an Annual budget, the yearly amount the budget is saved with. The percentages, and the totals that include them, have no period or yearly equivalent: an Annual budget saves the percentages as they are.
 
 On mobile, the Type column is hidden to give category names and amounts more room, and the yearly amounts sit under the monthly ones.
 

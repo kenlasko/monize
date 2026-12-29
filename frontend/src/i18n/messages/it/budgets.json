@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mese"
   },
   "wizardBuckets": {
+    "targetSummary": "Gli obiettivi in percentuale sommano a {percent}. Gli obiettivi in importo sommano a {amount} al mese.",
     "title": "Buste",
     "description": "Dividi le tue entrate in buste, poi scegli una busta per ogni spesa e trasferimento qui sotto.",
     "selectLabel": "Busta per {name}",

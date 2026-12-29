@@ -459,6 +459,7 @@
     "perMonth": "{amount}/tháng"
   },
   "wizardBuckets": {
+    "targetSummary": "Các mục tiêu theo phần trăm cộng lại là {percent}. Các mục tiêu theo số tiền cộng lại là {amount} mỗi tháng.",
     "title": "Hũ",
     "description": "Chia thu nhập vào các hũ, rồi chọn hũ cho từng khoản chi và chuyển khoản bên dưới.",
     "selectLabel": "Hũ cho {name}",

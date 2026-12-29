@@ -257,10 +257,14 @@ describe('BudgetWizardCategories', () => {
       expect(annual('Remaining')).toBe('$52,800.00/yr');
     });
 
-    it('names no period once expense amounts are percentages of income', () => {
+    it('keeps income monthly but names no period for percentages of income', () => {
       renderStep({ incomeLinked: true, baseIncome: 5000 });
       expect(screen.queryByText(/^Enter every amount per month\./)).not.toBeInTheDocument();
-      expect(screen.queryByText('Monthly Amount')).not.toBeInTheDocument();
+      const header = (table: string) =>
+        within(screen.getByText(table).closest('table')!).getByRole('columnheader', { name: /Amount/ });
+      expect(header('Income')).toHaveTextContent('Monthly Amount');
+      expect(header('Expenses')).not.toHaveTextContent('Monthly');
+      expect(screen.getByRole('textbox', { name: 'Monthly amount for Salary' })).toBeInTheDocument();
       expect(screen.queryByText('Monthly Totals')).not.toBeInTheDocument();
       expect(screen.queryByText(/\/yr$/)).not.toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Amount for Groceries' })).toBeInTheDocument();

@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mês"
   },
   "wizardBuckets": {
+    "targetSummary": "Os objetivos em percentagem somam {percent}. Os objetivos em montante somam {amount} por mês.",
     "title": "Cofres",
     "description": "Divida a sua receita em cofres e depois escolha um cofre para cada despesa e transferência abaixo.",
     "selectLabel": "Cofre para {name}",

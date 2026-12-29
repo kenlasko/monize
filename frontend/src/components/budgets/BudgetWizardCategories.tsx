@@ -157,13 +157,14 @@ export function BudgetWizardCategories({
   } = state;
   const showHistory = !analysisSkipped;
   // The wizard's money amounts are monthly whatever the budget type
-  // (`monthlyToPeriodAmount`). Linked to income, an expense amount is a
-  // percentage, which has no period to name.
-  const amountLabel = incomeLinked
-    ? t('wizardCategories.tableHeaders.amount')
-    : t('wizardAmounts.monthlyAmount');
-  const amountLabelFor = (name: string) =>
-    incomeLinked ? t('wizardAmounts.amountFor', { name }) : t('wizardAmounts.monthlyAmountFor', { name });
+  // (`monthlyToPeriodAmount`). Linked to income, an outgoing amount is a
+  // percentage, which has no period to name; an income amount is still money.
+  const amountLabel = (isIncome: boolean) =>
+    incomeLinked && !isIncome
+      ? t('wizardCategories.tableHeaders.amount')
+      : t('wizardAmounts.monthlyAmount');
+  const amountLabelFor = (name: string, isIncome: boolean) =>
+    incomeLinked && !isIncome ? t('wizardAmounts.amountFor', { name }) : t('wizardAmounts.monthlyAmountFor', { name });
   const formatPlanned = (amount: number) => {
     const formatted = formatCurrency(amount, currencyCode);
     return incomeLinked ? formatted : t('wizardReview.perMonth', { amount: formatted });
@@ -546,7 +547,7 @@ export function BudgetWizardCategories({
           {isSelected ? (
             <BudgetAmountInput
               categoryId={transfer.accountId}
-              label={amountLabelFor(transfer.accountName)}
+              label={amountLabelFor(transfer.accountName, incoming)}
               amount={currentAmount}
               currencyCode={currencyCode}
               onChange={incoming ? handleIncomeTransferAmountChange : handleTransferAmountChange}
@@ -655,7 +656,7 @@ export function BudgetWizardCategories({
           {isSelected ? (
             <BudgetAmountInput
               categoryId={cat.categoryId}
-              label={amountLabelFor(cat.categoryName)}
+              label={amountLabelFor(cat.categoryName, cat.isIncome)}
               amount={currentAmount}
               currencyCode={currencyCode}
               onChange={handleAmountChange}
@@ -759,7 +760,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="income"
                 nameLabel={t('wizardCategories.tableHeaders.income')}
-                amountLabel={amountLabel}
+                amountLabel={amountLabel(true)}
                 showHistory={showHistory}
                 table={incomeTable}
               />
@@ -779,7 +780,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="income"
                 nameLabel={t('wizardCategories.tableHeaders.transfersIn')}
-                amountLabel={amountLabel}
+                amountLabel={amountLabel(true)}
                 showHistory={showHistory}
                 table={incomeTransferTable}
               />
@@ -801,7 +802,7 @@ export function BudgetWizardCategories({
             <BudgetWizardTableHead
               tone="expense"
               nameLabel={t('wizardCategories.tableHeaders.expenses')}
-              amountLabel={amountLabel}
+              amountLabel={amountLabel(false)}
               showHistory={showHistory}
               table={expenseTable}
             />
@@ -820,7 +821,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="transfer"
                 nameLabel={t('wizardCategories.tableHeaders.transferCategories')}
-                amountLabel={amountLabel}
+                amountLabel={amountLabel(false)}
                 showHistory={showHistory}
                 table={transferCategoryTable}
               />
@@ -840,7 +841,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="transfer"
                 nameLabel={t('wizardCategories.tableHeaders.transfers')}
-                amountLabel={amountLabel}
+                amountLabel={amountLabel(false)}
                 showHistory={showHistory}
                 table={transferTable}
               />

@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mo"
   },
   "wizardBuckets": {
+    "targetSummary": "Percent targets add up to {percent}. Amount targets add up to {amount} per month.",
     "title": "Buckets",
     "description": "Split your income into buckets, then choose a bucket for each expense and transfer below.",
     "selectLabel": "Bucket for {name}",

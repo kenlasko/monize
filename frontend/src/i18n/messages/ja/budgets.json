@@ -459,6 +459,7 @@
     "perMonth": "{amount}/月"
   },
   "wizardBuckets": {
+    "targetSummary": "割合の目標の合計は {percent}、金額の目標の合計は1か月あたり {amount} です。",
     "title": "バケット",
     "description": "収入をバケットに分け、下の各支出と振替のバケットを選択します。",
     "selectLabel": "{name} のバケット",
