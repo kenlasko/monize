@@ -12,6 +12,7 @@ import {
 import { renderConsentPage } from "./consent-template";
 import { describeRedirectTarget } from "./redirect-target";
 import { AuthService } from "../auth/auth.service";
+import { isAccessTokenPayload } from "../auth/access-token";
 import { withUserContext } from "../common/db/with-context";
 import { SecurityNoticeService } from "../notifications/security-notice.service";
 
@@ -409,7 +410,10 @@ export class OAuthInteractionController {
         sub: string;
         type?: string;
       }>(token);
-      if (payload.type === "2fa_pending") return null;
+      // SECURITY: only an access token is a sign-in. A step-up token or an OIDC
+      // re-auth artifact is signed with the same secret and readable by page
+      // script; accepted here it approved a lasting OAuth grant.
+      if (!isAccessTokenPayload(payload)) return null;
       // RLS: the OAuth consent pages authenticate from the auth_token cookie,
       // not a Nest req.user -- the verified token's `sub` is the user, so read
       // its own row under a user context (self-policy), no bypass.
