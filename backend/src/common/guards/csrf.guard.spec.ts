@@ -311,6 +311,16 @@ describe("CsrfGuard", () => {
       );
     });
 
+    it("refuses a token whose signature has the wrong length", () => {
+      const context = createMockContext({
+        method: "POST",
+        cookies: { csrf_token: "nonce:short", auth_token: "fake-jwt" },
+        headers: { "x-csrf-token": "nonce:short" },
+      });
+
+      expect(() => hmacGuard.canActivate(context)).toThrow(ForbiddenException);
+    });
+
     it("skips HMAC verification when no JWT is present", () => {
       const token = "plain-token-no-colon";
       const context = createMockContext({

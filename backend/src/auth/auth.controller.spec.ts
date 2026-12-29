@@ -1528,6 +1528,18 @@ describe("AuthController", () => {
         csrfToken: token,
       });
     });
+
+    it("binds the token to the delegate, not the owner they act for", async () => {
+      const res = mockRes();
+      const req = { user: { id: "owner-1", realUserId: "delegate-1" } };
+
+      await controller.csrfRefresh(req as any, res as any);
+
+      // CsrfGuard verifies against the access token's `sub`, the delegate.
+      const token = res.cookie.mock.calls[0][1];
+      expect(verifyCsrfToken(token, "delegate-1", "test-csrf-key")).toBe(true);
+      expect(verifyCsrfToken(token, "owner-1", "test-csrf-key")).toBe(false);
+    });
   });
 
   describe("verify2FA", () => {

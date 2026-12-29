@@ -809,8 +809,10 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: "Refresh CSRF token cookie" })
   async csrfRefresh(@Request() req, @Res() res: Response) {
+    // CsrfGuard checks the binding against the token's `sub`, which is the
+    // delegate while one acts; `req.user.id` is the owner then.
     const csrfToken = generateCsrfToken(
-      req.user.id,
+      req.user.realUserId,
       this.authService.getCsrfKey(),
     );
     // Workers without Cookie Store cannot read Set-Cookie. Return the same
