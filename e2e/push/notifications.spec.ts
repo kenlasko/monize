@@ -1,4 +1,4 @@
-import { test, expect, shown } from './fixture';
+import { CSRF_TOKEN, REFRESHED_CSRF_TOKEN, test, expect, shown } from './fixture';
 
 const reminder = {
   type: 'BILL_DUE',
@@ -59,7 +59,7 @@ test('Stop sends browser session and Cookie Store CSRF without navigating', asyn
         path: `/api/v1/notifications/reminders/${reminder.reminderId}/stop`,
         method: 'POST',
         cookie: expect.stringContaining('session=browser-session'),
-        csrf: 'browser-csrf',
+        csrf: CSRF_TOKEN,
       },
     ]);
   await expect.poll(async () => (await shown(h.worker)).length).toBe(0);
@@ -76,9 +76,25 @@ test('Stop refreshes an expired session once and retries', async ({ pushHarness:
     .poll(() => h.requests.map((r) => r.path))
     .toEqual([stop, '/api/v1/auth/refresh', stop]);
   expect(h.requests.filter((r) => r.path === stop).map((r) => r.csrf)).toEqual([
-    'browser-csrf',
-    'browser-csrf-refreshed',
+    CSRF_TOKEN,
+    REFRESHED_CSRF_TOKEN,
   ]);
+});
+
+test('Stop fetches a current token once when the stored one is refused', async ({
+  page,
+  pushHarness: h,
+}) => {
+  h.csrfToken = 'nonce:bound-to-somebody-else';
+  await h.push(reminder);
+  await expect.poll(async () => (await shown(h.worker)).length).toBe(1);
+  await h.click('stop-reminder');
+  const stop = `/api/v1/notifications/reminders/${reminder.reminderId}/stop`;
+  await expect
+    .poll(() => h.requests.map((r) => r.path))
+    .toEqual([stop, '/api/v1/auth/csrf-refresh', stop]);
+  expect(h.requests[2].csrf).toBe('nonce:bound-to-somebody-else');
+  await expect(page).toHaveURL(h.origin + '/initial');
 });
 
 for (const status of [401, 403]) {
@@ -113,7 +129,7 @@ for (const expired of [false, true]) {
       expired ? [token, stop, '/api/v1/auth/refresh', token, stop] : [token, stop],
     );
     expect(h.requests.filter((r) => r.path === stop).map((r) => r.csrf)).toEqual(
-      expired ? ['browser-csrf', 'browser-csrf-refreshed'] : ['browser-csrf'],
+      expired ? [CSRF_TOKEN, REFRESHED_CSRF_TOKEN] : [CSRF_TOKEN],
     );
     await expect(page).toHaveURL(h.origin + '/initial');
     await expect.poll(async () => (await shown(h.worker)).length).toBe(0);

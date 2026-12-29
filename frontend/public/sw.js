@@ -570,12 +570,17 @@ self.addEventListener('pushsubscriptionchange', function (event) {
 
 // Cookie Store avoids a round trip where available. Other workers obtain the
 // token from the authenticated, non-cacheable same-origin JSON endpoint.
+//
+// Cookie Store hands back the cookie as it was stored, and Express stores the
+// `nonce:hmac` token percent-encoded, while the server compares the header with
+// the decoded value. Undecoded, every Stop in a browser with Cookie Store was
+// refused. An undecodable value falls to the endpoint like a missing one.
 function readCsrfTokenFromStore() {
   if (self.cookieStore && typeof self.cookieStore.get === 'function') {
     return self.cookieStore
       .get('csrf_token')
       .then(function (cookie) {
-        return cookie ? cookie.value : null;
+        return cookie ? decodeURIComponent(cookie.value) : null;
       })
       .catch(function () {
         return null;
@@ -608,25 +613,48 @@ function refreshSession() {
     });
 }
 
+// The server refused the token itself, rather than the request.
+function isCsrfRefusal(response) {
+  if (!response || response.status !== 403) return Promise.resolve(false);
+  return response
+    .clone()
+    .json()
+    .then(function (body) {
+      return !!body && body.errorCode === 'CSRF_TOKEN_REJECTED';
+    })
+    .catch(function () {
+      return false;
+    });
+}
+
+function postStopWithFetchedToken(reminderId) {
+  return fetch('/api/v1/auth/csrf-refresh', {
+    method: 'GET',
+    credentials: 'include',
+    mode: 'same-origin',
+    cache: 'no-store',
+    redirect: 'error',
+  }).then(function (response) {
+    // Propagate a 401 to the bounded session-refresh path below. Never send
+    // a state-changing request when token retrieval failed.
+    if (!response.ok) return response;
+    return response.json().then(function (data) {
+      if (!data || typeof data.csrfToken !== 'string' ||
+          data.csrfToken.length === 0 || data.csrfToken.length > 512) {
+        return { ok: false, status: 403 };
+      }
+      return postStop(reminderId, { 'X-CSRF-Token': data.csrfToken });
+    });
+  });
+}
+
 function postStopWithCsrf(reminderId) {
   return readCsrfTokenFromStore().then(function (token) {
-    if (token) return postStop(reminderId, { 'X-CSRF-Token': token });
-    return fetch('/api/v1/auth/csrf-refresh', {
-      method: 'GET',
-      credentials: 'include',
-      mode: 'same-origin',
-      cache: 'no-store',
-      redirect: 'error',
-    }).then(function (response) {
-      // Propagate a 401 to the bounded session-refresh path below. Never send
-      // a state-changing request when token retrieval failed.
-      if (!response.ok) return response;
-      return response.json().then(function (data) {
-        if (!data || typeof data.csrfToken !== 'string' ||
-            data.csrfToken.length === 0 || data.csrfToken.length > 512) {
-          return { ok: false, status: 403 };
-        }
-        return postStop(reminderId, { 'X-CSRF-Token': data.csrfToken });
+    if (!token) return postStopWithFetchedToken(reminderId);
+    return postStop(reminderId, { 'X-CSRF-Token': token }).then(function (response) {
+      // The stored token is stale: fetch a current one, once.
+      return isCsrfRefusal(response).then(function (refused) {
+        return refused ? postStopWithFetchedToken(reminderId) : response;
       });
     });
   });
