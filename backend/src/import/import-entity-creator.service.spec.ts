@@ -1420,6 +1420,27 @@ describe("ImportEntityCreatorService", () => {
       expect(deltaUpdate()[1]).toEqual(["acc-1", "user-1", 100.1234, 100.1234]);
     });
 
+    // The cash of an investment pair is the cash half's (issue #3387).
+    it.each([
+      ["a brokerage's linked cash account", "INVESTMENT_BROKERAGE", "cash-1"],
+      ["the cash account itself", "INVESTMENT_CASH", "acc-1"],
+      ["a standalone investment account", null, "acc-1"],
+    ])("writes it to %s", async (_label, accountSubType, target) => {
+      lockedOpening("0");
+      const account = makeAccount({
+        userId: "user-1",
+        accountType: AccountType.INVESTMENT,
+        accountSubType,
+        linkedAccountId: accountSubType ? "cash-1" : null,
+      } as any);
+
+      await expect(
+        service.applyOpeningBalance(manager as any, "acc-1", account, 5000),
+      ).resolves.toBe(target);
+
+      expect(deltaUpdate()[1]).toEqual([target, "user-1", 5000, 5000]);
+    });
+
     it("keeps a coin's eight places when the account's currency carries them", async () => {
       lockedOpening("0.00000001", 8);
       const account = makeAccount({ userId: "user-1" } as any);

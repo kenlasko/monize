@@ -675,11 +675,13 @@ export class ImportService {
               block.openingBalance,
               "opening balance",
             );
-            await this.entityCreator.applyOpeningBalance(
-              manager,
-              accountId,
-              account,
-              block.openingBalance,
+            affectedAccountIds.add(
+              await this.entityCreator.applyOpeningBalance(
+                manager,
+                accountId,
+                account,
+                block.openingBalance,
+              ),
             );
           }
 
@@ -1812,11 +1814,13 @@ export class ImportService {
             result.openingBalance,
             "opening balance",
           );
-          await this.entityCreator.applyOpeningBalance(
-            manager,
-            accountId,
-            account,
-            result.openingBalance,
+          affectedAccountIds.add(
+            await this.entityCreator.applyOpeningBalance(
+              manager,
+              accountId,
+              account,
+              result.openingBalance,
+            ),
           );
         }
 

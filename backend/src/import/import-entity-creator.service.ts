@@ -393,20 +393,32 @@ export class ImportEntityCreatorService {
     }
   }
 
+  /**
+   * Set a file's opening balance on the account that holds its cash, and answer
+   * that account's id. A brokerage's cash is its linked cash account's, where
+   * the import posts every cash leg: the portfolio total and the cash register
+   * read no balance of the brokerage half (issue #3387).
+   */
   async applyOpeningBalance(
     manager: EntityManager,
     accountId: string,
     account: Account,
     openingBalance: number,
-  ): Promise<void> {
+  ): Promise<string> {
+    const cashAccountId =
+      account.accountSubType === AccountSubType.INVESTMENT_BROKERAGE &&
+      account.linkedAccountId
+        ? account.linkedAccountId
+        : accountId;
     // A delta under the account lock, at 4dp, rather than an absolute write
     // computed from `account`, which the caller read in an earlier
     // transaction (A26-M13). Only the owner is taken from it.
     await applyOpeningBalanceChange(
       manager,
       account.userId,
-      accountId,
+      cashAccountId,
       openingBalance,
     );
+    return cashAccountId;
   }
 }

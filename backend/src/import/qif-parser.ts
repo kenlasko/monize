@@ -230,6 +230,20 @@ export function resolveQifAccountType(value: string): string | null {
   return QIF_ACCOUNT_TYPES[value.trim().toLowerCase()] ?? null;
 }
 
+/**
+ * Whether a record states its account's opening balance: a payee of "Opening
+ * Balance", typically with the account itself as its transfer (`L[Account]`).
+ * One naming a security opens a position, not a balance, so it stays a row.
+ */
+function isOpeningBalanceRecord(tx: Partial<QifTransaction>): boolean {
+  if (tx.security) return false;
+  const payee = tx.payee?.toLowerCase() ?? "";
+  return (
+    payee === "opening balance" ||
+    (Boolean(tx.isTransfer) && payee.includes("opening balance"))
+  );
+}
+
 export function parseQif(
   content: string,
   dateFormat?: DateFormat,
@@ -546,14 +560,7 @@ export function parseQif(
           );
         } else {
           rec.keepNames(categoriesSet, transferAccountsSet, securitiesSet);
-          // Check if this is an Opening Balance record
-          // Opening Balance records have Payee="Opening Balance" and typically a transfer category [AccountName]
-          const isOpeningBalance =
-            currentTransaction.payee?.toLowerCase() === "opening balance" ||
-            (currentTransaction.isTransfer &&
-              currentTransaction.payee
-                ?.toLowerCase()
-                .includes("opening balance"));
+          const isOpeningBalance = isOpeningBalanceRecord(currentTransaction);
 
           if (rec.bad !== null) {
             unreadableAmountRows.push(rec.unreadableRow(currentTransaction));
@@ -1249,10 +1256,7 @@ export function parseQifFull(
         blockSecuritiesSet,
       );
 
-      const isOB =
-        currentTransaction.payee?.toLowerCase() === "opening balance" ||
-        (currentTransaction.isTransfer &&
-          currentTransaction.payee?.toLowerCase().includes("opening balance"));
+      const isOB = isOpeningBalanceRecord(currentTransaction);
 
       if (rec.bad !== null) {
         blockUnreadableAmountRows.push(rec.unreadableRow(currentTransaction));
@@ -1721,12 +1725,7 @@ export function parseQifFull(
             blockTransferAccountsSet,
             blockSecuritiesSet,
           );
-          const isOB =
-            currentTransaction.payee?.toLowerCase() === "opening balance" ||
-            (currentTransaction.isTransfer &&
-              currentTransaction.payee
-                ?.toLowerCase()
-                .includes("opening balance"));
+          const isOB = isOpeningBalanceRecord(currentTransaction);
 
           if (rec.bad !== null) {
             blockUnreadableAmountRows.push(
