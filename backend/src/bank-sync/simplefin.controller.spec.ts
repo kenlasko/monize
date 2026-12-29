@@ -28,6 +28,7 @@ describe("SimpleFIN owner-only setup endpoints", () => {
     ok: true,
     reviewRequired: false,
     errors: [],
+    issues: [],
     connections: [],
   };
   const controller = () =>
@@ -68,6 +69,7 @@ describe("SimpleFIN owner-only setup endpoints", () => {
         ok: false,
         reviewRequired: true,
         errors: ["unavailable"],
+        issues: [],
         connections: [],
       },
     });
