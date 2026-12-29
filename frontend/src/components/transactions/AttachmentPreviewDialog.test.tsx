@@ -397,6 +397,14 @@ describe('AttachmentPreviewDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('pads the button row above as much as below, so it is centred in the bottom bar', async () => {
+    await open(saved());
+    const footer = screen.getByRole('button', { name: 'Close' }).parentElement!;
+    for (const cls of ['pt-4', 'pb-4', 'sm:pt-6', 'sm:pb-6']) {
+      expect(footer.classList).toContain(cls);
+    }
+  });
+
   it('draws its view switches as segmented controls, never as primary buttons', async () => {
     await open(saved({ id: 'scan-1', filename: 'receipt-scan.jpg', originalAttachmentId: 'orig-1' }));
     await screen.findByRole('img', { name: 'receipt-scan.jpg' });
