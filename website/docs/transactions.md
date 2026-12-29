@@ -422,13 +422,13 @@ On a phone or tablet, once you scroll the page title away, the header bar reads 
 
 ### Saved Filters
 
-The bookmark button beside **Filters** keeps sets of filters you use often under a name:
+The **Saved** button beside **Filters** (only a bookmark icon on a phone) keeps sets of filters you use often under a name:
 
 ![The saved filters menu, with two saved filters and the box to save the ones that are on](images/transactions-saved-filters.png)
 
-- To save, set the filters you want, open the menu, type a name and choose **Save**. The search is saved with them
+- To save, set the filters you want, click **Save these filters** at the bottom of the filter panel, type a name and choose **Save**. The search is saved with them. You can also save from the **Saved** menu, without opening the panel
 - Click a saved filter to put it on. It replaces the filters that are on, and a check marks it while nothing has been changed
-- To change one, put it on, change the filters, then open the menu and choose **Replace**. Its name is already filled in; type a new one to save a second filter instead
+- To change one, put it on, change the filters, then save them again the same way and choose **Replace**. Its name is already filled in; type a new one to save a second filter instead
 - The pencil beside a filter renames or deletes it
 
 A period such as **Last Month** is saved by its name, so it always means the month before the current one. Dates you typed yourself stay as they are.
@@ -437,7 +437,7 @@ A saved **Show Accounts** choice (Active or Closed) applies while the saved filt
 
 A saved filter never stops you from deleting an account, institution, payee, category or tag it names. The filter keeps looking for it and finds nothing; remove its chip, then **Replace** the saved filter. Merging a payee into another moves the saved filters that name it to the payee you kept.
 
-Saved filters are kept with your account and not in the browser, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). [Bills & Deposits](bills-and-deposits.md#filtering) and each of the two registers on [Investments](investments.md#transactions) have their own. The menu is not shown while you act for another person.
+Saved filters are kept with your account and not in the browser, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). [Bills & Deposits](bills-and-deposits.md#filtering) and each of the two registers on [Investments](investments.md#transactions) have their own. Neither button is shown while you act for another person.
 
 ### Filter Persistence
 

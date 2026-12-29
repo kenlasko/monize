@@ -5,7 +5,10 @@ import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { savedFiltersApi, type SavedFilter, type SavedFilterValues } from '@/lib/saved-filters';
 import { useAuthStore } from '@/store/authStore';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { FilterBar } from './FilterBar';
+import { FilterPanel } from './FilterPanel';
+import { useSavedFilters } from './useSavedFilters';
 
 vi.mock('@/lib/saved-filters', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/saved-filters')>()),
@@ -40,9 +43,20 @@ function deferred<T>() {
 function Host({ initial = {}, onApply }: { initial?: SavedFilterValues; onApply?: (v: SavedFilterValues) => void }) {
   const [current, setCurrent] = useState(initial);
   const [replacements, setReplacements] = useState(0);
+  const saved = useSavedFilters({
+    surface: 'transactions',
+    current,
+    describe: (values) => Object.keys(values).join(' and '),
+    onApply: (values) => {
+      onApply?.(values);
+      setCurrent(values);
+    },
+    replacements,
+  });
   return (
     <>
     <button onClick={() => setCurrent((was) => ({ ...was, search: 'rent' }))}>Edit</button>
+    <button onClick={() => setCurrent({})}>Clear</button>
     <button
       onClick={() => {
         setCurrent({ payeeIds: ['elsewhere'] });
@@ -57,17 +71,11 @@ function Host({ initial = {}, onApply }: { initial?: SavedFilterValues; onApply?
       onClearAll={() => {}}
       canUndo={false}
       onUndo={() => {}}
-      saved={{
-        surface: 'transactions',
-        current,
-        describe: (values) => Object.keys(values).join(' and '),
-        onApply: (values) => {
-          onApply?.(values);
-          setCurrent(values);
-        },
-        replacements,
-      }}
+      saved={saved}
     />
+    <FilterPanel saved={saved} canClear={false} onClearAll={() => {}} doneLabel="Show">
+      {null}
+    </FilterPanel>
     </>
   );
 }
@@ -94,6 +102,7 @@ describe('SavedFiltersMenu', () => {
     vi.clearAllMocks();
     api.getAll.mockResolvedValue([GROCERIES, TRAVEL]);
     useAuthStore.setState({ actingAsUserId: null });
+    useFilterPanelStore.setState({ open: false, section: null });
   });
 
   it('asks for the list only once it is opened', async () => {
@@ -101,6 +110,11 @@ describe('SavedFiltersMenu', () => {
     expect(api.getAll).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(trigger()));
     expect(api.getAll).toHaveBeenCalledWith('transactions');
+  });
+
+  it('says what it is beside the icon, in the words of its full name', () => {
+    render(<Host />);
+    expect(trigger()).toHaveTextContent('Saved');
   });
 
   it('says each saved filter in words, and puts one in force in one click', async () => {
@@ -324,5 +338,143 @@ describe('SavedFiltersMenu', () => {
     useAuthStore.setState({ actingAsUserId: 'owner' });
     render(<Host />);
     expect(screen.queryByRole('button', { name: 'Saved filters' })).not.toBeInTheDocument();
+  });
+});
+
+describe('saving from the filter panel', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getAll.mockResolvedValue([GROCERIES, TRAVEL]);
+    useAuthStore.setState({ actingAsUserId: null });
+    useFilterPanelStore.setState({ open: true, section: null });
+  });
+
+  const show = (props: Parameters<typeof Host>[0]) =>
+    act(async () => {
+      render(<Host {...props} />);
+    });
+  const panel = () => within(screen.getByRole('region', { name: 'Filters' }));
+  const saveThese = () => panel().queryByRole('button', { name: 'Save these filters' });
+  const press = (name: string) =>
+    act(async () => {
+      fireEvent.click(panel().getByRole('button', { name }));
+    });
+  const nameBox = () => panel().getByRole('textbox', { name: 'Name' });
+  const FUEL = row('n', 'Fuel', { payeeIds: ['a'] });
+
+  it('names the filters on now without leaving the panel, and then has nothing left to offer', async () => {
+    api.create.mockResolvedValue(FUEL);
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    expect(nameBox()).toHaveFocus();
+
+    fireEvent.change(nameBox(), { target: { value: 'Fuel' } });
+    api.getAll.mockResolvedValue([FUEL, GROCERIES, TRAVEL]);
+    await press('Save');
+    expect(api.create).toHaveBeenCalledWith({
+      surface: 'transactions',
+      name: 'Fuel',
+      filters: { payeeIds: ['a'] },
+    });
+    expect(panel().queryByRole('textbox')).not.toBeInTheDocument();
+    expect(saveThese()).not.toBeInTheDocument();
+    // The button it came from is gone, so the panel's heading has the keyboard.
+    expect(screen.getByRole('heading', { name: 'Filters' })).toHaveFocus();
+  });
+
+  it('is there only while there is something to save', async () => {
+    await show({});
+    expect(saveThese()).not.toBeInTheDocument();
+    expect(api.getAll).not.toHaveBeenCalled();
+    await outside('Edit');
+    expect(saveThese()).toBeInTheDocument();
+  });
+
+  it('is not offered for filters already saved, however they were put on', async () => {
+    await show({ initial: { timePeriod: 'last_month', categoryIds: ['food'] } });
+    expect(saveThese()).not.toBeInTheDocument();
+    await outside('Edit');
+    expect(saveThese()).toBeInTheDocument();
+  });
+
+  it('offers to replace the saved filter the menu put on, once it is edited', async () => {
+    api.update.mockResolvedValue({ ...TRAVEL, filters: { tagIds: ['rome'], search: 'rent' } });
+    await show({});
+    await act(async () => fireEvent.click(trigger()));
+    await click(/^Travel/);
+    expect(saveThese()).not.toBeInTheDocument();
+    await outside('Edit');
+    await press('Save these filters');
+    expect(nameBox()).toHaveValue('Travel');
+    await press('Replace');
+    expect(api.update).toHaveBeenCalledWith('t', { filters: { tagIds: ['rome'], search: 'rent' } });
+  });
+
+  it('does not offer to replace a saved filter once its filters were cleared', async () => {
+    await show({});
+    await act(async () => fireEvent.click(trigger()));
+    await click(/^Travel/);
+    await outside('Clear');
+    await outside('Edit');
+    await press('Save these filters');
+    expect(nameBox()).toHaveValue('');
+  });
+
+  it('learns of a saved filter the menu deleted', async () => {
+    api.delete.mockResolvedValue(undefined);
+    await show({ initial: TRAVEL.filters });
+    expect(saveThese()).not.toBeInTheDocument();
+    await act(async () => fireEvent.click(trigger()));
+    await click('Rename or delete Travel');
+    api.getAll.mockResolvedValue([GROCERIES]);
+    await click('Delete');
+    expect(saveThese()).toBeInTheDocument();
+  });
+
+  it('closes one layer for each Escape: the name box, then the panel', async () => {
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    fireEvent.keyDown(nameBox(), { key: 'Escape' });
+    expect(panel().queryByRole('textbox')).not.toBeInTheDocument();
+    expect(saveThese()).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Filters' })).not.toBeInTheDocument();
+  });
+
+  it('gives the keyboard back to its button on Cancel, and forgets the name', async () => {
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    fireEvent.change(nameBox(), { target: { value: 'Fuel' } });
+    await press('Cancel');
+    expect(saveThese()).toHaveFocus();
+    await press('Save these filters');
+    expect(nameBox()).toHaveValue('');
+  });
+
+  it('does not go on naming filters that a link replaced', async () => {
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    await outside('Link');
+    expect(panel().queryByRole('textbox')).not.toBeInTheDocument();
+    expect(saveThese()).toBeInTheDocument();
+  });
+
+  it('still saves when the list could not be read, and says when the name is taken', async () => {
+    api.getAll.mockRejectedValueOnce(new Error('offline'));
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    fireEvent.change(nameBox(), { target: { value: 'Travel' } });
+    api.create.mockRejectedValue(refusal(409, 'That name is taken'));
+    await press('Save');
+    expect(panel().getByText('That name is taken')).toBeInTheDocument();
+    // The list was read again, so the same name can now be replaced.
+    expect(panel().getByRole('button', { name: 'Replace' })).toBeInTheDocument();
+  });
+
+  it('is not offered to somebody acting for the owner', async () => {
+    useAuthStore.setState({ actingAsUserId: 'owner' });
+    await show({ initial: { payeeIds: ['a'] } });
+    expect(saveThese()).not.toBeInTheDocument();
+    expect(api.getAll).not.toHaveBeenCalled();
   });
 });

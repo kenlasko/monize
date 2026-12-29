@@ -109,6 +109,37 @@ test.describe('Saved filters', () => {
     await expect(menu).toContainText('no saved filters');
   });
 
+  test('the panel saves the filters chosen in it', async ({ authedPage: page, api }) => {
+    const account = await createAccount(api);
+    const groceries = await createCategory(api, { name: `Groceries ${uniqueId()}` });
+    // A second one: the only expense category would read "All expense categories".
+    await createCategory(api, { name: `Rent ${uniqueId()}` });
+    await createTransaction(api, { accountId: account.id, amount: -40, categoryId: groceries.id });
+
+    await page.goto('/transactions');
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    const panel = page.getByRole('region', { name: 'Filters' });
+    const saveThese = panel.getByRole('button', { name: 'Save these filters' });
+    await expect(panel.getByRole('button', { name: /^Category/ })).toBeVisible();
+    await expect(saveThese).toHaveCount(0);
+
+    await panel.getByRole('button', { name: /^Category/ }).click();
+    await panel.getByRole('textbox', { name: 'Find a category' }).fill(groceries.name);
+    await panel.getByRole('checkbox', { name: groceries.name }).check();
+    await saveThese.click();
+    await panel.getByRole('textbox', { name: 'Name', exact: true }).fill('Food shop');
+    await panel.getByRole('button', { name: 'Save', exact: true }).click();
+    // Saved, so there is nothing left to save until a filter changes.
+    await expect(panel.getByRole('textbox', { name: 'Name', exact: true })).toHaveCount(0);
+    await expect(saveThese).toHaveCount(0);
+
+    await page.reload();
+    const menu = await openSaved(page);
+    await expect(menu.getByRole('button', { name: /^Food shop/ })).toContainText(
+      `Category: ${groceries.name}`,
+    );
+  });
+
   test('the brokerage and cash registers filter by chips and save apart', async ({
     authedPage: page,
     api,

@@ -8,8 +8,9 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useAuthStore } from '@/store/authStore';
 import { FilterChip } from './FilterChip';
-import { SavedFiltersMenu, type SavedFiltersMenuProps } from './SavedFiltersMenu';
+import { SavedFiltersMenu } from './SavedFiltersMenu';
 import type { FilterText } from './useFilterText';
+import type { SavedFilters } from './useSavedFilters';
 
 /** One applied filter, as the bar and the panel both describe it. */
 export interface AppliedFilter extends FilterText {
@@ -29,7 +30,7 @@ interface FilterBarProps {
   canUndo: boolean;
   onUndo: () => void;
   /** The filters this person named for the surface, and how to save these. */
-  saved: SavedFiltersMenuProps;
+  saved: SavedFilters;
   /** A line under the row: how the search was read. */
   note?: ReactNode;
   /** Where the bar stands: on the page, or inside the list's own card. */
@@ -112,7 +113,7 @@ export function FilterBar({
                 </span>
               )}
             </Button>
-            {!isActing && <SavedFiltersMenu {...saved} anchorRef={buttonsRef} />}
+            {!isActing && <SavedFiltersMenu saved={saved} anchorRef={buttonsRef} />}
           </div>
         </div>
         {(count > 0 || canClear || canUndo) && (

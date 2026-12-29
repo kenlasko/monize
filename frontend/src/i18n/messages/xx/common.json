@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "[XX-Saved filters-XX]",
+    "button": "[XX-Saved-XX]",
     "empty": "[XX-You have no saved filters on this page yet.-XX]",
     "emptyHint": "[XX-You have no saved filters on this page yet. Set the filters you want, then save them here to bring them back in one click.-XX]",
     "loadFailed": "[XX-Your saved filters could not be loaded.-XX]",
+    "saveThese": "[XX-Save these filters-XX]",
     "saveCurrent": "[XX-Save the filters that are on now-XX]",
     "name": "[XX-Name-XX]",
     "replace": "[XX-Replace-XX]",

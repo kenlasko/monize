@@ -146,9 +146,11 @@ describe('BrokerageFilterControls', () => {
     expect(actionsOffered().length).toBeGreaterThan(10);
   });
 
-  it('keeps offering an action that is already filtering the list', () => {
+  it('keeps offering an action that is already filtering the list', async () => {
     openSection('action');
-    render(<Trades actions={['BUY']} initial={{ action: 'SPLIT' }} />);
+    await act(async () => {
+      render(<Trades actions={['BUY']} initial={{ action: 'SPLIT' }} />);
+    });
     expect(panel().getByRole('button', { name: 'Split', pressed: true })).toBeInTheDocument();
   });
 
@@ -218,10 +220,12 @@ describe('CashFilterControls', () => {
     ]);
   });
 
-  it('offers the payees and categories it was given', () => {
+  it('offers the payees and categories it was given', async () => {
     openSection('payee');
     render(<Cash />);
-    fireEvent.click(panel().getByRole('checkbox', { name: 'Payroll' }));
+    await act(async () => {
+      fireEvent.click(panel().getByRole('checkbox', { name: 'Payroll' }));
+    });
     expect(cash).toEqual({ ...EMPTY_CASH_FILTERS, payeeIds: ['payroll'] });
 
     act(() => openSection('category'));

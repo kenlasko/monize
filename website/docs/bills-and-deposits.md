@@ -177,7 +177,7 @@ The search box and the **Filters** button sit above the list, and work as they d
 
 The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip.
 
-The filters stay on in this browser until you change them. To keep a set you use often, [save it](transactions.md#saved-filters) from the bookmark button beside **Filters**.
+The filters stay on in this browser until you change them. To keep a set you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**.
 
 ### The Bar Above the List
 

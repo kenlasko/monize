@@ -77,12 +77,13 @@ describe('BillsFilterControls', () => {
     expect(filters).toEqual(EMPTY_BILLS_FILTERS);
   });
 
-  it('offers each type with how many schedules it has', () => {
+  it('offers each type with how many schedules it has', async () => {
     useFilterPanelStore.setState({ open: true, section: 'type' });
     show();
     const group = within(panel().getByRole('group', { name: 'Schedule type' }));
     expect(group.getByRole('button', { name: 'All (6)' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(group.getByRole('button', { name: 'Bills (3)' }));
+    // The panel then asks whether these filters are saved already.
+    await act(async () => fireEvent.click(group.getByRole('button', { name: 'Bills (3)' })));
     expect(filters.type).toBe('bills');
   });
 
