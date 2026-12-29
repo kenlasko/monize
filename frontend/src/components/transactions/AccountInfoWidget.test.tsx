@@ -188,6 +188,18 @@ describe('AccountInfoWidget', () => {
     expect(amount.className).toContain('text-red-600');
   });
 
+  // Beside the docked filter panel the card is 256px wide, and four icons on
+  // the name's own line left the name no room at all. jsdom has no layout, so
+  // what is pinned is that the name has a width it keeps and the icons can wrap.
+  it('keeps room for the account name beside its icons', () => {
+    render(<AccountInfoWidget account={makeAccount()} onEdit={vi.fn()} onCollapse={vi.fn()} />);
+    const icons = screen.getByLabelText('Edit account settings').parentElement as HTMLElement;
+    const identity = icons.previousElementSibling as HTMLElement;
+    expect(identity).toContainElement(screen.getByRole('heading', { name: 'Everyday Chequing' }));
+    expect(identity).toHaveClass('basis-40', 'flex-1');
+    expect(icons.parentElement).toHaveClass('flex-wrap');
+  });
+
   it('calls onEdit when the pencil button is clicked', () => {
     const onEdit = vi.fn();
     render(<AccountInfoWidget account={makeAccount()} onEdit={onEdit} onCollapse={vi.fn()} />);

@@ -61,6 +61,7 @@ export class SimplefinController {
         ok: false,
         reviewRequired: true,
         errors: ["unavailable"],
+        issues: [],
         connections: [],
       };
     }

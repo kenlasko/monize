@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Zapisane filtry",
+    "button": "Zapisane",
     "empty": "Nie masz jeszcze zapisanych filtrów na tej stronie.",
     "emptyHint": "Nie masz jeszcze zapisanych filtrów na tej stronie. Ustaw potrzebne filtry, a potem zapisz je tutaj, aby przywracać je jednym kliknięciem.",
     "loadFailed": "Nie udało się wczytać zapisanych filtrów.",
+    "saveThese": "Zapisz te filtry",
     "saveCurrent": "Zapisz filtry, które są teraz włączone",
     "name": "Nazwa",
     "replace": "Zastąp",

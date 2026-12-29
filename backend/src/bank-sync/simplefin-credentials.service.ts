@@ -4,7 +4,7 @@ import {
   ConflictException,
   NotFoundException,
 } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, Not } from "typeorm";
 import { EncryptionService } from "../common/encryption/encryption.service";
 import { withScopedDb } from "../common/db/scoped-db";
 import { tr } from "../i18n/translate";
@@ -126,8 +126,10 @@ export class SimplefinCredentialsService {
         lock: { mode: "pessimistic_write" },
       });
       if (!row) return;
+      // An institution the person stopped stays stopped: a reconnect must not
+      // find it `failed` and take it up again (issue #3388).
       await m.getRepository(BankSyncConnection).update(
-        { userId, provider: "simplefin" },
+        { userId, provider: "simplefin", status: Not("revoked") },
         {
           autoSync: false,
           status: "failed",

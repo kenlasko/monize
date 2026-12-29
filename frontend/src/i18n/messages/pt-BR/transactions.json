@@ -285,6 +285,7 @@
     "filterByTag": "Filtrar por etiqueta \"{name}\"",
     "edit": "Editar",
     "duplicate": "Duplicar",
+    "goToLinked": "Ir para a transação vinculada",
     "scheduleRecurring": "Agendar como Recorrente",
     "delete": "Excluir"
   },

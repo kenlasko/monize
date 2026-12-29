@@ -1,4 +1,4 @@
-import { isInvestmentBrokerageAccount } from '@/lib/account-utils';
+import { isInvestmentBrokerageAccount, withPairStars } from '@/lib/account-utils';
 import type { TransactionFilterState, TriState } from '@/lib/transaction-filters';
 import type { Account } from '@/types/account';
 
@@ -31,9 +31,9 @@ export type AccountFacetName = keyof AccountFacets;
  */
 export const NO_ACCOUNT_ID = '00000000-0000-0000-0000-000000000000';
 
-/** The accounts a register can show: an investment account is its cash half. */
+/** The accounts a register can show: an investment account is its cash half, with the pair's star. */
 export function registerAccounts(accounts: readonly Account[]): Account[] {
-  return accounts.filter((account) => !isInvestmentBrokerageAccount(account));
+  return withPairStars(accounts).filter((account) => !isInvestmentBrokerageAccount(account));
 }
 
 export function hasAccountFacets(facets: AccountFacets): boolean {

@@ -107,6 +107,38 @@ export function orderAccountsForPicker(accounts: readonly Account[]): {
 }
 
 /**
+ * The accounts with an investment pair's star on both its halves. The star the
+ * user sets is the brokerage half's, the row the accounts list draws; the cash
+ * half keeps one of its own from the day the pair was created, which nothing
+ * takes off again. Call this before leaving the brokerage half out of a list.
+ */
+export function withPairStars(accounts: readonly Account[]): Account[] {
+  const byId = new Map(accounts.map((account) => [account.id, account]));
+  return accounts.map((account) => {
+    const main = isInvestmentCashHalf(account) ? byId.get(account.linkedAccountId!) : undefined;
+    return main
+      ? { ...account, isFavourite: main.isFavourite, favouriteSortOrder: main.favouriteSortOrder }
+      : account;
+  });
+}
+
+/**
+ * The open starred accounts in the order the user arranged them, a linked
+ * investment pair once: its brokerage half stands for it.
+ */
+export function favouriteAccountsOf(accounts: readonly Account[]): Account[] {
+  const open = withPairStars(accounts).filter((account) => !account.isClosed);
+  const openIds = new Set(open.map((account) => account.id));
+  return open
+    .filter(
+      (account) =>
+        account.isFavourite &&
+        !(isInvestmentCashHalf(account) && openIds.has(account.linkedAccountId!)),
+    )
+    .sort((a, b) => a.favouriteSortOrder - b.favouriteSortOrder);
+}
+
+/**
  * Build account dropdown options with favourite accounts listed first
  * (sorted by user-defined order), a visual separator, then remaining
  * accounts sorted alphabetically.
@@ -120,7 +152,7 @@ export function buildAccountDropdownOptions(
    */
   labelFn: (account: Account) => string,
 ): AccountSelectOption[] {
-  const { favourites, rest } = orderAccountsForPicker(accounts.filter(filter));
+  const { favourites, rest } = orderAccountsForPicker(withPairStars(accounts).filter(filter));
 
   const options: AccountSelectOption[] = [];
 

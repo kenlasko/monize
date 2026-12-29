@@ -1,0 +1,136 @@
+'use client';
+
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { getErrorMessage } from '@/lib/errors';
+import {
+  savedFiltersApi,
+  SAVED_FILTER_NAME_MAX,
+  type SavedFilter,
+  type SavedFilterSurface,
+  type SavedFilterValues,
+} from '@/lib/saved-filters';
+
+/** The server's list is no longer the one on screen: a name taken, a filter gone. */
+export const listIsOutOfDate = (cause: unknown) =>
+  isAxiosError(cause) && (cause.response?.status === 404 || cause.response?.status === 409);
+
+/** Whether the component is still on screen, for a request that outlives it. */
+export function useOnScreen(): RefObject<boolean> {
+  const onScreen = useRef(false);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
+  return onScreen;
+}
+
+interface SaveCurrentFiltersProps {
+  surface: SavedFilterSurface;
+  current: SavedFilterValues;
+  saved: readonly SavedFilter[];
+  initialName: string;
+  /** `stillOpen` is whether this form is still the one on screen. */
+  onSaved: (row: SavedFilter, stillOpen: boolean) => void;
+  onOutOfDate: () => void;
+  /**
+   * Where the form was opened by a button of its own, the way back to it, on
+   * Cancel and Escape. Not while a save is under way, which neither would stop.
+   */
+  onCancel?: () => void;
+}
+
+/** Name the filters on now. A name already taken replaces that one's filters. */
+export function SaveCurrentFilters({
+  surface,
+  current,
+  saved,
+  initialName,
+  onSaved,
+  onOutOfDate,
+  onCancel,
+}: SaveCurrentFiltersProps) {
+  const t = useTranslations('common');
+  const onScreen = useOnScreen();
+  // The menu and the panel can each have one open.
+  const nameId = useId();
+  const [name, setName] = useState(initialName);
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const trimmed = name.trim();
+  const taken = saved.find((row) => row.name.toLowerCase() === trimmed.toLowerCase());
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    // The page around the form has forms of its own.
+    event.stopPropagation();
+    if (trimmed === '' || busy) return;
+    setBusy(true);
+    try {
+      const row = taken
+        ? await savedFiltersApi.update(taken.id, { filters: current })
+        : await savedFiltersApi.create({ surface, name: trimmed, filters: current });
+      toast.success(t(taken ? 'savedFilters.replaced' : 'savedFilters.saved', { name: row.name }));
+      onSaved(row, onScreen.current);
+    } catch (cause) {
+      const message = getErrorMessage(cause, t('savedFilters.saveFailed'));
+      if (onScreen.current) setError(message);
+      else toast.error(message);
+      if (listIsOutOfDate(cause)) onOutOfDate();
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={submit}
+      onKeyDown={(event) => {
+        if (!onCancel || event.key !== 'Escape') return;
+        // One press closes the form, the next one the panel around it.
+        event.preventDefault();
+        if (!busy) onCancel();
+      }}
+      className="space-y-2 border-t border-gray-200 px-4 py-3 first:border-t-0 dark:border-gray-700"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
+          {t('savedFilters.saveCurrent')}
+        </p>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="shrink-0 rounded text-sm font-medium text-blue-700 enabled:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 dark:text-blue-300"
+          >
+            {t('cancel')}
+          </button>
+        )}
+      </div>
+      <div className="flex items-start gap-2">
+        <Input
+          id={nameId}
+          aria-label={t('savedFilters.name')}
+          placeholder={t('savedFilters.name')}
+          value={name}
+          maxLength={SAVED_FILTER_NAME_MAX}
+          error={error}
+          autoComplete="off"
+          onChange={(event) => {
+            setName(event.target.value);
+            setError(undefined);
+          }}
+        />
+        <Button type="submit" size="sm" disabled={trimmed === ''} isLoading={busy} className="h-10 shrink-0">
+          {t(taken ? 'savedFilters.replace' : 'save')}
+        </Button>
+      </div>
+    </form>
+  );
+}

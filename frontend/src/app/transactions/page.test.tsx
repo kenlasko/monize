@@ -484,6 +484,10 @@ vi.mock('@/components/transactions/TransactionList', () => ({
           Inline Update
         </button>
       )}
+      <span data-testid="highlight">{props.highlightTransactionId ?? 'none'}</span>
+      <span data-testid="openable-accounts">
+        {props.openableAccountIds ? [...props.openableAccountIds].join(',') : 'unknown'}
+      </span>
       <span data-testid="density">{props.density}</span>
       <span data-testid="single-account">{props.isSingleAccountView ? 'single' : 'multi'}</span>
       <span data-testid="starting-balance">{props.startingBalance ?? 'none'}</span>
@@ -537,8 +541,9 @@ vi.mock('@/components/transactions/TransactionList', () => ({
 // The filter bar and panel are tested on their own; the page is driven through
 // the one state they change.
 vi.mock('@/components/transactions/filters/TransactionFilterControls', () => ({
-  TransactionFilterControls: ({ filters, applied, matching }: any) => (
+  TransactionFilterControls: ({ filters, applied, matching, onSwitchAccount }: any) => (
     <div data-testid="filter-panel">
+      <button data-testid="switch-favourite" onClick={() => onSwitchAccount('acc-2')}>Switch To A Favourite Account</button>
       <button data-testid="clear-filters" onClick={filters.clearFilters}>Clear Filters</button>
       <button data-testid="set-account-filter" onClick={() => filters.patchFilters({ accountIds: ['acc-1'] })}>Set Account Filter</button>
       <button data-testid="set-two-account-filter" onClick={() => filters.patchFilters({ accountIds: ['acc-1', 'acc-2'] })}>Set Two Account Filter</button>
@@ -3336,6 +3341,79 @@ describe('TransactionsPage', () => {
         expect(mockGetAll).toHaveBeenCalled();
       });
     });
+
+    it('offers the way only to the accounts the reader can open, once they are known', async () => {
+      let answer: (accounts: unknown) => void = () => {};
+      mockGetAllAccounts.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      mockGetAll.mockResolvedValue({
+        data: mockTransactions,
+        pagination: { page: 1, totalPages: 1, total: 3 },
+      });
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('openable-accounts')).toHaveTextContent('unknown');
+      });
+      await act(async () => answer(mockAccounts));
+      await waitFor(() => {
+        expect(screen.getByTestId('openable-accounts')).toHaveTextContent('acc-1,acc-2,acc-3,acc-4');
+      });
+    });
+
+    describe('with the other side already on the page', () => {
+      const linked = { ...mockTransactions[0], id: 'tx-linked', account: { id: 'acc-2', name: 'Savings' } };
+      const answerOf = (data: unknown[]) => ({
+        data,
+        pagination: { page: 1, totalPages: 1, total: data.length },
+      });
+      let answerJump: (value: unknown) => void = () => {};
+
+      // Both sides are listed, then the jump's own read is held open.
+      async function jump() {
+        mockGetAllAccounts.mockResolvedValue(mockAccounts);
+        mockGetAll.mockResolvedValue(answerOf([...mockTransactions, linked]));
+        render(<TransactionsPage />);
+        await waitFor(() => {
+          expect(screen.getByTestId('tx-tx-linked')).toBeInTheDocument();
+          expect(screen.getByTestId('openable-accounts')).toHaveTextContent('acc-2');
+        });
+        mockGetAll.mockClear();
+        mockGetAll.mockReturnValueOnce(
+          new Promise((resolve) => { answerJump = resolve; }),
+        );
+        vi.useFakeTimers();
+        fireEvent.click(screen.getByTestId('transfer-click-btn'));
+      }
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('flashes it only in the register it jumps to, however long that takes', async () => {
+        await jump();
+        // Longer than the flash itself lasts.
+        await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+        expect(mockGetAll).toHaveBeenCalledWith(
+          expect.objectContaining({ targetTransactionId: 'tx-linked' }),
+        );
+        expect(screen.getByTestId('tx-tx-linked')).toBeInTheDocument();
+        expect(screen.getByTestId('highlight')).toHaveTextContent('none');
+
+        mockGetAll.mockResolvedValue(answerOf([linked]));
+        await act(async () => {
+          answerJump(answerOf([linked]));
+          await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(screen.getByTestId('tx-count')).toHaveTextContent('1 transactions');
+        expect(screen.getByTestId('highlight')).toHaveTextContent('tx-linked');
+
+        // All of the flash is left, and it still ends.
+        await act(async () => { await vi.advanceTimersByTimeAsync(4500); });
+        expect(screen.getByTestId('highlight')).toHaveTextContent('tx-linked');
+        await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+        expect(screen.getByTestId('highlight')).toHaveTextContent('none');
+      });
+    });
   });
 
   describe('Inline Transaction Update', () => {
@@ -4146,6 +4224,28 @@ describe('TransactionsPage', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Switch to another account' }));
         fireEvent.click(screen.getByRole('menuitem', { name: /Savings/ }));
+        await waitFor(() =>
+          expect(mockGetAll).toHaveBeenLastCalledWith(
+            expect.objectContaining({ accountIds: ['acc-2'], sankeyFlow: undefined }),
+          ),
+        );
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
+    it('lets go of the node when a favourite the report did not cover is clicked', async () => {
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+      mockGetDailyBalances.mockResolvedValue([]);
+      mockSearchParams.value = 'flowNode=class:savings&flowAccountIds=11111111-2222-4333-8444-555555555555';
+      try {
+        render(<TransactionsPage />);
+        await waitFor(() =>
+          expect(mockGetAll).toHaveBeenLastCalledWith(
+            expect.objectContaining({ sankeyFlow: expect.objectContaining({ node: 'class:savings' }) }),
+          ),
+        );
+        fireEvent.click(screen.getByTestId('switch-favourite'));
         await waitFor(() =>
           expect(mockGetAll).toHaveBeenLastCalledWith(
             expect.objectContaining({ accountIds: ['acc-2'], sankeyFlow: undefined }),

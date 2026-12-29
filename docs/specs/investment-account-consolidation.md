@@ -173,7 +173,7 @@ test insisted:
 | Report pickers | one option; transactions mode emits cash id, portfolio mode emits brokerage id | one option; both modes emit self | portfolio mode only | transactions mode only |
 | Close / reopen | acts on the pair from either half (server cascades) | self | self (holdings guard applies) | self |
 | Delete | one confirm naming both ledgers; frontend deletes brokerage, then cash | self | self | self |
-| Favourites card | one card when either half is favourited | one card | one card | one card |
+| Favourites card | one card when the brokerage half is favourited | one card | one card | one card |
 
 ## Combined-value truth table
 
@@ -298,8 +298,9 @@ transaction/scheduled-transaction component trees that builds an account option 
 - `AccountBalancesReport.tsx`: one row per logical account -- combined value with the same
   "Investments X / Cash Y" caption, em-dash on null. No expandable sub-rows in v1; the caption
   carries the split. Totals for fully priced data are identical to today's.
-- `FavouriteAccounts.tsx`: one card per logical account when **either** half is favourited
-  (dedupe when both are), combined value + caption + em-dash rule.
+- `FavouriteAccounts.tsx`: one card per logical account when its **brokerage** half is favourited,
+  combined value + caption + em-dash rule. This first said either half; the accounts list stars the
+  brokerage half alone, so a star left on the cash half kept a card nobody could remove.
 - `frontend/src/app/dashboard/page.tsx`: the investment-account count folds the pair (both
   halves are type INVESTMENT, so `countLogicalAccounts` over the active investment accounts is
   the fix).

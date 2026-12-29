@@ -227,6 +227,10 @@ function TransactionsContent() {
     }
     return map;
   }, [accounts]);
+  // The accounts whose register this page can show, the reader's own and the
+  // joint ones: a transfer whose other side is in any other account (someone
+  // else's, named "Hidden account") has nowhere to go.
+  const accountIdSet = useMemo(() => new Set(accounts.map((a) => a.id)), [accounts]);
   // Whether `accounts` is an answer: an empty list is no accounts only once the
   // request came back, and a filter over accounts cannot be asked before then.
   const [accountsAnswer, setAccountsAnswer] = useState<'pending' | 'known' | 'failed'>(
@@ -1002,15 +1006,21 @@ function TransactionsContent() {
     }
   }, [filters.currentPage, filters.updateUrl, loadTransactions, filters.filtersInitialized, undoRedoTick, sortRequestTick, phoneCardHoldsSortBack]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The row to flash, once the rows on screen answer the request that asked for
+  // it. The previous rows stay up while a jump loads, and can hold the row
+  // already: flashed there, it would neither scroll at its new place nor have
+  // its flash left when the register it belongs to arrives.
+  const shownHighlightId = rowsAreCurrent ? filters.highlightTransactionId : null;
+
   // Once the deep-linked transaction is actually on the page, let the flash
   // linger briefly then clear it, so the highlight does not stick around on
   // later interactions.
   useEffect(() => {
-    const id = filters.highlightTransactionId;
+    const id = shownHighlightId;
     if (!id || !transactions.some((tx) => tx.id === id)) return;
     const timer = setTimeout(() => filters.setHighlightTransactionId(null), 5000);
     return () => clearTimeout(timer);
-  }, [transactions, filters.highlightTransactionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [transactions, shownHighlightId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Patch popstate handler to skip when modals open
   useEffect(() => {
@@ -1643,8 +1653,8 @@ function TransactionsContent() {
     }
   }, []);
 
-  // Selecting from the widget's caret is the same command as picking one
-  // account in the Accounts filter.
+  // Selecting from the widget's caret or the favourites row is the same command
+  // as picking one account in the Accounts filter.
   const { handleArrayFilterChange, setFilterAccountIds, sankeyFlow, setSankeyFlow } = filters;
   const handleWidgetAccountSwitch = useCallback(
     (accountId: string) => {
@@ -2190,6 +2200,7 @@ function TransactionsContent() {
           }
           calendarView={view === 'calendar'}
           matching={rowsAreCurrent ? (pagination?.total ?? null) : null}
+          onSwitchAccount={handleWidgetAccountSwitch}
         />
         {/* A failed load leaves the previous filters' figures, which are not
             drawn: the register says what happened and offers the retry. */}
@@ -2664,6 +2675,7 @@ function TransactionsContent() {
               onTransactionUpdate={handleTransactionUpdate}
               onPayeeClick={handlePayeeView}
               onTransferClick={filters.handleTransferClick}
+              openableAccountIds={accountsAnswer === 'known' ? accountIdSet : undefined}
               onCategoryClick={filters.handleCategoryClick}
               onTagClick={filters.handleTagFilterClick}
               onDateFilterClick={filters.handleDateFilterClick}
@@ -2699,7 +2711,7 @@ function TransactionsContent() {
               categoryIconMap={filters.categoryIconMap}
               categoryLabelMap={filters.categoryLabelMap}
               budgetStatusMap={budgetStatusMap}
-              highlightTransactionId={filters.highlightTransactionId}
+              highlightTransactionId={shownHighlightId}
               activeTransactionId={dockForm && showForm ? (editingTransaction?.id ?? null) : null}
               moneyEntryToggle
               guardEntryModeChange={whenEntryFormFree}

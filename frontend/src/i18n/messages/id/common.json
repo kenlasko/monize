@@ -383,9 +383,11 @@
   },
   "savedFilters": {
     "title": "Filter tersimpan",
+    "button": "Tersimpan",
     "empty": "Anda belum punya filter tersimpan di halaman ini.",
     "emptyHint": "Anda belum punya filter tersimpan di halaman ini. Atur filter yang Anda inginkan, lalu simpan di sini agar bisa dipakai lagi dengan satu klik.",
     "loadFailed": "Filter tersimpan Anda tidak dapat dimuat.",
+    "saveThese": "Simpan filter ini",
     "saveCurrent": "Simpan filter yang sedang aktif",
     "name": "Nama",
     "replace": "Ganti",

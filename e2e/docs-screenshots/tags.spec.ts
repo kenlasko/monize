@@ -123,8 +123,12 @@ test("tags-filtered-transactions", async () => {
     timeout: 30_000,
   });
   await waitForReady(page);
-  // The filter chip and the rows, below the monthly chart.
-  await scrollUnderHeader(page, page.getByRole("button", { name: /^Filters/ }));
+  // The filter chip and the rows, below the monthly chart. From the favourites
+  // row down: from the filter button, the header would cut that row in half.
+  await scrollUnderHeader(
+    page,
+    page.getByRole("group", { name: "Favourites", exact: true }),
+  );
   await docShot(page, "tags-filtered-transactions");
 });
 

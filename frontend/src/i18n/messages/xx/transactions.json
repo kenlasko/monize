@@ -285,6 +285,7 @@
     "filterByTag": "[XX-Filter by tag \"{name}\"-XX]",
     "edit": "[XX-Edit-XX]",
     "duplicate": "[XX-Duplicate-XX]",
+    "goToLinked": "[XX-Go to linked transaction-XX]",
     "scheduleRecurring": "[XX-Schedule as Recurring-XX]",
     "delete": "[XX-Delete-XX]"
   },

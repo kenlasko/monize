@@ -48,6 +48,20 @@ const ACCOUNTS = [
   account('rainy', 'Rainy day', { accountType: 'SAVINGS', institutionId: 'north', isFavourite: true }),
   account('old', 'Old savings', { accountType: 'SAVINGS', institutionId: 'south', isClosed: true }),
 ];
+/** An investment account starred in the accounts list, which stars its brokerage half. */
+const STARRED_PAIR = [
+  account('main', 'RRSP - Brokerage', {
+    accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_BROKERAGE',
+    linkedAccountId: 'cash',
+    isFavourite: true,
+  }),
+  account('cash', 'RRSP - Cash', {
+    accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_CASH',
+    linkedAccountId: 'main',
+  }),
+];
 const INSTITUTIONS = [
   { id: 'north', name: 'Northern Bank' },
   { id: 'south', name: 'Southern Bank' },
@@ -68,9 +82,9 @@ let filters: TransactionFilters;
 const publish = (next: TransactionFilters) => {
   filters = next;
 };
-function Host({ calendarView = false, matching = 14 as number | null }) {
+function Host({ calendarView = false, matching = 14 as number | null, accounts = ACCOUNTS }) {
   const answer = useTransactionFilters({
-    accounts: ACCOUNTS,
+    accounts,
     categories: CATEGORIES,
     payees: PAYEES,
     tags: TAGS,
@@ -79,7 +93,7 @@ function Host({ calendarView = false, matching = 14 as number | null }) {
   });
   useLayoutEffect(() => publish(answer));
   const describe = useTransactionFilterText({
-    accounts: ACCOUNTS,
+    accounts,
     categories: CATEGORIES,
     payees: PAYEES,
     tags: TAGS,
@@ -91,11 +105,12 @@ function Host({ calendarView = false, matching = 14 as number | null }) {
       filters={answer}
       applied={applied}
       describe={describe}
-      accounts={ACCOUNTS}
+      accounts={accounts}
       institutions={INSTITUTIONS}
       searchInterpretation={undefined}
       calendarView={calendarView}
       matching={matching}
+      onSwitchAccount={(id) => answer.patchFilters({ accountIds: [id] })}
     />
   );
 }
@@ -139,6 +154,40 @@ describe('TransactionFilterControls', () => {
       'Attachments: No attachments',
       'Currency: USD',
     ]);
+  });
+
+  it('switches between the favourite accounts and leaves the other filters alone', async () => {
+    await open('accountIds=everyday&payeeIds=costco');
+    const favourites = within(screen.getByRole('group', { name: 'Favourites' }));
+    expect(favourites.getAllByRole('button').map((b) => b.textContent)).toEqual(['Rainy day']);
+    fireEvent.click(favourites.getByRole('button', { name: 'Rainy day' }));
+    expect(filters.filterAccountIds).toEqual(['rainy']);
+    expect(chips()).toEqual(['Accounts: Rainy day', 'Payee: Costco']);
+    fireEvent.click(favourites.getByRole('button', { name: 'Rainy day' }));
+    expect(filters.filterAccountIds).toEqual([]);
+    expect(chips()).toEqual(['Payee: Costco']);
+  });
+
+  it('lets the search box give way to buttons with long words', async () => {
+    await open();
+    // jsdom has no layout. In Russian the buttons ran 24px past an Investments
+    // register beside the docked panel while the box kept its full width.
+    const box = screen.getByRole('combobox', { name: 'Search' }).parentElement!.parentElement!;
+    expect(box).toHaveClass('min-w-0', 'sm:flex-initial');
+    expect(box.parentElement).toHaveClass('min-w-0');
+  });
+
+  it('offers a starred investment account as the cash half the register shows', async () => {
+    await open('', { accounts: [...ACCOUNTS, ...STARRED_PAIR] });
+    const favourites = within(screen.getByRole('group', { name: 'Favourites' }));
+    fireEvent.click(favourites.getByRole('button', { name: 'RRSP - Cash' }));
+    expect(filters.filterAccountIds).toEqual(['cash']);
+    expect(favourites.queryByRole('button', { name: 'RRSP - Brokerage' })).not.toBeInTheDocument();
+  });
+
+  it('offers only the favourites the Accounts filter offers', async () => {
+    await open('institutionIds=south');
+    expect(screen.queryByRole('group', { name: 'Favourites' })).not.toBeInTheDocument();
   });
 
   it('filters by what is typed, and drops the text', async () => {

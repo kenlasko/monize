@@ -557,6 +557,13 @@ Choose **SimpleFIN** in the **Data provider** picker, connect your banks in Simp
 
 ![The SimpleFIN card on the Bank Sync page](images/bank-sync-simplefin.png)
 
+**Refresh accounts** never deletes a bank or an account that you removed in SimpleFIN Bridge. It names it, says what to do, and leaves your other banks syncing:
+
+- **A bank is no longer listed:** click **Stop syncing** on its card. It is not mentioned again, and its transactions stay. If you connected the bank to Bridge again and it appears as a new card, set the old card's accounts to **Not linked** first, then link the accounts on the new card.
+- **A linked account is no longer listed:** set it to **Not linked**, then refresh accounts.
+
+**Sync all banks** turns on once at least one linked account has been previewed and imported. Refreshing accounts does not count as a preview. While every account is still waiting, the page lists them by bank.
+
 SimpleFIN allows about 24 requests a day and disables access for apps that ask more often, so Monize does not download the same data twice for one decision. A **Preview**, and the **Import** that confirms it, use what Monize downloaded from SimpleFIN in the last 24 hours when it covers the account's dates; the preview says when that was. Reviewing the possible duplicates a sync held, or previewing several newly linked accounts one after another, therefore spends no further requests. When the preview shows an earlier download, **Download again** asks SimpleFIN for fresh data (one request). **Sync now**, **Sync all** and the daily sync always download fresh data, including when **Sync now** opens the preview of a newly linked account. The downloads are kept encrypted on your server, never in a backup, and are deleted after 24 hours or when you remove SimpleFIN.
 
 When a request limit stops a preview or a sync, the message says which one: Monize's own limit of 24 SimpleFIN requests in any 24 hours, or SimpleFIN refusing because too many were made. It says when the next request can be made, and quotes SimpleFIN's own error text when SimpleFIN sent one.

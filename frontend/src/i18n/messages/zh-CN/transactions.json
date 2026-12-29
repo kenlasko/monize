@@ -285,6 +285,7 @@
     "filterByTag": "按标签\"{name}\"筛选",
     "edit": "编辑",
     "duplicate": "复制",
+    "goToLinked": "转到关联交易",
     "scheduleRecurring": "设为定期计划",
     "delete": "删除"
   },

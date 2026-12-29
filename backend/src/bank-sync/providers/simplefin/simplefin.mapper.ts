@@ -211,6 +211,27 @@ export function simplefinAccountBlockingErrors(
   });
 }
 
+/**
+ * The institutions an error is confined to: the one it names, or the ones that
+ * list the account it names. Empty when it names an account nobody lists, null
+ * when it is about the whole response. The scoping is the one
+ * `simplefinAccountBlockingErrors` applies.
+ */
+export function simplefinErrorConnectionIds(
+  error: SimplefinError,
+  accounts: readonly SimplefinAccount[],
+): readonly string[] | null {
+  const prefix = error.code.split(".")[0];
+  if (prefix === "con" && error.connectionId) return [error.connectionId];
+  if (prefix === "act" && error.accountId) {
+    if (error.connectionId) return [error.connectionId];
+    return accounts
+      .filter((account) => account.remoteAccountId === error.accountId)
+      .map((account) => account.connectionId);
+  }
+  return null;
+}
+
 function mapAccount(
   raw: unknown,
   origin: string,

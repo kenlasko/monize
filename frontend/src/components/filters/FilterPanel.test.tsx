@@ -8,6 +8,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import { FilterBar, type AppliedFilter } from './FilterBar';
 import { FilterPanel } from './FilterPanel';
 import { FilterSection } from './FilterSection';
+import { useSavedFilters } from './useSavedFilters';
 
 const mockIsMobile = vi.fn(() => false);
 vi.mock('@/hooks/useIsMobile', async (importOriginal) => ({
@@ -15,8 +16,13 @@ vi.mock('@/hooks/useIsMobile', async (importOriginal) => ({
   useIsMobile: () => mockIsMobile(),
 }));
 
+/** A surface's saved filters, with nothing on that could be saved. */
+const useNothingToSave = () =>
+  useSavedFilters({ surface: 'transactions', current: {}, describe: () => '', onApply: () => {} });
+
 /** A surface with two filters, one of them its report's and so not editable. */
 function Surface({ onRemove }: { onRemove?: (name: string) => void }) {
+  const saved = useNothingToSave();
   const [names, setNames] = useState(['payee', 'report']);
   const [cleared, setCleared] = useState(false);
   const applied: AppliedFilter[] = names.map((name) => ({
@@ -44,9 +50,14 @@ function Surface({ onRemove }: { onRemove?: (name: string) => void }) {
           setNames(['payee', 'report']);
           setCleared(false);
         }}
-        saved={{ surface: 'transactions', current: {}, describe: () => '', onApply: vi.fn() }}
+        saved={saved}
       />
-      <FilterPanel canClear={names.length > 0} onClearAll={clear} doneLabel="Show 14 transactions">
+      <FilterPanel
+        saved={saved}
+        canClear={names.length > 0}
+        onClearAll={clear}
+        doneLabel="Show 14 transactions"
+      >
         <FilterSection name="payee" label="Payee" value={applied[0]?.value}>
           <input aria-label="Find a payee" />
         </FilterSection>
@@ -165,6 +176,7 @@ describe('filter bar and panel', () => {
 
   it('keeps the keyboard in the bar when Clear all leaves nothing to undo, and in the panel after that', () => {
     function TypedOnly() {
+      const saved = useNothingToSave();
       const [typed, setTyped] = useState(true);
       const [cleared, setCleared] = useState(false);
       return (
@@ -176,7 +188,7 @@ describe('filter bar and panel', () => {
             onClearAll={() => setTyped(false)}
             canUndo={cleared}
             onUndo={() => {}}
-            saved={{ surface: 'transactions', current: {}, describe: () => '', onApply: vi.fn() }}
+            saved={saved}
           />
         </>
       );
@@ -193,11 +205,14 @@ describe('filter bar and panel', () => {
   });
 
   it('closes one layer for each Escape: the calendar in it, then the panel', () => {
-    render(
-      <FilterPanel canClear={false} onClearAll={() => {}} doneLabel="Show">
-        <DateInput label="From" value="2026-01-05" onDateChange={() => {}} />
-      </FilterPanel>,
-    );
+    function OneDate() {
+      return (
+        <FilterPanel saved={useNothingToSave()} canClear={false} onClearAll={() => {}} doneLabel="Show">
+          <DateInput label="From" value="2026-01-05" onDateChange={() => {}} />
+        </FilterPanel>
+      );
+    }
+    render(<OneDate />);
     act(() => useFilterPanelStore.getState().openPanel());
     const calendarButton = within(panel()!).getByRole('button', { name: 'Open date picker' });
     act(() => calendarButton.focus());

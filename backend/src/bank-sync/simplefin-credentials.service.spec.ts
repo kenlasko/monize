@@ -1,7 +1,7 @@
 import { ConfigService } from "@nestjs/config";
 import { BankSyncCredentialsService } from "./bank-sync-credentials.service";
 import { BankSyncProviderRegistry } from "./providers/bank-sync-provider.registry";
-import type { DataSource } from "typeorm";
+import { Not, type DataSource } from "typeorm";
 import { SimplefinCredentialsService } from "./simplefin-credentials.service";
 import { SimplefinRequestBudgetService } from "./simplefin-request-budget.service";
 import { BankSyncCredential } from "./entities/bank-sync-credential.entity";
@@ -139,7 +139,7 @@ describe("SimpleFIN encrypted credential storage", () => {
     repo.findOne.mockResolvedValue({ id: "credential" });
     await build().remove(USER_ID);
     expect(connections.update).toHaveBeenCalledWith(
-      { userId: USER_ID, provider: "simplefin" },
+      { userId: USER_ID, provider: "simplefin", status: Not("revoked") },
       expect.objectContaining({ autoSync: false, status: "failed" }),
     );
     expect(repo.delete).toHaveBeenCalledWith({

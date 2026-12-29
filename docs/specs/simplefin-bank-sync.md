@@ -202,7 +202,8 @@ Enable Banking continues to match source, country and normalized bank name.
 | `act.failed` or `act.missingdata` | No writes or last-success advancement for the affected account/window, even when some rows are returned. |
 | Unknown error subcode | Treat by `gen`, `con`, or `act` prefix; unknown/unscoped error conservatively blocks the batch. |
 | Deprecated `errors` strings alongside v2 | Surface sanitized warnings; absent scoping/completeness means block the batch rather than guess. |
-| Account absent from discovery | Mark unavailable; retain mapping/history, do not delete or zero it. |
+| Linked account absent from discovery | Its institution needs review, by name, until the account returns or is unlinked; retain mapping/history, do not delete or zero it. An unlinked one asks nothing. |
+| Institution absent from discovery | Mark it `failed` with what to do (stop it, or restore it in Bridge); retain mappings/history. Other institutions stay active. One already stopped asks nothing. |
 | Missing/invalid amount, currency, timestamp, or ID | Existing preview refusal counts; never default money/rates/date/identity. |
 | Valid empty transaction list, no blocking error | Successful fetch with zero new rows. Missing transaction field on a transactions read is incomplete response, not an empty list. |
 | Balance unavailable but transactions complete | Import may proceed with balance unknown and a visible warning; previous balance retains its old source timestamp. |
@@ -278,6 +279,23 @@ Transient read failures pause execution through connection status, without chang
 user's desired auto-sync preference. A linked account retains its accepted currency
 until explicit unlink/review; repeated discovery cannot accept a changed currency.
 Unapproved currency metadata withholds the reported balance.
+
+### What a refresh asks a person to review
+
+A refresh (`simplefin-discovery-review.ts`) answers with `issues`, one per finding, each
+naming its institution and ending in what the person can do; the same sentence is the
+connection's `last_error`. Every finding has a way out that the person controls, so a
+warning never outlives its cause (issue #3388):
+
+- A **stopped** institution is never raised again, whether Bridge drops it, lists it without
+  accounts or reports an error confined to it. Stopping it is the answer to all three.
+  Removing the SimpleFIN credential leaves it stopped too, so a reconnect does not take it up.
+- Only a **linked** account is missed. Unlinking it, then refreshing, settles it.
+  An error about an account that is listed does not explain a missing one.
+- An error confined to one institution (`simplefinErrorConnectionIds`) neither blocks nor
+  marks another. An unscoped error still blocks every one, and is reported once.
+- An institution or account is called no longer listed only by a response with no error
+  that could explain its absence; beside such an error it is incomplete data.
 
 A historical import is reviewed in complete calendar batches of at most 45 days.
 Each preview states its bounds and remaining history; confirmation fingerprints the
