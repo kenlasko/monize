@@ -315,7 +315,9 @@ The rules the viewer holds, each with a test:
   scroll. Pages are drawn off screen and copied over when finished, so a page
   never goes blank while its zoom changes: the old pixels stretch until the new
   ones land. A run of changes draws once, at the size it ends on, and a
-  superseded render is cancelled.
+  superseded render is cancelled. A drawn page is keyed on the device pixel ratio
+  as well as its scale (`useDevicePixelRatio`), so the browser's own zoom and a
+  move to a denser screen redraw it too.
 - **The panel is as tall as the viewport allows** (`Modal`'s
   `fixedHeight="viewport"`, the viewport less the backdrop inset), not the
   56rem ceiling a form dialog's `fixedHeight` keeps: a page to read is what a

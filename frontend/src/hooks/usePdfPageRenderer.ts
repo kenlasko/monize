@@ -9,6 +9,7 @@ import {
   type PdfPageScale,
 } from '@/lib/attachment-preview/page-scale';
 import type { PdfHandle, PdfPageRender } from '@/lib/attachment-preview/pdf-engine';
+import { useDevicePixelRatio } from '@/hooks/useDevicePixelRatio';
 import { createLogger } from '@/lib/logger';
 
 const logger = createLogger('usePdfPageRenderer');
@@ -19,11 +20,12 @@ const REDRAW_DELAY_MS = 120;
 /** How often scrolling an enlarged page re-checks what has to be sharp. */
 const SCROLL_DELAY_MS = 100;
 
-/** What each page is showing: the scale of its whole-page canvas, and the part
- *  of it the sharp canvas on top covers. Belongs to one opened document. */
+/** What each page is showing: the scale and pixel ratio its whole-page canvas was
+ *  drawn at (its draw key), and the part of it the sharp canvas on top covers.
+ *  Belongs to one opened document. */
 export interface DrawnPages {
   pages: Map<number, string>;
-  details: Map<number, { scaleKey: string; region: PageRegion }>;
+  details: Map<number, { drawKey: string; region: PageRegion }>;
 }
 
 export function noDrawnPages(): DrawnPages {
@@ -91,6 +93,8 @@ export function usePdfPageRenderer({
   /** Called when a page cannot be drawn at all. Has to be stable. */
   onFailure: () => void;
 }): void {
+  const ratio = useDevicePixelRatio();
+
   useEffect(() => {
     const handle = handleRef.current;
     if (!handle || pageCount === null || scale === null || scaleKey === null) return;
@@ -118,7 +122,9 @@ export function usePdfPageRenderer({
       pages.delete(page);
     }
 
-    const ratio = window.devicePixelRatio;
+    // The box a page takes depends on its scale alone, but its pixels on the
+    // screen's ratio too: at another ratio the same page has to be redrawn.
+    const drawKey = `${scaleKey}@${ratio}`;
 
     /** Sharpen the part of the page on screen, when the whole-page canvas
      *  could not be drawn at the screen's resolution. */
@@ -140,7 +146,7 @@ export function usePdfPageRenderer({
         return;
       }
       const shown = details.get(page);
-      if (shown?.scaleKey === scaleKey && regionCovers(shown.region, onScreen)) return;
+      if (shown?.drawKey === drawKey && regionCovers(shown.region, onScreen)) return;
       const region = expandRegion(onScreen, box);
       current = handle.renderPage(page, detail, scale, ratio, region);
       try {
@@ -153,14 +159,14 @@ export function usePdfPageRenderer({
       }
       if (cancelled) return;
       placeDetail(detail, region, box);
-      details.set(page, { scaleKey, region });
+      details.set(page, { drawKey, region });
     };
 
     const drawVisible = async (): Promise<boolean> => {
       for (const page of visible) {
         if (cancelled) return false;
         const canvas = canvases[page - 1];
-        if (!canvas || pages.get(page) === scaleKey) continue;
+        if (!canvas || pages.get(page) === drawKey) continue;
         current = handle.renderPage(page, canvas, scale, ratio);
         try {
           await current.done;
@@ -171,7 +177,7 @@ export function usePdfPageRenderer({
           return false;
         }
         if (cancelled) return false;
-        pages.set(page, scaleKey);
+        pages.set(page, drawKey);
       }
       onDrawn();
       for (const page of visible) {
@@ -203,10 +209,10 @@ export function usePdfPageRenderer({
       }, delay);
     };
 
-    const showsAnotherScale = visible.some(
-      (page) => pages.has(page) && pages.get(page) !== scaleKey,
+    const isOutdated = visible.some(
+      (page) => pages.has(page) && pages.get(page) !== drawKey,
     );
-    if (showsAnotherScale) schedule(REDRAW_DELAY_MS);
+    if (isOutdated) schedule(REDRAW_DELAY_MS);
     else void run();
 
     const onScroll = () => schedule(SCROLL_DELAY_MS);
@@ -229,6 +235,7 @@ export function usePdfPageRenderer({
     scaleKey,
     visible,
     viewportKey,
+    ratio,
     onDrawn,
     onFailure,
   ]);

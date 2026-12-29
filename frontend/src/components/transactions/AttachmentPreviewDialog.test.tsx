@@ -14,19 +14,33 @@ vi.mock('@/lib/attachments', async (importOriginal) => ({
 
 vi.mock('@/lib/download', () => ({ downloadBlob: vi.fn() }));
 
+/** What the dialog handed the renderer to hold still through a zoom. */
+const handed = vi.hoisted(() => ({
+  anchorRef: null as { current: { clientX: number; clientY: number } | null } | null,
+}));
+
 /** The PDF renderer has its own suite; here it only has to be handed the bytes. */
 vi.mock('./PdfPages', () => ({
   PdfPages: ({
     bytes,
     zoom,
+    anchorRef,
     onScaleChange,
   }: {
     bytes: ArrayBuffer;
     zoom?: string | number;
+    anchorRef: { current: { clientX: number; clientY: number } | null };
     onScaleChange: (scale: number) => void;
   }) => (
     // A click stands in for the page having been measured, at 60%.
-    <div data-testid="pdf-pages" data-zoom={zoom} onClick={() => onScaleChange(0.6)}>
+    <div
+      data-testid="pdf-pages"
+      data-zoom={zoom}
+      onClick={() => {
+        handed.anchorRef = anchorRef;
+        onScaleChange(0.6);
+      }}
+    >
       {bytes.byteLength}
     </div>
   ),
@@ -275,6 +289,18 @@ describe('AttachmentPreviewDialog', () => {
       expect(Number(pages.dataset.zoom)).toBeCloseTo(0.6 * Math.exp(0.2));
       fireEvent.wheel(viewer, { deltaY: 100, metaKey: true });
       expect(Number(pages.dataset.zoom)).toBeCloseTo(0.6);
+    });
+
+    it('hands the viewer the point under the pointer, and a button zoom drops it', async () => {
+      const { pages, viewer } = await openPdf();
+      fireEvent.click(pages);
+      // A plain scroll is not a zoom, so it anchors nothing.
+      fireEvent.wheel(viewer, { deltaY: -100, clientX: 1, clientY: 2 });
+      expect(handed.anchorRef!.current).toBeNull();
+      fireEvent.wheel(viewer, { deltaY: -100, ctrlKey: true, clientX: 320, clientY: 240 });
+      expect(handed.anchorRef!.current).toEqual({ clientX: 320, clientY: 240 });
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      expect(handed.anchorRef!.current).toBeNull();
     });
 
     it('zooms from the keyboard in the viewer, without taking the browser shortcut', async () => {

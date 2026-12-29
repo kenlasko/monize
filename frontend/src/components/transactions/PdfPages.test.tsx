@@ -399,6 +399,27 @@ describe('PdfPages', () => {
       expect(handle.renderPage.mock.calls[2][4]).toEqual({ x: 0, y: 1875, width: 750, height: 750 });
     });
 
+    it('sharpens again at a new pixel ratio, though the region is the same', async () => {
+      let change = () => {};
+      vi.stubGlobal('devicePixelRatio', 1);
+      vi.stubGlobal('matchMedia', () => ({
+        addEventListener: (_: string, listener: () => void) => {
+          change = listener;
+        },
+        removeEventListener: vi.fn(),
+      }));
+      const { handle } = await mountInScroller(1, 4);
+      layOut();
+      await show([1]);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
+      vi.stubGlobal('devicePixelRatio', 2);
+      await act(async () => change());
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(4));
+      const [, , , ratio, region] = handle.renderPage.mock.calls[3];
+      expect(ratio).toBe(2);
+      expect(region).toEqual(handle.renderPage.mock.calls[1][4]);
+    });
+
     it('keeps the page when only the sharpening fails', async () => {
       const handle = handleOf(1);
       const draw = handle.renderPage.getMockImplementation()!;
@@ -445,6 +466,45 @@ describe('PdfPages', () => {
     expect(page1.style.width).toBe('1020px');
     await act(async () => rerender(<PdfPages bytes={bytes} zoom={1} />));
     expect(page1.style.width).toBe('816px');
+  });
+
+  describe('when the pixel ratio changes at one zoom', () => {
+    const queries: { media: string; change: () => void }[] = [];
+
+    /** Browser zoom, or another screen: only the live query is told. */
+    async function setRatio(ratio: number) {
+      vi.stubGlobal('devicePixelRatio', ratio);
+      await act(async () => queries.at(-1)!.change());
+    }
+
+    beforeEach(() => {
+      queries.length = 0;
+      vi.stubGlobal('devicePixelRatio', 1);
+      vi.stubGlobal('matchMedia', (media: string) => ({
+        media,
+        addEventListener: (_: string, change: () => void) => queries.push({ media, change }),
+        removeEventListener: vi.fn(),
+      }));
+    });
+
+    it('redraws the page each time, in the same box', async () => {
+      const { handle } = await mount(1, 1);
+      await show([1]);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+      expect(handle.renderPage.mock.calls[0][3]).toBe(1);
+
+      await setRatio(2);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
+      expect(handle.renderPage.mock.calls[1][3]).toBe(2);
+
+      // The listener is re-armed for the ratio it has just learned.
+      expect(queries.at(-1)!.media).toBe('(resolution: 2dppx)');
+      await setRatio(3);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(3));
+      expect(handle.renderPage.mock.calls[2][3]).toBe(3);
+      const page1 = screen.getByRole('img', { name: 'Page 1 of 1' }) as HTMLCanvasElement;
+      expect(page1.style.width).toBe('816px');
+    });
   });
 
   it('cancels the render a new zoom supersedes', async () => {

@@ -139,7 +139,7 @@ Every transaction can carry files -- receipts, invoices, statements. In the form
 - **Scan document** takes a photo with your phone's camera (or picks one on a desktop), finds the page in it, and lets you straighten it, drag its corners, and choose a colour, greyscale, or black-and-white finish before attaching it. The original photo is kept beside the clean copy
 - On a new transaction the files are uploaded when you save it
 
-Click an attachment to preview it inside Monize, in a window as tall as your screen. **Fit to screen** shows the whole page or image, **Fit width** fills the width of the window and scrolls down, which suits a long till receipt, and **Actual size** shows it at its printed size.
+Click an attachment to preview it inside Monize, in a window as tall as your screen. **Fit to screen** shows the whole page or image, **Fit width** fills the width of the window and scrolls down, which suits a long till receipt, and **Actual size** shows a PDF at its printed size and an image at its own pixel size.
 
 For small print, use **+** and **-** or pick a level from 50% to 400%. You can also hold Ctrl (Cmd on a Mac) and turn the mouse wheel to zoom where the pointer is. After clicking the page, the **+** and **-** keys zoom and **0** returns to **Fit to screen**. **Download** is at the bottom.
 
