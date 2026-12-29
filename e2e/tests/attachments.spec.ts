@@ -244,6 +244,18 @@ test.describe('Transaction attachments', () => {
       .toBeGreaterThan(0);
     await expect(preview.getByRole('alert')).toHaveCount(0);
 
+    // Enlarging redraws the page rather than stretching it: more pixels, in a
+    // box wider than it was, still with no error.
+    const pixels = () => firstPage.evaluate((el) => (el as HTMLCanvasElement).width);
+    const shownWidth = async () => (await firstPage.boundingBox())?.width ?? 0;
+    const fitted = { pixels: await pixels(), width: await shownWidth() };
+    await preview.getByRole('button', { name: 'Fit width' }).click();
+    await expect.poll(shownWidth).toBeGreaterThan(fitted.width);
+    await expect.poll(pixels, { timeout: 30000 }).toBeGreaterThan(fitted.pixels);
+    await preview.getByRole('combobox', { name: 'Zoom level' }).selectOption({ label: '400%' });
+    await expect.poll(shownWidth).toBeGreaterThan(2000);
+    await expect(preview.getByRole('alert')).toHaveCount(0);
+
     const downloadHref = await preview
       .getByRole('link', { name: 'Download' })
       .getAttribute('href');

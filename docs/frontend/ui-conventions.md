@@ -280,7 +280,7 @@ The rules the viewer holds, each with a test:
   scrolled away, keeping the box it measured so nothing jumps. What bounds the
   cost is what is on screen, never the length of the document.
 - **What the reader chose belongs to the attachment, not to the prop object.**
-  The dialog keys its Enhanced/Original and Fit/Actual state on the subject
+  The dialog keys its Enhanced/Original and zoom state on the subject
   being previewed (`previewSourceKey`), because a caller that composes `target`
   in its JSX rebuilds it on every one of its own renders -- and keyed on
   identity that threw the reader back to the enhanced image mid-read, and
@@ -288,18 +288,36 @@ The rules the viewer holds, each with a test:
   staged list already did. Which controls the toolbar offers likewise comes
   from the metadata, not from the bytes in flight, or they appear late and
   shift the picture underneath.
-- **Fit to screen and Actual size apply to an image and a PDF alike, and mean
-  the same thing for both.** For a PDF they are two scales passed to
-  `PdfPages` (`fit`), never two layouts. Fit puts the whole page inside the
-  body, as `object-contain` does an image: no wider than the body and no taller
-  than its content box less the page-count line, so one page reads without
-  scrolling. Fit-to-width under that label drew a desktop page larger than
-  Actual size and taller than the screen. Actual size is the printed size
-  (`PDF_CSS_UNITS`, 96/72 CSS px per point, through `PdfPageScale` in
-  `pdf-engine.ts`); wider than the body, it scrolls sideways (`max-w-none`)
-  rather than shrinking back to Fit. A page drawn at the other scale is resized
-  to its new box and redrawn when on screen, and the scroll offset moves so the
-  reader stays the same distance into the same page.
+- **Every zoom applies to an image and a PDF alike, and means the same thing for
+  both.** `PreviewZoom` (`lib/attachment-preview/zoom.ts`) is Fit to screen, Fit
+  width or a multiple of the actual size; `usePreviewZoom` holds the gestures,
+  `PreviewZoomToolbar` draws the controls, and `PdfPages` and `PreviewImage`
+  size what they show. For a PDF each is a scale (`PdfPageScale` in
+  `page-scale.ts`), never a layout. Fit to screen puts the whole page inside the
+  body: no wider than the body and no taller than its content box less the
+  page-count line. Fit width counts the width alone, which is what makes a long
+  till receipt readable, and has its own label because under "Fit to screen" it
+  drew a desktop page taller than the screen. 100% is the printed size
+  (`PDF_CSS_UNITS`, 96/72 CSS px per point) or the image's own pixels. The step
+  buttons and the wheel start from the scale on screen, which the viewer reports
+  (`onScaleChange`) for the page being read, since what a fit comes to is known
+  only there.
+- **A zoom keeps the reader's place.** `scroll-anchor.ts` notes the point under
+  the pointer (Ctrl or Cmd and the wheel) or the top of the view (a button)
+  before the boxes change size, and scrolls it back after. The wheel alone still
+  scrolls. The keys are plain `+`, `-` and `0` in the focused viewer, never Ctrl
+  and `+`, which is the browser's own page zoom.
+- **An enlarged page is redrawn, inside a fixed pixel budget.** A page at 400%,
+  or a tall receipt at Fit width, asks for far more than one canvas should hold.
+  `usePdfPageRenderer` keeps the whole page in a canvas of at most
+  `MAX_PAGE_PIXELS`, and when that is softer than the screen draws the visible
+  part again on a second canvas over it (`MAX_REGION_PIXELS`), following the
+  scroll. Pages are drawn off screen and copied over when finished, so a page
+  never goes blank while its zoom changes: the old pixels stretch until the new
+  ones land. A run of changes draws once, at the size it ends on, and a
+  superseded render is cancelled. A drawn page is keyed on the device pixel ratio
+  as well as its scale (`useDevicePixelRatio`), so the browser's own zoom and a
+  move to a denser screen redraw it too.
 - **The panel is as tall as the viewport allows** (`Modal`'s
   `fixedHeight="viewport"`, the viewport less the backdrop inset), not the
   56rem ceiling a form dialog's `fixedHeight` keeps: a page to read is what a

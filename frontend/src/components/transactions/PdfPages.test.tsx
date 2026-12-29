@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useRef } from 'react';
 import { render, screen, act, waitFor } from '@/test/render';
-import { PdfPages, type PdfFit } from './PdfPages';
-import { openPdf, type PdfPageScale } from '@/lib/attachment-preview/pdf-engine';
+import { PdfPages } from './PdfPages';
+import { openPdf } from '@/lib/attachment-preview/pdf-engine';
+import type { PageRegion, PdfPageScale } from '@/lib/attachment-preview/page-scale';
+import type { AnchorPoint } from '@/lib/attachment-preview/scroll-anchor';
+import type { PreviewZoom } from '@/lib/attachment-preview/zoom';
 
 vi.mock('@/lib/attachment-preview/pdf-engine', () => ({
   openPdf: vi.fn(),
@@ -77,14 +80,16 @@ async function show(pages: number[]) {
 
 function handleOf(numPages: number) {
   const renderPage = vi.fn(
-    (_page: number, canvas: HTMLCanvasElement, _scale: PdfPageScale, _ratio: number) => {
+    (_page: number, canvas: HTMLCanvasElement, _scale: PdfPageScale, _ratio: number, _region?: PageRegion) => {
       // A real render allocates a backing store; the release path zeroes it.
       canvas.width = 100;
       return { done: Promise.resolve(), cancel: vi.fn() };
     },
   );
   const destroy = vi.fn(() => Promise.resolve());
-  return { numPages, aspectRatio: 1.4, actualWidth: 816, renderPage, destroy };
+  // Letter width: 816 CSS px at its printed size, 1.4 times as tall.
+  const pageSize = vi.fn(() => ({ width: 612, height: 612 * 1.4 }));
+  return { numPages, pageSize, renderPage, destroy };
 }
 
 describe('PdfPages', () => {
@@ -102,33 +107,47 @@ describe('PdfPages', () => {
 
   const bytes = new Uint8Array([1, 2, 3]).buffer;
 
-  async function mount(numPages: number, fit?: 'fit' | 'actual') {
+  async function mount(numPages: number, zoom?: PreviewZoom) {
     const handle = handleOf(numPages);
     mockOpen.mockResolvedValue(handle);
     let unmount: () => void = () => {};
     let rerender: (ui: React.ReactElement) => void = () => {};
     await act(async () => {
-      ({ unmount, rerender } = render(<PdfPages bytes={bytes} fit={fit} />));
+      ({ unmount, rerender } = render(<PdfPages bytes={bytes} zoom={zoom} />));
     });
     return { handle, unmount, rerender };
   }
 
   /** The pages inside a scroller, as the preview dialog lays them out. */
-  function InScroller({ fit }: { fit?: PdfFit }) {
+  function InScroller({
+    zoom,
+    anchorRef,
+    onScaleChange,
+  }: {
+    zoom?: PreviewZoom;
+    anchorRef?: React.RefObject<AnchorPoint | null>;
+    onScaleChange?: (scale: number) => void;
+  }) {
     const ref = useRef<HTMLDivElement>(null);
     return (
       <div ref={ref} data-testid="scroller">
-        <PdfPages bytes={bytes} scrollRootRef={ref} fit={fit} />
+        <PdfPages
+          bytes={bytes}
+          scrollRootRef={ref}
+          zoom={zoom}
+          anchorRef={anchorRef}
+          onScaleChange={onScaleChange}
+        />
       </div>
     );
   }
 
-  async function mountInScroller(numPages: number, fit?: PdfFit) {
+  async function mountInScroller(numPages: number, zoom?: PreviewZoom) {
     const handle = handleOf(numPages);
     mockOpen.mockResolvedValue(handle);
     let rerender: (ui: React.ReactElement) => void = () => {};
     await act(async () => {
-      ({ rerender } = render(<InScroller fit={fit} />));
+      ({ rerender } = render(<InScroller zoom={zoom} />));
     });
     return { handle, rerender };
   }
@@ -160,18 +179,17 @@ describe('PdfPages', () => {
   });
 
   it('sizes and draws the pages at their printed size at Actual size', async () => {
-    const { handle } = await mount(3, 'actual');
+    const { handle } = await mount(3, 1);
     const page3 = screen.getByRole('img', { name: 'Page 3 of 3' }) as HTMLCanvasElement;
     // The document's own width, not the 600px container.
     expect(page3.style.width).toBe('816px');
     expect(page3.style.height).toBe('1142px');
     // Wider than the scroller, so it must not be shrunk back to fit.
     expect(page3.className).toContain('max-w-none');
-    expect(page3.className).not.toContain('max-w-full');
 
     await show([1]);
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
-    expect(handle.renderPage.mock.calls[0][2]).toEqual({ kind: 'actual' });
+    expect(handle.renderPage.mock.calls[0][2]).toEqual({ kind: 'zoom', zoom: 1 });
   });
 
   it('redraws what is on screen when the reader switches between Fit and Actual size', async () => {
@@ -180,17 +198,16 @@ describe('PdfPages', () => {
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
     const page1 = screen.getByRole('img', { name: 'Page 1 of 3' }) as HTMLCanvasElement;
     const page2 = screen.getByRole('img', { name: 'Page 2 of 3' }) as HTMLCanvasElement;
-    expect(page2.className).toContain('max-w-full');
     expect(page1.style.width).toBe('600px');
 
     await act(async () => {
-      rerender(<PdfPages bytes={bytes} fit="actual" />);
+      rerender(<PdfPages bytes={bytes} zoom={1} />);
     });
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
     expect(handle.renderPage.mock.calls[1]).toEqual([
       1,
       expect.anything(),
-      { kind: 'actual' },
+      { kind: 'zoom', zoom: 1 },
       expect.any(Number),
     ]);
     // An undrawn page takes the box it will have at the new scale, and so
@@ -200,7 +217,7 @@ describe('PdfPages', () => {
     expect(page1.style.width).toBe('816px');
 
     await act(async () => {
-      rerender(<PdfPages bytes={bytes} fit="fit" />);
+      rerender(<PdfPages bytes={bytes} zoom="fit" />);
     });
     await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(3));
     expect(handle.renderPage.mock.calls[2][2]).toEqual({ kind: 'fit', cssWidth: 600, cssHeight: null });
@@ -249,42 +266,262 @@ describe('PdfPages', () => {
     });
   });
 
-  it('keeps the reader on the same place in the same page when the scale changes', async () => {
-    scrollerHeight = 1000;
-    const { rerender } = await mountInScroller(3);
-    const scroller = screen.getByTestId('scroller');
-    let scrollTop = 0;
-    Object.defineProperty(scroller, 'scrollTop', {
-      configurable: true,
-      get: () => scrollTop,
-      set: (value: number) => {
-        scrollTop = value;
-      },
+  it('fits the width alone at Fit width, however tall the page', async () => {
+    scrollerHeight = 400;
+    const { handle } = await mountInScroller(1, 'width');
+    const page1 = screen.getByRole('img', { name: 'Page 1 of 1' }) as HTMLCanvasElement;
+    expect(page1.style.width).toBe('600px');
+    await show([1]);
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+    expect(handle.renderPage.mock.calls[0][2]).toEqual({
+      kind: 'fit',
+      cssWidth: 600,
+      cssHeight: null,
     });
-    // jsdom has no layout: stack the pages by their own box heights, under
-    // a scroller whose top edge is at 0.
-    const rect = vi
-      .spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLCanvasElement) {
-        let top = -scrollTop;
-        for (const canvas of Array.from(scroller.querySelectorAll('canvas'))) {
-          if (canvas === this) break;
-          top += parseFloat(canvas.style.height) || 0;
-        }
-        const height = parseFloat(this.style.height) || 0;
-        return { top, bottom: top + height, height } as DOMRect;
-      });
-    try {
+  });
+
+  it('reports the scale a fit comes to, against the printed size', async () => {
+    mockOpen.mockResolvedValue(handleOf(1));
+    const onScaleChange = vi.fn();
+    await act(async () => {
+      render(<InScroller zoom="width" onScaleChange={onScaleChange} />);
+    });
+    expect(onScaleChange.mock.lastCall![0]).toBeCloseTo(600 / 816);
+  });
+
+  describe('with a layout', () => {
+    /** jsdom has none: stack the pages by their own box heights inside a
+     *  600 x 500 scroller whose corner is at the window's. */
+    function layOut() {
+      const scroller = screen.getByTestId('scroller');
+      const scroll = { top: 0, left: 0 };
+      Object.defineProperty(scroller, 'clientWidth', { value: 600 });
+      for (const [name, key] of [['scrollTop', 'top'], ['scrollLeft', 'left']] as const) {
+        Object.defineProperty(scroller, name, {
+          configurable: true,
+          get: () => scroll[key],
+          set: (value: number) => {
+            scroll[key] = Math.max(0, value);
+          },
+        });
+      }
+      scroller.getBoundingClientRect = () => new DOMRect(0, 0, 600, 500);
+      vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: HTMLCanvasElement) {
+          let top = -scroll.top;
+          for (const canvas of Array.from(
+            scroller.querySelectorAll<HTMLCanvasElement>('canvas[data-page]'),
+          )) {
+            if (canvas === this) break;
+            top += parseFloat(canvas.style.height) || 0;
+          }
+          return new DOMRect(
+            -scroll.left,
+            top,
+            parseFloat(this.style.width) || 0,
+            parseFloat(this.style.height) || 0,
+          );
+        },
+      );
+      return { scroller, scroll };
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('keeps the reader on the same place in the same page when the scale changes', async () => {
+      scrollerHeight = 1000;
+      const { rerender } = await mountInScroller(3);
+      const { scroll } = layOut();
       // Fit pages are 840px tall: halfway into page 2.
-      scrollTop = 840 + 420;
+      scroll.top = 840 + 420;
       await act(async () => {
-        rerender(<InScroller fit="actual" />);
+        rerender(<InScroller zoom={1} />);
       });
       // Actual size pages are 1142px tall: still halfway into page 2.
-      expect(scrollTop).toBe(1142 + 571);
-    } finally {
-      rect.mockRestore();
+      expect(scroll.top).toBeCloseTo(1142 + 571);
+      // The middle of the 600px view was the middle of the page.
+      expect(scroll.left).toBeCloseTo(408 - 300);
+    });
+
+    it('reports the scale of the page being read when page sizes differ', async () => {
+      const handle = handleOf(2);
+      handle.pageSize.mockImplementation(((page: number) =>
+        page === 1 ? { width: 612, height: 856.8 } : { width: 306, height: 306 }) as never);
+      mockOpen.mockResolvedValue(handle);
+      const onScaleChange = vi.fn();
+      await act(async () => {
+        render(<InScroller zoom="width" onScaleChange={onScaleChange} />);
+      });
+      const { scroller, scroll } = layOut();
+      expect(onScaleChange.mock.lastCall![0]).toBeCloseTo(600 / 816);
+      scroll.top = 840;
+      await act(async () => {
+        scroller.dispatchEvent(new Event('scroll'));
+      });
+      expect(onScaleChange.mock.lastCall![0]).toBeCloseTo(600 / 408);
+    });
+
+    it('holds the point under the pointer still, once', async () => {
+      const { rerender } = await mountInScroller(1, 1);
+      const { scroll } = layOut();
+      const anchorRef: { current: AnchorPoint | null } = {
+        current: { clientX: 200, clientY: 100 },
+      };
+      await act(async () => {
+        rerender(<InScroller zoom={2} anchorRef={anchorRef} />);
+      });
+      // 200px across and 100px down the page is 400 and 200 at twice the size.
+      expect(scroll.left).toBeCloseTo(200, 0);
+      expect(scroll.top).toBeCloseTo(100, 0);
+      expect(anchorRef.current).toBeNull();
+    });
+
+    it('sharpens only what is on screen once a page outgrows its canvas', async () => {
+      const { handle } = await mountInScroller(1, 4);
+      const { scroller, scroll } = layOut();
+      await show([1]);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
+      expect(handle.renderPage.mock.calls[0][4]).toBeUndefined();
+      const region = handle.renderPage.mock.calls[1][4]!;
+      // The 600 x 500 view plus a quarter beyond it, never the 3264px page.
+      expect(region).toEqual({ x: 0, y: 0, width: 750, height: 625 });
+
+      // A short scroll stays inside it; a long one draws where it ends.
+      const page1 = screen.getByRole('img', { name: 'Page 1 of 1' });
+      expect(handle.renderPage.mock.calls[1][1]).toBe(page1.nextElementSibling);
+      scroll.top = 2000;
+      await act(async () => {
+        scroller.dispatchEvent(new Event('scroll'));
+      });
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(3));
+      expect(handle.renderPage.mock.calls[2][4]).toEqual({ x: 0, y: 1875, width: 750, height: 750 });
+    });
+
+    it('sharpens again at a new pixel ratio, though the region is the same', async () => {
+      let change = () => {};
+      vi.stubGlobal('devicePixelRatio', 1);
+      vi.stubGlobal('matchMedia', () => ({
+        addEventListener: (_: string, listener: () => void) => {
+          change = listener;
+        },
+        removeEventListener: vi.fn(),
+      }));
+      const { handle } = await mountInScroller(1, 4);
+      layOut();
+      await show([1]);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
+      vi.stubGlobal('devicePixelRatio', 2);
+      await act(async () => change());
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(4));
+      const [, , , ratio, region] = handle.renderPage.mock.calls[3];
+      expect(ratio).toBe(2);
+      expect(region).toEqual(handle.renderPage.mock.calls[1][4]);
+    });
+
+    it('keeps the page when only the sharpening fails', async () => {
+      const handle = handleOf(1);
+      const draw = handle.renderPage.getMockImplementation()!;
+      handle.renderPage.mockImplementation((page, canvas, scale, ratio, region) => {
+        if (!region) return draw(page, canvas, scale, ratio);
+        const done = Promise.reject(new Error('no memory'));
+        done.catch(() => {});
+        return { done, cancel: vi.fn() };
+      });
+      mockOpen.mockResolvedValue(handle);
+      await act(async () => {
+        render(<InScroller zoom={4} />);
+      });
+      layOut();
+      await show([1]);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps showing the page through a run of zoom changes, and draws only the last', async () => {
+    const { handle, rerender } = await mount(1, 1);
+    await show([1]);
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+    const page1 = screen.getByRole('img', { name: 'Page 1 of 1' }) as HTMLCanvasElement;
+    for (const zoom of [1.1, 1.2, 1.5]) {
+      await act(async () => {
+        rerender(<PdfPages bytes={bytes} zoom={zoom} />);
+      });
+      // Its pixels stay, stretched to the new box.
+      expect(page1.width).toBe(100);
     }
+    expect(page1.style.width).toBe('1224px');
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
+    expect(handle.renderPage.mock.calls[1][2]).toEqual({ kind: 'zoom', zoom: 1.5 });
+  });
+
+  it('gives a page its box back when a zoom is undone before it was redrawn', async () => {
+    const { handle, rerender } = await mount(1, 1);
+    await show([1]);
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+    const page1 = screen.getByRole('img', { name: 'Page 1 of 1' }) as HTMLCanvasElement;
+    await act(async () => rerender(<PdfPages bytes={bytes} zoom={1.25} />));
+    expect(page1.style.width).toBe('1020px');
+    await act(async () => rerender(<PdfPages bytes={bytes} zoom={1} />));
+    expect(page1.style.width).toBe('816px');
+  });
+
+  describe('when the pixel ratio changes at one zoom', () => {
+    const queries: { media: string; change: () => void }[] = [];
+
+    /** Browser zoom, or another screen: only the live query is told. */
+    async function setRatio(ratio: number) {
+      vi.stubGlobal('devicePixelRatio', ratio);
+      await act(async () => queries.at(-1)!.change());
+    }
+
+    beforeEach(() => {
+      queries.length = 0;
+      vi.stubGlobal('devicePixelRatio', 1);
+      vi.stubGlobal('matchMedia', (media: string) => ({
+        media,
+        addEventListener: (_: string, change: () => void) => queries.push({ media, change }),
+        removeEventListener: vi.fn(),
+      }));
+    });
+
+    it('redraws the page each time, in the same box', async () => {
+      const { handle } = await mount(1, 1);
+      await show([1]);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(1));
+      expect(handle.renderPage.mock.calls[0][3]).toBe(1);
+
+      await setRatio(2);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
+      expect(handle.renderPage.mock.calls[1][3]).toBe(2);
+
+      // The listener is re-armed for the ratio it has just learned.
+      expect(queries.at(-1)!.media).toBe('(resolution: 2dppx)');
+      await setRatio(3);
+      await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(3));
+      expect(handle.renderPage.mock.calls[2][3]).toBe(3);
+      const page1 = screen.getByRole('img', { name: 'Page 1 of 1' }) as HTMLCanvasElement;
+      expect(page1.style.width).toBe('816px');
+    });
+  });
+
+  it('cancels the render a new zoom supersedes', async () => {
+    const handle = handleOf(1);
+    const cancel = vi.fn();
+    handle.renderPage.mockImplementationOnce(() => ({ done: new Promise(() => {}), cancel }));
+    mockOpen.mockResolvedValue(handle);
+    let rerender: (ui: React.ReactElement) => void = () => {};
+    await act(async () => {
+      ({ rerender } = render(<PdfPages bytes={bytes} zoom={1} />));
+    });
+    await show([1]);
+    await act(async () => {
+      rerender(<PdfPages bytes={bytes} zoom={2} />);
+    });
+    expect(cancel).toHaveBeenCalled();
+    await waitFor(() => expect(handle.renderPage).toHaveBeenCalledTimes(2));
   });
 
   /**

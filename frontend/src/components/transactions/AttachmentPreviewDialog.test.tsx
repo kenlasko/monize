@@ -14,10 +14,33 @@ vi.mock('@/lib/attachments', async (importOriginal) => ({
 
 vi.mock('@/lib/download', () => ({ downloadBlob: vi.fn() }));
 
+/** What the dialog handed the renderer to hold still through a zoom. */
+const handed = vi.hoisted(() => ({
+  anchorRef: null as { current: { clientX: number; clientY: number } | null } | null,
+}));
+
 /** The PDF renderer has its own suite; here it only has to be handed the bytes. */
 vi.mock('./PdfPages', () => ({
-  PdfPages: ({ bytes, fit }: { bytes: ArrayBuffer; fit?: string }) => (
-    <div data-testid="pdf-pages" data-fit={fit}>
+  PdfPages: ({
+    bytes,
+    zoom,
+    anchorRef,
+    onScaleChange,
+  }: {
+    bytes: ArrayBuffer;
+    zoom?: string | number;
+    anchorRef: { current: { clientX: number; clientY: number } | null };
+    onScaleChange: (scale: number) => void;
+  }) => (
+    // A click stands in for the page having been measured, at 60%.
+    <div
+      data-testid="pdf-pages"
+      data-zoom={zoom}
+      onClick={() => {
+        handed.anchorRef = anchorRef;
+        onScaleChange(0.6);
+      }}
+    >
       {bytes.byteLength}
     </div>
   ),
@@ -195,7 +218,7 @@ describe('AttachmentPreviewDialog', () => {
     await open(saved({ id: 'pdf-1', filename: 'invoice.pdf', contentType: 'application/pdf' }));
     const pages = await screen.findByTestId('pdf-pages');
     expect(pages).toHaveTextContent(String(bytesOf('pdf-1').byteLength));
-    expect(pages).toHaveAttribute('data-fit', 'fit');
+    expect(pages).toHaveAttribute('data-zoom', 'fit');
   });
 
   it('switches a PDF between fitting the screen and its actual size', async () => {
@@ -207,10 +230,112 @@ describe('AttachmentPreviewDialog', () => {
 
     fireEvent.click(actual);
     expect(actual).toHaveAttribute('aria-pressed', 'true');
-    expect(pages).toHaveAttribute('data-fit', 'actual');
+    expect(pages).toHaveAttribute('data-zoom', '1');
 
     fireEvent.click(fit);
-    expect(pages).toHaveAttribute('data-fit', 'fit');
+    expect(pages).toHaveAttribute('data-zoom', 'fit');
+  });
+
+  describe('zooming a PDF', () => {
+    async function openPdf() {
+      await open(saved({ id: 'pdf-1', filename: 'invoice.pdf', contentType: 'application/pdf' }));
+      const pages = await screen.findByTestId('pdf-pages');
+      return { pages, viewer: screen.getByRole('region', { name: 'invoice.pdf' }) };
+    }
+    const level = () => screen.getByRole('combobox', { name: 'Zoom level' }) as HTMLSelectElement;
+    const shownLevel = () => level().selectedOptions[0].textContent;
+
+    it('waits for a fitted page to be measured before naming or stepping its scale', async () => {
+      const { pages } = await openPdf();
+      expect(level()).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
+      fireEvent.click(pages);
+      expect(level()).toBeEnabled();
+      expect(shownLevel()).toBe('60%');
+    });
+
+    it('steps through the levels from wherever the fit is, and resets', async () => {
+      const { pages } = await openPdf();
+      fireEvent.click(pages);
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      expect(pages).toHaveAttribute('data-zoom', '0.75');
+      expect(shownLevel()).toBe('75%');
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+      expect(pages).toHaveAttribute('data-zoom', '0.5');
+      expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Fit to screen' }));
+      expect(pages).toHaveAttribute('data-zoom', 'fit');
+    });
+
+    it('takes a level from the list, and the width of the window', async () => {
+      const { pages } = await openPdf();
+      fireEvent.click(pages);
+      fireEvent.change(level(), { target: { value: '4' } });
+      expect(pages).toHaveAttribute('data-zoom', '4');
+      expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
+      const width = screen.getByRole('button', { name: 'Fit width' });
+      fireEvent.click(width);
+      expect(pages).toHaveAttribute('data-zoom', 'width');
+      expect(width).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('zooms on Ctrl and the wheel, and leaves the wheel alone to scroll', async () => {
+      const { pages, viewer } = await openPdf();
+      fireEvent.click(pages);
+      // `fireEvent` answers false when the event was refused.
+      expect(fireEvent.wheel(viewer, { deltaY: -100 })).toBe(true);
+      expect(pages).toHaveAttribute('data-zoom', 'fit');
+      expect(fireEvent.wheel(viewer, { deltaY: -100, ctrlKey: true })).toBe(false);
+      expect(Number(pages.dataset.zoom)).toBeCloseTo(0.6 * Math.exp(0.2));
+      fireEvent.wheel(viewer, { deltaY: 100, metaKey: true });
+      expect(Number(pages.dataset.zoom)).toBeCloseTo(0.6);
+    });
+
+    it('hands the viewer the point under the pointer, and a button zoom drops it', async () => {
+      const { pages, viewer } = await openPdf();
+      fireEvent.click(pages);
+      // A plain scroll is not a zoom, so it anchors nothing.
+      fireEvent.wheel(viewer, { deltaY: -100, clientX: 1, clientY: 2 });
+      expect(handed.anchorRef!.current).toBeNull();
+      fireEvent.wheel(viewer, { deltaY: -100, ctrlKey: true, clientX: 320, clientY: 240 });
+      expect(handed.anchorRef!.current).toEqual({ clientX: 320, clientY: 240 });
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      expect(handed.anchorRef!.current).toBeNull();
+    });
+
+    it('zooms from the keyboard in the viewer, without taking the browser shortcut', async () => {
+      const { pages, viewer } = await openPdf();
+      fireEvent.click(pages);
+      expect(viewer).toHaveAttribute('tabindex', '0');
+      fireEvent.keyDown(viewer, { key: '+' });
+      expect(pages).toHaveAttribute('data-zoom', '0.75');
+      fireEvent.keyDown(viewer, { key: '-' });
+      expect(pages).toHaveAttribute('data-zoom', '0.5');
+      expect(fireEvent.keyDown(viewer, { key: '+', ctrlKey: true })).toBe(true);
+      expect(pages).toHaveAttribute('data-zoom', '0.5');
+      fireEvent.keyDown(viewer, { key: '0' });
+      expect(pages).toHaveAttribute('data-zoom', 'fit');
+    });
+  });
+
+  it('enlarges an image by its own pixels and reports what a fit comes to', async () => {
+    const natural = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(800);
+    const shown = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    try {
+      await open(saved());
+      const image = await screen.findByRole('img', { name: 'receipt.png' });
+      fireEvent.load(image);
+      const level = screen.getByRole('combobox', { name: 'Zoom level' }) as HTMLSelectElement;
+      expect(level.selectedOptions[0]).toHaveTextContent('25%');
+      fireEvent.change(level, { target: { value: '2' } });
+      expect(image.style.width).toBe('1600px');
+      fireEvent.click(screen.getByRole('button', { name: 'Fit width' }));
+      expect(image.style.width).toBe('');
+      expect(image.className).toContain('w-full');
+    } finally {
+      natural.mockRestore();
+      shown.mockRestore();
+    }
   });
 
   it('says so for a type it cannot draw', async () => {

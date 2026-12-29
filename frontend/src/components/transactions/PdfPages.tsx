@@ -1,65 +1,50 @@
 'use client';
 
-import { RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { clamp } from '@/lib/clamp';
+import { noDrawnPages, usePdfPageRenderer } from '@/hooks/usePdfPageRenderer';
+import {
+  pageBox,
+  PDF_CSS_UNITS,
+  scaleKeyOf,
+  viewportScale,
+  type PdfPageScale,
+} from '@/lib/attachment-preview/page-scale';
+import type { PdfHandle } from '@/lib/attachment-preview/pdf-engine';
+import {
+  captureScrollPosition,
+  restoreScrollPosition,
+  type AnchorPoint,
+} from '@/lib/attachment-preview/scroll-anchor';
+import type { PreviewZoom } from '@/lib/attachment-preview/zoom';
 import { createLogger } from '@/lib/logger';
-import type {
-  PdfHandle,
-  PdfPageRender,
-  PdfPageScale,
-} from '@/lib/attachment-preview/pdf-engine';
 
 const logger = createLogger('PdfPages');
 
-/** Fit to screen draws a whole page inside the scroller; Actual size at its printed size. */
-export type PdfFit = 'fit' | 'actual';
-
-/** The CSS width a page `aspectRatio` tall per unit wide fits inside the box at. */
-function fittedWidth(
-  width: number,
-  height: number | null,
-  aspectRatio: number,
+/** The number of the page across the middle of the view. */
+function pageBeingRead(
+  root: HTMLElement | null,
+  canvases: readonly (HTMLCanvasElement | null)[],
 ): number {
-  return height === null || aspectRatio <= 0
-    ? width
-    : Math.min(width, height / aspectRatio);
-}
-
-/** Which page the scroller's top edge is in, and how far into it. */
-interface ReadingPosition {
-  index: number;
-  fraction: number;
-}
-
-function readingPosition(
-  root: HTMLElement,
-  canvases: (HTMLCanvasElement | null)[],
-): ReadingPosition | null {
-  // At the top the reader is on the first page and stays there; anchoring
-  // would only push the page-count line out of view.
-  if (root.scrollTop <= 0) return null;
-  const top = root.getBoundingClientRect().top;
+  const view = root?.getBoundingClientRect();
+  const middle = view ? view.top + view.height / 2 : window.innerHeight / 2;
+  let reading = 1;
   for (let index = 0; index < canvases.length; index++) {
     const box = canvases[index]?.getBoundingClientRect();
-    if (!box || box.bottom <= top) continue;
-    const fraction = box.height > 0 ? clamp((top - box.top) / box.height, 0, 1) : 0;
-    return { index, fraction };
+    if (!box || box.height === 0) continue;
+    reading = index + 1;
+    if (box.bottom > middle) break;
   }
-  return null;
-}
-
-/** Scroll so the scroller's top edge is the same distance into the same page. */
-function restoreReadingPosition(
-  root: HTMLElement,
-  canvases: (HTMLCanvasElement | null)[],
-  position: ReadingPosition,
-): void {
-  const box = canvases[position.index]?.getBoundingClientRect();
-  if (!box) return;
-  const top = root.getBoundingClientRect().top;
-  root.scrollTop += box.top - top + position.fraction * box.height;
+  return reading;
 }
 
 /** How far outside the scroller a page is drawn before the reader reaches it. */
@@ -73,27 +58,31 @@ const PRERENDER_MARGIN = '400px 0px';
  * worker, fetched the first time somebody previews a PDF and never before.
  *
  * **A page is drawn when the reader can see it, and released when they scroll
- * away.** A canvas costs its pixels whether or not anyone is looking: at the
- * dialog's width a full page clamps to `MAX_PAGE_PIXELS`, which is 16 MB of
- * backing store, so drawing every page of a 20-page statement up front asks
- * the browser for hundreds of megabytes and loses the tab on a phone. What
- * bounds the cost is the number of pages on screen, not the length of the
- * document. Releasing a page keeps its measured box, so nothing moves under
- * the reader when it goes blank and is redrawn.
+ * away.** A canvas costs its pixels whether or not anyone is looking: a full
+ * page clamps to `MAX_PAGE_PIXELS`, which is 16 MB of backing store, so drawing
+ * every page of a 20-page statement up front asks the browser for hundreds of
+ * megabytes and loses the tab on a phone. What bounds the cost is the number of
+ * pages on screen, not the length of the document. Releasing a page keeps its
+ * measured box, so nothing moves under the reader when it goes blank and is
+ * redrawn. `usePdfPageRenderer` does the drawing, and keeps an enlarged page
+ * sharp without a canvas the size of it.
  *
- * **Fit to screen and Actual size are two scales, not two layouts.** At Fit
- * the whole page fits inside the scroller -- no wider than the container and
- * no taller than the scroller's content box less the page-count line, as an
- * image fits with `object-contain` -- so one page is read without scrolling.
- * At Actual size it is its printed size (`PDF_CSS_UNITS` per point), and a
- * page wider than the scroller scrolls sideways. A page is redrawn whenever
- * the scale it was drawn at is no longer the one asked for, and the reader
- * stays on the page they were reading when the boxes change size.
+ * **Every zoom is a scale, not a layout.** At Fit to screen the whole page fits
+ * inside the scroller -- no wider than the container and no taller than the
+ * scroller's content box less the page-count line, as an image fits with
+ * `object-contain`. At Fit width only the width counts, which is what makes a
+ * long receipt readable. A number is a multiple of the printed size
+ * (`PDF_CSS_UNITS` per point), and a page wider than the scroller scrolls
+ * sideways. When the scale changes the boxes change size at once, the drawn
+ * pixels stretch with them until the page is redrawn, and the point the reader
+ * was looking at stays where it was.
  */
 export function PdfPages({
   bytes,
   scrollRootRef,
-  fit = 'fit',
+  zoom = 'fit',
+  anchorRef,
+  onScaleChange,
 }: {
   bytes: ArrayBuffer;
   /**
@@ -102,17 +91,23 @@ export function PdfPages({
    * correct but cannot pre-draw the page just below the fold.
    */
   scrollRootRef?: RefObject<HTMLElement | null>;
-  /** Which scale to draw the pages at; Fit to screen by default. */
-  fit?: PdfFit;
+  /** How big to draw the pages; Fit to screen by default. */
+  zoom?: PreviewZoom;
+  /** The point to hold still through the next change of zoom, set by whoever
+   *  changes it and cleared here. Without one the top of the view is held. */
+  anchorRef?: RefObject<AnchorPoint | null>;
+  /** Told the scale (1 is the printed size) of the page being read as it
+   *  changes. What a fit comes to is only known here, and in a document of
+   *  mixed page sizes each page fits at its own. */
+  onScaleChange?: (scale: number) => void;
 }) {
   const t = useTranslations('attachments');
   const containerRef = useRef<HTMLDivElement>(null);
   const countRef = useRef<HTMLParagraphElement>(null);
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
   const handleRef = useRef<PdfHandle | null>(null);
-  /** Which scale each drawn page was drawn at (`scaleKey`), so a resize or a
-   *  switch between Fit and Actual size redraws it. */
-  const drawnRef = useRef<Map<number, string>>(new Map());
+  const detailRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const drawnRef = useRef(noDrawnPages());
   /** The document and scale the boxes were last laid out for, so a change of
    *  scale within one document keeps the reader's place and a new document
    *  starts at its top. */
@@ -122,8 +117,6 @@ export function PdfPages({
   const [opened, setOpened] = useState<{
     bytes: ArrayBuffer;
     pageCount: number;
-    aspectRatio: number;
-    actualWidth: number;
   } | null>(null);
   const [failure, setFailure] = useState<ArrayBuffer | null>(null);
   const [width, setWidth] = useState<number | null>(null);
@@ -134,14 +127,20 @@ export function PdfPages({
   const document = opened?.bytes === bytes ? opened : null;
   const pageCount = document?.pageCount ?? null;
   const failed = failure === bytes;
-  // Fit needs the container measured first; Actual size does not. The key
-  // names the scale a page is drawn at, so a page is redrawn when it changes.
-  const scaleKey =
-    fit === 'actual'
-      ? 'actual'
-      : width === null
-        ? null
-        : `f${width}x${height ?? '-'}`;
+  // Both fits need the container measured first; a number does not.
+  const scale = useMemo<PdfPageScale | null>(() => {
+    if (typeof zoom === 'number') return { kind: 'zoom', zoom };
+    if (width === null) return null;
+    return { kind: 'fit', cssWidth: width, cssHeight: zoom === 'fit' ? height : null };
+  }, [zoom, width, height]);
+  const scaleKey = scale === null ? null : scaleKeyOf(scale);
+
+  const reportScale = useCallback(() => {
+    const handle = handleRef.current;
+    if (!handle || scale === null || !onScaleChange) return;
+    const page = pageBeingRead(scrollRootRef?.current ?? null, canvasRefs.current);
+    onScaleChange(viewportScale(scale, handle.pageSize(page)) / PDF_CSS_UNITS);
+  }, [scale, scrollRootRef, onScaleChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,13 +153,8 @@ export function PdfPages({
           return;
         }
         handleRef.current = handle;
-        drawnRef.current = new Map();
-        setOpened({
-          bytes,
-          pageCount: handle.numPages,
-          aspectRatio: handle.aspectRatio,
-          actualWidth: handle.actualWidth,
-        });
+        drawnRef.current = noDrawnPages();
+        setOpened({ bytes, pageCount: handle.numPages });
       } catch (error) {
         if (cancelled) return;
         logger.error('Failed to open PDF:', error);
@@ -212,45 +206,47 @@ export function PdfPages({
   // first visibility report would then name every page in the document --
   // which is the eager render this component exists to avoid. Layout, not
   // effect, so it lands before the observer's first callback. A page drawn at
-  // another scale is resized too, so switching Fit and Actual size measures
+  // another scale is resized too, so a change of zoom measures
   // what is on screen against the boxes it is about to have -- and, since
   // every box above the reader changes size at once, the scroll offset is
   // moved to keep the same place in the same page.
   useLayoutEffect(() => {
-    if (document === null || scaleKey === null) return;
+    const handle = handleRef.current;
+    if (!handle || document === null || scale === null || scaleKey === null) return;
     const root = scrollRootRef?.current ?? null;
+    const anchor = anchorRef?.current ?? null;
+    if (anchorRef) anchorRef.current = null;
     const previous = laidOutRef.current;
     const position =
       root &&
       previous !== null &&
       previous.document === document &&
       previous.scaleKey !== scaleKey
-        ? readingPosition(root, canvasRefs.current)
+        ? captureScrollPosition(root, canvasRefs.current, anchor)
         : null;
 
-    const pageWidth =
-      fit === 'actual'
-        ? document.actualWidth
-        : fittedWidth(width ?? 0, height, document.aspectRatio);
-    // Floored at Fit so a rounded-up pixel never makes a page overflow the box.
-    const boxWidth = fit === 'actual' ? Math.round(pageWidth) : Math.floor(pageWidth);
-    const boxHeight =
-      fit === 'actual'
-        ? Math.round(pageWidth * document.aspectRatio)
-        : Math.floor(pageWidth * document.aspectRatio);
     for (let page = 1; page <= document.pageCount; page++) {
-      if (drawnRef.current.get(page) === scaleKey) continue;
       const canvas = canvasRefs.current[page - 1];
       if (!canvas) continue;
-      canvas.style.width = `${boxWidth}px`;
-      canvas.style.height = `${boxHeight}px`;
+      const size = handle.pageSize(page);
+      const box = pageBox(size, viewportScale(scale, size));
+      canvas.style.width = `${box.width}px`;
+      canvas.style.height = `${box.height}px`;
     }
 
     if (root && position) {
-      restoreReadingPosition(root, canvasRefs.current, position);
+      restoreScrollPosition(root, canvasRefs.current, position);
     }
     laidOutRef.current = { document, scaleKey };
-  }, [document, scaleKey, fit, width, height, scrollRootRef]);
+    reportScale();
+  }, [document, scale, scaleKey, scrollRootRef, anchorRef, reportScale]);
+
+  // Scrolling to a page of another size changes the scale a fit comes to.
+  useEffect(() => {
+    const scroller: HTMLElement | Window = scrollRootRef?.current ?? window;
+    scroller.addEventListener('scroll', reportScale, { passive: true });
+    return () => scroller.removeEventListener('scroll', reportScale);
+  }, [scrollRootRef, reportScale]);
 
   useEffect(() => {
     if (pageCount === null) return;
@@ -279,53 +275,21 @@ export function PdfPages({
     return () => observer.disconnect();
   }, [pageCount, scrollRootRef]);
 
-  useEffect(() => {
-    const handle = handleRef.current;
-    if (!handle || pageCount === null || scaleKey === null) return;
-    const scale: PdfPageScale =
-      fit === 'actual'
-        ? { kind: 'actual' }
-        : { kind: 'fit', cssWidth: width ?? 0, cssHeight: height };
-    let cancelled = false;
-    let current: PdfPageRender | null = null;
-
-    // Hand back the pixels of anything the reader has scrolled past. The
-    // element keeps the size it was drawn at, so releasing it moves nothing.
-    for (const page of Array.from(drawnRef.current.keys())) {
-      if (visible.includes(page)) continue;
-      const canvas = canvasRefs.current[page - 1];
-      if (canvas) {
-        canvas.width = 0;
-        canvas.height = 0;
-      }
-      drawnRef.current.delete(page);
-    }
-
-    const ratio = typeof window === 'undefined' ? 1 : window.devicePixelRatio;
-    (async () => {
-      for (const page of visible) {
-        if (cancelled) return;
-        if (drawnRef.current.get(page) === scaleKey) continue;
-        const canvas = canvasRefs.current[page - 1];
-        if (!canvas) continue;
-        current = handle.renderPage(page, canvas, scale, ratio);
-        try {
-          await current.done;
-        } catch (error) {
-          if (cancelled) return;
-          logger.error(`Failed to render PDF page ${page}:`, error);
-          setFailure(bytes);
-          return;
-        }
-        if (cancelled) return;
-        drawnRef.current.set(page, scaleKey);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      current?.cancel();
-    };
-  }, [bytes, pageCount, scaleKey, fit, width, height, visible]);
+  const failToDraw = useCallback(() => setFailure(bytes), [bytes]);
+  usePdfPageRenderer({
+    handleRef,
+    canvasRefs,
+    detailRefs,
+    drawnRef,
+    scrollRootRef,
+    pageCount,
+    scale,
+    scaleKey,
+    visible,
+    viewportKey: `${width}x${height}`,
+    onDrawn: reportScale,
+    onFailure: failToDraw,
+  });
 
   return (
     <div ref={containerRef} className="w-full">
@@ -346,23 +310,34 @@ export function PdfPages({
             {t('preview.pageCount', { count: pageCount })}
           </p>
           {Array.from({ length: pageCount }, (_, index) => (
-            <canvas
+            // As wide as the page is drawn: wider than the scroller, it
+            // overflows and scrolls sideways rather than shrinking.
+            <div
               key={index}
-              ref={(element) => {
-                canvasRefs.current[index] = element;
-              }}
-              data-page={index + 1}
-              role="img"
-              aria-label={t('preview.page', {
-                page: index + 1,
-                total: pageCount,
-              })}
-              // At Actual size a page wider than the scroller overflows it
-              // and the scroller scrolls sideways, rather than shrinking it.
-              className={`mx-auto mb-3 block bg-white shadow ${
-                fit === 'actual' ? 'max-w-none' : 'max-w-full'
-              }`}
-            />
+              className="relative mx-auto mb-3 w-max overflow-hidden bg-white shadow"
+            >
+              <canvas
+                ref={(element) => {
+                  canvasRefs.current[index] = element;
+                }}
+                data-page={index + 1}
+                role="img"
+                aria-label={t('preview.page', {
+                  page: index + 1,
+                  total: pageCount,
+                })}
+                className="block max-w-none"
+              />
+              <canvas
+                ref={(element) => {
+                  detailRefs.current[index] = element;
+                }}
+                aria-hidden="true"
+                width={0}
+                height={0}
+                className="pointer-events-none absolute max-w-none"
+              />
+            </div>
           ))}
         </>
       )}
