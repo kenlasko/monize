@@ -197,6 +197,9 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   // Back / Forward, never read off the router, which can already hold a popped
   // URL before the popstate handler below has compared it.
   const appliedQueryRef = useRef<string | null>(null);
+  // The history entry `updateUrl` asked for and the URL it was asked from. The
+  // router lands it a moment later, and until then the window still shows `from`.
+  const pendingPushRef = useRef<{ from: string; to: string } | null>(null);
   // The reader's own change is remembered. A link's `accountStatus` is for this
   // visit and must not replace the Show Accounts preference the reader comes
   // back to, so it is held apart and `updateUrl` keeps it in the URL: a reload or
@@ -257,7 +260,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     linked: LinkedAccountStatus | null;
   } | null>(null);
   // Counts the times something other than the reader's own work on the filters
-  // replaced them: a link, a header search, Back / Forward.
+  // replaced them: a link, a header search, a transfer's other side, Back / Forward.
   const [outsideReplacements, setOutsideReplacements] = useState(0);
   // Transaction id to flash/scroll to after a deep link (e.g. the AI chat's
   // "View transaction" link). Initialized from the URL once on mount.
@@ -355,13 +358,31 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     // already on. That is a server round trip for nothing, and when a full-page
     // navigation cancels it Next falls back to a hard load of this page,
     // aborting the navigation away.
-    if (newUrl === `${window.location.pathname}${window.location.search}`) return;
-    if (push) {
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (newUrl === current) return;
+    // A replace drops a push that has not landed and takes the place of the
+    // entry before it, the filters Back should return to (a jump to a row
+    // learns its page while its own push is on the way). So until the push
+    // lands, a further change is pushed in its stead: still one entry.
+    const pending = pendingPushRef.current?.from === current ? pendingPushRef.current : null;
+    if (pending?.to === newUrl) return;
+    pendingPushRef.current = push || pending ? { from: current, to: newUrl } : null;
+    if (pendingPushRef.current) {
       router.push(newUrl, { scroll: false });
     } else {
       router.replace(newUrl, { scroll: false });
     }
   }, [router, filterState]);
+
+  // The push has landed once the window has left the URL it was asked from. Kept
+  // any longer, it would answer for a later visit to that URL (the header's
+  // Transactions link) and swallow a write that visit needs.
+  useEffect(() => {
+    const pending = pendingPushRef.current;
+    if (pending && pending.from !== `${window.location.pathname}${window.location.search}`) {
+      pendingPushRef.current = null;
+    }
+  }, [searchParams]);
 
   // Get display info for selected filters
   const categoryFilterLabels = useCategoryFilterLabels();
@@ -658,6 +679,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
       // runs, and comparing with that reads every Back as "no change".
       if (params.toString() === appliedQueryRef.current) return;
       appliedQueryRef.current = params.toString();
+      pendingPushRef.current = null;
       syncingFromPopstateRef.current = true;
       replaceFromOutside(filtersFromParams(params));
       // The entry's own link, or the saved preference where it has none.
@@ -690,12 +712,17 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     patchFilters({ tagIds: [tagId] });
   }, [patchFilters]);
 
-  const handleTransferClick = useCallback((linkedAccountId: string, _linkedTransactionId: string) => {
-    targetTransactionIdRef.current = _linkedTransactionId;
-    // A Sankey node lists one leg of each transfer; the other leg is outside
-    // its report scope, so keeping the filter would show an empty register.
-    patchFilters({ accountIds: [linkedAccountId], sankeyFlow: undefined });
-  }, [patchFilters]);
+  // Go to a transfer's other side: that account's register, on the page that
+  // holds the row, which flashes and scrolls into view as a deep link's does.
+  // The other filters go, as they do for a deep link: the two sides can differ
+  // in date, category, payee or status, so any one left on can hide the row.
+  // It is the reader's own change, so Back returns to the filters they had.
+  const handleTransferClick = useCallback((linkedAccountId: string, linkedTransactionId: string) => {
+    isFilterChange.current = true;
+    targetTransactionIdRef.current = linkedTransactionId;
+    setHighlightTransactionId(linkedTransactionId);
+    replaceFromOutside({ ...EMPTY_TRANSACTION_FILTERS, accountIds: [linkedAccountId] });
+  }, [replaceFromOutside]);
 
   // Clears what the chips and the search box show, Show Accounts included
   // (the reader's own choice, unless a link's or a saved filter's is over it),

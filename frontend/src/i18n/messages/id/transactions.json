@@ -285,6 +285,7 @@
     "filterByTag": "Filter berdasarkan tag \"{name}\"",
     "edit": "Edit",
     "duplicate": "Duplikat",
+    "goToLinked": "Buka transaksi tertaut",
     "scheduleRecurring": "Jadwalkan sebagai Berulang",
     "delete": "Hapus"
   },

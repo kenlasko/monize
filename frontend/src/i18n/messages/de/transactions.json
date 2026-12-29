@@ -285,6 +285,7 @@
     "filterByTag": "Nach Tag „{name}” filtern",
     "edit": "Bearbeiten",
     "duplicate": "Duplizieren",
+    "goToLinked": "Zur verknüpften Buchung",
     "scheduleRecurring": "Als wiederkehrend planen",
     "delete": "Löschen"
   },

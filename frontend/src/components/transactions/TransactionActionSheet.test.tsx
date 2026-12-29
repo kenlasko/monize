@@ -90,6 +90,46 @@ describe('TransactionActionSheet', () => {
     expect(onScheduleRecurring).toHaveBeenCalled();
   });
 
+  it('goes to the linked transaction, naming the other account', () => {
+    const onGoToLinked = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <TransactionActionSheet
+        {...baseProps}
+        onClose={onClose}
+        onGoToLinked={onGoToLinked}
+        linkedTargets={[{ accountId: 'a2', accountName: 'Savings', transactionId: 't2', amount: -10 }]}
+      />,
+    );
+    const entry = screen.getByRole('button', { name: /Go to linked transaction/ });
+    expect(entry).toHaveTextContent('→ Savings');
+    expect(entry).not.toHaveTextContent('10');
+    fireEvent.click(entry);
+    expect(onGoToLinked).toHaveBeenCalledWith('a2', 't2');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('tells a split\'s transfer lines apart by amount', () => {
+    render(
+      <TransactionActionSheet
+        {...baseProps}
+        onGoToLinked={vi.fn()}
+        linkedTargets={[
+          { accountId: 'a2', accountName: 'Savings', transactionId: 't2', amount: -60 },
+          { accountId: 'a2', accountName: 'Savings', transactionId: 't3', amount: -40 },
+        ]}
+      />,
+    );
+    const [first, second] = screen.getAllByRole('button', { name: /Go to linked transaction/ });
+    expect(first).toHaveTextContent('60');
+    expect(second).toHaveTextContent('40');
+  });
+
+  it('offers no linked transaction where there is none to open', () => {
+    render(<TransactionActionSheet {...baseProps} onGoToLinked={vi.fn()} linkedTargets={[]} />);
+    expect(screen.queryByText('Go to linked transaction')).not.toBeInTheDocument();
+  });
+
   it('hides Duplicate/Delete for investment-linked transactions', () => {
     render(
       <TransactionActionSheet

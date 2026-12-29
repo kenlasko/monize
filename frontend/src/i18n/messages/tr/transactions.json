@@ -285,6 +285,7 @@
     "filterByTag": "\"{name}\" etiketine göre filtrele",
     "edit": "Düzenle",
     "duplicate": "Çoğalt",
+    "goToLinked": "Bağlı işleme git",
     "scheduleRecurring": "Tekrarlayan Olarak Zamanla",
     "delete": "Sil"
   },
