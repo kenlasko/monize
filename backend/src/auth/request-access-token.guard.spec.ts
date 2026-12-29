@@ -43,13 +43,15 @@ const TOKEN_READS: readonly RegExp[] = [
   /\bfromAuthHeader\w*\s*\(/g,
   /\bheaders\s*[?!]?\s*\.\s*authorization\b/gi,
   /\bheaders\s*(\?\.|!)?\s*\[\s*["'`]authorization["'`]\s*\]/gi,
-  /\.\s*(get|header)\(\s*["'`]authorization["'`]\s*\)/gi,
+  /(\.\s*(get|header)|@Headers)\(\s*["'`]authorization["'`]\s*\)/gi,
   /\bauthorization\b[^{};]*\}\s*=[^;]*\bheaders\b/gi,
+  /\bheaders\s*:\s*\{[^{}]*\bauthorization\b[^{}]*\}[^{};]*\}\s*[:=]/g,
   /startsWith\(\s*["'`]bearer/gi,
   /\/\^?\(?bearer\b/gi,
   /\bcookies\s*[?!]?\s*\.\s*auth_token\b/g,
   /\bcookies\s*(\?\.|!)?\s*\[\s*["'`]auth_token["'`]\s*\]/g,
   /\bauth_token\b[^{};]*\}\s*=[^;]*\bcookies\b/g,
+  /\bcookies\s*:\s*\{[^{}]*\bauth_token\b[^{}]*\}[^{};]*\}\s*[:=]/g,
 ];
 
 function sourceFiles(dir: string): string[] {
@@ -131,6 +133,10 @@ describe("a request's access token is read in one place", () => {
     'const header = req.get("Authorization");',
     "const { authorization } = req.headers;",
     "const { auth_token: token } = req.cookies;",
+    'read(@Headers("authorization") auth: string) {',
+    "const { headers: { authorization } } = req;",
+    "const { cookies: { auth_token: token }, ip } = req;",
+    "({ headers: { authorization } }: Request) => authorization",
     "const match = /^Bearer (.+)$/.exec(header);",
     "const token = req.cookies\n  ?.auth_token;",
   ])("recognises %j", (line) => {
@@ -152,6 +158,7 @@ describe("a request's access token is read in one place", () => {
     "headers: { Authorization: `Bearer ${this.apiKey}` },",
     'res.cookie("auth_token", accessToken, options);',
     "headers?: { authorization?: unknown };",
+    "fetch(url, { headers: { Authorization: header } });",
   ])("leaves %j alone", (line) => {
     expect(tokenReads(line)).toEqual([]);
   });
