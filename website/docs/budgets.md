@@ -107,7 +107,7 @@ The review step shows a complete summary of your budget before it is created:
 
 On a budget linked to income, expense amounts are percentages, so the wizard shows them without a period or a yearly equivalent. An Annual budget then saves twelve months of the income amounts and leaves the percentages as they are.
 
-On mobile, the Type column is hidden to give category names and amounts more room.
+On mobile, the Type column is hidden to give category names and amounts more room, and the yearly amounts sit under the monthly ones.
 
 Click **Create Budget** to finish. The new budget appears on the Budgets page.
 

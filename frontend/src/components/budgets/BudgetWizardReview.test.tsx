@@ -266,11 +266,12 @@ describe('BudgetWizardReview', () => {
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
       'Category', 'Monthly Amount', 'Annual Amount', 'Type',
     ]);
+    // The yearly figure is under the monthly one on a phone, in its own column from `sm`.
     const cells = (name: string) =>
       within(screen.getByRole('cell', { name }).closest('tr')!).getAllByRole('cell').map((td) => td.textContent);
-    expect(cells('Groceries')).toEqual(['Groceries', '$250.00', '$3,000.00', 'Expense']);
-    expect(cells('Salary')).toEqual(['Salary', '$5,000.00', '$60,000.00', 'Income']);
-    expect(cells('Float')).toEqual(['Float', '$100.00', '$1,200.00', 'Expense']);
+    expect(cells('Groceries')).toEqual(['Groceries', '$250.00$3,000.00/yr', '$3,000.00', 'Expense']);
+    expect(cells('Salary')).toEqual(['Salary', '$5,000.00$60,000.00/yr', '$60,000.00', 'Income']);
+    expect(cells('Float')).toEqual(['Float', '$100.00$1,200.00/yr', '$1,200.00', 'Expense']);
     const annualTotal = (label: string) =>
       screen.getByText(label).nextElementSibling!.nextElementSibling!.textContent;
     expect(annualTotal('Total Expenses')).toBe('$4,200.00/yr');

@@ -71,9 +71,17 @@ export function BudgetWizardReview({
   const showAnnualColumn = isMonthly && state.budgetType === 'ANNUAL';
   const annualEquivalent = (amount: number) =>
     isMonthly ? <AnnualEquivalent amount={amount} currencyCode={state.currencyCode} /> : null;
+  // A phone has no room for the annual column: there the figure sits under the
+  // monthly one.
+  const annualBelow = (amount: number) =>
+    showAnnualColumn ? (
+      <div className="sm:hidden">
+        <AnnualEquivalent amount={amount} currencyCode={state.currencyCode} />
+      </div>
+    ) : null;
   const annualCell = (amount: number, color: string) =>
     showAnnualColumn ? (
-      <td className={`py-2 px-2 sm:px-4 text-sm text-right ${color}`}>
+      <td className={`hidden sm:table-cell py-2 px-4 text-sm text-right ${color}`}>
         {formatCurrency(
           monthlyToPeriodAmount(amount, state.budgetType, state.currencyCode),
           state.currencyCode,
@@ -349,7 +357,7 @@ export function BudgetWizardReview({
                 {isMonthly ? t('wizardAmounts.monthlyAmount') : t('wizardReview.tableHeaders.amount')}
               </th>
               {showAnnualColumn && (
-                <th className="text-right py-2 px-2 sm:px-4 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                <th className="hidden sm:table-cell text-right py-2 px-4 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                   {t('wizardAmounts.annualAmount')}
                 </th>
               )}
@@ -372,6 +380,7 @@ export function BudgetWizardReview({
                 </td>
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-green-600 dark:text-green-400">
                   {formatCurrency(cat.amount, state.currencyCode)}
+                  {annualBelow(cat.amount)}
                 </td>
                 {annualCell(cat.amount, 'text-green-600 dark:text-green-400')}
                 <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
@@ -389,6 +398,7 @@ export function BudgetWizardReview({
                 </td>
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-green-600 dark:text-green-400">
                   {formatCurrency(entry.amount, state.currencyCode)}
+                  {annualBelow(entry.amount)}
                 </td>
                 {annualCell(entry.amount, 'text-green-600 dark:text-green-400')}
                 <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
@@ -411,6 +421,7 @@ export function BudgetWizardReview({
                   </td>
                   <td className={`py-2 px-2 sm:px-4 text-sm text-right ${isTransferType(cat) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-gray-100'}`}>
                     {formatCurrency(cat.amount, state.currencyCode)}
+                    {annualBelow(cat.amount)}
                   </td>
                   {annualCell(cat.amount, isTransferType(cat) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-gray-100')}
                   <td className={`hidden sm:table-cell py-2 px-4 text-sm text-right ${isTransferType(cat) ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}>
@@ -427,6 +438,7 @@ export function BudgetWizardReview({
                 </td>
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-gray-900 dark:text-gray-100">
                   {formatCurrency(state.float.amount, state.currencyCode)}
+                  {annualBelow(state.float.amount)}
                 </td>
                 {annualCell(state.float.amount, 'text-gray-900 dark:text-gray-100')}
                 <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-gray-500 dark:text-gray-400">
@@ -446,6 +458,7 @@ export function BudgetWizardReview({
                   </td>
                   <td className="py-2 px-2 sm:px-4 text-sm text-right text-blue-600 dark:text-blue-400">
                     {formatCurrency(entry.amount, state.currencyCode)}
+                    {annualBelow(entry.amount)}
                   </td>
                   {annualCell(entry.amount, 'text-blue-600 dark:text-blue-400')}
                   <td className="hidden sm:table-cell py-2 px-4 text-sm text-right text-blue-500 dark:text-blue-400">

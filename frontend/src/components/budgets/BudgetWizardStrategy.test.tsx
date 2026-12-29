@@ -988,10 +988,10 @@ describe('BudgetWizardStrategy', () => {
         within(within(note).getByRole('rowheader', { name }).closest('tr')!)
           .getAllByRole('cell')
           .map((td) => td.textContent);
-      expect(row('Total Budget Funding')).toEqual(['$5,000.00', '$60,000.00']);
-      expect(row('Total Expenses')).toEqual(['$500.00', '$6,000.00']);
-      expect(row('Transfers')).toEqual(['$0.00', '$0.00']);
-      expect(row('Remaining')).toEqual(['$4,500.00', '$54,000.00']);
+      expect(row('Total Budget Funding')).toEqual(['$5,000.00$60,000.00/yr', '$60,000.00']);
+      expect(row('Total Expenses')).toEqual(['$500.00$6,000.00/yr', '$6,000.00']);
+      expect(row('Transfers')).toEqual(['$0.00$0.00/yr', '$0.00']);
+      expect(row('Remaining')).toEqual(['$4,500.00$54,000.00/yr', '$54,000.00']);
     });
 
     it.each(['MONTHLY', 'PAY_PERIOD'] as const)('converts nothing for a %s budget', (budgetType) => {

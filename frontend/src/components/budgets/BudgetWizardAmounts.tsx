@@ -148,15 +148,21 @@ export function BudgetWizardAnnualNote({
                 <span className="sr-only">{t('wizardAmounts.total')}</span>
               </Th>
               <Th align="right" className="px-0 py-1 pl-2">{t('wizardAmounts.monthlyAmount')}</Th>
-              <Th align="right" className="px-0 py-1 pl-2">{t('wizardAmounts.annualAmount')}</Th>
+              <Th align="right" className="hidden sm:table-cell px-0 py-1 pl-2">{t('wizardAmounts.annualAmount')}</Th>
             </tr>
           </thead>
           <tbody>
             {rows.map(({ label, amount }) => (
               <tr key={label}>
                 <Th scope="row" className="px-0 py-1 text-sm normal-case tracking-normal">{label}</Th>
-                <Td align="right" className="px-0 py-1 pl-2">{formatCurrency(amount, currencyCode)}</Td>
-                <Td align="right" className="px-0 py-1 pl-2 font-semibold">
+                <Td align="right" className="px-0 py-1 pl-2">
+                  {formatCurrency(amount, currencyCode)}
+                  {/* A phone has no room for the annual column. */}
+                  <div className="sm:hidden">
+                    <AnnualEquivalent amount={amount} currencyCode={currencyCode} />
+                  </div>
+                </Td>
+                <Td align="right" className="hidden sm:table-cell px-0 py-1 pl-2 font-semibold">
                   {formatCurrency(monthlyToPeriodAmount(amount, 'ANNUAL', currencyCode), currencyCode)}
                 </Td>
               </tr>
