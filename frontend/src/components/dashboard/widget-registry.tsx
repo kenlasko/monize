@@ -17,6 +17,7 @@ import { InsightsWidget } from './InsightsWidget';
 import { BudgetStatusWidget } from './BudgetStatusWidget';
 import { FavouriteReportsWidget } from './FavouriteReportsWidget';
 import { Card } from '@/components/ui/Card';
+import { favouriteAccountsOf } from '@/lib/account-utils';
 import { WIDGET_COPY_SEPARATOR, WidgetHeading } from './widget-meta';
 import type { WidgetHeight, WidgetWidth } from './dashboard-layout';
 
@@ -164,7 +165,7 @@ export interface DashboardWidgetDefinition {
 }
 
 const upcomingBillsMaxItems = (accounts: Account[]) =>
-  accounts.filter((a) => a.isFavourite && !a.isClosed).length + 2;
+  favouriteAccountsOf(accounts).length + 2;
 
 /**
  * All dashboard widgets in default display order. Each starts half the grid

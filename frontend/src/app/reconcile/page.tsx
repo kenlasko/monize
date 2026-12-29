@@ -32,7 +32,7 @@ import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { accountsApi } from '@/lib/accounts';
-import { buildAccountDropdownOptions } from '@/lib/account-utils';
+import { buildAccountDropdownOptions, withPairStars } from '@/lib/account-utils';
 import { Account, isLiabilityAccountType } from '@/types/account';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { ReconciliationData, Transaction } from '@/types/transaction';
@@ -203,7 +203,7 @@ function ReconcileContent() {
       try {
         const data = await accountsApi.getAll();
         // Filter out investment brokerage accounts
-        const filteredAccounts = data.filter(
+        const filteredAccounts = withPairStars(data).filter(
           (a) => a.accountSubType !== 'INVESTMENT_BROKERAGE' && !a.isClosed
         );
         setAccounts(filteredAccounts);

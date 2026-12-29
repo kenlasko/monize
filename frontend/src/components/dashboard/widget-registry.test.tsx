@@ -254,6 +254,20 @@ describe('widget-registry', () => {
     });
   });
 
+  it('makes room in Upcoming Bills for as many bills as there are favourite cards, a pair counted once', () => {
+    const half = (id: string, accountSubType: string, linkedAccountId: string) => ({
+      id, accountType: 'INVESTMENT', accountSubType, linkedAccountId, isFavourite: true, isClosed: false,
+    });
+    const bills = DASHBOARD_WIDGETS.find((widget) => widget.id === 'upcoming-bills')!;
+    const drawn = bills.render(
+      {
+        accounts: [half('main', 'INVESTMENT_BROKERAGE', 'cash'), half('cash', 'INVESTMENT_CASH', 'main')],
+      } as unknown as Parameters<typeof bills.render>[0],
+      'upcoming-bills',
+    ) as React.ReactElement<{ maxItems: number }>;
+    expect(drawn.props.maxItems).toBe(3);
+  });
+
   it('gates the securities widgets on data, not the rest', () => {
     const ctx = { isLoading: false, hasSecurities: false, hasInvestments: false } as Parameters<
       NonNullable<(typeof DASHBOARD_WIDGETS)[number]['shouldRender']>

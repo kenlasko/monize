@@ -4,7 +4,12 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { CsvTransferRule } from '@/lib/import';
 import { Account } from '@/types/account';
-import { accountSelectOption, orderAccountsForPicker, type AccountSelectOption } from '@/lib/account-utils';
+import {
+  accountSelectOption,
+  orderAccountsForPicker,
+  withPairStars,
+  type AccountSelectOption,
+} from '@/lib/account-utils';
 import { SEPARATOR_VALUE } from '@/components/ui/IconSelect';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
@@ -16,7 +21,7 @@ interface CsvTransferRulesProps {
 
 export function CsvTransferRules({ rules, onChange, accounts }: CsvTransferRulesProps) {
   const t = useTranslations('import');
-  const filtered = accounts.filter(
+  const filtered = withPairStars(accounts).filter(
     (a) => !a.isClosed && a.accountSubType !== 'INVESTMENT_BROKERAGE',
   );
   // The account-picker order, written once: favourites in the user's own

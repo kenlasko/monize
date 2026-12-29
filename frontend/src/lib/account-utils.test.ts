@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  SEPARATOR_VALUE,
   buildAccountDropdownOptions,
   orderAccountsForPicker,
   orderForPicker,
+  favouriteAccountsOf,
+  withPairStars,
   buildAccountFilterLabel,
   formatAccountType,
   isInvestmentBrokerageAccount,
@@ -127,6 +130,57 @@ describe('orderForPicker', () => {
   });
 });
 
+/** An investment account; each half carries a star of its own. */
+const pair = (main: Partial<Account>, cash: Partial<Account>): Account[] => [
+  makeAccount({
+    id: 'main', name: 'RRSP - Brokerage', accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'cash', ...main,
+  }),
+  makeAccount({
+    id: 'cash', name: 'RRSP - Cash', accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'main', ...cash,
+  }),
+];
+
+describe('withPairStars', () => {
+  it("gives the cash half the star and the place of the half the accounts list stars", () => {
+    const [, starred] = withPairStars(pair({ isFavourite: true, favouriteSortOrder: 3 }, {}));
+    expect(starred).toMatchObject({ id: 'cash', isFavourite: true, favouriteSortOrder: 3 });
+    // Both halves are starred when the account is created as a favourite; the
+    // accounts list then takes the star off the main half alone.
+    const [, unstarred] = withPairStars(pair({}, { isFavourite: true, favouriteSortOrder: 3 }));
+    expect(unstarred).toMatchObject({ id: 'cash', isFavourite: false, favouriteSortOrder: 0 });
+  });
+
+  it('leaves an account alone that has no other half here', () => {
+    const accounts = [pair({}, { isFavourite: true })[1], makeAccount({ id: 'a', name: 'A', isFavourite: true })];
+    expect(withPairStars(accounts)).toEqual(accounts);
+  });
+});
+
+describe('favouriteAccountsOf', () => {
+  const ids = (accounts: Account[]) => favouriteAccountsOf(accounts).map((account) => account.id);
+
+  it('lists the open starred accounts in the arranged order, a pair once', () => {
+    const accounts = [
+      makeAccount({ id: 'late', name: 'A', isFavourite: true, favouriteSortOrder: 2 }),
+      ...pair({ isFavourite: true, favouriteSortOrder: 1 }, { isFavourite: true, favouriteSortOrder: 9 }),
+      makeAccount({ id: 'plain', name: 'B' }),
+      makeAccount({ id: 'closed', name: 'C', isFavourite: true, isClosed: true }),
+    ];
+    expect(ids(accounts)).toEqual(['main', 'late']);
+  });
+
+  it('drops a pair whose star was taken off, whatever its cash half still says', () => {
+    expect(ids(pair({}, { isFavourite: true }))).toEqual([]);
+  });
+
+  it('keeps a starred cash half that is all there is to show', () => {
+    expect(ids(pair({}, { isFavourite: true }).slice(1))).toEqual(['cash']);
+    expect(ids(pair({ isFavourite: true, isClosed: true }, {}))).toEqual(['cash']);
+  });
+});
+
 describe('buildAccountDropdownOptions', () => {
   /** The shared formatter with no default currency, so every code shows. */
   const label = (account: Account) => formatAccountOptionLabel(account, (name) => name);
@@ -175,6 +229,17 @@ describe('buildAccountDropdownOptions', () => {
     });
     // non-favourite
     expect(options[4]).toMatchObject({ value: '3', label: 'Middle Account (CAD)' });
+  });
+
+  it("lists a starred investment account's cash half with the favourites", () => {
+    const options = (rows: Account[]) =>
+      buildAccountDropdownOptions(
+        [...accounts, ...rows],
+        (account) => !isInvestmentBrokerageAccount(account),
+        (account) => account.name,
+      ).map((option) => option.value);
+    expect(options(pair({ isFavourite: true }, {})).slice(0, 2)).toEqual(['cash', SEPARATOR_VALUE]);
+    expect(options(pair({}, { isFavourite: true }))).toEqual(['2', '3', 'cash', '1']);
   });
 
   it('inserts a disabled separator between favourites and non-favourites', () => {

@@ -5,7 +5,7 @@ import { withCurrencyCode } from '@/lib/format';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Account } from '@/types/account';
-import { isInvestmentCashHalf } from '@/lib/account-utils';
+import { favouriteAccountsOf } from '@/lib/account-utils';
 import { buildLogicalAccounts, type LogicalAccount } from '@/lib/logical-accounts';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -82,21 +82,7 @@ export function FavouriteAccounts({ accounts, brokerageMarketValues, unpricedHol
     return map;
   }, [accounts, mainAccountName, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds]);
 
-  // Favouriting both halves of a pair is favouriting one account, so it gets
-  // one card -- the brokerage half stands for the entity.
-  const favouritedIds = useMemo(
-    () => new Set(accounts.filter((a) => a.isFavourite && !a.isClosed).map((a) => a.id)),
-    [accounts],
-  );
-
-  const favouriteAccounts = effectiveLocalOrder ??
-    [...accounts]
-      .filter((a) => a.isFavourite && !a.isClosed)
-      .filter(
-        (a) =>
-          !(isInvestmentCashHalf(a) && favouritedIds.has(a.linkedAccountId!)),
-      )
-      .sort((a, b) => a.favouriteSortOrder - b.favouriteSortOrder);
+  const favouriteAccounts = effectiveLocalOrder ?? favouriteAccountsOf(accounts);
 
   /**
    * Where a card goes when it is clicked: the account's register, or its
@@ -124,23 +110,7 @@ export function FavouriteAccounts({ accounts, brokerageMarketValues, unpricedHol
 
   const applyReorder = useCallback(
     async (from: number, to: number) => {
-      const current = effectiveLocalOrder ??
-        [...accounts]
-          .filter((a) => a.isFavourite && !a.isClosed)
-          .filter(
-            (a) =>
-              !(
-                isInvestmentCashHalf(a) &&
-                a.linkedAccountId !== null &&
-                accounts.some(
-                  (other) =>
-                    other.id === a.linkedAccountId &&
-                    other.isFavourite &&
-                    !other.isClosed,
-                )
-              ),
-          )
-          .sort((a, b) => a.favouriteSortOrder - b.favouriteSortOrder);
+      const current = effectiveLocalOrder ?? favouriteAccountsOf(accounts);
 
       if (from === to || to < 0 || to >= current.length) return;
 

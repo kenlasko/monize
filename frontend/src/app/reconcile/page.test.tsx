@@ -6,7 +6,7 @@ import ReconcilePage from './page';
 import { TransactionStatus } from '@/types/transaction';
 import { notifyUndoRedo } from '@/lib/undoRedoSignal';
 import { subscribeReconciliation } from '@/lib/reconciliationSignal';
-import { getSelectByLabel, querySelectByLabel } from '@/test/icon-select';
+import { getSelectByLabel, querySelectByLabel, selectOptionValues } from '@/test/icon-select';
 
 /**
  * The Account picker's option matching `label` (a pattern, or the exact text),
@@ -404,6 +404,21 @@ describe('ReconcilePage', () => {
 
       expect(accountOption('Loonie Chequing ($250.00 CAD)')).toBeInTheDocument();
       expect(accountOption('Checking ($1500.00)')).toBeInTheDocument();
+    });
+
+    it('lists a starred investment account with the favourites, as its cash half', async () => {
+      const half = (id: string, name: string, accountSubType: string, linkedAccountId: string, isFavourite: boolean) => ({
+        ...mockAccounts[0], id, name, accountType: 'INVESTMENT', accountSubType, linkedAccountId, isFavourite, favouriteSortOrder: 0,
+      });
+      mockGetAll.mockResolvedValue([
+        { ...mockAccounts[0], id: 'a', name: 'Alpha', isFavourite: false, favouriteSortOrder: 0 },
+        half('main', 'RRSP - Brokerage', 'INVESTMENT_BROKERAGE', 'cash', true),
+        half('cash', 'RRSP - Cash', 'INVESTMENT_CASH', 'main', false),
+      ]);
+      render(<ReconcilePage />);
+      await waitFor(() => expect(accountOption(/RRSP - Cash/)).toBeInTheDocument());
+      const values = selectOptionValues(getSelectByLabel('Account')).filter(Boolean);
+      expect(values).toEqual(['cash', '__separator__', 'a']);
     });
 
     it('lists favourites first, then every other account A-Z', async () => {

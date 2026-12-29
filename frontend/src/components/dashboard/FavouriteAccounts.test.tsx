@@ -753,6 +753,36 @@ describe("FavouriteAccounts", () => {
     expect(screen.getByText("$15500.00")).toBeInTheDocument();
   });
 
+  // The accounts list stars the brokerage half alone. A pair created as a
+  // favourite has a star on both, and the one left on the cash half kept a card
+  // that nothing could remove.
+  it("drops the card of a pair whose star was taken off in the accounts list", () => {
+    const half = (id: string, linkedAccountId: string, accountSubType: string, isFavourite: boolean) => ({
+      id,
+      name: `TFSA - ${id}`,
+      currentBalance: 0,
+      currencyCode: "CAD",
+      isFavourite,
+      favouriteSortOrder: 0,
+      isClosed: false,
+      accountType: "INVESTMENT",
+      accountSubType,
+      linkedAccountId,
+    });
+    render(
+      <FavouriteAccounts
+        accounts={
+          [
+            half("Brokerage", "Cash", "INVESTMENT_BROKERAGE", false),
+            half("Cash", "Brokerage", "INVESTMENT_CASH", true),
+          ] as any[]
+        }
+        isLoading={false}
+      />
+    );
+    expect(screen.queryByText("TFSA")).not.toBeInTheDocument();
+  });
+
   it("shows no total on a card whose holdings cannot all be priced", () => {
     const accounts = [
       {

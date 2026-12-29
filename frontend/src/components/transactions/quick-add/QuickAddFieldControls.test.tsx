@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@/test/render';
 import { qaField, qaMissing, qaPaymentReading } from '@/test/quick-add-fixtures';
 import type { Payee } from '@/types/payee';
-import { QuickAddFieldControl } from './QuickAddFieldControls';
+import type { Account } from '@/types/account';
+import { QuickAddFieldControl, quickAddEligibleAccounts } from './QuickAddFieldControls';
 
 const payee = (id: string, name: string): Payee => ({ id, name, isActive: true }) as Payee;
 
@@ -32,6 +33,18 @@ async function openPayeePicker(reading: ReturnType<typeof qaPaymentReading>) {
   });
   return screen.getAllByText(/^(Acme|Bakery|Loblaws|Metro|Zehrs)$/).map((node) => node.textContent);
 }
+
+describe('quickAddEligibleAccounts', () => {
+  it("offers an investment account as its cash half, with the pair's star", () => {
+    const half = (id: string, accountSubType: string, linkedAccountId: string, isFavourite: boolean) =>
+      ({ id, accountType: 'INVESTMENT', accountSubType, linkedAccountId, isFavourite }) as Account;
+    const offered = quickAddEligibleAccounts([
+      half('main', 'INVESTMENT_BROKERAGE', 'cash', true),
+      half('cash', 'INVESTMENT_CASH', 'main', false),
+    ]);
+    expect(offered).toEqual([expect.objectContaining({ id: 'cash', isFavourite: true })]);
+  });
+});
 
 describe('QuickAddFieldControl: the payee', () => {
   // `44.55 groceries`: the server guessed the payee last used for Groceries and

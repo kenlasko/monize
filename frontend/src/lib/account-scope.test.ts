@@ -59,29 +59,14 @@ describe('accountIdsForFilters', () => {
 });
 
 describe('registerAccounts', () => {
-  const half = (id: string, linkedAccountId: string | null, fields: Partial<Account>) =>
-    account(id, { accountType: 'INVESTMENT', linkedAccountId, ...fields });
-  const pair = (brokerage: Partial<Account>, cash: Partial<Account>) => [
-    half('main', 'cash', { accountSubType: 'INVESTMENT_BROKERAGE', ...brokerage }),
-    half('cash', 'main', { accountSubType: 'INVESTMENT_CASH', ...cash }),
-  ];
-
-  it("gives an investment account's cash half the star of the half the accounts list stars", () => {
-    const starred = registerAccounts(
-      pair({ isFavourite: true, favouriteSortOrder: 3 }, { isFavourite: false, favouriteSortOrder: 0 }),
-    );
-    expect(starred).toEqual([
-      expect.objectContaining({ id: 'cash', isFavourite: true, favouriteSortOrder: 3 }),
+  it("shows an investment account as its cash half, with the pair's star", () => {
+    const half = (id: string, linkedAccountId: string, fields: Partial<Account>) =>
+      account(id, { accountType: 'INVESTMENT', linkedAccountId, ...fields });
+    const shown = registerAccounts([
+      half('main', 'cash', { accountSubType: 'INVESTMENT_BROKERAGE', isFavourite: true, favouriteSortOrder: 3 }),
+      half('cash', 'main', { accountSubType: 'INVESTMENT_CASH', isFavourite: false, favouriteSortOrder: 0 }),
     ]);
-    // Both halves are starred when the account is created as a favourite; the
-    // accounts list then takes the star off the main half alone.
-    const [unstarred] = registerAccounts(pair({ isFavourite: false }, { isFavourite: true }));
-    expect(unstarred.isFavourite).toBe(false);
-  });
-
-  it('leaves the star of an account that has no other half here', () => {
-    const alone = half('cash', 'main', { accountSubType: 'INVESTMENT_CASH', isFavourite: true });
-    expect(registerAccounts([alone, ACCOUNTS[0]])).toEqual([alone, ACCOUNTS[0]]);
+    expect(shown).toEqual([expect.objectContaining({ id: 'cash', isFavourite: true, favouriteSortOrder: 3 })]);
   });
 });
 

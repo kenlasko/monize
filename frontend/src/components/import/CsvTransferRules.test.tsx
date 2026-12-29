@@ -44,6 +44,22 @@ describe('CsvTransferRules', () => {
     expect(screen.getByText(/No transfer rules defined/)).toBeInTheDocument();
   });
 
+  it('offers a starred investment account first, as its cash half', () => {
+    const pair = [
+      makeAccount({ id: 'main', name: 'RRSP - Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'cash', isFavourite: true }),
+      makeAccount({ id: 'cash', name: 'RRSP - Cash', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'main' }),
+    ];
+    const { container } = render(
+      <CsvTransferRules
+        rules={[{ type: 'payee', pattern: 'Transfer', accountName: '' }]}
+        onChange={onChange}
+        accounts={[...mockAccounts, ...pair]}
+      />,
+    );
+    const select = Array.from(container.querySelectorAll('select')).find((el) => selectOptionValues(el).includes('RRSP - Cash'))!;
+    expect(selectOptionValues(select).filter(Boolean).slice(0, 2)).toEqual(['RRSP - Cash', '__separator__']);
+  });
+
   it('renders existing rules with correct values', () => {
     const rules: CsvTransferRule[] = [
       { type: 'payee', pattern: 'Transfer', accountName: 'Savings' },
