@@ -1157,6 +1157,25 @@ describe('useTransactionFilters - URL update', () => {
     expect(mockReplace).toHaveBeenLastCalledWith('/transactions?accountIds=a2', { scroll: false });
   });
 
+  it('forgets a push once it has landed, so a later visit to the URL it left is written', () => {
+    window.history.replaceState({}, '', '/transactions');
+    const { result, rerender } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => result.current.handleTransferClick('a2', 'tx-1'));
+    act(() => result.current.updateUrl(1, true));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+
+    window.history.replaceState({}, '', '/transactions?accountIds=a2');
+    mockSearchParams = new URLSearchParams('accountIds=a2');
+    rerender();
+
+    // The header's Transactions link: the bare URL over the filter still on.
+    window.history.replaceState({}, '', '/transactions');
+    mockSearchParams = new URLSearchParams();
+    rerender();
+    act(() => result.current.updateUrl(1));
+    expect(mockReplace).toHaveBeenLastCalledWith('/transactions?accountIds=a2', { scroll: false });
+  });
+
   it('initializes hasAttachments from the URL and counts it as active', () => {
     mockSearchParams = new URLSearchParams('hasAttachments=no');
     const { result } = renderHook(() => useTransactionFilters(defaultOptions));

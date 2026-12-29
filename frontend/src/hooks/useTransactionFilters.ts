@@ -374,6 +374,16 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     }
   }, [router, filterState]);
 
+  // The push has landed once the window has left the URL it was asked from. Kept
+  // any longer, it would answer for a later visit to that URL (the header's
+  // Transactions link) and swallow a write that visit needs.
+  useEffect(() => {
+    const pending = pendingPushRef.current;
+    if (pending && pending.from !== `${window.location.pathname}${window.location.search}`) {
+      pendingPushRef.current = null;
+    }
+  }, [searchParams]);
+
   // Get display info for selected filters
   const categoryFilterLabels = useCategoryFilterLabels();
   const selectedCategories = resolveSelectedCategories(filterState.categoryIds, categories, categoryFilterLabels);
