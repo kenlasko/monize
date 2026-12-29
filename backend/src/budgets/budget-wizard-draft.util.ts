@@ -1,5 +1,5 @@
 import { ConflictException } from "@nestjs/common";
-import { EntityManager } from "typeorm";
+import { EntityManager, IsNull } from "typeorm";
 import { tr } from "../i18n/translate";
 import { BudgetWizardDraft } from "./entities/budget-wizard-draft.entity";
 
@@ -37,22 +37,35 @@ export const draftExists = (): ConflictException =>
     errorCode: BudgetDraftErrorCode.EXISTS,
   });
 
-/** The caller's draft, held `FOR UPDATE` to the end of the transaction. */
+/** The person's row, open or closed, held `FOR UPDATE` to the end of the transaction. */
 export function lockBudgetWizardDraft(
   m: EntityManager,
   userId: string,
-  id: string,
 ): Promise<BudgetWizardDraft | null> {
   return m.getRepository(BudgetWizardDraft).findOne({
-    where: { id, userId },
+    where: { userId },
     lock: { mode: "pessimistic_write" },
   });
 }
 
+/** Ends a draft, keeping its id and nothing the person entered. */
+export async function closeBudgetWizardDraft(
+  m: EntityManager,
+  userId: string,
+  id: string,
+): Promise<void> {
+  await m
+    .getRepository(BudgetWizardDraft)
+    .update(
+      { id, userId, closedAt: IsNull() },
+      { payload: null, closedAt: new Date() },
+    );
+}
+
 /**
- * Deletes the draft a budget is being created from, in the transaction that
+ * Closes the draft a budget is being created from, in the transaction that
  * creates it (INV-BUDGET-008). A second request naming the draft waits on the
- * row lock, then finds no row and is refused before it writes anything; a
+ * row lock, then finds it closed and is refused before it writes anything; a
  * rollback keeps the draft.
  */
 export async function consumeBudgetWizardDraft(
@@ -60,8 +73,8 @@ export async function consumeBudgetWizardDraft(
   userId: string,
   draft: { id: string; revision: number },
 ): Promise<void> {
-  const row = await lockBudgetWizardDraft(m, userId, draft.id);
-  if (!row) throw draftGone();
+  const row = await lockBudgetWizardDraft(m, userId);
+  if (row?.id !== draft.id || row.closedAt) throw draftGone();
   if (row.revision !== draft.revision) throw draftChangedElsewhere();
-  await m.getRepository(BudgetWizardDraft).delete({ id: draft.id, userId });
+  await closeBudgetWizardDraft(m, userId, draft.id);
 }

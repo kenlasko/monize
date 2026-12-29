@@ -235,6 +235,8 @@
     "notSaved": "Perubahan terakhir Anda belum tersimpan. Monize akan terus mencoba.",
     "retry": "Coba lagi",
     "saveAndExit": "Simpan dan keluar",
+    "leaveWithoutSaving": "Keluar tanpa menyimpan",
+    "unsavable": "Anggaran ini terlalu besar untuk disimpan sebagai draf, atau berisi sesuatu yang tidak dapat disimpan dalam draf. Anda tetap dapat membuatnya, tetapi anggaran ini hilang jika Anda keluar.",
     "exitFailed": "Draf Anda tidak dapat disimpan, jadi wizard tetap terbuka. Coba lagi sebentar lagi.",
     "createNeedsSave": "Draf Anda tidak dapat disimpan, jadi anggaran tidak dibuat. Coba lagi sebentar lagi.",
     "discardFailed": "Draf tidak dapat dibuang",
@@ -274,7 +276,8 @@
       "unnamedAccount": "Sebuah akun",
       "what": {
         "category": {
-          "deleted": "(kategori ini sudah tidak ada)"
+          "deleted": "(kategori ini sudah tidak ada)",
+          "retyped": "(jenis kategori ini telah berubah)"
         },
         "transfer": {
           "deleted": "(transfer ke akun yang sudah tidak tersedia)",

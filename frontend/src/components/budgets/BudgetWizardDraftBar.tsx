@@ -15,13 +15,14 @@ interface BudgetWizardDraftBarProps {
   onRetry: () => void;
   /** Opens the draft as the server holds it now, in place of this one. */
   onOpenSaved: () => void;
-  /** Leaves for the Budgets page: the draft is gone. */
+  /** Leaves for the Budgets page; what is not saved is given up. */
   onLeave: () => void;
 }
 
 /**
  * Whether the wizard's work is saved, on every step, and the way to leave it
- * for later. A refused draft says what happened and offers the one way on.
+ * for later. A refused draft says what happened and offers the way on. Whenever
+ * the work cannot be saved there is still a way out, which says what it costs.
  */
 export function BudgetWizardDraftBar({
   status,
@@ -39,14 +40,32 @@ export function BudgetWizardDraftBar({
     return (
       <div role="alert" className={`${NOTICE_CLASS} mb-6`}>
         <span className="min-w-0 flex-1 basis-64">{t(`wizardDraft.refused.${status.refusal}`)}</span>
-        <Button size="sm" variant="outline" onClick={gone ? onLeave : onOpenSaved}>
-          {gone ? t('wizardDraft.goToBudgets') : t('wizardDraft.openSaved')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {!gone && (
+            <Button size="sm" variant="outline" onClick={onOpenSaved}>
+              {t('wizardDraft.openSaved')}
+            </Button>
+          )}
+          <Button size="sm" variant="outline" onClick={onLeave}>
+            {gone ? t('wizardDraft.goToBudgets') : t('wizardDraft.leaveWithoutSaving')}
+          </Button>
+        </div>
       </div>
     );
   }
 
   if (!status.hasWork) return null;
+
+  if (status.phase === 'unsavable') {
+    return (
+      <div role="alert" className={`${NOTICE_CLASS} mb-6`}>
+        <span className="min-w-0 flex-1 basis-64">{t('wizardDraft.unsavable')}</span>
+        <Button size="sm" variant="outline" onClick={onLeave}>
+          {t('wizardDraft.leaveWithoutSaving')}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -55,6 +74,9 @@ export function BudgetWizardDraftBar({
           <span>{t('wizardDraft.notSaved')}</span>
           <Button size="sm" variant="outline" onClick={onRetry}>
             {t('wizardDraft.retry')}
+          </Button>
+          <Button size="sm" variant="outline" onClick={onLeave}>
+            {t('wizardDraft.leaveWithoutSaving')}
           </Button>
         </div>
       ) : (

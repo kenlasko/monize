@@ -14,13 +14,19 @@ export const DRAFT_SAVE_DELAY_MS = 1_000;
 export const DRAFT_RETRY_DELAY_MS = 10_000;
 
 export interface DraftStatus {
-  phase: 'idle' | 'saving' | 'saved' | 'failed' | 'refused';
+  /** `unsavable`: the server will never take this content, so it is not sent again. */
+  phase: 'idle' | 'saving' | 'saved' | 'failed' | 'unsavable' | 'refused';
   /** The instant of the last save the server confirmed. */
   savedAt: string | null;
   refusal: BudgetDraftRefusal | null;
   /** There is something a person could come back to: stored, or about to be. */
   hasWork: boolean;
 }
+
+/** The server judged the content itself: the same content gets the same answer. */
+const REJECTED_CONTENT = new Set([400, 413, 422]);
+const isRejectedContent = (error: unknown): boolean =>
+  REJECTED_CONTENT.has((error as { response?: { status?: number } })?.response?.status ?? 0);
 
 /**
  * Saves one open wizard as it changes: one request at a time, the newest state
@@ -40,6 +46,10 @@ export class WizardDraftSaver {
   private latest: string;
   /** What the server holds; `null` once a failed save leaves that unknown. */
   private stored: string | null;
+  /** The content the server rejected for good. */
+  private rejected: string | null = null;
+  /** A save went unanswered, so the server may hold more than `confirmed`. */
+  private isUncertain = false;
   private request: Promise<boolean> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private attached = false;
@@ -84,7 +94,8 @@ export class WizardDraftSaver {
   update(payload: WizardDraftPayload): void {
     this.latest = JSON.stringify(payload);
     if (this.isDirty()) this.schedule(DRAFT_SAVE_DELAY_MS);
-    this.publish({});
+    const isBackToStored = this.status.phase === 'unsavable' && this.latest === this.stored;
+    this.publish(isBackToStored ? { phase: this.confirmed > 0 ? 'saved' : 'idle' } : {});
   }
 
   /** Saves everything up to now; false when some of it could not be. */
@@ -94,7 +105,30 @@ export class WizardDraftSaver {
     while (this.isDirty()) {
       if (!(await this.save())) return false;
     }
-    return this.status.refusal === null;
+    return this.status.refusal === null && !this.isRejected();
+  }
+
+  /** Whether the page can go away now: all is stored, or the draft is over for this wizard. */
+  async settle(): Promise<boolean> {
+    return (await this.flush()) || this.status.refusal !== null;
+  }
+
+  /**
+   * The stored draft the budget is created from, brought up to date first;
+   * `null` when the server holds none and will not take one, and false when it
+   * could not be reached. A budget is not held back by a draft that can never
+   * be saved.
+   */
+  async prepareCreate(): Promise<BudgetDraftRef | null | false> {
+    if (await this.flush()) return this.getRef();
+    if (this.status.phase !== 'unsavable') return false;
+    if (this.confirmed > 0 || !this.isUncertain) return this.getRef();
+    try {
+      const stored = await budgetDraftApi.get();
+      return stored?.id === this.id ? { id: stored.id, revision: stored.revision } : null;
+    } catch {
+      return false;
+    }
   }
 
   /** The stored draft, for the request that turns it into a budget. */
@@ -114,8 +148,17 @@ export class WizardDraftSaver {
     this.clearTimer();
   }
 
+  private isRejected(): boolean {
+    return this.latest === this.rejected;
+  }
+
   private isDirty(): boolean {
-    return !this.finished && this.status.refusal === null && this.latest !== this.stored;
+    return (
+      !this.finished &&
+      this.status.refusal === null &&
+      this.latest !== this.stored &&
+      !this.isRejected()
+    );
   }
 
   /** The first change starts the wait and later ones do not restart it. */
@@ -159,6 +202,7 @@ export class WizardDraftSaver {
       });
       this.confirmed = saved.revision;
       this.stored = json;
+      this.isUncertain = false;
       this.publish({ phase: 'saved', savedAt: saved.updatedAt });
       return true;
     } catch (error) {
@@ -167,6 +211,12 @@ export class WizardDraftSaver {
         this.refuse(refusal);
         return false;
       }
+      if (isRejectedContent(error)) {
+        this.rejected = json;
+        this.publish({ phase: 'unsavable' });
+        return false;
+      }
+      this.isUncertain = true;
       // It may have been stored all the same: only a new save can tell.
       this.stored = null;
       this.publish({ phase: 'failed' });

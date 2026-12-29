@@ -235,6 +235,8 @@
     "notSaved": "Je laatste wijzigingen zijn niet opgeslagen. Monize blijft het proberen.",
     "retry": "Opnieuw proberen",
     "saveAndExit": "Opslaan en afsluiten",
+    "leaveWithoutSaving": "Afsluiten zonder opslaan",
+    "unsavable": "Dit budget is te groot om als concept te bewaren, of bevat iets wat niet in een concept kan. Je kunt het nog steeds aanmaken, maar het gaat verloren als je afsluit.",
     "exitFailed": "Je concept kon niet worden opgeslagen, dus de wizard bleef open. Probeer het zo opnieuw.",
     "createNeedsSave": "Je concept kon niet worden opgeslagen, dus het budget is niet aangemaakt. Probeer het zo opnieuw.",
     "discardFailed": "Het concept kon niet worden verwijderd",
@@ -274,7 +276,8 @@
       "unnamedAccount": "Een rekening",
       "what": {
         "category": {
-          "deleted": "(deze categorie bestaat niet meer)"
+          "deleted": "(deze categorie bestaat niet meer)",
+          "retyped": "(het type van deze categorie is gewijzigd)"
         },
         "transfer": {
           "deleted": "(overboeking naar een rekening die niet meer beschikbaar is)",

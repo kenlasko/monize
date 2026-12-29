@@ -235,6 +235,8 @@
     "notSaved": "Twoje ostatnie zmiany nie są zapisane. Monize będzie ponawiać próby.",
     "retry": "Spróbuj ponownie",
     "saveAndExit": "Zapisz i wyjdź",
+    "leaveWithoutSaving": "Wyjdź bez zapisywania",
+    "unsavable": "Ten budżet jest zbyt duży, aby zachować go jako wersję roboczą, lub zawiera coś, czego wersja robocza nie może przechować. Nadal możesz go utworzyć, ale przepadnie, jeśli wyjdziesz.",
     "exitFailed": "Nie udało się zapisać wersji roboczej, więc kreator pozostał otwarty. Spróbuj ponownie za chwilę.",
     "createNeedsSave": "Nie udało się zapisać wersji roboczej, więc budżet nie został utworzony. Spróbuj ponownie za chwilę.",
     "discardFailed": "Nie udało się odrzucić wersji roboczej",
@@ -274,7 +276,8 @@
       "unnamedAccount": "Konto",
       "what": {
         "category": {
-          "deleted": "(ta kategoria już nie istnieje)"
+          "deleted": "(ta kategoria już nie istnieje)",
+          "retyped": "(typ tej kategorii się zmienił)"
         },
         "transfer": {
           "deleted": "(przelew na konto, które nie jest już dostępne)",

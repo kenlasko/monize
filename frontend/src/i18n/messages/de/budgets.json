@@ -235,6 +235,8 @@
     "notSaved": "Ihre letzten Änderungen sind nicht gespeichert. Monize versucht es weiter.",
     "retry": "Erneut versuchen",
     "saveAndExit": "Speichern und beenden",
+    "leaveWithoutSaving": "Ohne Speichern verlassen",
+    "unsavable": "Dieses Budget ist zu groß für einen Entwurf oder enthält etwas, das ein Entwurf nicht aufnehmen kann. Sie können es trotzdem erstellen, aber es geht verloren, wenn Sie den Assistenten verlassen.",
     "exitFailed": "Ihr Entwurf konnte nicht gespeichert werden, deshalb blieb der Assistent geöffnet. Versuchen Sie es gleich noch einmal.",
     "createNeedsSave": "Ihr Entwurf konnte nicht gespeichert werden, deshalb wurde das Budget nicht erstellt. Versuchen Sie es gleich noch einmal.",
     "discardFailed": "Der Entwurf konnte nicht verworfen werden",
@@ -274,7 +276,8 @@
       "unnamedAccount": "Ein Konto",
       "what": {
         "category": {
-          "deleted": "(diese Kategorie existiert nicht mehr)"
+          "deleted": "(diese Kategorie existiert nicht mehr)",
+          "retyped": "(der Typ dieser Kategorie hat sich geändert)"
         },
         "transfer": {
           "deleted": "(Überweisung auf ein nicht mehr verfügbares Konto)",

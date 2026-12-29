@@ -195,8 +195,15 @@ export function BudgetWizard({
 
   /** The stored draft the budget is created from; false when it could not be saved. */
   const saveBeforeCreate = async (): Promise<BudgetDraftRef | null | false> => {
-    if (!autosave) return null;
-    return (await saver.flush()) && saver.getRef();
+    return autosave ? saver.prepareCreate() : null;
+  };
+
+  /** Leaves as asked, so nothing is sent behind the person's back. */
+  const leaveWithoutSaving = () => {
+    saver.finish();
+    // A draft that is gone may be a budget by now, which the list has to show.
+    if (draftStatus.refusal === 'BUDGET_DRAFT_GONE') onComplete();
+    else onCancel();
   };
 
   const handleCreated = () => {
@@ -211,18 +218,21 @@ export function BudgetWizard({
     onCancelRef.current = onCancel;
   }, [onCancel]);
   const [firstStep] = useState(currentStep);
+  // An earlier wizard's entries stay in the history after Save and exit or a
+  // reload; its steps are not this one's.
+  const [wizardId] = useState(newClientId);
 
   // Sync wizard steps with browser history so the back button works
   useEffect(() => {
     // Push a new entry so the Budgets page stays in history behind us, and one
     // per step a resumed draft is already past, so Back goes through them.
     for (let step = 0; step <= firstStep; step += 1) {
-      window.history.pushState({ wizardStep: step }, '');
+      window.history.pushState({ wizardStep: step, wizardId }, '');
     }
 
     const handlePopState = (e: PopStateEvent) => {
       const step = e.state?.wizardStep;
-      if (typeof step === 'number') {
+      if (typeof step === 'number' && e.state.wizardId === wizardId) {
         setCurrentStep(step);
       } else {
         // Navigated back past the wizard — return to the Budgets page
@@ -232,15 +242,15 @@ export function BudgetWizard({
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [firstStep]);
+  }, [firstStep, wizardId]);
 
   const goNext = useCallback(() => {
     setCurrentStep((prev) => {
       const next = Math.min(prev + 1, STEPS.length - 1);
-      window.history.pushState({ wizardStep: next }, '');
+      window.history.pushState({ wizardStep: next, wizardId }, '');
       return next;
     });
-  }, []);
+  }, [wizardId]);
 
   const goBack = useCallback(() => {
     setCurrentStep((prev) => {
@@ -382,7 +392,7 @@ export function BudgetWizard({
           onSaveAndExit={saveAndExit}
           onRetry={() => void saver.flush()}
           onOpenSaved={() => onOpenSaved?.()}
-          onLeave={onComplete}
+          onLeave={leaveWithoutSaving}
         />
       )}
       {resumed && state.analyzedOn && !state.analysisSkipped && (

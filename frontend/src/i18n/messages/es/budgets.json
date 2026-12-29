@@ -235,6 +235,8 @@
     "notSaved": "Tus últimos cambios no están guardados. Monize seguirá intentándolo.",
     "retry": "Reintentar",
     "saveAndExit": "Guardar y salir",
+    "leaveWithoutSaving": "Salir sin guardar",
+    "unsavable": "Este presupuesto es demasiado grande para guardarlo como borrador o contiene algo que un borrador no admite. Aún puedes crearlo, pero se perderá si sales.",
     "exitFailed": "No se pudo guardar tu borrador, así que el asistente sigue abierto. Inténtalo de nuevo en un momento.",
     "createNeedsSave": "No se pudo guardar tu borrador, así que el presupuesto no se creó. Inténtalo de nuevo en un momento.",
     "discardFailed": "No se pudo descartar el borrador",
@@ -274,7 +276,8 @@
       "unnamedAccount": "Una cuenta",
       "what": {
         "category": {
-          "deleted": "(esta categoría ya no existe)"
+          "deleted": "(esta categoría ya no existe)",
+          "retyped": "(el tipo de esta categoría ha cambiado)"
         },
         "transfer": {
           "deleted": "(transferencia a una cuenta que ya no está disponible)",

@@ -338,7 +338,7 @@ export class BudgetGeneratorService {
    * buckets, and its lines with each `bucketKey` resolved to the new bucket's
    * id. A refusal anywhere leaves nothing written (design 6.6).
    *
-   * A request that names its wizard draft deletes it in the same transaction,
+   * A request that names its wizard draft closes it in the same transaction,
    * under the draft's row lock, so one draft creates one budget at most
    * (INV-BUDGET-008) and a refused request keeps the draft.
    */

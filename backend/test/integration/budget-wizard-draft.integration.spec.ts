@@ -66,8 +66,16 @@ describe("Budget wizard draft (integration)", () => {
         ...over,
       }),
     );
-  const count = async (table: "budgets" | "budget_wizard_drafts") =>
-    Number((await db.query(`SELECT COUNT(*) AS n FROM ${table}`))[0].n);
+  const budgetCount = async () =>
+    Number((await db.query(`SELECT COUNT(*) AS n FROM budgets`))[0].n);
+  const openDrafts = async () =>
+    Number(
+      (
+        await db.query(
+          `SELECT COUNT(*) AS n FROM budget_wizard_drafts WHERE closed_at IS NULL`,
+        )
+      )[0].n,
+    );
   const refusal = (errorCode: string) => ({
     status: 409,
     response: expect.objectContaining({ errorCode }),
@@ -130,7 +138,7 @@ describe("Budget wizard draft (integration)", () => {
       payload,
       updatedAt: second.updatedAt,
     });
-    expect(await count("budgets")).toBe(0);
+    expect(await budgetCount()).toBe(0);
   });
 
   it("holds one draft per person, however the first saves are timed", async () => {
@@ -146,7 +154,7 @@ describe("Budget wizard draft (integration)", () => {
     expect((refused as PromiseRejectedResult).reason).toMatchObject(
       refusal("BUDGET_DRAFT_EXISTS"),
     );
-    expect(await count("budget_wizard_drafts")).toBe(1);
+    expect(await openDrafts()).toBe(1);
   });
 
   it("refuses a second tab built on a revision another tab has replaced", async () => {
@@ -178,17 +186,35 @@ describe("Budget wizard draft (integration)", () => {
     });
 
     await asUser(() => drafts.remove(userId, DRAFT));
-    expect(await count("budget_wizard_drafts")).toBe(0);
+    expect(await openDrafts()).toBe(0);
+  });
+
+  it("keeps nothing a person entered once a draft is over, and no way back", async () => {
+    await save();
+    await asUser(() => drafts.remove(userId, DRAFT));
+    await expect(asUser(() => drafts.find(userId))).resolves.toBeNull();
+    const [row] = await db.query(`SELECT payload FROM budget_wizard_drafts`);
+    expect(row.payload).toBeNull();
+    // The first save's own twin, delayed on the way until now.
+    await expect(save()).rejects.toMatchObject(refusal("BUDGET_DRAFT_GONE"));
+
+    // The person's next draft takes the place.
+    await expect(save({}, { id: OTHER_DRAFT })).resolves.toMatchObject({
+      id: OTHER_DRAFT,
+    });
+    await expect(save()).rejects.toMatchObject(refusal("BUDGET_DRAFT_EXISTS"));
   });
 
   describe("creating the budget", () => {
     it("takes the draft with it, and a retry creates no second one", async () => {
       await save();
       await expect(apply()).resolves.toMatchObject({ name: "Household" });
-      expect(await count("budget_wizard_drafts")).toBe(0);
+      expect(await openDrafts()).toBe(0);
 
       await expect(apply()).rejects.toMatchObject(refusal("BUDGET_DRAFT_GONE"));
-      expect(await count("budgets")).toBe(1);
+      await expect(save()).rejects.toMatchObject(refusal("BUDGET_DRAFT_GONE"));
+      expect(await openDrafts()).toBe(0);
+      expect(await budgetCount()).toBe(1);
     });
 
     it("creates one budget from two requests at once", async () => {
@@ -213,7 +239,7 @@ describe("Budget wizard draft (integration)", () => {
       expect((refused as PromiseRejectedResult).reason).toMatchObject(
         refusal("BUDGET_DRAFT_GONE"),
       );
-      expect(await count("budgets")).toBe(1);
+      expect(await budgetCount()).toBe(1);
     });
 
     it("keeps the draft when the budget is refused", async () => {
@@ -221,8 +247,8 @@ describe("Budget wizard draft (integration)", () => {
       await expect(
         apply({ categories: [{ categoryId: OTHER_DRAFT, amount: 1 }] }),
       ).rejects.toMatchObject({ status: 400 });
-      expect(await count("budget_wizard_drafts")).toBe(1);
-      expect(await count("budgets")).toBe(0);
+      expect(await openDrafts()).toBe(1);
+      expect(await budgetCount()).toBe(0);
     });
 
     it("refuses a tab showing older choices than the draft holds", async () => {
@@ -231,13 +257,13 @@ describe("Budget wizard draft (integration)", () => {
       await expect(apply()).rejects.toMatchObject(
         refusal("BUDGET_DRAFT_CHANGED"),
       );
-      expect(await count("budget_wizard_drafts")).toBe(1);
-      expect(await count("budgets")).toBe(0);
+      expect(await openDrafts()).toBe(1);
+      expect(await budgetCount()).toBe(0);
     });
 
     it("still creates one from a request that names no draft", async () => {
       await apply({ draft: undefined });
-      expect(await count("budgets")).toBe(1);
+      expect(await budgetCount()).toBe(1);
     });
   });
 });

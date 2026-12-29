@@ -1,4 +1,4 @@
-import { QueryFailedError } from "typeorm";
+import { IsNull, QueryFailedError } from "typeorm";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { BudgetWizardDraftsService } from "./budget-wizard-drafts.service";
 import {
@@ -23,8 +23,11 @@ const row = (over: Partial<BudgetWizardDraft> = {}): BudgetWizardDraft => ({
   payload: { step: 1 },
   createdAt: AT,
   updatedAt: AT,
+  closedAt: null,
   ...over,
 });
+
+const closed = (id: string) => row({ id, payload: null, closedAt: AT });
 
 const save = {
   sessionId: "tab-a",
@@ -58,6 +61,7 @@ describe("BudgetWizardDraftsService", () => {
         Object.assign(data, { createdAt: AT, updatedAt: AT });
         return Promise.resolve();
       }),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
       delete: jest.fn().mockResolvedValue({ affected: 1 }),
     };
     const { dataSource } = createScopedDbMocks([[BudgetWizardDraft, repo]]);
@@ -72,7 +76,9 @@ describe("BudgetWizardDraftsService", () => {
       payload: { step: 1 },
       updatedAt: AT,
     });
-    expect(repo.findOne).toHaveBeenCalledWith({ where: { userId: USER } });
+    expect(repo.findOne).toHaveBeenCalledWith({
+      where: { userId: USER, closedAt: IsNull() },
+    });
     repo.findOne.mockResolvedValue(null);
     await expect(service.find(USER)).resolves.toBeNull();
   });
@@ -84,7 +90,7 @@ describe("BudgetWizardDraftsService", () => {
       updatedAt: AT,
     });
     expect(repo.findOne).toHaveBeenCalledWith({
-      where: { id: "d-1", userId: USER },
+      where: { userId: USER },
       lock: { mode: "pessimistic_write" },
     });
     expect(repo.save).toHaveBeenCalledWith(
@@ -117,13 +123,27 @@ describe("BudgetWizardDraftsService", () => {
     expect(repo.save).not.toHaveBeenCalled();
   });
 
-  it("does not bring back a draft that was submitted or discarded", async () => {
-    repo.findOne.mockResolvedValue(null);
-    await expect(service.save(USER, "d-1", save)).rejects.toMatchObject(
-      refusal("BUDGET_DRAFT_GONE"),
-    );
-    expect(repo.insert).not.toHaveBeenCalled();
-  });
+  it.each([
+    ["a save that follows it", save, closed("d-1")],
+    [
+      "its own first save, delayed until now",
+      { ...save, baseRevision: 0, revision: 1 },
+      closed("d-1"),
+    ],
+    ["a save once a later draft took its place", save, closed("d-2")],
+    ["a save with no row at all", save, null],
+  ])(
+    "does not bring back a draft that was used or discarded: %s",
+    async (_label, dto, stored) => {
+      repo.findOne.mockResolvedValue(stored);
+      await expect(service.save(USER, "d-1", dto)).rejects.toMatchObject(
+        refusal("BUDGET_DRAFT_GONE"),
+      );
+      expect(repo.insert).not.toHaveBeenCalled();
+      expect(repo.save).not.toHaveBeenCalled();
+      expect(repo.delete).not.toHaveBeenCalled();
+    },
+  );
 
   describe("a first save", () => {
     const first = { ...save, baseRevision: 0, revision: 1 };
@@ -139,7 +159,25 @@ describe("BudgetWizardDraftsService", () => {
       expect(repo.save).not.toHaveBeenCalled();
     });
 
+    it("takes the place of a draft that is over", async () => {
+      repo.findOne.mockResolvedValue(closed("d-0"));
+      await expect(service.save(USER, "d-1", first)).resolves.toMatchObject({
+        id: "d-1",
+        revision: 1,
+      });
+      expect(repo.delete).toHaveBeenCalledWith({ id: "d-0", userId: USER });
+      expect(repo.insert).toHaveBeenCalledTimes(1);
+    });
+
     it("is refused while the person has another draft", async () => {
+      repo.findOne.mockResolvedValue(row({ id: "d-0" }));
+      await expect(service.save(USER, "d-1", first)).rejects.toMatchObject(
+        refusal("BUDGET_DRAFT_EXISTS"),
+      );
+      expect(repo.delete).not.toHaveBeenCalled();
+    });
+
+    it("is refused when another first save won the race", async () => {
       repo.insert.mockRejectedValue(
         uniqueViolation(BUDGET_WIZARD_DRAFT_USER_CONSTRAINT),
       );
@@ -170,8 +208,11 @@ describe("BudgetWizardDraftsService", () => {
   });
 
   it("discards only the caller's own, and twice is no error", async () => {
-    repo.delete.mockResolvedValue({ affected: 0 });
+    repo.update.mockResolvedValue({ affected: 0 });
     await expect(service.remove(USER, "d-1")).resolves.toBeUndefined();
-    expect(repo.delete).toHaveBeenCalledWith({ id: "d-1", userId: USER });
+    expect(repo.update).toHaveBeenCalledWith(
+      { id: "d-1", userId: USER, closedAt: IsNull() },
+      { payload: null, closedAt: expect.any(Date) },
+    );
   });
 });

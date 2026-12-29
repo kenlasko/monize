@@ -104,10 +104,7 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "shared_delivery_receipts", // Delivery acknowledgements for this live installation, not journal content.
   "shared_commands", // Deployment-local command receipts are not replayed.
   "users", // the account row itself; a restore targets an existing user
-  // Unfinished wizard work, not a budget (issue #3407). It names categories and
-  // accounts by id with no foreign key, so restoring one could bring back ids
-  // that no longer exist.
-  "budget_wizard_drafts",
+  "budget_wizard_drafts", // unfinished work (#3407); its ids have no foreign key
   "action_history", // undo/redo log, wiped on restore (not undoable to prior state)
   "ai_insights", // regenerable AI cache
   "dashboard_trivia", // rebuilt daily from the ledger

@@ -201,7 +201,7 @@ Four decisions are load-bearing:
 `BudgetWizardDraftsService` (`src/budgets/budget-wizard-drafts.service.ts`) owns `budget_wizard_drafts`, one unfinished Create Budget wizard per person; `docs/specs/budget-wizard-draft.md` has the save rules and the refusals.
 
 - **The server never reads the payload.** `@IsDraftPayload()` checks its size, its depth and that PostgreSQL can store it. A change to the wizard's state is a change to the client's format version, not to this module.
-- **Creating the budget deletes the draft in the same transaction** (`consumeBudgetWizardDraft`, INV-BUDGET-008). A separate delete after the create would let a retry make a second budget.
+- **Creating the budget closes the draft in the same transaction** (`consumeBudgetWizardDraft`, INV-BUDGET-008). A separate write after the create would let a retry make a second budget. The closed row stays, without its payload, so a delayed first save cannot bring the draft back.
 - **Its controller is registered before `BudgetsController`**, whose `:id` would otherwise take `wizard-draft` for an id.
 
 ## Environment

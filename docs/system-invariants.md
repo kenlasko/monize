@@ -14384,13 +14384,15 @@ Source of truth     budget_wizard_drafts (docs/specs/budget-wizard-draft.md)
 Enforcement         consumeBudgetWizardDraft
                     (backend/src/budgets/budget-wizard-draft.util.ts), the first
                     statement of BudgetGeneratorService.apply's transaction:
-                    it locks the draft, checks its revision and deletes it. The
-                    wizard always names its draft. A request without one (the
-                    API) is not covered.
+                    it locks the draft, checks its revision and closes it. The
+                    closed row stays until the person's next draft, so a delayed
+                    first save does not bring it back. The wizard names the
+                    draft the server holds. A request without one (the API) is
+                    not covered.
 Concurrency scope   the draft's row (FOR UPDATE), before any other lock; the
-                    second request waits, then finds no row
+                    second request waits, then finds it closed
 Retry semantics     refused with 409 BUDGET_DRAFT_GONE, nothing written
-Crash semantics     the budget, its lines and the draft's deletion commit in one
+Crash semantics     the budget, its lines and the draft's closing commit in one
                     withScopedDb transaction
 Failure response    409 BUDGET_DRAFT_GONE, or BUDGET_DRAFT_CHANGED when another
                     tab saved the draft since

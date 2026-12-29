@@ -235,6 +235,8 @@
     "notSaved": "Le tue ultime modifiche non sono salvate. Monize continuerà a provare.",
     "retry": "Riprova",
     "saveAndExit": "Salva ed esci",
+    "leaveWithoutSaving": "Esci senza salvare",
+    "unsavable": "Questo budget è troppo grande per essere conservato come bozza, oppure contiene qualcosa che una bozza non può contenere. Puoi comunque crearlo, ma andrà perso se esci.",
     "exitFailed": "Non è stato possibile salvare la bozza, quindi la procedura guidata è rimasta aperta. Riprova tra un momento.",
     "createNeedsSave": "Non è stato possibile salvare la bozza, quindi il budget non è stato creato. Riprova tra un momento.",
     "discardFailed": "Non è stato possibile eliminare la bozza",
@@ -274,7 +276,8 @@
       "unnamedAccount": "Un conto",
       "what": {
         "category": {
-          "deleted": "(questa categoria non esiste più)"
+          "deleted": "(questa categoria non esiste più)",
+          "retyped": "(il tipo di questa categoria è cambiato)"
         },
         "transfer": {
           "deleted": "(trasferimento a un conto non più disponibile)",

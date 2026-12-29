@@ -1,8 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { DataSource, EntityManager } from "typeorm";
+import { DataSource, EntityManager, IsNull } from "typeorm";
 import { isUniqueViolationOf } from "../categories/category-classification";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
+  closeBudgetWizardDraft,
   draftChangedElsewhere,
   draftExists,
   draftGone,
@@ -28,7 +29,7 @@ export type SavedBudgetWizardDraft = Pick<
 
 /**
  * The one unfinished Create Budget wizard a person has
- * (docs/specs/budget-wizard-draft.md). Creating the budget deletes it
+ * (docs/specs/budget-wizard-draft.md). Creating the budget closes it
  * (`consumeBudgetWizardDraft`), in the budget's own transaction.
  */
 @Injectable()
@@ -37,7 +38,9 @@ export class BudgetWizardDraftsService {
 
   async find(userId: string): Promise<BudgetWizardDraftView | null> {
     const row = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetWizardDraft).findOne({ where: { userId } }),
+      m.getRepository(BudgetWizardDraft).findOne({
+        where: { userId, closedAt: IsNull() },
+      }),
     );
     if (!row) return null;
     const { id, revision, formatVersion, payload, updatedAt } = row;
@@ -80,8 +83,15 @@ export class BudgetWizardDraftsService {
     const { sessionId, baseRevision, revision, formatVersion, payload } = dto;
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(BudgetWizardDraft);
-      const stored = await lockBudgetWizardDraft(m, userId, id);
-      if (!stored && baseRevision > 0) throw draftGone();
+      const row = await lockBudgetWizardDraft(m, userId);
+      const stored = row?.id === id ? row : null;
+      // Closed: it was used or discarded, however late this save arrives.
+      if (stored ? stored.closedAt : baseRevision > 0) throw draftGone();
+      if (row && !stored) {
+        if (!row.closedAt) throw draftExists();
+        // The place of the draft before this one, which is over.
+        await repo.delete({ id: row.id, userId });
+      }
       if (
         stored &&
         (revision <= stored.revision ||
@@ -92,7 +102,7 @@ export class BudgetWizardDraftsService {
       const fields = { sessionId, revision, formatVersion, payload };
       const saved = stored
         ? await repo.save(repo.create({ ...stored, ...fields }))
-        : await insertDraft(m, { id, userId, ...fields });
+        : await insertDraft(m, { id, userId, ...fields, closedAt: null });
       return {
         id: saved.id,
         revision: saved.revision,
@@ -104,7 +114,7 @@ export class BudgetWizardDraftsService {
   /** Discards the draft. One that is already gone is what was asked for. */
   async remove(userId: string, id: string): Promise<void> {
     await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetWizardDraft).delete({ id, userId }),
+      closeBudgetWizardDraft(m, userId, id),
     );
   }
 }

@@ -1,27 +1,41 @@
 import type { Account } from '@/types/account';
 import type { ApplyBudgetCategoryData, GenerateBudgetResponse } from '@/types/budget';
+import {
+  categoryTypeOf,
+  categoryTypeOrUndefined,
+  isIncomeCategory,
+  isTransferCategory,
+  type CategoryTypeSource,
+} from '@/lib/category-type';
 import type { Category } from '@/types/category';
 import type { WizardState } from '../BudgetWizard';
 
 /** `deleted` covers an account whose owner no longer shares it: it reads the same. */
 export type MissingReason = 'deleted' | 'closed';
+/** `retyped`: it changed between Income, Expense and Transfer since, which its line and figures follow. */
+export type CategoryMissingReason = 'deleted' | 'retyped';
 
 /** What a resumed draft names that a budget can no longer use. */
 export interface MissingReferences {
-  categoryIds: ReadonlySet<string>;
+  categories: ReadonlyMap<string, CategoryMissingReason>;
   accounts: ReadonlyMap<string, MissingReason>;
 }
 
 export const NOTHING_MISSING: MissingReferences = {
-  categoryIds: new Set(),
+  categories: new Map(),
   accounts: new Map(),
 };
 
 export type StaleLineKind = 'category' | 'transfer' | 'transferIn' | 'excludedAccount';
 
 /** A choice in the draft that the person has to let go of. */
-export interface StaleLine {
-  kind: StaleLineKind;
+export type StaleLine = StaleLineFields &
+  (
+    | { kind: 'category'; reason: CategoryMissingReason }
+    | { kind: Exclude<StaleLineKind, 'category'>; reason: MissingReason }
+  );
+
+interface StaleLineFields {
   /** The category's id, or the account's. */
   id: string;
   /** `null` when the draft never held the name. */
@@ -29,7 +43,6 @@ export interface StaleLine {
   /** `null` for an excluded account, which has no amount. */
   amount: number | null;
   isIncome: boolean;
-  reason: MissingReason;
 }
 
 type LineMap = ReadonlyMap<string, ApplyBudgetCategoryData>;
@@ -37,16 +50,16 @@ type LineMap = ReadonlyMap<string, ApplyBudgetCategoryData>;
 /** Compares every category and account a draft names with the current ones. */
 export function missingReferences(
   state: WizardState,
-  categories: readonly Pick<Category, 'id'>[],
+  categories: readonly Pick<Category, 'id' | 'categoryType'>[],
   accounts: readonly Pick<Account, 'id' | 'isClosed'>[],
 ): MissingReferences {
   const analysis = state.analysisResult;
-  const existing = new Set(categories.map((c) => c.id));
+  const categoriesById = new Map(categories.map((c) => [c.id, c]));
+  const categoryRows = [...(analysis?.categories ?? []), ...(analysis?.rollups ?? [])];
   const accountsById = new Map(accounts.map((a) => [a.id, a]));
 
   const namedCategories = [
-    ...(analysis?.categories ?? []).map((c) => c.categoryId),
-    ...(analysis?.rollups ?? []).map((c) => c.categoryId),
+    ...categoryRows.map((c) => c.categoryId),
     ...state.selectedCategories.keys(),
   ];
   const namedAccounts = [
@@ -56,6 +69,13 @@ export function missingReferences(
     ...state.selectedIncomeTransfers.keys(),
     ...state.excludedAccountIds,
   ];
+  const missingCategories = new Map<string, CategoryMissingReason>();
+  for (const id of namedCategories) {
+    const category = categoriesById.get(id);
+    const row = categoryRows.find((c) => c.categoryId === id) ?? state.selectedCategories.get(id);
+    if (!category) missingCategories.set(id, 'deleted');
+    else if (row && isRetyped(row, category)) missingCategories.set(id, 'retyped');
+  }
   const missingAccounts = new Map<string, MissingReason>();
   for (const id of namedAccounts) {
     const account = accountsById.get(id);
@@ -63,9 +83,20 @@ export function missingReferences(
     else if (account.isClosed) missingAccounts.set(id, 'closed');
   }
   return {
-    categoryIds: new Set(namedCategories.filter((id) => !existing.has(id))),
+    categories: missingCategories,
     accounts: missingAccounts,
   };
+}
+
+/** Whether a drafted row was made while the category had another type. */
+function isRetyped(
+  drafted: { categoryType?: CategoryTypeSource['categoryType']; isIncome?: boolean },
+  category: CategoryTypeSource,
+): boolean {
+  const then = categoryTypeOrUndefined(drafted);
+  if (then) return then !== categoryTypeOf(category);
+  // Without its type, only the direction can be compared; a transfer has either.
+  return !isTransferCategory(category) && (drafted.isIncome ?? false) !== isIncomeCategory(category);
 }
 
 function accountName(analysis: GenerateBudgetResponse | null, id: string): string | null {
@@ -78,15 +109,12 @@ export function staleLines(state: WizardState, missing: MissingReferences): Stal
   const analysis = state.analysisResult;
   const categoryRows = [...(analysis?.categories ?? []), ...(analysis?.rollups ?? [])];
   const categories = [...state.selectedCategories]
-    .filter(([id]) => missing.categoryIds.has(id))
-    .map(([id, line]): StaleLine => ({
-      kind: 'category',
-      id,
-      name: categoryRows.find((c) => c.categoryId === id)?.categoryName ?? null,
-      amount: line.amount,
-      isIncome: line.isIncome ?? false,
-      reason: 'deleted',
-    }));
+    .flatMap(([id, line]): StaleLine[] => {
+      const reason = missing.categories.get(id);
+      if (!reason) return [];
+      const name = categoryRows.find((c) => c.categoryId === id)?.categoryName ?? null;
+      return [{ kind: 'category', id, name, amount: line.amount, isIncome: line.isIncome ?? false, reason }];
+    });
   const transfers = (kind: 'transfer' | 'transferIn', lines: LineMap): StaleLine[] =>
     [...lines].flatMap(([id, line]) => {
       const reason = missing.accounts.get(id);
@@ -150,7 +178,7 @@ export function dropUnchosenMissingRows(
   const analysis = state.analysisResult;
   if (!analysis) return state;
   const keepCategory = ({ categoryId }: { categoryId: string }) =>
-    !missing.categoryIds.has(categoryId) || state.selectedCategories.has(categoryId);
+    !missing.categories.has(categoryId) || state.selectedCategories.has(categoryId);
   const keepAccount =
     (chosen: LineMap) =>
     ({ accountId }: { accountId: string }) =>

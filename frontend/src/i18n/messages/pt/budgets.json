@@ -235,6 +235,8 @@
     "notSaved": "As suas alterações mais recentes não estão guardadas. O Monize continuará a tentar.",
     "retry": "Tentar novamente",
     "saveAndExit": "Guardar e sair",
+    "leaveWithoutSaving": "Sair sem guardar",
+    "unsavable": "Este orçamento é demasiado grande para ser mantido como rascunho ou contém algo que um rascunho não aceita. Ainda pode criá-lo, mas perde-se se sair.",
     "exitFailed": "Não foi possível guardar o rascunho, por isso o assistente permaneceu aberto. Tente novamente dentro de momentos.",
     "createNeedsSave": "Não foi possível guardar o rascunho, por isso o orçamento não foi criado. Tente novamente dentro de momentos.",
     "discardFailed": "Não foi possível eliminar o rascunho",
@@ -274,7 +276,8 @@
       "unnamedAccount": "Uma conta",
       "what": {
         "category": {
-          "deleted": "(esta categoria já não existe)"
+          "deleted": "(esta categoria já não existe)",
+          "retyped": "(o tipo desta categoria mudou)"
         },
         "transfer": {
           "deleted": "(transferência para uma conta que já não está disponível)",

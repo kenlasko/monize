@@ -3045,10 +3045,13 @@ CREATE TABLE budget_wizard_drafts (
     session_id UUID NOT NULL, -- the open wizard that wrote the row last
     revision INTEGER NOT NULL,
     format_version INTEGER NOT NULL,
-    payload JSONB NOT NULL,
+    payload JSONB, -- NULL once closed
+    closed_at TIMESTAMPTZ, -- used or discarded; the next draft takes the row's place
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_budget_wizard_drafts_user UNIQUE (user_id)
+    CONSTRAINT uq_budget_wizard_drafts_user UNIQUE (user_id),
+    CONSTRAINT chk_budget_wizard_drafts_closed
+        CHECK ((closed_at IS NULL) = (payload IS NOT NULL))
 );
 
 CREATE TRIGGER update_budget_wizard_drafts_updated_at BEFORE UPDATE ON budget_wizard_drafts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

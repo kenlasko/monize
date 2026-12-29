@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@/test/render';
+import { readyForAppReload } from '@/lib/before-reload';
 import { useAuthStore } from '@/store/authStore';
 import type { ApplyBudgetCategoryData } from '@/types/budget';
 import { BudgetWizardEntry } from './BudgetWizardEntry';
@@ -61,7 +62,7 @@ const categories = [
   { id: 'c-pay', name: 'Salary', parentId: null, categoryType: 'income' },
 ];
 const mockCategories = vi.fn();
-vi.mock('@/lib/categories', () => ({ categoriesApi: { getAll: () => mockCategories() } }));
+vi.mock('@/lib/categories', () => ({ categoriesApi: { getAllFresh: () => mockCategories() } }));
 const mockAccounts = vi.fn();
 const mockShared = vi.fn();
 vi.mock('@/lib/accounts', () => ({
@@ -131,6 +132,13 @@ describe('the budget wizard draft', () => {
     fireEvent.change(amountOf(name), { target: { value } });
     fireEvent.blur(amountOf(name));
   };
+  /** The history entry the wizard on screen pushed for a step. */
+  const entryOf = (step: number) =>
+    vi.mocked(window.history.pushState).mock.calls.map(([state]) => state).findLast((state) => state.wizardStep === step);
+  const popTo = (state: unknown) =>
+    act(async () => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state }));
+    });
   /** Starts a budget and edits it as far as the Configure step. */
   const work = async () => {
     await open();
@@ -167,7 +175,7 @@ describe('the budget wizard draft', () => {
     expect(screen.getByDisplayValue('Household')).toBeInTheDocument();
     expect(screen.getByText(/come from your analysis of/)).toBeInTheDocument();
     await act(async () => {
-      window.dispatchEvent(new PopStateEvent('popstate', { state: { wizardStep: 1 } }));
+      window.dispatchEvent(new PopStateEvent('popstate', { state: entryOf(1) }));
     });
     expect(amountOf('Food').value).toBe('455.50');
     expect(amountOf('Salary').value).toBe('5200.00');
@@ -326,5 +334,50 @@ describe('the budget wizard draft', () => {
     const { default: api } = await import('@/lib/api');
     expect(api.get).not.toHaveBeenCalled();
     expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it('leaves when Back reaches a step an earlier wizard left in the history', async () => {
+    await work();
+    const earlier = entryOf(2);
+    await reload();
+    await open({ resume: true });
+    await popTo(entryOf(0));
+    expect(screen.getByText('Choose a Budget Strategy')).toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
+    await popTo(earlier);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Choose a Budget Strategy')).toBeInTheDocument();
+  });
+
+  it('says a draft that was asked for is gone, and starts no blank one', async () => {
+    await open({ resume: true });
+    expect(screen.getByRole('alert')).toHaveTextContent('Check your budgets');
+    expect(screen.queryByText('Choose a Budget Strategy')).not.toBeInTheDocument();
+    await click('Go to Budgets');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('always leaves a way out, sending nothing when told not to save', async () => {
+    await open();
+    server.failSaves = true;
+    await click('12 months');
+    await click('Save and exit');
+    server.failSaves = false;
+    await click('Leave without saving');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    cleanup();
+    expect(server.draft).toBeNull();
+  });
+
+  it('saves before the app reloads itself after an outage', async () => {
+    await open();
+    server.failSaves = true;
+    await click('12 months');
+    await act(async () => expect(await readyForAppReload()).toBe(false));
+    server.failSaves = false;
+    await act(async () => expect(await readyForAppReload()).toBe(true));
+    expect(JSON.parse(server.draft!.payload).state.analysisMonths).toBe(12);
+    cleanup();
+    await expect(readyForAppReload()).resolves.toBe(true);
   });
 });

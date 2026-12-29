@@ -235,6 +235,8 @@
     "notSaved": "您最近的變更尚未儲存。Monize 會繼續嘗試。",
     "retry": "重試",
     "saveAndExit": "儲存並離開",
+    "leaveWithoutSaving": "不儲存並離開",
+    "unsavable": "此預算過大，無法保留為草稿，或包含草稿無法儲存的內容。您仍可建立該預算，但離開後將會遺失。",
     "exitFailed": "無法儲存您的草稿，因此精靈保持開啟。請稍後重試。",
     "createNeedsSave": "無法儲存您的草稿，因此未建立預算。請稍後重試。",
     "discardFailed": "無法捨棄草稿",
@@ -274,7 +276,8 @@
       "unnamedAccount": "某個帳戶",
       "what": {
         "category": {
-          "deleted": "（此類別已不存在）"
+          "deleted": "（此類別已不存在）",
+          "retyped": "（此類別的類型已變更）"
         },
         "transfer": {
           "deleted": "（轉帳至已無法使用的帳戶）",

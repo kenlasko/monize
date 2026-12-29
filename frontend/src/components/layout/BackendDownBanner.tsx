@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
+import { readyForAppReload } from '@/lib/before-reload';
 import { useConnectionStore } from '@/store/connectionStore';
 
 const POLL_INTERVAL_MS = 5000;
@@ -24,15 +25,21 @@ export function BackendDownBanner({ httpsHeadersActive = false }: BackendDownBan
       return;
     }
 
+    let isPolling = false;
     async function pollHealth() {
+      if (isPolling) return;
+      isPolling = true;
       try {
         const res = await fetch('/api/v1/health/live', { cache: 'no-store' });
-        if (res.ok) {
+        // Unsaved work is stored first; what cannot be stored yet waits for the next poll.
+        if (res.ok && (await readyForAppReload())) {
           // Backend is back -- full reload to refetch all data and auth state
           window.location.reload();
         }
       } catch {
         // Still unreachable
+      } finally {
+        isPolling = false;
       }
     }
 

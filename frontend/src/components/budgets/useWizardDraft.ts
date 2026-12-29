@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { onBeforeAppReload } from '@/lib/before-reload';
 import type { StoredBudgetDraft } from '@/lib/budget-wizard-draft';
 import { encodeWizardDraft } from './utils/wizard-draft-format';
 import { WizardDraftSaver, type DraftStatus } from './utils/wizard-draft-saver';
@@ -27,7 +28,9 @@ export function useWizardDraft(
       if (document.visibilityState === 'hidden') void saver.flush();
     };
     document.addEventListener('visibilitychange', saveWhenHidden);
+    const releaseReload = onBeforeAppReload(() => saver.settle());
     return () => {
+      releaseReload();
       document.removeEventListener('visibilitychange', saveWhenHidden);
       saver.detach();
     };

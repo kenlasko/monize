@@ -45,6 +45,7 @@ export function BudgetWizardEntry({ resume = false, onCancel, ...wizard }: Budge
   }
 
   const { draft } = lookup;
+  if (!draft && wantsDraft) return <DraftGone onLeave={wizard.onComplete} />;
   if (!draft) {
     return (
       <BudgetWizard {...wizard} onCancel={onCancel} autosave={canDraft} onOpenSaved={openSaved} />
@@ -67,12 +68,26 @@ export function BudgetWizardEntry({ resume = false, onCancel, ...wizard }: Budge
         draft={draft}
         startsNew
         onResume={() => setWantsDraft(true)}
-        onDiscarded={reload}
+        onDiscarded={() => {
+          setWantsDraft(false);
+          reload();
+        }}
       />
       <Button variant="outline" onClick={onCancel}>
         {tc('cancel')}
       </Button>
     </>
+  );
+}
+
+/** Another tab or device used or discarded the draft that was asked for. */
+function DraftGone({ onLeave }: { onLeave: () => void }) {
+  const t = useTranslations('budgets');
+  return (
+    <div role="alert" className="space-y-4 text-sm text-gray-700 dark:text-gray-200">
+      <p>{t('wizardDraft.refused.BUDGET_DRAFT_GONE')}</p>
+      <Button onClick={onLeave}>{t('wizardDraft.goToBudgets')}</Button>
+    </div>
   );
 }
 
@@ -119,7 +134,7 @@ function ResumedBudgetWizard({
   useEffect(() => {
     let superseded = false;
     Promise.all([
-      categoriesApi.getAll(),
+      categoriesApi.getAllFresh(),
       // With the closed ones, which are told apart from those that are gone.
       accountsApi.getAllFresh(true),
       // A transfer can go to an account somebody shares, which is not listed.

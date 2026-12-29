@@ -235,6 +235,8 @@
     "notSaved": "[XX-Your latest changes are not saved. Monize will keep trying.-XX]",
     "retry": "[XX-Try again-XX]",
     "saveAndExit": "[XX-Save and exit-XX]",
+    "leaveWithoutSaving": "[XX-Leave without saving-XX]",
+    "unsavable": "[XX-This budget is too large to keep as a draft, or holds something a draft cannot. You can still create it, but it is lost if you leave.-XX]",
     "exitFailed": "[XX-Your draft could not be saved, so the wizard stayed open. Try again in a moment.-XX]",
     "createNeedsSave": "[XX-Your draft could not be saved, so the budget was not created. Try again in a moment.-XX]",
     "discardFailed": "[XX-The draft could not be discarded-XX]",
@@ -274,7 +276,8 @@
       "unnamedAccount": "[XX-An account-XX]",
       "what": {
         "category": {
-          "deleted": "[XX-(this category no longer exists)-XX]"
+          "deleted": "[XX-(this category no longer exists)-XX]",
+          "retyped": "[XX-(this category's type has changed)-XX]"
         },
         "transfer": {
           "deleted": "[XX-(transfer to an account that is no longer available)-XX]",

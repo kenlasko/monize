@@ -1003,11 +1003,9 @@ export class UsersService {
     deleted.budgets = result[1] ?? 0;
 
     // The unfinished budget in the wizard: built on the history deleted here
-    result = await manager.query(
-      "DELETE FROM budget_wizard_drafts WHERE user_id = $1",
-      [userId],
-    );
-    deleted.budgetWizardDrafts = result[1] ?? 0;
+    await manager.query("DELETE FROM budget_wizard_drafts WHERE user_id = $1", [
+      userId,
+    ]);
 
     // Transaction tags
     await manager.query(

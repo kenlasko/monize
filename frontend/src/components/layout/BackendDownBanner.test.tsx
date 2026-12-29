@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { render, screen, act } from '@/test/render';
 import { BackendDownBanner } from './BackendDownBanner';
+import { onBeforeAppReload } from '@/lib/before-reload';
 import { useConnectionStore } from '@/store/connectionStore';
 
 describe('BackendDownBanner', () => {
@@ -112,6 +113,26 @@ describe('BackendDownBanner', () => {
 
     await vi.advanceTimersByTimeAsync(5000);
     expect(reloadMock).toHaveBeenCalled();
+  });
+
+  it('waits for unsaved work before it reloads, and asks again', async () => {
+    const reloadMock = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, reload: reloadMock },
+      writable: true,
+    });
+    const task = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('x')).mockResolvedValue(true);
+    const release = onBeforeAppReload(task);
+    useConnectionStore.setState({ isBackendDown: true, downSince: Date.now() });
+    render(<BackendDownBanner />);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(task).toHaveBeenCalledTimes(2);
+    expect(reloadMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    release();
   });
 
   it('continues polling when health check returns non-ok', async () => {

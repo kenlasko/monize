@@ -235,6 +235,8 @@
     "notSaved": "Các thay đổi mới nhất của bạn chưa được lưu. Monize sẽ tiếp tục thử.",
     "retry": "Thử lại",
     "saveAndExit": "Lưu và thoát",
+    "leaveWithoutSaving": "Thoát mà không lưu",
+    "unsavable": "Ngân sách này quá lớn để giữ làm bản nháp hoặc chứa nội dung mà bản nháp không lưu được. Bạn vẫn có thể tạo ngân sách, nhưng nó sẽ bị mất nếu bạn thoát.",
     "exitFailed": "Không thể lưu bản nháp nên trình hướng dẫn vẫn mở. Hãy thử lại sau giây lát.",
     "createNeedsSave": "Không thể lưu bản nháp nên ngân sách chưa được tạo. Hãy thử lại sau giây lát.",
     "discardFailed": "Không thể hủy bản nháp",
@@ -274,7 +276,8 @@
       "unnamedAccount": "Một tài khoản",
       "what": {
         "category": {
-          "deleted": "(danh mục này không còn tồn tại)"
+          "deleted": "(danh mục này không còn tồn tại)",
+          "retyped": "(loại của danh mục này đã thay đổi)"
         },
         "transfer": {
           "deleted": "(chuyển khoản đến tài khoản không còn khả dụng)",

@@ -4,9 +4,10 @@ import { fullWizardState } from './wizard-draft-fixtures';
 import { DRAFT_RETRY_DELAY_MS, DRAFT_SAVE_DELAY_MS, WizardDraftSaver } from './wizard-draft-saver';
 
 const save = vi.fn();
+const get = vi.fn();
 vi.mock('@/lib/budget-wizard-draft', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/budget-wizard-draft')>()),
-  budgetDraftApi: { save: (...args: unknown[]) => save(...args) },
+  budgetDraftApi: { save: (...args: unknown[]) => save(...args), get: () => get() },
 }));
 
 const named = (budgetName: string): WizardDraftPayload =>
@@ -114,6 +115,58 @@ describe('WizardDraftSaver', () => {
     saver.detach();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  describe('content the server will never take', () => {
+    const tooLarge = { response: { status: 400, data: {} } };
+
+    it('is sent once, and a later change is tried again', async () => {
+      save.mockRejectedValueOnce(tooLarge);
+      saver.update(named('huge'));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(saver.getStatus()).toMatchObject({ phase: 'unsavable', hasWork: true });
+      await expect(saver.settle()).resolves.toBe(false);
+
+      saver.update(named('smaller'));
+      await vi.advanceTimersByTimeAsync(DRAFT_SAVE_DELAY_MS);
+      expect(saver.getStatus().phase).toBe('saved');
+    });
+
+    it('does not hold back the budget, which names what is stored', async () => {
+      save.mockRejectedValueOnce(tooLarge);
+      saver.update(named('huge'));
+      await expect(saver.prepareCreate()).resolves.toBeNull();
+
+      saver.update(named('one'));
+      await saver.flush();
+      save.mockRejectedValueOnce(tooLarge);
+      saver.update(named('huge again'));
+      await expect(saver.prepareCreate()).resolves.toMatchObject({ revision: 2 });
+      saver.update(named('one'));
+      expect(saver.getStatus().phase).toBe('saved');
+    });
+
+    it('asks what is stored when an earlier answer was lost', async () => {
+      save.mockRejectedValueOnce(new Error('timeout')).mockRejectedValueOnce(tooLarge);
+      saver.update(named('one'));
+      await saver.flush();
+      const id = save.mock.calls[0][0];
+      saver.update(named('huge'));
+      get.mockResolvedValueOnce({ id, revision: 1 });
+      await expect(saver.prepareCreate()).resolves.toEqual({ id, revision: 1 });
+      get.mockRejectedValueOnce(new Error('offline'));
+      await expect(saver.prepareCreate()).resolves.toBe(false);
+    });
+  });
+
+  it('waits for a budget it cannot reach the server to save for', async () => {
+    save.mockRejectedValue(new Error('offline'));
+    saver.update(named('one'));
+    await expect(saver.prepareCreate()).resolves.toBe(false);
+    await expect(saver.settle()).resolves.toBe(false);
+    save.mockReset().mockImplementation(confirm);
+    await expect(saver.settle()).resolves.toBe(true);
   });
 
   it('goes on from the revision a resumed draft has', async () => {

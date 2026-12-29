@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -22,6 +23,10 @@ export const BUDGET_WIZARD_DRAFT_PRIMARY_KEY = "budget_wizard_drafts_pkey";
  */
 @Entity("budget_wizard_drafts")
 @Unique(BUDGET_WIZARD_DRAFT_USER_CONSTRAINT, ["userId"])
+@Check(
+  "chk_budget_wizard_drafts_closed",
+  "(closed_at IS NULL) = (payload IS NOT NULL)",
+)
 export class BudgetWizardDraft {
   /** Chosen by the client, so a repeated first save finds its own row. */
   @PrimaryColumn("uuid", {
@@ -47,8 +52,16 @@ export class BudgetWizardDraft {
   @Column({ type: "int", name: "format_version" })
   formatVersion: number;
 
-  @Column({ type: "jsonb" })
-  payload: Record<string, unknown>;
+  /** `null` once the draft is closed. */
+  @Column({ type: "jsonb", nullable: true })
+  payload: Record<string, unknown> | null;
+
+  /**
+   * When it was used or discarded. The row stays, empty, so a delayed first
+   * save cannot bring the draft back; the person's next draft replaces it.
+   */
+  @Column({ type: "timestamptz", name: "closed_at", nullable: true })
+  closedAt: Date | null;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

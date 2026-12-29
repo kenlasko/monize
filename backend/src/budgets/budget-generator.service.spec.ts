@@ -117,7 +117,7 @@ describe("BudgetGeneratorService", () => {
 
     draftsRepository = {
       findOne: jest.fn().mockResolvedValue(null),
-      delete: jest.fn().mockResolvedValue({ affected: 1 }),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
 
     let scopedManager: { query: jest.Mock };
@@ -1391,7 +1391,7 @@ describe("BudgetGeneratorService", () => {
         draft: { id: "d-1", revision: 4 },
       };
 
-      it("deletes the draft with the budget's creation", async () => {
+      it("closes the draft with the budget's creation", async () => {
         draftsRepository.findOne.mockResolvedValue({ id: "d-1", revision: 4 });
         budgetsRepository.save.mockResolvedValue({ id: "new-budget" });
         budgetsRepository.findOne.mockResolvedValue({ id: "new-budget" });
@@ -1399,18 +1399,28 @@ describe("BudgetGeneratorService", () => {
         await service.apply("user-1", dto);
 
         expect(draftsRepository.findOne).toHaveBeenCalledWith({
-          where: { id: "d-1", userId: "user-1" },
+          where: { userId: "user-1" },
           lock: { mode: "pessimistic_write" },
         });
-        expect(draftsRepository.delete).toHaveBeenCalledWith({
-          id: "d-1",
-          userId: "user-1",
-        });
+        expect(draftsRepository.update).toHaveBeenCalledWith(
+          expect.objectContaining({ id: "d-1", userId: "user-1" }),
+          { payload: null, closedAt: expect.any(Date) },
+        );
         expect(scopedDataSource.transaction).toHaveBeenCalledTimes(1);
       });
 
       it.each([
-        ["already used", null, "BUDGET_DRAFT_GONE"],
+        ["that is not there", null, "BUDGET_DRAFT_GONE"],
+        [
+          "already used",
+          { id: "d-1", revision: 4, closedAt: new Date() },
+          "BUDGET_DRAFT_GONE",
+        ],
+        [
+          "a later draft replaced",
+          { id: "d-2", revision: 4 },
+          "BUDGET_DRAFT_GONE",
+        ],
         ["changed since", { id: "d-1", revision: 5 }, "BUDGET_DRAFT_CHANGED"],
       ])("creates nothing from one %s", async (_label, row, errorCode) => {
         draftsRepository.findOne.mockResolvedValue(row);
@@ -1419,7 +1429,7 @@ describe("BudgetGeneratorService", () => {
           status: 409,
           response: expect.objectContaining({ errorCode }),
         });
-        expect(draftsRepository.delete).not.toHaveBeenCalled();
+        expect(draftsRepository.update).not.toHaveBeenCalled();
         expect(budgetsRepository.save).not.toHaveBeenCalled();
       });
     });

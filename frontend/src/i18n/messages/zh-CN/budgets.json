@@ -235,6 +235,8 @@
     "notSaved": "您最近的更改尚未保存。Monize 会继续尝试。",
     "retry": "重试",
     "saveAndExit": "保存并退出",
+    "leaveWithoutSaving": "不保存并退出",
+    "unsavable": "此预算过大，无法保留为草稿，或包含草稿无法保存的内容。您仍可创建该预算，但退出后将会丢失。",
     "exitFailed": "无法保存您的草稿，因此向导保持打开。请稍后重试。",
     "createNeedsSave": "无法保存您的草稿，因此未创建预算。请稍后重试。",
     "discardFailed": "无法放弃草稿",
@@ -274,7 +276,8 @@
       "unnamedAccount": "某个账户",
       "what": {
         "category": {
-          "deleted": "（此分类已不存在）"
+          "deleted": "（此分类已不存在）",
+          "retyped": "（此分类的类型已更改）"
         },
         "transfer": {
           "deleted": "（转账至已不可用的账户）",

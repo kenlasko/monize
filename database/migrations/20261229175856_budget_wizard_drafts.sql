@@ -11,6 +11,10 @@
 -- `revision` and `session_id` decide whether a save may overwrite the row: one
 -- open wizard is one session.
 --
+-- A draft that was used or discarded leaves its row, closed and without its
+-- payload, until the person's next draft takes the place: a first save that was
+-- delayed on the way must find that its draft is over, not that there is none.
+--
 -- Expand only: a new table, with its policy and its own enable
 -- (database/CLAUDE.md, row-level security rule 1).
 
@@ -20,10 +24,13 @@ CREATE TABLE IF NOT EXISTS budget_wizard_drafts (
     session_id UUID NOT NULL,
     revision INTEGER NOT NULL,
     format_version INTEGER NOT NULL,
-    payload JSONB NOT NULL,
+    payload JSONB,
+    closed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_budget_wizard_drafts_user UNIQUE (user_id)
+    CONSTRAINT uq_budget_wizard_drafts_user UNIQUE (user_id),
+    CONSTRAINT chk_budget_wizard_drafts_closed
+        CHECK ((closed_at IS NULL) = (payload IS NOT NULL))
 );
 
 DROP TRIGGER IF EXISTS update_budget_wizard_drafts_updated_at ON budget_wizard_drafts;

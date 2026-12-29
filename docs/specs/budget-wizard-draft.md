@@ -34,7 +34,14 @@ A draft is not a budget. No report, figure or alert reads
 | `session_id` | The open wizard that wrote the row last. |
 | `revision` | Chosen by the client, rising with every save it sends. |
 | `format_version` | Which shape `payload` has. |
-| `payload` | The step and the wizard's state. The server checks its size and that PostgreSQL can store it, never its meaning. |
+| `payload` | The step and the wizard's state. The server checks its size and that PostgreSQL can store it, never its meaning. NULL once the draft is closed. |
+| `closed_at` | When the draft was used or discarded. |
+
+A draft that is over leaves its row, closed and without its payload, until the
+person's next draft takes the place. Without it, a first save that was delayed
+on the way would find no draft and bring a used one back. Only the last draft is
+remembered: a first save delayed past the whole life of the next one is not
+recognised.
 
 The client's side is
 `frontend/src/components/budgets/utils/wizard-draft-format.ts`. Lists of lines
@@ -45,9 +52,10 @@ object's keys.
 
 | The stored row | The save | Answer |
 |---|---|---|
-| none | `baseRevision` 0 | stored |
-| none, but the person has another draft | `baseRevision` 0 | 409 `BUDGET_DRAFT_EXISTS` |
-| none | `baseRevision` above 0 | 409 `BUDGET_DRAFT_GONE` |
+| none, or another draft that is closed | `baseRevision` 0 | stored |
+| another draft, open | `baseRevision` 0 | 409 `BUDGET_DRAFT_EXISTS` |
+| none, or another draft | `baseRevision` above 0 | 409 `BUDGET_DRAFT_GONE` |
+| this draft, closed | any | 409 `BUDGET_DRAFT_GONE` |
 | written by the same session | higher `revision` | stored |
 | written by another session | `baseRevision` is the stored revision, higher `revision` | stored |
 | written by another session | any other `baseRevision` | 409 `BUDGET_DRAFT_CHANGED` |
@@ -57,8 +65,12 @@ The same session may follow a save whose answer it never received, which is why
 the base revision is not asked of it. The revision must still rise, so a request
 that was delayed never replaces a later one.
 
-A 409 ends autosave for that wizard, which says so and offers the way out. Any
-other failure keeps the work on screen, says it is not saved, and is tried again.
+A 409 ends autosave for that wizard, which says so and offers the way out. A
+400, 413 or 422 is about the content: it is not sent again until the content
+changes, and it does not hold back Create Budget. Any other failure keeps the
+work on screen, says it is not saved, and is tried again; Create Budget waits
+for it. The reload the connection banner makes when the server is back waits for
+the save too (`frontend/src/lib/before-reload.ts`).
 
 ## 5. Resuming
 
@@ -69,8 +81,9 @@ other failure keeps the work on screen, says it is not saved, and is tried again
    first. Changing the stored shape means a new version and a migration.
 3. The categories and accounts are read again. A chosen line whose category is
    gone, or whose account is gone or closed, is listed by name with its amount,
-   and the budget cannot be created until it is removed. A row nobody chose is
-   left out. If the read fails, the draft is not opened: a failed read is not an
+   and the budget cannot be created until it is removed. So is a category whose
+   type changed since, because its line would count the wrong way. A row nobody
+   chose is left out. If the read fails, the draft is not opened: a failed read is not an
    empty list.
 
 ## 6. Tests
