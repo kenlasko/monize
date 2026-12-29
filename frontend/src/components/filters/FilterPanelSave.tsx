@@ -78,24 +78,19 @@ function SaveTheseFilters({ saved, onSaved }: FilterPanelSaveProps) {
     // With the form's own inset, the one the panel's sections have.
     <div className="shrink-0 border-t border-gray-200 sm:px-1 dark:border-gray-700">
       {naming ? (
-        <div
-          ref={formRef}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            // One press closes the form, the next one the panel.
-            event.preventDefault();
-            cancel();
-          }}
-        >
+        <div ref={formRef}>
           <SaveCurrentFilters
             surface={surface}
             current={current}
             saved={list}
             initialName={list.find((row) => row.id === appliedId)?.name ?? ''}
             onSaved={(row, stillOpen) => {
-              setRows((was) =>
-                Array.isArray(was) ? [...was.filter((other) => other.id !== row.id), row] : was,
-              );
+              // Kept where the list could not be read as well, or the filters
+              // just saved would be offered again.
+              setRows((was) => [
+                ...(Array.isArray(was) ? was.filter((other) => other.id !== row.id) : []),
+                row,
+              ]);
               // For an open menu as much as for this list.
               readAgain();
               if (!stillOpen) return;

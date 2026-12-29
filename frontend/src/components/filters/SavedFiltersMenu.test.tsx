@@ -382,6 +382,70 @@ describe('saving from the filter panel', () => {
     expect(screen.getByRole('heading', { name: 'Filters' })).toHaveFocus();
   });
 
+  it('offers to replace the filter it saved, once that is edited', async () => {
+    api.create.mockResolvedValue(FUEL);
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    fireEvent.change(nameBox(), { target: { value: 'Fuel' } });
+    api.getAll.mockResolvedValue([FUEL, GROCERIES, TRAVEL]);
+    await press('Save');
+    await outside('Edit');
+    await press('Save these filters');
+    expect(nameBox()).toHaveValue('Fuel');
+  });
+
+  it('cannot be left by Cancel or Escape while a save is under way', async () => {
+    const reply = deferred<SavedFilter>();
+    api.create.mockReturnValue(reply.promise);
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    fireEvent.change(nameBox(), { target: { value: 'Fuel' } });
+    await press('Save');
+    expect(panel().getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    fireEvent.keyDown(nameBox(), { key: 'Escape' });
+    // Neither the form nor the panel around it.
+    expect(nameBox()).toBeInTheDocument();
+    await act(async () => reply.resolve(FUEL));
+    expect(panel().queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('leaves the filters a link put on alone when a save lands after it', async () => {
+    const reply = deferred<SavedFilter>();
+    api.create.mockReturnValue(reply.promise);
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    fireEvent.change(nameBox(), { target: { value: 'Fuel' } });
+    await press('Save');
+    await outside('Link');
+    api.getAll.mockResolvedValue([FUEL, GROCERIES, TRAVEL]);
+    await act(async () => reply.resolve(FUEL));
+    // Not an edit of the filter just saved, and the keyboard is not moved.
+    expect(screen.getByRole('heading', { name: 'Filters' })).not.toHaveFocus();
+    await press('Save these filters');
+    expect(nameBox()).toHaveValue('');
+  });
+
+  it('learns of filters the menu saved', async () => {
+    api.create.mockResolvedValue(FUEL);
+    await show({ initial: { payeeIds: ['a'] } });
+    expect(saveThese()).toBeInTheDocument();
+    await act(async () => fireEvent.click(trigger()));
+    type('Fuel');
+    api.getAll.mockResolvedValue([FUEL, GROCERIES, TRAVEL]);
+    await click('Save');
+    expect(saveThese()).not.toBeInTheDocument();
+  });
+
+  it('has nothing left to offer after a save, though the list cannot be read', async () => {
+    api.getAll.mockRejectedValue(new Error('offline'));
+    api.create.mockResolvedValue(FUEL);
+    await show({ initial: { payeeIds: ['a'] } });
+    await press('Save these filters');
+    fireEvent.change(nameBox(), { target: { value: 'Fuel' } });
+    await press('Save');
+    expect(saveThese()).not.toBeInTheDocument();
+  });
+
   it('is there only while there is something to save', async () => {
     await show({});
     expect(saveThese()).not.toBeInTheDocument();

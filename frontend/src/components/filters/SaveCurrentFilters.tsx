@@ -39,7 +39,10 @@ interface SaveCurrentFiltersProps {
   /** `stillOpen` is whether this form is still the one on screen. */
   onSaved: (row: SavedFilter, stillOpen: boolean) => void;
   onOutOfDate: () => void;
-  /** Where the form was opened by a button of its own, the way back to it. */
+  /**
+   * Where the form was opened by a button of its own, the way back to it, on
+   * Cancel and Escape. Not while a save is under way, which neither would stop.
+   */
   onCancel?: () => void;
 }
 
@@ -87,6 +90,12 @@ export function SaveCurrentFilters({
   return (
     <form
       onSubmit={submit}
+      onKeyDown={(event) => {
+        if (!onCancel || event.key !== 'Escape') return;
+        // One press closes the form, the next one the panel around it.
+        event.preventDefault();
+        if (!busy) onCancel();
+      }}
       className="space-y-2 border-t border-gray-200 px-4 py-3 first:border-t-0 dark:border-gray-700"
     >
       <div className="flex items-baseline justify-between gap-3">
@@ -97,7 +106,8 @@ export function SaveCurrentFilters({
           <button
             type="button"
             onClick={onCancel}
-            className="shrink-0 rounded text-sm font-medium text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300"
+            disabled={busy}
+            className="shrink-0 rounded text-sm font-medium text-blue-700 enabled:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 dark:text-blue-300"
           >
             {t('cancel')}
           </button>
