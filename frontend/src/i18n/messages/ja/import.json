@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Microsoft Money ファイルは 1 つずつインポートしてください。.mny ファイルにはプロファイル全体が含まれます。",
     "kmySingleFileOnly": "KMyMoney ファイルは 1 つずつインポートしてください。.kmy ファイルにはプロファイル全体が含まれます。",
     "unrecognizedXml": "{count, plural, other {# 件の XML ファイル}}は KMyMoney ファイルでも OFX ファイルでもないため、何もインポートしませんでした: {names}。KMyMoney が保存する .kmy または .xml ファイル、もしくは OFX または QFX の銀行明細を選択してください。",
-    "duplicateCheckFailed": "ファイルの重複の可能性を確認できませんでした。何もインポートされていません。もう一度お試しください。"
+    "duplicateCheckFailed": "ファイルの重複の可能性を確認できませんでした。何もインポートされていません。もう一度お試しください。",
+    "forgetSourceFailed": "記憶した勘定科目を削除できませんでした。もう一度お試しください。"
   },
   "page": {
     "title": "取引のインポート",
@@ -988,5 +989,33 @@
     "noPayee": "支払先なし",
     "back": "戻る",
     "import": "インポート"
+  },
+  "ofxStatement": {
+    "name": "{fileName}、明細 {number}",
+    "nameWithAccount": "{fileName}、明細 {number} ({account})",
+    "institutionLabel": "銀行:",
+    "accountLabel": "銀行口座:",
+    "currencyLabel": "明細の通貨:",
+    "notInFile": "ファイルに記載なし",
+    "chooseAccount": "勘定科目を選択",
+    "descriptionBulk": "各明細のインポート先の勘定科目を選択してください。以前のインポートで確認した勘定科目はすでに選択されています。",
+    "remembered": "{account} の以前の明細がここにインポートされたため、選択されています。",
+    "forget": "記憶を削除",
+    "forgetLabel": "{account} について記憶した勘定科目を削除",
+    "rememberAccount": "{account} の明細用にこの勘定科目を記憶する",
+    "cannotRemember": "この明細がどの銀行口座のものかファイルに記載がないため、選択した勘定科目を Monize が記憶することはできません。",
+    "currencyNotChecked": "この明細の通貨がファイルに記載されていません。選択する勘定科目の通貨と同じか確認してください。",
+    "currencyMismatch": "この明細は {statement} ですが、{account} は {currency} です。{statement} の勘定科目を選択するか、下で確認してください。",
+    "confirmCurrency": "ファイルの通貨が誤っています: 金額は {currency} です",
+    "sharedRemembered": "別の銀行口座 {masked} の明細が、すでに {account} にインポートされています。",
+    "sharedInImport": "{fileName} も {account} にインポートされます。",
+    "confirmShared": "両方の銀行口座が {account} に属します",
+    "differs": "{masked} の以前の明細は、{account} ではなく {remembered} にインポートされました。",
+    "rememberedClosed": "{masked} の以前の明細は {remembered} にインポートされましたが、この勘定科目は閉鎖されています。再開するか、別の勘定科目を選択してください。",
+    "rememberedUnavailable": "{masked} について記憶した勘定科目は使用できなくなりました。別の勘定科目を選択してください。",
+    "rememberedCurrency": "{masked} の以前の明細は {remembered} にインポートされましたが、この勘定科目の通貨は {statement} ではありません。",
+    "leftOutEmpty": "{count, plural, other {取引のない明細 # 件は除外されます}}。",
+    "leftOutInvestment": "{count, plural, other {投資明細 # 件は除外されます}}: Monize が OFX ファイルから読み取るのは銀行とカードの明細のみです。",
+    "willRemember": "Monize は {masked} の次回の明細用に {account} を記憶します。"
   }
 }

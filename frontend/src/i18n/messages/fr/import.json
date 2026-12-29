@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Importez les fichiers Microsoft Money un par un -- un fichier .mny contient un profil complet.",
     "kmySingleFileOnly": "Importez les fichiers KMyMoney un par un : un fichier .kmy contient un profil complet.",
     "unrecognizedXml": "{count, plural, one {Ce fichier XML n'est} other {Ces fichiers XML ne sont}} ni un fichier KMyMoney ni un fichier OFX, donc rien n'a été importé : {names}. Choisissez le fichier .kmy ou .xml qu'enregistre KMyMoney, ou un relevé bancaire OFX ou QFX.",
-    "duplicateCheckFailed": "Impossible de rechercher les doublons possibles dans le fichier. Rien n'a été importé ; réessayez."
+    "duplicateCheckFailed": "Impossible de rechercher les doublons possibles dans le fichier. Rien n'a été importé ; réessayez.",
+    "forgetSourceFailed": "Impossible d'oublier le compte mémorisé. Réessayez."
   },
   "page": {
     "title": "Importer des transactions",
@@ -988,5 +989,33 @@
     "noPayee": "Aucun bénéficiaire",
     "back": "Retour",
     "import": "Importer"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, relevé {number}",
+    "nameWithAccount": "{fileName}, relevé {number} ({account})",
+    "institutionLabel": "Banque :",
+    "accountLabel": "Compte bancaire :",
+    "currencyLabel": "Devise du relevé :",
+    "notInFile": "non indiqué dans le fichier",
+    "chooseAccount": "Choisir un compte",
+    "descriptionBulk": "Choisissez le compte de destination de chaque relevé. Un compte confirmé lors d'une importation précédente est déjà sélectionné.",
+    "remembered": "Sélectionné car les relevés précédents de {account} ont été importés ici.",
+    "forget": "Oublier",
+    "forgetLabel": "Oublier le compte mémorisé pour {account}",
+    "rememberAccount": "Mémoriser ce compte pour les relevés de {account}",
+    "cannotRemember": "Le fichier n'indique pas de quel compte bancaire provient ce relevé. Monize ne peut donc pas mémoriser le compte que vous choisissez.",
+    "currencyNotChecked": "Le fichier n'indique pas la devise de ce relevé. Vérifiez qu'il s'agit de la devise du compte que vous choisissez.",
+    "currencyMismatch": "Ce relevé est en {statement}, mais {account} est en {currency}. Choisissez un compte en {statement} ou confirmez ci-dessous.",
+    "confirmCurrency": "La devise du fichier est erronée : les montants sont en {currency}",
+    "sharedRemembered": "Les relevés d'un autre compte bancaire, {masked}, sont déjà importés dans {account}.",
+    "sharedInImport": "{fileName} est aussi importé dans {account}.",
+    "confirmShared": "Les deux comptes bancaires correspondent à {account}",
+    "differs": "Les relevés précédents de {masked} ont été importés dans {remembered}, et non dans {account}.",
+    "rememberedClosed": "Les relevés précédents de {masked} ont été importés dans {remembered}, qui est clôturé. Rouvrez-le ou choisissez un autre compte.",
+    "rememberedUnavailable": "Le compte mémorisé pour {masked} ne peut plus être utilisé. Choisissez un autre compte.",
+    "rememberedCurrency": "Les relevés précédents de {masked} ont été importés dans {remembered}, qui n'est pas en {statement}.",
+    "leftOutEmpty": "{count, plural, one {# relevé ne contient aucune transaction et est ignoré} other {# relevés ne contiennent aucune transaction et sont ignorés}}.",
+    "leftOutInvestment": "{count, plural, one {# relevé d’investissement est ignoré} other {# relevés d’investissement sont ignorés}} : Monize ne lit que les relevés de compte et de carte des fichiers OFX.",
+    "willRemember": "Monize mémorisera {account} pour le prochain relevé de {masked}."
   }
 }

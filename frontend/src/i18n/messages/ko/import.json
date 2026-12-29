@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Microsoft Money 파일은 한 번에 하나씩 가져오세요. .mny 파일에는 프로필 전체가 들어 있습니다.",
     "kmySingleFileOnly": "KMyMoney 파일은 한 번에 하나씩 가져오세요. .kmy 파일에는 프로필 전체가 들어 있습니다.",
     "unrecognizedXml": "{count, plural, other {XML 파일 #개}}가 KMyMoney 파일도 OFX 파일도 아니어서 아무것도 가져오지 않았습니다: {names}. KMyMoney가 저장하는 .kmy 또는 .xml 파일이나 OFX 또는 QFX 은행 명세서를 선택하세요.",
-    "duplicateCheckFailed": "파일에서 중복 가능 거래를 확인하지 못했습니다. 아무것도 가져오지 않았습니다. 다시 시도하세요."
+    "duplicateCheckFailed": "파일에서 중복 가능 거래를 확인하지 못했습니다. 아무것도 가져오지 않았습니다. 다시 시도하세요.",
+    "forgetSourceFailed": "기억한 계정을 삭제하지 못했습니다. 다시 시도하세요."
   },
   "page": {
     "title": "거래 가져오기",
@@ -988,5 +989,33 @@
     "noPayee": "수취인 없음",
     "back": "뒤로",
     "import": "가져오기"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, 명세서 {number}",
+    "nameWithAccount": "{fileName}, 명세서 {number} ({account})",
+    "institutionLabel": "은행:",
+    "accountLabel": "은행 계좌:",
+    "currencyLabel": "명세서 통화:",
+    "notInFile": "파일에 없음",
+    "chooseAccount": "계정 선택",
+    "descriptionBulk": "각 명세서를 가져올 계정을 선택하세요. 이전 가져오기에서 확인한 계정은 이미 선택되어 있습니다.",
+    "remembered": "{account}의 이전 명세서를 여기로 가져왔기 때문에 선택되었습니다.",
+    "forget": "기억 삭제",
+    "forgetLabel": "{account}에 대해 기억한 계정 삭제",
+    "rememberAccount": "{account}의 명세서에 이 계정 기억하기",
+    "cannotRemember": "이 명세서가 어느 은행 계좌의 것인지 파일에 나와 있지 않아 Monize가 선택한 계정을 기억할 수 없습니다.",
+    "currencyNotChecked": "이 명세서의 통화가 파일에 나와 있지 않습니다. 선택하는 계정의 통화와 같은지 확인하세요.",
+    "currencyMismatch": "이 명세서의 통화는 {statement}이지만 {account}의 통화는 {currency}입니다. 통화가 {statement}인 계정을 선택하거나 아래에서 확인하세요.",
+    "confirmCurrency": "파일의 통화가 잘못되었습니다. 금액의 통화는 {currency}입니다",
+    "sharedRemembered": "다른 은행 계좌({masked})의 명세서를 이미 {account} 계정으로 가져오고 있습니다.",
+    "sharedInImport": "{fileName}도 {account} 계정으로 가져옵니다.",
+    "confirmShared": "두 은행 계좌가 모두 {account} 계정에 속합니다",
+    "differs": "{masked}의 이전 명세서는 {account} 계정이 아니라 {remembered} 계정으로 가져왔습니다.",
+    "rememberedClosed": "{masked}의 이전 명세서를 가져온 {remembered} 계정은 해지되었습니다. 다시 열거나 다른 계정을 선택하세요.",
+    "rememberedUnavailable": "{masked}에 대해 기억한 계정을 더 이상 사용할 수 없습니다. 다른 계정을 선택하세요.",
+    "rememberedCurrency": "{masked}의 이전 명세서를 가져온 {remembered} 계정의 통화는 {statement}이(가) 아닙니다.",
+    "leftOutEmpty": "{count, plural, other {거래가 없는 명세서 #개는 제외됩니다}}.",
+    "leftOutInvestment": "{count, plural, other {투자 명세서 #개는 제외됩니다}}. Monize는 OFX 파일에서 은행 및 카드 명세서만 읽습니다.",
+    "willRemember": "Monize가 {masked}의 다음 명세서를 위해 {account} 계정을 기억합니다."
   }
 }

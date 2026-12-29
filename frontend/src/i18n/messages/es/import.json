@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Importe los archivos de Microsoft Money de uno en uno: un archivo .mny contiene un perfil completo.",
     "kmySingleFileOnly": "Importe los archivos de KMyMoney de uno en uno: un archivo .kmy contiene un perfil completo.",
     "unrecognizedXml": "{count, plural, one {Este archivo XML no es} other {Estos archivos XML no son}} ni un archivo de KMyMoney ni un archivo OFX, así que no se importó nada: {names}. Elija el archivo .kmy o .xml que guarda KMyMoney, o un extracto bancario OFX o QFX.",
-    "duplicateCheckFailed": "No se pudo comprobar si el archivo tiene posibles duplicados. No se importó nada; inténtalo de nuevo."
+    "duplicateCheckFailed": "No se pudo comprobar si el archivo tiene posibles duplicados. No se importó nada; inténtalo de nuevo.",
+    "forgetSourceFailed": "No se pudo olvidar la cuenta recordada. Inténtelo de nuevo."
   },
   "page": {
     "title": "Importar Transacciones",
@@ -988,5 +989,33 @@
     "noPayee": "Sin beneficiario",
     "back": "Atrás",
     "import": "Importar"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, extracto {number}",
+    "nameWithAccount": "{fileName}, extracto {number} ({account})",
+    "institutionLabel": "Banco:",
+    "accountLabel": "Cuenta bancaria:",
+    "currencyLabel": "Moneda del extracto:",
+    "notInFile": "no figura en el archivo",
+    "chooseAccount": "Elija una cuenta",
+    "descriptionBulk": "Elija la cuenta a la que va cada extracto. Las cuentas que confirmó en una importación anterior ya están seleccionadas.",
+    "remembered": "Seleccionada porque los extractos anteriores de {account} se importaron aquí.",
+    "forget": "Olvidar",
+    "forgetLabel": "Olvidar la cuenta recordada para {account}",
+    "rememberAccount": "Recordar esta cuenta para los extractos de {account}",
+    "cannotRemember": "El archivo no indica de qué cuenta bancaria es este extracto, así que Monize no puede recordar la cuenta que elija.",
+    "currencyNotChecked": "El archivo no indica en qué moneda está este extracto. Compruebe que sea la moneda de la cuenta que elija.",
+    "currencyMismatch": "Este extracto está en {statement}, pero {account} está en {currency}. Elija una cuenta en {statement} o confirme abajo.",
+    "confirmCurrency": "La moneda del archivo es incorrecta: los importes están en {currency}",
+    "sharedRemembered": "Los extractos de otra cuenta bancaria, {masked}, ya se importan en {account}.",
+    "sharedInImport": "{fileName} también se importa en {account}.",
+    "confirmShared": "Ambas cuentas bancarias corresponden a {account}",
+    "differs": "Los extractos anteriores de {masked} se importaron en {remembered}, no en {account}.",
+    "rememberedClosed": "Los extractos anteriores de {masked} se importaron en {remembered}, que está cerrada. Vuelva a abrirla o elija otra cuenta.",
+    "rememberedUnavailable": "La cuenta recordada para {masked} ya no se puede usar. Elija otra cuenta.",
+    "rememberedCurrency": "Los extractos anteriores de {masked} se importaron en {remembered}, que no está en {statement}.",
+    "leftOutEmpty": "{count, plural, one {Se omite # extracto porque no tiene transacciones} other {Se omiten # extractos porque no tienen transacciones}}.",
+    "leftOutInvestment": "{count, plural, one {Se omite # extracto de inversiones} other {Se omiten # extractos de inversiones}}: Monize solo lee extractos bancarios y de tarjetas de los archivos OFX.",
+    "willRemember": "Monize recordará {account} para el próximo extracto de {masked}."
   }
 }

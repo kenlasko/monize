@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Importieren Sie Microsoft-Money-Dateien einzeln -- eine .mny-Datei enthält ein komplettes Profil.",
     "kmySingleFileOnly": "Importieren Sie KMyMoney-Dateien einzeln: Eine .kmy-Datei enthält ein komplettes Profil.",
     "unrecognizedXml": "{count, plural, one {Diese XML-Datei ist} other {Diese XML-Dateien sind}} weder eine KMyMoney-Datei noch eine OFX-Datei, daher wurde nichts importiert: {names}. Wählen Sie die .kmy- oder .xml-Datei, die KMyMoney speichert, oder einen OFX- oder QFX-Kontoauszug.",
-    "duplicateCheckFailed": "Die Datei konnte nicht auf mögliche Duplikate geprüft werden. Es wurde nichts importiert; versuchen Sie es erneut."
+    "duplicateCheckFailed": "Die Datei konnte nicht auf mögliche Duplikate geprüft werden. Es wurde nichts importiert; versuchen Sie es erneut.",
+    "forgetSourceFailed": "Das gemerkte Konto konnte nicht vergessen werden. Versuchen Sie es erneut."
   },
   "page": {
     "title": "Buchungen importieren",
@@ -988,5 +989,33 @@
     "noPayee": "Kein Zahlungsempfänger",
     "back": "Zurück",
     "import": "Importieren"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, Auszug {number}",
+    "nameWithAccount": "{fileName}, Auszug {number} ({account})",
+    "institutionLabel": "Bank:",
+    "accountLabel": "Bankkonto:",
+    "currencyLabel": "Währung des Auszugs:",
+    "notInFile": "in der Datei nicht angegeben",
+    "chooseAccount": "Konto wählen",
+    "descriptionBulk": "Wählen Sie für jeden Auszug das Konto, in das er importiert wird. Ein Konto, das Sie bei einem früheren Import bestätigt haben, ist bereits ausgewählt.",
+    "remembered": "Ausgewählt, weil frühere Auszüge von {account} hierhin importiert wurden.",
+    "forget": "Vergessen",
+    "forgetLabel": "Das für {account} gemerkte Konto vergessen",
+    "rememberAccount": "Dieses Konto für Auszüge von {account} merken",
+    "cannotRemember": "Die Datei gibt nicht an, von welchem Bankkonto dieser Auszug stammt. Monize kann sich das gewählte Konto daher nicht merken.",
+    "currencyNotChecked": "Die Datei gibt nicht an, in welcher Währung dieser Auszug geführt wird. Prüfen Sie, ob es die Währung des gewählten Kontos ist.",
+    "currencyMismatch": "Dieser Auszug ist in {statement}, aber {account} wird in {currency} geführt. Wählen Sie ein Konto in {statement} oder bestätigen Sie unten.",
+    "confirmCurrency": "Die Währung in der Datei ist falsch: Die Beträge sind in {currency}",
+    "sharedRemembered": "Auszüge von einem anderen Bankkonto, {masked}, werden bereits in {account} importiert.",
+    "sharedInImport": "{fileName} wird ebenfalls in {account} importiert.",
+    "confirmShared": "Beide Bankkonten gehören zu {account}",
+    "differs": "Frühere Auszüge von {masked} wurden in {remembered} importiert, nicht in {account}.",
+    "rememberedClosed": "Frühere Auszüge von {masked} wurden in {remembered} importiert. Dieses Konto ist geschlossen. Öffnen Sie es wieder oder wählen Sie ein anderes Konto.",
+    "rememberedUnavailable": "Das für {masked} gemerkte Konto kann nicht mehr verwendet werden. Wählen Sie ein anderes Konto.",
+    "rememberedCurrency": "Frühere Auszüge von {masked} wurden in {remembered} importiert. Dieses Konto wird nicht in {statement} geführt.",
+    "leftOutEmpty": "{count, plural, one {# Auszug enthält keine Buchungen und wird} other {# Auszüge enthalten keine Buchungen und werden}} ausgelassen.",
+    "leftOutInvestment": "{count, plural, one {# Depotauszug wird} other {# Depotauszüge werden}} ausgelassen: Monize liest aus OFX-Dateien nur Bank- und Kartenauszüge.",
+    "willRemember": "Monize merkt sich {account} für den nächsten Auszug von {masked}."
   }
 }

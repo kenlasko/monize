@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Hãy nhập từng tệp Microsoft Money một -- một tệp .mny chứa toàn bộ một hồ sơ.",
     "kmySingleFileOnly": "Hãy nhập từng tệp KMyMoney một: một tệp .kmy chứa toàn bộ một hồ sơ.",
     "unrecognizedXml": "{count, plural, other {Các tệp XML này}} không phải là tệp KMyMoney cũng không phải tệp OFX nên chưa nhập gì cả: {names}. Hãy chọn tệp .kmy hoặc .xml mà KMyMoney lưu, hoặc một sao kê ngân hàng OFX hoặc QFX.",
-    "duplicateCheckFailed": "Không thể kiểm tra tệp để tìm giao dịch có thể trùng lặp. Chưa có gì được nhập; hãy thử lại."
+    "duplicateCheckFailed": "Không thể kiểm tra tệp để tìm giao dịch có thể trùng lặp. Chưa có gì được nhập; hãy thử lại.",
+    "forgetSourceFailed": "Không thể quên tài khoản đã ghi nhớ. Hãy thử lại."
   },
   "page": {
     "title": "Nhập Khẩu Giao Dịch",
@@ -988,5 +989,33 @@
     "noPayee": "Không có người nhận",
     "back": "Quay lại",
     "import": "Nhập"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, sao kê {number}",
+    "nameWithAccount": "{fileName}, sao kê {number} ({account})",
+    "institutionLabel": "Ngân hàng:",
+    "accountLabel": "Tài khoản ngân hàng:",
+    "currencyLabel": "Tiền tệ của sao kê:",
+    "notInFile": "không có trong tệp",
+    "chooseAccount": "Chọn tài khoản",
+    "descriptionBulk": "Chọn tài khoản để nhập từng sao kê. Tài khoản bạn đã xác nhận trong lần nhập trước đã được chọn sẵn.",
+    "remembered": "Đã chọn vì các sao kê trước của {account} được nhập vào đây.",
+    "forget": "Quên",
+    "forgetLabel": "Quên tài khoản đã ghi nhớ cho {account}",
+    "rememberAccount": "Ghi nhớ tài khoản này cho các sao kê của {account}",
+    "cannotRemember": "Tệp không cho biết sao kê này thuộc tài khoản ngân hàng nào, nên Monize không thể ghi nhớ tài khoản bạn chọn.",
+    "currencyNotChecked": "Tệp không cho biết sao kê này dùng tiền tệ nào. Hãy kiểm tra xem đó có phải là tiền tệ của tài khoản bạn chọn không.",
+    "currencyMismatch": "Sao kê này dùng {statement}, nhưng {account} dùng {currency}. Hãy chọn tài khoản dùng {statement} hoặc xác nhận bên dưới.",
+    "confirmCurrency": "Tiền tệ trong tệp không đúng: các số tiền tính bằng {currency}",
+    "sharedRemembered": "Sao kê của một tài khoản ngân hàng khác, {masked}, đã được nhập vào {account}.",
+    "sharedInImport": "{fileName} cũng được nhập vào {account}.",
+    "confirmShared": "Cả hai tài khoản ngân hàng đều thuộc {account}",
+    "differs": "Các sao kê trước của {masked} được nhập vào {remembered}, không phải {account}.",
+    "rememberedClosed": "Các sao kê trước của {masked} được nhập vào {remembered}, nhưng tài khoản này đã đóng. Hãy mở lại hoặc chọn tài khoản khác.",
+    "rememberedUnavailable": "Tài khoản đã ghi nhớ cho {masked} không còn dùng được. Hãy chọn tài khoản khác.",
+    "rememberedCurrency": "Các sao kê trước của {masked} được nhập vào {remembered}, nhưng tài khoản này không dùng {statement}.",
+    "leftOutEmpty": "{count, plural, other {# sao kê không có giao dịch và được bỏ qua}}.",
+    "leftOutInvestment": "{count, plural, other {# sao kê đầu tư được bỏ qua}}: Monize chỉ đọc sao kê ngân hàng và sao kê thẻ từ tệp OFX.",
+    "willRemember": "Monize sẽ ghi nhớ {account} cho sao kê tiếp theo của {masked}."
   }
 }

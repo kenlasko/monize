@@ -34,7 +34,8 @@
     "mnySingleFileOnly": "Impor berkas Microsoft Money satu per satu -- berkas .mny memuat satu profil utuh.",
     "kmySingleFileOnly": "Impor satu berkas KMyMoney per kali: berkas .kmy memuat satu profil utuh.",
     "unrecognizedXml": "{count, plural, other {# berkas XML}} bukan berkas KMyMoney maupun berkas OFX, sehingga tidak ada yang diimpor: {names}. Pilih berkas .kmy atau .xml yang disimpan KMyMoney, atau laporan rekening bank OFX atau QFX.",
-    "duplicateCheckFailed": "Tidak dapat memeriksa kemungkinan duplikat dalam file. Tidak ada yang diimpor; coba lagi."
+    "duplicateCheckFailed": "Tidak dapat memeriksa kemungkinan duplikat dalam file. Tidak ada yang diimpor; coba lagi.",
+    "forgetSourceFailed": "Tidak dapat melupakan akun yang diingat. Coba lagi."
   },
   "page": {
     "title": "Impor Transaksi",
@@ -988,5 +989,33 @@
     "noPayee": "Tanpa penerima",
     "back": "Kembali",
     "import": "Impor"
+  },
+  "ofxStatement": {
+    "name": "{fileName}, laporan {number}",
+    "nameWithAccount": "{fileName}, laporan {number} ({account})",
+    "institutionLabel": "Bank:",
+    "accountLabel": "Rekening bank:",
+    "currencyLabel": "Mata uang laporan:",
+    "notInFile": "tidak disebutkan dalam file",
+    "chooseAccount": "Pilih akun",
+    "descriptionBulk": "Pilih akun tujuan untuk setiap laporan. Akun yang Anda konfirmasi pada impor sebelumnya sudah dipilih.",
+    "remembered": "Dipilih karena laporan sebelumnya dari {account} diimpor ke sini.",
+    "forget": "Lupakan",
+    "forgetLabel": "Lupakan akun yang diingat untuk {account}",
+    "rememberAccount": "Ingat akun ini untuk laporan dari {account}",
+    "cannotRemember": "File tidak menyebutkan asal rekening bank laporan ini, jadi Monize tidak dapat mengingat akun yang Anda pilih.",
+    "currencyNotChecked": "File tidak menyebutkan mata uang laporan ini. Pastikan mata uangnya sama dengan akun yang Anda pilih.",
+    "currencyMismatch": "Laporan ini dalam {statement}, tetapi {account} dalam {currency}. Pilih akun dalam {statement}, atau konfirmasi di bawah.",
+    "confirmCurrency": "Mata uang dalam file salah: jumlahnya dalam {currency}",
+    "sharedRemembered": "Laporan dari rekening bank lain, {masked}, sudah diimpor ke {account}.",
+    "sharedInImport": "{fileName} juga diimpor ke {account}.",
+    "confirmShared": "Kedua rekening bank termasuk dalam {account}",
+    "differs": "Laporan sebelumnya dari {masked} diimpor ke {remembered}, bukan {account}.",
+    "rememberedClosed": "Laporan sebelumnya dari {masked} diimpor ke {remembered}, yang sudah ditutup. Buka kembali atau pilih akun lain.",
+    "rememberedUnavailable": "Akun yang diingat untuk {masked} tidak dapat digunakan lagi. Pilih akun lain.",
+    "rememberedCurrency": "Laporan sebelumnya dari {masked} diimpor ke {remembered}, yang tidak dalam {statement}.",
+    "leftOutEmpty": "{count, plural, other {# laporan tidak memiliki transaksi dan dilewati}}.",
+    "leftOutInvestment": "{count, plural, other {# laporan investasi dilewati}}: Monize hanya membaca laporan bank dan kartu dari file OFX.",
+    "willRemember": "Monize akan mengingat {account} untuk laporan berikutnya dari {masked}."
   }
 }
