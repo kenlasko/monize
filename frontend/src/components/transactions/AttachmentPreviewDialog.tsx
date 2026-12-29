@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -13,7 +13,11 @@ import {
 import { attachmentDownloadUrl } from '@/lib/attachments';
 import { downloadBlob } from '@/lib/download';
 import type { Attachment } from '@/types/attachment';
-import { PdfPages, type PdfFit } from './PdfPages';
+import { usePreviewZoom } from '@/hooks/usePreviewZoom';
+import type { PreviewZoom } from '@/lib/attachment-preview/zoom';
+import { PdfPages } from './PdfPages';
+import { PreviewImage } from './PreviewImage';
+import { PreviewZoomToolbar } from './PreviewZoomToolbar';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 
 /**
@@ -29,7 +33,6 @@ export type PreviewTarget =
   | { kind: 'file'; file: File; original?: File };
 
 type Variant = 'enhanced' | 'original';
-type Fit = PdfFit;
 
 function targetName(target: PreviewTarget): string {
   return target.kind === 'saved' ? target.attachment.filename : target.file.name;
@@ -92,9 +95,9 @@ function sourceFor(target: PreviewTarget, variant: Variant): PreviewSource {
  * the server names the file through Content-Disposition, since the list does
  * not carry the original's own filename.
  *
- * Both offer Fit to screen and Actual size: an image fits inside the body or
- * shows at its own pixels; a PDF's pages fit the body's width or show at their
- * printed size, scrolling sideways when wider than the dialog.
+ * Both take the same zoom (`PreviewZoom`): the whole page or image inside the
+ * body, its width across the body, or a multiple of its actual size -- an
+ * image's own pixels, a PDF's printed size -- scrolling both ways when larger.
  *
  * On a phone the dialog fills the viewport (`fullScreenOnPhone`); on anything
  * wider it is the centred card made as tall as the viewport allows
@@ -129,23 +132,32 @@ export function AttachmentPreviewDialog({
   const [viewState, setViewState] = useState<{
     subject: string | null;
     variant: Variant;
-    fit: Fit;
-  }>({ subject, variant: 'enhanced', fit: 'fit' });
+    zoom: PreviewZoom;
+  }>({ subject, variant: 'enhanced', zoom: 'fit' });
   if (viewState.subject !== subject) {
-    setViewState({ subject, variant: 'enhanced', fit: 'fit' });
+    setViewState({ subject, variant: 'enhanced', zoom: 'fit' });
   }
   const variant = viewState.subject === subject ? viewState.variant : 'enhanced';
-  const fit = viewState.subject === subject ? viewState.fit : 'fit';
+  const zoom = viewState.subject === subject ? viewState.zoom : 'fit';
   const setVariant = (next: Variant) =>
     setViewState((prev) => ({ ...prev, subject, variant: next }));
-  const setFit = (next: Fit) =>
-    setViewState((prev) => ({ ...prev, subject, fit: next }));
-  // The element the PDF pages scroll inside, so a page is drawn when the
-  // reader reaches it rather than all of them at once.
-  const bodyRef = useRef<HTMLDivElement>(null);
+  // The state's subject was settled above, during render, so this can stay
+  // stable for the wheel listener that holds on to it.
+  const setZoom = useCallback(
+    (next: PreviewZoom) => setViewState((prev) => ({ ...prev, zoom: next })),
+    [],
+  );
 
   const source = isOpen && target ? sourceFor(target, variant) : null;
   const bytes = useAttachmentBytes(source);
+  const zoomControls = usePreviewZoom({
+    zoom,
+    onZoomChange: setZoom,
+    subject: source && previewSourceKey(source),
+  });
+  // `scrollRef` is the element the PDF pages scroll inside, so a page is drawn
+  // when the reader reaches it rather than all of them at once.
+  const { scrollRef, anchorRef, onScaleChange, setScroller, onKeyDown } = zoomControls;
 
   const ready = bytes?.status === 'ready' ? bytes : null;
   const isImage = ready?.contentType.startsWith('image/') ?? false;
@@ -269,32 +281,20 @@ export function AttachmentPreviewDialog({
               </button>
             </div>
           )}
-          {showZoom && (
-            <div role="group" aria-label={t('preview.zoomLabel')} className={`ml-auto ${SEGMENTED_GROUP_CLASS}`}>
-              <button
-                type="button"
-                onClick={() => setFit('fit')}
-                aria-pressed={fit === 'fit'}
-                className={segmentClass(fit === 'fit')}
-              >
-                {t('preview.fit')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setFit('actual')}
-                aria-pressed={fit === 'actual'}
-                className={segmentClass(fit === 'actual')}
-              >
-                {t('preview.actualSize')}
-              </button>
-            </div>
-          )}
+          {showZoom && <PreviewZoomToolbar zoom={zoom} controls={zoomControls} />}
         </div>
       )}
 
       <div
-        ref={bodyRef}
-        className="min-h-0 flex-1 overflow-auto bg-gray-100 p-4 dark:bg-gray-900"
+        ref={setScroller}
+        // Focusable, so the arrow keys scroll an enlarged page. The gutter is
+        // reserved: at a fit, a scrollbar that came and went would change the
+        // width being fitted, and bring itself back.
+        role="region"
+        aria-label={name}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        className="min-h-0 flex-1 overflow-auto bg-gray-100 p-4 [scrollbar-gutter:stable] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:bg-gray-900"
         aria-busy={bytes?.status === 'loading'}
       >
         {bytes?.status === 'loading' && (
@@ -318,20 +318,23 @@ export function AttachmentPreviewDialog({
           </div>
         )}
         {ready && isImage && imageUrl && (
-          // Served from our own bytes; next/image adds nothing here.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <PreviewImage
             src={imageUrl}
             alt={name}
-            className={
-              fit === 'fit'
-                ? 'mx-auto max-h-full max-w-full object-contain'
-                : 'max-w-none'
-            }
+            zoom={zoom}
+            scrollRootRef={scrollRef}
+            anchorRef={anchorRef}
+            onScaleChange={onScaleChange}
           />
         )}
         {ready && isPdf && (
-          <PdfPages bytes={ready.bytes} scrollRootRef={bodyRef} fit={fit} />
+          <PdfPages
+            bytes={ready.bytes}
+            scrollRootRef={scrollRef}
+            zoom={zoom}
+            anchorRef={anchorRef}
+            onScaleChange={onScaleChange}
+          />
         )}
         {ready && !isImage && !isPdf && (
           <p className="text-center text-sm text-gray-600 dark:text-gray-300">
