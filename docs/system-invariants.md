@@ -12361,10 +12361,15 @@ Enforcement         The replays read commission and total_amount and never
                     history report and a custom report's pivot table with
                     realized gains) carry its fixed note
                     (InvestmentGainNote, same file). The Rolling Annual
-                    Forecast (annual-forecast.util.ts) discloses the part
-                    with TradingChargesNote while the realized figures are
-                    off and shows it as its added-back line while they are
-                    on (docs/specs/rolling-annual-forecast.md).
+                    Forecast works the part out in backend/src
+                    /built-in-reports/annual-forecast.service.ts
+                    (tradingChargeMonths, realizedOf);
+                    RollingForecastReport.tsx (frontend/src/components
+                    /reports/RollingForecastReport.tsx) discloses it with
+                    TradingChargesNote, and in its exports' notes, while the
+                    realized figures are off, and shows it as its added-back
+                    line while they are on
+                    (docs/specs/rolling-annual-forecast.md).
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
