@@ -95,6 +95,7 @@ export function TransactionFilterControls({
     filterState: state,
     filterAccountStatus,
     applyFilterSet,
+    outsideReplacements,
     searchInput,
     handleSearchChange,
     submitSearch,
@@ -250,6 +251,7 @@ export function TransactionFilterControls({
             const { filters: saved, accountStatus } = transactionFiltersFromSaved(values);
             applyFilterSet(saved, accountStatus);
           },
+          replacements: outsideReplacements,
         }}
         note={
           state.search !== '' && <SearchInterpretationLine interpretation={searchInterpretation} />

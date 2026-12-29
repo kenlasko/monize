@@ -36,6 +36,9 @@ interface FilterBarProps {
   inset?: 'page' | 'card';
 }
 
+/** Marks the button the panel gives the keyboard back to when what opened it is gone. */
+export const FILTER_BUTTON_ATTR = 'data-filter-button';
+
 // On a phone the chips scroll sideways to the very edge of what the bar is in.
 const CHIPS_TO_THE_EDGE = {
   page: '-mx-(--page-gutter) max-w-[calc(100%+2*var(--page-gutter))] px-(--page-gutter)',
@@ -90,6 +93,7 @@ export function FilterBar({
           <div ref={buttonsRef} className="flex shrink-0">
             <Button
               ref={buttonRef}
+              {...{ [FILTER_BUTTON_ATTR]: '' }}
               type="button"
               variant="outline"
               size="sm"

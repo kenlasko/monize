@@ -433,7 +433,9 @@ The bookmark button beside **Filters** keeps sets of filters you use often under
 
 A period such as **Last Month** is saved by its name, so it always means the month before the current one. Dates you typed yourself stay as they are.
 
-A saved filter never stops you from deleting an account, payee, category or tag it names. The filter keeps looking for it and finds nothing; remove its chip, then **Replace** the saved filter. Merging a payee into another moves the saved filters that name it to the payee you kept.
+A saved **Show Accounts** choice (Active or Closed) applies while the saved filter is on. The choice you normally use is not changed.
+
+A saved filter never stops you from deleting an account, institution, payee, category or tag it names. The filter keeps looking for it and finds nothing; remove its chip, then **Replace** the saved filter. Merging a payee into another moves the saved filters that name it to the payee you kept.
 
 Saved filters are kept with your account and not in the browser, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). [Bills & Deposits](bills-and-deposits.md#filtering) and each of the two registers on [Investments](investments.md#transactions) have their own. The menu is not shown while you act for another person.
 

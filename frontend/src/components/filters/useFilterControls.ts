@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { sharesRecord } from '@/lib/saved-filters';
 
 /** How long typing rests before the search is applied: the Transactions page's. */
 export const SEARCH_DEBOUNCE_MS = 300;
 
-interface FilterControlsInput<F extends { search?: string }> {
+interface FilterControlsInput<F extends { search?: string; fromSaved?: boolean }> {
   /** The filters in force. */
   value: F;
   /** The same filters with none of them set. */
@@ -13,6 +14,11 @@ interface FilterControlsInput<F extends { search?: string }> {
   /** Whether `value` narrows anything. */
   active: boolean;
   onChange: (next: F) => void;
+  /**
+   * The filters that name records, on a surface whose saved filters are marked
+   * (`fromSaved`): the mark goes once the reader has taken all of them out.
+   */
+  recordLists?: readonly (keyof F)[];
 }
 
 /**
@@ -24,11 +30,12 @@ interface FilterControlsInput<F extends { search?: string }> {
  * did not send itself (Clear all, a saved filter) replaces the text; its own
  * value coming back does not, so a letter typed meanwhile is kept.
  */
-export function useFilterControls<F extends { search?: string }>({
+export function useFilterControls<F extends { search?: string; fromSaved?: boolean }>({
   value,
   empty,
   active,
   onChange,
+  recordLists = [],
 }: FilterControlsInput<F>) {
   const applied = value.search ?? '';
   const [text, setText] = useState(applied);
@@ -70,6 +77,14 @@ export function useFilterControls<F extends { search?: string }>({
     onChange(next);
   };
 
+  /** The filters after the reader's own change to some of them. */
+  const edited = (patch: Partial<F>): F => {
+    const next = { ...value, ...patch };
+    return next.fromSaved && !sharesRecord(value, next, recordLists)
+      ? { ...next, fromSaved: undefined }
+      : next;
+  };
+
   return {
     searchText: text,
     setSearchText: setText,
@@ -77,9 +92,9 @@ export function useFilterControls<F extends { search?: string }>({
     submitSearch: () => {
       if (text !== sent) send(text);
     },
-    patch: (patch: Partial<F>) => onChange({ ...value, ...patch }),
+    patch: (patch: Partial<F>) => onChange(edited(patch)),
     /** Apply the filter the typed text named, in place of searching for it. */
-    applyTyped: (patch: Partial<F>) => replace({ ...value, ...patch, search: '' }),
+    applyTyped: (patch: Partial<F>) => replace({ ...edited(patch), search: '' }),
     replace,
     canClear: active || text !== '',
     clear: () => {

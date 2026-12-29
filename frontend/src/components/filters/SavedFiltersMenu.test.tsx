@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AxiosError, type AxiosResponse } from 'axios';
+import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { savedFiltersApi, type SavedFilter, type SavedFilterValues } from '@/lib/saved-filters';
 import { useAuthStore } from '@/store/authStore';
@@ -23,9 +25,32 @@ const row = (id: string, name: string, filters: SavedFilterValues): SavedFilter 
 const GROCERIES = row('g', 'Groceries', { categoryIds: ['food'], timePeriod: 'last_month' });
 const TRAVEL = row('t', 'Travel', { tagIds: ['rome'] });
 
+const refusal = (status: number, message: string) =>
+  new AxiosError(message, undefined, undefined, undefined, { status, data: { message } } as AxiosResponse);
+/** A reply the test sends when it chooses. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+/** Beside the bar, what a reader edits and a link or Back that replaces the filters. */
 function Host({ initial = {}, onApply }: { initial?: SavedFilterValues; onApply?: (v: SavedFilterValues) => void }) {
   const [current, setCurrent] = useState(initial);
+  const [replacements, setReplacements] = useState(0);
   return (
+    <>
+    <button onClick={() => setCurrent((was) => ({ ...was, search: 'rent' }))}>Edit</button>
+    <button
+      onClick={() => {
+        setCurrent({ payeeIds: ['elsewhere'] });
+        setReplacements((n) => n + 1);
+      }}
+    >
+      Link
+    </button>
     <FilterBar
       filters={[]}
       canClear={false}
@@ -40,10 +65,16 @@ function Host({ initial = {}, onApply }: { initial?: SavedFilterValues; onApply?
           onApply?.(values);
           setCurrent(values);
         },
+        replacements,
       }}
     />
+    </>
   );
 }
+const outside = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  });
 
 const trigger = () => screen.getByRole('button', { name: 'Saved filters' });
 const menu = () => within(screen.getByRole('dialog', { name: 'Saved filters' }));
@@ -141,6 +172,89 @@ describe('SavedFiltersMenu', () => {
     expect(api.delete).toHaveBeenCalledWith('t');
     expect(menu().queryByText('Travel')).not.toBeInTheDocument();
     expect(menu().getByRole('button', { name: /^Groceries/ })).toBeInTheDocument();
+  });
+
+  it('offers to replace the one in force after an edit, not after a link replaced the filters', async () => {
+    await open();
+    await click(/^Travel/);
+    await outside('Edit');
+    await act(async () => fireEvent.click(trigger()));
+    expect(menu().getByRole('textbox', { name: 'Name' })).toHaveValue('Travel');
+
+    await outside('Link');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await act(async () => fireEvent.click(trigger()));
+    expect(menu().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+  });
+
+  it('keeps two changes made at once, and the editor of the row still open', async () => {
+    const renamed = deferred<SavedFilter>();
+    const removed = deferred<void>();
+    api.update.mockReturnValue(renamed.promise);
+    api.delete.mockReturnValue(removed.promise);
+    await open();
+    await click('Rename or delete Travel');
+    type('Rome');
+    await click('Rename');
+    await click('Rename or delete Groceries');
+    await click('Delete');
+
+    await act(async () => renamed.resolve({ ...TRAVEL, name: 'Rome' }));
+    // Groceries is still being edited; the other row's reply leaves it open.
+    expect(menu().getByRole('textbox', { name: 'Name' })).toHaveValue('Groceries');
+    await act(async () => removed.resolve());
+    expect(menu().getByRole('button', { name: /^Rome/ })).toBeInTheDocument();
+    expect(menu().queryByText('Travel')).not.toBeInTheDocument();
+    expect(menu().queryByText('Groceries')).not.toBeInTheDocument();
+  });
+
+  it('gives the keyboard back to the pencil when an editor closes', async () => {
+    api.update.mockResolvedValue({ ...TRAVEL, name: 'Rome' });
+    await open();
+    await click('Rename or delete Travel');
+    await click('Cancel');
+    expect(menu().getByRole('button', { name: 'Rename or delete Travel' })).toHaveFocus();
+    await click('Rename or delete Travel');
+    type('Rome');
+    await click('Rename');
+    expect(menu().getByRole('button', { name: 'Rename or delete Rome' })).toHaveFocus();
+  });
+
+  it('reads the list again when the server says it has changed', async () => {
+    const said = vi.spyOn(toast, 'error');
+    await open({ initial: { payeeIds: ['a'] } });
+    // Named on another device meanwhile: the same name can now be replaced.
+    api.create.mockRejectedValue(refusal(409, 'That name is taken'));
+    api.getAll.mockResolvedValue([row('n', 'Fuel', { payeeIds: ['b'] }), GROCERIES, TRAVEL]);
+    type('Fuel');
+    await click('Save');
+    expect(menu().getByText('That name is taken')).toBeInTheDocument();
+    expect(menu().getByRole('button', { name: 'Replace' })).toBeInTheDocument();
+
+    // Deleted on another device meanwhile: it goes, and the reason is said.
+    api.update.mockRejectedValue(refusal(404, 'No such saved filter'));
+    api.getAll.mockResolvedValue([GROCERIES]);
+    await click('Rename or delete Travel');
+    fireEvent.change(menu().getAllByRole('textbox', { name: 'Name' })[0], { target: { value: 'Rome' } });
+    await click('Rename');
+    expect(menu().queryByRole('button', { name: /Travel/ })).not.toBeInTheDocument();
+    expect(said).toHaveBeenCalledWith('No such saved filter');
+  });
+
+  it('leaves a menu opened since alone when a slow save lands', async () => {
+    const saving = deferred<SavedFilter>();
+    api.create.mockReturnValue(saving.promise);
+    await open({ initial: { payeeIds: ['a'] } });
+    type('Fuel');
+    await click('Save');
+    await act(async () => fireEvent.click(trigger()));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await act(async () => fireEvent.click(trigger()));
+
+    const FUEL = row('n', 'Fuel', { payeeIds: ['a'] });
+    api.getAll.mockResolvedValue([FUEL, GROCERIES, TRAVEL]);
+    await act(async () => saving.resolve(FUEL));
+    expect(menu().getByRole('button', { name: /^Fuel/ })).toBeInTheDocument();
   });
 
   it('says how to make the first one', async () => {

@@ -77,7 +77,10 @@ export function accountMatchesFacets(
 
 /**
  * The accounts every query covers: the ticked ones, or every one that matches.
- * Undefined, the server's own scope, only when there is no account to name.
+ * Undefined, the server's own scope, only when there is no account to name and
+ * nothing narrows them. A rule over accounts that are not known matches none:
+ * a list, an export or a bulk change must never reach past the chip that names
+ * the rule (the page waits for the accounts before it asks).
  */
 export function accountIdsForFilters(
   state: Pick<
@@ -89,7 +92,8 @@ export function accountIdsForFilters(
 ): string[] | undefined {
   if (state.accountIds.length > 0) return state.accountIds;
   const candidates = registerAccounts(accounts);
-  if (candidates.length === 0) return undefined;
-  const matching = candidates.filter((account) => accountMatchesFacets(account, { status, ...state }));
+  const facets = { status, ...state };
+  if (candidates.length === 0 && !hasAccountFacets(facets)) return undefined;
+  const matching = candidates.filter((account) => accountMatchesFacets(account, facets));
   return matching.length > 0 ? matching.map((account) => account.id) : [NO_ACCOUNT_ID];
 }

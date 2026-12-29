@@ -112,6 +112,19 @@ describe('filter bar and panel', () => {
     expect(openButton()).toHaveFocus();
   });
 
+  it('gives the keyboard to the Filters button when the chip that opened it is gone', () => {
+    render(<Surface />);
+    const chip = screen.getByTitle('Change the Payee filter');
+    chip.focus();
+    fireEvent.click(chip);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the Payee filter' }));
+    expect(chip).not.toBeInTheDocument();
+    act(() => screen.getByRole('heading', { name: 'Filters' }).focus());
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(panel()).not.toBeInTheDocument();
+    expect(openButton()).toHaveFocus();
+  });
+
   it('shares the right edge with help: opening one closes the other', () => {
     render(<Surface />);
     fireEvent.click(openButton());

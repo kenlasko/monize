@@ -1,9 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type RefObject,
+  type SetStateAction,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { CheckIcon, ChevronDownIcon, PencilIcon } from '@heroicons/react/20/solid';
 import { BookmarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
@@ -32,6 +41,27 @@ export interface SavedFiltersMenuProps {
   describe: (filters: SavedFilterValues) => string;
   /** Put a saved filter in force in place of whatever is on. */
   onApply: (filters: SavedFilterValues) => void;
+  /**
+   * Changes when something else replaced the filters (a link, Back). They are
+   * then no longer an edit of the saved filter last put in force.
+   */
+  replacements?: number;
+}
+
+/** The server's list is no longer the one on screen: a name taken, a filter gone. */
+const listIsOutOfDate = (cause: unknown) =>
+  isAxiosError(cause) && (cause.response?.status === 404 || cause.response?.status === 409);
+
+/** Whether the component is still on screen, for a request that outlives it. */
+function useOnScreen(): RefObject<boolean> {
+  const onScreen = useRef(false);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
+  return onScreen;
 }
 
 const ROW_FOCUS =
@@ -55,6 +85,14 @@ export function SavedFiltersMenu({
   // filters are cleared.
   const [appliedId, setAppliedId] = useState<string | null>(null);
   if (appliedId !== null && !hasFilterValues(props.current)) setAppliedId(null);
+  const [seenReplacements, setSeenReplacements] = useState(props.replacements);
+  if (props.replacements !== seenReplacements) {
+    setSeenReplacements(props.replacements);
+    setAppliedId(null);
+    setOpen(false);
+  }
+  // Raised to read the list again, whichever opening of the menu is on screen.
+  const [version, setVersion] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -96,6 +134,8 @@ export function SavedFiltersMenu({
               appliedId={appliedId}
               onUsed={setAppliedId}
               onDone={closeToTrigger}
+              version={version}
+              onOutOfDate={() => setVersion((n) => n + 1)}
             />
           </div>,
           document.body,
@@ -112,16 +152,22 @@ function SavedFilterList({
   appliedId,
   onUsed,
   onDone,
+  version,
+  onOutOfDate,
 }: SavedFiltersMenuProps & {
   appliedId: string | null;
-  onUsed: (id: string | null) => void;
+  onUsed: Dispatch<SetStateAction<string | null>>;
   onDone: () => void;
+  version: number;
+  onOutOfDate: () => void;
 }) {
   const t = useTranslations('common');
   const [saved, setSaved] = useState<SavedFilter[] | 'failed' | null>(null);
-  const [attempt, setAttempt] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  // The row whose editor just closed, so its pencil takes the keyboard back.
+  const returnTo = useRef<string | null>(null);
+  const onScreen = useOnScreen();
 
   useEffect(() => {
     let cancelled = false;
@@ -130,13 +176,14 @@ function SavedFilterList({
         if (!cancelled) setSaved(rows);
       },
       () => {
-        if (!cancelled) setSaved('failed');
+        // A list already on screen stays: it was read, and it can still be used.
+        if (!cancelled) setSaved((was) => (Array.isArray(was) ? was : 'failed'));
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [surface, attempt]);
+  }, [surface, version]);
 
   // The keyboard moves in with the list, onto the first thing to use.
   const loaded = saved !== null;
@@ -160,7 +207,7 @@ function SavedFilterList({
               size="sm"
               onClick={() => {
                 setSaved(null);
-                setAttempt((n) => n + 1);
+                onOutOfDate();
               }}
             >
               {t('errorPage.tryAgain')}
@@ -173,8 +220,17 @@ function SavedFilterList({
 
   const byName = (rows: SavedFilter[]) =>
     [...rows].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-  const put = (row: SavedFilter) =>
-    setSaved(byName([...saved.filter((other) => other.id !== row.id), row]));
+  // Two rows can be waiting on the server at once, so a reply changes its own
+  // row in the list as it is then, and closes its own editor only.
+  const replaceRow = (id: string, row?: SavedFilter) => {
+    setSaved((was) => {
+      if (!Array.isArray(was)) return was;
+      const others = was.filter((other) => other.id !== id);
+      return row ? byName([...others, row]) : others;
+    });
+    setEditingId((open) => (open === id ? null : open));
+    if (!onScreen.current) onOutOfDate();
+  };
   const isOn = (row: SavedFilter) => sameFilterValues(row.filters, current);
   const canSave = hasFilterValues(current) && !saved.some(isOn);
 
@@ -191,17 +247,20 @@ function SavedFilterList({
               <EditSavedFilter
                 key={row.id}
                 row={row}
-                onRenamed={(next) => {
-                  put(next);
+                onRenamed={(next, stillOpen) => {
+                  if (stillOpen) returnTo.current = row.id;
+                  replaceRow(row.id, next);
+                }}
+                onDeleted={(stillOpen) => {
+                  replaceRow(row.id);
+                  onUsed((id) => (id === row.id ? null : id));
+                  if (stillOpen) bodyRef.current?.focus({ preventScroll: true });
+                }}
+                onCancel={() => {
+                  returnTo.current = row.id;
                   setEditingId(null);
                 }}
-                onDeleted={() => {
-                  setSaved(saved.filter((other) => other.id !== row.id));
-                  setEditingId(null);
-                  if (appliedId === row.id) onUsed(null);
-                  bodyRef.current?.focus({ preventScroll: true });
-                }}
-                onCancel={() => setEditingId(null)}
+                onOutOfDate={onOutOfDate}
               />
             ) : (
               <li key={row.id} className="flex items-stretch">
@@ -231,6 +290,11 @@ function SavedFilterList({
                   )}
                 </button>
                 <button
+                  ref={(pencil) => {
+                    if (!pencil || returnTo.current !== row.id) return;
+                    returnTo.current = null;
+                    pencil.focus({ preventScroll: true });
+                  }}
                   type="button"
                   onClick={() => setEditingId(row.id)}
                   aria-label={t('savedFilters.change', { name: row.name })}
@@ -250,10 +314,17 @@ function SavedFilterList({
           current={current}
           saved={saved}
           initialName={saved.find((row) => row.id === appliedId)?.name ?? ''}
-          onSaved={(row) => {
+          onSaved={(row, stillOpen) => {
+            // Saved after the menu was closed: the one opened since stays as
+            // it is, and only learns of the new filter.
+            if (!stillOpen) {
+              onOutOfDate();
+              return;
+            }
             onUsed(row.id);
             onDone();
           }}
+          onOutOfDate={onOutOfDate}
         />
       )}
     </div>
@@ -267,14 +338,18 @@ function SaveCurrentFilters({
   saved,
   initialName,
   onSaved,
+  onOutOfDate,
 }: {
   surface: SavedFilterSurface;
   current: SavedFilterValues;
   saved: readonly SavedFilter[];
   initialName: string;
-  onSaved: (row: SavedFilter) => void;
+  /** `stillOpen` is whether this form is still the one on screen. */
+  onSaved: (row: SavedFilter, stillOpen: boolean) => void;
+  onOutOfDate: () => void;
 }) {
   const t = useTranslations('common');
+  const onScreen = useOnScreen();
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -292,9 +367,12 @@ function SaveCurrentFilters({
         ? await savedFiltersApi.update(taken.id, { filters: current })
         : await savedFiltersApi.create({ surface, name: trimmed, filters: current });
       toast.success(t(taken ? 'savedFilters.replaced' : 'savedFilters.saved', { name: row.name }));
-      onSaved(row);
+      onSaved(row, onScreen.current);
     } catch (cause) {
-      setError(getErrorMessage(cause, t('savedFilters.saveFailed')));
+      const message = getErrorMessage(cause, t('savedFilters.saveFailed'));
+      if (onScreen.current) setError(message);
+      else toast.error(message);
+      if (listIsOutOfDate(cause)) onOutOfDate();
       setBusy(false);
     }
   };
@@ -334,13 +412,17 @@ function EditSavedFilter({
   onRenamed,
   onDeleted,
   onCancel,
+  onOutOfDate,
 }: {
   row: SavedFilter;
-  onRenamed: (row: SavedFilter) => void;
-  onDeleted: () => void;
+  /** `stillOpen` is whether this editor is still the one on screen. */
+  onRenamed: (row: SavedFilter, stillOpen: boolean) => void;
+  onDeleted: (stillOpen: boolean) => void;
   onCancel: () => void;
+  onOutOfDate: () => void;
 }) {
   const t = useTranslations('common');
+  const onScreen = useOnScreen();
   const [name, setName] = useState(row.name);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -354,7 +436,13 @@ function EditSavedFilter({
     try {
       await work();
     } catch (cause) {
-      setError(getErrorMessage(cause, fallback));
+      const message = getErrorMessage(cause, fallback);
+      const gone = isAxiosError(cause) && cause.response?.status === 404;
+      // A filter deleted elsewhere takes this editor with it when the list is
+      // read again, so the reason cannot stand inside it.
+      if (gone || !onScreen.current) toast.error(message);
+      else setError(message);
+      if (listIsOutOfDate(cause)) onOutOfDate();
       setBusy(false);
     }
   };
@@ -367,7 +455,10 @@ function EditSavedFilter({
       return;
     }
     void attempt(
-      async () => onRenamed(await savedFiltersApi.update(row.id, { name: trimmed })),
+      async () => {
+        const renamed = await savedFiltersApi.update(row.id, { name: trimmed });
+        onRenamed(renamed, onScreen.current);
+      },
       t('savedFilters.saveFailed'),
     );
   };
@@ -375,7 +466,7 @@ function EditSavedFilter({
     void attempt(async () => {
       await savedFiltersApi.delete(row.id);
       toast.success(t('savedFilters.deleted', { name: row.name }));
-      onDeleted();
+      onDeleted(onScreen.current);
     }, t('savedFilters.deleteFailed'));
 
   return (

@@ -24,6 +24,18 @@ export const SAVED_FILTER_NAME_MAX = 100;
 
 const CACHE_TTL = 300_000;
 
+/**
+ * A write, after which the list is read again. A refused one too: "not found"
+ * or "name taken" is how this device learns that another changed the list.
+ */
+async function write<T>(request: Promise<{ data: T }>): Promise<T> {
+  try {
+    return (await request).data;
+  } finally {
+    invalidateCache('saved-filters:');
+  }
+}
+
 export const savedFiltersApi = {
   getAll: (surface: SavedFilterSurface): Promise<SavedFilter[]> =>
     dedupe(
@@ -32,25 +44,13 @@ export const savedFiltersApi = {
       CACHE_TTL,
     ),
 
-  create: async (data: Pick<SavedFilter, 'surface' | 'name' | 'filters'>): Promise<SavedFilter> => {
-    const response = await apiClient.post<SavedFilter>('/saved-filters', data);
-    invalidateCache('saved-filters:');
-    return response.data;
-  },
+  create: (data: Pick<SavedFilter, 'surface' | 'name' | 'filters'>): Promise<SavedFilter> =>
+    write(apiClient.post<SavedFilter>('/saved-filters', data)),
 
-  update: async (
-    id: string,
-    data: Partial<Pick<SavedFilter, 'name' | 'filters'>>,
-  ): Promise<SavedFilter> => {
-    const response = await apiClient.patch<SavedFilter>(`/saved-filters/${id}`, data);
-    invalidateCache('saved-filters:');
-    return response.data;
-  },
+  update: (id: string, data: Partial<Pick<SavedFilter, 'name' | 'filters'>>): Promise<SavedFilter> =>
+    write(apiClient.patch<SavedFilter>(`/saved-filters/${id}`, data)),
 
-  delete: async (id: string): Promise<void> => {
-    await apiClient.delete(`/saved-filters/${id}`);
-    invalidateCache('saved-filters:');
-  },
+  delete: (id: string): Promise<void> => write(apiClient.delete<void>(`/saved-filters/${id}`)),
 };
 
 /** The values that say something: an empty text or list is no filter. */
@@ -67,6 +67,18 @@ export function filterValues(
 
 export const hasFilterValues = (values: SavedFilterValues): boolean =>
   Object.keys(values).length > 0;
+
+/**
+ * Whether a set of filters still names a record it named before a change. A
+ * saved filter's records are protected from the clean-up of deleted ones; once
+ * the reader has taken all of them out, what is left is the reader's own.
+ */
+export function sharesRecord<F>(before: F, after: F, lists: readonly (keyof F)[]): boolean {
+  return lists.some((name) => {
+    const kept = after[name] as readonly string[] | undefined;
+    return (before[name] as readonly string[] | undefined)?.some((id) => kept?.includes(id)) ?? false;
+  });
+}
 
 /** One text value; '' when the filter does not carry it. */
 export function savedText(values: SavedFilterValues, name: string): string {

@@ -1379,6 +1379,75 @@ describe('TransactionsPage', () => {
       }
     });
 
+    it('asks for no rows until it knows the accounts a filter by type means', async () => {
+      localStorage.setItem('transactions.filter.accountTypes', JSON.stringify(['SAVINGS']));
+      let answer: (accounts: typeof mockAccounts) => void = () => {};
+      mockGetAllAccounts.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      await act(async () => {
+        render(<TransactionsPage />);
+      });
+      expect(mockGetAll).not.toHaveBeenCalled();
+      expect(mockGetDailyBalances).not.toHaveBeenCalled();
+
+      await act(async () => answer(mockAccounts));
+      await waitFor(() => expect(mockGetAll).toHaveBeenCalled());
+      expect(mockGetAll.mock.calls[0][0]).toEqual(expect.objectContaining({ accountIds: ['acc-2'] }));
+      expect(mockGetDailyBalances).not.toHaveBeenCalledWith(expect.not.objectContaining({ accountIds: 'acc-2' }));
+    });
+
+    it('says the rows could not be loaded when the accounts could not, and asks again', async () => {
+      mockGetAll.mockResolvedValue({ data: mockTransactions, pagination: { page: 1, totalPages: 1, total: 3 } });
+      mockGetAllAccounts.mockRejectedValue(new Error('offline'));
+      await act(async () => {
+        render(<TransactionsPage />);
+      });
+      // Nothing narrows the accounts yet, so the register does not need them.
+      expect(await screen.findByTestId('tx-tx-1')).toBeInTheDocument();
+      mockGetAll.mockClear();
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('set-account-type-filter'));
+      });
+      expect(await screen.findByText('These transactions could not be loaded')).toBeInTheDocument();
+      expect(screen.queryByTestId('tx-tx-1')).not.toBeInTheDocument();
+      expect(mockGetAll).not.toHaveBeenCalled();
+
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      });
+      expect(await screen.findByTestId('tx-tx-1')).toBeInTheDocument();
+      expect(mockGetAll).toHaveBeenLastCalledWith(expect.objectContaining({ accountIds: ['acc-2'] }));
+    });
+
+    it('says so in the calendar too, and never draws an empty month for accounts it does not know', async () => {
+      mockGetAll.mockResolvedValue({ data: mockTransactions, pagination: { page: 1, totalPages: 1, total: 3 } });
+      mockGetAllAccounts.mockRejectedValue(new Error('offline'));
+      await act(async () => {
+        render(<TransactionsPage />);
+      });
+      await screen.findByTestId('tx-tx-1');
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
+      });
+      expect(screen.getByTestId('dynamic-component')).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('set-account-type-filter'));
+      });
+      expect(await screen.findByText('These transactions could not be loaded')).toBeInTheDocument();
+      expect(screen.queryByTestId('dynamic-component')).not.toBeInTheDocument();
+
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      });
+      expect(await screen.findByTestId('dynamic-component')).toBeInTheDocument();
+      // The view is remembered, so the next test starts on the table again.
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+      });
+    });
+
     it('shows an error instead of the previous rows when the filtered rows fail to load, and retries', async () => {
       mockGetAll.mockResolvedValue({ data: mockTransactions, pagination: { page: 1, totalPages: 1, total: 3 } });
       render(<TransactionsPage />);

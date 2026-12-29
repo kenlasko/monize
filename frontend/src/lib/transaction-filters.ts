@@ -6,6 +6,7 @@ import {
 } from '@/lib/sankey-flow-filter';
 import { payeeSelectionParams } from '@/lib/payee-selection';
 import { readPeriod } from '@/lib/period-filter';
+import { sharesRecord } from '@/lib/saved-filters';
 import { isUuid } from '@/lib/uuid';
 import type { IncomeExpenseSide } from '@/lib/transactions';
 import { TransactionStatus, type AmountDirection, type TagKeyOp } from '@/types/transaction';
@@ -86,6 +87,19 @@ export const EMPTY_TRANSACTION_FILTERS: TransactionFilterState = {
   hasAttachments: '',
   fromSaved: false,
 };
+
+/** The filters that name records, which can be deleted. */
+const RECORD_LISTS = ['accountIds', 'institutionIds', 'categoryIds', 'payeeIds', 'tagIds'] as const;
+
+/** The filters after the reader's own change: no longer a saved one's once none of its records is left. */
+export function editedFilters(
+  before: TransactionFilterState,
+  after: TransactionFilterState,
+): TransactionFilterState {
+  return after.fromSaved && !sharesRecord(before, after, RECORD_LISTS)
+    ? { ...after, fromSaved: false }
+    : after;
+}
 
 type ReadParams = Pick<URLSearchParams, 'get' | 'has'>;
 

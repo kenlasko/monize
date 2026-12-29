@@ -106,6 +106,7 @@ export function BrokerageFilterControls({
     empty: EMPTY_BROKERAGE_FILTERS,
     active: isBrokerageFiltered(value),
     onChange,
+    recordLists: ['securityIds'],
   });
   const securityIds = useMemo(() => value.securityIds ?? [], [value.securityIds]);
 

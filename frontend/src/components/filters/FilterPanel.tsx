@@ -10,6 +10,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
+import { FILTER_BUTTON_ATTR } from './FilterBar';
 import { FILTER_SECTION_ATTR } from './FilterSection';
 
 interface FilterPanelProps {
@@ -60,7 +61,8 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, children }: FilterP
   useFocusTrap(panelRef, isMobile);
 
   // Focus enters the panel as it opens and goes back to what opened it when
-  // the reader closes it from inside. Closed by opening help or the assistant,
+  // the reader closes it from inside; a chip taken off meanwhile is gone, and
+  // the Filters button beside it stands in for it. Closed by opening help or the assistant,
   // it stays with what the reader just used. The opener is read while the panel
   // first renders: the section a chip opened focuses its own search box before
   // this effect runs, and keeps it.
@@ -71,7 +73,11 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, children }: FilterP
       titleRef.current?.focus({ preventScroll: true });
     }
     return () => {
-      if (ownCloseRef.current && opener?.isConnected) opener.focus();
+      if (!ownCloseRef.current) return;
+      const target = opener?.isConnected
+        ? opener
+        : document.querySelector<HTMLElement>(`[${FILTER_BUTTON_ATTR}]`);
+      target?.focus();
     };
   }, [opener]);
   const closeByReader = () => {

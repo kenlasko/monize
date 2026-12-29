@@ -227,6 +227,11 @@ function TransactionsContent() {
     }
     return map;
   }, [accounts]);
+  // Whether `accounts` is an answer: an empty list is no accounts only once the
+  // request came back, and a filter over accounts cannot be asked before then.
+  const [accountsAnswer, setAccountsAnswer] = useState<'pending' | 'known' | 'failed'>(
+    staticSnapshot ? 'known' : 'pending',
+  );
   const [institutions, setInstitutions] = useState<Institution[]>(staticSnapshot?.institutions ?? []);
   const [scheduledTransactions, setScheduledTransactions] = useState<ScheduledTransaction[]>(
     staticSnapshot?.scheduledTransactions ?? [],
@@ -359,7 +364,7 @@ function TransactionsContent() {
     modalOpenRef.current = anyModalOpen;
   });
 
-  const filters = useTransactionFilters({ accounts, categories, payees, tags, weekStartsOn });
+  const filters = useTransactionFilters({ accounts, institutions, categories, payees, tags, weekStartsOn });
   const [formKey, setFormKey] = useState(0);
   // The account filter a new entry defaults to. It also keys the form, so an
   // entry follows a filter change only while it holds nothing unsaved: the
@@ -392,6 +397,14 @@ function TransactionsContent() {
     () => accountIdsForFilters(filters.filterState, filters.filterAccountStatus, accounts),
     [filters.filterState, filters.filterAccountStatus, accounts],
   );
+  // An institution, a type, a tax treatment or Show Accounts names accounts by
+  // rule, which means nothing until the accounts are known: the register waits
+  // for them, and says so when they could not be read.
+  const scopeNeedsAccounts =
+    filters.filterAccountIds.length === 0 &&
+    hasAccountFacets(filters.accountFacets) &&
+    accountsAnswer !== 'known';
+  const scopeFailed = scopeNeedsAccounts && accountsAnswer === 'failed';
 
   /**
    * Every filter the page holds except the date range, which in calendar mode
@@ -496,7 +509,8 @@ function TransactionsContent() {
   const rowsAreCurrent = registerKey !== null && loadedKey === registerKey;
   const requestFailed = registerKey !== null && !rowsAreCurrent && failedKey === registerKey;
   const rowsArePending = !rowsAreCurrent && !requestFailed;
-  const loadFailed = requestFailed && (loadedKey === null || !asksForSameRows(loadedKey, registerKey));
+  const loadFailed =
+    scopeFailed || (requestFailed && (loadedKey === null || !asksForSameRows(loadedKey, registerKey)));
   useTransactionsRegisterSnapshot(isLoading, registerKey, (snapshot) => {
     setLoadedKey(snapshot.key);
     setTransactions(snapshot.transactions);
@@ -579,6 +593,7 @@ function TransactionsContent() {
           }),
         ]);
         setAccounts(accountsData);
+        setAccountsAnswer('known');
         setCategories(categoriesData);
         setPayees(payeesData);
         setTags(tagsData);
@@ -599,6 +614,8 @@ function TransactionsContent() {
         }
         staticDataLoaded.current = true;
       } catch (error) {
+        // A failed refresh leaves the accounts already known as they were.
+        setAccountsAnswer((was) => (was === 'known' ? was : 'failed'));
         showErrorToast(error, t('toasts.loadFormDataFailed'));
         logger.error(error);
       }
@@ -606,10 +623,18 @@ function TransactionsContent() {
     return run();
   }, [t]);
 
+  // The rows follow by themselves once the accounts they are asked with arrive.
+  const retryAccounts = () => {
+    setAccountsAnswer('pending');
+    void loadStaticData();
+  };
+
   // Load transaction data and chart data in parallel
   const loadTransactions = useCallback((page: number) => {
     // Writes live in `run` so they land after the request, not during the effect.
     const run = async () => {
+      // Asked again once the accounts are known, which changes this callback.
+      if (scopeNeedsAccounts) return;
       const safePage = (!page || page < 1) ? 1 : page;
       // Which request this is. Two header clicks further apart than the debounce
       // put two register reads in flight, and without a sequence the display is
@@ -876,7 +901,7 @@ function TransactionsContent() {
       }
     };
     return run();
-  }, [accountIdsForQuery, calendarFilters, isRegisterNarrowed, filters.filterAccountStatus, filters.filterStartDate, filters.filterEndDate, financialToday, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accountIdsForQuery, scopeNeedsAccounts, calendarFilters, isRegisterNarrowed, filters.filterAccountStatus, filters.filterStartDate, filters.filterEndDate, financialToday, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The switch back to the table from a calendar the reader turned: find the
   // month's first row under the register's filters and range, and let the
@@ -1932,6 +1957,11 @@ function TransactionsContent() {
   };
 
   const handleExport = useCallback(async () => {
+    // Not yet known which accounts the filter names: a file now would be empty.
+    if (scopeNeedsAccounts) {
+      toast.error(t('toasts.exportFailed'));
+      return;
+    }
     setIsExporting(true);
     try {
       // The filters the register's own request reads (`calendarFilters`, every
@@ -2025,7 +2055,7 @@ function TransactionsContent() {
     } finally {
       setIsExporting(false);
     }
-  }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.categoryLabelMap, t]);
+  }, [scopeNeedsAccounts, calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.categoryLabelMap, t]);
 
   const describeFilters = useTransactionFilterText({
     accounts,
@@ -2560,7 +2590,15 @@ function TransactionsContent() {
 
         {/* The register, or the month calendar standing in for it. Everything
             above this point is the same either way. */}
-        {view === 'calendar' ? (
+        {view === 'calendar' && scopeNeedsAccounts ? (
+          <div className={CARD_CLASS}>
+            {scopeFailed ? (
+              <RegisterLoadError onRetry={retryAccounts} />
+            ) : (
+              <LoadingSpinner text={t('page.loading')} />
+            )}
+          </div>
+        ) : view === 'calendar' ? (
           <TransactionsCalendarView
             accounts={accounts}
             scheduledTransactions={scheduledTransactions}
@@ -2598,6 +2636,10 @@ function TransactionsContent() {
           {loadFailed ? (
             <RegisterLoadError
               onRetry={() => {
+                if (scopeFailed) {
+                  retryAccounts();
+                  return;
+                }
                 setFailedKey(null);
                 void loadTransactions(filters.currentPage);
               }}

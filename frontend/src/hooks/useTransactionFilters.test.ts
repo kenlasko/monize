@@ -43,6 +43,7 @@ const defaultOptions = {
   categories: allCategories,
   payees: [],
   tags: [],
+  institutions: [],
   weekStartsOn: 1 as const,
 };
 
@@ -871,6 +872,92 @@ describe('useTransactionFilters - sync effects when entity lists change', () => 
     mockSearchParams = new URLSearchParams(link);
     const { result: reloaded } = renderHook(() => useTransactionFilters(initial));
     expect(reloaded.current.filterPayeeIds).toEqual(['gone']);
+  });
+
+  it('forgets a deleted institution, but never a saved filter\'s last one', () => {
+    const institutions = [{ id: 'north', name: 'North' }];
+    // A joint account can be with an institution only its owner lists.
+    const accounts = [{ id: 'a1', name: 'A', isClosed: false, institutionId: 'theirs' }];
+    const props = { ...defaultOptions, institutions, accounts } as any;
+    mockSearchParams = new URLSearchParams('institutionIds=gone,theirs,north');
+    const { result } = renderHook(() => useTransactionFilters(props));
+    expect(result.current.filterState.institutionIds).toEqual(['theirs', 'north']);
+
+    mockSearchParams = new URLSearchParams('institutionIds=gone');
+    const { result: remembered } = renderHook(() => useTransactionFilters(props));
+    expect(remembered.current.filterState.institutionIds).toEqual([]);
+
+    mockSearchParams = new URLSearchParams('institutionIds=gone&fromSaved=yes');
+    const { result: saved } = renderHook(() => useTransactionFilters(props));
+    expect(saved.current.filterState.institutionIds).toEqual(['gone']);
+
+    // A list that is empty may be one that failed to load.
+    mockSearchParams = new URLSearchParams('institutionIds=gone');
+    const { result: unknown } = renderHook(() => useTransactionFilters({ ...props, institutions: [] }));
+    expect(unknown.current.filterState.institutionIds).toEqual(['gone']);
+  });
+
+  it('stops treating the filters as a saved one\'s once none of its records is left', () => {
+    mockSearchParams = new URLSearchParams('payeeIds=p1,p2&categoryIds=cat-food&fromSaved=yes');
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => result.current.patchFilters({ startDate: '2024-01-01', payeeIds: ['p1'] }));
+    expect(result.current.filterState.fromSaved).toBe(true);
+    act(() => result.current.handlePayeeFilterClick('p9'));
+    expect(result.current.filterState.fromSaved).toBe(true);
+    act(() => result.current.removeFilter('category'));
+    // p9 was the reader's own choice, so nothing saved is left to protect.
+    expect(result.current.filterState.fromSaved).toBe(true);
+    act(() => result.current.handlePayeeFilterClick('p8'));
+    expect(result.current.filterState.fromSaved).toBe(false);
+  });
+
+  it('keeps a saved filter\'s Show Accounts in the URL and out of the saved choice', () => {
+    localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('active'));
+    mockSearchParams = new URLSearchParams('payeeIds=p1');
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => result.current.updateUrl(1));
+    act(() =>
+      result.current.applyFilterSet(
+        { ...EMPTY_TRANSACTION_FILTERS, accountTypes: ['SAVINGS'], fromSaved: true },
+        'closed',
+      ),
+    );
+    expect(result.current.filterAccountStatus).toBe('closed');
+    expect(localStorage.getItem('transactions.filter.accountStatus')).toBe('"active"');
+    act(() => result.current.updateUrl(1, true));
+    const link = String(mockPush.mock.calls.at(-1)?.[0]);
+    expect(link).toContain('accountStatus=closed');
+
+    // Back to the filters before it, then Forward to it again.
+    const visit = (url: string) =>
+      act(() => {
+        window.history.pushState({}, '', url);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+    visit('/transactions?payeeIds=p1');
+    expect(result.current.filterAccountStatus).toBe('active');
+    visit(link);
+    expect(result.current.filterAccountStatus).toBe('closed');
+  });
+
+  it('counts what replaced the filters from outside, and nothing the reader did to them', () => {
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    const before = result.current.outsideReplacements;
+    act(() => result.current.applyFilterSet({ ...EMPTY_TRANSACTION_FILTERS, payeeIds: ['p1'] }, ''));
+    act(() => result.current.patchFilters({ tagIds: ['t1'] }));
+    act(() => result.current.clearFilters());
+    act(() => result.current.undoClearFilters());
+    expect(result.current.outsideReplacements).toBe(before);
+
+    act(() => {
+      window.history.pushState({}, '', '/transactions?payeeIds=p2');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(result.current.outsideReplacements).toBe(before + 1);
+    act(() => {
+      window.dispatchEvent(new CustomEvent('transactions:applyHeaderSearch', { detail: { term: 'rent' } }));
+    });
+    expect(result.current.outsideReplacements).toBe(before + 2);
   });
 
   it('forgets a saved filter\'s unknown ids while acting for another person', () => {

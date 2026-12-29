@@ -56,7 +56,13 @@ export function CashFilterControls({
   const text = useFilterText();
   const { payees, categories } = options;
   const active = cashFilterNames(value).length > 0 || value.search.trim() !== '';
-  const controls = useFilterControls({ value, empty: EMPTY_CASH_FILTERS, active, onChange });
+  const controls = useFilterControls({
+    value,
+    empty: EMPTY_CASH_FILTERS,
+    active,
+    onChange,
+    recordLists: ['categoryIds', 'payeeIds'],
+  });
 
   const payeeOptions = useMemo(
     () =>

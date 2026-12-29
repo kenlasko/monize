@@ -86,6 +86,31 @@ describe('useFilterControls', () => {
     expect(now().searchText).toBe('');
   });
 
+  it('drops the saved mark once every record the saved filter named is out', () => {
+    const { result } = renderHook(() => {
+      const [value, setValue] = useState<{ search: string; ids?: string[]; fromSaved?: boolean }>({
+        search: '',
+        ids: ['a', 'b'],
+        fromSaved: true,
+      });
+      const controls = useFilterControls({
+        value,
+        empty: { search: '' },
+        active: true,
+        onChange: setValue,
+        recordLists: ['ids'],
+      });
+      return { value, ...controls };
+    });
+    act(() => result.current.patch({ ids: ['b', 'c'] }));
+    expect(result.current.value.fromSaved).toBe(true);
+    act(() => result.current.applyTyped({ ids: ['d'] }));
+    expect(result.current.value).toEqual({ search: '', ids: ['d'], fromSaved: undefined });
+    // Another saved filter in its place brings its own mark.
+    act(() => result.current.replace({ search: '', ids: ['z'], fromSaved: true }));
+    expect(result.current.value.fromSaved).toBe(true);
+  });
+
   it('puts back what Clear all removed, until another filter is set', () => {
     const { now } = setup({ search: 'costco', action: 'BUY' });
     act(() => now().clear());

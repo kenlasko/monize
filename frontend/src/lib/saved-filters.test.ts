@@ -43,6 +43,19 @@ describe('savedFiltersApi', () => {
   });
 });
 
+describe('savedFiltersApi, refused', () => {
+  it('reads the list again after a refused write: another device changed it', async () => {
+    clearAllCache();
+    http.get.mockResolvedValue({ data: [] });
+    await savedFiltersApi.getAll('bills');
+    const calls = http.get.mock.calls.length;
+    http.delete.mockRejectedValueOnce(new Error('not found'));
+    await expect(savedFiltersApi.delete('gone')).rejects.toThrow('not found');
+    await savedFiltersApi.getAll('bills');
+    expect(http.get).toHaveBeenCalledTimes(calls + 1);
+  });
+});
+
 describe('saved filter values', () => {
   it('leaves out what says nothing', () => {
     expect(filterValues({ search: '', payeeIds: [], action: undefined, categoryIds: ['a'] })).toEqual({

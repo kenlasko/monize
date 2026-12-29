@@ -74,6 +74,7 @@ function Host({ calendarView = false, matching = 14 as number | null }) {
     categories: CATEGORIES,
     payees: PAYEES,
     tags: TAGS,
+    institutions: INSTITUTIONS,
     weekStartsOn: 1,
   });
   useLayoutEffect(() => publish(answer));

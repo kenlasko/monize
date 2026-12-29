@@ -45,8 +45,11 @@ describe('accountIdsForFilters', () => {
     expect(accountIdsForFilters({ ...ANY, institutionIds: ['gone'] }, '', ACCOUNTS)).toEqual([NO_ACCOUNT_ID]);
   });
 
-  it('names no account before the accounts are known', () => {
-    expect(accountIdsForFilters({ ...ANY, taxAdvantaged: 'yes' }, 'active', [])).toBeUndefined();
+  it('leaves the scope to the server only while nothing narrows accounts it does not know', () => {
+    expect(accountIdsForFilters(ANY, '', [])).toBeUndefined();
+    // No scope at all would list, export and bulk-change every account.
+    expect(accountIdsForFilters({ ...ANY, taxAdvantaged: 'yes' }, '', [])).toEqual([NO_ACCOUNT_ID]);
+    expect(accountIdsForFilters(ANY, 'closed', [])).toEqual([NO_ACCOUNT_ID]);
   });
 });
 
