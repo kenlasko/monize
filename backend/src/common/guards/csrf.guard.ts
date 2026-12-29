@@ -13,6 +13,7 @@ import { SKIP_CSRF_KEY } from "../decorators/skip-csrf.decorator";
 import { verifyCsrfToken } from "../csrf.util";
 import { derivePurposeKey } from "../../auth/crypto.util";
 import { patBearerOf } from "../../auth/pat-access/pat-bearer";
+import { accessTokenOf } from "../../auth/request-access-token";
 
 @Injectable()
 export class CsrfGuard implements CanActivate {
@@ -105,11 +106,9 @@ export class CsrfGuard implements CanActivate {
   }
 
   private extractSessionId(request: any): string | null {
-    // Try auth_token cookie first, then Authorization header
-    const token =
-      request.cookies?.["auth_token"] ||
-      this.extractBearerToken(request.headers?.["authorization"]);
-
+    // The token JwtStrategy will authenticate, so the binding is checked
+    // against the session the request actually runs as.
+    const token = accessTokenOf(request);
     if (!token) return null;
 
     try {
@@ -118,10 +117,5 @@ export class CsrfGuard implements CanActivate {
     } catch {
       return null;
     }
-  }
-
-  private extractBearerToken(header: string | undefined): string | null {
-    if (!header?.startsWith("Bearer ")) return null;
-    return header.slice(7);
   }
 }

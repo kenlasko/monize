@@ -1,0 +1,103 @@
+import { readdirSync, readFileSync, statSync } from "fs";
+import { join, relative } from "path";
+
+/**
+ * Which token a request presents is read in one place, `accessTokenOf`
+ * (`src/auth/request-access-token.ts`).
+ *
+ * `AccountDelegateGuard` once matched the scheme itself, case-sensitively,
+ * while passport-jwt does not: a delegate's token the guard did not see was
+ * authenticated as the owner (GHSA-w2fp-hw5j-hvc9). A second reading is that
+ * defect waiting, so any other file that parses a bearer header or reads the
+ * session cookie is listed here with the reason it may.
+ */
+const SRC_ROOT = join(__dirname, "..");
+
+const ALLOWED: ReadonlyMap<string, string> = new Map([
+  ["auth/request-access-token.ts", "the one reader"],
+  [
+    "mcp/mcp-http.controller.ts",
+    "sole authenticator of its own route, which takes no session token",
+  ],
+  [
+    "oauth/oauth-debug-logger.middleware.ts",
+    "names the kind of credential in a log line; decides nothing",
+  ],
+  [
+    "oauth/oauth-interaction.controller.ts",
+    "sole authenticator of the consent pages, cookie only, as the token's sub",
+  ],
+  [
+    "common/interceptors/csrf-refresh.interceptor.ts",
+    "asks only whether the cookie is present",
+  ],
+]);
+
+const TOKEN_READS: readonly RegExp[] = [
+  /\bfromAuthHeader\w*\s*\(/,
+  /startsWith\(\s*["'`]bearer/i,
+  /\bcookies\s*(\?\.|!)?\s*\[\s*["'`]auth_token["'`]\s*\]/,
+  /\bcookies\s*(\?|!)?\.\s*auth_token\b/,
+];
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry) => {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) return sourceFiles(full);
+    return entry.endsWith(".ts") && !entry.endsWith(".spec.ts") ? [full] : [];
+  });
+}
+
+/** Blank comments, keeping line numbers: prose may name the banned shape. */
+function stripComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, " "))
+    .replace(/^[ \t]*\/\/.*$/gm, "");
+}
+
+function tokenReads(source: string): number[] {
+  return stripComments(source)
+    .split("\n")
+    .flatMap((line, index) =>
+      TOKEN_READS.some((read) => read.test(line)) ? [index + 1] : [],
+    );
+}
+
+describe("a request's access token is read in one place", () => {
+  const reads = new Map(
+    sourceFiles(SRC_ROOT).map((file) => [
+      relative(SRC_ROOT, file).split("\\").join("/"),
+      tokenReads(readFileSync(file, "utf8")),
+    ]),
+  );
+
+  it("finds source files to scan", () => {
+    expect(reads.size).toBeGreaterThan(100);
+  });
+
+  it("has no reader outside accessTokenOf and the listed exceptions", () => {
+    const offenders = [...reads]
+      .filter(([file]) => !ALLOWED.has(file))
+      .flatMap(([file, lines]) =>
+        lines.map((line) => `${file}:${line} -- use accessTokenOf(req)`),
+      );
+    expect(offenders).toEqual([]);
+  });
+
+  it("lists no exception that no longer reads one", () => {
+    expect([...ALLOWED.keys()].filter((f) => !reads.get(f)?.length)).toEqual(
+      [],
+    );
+  });
+
+  it.each([
+    'if (header && header.startsWith("Bearer ")) {',
+    'return cookies["auth_token"];',
+    'const token = req.cookies?.["auth_token"];',
+    "const token = req.cookies?.auth_token;",
+    "ExtractJwt.fromAuthHeaderAsBearerToken()(req)",
+  ])("recognises %s", (line) => {
+    expect(tokenReads(line)).toEqual([1]);
+    expect(tokenReads(`// ${line}\n/* ${line} */`)).toEqual([]);
+  });
+});
