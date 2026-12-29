@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { encodeWizardDraft, type WizardDraftPayload } from './wizard-draft-format';
+import { fullWizardState } from './wizard-draft-fixtures';
+import { DRAFT_RETRY_DELAY_MS, DRAFT_SAVE_DELAY_MS, WizardDraftSaver } from './wizard-draft-saver';
+
+const save = vi.fn();
+vi.mock('@/lib/budget-wizard-draft', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/budget-wizard-draft')>()),
+  budgetDraftApi: { save: (...args: unknown[]) => save(...args) },
+}));
+
+const named = (budgetName: string): WizardDraftPayload =>
+  encodeWizardDraft({ step: 1, state: { ...fullWizardState(), budgetName } });
+const confirm = (id: string, { revision }: { revision: number }) =>
+  Promise.resolve({ id, revision, updatedAt: `saved-${revision}` });
+const refusal = (errorCode: string) => ({ response: { status: 409, data: { errorCode } } });
+const sentNames = () => save.mock.calls.map(([, data]) => data.payload.state.budgetName);
+
+describe('WizardDraftSaver', () => {
+  let saver: WizardDraftSaver;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    save.mockReset().mockImplementation(confirm);
+    saver = new WizardDraftSaver(named('start'));
+    saver.attach();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('saves nothing until something changes', async () => {
+    saver.update(named('start'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).not.toHaveBeenCalled();
+    expect(saver.getStatus()).toMatchObject({ phase: 'idle', hasWork: false });
+    expect(saver.getRef()).toBeNull();
+  });
+
+  it('keeps saving while changes keep coming, the newest each time', async () => {
+    for (let i = 0; i < 30; i += 1) {
+      saver.update(named(`n${i}`));
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    await vi.advanceTimersByTimeAsync(DRAFT_SAVE_DELAY_MS);
+    expect(sentNames().at(-1)).toBe('n29');
+    expect(save.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(save.mock.calls.length).toBeLessThanOrEqual(4);
+    expect(saver.getStatus()).toMatchObject({ phase: 'saved', hasWork: true });
+  });
+
+  it('sends one save at a time, each built on the last', async () => {
+    let answer!: () => void;
+    save.mockImplementationOnce((id, data) => new Promise((resolve) => {
+      answer = () => resolve({ id, revision: data.revision, updatedAt: 'first' });
+    }));
+    saver.update(named('one'));
+    const flushed = saver.flush();
+    saver.update(named('two'));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(save).toHaveBeenCalledTimes(1);
+    answer();
+    await expect(flushed).resolves.toBe(true);
+    expect(sentNames()).toEqual(['one', 'two']);
+    expect(save.mock.calls[1][1]).toMatchObject({ baseRevision: 1, revision: 2 });
+    expect(saver.getRef()).toEqual({ id: save.mock.calls[0][0], revision: 2 });
+  });
+
+  it('says a failed save is not saved, and tries again with a higher revision', async () => {
+    save.mockRejectedValueOnce(new Error('offline'));
+    saver.update(named('one'));
+    await vi.advanceTimersByTimeAsync(DRAFT_SAVE_DELAY_MS);
+    expect(saver.getStatus()).toMatchObject({ phase: 'failed', hasWork: true });
+    await vi.advanceTimersByTimeAsync(DRAFT_RETRY_DELAY_MS);
+    // The lost one may have been stored: the revision rises, the base does not.
+    expect(save.mock.calls[1][1]).toMatchObject({ baseRevision: 0, revision: 2 });
+    expect(saver.getStatus().phase).toBe('saved');
+  });
+
+  it('saves again after a failure even when the change was undone', async () => {
+    save.mockRejectedValueOnce(new Error('timeout'));
+    saver.update(named('one'));
+    await expect(saver.flush()).resolves.toBe(false);
+    saver.update(named('start'));
+    await expect(saver.flush()).resolves.toBe(true);
+    expect(sentNames()).toEqual(['one', 'start']);
+  });
+
+  it.each(['BUDGET_DRAFT_GONE', 'BUDGET_DRAFT_CHANGED', 'BUDGET_DRAFT_EXISTS'])(
+    'stops for good on %s',
+    async (code) => {
+      save.mockRejectedValueOnce(refusal(code));
+      saver.update(named('one'));
+      await expect(saver.flush()).resolves.toBe(false);
+      saver.update(named('two'));
+      await vi.advanceTimersByTimeAsync(60_000);
+      await expect(saver.flush()).resolves.toBe(false);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(saver.getStatus()).toMatchObject({ phase: 'refused', refusal: code });
+    },
+  );
+
+  it('sends the last change when the wizard leaves the screen, once', async () => {
+    save.mockRejectedValue(new Error('offline'));
+    saver.update(named('one'));
+    saver.detach();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('never saves again once the budget is created', async () => {
+    saver.update(named('one'));
+    await saver.flush();
+    saver.finish();
+    saver.update(named('two'));
+    saver.detach();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on from the revision a resumed draft has', async () => {
+    const resumed = new WizardDraftSaver(named('start'), { id: 'd-1', revision: 7, updatedAt: 'then' });
+    expect(resumed.getStatus()).toMatchObject({ phase: 'saved', savedAt: 'then', hasWork: true });
+    expect(resumed.getRef()).toEqual({ id: 'd-1', revision: 7 });
+    resumed.update(named('one'));
+    await resumed.flush();
+    expect(save).toHaveBeenCalledWith('d-1', expect.objectContaining({ baseRevision: 7, revision: 8 }));
+  });
+});

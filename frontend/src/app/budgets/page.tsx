@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/Button';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { BudgetWizard } from '@/components/budgets/BudgetWizard';
+import { BudgetDraftNotice } from '@/components/budgets/BudgetDraftNotice';
+import { BudgetWizardEntry } from '@/components/budgets/BudgetWizardEntry';
 import { BudgetList } from '@/components/budgets/BudgetList';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -43,12 +44,13 @@ function BudgetsContent() {
   const [budgets, setBudgets] = useState<Budget[]>(snapshot ?? []);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoading, setIsLoading] = useState(snapshot === undefined);
-  const [showWizard, setShowWizard] = useState(false);
+  const [wizard, setWizard] = useState<'closed' | 'new' | 'resume'>('closed');
+  const showWizard = wizard !== 'closed';
   const { defaultCurrency } = useExchangeRates();
   const router = useRouter();
   // The wizard is not the list, so it keeps no place of its own.
   useRetainScrollPosition(!isLoading && !showWizard);
-  useMobileAddAction(t('pages.list.newBudget'), () => setShowWizard(true));
+  useMobileAddAction(t('pages.list.newBudget'), () => setWizard('new'));
 
   // "Latest load started wins": a reload after a write supersedes one still in
   // flight, whose late answer must not overwrite the newer one.
@@ -94,7 +96,7 @@ function BudgetsContent() {
   useOnAiAction(fetchBudgets);
 
   const handleWizardComplete = () => {
-    setShowWizard(false);
+    setWizard('closed');
     fetchBudgets();
   };
 
@@ -108,9 +110,10 @@ function BudgetsContent() {
             help="budgets"
           />
           <div className={`${CARD_CLASS} p-6`}>
-            <BudgetWizard
+            <BudgetWizardEntry
+              resume={wizard === 'resume'}
               onComplete={handleWizardComplete}
-              onCancel={() => setShowWizard(false)}
+              onCancel={() => setWizard('closed')}
               defaultCurrency={defaultCurrency}
               accounts={accounts}
             />
@@ -129,11 +132,13 @@ function BudgetsContent() {
           subtitle={t('pages.list.subtitle')}
           help='budgets'
           primaryAction={
-            <Button onClick={() => setShowWizard(true)}>
+            <Button onClick={() => setWizard('new')}>
               {t('pages.list.newBudget')}
             </Button>
           }
         />
+
+        <BudgetDraftNotice onResume={() => setWizard('resume')} />
 
         <div className={`${CARD_CLASS} ui-bud-list overflow-hidden`}>
           {isLoading ? (
@@ -142,7 +147,7 @@ function BudgetsContent() {
             <BudgetList
               budgets={budgets}
               onOpen={(budget) => router.push(`/budgets/${budget.id}`)}
-              onCreate={() => setShowWizard(true)}
+              onCreate={() => setWizard('new')}
             />
           )}
         </div>

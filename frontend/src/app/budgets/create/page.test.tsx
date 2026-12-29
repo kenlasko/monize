@@ -87,6 +87,13 @@ vi.mock('@/lib/accounts', () => ({
   },
 }));
 
+// No unfinished budget unless a test puts one there
+const mockGetDraft = vi.fn().mockResolvedValue(null);
+vi.mock('@/lib/budget-wizard-draft', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/budget-wizard-draft')>()),
+  budgetDraftApi: { get: () => mockGetDraft(), discard: vi.fn(), save: vi.fn() },
+}));
+
 // Mock BudgetWizard component
 vi.mock('@/components/budgets/BudgetWizard', () => ({
   BudgetWizard: ({ onComplete, onCancel, defaultCurrency, accounts }: any) => (
@@ -115,6 +122,7 @@ vi.mock('@/components/layout/PageHeader', () => ({
 describe('BudgetCreatePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetDraft.mockResolvedValue(null);
     mockGetAllAccounts.mockResolvedValue([
       { id: 'acc-1', name: 'Checking', accountType: 'CHECKING' },
     ]);

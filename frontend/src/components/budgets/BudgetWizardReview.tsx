@@ -8,7 +8,12 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { budgetsApi } from '@/lib/budgets';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { getErrorMessage } from '@/lib/errors';
+import { getErrorCode, getErrorMessage } from '@/lib/errors';
+import {
+  asBudgetDraftRefusal,
+  type BudgetDraftRef,
+  type BudgetDraftRefusal,
+} from '@/lib/budget-wizard-draft';
 import { strategyLabel, budgetTypeLabel } from './utils/budget-labels';
 import { monthlyToPeriodAmount, wizardLineForBudgetType } from './utils/wizard-period-amount';
 import type { WizardState } from './BudgetWizard';
@@ -23,12 +28,26 @@ interface BudgetWizardReviewProps {
   updateState: (updates: Partial<WizardState>) => void;
   onComplete: () => void;
   onBack: () => void;
+  /**
+   * Saves the draft and names it, so the server creates one budget from it
+   * (INV-BUDGET-008): `null` without a draft, `false` when it was not saved.
+   */
+  saveBeforeCreate?: () => Promise<BudgetDraftRef | null | false>;
+  /** The draft can create no budget: it is gone, or another tab changed it. */
+  onDraftRefused?: (refusal: BudgetDraftRefusal) => void;
+  /** Lines name a category or account that is gone; the wizard lists them. */
+  blockedByStaleLines?: boolean;
+  disabled?: boolean;
 }
 
 export function BudgetWizardReview({
   state,
   onComplete,
   onBack,
+  saveBeforeCreate,
+  onDraftRefused,
+  blockedByStaleLines = false,
+  disabled = false,
 }: BudgetWizardReviewProps) {
   const t = useTranslations('budgets');
   const { formatCurrency } = useNumberFormat();
@@ -122,6 +141,11 @@ export function BudgetWizardReview({
   const handleCreate = async () => {
     setIsSubmitting(true);
     try {
+      const draft = (await saveBeforeCreate?.()) ?? null;
+      if (draft === false) {
+        toast.error(t('wizardDraft.createNeedsSave'));
+        return;
+      }
       const allCategories = [
         ...Array.from(state.selectedCategories.values()),
         ...incomeTransferEntries,
@@ -141,6 +165,7 @@ export function BudgetWizardReview({
       }
 
       await budgetsApi.applyGenerated({
+        ...(draft ? { draft } : {}),
         name: state.budgetName,
         budgetType: state.budgetType,
         periodStart: state.periodStart,
@@ -169,7 +194,9 @@ export function BudgetWizardReview({
       toast.success(t('wizardReview.toasts.created'));
       onComplete();
     } catch (error) {
-      toast.error(getErrorMessage(error, t('wizardReview.toasts.failed')));
+      const refusal = asBudgetDraftRefusal(getErrorCode(error));
+      if (refusal && onDraftRefused) onDraftRefused(refusal);
+      else toast.error(getErrorMessage(error, t('wizardReview.toasts.failed')));
     } finally {
       setIsSubmitting(false);
     }
@@ -430,7 +457,11 @@ export function BudgetWizardReview({
         <Button variant="outline" onClick={onBack} disabled={isSubmitting}>
           {t('wizard.back')}
         </Button>
-        <Button onClick={handleCreate} isLoading={isSubmitting}>
+        <Button
+          onClick={handleCreate}
+          isLoading={isSubmitting}
+          disabled={disabled || blockedByStaleLines}
+        >
           {t('wizardReview.createButton')}
         </Button>
       </div>

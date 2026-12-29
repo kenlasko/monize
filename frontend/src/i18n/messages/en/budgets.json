@@ -229,6 +229,67 @@
     "ariaLabel": "Wizard steps",
     "back": "Back"
   },
+  "wizardDraft": {
+    "savedAt": "Draft saved {when}",
+    "saving": "Saving draft...",
+    "notSaved": "Your latest changes are not saved. Monize will keep trying.",
+    "retry": "Try again",
+    "saveAndExit": "Save and exit",
+    "exitFailed": "Your draft could not be saved, so the wizard stayed open. Try again in a moment.",
+    "createNeedsSave": "Your draft could not be saved, so the budget was not created. Try again in a moment.",
+    "discardFailed": "The draft could not be discarded",
+    "looking": "Looking for an unfinished budget...",
+    "lookupFailed": "Monize could not check whether you have an unfinished budget.",
+    "opening": "Opening your draft...",
+    "openFailed": "Your draft could not be opened because your categories and accounts did not load. The draft is still saved.",
+    "analyzedOn": "The suggested amounts and history come from your analysis of {date}. To bring them up to date, go back to step 1 and analyze again, which replaces your choices.",
+    "goToBudgets": "Go to Budgets",
+    "openSaved": "Open the saved draft",
+    "refused": {
+      "BUDGET_DRAFT_GONE": "This draft no longer exists: it was already used to create a budget, or it was discarded. Check your budgets before you start again.",
+      "BUDGET_DRAFT_CHANGED": "This draft was changed in another tab or on another device. What you change here is no longer saved.",
+      "BUDGET_DRAFT_EXISTS": "You already have a draft from another tab or device. What you change here is not saved."
+    },
+    "card": {
+      "title": "Unfinished budget",
+      "where": "{name}, step {step} of {total}: {stepName}",
+      "unnamed": "Unnamed budget",
+      "incompatible": "This draft was saved by a different version of Monize, and this version cannot open it. It is kept until you discard it.",
+      "resume": "Resume draft",
+      "discard": "Discard draft",
+      "discardAndStart": "Discard draft and start new"
+    },
+    "confirm": {
+      "title": "Discard draft",
+      "message": "Discard this unfinished budget? The categories and amounts you chose will be lost. This cannot be undone.",
+      "confirm": "Discard"
+    },
+    "stale": {
+      "title": "Some of your choices are no longer available",
+      "hint": "Remove them before you create the budget. Note any amount you want to use elsewhere.",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "removeAll": "Remove all",
+      "unnamedCategory": "A category",
+      "unnamedAccount": "An account",
+      "what": {
+        "category": {
+          "deleted": "(this category no longer exists)"
+        },
+        "transfer": {
+          "deleted": "(transfer to an account that is no longer available)",
+          "closed": "(transfer to a closed account)"
+        },
+        "transferIn": {
+          "deleted": "(transfer from an account that is no longer available)",
+          "closed": "(transfer from a closed account)"
+        },
+        "excludedAccount": {
+          "deleted": "(excluded account that is no longer available)"
+        }
+      }
+    }
+  },
   "wizardAnalysis": {
     "chooseStrategy": "Choose a Budget Strategy",
     "analysisPeriod": "Analysis Period",
