@@ -979,6 +979,7 @@
         "sharedPostings": "[XX-Personal shared-expense bookings-XX]",
         "sharedLedgerLinks": "[XX-Linked personal transactions-XX]",
         "sharedTransactionLinks": "[XX-Shared expense links-XX]",
+        "savedFilters": "[XX-Saved filters-XX]",
         "retirementPlans": "[XX-Retirement plans-XX]",
         "retirementPlanAccounts": "[XX-Retirement plan accounts-XX]",
         "retirementPlanLimits": "[XX-Retirement plan limits-XX]",

@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useAuthStore } from '@/store/authStore';
 import { orderAccountsForPicker } from '@/lib/account-utils';
 import type { MultiSelectOption } from '@/components/ui/MultiSelect';
 import {
@@ -120,11 +121,13 @@ interface UseTransactionFiltersOptions {
 function withoutMissing(
   state: TransactionFilterState,
   lists: { accounts: Account[]; categories: Category[]; payees: Payee[]; tags: Tag[] },
+  keepLast: boolean,
 ): TransactionFilterState {
   const keep = (ids: string[], records: ReadonlyArray<{ id: string }>, special?: (id: string) => boolean) => {
     if (ids.length === 0 || records.length === 0) return ids;
     const known = new Set(records.map((record) => record.id));
     const kept = ids.filter((id) => known.has(id) || special?.(id));
+    if (kept.length === 0 && keepLast) return ids;
     return kept.length === ids.length ? ids : kept;
   };
   const accountIds = keep(state.accountIds, lists.accounts);
@@ -143,6 +146,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   const router = useRouter();
   const searchParams = useSearchParams();
   const financialToday = useFinancialToday();
+  const isActing = useAuthStore((s) => s.actingAsUserId !== null);
 
   // Pagination state - initialize from URL
   const [currentPage, setCurrentPage] = useState(() => {
@@ -210,6 +214,8 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   const [clearedFilters, setClearedFilters] = useState<{
     filters: TransactionFilterState;
     accountStatus: AccountStatusFilter;
+    /** The saved Show Accounts choice, where a link's was in force over it. */
+    linkedOver: AccountStatusFilter | null;
   } | null>(null);
   // Transaction id to flash/scroll to after a deep link (e.g. the AI chat's
   // "View transaction" link). Initialized from the URL once on mount.
@@ -398,8 +404,11 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   // choices narrow the list, and only the reader unticks an account.
   useEffect(() => {
     if (!filtersInitialized) return;
-    setStoredFilters((prev) => withoutMissing(prev, { accounts, categories, payees, tags })); // eslint-disable-line react-hooks/set-state-in-effect -- sync invalid selections after data change
-  }, [accounts, categories, payees, tags, filtersInitialized]);
+    // A saved filter whose every record is gone matches nothing rather than
+    // everything. Another person's records are never the reader's own saved ones.
+    setStoredFilters((prev) => // eslint-disable-line react-hooks/set-state-in-effect -- sync invalid selections after data change
+      withoutMissing(prev, { accounts, categories, payees, tags }, prev.fromSaved && !isActing));
+  }, [accounts, categories, payees, tags, filtersInitialized, isActing]);
 
   const activeFilterNames = useMemo(
     () => appliedFilterNames(filterState, filterAccountStatus),
@@ -552,10 +561,13 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     searchDebounceRef.current = setTimeout(() => {
       searchDebounceRef.current = null;
+      // Back to the search in force is no change, and nothing would reload to
+      // take the mark off: the next page click would then go to page 1.
+      if (value === storedFilters.search) return;
       isFilterChange.current = true;
       setFilterSearch(value);
     }, 300);
-  }, [setFilterSearch]);
+  }, [setFilterSearch, storedFilters.search]);
 
   // Cleanup debounce timers on unmount
   useEffect(() => {
@@ -640,7 +652,11 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   // and keeps it for Undo.
   const clearFilters = useCallback(() => {
     isFilterChange.current = true;
-    setClearedFilters({ filters: storedFilters, accountStatus: filterAccountStatus });
+    setClearedFilters({
+      filters: storedFilters,
+      accountStatus: filterAccountStatus,
+      linkedOver: linkedAccountStatus.current === null ? null : savedAccountStatus(),
+    });
     setCurrentPage(1);
     replaceFilters(EMPTY_TRANSACTION_FILTERS);
     if (filterAccountStatus !== '') setFilterAccountStatus('');
@@ -659,8 +675,12 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   );
 
   const undoClearFilters = useCallback(() => {
-    if (clearedFilters) applyFilterSet(clearedFilters.filters, clearedFilters.accountStatus);
-  }, [clearedFilters, applyFilterSet]);
+    if (!clearedFilters) return;
+    const { filters, accountStatus, linkedOver } = clearedFilters;
+    applyFilterSet(filters, linkedOver ?? accountStatus);
+    // A link's choice comes back as the link's, over the reader's own.
+    if (linkedOver !== null) applyLinkedAccountStatus(accountStatus);
+  }, [clearedFilters, applyFilterSet, applyLinkedAccountStatus]);
 
   /** Take one filter off: what the × on its chip does. */
   const removeFilter = useCallback((name: TransactionFilterName) => {

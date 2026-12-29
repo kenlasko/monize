@@ -3,6 +3,7 @@ import { useLayoutEffect } from 'react';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
 import { useTransactionFilters, type TransactionFilters } from '@/hooks/useTransactionFilters';
+import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import type { Account } from '@/types/account';
 import type { Institution } from '@/types/institution';
@@ -200,6 +201,39 @@ describe('TransactionFilterControls', () => {
     expect(panel().getByText(/came from a link/)).toBeInTheDocument();
     fireEvent.click(panel().getByRole('button', { name: 'Either' }));
     expect(filters.filterState).toMatchObject({ amountFrom: '', amountTo: '50', amountDirection: 'any' });
+  });
+
+  it('turns a signed range into the sizes of the direction picked', async () => {
+    await open('amountFrom=-100&amountTo=0');
+    await openSection('amount');
+    fireEvent.click(panel().getByRole('button', { name: 'Money out' }));
+    expect(filters.filterState).toMatchObject({ amountFrom: '', amountTo: '100', amountDirection: 'out' });
+  });
+
+  it('ends a signed range once both of its ends are cleared', async () => {
+    await open('amountFrom=-100&amountTo=50');
+    await openSection('amount');
+    for (const label of ['At least', 'At most']) {
+      fireEvent.change(panel().getByLabelText(label), { target: { value: '' } });
+      fireEvent.blur(panel().getByLabelText(label));
+    }
+    expect(filters.filterState).toMatchObject({ amountFrom: '', amountTo: '', amountDirection: 'any' });
+  });
+
+  it('takes an amount at the places of a coin account in view', async () => {
+    registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }] as never);
+    ACCOUNTS.push(account('coin', 'Coins', { currencyCode: 'BTC' }));
+    try {
+      await open('accountIds=coin');
+      await openSection('amount');
+      const least = panel().getByLabelText('At least');
+      fireEvent.change(least, { target: { value: '0.0005' } });
+      fireEvent.blur(least);
+      expect(filters.filterAmountFrom).toBe('0.0005');
+    } finally {
+      ACCOUNTS.pop();
+      act(() => clearCurrencyDecimals());
+    }
   });
 
   it('narrows the accounts by rules, as a list that keeps itself up to date or as ticks', async () => {

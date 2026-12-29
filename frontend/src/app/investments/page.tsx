@@ -636,6 +636,7 @@ function InvestmentsContent() {
                   currentPage={data.currentPage}
                   totalPages={data.pagination?.totalPages ?? 1}
                   totalItems={data.pagination?.total ?? 0}
+                  matching={data.transactionsMatching}
                   pageSize={PAGE_SIZE}
                   onPageChange={data.goToPage}
                   sort={data.brokerageSort}

@@ -66,6 +66,10 @@ function isPlainObject<T extends object>(value: T | null | undefined): value is 
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** The accounts and filters a brokerage request asks about; its page and order do not change the count. */
+const registerQuery = (accountIds: string[], filters: BrokerageFilterValues): string =>
+  JSON.stringify([selectionKey(accountIds), filters]);
+
 export function useInvestmentData() {
   const t = useTranslations('investments');
   const searchParams = useSearchParams();
@@ -122,6 +126,15 @@ export function useInvestmentData() {
     snapshot.transactions?.sort ?? DEFAULT_INVESTMENT_TRANSACTION_SORT,
   );
   const [isLoading, setIsLoading] = useState(snapshot.transactions === undefined);
+  // What the rows on screen answer. Until the request for new filters answers,
+  // and when it fails, how many rows those match is not known.
+  const [answeredQuery, setAnsweredQuery] = useState(() =>
+    snapshot.transactions ? registerQuery(selectedAccountIds, transactionFilters) : null,
+  );
+  const transactionsMatching =
+    pagination && answeredQuery === registerQuery(selectedAccountIds, transactionFilters)
+      ? pagination.total
+      : null;
   const {
     showForm: showTransactionForm, editingItem: editingTransaction,
     openCreate, openEdit, close, isEditing: _isEditing,
@@ -330,6 +343,7 @@ export function useInvestmentData() {
       if (transactionsSeqRef.current === txSeq) {
         setTransactions(txResponse.data || []);
         setPagination(txResponse.pagination);
+        setAnsweredQuery(registerQuery(accountIds, filters));
         setTransactionsSearchInterpretation(txResponse.searchInterpretation);
         setTransactionsSort(adoptSort(sort));
         rememberTransactionsLanding(accountIds, page, filters, {
@@ -433,6 +447,7 @@ export function useInvestmentData() {
         if (transactionsSeqRef.current !== seq) return;
         setTransactions(txResponse.data || []);
         setPagination(txResponse.pagination);
+        setAnsweredQuery(registerQuery(accountIds, filters));
         setTransactionsSearchInterpretation(txResponse.searchInterpretation);
         setTransactionsSort(adoptSort(sort));
         rememberTransactionsLanding(accountIds, page, filters, {
@@ -825,7 +840,7 @@ export function useInvestmentData() {
     // register. The register answers in a fraction of the time the summary's
     // valuation takes, and gating the summary sections on it showed them as
     // "no data" until the summary arrived.
-    portfolioSummary, isLoading,
+    portfolioSummary, isLoading, transactionsMatching,
     isSummaryLoading: !initialSummarySettled && !summaryFromSnapshot,
     loadAllPortfolioData, refreshAfterWrite, writeRefreshKey,
 

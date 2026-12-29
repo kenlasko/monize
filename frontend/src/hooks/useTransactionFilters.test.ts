@@ -28,7 +28,8 @@ vi.mock('@/lib/categoryUtils', async (importOriginal) => {
 });
 
 import { useTransactionFilters } from './useTransactionFilters';
-import { filtersFromParams } from '@/lib/transaction-filters';
+import { EMPTY_TRANSACTION_FILTERS, filtersFromParams } from '@/lib/transaction-filters';
+import { useAuthStore } from '@/store/authStore';
 
 const incomeCategory = { id: 'cat-salary', name: 'Salary', categoryType: 'income' as const, parentId: null };
 const incomeCategory2 = { id: 'cat-bonus', name: 'Bonus', categoryType: 'income' as const, parentId: null };
@@ -850,6 +851,37 @@ describe('useTransactionFilters - sync effects when entity lists change', () => 
     expect(result.current.filterAccountIds).toEqual(['a2']);
   });
 
+  it('keeps the last id of a saved filter whose records are all gone, over a reload too', () => {
+    const payees = [{ id: 'p1', name: 'A', isActive: true }];
+    const initial = { ...defaultOptions, payees } as any;
+    const { result, unmount } = renderHook(() => useTransactionFilters(initial));
+    act(() =>
+      result.current.applyFilterSet(
+        { ...EMPTY_TRANSACTION_FILTERS, payeeIds: ['gone'], tagIds: ['t1'], fromSaved: true },
+        '',
+      ),
+    );
+    // Dropping it would list every transaction in place of none.
+    expect(result.current.filterPayeeIds).toEqual(['gone']);
+
+    mockReplace.mockClear();
+    act(() => result.current.updateUrl(1));
+    const link = String(mockReplace.mock.calls.at(-1)?.[0]).split('?')[1];
+    unmount();
+    mockSearchParams = new URLSearchParams(link);
+    const { result: reloaded } = renderHook(() => useTransactionFilters(initial));
+    expect(reloaded.current.filterPayeeIds).toEqual(['gone']);
+  });
+
+  it('forgets a saved filter\'s unknown ids while acting for another person', () => {
+    useAuthStore.setState({ actingAsUserId: 'owner' });
+    mockSearchParams = new URLSearchParams('payeeIds=mine&fromSaved=yes');
+    const initial = { ...defaultOptions, payees: [{ id: 'p1', name: 'A', isActive: true }] } as any;
+    const { result } = renderHook(() => useTransactionFilters(initial));
+    expect(result.current.filterPayeeIds).toEqual([]);
+    act(() => useAuthStore.setState({ actingAsUserId: null }));
+  });
+
   it('removes invalid selected payee IDs when payees list changes', () => {
     mockSearchParams = new URLSearchParams('payeeIds=missing,p1');
     const initial = { ...defaultOptions, payees: [{ id: 'p1', name: 'A', isActive: true } as any] } as any;
@@ -991,6 +1023,19 @@ describe('useTransactionFilters - filter handlers', () => {
     vi.useRealTimers();
   });
 
+  it('does not mark a filter change when the text ends as the search in force', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => result.current.handleSearchChange('a'));
+    act(() => result.current.handleSearchChange(''));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    // The mark would send the next page click to page 1.
+    expect(result.current.isFilterChange.current).toBe(false);
+    vi.useRealTimers();
+  });
+
   it('handleSearchChange clears prior debounce timer on rapid input', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useTransactionFilters(defaultOptions));
@@ -1105,6 +1150,19 @@ describe('useTransactionFilters - filter handlers', () => {
     expect(result.current.searchInput).toBe('coffee');
     expect(result.current.filterAccountStatus).toBe('active');
     expect(result.current.canUndoClear).toBe(false);
+  });
+
+  it('Undo brings a link\'s Show Accounts back as the link\'s, not as the saved choice', () => {
+    localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('active'));
+    mockSearchParams = new URLSearchParams('payeeIds=p1&accountStatus=closed');
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => result.current.clearFilters());
+    act(() => result.current.undoClearFilters());
+    expect(result.current.filterAccountStatus).toBe('closed');
+    expect(localStorage.getItem('transactions.filter.accountStatus')).toBe('"active"');
+    mockReplace.mockClear();
+    act(() => result.current.updateUrl(1));
+    expect(mockReplace.mock.calls.at(-1)?.[0]).toContain('accountStatus=closed');
   });
 
   it('stops offering Undo once another filter is set', () => {

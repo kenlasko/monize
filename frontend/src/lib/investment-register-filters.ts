@@ -22,6 +22,8 @@ export interface BrokerageFilterValues extends PeriodFilter {
    * notice above the register.
    */
   needsChargeReview?: boolean;
+  /** From a saved filter: an id whose record is gone still counts. */
+  fromSaved?: boolean;
 }
 
 /**
@@ -33,6 +35,8 @@ export interface CashFilterValues extends Required<PeriodFilter> {
   categoryIds: string[];
   /** The search box, sent to `GET /transactions` as its `search`. */
   search: string;
+  /** From a saved filter: an id whose record is gone still counts. */
+  fromSaved?: boolean;
 }
 
 export const EMPTY_BROKERAGE_FILTERS: BrokerageFilterValues = {};
@@ -123,6 +127,7 @@ export function brokerageFiltersFromSaved(values: SavedFilterValues): BrokerageF
     search: savedText(values, 'search'),
     ...datesFromSaved(values),
     needsChargeReview: savedText(values, 'needsChargeReview') === 'yes' || undefined,
+    fromSaved: true,
   };
 }
 
@@ -141,5 +146,6 @@ export function cashFiltersFromSaved(values: SavedFilterValues): CashFilterValue
     categoryIds: savedList(values, 'categoryIds'),
     search: savedText(values, 'search'),
     ...datesFromSaved(values),
+    fromSaved: true,
   };
 }

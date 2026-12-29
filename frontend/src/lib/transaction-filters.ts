@@ -41,6 +41,11 @@ export interface TransactionFilterState {
   tagKeyOp: TagKeyOp;
   tagKeyValue: string;
   hasAttachments: TriState;
+  /**
+   * These came from a saved filter, so an id whose record is gone still counts:
+   * without it the filter would list more than the reader saved it for.
+   */
+  fromSaved: boolean;
   /** What a report's drill-down narrows to; set by a link only. */
   reportSide?: IncomeExpenseSide;
   budgetFloat?: BudgetFloatFilter;
@@ -79,6 +84,7 @@ export const EMPTY_TRANSACTION_FILTERS: TransactionFilterState = {
   tagKeyOp: 'hasValue',
   tagKeyValue: '',
   hasAttachments: '',
+  fromSaved: false,
 };
 
 type ReadParams = Pick<URLSearchParams, 'get' | 'has'>;
@@ -109,7 +115,11 @@ const STORAGE_KEYS = {
   tagKeyOp: `${STORAGE_PREFIX}tagKeyOp`,
   tagKeyValue: `${STORAGE_PREFIX}tagKeyValue`,
   hasAttachments: `${STORAGE_PREFIX}hasAttachments`,
+  fromSaved: `${STORAGE_PREFIX}fromSaved`,
 } as const satisfies Partial<Record<keyof TransactionFilterState, string>>;
+
+/** Marks a link whose filters came from a saved filter (`fromSaved`). */
+export const FROM_SAVED_PARAM = 'fromSaved';
 
 /** The Show Accounts choice, a preference kept apart from the filters above. */
 export const ACCOUNT_STATUS_STORAGE_KEY = `${STORAGE_PREFIX}accountStatus`;
@@ -189,6 +199,24 @@ export function amountRangeFromSigned(from: string, to: string): AmountRange {
   return { amountFrom: from, amountTo: to, amountDirection: 'signed' };
 }
 
+/**
+ * A signed range as sizes, once the reader picks a direction for it: the half
+ * of the range on that side of zero. -100 to 0 is money out up to 100. "Either"
+ * keeps every row the range had, so it reaches as far as the longer side.
+ */
+export function sizesFromSigned(
+  from: string,
+  to: string,
+  direction: AmountDirection,
+): Pick<TransactionFilterState, 'amountFrom' | 'amountTo'> {
+  const low = from === '' ? -Infinity : Number(from);
+  const high = to === '' ? Infinity : Number(to);
+  const size = (value: number) => (value > 0 && Number.isFinite(value) ? String(value) : '');
+  if (direction === 'out') return { amountFrom: size(-high), amountTo: size(-low) };
+  if (direction === 'in') return { amountFrom: size(low), amountTo: size(high) };
+  return { amountFrom: size(Math.max(low, -high)), amountTo: size(Math.max(-low, high)) };
+}
+
 function readAmount(from: string, to: string, direction: string | null): AmountRange {
   return direction !== null && DIRECTIONS.has(direction)
     ? { amountFrom: from, amountTo: to, amountDirection: direction as AmountDirection }
@@ -226,6 +254,7 @@ export function filtersFromParams(params: ReadParams): TransactionFilterState {
     tagKeyOp: toTagKeyOp(params.get('tagKeyOp')),
     tagKeyValue: text('tagKeyValue'),
     hasAttachments: toTriState(params.get('hasAttachments')),
+    fromSaved: params.get(FROM_SAVED_PARAM) === 'yes',
     reportSide: reportSideFromLink(params),
     budgetFloat: budgetFloatFromLink(params),
     sankeyFlow: sankeyFlowFromLink(params),
@@ -270,6 +299,7 @@ export function filtersFromStorage(): TransactionFilterState {
     tagKeyOp: toTagKeyOp(text(STORAGE_KEYS.tagKeyOp)),
     tagKeyValue: text(STORAGE_KEYS.tagKeyValue),
     hasAttachments: toTriState(text(STORAGE_KEYS.hasAttachments)),
+    fromSaved: text(STORAGE_KEYS.fromSaved) === '1',
   };
 }
 
@@ -351,6 +381,7 @@ export function filtersToParams(
     }
   }
   setText('hasAttachments', state.hasAttachments);
+  if (state.fromSaved && params.toString() !== '') params.set(FROM_SAVED_PARAM, 'yes');
   return params;
 }
 

@@ -39,7 +39,7 @@ describe('investment register filters', () => {
       startDate: '2026-01-01',
       needsChargeReview: 'yes',
     });
-    expect(brokerageFiltersFromSaved(saved)).toEqual(filters);
+    expect(brokerageFiltersFromSaved(saved)).toEqual({ ...filters, fromSaved: true });
   });
 
   it('keeps a named period by its name in both', () => {
@@ -52,6 +52,9 @@ describe('investment register filters', () => {
 
   it('reads back the cash filters it saved', () => {
     const filters = { ...EMPTY_CASH_FILTERS, payeeIds: ['p'], categoryIds: ['c'], search: 'x' };
-    expect(cashFiltersFromSaved(savedFromCashFilters(filters))).toEqual(filters);
+    expect(cashFiltersFromSaved(savedFromCashFilters(filters))).toEqual({
+      ...filters,
+      fromSaved: true,
+    });
   });
 });

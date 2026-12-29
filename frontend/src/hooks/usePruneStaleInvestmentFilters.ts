@@ -6,6 +6,7 @@ import { payeesApi } from '@/lib/payees';
 import { categoriesApi } from '@/lib/categories';
 import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { createLogger } from '@/lib/logger';
+import { useAuthStore } from '@/store/authStore';
 import type { BrokerageFilterValues, CashFilterValues } from '@/lib/investment-register-filters';
 
 const logger = createLogger('InvestmentFilterPrune');
@@ -22,9 +23,14 @@ interface PruneTargets {
 }
 
 /** The ids of `ids` that are still in `known`, or `ids` itself when none went. */
-function keepKnown(ids: string[], known: ReadonlySet<string>, keep?: (id: string) => boolean): string[] {
+function keepKnown(
+  ids: string[],
+  known: ReadonlySet<string>,
+  keepLast: boolean,
+  keep?: (id: string) => boolean,
+): string[] {
   const kept = ids.filter((id) => known.has(id) || (keep?.(id) ?? false));
-  return kept.length === ids.length ? ids : kept;
+  return kept.length === ids.length || (kept.length === 0 && keepLast) ? ids : kept;
 }
 
 /**
@@ -39,11 +45,16 @@ function keepKnown(ids: string[], known: ReadonlySet<string>, keep?: (id: string
  * pickers' options: those are only what the selected accounts' rows use, and a
  * filter is not stale merely because another account is selected.
  *
+ * A saved filter keeps its ids when every one of them is gone: it then matches
+ * nothing, where dropping them would list everything. Not while acting for
+ * another person, whose records the reader's saved filters never name.
+ *
  * It asks only for the catalogs a remembered filter names, and a failed lookup
  * leaves the filters as they are: an unanswered question is not a deletion.
  */
 export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, setCash }: PruneTargets): void {
   const ranRef = useRef(false);
+  const isActing = useAuthStore((s) => s.actingAsUserId !== null);
 
   useEffect(() => {
     // A ref rather than a cleanup flag: StrictMode's remount must neither run
@@ -51,6 +62,8 @@ export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, 
     if (ranRef.current) return;
     ranRef.current = true;
 
+    const keepTrades = !!brokerage.fromSaved && !isActing;
+    const keepCash = !!cash.fromSaved && !isActing;
     const securityIds = brokerage.securityIds ?? [];
     const payeeIds = cash.payeeIds ?? [];
     const categoryIds = cash.categoryIds ?? [];
@@ -60,10 +73,10 @@ export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, 
         .getSecurities(true)
         .then((securities) => {
           const known = new Set(securities.map((s) => s.id));
-          if (keepKnown(securityIds, known) === securityIds) return;
+          if (keepKnown(securityIds, known, keepTrades) === securityIds) return;
           setBrokerage((prev) => {
             const ids = prev.securityIds ?? [];
-            const kept = keepKnown(ids, known);
+            const kept = keepKnown(ids, known, keepTrades);
             if (kept === ids) return prev;
             return { ...prev, securityIds: kept.length > 0 ? kept : undefined };
           });
@@ -76,9 +89,9 @@ export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, 
         .getAll('all')
         .then((payees) => {
           const known = new Set(payees.map((p) => p.id));
-          if (keepKnown(payeeIds, known) === payeeIds) return;
+          if (keepKnown(payeeIds, known, keepCash) === payeeIds) return;
           setCash((prev) => {
-            const kept = keepKnown(prev.payeeIds ?? [], known);
+            const kept = keepKnown(prev.payeeIds ?? [], known, keepCash);
             return kept === prev.payeeIds ? prev : { ...prev, payeeIds: kept };
           });
         })
@@ -90,9 +103,9 @@ export function usePruneStaleInvestmentFilters({ brokerage, cash, setBrokerage, 
         .getAll()
         .then((categories) => {
           const known = new Set(categories.map((c) => c.id));
-          if (keepKnown(categoryIds, known, isSpecialCategoryFilterId) === categoryIds) return;
+          if (keepKnown(categoryIds, known, keepCash, isSpecialCategoryFilterId) === categoryIds) return;
           setCash((prev) => {
-            const kept = keepKnown(prev.categoryIds ?? [], known, isSpecialCategoryFilterId);
+            const kept = keepKnown(prev.categoryIds ?? [], known, keepCash, isSpecialCategoryFilterId);
             return kept === prev.categoryIds ? prev : { ...prev, categoryIds: kept };
           });
         })

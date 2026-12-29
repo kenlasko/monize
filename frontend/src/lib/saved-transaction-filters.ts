@@ -2,6 +2,7 @@ import { accountStatusFromLink, type AccountStatusFilter } from '@/lib/account-s
 import { isNamedPeriod } from '@/lib/period-filter';
 import { filterValues, savedParams, type SavedFilterValues } from '@/lib/saved-filters';
 import {
+  FROM_SAVED_PARAM,
   filtersFromParams,
   filtersToParams,
   type TransactionFilterState,
@@ -23,6 +24,7 @@ export function savedFromTransactionFilters(
   accountStatus: AccountStatusFilter,
 ): SavedFilterValues {
   const params = filtersToParams(state, { accountStatus: accountStatus || null });
+  params.delete(FROM_SAVED_PARAM);
   if (isNamedPeriod(state.timePeriod)) {
     params.delete('startDate');
     params.delete('endDate');
@@ -43,7 +45,7 @@ export function transactionFiltersFromSaved(values: SavedFilterValues): {
 } {
   const params = savedParams(values);
   return {
-    filters: filtersFromParams(params),
+    filters: { ...filtersFromParams(params), fromSaved: true },
     accountStatus: accountStatusFromLink(params) ?? '',
   };
 }

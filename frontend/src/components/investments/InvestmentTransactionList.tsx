@@ -129,6 +129,8 @@ interface InvestmentTransactionListProps {
   currentPage?: number;
   totalPages?: number;
   totalItems?: number;
+  /** Rows the filters match now; `null` while counted, or when the count failed. */
+  matching?: number | null;
   pageSize?: number;
   onPageChange?: (page: number) => void;
   /**
@@ -443,6 +445,7 @@ export function InvestmentTransactionList({
   currentPage,
   totalPages,
   totalItems,
+  matching = totalItems ?? null,
   pageSize,
   onPageChange,
   sort,
@@ -744,7 +747,7 @@ export function InvestmentTransactionList({
           securities={availableSecurities ?? []}
           actions={availableActions ?? []}
           searchInterpretation={searchInterpretation}
-          matching={totalItems ?? null}
+          matching={matching}
         />
       )}
 

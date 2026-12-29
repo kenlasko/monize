@@ -272,6 +272,23 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     );
   });
 
+  it('keeps the ids of a saved filter whose every record is gone', async () => {
+    mockStoredValues['monize-investments-brokerage-filters'] = { securityIds: ['gone'], fromSaved: true };
+    mockStoredValues['monize-investments-cash-filters'] = {
+      ...EMPTY_CASH_FILTERS,
+      payeeIds: ['deleted-payee'],
+      fromSaved: true,
+    };
+    mockGetSecurities.mockResolvedValue([{ id: 's1' }]);
+    vi.mocked(payeesApi.getAll).mockResolvedValueOnce([{ id: 'payee-1' }] as never);
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    expect(payeesApi.getAll).toHaveBeenCalledWith('all');
+    // Dropping them would list everything in place of nothing.
+    expect(result.current.transactionFilters.securityIds).toEqual(['gone']);
+    expect(result.current.cashFilters.payeeIds).toEqual(['deleted-payee']);
+  });
+
   it('drops remembered payees and categories that no longer exist', async () => {
     mockStoredValues['monize-investments-cash-filters'] = {
       payeeIds: ['deleted-payee'],
@@ -1320,6 +1337,27 @@ describe('useInvestmentData – section loading flags', () => {
     await act(async () => { releaseSummary(repriced); await reload; });
     expect(result.current.portfolioSummary).toEqual(repriced);
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it('says how many rows the filters match only once their own request has answered', async () => {
+    mockGetTransactions.mockResolvedValue({
+      data: [],
+      pagination: { total: 7, page: 1, limit: 25, totalPages: 1 },
+    });
+    const { result } = renderHook(() => useInvestmentData());
+    await act(async () => { await new Promise(res => setTimeout(res, 0)); });
+    expect(result.current.transactionsMatching).toBe(7);
+
+    let fail!: (reason: unknown) => void;
+    mockGetTransactions.mockReturnValue(new Promise((_, reject) => { fail = reject; }));
+    await act(async () => { result.current.handleFiltersChange({ action: 'BUY' }); });
+    // The count on screen is still the previous filters'.
+    expect(result.current.pagination?.total).toBe(7);
+    expect(result.current.transactionsMatching).toBeNull();
+
+    // A failed request is unknown, not zero.
+    await act(async () => { fail(new Error('offline')); });
+    expect(result.current.transactionsMatching).toBeNull();
   });
 
   it('ends the summary skeleton when a reload supersedes the first summary request', async () => {

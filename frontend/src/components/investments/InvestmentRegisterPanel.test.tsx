@@ -731,6 +731,39 @@ describe('InvestmentRegisterPanel', () => {
       });
     });
 
+    it('names no count on the phone button until the new filter has one', async () => {
+      const matchMedia = window.matchMedia;
+      window.matchMedia = ((query: string) => ({
+        matches: query.includes('max-width'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as never;
+      try {
+        await renderPanel(brokerage, cash);
+        await act(async () => useFilterPanelStore.getState().openPanel('action'));
+        const sheet = within(screen.getByRole('dialog', { name: 'Filters' }));
+        expect(sheet.getByRole('button', { name: 'Show 1 transaction' })).toBeInTheDocument();
+
+        let fail!: (reason: unknown) => void;
+        (investmentsApi.getTransactions as ReturnType<typeof vi.fn>).mockReturnValue(
+          new Promise((_, reject) => {
+            fail = reject;
+          }),
+        );
+        await act(async () => {
+          fireEvent.click(sheet.getByRole('button', { name: 'Buy' }));
+        });
+        // The count on screen is the previous filter's, and a failed request
+        // leaves the new one unknown.
+        expect(sheet.queryByRole('button', { name: /^Show \d/ })).toBeNull();
+        await act(async () => fail(new Error('offline')));
+        expect(sheet.queryByRole('button', { name: /^Show \d/ })).toBeNull();
+      } finally {
+        window.matchMedia = matchMedia;
+      }
+    });
+
     it('narrows the cash rows to the chosen payee', async () => {
       await renderPanel(brokerage, cash);
       await switchToCash();

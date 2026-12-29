@@ -398,6 +398,7 @@ export function InvestmentRegisterPanel({
                 currentPage={brokeragePage}
                 totalPages={Math.ceil(brokerageTotal / PAGE_SIZE) || 1}
                 totalItems={brokerageTotal}
+                matching={loadedKey === requestKey && brokerageRead === 'ok' ? brokerageTotal : null}
                 pageSize={PAGE_SIZE}
                 onPageChange={setBrokeragePage}
               />

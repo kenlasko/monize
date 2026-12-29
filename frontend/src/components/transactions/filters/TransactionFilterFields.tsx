@@ -6,7 +6,10 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import type { TransactionFilters } from '@/hooks/useTransactionFilters';
-import type { AmountDirectionFilter, TriState } from '@/lib/transaction-filters';
+import { entryDecimalPlaces } from '@/lib/format';
+import { formatNumberForEdit } from '@/lib/number-parse';
+import { sizesFromSigned, type AmountDirectionFilter, type TriState } from '@/lib/transaction-filters';
+import type { Account } from '@/types/account';
 import type { TagKeyOp } from '@/types/transaction';
 
 interface FieldsProps {
@@ -17,17 +20,27 @@ const SEGMENTS = `${SEGMENTED_GROUP_CLASS} w-full`;
 const segment = (on: boolean) =>
   `${segmentClass(on)} min-h-9 flex-1 px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
 
+const PLAIN = { group: ',', decimal: '.' };
+
 const DIRECTIONS: ReadonlyArray<Exclude<AmountDirectionFilter, 'signed'>> = ['any', 'out', 'in'];
 
 /** How much, and which way. Amounts are sizes, so nobody types a minus sign. */
-export function AmountFilterFields({ filters }: FieldsProps) {
+export function AmountFilterFields({ filters, accounts }: FieldsProps & { accounts: Account[] }) {
   const t = useTranslations('transactions');
   const { filterState: state, patchFilters } = filters;
   const signed = state.amountDirection === 'signed';
   const toNumber = (value: string) => (value === '' ? undefined : Number(value));
-  const toText = (value: number | undefined) => (value === undefined ? '' : String(value));
-  // A size has no sign, so a signed bound below zero does not carry over.
-  const asSize = (value: string) => (Number(value) < 0 ? '' : value);
+  // A coin's amount needs more places than cents.
+  const decimalPlaces = Math.max(2, ...accounts.map((a) => entryDecimalPlaces(a.currencyCode)));
+  // Plain digits: `String` writes a very small amount as 5e-7.
+  const toText = (value: number | undefined) =>
+    formatNumberForEdit(value, decimalPlaces, PLAIN).replace(/\.?0+$/, '');
+  const setBound = (patch: { amountFrom?: string; amountTo?: string }) => {
+    const { amountFrom, amountTo } = { ...state, ...patch };
+    // With both bounds gone there is no signed range left to keep.
+    const ended = signed && amountFrom === '' && amountTo === '';
+    patchFilters({ ...patch, ...(ended ? { amountDirection: 'any' } : {}) });
+  };
   return (
     <div className="space-y-3">
       <div role="group" aria-label={t('filter.amount.direction')} className={SEGMENTS}>
@@ -39,9 +52,7 @@ export function AmountFilterFields({ filters }: FieldsProps) {
             onClick={() =>
               patchFilters({
                 amountDirection: direction,
-                ...(signed
-                  ? { amountFrom: asSize(state.amountFrom), amountTo: asSize(state.amountTo) }
-                  : {}),
+                ...(signed ? sizesFromSigned(state.amountFrom, state.amountTo, direction) : {}),
               })
             }
             className={segment(state.amountDirection === direction)}
@@ -56,7 +67,8 @@ export function AmountFilterFields({ filters }: FieldsProps) {
           allowCalculator={false}
           allowNegative={signed}
           value={toNumber(state.amountFrom)}
-          onChange={(value) => patchFilters({ amountFrom: toText(value) })}
+          onChange={(value) => setBound({ amountFrom: toText(value) })}
+          decimalPlaces={decimalPlaces}
           placeholder={t('filter.amount.noLimit')}
         />
         <CurrencyInput
@@ -64,7 +76,8 @@ export function AmountFilterFields({ filters }: FieldsProps) {
           allowCalculator={false}
           allowNegative={signed}
           value={toNumber(state.amountTo)}
-          onChange={(value) => patchFilters({ amountTo: toText(value) })}
+          onChange={(value) => setBound({ amountTo: toText(value) })}
+          decimalPlaces={decimalPlaces}
           placeholder={t('filter.amount.noLimit')}
         />
       </div>

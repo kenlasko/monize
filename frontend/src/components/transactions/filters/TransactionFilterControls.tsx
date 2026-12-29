@@ -275,7 +275,10 @@ export function TransactionFilterControls({
           )}
         </FilterSection>
         <FilterSection {...section('amount')}>
-          <AmountFilterFields filters={filters} />
+          <AmountFilterFields
+            filters={filters}
+            accounts={filters.selectedAccounts.length > 0 ? filters.selectedAccounts : filters.filteredAccounts}
+          />
         </FilterSection>
         <FilterSection {...section('category')}>
           <MultiSelectList
