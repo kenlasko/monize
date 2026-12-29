@@ -258,6 +258,11 @@ export class AdminService {
           // a standalone account (visible in User Management, gets its own
           // "self" context) while keeping every delegation others granted it.
           user.isDelegateOnly = false;
+          // An email change staged on the delegate login would move the
+          // account's sign-in address after the promotion.
+          user.pendingEmail = null;
+          user.emailChangeToken = null;
+          user.emailChangeTokenExpiry = null;
           // Admin-created accounts are trusted (the admin vouches for the
           // email, and any invite link is delivered to it), so they bypass the
           // self-service email-verification gate.
@@ -279,7 +284,18 @@ export class AdminService {
           const rawToken = crypto.randomBytes(32).toString("hex");
           user.resetToken = hashToken(rawToken);
           user.resetTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
-          // The invitee sets their own password via the reset link.
+          // The invitee sets their own password via the reset link. The one a
+          // delegate login had may be known to the owner who issued it, so it
+          // is replaced by one nobody knows. Not by none: an account without a
+          // password cannot ask for another link once this one expires.
+          if (upgraded) {
+            user.passwordHash = await bcrypt.hash(
+              crypto.randomBytes(32).toString("hex"),
+              this.BCRYPT_ROUNDS,
+            );
+            user.failedLoginAttempts = 0;
+            user.lockedUntil = null;
+          }
           user.mustChangePassword = false;
           inviteToken = rawToken;
         } else if (dto.password) {
@@ -306,9 +322,13 @@ export class AdminService {
         }
 
         const saved = await manager.save(user);
+        // Whoever signed in to the delegate login must not keep the account
+        // (INV-AUTH-005).
+        if (upgraded) await this.revokeStandingAccess(manager, saved.id);
         return { saved, upgraded };
       },
     );
+    if (upgraded) await this.endSessionsAfterCommit(saved.id);
 
     if (inviteToken) {
       const frontendUrl = this.configService.get<string>(

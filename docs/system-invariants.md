@@ -8437,7 +8437,8 @@ Status              enforced
 ```text
 Statement           When a password is set because the old one may be known to
                     someone else (emailed reset, change from settings, admin reset,
-                    an owner's reset of a delegate, emergency-access claim) or an
+                    an owner's reset of a delegate, emergency-access claim, an
+                    administrator making a delegate login an account) or an
                     account is linked to an identity provider, no personal access
                     token, trusted device, refresh token or OAuth grant issued
                     before it keeps working. Minting a new PAT needs a step-up.
