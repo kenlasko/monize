@@ -92,8 +92,12 @@ test.describe('Split lines read as their whole rows', () => {
       .filter({ hasText: split.payeeName ?? '' })
       .filter({ hasText: '-$100.00' });
     await expect.soft(splitOut).toHaveCount(1);
-    // The newest row's balance is the net of every filtered row.
-    await expect.soft(rows.first().getByRole('cell').nth(5)).toContainText('$0.00');
+    // The newest row's balance is the net of every filtered row. Its place is
+    // read from the headings: Description is on screen only where it fits.
+    const headings = await page.getByRole('columnheader').allInnerTexts();
+    const balance = headings.findIndex((heading) => /^balance$/i.test(heading.trim()));
+    expect(balance).toBeGreaterThan(0);
+    await expect.soft(rows.first().getByRole('cell').nth(balance)).toContainText('$0.00');
   });
 
   test('T3: a tag filter counts a line once however many selected tags match', async ({
