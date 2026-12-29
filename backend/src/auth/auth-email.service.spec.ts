@@ -222,6 +222,20 @@ describe("AuthEmailService", () => {
       );
     });
 
+    // The person chose this password, so nothing temporary is left to change:
+    // the API would refuse them everything until they chose another.
+    it("ends a forced password change", async () => {
+      mockExecute.mockResolvedValue({ affected: 1, raw: [{ id: "user-1" }] });
+      passwordBreachService.isBreached.mockResolvedValue(false);
+      tokenService.revokeAllUserRefreshTokens.mockResolvedValue(undefined);
+
+      await service.resetPassword("valid-token", "NewSecurePassword123!");
+
+      expect(mockSet).toHaveBeenCalledWith(
+        expect.objectContaining({ mustChangePassword: false }),
+      );
+    });
+
     it("should hash password, update user, and revoke refresh tokens on success", async () => {
       const userId = "user-1";
       mockExecute.mockResolvedValue({

@@ -1259,6 +1259,25 @@ describe("UsersService", () => {
       expect(isNewHash).toBe(true);
     });
 
+    it("ends an unused reset or invite link", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: await bcrypt.hash("OldPass123!", 10),
+        resetToken: "unused-link",
+        resetTokenExpiry: new Date(Date.now() + 60_000),
+      });
+
+      await service.changePassword("user-1", {
+        currentPassword: "OldPass123!",
+        newPassword: "NewPass456!",
+      });
+
+      expect(usersRepository.save.mock.calls[0][0]).toMatchObject({
+        resetToken: null,
+        resetTokenExpiry: null,
+      });
+    });
+
     it("revokes all refresh tokens after password change", async () => {
       const hashedPassword = await bcrypt.hash("OldPass123!", 10);
       usersRepository.findOne.mockResolvedValue({

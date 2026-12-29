@@ -555,6 +555,9 @@ export class UsersService {
     const saltRounds = 12;
     user.passwordHash = await bcrypt.hash(dto.newPassword, saltRounds);
     user.mustChangePassword = false;
+    // An unused reset or invite link would replace the password just chosen.
+    user.resetToken = null;
+    user.resetTokenExpiry = null;
     await withScopedDb(this.dataSource, async (manager) => {
       await manager.getRepository(User).save(user);
       await manager
