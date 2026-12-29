@@ -124,7 +124,7 @@ export function RollingForecastTable({
     return (
       <>
         <td className={cn(FIGURE_CELL, BUDGET_FIGURE)}>{figure(figures.budget)}</td>
-        <td className={cn(FIGURE_CELL, difference !== null && gainLossColor(difference))}>
+        <td className={cn(FIGURE_CELL, difference !== null && !line.isTransfer && gainLossColor(difference))}>
           {difference === null ? (
             <UnknownAmount reasonText={t('annualForecast.differenceUnknown')} />
           ) : (
@@ -232,7 +232,7 @@ export function RollingForecastTable({
               >
                 {nameCell(line)}
                 {line.figures.months.map((cell, i) => monthCell(line, cell, i))}
-                <td className={cn(FIGURE_CELL, BOUNDARY, 'font-semibold')}>{figure(line.figures.total)}</td>
+                <td className={cn(FIGURE_CELL, BOUNDARY, line.kind !== 'result' && 'font-semibold')}>{figure(line.figures.total)}</td>
                 {compare && comparisonCells(line)}
               </tr>
             ),

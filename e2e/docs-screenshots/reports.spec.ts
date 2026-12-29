@@ -278,6 +278,22 @@ test("report-budget-annual", async () => {
   await docShot(page, "report-budget-annual");
 });
 
+test("report-rolling-forecast", async () => {
+  const table = page.getByRole("table", { name: /Rolling Annual Forecast/ });
+  await openReport("rolling-annual-forecast", table);
+  await page
+    .getByRole("switch", { name: "Compare with the annual budget" })
+    .click();
+  await expect(
+    table.getByRole("columnheader", { name: "Difference" }),
+  ).toBeVisible();
+  // Folded and scrolled to its heading, the picture holds the whole statement.
+  await page.getByRole("button", { name: "Collapse All" }).click();
+  await scrollUnderHeader(page, page.getByText(/^Finished months show/));
+  await waitForReady(page);
+  await docShot(page, "report-rolling-forecast");
+});
+
 test("report-budget-health-score", async () => {
   await openReport(
     "budget-health-score",

@@ -118,6 +118,15 @@ describe('RollingForecastReport', () => {
     expect(cellsOf('Realized Capital Gains')[14].textContent).toBe('');
   });
 
+  it('colours a difference in a result, never one in a transfer', async () => {
+    const transfers = transfersFixture();
+    answer({ transfers: { ...transfers, ...figures(Array<number>(12).fill(-200), -3000) } });
+    await renderReport();
+    await click('switch', 'Compare with the annual budget');
+    expect(cellsOf('Operating Result')[14].className).toMatch(/text-red/);
+    expect(cellsOf('Net transfers')[14].className).not.toMatch(/text-(red|green)/);
+  });
+
   it('opens the transactions of a finished month and offers nothing on a budget month', async () => {
     await renderReport();
     const cells = cellsOf('Rent');

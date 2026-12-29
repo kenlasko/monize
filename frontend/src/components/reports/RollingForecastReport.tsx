@@ -172,18 +172,20 @@ export function RollingForecastReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <select
-              value={budgetId}
-              onChange={(e) => setChosenBudgetId(e.target.value)}
-              aria-label={t('budgetAnnual.colBudget')}
-              className="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-            >
-              {budgets.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+            <div className="w-full sm:w-auto">
+              <select
+                value={budgetId}
+                onChange={(e) => setChosenBudgetId(e.target.value)}
+                aria-label={t('budgetAnnual.colBudget')}
+                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+              >
+                {budgets.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           }
           dateRange={
             <div className="flex items-center gap-1" role="group" aria-label={t('budgetAnnual.yearLabel')}>

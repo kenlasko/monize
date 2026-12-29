@@ -486,11 +486,12 @@ A line that rolls over (see [Rollover Rules](#rollover-rules)) keeps its one amo
 
 ## Budget Reports
 
-Nine budget-specific reports are available in the **Budget** category of the [Reports](reports.md#budget-reports) page:
+Ten budget-specific reports are available in the **Budget** category of the [Reports](reports.md#budget-reports) page:
 
 | Report | Description |
 |--------|-------------|
 | **Budget vs Actual** | Compare your budgeted amounts to actual spending over time across all categories; **By Category** adds the annual table described below |
+| **Rolling Annual Forecast** | The whole year month by month: what happened in the finished months, the budget for the current month and the rest, and optionally the investment gains and losses you have realized; described [below](#rolling-annual-forecast) |
 | **Budget Health Score** | Get a 0--100 health score for your budget with detailed per-category impact analysis, for the current month or any period you pick (the budget and spending of every month in it are added together and scored as one) |
 | **Seasonal Spending Patterns** | Discover seasonal trends and high-spending months across your budget categories |
 | **Budget Trend** | Line chart showing total budgeted vs total actual spending over the period you pick, to track improvement |
@@ -515,6 +516,25 @@ A category with subcategories in the budget is a row of its own whose figures ad
 ![The Annual Budget vs Actual table](images/report-budget-annual.png)
 
 A month whose transactions include one with no exchange rate to the budget's currency shows the converted part marked as partial, with no variance, and the note under the table names the missing rates. On an income-linked budget, a month whose income is missing a rate marks the budget figures partial in the same way. **Export** saves the table as CSV (each figure a number, an unknown one left empty) or as PDF (one table each for Budget, Actual and Variance).
+
+### Rolling Annual Forecast
+
+The **Rolling Annual Forecast** report answers where the year is likely to end. Every month that is over shows what actually happened; the current month and the months after it show the budget. Each time a month ends, its budget gives way to its actual figures. The header of each month says **Actual** or **Budget**, and the last column is the forecast for the year.
+
+![The Rolling Annual Forecast report](images/report-rolling-forecast.png)
+
+The report opens on your active budget and the current year; choose another budget, or use the arrows beside the year. A past year is all actual figures, and a future year is all budget. Money in is positive and money out is negative, all in the budget's currency. The month headers and the category column stay in place while you scroll.
+
+- **Income** and **Expenses** list the budget's categories with their subcategories, which you can hide one category at a time or with **Collapse All**. **Operating Result** is the two totals together.
+- A category the budget has no line for is listed when it has transactions in the finished months, marked **Not budgeted**, and transactions with no category are listed as **Uncategorized**. The months to come count nothing for them. A budget with a [float](#the-float) counts unbudgeted spending in the **Float** line instead.
+- **Transfers** in the budget have their own section below the results and are part of none of them, because they only move money between your own accounts.
+- Select a figure in a finished month to open the transactions behind it.
+
+Turn on **Include realized capital gains and losses** to add the gains and losses on investments you have sold, up to today, in all your investment accounts. A sale counts straight away, in the current month too. Gains on investments you still hold are never included, and no future gains are estimated. **Total Forecast Result** is the operating result plus these gains and losses. Realized gains are already after trading fees and taxes, so any fee you gave a category is added back on the line **Trading fees already in investment results** and counts once.
+
+Turn on **Compare with the annual budget** to add the year's **Annual Budget** and the **Difference** (forecast less budget, so a negative difference means the year is heading for less money than planned). A budget does not plan investment gains, so those lines and the **Total Forecast Result** have no budget to compare with.
+
+The report never changes your budget, and a later change to the budget shows here the next time you open the report. A figure that needs a missing exchange rate, or a sale whose gain cannot be worked out, is marked as partial, and a note under the table names what is missing. **Export** saves the table as CSV (every category) or as PDF (the categories you have open).
 
 Additionally, a **Budget Variance** metric is available in the [custom report builder](reports.md#custom-report-builder), so you can create your own budget-related reports with flexible filters and groupings.
 

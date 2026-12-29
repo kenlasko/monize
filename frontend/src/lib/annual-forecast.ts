@@ -47,6 +47,8 @@ export interface ForecastLine {
   row?: ForecastRow;
   expanded?: boolean;
   hasChildren?: boolean;
+  /** Money moved between the user's own accounts: more or less of it is neither good nor bad. */
+  isTransfer?: true;
 }
 
 /** The row's display name: what no category or account names is named here. */
@@ -118,7 +120,7 @@ export function forecastLines(
           line('transfers-heading', 'heading', labels.transfers),
           ...rows(transfers.rows),
           line('transfers-total', 'total', labels.netTransfers, transfers),
-        ]
+        ].map((entry): ForecastLine => ({ ...entry, isTransfer: true }))
       : []),
   ];
 }
