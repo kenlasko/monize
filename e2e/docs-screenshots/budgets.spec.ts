@@ -112,6 +112,14 @@ async function seedFloat(api: ApiClient, budgetId: string): Promise<void> {
   });
 }
 
+/** The wizard keeps a draft: one an earlier run left would be offered instead of step 1. */
+async function discardDraft(api: ApiClient): Promise<void> {
+  const { draft } = await api.get<{ draft: { id: string } | null }>(
+    "/budgets/wizard-draft",
+  );
+  if (draft) await api.delete(`/budgets/wizard-draft/${draft.id}`);
+}
+
 /** Open `path` and wait for it; the development build compiles a route on its first visit. */
 async function go(path: string): Promise<void> {
   await page.goto(path);
@@ -132,6 +140,7 @@ test.beforeAll(async ({ browser }) => {
   ids = await loadIds(api);
   await seedThisMonth(api);
   await seedFloat(api, ids.budget);
+  await discardDraft(api);
 });
 
 test.afterAll(async () => {
@@ -225,6 +234,17 @@ test.describe("the budget wizard", () => {
     await waitForReady(page);
     await top();
     await docShot(page, "budget-wizard-step4");
+  });
+
+  test("budget-draft", async () => {
+    await page.getByRole("button", { name: "Save and exit" }).click();
+    const card = page.getByRole("region", { name: "Unfinished budget" });
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("table")).toBeVisible();
+    await waitForReady(page);
+    await top();
+    await docShot(page, "budget-draft");
+    await discardDraft(apiFor(page));
   });
 });
 
