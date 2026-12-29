@@ -459,6 +459,7 @@
     "perMonth": "{amount}/tháng"
   },
   "wizardBuckets": {
+    "targetSummary": "Các mục tiêu theo phần trăm cộng lại là {percent}. Các mục tiêu theo số tiền cộng lại là {amount} mỗi tháng.",
     "title": "Hũ",
     "description": "Chia thu nhập vào các hũ, rồi chọn hũ cho từng khoản chi và chuyển khoản bên dưới.",
     "selectLabel": "Hũ cho {name}",
@@ -817,6 +818,20 @@
     "hint": "Nguồn vốn từ chuyển khoản là tiền được chuyển vào từ các tài khoản của chính bạn. Nó cấp vốn cho ngân sách nhưng không phải là thu nhập trong báo cáo của bạn.",
     "thisPeriod": "Kỳ này",
     "parts": "Thu nhập thực tế {income}, nguồn vốn từ chuyển khoản {transfers}"
+  },
+  "wizardAmounts": {
+    "monthlyAmount": "Số tiền hàng tháng",
+    "annualAmount": "Số tiền hàng năm",
+    "monthlyAmountFor": "Số tiền hàng tháng cho {name}",
+    "amountFor": "Số tiền cho {name}",
+    "monthlyTotals": "Tổng hàng tháng",
+    "total": "Tổng",
+    "perYear": "{amount}/năm",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Số tiền quỹ linh hoạt hàng tháng",
+    "monthlyHint": "Nhập mỗi số tiền theo tháng. Với ngân sách hàng năm, bạn có thể chọn ở bước tiếp theo, mười hai tháng của mỗi số tiền sẽ được lưu.",
+    "annualNote": "Các số tiền trong trình hướng dẫn này tính theo tháng. Ngân sách hàng năm lưu mười hai tháng của mỗi số tiền.",
+    "annualNoteIncomeLinked": "Ngân sách hàng năm lưu mười hai tháng của mỗi số tiền thu nhập và mỗi mục tiêu cố định của hũ. Tỷ lệ phần trăm thu nhập được lưu nguyên như vậy."
   },
   "amountPeriod": {
     "ANNUAL": "Mỗi năm. Mỗi tháng lập kế hoạch một phần mười hai.",

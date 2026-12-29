@@ -459,6 +459,7 @@
     "perMonth": "{amount}/bln"
   },
   "wizardBuckets": {
+    "targetSummary": "Target persen berjumlah {percent}. Target jumlah berjumlah {amount} per bulan.",
     "title": "Kantong",
     "description": "Bagi pendapatan Anda menjadi kantong, lalu pilih kantong untuk setiap pengeluaran dan transfer di bawah ini.",
     "selectLabel": "Kantong untuk {name}",
@@ -817,6 +818,20 @@
     "hint": "Pendanaan transfer adalah uang yang dipindahkan dari rekening Anda sendiri. Ini mendanai anggaran tetapi bukan pemasukan dalam laporan Anda.",
     "thisPeriod": "Periode ini",
     "parts": "Pemasukan aktual {income}, pendanaan transfer {transfers}"
+  },
+  "wizardAmounts": {
+    "monthlyAmount": "Jumlah Bulanan",
+    "annualAmount": "Jumlah Tahunan",
+    "monthlyAmountFor": "Jumlah bulanan untuk {name}",
+    "amountFor": "Jumlah untuk {name}",
+    "monthlyTotals": "Total Bulanan",
+    "total": "Jumlah total",
+    "perYear": "{amount}/thn",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Jumlah dana fleksibel bulanan",
+    "monthlyHint": "Masukkan setiap jumlah per bulan. Untuk anggaran Tahunan, yang dapat Anda pilih di langkah berikutnya, dua belas bulan dari setiap jumlah akan disimpan.",
+    "annualNote": "Jumlah dalam wizard ini bersifat bulanan. Anggaran Tahunan menyimpan dua belas bulan dari setiap jumlah.",
+    "annualNoteIncomeLinked": "Anggaran Tahunan menyimpan dua belas bulan dari setiap jumlah pendapatan dan setiap target kantong tetap. Persentase pendapatan disimpan apa adanya."
   },
   "amountPeriod": {
     "ANNUAL": "Per tahun. Setiap bulan merencanakan seperdua belasnya.",

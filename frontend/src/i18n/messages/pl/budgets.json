@@ -459,6 +459,7 @@
     "perMonth": "{amount}/mies."
   },
   "wizardBuckets": {
+    "targetSummary": "Cele procentowe sumują się do {percent}. Cele kwotowe sumują się do {amount} miesięcznie.",
     "title": "Koperty",
     "description": "Podziel przychód na koperty, a potem wybierz kopertę dla każdego wydatku i przelewu poniżej.",
     "selectLabel": "Koperta dla: {name}",
@@ -817,6 +818,20 @@
     "hint": "Finansowanie z przelewów to pieniądze przeniesione z Twoich własnych kont. Finansuje budżet, ale nie jest przychodem w Twoich raportach.",
     "thisPeriod": "Ten okres",
     "parts": "Rzeczywiste przychody {income}, finansowanie z przelewów {transfers}"
+  },
+  "wizardAmounts": {
+    "monthlyAmount": "Kwota miesięczna",
+    "annualAmount": "Kwota roczna",
+    "monthlyAmountFor": "Kwota miesięczna dla: {name}",
+    "amountFor": "Kwota dla: {name}",
+    "monthlyTotals": "Sumy miesięczne",
+    "total": "Suma",
+    "perYear": "{amount}/rok",
+    "monthlyAndYearly": "{monthly} ({yearly})",
+    "monthlyFloat": "Miesięczna kwota puli swobodnej",
+    "monthlyHint": "Wpisz każdą kwotę za miesiąc. W budżecie rocznym, który możesz wybrać w następnym kroku, zapisywana jest dwunastokrotność każdej kwoty.",
+    "annualNote": "Kwoty w tym kreatorze są miesięczne. Budżet roczny zapisuje dwunastokrotność każdej z nich.",
+    "annualNoteIncomeLinked": "Budżet roczny zapisuje dwunastokrotność każdej kwoty przychodu i każdego stałego celu koperty. Procenty dochodu są zapisywane bez zmian."
   },
   "amountPeriod": {
     "ANNUAL": "Na rok. Każdy miesiąc planuje jedną dwunastą.",

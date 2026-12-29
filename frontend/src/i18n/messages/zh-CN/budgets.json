@@ -459,6 +459,7 @@
     "perMonth": "{amount}/月"
   },
   "wizardBuckets": {
+    "targetSummary": "百分比目标合计为 {percent}，金额目标合计为每月 {amount}。",
     "title": "资金桶",
     "description": "将收入分成资金桶，然后为下方的每个支出和转账选择资金桶。",
     "selectLabel": "{name} 的资金桶",
@@ -817,6 +818,20 @@
     "hint": "转账资金是从您自己的账户转入的资金。它为预算提供资金，但在您的报表中不算收入。",
     "thisPeriod": "本期",
     "parts": "实际收入 {income}，转账资金 {transfers}"
+  },
+  "wizardAmounts": {
+    "monthlyAmount": "每月金额",
+    "annualAmount": "每年金额",
+    "monthlyAmountFor": "{name} 的每月金额",
+    "amountFor": "{name} 的金额",
+    "monthlyTotals": "每月合计",
+    "total": "合计",
+    "perYear": "{amount}/年",
+    "monthlyAndYearly": "{monthly}（{yearly}）",
+    "monthlyFloat": "每月机动额度金额",
+    "monthlyHint": "请按月输入每个金额。如果在下一步选择年度预算，将保存每个金额的十二个月总额。",
+    "annualNote": "此向导中的金额均为每月金额。年度预算会保存每个金额的十二个月总额。",
+    "annualNoteIncomeLinked": "年度预算会保存每个收入金额和每个资金桶固定目标的十二个月总额。收入百分比按原样保存。"
   },
   "amountPeriod": {
     "ANNUAL": "每年金额。每月计划其十二分之一。",

@@ -91,7 +91,7 @@ describe('BudgetWizardCategories: sorting', () => {
   it('opens with expenses by suggested amount, no column marked sorted', () => {
     renderStep();
     expect(expenseNames()).toEqual(['Taxes: Property', 'Groceries', 'Taxes Owing', 'Taxes: Federal', 'Taxes']);
-    for (const name of [/^Expenses/, /^Trend \/ Median/, /^Amount/]) {
+    for (const name of [/^Expenses/, /^Trend \/ Median/, /^Monthly Amount/]) {
       expect(header(name)).toHaveAttribute('aria-sort', 'none');
     }
   });
@@ -115,9 +115,9 @@ describe('BudgetWizardCategories: sorting', () => {
 
   it('sorts by the typed amount, unselected rows last, and from the keyboard', () => {
     renderStep();
-    fireEvent.keyDown(header(/^Amount/), { key: 'Enter' });
+    fireEvent.keyDown(header(/^Monthly Amount/), { key: 'Enter' });
     expect(expenseNames()).toEqual(['Taxes: Property', 'Taxes: Federal', 'Groceries', 'Taxes', 'Taxes Owing']);
-    fireEvent.click(header(/^Amount/));
+    fireEvent.click(header(/^Monthly Amount/));
     expect(expenseNames()).toEqual(['Groceries', 'Taxes: Federal', 'Taxes: Property', 'Taxes', 'Taxes Owing']);
   });
 
