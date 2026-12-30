@@ -126,11 +126,10 @@ export class AuthEmailService {
     const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
     // SECURITY: Store hashed token
-    user.resetToken = hashToken(rawResetToken);
-    user.resetTokenExpiry = resetTokenExpiry;
-    await this.scoped(User, (repo) => repo.save(user));
+    const columns = { resetToken: hashToken(rawResetToken), resetTokenExpiry };
+    await this.scoped(User, (repo) => repo.update({ id: user.id }, columns));
 
-    return { user, token: rawResetToken };
+    return { user: Object.assign(user, columns), token: rawResetToken };
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {
@@ -238,13 +237,15 @@ export class AuthEmailService {
     if (!user || user.emailVerified) return null;
 
     const rawToken = crypto.randomBytes(32).toString("hex");
-    user.emailVerificationToken = hashToken(rawToken);
-    user.emailVerificationTokenExpiry = new Date(
-      Date.now() + 24 * 60 * 60 * 1000, // 24 hours
-    );
-    await this.scoped(User, (repo) => repo.save(user));
+    const columns = {
+      emailVerificationToken: hashToken(rawToken),
+      emailVerificationTokenExpiry: new Date(
+        Date.now() + 24 * 60 * 60 * 1000, // 24 hours
+      ),
+    };
+    await this.scoped(User, (repo) => repo.update({ id: user.id }, columns));
 
-    return { user, token: rawToken };
+    return { user: Object.assign(user, columns), token: rawToken };
   }
 
   /**

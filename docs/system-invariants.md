@@ -8510,9 +8510,15 @@ Statement           When a password is set because the old one may be known to
                     account is linked to an identity provider, no personal access
                     token, trusted device, refresh token, OAuth grant or link to
                     confirm an email change issued before it keeps working.
+                    A request that read the account before then does not put the
+                    old password back. An account that passes to somebody else
+                    keeps no sign-in of the previous holder: a claim ends their
+                    SSO identity and second factor, a promotion the second factor.
                     Minting a new PAT needs a step-up.
 Source of truth     personal_access_tokens.is_revoked, trusted_devices,
-                    refresh_tokens.is_revoked, users.email_change_token, the OAuth provider's payload store
+                    refresh_tokens.is_revoked, users.email_change_token,
+                    users.password_hash, users.oidc_subject and the two-factor
+                    columns, the OAuth provider's payload store
 Enforcement         backend/src/auth/credential-revocation.ts.
                     revokeStandingCredentials revokes PATs, deletes trusted
                     devices and clears a pending email change inside the password write's own withScopedDb
@@ -8532,6 +8538,16 @@ Enforcement         backend/src/auth/credential-revocation.ts.
                     at error with the account id and rethrown, never reported as a
                     clean reset. POST /auth/tokens carries
                     @RequireStepUp("personal-access-token") under StepUpGuard.
+                    Every path that writes a users row it did not lock writes
+                    its own columns (CONC-008, user-row-writes.guard.spec.ts).
+                    An email change and a password change write only while the
+                    password they checked is still the stored one, a link or
+                    two-factor confirmation only while it is still waiting; no
+                    matching row is a refusal. The emergency claim and Unlink SSO
+                    write LOCAL_IDENTITY (credential-revocation.ts), since SSO
+                    sign-in finds an account by oidc_subject first and turns it
+                    back into an SSO account. The claim and the promotion write
+                    NO_TWO_FACTOR (two-factor-state.ts).
                     A replaced temporary password does not claim the login
                     either: the /register claim of a delegate-only login
                     (commitDelegateClaim, auth/delegate-claim.ts) writes in one
@@ -8574,7 +8590,14 @@ Required tests      Unit: auth-email.service.spec.ts, users.service.spec.ts,
                     check and its write, under the unprivileged role, and asserts
                     the claim with the old temporary password is refused and the
                     reset's hash stands, and that a claim leaves none of the
-                    owner's sessions, tokens or email changes live. Still owed: a
+                    owner's sessions, tokens or email changes live.
+                    test/integration/stale-user-row-writes.integration.spec.ts
+                    commits an admin reset inside a name change, a reset-link
+                    request, a two-factor setup, an SSO merge, an email change and
+                    a password change, and asserts the reset's hash stands; it
+                    also asserts a promotion ends the second factor.
+                    test/integration/emergency-access-claim-race.integration.spec.ts
+                    asserts a claim leaves no SSO link. Still owed: a
                     real-database test that a PAT minted before a reset is refused
                     by the bearer guard after it.
 Status              enforced

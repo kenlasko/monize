@@ -124,15 +124,16 @@ describe("AuthEmailService", () => {
       expect(result!.token).toHaveLength(64); // 32 bytes hex
 
       // Verify hashed token was saved (not the raw token)
-      expect(usersRepository.save).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: user.id },
+        {
           resetToken: hashToken(result!.token),
           resetTokenExpiry: expect.any(Date),
-        }),
+        },
       );
 
       // Verify expiry is approximately 1 hour from now
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       const expiryTime = savedUser.resetTokenExpiry.getTime();
       const oneHourFromNow = Date.now() + 60 * 60 * 1000;
       expect(Math.abs(expiryTime - oneHourFromNow)).toBeLessThan(5000);
@@ -519,14 +520,15 @@ describe("AuthEmailService", () => {
       expect(result!.user).toBe(user);
       expect(result!.token).toHaveLength(64); // 32 bytes hex
 
-      expect(usersRepository.save).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: user.id },
+        {
           emailVerificationToken: hashToken(result!.token),
           emailVerificationTokenExpiry: expect.any(Date),
-        }),
+        },
       );
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       const expiryTime = savedUser.emailVerificationTokenExpiry.getTime();
       const twentyFourHoursFromNow = Date.now() + 24 * 60 * 60 * 1000;
       expect(Math.abs(expiryTime - twentyFourHoursFromNow)).toBeLessThan(5000);

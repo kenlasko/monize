@@ -492,7 +492,10 @@ describe("TwoFactorService", () => {
       expect(result.secret).toBe("TESTSECRET");
       expect(result.qrCodeDataUrl).toBe("data:image/png;base64,mockqrcode");
       expect(result.otpauthUrl).toContain("otpauth://totp/");
-      expect(usersRepository.save).toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "user-1" },
+        { pendingTwoFactorSecret: expect.any(String) },
+      );
     });
 
     it("should throw NotFoundException for unknown user", async () => {
@@ -588,9 +591,14 @@ describe("TwoFactorService", () => {
       const result = await service.confirmSetup2FA("user-1", "123456");
 
       expect(result.message).toContain("enabled successfully");
-      const savedUser = usersRepository.save.mock.calls[0][0];
-      expect(savedUser.twoFactorSecret).toBe(pendingSecret);
-      expect(savedUser.pendingTwoFactorSecret).toBeNull();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "user-1", pendingTwoFactorSecret: pendingSecret },
+        {
+          twoFactorSecret: pendingSecret,
+          pendingTwoFactorSecret: null,
+          backupCodes: null,
+        },
+      );
       // No preferences row existed, so one is materialized and then flagged.
       expect(preferencesRow.insertAttempts()).toHaveLength(1);
       expect(preferencesRow.row()!.twoFactorEnabled).toBe(true);
@@ -610,7 +618,22 @@ describe("TwoFactorService", () => {
 
       await service.confirmSetup2FA("user-1", "123456");
 
-      expect(usersRepository.save.mock.calls[0][0].backupCodes).toBeNull();
+      expect(usersRepository.update.mock.calls[0][1].backupCodes).toBeNull();
+    });
+
+    it("does not switch 2FA on when the setup was ended while it was confirmed", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        pendingTwoFactorSecret: encrypt("TESTSECRET", TEST_TOTP_KEY),
+      });
+      (otplib.verifySync as jest.Mock).mockReturnValue({ valid: true });
+      usersRepository.update.mockResolvedValue({ affected: 0 });
+      preferencesRow.seed({ userId: "user-1", twoFactorEnabled: false });
+
+      await expect(service.confirmSetup2FA("user-1", "123456")).rejects.toThrow(
+        "2FA setup not initiated",
+      );
+      expect(preferencesRow.row()!.twoFactorEnabled).toBe(false);
     });
 
     it("should update existing preferences", async () => {
@@ -880,7 +903,7 @@ describe("TwoFactorService", () => {
         expect(code).toMatch(/^[0-9a-f]{4}-[0-9a-f]{4}$/);
       });
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       const storedHashes = JSON.parse(savedUser.backupCodes);
       expect(storedHashes).toHaveLength(12);
     });
@@ -938,8 +961,13 @@ describe("TwoFactorService", () => {
 
       expect(count).toBe(1);
       // The user with legacy secret should have been saved
-      expect(usersRepository.save).toHaveBeenCalledTimes(1);
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      expect(usersRepository.update).toHaveBeenCalledTimes(1);
+      const [where, savedUser] = usersRepository.update.mock.calls[0];
+      // A secret reset since it was read must not come back.
+      expect(where).toEqual({
+        id: "user-1",
+        twoFactorSecret: legacyCiphertext,
+      });
       // Verify the re-encrypted secret can be decrypted with the purpose-derived key
       const result = service.decryptTotpSecret(savedUser.twoFactorSecret);
       expect(result.secret).toBe("MY_TOTP_SECRET");

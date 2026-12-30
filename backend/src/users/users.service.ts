@@ -15,6 +15,7 @@ import {
   DataSource,
   EntityManager,
   EntityTarget,
+  FindOptionsWhere,
   ObjectLiteral,
   Repository,
 } from "typeorm";
@@ -78,6 +79,17 @@ import {
   stripAccountIdsFromWidgetConfig,
 } from "./widget-config-merge";
 
+const userNotFound = () =>
+  new NotFoundException(tr("errors.users.userNotFound", "User not found"));
+
+const currentPasswordIncorrect = () =>
+  new BadRequestException(
+    tr(
+      "errors.users.currentPasswordIncorrect",
+      "Current password is incorrect",
+    ),
+  );
+
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
@@ -129,11 +141,7 @@ export class UsersService {
     const user = await this.scoped(User, (repo) =>
       repo.findOne({ where: { id: userId } }),
     );
-    if (!user) {
-      throw new NotFoundException(
-        tr("errors.users.userNotFound", "User not found"),
-      );
-    }
+    if (!user) throw userNotFound();
 
     // SECURITY: Require password confirmation when changing email to prevent
     // account takeover via compromised session. The address is normalized the
@@ -141,6 +149,8 @@ export class UsersService {
     // only staged here: `users.email` moves when the link sent to the new
     // address is followed (`AuthEmailService.confirmEmailChange`).
     let stagedChange: StagedEmailChange | null = null;
+    const columns: Partial<User> = {};
+    const target: FindOptionsWhere<User> = { id: userId };
     const newEmail = dto.email !== undefined ? normalizeEmail(dto.email) : null;
     if (newEmail && newEmail !== user.email) {
       if (!dto.currentPassword) {
@@ -167,14 +177,10 @@ export class UsersService {
         dto.currentPassword,
         user.passwordHash,
       );
-      if (!isPasswordValid) {
-        throw new BadRequestException(
-          tr(
-            "errors.users.currentPasswordIncorrect",
-            "Current password is incorrect",
-          ),
-        );
-      }
+      if (!isPasswordValid) throw currentPasswordIncorrect();
+      // The change stands only while the password just proven does: one that
+      // was replaced meanwhile must not leave a change behind (INV-AUTH-005).
+      target.passwordHash = user.passwordHash;
       // Advisory only: under RLS enforcement this scope sees no other user's
       // row. The unique index is the guard, at confirmation (or at the save
       // below when the change applies immediately).
@@ -188,24 +194,36 @@ export class UsersService {
       }
       if (this.emailChange.requiresConfirmation()) {
         stagedChange = this.emailChange.stage(user, newEmail);
+        Object.assign(columns, stagedChange.columns);
       } else {
-        this.emailChange.applyImmediately(user, newEmail);
+        Object.assign(columns, this.emailChange.immediate(newEmail));
       }
     }
 
     if (dto.firstName !== undefined) {
-      user.firstName = dto.firstName;
+      columns.firstName = dto.firstName;
     }
     if (dto.lastName !== undefined) {
-      user.lastName = dto.lastName;
+      columns.lastName = dto.lastName;
     }
 
-    let saved: User;
+    if (Object.keys(columns).length === 0) return this.ownProfile(user);
+
+    // Only the columns this request owns (CONC-008): saving `user`, read before
+    // the password check, would put back a password replaced since.
+    let saved: User | null;
     try {
-      saved = await this.scoped(User, (repo) => repo.save(user));
+      saved = await this.scoped(User, async (repo) => {
+        const { affected } = await repo.update(target, columns);
+        return affected ? repo.findOne({ where: { id: userId } }) : null;
+      });
     } catch (error) {
       if (isUniqueViolation(error)) throw emailInUseConflict();
       throw error;
+    }
+    if (!saved) {
+      if (target.passwordHash) throw currentPasswordIncorrect();
+      throw userNotFound();
     }
     if (stagedChange) {
       await this.emailChange.sendMessages(saved, stagedChange);
@@ -531,14 +549,8 @@ export class UsersService {
       dto.currentPassword,
       user.passwordHash,
     );
-    if (!isPasswordValid) {
-      throw new BadRequestException(
-        tr(
-          "errors.users.currentPasswordIncorrect",
-          "Current password is incorrect",
-        ),
-      );
-    }
+    if (!isPasswordValid) throw currentPasswordIncorrect();
+    const provenHash = user.passwordHash;
 
     // Check for breached password
     const isBreached = await this.passwordBreachService.isBreached(
@@ -558,13 +570,22 @@ export class UsersService {
     // trusted devices (a stolen trusted-device cookie must not bypass 2FA after
     // the user rotates their password). `credential-revocation.ts`.
     const saltRounds = 12;
-    user.passwordHash = await bcrypt.hash(dto.newPassword, saltRounds);
-    user.mustChangePassword = false;
-    // An unused reset or invite link would replace the password just chosen.
-    user.resetToken = null;
-    user.resetTokenExpiry = null;
+    const passwordHash = await bcrypt.hash(dto.newPassword, saltRounds);
     await withScopedDb(this.dataSource, async (manager) => {
-      await manager.getRepository(User).save(user);
+      // Only while the password just proven is still the one: a reset that
+      // committed during the checks above stands (INV-AUTH-005).
+      const { affected } = await manager.getRepository(User).update(
+        { id: userId, passwordHash: provenHash },
+        {
+          passwordHash,
+          mustChangePassword: false,
+          // An unused reset or invite link would replace the password just
+          // chosen.
+          resetToken: null,
+          resetTokenExpiry: null,
+        },
+      );
+      if (!affected) throw currentPasswordIncorrect();
       await manager
         .getRepository(RefreshToken)
         .update({ userId, isRevoked: false }, { isRevoked: true });
@@ -590,7 +611,7 @@ export class UsersService {
       await backupEncryption.rewrapBackupKey(
         userId,
         dto.newPassword,
-        user.passwordHash,
+        passwordHash,
       );
     } catch (err) {
       this.logger.warn(

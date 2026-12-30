@@ -121,9 +121,29 @@ describe("UsersService", () => {
     preferredExchanges: [],
   };
 
+  /**
+   * A `users` table of one row (plus an address somebody else holds): `update`
+   * writes its columns only when every criterion matches, as PostgreSQL does.
+   */
+  function storeUser(row: Record<string, unknown>, takenEmail?: string) {
+    const table = { row: { ...mockUser, ...row } as Record<string, unknown> };
+    const matches = (where: Record<string, unknown>) =>
+      Object.entries(where).every(([key, value]) => table.row[key] === value);
+    usersRepository.findOne.mockImplementation(async ({ where }) => {
+      if (takenEmail && where.email === takenEmail) return { id: "other-user" };
+      return matches(where) ? { ...table.row } : null;
+    });
+    usersRepository.update.mockImplementation(async (where, columns) => {
+      if (!matches(where)) return { affected: 0 };
+      table.row = { ...table.row, ...columns };
+      return { affected: 1 };
+    });
+    return table;
+  }
+
   beforeEach(async () => {
     usersRepository = {
-      update: jest.fn(),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
       findOne: jest.fn(),
       find: jest.fn(),
       save: jest.fn().mockImplementation((data) => data),
@@ -350,8 +370,7 @@ describe("UsersService", () => {
 
   describe("updateProfile", () => {
     it("updates first and last name", async () => {
-      usersRepository.findOne.mockResolvedValue({ ...mockUser });
-      usersRepository.save.mockImplementation((user) => user);
+      storeUser({});
 
       const result = await service.updateProfile("user-1", {
         firstName: "Updated",
@@ -362,12 +381,29 @@ describe("UsersService", () => {
       expect(result.lastName).toBe("Name");
     });
 
+    it("writes only the names it was given", async () => {
+      storeUser({});
+
+      await service.updateProfile("user-1", { firstName: "Updated" });
+
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "user-1" },
+        { firstName: "Updated" },
+      );
+    });
+
+    it("throws NotFoundException when the account went before the write", async () => {
+      storeUser({});
+      usersRepository.update.mockResolvedValue({ affected: 0 });
+
+      await expect(
+        service.updateProfile("user-1", { firstName: "Updated" }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
     it("without SMTP, applies the change on the password check alone", async () => {
       const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
-      usersRepository.findOne
-        .mockResolvedValueOnce({ ...mockUser, passwordHash: hashedPassword }) // find user
-        .mockResolvedValueOnce(null); // email not taken
-      usersRepository.save.mockImplementation((user) => user);
+      storeUser({ passwordHash: hashedPassword });
 
       const result = await service.updateProfile("user-1", {
         email: "new@example.com",
@@ -378,7 +414,7 @@ describe("UsersService", () => {
     });
 
     it("throws BadRequestException when changing email without password", async () => {
-      usersRepository.findOne.mockResolvedValueOnce({ ...mockUser });
+      storeUser({});
 
       await expect(
         service.updateProfile("user-1", { email: "new@example.com" }),
@@ -387,10 +423,7 @@ describe("UsersService", () => {
 
     it("throws BadRequestException when changing email with wrong password", async () => {
       const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
-      usersRepository.findOne.mockResolvedValueOnce({
-        ...mockUser,
-        passwordHash: hashedPassword,
-      });
+      storeUser({ passwordHash: hashedPassword });
 
       await expect(
         service.updateProfile("user-1", {
@@ -402,9 +435,7 @@ describe("UsersService", () => {
 
     it("throws ConflictException when email is already taken", async () => {
       const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
-      usersRepository.findOne
-        .mockResolvedValueOnce({ ...mockUser, passwordHash: hashedPassword }) // find user
-        .mockResolvedValueOnce({ id: "other-user" }); // email taken
+      storeUser({ passwordHash: hashedPassword }, "taken@example.com");
 
       await expect(
         service.updateProfile("user-1", {
@@ -423,8 +454,7 @@ describe("UsersService", () => {
     });
 
     it("strips sensitive fields from result", async () => {
-      usersRepository.findOne.mockResolvedValue({ ...mockUser });
-      usersRepository.save.mockImplementation((user) => user);
+      storeUser({});
 
       const result = await service.updateProfile("user-1", {
         firstName: "Updated",
@@ -438,11 +468,7 @@ describe("UsersService", () => {
     });
 
     it("sets hasPassword to false when no password hash", async () => {
-      usersRepository.findOne.mockResolvedValue({
-        ...mockUser,
-        passwordHash: null,
-      });
-      usersRepository.save.mockImplementation((user) => user);
+      storeUser({ passwordHash: null });
 
       const result = await service.updateProfile("user-1", {
         firstName: "Updated",
@@ -452,10 +478,7 @@ describe("UsersService", () => {
     });
 
     it("rejects email change for accounts without a local password", async () => {
-      usersRepository.findOne.mockResolvedValueOnce({
-        ...mockUser,
-        passwordHash: null,
-      });
+      storeUser({ passwordHash: null });
 
       await expect(
         service.updateProfile("user-1", {
@@ -468,11 +491,7 @@ describe("UsersService", () => {
     });
 
     it("rejects email change for an SSO account while password login is off", async () => {
-      usersRepository.findOne.mockResolvedValueOnce({
-        ...mockUser,
-        authProvider: "oidc",
-        passwordHash: "some-hash",
-      });
+      storeUser({ authProvider: "oidc", passwordHash: "some-hash" });
 
       await expect(
         service.updateProfile("user-1", {
@@ -486,6 +505,7 @@ describe("UsersService", () => {
 
     describe("email change with SMTP configured", () => {
       let hashedPassword: string;
+      let stored: ReturnType<typeof storeUser>;
 
       beforeAll(async () => {
         hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
@@ -493,10 +513,7 @@ describe("UsersService", () => {
 
       beforeEach(() => {
         emailService.getStatus.mockReturnValue({ configured: true });
-        usersRepository.findOne
-          .mockResolvedValueOnce({ ...mockUser, passwordHash: hashedPassword })
-          .mockResolvedValueOnce(null);
-        usersRepository.save.mockImplementation((user) => user);
+        stored = storeUser({ passwordHash: hashedPassword });
       });
 
       const request = () =>
@@ -510,8 +527,7 @@ describe("UsersService", () => {
 
         expect(result.email).toBe("test@example.com");
         expect(result.pendingEmail).toBe("new.person@example.com");
-        const saved = usersRepository.save.mock.calls[0][0];
-        expect(saved.email).toBe("test@example.com");
+        expect(stored.row.email).toBe("test@example.com");
       });
 
       it("normalizes the new address the way registration does", async () => {
@@ -520,14 +536,13 @@ describe("UsersService", () => {
         expect(usersRepository.findOne).toHaveBeenNthCalledWith(2, {
           where: { email: "new.person@example.com" },
         });
-        const saved = usersRepository.save.mock.calls[0][0];
-        expect(saved.pendingEmail).toBe("new.person@example.com");
+        expect(stored.row.pendingEmail).toBe("new.person@example.com");
       });
 
       it("stores only the hash of an expiring token and emails the raw one", async () => {
         await request();
 
-        const saved = usersRepository.save.mock.calls[0][0];
+        const saved = stored.row;
         const [to, , html] = emailService.sendMail.mock.calls[0];
         expect(to).toBe("new.person@example.com");
         const token = /confirm-email-change\?token=([0-9a-f]{64})/.exec(
@@ -536,7 +551,8 @@ describe("UsersService", () => {
         expect(token).toBeDefined();
         expect(saved.emailChangeToken).toBe(hashToken(token!));
         expect(saved.emailChangeToken).not.toBe(token);
-        const ttl = saved.emailChangeTokenExpiry.getTime() - Date.now();
+        const ttl =
+          (saved.emailChangeTokenExpiry as Date).getTime() - Date.now();
         expect(ttl).toBeGreaterThan(23 * 60 * 60 * 1000);
         expect(ttl).toBeLessThanOrEqual(24 * 60 * 60 * 1000);
       });
@@ -553,19 +569,27 @@ describe("UsersService", () => {
       });
 
       it("sends nothing when the request is refused", async () => {
-        usersRepository.findOne.mockReset();
-        usersRepository.findOne.mockResolvedValueOnce({
-          ...mockUser,
-          passwordHash: hashedPassword,
-        });
-
         await expect(
           service.updateProfile("user-1", {
             email: "new@example.com",
             currentPassword: "WrongPassword!",
           }),
         ).rejects.toThrow("Current password is incorrect");
-        expect(usersRepository.save).not.toHaveBeenCalled();
+        expect(usersRepository.update).not.toHaveBeenCalled();
+        expect(emailService.sendMail).not.toHaveBeenCalled();
+      });
+
+      it("stages and sends nothing once the proven password was replaced", async () => {
+        emailService.getStatus.mockImplementation(() => {
+          stored.row = { ...stored.row, passwordHash: "replaced" };
+          return { configured: true };
+        });
+
+        await expect(request()).rejects.toThrow(
+          "Current password is incorrect",
+        );
+        expect(stored.row.passwordHash).toBe("replaced");
+        expect(stored.row.pendingEmail).toBeUndefined();
         expect(emailService.sendMail).not.toHaveBeenCalled();
       });
 
@@ -580,10 +604,8 @@ describe("UsersService", () => {
 
     it("answers a unique-index race on an immediate change with 409", async () => {
       const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
-      usersRepository.findOne
-        .mockResolvedValueOnce({ ...mockUser, passwordHash: hashedPassword })
-        .mockResolvedValueOnce(null);
-      usersRepository.save.mockRejectedValue(
+      storeUser({ passwordHash: hashedPassword });
+      usersRepository.update.mockRejectedValue(
         new QueryFailedError("UPDATE users", [], {
           code: "23505",
         } as unknown as Error),
@@ -598,8 +620,7 @@ describe("UsersService", () => {
     });
 
     it("treats a case-only difference from the current email as unchanged", async () => {
-      usersRepository.findOne.mockResolvedValue({ ...mockUser });
-      usersRepository.save.mockImplementation((user) => user);
+      storeUser({});
 
       const result = await service.updateProfile("user-1", {
         email: "TEST@example.com",
@@ -610,11 +631,7 @@ describe("UsersService", () => {
     });
 
     it("does not require password when email is unchanged", async () => {
-      usersRepository.findOne.mockResolvedValue({
-        ...mockUser,
-        email: "same@example.com",
-      });
-      usersRepository.save.mockImplementation((user) => user);
+      storeUser({ email: "same@example.com" });
 
       const result = await service.updateProfile("user-1", {
         email: "same@example.com",
@@ -1250,7 +1267,9 @@ describe("UsersService", () => {
         newPassword: "NewPass456!",
       });
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const [where, savedUser] = usersRepository.update.mock.calls[0];
+      // The write holds only while the password just proven is still there.
+      expect(where).toEqual({ id: "user-1", passwordHash: hashedPassword });
       expect(savedUser.mustChangePassword).toBe(false);
       // Verify new password was hashed (not stored as plaintext)
       const isNewHash = await bcrypt.compare(
@@ -1273,7 +1292,7 @@ describe("UsersService", () => {
         newPassword: "NewPass456!",
       });
 
-      expect(usersRepository.save.mock.calls[0][0]).toMatchObject({
+      expect(usersRepository.update.mock.calls[0][1]).toMatchObject({
         resetToken: null,
         resetTokenExpiry: null,
       });
@@ -1338,8 +1357,11 @@ describe("UsersService", () => {
           newPassword: "NewPass456!",
         }),
       ).resolves.not.toThrow();
-      // The save still happened so the new hash is persisted.
-      expect(usersRepository.save).toHaveBeenCalled();
+      // The write still happened so the new hash is persisted.
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "user-1", passwordHash: hashedPassword },
+        expect.objectContaining({ passwordHash: expect.any(String) }),
+      );
     });
 
     it("revokes all PATs on password change", async () => {
@@ -1400,9 +1422,10 @@ describe("UsersService", () => {
         order.push("commit");
         return result;
       });
-      usersRepository.save.mockImplementation(async (u: unknown) => {
-        order.push("save");
-        return u;
+      usersRepository.update.mockImplementation(async (_where, columns) => {
+        // The same transaction then ends a pending email change on the row.
+        if ("passwordHash" in columns) order.push("save");
+        return { affected: 1 };
       });
       const answer = mockQueryRunner.query.getMockImplementation();
       mockQueryRunner.query.mockImplementation(
@@ -1447,9 +1470,10 @@ describe("UsersService", () => {
         order.push("commit");
         return result;
       });
-      usersRepository.save.mockImplementation(async (u: unknown) => {
-        order.push("save");
-        return u;
+      usersRepository.update.mockImplementation(async (_where, columns) => {
+        // The same transaction then ends a pending email change on the row.
+        if ("passwordHash" in columns) order.push("save");
+        return { affected: 1 };
       });
       patRepository.update.mockImplementation(async () => {
         order.push("pats");
@@ -1491,6 +1515,26 @@ describe("UsersService", () => {
       ).rejects.toThrow("Current password is incorrect");
     });
 
+    it("refuses and revokes nothing once the proven password was replaced", async () => {
+      const stored = storeUser({
+        passwordHash: await bcrypt.hash("OldPass123!", 10),
+      });
+      passwordBreachService.isBreached.mockImplementation(async () => {
+        stored.row = { ...stored.row, passwordHash: "replaced" };
+        return false;
+      });
+
+      await expect(
+        service.changePassword("user-1", {
+          currentPassword: "OldPass123!",
+          newPassword: "NewPass456!",
+        }),
+      ).rejects.toThrow("Current password is incorrect");
+      expect(stored.row.passwordHash).toBe("replaced");
+      expect(patRepository.update).not.toHaveBeenCalled();
+      expect(refreshTokensRepository.update).not.toHaveBeenCalled();
+    });
+
     it("throws when no password is set", async () => {
       usersRepository.findOne.mockResolvedValue({
         ...mockUser,
@@ -1518,7 +1562,7 @@ describe("UsersService", () => {
           newPassword: "NewPass456!",
         }),
       ).rejects.toThrow("No password set for this account");
-      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).not.toHaveBeenCalled();
     });
 
     it("throws when user not found", async () => {

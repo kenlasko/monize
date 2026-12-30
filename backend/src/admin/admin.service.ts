@@ -36,6 +36,7 @@ import { hashToken } from "../auth/crypto.util";
 import { NO_TWO_FACTOR } from "../auth/two-factor-state";
 import { OAuthProviderService } from "../oauth/oauth-provider.service";
 import {
+  LOCAL_IDENTITY,
   NO_PENDING_EMAIL_CHANGE,
   revokeRefreshSessionsAfterCommit,
   revokeStandingCredentials,
@@ -100,6 +101,19 @@ type CreatedAdminUserProfile = UserProfile & {
   invited: boolean;
   upgraded: boolean;
 };
+
+/** The hashed temporary password, forced change, and no reset token or lockout. */
+function temporaryPasswordColumns(passwordHash: string): Partial<User> {
+  return {
+    passwordHash,
+    mustChangePassword: true,
+    resetToken: null,
+    resetTokenExpiry: null,
+    // An admin reset is a recovery action: the temporary password must work.
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+  };
+}
 
 @Injectable()
 export class AdminService {
@@ -223,7 +237,12 @@ export class AdminService {
     const { saved, upgraded } = await withScopedDb(
       this.dataSource,
       async (manager) => {
-        const existing = await manager.findOne(User, { where: { email } });
+        // Locked, so a login its holder is claiming, or an owner resetting it,
+        // is decided on as it is now and not written over.
+        const existing = await manager.findOne(User, {
+          where: { email },
+          lock: { mode: "for_no_key_update" },
+        });
 
         let user: User;
         let upgraded = false;
@@ -260,6 +279,7 @@ export class AdminService {
           // a standalone account (visible in User Management, gets its own
           // "self" context) while keeping every delegation others granted it.
           user.isDelegateOnly = false;
+          Object.assign(user, NO_TWO_FACTOR);
           // Admin-created accounts are trusted (the admin vouches for the
           // email, and any invite link is delivered to it), so they bypass the
           // self-service email-verification gate.
@@ -279,7 +299,6 @@ export class AdminService {
 
         if (dto.sendInvite) {
           const rawToken = crypto.randomBytes(32).toString("hex");
-          Object.assign(user, NO_TWO_FACTOR);
           user.resetToken = hashToken(rawToken);
           user.resetTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
           // The invitee sets their own password via the reset link. The one a
@@ -325,6 +344,11 @@ export class AdminService {
         if (upgraded) {
           await this.revokeStandingAccess(manager, saved.id);
           Object.assign(saved, NO_PENDING_EMAIL_CHANGE);
+          // Whoever knew the old password could have set up the second factor,
+          // and it would lock the new holder out.
+          await manager
+            .getRepository(UserPreference)
+            .update({ userId: saved.id }, { twoFactorEnabled: false });
         }
         return { saved, upgraded };
       },
@@ -344,11 +368,6 @@ export class AdminService {
         );
       }
     }
-          // Whoever knew the old password could have set up the second factor,
-          // and it would lock the new holder out.
-          await manager
-            .getRepository(UserPreference)
-            .update({ userId: saved.id }, { twoFactorEnabled: false });
 
     return {
       ...toUserProfile(saved),
@@ -449,8 +468,8 @@ export class AdminService {
         );
       }
 
-      targetUser.role = role;
-      return repo.save(targetUser);
+      await repo.update({ id: targetUserId }, { role });
+      return Object.assign(targetUser, { role });
     });
     return toUserProfile(saved);
   }
@@ -490,8 +509,8 @@ export class AdminService {
         );
       }
 
-      targetUser.isActive = isActive;
-      const updated = await repo.save(targetUser);
+      await repo.update({ id: targetUserId }, { isActive });
+      const updated = Object.assign(targetUser, { isActive });
       // A disable and the end of its standing credentials are one commit.
       if (!isActive) {
         await this.revokeStandingAccess(manager, targetUserId);
@@ -697,12 +716,13 @@ export class AdminService {
 
     const { temporaryPassword, passwordHash } =
       await this.generateTemporaryPassword();
-    this.applyTemporaryPassword(targetUser, passwordHash);
     // The new password, its PATs and its trusted devices are one commit: a
     // reset whose revocation fails leaves the old password in place rather than
     // a new password with the old credentials still live (INV-AUTH-005).
     await withScopedDb(this.dataSource, async (manager) => {
-      await manager.getRepository(User).save(targetUser);
+      await manager
+        .getRepository(User)
+        .update({ id: targetUserId }, temporaryPasswordColumns(passwordHash));
       await this.revokeStandingAccess(manager, targetUserId);
     });
 
@@ -724,17 +744,6 @@ export class AdminService {
       temporaryPassword,
       passwordHash: await bcrypt.hash(temporaryPassword, saltRounds),
     };
-  }
-
-  /** Give `user` the hashed temporary password, forced change, and no reset token or lockout. */
-  private applyTemporaryPassword(user: User, passwordHash: string): void {
-    user.passwordHash = passwordHash;
-    user.mustChangePassword = true;
-    user.resetToken = null;
-    user.resetTokenExpiry = null;
-    // An admin reset is a recovery action: the temporary password must work.
-    user.failedLoginAttempts = 0;
-    user.lockedUntil = null;
   }
 
   /**
@@ -807,13 +816,8 @@ export class AdminService {
           ),
         );
       }
-      targetUser.authProvider = "local";
-      targetUser.oidcSubject = null;
-      targetUser.pendingOidcSubject = null;
-      targetUser.oidcLinkPending = false;
-      targetUser.oidcLinkToken = null;
-      targetUser.oidcLinkExpiresAt = null;
-      this.applyTemporaryPassword(targetUser, passwordHash);
+      Object.assign(targetUser, LOCAL_IDENTITY);
+      Object.assign(targetUser, temporaryPasswordColumns(passwordHash));
       if (targetUser.backupKeyWrap) {
         Object.assign(targetUser, CLEARED_BACKUP_KEY);
       }

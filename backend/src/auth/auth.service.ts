@@ -65,6 +65,7 @@ import {
   revokeOAuthGrantsAfterCommit,
   revokeStandingCredentials,
   NO_PENDING_EMAIL_CHANGE,
+  NO_PENDING_OIDC_LINK,
 } from "./credential-revocation";
 import { tr } from "../i18n/translate";
 import { currentRequestLocale } from "../i18n/request-locale";
@@ -79,19 +80,29 @@ import {
 } from "./oidc/oidc-password-login";
 
 /**
- * Make `user` an SSO account. The local password and any backup key wrapped
- * under it stay: whether the password may sign in is OIDC_ALLOW_PASSWORD_LOGIN's
+ * The columns that make an account an SSO account. The local password and any
+ * backup key wrapped under it stay: whether the password may sign in is OIDC_ALLOW_PASSWORD_LOGIN's
  * decision (`loginWithinContext`), not the link's. A reset link minted before
  * the link always ends (INV-AUTH-005). A stored password-change flag stays:
  * `passwordChangeDue` decides whether it counts, and clearing it would make a
  * temporary password a permanent one.
  */
-function adoptOidcIdentity(user: User, subject: string | null): void {
-  user.oidcSubject = subject;
-  user.authProvider = "oidc";
-  user.resetToken = null;
-  user.resetTokenExpiry = null;
+function oidcIdentityColumns(subject: string | null): Partial<User> {
+  return {
+    oidcSubject: subject,
+    authProvider: "oidc",
+    resetToken: null,
+    resetTokenExpiry: null,
+  };
 }
+
+const invalidLinkToken = () =>
+  new BadRequestException(
+    tr(
+      "errors.auth.invalidOrExpiredLinkToken",
+      "Invalid or expired link token",
+    ),
+  );
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -146,11 +157,12 @@ export class AuthService implements OnModuleInit {
   private async mergeOidcIdentity(user: User, subject: string): Promise<void> {
     // Only a merge that turns a password account into SSO revokes credentials.
     const revoke = !!user.passwordHash && user.authProvider !== "oidc";
-    adoptOidcIdentity(user, subject);
+    const columns = oidcIdentityColumns(subject);
     await withScopedDb(this.dataSource, async (manager) => {
-      await manager.getRepository(User).save(user);
+      await manager.getRepository(User).update({ id: user.id }, columns);
       if (revoke) await revokeStandingCredentials(manager, user.id);
     });
+    Object.assign(user, columns);
     if (revoke) {
       Object.assign(user, NO_PENDING_EMAIL_CHANGE);
       await this.tokenService.revokeAllUserRefreshTokens(user.id);
@@ -1005,31 +1017,22 @@ export class AuthService implements OnModuleInit {
       }
     } else {
       // Update user info if it has changed (but don't overwrite with null)
-      let needsUpdate = false;
-
-      // Ensure authProvider reflects OIDC usage
-      if (user.authProvider !== "oidc") {
-        adoptOidcIdentity(user, user.oidcSubject);
-        needsUpdate = true;
-      }
-
-      // SECURITY: Only update email if verified by OIDC provider
-      if (trustedEmail && user.email !== trustedEmail) {
-        user.email = trustedEmail;
-        needsUpdate = true;
-      }
-      if (firstName && user.firstName !== firstName) {
-        user.firstName = firstName;
-        needsUpdate = true;
-      }
-      if (lastName && user.lastName !== lastName) {
-        user.lastName = lastName;
-        needsUpdate = true;
-      }
-
-      if (needsUpdate) {
-        const toSave = user;
-        await this.scoped(User, (repo) => repo.save(toSave));
+      const columns: Partial<User> = {
+        // Ensure authProvider reflects OIDC usage
+        ...(user.authProvider !== "oidc" ? oidcIdentityColumns(sub) : {}),
+        // SECURITY: Only update email if verified by OIDC provider
+        ...(trustedEmail && user.email !== trustedEmail
+          ? { email: trustedEmail }
+          : {}),
+        ...(firstName && user.firstName !== firstName ? { firstName } : {}),
+        ...(lastName && user.lastName !== lastName ? { lastName } : {}),
+      };
+      if (Object.keys(columns).length > 0) {
+        // Only while the account is still this subject's: an unlink or a claim
+        // that ended the link must not be undone by a sign-in under way.
+        const linked = { id: user.id, oidcSubject: sub };
+        await this.scoped(User, (repo) => repo.update(linked, columns));
+        Object.assign(user, columns);
       }
     }
 
@@ -1111,11 +1114,16 @@ export class AuthService implements OnModuleInit {
     oidcSubject: string,
   ): Promise<string> {
     const linkToken = crypto.randomBytes(32).toString("hex");
-    existingUser.oidcLinkToken = hashToken(linkToken);
-    existingUser.oidcLinkExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
-    existingUser.oidcLinkPending = true;
-    existingUser.pendingOidcSubject = oidcSubject;
-    await this.scoped(User, (repo) => repo.save(existingUser));
+    const columns: Partial<User> = {
+      oidcLinkToken: hashToken(linkToken),
+      oidcLinkExpiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour
+      oidcLinkPending: true,
+      pendingOidcSubject: oidcSubject,
+    };
+    await this.scoped(User, (repo) =>
+      repo.update({ id: existingUser.id }, columns),
+    );
+    Object.assign(existingUser, columns);
     return linkToken;
   }
 
@@ -1161,22 +1169,13 @@ export class AuthService implements OnModuleInit {
       }),
     );
 
-    if (!user) {
-      throw new BadRequestException(
-        tr(
-          "errors.auth.invalidOrExpiredLinkToken",
-          "Invalid or expired link token",
-        ),
-      );
-    }
+    if (!user) throw invalidLinkToken();
 
     if (user.oidcLinkExpiresAt && user.oidcLinkExpiresAt < new Date()) {
       // Clear expired linking data
-      user.oidcLinkPending = false;
-      user.oidcLinkToken = null;
-      user.oidcLinkExpiresAt = null;
-      user.pendingOidcSubject = null;
-      await this.scoped(User, (repo) => repo.save(user));
+      await this.scoped(User, (repo) =>
+        repo.update({ id: user.id }, NO_PENDING_OIDC_LINK),
+      );
       throw new BadRequestException(
         tr("errors.auth.linkTokenExpired", "Link token has expired"),
       );
@@ -1186,15 +1185,19 @@ export class AuthService implements OnModuleInit {
     // provider, so every credential issued on the local password ends with the
     // change of method: PATs and trusted devices in the same transaction,
     // sessions and OAuth grants after it (`credential-revocation.ts`).
-    adoptOidcIdentity(user, user.pendingOidcSubject);
-    user.oidcLinkPending = false;
-    user.oidcLinkToken = null;
-    user.oidcLinkExpiresAt = null;
-    user.pendingOidcSubject = null;
+    const columns: Partial<User> = {
+      ...oidcIdentityColumns(user.pendingOidcSubject),
+      ...NO_PENDING_OIDC_LINK,
+    };
     await withScopedDb(this.dataSource, async (manager) => {
-      await manager.getRepository(User).save(user);
+      // Only while the link is still waiting: a claim or an unlink ends it.
+      const { affected } = await manager
+        .getRepository(User)
+        .update({ id: user.id, oidcLinkToken: hashedToken }, columns);
+      if (!affected) throw invalidLinkToken();
       await revokeStandingCredentials(manager, user.id);
     });
+    Object.assign(user, columns, NO_PENDING_EMAIL_CHANGE);
     await this.tokenService.revokeAllUserRefreshTokens(user.id);
     await revokeOAuthGrantsAfterCommit(this.moduleRef, user.id, this.logger);
 
