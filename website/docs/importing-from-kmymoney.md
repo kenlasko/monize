@@ -210,6 +210,8 @@ A sync:
 - creates accounts, categories, payees, tags, securities and scheduled transactions that are new in KMyMoney. The ones Monize already has keep your Monize settings, and a rename in KMyMoney does not create a second one;
 - adds prices and exchange rates for dates Monize does not have. A price Monize already has for a date is kept.
 
+If a security is in a different currency in Monize than in KMyMoney, a sync still adds its new trades and prices, with KMyMoney's figures unchanged, and the result names the security and both currencies. Check the security's currency in Monize: the figures are right only when the two agree.
+
 The review step shows the counts (**New**, **Updated**, **Unchanged**, **Kept as in Monize**, **Deleted in KMyMoney**) before you start, and the result shows them again with the lists. It also names any account whose opening balance differs between the two, and any scheduled transaction whose next due date in KMyMoney is later than in Monize: do not post an occurrence KMyMoney already entered, or it would arrive again as a new transaction on the next sync. A kept or deleted transaction is a legitimate difference in the balance verification.
 
 **A file without an identity cannot be synced.** A file KMyMoney itself wrote since version 4 has one. If the review step says the file has no file identity, open it in KMyMoney 5 and save it, then upload the saved file.

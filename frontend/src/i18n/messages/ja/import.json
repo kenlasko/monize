@@ -795,6 +795,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# 件の株式の振替}}は、もう一方が以前の同期ですでにインポートされていたため、対応する相手なしでインポートしました。",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# 件の証券}}の通貨が、Monize と KMyMoney で異なります。この同期では、新しい取引と価格を KMyMoney の数値のまま追加したため、表示される金額が正しくない可能性があります。Monize で証券の通貨を確認してください。",
     "unknownAccountType": "{count, plural, other {# 件の口座}}は、Monize が認識できない種別であるか、KMyMoney の口座ツリーからたどれないため、スキップしました。",
     "duplicateAccountName": "{count, plural, other {# 件の口座}}が他の口座と同名だったため、名前を変更しました。",
     "unknownCurrency": "{count, plural, other {# 件の口座または証券}}がファイルに定義されていない通貨、または通貨なしを指しているため、基準通貨を使用します。",

@@ -795,6 +795,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, one {# effectenoverboeking is} other {# effectenoverboekingen zijn}} zonder tegenboeking geïmporteerd, omdat de andere helft al bij een eerdere synchronisatie was geïmporteerd.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, one {# effect staat} other {# effecten staan}} in Monize in een andere valuta dan in KMyMoney. Deze synchronisatie heeft de nieuwe transacties en koersen toch toegevoegd, met de cijfers uit KMyMoney ongewijzigd, dus de getoonde waarden kunnen onjuist zijn. Controleer de valuta van het effect in Monize.",
     "unknownAccountType": "{count, plural, one {# rekening had} other {# rekeningen hadden}} een type dat Monize niet kent, of {count, plural, one {was} other {waren}} niet bereikbaar vanuit de rekeningstructuur van KMyMoney, en {count, plural, one {is} other {zijn}} overgeslagen.",
     "duplicateAccountName": "{count, plural, one {# rekening had} other {# rekeningen hadden}} dezelfde naam als een andere en {count, plural, one {is} other {zijn}} hernoemd.",
     "unknownCurrency": "{count, plural, one {# rekening of effect gebruikt} other {# rekeningen of effecten gebruiken}} een valuta die het bestand niet definieert, of geen, en {count, plural, one {kreeg} other {kregen}} de basisvaluta.",

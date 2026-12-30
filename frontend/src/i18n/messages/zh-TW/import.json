@@ -795,6 +795,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# 筆證券移轉}}已作為未配對交易匯入，因為另一半已在先前的同步中匯入。",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# 檔證券}}在 Monize 中的幣別與 KMyMoney 中不同。本次同步仍依 KMyMoney 的原始數字新增了交易和價格，因此顯示的數值可能有誤。請在 Monize 中檢查該證券的幣別。",
     "unknownAccountType": "{count, plural, other {# 個帳戶}}的類型 Monize 無法識別，或無法從 KMyMoney 的帳戶樹存取，已略過。",
     "duplicateAccountName": "{count, plural, other {# 個帳戶}}與另一個帳戶同名，已重新命名。",
     "unknownCurrency": "{count, plural, other {# 個帳戶或證券}}參照了檔案中未定義的貨幣，或未指定貨幣，改用基準貨幣。",

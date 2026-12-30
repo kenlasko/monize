@@ -339,6 +339,13 @@ export const MNY_WARNING_CODES = [
    * subject names both with their currencies.
    */
   "securityCurrencyConflict",
+  /**
+   * KMyMoney sync: a security an earlier import mapped is recorded in another
+   * currency than the file's, and this sync added a trade or a price to it
+   * (`mappedCurrencyWarnings`). Nothing is moved or changed; the subject names
+   * the security and both currencies.
+   */
+  "kmySyncSecurityCurrencyDiffers",
 ] as const;
 
 export type MnyWarningCode = (typeof MNY_WARNING_CODES)[number];

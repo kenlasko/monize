@@ -795,6 +795,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {주식 이체 #건}}은 나머지 절반을 이전 동기화에서 이미 가져왔기 때문에 짝 없이 가져왔습니다.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {증권 #개}}의 통화가 Monize와 KMyMoney에서 서로 다릅니다. 이번 동기화는 새 거래와 가격을 KMyMoney의 수치 그대로 추가했으므로 표시되는 값이 잘못되었을 수 있습니다. Monize에서 증권의 통화를 확인하세요.",
     "unknownAccountType": "{count, plural, other {#개 계정}}은 Monize가 인식하지 못하는 유형이거나 KMyMoney의 계정 트리에서 찾을 수 없어 건너뛰었습니다.",
     "duplicateAccountName": "{count, plural, other {#개 계정}}이 다른 계정과 이름이 같아 이름을 변경했습니다.",
     "unknownCurrency": "{count, plural, other {#개 계정 또는 증권}}이 파일에 정의되지 않은 통화를 지정하거나 통화가 없어 기준 통화를 사용합니다.",

@@ -795,6 +795,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# transfer saham}} diimpor tanpa pasangan, karena separuh lainnya sudah diimpor oleh sinkronisasi sebelumnya.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# efek}} memiliki mata uang di Monize yang berbeda dengan di KMyMoney. Sinkronisasi ini tetap menambahkan transaksi dan harga barunya dengan angka KMyMoney apa adanya, jadi nilai yang ditampilkan mungkin salah. Periksa mata uang efek tersebut di Monize.",
     "unknownAccountType": "{count, plural, other {# akun}} memiliki jenis yang tidak dikenali Monize, atau tidak dapat dijangkau dari pohon akun KMyMoney, sehingga dilewati.",
     "duplicateAccountName": "{count, plural, other {# akun}} bernama sama dengan akun lain dan diganti namanya.",
     "unknownCurrency": "{count, plural, other {# akun atau efek}} memakai mata uang yang tidak didefinisikan berkas, atau tidak memakai satu pun, dan diberi mata uang dasar.",

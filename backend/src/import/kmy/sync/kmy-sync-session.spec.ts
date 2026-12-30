@@ -238,6 +238,33 @@ describe("prepareKmySync", () => {
     ]);
   });
 
+  it("warns when new rows land on a mapped security held in another currency, and keeps it mapped", async () => {
+    const parsed = parsedFile();
+    const trade = parsed.investments.transactions[0];
+    const security = parsed.securities.securities[0];
+    const fake = fakeSyncManager([
+      SYNC_FILE,
+      ENTITIES,
+      storedKeys(parsed, [trade.sourceId as string]),
+      {
+        match: "symbol, currency_code FROM securities",
+        rows: [{ id: "sec-1", symbol: "HELD", currency_code: "CAD" }],
+      },
+      CURRENCIES,
+    ]);
+    const session = await prepareKmySync(fake.manager, "user-1", parsed);
+
+    expect(session.view.investments.transactions).toHaveLength(1);
+    expect(session.warnings).toEqual([
+      {
+        code: "kmySyncSecurityCurrencyDiffers",
+        subject: `HELD (Monize: CAD, KMyMoney: ${security.currencyCode})`,
+      },
+    ]);
+    expect(session.securitySymbolByHandle.get(security.handle)).toBe("HELD");
+    expect(session.view.securities.securities).toHaveLength(0);
+  });
+
   it("turns a TRANSFER_OUT into REMOVE_SHARES and leaves another action as it is", async () => {
     const base = parsedFile();
     const row = base.investments.transactions[0];

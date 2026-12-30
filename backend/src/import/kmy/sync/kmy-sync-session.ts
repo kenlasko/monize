@@ -44,6 +44,10 @@ import {
 } from "./kmy-sync-fingerprint";
 import { KmySyncResolution, resolveKmySyncMode } from "./kmy-sync-mode";
 import {
+  mappedCurrencyWarnings,
+  readMappedSecurities,
+} from "./kmy-sync-securities";
+import {
   KmyMappedGroup,
   KmySyncUpdatePlan,
   kmyMappedGroups,
@@ -230,30 +234,6 @@ async function lockAndReadDiffering(
   return monize;
 }
 
-/**
- * The symbols the mapped securities are stored under, which are not the file's
- * where an earlier import kept one apart (`matchSecurity`) or the user renamed
- * it: a sync's rows and report name the security they are on.
- */
-async function mappedSecuritySymbols(
-  manager: EntityManager,
-  userId: string,
-  securityIdByHandle: ReadonlyMap<number, string>,
-): Promise<ReadonlyMap<number, string>> {
-  if (securityIdByHandle.size === 0) return new Map();
-  const rows = (await manager.query(
-    `SELECT id, symbol FROM securities WHERE id = ANY($1) AND user_id = $2`,
-    [[...securityIdByHandle.values()], userId],
-  )) as { id: string; symbol: string }[];
-  const symbolById = new Map(rows.map((row) => [row.id, row.symbol]));
-  return new Map(
-    [...securityIdByHandle].flatMap(([handle, id]): [number, string][] => {
-      const symbol = symbolById.get(id);
-      return symbol === undefined ? [] : [[handle, symbol]];
-    }),
-  );
-}
-
 export interface PrepareKmySyncOptions {
   /** The commit: take the holdings lock and the locks of 6.2. */
   readonly lock: boolean;
@@ -335,10 +315,13 @@ export async function prepareKmySync(
   const accountNameByKey = new Map(
     parsed.accounts.accounts.map((account) => [account.key, account.name]),
   );
-  const securitySymbolByHandle = await mappedSecuritySymbols(
+  const mappedSecurities = await readMappedSecurities(
     manager,
     userId,
     mapped.securityIdByHandle,
+  );
+  const securitySymbolByHandle = new Map(
+    [...mappedSecurities].map(([handle, held]) => [handle, held.symbol]),
   );
   const straddling = unpairStraddling(
     parsed.investments.transactions.filter((row) => writes(row.sourceId)),
@@ -349,6 +332,13 @@ export async function prepareKmySync(
         securitySymbolByHandle.get(security.handle) ?? security.symbol,
       ]),
     ),
+  );
+
+  const currencyWarnings = await mappedCurrencyWarnings(
+    manager,
+    parsed,
+    mappedSecurities,
+    straddling.rows,
   );
 
   const view: MnyParsedFile = {
@@ -437,7 +427,7 @@ export async function prepareKmySync(
     plans: classification.outcomes.flatMap((outcome) =>
       outcome.kind === "updated" ? [outcome.plan] : [],
     ),
-    warnings: straddling.warnings,
+    warnings: [...straddling.warnings, ...currencyWarnings],
     storedKeys: new Set(stored.keys()),
   };
 }

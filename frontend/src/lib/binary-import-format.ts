@@ -158,6 +158,7 @@ export const KMY_WARNING_CODES: readonly string[] = [
   'investmentCategoryNotHeld',
   'kmySyncTransferPartnerSynced',
   'securityCurrencyConflict',
+  'kmySyncSecurityCurrencyDiffers',
 ];
 
 /**

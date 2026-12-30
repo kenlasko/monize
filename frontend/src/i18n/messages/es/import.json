@@ -795,6 +795,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, one {# traspaso de valores se importó} other {# traspasos de valores se importaron}} sin su pareja, porque la otra mitad ya se había importado en una sincronización anterior.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, one {# valor está} other {# valores están}} en Monize en una moneda distinta de la de KMyMoney. Esta sincronización añadió igualmente las operaciones y los precios nuevos, con las cifras de KMyMoney sin cambios, así que los valores mostrados pueden ser incorrectos. Compruebe la moneda del valor en Monize.",
     "unknownAccountType": "{count, plural, one {# cuenta tiene} other {# cuentas tienen}} un tipo que Monize no reconoce, o {count, plural, one {no es accesible} other {no son accesibles}} desde el árbol de cuentas de KMyMoney, y {count, plural, one {se omitió} other {se omitieron}}.",
     "duplicateAccountName": "{count, plural, one {# cuenta compartía} other {# cuentas compartían}} nombre con otra y {count, plural, one {se renombró} other {se renombraron}}.",
     "unknownCurrency": "{count, plural, one {# cuenta o valor usa} other {# cuentas o valores usan}} una moneda que el archivo no define, o ninguna, y {count, plural, one {se le asignó} other {se les asignó}} la moneda base.",

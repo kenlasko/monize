@@ -106,6 +106,7 @@ describe('binary import format descriptors', () => {
       'investmentCategoryNotHeld',
       'kmySyncTransferPartnerSynced',
       'securityCurrencyConflict',
+      'kmySyncSecurityCurrencyDiffers',
     ]);
   });
 

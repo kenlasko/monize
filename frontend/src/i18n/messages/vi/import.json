@@ -795,6 +795,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# lần chuyển chứng khoán}} được nhập mà không có cặp, vì nửa còn lại đã được nhập trong một lần đồng bộ trước.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# chứng khoán}} có loại tiền tệ trong Monize khác với trong KMyMoney. Lần đồng bộ này vẫn thêm các giao dịch và giá mới với số liệu của KMyMoney giữ nguyên, nên các giá trị hiển thị có thể sai. Hãy kiểm tra loại tiền tệ của chứng khoán trong Monize.",
     "unknownAccountType": "{count, plural, other {# tài khoản}} có loại mà Monize không nhận ra, hoặc không truy cập được từ cây tài khoản của KMyMoney, và đã bị bỏ qua.",
     "duplicateAccountName": "{count, plural, other {# tài khoản}} trùng tên với tài khoản khác và đã được đổi tên.",
     "unknownCurrency": "{count, plural, other {# tài khoản hoặc chứng khoán}} dùng loại tiền mà tệp không định nghĩa, hoặc không có loại tiền, và được gán tiền tệ cơ sở.",

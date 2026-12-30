@@ -795,6 +795,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# kıymet transferi}} eşi olmadan içe aktarıldı, çünkü diğer yarısı önceki bir eşitlemede zaten içe aktarılmıştı.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# menkul kıymetin}} para birimi Monize ile KMyMoney'de farklı. Bu eşitleme yeni işlemleri ve fiyatları yine de KMyMoney'deki rakamlarla olduğu gibi ekledi; bu yüzden gösterilen değerler yanlış olabilir. Menkul kıymetin para birimini Monize'de kontrol edin.",
     "unknownAccountType": "{count, plural, other {# hesap}} Monize'nin tanımadığı bir türe sahipti ya da KMyMoney'in hesap ağacından erişilemiyordu ve atlandı.",
     "duplicateAccountName": "{count, plural, other {# hesap}} başka bir hesapla aynı adı paylaşıyordu ve yeniden adlandırıldı.",
     "unknownCurrency": "{count, plural, other {# hesap veya menkul kıymet}} dosyada tanımlı olmayan bir para birimi kullanıyor ya da hiç kullanmıyor ve temel para birimi verildi.",
