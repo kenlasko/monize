@@ -22,9 +22,10 @@ touches:
 ---
 
 ## Decided
-- Issue #3422 (match imported rows with scheduled bills) is waiting for the maintainer's answers on scope, tolerances, split differences and defaults. Nothing is built.
+- Issue #3422 (match imported rows with scheduled bills): the maintainer agreed to the recommendations on scope, tolerances, split differences and defaults, and the feature is built on them.
 - The possible-duplicates step only compares a file with transactions already in the account, so a bill that is still due is never seen there. A bill already posted is, and Merge keeps its splits.
-Issue #3422 (Ken agreed to the recommendations): a CSV, QIF or OFX row can post the scheduled occurrence it pays. Four review rounds shaped the rule:
+
+What was built: a CSV, QIF or OFX row can post the scheduled occurrence it pays. Four review rounds shaped the rule:
 - A payee equal only once numbers and suffixes are dropped is a possible match, never an exact one, because "Car Loan 1" and "Car Loan 2" normalize to the same name and an exact match starts as posted.
 - Every file of an import is checked before the first one is written, so a schedule is offered only in the first file that lists it, and a transfer is held when another file goes to the account it pays into.
 - Rows the bank marks as transfers are offered too. The duplicate check leaves them out, so they are held against the account separately first.
