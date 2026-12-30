@@ -61,7 +61,9 @@ export function WhatIfNewItemForm({
   const { defaultCurrency } = useNumberFormat();
   const frequencyLabel = useFrequencyLabel();
   const [id] = useState(() => editing?.id ?? newClientId());
-  const [entry, setEntry] = useState<NewItemEntry>(() => (editing ? newItemEntryFrom(editing) : emptyNewItem(today)));
+  const [entry, setEntry] = useState<NewItemEntry>(() =>
+    editing ? newItemEntryFrom(editing, categories) : emptyNewItem(today),
+  );
   const [showProblem, setShowProblem] = useState(false);
 
   const resultOf = (of: NewItemEntry) => newItemFrom(of, plan, { id, enabled: true, today });

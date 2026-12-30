@@ -13,6 +13,7 @@ import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { applyRequest, applyRows, type WhatIfApplyRow, type WhatIfApplyState } from '@/lib/what-if/apply';
 import type { WhatIfChange } from '@/lib/what-if/plan';
 import type { Account } from '@/types/account';
+import type { Category } from '@/types/category';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import type { WhatIfChangeText } from './useWhatIfText';
 import { useNoticeText } from './WhatIfChangeList';
@@ -24,6 +25,7 @@ interface WhatIfApplyDialogProps {
   changes: readonly WhatIfChange[];
   schedules: ScheduledTransaction[];
   accounts: Account[];
+  categories: Category[];
   describe: (change: WhatIfChange) => WhatIfChangeText;
   onClose: () => void;
   /** Stored: these changes are off the plan, and the schedules have changed. */
@@ -53,6 +55,7 @@ export function WhatIfApplyDialog({
   changes,
   schedules,
   accounts,
+  categories,
   describe,
   onClose,
   onApplied,
@@ -71,8 +74,8 @@ export function WhatIfApplyDialog({
 
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const rows = useMemo(
-    () => applyRows(changes, schedules, accountsById, today, unticked),
-    [changes, schedules, accountsById, today, unticked],
+    () => applyRows(changes, schedules, accountsById, today, unticked, categories),
+    [changes, schedules, accountsById, today, unticked, categories],
   );
   const chosen = rows.filter(({ change, apply }) => apply.state === 'ready' && !unticked.has(change.id));
 
@@ -101,7 +104,8 @@ export function WhatIfApplyDialog({
       logger.error('Failed to apply the What If plan:', error);
       const status = statusOf(error);
       toast.error(wasRefused(status) ? getErrorMessage(error, t('apply.failed')) : t('apply.unconfirmed'));
-      if (status === 409 || !wasRefused(status)) onStale();
+      // A 404 names something that is no longer there, a category or an account say.
+      if (status === 409 || status === 404 || !wasRefused(status)) onStale();
     } finally {
       setIsApplying(false);
     }

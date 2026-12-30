@@ -15,15 +15,16 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { newClientId } from '@/lib/client-id';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
 import {
+  amountNow,
   billChangeFrom,
   billEntryFrom,
   comesIn,
+  coveredPayments,
   directionUnknown,
   emptyBillEntry,
   paymentsOf,
   settlementCurrency,
   startingPayments,
-  usualDay,
   withEntry,
   type BillEntry,
   type WhatIfScope,
@@ -74,10 +75,10 @@ export function WhatIfBillForm({
   const { formatCurrency } = useNumberFormat();
   const frequencyLabel = useFrequencyLabel();
   const [id] = useState(() => editing?.id ?? newClientId());
-  const paymentsFor = (scheduleId: string) => {
+  const paymentsFor = (scheduleId: string, edited = true) => {
     const schedule = schedules.find((s) => s.id === scheduleId);
     const others = plan.filter((change) => change.id !== id);
-    return { schedule, payments: schedule ? paymentsOf(schedule, accountsById, others) : [] };
+    return { schedule, payments: schedule ? paymentsOf(schedule, accountsById, others, { edited }) : [] };
   };
   const [entry, setEntry] = useState<BillEntry>(() =>
     editing ? billEntryFrom(editing, paymentsFor(editing.scheduleId).payments) : emptyBillEntry(undefined),
@@ -85,7 +86,7 @@ export function WhatIfBillForm({
   const [showProblem, setShowProblem] = useState(false);
 
   const resultOf = (of: BillEntry) => {
-    const { schedule, payments } = paymentsFor(of.scheduleId);
+    const { schedule, payments } = paymentsFor(of.scheduleId, of.scope !== 'onwards');
     return billChangeFrom(of, schedule, payments, plan, { id, enabled: true, today });
   };
   const update = (patch: Partial<BillEntry>) => {
@@ -102,7 +103,15 @@ export function WhatIfBillForm({
   };
 
   const { schedule, payments } = paymentsFor(entry.scheduleId);
-  const first = payments.find((p) => p.slotDate === entry.slot);
+  // What the change replaces: for good, the bill's own amount and days.
+  const covered = coveredPayments(
+    entry,
+    entry.scope === 'onwards' ? paymentsFor(entry.scheduleId, false).payments : payments,
+  );
+  const replaced = covered.length > 0 ? covered : payments.filter((p) => p.slotDate === entry.slot);
+  const [first] = replaced;
+  const now = amountNow(replaced);
+  const varies = replaced.some((p) => p.amount !== first.amount);
   const currency = schedule ? settlementCurrency(schedule, accountsById) : undefined;
   const oneTime = schedule?.frequency === 'ONCE';
   // Shares moved with no cash: there is no amount to try.
@@ -224,13 +233,8 @@ export function WhatIfBillForm({
                   prefix={getCurrencySymbol(currency ?? schedule.currencyCode)}
                   decimalPlaces={entryDecimalPlaces(currency ?? schedule.currencyCode)}
                   allowNegative={false}
-                  value={
-                    entry.amount !== null
-                      ? entry.amount.value
-                      : first && first.amount !== null
-                        ? Math.abs(first.amount)
-                        : undefined
-                  }
+                  value={entry.amount !== null ? entry.amount.value : now === null ? undefined : Math.abs(now)}
+                  placeholder={varies ? t('fields.amountVaries') : undefined}
                   onChange={(value) => update({ amount: { value } })}
                 />
               )}
@@ -247,7 +251,7 @@ export function WhatIfBillForm({
               {!entry.drop && entry.scope !== 'several' && (
                 <DateInput
                   label={t(entry.scope === 'one' ? 'fields.newDate' : 'fields.newFirstDate')}
-                  value={entry.date ?? (first ? usualDay(entry.scope, first) : '')}
+                  value={entry.date ?? first?.date ?? ''}
                   onDateChange={(date) => update({ date })}
                   onChange={(e) => update({ date: e.target.value })}
                 />

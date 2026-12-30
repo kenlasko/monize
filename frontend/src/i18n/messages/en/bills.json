@@ -160,6 +160,7 @@
       "scope": "Which payments change",
       "direction": "Money In or Out",
       "newAmount": "New Amount",
+      "amountVaries": "Amounts differ",
       "newDate": "New Date",
       "newFirstDate": "First Payment On",
       "days": "Days Later (Minus for Earlier)",
@@ -289,7 +290,8 @@
         "laterSkip": "Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one.",
         "datePast": "Its new date has passed. Edit the change to pick today or a later date.",
         "needsOther": "This payment is only on the schedule once another change in this plan is applied.",
-        "unknownRate": "No exchange rate from {from} to {to} is known, so the new amount cannot be filled in as a total. Add the rate on the Currencies page."
+        "unknownRate": "No exchange rate from {from} to {to} is known, so the new amount cannot be filled in as a total. Add the rate on the Currencies page.",
+        "category": "Its category no longer exists or no longer fits it. Edit the change to pick another one."
       }
     }
   }

@@ -160,6 +160,7 @@
       "scope": "[XX-Which payments change-XX]",
       "direction": "[XX-Money In or Out-XX]",
       "newAmount": "[XX-New Amount-XX]",
+      "amountVaries": "[XX-Amounts differ-XX]",
       "newDate": "[XX-New Date-XX]",
       "newFirstDate": "[XX-First Payment On-XX]",
       "days": "[XX-Days Later (Minus for Earlier)-XX]",
@@ -289,7 +290,8 @@
         "laterSkip": "[XX-Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one.-XX]",
         "datePast": "[XX-Its new date has passed. Edit the change to pick today or a later date.-XX]",
         "needsOther": "[XX-This payment is only on the schedule once another change in this plan is applied.-XX]",
-        "unknownRate": "[XX-No exchange rate from {from} to {to} is known, so the new amount cannot be filled in as a total. Add the rate on the Currencies page.-XX]"
+        "unknownRate": "[XX-No exchange rate from {from} to {to} is known, so the new amount cannot be filled in as a total. Add the rate on the Currencies page.-XX]",
+        "category": "[XX-Its category no longer exists or no longer fits it. Edit the change to pick another one.-XX]"
       }
     }
   }

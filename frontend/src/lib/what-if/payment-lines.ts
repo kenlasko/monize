@@ -74,10 +74,11 @@ async function loanPayment(
 
 /**
  * The payment of `slot` with the lines it has by itself, on the `date` planned
- * for it or else its own, for the editor a What If amount is finished in: a loan's principal and interest on that day
- * (INV-LOAN-009) and a paycheque's deductions in what is left of the year
- * (INV-PAYROLL-003), never the template's. Rejects when they cannot be read:
- * an editor on the template's lines would store another payment's.
+ * for it or else its own, for the editor a What If amount is finished in: a
+ * loan's principal and interest on that day (INV-LOAN-009) and a paycheque's
+ * deductions in what is left of the year (INV-PAYROLL-003), never the
+ * template's. Rejects when they cannot be read: an editor on the template's
+ * lines would store another payment's.
  */
 export async function paymentLines(
   schedules: ScheduledTransaction[],
@@ -101,6 +102,6 @@ export async function paymentLines(
   return {
     existingOverride,
     loanOccurrence,
-    payrollDeductions: projectPayrollOccurrence(moved.schedules, schedule.id, day, today),
+    payrollDeductions: projectPayrollOccurrence(moved.schedules, schedule.id, day, today, slot),
   };
 }

@@ -3,6 +3,7 @@ import {
   account, chequing, ids, madeUp, override, payments, permanent, rent, savings, schedule, TODAY,
 } from '@/test/what-if/fixtures';
 import type { Account } from '@/types/account';
+import type { Category } from '@/types/category';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { applyRequest, applyRows, skippableNow } from './apply';
 import { paymentsOf } from './entry';
@@ -12,7 +13,7 @@ const byId = (accounts: Account[]) => new Map(accounts.map((a) => [a.id, a]));
 const ACCOUNTS = byId([chequing, savings]);
 
 const stateOf = (change: WhatIfChange, bill: ScheduledTransaction = rent, accounts = ACCOUNTS, today = TODAY) =>
-  applyRows([change], [bill], accounts, today, new Set())[0].apply;
+  applyRows([change], [bill], accounts, today, new Set(), [])[0].apply;
 
 const split = schedule(ids.rent, {
   isSplit: true,
@@ -90,11 +91,23 @@ describe('applyRows', () => {
   });
 });
 
+describe('applyRows of a made-up item', () => {
+  const of = (categoryType: Category['categoryType']) => ({ id: 'c', categoryType }) as Category;
+  const stateIn = (categories: Category[]) =>
+    applyRows([madeUp({ categoryId: 'c' })], [], ACCOUNTS, TODAY, new Set(), categories)[0].apply;
+
+  it('waits for another category when its own is gone or is for transfers', () => {
+    expect(stateIn([of('expense')])).toEqual({ state: 'ready' });
+    expect(stateIn([])).toEqual({ state: 'notYet', reason: 'category' });
+    expect(stateIn([of('transfer')])).toEqual({ state: 'notYet', reason: 'category' });
+  });
+});
+
 describe('applyRows of a payment only a permanent change makes', () => {
   const weekly = permanent('2031-01-05', { frequency: 'WEEKLY' });
   const second = ['2031-01-12'];
   const rowsOf = (changes: WhatIfChange[], bill = rent, unticked: string[] = []) =>
-    applyRows(changes, [bill], ACCOUNTS, TODAY, new Set(unticked));
+    applyRows(changes, [bill], ACCOUNTS, TODAY, new Set(unticked), []);
   const needsOther = { state: 'notYet', reason: 'needsOther' };
 
   it('is ready along with that change, and waits for it when it is unticked', () => {
@@ -151,7 +164,7 @@ describe('applyRows of several skips of one bill', () => {
   const skip = (id: string, ...slots: string[]) => ({ ...payments(slots, { skip: true }), id });
   const [january, february, april] = ['2031-01-05', '2031-02-05', '2031-04-05'];
   const states = (changes: WhatIfChange[], unticked: string[] = [], accounts = paidLoan) =>
-    applyRows(changes, [rent], accounts, TODAY, new Set(unticked)).map((r) => (r.apply.state === 'ready' ? r.laterSkips : r.apply));
+    applyRows(changes, [rent], accounts, TODAY, new Set(unticked), []).map((r) => (r.apply.state === 'ready' ? r.laterSkips : r.apply));
   const laterSkip = { state: 'notYet', reason: 'laterSkip' };
 
   it('takes the ticked ones as one run', () => {

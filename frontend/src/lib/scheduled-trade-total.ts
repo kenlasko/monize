@@ -1,4 +1,4 @@
-import { roundMoney } from '@/lib/format';
+import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 
 /**
@@ -8,5 +8,6 @@ import type { ScheduledTransaction } from '@/types/scheduled-transaction';
  */
 export function tradeTotalFromCash(schedule: ScheduledTransaction, cash: number): number | null {
   const rate = schedule.investmentForecastExchangeRate;
-  return rate == null || !(rate > 0) ? null : roundMoney(Math.abs(cash) / rate);
+  if (rate == null || !(rate > 0)) return null;
+  return roundMoney(Math.abs(cash) / rate, moneyDecimalsForCurrency(schedule.investmentSecurity?.currencyCode));
 }

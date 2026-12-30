@@ -291,6 +291,7 @@ export function WhatIfPlanner({
           changes={enabled}
           schedules={schedules}
           accounts={accounts}
+          categories={actions.categories}
           describe={describe}
           onClose={() => setIsReviewing(false)}
           onApplied={(ids) => {

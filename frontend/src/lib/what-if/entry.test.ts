@@ -2,19 +2,20 @@ import { describe, expect, it } from 'vitest';
 import {
   account, chequing, ids, madeUp, override, payments, permanent, rent, savings, schedule, TODAY,
 } from '@/test/what-if/fixtures';
+import type { Category } from '@/types/category';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import {
-  billChangeFrom, billEntryFrom, comesIn, directionUnknown, emptyBillEntry, emptyNewItem, newItemEntryFrom, newItemFrom, paymentsOf,
+  amountNow, billChangeFrom, billEntryFrom, comesIn, directionUnknown, emptyBillEntry, emptyNewItem, newItemEntryFrom, newItemFrom, paymentsOf,
   settlementCurrency, startingPayments, withEntry, type BillEntry, type NewItemEntry,
 } from './entry';
-import { WHAT_IF_MAX_CHANGES, type WhatIfChange } from './plan';
+import { WHAT_IF_MAX_CHANGES, type WhatIfChange, type WhatIfNewItem } from './plan';
 
 const ACCOUNTS = new Map([chequing, savings].map((a) => [a.id, a]));
 const base = { id: ids.payments, enabled: true, today: TODAY };
 
 const entryOf = (fields: Partial<BillEntry>): BillEntry => ({ ...emptyBillEntry(rent, '2031-01-05'), ...fields });
 const build = (fields: Partial<BillEntry>, bill: ScheduledTransaction = rent, plan: WhatIfChange[] = []) =>
-  billChangeFrom(entryOf(fields), bill, paymentsOf(bill, ACCOUNTS), plan, base);
+  billChangeFrom(entryOf(fields), bill, paymentsOf(bill, ACCOUNTS, [], { edited: fields.scope !== 'onwards' }), plan, base);
 
 describe('billChangeFrom', () => {
   it.each<[string, Partial<BillEntry>, object]>([
@@ -134,6 +135,14 @@ describe('billChangeFrom', () => {
     expect(build({ date: '2031-01-05' }, moved)).toMatchObject({ change: { shiftDays: 0 } });
   });
 
+  it("changes a bill's own amount for good, not the one its next payment was edited to", () => {
+    const edited = schedule(ids.rent, { futureOverrides: [override('2031-01-05', { amount: -640 })] });
+    expect(build({ scope: 'onwards', amount: { value: 800 } }, edited).problem).toBe('nothing');
+    expect(build({ scope: 'onwards', amount: { value: 640 } }, edited)).toMatchObject({ change: { amount: -640 } });
+    const three = paymentsOf(edited, ACCOUNTS).slice(0, 3);
+    expect([amountNow(three), amountNow(three.slice(1)), amountNow([])]).toEqual([null, -800, null]);
+  });
+
   it('counts an amount as different while one covered payment is not at it', () => {
     const edited = schedule(ids.rent, { futureOverrides: [override('2031-02-05', { amount: -10 })] });
     expect(build({ scope: 'several', count: 2, amount: { value: 800 } }, edited)).toMatchObject({ change: { amount: -800 } });
@@ -230,11 +239,21 @@ describe('newItemFrom', () => {
     expect(make(fields)).toEqual({ change: null, problem });
   });
 
+  const category = { id: 'c', name: 'Pay', categoryType: 'expense' } as Category;
+
+  it('drops a category that is gone or does not go with it', () => {
+    const items: [WhatIfNewItem, Category[]][] = [
+      [madeUp({ categoryId: 'c' }), []],
+      [madeUp({ categoryId: 'c' }), [{ ...category, categoryType: 'transfer' }]],
+    ];
+    for (const [item, categories] of items) expect(newItemEntryFrom(item, categories).categoryId).toBe('');
+  });
+
   it('reads a stored item back as it was', () => {
     for (const stored of [
       madeUp(), madeUp({ amount: 5, categoryId: 'c', frequency: 'WEEKLY', payments: 2 }), madeUp({ transferAccountId: ids.savings }),
     ]) {
-      expect(newItemFrom(newItemEntryFrom(stored), [stored], { id: stored.id, enabled: true, today: TODAY }).change).toEqual(stored);
+      expect(newItemFrom(newItemEntryFrom(stored, [category]), [stored], { id: stored.id, enabled: true, today: TODAY }).change).toEqual(stored);
     }
   });
 });

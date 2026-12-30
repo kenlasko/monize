@@ -3157,6 +3157,19 @@ describe('buildForecast with payroll deductions', () => {
     expect(projectPayrollOccurrence([paycheque()], 'st-pay', '2026-04-24')).toBeNull();
   });
 
+  it('answers for an overdue payment, on what is left', () => {
+    const bill = paycheque({ nextDueDate: '2026-04-03', payrollDeductions: [eiRule(50)] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-03')).toEqual({ 'cat-ei': 50 });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-17')).toEqual({ 'cat-ei': 0 });
+  });
+
+  it('tells two payments on one day apart by their slot', () => {
+    const joined = { originalDate: '2026-05-08', overrideDate: '2026-04-24', amount: null } as never;
+    const bill = paycheque({ payrollDeductions: [eiRule(100)], futureOverrides: [joined] });
+    const of = (slot: string) => projectPayrollOccurrence([bill], 'st-pay', '2026-04-24', undefined, slot);
+    expect([of('2026-04-24'), of('2026-05-08')]).toEqual([{ 'cat-ei': 64 }, { 'cat-ei': 36 }]);
+  });
+
   it('answers for a payment moved to before its own slot', () => {
     const moved = { originalDate: '2026-05-08', overrideDate: '2026-05-01', amount: null } as never;
     const bill = paycheque({ payrollDeductions: [eiRule(100)], futureOverrides: [moved] });

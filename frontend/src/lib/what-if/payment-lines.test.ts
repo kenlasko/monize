@@ -53,7 +53,7 @@ describe('paymentLines', () => {
     expect(await paymentLines([rent], rent, '2031-02-05')).toEqual({
       existingOverride: edit, loanOccurrence: null, payrollDeductions: { 'cat-ei': 36 },
     });
-    expect(projectPayrollOccurrence).toHaveBeenCalledWith([expect.anything()], ids.rent, '2031-02-09', TODAY);
+    expect(projectPayrollOccurrence).toHaveBeenCalledWith([expect.anything()], ids.rent, '2031-02-09', TODAY, '2031-02-05');
   });
 
   it('takes them on the day the plan moves the payment to', async () => {

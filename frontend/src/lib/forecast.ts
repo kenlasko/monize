@@ -564,7 +564,7 @@ function startOfUserDay(todayYmd?: string): Date {
  * What each ruled category deducts on one occurrence of `billId` falling on
  * `dateKey`, as a map of category id to magnitude, with every bill's earlier
  * occurrences spent first; `null` when the bill has no spendable rule or no
- * occurrence on that day. The occurrence editor opens on these lines, so what
+ * occurrence on that day. `slotKey` tells two payments on one day apart. The occurrence editor opens on these lines, so what
  * it shows is what the forecast projects and the posting will cap to.
  */
 export function projectPayrollOccurrence(
@@ -572,14 +572,19 @@ export function projectPayrollOccurrence(
   billId: string,
   dateKey: string,
   todayYmd?: string,
+  slotKey?: string,
 ): Record<string, number> | null {
   const bill = transactions.find(t => t.id === billId);
   if (!bill || spendableRules(bill).length === 0) return null;
   const today = startOfUserDay(todayYmd);
   const endDate = parseLocalDate(dateKey);
   endDate.setHours(0, 0, 0, 0);
-  const occurrences = generateAllOccurrences(transactions, today, endDate, { carryOverdue: true });
-  const occurrence = (occurrences.get(billId) ?? []).find(o => o.spendDate === dateKey);
+  // An overdue payment's own day is before today, and what is overdue with it.
+  const startDate = endDate < today ? endDate : today;
+  const occurrences = generateAllOccurrences(transactions, startDate, endDate, { carryOverdue: true });
+  const occurrence = (occurrences.get(billId) ?? []).find(
+    o => o.spendDate === dateKey && (slotKey === undefined || o.slotDate === slotKey),
+  );
   if (!occurrence?.deductions) return null;
   return Object.fromEntries(occurrence.deductions.map(d => [d.categoryId, d.deducted]));
 }

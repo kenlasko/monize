@@ -265,6 +265,25 @@ describe('the What If planner', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Nothing is different yet.');
   });
 
+  it("starts a change for good from the bill's own amount, and says when payments differ", async () => {
+    renderChart([schedule(ids.rent, { futureOverrides: [{ ...payEdit('2031-01-05'), overrideDate: '2031-01-10' }] })]);
+    await click(/What If\?/);
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.rent);
+    expect(screen.getByLabelText('New Amount')).toHaveValue('10.00');
+    await click('Several Payments');
+    expect(screen.getByLabelText('New Amount')).toHaveValue('');
+    expect(screen.getByLabelText('New Amount')).toHaveAttribute('placeholder', 'Amounts differ');
+    await click('From Then On');
+    expect(screen.getByLabelText('New Amount')).toHaveValue('800.00');
+    await type('New Amount', '900');
+    await click('Add to Plan');
+    const list = screen.getByRole('list', { name: 'Changes in this plan' });
+    expect(list).toHaveTextContent('$900.00 instead of $800.00');
+    // The day the payment falls on, as the form names it.
+    expect(list).toHaveTextContent(/From .*10.* on/);
+  });
+
   it('names the change that is in the way', async () => {
     await openWith([payments(['2031-01-05', '2031-02-05'], { amount: -900 })]);
     await click('Change a Bill');
@@ -408,8 +427,8 @@ describe('Review and Apply', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('keeps the plan and reads the schedules again when one has changed since', async () => {
-    applyWhatIf.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: 'Changed' } } });
+  it.each([['one has changed since', 409], ['something it names is gone', 404]])('keeps the plan and reads the schedules again when %s', async (_name, status) => {
+    applyWhatIf.mockRejectedValue({ isAxiosError: true, response: { status, data: { message: 'Changed' } } });
     await openWith([payments(['2031-01-05'], { amount: -1150 })]);
     await click('Review and Apply');
     await click('Apply 1 Change');

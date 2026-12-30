@@ -97,7 +97,8 @@ Rules:
   names up to 120 payments from there, however far apart they are.
 - **A slot the person already edited keeps its own amount** under a permanent
   change of amount, as a save of the bill does. The change says how many. An edit of
-  the day alone has no amount to keep.
+  the day alone has no amount to keep. A change for good is made from the bill's own
+  amount and day, not from those of an edited payment.
 - **A split moves its category lines.** With another total, transfer lines keep
   their amounts, because how much of a paycheque goes to savings is not known to
   follow the total.
@@ -209,6 +210,7 @@ after, each with a checkbox. Each is in one of these states:
 | not yet | a permanent date or frequency change, or a permanent amount that needs the editor or replaces an estimate, starting later than the next payment; skipping a later payment of a scheduled investment, a loan or a mortgage | the reason is shown; it becomes possible once that payment is the next one |
 | not yet, its date has passed | a new date, or a made-up item's first one, that was still to come when it was planned and is before today now | the dialog asks for today or a later date |
 | not yet, its rate is not known | a new amount of a trade in another currency than its cash account, while no rate between them is known | the pair is named: with no rate there is no total to fill in |
+| not yet, its category is gone | a made-up item whose category was deleted, or became one for transfers only | the dialog asks for another one; the form opens with none |
 | not yet, it needs another change | a payment that is on the bill only once the plan's permanent change of it is stored, while that one is unticked, not storable here, or, for a payment that needs the editor, not stored yet | the reason is shown |
 
 A row's state follows the other ticks: it is what storing that change finds on the
@@ -302,6 +304,9 @@ INV-SHARE-003 (browser storage and identity) and INV-MONEY-001 (precision).
 - The two ways in are "Change a bill" and "Add something new".
 - Each change says its bill, its payments and what happens to them, with a switch, an
   edit and a remove button. Removing one, and clearing the plan, asks first.
+- A payment is named by the day it falls on, which an edit may have moved, and not by
+  its slot. The amount field is empty, and says so, while the payments a change covers
+  differ in amount.
 - A change that runs into another one of the plan is refused with the payments of that
   one, so the person knows which to edit.
 - On a phone the form's fields stack and the buttons take the full width.

@@ -709,8 +709,13 @@ export function ScheduledTransactionForm({
   const fxFeeAmount = fxFeeApplies
     ? -toAccountPlaces((Math.abs(convertedBase as number) * (fxFeePercent as number)) / 100)
     : 0;
+  // A kept total is what is saved, though the biller's own amount may only come near it.
   const fxTotal =
-    convertedBase !== undefined ? toAccountPlaces(convertedBase + fxFeeAmount) : undefined;
+    convertedBase === undefined
+      ? undefined
+      : keepsPlannedTotal
+        ? toAccountPlaces(plannedTotal)
+        : toAccountPlaces(convertedBase + fxFeeAmount);
 
   // Derive the account-currency `amount` from the foreign amount and rate,
   // folding in the account's foreign-transaction fee. Matches `recomputeFx` in

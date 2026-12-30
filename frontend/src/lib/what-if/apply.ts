@@ -1,9 +1,10 @@
 import { isLoanBillCandidate } from '@/lib/loan-occurrence';
 import type { PendingOccurrence } from '@/lib/forecast';
 import type { Account } from '@/types/account';
+import type { Category } from '@/types/category';
 import type { ApplyWhatIfData, ScheduledTransaction } from '@/types/scheduled-transaction';
 import { tradeTotalFromCash } from '@/lib/scheduled-trade-total';
-import { paymentsOf, settlementCurrency } from './entry';
+import { holdsCategory, paymentsOf, settlementCurrency } from './entry';
 import { WHAT_IF_MAX_SLOTS, type WhatIfChange } from './plan';
 import { simulateWhatIf, ymdPlusDays, type WhatIfOutcome } from './simulate';
 
@@ -18,7 +19,9 @@ export type NotYetReason =
   /** Its payment is on the bill only once another change in the plan is stored. */
   | 'needsOther'
   /** The trade is priced in another currency than the cash, at no known rate. */
-  | 'unknownRate';
+  | 'unknownRate'
+  /** A made-up item's category was deleted, or no longer goes with it. */
+  | 'category';
 
 /** What applying one change takes. */
 export type WhatIfApplyState =
@@ -163,6 +166,7 @@ export function applyRows(
   accountsById: ReadonlyMap<string, Account>,
   today: string,
   unticked: ReadonlySet<string>,
+  categories: readonly Category[],
 ): WhatIfApplyRow[] {
   const others = changes.filter((change) => change.kind !== 'schedule');
   const rowsWith = (permanent: readonly WhatIfChange[]) => {
@@ -181,6 +185,9 @@ export function applyRows(
 
   const rows = changes.map((change): WhatIfApplyRow => {
     const inPlan = planned(change);
+    if (change.kind === 'new' && inPlan.apply.state === 'ready' && !holdsCategory(change, categories)) {
+      return { ...inPlan, apply: { state: 'notYet', reason: 'category' } };
+    }
     if (change.kind !== 'occurrences') return inPlan;
     const withStored = stored(change);
     const row = withStored.apply.state === 'editor' ? asItIs(change) : withStored;

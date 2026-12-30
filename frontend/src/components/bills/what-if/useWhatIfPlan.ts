@@ -18,25 +18,24 @@ export interface WhatIfPlan {
 
 const NO_CHANGES: WhatIfChange[] = [];
 
-const read = (owner: WhatIfOwner | null) => ({ owner, changes: owner ? readWhatIfPlan(owner) : NO_CHANGES });
-
-/**
- * The changes that are not a real schedule yet: a made-up item that is among
- * `schedules` has been applied.
- */
-export function unapplied(
-  changes: WhatIfChange[],
-  schedules: readonly ScheduledTransaction[],
-): WhatIfChange[] {
-  const stored = new Set(schedules.map((s) => s.id));
-  return changes.filter((change) => change.kind !== 'new' || !stored.has(change.id));
+interface HeldPlan {
+  owner: WhatIfOwner | null;
+  changes: WhatIfChange[];
+  /** The browser still has an older one. */
+  unsaved?: boolean;
 }
+
+const read = (owner: WhatIfOwner | null): HeldPlan => ({
+  owner,
+  changes: owner ? readWhatIfPlan(owner) : NO_CHANGES,
+});
 
 /**
  * This browser's What If plan, for the person signed in and the account they
- * act for (docs/specs/bills-what-if.md section 7).
+ * act for (docs/specs/bills-what-if.md section 7), without the made-up items
+ * that are among `schedules`: those are applied.
  */
-export function useWhatIfPlan(): WhatIfPlan {
+export function useWhatIfPlan(schedules: readonly ScheduledTransaction[]): WhatIfPlan {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const actingAsUserId = useAuthStore((state) => state.actingAsUserId);
   const owner = useMemo<WhatIfOwner | null>(
@@ -44,8 +43,16 @@ export function useWhatIfPlan(): WhatIfPlan {
     [userId, actingAsUserId],
   );
   const [held, setHeld] = useState(() => read(owner));
+  // An item that is a schedule now is off the plan while its schedule is here to
+  // say so: posting a one-time one deletes the schedule, and the item would be
+  // back to be stored again.
+  const applied = held.changes.filter((c) => c.kind === 'new' && schedules.some((s) => s.id === c.id));
   // Another person's plan is never shown, not even for the frame an effect takes.
-  if (held.owner !== owner) setHeld(read(owner));
+  if (held.owner !== owner) {
+    setHeld(read(owner));
+  } else if (applied.length > 0) {
+    setHeld({ ...held, changes: held.changes.filter((c) => !applied.includes(c)), unsaved: true });
+  }
 
   // Another tab changed the plan: taken over here, or this tab's next change
   // would write its own older one back. `key` is null when all is cleared.
@@ -61,6 +68,7 @@ export function useWhatIfPlan(): WhatIfPlan {
   const latest = useRef(held);
   useEffect(() => {
     latest.current = held;
+    if (held.unsaved && held.owner) writeWhatIfPlan(held.owner, held.changes);
   }, [held]);
   const update = useCallback((next: (changes: WhatIfChange[]) => WhatIfChange[]) => {
     const { owner: of, changes } = latest.current;

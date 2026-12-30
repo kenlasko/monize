@@ -124,6 +124,13 @@ describe('ScheduledTransactionForm opened with new figures', () => {
     });
   });
 
+  it('shows the total it stores where the biller can only charge near it', async () => {
+    vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValueOnce(150);
+    // 1,501.00 at 150 is 10.0067 USD: 10.01 USD would be 1,501.50.
+    expect(await saveWith(dollars, { amount: -1501 })).toMatchObject({ amount: -1501, originalAmount: -10.01 });
+    expect(screen.getByText(/1,?501\.00/)).toBeInTheDocument();
+  });
+
   it('follows the amount a person enters over it, at a rate that arrives later', async () => {
     let answer: (rate: number) => void = () => undefined;
     vi.mocked(exchangeRatesApi.getRateForDate).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));

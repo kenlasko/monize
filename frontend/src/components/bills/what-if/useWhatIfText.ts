@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useFrequencyLabel } from '@/components/scheduled-transactions/useFrequencyLabel';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { paymentsOf, settlementCurrency } from '@/lib/what-if/entry';
+import { amountNow, paymentsOf, settlementCurrency } from '@/lib/what-if/entry';
 import type { WhatIfChange } from '@/lib/what-if/plan';
 import { ymdPlusDays } from '@/lib/what-if/simulate';
 import type { Account } from '@/types/account';
@@ -59,14 +59,23 @@ export function useWhatIfText(
       const currency = schedule ? settlementCurrency(schedule, accountsById) : undefined;
       const slots = change.kind === 'schedule' ? [change.from] : change.slots;
       const others = plan.filter((c) => c.id !== change.id);
-      const first = schedule && paymentsOf(schedule, accountsById, others).find((p) => p.slotDate >= slots[0]);
+      const pending = schedule ? paymentsOf(schedule, accountsById, others) : [];
+      // The day a payment falls on, as the form names it: an edit may have moved it.
+      const dayOf = (slot: string) => formatDate(pending.find((p) => p.slotDate === slot)?.date ?? slot);
+      const was = amountNow(
+        change.kind === 'occurrences'
+          ? pending.filter((p) => slots.includes(p.slotDate))
+          : schedule
+            ? paymentsOf(schedule, accountsById, others, { edited: false }).filter((p) => p.slotDate >= change.from)
+            : [],
+      );
       const what: string[] = [];
       if (change.amount !== null) {
         const amount = formatCurrency(Math.abs(change.amount), currency);
         what.push(
-          first && first.amount !== null
-            ? t('what.amountInstead', { amount, was: formatCurrency(Math.abs(first.amount), currency) })
-            : t('what.amount', { amount }),
+          was === null
+            ? t('what.amount', { amount })
+            : t('what.amountInstead', { amount, was: formatCurrency(Math.abs(was), currency) }),
         );
       }
       const name = schedule?.name ?? change.scheduleName;
@@ -76,7 +85,7 @@ export function useWhatIfText(
         if (change.frequency !== null) {
           what.push(t('what.frequency', { frequency: frequencyLabel({ frequency: change.frequency }) }));
         }
-        return { name, when: t('when.onwards', { date: formatDate(change.from) }), what };
+        return { name, when: t('when.onwards', { date: dayOf(change.from) }), what };
       }
 
       if (change.skip) what.push(t('what.skipped'));
@@ -91,11 +100,11 @@ export function useWhatIfText(
         name,
         when:
           slots.length === 1
-            ? t('when.one', { date: formatDate(slots[0]) })
+            ? t('when.one', { date: dayOf(slots[0]) })
             : t('when.several', {
                 count: slots.length,
-                from: formatDate(slots[0]),
-                to: formatDate(slots[slots.length - 1]),
+                from: dayOf(slots[0]),
+                to: dayOf(slots[slots.length - 1]),
               }),
         what,
       };

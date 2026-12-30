@@ -1,9 +1,10 @@
 import { addMonths, addYears, differenceInCalendarDays, format } from 'date-fns';
-import { isIncomeCategory } from '@/lib/category-type';
+import { categoriesForHolder, isIncomeCategory } from '@/lib/category-type';
 import { pendingOccurrences, type PendingOccurrence } from '@/lib/forecast';
 import { occurrenceSettlementAccountId } from '@/lib/scheduled-effective-amount';
 import { parseLocalDate } from '@/lib/utils';
 import type { Account } from '@/types/account';
+import type { Category } from '@/types/category';
 import type { FrequencyType, ScheduledTransaction } from '@/types/scheduled-transaction';
 import {
   clashingChange,
@@ -103,15 +104,19 @@ const START_YEARS = 5;
 /**
  * The next payments a bill has to come, as the forecast draws them. With a `plan`,
  * after the plan's own permanent change of the bill: a change of one payment
- * acts on top of it, so that is what it differs from.
+ * acts on top of it, so that is what it differs from. Not `edited`, they are on
+ * the bill's own days at its own amount, which is what a change for good
+ * replaces: an edit of one payment is of that payment only.
  */
 export function paymentsOf(
   schedule: ScheduledTransaction,
   accountsById: ReadonlyMap<string, Account>,
   plan: readonly WhatIfChange[] = [],
+  { edited = true }: { edited?: boolean } = {},
 ): PendingOccurrence[] {
   const permanent = plan.filter((c) => c.kind === 'schedule' && c.scheduleId === schedule.id);
-  return simulateWhatIf([schedule], permanent, accountsById).schedules.flatMap((part) =>
+  const bill = edited ? schedule : { ...schedule, nextOverride: null, futureOverrides: [] };
+  return simulateWhatIf([bill], permanent, accountsById).schedules.flatMap((part) =>
     pendingOccurrences(part, accountsById, { count: LISTED_PAYMENTS }),
   );
 }
@@ -164,13 +169,11 @@ export const comesIn = (
     ? (picked ?? (schedule.category ? isIncomeCategory(schedule.category) : false))
     : (payment?.amount || Number(schedule.amount)) > 0;
 
-/**
- * The day an entry's payment is on before it is moved. For good, that is the
- * bill's own day: an edit of the one payment moves it and not the ones after.
- */
-export const usualDay = (scope: WhatIfScope, payment: PendingOccurrence): string =>
-  scope === 'onwards' ? payment.slotDate : payment.date;
+/** What each of some payments costs now, signed; `null` when that differs or is not known. */
+export const amountNow = (payments: readonly PendingOccurrence[]): number | null =>
+  payments.length > 0 && payments.every((p) => p.amount === payments[0].amount) ? payments[0].amount : null;
 
+/** `payments` are as `paymentsOf` gives them for the entry: for good, not `edited`. */
 export function billChangeFrom(
   entry: BillEntry,
   schedule: ScheduledTransaction | undefined,
@@ -191,7 +194,7 @@ export function billChangeFrom(
       ? null
       : // `|| 0` keeps a typed 0 from becoming -0.
         (comesIn(schedule, first, entry.incoming) ? typed : -typed) || 0;
-  const date = entry.date !== null && entry.date !== '' && entry.date !== usualDay(entry.scope, first) ? entry.date : null;
+  const date = entry.date !== null && entry.date !== '' && entry.date !== first.date ? entry.date : null;
   if (!entry.drop && entry.scope !== 'several' && date !== null && date < today) return refuse('datePast');
 
   const base = { id, enabled, scheduleId: schedule.id, scheduleName: schedule.name };
@@ -351,12 +354,19 @@ export const emptyNewItem = (today: string): NewItemEntry => ({
   payments: undefined,
 });
 
-export const newItemEntryFrom = (item: WhatIfNewItem): NewItemEntry => ({
+/** Whether a made-up item's category is still one it can be put under. */
+export const holdsCategory = (item: WhatIfNewItem, categories: readonly Category[]): boolean =>
+  item.categoryId === null ||
+  categoriesForHolder(categories, item.transferAccountId !== null ? 'transfer' : 'category').some(
+    (category) => category.id === item.categoryId,
+  );
+
+export const newItemEntryFrom = (item: WhatIfNewItem, categories: readonly Category[]): NewItemEntry => ({
   type: item.transferAccountId !== null ? 'transfer' : item.amount > 0 ? 'deposit' : 'bill',
   name: item.name,
   accountId: item.accountId,
   transferAccountId: item.transferAccountId ?? '',
-  categoryId: item.categoryId ?? '',
+  categoryId: (holdsCategory(item, categories) && item.categoryId) || '',
   amount: Math.abs(item.amount),
   date: item.date,
   frequency: item.frequency,
