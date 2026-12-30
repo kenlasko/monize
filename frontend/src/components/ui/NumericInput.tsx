@@ -17,6 +17,8 @@ interface NumericInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   onChange: (value: number | undefined) => void;
   /** Maximum decimal places allowed (default: 2) */
   decimalPlaces?: number;
+  /** Show 3.3 rather than 3.3000: `decimalPlaces` stays the most that can be typed (default: false) */
+  trimZeros?: boolean;
   /** Allow negative values (default: false) */
   allowNegative?: boolean;
   /** Minimum value allowed. Clamped while typing and again on blur. */
@@ -47,6 +49,7 @@ export const NumericInput = forwardRef<HTMLInputElement, NumericInputProps>(
       value,
       onChange,
       decimalPlaces = 2,
+      trimZeros = false,
       allowNegative = false,
       min,
       max,
@@ -78,8 +81,8 @@ export const NumericInput = forwardRef<HTMLInputElement, NumericInputProps>(
     // changes -- the same fix CurrencyInput's formatDisplay carries.
     const formatValue = useCallback(
       (val: number | undefined | null, decimals: number): string =>
-        formatNumberForEdit(val, decimals, { decimal: sepDecimal, group: sepGroup }),
-      [sepDecimal, sepGroup],
+        formatNumberForEdit(val, decimals, { decimal: sepDecimal, group: sepGroup }, trimZeros),
+      [sepDecimal, sepGroup, trimZeros],
     );
 
     // Local display state - allows free typing
@@ -194,7 +197,7 @@ export const NumericInput = forwardRef<HTMLInputElement, NumericInputProps>(
             id={inputId}
             type="text"
             inputMode="decimal"
-            placeholder={formatNumberForEdit(0, decimalPlaces, numberSeparators)}
+            placeholder={formatNumberForEdit(0, decimalPlaces, numberSeparators, trimZeros)}
             value={displayValue}
             onChange={handleChange}
             onBlur={handleBlur}

@@ -207,7 +207,7 @@ converted, so no exchange rate is needed.
 
 - **Register** (PR B2): every deposit by maturity date, with Active, Matured and
   All, and a filter by institution. A row opens its security or account.
-- **Security form**: a "GIC details" section when the type is GIC. Compounding
+- **Security form**: a "GIC / term deposit details" section when the type is GIC. Compounding
   appears only when interest is paid at maturity. Day count sits under "More
   details", since most people will not need it. Quote-provider fields hide.
 - **Security page**: a card with principal, rate, term, days left, accrued

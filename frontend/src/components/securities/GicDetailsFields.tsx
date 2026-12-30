@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import {
+  ASSUMED_TERM_DEPOSIT_DAY_COUNT,
   TERM_DEPOSIT_COMPOUNDINGS,
   TERM_DEPOSIT_DAY_COUNTS,
   TERM_DEPOSIT_PAYMENT_DAYS,
@@ -73,6 +74,7 @@ export function GicDetailsFields({ control, setValue, errors }: GicDetailsFields
               label={t('form.gic.annualRate')}
               suffix="%"
               decimalPlaces={4}
+              trimZeros
               min={0}
               max={1000}
               value={field.value}
@@ -191,7 +193,13 @@ export function GicDetailsFields({ control, setValue, errors }: GicDetailsFields
             <Select
               label={t('form.gic.dayCount')}
               options={[
-                notStated,
+                // Blank saves null: the method assumed is named, not recorded.
+                {
+                  value: '',
+                  label: t('form.gic.dayCountAssumed', {
+                    method: t(`form.gic.dayCounts.${ASSUMED_TERM_DEPOSIT_DAY_COUNT}`),
+                  }),
+                },
                 ...TERM_DEPOSIT_DAY_COUNTS.map((value) => ({
                   value,
                   label: t(`form.gic.dayCounts.${value}`),

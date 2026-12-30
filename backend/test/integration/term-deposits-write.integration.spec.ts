@@ -150,6 +150,23 @@ describe("Term deposit writes (integration)", () => {
       expect(gic.assetWeightings).toBeNull();
     });
 
+    it("keeps the day count unstated until one is chosen", async () => {
+      const { dayCount: _unstated, ...rest } = FULL;
+      const gic = await create(rest);
+      expect((await rowOf(gic.id))?.day_count).toBeNull();
+      expect(gic.termDeposit?.dayCount).toBeNull();
+
+      const edited = await update(gic.id, { termDeposit: { annualRate: 4 } });
+      expect(edited.termDeposit?.dayCount).toBeNull();
+      expect((await rowOf(gic.id))?.day_count).toBeNull();
+
+      const dayCount = TermDepositDayCount.ACTUAL_365_366;
+      await update(gic.id, { termDeposit: { dayCount } });
+      expect((await rowOf(gic.id))?.day_count).toBe(dayCount);
+      await update(gic.id, { termDeposit: { dayCount: null } });
+      expect((await rowOf(gic.id))?.day_count).toBeNull();
+    });
+
     it("starts a new GIC in the class its length suggests, unless one was sent", async () => {
       const short = await create(FULL, { assetWeightings: [] });
       expect(short.assetWeightings).toEqual([{ name: "Cash", weight: 1 }]);

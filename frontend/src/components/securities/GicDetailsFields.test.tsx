@@ -101,11 +101,11 @@ describe('SecurityForm GIC details', () => {
 
   it('appears for a GIC only', async () => {
     await open();
-    expect(screen.queryByText('GIC details')).not.toBeInTheDocument();
+    expect(screen.queryByText('GIC / term deposit details')).not.toBeInTheDocument();
     choose('Type', 'GIC');
-    expect(screen.getByText('GIC details')).toBeInTheDocument();
+    expect(screen.getByText('GIC / term deposit details')).toBeInTheDocument();
     choose('Type', 'STOCK');
-    expect(screen.queryByText('GIC details')).not.toBeInTheDocument();
+    expect(screen.queryByText('GIC / term deposit details')).not.toBeInTheDocument();
   });
 
   it('hides what configures a price provider', async () => {
@@ -186,6 +186,43 @@ describe('SecurityForm GIC details', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More details' }));
     choose('Day count', 'ACTUAL_365');
     expect((await saved()).termDeposit).toEqual({ dayCount: 'ACTUAL_365' });
+  });
+
+  it('names the assumed day count and records it as not stated', async () => {
+    await open();
+    choose('Type', 'GIC');
+    type('Symbol', 'GIC-B');
+    type('Name', 'Example GIC');
+    type('Annual rate', '3.25');
+    fireEvent.click(screen.getByRole('button', { name: 'More details' }));
+    expect(screen.getByLabelText('Day count')).toHaveValue('');
+    expect(screen.getByLabelText('Day count')).toHaveDisplayValue(
+      'Not stated. Assumed: Actual days, 365-day year (366 in a leap year)',
+    );
+    expect((await saved()).termDeposit).toEqual({ annualRate: 3.25 });
+  });
+
+  it('records the assumed method once the person chooses it', async () => {
+    await open(security());
+    fireEvent.click(screen.getByRole('button', { name: 'More details' }));
+    choose('Day count', 'ACTUAL_365_366');
+    expect((await saved()).termDeposit).toEqual({ dayCount: 'ACTUAL_365_366' });
+  });
+
+  it('records null when a stored day count is taken back', async () => {
+    await open(security({ termDeposit: { ...TERMS, dayCount: 'ACTUAL_365_366' } }));
+    choose('Day count', '');
+    expect((await saved()).termDeposit).toEqual({ dayCount: null });
+  });
+
+  it.each([
+    [3.3, '3.3'],
+    [4, '4'],
+    [10, '10'],
+    [3.4375, '3.4375'],
+  ])('shows a rate of %s without trailing zeros', async (annualRate, shown) => {
+    await open(security({ termDeposit: { ...TERMS, annualRate } }));
+    expect(screen.getByLabelText('Annual rate')).toHaveValue(shown);
   });
 
   it('shows a stored day count without a click', async () => {

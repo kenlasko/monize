@@ -188,7 +188,7 @@
       "taxKindHint": "[XX-Non-qualified (NSO), and every Canadian employee option, take the market price as cost basis on exercise; ISO takes the strike.-XX]"
     },
     "gic": {
-      "legend": "[XX-GIC details-XX]",
+      "legend": "[XX-GIC / term deposit details-XX]",
       "help": "[XX-Copy these from the certificate or contract. Every field is optional: leave blank what you do not know.-XX]",
       "notStated": "[XX-Not stated-XX]",
       "annualRate": "[XX-Annual rate-XX]",
@@ -224,7 +224,8 @@
         "ACTUAL_360": "[XX-Actual days, 360-day year-XX]",
         "THIRTY_360": "[XX-30-day months, 360-day year-XX]"
       },
-      "dayCountHint": "[XX-How the contract counts days to work out interest. Most people can leave this as it is.-XX]",
+      "dayCountAssumed": "[XX-Not stated. Assumed: {method}-XX]",
+      "dayCountHint": "[XX-How the contract counts days to work out interest. Choose one only if your contract names it. Otherwise it is recorded as not stated.-XX]",
       "assetClassHint": "[XX-If you leave this blank and enter both dates, a new GIC is counted as Cash for a term of a year or less, and as Fixed Income for a longer one. You can change it afterwards.-XX]"
     },
     "quoteProviderUseDefault": "[XX-Use default ({provider})-XX]",

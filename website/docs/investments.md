@@ -498,7 +498,7 @@ Bonds also have a **Bond kind** and **Country**, which link the security to a su
 
 ### GICs and Term Deposits
 
-A GIC, term deposit or certificate of deposit held in an investment account is a security of type **GIC / Term Deposit**. Choose that type on the security form and a **GIC details** section appears, for the terms printed on the certificate or contract. Every field is optional, so enter what you know:
+A GIC, term deposit or certificate of deposit held in an investment account is a security of type **GIC / Term Deposit**. Choose that type on the security form and a **GIC / term deposit details** section appears, for the terms printed on the certificate or contract. Every field is optional, so enter what you know:
 
 | Field | Description |
 |-------|-------------|
@@ -508,7 +508,7 @@ A GIC, term deposit or certificate of deposit held in an investment account is a
 | **Interest paid** | How often the contract pays interest: monthly, quarterly, every six months, every year, or at maturity |
 | **Payment day** | The day of the month interest is paid: the same day as the issue date, or the last day of the month. Choosing **At maturity** hides and clears it |
 | **Compounding** | Shown instead of **Payment day** when interest is paid at maturity: how often interest is added to the deposit, or none for simple interest |
-| **Day count** (under **More details**) | How the contract counts days to work out interest. Leave it as it is unless your contract states one |
+| **Day count** (under **More details**) | How the contract counts days to work out interest. Choose one only if your contract names it. Until you do, it is recorded as not stated and the form shows the method Monize assumes: actual days, with a 365-day year (366 in a leap year) |
 
 The terms appear under **About** on the security's detail page. They are a record of the contract: they do not change the GIC's price, value or cost.
 
