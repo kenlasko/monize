@@ -370,7 +370,31 @@ describe("writeSecurities", () => {
       expect(sync.created).toBe(1);
       expect(sync.storedSymbols).toEqual(new Map([[2, "TSTA*-2-2"]]));
       // Its symbol is taken, not held in another currency.
-      expect(sync.warnings).toEqual([]);
+      expect(sync.warnings).toEqual([
+        { code: "duplicateSecuritySymbol", subject: "TSTA*-2 -> TSTA*-2-2" },
+      ]);
+    });
+
+    it("lands two of the file's securities of one name where the first import did", async () => {
+      const twin = { ...real, handle: 2, symbol: "TSTA*-2" };
+      const first = doubles([dollars]);
+      const imported = await writeSecurities(first.manager, "user-1", [
+        real,
+        twin,
+      ]);
+      const rows = first.securities.insert.mock.calls[0][0];
+      expect(rows.map((row: { symbol: string }) => row.symbol)).toEqual([
+        "TSTA*-3",
+        "TSTA*-2",
+      ]);
+
+      const again = doubles([dollars, ...rows]);
+      const reimport = await writeSecurities(again.manager, "user-1", [
+        real,
+        twin,
+      ]);
+      expect(reimport.idByHandle).toEqual(imported.idByHandle);
+      expect(again.securities.insert).not.toHaveBeenCalled();
     });
 
     it("keeps a long symbol inside the column", async () => {

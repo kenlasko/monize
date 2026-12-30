@@ -81,7 +81,7 @@ export interface WrittenSecurities {
    * (`matchSecurity`), or one a KMyMoney sync already mapped. Absent: none.
    */
   readonly storedSymbols?: ReadonlyMap<number, string>;
-  /** One `securityCurrencyConflict` per currency conflict. Absent: none. */
+  /** One per security kept apart (`separatedSecurityWarning`). Absent: none. */
   readonly warnings?: readonly MnyWarning[];
 }
 
@@ -146,8 +146,8 @@ export async function writeSecurities(
       separated,
       conflict,
     } = matchSecurity(security, existingBySymbol, fileSymbols, claimedIds);
-    if (separated) storedSymbols.set(security.handle, symbol);
-    if (conflict) {
+    if (separated) {
+      storedSymbols.set(security.handle, symbol);
       warnings.push(separatedSecurityWarning(security, symbol, conflict));
     }
     if (already) {

@@ -38,8 +38,9 @@ export const symbolKey = (symbol: string): string => symbol.toUpperCase();
  * securities the file's others already are, from a KMyMoney sync's mappings or
  * earlier in this import, and none is matched again. Any other suffixed symbol
  * the user has is taken only when an earlier import put it there, the same name
- * in the same currency, and a new one never takes a symbol another security of
- * this file is mapped to (`fileSymbols`).
+ * in the same currency. One under a symbol another security of this file is
+ * mapped to (`fileSymbols`) is more likely that security's, so it is taken only
+ * when there is no other, and a new one never takes such a symbol.
  */
 export function matchSecurity(
   security: MappedSecurity,
@@ -62,35 +63,51 @@ export function matchSecurity(
     };
   }
 
+  const earlier = (candidate: HeldSecurity): SecurityMatch | null =>
+    candidate.stored !== null &&
+    !claimedIds.has(candidate.id) &&
+    candidate.stored.currencyCode === security.currencyCode &&
+    candidate.stored.name === security.name
+      ? {
+          held: candidate,
+          symbol: candidate.stored.symbol,
+          separated: true,
+          conflict,
+        }
+      : null;
+  let underFileSymbol: SecurityMatch | null = null;
   for (let suffix = 2; ; suffix += 1) {
     const symbol = suffixedSymbol(security.symbol, suffix);
-    const candidate = heldBySymbol.get(symbolKey(symbol)) ?? null;
-    if (candidate === null) {
-      if (fileSymbols.has(symbolKey(symbol))) continue;
-      return { held: null, symbol, separated: true, conflict };
-    }
-    if (
-      candidate.stored !== null &&
-      !claimedIds.has(candidate.id) &&
-      candidate.stored.currencyCode === security.currencyCode &&
-      candidate.stored.name === security.name
-    ) {
-      return {
-        held: candidate,
-        symbol: candidate.stored.symbol,
-        separated: true,
-        conflict,
-      };
+    const isFileSymbol = fileSymbols.has(symbolKey(symbol));
+    const candidate = heldBySymbol.get(symbolKey(symbol));
+    if (candidate) {
+      const match = earlier(candidate);
+      if (match && !isFileSymbol) return match;
+      underFileSymbol ??= match;
+    } else if (!isFileSymbol) {
+      return (
+        underFileSymbol ?? { held: null, symbol, separated: true, conflict }
+      );
     }
   }
 }
 
-/** Names both securities and their currencies; the report shows the subject. */
+/**
+ * Names both securities, as the report shows only the subject: with their
+ * currencies, or, where the symbol was taken by another security of the file,
+ * as the mapper reports its own duplicates.
+ */
 export function separatedSecurityWarning(
   security: MappedSecurity,
   symbol: string,
-  conflict: Security,
+  conflict: Security | null,
 ): MnyWarning {
+  if (conflict === null) {
+    return {
+      code: "duplicateSecuritySymbol",
+      subject: `${security.symbol} -> ${symbol}`,
+    };
+  }
   return {
     code: "securityCurrencyConflict",
     subject: `${conflict.symbol} (${conflict.currencyCode}) -> ${symbol} (${security.currencyCode})`,
