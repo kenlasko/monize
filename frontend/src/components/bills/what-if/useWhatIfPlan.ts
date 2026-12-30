@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import type { WhatIfChange } from '@/lib/what-if/plan';
-import { readWhatIfPlan, writeWhatIfPlan, type WhatIfOwner } from '@/lib/what-if/storage';
+import { readWhatIfPlan, writeWhatIfPlan, type WhatIfOwner } from '@/lib/what-if/plan-storage';
 import { useAuthStore } from '@/store/authStore';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 
@@ -18,19 +18,31 @@ export interface WhatIfPlan {
 
 const NO_CHANGES: WhatIfChange[] = [];
 
+const read = (owner: WhatIfOwner | null) => ({ owner, changes: owner ? readWhatIfPlan(owner) : NO_CHANGES });
+
+/**
+ * The changes that are not a real schedule yet: a made-up item that is among
+ * `schedules` has been applied.
+ */
+export function unapplied(
+  changes: WhatIfChange[],
+  schedules: readonly ScheduledTransaction[],
+): WhatIfChange[] {
+  const stored = new Set(schedules.map((s) => s.id));
+  return changes.filter((change) => change.kind !== 'new' || !stored.has(change.id));
+}
+
 /**
  * This browser's What If plan, for the person signed in and the account they
- * act for (docs/specs/bills-what-if.md section 7). A made-up item that is among
- * `schedules` has been applied, so it is off the plan.
+ * act for (docs/specs/bills-what-if.md section 7).
  */
-export function useWhatIfPlan(schedules: readonly ScheduledTransaction[]): WhatIfPlan {
+export function useWhatIfPlan(): WhatIfPlan {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const actingAsUserId = useAuthStore((state) => state.actingAsUserId);
   const owner = useMemo<WhatIfOwner | null>(
     () => (userId === null ? null : { userId, actingAsUserId }),
     [userId, actingAsUserId],
   );
-  const read = (of: WhatIfOwner | null) => ({ owner: of, changes: of ? readWhatIfPlan(of) : NO_CHANGES });
   const [held, setHeld] = useState(() => read(owner));
   // Another person's plan is never shown, not even for the frame an effect takes.
   if (held.owner !== owner) setHeld(read(owner));
@@ -45,14 +57,8 @@ export function useWhatIfPlan(schedules: readonly ScheduledTransaction[]): WhatI
     [],
   );
 
-  const { changes: planned } = held;
-  const changes = useMemo(() => {
-    const stored = new Set(schedules.map((s) => s.id));
-    return planned.filter((change) => change.kind !== 'new' || !stored.has(change.id));
-  }, [planned, schedules]);
-
   return {
-    changes,
+    changes: held.changes,
     put: useCallback(
       (change) =>
         update((prev) =>

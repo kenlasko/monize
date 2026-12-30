@@ -5,7 +5,7 @@ import type { WhatIfChange } from '@/lib/what-if/plan';
 import { buildWhatIfScenario, type WhatIfBaseline, type WhatIfScenario } from '@/lib/what-if/scenario';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
-import { useWhatIfPlan, type WhatIfPlan } from './useWhatIfPlan';
+import { unapplied, useWhatIfPlan, type WhatIfPlan } from './useWhatIfPlan';
 
 /** The form in view: a bill's change or a new item, and the change it edits. */
 export interface WhatIfForm {
@@ -36,7 +36,7 @@ export function useWhatIf(
   accounts: Account[],
   baseline: WhatIfBaseline,
 ): WhatIf {
-  const plan = useWhatIfPlan(schedules);
+  const plan = useWhatIfPlan();
   const [isOpen, setIsOpen] = useState(false);
   const [form, setForm] = useState<WhatIfForm | null>(null);
   const [draft, setDraft] = useState<WhatIfChange | null>(null);
@@ -52,7 +52,7 @@ export function useWhatIf(
     showForm(null);
   }, [showForm]);
 
-  const { changes } = plan;
+  const changes = useMemo(() => unapplied(plan.changes, schedules), [plan.changes, schedules]);
   const { points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero } = baseline;
   const scenario = useMemo(() => {
     if (!enabled || !isOpen) return null;
@@ -69,7 +69,7 @@ export function useWhatIf(
     isOpen: enabled && isOpen,
     open: useCallback(() => setIsOpen(true), []),
     close,
-    plan,
+    plan: { ...plan, changes },
     form,
     showForm,
     setDraft,

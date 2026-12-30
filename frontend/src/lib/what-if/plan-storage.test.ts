@@ -3,7 +3,7 @@ import { clearDataLocalStorage } from '@/lib/clear-data-local-storage';
 import { clearIdentityScopedLocalStorage } from '@/lib/identity-session-storage';
 import { madeUp, payments, permanent } from '@/test/what-if/fixtures';
 import { WHAT_IF_MAX_CHANGES, WHAT_IF_PLAN_KEY } from './plan';
-import { readWhatIfPlan, writeWhatIfPlan } from './storage';
+import { readWhatIfPlan, writeWhatIfPlan } from './plan-storage';
 
 const me = { userId: 'u-1', actingAsUserId: null };
 const plan = [payments(['2031-01-05'], { amount: -5 }), permanent('2031-01-05', { frequency: 'WEEKLY' }), madeUp()];

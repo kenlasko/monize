@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { WHAT_IF_PLAN_KEY, type WhatIfChange } from '@/lib/what-if/plan';
-import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/storage';
+import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/plan-storage';
 import { useAuthStore } from '@/store/authStore';
 import { chequing, ids, madeUp, pay, payments, permanent, rent, savings, schedule } from '@/test/what-if/fixtures';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
