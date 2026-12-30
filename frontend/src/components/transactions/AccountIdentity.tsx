@@ -1,12 +1,12 @@
 'use client';
 
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useTranslations } from 'next-intl';
 import { Account } from '@/types/account';
 import type { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
 import { AccountLogo } from '@/components/accounts/shared/AccountLogo';
 import { Badge } from '@/components/ui/Badge';
-import { EntitySwitcher } from '@/components/ui/EntitySwitcher';
+import { EntitySwitcher, type EntitySwitcherMenu } from '@/components/ui/EntitySwitcher';
 import { useAccountSwitcherItems } from '@/hooks/useAccountSwitcherItems';
 import { toSafeExternalUrl } from '@/lib/external-url';
 import { reconcileLedgerOf } from '@/components/accounts/AccountRow';
@@ -25,6 +25,8 @@ export interface AccountIdentityProps {
   switchableAccounts?: readonly Account[];
   /** Narrow the list to the chosen account, leaving every other filter as is. */
   onSwitchAccount?: (accountId: string) => void;
+  /** What the switcher's menu has beyond the accounts (`useAccountSwitcherPanel`). */
+  switcherPanel?: (menu: EntitySwitcherMenu) => ReactNode;
   /** `compact` is the slim one-line bar the folded widget becomes. */
   size?: 'regular' | 'compact';
   /** Lands on the account's name, for a page that watches whether it is on screen. */
@@ -42,6 +44,7 @@ export function AccountIdentity({
   institution,
   switchableAccounts,
   onSwitchAccount,
+  switcherPanel,
   size = 'regular',
   nameRef,
 }: AccountIdentityProps) {
@@ -101,6 +104,7 @@ export function AccountIdentity({
                 filterPlaceholder={ta('header.switchPlaceholder')}
                 noMatchesLabel={ta('header.switchNoMatches')}
                 tall
+                panel={switcherPanel}
               />
             </span>
           )}

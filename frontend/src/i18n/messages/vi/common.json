@@ -397,6 +397,7 @@
     "noMatch": "Không có tài khoản nào khớp",
     "noAccounts": "Không có tài khoản",
     "showOthers": "{count, plural, other {Hiển thị # tài khoản khác}}",
+    "showMatches": "{count, plural, other {Hiển thị # tài khoản này}}",
     "savedFilters": "Bộ lọc tài khoản đã lưu",
     "accountCount": "{count, plural, =0 {Không có tài khoản} other {# tài khoản}}",
     "save": "Lưu thành bộ lọc tài khoản",

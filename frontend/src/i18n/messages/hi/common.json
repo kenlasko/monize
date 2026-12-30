@@ -397,6 +397,7 @@
     "noMatch": "कोई खाता मेल नहीं खाता",
     "noAccounts": "कोई खाता नहीं",
     "showOthers": "{count, plural, one {दूसरा खाता दिखाएं} other {बाकी # खाते दिखाएं}}",
+    "showMatches": "{count, plural, one {यह खाता दिखाएं} other {ये # खाते दिखाएं}}",
     "savedFilters": "सहेजे गए खाता फ़िल्टर",
     "accountCount": "{count, plural, =0 {कोई खाता नहीं} one {# खाता} other {# खाते}}",
     "save": "खाता फ़िल्टर के रूप में सहेजें",

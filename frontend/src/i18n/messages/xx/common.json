@@ -397,6 +397,7 @@
     "noMatch": "[XX-No account matches-XX]",
     "noAccounts": "[XX-No accounts-XX]",
     "showOthers": "[XX-{count, plural, one {Show the other account} other {Show the other # accounts}}-XX]",
+    "showMatches": "[XX-{count, plural, one {Show this account} other {Show these # accounts}}-XX]",
     "savedFilters": "[XX-Saved account filters-XX]",
     "accountCount": "[XX-{count, plural, =0 {No accounts} one {# account} other {# accounts}}-XX]",
     "save": "[XX-Save as account filter-XX]",

@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@/test/render';
+import { EntitySwitcher } from '@/components/ui/EntitySwitcher';
+import { NO_FACETS } from '@/lib/account-choice';
+import type { AccountFacets } from '@/lib/account-scope';
+import { savedFiltersApi, type SavedFilter } from '@/lib/saved-filters';
+import { useAccountFiltersStore } from '@/store/accountFiltersStore';
+import type { Account } from '@/types/account';
+import { useAccountSwitcherPanel } from './AccountSwitcherPanel';
+
+vi.mock('@/lib/saved-filters', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/saved-filters')>()),
+  savedFiltersApi: { getAll: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+}));
+
+const ACCOUNTS = [
+  { id: 'visa', name: 'WS Visa', accountType: 'CREDIT_CARD', isClosed: false },
+  { id: 'master', name: 'Rogers Mastercard', accountType: 'CREDIT_CARD', isClosed: false },
+  { id: 'chequing', name: 'WS Chequing', accountType: 'CHEQUING', isClosed: false },
+  { id: 'old', name: 'Old card', accountType: 'CREDIT_CARD', isClosed: true },
+] as unknown as Account[];
+const OPEN = ACCOUNTS.filter((account) => !account.isClosed);
+const ACTIVE: AccountFacets = { ...NO_FACETS, status: 'active' };
+const CARDS = {
+  id: 'cards', surface: 'accounts', name: 'My cards', filters: { accountTypes: ['CREDIT_CARD'] }, createdAt: '', updatedAt: '',
+} as SavedFilter;
+
+const onSelect = vi.fn();
+const onShowMatches = vi.fn();
+const onApplySaved = vi.fn();
+function Host() {
+  const panel = useAccountSwitcherPanel({
+    accounts: ACCOUNTS, switchable: OPEN, facets: ACTIVE, onShowMatches, onApplySaved,
+  });
+  return (
+    <EntitySwitcher
+      currentId="visa"
+      items={OPEN.map(({ id, name }) => ({ id, primary: name }))}
+      onSelect={onSelect}
+      triggerLabel="Switch account"
+      filterPlaceholder="Filter accounts..."
+      noMatchesLabel="No match"
+      panel={panel}
+    />
+  );
+}
+const press = (name: string | RegExp) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  });
+const openMenu = async () => {
+  await act(async () => {
+    render(<Host />);
+  });
+  await press('Switch account');
+};
+const rows = () => screen.getAllByRole('menuitem').map((row) => row.textContent);
+const pickCards = async () => {
+  await press('Filter');
+  await press('Type');
+  await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Credit Card' })));
+};
+
+describe('the account switcher with the picker in it', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(savedFiltersApi.getAll).mockResolvedValue([CARDS]);
+    useAccountFiltersStore.getState().clear();
+  });
+
+  it('still switches with one click', async () => {
+    await openMenu();
+    expect(rows()).toEqual(['Rogers Mastercard', 'WS Chequing']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'WS Chequing' }));
+    expect(onSelect).toHaveBeenCalledWith('chequing');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('puts a saved account filter on, over every account it covers', async () => {
+    await openMenu();
+    await press(/^My cards/);
+    expect(onApplySaved).toHaveBeenCalledWith(
+      expect.objectContaining({ facets: expect.objectContaining({ accountTypes: ['CREDIT_CARD'] }) }),
+      ['visa', 'master', 'old'],
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shortens the list by criteria, the account on screen included, and shows the matches together', async () => {
+    await openMenu();
+    await pickCards();
+    expect(rows()).toEqual(['WS Visa', 'Rogers Mastercard']);
+    await press('Show these 2 accounts');
+    // The page's own Show Accounts stays with it.
+    expect(onShowMatches).toHaveBeenCalledWith({ ...NO_FACETS, status: 'active', accountTypes: ['CREDIT_CARD'] });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('clears the criteria, and forgets them with the menu', async () => {
+    await openMenu();
+    await pickCards();
+    await press('Clear');
+    expect(rows()).toEqual(['Rogers Mastercard', 'WS Chequing']);
+    await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Credit Card' })));
+    await press('Switch account');
+    await press('Switch account');
+    expect(rows()).toEqual(['Rogers Mastercard', 'WS Chequing']);
+    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument();
+  });
+
+  it('saves the criteria as an account filter; Escape leaves the naming, not the menu', async () => {
+    const mine = { ...CARDS, id: 'mine', name: 'Open cards', filters: { accountTypes: ['CREDIT_CARD'], accountStatus: 'active' } } as SavedFilter;
+    vi.mocked(savedFiltersApi.create).mockResolvedValue(mine);
+    await openMenu();
+    await pickCards();
+    await press('Save as account filter');
+    const menu = within(screen.getByRole('dialog'));
+    fireEvent.keyDown(menu.getByRole('textbox', { name: 'Name' }), { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await press('Save as account filter');
+    fireEvent.change(menu.getByRole('textbox', { name: 'Name' }), { target: { value: 'Open cards' } });
+    await press('Save');
+    expect(savedFiltersApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Open cards', filters: { accountTypes: ['CREDIT_CARD'], accountStatus: 'active' } }),
+    );
+    expect(onApplySaved).toHaveBeenCalledTimes(1);
+  });
+});

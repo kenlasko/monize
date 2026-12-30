@@ -63,7 +63,7 @@ import { shareTransactionHref } from '@/lib/shared-link';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
 import { bulkSelectionFilters } from '@/lib/bulk-selection-filters';
-import { accountIdsForFilters, hasAccountFacets } from '@/lib/account-scope';
+import { accountIdsForFilters, hasAccountFacets, type AccountFacets } from '@/lib/account-scope';
 import { accountFacetsOf, withoutFilter, type TransactionFilterName } from '@/lib/applied-transaction-filters';
 import { registerFiltersFromState, rowFilters } from '@/lib/transaction-filters';
 import { useTransactionFilters } from '@/hooks/useTransactionFilters';
@@ -120,6 +120,7 @@ import { useUiStyle } from '@/hooks/useUiStyle';
 import { useTransactionEntryMode } from '@/store/transactionEntryStore';
 import { inlineEntryRefusal, type MoneyInlineColumns } from '@/components/transactions/variants/inline-entry';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
+import { useAccountSwitcherPanel } from '@/components/accounts/picker/AccountSwitcherPanel';
 import { useAccountSwitcherItems } from '@/hooks/useAccountSwitcherItems';
 import type { CollapsedHeaderSwitcher } from '@/store/mobileChromeStore';
 import { PayeeInfoWidget } from '@/components/transactions/PayeeInfoWidget';
@@ -237,6 +238,10 @@ function TransactionsContent() {
     staticSnapshot ? 'known' : 'pending',
   );
   const [institutions, setInstitutions] = useState<Institution[]>(staticSnapshot?.institutions ?? []);
+  // `null` when they could not be read, which the filter panel says.
+  const [institutionChoices, setInstitutionChoices] = useState<Institution[] | null | undefined>(
+    staticSnapshot?.institutions,
+  );
   const [scheduledTransactions, setScheduledTransactions] = useState<ScheduledTransaction[]>(
     staticSnapshot?.scheduledTransactions ?? [],
   );
@@ -580,6 +585,7 @@ function TransactionsContent() {
       // the answer for the next one.
       let partial = false;
       let schedulesFailed = false;
+      let institutionsFailed = false;
       try {
         const [accountsData, categoriesData, payeesData, tagsData, institutionsData, scheduledData] = await Promise.all([
           accountsApi.getAll(true),
@@ -588,6 +594,7 @@ function TransactionsContent() {
           tagsApi.getAll(),
           institutionsApi.getAll().catch(() => {
             partial = true;
+            institutionsFailed = true;
             return [] as Institution[];
           }),
           scheduledTransactionsApi.getAll().catch(() => {
@@ -602,6 +609,7 @@ function TransactionsContent() {
         setPayees(payeesData);
         setTags(tagsData);
         setInstitutions(institutionsData);
+        setInstitutionChoices(institutionsFailed ? null : institutionsData);
         setScheduledTransactions(scheduledData);
         setSchedulesUnavailable(schedulesFailed);
         if (partial) {
@@ -1665,6 +1673,31 @@ function TransactionsContent() {
     [handleArrayFilterChange, setFilterAccountIds, sankeyFlow, setSankeyFlow],
   );
 
+  // The same menu's saved account filters and criteria. Several accounts have no
+  // panel of their own, so the list then shows them as the Accounts filter does.
+  const { patchFilters, applyAccountFilter, filterAccountStatus, setFilterAccountStatus } = filters;
+  const showMatchingAccounts = useCallback(
+    ({ status, institutionIds, accountTypes, taxAdvantaged }: AccountFacets) => {
+      patchFilters({
+        accountIds: [],
+        institutionIds: [...institutionIds],
+        accountTypes: [...accountTypes],
+        taxAdvantaged,
+        // A Sankey node lists only its report's accounts.
+        sankeyFlow: undefined,
+      });
+      if (status !== filterAccountStatus) setFilterAccountStatus(status);
+    },
+    [patchFilters, filterAccountStatus, setFilterAccountStatus],
+  );
+  const accountSwitcherPanel = useAccountSwitcherPanel({
+    accounts,
+    switchable: filters.filteredAccounts,
+    facets: filters.accountFacets,
+    onShowMatches: showMatchingAccounts,
+    onApplySaved: applyAccountFilter,
+  });
+
   // Below `xl`, once the page title scrolls behind the app header, the header
   // reads "Transactions - <account>" and offers the widget's own switcher, so
   // the account can be changed without scrolling back up.
@@ -1683,9 +1716,10 @@ function TransactionsContent() {
             filterPlaceholder: ta('header.switchPlaceholder'),
             noMatchesLabel: ta('header.switchNoMatches'),
             tall: true,
+            panel: accountSwitcherPanel,
           }
         : undefined,
-    [singleFilteredAccount, headerSwitcherItems, handleWidgetAccountSwitch, ta],
+    [singleFilteredAccount, headerSwitcherItems, handleWidgetAccountSwitch, accountSwitcherPanel, ta],
   );
 
   // The accounts list is fetched once per page load, so account.currentBalance
@@ -2194,7 +2228,8 @@ function TransactionsContent() {
           applied={appliedFilters}
           describe={describeFilters}
           accounts={accounts}
-          institutions={institutions}
+          // Somebody acting for another person is not given them: not a failure.
+          institutions={actingAsDelegate ? undefined : institutionChoices}
           searchInterpretation={
             searchEcho?.search === filters.filterSearch ? searchEcho.interpretation : undefined
           }
@@ -2224,6 +2259,7 @@ function TransactionsContent() {
                 // the switch.
                 switchableAccounts={filters.filteredAccounts}
                 onSwitchAccount={handleWidgetAccountSwitch}
+                switcherPanel={accountSwitcherPanel}
                 nameRef={accountWidgetShown ? accountNameRef : undefined}
                 onEdit={() => accountModal.openEdit(retainedWidget.account)}
                 onCollapse={() => setAccountWidgetCollapsed(true)}
@@ -2237,6 +2273,7 @@ function TransactionsContent() {
                 institution={widgetInstitution}
                 switchableAccounts={filters.filteredAccounts}
                 onSwitchAccount={handleWidgetAccountSwitch}
+                switcherPanel={accountSwitcherPanel}
                 nameRef={accountWidgetShown ? undefined : accountNameRef}
                 onEdit={() => accountModal.openEdit(retainedWidget.account)}
                 onExpand={expandAccountInfo}
