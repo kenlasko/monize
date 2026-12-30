@@ -24,14 +24,17 @@ function Picker({
   choice,
   onChange,
   mode,
+  ...names
 }: {
+  label?: string;
+  ariaLabel?: string | null;
   accounts: Account[];
   choice: AccountChoice;
   onChange: (choice: AccountChoice) => void;
   mode?: AccountPickOptions['mode'];
 }) {
   const { current: _current, ...pick } = useAccountPick({ accounts: offered, choice, onChange, mode });
-  return <ReportAccountMultiSelect pick={pick} />;
+  return <ReportAccountMultiSelect pick={pick} {...names} />;
 }
 
 const every = (): AccountChoice => ({ accountIds: [] });
@@ -45,6 +48,16 @@ const open = async () => {
 describe('ReportAccountMultiSelect', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('is announced by its label, or by its own text where the page asks for that', () => {
+    const { rerender } = render(
+      <Picker accounts={accounts} choice={every()} onChange={() => {}} label="Investment accounts" />,
+    );
+    expect(screen.getByRole('button', { name: 'Investment accounts' })).toBeInTheDocument();
+
+    rerender(<Picker accounts={accounts} choice={every()} onChange={() => {}} ariaLabel={null} />);
+    expect(screen.getByRole('button', { name: 'All Accounts' })).toBeInTheDocument();
   });
 
   it('shows the All Accounts placeholder, strips name suffixes, and excludes brokerage by default', async () => {

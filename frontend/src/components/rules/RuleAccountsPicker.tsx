@@ -26,7 +26,6 @@ export function RuleAccountsPicker({ accounts, accountIds, onChange, label, plac
       pick={pick}
       className="w-full"
       label={label}
-      ariaLabel={label}
       placeholder={placeholder}
       optionLabel={optionLabel}
       disabled={disabled}

@@ -369,6 +369,7 @@ function InvestmentsContent() {
     <ReportAccountMultiSelect
       pick={data.accountPick}
       placeholder={t('page.allInvestmentAccounts')}
+      ariaLabel={null}
       className="w-full"
     />
   );

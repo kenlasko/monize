@@ -39,7 +39,11 @@ interface ReportAccountMultiSelectProps {
   pick: AccountPick;
   className?: string;
   label?: string;
-  ariaLabel?: string;
+  /**
+   * What the button is announced as: the `label` or "Filter by account" unless
+   * given. `null` leaves it to the button's own text, which says what is chosen.
+   */
+  ariaLabel?: string | null;
   placeholder?: string;
   error?: string;
   disabled?: boolean;
@@ -166,7 +170,9 @@ export function ReportAccountMultiSelect({
     <div className={variant === 'caret' ? undefined : className}>
       <MultiSelect
         label={label}
-        ariaLabel={ariaLabel ?? t('reportAccountMultiSelect.ariaLabel')}
+        ariaLabel={
+          ariaLabel === null ? undefined : (ariaLabel ?? label ?? t('reportAccountMultiSelect.ariaLabel'))
+        }
         placeholder={placeholder ?? t('reportAccountMultiSelect.placeholder')}
         error={error}
         disabled={disabled}
