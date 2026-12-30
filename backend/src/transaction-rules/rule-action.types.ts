@@ -106,6 +106,7 @@ export interface ConvertToTransferAction {
    * legs. Ignored when `categoryId` names one.
    */
   readonly clearCategory: boolean;
+  readonly clearPayee?: boolean;
   /**
    * The category both legs take, of any type: a transfer accepts Income,
    * Expense and Transfer categories (INV-CATEGORY-001, INV-CATEGORY-002).

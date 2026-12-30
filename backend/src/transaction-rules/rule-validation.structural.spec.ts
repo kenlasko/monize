@@ -38,6 +38,17 @@ const parts = [
 const split = { type: "split", payeeId: PAY2, parts };
 
 describe("convert_to_transfer validation", () => {
+  it("validates the clear payee option", () => {
+    expect(check([{ ...convert, clearPayee: true }])).toEqual([]);
+    expect(check([{ ...convert, clearPayee: false, payeeId: PAY1 }])).toEqual(
+      [],
+    );
+    expect(
+      check([{ ...convert, clearPayee: true, payeeId: PAY1 }]),
+    ).not.toEqual([]);
+    expect(check([{ ...convert, clearPayee: "true" }])).not.toEqual([]);
+  });
+
   it("accepts to, from, a payee and a boolean clearCategory", () => {
     expect(check([convert])).toEqual([]);
     expect(

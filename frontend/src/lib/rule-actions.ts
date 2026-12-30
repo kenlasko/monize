@@ -134,6 +134,7 @@ export type EditorAction =
       /** The other account of the transfer; empty until chosen. */
       readonly accountId: string;
       readonly clearCategory: boolean;
+      readonly clearPayee?: boolean;
       /** The category both legs take, of any type; empty for none named. */
       readonly categoryId: string;
       /** The payee of both legs; empty for none. */

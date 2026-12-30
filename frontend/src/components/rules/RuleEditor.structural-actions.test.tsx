@@ -262,10 +262,11 @@ describe('RuleEditor: a transfer action', () => {
     const action = addAction('convert_to_transfer', 0);
     fireEvent.change(within(action).getByLabelText('Direction'), { target: { value: 'from' } });
     fireEvent.change(nativeSelectOf(within(action).getByLabelText('From Account')), { target: { value: CHECKING } });
+    fireEvent.click(within(action).getByRole('switch', { name: 'Clear the payee' }));
     fireEvent.click(within(action).getByRole('switch', { name: 'Clear the category' }));
     await save();
     expect(mocks.rules.create.mock.calls[0][0].actions).toEqual([
-      { type: 'convert_to_transfer', fromAccountId: CHECKING, clearCategory: false },
+      { type: 'convert_to_transfer', fromAccountId: CHECKING, clearCategory: false, clearPayee: true },
     ]);
   });
 

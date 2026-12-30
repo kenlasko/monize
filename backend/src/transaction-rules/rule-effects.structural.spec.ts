@@ -99,6 +99,31 @@ const skippedReasons = (effects: ReturnType<typeof plan>): string[] =>
   effects.trace.flatMap((t) => t.skipped.map((s) => s.reason));
 
 describe("planRuleEffects: convert_to_transfer", () => {
+  it.each([-100, 100])("clears the payee on conversion of %i", (amount) => {
+    const action = convert({ clearPayee: true }, amount > 0 ? LOAN : undefined);
+    for (const payeeId of [PAYEE, null]) {
+      const result = plan(
+        [action],
+        { amount, payeeId },
+        { accounts: ACCOUNTS, payeeName: "Bank text" },
+      );
+      expect(result.changes.payeeId).toBeNull();
+      expect(result.trace[0].changes.payeeName).toEqual({
+        before: "Bank text",
+        after: null,
+      });
+      expect(result.changes.description).toBeUndefined();
+    }
+  });
+
+  it("preserves the payee by default and on refused conversions", () => {
+    for (const action of [convert(), convert({ clearPayee: true }, LOAN)]) {
+      expect(
+        plan([action], { payeeId: PAYEE }).changes.payeeId,
+      ).toBeUndefined();
+    }
+  });
+
   it("plans a transfer to the target for an expense and clears the category", () => {
     const effects = plan([convert({ payeeId: PAYEE })], {
       amount: -640.15,
