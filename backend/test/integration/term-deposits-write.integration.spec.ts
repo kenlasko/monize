@@ -479,6 +479,63 @@ describe("Term deposit writes (integration)", () => {
       expect(await rowOf(middle.id)).toEqual({ ...before, previous_id: null });
     });
 
+    it("brings the asset class back together with the terms", async () => {
+      const allocationOf = async (id: string) =>
+        (
+          await dataSource.query(
+            `SELECT asset_weightings FROM securities WHERE id = $1`,
+            [id],
+          )
+        )[0]?.asset_weightings;
+      const cash = [{ name: "Cash", weight: 1 }];
+      const both = async (id: string) => ({
+        type: await typeOf(id),
+        terms: await rowOf(id),
+        allocation: await allocationOf(id),
+      });
+
+      const gic = await create(FULL);
+      const before = await both(gic.id);
+      expect(before.allocation).toEqual(cash);
+
+      // A type with no allocation of its own drops both.
+      await update(gic.id, { securityType: "STOCK" });
+      const asStock = { type: "STOCK", terms: null, allocation: null };
+      expect(await both(gic.id)).toEqual(asStock);
+      await undo();
+      expect(await both(gic.id)).toEqual(before);
+      await redo();
+      expect(await both(gic.id)).toEqual(asStock);
+      await undo();
+
+      // An allocation edited together with a term.
+      await update(gic.id, {
+        assetWeightings: [
+          { name: "Cash", weight: 0.4 },
+          { name: "Fixed Income", weight: 0.6 },
+        ],
+        termDeposit: { annualRate: 4 },
+      });
+      const edited = await both(gic.id);
+      await undo();
+      expect(await both(gic.id)).toEqual(before);
+      await redo();
+      expect(await both(gic.id)).toEqual(edited);
+
+      // Deleted and brought back, then a creation undone and redone.
+      await recorded(() => securities.remove(userId, gic.id));
+      await undo();
+      expect(await both(gic.id)).toEqual(edited);
+
+      const second = await create(FULL);
+      const created = await both(second.id);
+      expect(created.allocation).toEqual(cash);
+      await undo();
+      expect(await typeOf(second.id)).toBeUndefined();
+      await redo();
+      expect(await both(second.id)).toEqual(created);
+    });
+
     it("leaves the terms alone when the entry did not change them", async () => {
       const gic = await create(FULL);
       const before = await rowOf(gic.id);
