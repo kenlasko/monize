@@ -149,7 +149,9 @@ export function ScheduledMatchCard({
                 <span className="min-w-0">
                   {lineName(line)}
                   {line.memo && (
-                    <span className="block text-xs text-gray-500 dark:text-gray-400">{line.memo}</span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">
+                      <LinkifiedText text={line.memo} />
+                    </span>
                   )}
                 </span>
                 <span className="whitespace-nowrap tabular-nums">{money(line.amount)}</span>
