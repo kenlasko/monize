@@ -242,7 +242,7 @@ export function WhatIfForecastFigure({
                 <>
                   <dd className={`text-sm font-medium ${gainLossColor(difference)}`}>{formatChange(difference)}</dd>
                   <dd className="text-xs text-gray-500 dark:text-gray-400">
-                    {t('whatIf.chart.now', { amount: formatValue(now) })}
+                    {t('whatIf.chart.before', { amount: formatValue(now) })}
                   </dd>
                 </>
               )}

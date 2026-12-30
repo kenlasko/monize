@@ -18,9 +18,11 @@ export interface WhatIfChangeText {
   what: string[];
 }
 
+/** `plan` is what else is being tried: a payment is named beside what the plan makes of its bill. */
 export function useWhatIfText(
   schedules: readonly ScheduledTransaction[],
   accounts: readonly Account[],
+  plan: readonly WhatIfChange[],
 ): (change: WhatIfChange) => WhatIfChangeText {
   const t = useTranslations('bills.whatIf');
   const { formatDate } = useDateFormat();
@@ -56,7 +58,8 @@ export function useWhatIfText(
       const schedule = schedules.find((s) => s.id === change.scheduleId);
       const currency = schedule ? settlementCurrency(schedule, accountsById) : undefined;
       const slots = change.kind === 'schedule' ? [change.from] : change.slots;
-      const first = schedule && paymentsOf(schedule, accountsById).find((p) => p.slotDate >= slots[0]);
+      const others = plan.filter((c) => c.id !== change.id);
+      const first = schedule && paymentsOf(schedule, accountsById, others).find((p) => p.slotDate >= slots[0]);
       const what: string[] = [];
       if (change.amount !== null) {
         const amount = formatCurrency(Math.abs(change.amount), currency);
@@ -97,6 +100,6 @@ export function useWhatIfText(
         what,
       };
     },
-    [schedules, accountsById, t, formatDate, formatCurrency, frequencyLabel],
+    [schedules, accountsById, plan, t, formatDate, formatCurrency, frequencyLabel],
   );
 }

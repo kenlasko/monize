@@ -3,10 +3,16 @@ import { pendingOccurrences } from '@/lib/forecast';
 import type { Account } from '@/types/account';
 import type { ApplyWhatIfData, ScheduledTransaction } from '@/types/scheduled-transaction';
 import { WHAT_IF_MAX_SLOTS, type WhatIfChange } from './plan';
-import { simulateWhatIf, type WhatIfOutcome } from './simulate';
+import { simulateWhatIf, ymdPlusDays, type WhatIfOutcome } from './simulate';
 
 /** Why a change cannot be stored yet (docs/specs/bills-what-if.md section 8). */
-export type NotYetReason = 'laterPattern' | 'laterAmount' | 'laterEstimate' | 'laterSkip';
+export type NotYetReason =
+  | 'laterPattern'
+  | 'laterAmount'
+  | 'laterEstimate'
+  | 'laterSkip'
+  /** A plan is kept for as long as the person likes, and its dates do not wait. */
+  | 'datePast';
 
 /** What applying one change takes. */
 export type WhatIfApplyState =
@@ -38,13 +44,23 @@ export function skippableNow(
   return firstKept === -1 ? pending.length : firstKept;
 }
 
+/** Whether storing a change would date a payment before today. */
+function datesBefore(today: string, change: WhatIfChange, slots: readonly string[]): boolean {
+  if (change.kind === 'new') return change.date < today;
+  if (change.kind === 'schedule') return !change.stop && change.firstDate !== null && change.firstDate < today;
+  const { skip, shiftDays } = change;
+  return !skip && shiftDays !== null && slots.some((slot) => ymdPlusDays(slot, shiftDays) < today);
+}
+
 export function applyStateOf(
   change: WhatIfChange,
   outcome: WhatIfOutcome | undefined,
   schedule: ScheduledTransaction | undefined,
   accountsById: ReadonlyMap<string, Account>,
+  today: string,
 ): WhatIfApplyState {
   if (!outcome || outcome.gone) return { state: 'gone' };
+  if (datesBefore(today, change, outcome.slots)) return { state: 'notYet', reason: 'datePast' };
   if (change.kind === 'new') return { state: 'ready' };
   if (!schedule) return { state: 'gone' };
   const loan = paysLoan(schedule, accountsById.values());

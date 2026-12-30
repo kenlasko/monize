@@ -4,7 +4,7 @@ import {
 } from '@/test/what-if/fixtures';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import {
-  billChangeFrom, billEntryFrom, emptyBillEntry, emptyNewItem, newItemEntryFrom, newItemFrom, paymentsOf,
+  billChangeFrom, billEntryFrom, comesIn, directionUnknown, emptyBillEntry, emptyNewItem, newItemEntryFrom, newItemFrom, paymentsOf,
   settlementCurrency, type BillEntry, type NewItemEntry,
 } from './entry';
 import { WHAT_IF_MAX_CHANGES, type WhatIfChange } from './plan';
@@ -43,6 +43,7 @@ describe('billChangeFrom', () => {
     ['a day gone by', { date: '2030-12-31' }, 'datePast'],
     ['a day too far', { date: '2032-06-01' }, 'dateFar'],
     ['too many days', { scope: 'several', days: 400 }, 'days'],
+    ['days that put the first of them before today', { scope: 'several', days: -5 }, 'daysPast'],
     ['no number of payments', { scope: 'several', count: undefined, days: 1 }, 'count'],
     ['a payment that is gone', { slot: '2030-12-05', drop: true }, 'payment'],
   ])('refuses %s', (_name, fields, problem) => {
@@ -53,6 +54,46 @@ describe('billChangeFrom', () => {
     const deposit = schedule(ids.rent, { amount: 900 });
     expect(build({ amount: { value: 950 } }, deposit).change?.kind).toBe('occurrences');
     expect(build({ amount: { value: 950 } }, deposit)).toMatchObject({ change: { amount: 950 } });
+  });
+
+  it.each<[string, object | null, boolean | null, number]>([
+    ['is money out until told otherwise', null, null, -50],
+    ['is money in when that is picked', null, true, 50],
+    ['is money in under an income category', { categoryType: 'income' }, null, 50],
+    ['is what was picked over its category', { categoryType: 'income' }, false, -50],
+  ])('a reminder of 0 %s', (_name, category, incoming, amount) => {
+    const reminder = schedule(ids.rent, { amount: 0, category: category as never });
+    expect(directionUnknown(reminder, paymentsOf(reminder, ACCOUNTS)[0])).toBe(true);
+    expect(build({ amount: { value: 50 }, incoming }, reminder)).toMatchObject({ change: { amount } });
+  });
+
+  it('asks no direction of a bill that has one, or of a transfer', () => {
+    expect(directionUnknown(rent, paymentsOf(rent, ACCOUNTS)[0])).toBe(false);
+    expect(comesIn(rent, undefined, true)).toBe(false);
+    const transfer = schedule(ids.rent, { amount: 0, isTransfer: true, transferAccountId: ids.savings });
+    expect(directionUnknown(transfer, paymentsOf(transfer, ACCOUNTS)[0])).toBe(false);
+    expect(comesIn(transfer, undefined, true)).toBe(false);
+  });
+
+  it('measures one payment against what the plan already makes of its bill', () => {
+    const plan = [permanent('2031-01-05', { amount: -1000 })];
+    const after = paymentsOf(rent, ACCOUNTS, plan);
+    expect(after[0].amount).toBe(-1000);
+    const change = (value: number) => billChangeFrom(entryOf({ amount: { value } }), rent, after, plan, base);
+    // Back to the usual amount for one payment is a difference now; the planned one is not.
+    expect(change(800)).toMatchObject({ change: { amount: -800 } });
+    expect(change(1000).problem).toBe('nothing');
+  });
+
+  it('has the payments of the frequency planned, and none after a planned stop', () => {
+    expect(paymentsOf(rent, ACCOUNTS, [permanent('2031-01-05', { frequency: 'WEEKLY' })])[1].slotDate).toBe('2031-01-12');
+    expect(paymentsOf(rent, ACCOUNTS, [permanent('2031-03-05', { stop: true })]).map((p) => p.slotDate)).toEqual([
+      '2031-01-05', '2031-02-05',
+    ]);
+    // Another bill's change, or one of a single payment, is not this bill's.
+    expect(paymentsOf(rent, ACCOUNTS, [permanent('2031-01-05', { stop: true, scheduleId: ids.pay })])).toHaveLength(
+      paymentsOf(rent, ACCOUNTS).length,
+    );
   });
 
   it('counts an amount as different while one covered payment is not at it', () => {

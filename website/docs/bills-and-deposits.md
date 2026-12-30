@@ -300,7 +300,7 @@ Click the bar to open the planner, then:
 - **Change a Bill** picks a bill, deposit or transfer you already have and changes **One Payment**, **Several Payments** (for a number of payments or months) or everything **From Then On**. You can try a new amount, a new date and, from then on, a new frequency. Tick the box to skip the payments, or to stop the bill
 - **Add Something New** tries a bill, deposit or transfer you do not have yet, once or repeating, with an end or without one
 
-The forecast shows the result while you type: a second line, **With your changes**, over the forecast **As scheduled now**. Hover to see both balances and the difference. Below the chart, the starting, ending and lowest balances show what they become and what they are now.
+The forecast shows the result while you type: a second line, **With your changes**, over the forecast **As scheduled now**. Hover to see both balances and the difference. Below the chart, the starting, ending and lowest balances show what they become and what they were before your changes.
 
 Under the chart the planner points out problems: an account that would go below zero, on which day and how far, or that would fall further below than it does today. It also says when your changes solve a shortfall. All your chequing, savings and cash accounts are checked, whichever ones the chart shows.
 
@@ -316,6 +316,7 @@ When you are happy with a change, click **Review and Apply**. Every change that 
 
 - **A new amount for a split, a scheduled investment, or a loan or mortgage payment** is finished in its own editor, because only you can say how the lines should change. **Open Bill** or **Open Payment** opens it with the new total filled in. A lasting new amount for a bill in a foreign currency works the same way
 - **A new date or frequency that starts after the next payment** cannot be saved yet. The dialog says so, and the change stays in your plan until that payment is the next one
+- **A new date that has passed while the change sat in your plan** cannot be saved. Edit the change to pick today or a later date
 - **Skipping a payment that is not the next one** sets it to zero, and it asks to be skipped when it comes due
 - **Payments you edited yourself** keep their own amount when the bill's amount changes. If a new date or frequency leaves an edited payment off the schedule, the dialog says it will be removed
 - **If a bill changed since you opened the page**, for example on another device, nothing is saved and the page loads the current version. Your plan is still there to check and apply again

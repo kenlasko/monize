@@ -158,6 +158,7 @@
       "unitPayments": "[XX-Payments-XX]",
       "unitMonths": "[XX-Months-XX]",
       "scope": "[XX-Which payments change-XX]",
+      "direction": "[XX-Money In or Out-XX]",
       "newAmount": "[XX-New Amount-XX]",
       "newDate": "[XX-New Date-XX]",
       "newFirstDate": "[XX-First Payment On-XX]",
@@ -185,6 +186,7 @@
       "days": "[XX-A payment can move by 366 days at most.-XX]",
       "datePast": "[XX-Select today or a later date.-XX]",
       "dateFar": "[XX-A payment can move by 366 days at most.-XX]",
+      "daysPast": "[XX-This would put a payment before today. Enter another number of days.-XX]",
       "clash": "[XX-The plan already changes this. Edit that change instead.-XX]",
       "full": "[XX-A plan holds {max} changes at most. Remove one first.-XX]",
       "name": "[XX-Enter a name.-XX]",
@@ -227,7 +229,7 @@
       "baseline": "[XX-As scheduled now-XX]",
       "difference": "[XX-Difference-XX]",
       "onDate": "[XX-on {date}-XX]",
-      "now": "[XX-Now {amount}-XX]",
+      "before": "[XX-Before {amount}-XX]",
       "more": "[XX-+{amount}-XX]"
     },
     "problems": {
@@ -278,7 +280,8 @@
         "laterPattern": "[XX-A new date or frequency can only be saved from the next payment on. Come back when this payment is the next one.-XX]",
         "laterAmount": "[XX-This bill can only take a new amount from the next payment on. Come back when this payment is the next one.-XX]",
         "laterEstimate": "[XX-An estimated bill can only take a fixed amount from the next payment on. Come back when this payment is the next one.-XX]",
-        "laterSkip": "[XX-Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one.-XX]"
+        "laterSkip": "[XX-Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one.-XX]",
+        "datePast": "[XX-Its new date has passed. Edit the change to pick today or a later date.-XX]"
       }
     }
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  account, chequing, ids, madeUp, override, payments, permanent, rent, savings, schedule,
+  account, chequing, ids, madeUp, override, payments, permanent, rent, savings, schedule, TODAY,
 } from '@/test/what-if/fixtures';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
@@ -11,8 +11,8 @@ import { simulateWhatIf } from './simulate';
 const byId = (accounts: Account[]) => new Map(accounts.map((a) => [a.id, a]));
 const ACCOUNTS = byId([chequing, savings]);
 
-const stateOf = (change: WhatIfChange, bill: ScheduledTransaction = rent, accounts = ACCOUNTS) =>
-  applyStateOf(change, simulateWhatIf([bill], [change], accounts).outcomes.get(change.id), bill, accounts);
+const stateOf = (change: WhatIfChange, bill: ScheduledTransaction = rent, accounts = ACCOUNTS, today = TODAY) =>
+  applyStateOf(change, simulateWhatIf([bill], [change], accounts).outcomes.get(change.id), bill, accounts, today);
 
 const split = schedule(ids.rent, {
   isSplit: true,
@@ -66,6 +66,18 @@ describe('applyStateOf', () => {
     ['a bill that is inactive', payments(january, { amount: -900 }), schedule(ids.rent, { isActive: false }), ACCOUNTS, { state: 'gone' }],
   ])('of %s', (_name, change, bill, accounts, expected) => {
     expect(stateOf(change, bill, accounts)).toEqual(expected);
+  });
+
+  it.each<[string, WhatIfChange, ScheduledTransaction, object]>([
+    ['a made-up item', madeUp({ date: '2031-01-09' }), rent, notYet('datePast')],
+    ['a payment moved to a day gone by', payments(january, { shiftDays: 4 }), rent, notYet('datePast')],
+    ['its amount in its own editor', payments(january, { amount: -900, shiftDays: 4 }), split, notYet('datePast')],
+    ['a first day gone by', permanent('2031-01-05', { firstDate: '2031-01-09' }), rent, notYet('datePast')],
+    ['a payment moved to today', payments(january, { shiftDays: 5 }), rent, READY],
+    ['a skip of an overdue payment', payments(january, { skip: true }), rent, READY],
+    ['an amount of an overdue payment', payments(january, { amount: -900 }), rent, READY],
+  ])('on January 10, of %s', (_name, change, bill, expected) => {
+    expect(stateOf(change, bill, ACCOUNTS, '2031-01-10')).toEqual(expected);
   });
 });
 

@@ -76,7 +76,15 @@ is computed for the scenario that the forecast does not compute for the baseline
 Rules:
 
 - **Signs come from the bill.** The person types a size. A bill stays money out and
-  a deposit stays money in; a reminder of 0 asks which it is.
+  a deposit stays money in. A reminder of 0 says neither, so the form asks which it
+  is, starting from its category's type.
+- **A change of one payment is a difference from the plan.** While the plan also
+  changes the bill for good, the form lists the bill's payments as that change
+  leaves them, and an amount or a day is another one when it differs from those.
+- **No payment is put before today.** A move by days that would do so to any payment
+  it covers is refused as it is typed.
+- **A made-up item is on an account a schedule can be on**: the person's own, open,
+  and not the one a shared group settles through.
 - **A slot the person already edited keeps its own amount** under a permanent
   change of amount, as a save of the bill does. The change says how many.
 - **A split moves its category lines.** With another total, transfer lines keep
@@ -177,13 +185,14 @@ The planner itself starts closed on every visit.
 ## 8. Applying
 
 **Review and apply** opens a dialog that lists every switched-on change, before and
-after, each with a checkbox. Each is in one of three states:
+after, each with a checkbox. Each is in one of these states:
 
 | State | Which | What happens |
 |---|---|---|
 | ready | everything not named below | stored by the endpoint below |
 | needs the editor | another amount on a split, a scheduled investment, a loan or mortgage payment; a permanent amount on a bill in a foreign currency | a button opens the bill form or the payment editor with the new total filled in; saving there takes the payment, or the change, off the plan |
 | not yet | a permanent date or frequency change, or a permanent amount that needs the editor or replaces an estimate, starting later than the next payment; skipping a later payment of a scheduled investment, a loan or a mortgage | the reason is shown; it becomes possible once that payment is the next one |
+| not yet, its date has passed | a new date, or a made-up item's first one, that was still to come when it was planned and is before today now | the dialog asks for today or a later date |
 
 What `ready` stores:
 
@@ -220,6 +229,11 @@ occurrences, changes of schedules, new schedules.
   created, so each can be undone. An override and a skip are not in the history, as
   they are not when made one at a time.
 
+- **The payment editor opens on the payment's own lines**, under the total filled in:
+  a loan's interest and principal on that day (INV-LOAN-009), a paycheque's deductions
+  in what is left of the year (INV-PAYROLL-003). Where a line cannot be worked out,
+  or the payment is further off than the server prices, the editor says that the
+  lines are the schedule's. When they cannot be read, it does not open.
 - **No answer is not a refusal.** Without a response, or with a gateway's 5xx in its
   place, the plan may have been stored. The page says so, reloads the schedules and
   keeps the plan.
@@ -244,6 +258,7 @@ their grant gives them.
 
 It also relies on INV-OCCURRENCE-001 (a skip consumes one slot), INV-OCCURRENCE-003
 and INV-OCCURRENCE-004 (what an occurrence costs), INV-LOAN-009 (loan credits),
+INV-PAYROLL-003 (deductions left in the year),
 INV-SHARE-003 (browser storage and identity) and INV-MONEY-001 (precision).
 
 ## 10. Screen
@@ -270,7 +285,7 @@ INV-SHARE-003 (browser storage and identity) and INV-MONEY-001 (precision).
 | withheld baseline, withheld scenario, loan on the chart | frontend unit and component |
 | each problem of section 5 | frontend unit |
 | storage: version, person, malformed entries, sign-out | frontend unit |
-| the three states of section 8 | frontend unit |
+| the states of section 8 | frontend unit |
 | each row of the "stored as" table | backend integration, real PostgreSQL |
 | one refused change stores nothing | backend integration |
 | stale schedule, stale override, repeated send, repeated new id | backend integration |

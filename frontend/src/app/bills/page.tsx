@@ -59,6 +59,7 @@ import {
 } from '@/lib/scheduled-effective-amount';
 import { monthlyEquivalent } from '@/lib/frequency';
 import { projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
+import { paymentLines } from '@/lib/what-if/payment-lines';
 import { loadFutureTransactions } from '@/lib/future-transactions';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
@@ -378,16 +379,14 @@ function BillsContent() {
         isOpen: true,
         transaction: schedule,
         date: slot,
-        existingOverride: await scheduledTransactionsApi.getOverrideByDate(schedule.id, slot),
+        ...(await paymentLines(scheduledTransactions, schedule, slot, financialToday)),
         prefillAmount: amount,
         prefillDate: date,
         onSaved,
-        loanOccurrence: null,
-        payrollDeductions: null,
       });
     } catch (error) {
-      // An editor without the payment's own edit would save over it unseen.
-      logger.error('Failed to fetch the override of a What If payment:', error);
+      // An editor without the payment's own edit or lines would save over them unseen.
+      logger.error('Failed to load a What If payment for its editor:', error);
       toast.error(getErrorMessage(error, t('toasts.loadFailed')));
     }
   };

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
@@ -61,6 +62,7 @@ export function WhatIfApplyDialog({
   const t = useTranslations('bills.whatIf');
   const tc = useTranslations('common');
   const noticeText = useNoticeText();
+  const today = useFinancialToday();
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [isApplying, setIsApplying] = useState(false);
 
@@ -70,9 +72,9 @@ export function WhatIfApplyDialog({
     return changes.map((change) => {
       const outcome = outcomes.get(change.id);
       const schedule = change.kind === 'new' ? undefined : schedules.find((s) => s.id === change.scheduleId);
-      return { change, outcome, schedule, apply: applyStateOf(change, outcome, schedule, accountsById) };
+      return { change, outcome, schedule, apply: applyStateOf(change, outcome, schedule, accountsById, today) };
     });
-  }, [changes, schedules, accountsById]);
+  }, [changes, schedules, accountsById, today]);
   const chosen = rows.filter(({ change, apply }) => apply.state === 'ready' && !unticked.has(change.id));
 
   /** What storing a ready change does that its own words do not say. */

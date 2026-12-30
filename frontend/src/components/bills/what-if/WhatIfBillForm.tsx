@@ -17,6 +17,8 @@ import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
 import {
   billChangeFrom,
   billEntryFrom,
+  comesIn,
+  directionUnknown,
   emptyBillEntry,
   paymentsOf,
   settlementCurrency,
@@ -68,7 +70,8 @@ export function WhatIfBillForm({
   const [id] = useState(() => editing?.id ?? newClientId());
   const paymentsFor = (scheduleId: string) => {
     const schedule = schedules.find((s) => s.id === scheduleId);
-    return { schedule, payments: schedule ? paymentsOf(schedule, accountsById) : [] };
+    const others = plan.filter((change) => change.id !== id);
+    return { schedule, payments: schedule ? paymentsOf(schedule, accountsById, others) : [] };
   };
   const [entry, setEntry] = useState<BillEntry>(() =>
     editing ? billEntryFrom(editing, paymentsFor(editing.scheduleId).payments) : emptyBillEntry(undefined),
@@ -97,6 +100,7 @@ export function WhatIfBillForm({
   const currency = schedule ? settlementCurrency(schedule, accountsById) : undefined;
   const oneTime = schedule?.frequency === 'ONCE';
   // Shares moved with no cash: there is no amount to try.
+  const asksDirection = schedule !== undefined && directionUnknown(schedule, first);
   const cashless = schedule?.isInvestment === true && first?.amount === 0;
   const frequencies = FREQUENCY_VALUES.filter(
     (f) => f === schedule?.frequency || (isWhatIfFrequency(f) && f !== 'ONCE'),
@@ -155,6 +159,21 @@ export function WhatIfBillForm({
                     className={segmentClass(entry.scope === scope)}
                   >
                     {t(`scope.${scope}`)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {asksDirection && !cashless && !entry.drop && (
+              <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('fields.direction')}>
+                {[false, true].map((incoming) => (
+                  <button
+                    key={String(incoming)}
+                    type="button"
+                    aria-pressed={comesIn(schedule, first, entry.incoming) === incoming}
+                    onClick={() => update({ incoming })}
+                    className={segmentClass(comesIn(schedule, first, entry.incoming) === incoming)}
+                  >
+                    {t(incoming ? 'type.deposit' : 'type.bill')}
                   </button>
                 ))}
               </div>

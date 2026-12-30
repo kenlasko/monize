@@ -83,7 +83,7 @@ export function WhatIfPlanner({
   // The route is closed to a person acting for somebody else (section 8).
   const isActingDelegate = useAuthStore((state) => state.actingAsUserId !== null);
   const [isReviewing, setIsReviewing] = useState(false);
-  const describe = useWhatIfText(schedules, accounts);
+  const describe = useWhatIfText(schedules, accounts, changes);
 
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const changeable = useMemo(
@@ -95,7 +95,14 @@ export function WhatIfPlanner({
   );
   const accountLabel = useAccountOptionLabel();
   const accountOptions = useMemo(
-    () => buildAccountDropdownOptions(accounts, isForecastAccount, accountLabel),
+    // A schedule is on an account of the person's own, and never on the one a
+    // shared group settles through.
+    () =>
+      buildAccountDropdownOptions(
+        accounts,
+        (a) => isForecastAccount(a) && !a.isJoint && !a.managedPurpose,
+        accountLabel,
+      ),
     [accounts, accountLabel],
   );
   const enabled = useMemo(() => changes.filter((change) => change.enabled), [changes]);

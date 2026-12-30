@@ -106,12 +106,14 @@ const mockCreateCategory = vi.fn();
 const mockGetAllAccounts = vi.fn();
 const mockGetOverrides = vi.fn();
 const mockGetOverrideByDate = vi.fn();
+const mockGetLoanOccurrences = vi.fn();
 
 vi.mock('@/lib/scheduled-transactions', () => ({
   scheduledTransactionsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
     getOverrides: (...args: any[]) => mockGetOverrides(...args),
     getOverrideByDate: (...args: any[]) => mockGetOverrideByDate(...args),
+    getLoanOccurrences: (...args: any[]) => mockGetLoanOccurrences(...args),
   },
 }));
 
@@ -317,10 +319,10 @@ vi.mock('@/components/scheduled-transactions/ScheduledTransactionList', () => ({
 }));
 
 vi.mock('@/components/scheduled-transactions/OverrideEditorDialog', () => ({
-  OverrideEditorDialog: ({ isOpen, onClose, onSave, onDeleted, overrideDate, prefillAmount, prefillDate, existingOverride }: any) => isOpen ? (
+  OverrideEditorDialog: ({ isOpen, onClose, onSave, onDeleted, overrideDate, prefillAmount, prefillDate, existingOverride, loanOccurrence }: any) => isOpen ? (
     <div
       data-testid="override-editor"
-      data-opened={JSON.stringify({ overrideDate, prefillAmount, prefillDate, override: existingOverride?.id })}
+      data-opened={JSON.stringify({ overrideDate, prefillAmount, prefillDate, override: existingOverride?.id, loan: loanOccurrence?.occurrence.originalDate })}
     >
       <button data-testid="override-close" onClick={onClose}>Close</button>
       <button data-testid="override-save" onClick={onSave}>Save</button>
@@ -412,7 +414,7 @@ describe('BillsPage', () => {
     });
 
     it('opens the payment by its slot, with its own edit under the new figures', async () => {
-      mockGetOverrideByDate.mockResolvedValue({ id: 'ov-1' });
+      mockGetOverrideByDate.mockResolvedValue({ id: 'ov-1', originalDate: '2026-03-15', overrideDate: '2026-03-15' });
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
       const payment = request({ editor: 'payment' });
@@ -427,8 +429,24 @@ describe('BillsPage', () => {
       expect(mockGetAll).toHaveBeenCalledTimes(2);
     });
 
+    it("opens a loan's payment on its own interest and principal, or not at all", async () => {
+      const loan = { ...mockScheduledTransactions[0], transferAccount: { accountType: 'MORTGAGE' } };
+      mockGetLoanOccurrences.mockRejectedValueOnce(new Error('down')).mockResolvedValue({
+        status: 'priced', loanAccountId: 'l', occurrences: [{ originalDate: '2026-02-15' }, { originalDate: '2026-03-15' }],
+      });
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+      const payment = request({ editor: 'payment', schedule: loan });
+      await act(async () => whatIf.actions.onOpenEditor(payment));
+      expect(screen.queryByTestId('override-editor')).toBeNull();
+      await act(async () => whatIf.actions.onOpenEditor(payment));
+      expect(JSON.parse(screen.getByTestId('override-editor').dataset.opened as string)).toMatchObject({
+        prefillAmount: -900, loan: '2026-03-15',
+      });
+    });
+
     it('keeps a payment on the plan when only its old edit was removed', async () => {
-      mockGetOverrideByDate.mockResolvedValue({ id: 'ov-1' });
+      mockGetOverrideByDate.mockResolvedValue({ id: 'ov-1', originalDate: '2026-03-15', overrideDate: '2026-03-15' });
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
       const payment = request({ editor: 'payment' });

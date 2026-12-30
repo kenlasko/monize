@@ -1,4 +1,5 @@
 import { addMonths, differenceInCalendarDays, format } from 'date-fns';
+import { isIncomeCategory } from '@/lib/category-type';
 import { pendingOccurrences, type PendingOccurrence } from '@/lib/forecast';
 import { occurrenceSettlementAccountId } from '@/lib/scheduled-effective-amount';
 import { parseLocalDate } from '@/lib/utils';
@@ -14,7 +15,7 @@ import {
   type WhatIfOccurrenceChange,
   type WhatIfScheduleChange,
 } from './plan';
-import { ymdPlusDays } from './simulate';
+import { simulateWhatIf, ymdPlusDays } from './simulate';
 
 /** The most payments a made-up item says; the server's DTO bound. */
 export const WHAT_IF_MAX_PAYMENTS = 999;
@@ -39,6 +40,8 @@ export interface BillEntry {
   unit: 'payments' | 'months';
   /** The size of the payment; its direction is the bill's. */
   amount: { value: number | undefined } | null;
+  /** Whether money comes in, for a bill of 0, which does not say (`directionUnknown`). */
+  incoming: boolean | null;
   /** The new day of the one payment, or of the first one changed for good. */
   date: string | null;
   /** How many days each of several payments moves, back when negative. */
@@ -69,6 +72,7 @@ export type EntryProblem =
   | 'days'
   | 'datePast'
   | 'dateFar'
+  | 'daysPast'
   | 'clash'
   | 'full'
   | 'name'
@@ -84,11 +88,21 @@ export type EntryResult<T extends WhatIfChange> =
 
 const refuse = (problem: EntryProblem) => ({ change: null, problem }) as const;
 
-/** The payments a bill has to come, as the forecast draws them today. */
-export const paymentsOf = (
+/**
+ * The payments a bill has to come, as the forecast draws them. With a `plan`,
+ * after the plan's own permanent change of the bill: a change of one payment
+ * acts on top of it, so that is what it differs from.
+ */
+export function paymentsOf(
   schedule: ScheduledTransaction,
   accountsById: ReadonlyMap<string, Account>,
-): PendingOccurrence[] => pendingOccurrences(schedule, accountsById, WHAT_IF_MAX_SLOTS);
+  plan: readonly WhatIfChange[] = [],
+): PendingOccurrence[] {
+  const permanent = plan.filter((c) => c.kind === 'schedule' && c.scheduleId === schedule.id);
+  return simulateWhatIf([schedule], permanent, accountsById)
+    .schedules.flatMap((part) => pendingOccurrences(part, accountsById, WHAT_IF_MAX_SLOTS))
+    .slice(0, WHAT_IF_MAX_SLOTS);
+}
 
 /** The currency a bill's payment moves its account in. */
 export function settlementCurrency(
@@ -112,9 +126,19 @@ export function coveredPayments(entry: BillEntry, payments: readonly PendingOccu
   return rest.filter((p) => p.slotDate < end);
 }
 
-/** Money out unless the bill says otherwise; a payment of 0 says nothing. */
-const directionOf = (schedule: ScheduledTransaction, payment: PendingOccurrence | undefined): 1 | -1 =>
-  (payment?.amount || Number(schedule.amount)) > 0 ? 1 : -1;
+/** A reminder of 0 is neither money in nor money out; a transfer always leaves its account. */
+export const directionUnknown = (schedule: ScheduledTransaction, payment: PendingOccurrence | undefined): boolean =>
+  !schedule.isTransfer && !(payment?.amount || Number(schedule.amount));
+
+/** Whether money comes in: the bill's own direction, or else what was picked, or its category's. */
+export const comesIn = (
+  schedule: ScheduledTransaction,
+  payment: PendingOccurrence | undefined,
+  picked: boolean | null,
+): boolean =>
+  directionUnknown(schedule, payment)
+    ? (picked ?? (schedule.category ? isIncomeCategory(schedule.category) : false))
+    : (payment?.amount || Number(schedule.amount)) > 0;
 
 export function billChangeFrom(
   entry: BillEntry,
@@ -134,7 +158,7 @@ export function billChangeFrom(
     typed === undefined || covered.every((p) => p.amount !== null && Math.abs(p.amount) === typed)
       ? null
       : // `|| 0` keeps a typed 0 from becoming -0.
-        directionOf(schedule, first) * typed || 0;
+        (comesIn(schedule, first, entry.incoming) ? typed : -typed) || 0;
   const date = entry.date !== null && entry.date !== '' && entry.date !== first.date ? entry.date : null;
   if (!entry.drop && entry.scope !== 'several' && date !== null && date < today) return refuse('datePast');
 
@@ -164,6 +188,9 @@ export function billChangeFrom(
     if (!entry.drop && shiftDays !== null && Math.abs(shiftDays) > WHAT_IF_MAX_SHIFT_DAYS) {
       return refuse(entry.scope === 'several' ? 'days' : 'dateFar');
     }
+    if (!entry.drop && shiftDays !== null && covered.some((p) => ymdPlusDays(p.slotDate, shiftDays) < today)) {
+      return refuse('daysPast');
+    }
     change = {
       ...base,
       kind: 'occurrences',
@@ -188,6 +215,7 @@ export function emptyBillEntry(schedule: ScheduledTransaction | undefined, slot 
     count: 3,
     unit: 'payments',
     amount: null,
+    incoming: null,
     date: null,
     days: undefined,
     frequency: null,
@@ -200,6 +228,7 @@ export function billEntryFrom(
   payments: readonly PendingOccurrence[],
 ): BillEntry {
   const amount = change.amount === null ? null : { value: Math.abs(change.amount) };
+  const incoming = change.amount ? change.amount > 0 : null;
   if (change.kind === 'schedule') {
     const slot = payments.find((p) => p.slotDate >= change.from)?.slotDate ?? '';
     return {
@@ -208,6 +237,7 @@ export function billEntryFrom(
       scope: 'onwards',
       drop: change.stop,
       amount,
+      incoming,
       // Its new date was for the payment it started with, and for no later one.
       date: slot === change.from ? change.firstDate : null,
       frequency: change.frequency,
@@ -222,6 +252,7 @@ export function billEntryFrom(
     drop: change.skip,
     count: single ? 3 : pending.length,
     amount,
+    incoming,
     date: single && change.shiftDays !== null && pending[0] ? ymdPlusDays(pending[0], change.shiftDays) : null,
     days: single ? undefined : (change.shiftDays ?? undefined),
   };

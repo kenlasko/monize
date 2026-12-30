@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { WHAT_IF_PLAN_KEY, type WhatIfChange } from '@/lib/what-if/plan';
 import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/plan-storage';
 import { useAuthStore } from '@/store/authStore';
-import { chequing, ids, madeUp, pay, payments, permanent, rent, savings, schedule } from '@/test/what-if/fixtures';
+import { account, chequing, ids, madeUp, pay, payments, permanent, rent, savings, schedule } from '@/test/what-if/fixtures';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { CashFlowForecastChart } from '../CashFlowForecastChart';
 import type { WhatIfEditorRequest } from './WhatIfPlanner';
@@ -45,11 +45,11 @@ const owner = { userId: 'u-1', actingAsUserId: null as string | null };
 const onRefresh = vi.fn();
 const onOpenEditor = vi.fn<(request: WhatIfEditorRequest) => void>();
 
-function renderChart(schedules: ScheduledTransaction[] = [rent, pay], withPlanner = true) {
+function renderChart(schedules: ScheduledTransaction[] = [rent, pay], withPlanner = true, accounts = [chequing, savings]) {
   return render(
     <CashFlowForecastChart
       scheduledTransactions={schedules}
-      accounts={[chequing, savings]}
+      accounts={accounts}
       isLoading={false}
       whatIfActions={withPlanner ? { categories: [], onRefresh, onOpenEditor } : undefined}
     />,
@@ -210,6 +210,41 @@ describe('the What If planner', () => {
     );
   });
 
+  it('offers no account a schedule cannot be on', async () => {
+    renderChart([rent], true, [
+      chequing, savings, account('joint', { isJoint: true } as never), account('managed', { managedPurpose: 'shared' } as never),
+    ]);
+    await click(/What If\?/);
+    await click('Add Something New');
+    const offered = Array.from(getSelectByLabel('Account').options, (o) => o.textContent).join('|');
+    expect(offered).toContain('Chequing');
+    expect(offered).not.toMatch(/joint|managed/);
+  });
+
+  it('asks whether a reminder of 0 is a bill or a deposit', async () => {
+    renderChart([schedule(ids.rent, { amount: 0 })]);
+    await click(/What If\?/);
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.rent);
+    await type('New Amount', '100');
+    expect(scenarioOn('2031-01-05')).toEqual([900]);
+    await click('Deposit');
+    expect(scenarioOn('2031-01-05')).toEqual([1100]);
+    await choose('Bill or Deposit', '');
+    expect(screen.queryByRole('group', { name: 'Money In or Out' })).toBeNull();
+  });
+
+  it('starts a change of one payment from what the plan makes of its bill', async () => {
+    await openWith([permanent('2031-01-05', { amount: -900 })]);
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.rent);
+    expect(screen.getByLabelText('New Amount')).toHaveValue('900.00');
+    await type('New Amount', '800');
+    expect(scenarioOn('2031-01-05', '2031-02-05')).toEqual([200, 200]);
+    await click('Add to Plan');
+    expect(readWhatIfPlan(owner)).toHaveLength(2);
+  });
+
   it('asks for a difference before it adds one', async () => {
     renderChart();
     await click(/What If\?/);
@@ -351,6 +386,14 @@ describe('Review and Apply', () => {
     });
     await act(async () => request.onSaved());
     expect(readWhatIfPlan(owner)).toMatchObject([{ slots: ['2031-02-05'] }]);
+  });
+
+  it('stores nothing on a day gone by, and says what to do about it', async () => {
+    await openWith([madeUp({ date: '2030-12-20' }), payments(['2031-01-05'], { amount: -900 })]);
+    await click('Review and Apply');
+    expect(dialog()).toHaveTextContent('Its new date has passed. Edit the change to pick today or a later date.');
+    await click('Apply 1 Change');
+    expect(applyWhatIf.mock.calls[0][0]).toMatchObject({ newSchedules: [], occurrenceChanges: [{ amount: -900 }] });
   });
 
   it('says what storing a change does beside it, and what cannot be stored yet', async () => {

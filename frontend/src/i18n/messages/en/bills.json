@@ -158,6 +158,7 @@
       "unitPayments": "Payments",
       "unitMonths": "Months",
       "scope": "Which payments change",
+      "direction": "Money In or Out",
       "newAmount": "New Amount",
       "newDate": "New Date",
       "newFirstDate": "First Payment On",
@@ -185,6 +186,7 @@
       "days": "A payment can move by 366 days at most.",
       "datePast": "Select today or a later date.",
       "dateFar": "A payment can move by 366 days at most.",
+      "daysPast": "This would put a payment before today. Enter another number of days.",
       "clash": "The plan already changes this. Edit that change instead.",
       "full": "A plan holds {max} changes at most. Remove one first.",
       "name": "Enter a name.",
@@ -227,7 +229,7 @@
       "baseline": "As scheduled now",
       "difference": "Difference",
       "onDate": "on {date}",
-      "now": "Now {amount}",
+      "before": "Before {amount}",
       "more": "+{amount}"
     },
     "problems": {
@@ -278,7 +280,8 @@
         "laterPattern": "A new date or frequency can only be saved from the next payment on. Come back when this payment is the next one.",
         "laterAmount": "This bill can only take a new amount from the next payment on. Come back when this payment is the next one.",
         "laterEstimate": "An estimated bill can only take a fixed amount from the next payment on. Come back when this payment is the next one.",
-        "laterSkip": "Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one."
+        "laterSkip": "Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one.",
+        "datePast": "Its new date has passed. Edit the change to pick today or a later date."
       }
     }
   }

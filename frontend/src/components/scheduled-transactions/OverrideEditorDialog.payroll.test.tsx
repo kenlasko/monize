@@ -87,6 +87,12 @@ describe('OverrideEditorDialog: a payroll occurrence as the yearly room leaves i
     expect(screen.getByTestId('parent')).toHaveTextContent('2464');
   });
 
+  it('keeps a total filled in over the capped lines', () => {
+    renderEditor({ prefillAmount: 2600, payrollDeductions: { 'cat-ei': 36 } });
+    expect(lines()).toEqual(['2500', '-36']);
+    expect(screen.getByTestId('parent')).toHaveTextContent('2600');
+  });
+
   it('zeroes the line once the room is spent, and keeps the template without a projection', () => {
     renderEditor({ payrollDeductions: { 'cat-ei': 0 } });
     expect(lines()).toEqual(['2500', '0']);
