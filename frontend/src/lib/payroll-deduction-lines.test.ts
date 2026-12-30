@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capDeductionLines, categoryLines, categoryTransferTotal, deductedByLines } from './payroll-deduction-lines';
+import { capDeductionLines, categoryLines, deductedByLines, foreignTransferTargets } from './payroll-deduction-lines';
 
 describe('categoryLines', () => {
   it('keeps the category\'s own lines in order, and no transfer or investment', () => {
@@ -13,7 +13,7 @@ describe('categoryLines', () => {
     ];
     expect(categoryLines(lines, 'ei')).toEqual([{ id: 'one', amount: -64 }, { id: 'two', amount: 10 }]);
     // The CAD one's other side cancels it in the year-to-date.
-    expect(categoryTransferTotal(lines, 'ei', 'CAD')).toBe(-500);
+    expect(foreignTransferTargets(lines, 'ei', 'CAD')).toEqual(['a2']);
   });
 });
 

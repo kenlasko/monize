@@ -14,7 +14,7 @@ import { isLoanBillCandidate } from '@/lib/loan-occurrence';
 import { createCategoryFromInput } from '@/lib/category-create';
 import type { CategoryHolder } from '@/lib/category-type';
 import { loadFutureTransactions } from '@/lib/future-transactions';
-import { projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
+import { currentSchedule, projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import {
@@ -224,7 +224,7 @@ function OccurrenceActions({
       logger.error('Failed to read the schedules again:', error);
     }
     return {
-      schedule: schedules.find((read) => read.id === st.id) ?? st,
+      schedule: currentSchedule(schedules, st),
       deductions: projectPayrollOccurrence(schedules, st.id, occurrence.occurrenceDate, financialToday),
     };
   };

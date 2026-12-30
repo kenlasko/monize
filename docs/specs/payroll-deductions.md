@@ -124,8 +124,8 @@ kept as the specification the code is held to.
 7. **Projection state starts from the server's figure.** The read model
    carries `yearlyMaximum` and `paidToDate` as of today, whose difference the
    forecast clamps as `remainingRoom` does, before every occurrence; it walks
-   each occurrence in order, spends the expected amount (and a transfer line
-   in the category to another currency, uncapped) against the room left, and projects the
+   each occurrence in order, spends the expected amount (and the
+   occurrence's own transfer lines in the category to another currency, uncapped) against the room left, and projects the
    occurrence at the template's amount, **less what the template already
    deducts for the category** (its line, or nothing when the figure was
    entered because the line is absent or zero), **plus what will be

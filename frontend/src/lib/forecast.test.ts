@@ -3223,6 +3223,19 @@ describe('buildForecast with payroll deductions', () => {
       expect(second('EUR')).toEqual([-4]);
     });
 
+    it('counts the transfer an edited occurrence makes, not the one the bill does', () => {
+      const transfer = { ...line('cat-ei', -64), transferAccountId: 'acc-2', transferAccount: { currencyCode: 'EUR' } };
+      const splits = [transfer, line('cat-ei', -10)] as never;
+      const second = (...own: unknown[]) => {
+        const edited = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: 2490, isSplit: true, splits: own };
+        const futureOverrides = [edited] as never;
+        const bill = twoLines(78, { splits, futureOverrides, payrollDeductions: [{ ...eiRule(78), expectedPerPaycheque: 10 }] });
+        return on(bill, '2026-05-08');
+      };
+      expect(second(line('cat-gross', 2500), line('cat-ei', -10))).toEqual([-10]);
+      expect(second({ ...transfer, amount: -65 }, line('cat-ei', -10))).toEqual([-3]);
+    });
+
     it('gives a refund no more room than the server would', () => {
       const refunded = (splits: unknown, paidToDate: number, remaining: number) =>
         twoLines(0, { splits, payrollDeductions: [{ ...eiRule(0), yearlyMaximum: 100, paidToDate, remaining }] });

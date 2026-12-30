@@ -58,7 +58,7 @@ import {
   scheduleEffectiveAmount,
 } from '@/lib/scheduled-effective-amount';
 import { monthlyEquivalent } from '@/lib/frequency';
-import { projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
+import { currentSchedule, projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
 import { paymentLines } from '@/lib/what-if/payment-lines';
 import { loadFutureTransactions } from '@/lib/future-transactions';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -370,7 +370,8 @@ function BillsContent() {
   // new figures filled in (docs/specs/bills-what-if.md section 8). What it needs
   // is fetched first: `null` when that failed, else what opens it.
   const openWhatIfEditor = async (request: WhatIfEditorRequest): Promise<(() => void) | null> => {
-    const { schedule, editor, slot, amount, date, onSaved } = request;
+    const { editor, slot, amount, date, onSaved } = request;
+    const schedule = currentSchedule(scheduledTransactions, request.schedule);
     if (editor === 'bill') {
       return () => {
         setWhatIfEdit(request);
@@ -420,8 +421,8 @@ function BillsContent() {
   };
 
   const handleDatePickerSelect = async (date: string, loanOccurrence?: SelectedLoanOccurrence) => {
-    const transaction = datePicker.transaction;
-    if (!transaction) return;
+    if (!datePicker.transaction) return;
+    const transaction = currentSchedule(scheduledTransactions, datePicker.transaction);
 
     // Check if the selected date is an override date (user clicked on a modified occurrence)
     // or an original calculated date (user clicked on an unmodified occurrence)

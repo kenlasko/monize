@@ -1,4 +1,4 @@
-import { moneyDecimalsForCurrency, roundMoney, sumMoney } from '@/lib/format';
+import { roundMoney, sumMoney } from '@/lib/format';
 
 /**
  * A category's lines on a payroll bill, and what the room under a yearly
@@ -33,16 +33,15 @@ export function deductedByLines(amounts: readonly number[], decimals: number): n
 }
 
 /**
- * What the category's transfer lines add to the year-to-date. The row on the
- * other side holds the same category (INV-CATEGORY-002) and cancels the line,
- * except in another currency, which the year-to-date leaves out.
+ * The accounts in another currency the category's transfer lines pay into. The
+ * year-to-date counts such a line; within one currency the row on its other
+ * side holds the same category (INV-CATEGORY-002) and cancels it.
  */
-export function categoryTransferTotal(lines: readonly BillLine[], categoryId: string, currency: string): number {
-  return sumMoney(
-    lines
-      .filter((line) => line.categoryId === categoryId && line.transferAccount && line.transferAccount.currencyCode !== currency)
-      .map((line) => Number(line.amount)),
-    moneyDecimalsForCurrency(currency),
+export function foreignTransferTargets(lines: readonly BillLine[], categoryId: string, currency: string): string[] {
+  return lines.flatMap((line) =>
+    line.categoryId === categoryId && line.transferAccountId && line.transferAccount && line.transferAccount.currencyCode !== currency
+      ? [line.transferAccountId]
+      : [],
   );
 }
 

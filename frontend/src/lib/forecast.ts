@@ -2,7 +2,7 @@ import { anniversaryInYear } from '@/lib/payroll-period';
 import {
   capDeductionLines,
   categoryLines,
-  categoryTransferTotal,
+  foreignTransferTargets,
   type PayrollOccurrenceLines,
 } from '@/lib/payroll-deduction-lines';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
@@ -319,6 +319,7 @@ interface OverrideLookup {
 /** A split line that moves money into another of the user's accounts. */
 interface TransferLine {
   accountId: string;
+  categoryId?: string | null;
   amount: number;
   /**
    * What an override line states the target receives, unsigned, with the
@@ -332,6 +333,7 @@ function transferLinesOf(
   lines:
     | {
         transferAccountId?: string | null;
+        categoryId?: string | null;
         amount: number | string;
         transferTargetAmount?: number | string | null;
         transferTargetFromCurrency?: string | null;
@@ -345,6 +347,7 @@ function transferLinesOf(
       ? [
           {
             accountId: l.transferAccountId,
+            categoryId: l.categoryId,
             amount: Number(l.amount),
             ...(l.transferTargetAmount !== undefined &&
             l.transferTargetAmount !== null &&
@@ -463,7 +466,7 @@ function spendableRules(transaction: ScheduledTransaction) {
       nextMaximum: Number(r.nextPeriod?.yearlyMaximum ?? r.yearlyMaximum),
       maximum: Number(r.yearlyMaximum),
       uncollected: roundMoney(Number(r.yearlyMaximum) - Number(r.paidToDate), moneyDecimalsForCurrency(r.currencyCode)),
-      transfers: categoryTransferTotal(transaction.splits ?? [], r.categoryId, r.currencyCode),
+      foreignTargets: foreignTransferTargets(transaction.splits ?? [], r.categoryId, r.currencyCode),
       nextResetOn: r.nextResetOn,
       periodStart: r.periodStart,
       resetDate: r.resetDate,
@@ -595,10 +598,13 @@ function spendPayrollDeductions(
       const expected = dateKey >= rule.nextResetOn ? rule.nextExpected : rule.expected;
       const lines = occurrenceLines(rule, expected, poolRoom(pool));
       const booked = sumMoney(lines, rule.decimals);
-      // A transfer line is never capped, but the year-to-date may count it.
-      pool.uncollected = sumMoney([pool.uncollected, booked, rule.transfers], rule.decimals);
+      // Never capped, but the year-to-date counts them.
+      const transfers = (occurrence.transferLines ?? [])
+        .filter(line => line.categoryId === rule.categoryId && rule.foreignTargets.includes(line.accountId))
+        .map(line => line.amount);
+      pool.uncollected = sumMoney([pool.uncollected, booked, ...transfers], rule.decimals);
       answer(rule, lines);
-      if (!occurrence.stated) delta += booked - sumMoney(rule.templateLines.map(line => line.amount), rule.decimals);
+      if (!occurrence.stated) delta = sumMoney([delta, booked, ...rule.templateLines.map(line => 0 - line.amount)], rule.decimals);
     }
     occurrence.deductions = deductions;
     occurrence.amount = roundMoney(occurrence.amount + roundMoney(delta, decimals), decimals);
@@ -610,6 +616,17 @@ function startOfUserDay(todayYmd?: string): Date {
   const day = todayYmd ? parseLocalDate(todayYmd) : new Date();
   day.setHours(0, 0, 0, 0);
   return day;
+}
+
+/**
+ * The schedule as `schedules` holds it: an editor drawn from another read of
+ * the bill would not know the line ids `projectPayrollOccurrence` answers in.
+ */
+export function currentSchedule(
+  schedules: readonly ScheduledTransaction[],
+  schedule: ScheduledTransaction,
+): ScheduledTransaction {
+  return schedules.find(t => t.id === schedule.id) ?? schedule;
 }
 
 /**
@@ -785,6 +802,7 @@ function generateOccurrences(
           splitKind?: string;
           investment?: unknown;
           transferAccountId?: string | null;
+          categoryId?: string | null;
           amount: number;
           transferTargetAmount?: number | null;
           transferTargetFromCurrency?: string | null;
