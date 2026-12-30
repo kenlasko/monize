@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import {
   scheduledMatchKey,
+  schedulesOfEarlierFiles,
   type ResolvedScheduledMatch,
   type ScheduledChoice,
 } from '@/lib/import-scheduled';
@@ -33,6 +34,7 @@ export function ScheduledMatchList({ review, resolved, onChange, disabled }: Sch
     0,
   );
   if (total === 0) return null;
+  const earlierFiles = schedulesOfEarlierFiles(files);
 
   return (
     <Card padding="md">
@@ -74,6 +76,9 @@ export function ScheduledMatchList({ review, resolved, onChange, disabled }: Sch
               <div className="mt-4 space-y-1 text-sm text-gray-700 first:mt-0 dark:text-gray-300">
                 <h4 className="font-medium text-gray-900 dark:text-gray-100">{t('blockedHeading')}</h4>
                 <p>{t('blockedIntro')}</p>
+                {file.scheduledBlocked.some((row) =>
+                  earlierFiles.get(file.fileIndex)?.has(row.scheduledTransactionId),
+                ) && <p>{t('blockedOtherFile')}</p>}
                 <ul className="list-disc space-y-1 pl-5">
                   {file.scheduledBlocked.map((row) => (
                     <li key={row.row}>

@@ -1,5 +1,10 @@
 import { moneyDecimalsForCurrency, roundMoney, sumMoney } from '@/lib/format';
-import type { ImportScheduledLine, ImportScheduledMatch, ImportScheduledPost } from '@/lib/import';
+import type {
+  ImportScheduledBlocked,
+  ImportScheduledLine,
+  ImportScheduledMatch,
+  ImportScheduledPost,
+} from '@/lib/import';
 
 /**
  * The decisions a person makes about the rows of a file that look like a
@@ -22,14 +27,17 @@ export type ScheduledChoices = ReadonlyMap<string, ScheduledChoice>;
 export interface ScheduledMatchFile {
   fileIndex: number;
   currencyCode: string;
+  /** The accounts the other files of the import go to. */
+  otherAccountIds: readonly string[];
   scheduledMatches: readonly ImportScheduledMatch[];
+  scheduledBlocked: readonly ImportScheduledBlocked[];
 }
 
 /** Why a match cannot be posted as the choices stand. */
 export type ScheduledHold =
   /** An earlier occurrence of the same schedule is not being posted. */
   | { reason: 'earlier'; dueDate: string }
-  /** A row of another file already posts this occurrence. */
+  /** Another file of the import has the same schedule, or a row of the account it pays into. */
   | { reason: 'otherFile' };
 
 /** A match with its choices applied. */
@@ -52,6 +60,25 @@ export function withScheduledChoice(
   choice: ScheduledChoice,
 ): ScheduledChoices {
   return new Map(choices).set(key, { ...choices.get(key), ...choice });
+}
+
+/**
+ * The schedules each file leaves to an earlier one, by file index. Every file
+ * was checked against the account as it is now, but they are imported in turn:
+ * what an earlier file does with a schedule's rows, posted or imported as they
+ * are, changes what a later one finds. So one file per schedule offers it.
+ */
+export function schedulesOfEarlierFiles(
+  files: readonly ScheduledMatchFile[],
+): ReadonlyMap<number, ReadonlySet<string>> {
+  const seen = new Set<string>();
+  const earlier = new Map<number, ReadonlySet<string>>();
+  for (const file of files) {
+    earlier.set(file.fileIndex, new Set(seen));
+    for (const { scheduled } of file.scheduledMatches) seen.add(scheduled.scheduledTransactionId);
+    for (const { scheduledTransactionId } of file.scheduledBlocked) seen.add(scheduledTransactionId);
+  }
+  return earlier;
 }
 
 /** The lines at the file's amount, with the difference on the chosen one. */
@@ -78,38 +105,37 @@ function resolveLines(match: ImportScheduledMatch, choice: ScheduledChoice, curr
 /**
  * Every match with its choices applied. An exact match starts as posted, any
  * other as an ordinary row. A schedule posts its occurrences in order, so a
- * match is held back while an earlier one of the same file is not posted, and
- * an occurrence is posted by one file only: the files are imported in turn, so
- * a later one would find it gone.
+ * match is held back while an earlier one of the same file is not posted. It is
+ * also held back when an earlier file has the same schedule, and when another
+ * file goes to an account the posting writes in: that file has the other side
+ * of the transfer, which would be written twice.
  */
 export function resolveScheduledMatches(
   files: readonly ScheduledMatchFile[],
   choices: ScheduledChoices,
 ): Map<string, ResolvedScheduledMatch> {
   const resolved = new Map<string, ResolvedScheduledMatch>();
-  const taken = new Set<string>();
-  for (const { fileIndex, currencyCode, scheduledMatches } of files) {
+  const earlierFiles = schedulesOfEarlierFiles(files);
+  for (const { fileIndex, currencyCode, otherAccountIds, scheduledMatches } of files) {
     const notPosted = new Map<string, string>();
     const inOrder = [...scheduledMatches].sort((a, b) =>
       a.scheduled.occurrenceDate.localeCompare(b.scheduled.occurrenceDate),
     );
     for (const match of inOrder) {
-      const { scheduledTransactionId, occurrenceDate, dueDate } = match.scheduled;
+      const { scheduledTransactionId, dueDate, transferAccountIds } = match.scheduled;
       const key = scheduledMatchKey(fileIndex, match.row);
-      const slot = `${scheduledTransactionId}|${occurrenceDate}`;
       const choice = choices.get(key) ?? {};
       const earlier = notPosted.get(scheduledTransactionId);
-      const hold: ScheduledHold | null = taken.has(slot)
+      const inOtherFile =
+        earlierFiles.get(fileIndex)?.has(scheduledTransactionId) ||
+        transferAccountIds.some((id) => otherAccountIds.includes(id));
+      const hold: ScheduledHold | null = inOtherFile
         ? { reason: 'otherFile' }
         : earlier !== undefined
           ? { reason: 'earlier', dueDate: earlier }
           : null;
       const post = hold === null && (choice.post ?? match.exact);
-      if (post) taken.add(slot);
-      // An occurrence another file posts is settled by the time this one runs.
-      else if (hold?.reason !== 'otherFile' && earlier === undefined) {
-        notPosted.set(scheduledTransactionId, dueDate);
-      }
+      if (!post && earlier === undefined) notPosted.set(scheduledTransactionId, dueDate);
       resolved.set(key, { match, post, hold, ...resolveLines(match, choice, currencyCode) });
     }
   }

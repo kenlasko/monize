@@ -6114,6 +6114,27 @@ export class ScheduledTransactionsService {
     return this.transactionsService.prepareTransfer(userId, transfer);
   }
 
+  /**
+   * Resolve the rates the transfer lines of a bank row's split convert at,
+   * before the import's transaction opens: a missing one is fetched from a
+   * provider, and must not be while the import holds its locks.
+   */
+  prewarmBankRowSplit(
+    userId: string,
+    accountId: string,
+    lines: readonly { transferAccountId: string | null }[],
+    date: string,
+  ): Promise<void> {
+    return this.transactionsService.prewarmSplitTransferRates(
+      userId,
+      lines.flatMap(({ transferAccountId }) =>
+        transferAccountId ? [{ transferAccountId }] : [],
+      ),
+      accountId,
+      date,
+    );
+  }
+
   private changedConcurrently(): ConflictException {
     return new ConflictException(
       tr(

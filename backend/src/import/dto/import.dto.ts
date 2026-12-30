@@ -881,6 +881,13 @@ export class ImportScheduledOccurrenceDto {
   transferAccountName: string | null;
 
   @ApiProperty({
+    type: [String],
+    description:
+      "Every account posting it writes a transaction in, besides the file's",
+  })
+  transferAccountIds: string[];
+
+  @ApiProperty({
     type: [ImportScheduledLineDto],
     description: "The split's lines; empty when it is not split",
   })

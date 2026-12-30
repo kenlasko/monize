@@ -46,6 +46,8 @@ export interface ImportDuplicateReviewFile {
   fileIndex: number;
   fileName: string;
   accountName: string;
+  /** The accounts the other files of this import go to. */
+  otherAccountIds: string[];
   currencyCode: string;
   rows: ImportDuplicateRow[];
   scheduledMatches: ImportScheduledMatch[];

@@ -1484,7 +1484,9 @@ describe('useImportWizard - possible duplicates (docs/specs/import-duplicate-rev
     });
     expect(result.current.step).toBe('duplicates');
     expect(mockImportQif).not.toHaveBeenCalled();
-    expect(result.current.duplicateReview).toEqual([expect.objectContaining({ rows: [], ...over })]);
+    expect(result.current.duplicateReview).toEqual([
+      expect.objectContaining({ rows: [], otherAccountIds: [], ...over }),
+    ]);
   });
 
   it('sends the scheduled transactions to post, and counts them as imported', async () => {
@@ -1554,6 +1556,7 @@ describe('useImportWizard - possible duplicates (docs/specs/import-duplicate-rev
     });
     expect(result.current.step).toBe('duplicates');
     expect(result.current.duplicateReview?.map((file) => file.fileName)).toEqual(['a.qif', 'b.qif']);
+    expect(result.current.duplicateReview?.map((file) => file.otherAccountIds)).toEqual([['acc-1'], ['acc-1']]);
   });
 
   it('does not check an investment file, whose rows are not compared', async () => {

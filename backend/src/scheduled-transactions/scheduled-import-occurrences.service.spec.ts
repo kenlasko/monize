@@ -5,7 +5,16 @@ import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-ded
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
-import { ScheduledImportOccurrencesService } from "./scheduled-import-occurrences.service";
+import {
+  NO_IMPORT_OCCURRENCES,
+  ScheduledImportOccurrencesService,
+} from "./scheduled-import-occurrences.service";
+
+const mockCaps = jest.fn();
+jest.mock("../payroll-deductions/payroll-deduction-cap", () => ({
+  applyPayrollDeductionCaps: (...args: unknown[]) => mockCaps(...args),
+  loadPooledPeerRules: jest.fn().mockResolvedValue([]),
+}));
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -188,10 +197,7 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
     ],
   ])("leaves out %s", async (_name, fields) => {
     schedules = [schedule(fields)];
-    await expect(list()).resolves.toEqual({
-      occurrences: [],
-      fingerprints: new Map(),
-    });
+    await expect(list()).resolves.toBe(NO_IMPORT_OCCURRENCES);
     expect(expand).not.toHaveBeenCalled();
   });
 
@@ -251,6 +257,16 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
     expect(expand.mock.calls[0][2]).toEqual({ through: "2026-04-01" });
     expect(answer.occurrences.map((o) => o.occurrenceDate)).toEqual([
       MAR,
+      "2026-04-01",
+    ]);
+  });
+
+  it("passes over an occurrence a settlement rule already claimed", async () => {
+    slots = [slot(FEB), slot(MAR), slot("2026-04-01")];
+    query.mockResolvedValue([{ id: "sched-1", d: MAR }]);
+    const answer = await list();
+    expect(answer.occurrences.map((o) => o.occurrenceDate)).toEqual([
+      FEB,
       "2026-04-01",
     ]);
   });
@@ -381,6 +397,36 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
       });
     });
 
+    it("hold a deduction to the maximum of the year the bank paid in", async () => {
+      deductionRules = [{ categoryId: "cat-interest" }];
+      mockCaps.mockImplementation(
+        async (
+          _m,
+          _user,
+          _rules,
+          _currency,
+          date: string,
+          lines: object[],
+        ) => ({
+          splits: lines.map((l) =>
+            (l as { id: string }).id === "interest" && date < FEB
+              ? { ...l, amount: 0 }
+              : l,
+          ),
+        }),
+      );
+      const answer = await list();
+      const [due] = answer.occurrences;
+      expect(due.amount).toBe(-1000);
+      const paid = await answer.paidOn(due, "2026-01-31");
+      expect(paid.amount).toBe(-600);
+      expect(paid.lines!.map((l) => [l.id, l.categoryName, l.amount])).toEqual([
+        ["principal", null, -600],
+        ["interest", "Interest", 0],
+      ]);
+      await expect(answer.paidOn(due, FEB)).resolves.toBe(due);
+    });
+
     it("add up to an amount an override states without lines of its own only with a difference", async () => {
       overrides = [
         {
@@ -408,8 +454,9 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
       await expect(
         service.stillAsRead(manager as never, USER, fingerprints),
       ).resolves.toBe(true);
-      expect(query.mock.calls[0][0]).toMatch(/ORDER BY id\s+FOR UPDATE/);
-      expect(query.mock.calls[0][1]).toEqual([["sched-1"], USER]);
+      // The first query is the listing's own, of the claimed slots.
+      expect(query.mock.calls[1][0]).toMatch(/ORDER BY id\s+FOR UPDATE/);
+      expect(query.mock.calls[1][1]).toEqual([["sched-1"], USER]);
     });
 
     it("queues on the payroll categories right after the schedules, before any account", async () => {
@@ -461,6 +508,10 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
               overrideDate: MAR,
             },
           ]),
+      ],
+      [
+        "settled by a rule",
+        () => query.mockResolvedValue([{ id: "sched-1", d: MAR }]),
       ],
     ])("says no when a schedule was %s since", async (_name, change) => {
       const fingerprints = await read();

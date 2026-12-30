@@ -38,6 +38,7 @@ const review = (
   fileIndex,
   fileName: `file-${fileIndex}.ofx`,
   accountName: 'Checking',
+  otherAccountIds: [],
   currencyCode: 'USD',
   rows,
   scheduledMatches: [],
@@ -69,6 +70,7 @@ function mortgage({ scheduled, ...over }: MatchOver = {}): ImportScheduledMatch 
       estimated: false,
       payeeName: 'Bank Loan',
       categoryName: null,
+      transferAccountIds: ['loan-1'],
       transferAccountName: null,
       lines: [
         { id: 'principal', categoryName: null, transferAccountName: 'Home Loan', memo: null, amount: -600 },
@@ -263,5 +265,35 @@ describe('DuplicatesStep: rows that look like a scheduled transaction (docs/spec
     });
     expect(screen.getByText(/OAKWOOD 4471 on .*looks like Rent due .*still open/)).toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('says to import the files one at a time when an earlier file has the schedule', () => {
+    const blocked = {
+      row: 9,
+      transactionDate: '2026-03-01',
+      amount: -1000,
+      payee: 'BANK LOAN PMT',
+      memo: null,
+      referenceNumber: null,
+      scheduledTransactionId: mortgage().scheduled.scheduledTransactionId,
+      name: 'Mortgage',
+      dueDate: '2026-03-01',
+      blockedByDueDate: '2026-02-01',
+    };
+    render(
+      <DuplicatesStep
+        review={[
+          review([], 0, { scheduledMatches: [mortgage({ exact: true })] }),
+          review([], 1, { scheduledMatches: [mortgage({ exact: true })], scheduledBlocked: [blocked] }),
+        ]}
+        isLoading={false}
+        onBack={vi.fn()}
+        onImport={vi.fn()}
+      />,
+    );
+    expect(postRadio(0)).toBeChecked();
+    expect(postRadio(1)).toBeDisabled();
+    expect(screen.getByText(/Import the files one at a time to post this one/)).toBeInTheDocument();
+    expect(screen.getByText(/Import the files one at a time to match its rows/)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import type { DataSource } from "typeorm";
 import { PayeeAlias } from "../payees/entities/payee-alias.entity";
+import { addDaysYMD, todayYMD } from "../common/date-utils";
 import type { ImportOccurrence } from "../scheduled-transactions/scheduled-import-occurrences.service";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import type { ImportContext } from "./import-context";
@@ -12,6 +13,7 @@ import {
   defaultDifferenceLineId,
   ImportScheduledMatchService,
   NO_SCHEDULED_POSTS,
+  SCHEDULED_MATCH_HORIZON_DAYS,
   type ScheduledPostPlans,
 } from "./import-scheduled-match.service";
 import type { QifTransaction } from "./qif-parser";
@@ -70,12 +72,18 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
   let listed: ImportOccurrence[];
   let rules: unknown[];
   let occurrences: { list: jest.Mock; stillAsRead: jest.Mock };
-  let scheduled: { post: jest.Mock; prepareBankRowTransfer: jest.Mock };
+  let scheduled: {
+    post: jest.Mock;
+    prepareBankRowTransfer: jest.Mock;
+    prewarmBankRowSplit: jest.Mock;
+  };
+  let paidOn: jest.Mock;
   let service: ImportScheduledMatchService;
 
   beforeEach(() => {
     listed = [occurrence(FEB), occurrence(MAR)];
     rules = [];
+    paidOn = jest.fn(async (o: ImportOccurrence) => o);
     occurrences = {
       list: jest.fn(async () => ({
         occurrences: listed,
@@ -83,12 +91,14 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
           [RENT, "rent as read"],
           ["sched-other", "other as read"],
         ]),
+        paidOn,
       })),
       stillAsRead: jest.fn().mockResolvedValue(true),
     };
     scheduled = {
       post: jest.fn().mockResolvedValue(null),
       prepareBankRowTransfer: jest.fn().mockResolvedValue({ prepared: true }),
+      prewarmBankRowSplit: jest.fn().mockResolvedValue(undefined),
     };
     const { dataSource } = createScopedDbMocks([
       [PayeeAlias, { find: jest.fn().mockResolvedValue([]) }],
@@ -145,6 +155,7 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
             occurrenceDate: FEB,
             amount: -1000,
             differenceLineId: "interest",
+            transferAccountIds: ["loan"],
             lines: [
               expect.objectContaining({ id: "principal", amount: -600 }),
               expect.objectContaining({ id: "interest", amount: -400 }),
@@ -203,7 +214,47 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
     });
   });
 
+  it("looks no further than a year ahead for a row with a mistyped year", async () => {
+    await service.review(
+      USER,
+      ACCOUNT,
+      [fileRow(FEB, -1000), fileRow("9999-12-31", -5)],
+      [0, 1],
+    );
+    expect(occurrences.list.mock.calls[0][2]).toBe(
+      addDaysYMD(todayYMD(), SCHEDULED_MATCH_HORIZON_DAYS),
+    );
+  });
+
+  it("shows and holds the lines as the day the bank paid would post them", async () => {
+    const paid = [line("principal", -600, "loan"), line("interest", -390)];
+    paidOn.mockImplementation(async (o: ImportOccurrence) => ({
+      ...o,
+      amount: -990,
+      lines: paid,
+    }));
+    const rows = [fileRow("2026-01-31", -1000)];
+    const { scheduledMatches } = await service.review(USER, ACCOUNT, rows, [0]);
+    expect(paidOn).toHaveBeenCalledWith(listed[0], "2026-01-31");
+    expect(scheduledMatches[0].scheduled).toMatchObject({
+      amount: -990,
+      lines: [{ amount: -600 }, { amount: -390 }],
+    });
+    const plans = await plan([post(0, FEB)], rows);
+    expect(plans.byRow.get(0)!.occurrence.amount).toBe(-990);
+  });
+
   describe("plan", () => {
+    it("resolves the rates of a split's transfer lines before the import writes", async () => {
+      await plan([post(0, FEB)], [fileRow("2026-02-02", -1000)]);
+      expect(scheduled.prewarmBankRowSplit).toHaveBeenCalledWith(
+        USER,
+        "acct-1",
+        LINES,
+        "2026-02-02",
+      );
+    });
+
     it("reads nothing when nothing was confirmed", async () => {
       await expect(plan([])).resolves.toBe(NO_SCHEDULED_POSTS);
       expect(occurrences.list).not.toHaveBeenCalled();

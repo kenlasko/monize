@@ -251,6 +251,8 @@ Adding the bank's name for a payee as an alias is what turns a possible match in
 
 **Occurrences are posted in order.** A file with two months of rent matches both, but the second can only be posted together with the first. A row that looks like a later occurrence while an earlier one is still open is listed under **Not offered yet**, with the date of the earlier one: go back, post or skip that one in Bills & Deposits, and start the import again if you want the match.
 
+**When you import several files at once**, a scheduled transaction is matched in the first file that has a row for it. In a later file, or when another file goes to the account a scheduled transfer pays into, Monize advises importing the files one at a time instead, because what the first file writes changes what the next one finds.
+
 Bills in another currency are matched only when they are not split and their amount is not estimated. Scheduled investment trades, and loan payments an import rule already settles, are not listed. Posting from an import can be undone like any other posting from Bills & Deposits.
 
 When no row looks like an existing transaction or a scheduled one, the import runs straight away. Investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.

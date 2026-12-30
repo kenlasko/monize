@@ -47,7 +47,9 @@ posting would refuse that line.
 
 An occurrence whose amount is unknown (`ScheduledOccurrenceService` answers
 `null`) matches nothing: there is no figure to hold the row against. It still
-holds its place in the order of section 4.
+holds its place in the order of section 4. An occurrence already claimed
+(a settlement rule claims ahead of the schedule's next due date) is not due:
+it is not listed and blocks nothing.
 
 ## 3. The matching rule
 
@@ -76,6 +78,10 @@ the row's position; a row or an occurrence already taken
 is skipped. `matchScheduledOccurrences`
 (`backend/src/import/match-scheduled-occurrences.ts`) is the one
 implementation.
+
+Occurrences are listed up to a week after the file's last row, and never past
+`SCHEDULED_MATCH_HORIZON_DAYS` from today: a mistyped year in one row matches
+nothing.
 
 ## 4. Occurrences are matched in order
 
@@ -106,7 +112,17 @@ The lines shown are those the occurrence would post: an override's own lines;
 for a loan payment the projection's principal, interest, extra principal and
 fees for that occurrence (`projectLoanOccurrencesMany`); otherwise the template
 in the currency's smallest unit (`bookTemplateAtMinorUnit`). A payroll
-deduction is shown under its yearly maximum (INV-PAYROLL-002).
+deduction is shown under its yearly maximum (INV-PAYROLL-002), for the year the
+row's date falls in: that is the date it posts on. The match itself compares
+the amount on the due date.
+
+**Several files in one import.** Each is checked against the accounts as they
+are now, but they are imported in turn, so what the first does changes what the
+second finds. A schedule is therefore offered in the first file that lists it;
+in a later one its matches are held, with the advice to import the files one at
+a time. A match is held too when another file goes to an account its posting
+writes in (a transfer, or a split's transfer line): that file holds the other
+side, which would be written twice.
 
 **Import.** The body gains `scheduledPosts: [{ row, scheduledTransactionId,
 occurrenceDate, overrideId, lines? }]`: the matches the person confirmed.
@@ -118,7 +134,8 @@ field posts nothing.
    that do not name the occurrence's lines or do not add up to the row's
    amount, a repeated row, or a gap (section 4) refuse it too (400). Transfers
    are prepared here, because their authorization reads under another identity
-   (`TransactionTransferService.prepareTransfer`).
+   (`TransactionTransferService.prepareTransfer`), and the exchange rates a
+   split's transfer lines need are resolved, because a missing one is fetched.
 2. Inside the transaction, before the first write, the schedules are locked in
    id order, with their payroll deduction categories after them, ahead of the
    account rows as `ScheduledTransactionsService.post` takes them, and compared

@@ -3,7 +3,9 @@ import { DataSource, EntityManager, In } from "typeorm";
 import { Account } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
 import { acquireAdvisoryLocks, LockScope } from "../common/db/locks";
+import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
+
 import { ensureYMD } from "../common/recurrence";
 import { sumMoney } from "../common/round.util";
 import { expandOccurrenceSlots } from "../common/scheduled-occurrences";
@@ -75,13 +77,43 @@ export interface ImportOccurrences {
   occurrences: ImportOccurrence[];
   /** What each schedule was read as (`stillAsRead`). */
   fingerprints: ReadonlyMap<string, string>;
+  /**
+   * The occurrence as a row dated `date` posts it: a payroll deduction is held
+   * to the maximum of the year the bank paid in, not the one it was due in.
+   */
+  paidOn: (
+    occurrence: ImportOccurrence,
+    date: string,
+  ) => Promise<ImportOccurrence>;
 }
+
+/** Nothing due: what an account without schedules lists. */
+export const NO_IMPORT_OCCURRENCES: ImportOccurrences = {
+  occurrences: [],
+  fingerprints: new Map(),
+  paidOn: async (occurrence) => occurrence,
+};
 
 /** The lines an occurrence posts, before the account's names are joined. */
 type RawLine = Omit<
   ImportOccurrenceLine,
   "categoryName" | "transferAccountName"
 >;
+
+/** One schedule's lines for an occurrence paid on `date`. */
+type LinePricer = (
+  slot: ResolvedScheduledOccurrence,
+  override: ScheduledTransactionOverride | undefined,
+  date: string,
+) => Promise<RawLine[] | null>;
+
+/** A schedule as it was read, with everything that says what it posts next. */
+interface ReadSchedules {
+  schedules: ScheduledTransaction[];
+  overrides: Map<string, ScheduledTransactionOverride[]>;
+  /** The slots a posting or a settlement rule already took (`claimsOf`). */
+  claims: Map<string, Set<string>>;
+}
 
 const SCHEDULE_RELATIONS = ["account", "payee", "transferAccount", "splits"];
 
@@ -128,43 +160,53 @@ export class ScheduledImportOccurrencesService {
       const schedules = rows.filter(
         (row) => !settled.has(row.id) && isPostableForBankRow(row, userId),
       );
+      const ids = schedules.map((row) => row.id);
       return {
         schedules,
-        overrides: await this.overridesOf(
-          m,
-          schedules.map((row) => row.id),
-        ),
+        overrides: await this.overridesOf(m, ids),
+        claims: await this.claimsOf(m, ids),
       };
     });
-    if (read.schedules.length === 0) {
-      return { occurrences: [], fingerprints: new Map() };
-    }
+    if (read.schedules.length === 0) return NO_IMPORT_OCCURRENCES;
 
     const all: ImportOccurrence[] = [];
     const raw = new Map<ImportOccurrence, RawLine[]>();
+    const linesOn = new Map<
+      string,
+      (date: string) => Promise<{ amount: number | null; lines: RawLine[] }>
+    >();
     const expanded = await this.expandInOrder(userId, read, through);
     for (const [schedule, slots] of expanded) {
-      const linesOf = slots.some((slot) => slot.isSplit)
+      const claimed = read.claims.get(schedule.id);
+      const linesOf: LinePricer = slots.some((slot) => slot.isSplit)
         ? await this.linePricer(userId, schedule, slots.length)
         : async () => null;
       for (const slot of slots) {
+        // Taken already: the cursor passes over it, and so does the order.
+        if (claimed?.has(slot.originalDate)) continue;
         const override = read.overrides
           .get(schedule.id)
           ?.find((o) => o.id === slot.overrideId);
-        const lines = slot.isSplit ? await linesOf(slot, override) : null;
-        const occurrence = toImportOccurrence(
-          schedule,
-          slot,
+        const lines = slot.isSplit
+          ? await linesOf(slot, override, slot.dueDate)
+          : null;
+        const amountOf = (priced: RawLine[] | null) =>
           occurrenceAmount(
             schedule,
             slot,
-            lines,
+            priced,
             override,
             account.moneyDecimals,
-          ),
-        );
+          );
+        const occurrence = toImportOccurrence(schedule, slot, amountOf(lines));
         all.push(occurrence);
-        if (lines) raw.set(occurrence, lines);
+        if (lines) {
+          raw.set(occurrence, lines);
+          linesOn.set(slotKey(occurrence), async (date) => {
+            const priced = (await linesOf(slot, override, date)) ?? lines;
+            return { amount: amountOf(priced), lines: priced };
+          });
+        }
       }
     }
     return {
@@ -172,9 +214,27 @@ export class ScheduledImportOccurrencesService {
       fingerprints: new Map(
         read.schedules.map((row) => [
           row.id,
-          scheduleFingerprint(row, read.overrides.get(row.id) ?? []),
+          scheduleFingerprint(
+            row,
+            read.overrides.get(row.id) ?? [],
+            read.claims.get(row.id),
+          ),
         ]),
       ),
+      paidOn: async (occurrence, date) => {
+        const priced = linesOn.get(slotKey(occurrence));
+        if (!priced || occurrence.lines === null) return occurrence;
+        if (date === occurrence.dueDate) return occurrence;
+        const { amount, lines } = await priced(date);
+        return {
+          ...occurrence,
+          amount,
+          lines: occurrence.lines.map((line, index) => ({
+            ...line,
+            amount: lines[index].amount,
+          })),
+        };
+      },
     };
   }
 
@@ -213,10 +273,15 @@ export class ScheduledImportOccurrencesService {
       relations: ["splits"],
     });
     const overrides = await this.overridesOf(m, ids);
+    const claims = await this.claimsOf(m, ids);
     const now = new Map(
       rows.map((row) => [
         row.id,
-        scheduleFingerprint(row, overrides.get(row.id) ?? []),
+        scheduleFingerprint(
+          row,
+          overrides.get(row.id) ?? [],
+          claims.get(row.id),
+        ),
       ]),
     );
     return ids.every((id) => now.get(id) === fingerprints.get(id));
@@ -258,15 +323,39 @@ export class ScheduledImportOccurrencesService {
   }
 
   /**
+   * The slots of each schedule at or after its cursor that are taken: a
+   * settlement rule claims ahead of it (`claimedSlotsFrom`).
+   */
+  private async claimsOf(
+    m: EntityManager,
+    ids: readonly string[],
+  ): Promise<Map<string, Set<string>>> {
+    const bySchedule = new Map<string, Set<string>>();
+    if (ids.length === 0) return bySchedule;
+    const rows = returnedRows<{ id: string; d: string }>(
+      await m.query(
+        `SELECT p.scheduled_transaction_id AS id,
+                TO_CHAR(p.original_due_date, 'YYYY-MM-DD') AS d
+           FROM scheduled_transaction_postings p
+           JOIN scheduled_transactions s ON s.id = p.scheduled_transaction_id
+          WHERE s.id = ANY($1::uuid[])
+            AND p.original_due_date >= s.next_due_date`,
+        [[...ids]],
+      ),
+    );
+    for (const { id, d } of rows) {
+      bySchedule.set(id, (bySchedule.get(id) ?? new Set()).add(d));
+    }
+    return bySchedule;
+  }
+
+  /**
    * Each schedule's occurrences in the order it posts them, without a gap up to
    * the last one listed (`expansionReach`).
    */
   private async expandInOrder(
     userId: string,
-    read: {
-      schedules: ScheduledTransaction[];
-      overrides: Map<string, ScheduledTransactionOverride[]>;
-    },
+    read: ReadSchedules,
     through: string,
   ): Promise<[ScheduledTransaction, ResolvedScheduledOccurrence[]][]> {
     const result: [ScheduledTransaction, ResolvedScheduledOccurrence[]][] = [];
@@ -309,12 +398,7 @@ export class ScheduledImportOccurrencesService {
     userId: string,
     schedule: ScheduledTransaction,
     count: number,
-  ): Promise<
-    (
-      slot: ResolvedScheduledOccurrence,
-      override: ScheduledTransactionOverride | undefined,
-    ) => Promise<RawLine[] | null>
-  > {
+  ): Promise<LinePricer> {
     const splits = schedule.splits ?? [];
     const pays = splits.some((split) => split.transferAccountId);
     const projected = pays
@@ -331,16 +415,16 @@ export class ScheduledImportOccurrencesService {
         : null;
     const cap = await this.deductionCap(userId, schedule);
 
-    return async (slot, override) => {
+    return async (slot, override, date) => {
       const own = override?.isSplit === true ? override.splits : null;
       if (own?.length) {
         if (own.some((line) => line.investment)) return null;
-        return cap(slot, own.map(overrideLine));
+        return cap(date, own.map(overrideLine));
       }
       const amounts = projected ? projected.get(slot.originalDate) : template;
       if (!amounts) return null;
       return cap(
-        slot,
+        date,
         splits.map((split, index) =>
           templateLine(split, index, amounts.get(split.id)),
         ),
@@ -352,9 +436,7 @@ export class ScheduledImportOccurrencesService {
   private async deductionCap(
     userId: string,
     schedule: ScheduledTransaction,
-  ): Promise<
-    (slot: ResolvedScheduledOccurrence, lines: RawLine[]) => Promise<RawLine[]>
-  > {
+  ): Promise<(date: string, lines: RawLine[]) => Promise<RawLine[]>> {
     const { rules, peers } = await withScopedDb(this.dataSource, async (m) => {
       const own = await m.getRepository(PayrollDeductionRule).find({
         where: { scheduledTransactionId: schedule.id, userId },
@@ -371,15 +453,15 @@ export class ScheduledImportOccurrencesService {
         ),
       };
     });
-    if (rules.length === 0) return async (_slot, lines) => lines;
-    return (slot, lines) =>
+    if (rules.length === 0) return async (_date, lines) => lines;
+    return (date, lines) =>
       withScopedDb(this.dataSource, async (m) => {
         const capped = await applyPayrollDeductionCaps(
           m,
           userId,
           rules,
           schedule.currencyCode,
-          slot.dueDate,
+          date,
           lines.map((line) => ({
             ...line,
             splitKind: line.transferAccountId ? "transfer" : "category",
@@ -446,6 +528,10 @@ export class ScheduledImportOccurrencesService {
     });
   }
 }
+
+const slotKey = (
+  o: Pick<ImportOccurrence, "scheduledTransactionId" | "occurrenceDate">,
+) => `${o.scheduledTransactionId}|${o.occurrenceDate}`;
 
 function unique(ids: readonly (string | null)[]): string[] {
   return [...new Set(ids.filter((id): id is string => id !== null))];
@@ -589,6 +675,7 @@ function occurrenceAmount(
 function scheduleFingerprint(
   schedule: ScheduledTransaction,
   overrides: readonly ScheduledTransactionOverride[],
+  claims: ReadonlySet<string> = new Set(),
 ): string {
   return JSON.stringify([
     ensureYMD(schedule.nextDueDate),
@@ -610,5 +697,6 @@ function scheduleFingerprint(
         o.updatedAt?.getTime() ?? null,
       ])
       .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    [...claims].sort(),
   ]);
 }

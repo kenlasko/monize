@@ -1,12 +1,15 @@
 import { Inject, Injectable, forwardRef } from "@nestjs/common";
 import { DataSource, EntityManager, In } from "typeorm";
 import { Account } from "../accounts/entities/account.entity";
-import { addDaysYMD } from "../common/date-utils";
+import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { withScopedDb } from "../common/db/scoped-db";
 import { roundMoney, sumMoney } from "../common/round.util";
 import { tr } from "../i18n/translate";
 import { PayeeAlias } from "../payees/entities/payee-alias.entity";
-import { ScheduledImportOccurrencesService } from "../scheduled-transactions/scheduled-import-occurrences.service";
+import {
+  NO_IMPORT_OCCURRENCES,
+  ScheduledImportOccurrencesService,
+} from "../scheduled-transactions/scheduled-import-occurrences.service";
 import type {
   ImportOccurrence,
   ImportOccurrenceLine,
@@ -37,6 +40,12 @@ import {
 } from "./match-scheduled-occurrences";
 import { holdKey, ofxExternalId } from "./ofx-external-id";
 import type { QifTransaction } from "./qif-parser";
+
+/**
+ * How far ahead of today an occurrence is still matched. A mistyped year in one
+ * row must not expand every schedule by decades.
+ */
+export const SCHEDULED_MATCH_HORIZON_DAYS = 366;
 
 /** The account a file is imported into. */
 export interface ScheduledMatchAccount extends Pick<
@@ -136,6 +145,7 @@ export class ImportScheduledMatchService {
           payeeName: occurrence.payeeName,
           categoryName: occurrence.categoryName,
           transferAccountName: occurrence.transferAccountName,
+          transferAccountIds: paidAccountIds(occurrence),
           lines: (occurrence.lines ?? []).map((line) => ({
             id: line.id,
             categoryName: line.categoryName,
@@ -210,7 +220,13 @@ export class ImportScheduledMatchService {
 
     const prepared = new Map<number, ScheduledPostPlan>();
     for (const [row, plan] of byRow) {
-      const { transferAccountId } = plan.occurrence;
+      const { transferAccountId, lines } = plan.occurrence;
+      await this.scheduled.prewarmBankRowSplit(
+        userId,
+        account.id,
+        lines ?? [],
+        rows[row].date,
+      );
       prepared.set(row, {
         ...plan,
         preparedTransfer:
@@ -331,24 +347,34 @@ export class ImportScheduledMatchService {
     if (candidates.length === 0) {
       return {
         found: { matches: [], blocked: [] },
-        listed: { occurrences: [], fingerprints: new Map() },
+        listed: NO_IMPORT_OCCURRENCES,
       };
     }
     const last = candidates.reduce(
       (latest, row) => (row.date > latest ? row.date : latest),
       "",
     );
+    const horizon = addDaysYMD(todayYMD(), SCHEDULED_MATCH_HORIZON_DAYS);
     const listed = await this.occurrences.list(
       userId,
       account,
-      addDaysYMD(last, TRADE_SCHEDULE_WINDOW_DAYS),
+      last > horizon ? horizon : addDaysYMD(last, TRADE_SCHEDULE_WINDOW_DAYS),
       await this.loansSettledByImportRules(userId),
     );
     const aliases = await this.aliasesOf(userId, listed.occurrences);
-    return {
-      found: matchScheduledOccurrences(candidates, listed.occurrences, aliases),
-      listed,
-    };
+    const found = matchScheduledOccurrences(
+      candidates,
+      listed.occurrences,
+      aliases,
+    );
+    const matches: ScheduledMatches["matches"] = [];
+    for (const match of found.matches) {
+      matches.push({
+        ...match,
+        occurrence: await listed.paidOn(match.occurrence, rows[match.row].date),
+      });
+    }
+    return { found: { ...found, matches }, listed };
   }
 
   private async loansSettledByImportRules(
@@ -385,6 +411,15 @@ export class ImportScheduledMatchService {
     }
     return byPayee;
   }
+}
+
+/** Every account the occurrence pays into. */
+function paidAccountIds(occurrence: ImportOccurrence): string[] {
+  const ids = [
+    occurrence.transferAccountId,
+    ...(occurrence.lines ?? []).map((line) => line.transferAccountId),
+  ];
+  return [...new Set(ids.filter((id): id is string => id !== null))];
 }
 
 function rowView(row: QifTransaction, position: number) {
@@ -431,10 +466,14 @@ function assertNoGap(
   listed: readonly ImportOccurrence[],
   byRow: ReadonlyMap<number, ScheduledPostPlan>,
 ): void {
-  const confirmed = new Set([...byRow.values()].map((p) => p.occurrence));
+  const slotOf = (o: ImportOccurrence) =>
+    `${o.scheduledTransactionId}|${o.occurrenceDate}`;
+  const confirmed = new Set(
+    [...byRow.values()].map((p) => slotOf(p.occurrence)),
+  );
   const skipped = new Set<string>();
   for (const occurrence of listed) {
-    if (!confirmed.has(occurrence)) {
+    if (!confirmed.has(slotOf(occurrence))) {
       skipped.add(occurrence.scheduledTransactionId);
     } else if (skipped.has(occurrence.scheduledTransactionId)) {
       throw refused(

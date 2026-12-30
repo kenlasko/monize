@@ -1014,14 +1014,15 @@
     "import": "Not the same",
     "importHelp": "The row is imported as it is, and the scheduled transaction stays due.",
     "holdEarlier": "Occurrences are posted in order. Post the one due {date} first to post this one.",
-    "holdOtherFile": "A row in another file already posts this occurrence.",
+    "holdOtherFile": "Another file in this import has the same scheduled transaction or the account it pays into. Import the files one at a time to post this one.",
     "lines": "Lines to Post",
     "lineTransfer": "Transfer to {account}",
     "lineNoCategory": "No category",
     "differenceLabel": "Put the Difference of {amount} On",
     "blockedHeading": "Not offered yet",
     "blockedIntro": "These rows look like a later occurrence of a scheduled transaction. They are imported as they are. To match them instead, go back and first post or skip the earlier occurrence in Bills & Deposits.",
-    "blockedRow": "{payee} on {date}: looks like {name} due {dueDate}, but the one due {blockedBy} is still open."
+    "blockedRow": "{payee} on {date}: looks like {name} due {dueDate}, but the one due {blockedBy} is still open.",
+    "blockedOtherFile": "Another file in this import has the same scheduled transaction. Import the files one at a time to match its rows in this file too."
   },
   "ofxStatement": {
     "name": "{fileName}, statement {number}",

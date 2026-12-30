@@ -1300,6 +1300,7 @@ export function useImportWizard() {
           fileIndex,
           fileName: fileData.fileName,
           accountName: accounts.find((a) => a.id === fileData.selectedAccountId)?.name ?? '',
+          otherAccountIds: importFiles.filter((other) => other !== fileData).map((other) => other.selectedAccountId),
           currencyCode: answer.currencyCode,
           rows,
           scheduledMatches,

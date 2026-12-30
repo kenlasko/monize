@@ -292,6 +292,8 @@ export interface ImportScheduledOccurrence {
   categoryName: string | null;
   /** The account a scheduled transfer pays into. */
   transferAccountName: string | null;
+  /** Every account posting it writes a transaction in, besides the file's. */
+  transferAccountIds: string[];
   /** Empty when the occurrence is not split. */
   lines: ImportScheduledLine[];
   /** The line a difference in amount goes on unless the person picks another. */

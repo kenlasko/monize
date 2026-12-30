@@ -227,6 +227,7 @@ describe("file import matched with scheduled transactions (integration)", () => 
     await settlePendingHistoryWrites();
     await cleanTables(db, [
       "action_history",
+      "payroll_deduction_rules",
       "scheduled_transaction_postings",
       "scheduled_transaction_overrides",
       "scheduled_transaction_splits",
@@ -536,6 +537,77 @@ describe("file import matched with scheduled transactions (integration)", () => 
     expect(await claims(id)).toEqual([]);
     expect(await nextDue(id)).toBe(FEB);
     expect(await balanceOf(checkingId)).toBe(OPENING);
+  });
+
+  it("goes on over an occurrence a settlement rule already claimed", async () => {
+    const id = await makeRent();
+    await db.query(
+      `INSERT INTO scheduled_transaction_postings
+         (scheduled_transaction_id, original_due_date, posted_date)
+       VALUES ($1, $2, $2)`,
+      [id, MAR],
+    );
+    const content = ofx(FEB_ROW, row("apr-1", APR, "-1500.00", "OAKWOOD 4473"));
+    const { scheduledMatches, scheduledBlocked } = await check(content);
+    expect(scheduledBlocked).toEqual([]);
+    expect(scheduledMatches.map((m) => m.scheduled.occurrenceDate)).toEqual([
+      FEB,
+      APR,
+    ]);
+    const result = await run(
+      content,
+      scheduledMatches.map((m) => confirm(m)),
+    );
+    expect(result).toMatchObject({ scheduledPosted: 2, errors: 0 });
+    expect(await claims(id)).toEqual([FEB, MAR, APR]);
+  });
+
+  it("holds a deduction to the maximum of the year the bank paid in", async () => {
+    const id = await makeSchedule(
+      { name: "Pay", amount: 950, nextDueDate: "2026-01-01" },
+      [
+        { categoryId: rentCategoryId, amount: 1000 },
+        { categoryId: waterCategoryId, amount: -50 },
+      ],
+    );
+    await db.query(
+      `INSERT INTO payroll_deduction_rules
+         (user_id, scheduled_transaction_id, category_id, yearly_maximum, reset_date)
+       VALUES ($1, $2, $3, 50, '2026-01-01')`,
+      [userId, id, waterCategoryId],
+    );
+    // December's maximum is used up; January's is not.
+    await run(
+      ofx(row("dec-1", "2025-12-15", "-50.00", "Deduction before")),
+      [],
+    );
+    await db.query(
+      `UPDATE transactions SET category_id = $1 WHERE account_id = $2`,
+      [waterCategoryId, checkingId],
+    );
+
+    const early = ofx(row("dec-2", "2025-12-31", "1000.00", "OAKWOOD PAY"));
+    const onTime = ofx(row("jan-1", "2026-01-01", "950.00", "OAKWOOD PAY"));
+    const amounts = async (content: string) => {
+      const { scheduledMatches } = await check(content);
+      const { amount, lines } = scheduledMatches[0].scheduled;
+      return [amount, ...lines.map((l) => l.amount).sort((a, b) => a - b)];
+    };
+    expect(await amounts(onTime)).toEqual([950, -50, 1000]);
+    expect(await amounts(early)).toEqual([1000, 0, 1000]);
+
+    const { scheduledMatches } = await check(early);
+    const result = await run(early, [confirm(scheduledMatches[0])]);
+    expect(result).toMatchObject({ scheduledPosted: 1, errors: 0 });
+    expect(await nextDue(id)).toBe("2026-02-01");
+  });
+
+  it("checks a file with a mistyped year in one row", async () => {
+    await makeRent();
+    const { scheduledMatches } = await check(
+      ofx(FEB_ROW, row("far", "9999-12-31", "-5.00", "Typo")),
+    );
+    expect(scheduledMatches).toHaveLength(1);
   });
 
   it("undo of the posting puts the bill back", async () => {

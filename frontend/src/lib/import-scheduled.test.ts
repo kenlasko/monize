@@ -36,16 +36,24 @@ function match(
       payeeName: null,
       categoryName: null,
       transferAccountName: null,
+      transferAccountIds: [],
       lines: [],
       differenceLineId: null,
       ...scheduled,
     },
   };
 }
-const file = (fileIndex: number, scheduledMatches: ImportScheduledMatch[]): ScheduledMatchFile => ({
+const file = (
+  fileIndex: number,
+  scheduledMatches: ImportScheduledMatch[],
+  over: Partial<ScheduledMatchFile> = {},
+): ScheduledMatchFile => ({
   fileIndex,
   currencyCode: 'USD',
+  otherAccountIds: [],
   scheduledMatches,
+  scheduledBlocked: [],
+  ...over,
 });
 const line = (id: string, amount: number) => ({
   id,
@@ -74,12 +82,27 @@ describe('resolveScheduledMatches (docs/specs/import-scheduled-match.md section 
     expect(scheduledPostsOf(files[0], resolved)).toEqual([]);
   });
 
-  it('posts an occurrence from one file only, and lets the next file go on from there', () => {
-    const files = [file(0, [match(0, FEB)]), file(1, [match(0, FEB), match(1, MAR)])];
-    const resolved = resolveScheduledMatches(files, new Map());
-    expect(resolved.get('0:0')?.post).toBe(true);
-    expect(resolved.get('1:0')).toMatchObject({ post: false, hold: { reason: 'otherFile' } });
-    expect(resolved.get('1:1')).toMatchObject({ post: true, hold: null });
+  it('leaves a schedule to the first file that has it, posted there or not', () => {
+    const second = file(1, [match(0, FEB), match(1, MAR), match(2, FEB, {}, { scheduledTransactionId: 'gym' })]);
+    const blocked = { ...match(0, MAR), scheduledTransactionId: 'rent', name: 'Rent', dueDate: MAR, blockedByDueDate: FEB };
+    for (const first of [
+      file(0, [match(0, FEB)]),
+      file(0, [match(0, FEB, { exact: false })]),
+      file(0, [], { scheduledBlocked: [blocked] }),
+    ]) {
+      const resolved = resolveScheduledMatches([first, second], new Map());
+      expect(resolved.get('1:0')).toMatchObject({ post: false, hold: { reason: 'otherFile' } });
+      expect(resolved.get('1:1')).toMatchObject({ post: false, hold: { reason: 'otherFile' } });
+      expect(resolved.get('1:2')).toMatchObject({ post: true, hold: null });
+    }
+  });
+
+  it('holds a transfer when another file goes to the account it pays into', () => {
+    const transfer = match(0, FEB, {}, { transferAccountIds: ['savings'] });
+    const held = resolveScheduledMatches([file(0, [transfer], { otherAccountIds: ['savings'] })], new Map());
+    expect(held.get('0:0')).toMatchObject({ post: false, hold: { reason: 'otherFile' } });
+    const alone = resolveScheduledMatches([file(0, [transfer], { otherAccountIds: ['visa'] })], new Map());
+    expect(alone.get('0:0')).toMatchObject({ post: true, hold: null });
   });
 
   it('keeps the lines adding up to the bank amount, exactly', () => {
