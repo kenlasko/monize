@@ -232,6 +232,8 @@
       "directionTo": "Despesa: o dinheiro vai para outra conta",
       "directionFrom": "Receita: o dinheiro vem de outra conta",
       "clearCategory": "Remover a categoria",
+      "clearPayee": "Remover o beneficiário",
+      "clearPayeeHelp": "Remove o beneficiário dos dois lançamentos da transferência e mantém a descrição.",
       "clearCategoryHelp": "Uma transferência não tem categoria. Desative para manter a categoria que a transação já tem.",
       "convertCategory": "Categoria da transferência (opcional)",
       "splitPayee": "Favorecido da transação (opcional)",

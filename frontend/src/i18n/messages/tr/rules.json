@@ -232,6 +232,8 @@
       "directionTo": "Gider: para başka bir hesaba gider",
       "directionFrom": "Gelir: para başka bir hesaptan gelir",
       "clearCategory": "Kategoriyi temizle",
+      "clearPayee": "Alıcıyı temizle",
+      "clearPayeeHelp": "Transferin her iki tarafındaki alıcıyı kaldırır ve açıklamayı korur.",
       "clearCategoryHelp": "Havalenin kategorisi olmaz. İşlemin mevcut kategorisini korumak için kapatın.",
       "convertCategory": "Transfer için kategori (isteğe bağlı)",
       "splitPayee": "İşlemin alıcısı (isteğe bağlı)",

@@ -232,6 +232,8 @@
       "directionTo": "지출: 돈이 다른 계좌로 갑니다",
       "directionFrom": "수입: 돈이 다른 계좌에서 옵니다",
       "clearCategory": "카테고리 지우기",
+      "clearPayee": "수취인 지우기",
+      "clearPayeeHelp": "이체 양쪽에서 수취인을 삭제하고 설명은 유지합니다.",
       "clearCategoryHelp": "이체에는 카테고리가 없습니다. 거래가 이미 가진 카테고리를 유지하려면 끄세요.",
       "convertCategory": "이체 카테고리(선택 사항)",
       "splitPayee": "거래의 수취인(선택)",
