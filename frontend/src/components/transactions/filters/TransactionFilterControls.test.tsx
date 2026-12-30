@@ -332,6 +332,23 @@ describe('TransactionFilterControls', () => {
     expect(chips()).toEqual([]);
   });
 
+  it('takes a period off when it is pressed again, back to All Dates', async () => {
+    await open('payeeIds=costco');
+    await openSection('date');
+    const lastMonth = panel().getByRole('button', { name: 'Last Month' });
+    fireEvent.click(lastMonth);
+    expect(lastMonth).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(lastMonth);
+    expect(lastMonth).toHaveAttribute('aria-pressed', 'false');
+    expect(panel().getByRole('button', { name: 'All Dates' })).toHaveAttribute('aria-pressed', 'true');
+    expect(filters.filterState).toMatchObject({ timePeriod: '', startDate: '', endDate: '' });
+    expect(chips()).toEqual(['Payee: Costco']);
+    // Another period replaces the one that is on; only the same one goes.
+    fireEvent.click(lastMonth);
+    fireEvent.click(panel().getByRole('button', { name: 'Year to Date' }));
+    expect(chips()).toEqual(['Date: Year to Date', 'Payee: Costco']);
+  });
+
   it('says the calendar does not use the date filter instead of offering it', async () => {
     await open('startDate=2026-01-01&endDate=2026-01-31', { calendarView: true });
     expect(chips()).toEqual([]);
@@ -351,6 +368,12 @@ describe('TransactionFilterControls', () => {
       const plain = panel().getByRole('button', { name: 'Plain' });
       expect(plain).toHaveAttribute('aria-pressed', 'false');
       expect(plain).toHaveTextContent(/^Plain$/);
+      // jsdom has no layout or colours. A contrast theme drew on and off alike,
+      // and a phone cut a long name to one line it could not show in full.
+      expect(rome).toHaveClass('forced-colors:bg-[Highlight]!');
+      expect(plain).not.toHaveClass('forced-colors:bg-[Highlight]!');
+      expect(within(plain).getByText('Plain')).toHaveClass('break-words', 'sm:truncate');
+      expect(within(plain).getByText('Plain')).not.toHaveClass('truncate');
       expect(plain.querySelector('[aria-hidden]')).not.toBeInTheDocument();
       fireEvent.click(plain);
       expect(filters.filterState.tagIds).toEqual(['rome', 'plain']);
