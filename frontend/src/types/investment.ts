@@ -4,6 +4,12 @@ import type { PeriodResultReason } from './net-worth';
 import type { AssetClassKey } from '@/lib/asset-classes';
 import type { SerializedFxSubtotal } from '@/lib/currency-total';
 import type { InvestmentRowRateParts } from '@/lib/fx-conversion';
+import type {
+  TermDepositCompounding,
+  TermDepositDayCount,
+  TermDepositPaymentDay,
+  TermDepositPaymentFrequency,
+} from '@/lib/term-deposit';
 
 export type InvestmentAction =
   | 'BUY'
@@ -177,8 +183,37 @@ export interface Security {
   grantDate?: string | null;
   /** Employee options only. */
   optionTaxKind?: OptionTaxKind | null;
+  /**
+   * The contract terms of a GIC, null when none are stored. Sent with one
+   * security (`getSecurity`, `getSecurityDetail`), never with the list: absent
+   * means "not read", which is not "no terms".
+   */
+  termDeposit?: TermDeposit | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** What a GIC's contract states (docs/specs/term-deposits.md); null is not stated. */
+export interface TermDepositTerms {
+  contractNumber: string | null;
+  /** Percent: 3.5 is 3.5%. */
+  annualRate: number | null;
+  /** `YYYY-MM-DD`. */
+  issueDate: string | null;
+  /** `YYYY-MM-DD`. */
+  maturityDate: string | null;
+  paymentFrequency: TermDepositPaymentFrequency | null;
+  /** For interest paid during the term only. */
+  paymentDay: TermDepositPaymentDay | null;
+  compounding: TermDepositCompounding | null;
+  dayCount: TermDepositDayCount | null;
+}
+
+export interface TermDeposit extends TermDepositTerms {
+  id: string;
+  /** The term this one renews, and the terms that renew it. */
+  previousId: string | null;
+  nextIds: string[];
 }
 
 export type OptionRight = 'CALL' | 'PUT';
@@ -1298,6 +1333,8 @@ export interface CreateSecurityData {
   /** Employee options only. */
   grantDate?: string | null;
   optionTaxKind?: OptionTaxKind | null;
+  /** GIC terms: an omitted field is unchanged, null clears it; null for the whole removes them. */
+  termDeposit?: Partial<TermDepositTerms> | null;
 }
 
 /** A favourite security decorated with its latest price and daily change. */

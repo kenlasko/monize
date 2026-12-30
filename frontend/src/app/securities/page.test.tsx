@@ -42,6 +42,7 @@ vi.mock('next/dynamic', () => ({
         <div data-testid="security-form">
           SecurityForm
           {props.security && <span data-testid="editing-security">{props.security.symbol}</span>}
+          {props.security?.termDeposit && <span data-testid="editing-maturity">{props.security.termDeposit.maturityDate}</span>}
           <button data-testid="submit-form" onClick={() => Promise.resolve(props.onSubmit(form.payload)).catch(() => {})}>Submit</button>
           <button data-testid="cancel-form" onClick={props.onCancel}>Cancel</button>
         </div>
@@ -121,6 +122,7 @@ const mockGetSecurities = vi.fn().mockResolvedValue([
 const mockGetHoldings = vi.fn().mockResolvedValue([
   { id: 'h1', accountId: 'a1', securityId: 's1', quantity: 10, averageCost: 150, security: {}, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
 ]);
+const mockGetSecurity = vi.fn();
 const mockCreateSecurity = vi.fn();
 const mockUpdateSecurity = vi.fn();
 const mockDeactivateSecurity = vi.fn();
@@ -137,6 +139,7 @@ const mockGetPriceStatus = vi.fn().mockResolvedValue({ lastUpdated: '2026-08-30T
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
     getSecurities: (...args: any[]) => mockGetSecurities(...args),
+    getSecurity: (...args: any[]) => mockGetSecurity(...args),
     getHoldings: (...args: any[]) => mockGetHoldings(...args),
     getUsedSecurityIds: vi.fn().mockResolvedValue([]),
     deleteSecurity: vi.fn().mockResolvedValue(undefined),
@@ -655,6 +658,53 @@ describe('SecuritiesPage', () => {
     await act(async () => { fireEvent.click(screen.getByTestId('edit-AAPL')); });
     await waitFor(() => {
       expect(screen.getByText('Edit Security')).toBeInTheDocument();
+      expect(screen.getByTestId('editing-security')).toHaveTextContent('AAPL');
+    });
+  });
+
+  describe('editing a GIC, whose terms the list does not carry', () => {
+    const row = (id: string, symbol: string, securityType: string) => ({
+      id, symbol, name: symbol, securityType, exchange: null, currencyCode: 'CAD', isActive: true,
+      isFavourite: false, skipPriceUpdates: false, createdAt: '2026-01-01', updatedAt: '2026-01-01',
+    });
+    const GIC = row('g1', 'GIC-A', 'GIC');
+    const STOCK = row('s1', 'AAPL', 'STOCK');
+    const TERMS = { id: 't1', maturityDate: '2027-09-24' };
+
+    const openList = async () => {
+      mockGetSecurities.mockResolvedValue([GIC, STOCK]);
+      render(<SecuritiesPage />);
+      await waitFor(() => expect(screen.getByTestId('security-list')).toBeInTheDocument());
+    };
+    const edit = (symbol: string) =>
+      act(async () => { fireEvent.click(screen.getByTestId(`edit-${symbol}`)); });
+
+    beforeEach(() => { mockGetSecurity.mockReset(); });
+
+    it('opens the form with the terms read from the server', async () => {
+      mockGetSecurity.mockResolvedValue({ ...GIC, termDeposit: TERMS });
+      await openList();
+      await edit('GIC-A');
+      expect(mockGetSecurity).toHaveBeenCalledWith('g1');
+      expect(await screen.findByTestId('editing-security')).toHaveTextContent('GIC-A');
+      expect(screen.getByTestId('editing-maturity')).toHaveTextContent('2027-09-24');
+    });
+
+    it('does not open a form with blank terms when they cannot be read', async () => {
+      mockGetSecurity.mockRejectedValue(new Error('offline'));
+      await openList();
+      await edit('GIC-A');
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(screen.queryByTestId('editing-security')).not.toBeInTheDocument();
+    });
+
+    it('drops a late answer once another security was opened', async () => {
+      let answer!: (value: unknown) => void;
+      mockGetSecurity.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      await openList();
+      await edit('GIC-A');
+      await edit('AAPL');
+      await act(async () => { answer({ ...GIC, termDeposit: TERMS }); });
       expect(screen.getByTestId('editing-security')).toHaveTextContent('AAPL');
     });
   });

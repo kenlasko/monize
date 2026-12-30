@@ -31,6 +31,7 @@
       "deleteFailed": "[XX-Failed to delete security-XX]",
       "favouriteFailed": "[XX-Failed to update favourite-XX]",
       "updateFailed": "[XX-Failed to update security-XX]",
+      "editLoadFailed": "[XX-The GIC's details could not be loaded, so it was not opened for editing. Please try again.-XX]",
       "createFailed": "[XX-Failed to create security-XX]"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "[XX-ETF-XX]",
     "MUTUAL_FUND": "[XX-Mutual Fund-XX]",
     "BOND": "[XX-Bond-XX]",
+    "GIC": "[XX-GIC / Term Deposit-XX]",
     "OPTION": "[XX-Option-XX]",
     "CRYPTO": "[XX-Crypto-XX]",
     "OTHER": "[XX-Other-XX]",
@@ -107,6 +109,7 @@
     "ETF_short": "[XX-ETF-XX]",
     "MUTUAL_FUND_short": "[XX-MF-XX]",
     "BOND_short": "[XX-Bnd-XX]",
+    "GIC_short": "[XX-GIC-XX]",
     "OPTION_short": "[XX-Opt-XX]",
     "CRYPTO_short": "[XX-Cry-XX]",
     "OTHER_short": "[XX-Oth-XX]"
@@ -160,6 +163,7 @@
       "etf": "[XX-ETF-XX]",
       "mutualFund": "[XX-Mutual Fund-XX]",
       "bond": "[XX-Bond-XX]",
+      "gic": "[XX-GIC / Term Deposit-XX]",
       "option": "[XX-Option-XX]",
       "employeeOption": "[XX-Employee stock option-XX]",
       "crypto": "[XX-Cryptocurrency-XX]",
@@ -182,6 +186,46 @@
       "nso": "[XX-Non-qualified (NSO)-XX]",
       "iso": "[XX-Incentive (ISO)-XX]",
       "taxKindHint": "[XX-Non-qualified (NSO), and every Canadian employee option, take the market price as cost basis on exercise; ISO takes the strike.-XX]"
+    },
+    "gic": {
+      "legend": "[XX-GIC details-XX]",
+      "help": "[XX-Copy these from the certificate or contract. Every field is optional: leave blank what you do not know.-XX]",
+      "notStated": "[XX-Not stated-XX]",
+      "annualRate": "[XX-Annual rate-XX]",
+      "contractNumber": "[XX-Contract number-XX]",
+      "issueDate": "[XX-Issue date-XX]",
+      "maturityDate": "[XX-Maturity date-XX]",
+      "paymentFrequency": "[XX-Interest paid-XX]",
+      "paymentFrequencies": {
+        "MONTHLY": "[XX-Monthly-XX]",
+        "QUARTERLY": "[XX-Quarterly-XX]",
+        "SEMI_ANNUAL": "[XX-Every six months-XX]",
+        "ANNUAL": "[XX-Every year-XX]",
+        "AT_MATURITY": "[XX-At maturity-XX]"
+      },
+      "paymentDay": "[XX-Payment day-XX]",
+      "paymentDays": {
+        "ISSUE_DAY": "[XX-Same day of the month as the issue date-XX]",
+        "MONTH_END": "[XX-Last day of the month-XX]"
+      },
+      "compounding": "[XX-Compounding-XX]",
+      "compoundings": {
+        "NONE": "[XX-None (simple interest)-XX]",
+        "MONTHLY": "[XX-Monthly-XX]",
+        "QUARTERLY": "[XX-Quarterly-XX]",
+        "SEMI_ANNUAL": "[XX-Every six months-XX]",
+        "ANNUAL": "[XX-Every year-XX]"
+      },
+      "moreDetails": "[XX-More details-XX]",
+      "dayCount": "[XX-Day count-XX]",
+      "dayCounts": {
+        "ACTUAL_365_366": "[XX-Actual days, 365-day year (366 in a leap year)-XX]",
+        "ACTUAL_365": "[XX-Actual days, always a 365-day year-XX]",
+        "ACTUAL_360": "[XX-Actual days, 360-day year-XX]",
+        "THIRTY_360": "[XX-30-day months, 360-day year-XX]"
+      },
+      "dayCountHint": "[XX-How the contract counts days to work out interest. Most people can leave this as it is.-XX]",
+      "assetClassHint": "[XX-If you leave this blank and enter both dates, a new GIC is counted as Cash for a term of a year or less, and as Fixed Income for a longer one. You can change it afterwards.-XX]"
     },
     "quoteProviderUseDefault": "[XX-Use default ({provider})-XX]",
     "symbolPlaceholder": "[XX-e.g., AAPL, XEQT, BTC-XX]",
@@ -424,6 +468,7 @@
     "nameRequired": "[XX-Name is required-XX]",
     "nameMax": "[XX-Name must be 255 characters or less-XX]",
     "isinInvalid": "[XX-Enter a valid 12-character ISIN, or leave it blank.-XX]",
+    "maturityAfterIssue": "[XX-The maturity date must be after the issue date.-XX]",
     "currencyRequired": "[XX-Currency is required-XX]",
     "bondProgramRequired": "[XX-Bond kind is required-XX]",
     "descriptionMax": "[XX-Description must be 5000 characters or fewer-XX]",

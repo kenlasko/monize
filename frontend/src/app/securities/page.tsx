@@ -30,6 +30,7 @@ import { SEGMENTED_TOOLBAR_GROUP_CLASS, toolbarSegmentClass } from '@/components
 import { RefreshPricesButton } from '@/components/investments/RefreshPricesButton';
 import { securityPositionValue, compareSecurityValues } from '@/lib/security-value';
 import { normalizeIsin } from '@/lib/isin';
+import { isGicSecurityType } from '@/lib/term-deposit';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage, getRecordInUseEntries, type RecordInUseEntry } from '@/lib/errors';
 import { securityInUseHref } from '@/lib/record-in-use-hrefs';
@@ -205,12 +206,29 @@ function SecuritiesContent() {
     loadPriceStatus();
   }, [loadPriceStatus]);
 
+  // The newest request to open the form; an answer for an older one is dropped.
+  const formRequestRef = useRef(0);
+
   const handleCreateNew = () => {
+    formRequestRef.current += 1;
     openCreate();
   };
 
-  const handleEdit = (security: Security) => {
-    openEdit(security);
+  const handleEdit = async (security: Security) => {
+    const request = ++formRequestRef.current;
+    if (!isGicSecurityType(security.securityType)) {
+      openEdit(security);
+      return;
+    }
+    // The list does not carry a GIC's terms, and a form opened without them
+    // would show stored terms as blank.
+    try {
+      const full = await investmentsApi.getSecurity(security.id);
+      if (request === formRequestRef.current) openEdit({ ...security, ...full });
+    } catch (error) {
+      if (request !== formRequestRef.current) return;
+      toast.error(getErrorMessage(error, t('page.toasts.editLoadFailed')));
+    }
   };
 
   // The detail page owns every view of a security, and is the linkable place

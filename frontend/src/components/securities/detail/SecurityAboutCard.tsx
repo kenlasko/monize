@@ -7,6 +7,7 @@ import { KeyValueList, type KeyValueRow } from '@/components/ui/KeyValueList';
 import { externalUrlLabel, toSafeExternalUrl } from '@/lib/external-url';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { isGicSecurityType } from '@/lib/term-deposit';
 import type { Security } from '@/types/investment';
 
 interface SecurityAboutCardProps {
@@ -29,7 +30,9 @@ interface SecurityAboutCardProps {
  */
 export function SecurityAboutCard({ security, underlying }: SecurityAboutCardProps) {
   const t = useTranslations('securityDetail');
-  const { formatCurrency, formatNumber } = useNumberFormat();
+  // The terms are worded once, by the form that sets them.
+  const ts = useTranslations('securities');
+  const { formatCurrency, formatNumber, formatPercentTrimmed } = useNumberFormat();
   const { formatDate } = useDateFormat();
 
   const countries = security.countryWeightings
@@ -128,8 +131,58 @@ export function SecurityAboutCard({ security, underlying }: SecurityAboutCardPro
       ]
     : [];
 
+  const terms = isGicSecurityType(security.securityType) ? security.termDeposit : null;
+  // A term the contract does not state drops its row.
+  const termRows: KeyValueRow[] = terms
+    ? [
+        {
+          key: 'annualRate',
+          label: ts('form.gic.annualRate'),
+          value: terms.annualRate == null ? null : formatPercentTrimmed(Number(terms.annualRate)),
+        },
+        {
+          key: 'issueDate',
+          label: ts('form.gic.issueDate'),
+          value: terms.issueDate ? formatDate(terms.issueDate) : null,
+        },
+        {
+          key: 'maturityDate',
+          label: ts('form.gic.maturityDate'),
+          value: terms.maturityDate ? formatDate(terms.maturityDate) : null,
+        },
+        {
+          key: 'paymentFrequency',
+          label: ts('form.gic.paymentFrequency'),
+          value: terms.paymentFrequency
+            ? ts(`form.gic.paymentFrequencies.${terms.paymentFrequency}`)
+            : null,
+        },
+        {
+          key: 'paymentDay',
+          label: ts('form.gic.paymentDay'),
+          value: terms.paymentDay ? ts(`form.gic.paymentDays.${terms.paymentDay}`) : null,
+        },
+        {
+          key: 'compounding',
+          label: ts('form.gic.compounding'),
+          value: terms.compounding ? ts(`form.gic.compoundings.${terms.compounding}`) : null,
+        },
+        {
+          key: 'dayCount',
+          label: ts('form.gic.dayCount'),
+          value: terms.dayCount ? ts(`form.gic.dayCounts.${terms.dayCount}`) : null,
+        },
+        {
+          key: 'contractNumber',
+          label: ts('form.gic.contractNumber'),
+          value: terms.contractNumber,
+        },
+      ]
+    : [];
+
   const rows: KeyValueRow[] = [
     ...optionRows,
+    ...termRows,
     { key: 'sector', label: t('about.sector'), value: security.sector },
     { key: 'industry', label: t('about.industry'), value: security.industry },
     { key: 'country', label: t('about.country'), value: countries || null },

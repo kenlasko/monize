@@ -481,7 +481,7 @@ Click **+ New Security**, or **Edit** on a security's row, to open the security 
 | **Symbol** | Ticker symbol (e.g., AAPL, VGRO.TO) |
 | **ISIN** | The security's 12-character international code (ISO 6166), such as `US0378331005`. Optional. **Lookup** fills it in when the price provider reports it (London Stock Exchange and Deutsche Börse do). The last digit is checked, so a mistyped code is refused. The same fund listed on two exchanges has one ISIN, so several securities may share it |
 | **Name** | Full name (e.g., Apple Inc.) |
-| **Type** | Stock, ETF, Mutual Fund, Bond, Option, Employee stock option, Cryptocurrency, or Other. An option type adds its option details; see [Option Securities](#option-securities) |
+| **Type** | Stock, ETF, Mutual Fund, Bond, GIC / Term Deposit, Option, Employee stock option, Cryptocurrency, or Other. An option type adds its option details; see [Option Securities](#option-securities). A GIC adds the terms of its contract; see [GICs and Term Deposits](#gics-and-term-deposits) |
 | **Exchange** | Stock exchange (NYSE, NASDAQ, TSX, etc.), filled in from the ticker |
 | **Currency** | The currency the security trades in |
 | **Quote Provider** | Where prices come from: Auto, Yahoo, MSN, LSE, Deutsche Börse, Web page table, or the bond engine. Leave it on the default to use the instance's default provider |
@@ -490,11 +490,31 @@ Click **+ New Security**, or **Edit** on a security's row, to open the security 
 | **Description** | Free-text notes, filled in from the provider's profile during lookup |
 | **Website** / **Investor relations website** | Links shown on the detail page |
 | **Tags** | Tags that drive the by-tag and by-key allocation views |
-| **Geographical Allocation** / **Asset Allocation** | The fund's country and asset-class split, as percentages, where the provider does not supply it. Asset Allocation is also offered for Other securities (such as a GIC), so they can be counted as Cash or another class |
+| **Geographical Allocation** / **Asset Allocation** | The fund's country and asset-class split, as percentages, where the provider does not supply it. Asset Allocation is also offered for GICs and Other securities, so they can be counted as Cash or another class |
 | **Price change alert (%)** | Notify you when the price rises or falls by at least this percentage from one session to the next (leave blank to turn off). **Include a chart in price alerts** adds a price chart to the alert |
 | **Favourite** | Show the security first in lists |
 
 Bonds also have a **Bond kind** and **Country**, which link the security to a supported government bond programme so Monize can work out its value.
+
+### GICs and Term Deposits
+
+A GIC, term deposit or certificate of deposit held in an investment account is a security of type **GIC / Term Deposit**. Choose that type on the security form and a **GIC details** section appears, for the terms printed on the certificate or contract. Every field is optional, so enter what you know:
+
+| Field | Description |
+|-------|-------------|
+| **Annual rate** | The yearly interest rate, in percent |
+| **Contract number** | The certificate or contract number, as the institution prints it |
+| **Issue date** / **Maturity date** | The first day that earns interest, and the day the deposit ends. The maturity date must be after the issue date |
+| **Interest paid** | How often the contract pays interest: monthly, quarterly, every six months, every year, or at maturity |
+| **Payment day** | The day of the month interest is paid: the same day as the issue date, or the last day of the month. Choosing **At maturity** hides and clears it |
+| **Compounding** | Shown instead of **Payment day** when interest is paid at maturity: how often interest is added to the deposit, or none for simple interest |
+| **Day count** (under **More details**) | How the contract counts days to work out interest. Leave it as it is unless your contract states one |
+
+The terms appear under **About** on the security's detail page. They are a record of the contract: they do not change the GIC's price, value or cost.
+
+- **No price lookup.** Monize never asks a price provider about a GIC, because a symbol you make up can match a real ticker. The lookup and quote provider fields are hidden. Its price comes from your transactions, or from a price you [enter yourself](#manual-price-management).
+- **Asset class.** When you create a GIC with both dates and leave **Asset Allocation** blank, it is counted as **Cash** for a term of one year or less and as **Fixed Income** for a longer one. You can change it at any time. A security you already had keeps its allocation when you change its type to GIC.
+- **Changing the type** of a GIC to another type deletes its terms. Undo brings them back.
 
 ### Prices from a table on a web page
 
