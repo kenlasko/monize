@@ -332,6 +332,23 @@ describe('TransactionFilterControls', () => {
     expect(chips()).toEqual([]);
   });
 
+  it('takes a period off when it is pressed again, back to All Dates', async () => {
+    await open('payeeIds=costco');
+    await openSection('date');
+    const lastMonth = panel().getByRole('button', { name: 'Last Month' });
+    fireEvent.click(lastMonth);
+    expect(lastMonth).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(lastMonth);
+    expect(lastMonth).toHaveAttribute('aria-pressed', 'false');
+    expect(panel().getByRole('button', { name: 'All Dates' })).toHaveAttribute('aria-pressed', 'true');
+    expect(filters.filterState).toMatchObject({ timePeriod: '', startDate: '', endDate: '' });
+    expect(chips()).toEqual(['Payee: Costco']);
+    // Another period replaces the one that is on; only the same one goes.
+    fireEvent.click(lastMonth);
+    fireEvent.click(panel().getByRole('button', { name: 'Year to Date' }));
+    expect(chips()).toEqual(['Date: Year to Date', 'Payee: Costco']);
+  });
+
   it('says the calendar does not use the date filter instead of offering it', async () => {
     await open('startDate=2026-01-01&endDate=2026-01-31', { calendarView: true });
     expect(chips()).toEqual([]);

@@ -15,7 +15,10 @@ interface DateFilterFieldsProps {
   onChange: (patch: Partial<Required<PeriodFilter>>) => void;
 }
 
-/** A named period, or a range of the reader's own. A period follows the calendar. */
+/**
+ * A named period, or a range of the reader's own. A period follows the calendar;
+ * pressing the one that is on takes it off, which is All Dates.
+ */
 export function DateFilterFields({ value, onChange }: DateFilterFieldsProps) {
   const t = useTranslations('transactions');
   const startDate = value.startDate ?? '';
@@ -30,9 +33,10 @@ export function DateFilterFields({ value, onChange }: DateFilterFieldsProps) {
         isPressed={(period) =>
           period === 'all_dates' ? !startDate && !endDate : value.timePeriod === period
         }
-        onChoose={(period) =>
-          onChange({ timePeriod: period === 'all_dates' ? '' : period, startDate: '', endDate: '' })
-        }
+        onChoose={(period) => {
+          const none = period === 'all_dates' || period === value.timePeriod;
+          onChange({ timePeriod: none ? '' : period, startDate: '', endDate: '' });
+        }}
       />
       <div className="grid grid-cols-2 gap-3">
         <DateInput
