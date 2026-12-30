@@ -72,6 +72,7 @@ import {
   ProvisionalCounts,
   loadProvisionalCounts,
 } from "../common/provisional-count.util";
+import { carryDailyCashBalances } from "./daily-cash-balances.util";
 import { enumerateDaysYMD, monthEndSampleDates } from "./series-dates.util";
 import { loadFirstInvestmentDate } from "./investment-inception.util";
 import { positionCloseAsOf, PricePoint } from "./position-price.util";
@@ -94,7 +95,6 @@ import {
   MonthlyBalanceRow,
   MonthlyCashBalanceRow,
   MonthlySnapshotRow,
-  NumericColumn,
   ReplayTransactionRow,
   ScopedInvestmentAccountRow,
   StoredPriceRow,
@@ -2426,26 +2426,21 @@ export class NetWorthService {
     const { stored: pricesBySec, txFallback: txPricesBySec } =
       await this.loadValuationSeries(securityIds, start, end);
 
+    // The calendar days of the window, keyed exactly as the SQL below keys its
+    // rows. Iterated as strings: a local-midnight `Date` read back in UTC named
+    // every day one early east of Greenwich (#1389).
+    const dates = enumerateDaysYMD(start, end);
+
     // Daily cash balances for INVESTMENT_CASH and standalone accounts, through
     // the one statement `loadDailyCashBalances` holds: this series and the
     // by-security breakdown ask the same question, and a second spelling of it
     // would be two answers to "what did this account hold that day" (#1389).
-    const cashBalances = new Map<string, Map<string, number>>();
-    if (cashIds.length > 0) {
-      const cashRows = await this.loadDailyCashBalances(cashIds, start, end);
-      for (const r of cashRows) {
-        if (!cashBalances.has(r.account_id))
-          cashBalances.set(r.account_id, new Map());
-        cashBalances
-          .get(r.account_id)!
-          .set(this.toDateString(r.date), Number(r.balance));
-      }
-    }
-
-    // The calendar days of the window, keyed exactly as the SQL above keys its
-    // rows. Iterated as strings: a local-midnight `Date` read back in UTC named
-    // every day one early east of Greenwich (#1389).
-    const dates = enumerateDaysYMD(start, end);
+    const cashBalances = carryDailyCashBalances(
+      cashIds.length > 0
+        ? await this.loadDailyCashBalances(cashIds, start, end)
+        : [],
+      dates,
+    );
 
     // Currency conversion setup: include both account currencies (for cash
     // balances) and security currencies (for holdings market value). Prices in
@@ -2827,27 +2822,21 @@ export class NetWorthService {
       await this.loadValuationSeries(securityIds, sampleDates[0], loadEnd);
 
     // --- Cash balances -------------------------------------------------------
-    const cashBalances = new Map<string, Map<string, number>>();
-    if (cashIds.length > 0) {
-      const cashRows: Array<{
-        account_id: string;
-        day: string;
-        balance: NumericColumn;
-      }> =
-        granularity === "monthly"
-          ? (await this.loadMonthlyCashBalances(cashIds, start, end)).map(
-              (r) => ({ ...r, day: r.month }),
-            )
-          : (await this.loadDailyCashBalances(cashIds, start, end)).map(
-              (r) => ({ ...r, day: r.date }),
-            );
+    let cashBalances = new Map<string, Map<string, number>>();
+    if (cashIds.length > 0 && granularity === "monthly") {
+      const cashRows = await this.loadMonthlyCashBalances(cashIds, start, end);
       for (const r of cashRows) {
         if (!cashBalances.has(r.account_id))
           cashBalances.set(r.account_id, new Map());
         cashBalances
           .get(r.account_id)!
-          .set(this.toDateString(r.day), Number(r.balance));
+          .set(this.toDateString(r.month), Number(r.balance));
       }
+    } else if (cashIds.length > 0) {
+      cashBalances = carryDailyCashBalances(
+        await this.loadDailyCashBalances(cashIds, start, end),
+        sampleDates,
+      );
     }
 
     // --- Currency conversion -------------------------------------------------
@@ -3213,7 +3202,11 @@ export class NetWorthService {
     return months;
   }
 
-  /** Per-day cash balances for investment cash / standalone accounts. */
+  /**
+   * Cash balances for investment cash / standalone accounts over a window: one
+   * row per account where the window opens, and one per day its ledger moved.
+   * Read through `carryDailyCashBalances`, which gives every day between.
+   */
   private async loadDailyCashBalances(
     cashIds: string[],
     start: string,
@@ -3241,19 +3234,22 @@ export class NetWorthService {
             AND t.transaction_date <= $3
           GROUP BY t.account_id, t.transaction_date::DATE
         ),
-        account_daily AS (
-          SELECT d.dt::DATE as date, ta.id as account_id,
-            (ta.opening_balance + COALESCE(pp.total, 0) +
-              COALESCE(SUM(dtx.total) OVER (
-                PARTITION BY ta.id ORDER BY d.dt ROWS UNBOUNDED PRECEDING
-              ), 0)
-            ) as balance
-          FROM target_accounts ta
-          CROSS JOIN generate_series($2::TIMESTAMP, $3::TIMESTAMP, '1 day') d(dt)
-          LEFT JOIN pre_period pp ON pp.account_id = ta.id
-          LEFT JOIN daily_tx dtx ON dtx.account_id = ta.id AND dtx.tx_date = d.dt::DATE
+        change_days AS (
+          SELECT id AS account_id, $2::DATE AS date FROM target_accounts
+          UNION
+          SELECT account_id, tx_date FROM daily_tx
         )
-        SELECT date::TEXT, balance::NUMERIC, account_id FROM account_daily ORDER BY date`,
+        SELECT d.date::TEXT AS date, ta.id AS account_id,
+          (ta.opening_balance + COALESCE(pp.total, 0) +
+            COALESCE(SUM(dtx.total) OVER (
+              PARTITION BY ta.id ORDER BY d.date ROWS UNBOUNDED PRECEDING
+            ), 0)
+          )::NUMERIC AS balance
+        FROM change_days d
+        JOIN target_accounts ta ON ta.id = d.account_id
+        LEFT JOIN pre_period pp ON pp.account_id = ta.id
+        LEFT JOIN daily_tx dtx ON dtx.account_id = ta.id AND dtx.tx_date = d.date
+        ORDER BY d.date`,
       [cashIds, start, end],
     );
   }
