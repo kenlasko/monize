@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { EMPTY_BILLS_FILTERS, type BillsFilterState } from '@/lib/bills-filters';
 import { BILLS_FILTER_KEYS } from '@/lib/bills-filters-storage';
 import { createLogger } from '@/lib/logger';
@@ -25,31 +25,38 @@ function read(): BillsFilterState {
 }
 
 function write(filters: BillsFilterState): void {
-  try {
-    NAMES.forEach((name) =>
-      window.localStorage.setItem(BILLS_FILTER_KEYS[name], JSON.stringify(filters[name])),
-    );
-  } catch (error) {
-    logger.warn('Could not remember the filters:', error);
-  }
+  // Each on its own: one that storage has no room for must not keep the rest out.
+  NAMES.forEach((name) => {
+    try {
+      window.localStorage.setItem(BILLS_FILTER_KEYS[name], JSON.stringify(filters[name]));
+    } catch (error) {
+      logger.warn(`Could not remember the ${name}:`, error);
+    }
+  });
 }
 
 /** The Bills & Deposits filters as one value, remembered in this browser. */
 export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) => void] {
   const [filters, setFilters] = useState(read);
 
-  // Only a sign-in or a switch to another person's finances takes these keys
-  // away. When another tab did, what this one holds is somebody else's, and its
-  // next change would write it all back. `key` is null when all is cleared.
+  // A page only ever writes these keys. Another tab that takes them away signed
+  // somebody in or out, switched to another person's finances or wiped the data:
+  // what this tab holds is out of date, and its next change would write it all
+  // back. A sign-in then writes the new user's own, so those are followed too,
+  // until this tab sets a filter itself. `key` is null when all is cleared.
+  const following = useRef(false);
   useEffect(() => {
     const follow = ({ key, newValue }: StorageEvent) => {
-      if (key === null || (KEYS.has(key) && newValue === null)) setFilters(read());
+      if (key !== null && !KEYS.has(key)) return;
+      if (key === null || newValue === null) following.current = true;
+      if (following.current) setFilters(read());
     };
     window.addEventListener('storage', follow);
     return () => window.removeEventListener('storage', follow);
   }, []);
 
   const change = useCallback((next: BillsFilterState) => {
+    following.current = false;
     write(next);
     setFilters(next);
   }, []);

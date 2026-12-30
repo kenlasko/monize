@@ -23,6 +23,7 @@ export function SaveAccountFilter({
   replacement,
   onSaved,
   className,
+  hidden,
 }: {
   values: SavedFilterValues;
   saved: readonly SavedFilter[];
@@ -32,6 +33,8 @@ export function SaveAccountFilter({
   replacement: (row: SavedFilter) => SavedFilterValues;
   onSaved?: (row: SavedFilter) => void;
   className?: string;
+  /** Set while the caller hides this: a save that ends then changes nothing on screen. */
+  hidden?: boolean;
 }) {
   const t = useTranslations('common');
   const put = useAccountFiltersStore((s) => s.put);
@@ -55,11 +58,11 @@ export function SaveAccountFilter({
           saved={saved}
           initialName={initialName}
           replacement={replacement}
+          hidden={hidden}
           onSaved={(row, stillOpen) => {
             put(row);
-            if (!stillOpen) return;
             setNaming(false);
-            onSaved?.(row);
+            if (stillOpen) onSaved?.(row);
           }}
           onOutOfDate={() => void load()}
           onCancel={() => {

@@ -19,15 +19,18 @@ import {
 export const listIsOutOfDate = (cause: unknown) =>
   isAxiosError(cause) && (cause.response?.status === 404 || cause.response?.status === 409);
 
-/** Whether the component is still on screen, for a request that outlives it. */
-export function useOnScreen(): RefObject<boolean> {
+/**
+ * Whether the component is still on screen, for a request that outlives it. One
+ * its surroundings hide for a while is not, though it is still mounted.
+ */
+export function useOnScreen(hidden = false): RefObject<boolean> {
   const onScreen = useRef(false);
   useEffect(() => {
-    onScreen.current = true;
+    onScreen.current = !hidden;
     return () => {
       onScreen.current = false;
     };
-  }, []);
+  }, [hidden]);
   return onScreen;
 }
 
@@ -48,6 +51,8 @@ interface SaveCurrentFiltersProps {
    * Cancel and Escape. Not while a save is under way, which neither would stop.
    */
   onCancel?: () => void;
+  /** Set while the form is kept, name and all, but cannot be seen. */
+  hidden?: boolean;
 }
 
 /** Name the filters on now. A name already taken replaces that one's filters. */
@@ -61,9 +66,10 @@ export function SaveCurrentFilters({
   onSaved,
   onOutOfDate,
   onCancel,
+  hidden,
 }: SaveCurrentFiltersProps) {
   const t = useTranslations('common');
-  const onScreen = useOnScreen();
+  const onScreen = useOnScreen(hidden);
   // The menu and the panel can each have one open.
   const nameId = useId();
   const [name, setName] = useState(initialName);

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen, within } from '@/test/render';
 import { EntitySwitcher } from '@/components/ui/EntitySwitcher';
 import { NO_FACETS } from '@/lib/account-choice';
@@ -134,6 +135,37 @@ describe('the account switcher with the picker in it', () => {
     expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
     search('');
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('My ca');
+  });
+
+  describe('a save that ends while the reader searches', () => {
+    const saveThenSearch = async () => {
+      await openMenu();
+      await pickCards();
+      await press('Save as account filter');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Open cards' } });
+      await press('Save');
+      search('visa');
+    };
+
+    it('leaves the menu and the page alone', async () => {
+      let answer: (row: SavedFilter) => void = () => {};
+      vi.mocked(savedFiltersApi.create).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      await saveThenSearch();
+      await act(async () => answer({ ...CARDS, id: 'mine', name: 'Open cards' }));
+      expect(onApplySaved).not.toHaveBeenCalled();
+      expect(rows()).toEqual(['WS Visa']);
+    });
+
+    it('says when it failed where the reader can see it', async () => {
+      let refuse: (cause: Error) => void = () => {};
+      vi.mocked(savedFiltersApi.create).mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+      const said = vi.spyOn(toast, 'error');
+      await saveThenSearch();
+      await act(async () => refuse(new Error('offline')));
+      expect(said).toHaveBeenCalledTimes(1);
+      search('');
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Open cards');
+    });
   });
 
   it('finds a saved filter by name without saying nothing matches', async () => {

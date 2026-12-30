@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, renderHook } from '@/test/render';
 import { EMPTY_BILLS_FILTERS, type BillsFilterState } from '@/lib/bills-filters';
 import { clearIdentityScopedLocalStorage } from '@/lib/identity-session-storage';
@@ -46,6 +46,37 @@ describe('useBillsFilters', () => {
     act(() => result.current[1]({ ...result.current[0], type: 'bills' }));
     expect(localStorage.getItem('monize-bills-payee-ids')).toBe('[]');
     expect(localStorage.getItem('monize-bills-name-search')).toBe('""');
+  });
+
+  it('takes over what a sign-in in another tab brings back after the removal', () => {
+    const says = (key: string, newValue: string | null) =>
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
+      });
+    const { result } = renderHook(() => useBillsFilters());
+    act(() => result.current[1](FILTERS));
+    clearIdentityScopedLocalStorage();
+    says('monize-bills-payee-ids', null);
+    localStorage.setItem('monize-bills-payee-ids', '["theirs"]');
+    says('monize-bills-payee-ids', '["theirs"]');
+    expect(result.current[0]).toEqual({ ...EMPTY_BILLS_FILTERS, payeeIds: ['theirs'] });
+
+    act(() => result.current[1]({ ...result.current[0], type: 'bills' }));
+    expect(localStorage.getItem('monize-bills-payee-ids')).toBe('["theirs"]');
+  });
+
+  it('remembers the other filters when storage refuses one', () => {
+    const { result } = renderHook(() => useBillsFilters());
+    // The test setup's storage is a mock already.
+    const setItem = vi.mocked(localStorage.setItem);
+    const store = setItem.getMockImplementation()!;
+    setItem.mockImplementation((key, value) => {
+      if (key === 'monize-bills-payee-ids') throw new Error('full');
+      store(key, value);
+    });
+    act(() => result.current[1](FILTERS));
+    setItem.mockImplementation(store);
+    expect(renderHook(() => useBillsFilters()).result.current[0]).toEqual({ ...FILTERS, payeeIds: [] });
   });
 
   it('keeps its own filters while another tab only changes them', () => {

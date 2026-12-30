@@ -181,6 +181,7 @@ function AccountSwitcherPanel({
               initialName=""
               replacement={() => values}
               onSaved={applySaved}
+              hidden={query !== ''}
             />
           )}
         </div>
