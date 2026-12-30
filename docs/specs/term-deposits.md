@@ -30,7 +30,7 @@ One new table, `term_deposits`. One row is one contractual term.
 | `payment_frequency` | `VARCHAR(12)`, null | How often the contract pays interest: `MONTHLY`, `QUARTERLY`, `SEMI_ANNUAL`, `ANNUAL`, `AT_MATURITY` |
 | `payment_day` | `VARCHAR(10)`, null | `ISSUE_DAY` or `MONTH_END`, for periodic payment only. |
 | `compounding` | `VARCHAR(12)`, null | How often the contract compounds: `NONE`, `MONTHLY`, `QUARTERLY`, `SEMI_ANNUAL`, `ANNUAL`. |
-| `day_count` | `VARCHAR(16)`, null | How the contract counts days (section 5). Null means not stated. |
+| `day_count` | `VARCHAR(16)`, null | How the contract counts days (section 5). Null means not stated: the form and the register show the assumed method as an assumption, and it is never saved unless the person chooses it. |
 
 **Held by the database:** exactly one of `security_id` and `account_id`; the
 enum values, rate range and date order; `principal` and `closed_on` only with
@@ -159,6 +159,7 @@ the remaining cents, so the payments always add up to the total.
 | G | As F, day count `ACTUAL_365`, paid at maturity | 350.96 |
 | H | 10,000.00, 3.50%, 365 days, `ACTUAL_360`, simple, paid at maturity | 354.86 |
 | I | 10,000.00, 3.00%, 2026-01-31 to 2026-04-30, `THIRTY_360`, simple, paid at maturity | 90 days, 75.00 (89 actual days over 365 would give 73.15) |
+| J | 10,000.00, 2.80%, from 2026-04-17, compounded annually, `ACTUAL_365_366` | After each year: 10,280.00 (365/365), 10,567.84 (366/366), 10,863.74 (365/365). From a published bank example. |
 
 Banks move a posting that falls on a weekend, so a single monthly payment can
 be a day or two of interest away from the schedule while the term's total
@@ -176,6 +177,14 @@ higher; `ACTUAL_365` gives that result. For example F the readings give 350.00 (
 calendar year) and 350.96 (366 days over 365), so the choice is worth less than
 1.00 per 10,000.00 a year at 3.50%. The figures are labelled estimated, and the person
 confirms the bank's amount at maturity.
+
+A French bank does publish this choice: [Placement-direct's example](https://www.placement-direct.fr/actualites/tout-savoir-sur-le-compte-a-terme)
+(example J) divides by 366 for the deposit year that contains February 29 and by
+365 for the next, which starts in 2028. The
+[French Treasury's deposits for local authorities](https://www.collectivites-locales.gouv.fr/gerer-les-finances-publiques-locales/execution-des-recettes-et-des-depenses-locales/recettes-locales/emprunts-et-tresorerie/comptes-terme)
+use actual days over 360, with the opening day counted and the maturity day not:
+`ACTUAL_360`. One country and one currency, two conventions, which is why the
+day count belongs to the deposit.
 
 ### 5.2 Missing data
 
@@ -202,7 +211,8 @@ converted, so no exchange rate is needed.
   appears only when interest is paid at maturity. Day count sits under "More
   details", since most people will not need it. Quote-provider fields hide.
 - **Security page**: a card with principal, rate, term, days left, accrued
-  interest, next payment (estimated), and value at maturity.
+  interest and how much of it is already recorded, next payment (estimated),
+  and value at maturity.
 - **Reminders**: 30 and 7 days before maturity, then one "matured and not
   recorded" notice while the status is `MATURED`. A maturity date is all they
   need. They use the existing
@@ -225,11 +235,22 @@ One dialog per account holding the GIC, prefilled and editable:
 pays monthly has already put earlier interest in the cash account, and a bank
 may still roll the whole term's interest into the renewal: 10,000.00 that paid
 350.00 over the year renews at 10,350.00. "Renew principal and interest" covers
-this. It adds up the `INTEREST` rows recorded on the GIC in that account since
+this. It adds up the `INTEREST` rows recorded on the GIC in that account after
 its issue date, plus the final interest, and shows the sum for the person to
 check against the bank. The earlier rows are not written again; the `BUY` takes
 that money from the cash account. If it is no longer there, the preview shows
 the cash balance the renewal would leave.
+
+Some people record interest every month on a GIC that pays only at maturity, so
+that their totals show its current value. Those `INTEREST` rows are interest
+already counted. The final interest is therefore prefilled as the term's total
+less the `INTEREST` rows recorded on the GIC in that account: 10,000.00 at 3.50%
+with 200.00 recorded prefills 150.00, not 350.00. If more was recorded than the
+term earns, it prefills zero and says so.
+
+Only rows dated after the issue date and up to maturity count. A row dated on
+the issue date is the previous term's last interest when one security is reused
+for a renewal.
 
 The new GIC names the old one in `previous_id`. It copies the asset allocation, tags, currency, payment settings, day
 count and description. The person enters the new rate, dates, name and symbol. The old
@@ -287,7 +308,7 @@ INV-DELEGATION-001, INV-DELEGATION-002.
 |---|---|
 | Table | Each CHECK refuses its bad row; RLS hides another user's rows; backup round trip with links; a backup from before the table |
 | Write rules | Maturity date alone; every single field alone; reversed dates; terms on another type; type changed both ways; undo and redo |
-| Interest | Examples A to I to the cent; payments sum to the total for every frequency and day count; issue on the 31st; February 29; the issue day, the day before maturity, maturity, after |
+| Interest | Examples A to J to the cent; payments sum to the total for every frequency and day count; issue on the 31st; February 29; the issue day, the day before maturity, maturity, after |
 | Unknowns | Each row of section 5.2 |
 | Isolation | Net worth, portfolio summary and holdings unchanged by adding, editing or removing terms |
 | Reminders | 31, 30, 8, 7, 1 and 0 days before, 1 day after; a missed day; a second run; a changed date |

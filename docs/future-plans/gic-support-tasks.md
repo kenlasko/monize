@@ -71,7 +71,7 @@ Branch `feat/gic-interest`.
 **Files:** `backend/src/term-deposits/term-deposit-interest.ts` and its spec (new).
 
 - Pure functions: principal, terms and date in; accrued, next payment, total interest and value at maturity out. `ExactDecimal`, no floating point. Nothing in it knows whether the deposit is a security or an account, so F1 reuses it.
-- **Acceptance:** examples A to I to the cent; payments sum to the total for every frequency; month ends, February 29, issue on the 31st, the issue day, the day before maturity, maturity and after.
+- **Acceptance:** examples A to J to the cent; payments sum to the total for every frequency; month ends, February 29, issue on the 31st, the issue day, the day before maturity, maturity and after.
 
 ### B1b -- Read model
 
@@ -117,7 +117,7 @@ Read how `linkedGroupLegs` is undone and redone, then write down what Undo does 
 **Files:** `backend/src/term-deposits/term-deposit-renewal.service.ts`, its resolver, DTO and specs (new), `backend/src/securities/securities.controller.ts`, an integration spec.
 
 - `POST /securities/:id/gic/renew` and its preview, one resolver. Copy the lock, `outerWrite`, `createdAt` and after-commit structure of `EmployeeOptionsService.exercise`.
-- **Acceptance:** each row of design section 6.1 with cash, holdings and cost checked; final interest counted once as income; a monthly-pay GIC renewed with its interest (10,000.00 to 10,350.00) writes no second copy of the interest already paid; zero realized gain; an existing symbol, a missing rate or a failed purchase leaves nothing written; double submit writes once; two accounts holding one GIC, each renewed on its own; undo and redo.
+- **Acceptance:** each row of design section 6.1 with cash, holdings and cost checked; final interest counted once as income; a monthly-pay GIC renewed with its interest (10,000.00 to 10,350.00) writes no second copy of the interest already paid; an at-maturity GIC with interest recorded monthly prefills only the rest; a row on the issue date is left out; zero realized gain; an existing symbol, a missing rate or a failed purchase leaves nothing written; double submit writes once; two accounts holding one GIC, each renewed on its own; undo and redo.
 
 ### D3 -- Dialog
 

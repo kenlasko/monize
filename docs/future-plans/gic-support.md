@@ -63,9 +63,9 @@ does not fit:
    administrator (INV-BOND-006). A GIC is a private contract whose numbers the
    holder types.
 2. Its `ACTUAL_DAYS_IN_PERIOD` accrual makes every whole month exactly 1/12 of
-   a year. A 10,000.00 GIC at 3.50% would show 29.17 every month. One year of
-   real monthly statements from a Canadian bank fits actual days over 365
-   instead: 29.73 for 31 days, 28.77 for 30, 26.85 for 28.
+   a year. A 10,000.00 GIC at 3.50% would show 29.17 every month. The
+   terms Canadian banks publish count actual days instead (spec section 5.1):
+   29.73 for 31 days, 28.77 for 30, 26.85 for 28.
 
 A GIC gets a small calculator of its own that reuses the engine's decimal and
 calendar helpers and writes nothing to the bond tables.
