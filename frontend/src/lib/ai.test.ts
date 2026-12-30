@@ -10,6 +10,7 @@ vi.mock('./api', () => ({
     delete: vi.fn(),
   },
   attemptTokenRefresh: vi.fn(),
+  recoverFromForbidden: vi.fn(),
 }));
 
 vi.mock('js-cookie', () => ({
@@ -18,7 +19,7 @@ vi.mock('js-cookie', () => ({
   },
 }));
 
-import apiClient, { attemptTokenRefresh } from './api';
+import apiClient, { attemptTokenRefresh, recoverFromForbidden } from './api';
 import { getCached, setCache } from './apiCache';
 
 describe('aiApi', () => {
@@ -365,6 +366,80 @@ describe('aiApi', () => {
       expect(attemptTokenRefresh).toHaveBeenCalled();
       expect(mockFetch).toHaveBeenCalledTimes(2);
       expect(events).toEqual([{ type: 'done' }]);
+    });
+
+    describe('a 403', () => {
+      const refusal = (errorCode: string) => ({
+        ok: false,
+        status: 403,
+        text: () => Promise.resolve(JSON.stringify({ message: 'refused', errorCode })),
+      });
+      const run = async (mockFetch: ReturnType<typeof vi.fn>) => {
+        globalThis.fetch = mockFetch as any;
+        const events: unknown[] = [];
+        const errors: string[] = [];
+        aiApi.queryStream('q', {
+          onEvent: (e) => events.push(e),
+          onError: (err) => errors.push(err.message),
+        });
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return { events, errors };
+      };
+
+      it('reopens the stream once the CSRF token is replaced', async () => {
+        vi.mocked(recoverFromForbidden).mockResolvedValue(true);
+        const mockFetch = vi
+          .fn()
+          .mockResolvedValueOnce(refusal('CSRF_TOKEN_REJECTED'))
+          .mockResolvedValueOnce({
+            ok: true,
+            status: 200,
+            body: makeBodyStream(['data: {"type":"done"}\n\n']),
+          });
+
+        const { events, errors } = await run(mockFetch);
+
+        expect(recoverFromForbidden).toHaveBeenCalledWith('CSRF_TOKEN_REJECTED');
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        expect(events).toEqual([{ type: 'done' }]);
+        expect(errors).toEqual([]);
+      });
+
+      it('retries once only', async () => {
+        vi.mocked(recoverFromForbidden).mockResolvedValue(true);
+        const mockFetch = vi.fn().mockResolvedValue(refusal('CSRF_TOKEN_REJECTED'));
+        const { errors } = await run(mockFetch);
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        expect(errors).toEqual(['refused']);
+      });
+
+      it('says nothing about a question dropped while its refusal was handled', async () => {
+        let recovered: (value: boolean) => void = () => {};
+        vi.mocked(recoverFromForbidden).mockReturnValue(
+          new Promise((resolve) => {
+            recovered = resolve;
+          }),
+        );
+        globalThis.fetch = vi.fn().mockResolvedValue(refusal('CSRF_TOKEN_REJECTED')) as any;
+        const onError = vi.fn();
+        const controller = aiApi.queryStream('q', { onEvent: () => {}, onError });
+        await vi.waitFor(() => expect(recoverFromForbidden).toHaveBeenCalled());
+
+        controller.abort();
+        recovered(false);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(onError).not.toHaveBeenCalled();
+      });
+
+      it('reports a refusal there is nothing to retry for', async () => {
+        vi.mocked(recoverFromForbidden).mockResolvedValue(false);
+        const mockFetch = vi.fn().mockResolvedValue(refusal('PASSWORD_CHANGE_REQUIRED'));
+        const { errors } = await run(mockFetch);
+        expect(recoverFromForbidden).toHaveBeenCalledWith('PASSWORD_CHANGE_REQUIRED');
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(errors).toEqual(['refused']);
+      });
     });
 
     it('reports an error when the response is not ok and refresh did not happen', async () => {

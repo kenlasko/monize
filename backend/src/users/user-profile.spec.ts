@@ -4,6 +4,7 @@ import {
   PROFILE_FIELDS,
   SELF_ONLY_PROFILE_FIELDS,
   toDelegatedUserProfile,
+  toOwnProfile,
   toUserProfile,
 } from "./user-profile";
 import {
@@ -84,6 +85,26 @@ describe("user profile serialization", () => {
       expect(
         toUserProfile({ id: "u1", passwordHash: "$2b$10$example" }),
       ).toMatchObject({ hasPassword: true });
+    });
+  });
+
+  describe("toOwnProfile", () => {
+    const flagged = () =>
+      Object.assign(fullyPopulatedUser(), {
+        authProvider: "oidc",
+        mustChangePassword: true,
+      });
+
+    // The client holds the reader at the change page on this field, and the
+    // change is refused for a password that does not sign in.
+    it("says a change is due only while the password signs in", () => {
+      expect(toOwnProfile(flagged(), true).mustChangePassword).toBe(true);
+      expect(toOwnProfile(flagged(), false).mustChangePassword).toBe(false);
+      expect(toUserProfile(flagged()).mustChangePassword).toBe(true);
+    });
+
+    it("is otherwise the audited allowlist", () => {
+      expect(toOwnProfile(flagged(), true)).toEqual(toUserProfile(flagged()));
     });
   });
 

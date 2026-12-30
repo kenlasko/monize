@@ -44,15 +44,13 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   }, [isAuthenticated, user?.hasPassword]);
 
   // Force password change for users with a local password
+  const heldAtPasswordChange =
+    !!user?.mustChangePassword &&
+    !!user.hasPassword &&
+    pathname !== '/change-password';
   useEffect(() => {
-    if (
-      user?.mustChangePassword &&
-      user.hasPassword &&
-      pathname !== '/change-password'
-    ) {
-      router.push('/change-password');
-    }
-  }, [user, pathname, router]);
+    if (heldAtPasswordChange) router.push('/change-password');
+  }, [heldAtPasswordChange, router]);
 
   // Force 2FA setup for users with a local password when FORCE_2FA is enabled
   useEffect(() => {
@@ -82,7 +80,9 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
-  if (!isAuthenticated) {
+  // The API refuses the page's requests until the password is changed, so the
+  // page would draw only errors in the moment before the redirect lands.
+  if (!isAuthenticated || heldAtPasswordChange) {
     return null;
   }
 

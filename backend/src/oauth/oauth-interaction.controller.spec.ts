@@ -496,6 +496,48 @@ describe("OAuthInteractionController", () => {
       expect(res.status).toHaveBeenCalledWith(401);
     });
 
+    // Every token type is signed with the same secret, and a step-up token is
+    // readable by page script: only an access token is a sign-in.
+    it.each([
+      ["step_up", false],
+      ["oidc_reauth", false],
+      ["oidc_reauth_pending", false],
+      ["2fa_pending", false],
+      ["a_type_added_later", false],
+      ["access", true],
+    ])("takes a %s token as a sign-in: %p", async (type, accepted) => {
+      class GrantMock {
+        static find = jest.fn().mockResolvedValue(null);
+        addOIDCScope = jest.fn();
+        addOIDCClaims = jest.fn();
+        addResourceScope = jest.fn();
+        save = jest.fn().mockResolvedValue("grant-id-1");
+      }
+      const { controller, interactionFinished } = makeController({
+        interactionDetails: jest.fn().mockResolvedValue({
+          uid: "u1",
+          prompt: { name: "consent", details: consentDetails },
+          params: { client_id: "claude-desktop" },
+          session: { accountId: USER_ID },
+        }),
+        jwtVerify: jest.fn().mockResolvedValue({ sub: USER_ID, type }),
+        Grant: GrantMock as any,
+      });
+      const res = makeRes();
+
+      await controller.confirm(
+        {
+          cookies: { auth_token: "v" },
+          params: { uid: "u1" },
+          body: {},
+        } as any,
+        res,
+      );
+
+      expect(interactionFinished).toHaveBeenCalledTimes(accepted ? 1 : 0);
+      if (!accepted) expect(res.status).toHaveBeenCalledWith(401);
+    });
+
     it("rejects when interaction is not awaiting consent", async () => {
       const { controller } = makeController({
         interactionDetails: jest.fn().mockResolvedValue({
@@ -725,6 +767,31 @@ describe("OAuthInteractionController", () => {
       expect(res.redirect).toHaveBeenCalled();
     });
 
+    it("accepts an SSO user whose flagged password does not sign in", async () => {
+      const { controller } = makeController({
+        interactionDetails: jest.fn().mockResolvedValue({
+          uid: "u1",
+          prompt: { name: "login" },
+          params: { client_id: "claude-desktop", scope: "monize:read" },
+        }),
+        findUser: jest.fn().mockResolvedValue({
+          id: "u1",
+          email: "x",
+          isActive: true,
+          mustChangePassword: true,
+          passwordHash: "stored-hash",
+          authProvider: "oidc",
+        }),
+      });
+      const req = {
+        cookies: { auth_token: "tok" },
+        originalUrl: "/oauth-consent/u1",
+      } as any;
+      const res = makeRes();
+      await controller.render(req, res);
+      expect(res.redirect).not.toHaveBeenCalled();
+    });
+
     it("returns null when user must change password", async () => {
       const { controller } = makeController({
         interactionDetails: jest.fn().mockResolvedValue({
@@ -737,6 +804,8 @@ describe("OAuthInteractionController", () => {
           email: "x",
           isActive: true,
           mustChangePassword: true,
+          passwordHash: "stored-hash",
+          authProvider: "local",
         }),
       });
       const req = {

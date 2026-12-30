@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
+import { selectSessionReady } from '@/lib/session-ready';
 import { adminApi, DeploymentStatus } from '@/lib/admin';
 import { createLogger } from '@/lib/logger';
 
@@ -46,11 +47,11 @@ function rememberDismissed(): void {
 export function WeakJwtSecretBanner() {
   const t = useTranslations('layout');
   const user = useAuthStore((s) => s.user);
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
   const [status, setStatus] = useState<DeploymentStatus | null>(null);
   const [dismissed, setDismissed] = useState(readDismissed);
 
-  const isAdmin = isAuthenticated && user?.role === 'admin';
+  const isAdmin = sessionReady && user?.role === 'admin';
 
   useEffect(() => {
     if (!isAdmin) return;

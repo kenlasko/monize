@@ -1,5 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { UsersController } from "./users.controller";
+import { toOwnProfile } from "./user-profile";
+import { User } from "./entities/user.entity";
 import { UsersService } from "./users.service";
 import { DemoAppearanceService } from "./demo-appearance.service";
 import {
@@ -18,6 +20,8 @@ describe("UsersController", () => {
   beforeEach(async () => {
     mockUsersService = {
       findById: jest.fn(),
+      // The real serializer, so these tests see what a client is sent.
+      ownProfile: jest.fn((user: User) => toOwnProfile(user, false)),
       updateProfile: jest.fn(),
       getPreferences: jest.fn(),
       updatePreferences: jest.fn(),

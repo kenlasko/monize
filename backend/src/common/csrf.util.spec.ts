@@ -64,6 +64,16 @@ describe("csrf.util", () => {
       expect(verifyCsrfToken("no-colon-token", "user-1", "secret")).toBe(false);
     });
 
+    it.each(["", "short", "a".repeat(63), "a".repeat(65), "\u00e9".repeat(64)])(
+      "rejects a signature of the wrong length without throwing (%p)",
+      (hmac) => {
+        const [nonce] = generateCsrfToken("user-1", "secret").split(":");
+        expect(verifyCsrfToken(`${nonce}:${hmac}`, "user-1", "secret")).toBe(
+          false,
+        );
+      },
+    );
+
     it("verifies valid token without session binding (fallback)", () => {
       const token = generateCsrfToken();
       expect(verifyCsrfToken(token)).toBe(true);

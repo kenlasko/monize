@@ -13,6 +13,7 @@ import { userSettingsApi } from '@/lib/user-settings';
 import { consumePreLoginLocale } from '@/lib/pre-login-locale';
 import { createLogger } from '@/lib/logger';
 import { preferenceCookieAttributes } from '@/lib/preference-cookie';
+import { selectSessionReady } from '@/lib/session-ready';
 
 const logger = createLogger('PreferencesLoader');
 
@@ -23,6 +24,7 @@ const logger = createLogger('PreferencesLoader');
 export function PreferencesLoader({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
   const authHydrated = useAuthStore((state) => state._hasHydrated);
   const loadPreferences = usePreferencesStore((state) => state.loadPreferences);
   const updatePreferencesStore = usePreferencesStore((state) => state.updatePreferences);
@@ -36,12 +38,20 @@ export function PreferencesLoader({ children }: { children: React.ReactNode }) {
     // Wait for both stores to hydrate
     if (!authHydrated || !prefsHydrated) return;
 
-    if (isAuthenticated && !isLoaded) {
+    if (sessionReady && !isLoaded) {
       loadPreferences();
     } else if (!isAuthenticated) {
       clearPreferences();
     }
-  }, [isAuthenticated, authHydrated, prefsHydrated, isLoaded, loadPreferences, clearPreferences]);
+  }, [
+    isAuthenticated,
+    sessionReady,
+    authHydrated,
+    prefsHydrated,
+    isLoaded,
+    loadPreferences,
+    clearPreferences,
+  ]);
 
   // Sync theme when preferences change
   useEffect(() => {
@@ -70,6 +80,9 @@ export function PreferencesLoader({ children }: { children: React.ReactNode }) {
   // Exception: a language deliberately chosen on the login screen wins over
   // the stored preference -- persist it instead of reverting the cookie.
   useEffect(() => {
+    // Held at a forced password change, the save below would be refused and the
+    // language picked on the login screen lost: it is read only once.
+    if (!sessionReady) return;
     if (!prefsHydrated || !preferences?.language) return;
     const pref = preferences.language;
     // 'browser' resolves to the locale the browser advertises; a concrete code
@@ -94,7 +107,7 @@ export function PreferencesLoader({ children }: { children: React.ReactNode }) {
     if (current === effective) return;
     Cookies.set(LOCALE_COOKIE, effective, preferenceCookieAttributes());
     router.refresh();
-  }, [prefsHydrated, preferences?.language, router, updatePreferencesStore]);
+  }, [sessionReady, prefsHydrated, preferences?.language, router, updatePreferencesStore]);
 
   return <>{children}</>;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
+import { selectSessionReady } from '@/lib/session-ready';
 import { notificationsApi } from '@/lib/notifications';
 import { publishNotificationsToShell, receivesNotificationsNatively } from '@/lib/shell';
 import {
@@ -34,7 +35,7 @@ export function useShellNotificationBridge(): void {
   const identity = useAuthStore((state) =>
     bridgeIdentity({
       hasHydrated: state._hasHydrated,
-      isAuthenticated: state.isAuthenticated,
+      isAuthenticated: selectSessionReady(state),
       userId: state.user?.id ?? null,
       actingAsUserId: state.actingAsUserId,
     }),

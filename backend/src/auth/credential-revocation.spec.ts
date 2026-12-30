@@ -9,18 +9,23 @@ import {
 } from "./credential-revocation";
 import { PersonalAccessToken } from "./entities/personal-access-token.entity";
 import { TrustedDevice } from "../users/entities/trusted-device.entity";
+import { User } from "../users/entities/user.entity";
 import { OAuthModule } from "../oauth/oauth.module";
 import { OAuthProviderService } from "../oauth/oauth-provider.service";
 
 describe("credential revocation", () => {
   describe("revokeStandingCredentials", () => {
-    it("revokes every live PAT and deletes every trusted device on the given manager", async () => {
+    it("ends every live PAT, trusted device and pending email change on the given manager", async () => {
       const pats = { update: jest.fn() };
       const devices = { delete: jest.fn() };
+      const users = { update: jest.fn() };
+      const repositories = new Map<unknown, unknown>([
+        [PersonalAccessToken, pats],
+        [TrustedDevice, devices],
+        [User, users],
+      ]);
       const manager = {
-        getRepository: jest.fn((entity: unknown) =>
-          entity === PersonalAccessToken ? pats : devices,
-        ),
+        getRepository: jest.fn((entity: unknown) => repositories.get(entity)),
       } as unknown as EntityManager;
 
       await revokeStandingCredentials(manager, "user-1");
@@ -30,7 +35,14 @@ describe("credential revocation", () => {
         { isRevoked: true },
       );
       expect(devices.delete).toHaveBeenCalledWith({ userId: "user-1" });
-      expect(manager.getRepository).toHaveBeenCalledWith(TrustedDevice);
+      expect(users.update).toHaveBeenCalledWith(
+        { id: "user-1" },
+        {
+          pendingEmail: null,
+          emailChangeToken: null,
+          emailChangeTokenExpiry: null,
+        },
+      );
     });
   });
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
+import { selectSessionReady } from '@/lib/session-ready';
 import { updatesApi, UpdateStatus } from '@/lib/updatesApi';
 import { createLogger } from '@/lib/logger';
 
@@ -16,11 +17,11 @@ const logger = createLogger('UpdateAvailableBanner');
 export function UpdateAvailableBanner() {
   const t = useTranslations('layout');
   const user = useAuthStore((s) => s.user);
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [hidden, setHidden] = useState(false);
 
-  const isAdmin = isAuthenticated && user?.role === 'admin';
+  const isAdmin = sessionReady && user?.role === 'admin';
 
   useEffect(() => {
     if (!isAdmin) return;

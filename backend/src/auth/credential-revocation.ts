@@ -4,6 +4,7 @@ import { DataSource, EntityManager } from "typeorm";
 
 import { PersonalAccessToken } from "./entities/personal-access-token.entity";
 import { TrustedDevice } from "../users/entities/trusted-device.entity";
+import { User } from "../users/entities/user.entity";
 import { revokeUserRefreshFamilies } from "./refresh-revocation";
 
 /**
@@ -22,19 +23,32 @@ export interface OAuthGrantRevoker {
 }
 
 /**
+ * The columns of an email change waiting for its link, emptied. An entity read
+ * before `revokeStandingCredentials` ran still holds the old values: assign
+ * these to it before it is saved or returned, or a save writes the link back.
+ */
+export const NO_PENDING_EMAIL_CHANGE = {
+  pendingEmail: null,
+  emailChangeToken: null,
+  emailChangeTokenExpiry: null,
+} as const;
+
+/**
  * What a replaced password takes with it.
  *
  * Every path that sets a password because the old one may be known to someone
  * else -- the emailed reset link, a change from settings, an admin or owner
- * reset, an emergency-access claim -- and the confirmation of an OIDC account
+ * reset, an emergency-access claim, a delegate login becoming an account
+ * (/register or an administrator) -- and the confirmation of an OIDC account
  * link must end every credential the old holder could still use. Revoking only
  * the web sessions left a personal access token or an MCP client's OAuth grant
  * working for whoever held it, which is the access a reset exists to cut.
  *
- * Four kinds of credential, revoked in two places:
+ * Five kinds of credential, revoked in two places:
  *
  * 1. **Inside the password write's transaction** (`revokeStandingCredentials`):
- *    personal access tokens and trusted devices. They are ordinary rows under
+ *    personal access tokens, trusted devices and an email change waiting for
+ *    its link to be followed. They are ordinary rows under
  *    `withScopedDb`, so they commit or roll back with the new password -- a
  *    refused reset revokes nothing, and a committed one cannot leave them live.
  * 2. **After that commit**: refresh tokens, through the converging revocation
@@ -59,6 +73,11 @@ export async function revokeStandingCredentials(
   // A trusted-device cookie skips the second factor; after a credential
   // rotation it must not outlive the password it was issued alongside.
   await manager.getRepository(TrustedDevice).delete({ userId });
+  // The link moves the sign-in address, and with it every later reset link, to
+  // whoever asked for it with the old password.
+  await manager
+    .getRepository(User)
+    .update({ id: userId }, NO_PENDING_EMAIL_CHANGE);
 }
 
 /**

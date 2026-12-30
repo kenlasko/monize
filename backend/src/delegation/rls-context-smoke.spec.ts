@@ -262,6 +262,7 @@ describe("Shared Access RLS identity smoke (real withScopedDb)", () => {
     const usersRepo = repo("users", {
       findOne: { id: DELEGATE_ID, isDelegateOnly: true, oidcSubject: null },
       save: {},
+      update: { affected: 1 },
     });
     const refreshTokens = repo("refreshTokens", { update: { affected: 2 } });
     build([
@@ -306,7 +307,9 @@ describe("Shared Access RLS identity smoke (real withScopedDb)", () => {
     // a reset that reported success.
     expect(identities()).toContain("users.save: bypass");
     expect(identities()).toContain("refreshTokens.update: bypass");
-    // So must the PATs and trusted devices the old password stood behind.
+    // So must the PATs, trusted devices and pending email change the old
+    // password stood behind.
+    expect(identities()).toContain("users.update: bypass");
     expect(identities()).toContain("pats.update: bypass");
     expect(identities()).toContain("trustedDevices.delete: bypass");
     // And the post-commit convergence reaches the delegate's own sessions.

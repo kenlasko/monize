@@ -32,3 +32,17 @@ export function localPasswordUsable(
 ): boolean {
   return !!user.passwordHash && (user.authProvider !== "oidc" || allowed);
 }
+
+/**
+ * Whether the account has to change its password before anything else
+ * (INV-AUTH-007). The stored flag counts only while the password signs in:
+ * where it does not, it cannot be changed either, and an account held to it
+ * could never get out. The flag stays stored, so a temporary password is not
+ * taken for a chosen one if password sign-in is turned back on.
+ */
+export function passwordChangeDue(
+  user: Pick<User, "mustChangePassword" | "passwordHash" | "authProvider">,
+  allowed: boolean,
+): boolean {
+  return user.mustChangePassword && localPasswordUsable(user, allowed);
+}

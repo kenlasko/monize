@@ -95,6 +95,7 @@ implied.
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
 | INV-DELEGATION-002 | A linked investment half joins a figure only when the reader may open that account | partial |
+| INV-DELEGATION-003 | A request runs as the owner for a delegate only after the delegation's limits were checked on that request | enforced |
 | INV-FX-001 | An unavailable rate never becomes 1:1, a rate from after the date, or an unboundedly old one | partial |
 | INV-FX-002 | A row that carries its own exchange rate is converted at that rate on every surface | enforced |
 | INV-FX-003 | A currency pair is stored in one orientation | partial |
@@ -179,6 +180,7 @@ implied.
 | INV-AUTH-004 | A logout reports only what it achieved | enforced |
 | INV-AUTH-005 | A replaced password ends every credential issued on the old one | enforced |
 | INV-AUTH-006 | A personal access token reaches only opted-in routes, with the scope the request needs | enforced |
+| INV-AUTH-007 | An account that must change its password can do nothing else first | enforced |
 | INV-ACTIVITY-001 | Activity is attributed to whoever acted, not to whoever was acted for | enforced |
 | INV-PROFILE-001 | A user-profile response is an allowlist | enforced |
 | INV-DISPLAY-001 | A figure addressed to a person is rendered in that person's number locale | partial |
@@ -2452,6 +2454,33 @@ Status              partial
 
 The accounts a request names are narrowed separately, by each controller
 (`scopeIds`, or `delegateReadableAccountScope` for the report summary).
+
+### INV-DELEGATION-003 -- a delegate runs as the owner only after the check
+
+```text
+Statement           A request authenticated with an acting token takes on the
+                    owner's identity only when AccountDelegateGuard has checked
+                    that same token, on that same request, against the route.
+Source of truth     The access token's actingAsUserId and delegationId claims,
+                    and the record of admitted requests.
+Enforcement         backend/src/auth/request-access-token.ts. accessTokenOf is
+                    the one reading of a request's token, called by
+                    AccountDelegateGuard, JwtStrategy and CsrfGuard
+                    (request-access-token.guard.spec.ts fails another).
+                    AccountDelegateGuard records the token it admitted in a
+                    WeakMap keyed by the request (admitActingToken), and
+                    JwtStrategy.validate refuses an acting token that is not
+                    the recorded one (isActingTokenAdmitted) before any read.
+                    The database is no second line: under RLS_MODE=enforce the
+                    request still carries the owner's identity.
+Concurrency scope   per request
+Failure response    403
+Required tests      account-delegate.guard.http.spec.ts (the real guard and the
+                    real strategy over HTTP, for each form of the header
+                    passport-jwt accepts, and with the guard absent),
+                    jwt.strategy.spec.ts, request-access-token.spec.ts.
+Status              enforced
+```
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 
@@ -8475,15 +8504,18 @@ Status              enforced
 ```text
 Statement           When a password is set because the old one may be known to
                     someone else (emailed reset, change from settings, admin reset,
-                    an owner's reset of a delegate, emergency-access claim) or an
+                    an owner's reset of a delegate, emergency-access claim, an
+                    administrator making a delegate login an account, or its
+                    holder claiming it at /register) or an
                     account is linked to an identity provider, no personal access
-                    token, trusted device, refresh token or OAuth grant issued
-                    before it keeps working. Minting a new PAT needs a step-up.
+                    token, trusted device, refresh token, OAuth grant or link to
+                    confirm an email change issued before it keeps working.
+                    Minting a new PAT needs a step-up.
 Source of truth     personal_access_tokens.is_revoked, trusted_devices,
-                    refresh_tokens.is_revoked, the OAuth provider's payload store
+                    refresh_tokens.is_revoked, users.email_change_token, the OAuth provider's payload store
 Enforcement         backend/src/auth/credential-revocation.ts.
-                    revokeStandingCredentials revokes PATs and deletes trusted
-                    devices inside the password write's own withScopedDb
+                    revokeStandingCredentials revokes PATs, deletes trusted
+                    devices and clears a pending email change inside the password write's own withScopedDb
                     transaction, so a refused reset revokes nothing and a committed
                     one leaves neither live; on every path, the admin reset and
                     disable and the owner-of-delegate reset included (A26-L07).
@@ -8533,12 +8565,16 @@ Required tests      Unit: auth-email.service.spec.ts, users.service.spec.ts,
                     owner-of-delegate reset), and installs a statement-level
                     BEFORE UPDATE trigger on personal_access_tokens to assert a
                     failed PAT revocation leaves the admin and delegate resets'
-                    password, and the disable, unchanged.
+                    password, and the disable, unchanged. It also follows an
+                    email-change link after a change, an admin reset and an
+                    owner's reset and an SSO merge and asserts the address has not
+                    moved.
                     test/integration/delegate-claim-reset-race.integration.spec.ts
                     commits an owner's reset between a delegate claim's password
                     check and its write, under the unprivileged role, and asserts
                     the claim with the old temporary password is refused and the
-                    reset's hash stands. Still owed: a
+                    reset's hash stands, and that a claim leaves none of the
+                    owner's sessions, tokens or email changes live. Still owed: a
                     real-database test that a PAT minted before a reset is refused
                     by the bearer guard after it.
 Status              enforced
@@ -8599,6 +8635,49 @@ Required tests      Unit: pat-access.guard.spec.ts (route policy, scope matrix,
                     csrf.guard.spec.ts (a PAT bearer skips the CSRF check). Still
                     owed: there is no real-HTTP or integration test that sends a
                     PAT through the full global guard chain to a real controller.
+Status              enforced
+```
+
+### INV-AUTH-007 -- an account that must change its password can do nothing else first
+
+```text
+Statement           While users.must_change_password is set, a request signed in
+                    as that user is refused, except on a route marked
+                    @SkipPasswordCheck(): the password change, the CSRF token it
+                    needs and the profile that says one is due. While they act
+                    for an owner no route is exempt, and switching to an owner
+                    is refused. A personal
+                    access token, the MCP transport and OAuth consent refuse the
+                    account themselves. An account whose local password does not
+                    sign in is not held: that password cannot be changed either.
+                    Neither an SSO sign-in nor linking SSO clears the flag, so
+                    it counts again if the password signs in again.
+                    Choosing a password through a reset or invite link ends it.
+Source of truth     users.must_change_password through passwordChangeDue
+                    (backend/src/auth/oidc/oidc-password-login.ts), read on every
+                    request by JwtStrategy.validate (while a delegate acts, the
+                    delegate's). The profile sent to the account's holder carries
+                    the same answer (toOwnProfile).
+Enforcement         backend/src/auth/interceptors/must-change-password.interceptor.ts,
+                    a global interceptor (APP_INTERCEPTOR in app.module.ts, before
+                    the others). Not a global guard: those run before
+                    AuthGuard('jwt') sets req.user, which is how this went
+                    unenforced. PatService.validateToken,
+                    OAuthProviderService and
+                    OAuthInteractionController.resolveCookieUser check the flag
+                    for the credentials they accept.
+Concurrency scope   per request
+Failure response    403 with errorCode PASSWORD_CHANGE_REQUIRED before the pipes
+                    and the handler; nothing is written.
+Required tests      must-change-password.http.spec.ts (the real guards, strategy
+                    and interceptor over HTTP: a read, a write, an acting
+                    delegate on a shared and on an exempt route, an exempt
+                    route, a public one),
+                    must-change-password.guard.spec.ts (scans the source: no
+                    APP_GUARD reads the request's user, the interceptor is
+                    registered, @SkipPasswordCheck() is on the reviewed list
+                    only, and the stored flag is read through passwordChangeDue),
+                    must-change-password.interceptor.spec.ts.
 Status              enforced
 ```
 

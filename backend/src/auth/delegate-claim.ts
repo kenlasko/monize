@@ -2,6 +2,10 @@ import * as bcrypt from "bcryptjs";
 import { EntityManager } from "typeorm";
 import { User } from "../users/entities/user.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
+import {
+  NO_PENDING_EMAIL_CHANGE,
+  revokeStandingCredentials,
+} from "./credential-revocation";
 import { tokenHashesEqual } from "./crypto.util";
 import { recordFailedLogin } from "./login-lockout";
 import { isTwoFactorActive } from "./two-factor-state";
@@ -63,10 +67,15 @@ export interface DelegateClaimWrite {
  * When the hash is the one already verified the bcrypt is not repeated; when
  * it changed, the proof is checked against the new one, and the old temporary
  * password fails it. NO KEY, not `FOR UPDATE`: a refresh-token insert's
- * `FOR KEY SHARE` on the login does not wait on it. The claim locks no other
- * row and reads the delegations unlocked, so it cannot close a cycle with a
- * reset (which, where it locks, takes the delegation before the login) or a
- * link (`createDelegate`, the login only).
+ * `FOR KEY SHARE` on the login does not wait on it. After the login the claim
+ * writes only that login's access tokens and trusted devices, in the order a
+ * reset does, and it reads the delegations unlocked, so it cannot close a cycle
+ * with a reset (which, where it locks, takes the delegation before the login)
+ * or a link (`createDelegate`, the login only).
+ *
+ * The owner knew the old password, so what was issued on it ends in this same
+ * transaction (`revokeStandingCredentials`, INV-AUTH-005). The caller ends the
+ * refresh sessions and OAuth grants after the commit.
  *
  * The write is `update` of the columns a claim owns (CONC-008), never `save`
  * of the snapshot read before the lock, which would write the reset's hash
@@ -130,6 +139,7 @@ export async function commitDelegateClaim(
     ...(claim.lastName ? { lastName: claim.lastName } : {}),
   };
   await users.update({ id: user.id }, columns);
-  Object.assign(user, columns);
+  await revokeStandingCredentials(manager, user.id);
+  Object.assign(user, columns, NO_PENDING_EMAIL_CHANGE);
   return { kind: "claimed", user };
 }

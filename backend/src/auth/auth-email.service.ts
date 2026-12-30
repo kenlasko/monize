@@ -166,6 +166,10 @@ export class AuthEmailService {
           passwordHash,
           resetToken: null,
           resetTokenExpiry: null,
+          // The person has just chosen this password, so a temporary one they
+          // were told to change is gone (INV-AUTH-007). A delegate invited by
+          // email sets theirs here too.
+          mustChangePassword: false,
           // Proving control of the mailbox is the recovery path out of a
           // lockout: without this, anyone who knew the address could keep the
           // owner locked out by failing a password once per lock window.

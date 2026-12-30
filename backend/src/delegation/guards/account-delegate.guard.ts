@@ -30,6 +30,10 @@ import { DelegationService } from "../delegation.service";
 import { CrossOwnerAccessService } from "../cross-owner-access.service";
 import { withDelegateContext } from "../../common/db/with-context";
 import { isAccessTokenPayload } from "../../auth/access-token";
+import {
+  accessTokenOf,
+  admitActingToken,
+} from "../../auth/request-access-token";
 
 const SECTION_LABELS: Record<DelegateSection, string> = {
   bills: "Bills & Deposits",
@@ -115,6 +119,11 @@ function collectBodyStrings(body: unknown, path: string): string[] {
  *  - Delegate (acting) token: the route MUST be @AllowDelegate(); otherwise
  *    403. If the route is @DelegatedAccountParam(), an active READ grant for
  *    the referenced account is additionally required.
+ *
+ * SECURITY: an admitted acting token is recorded (`admitActingToken`), and
+ * JwtStrategy refuses an acting token without that record. So a "returns true"
+ * above that was wrong -- a token this guard failed to see or to verify -- ends
+ * in a refusal, never in a request running as the owner. INV-DELEGATION-003.
  */
 @Injectable()
 export class AccountDelegateGuard implements CanActivate {
@@ -129,7 +138,7 @@ export class AccountDelegateGuard implements CanActivate {
     if (context.getType() !== "http") return true;
 
     const req = context.switchToHttp().getRequest<Request>();
-    const token = this.extractToken(req);
+    const token = accessTokenOf(req);
     if (!token) return true;
 
     let payload: any;
@@ -152,9 +161,13 @@ export class AccountDelegateGuard implements CanActivate {
     // both parties -- `actingAsUserId` is the owner, `sub` is the delegate --
     // and the grant/account rows these checks read are keyed by one or the
     // other, so seed both GUCs rather than a single-id user context.
-    return withDelegateContext(payload.actingAsUserId, payload.sub, () =>
-      this.checkDelegateAccess(context, req, payload),
+    const allowed = await withDelegateContext(
+      payload.actingAsUserId,
+      payload.sub,
+      () => this.checkDelegateAccess(context, req, payload),
     );
+    if (allowed) admitActingToken(req, token);
+    return allowed;
   }
 
   private async checkDelegateAccess(
@@ -496,19 +509,6 @@ export class AccountDelegateGuard implements CanActivate {
             ),
       );
     }
-  }
-
-  private extractToken(req: Request): string | null {
-    const header = req.headers?.authorization;
-    if (header && header.startsWith("Bearer ")) {
-      return header.slice(7);
-    }
-    const cookies = (req as Request & { cookies?: Record<string, string> })
-      .cookies;
-    if (cookies && cookies["auth_token"]) {
-      return cookies["auth_token"];
-    }
-    return null;
   }
 
   private resolveAccountId(req: Request, key: string): string | undefined {

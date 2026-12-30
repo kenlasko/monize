@@ -21,7 +21,11 @@ vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: mockLoggerError, info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
 }));
 
-let authState = { isAuthenticated: true, _hasHydrated: true };
+let authState: {
+  isAuthenticated: boolean;
+  _hasHydrated: boolean;
+  user?: { mustChangePassword: boolean };
+} = { isAuthenticated: true, _hasHydrated: true };
 
 vi.mock('@/store/authStore', () => ({
   useAuthStore: (selector: (state: typeof authState) => unknown) => selector(authState),
@@ -114,6 +118,19 @@ describe('CurrencyRegistryLoader', () => {
       rerender(<CurrencyRegistryLoader />);
     });
     expect(mockGetCurrencies).toHaveBeenCalledTimes(2);
+    expect(decimalPlacesForCurrency('BTC')).toBe(8);
+  });
+
+  it('waits for a forced password change, then loads', async () => {
+    authState = { isAuthenticated: true, _hasHydrated: true, user: { mustChangePassword: true } };
+    const { rerender } = await renderLoader();
+    expect(mockGetCurrencies).not.toHaveBeenCalled();
+
+    authState = { isAuthenticated: true, _hasHydrated: true, user: { mustChangePassword: false } };
+    await act(async () => {
+      rerender(<CurrencyRegistryLoader />);
+    });
+    expect(mockGetCurrencies).toHaveBeenCalledTimes(1);
     expect(decimalPlacesForCurrency('BTC')).toBe(8);
   });
 

@@ -17,7 +17,7 @@ import { CLUSTER_MODE, ClusterMode } from "./common/cluster/cluster-mode";
 import { rateLimit } from "./common/throttle.util";
 import { CsrfGuard } from "./common/guards/csrf.guard";
 import { DemoModeGuard } from "./common/guards/demo-mode.guard";
-import { MustChangePasswordGuard } from "./auth/guards/must-change-password.guard";
+import { MustChangePasswordInterceptor } from "./auth/interceptors/must-change-password.interceptor";
 import { CsrfRefreshInterceptor } from "./common/interceptors/csrf-refresh.interceptor";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
 import { parseRlsMode, resolveRlsDatabaseAuth } from "./common/db/rls-config";
@@ -253,8 +253,10 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },
-    { provide: APP_GUARD, useClass: MustChangePasswordGuard },
     { provide: APP_GUARD, useClass: DemoModeGuard },
+    // Reads req.user, so it cannot be a global guard: those run before the
+    // route's AuthGuard sets it. First, so a refused request does no work.
+    { provide: APP_INTERCEPTOR, useClass: MustChangePasswordInterceptor },
     { provide: APP_INTERCEPTOR, useClass: RequestContextInterceptor },
     { provide: APP_INTERCEPTOR, useClass: CsrfRefreshInterceptor },
     {

@@ -10,11 +10,19 @@ Paths beginning with `src/` or `scripts/`, and layer configuration filenames, ar
 
 **Interceptors (non-obvious behavior):**
 - **Request:** Reads `csrf_token` cookie, injects `X-CSRF-Token` header
-- **Response (403 CSRF):** Transparent refresh via `/auth/csrf-refresh`, retries request
+- **Response (403 CSRF):** Transparent refresh via `/auth/csrf-refresh`, retries request. The CSRF cookie outlives the access token, so an expired one usually gets a 401 there, and `/auth/refresh` then renews both; only a 401 from that ends the session, since an unreachable server says nothing about it. Recognised by `errorCode`, never by the message, which is translated
+- **Response (403 `PASSWORD_CHANGE_REQUIRED`):** The password was reset while the tab was open: reads the profile again, so `ProtectedRoute` goes to `/change-password`. While acting for an owner the profile is refused too, and the session ends
 - **Response (401):** Token refresh via `/auth/refresh`, queues concurrent requests during refresh
-- **Fallback:** On refresh failure, logs out and redirects to `/login`
+- **Fallback:** When the refresh after a 401 fails, for any reason, logs out and redirects to `/login`
+- **A caller that uses `fetch`** (the assistant's stream, `queryStream`) misses the interceptor, so it calls the same recoveries itself: `attemptTokenRefresh` on a 401, `recoverFromForbidden` on a 403
 
 Feature API modules (one per feature, typed axios wrappers) live alongside `api.ts`.
+
+## The shell loads nothing until a forced password change is done
+
+While an account must change its password the API answers 403 to everything but the change itself (INV-AUTH-007), and the root layout's loaders are mounted on `/change-password` too. A load refused there is not repeated: `loadPreferences` marks a failure as loaded, so the reader's language, theme and currency would stay unset for the whole session, and the language picked on the login screen is read once and would be lost with the refused save.
+
+So a load the shell starts for a signed-in user waits for `selectSessionReady` (`lib/session-ready.ts`), not for `isAuthenticated`, and runs when the change clears the flag: `PreferencesLoader`, `CurrencyRegistryLoader`, `PriceAutoRefresher`, `WhatsNewHost`, `TourHost`, `DelegationBanner`, `PushEnableBanner`, `UpdateAvailableBanner`, `WeakJwtSecretBanner`, `usePushResumeOnSignIn` and `useShellNotificationBridge`. On a reload the profile that says a change is due arrives a moment after `isAuthenticated`, so a load that does not also wait for `_hasHydrated` can be refused once; it runs again when the change is made, because its effect depends on `selectSessionReady`. `ProtectedRoute` draws no page until then. Never answer the 403 by exempting the route on the server.
 
 ## A paged endpoint is never asked for more rows than it accepts
 

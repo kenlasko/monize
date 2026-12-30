@@ -28,7 +28,7 @@ import { DeleteDataDto } from "./dto/delete-data.dto";
 import { SkipPasswordCheck } from "../auth/decorators/skip-password-check.decorator";
 import { DemoRestricted } from "../common/decorators/demo-restricted.decorator";
 import { AllowDelegate } from "../delegation/decorators/delegate-access.decorator";
-import { toDelegatedUserProfile, toUserProfile } from "./user-profile";
+import { toDelegatedUserProfile } from "./user-profile";
 
 @ApiTags("Users")
 @Controller("users")
@@ -56,7 +56,7 @@ export class UsersController {
     if (!user) return null;
     return req.user.isActing
       ? toDelegatedUserProfile(user)
-      : toUserProfile(user);
+      : this.usersService.ownProfile(user);
   }
 
   @Patch("profile")
