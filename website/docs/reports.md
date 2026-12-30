@@ -79,7 +79,7 @@ A set of accounts you use often can be kept under a name and used in every accou
 - To save one, choose the accounts, by **Filter** or by ticking at least two, then click **Save as account filter** at the bottom of the selector, type a name and choose **Save**. You can also save one from the **Accounts** section of the [filter panel on Transactions](transactions.md#saved-filters)
 - Saved filters are listed at the top of the selector with the number of accounts each covers. Click one to use it, and click it again to take it off
 - To change one, use it, change the accounts, then save again and choose **Replace**. Every report and widget that uses it follows
-- **Delete**, at the bottom of the selector, removes the one in use. Reports and widgets that used it keep the same accounts
+- **Delete**, at the bottom of the selector, removes the one in use. Reports and widgets that used it keep the accounts it covered when you last opened them
 
 ![The account selector with two saved account filters, one of them in use](images/account-picker-saved.png)
 

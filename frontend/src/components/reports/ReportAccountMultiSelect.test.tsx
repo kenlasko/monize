@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@/test/render';
 import { ReportAccountMultiSelect } from './ReportAccountMultiSelect';
@@ -25,7 +26,7 @@ function Picker({
   choice,
   onChange,
   mode,
-  ...names
+  ...rest
 }: {
   label?: string;
   ariaLabel?: string | null;
@@ -33,9 +34,10 @@ function Picker({
   choice: AccountChoice;
   onChange: (choice: AccountChoice) => void;
   mode?: AccountPickOptions['mode'];
+  resetKey?: number;
 }) {
   const { current: _current, ...pick } = useAccountPick({ accounts: offered, choice, onChange, mode });
-  return <ReportAccountMultiSelect pick={pick} {...names} />;
+  return <ReportAccountMultiSelect pick={pick} {...rest} />;
 }
 
 const every = (): AccountChoice => ({ accountIds: [] });
@@ -196,13 +198,41 @@ describe('ReportAccountMultiSelect', () => {
   it('keeps a tick made just before the page is left', async () => {
     const KEY = 'monize-test-left-page';
     localStorage.removeItem(KEY);
-    const Page = () => <ReportAccountMultiSelect pick={usePersistedAccountFilter(KEY, accounts)} />;
+    const Page = () => {
+      const [loads, setLoads] = useState(0);
+      return (
+        <>
+          <button onClick={() => setLoads(loads + 1)}>Load</button>
+          <ReportAccountMultiSelect pick={usePersistedAccountFilter(KEY, accounts)} />
+        </>
+      );
+    };
     const { unmount } = render(<Page />);
+    // A page that has drawn itself again since, as every report has.
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }));
     await open();
     fireEvent.click(screen.getByText('RRSP'));
     expect(localStorage.getItem(KEY)).toBeNull();
     unmount();
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['a3']);
+  });
+
+  it('forgets a tick not told yet when the page clears the accounts', async () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const picker = (resetKey: number) => (
+      <Picker accounts={accounts} choice={every()} onChange={onChange} resetKey={resetKey} />
+    );
+    const { rerender } = render(picker(0));
+    await open();
+    fireEvent.click(screen.getByText('RRSP'));
+    // The page still has every account, so what it is given says nothing new.
+    rerender(picker(1));
+    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('All Accounts');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('adopts an external value reset', async () => {

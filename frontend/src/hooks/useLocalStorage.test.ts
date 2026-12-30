@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useEffect, useState } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useLocalStorage } from './useLocalStorage';
 
@@ -26,6 +27,19 @@ describe('useLocalStorage', () => {
     });
     expect(result.current[0]).toBe('updated');
     expect(JSON.parse(window.localStorage.getItem('key')!)).toBe('updated');
+  });
+
+  it('keeps a value set as the component leaves the screen', () => {
+    const { result, unmount } = renderHook(() => {
+      const [value, setValue] = useLocalStorage('key', 'default');
+      const [, setCount] = useState(0);
+      useEffect(() => () => setValue('last'), [setValue]);
+      return { value, setCount };
+    });
+    act(() => result.current.setCount(1));
+    act(() => result.current.setCount(2));
+    unmount();
+    expect(JSON.parse(window.localStorage.getItem('key')!)).toBe('last');
   });
 
   it('supports functional updates', () => {

@@ -369,10 +369,11 @@ export function MultiSelect({
           ref={dropdownRef}
           {...(isDialog && {
             role: 'dialog',
+            tabIndex: -1,
             'aria-label': ariaLabel ?? label ?? placeholder,
             onKeyDown: handleDialogKey,
           })}
-          className="fixed z-[100] flex flex-col overflow-hidden bg-white dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 rounded-md ring-1 ring-black ring-opacity-5 dark:ring-gray-600"
+          className="fixed z-[100] flex flex-col overflow-hidden bg-white focus:outline-none dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 rounded-md ring-1 ring-black ring-opacity-5 dark:ring-gray-600"
           style={{
             top: dropdownPos.top,
             transform: dropdownPos.transform,

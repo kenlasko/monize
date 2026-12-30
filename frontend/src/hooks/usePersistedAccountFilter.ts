@@ -9,6 +9,7 @@ import {
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import {
   choiceFromSettings,
+  EVERY_ACCOUNT,
   isAccountRule,
   sameAccountChoice,
   settingsFromChoice,
@@ -24,9 +25,20 @@ type AccountLike = { id: string };
 const NO_SELECTION: string[] = [];
 const NO_ACCOUNTS: Account[] = [];
 
+/** A rule and whose it is: this browser may be another person's next. */
+type StoredRule = AccountChoiceSettings & { ownerId?: string };
+
 /** Ticked accounts are kept as the plain list they always were, a rule as settings. */
-const toStored = (choice: AccountChoice): string[] | AccountChoiceSettings =>
-  isAccountRule(choice) ? settingsFromChoice(choice) : choice.accountIds;
+const toStored = (choice: AccountChoice, ownerId: string | undefined): string[] | StoredRule =>
+  isAccountRule(choice) ? { ...settingsFromChoice(choice), ownerId } : choice.accountIds;
+
+/** Another person's rule is none: unlike their accounts, nothing would prune it. */
+const readStored = (stored: string[] | StoredRule, userId: string | undefined): AccountChoice => {
+  const ownerId = Array.isArray(stored) ? undefined : stored?.ownerId;
+  return ownerId !== undefined && userId !== undefined && ownerId !== userId
+    ? EVERY_ACCOUNT
+    : choiceFromSettings(stored);
+};
 
 /** Whether two lists hold the same rows; a report may build a new array of them on every render. */
 const sameEntries = (a: readonly Account[], b: readonly Account[]): boolean =>
@@ -65,13 +77,17 @@ export function usePersistedAccountFilter(
   accounts: readonly Account[] = NO_ACCOUNTS,
   options?: AccountPickOptions,
 ): PersistedAccountFilter {
-  const [stored, setStored] = useLocalStorage<string[] | AccountChoiceSettings>(
+  const userId = useAuthStore((s) => s.user?.id);
+  const [stored, setStored] = useLocalStorage<string[] | StoredRule>(
     storageKey,
     NO_SELECTION,
   );
-  const choice = useMemo(() => choiceFromSettings(stored), [stored]);
+  const choice = useMemo(() => readStored(stored, userId), [stored, userId]);
 
-  const setChoice = useCallback((next: AccountChoice) => setStored(toStored(next)), [setStored]);
+  const setChoice = useCallback(
+    (next: AccountChoice) => setStored(toStored(next, userId)),
+    [setStored, userId],
+  );
 
   const [supplied, setSupplied] = useState<readonly Account[]>(NO_ACCOUNTS);
   const [prunedAgainst, setPrunedAgainst] = useState<string | null>(null);
@@ -99,7 +115,7 @@ export function usePersistedAccountFilter(
   });
   // Somebody acting for another person sees other accounts under their own setting.
   const own = useAuthStore((s) => s.actingAsUserId === null);
-  if (own && !sameAccountChoice(current, choice)) setStored(toStored(current));
+  if (own && !sameAccountChoice(current, choice)) setStored(toStored(current, userId));
 
   return {
     ...pick,

@@ -179,7 +179,7 @@ describe('the account picker', () => {
     press('Institution');
     tick('RBC');
     expect(listed()).toEqual(['Mastercard']);
-    expect(trigger()).toHaveTextContent('RBC, Credit Card');
+    expect(trigger()).toHaveTextContent('RBC; Credit Card');
 
     press('Clear');
     expect(listed()).toHaveLength(4);
@@ -263,6 +263,39 @@ describe('the account picker', () => {
     tick('Rainy Day');
     press('Save as account filter');
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Joint');
+  });
+
+  it('keeps the accounts of a filter it replaces that this place does not list', async () => {
+    const joint = saved('f1', 'Joint', { accountIds: ['visa', 'elsewhere'] });
+    api.getAll.mockResolvedValue([joint, saved('f2', 'Other', { accountIds: ['mc', 'far'] })]);
+    api.update.mockImplementation(async (id: string, change: object) => ({ ...joint, id, ...change }));
+    render(<Report />);
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /Joint/ }));
+    tick('Rainy Day');
+    press('Save as account filter');
+    await act(async () => press('Replace'));
+    expect(api.update).toHaveBeenLastCalledWith('f1', { filters: { accountIds: ['visa', 'sav', 'elsewhere'] } });
+
+    // Another one's name is a replacement of all it said.
+    tick('Everyday');
+    press('Save as account filter');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Other' } });
+    await act(async () => press('Replace'));
+    expect(api.update.mock.calls.at(-1)?.[0]).toBe('f2');
+    expect(api.update.mock.calls.at(-1)?.[1].filters.accountIds).not.toContain('far');
+  });
+
+  it('keeps the ticks when the last criterion over them goes', async () => {
+    render(<Report />);
+    await byType('Credit Card');
+    tick('Visa');
+    expect(listed()).toEqual(['Visa', 'Mastercard']);
+    tick('Credit Card');
+    expect(listed()).toHaveLength(4);
+    expect(trigger()).toHaveTextContent('Mastercard');
+    await settle();
+    expect(chosen).toEqual({ accountIds: ['mc'] });
   });
 
   it('names no saved filter over criteria kept from before it was saved', async () => {
@@ -513,6 +546,26 @@ describe('the account picker', () => {
       expect(trigger()).toHaveFocus();
       expect(onClose).not.toHaveBeenCalled();
       expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    });
+
+    it('takes Escape after a control that went as it was pressed', async () => {
+      await inDialog();
+      press('Filter');
+      press('Type');
+      tick('Credit Card');
+      const others = screen.getByRole('button', { name: /^Show the other/ });
+      others.focus();
+      fireEvent.click(others);
+      expect(others).not.toBeInTheDocument();
+      const popup = screen.getByRole('dialog', { name: 'Filter by account' });
+      expect(popup).toHaveFocus();
+      // Back from the list itself is its last control, not the page.
+      fireEvent.keyDown(popup, { key: 'Tab', shiftKey: true });
+      expect(popup).toContainElement(document.activeElement as HTMLElement);
+      expect(popup).not.toHaveFocus();
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(popup).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it('keeps Tab among its own controls', async () => {

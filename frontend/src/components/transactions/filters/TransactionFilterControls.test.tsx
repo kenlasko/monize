@@ -4,6 +4,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
 import { useTransactionFilters, type TransactionFilters } from '@/hooks/useTransactionFilters';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import type { SavedFilter } from '@/lib/saved-filters';
 import { useAccountFiltersStore } from '@/store/accountFiltersStore';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
@@ -326,6 +327,11 @@ describe('TransactionFilterControls', () => {
     expect(panel().getByText('1 account included')).toBeInTheDocument();
   });
 
+  it('says "No accounts" for the accounts of a report that match nothing', async () => {
+    await open(`accountIds=${NO_ACCOUNT_ID}`);
+    expect(chips()).toEqual(['Accounts: No accounts']);
+  });
+
   it('offers only institutions some account is with, and names them on the chip', async () => {
     await open('institutionIds=north,south&accountTypes=SAVINGS');
     expect(chips()).toEqual(['Accounts: Northern Bank or Southern Bank, Savings']);
@@ -500,6 +506,33 @@ describe('TransactionFilterControls', () => {
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
       await press('Save as account filter');
       expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    });
+
+    it('forgets the one taken off though the reader\'s own Show Accounts stays on', async () => {
+      localStorage.setItem(ACCOUNT_STATUS_STORAGE_KEY, JSON.stringify('active'));
+      offer([savings]);
+      await open();
+      await openSection('accounts');
+      await press(/All savings/);
+      await press(/All savings/);
+      expect(filters.filterAccountStatus).toBe('active');
+      act(() => filters.patchFilters({ institutionIds: ['north'] }));
+      await press('Save as account filter');
+      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    });
+
+    it('does not take the reader\'s own Show Accounts for a saved filter that says the same', async () => {
+      localStorage.setItem(ACCOUNT_STATUS_STORAGE_KEY, JSON.stringify('active'));
+      offer([{ ...savings, name: 'Open ones', filters: { accountStatus: 'active' } }]);
+      await open();
+      await openSection('accounts');
+      const row = () => panel().getByRole('button', { name: /Open ones/ });
+      expect(row()).toHaveAttribute('aria-pressed', 'false');
+      await press(/Open ones/);
+      expect(row()).toHaveAttribute('aria-pressed', 'true');
+      await press(/Open ones/);
+      expect(row()).toHaveAttribute('aria-pressed', 'false');
+      expect(filters.filterAccountStatus).toBe('active');
     });
 
     it('does not touch the reader\'s own Show Accounts', async () => {

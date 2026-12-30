@@ -52,6 +52,8 @@ interface ReportAccountMultiSelectProps {
   optionLabel?: (account: Account) => string;
   /** `caret` is the bare chevron beside text that already names the accounts. */
   variant?: 'field' | 'caret';
+  /** Changed by a button that clears the accounts: a tick not told yet goes too. */
+  resetKey?: number;
 }
 
 /** The account picker of every report, widget and page that covers several accounts. */
@@ -65,6 +67,7 @@ export function ReportAccountMultiSelect({
   disabled,
   optionLabel,
   variant,
+  resetKey,
 }: ReportAccountMultiSelectProps) {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
@@ -97,6 +100,7 @@ export function ReportAccountMultiSelect({
   const [draft, setDraft] = useState(pick.choice);
   const [synced, setSynced] = useState(pick.choice);
   const [replaced, setReplaced] = useState(0);
+  const [seenReset, setSeenReset] = useState(resetKey);
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; next: AccountChoice } | null>(null);
   const tell = useRef(pick.onChange);
   useEffect(() => {
@@ -111,6 +115,12 @@ export function ReportAccountMultiSelect({
       setDraft(pick.choice);
       setReplaced((n) => n + 1);
     }
+  }
+
+  if (resetKey !== seenReset) {
+    setSeenReset(resetKey);
+    setDraft(pick.choice);
+    setReplaced((n) => n + 1);
   }
 
   // Cancel any pending debounced notification when the parent replaces the

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import {
@@ -18,6 +18,7 @@ import {
   followedFilter,
   matchingAccountIds,
   NO_FACETS,
+  replacementFor,
   savedFilterSaying,
   savedFilterTicking,
   savedFromContent,
@@ -122,8 +123,9 @@ export function AccountPickerList({
   const changeFacets = (next: AccountFacets, search: ListSearch) => {
     search.clear();
     if (!hasAccountFacets(next)) {
-      if (fixed) setNarrowing(NO_FACETS);
-      else clear();
+      // Criteria that only shorten the list leave the ticks as they are.
+      if (choice.facets) clear();
+      else setNarrowing(NO_FACETS);
       return;
     }
     if (!fixed) {
@@ -171,6 +173,14 @@ export function AccountPickerList({
     (content.facets ? matching.length > 0 : ticked.length > 1);
   const on = facetCount(facets);
 
+  // A control that goes as it is pressed ("Show the other accounts") leaves the
+  // keyboard on the page, where Escape would reach a dialog around the picker.
+  const insideRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    insideRef.current?.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
+  });
+
   return (
     <MultiSelectList
       {...list}
@@ -200,7 +210,7 @@ export function AccountPickerList({
       above={(search) => (
         // The list is as wide as its longest account name; a long filter name
         // or a line of criteria fits itself into that.
-        <div className="-mt-1 w-0 min-w-full">
+        <div ref={insideRef} className="-mt-1 w-0 min-w-full">
           {unfolded ? (
             <AccountCriteriaChips
               criteria={criteria}
@@ -276,6 +286,9 @@ export function AccountPickerList({
               values={values}
               saved={saved ?? NONE_SAVED}
               initialName={changedFrom?.name ?? ''}
+              replacement={(row) =>
+                row.id === changedFrom?.id ? replacementFor(row, content, offered) : values
+              }
               // A plain list stays as it was ticked: a filter names both halves of
               // a pair, and this place may have only one of them.
               onSaved={fixed ? setChangedFrom : applySaved}

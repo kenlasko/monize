@@ -28,6 +28,7 @@ vi.mock('@/lib/categoryUtils', async (importOriginal) => {
 });
 
 import { useTransactionFilters } from './useTransactionFilters';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import { EMPTY_TRANSACTION_FILTERS, filtersFromParams } from '@/lib/transaction-filters';
 import { useAuthStore } from '@/store/authStore';
 
@@ -903,6 +904,13 @@ describe('useTransactionFilters - sync effects when entity lists change', () => 
     expect(next.current.filterState.institutionIds).toEqual(['gone']);
     expect(next.current.filterAccountStatus).toBe('closed');
     expect(localStorage.getItem('transactions.filter.accountStatus')).toBe('"active"');
+  });
+
+  it('lists nothing, never everything, for a report whose accounts match nothing', () => {
+    mockSearchParams = new URLSearchParams(`accountIds=${NO_ACCOUNT_ID}`);
+    const accounts = [{ id: 'a1', name: 'A', isClosed: false }];
+    const { result } = renderHook(() => useTransactionFilters({ ...defaultOptions, accounts } as any));
+    expect(result.current.filterAccountIds).toEqual([NO_ACCOUNT_ID]);
   });
 
   it('still forgets the reader\'s own deleted payee beside a saved account filter', () => {

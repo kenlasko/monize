@@ -13,7 +13,7 @@ const TAX_KEYS: Record<string, string> = { yes: 'taxAdvantaged', no: 'taxable' }
 export function useAccountFacetText(): {
   /** One value: "TD", "Credit Card", "Taxable". `null` while an institution's name is not known. */
   valueText: (name: AccountFacetName, value: string) => string | null;
-  /** Every criterion on: "TD, Credit Card". */
+  /** Every criterion on: "TD; Credit Card". */
   facetsText: (facets: AccountFacets) => string;
 } {
   const tc = useTranslations('common');
@@ -47,7 +47,7 @@ export function useAccountFacetText(): {
           ...(facets.status ? [['status', facets.status] as const] : []),
         ]
           .map(([name, value]) => valueText(name, value) ?? tc('accountPicker.criteria.institutionIds'))
-          .join(', '),
+          .join(tc('filters.separator')),
     }),
     [valueText, tc],
   );

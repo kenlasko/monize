@@ -20,6 +20,7 @@ export function SaveAccountFilter({
   values,
   saved,
   initialName,
+  replacement,
   onSaved,
   className,
 }: {
@@ -27,6 +28,8 @@ export function SaveAccountFilter({
   saved: readonly SavedFilter[];
   /** The saved filter these accounts were changed from, offered as the one to replace. */
   initialName: string;
+  /** What replaces a saved filter, where that is more than `values`. */
+  replacement: (row: SavedFilter) => SavedFilterValues;
   onSaved?: (row: SavedFilter) => void;
   className?: string;
 }) {
@@ -51,6 +54,7 @@ export function SaveAccountFilter({
           current={values}
           saved={saved}
           initialName={initialName}
+          replacement={replacement}
           onSaved={(row, stillOpen) => {
             put(row);
             if (!stillOpen) return;

@@ -11,6 +11,7 @@ import {
   contentOfSaved,
   matchingAccountIds,
   offerAccounts,
+  replacementFor,
   savedFilterSaying,
   savedFromContent,
   type AccountChoiceContent,
@@ -37,7 +38,7 @@ export function PanelAccountFilters({
   const stripName = useMainAccountName();
   const { saved, failed, available } = useSavedAccountFilters(true);
   const { filterState, accountFacets, applyAccountFilter, removeAccountFilter } = filters;
-  const { accountIds } = filterState;
+  const { accountIds, fromSaved } = filterState;
 
   const offered = useMemo(
     () => offerAccounts(accounts, 'transactions', undefined, stripName),
@@ -50,9 +51,13 @@ export function PanelAccountFilters({
       : { accountIds };
   // The one last put on, whose name "save" offers to replace once it is changed.
   const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
-  const inForce = savedFilterSaying(content, offered, saved, changedFrom?.id);
+  // The reader's own Show Accounts is on without anybody putting a filter on.
+  const chosen = accountIds.length > 0 || hasAccountFacets({ ...accountFacets, status: '' });
+  const says = savedFilterSaying(content, offered, saved, changedFrom?.id);
+  const inForce =
+    chosen || fromSaved === 'accounts' || says?.id === changedFrom?.id ? says : undefined;
   // Nothing chosen is a new start: the next set is not a change to that one.
-  if (changedFrom && !content.facets && accountIds.length === 0) setChangedFrom(null);
+  if (changedFrom && !chosen && !inForce) setChangedFrom(null);
 
   const apply = (row: SavedFilter) => {
     const next = contentOfSaved(row.filters);
@@ -80,8 +85,12 @@ export function PanelAccountFilters({
             offered={offered}
             needsMatch
             onPress={(row) => {
-              if (row.id === inForce?.id) removeAccountFilter();
-              else apply(row);
+              if (row.id !== inForce?.id) {
+                apply(row);
+                return;
+              }
+              setChangedFrom(null);
+              removeAccountFilter();
             }}
           />
         </div>
@@ -100,6 +109,9 @@ export function PanelAccountFilters({
               values={values}
               saved={saved ?? []}
               initialName={changedFrom?.name ?? ''}
+              replacement={(row) =>
+                row.id === changedFrom?.id ? replacementFor(row, content, offered) : values
+              }
               onSaved={setChangedFrom}
             />
           )

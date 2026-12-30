@@ -201,6 +201,7 @@ export function SectorWeightingsReport() {
   );
   const selectedAccountIds = accountFilter.ids;
   const [selectedSecurityIds, setSelectedSecurityIds] = useState<string[]>([]);
+  const [clears, setClears] = useState(0);
   const chartRef = useRef<HTMLDivElement>(null);
 
   const securityOptions = useMemo(
@@ -338,12 +339,56 @@ export function SectorWeightingsReport() {
     );
   }
 
+  const toolbar = (
+    <div className={`${CARD_CLASS} p-4`}>
+      <ReportToolbar
+        account={
+          <ReportAccountMultiSelect pick={accountFilter} resetKey={clears} className="w-full sm:w-48" />
+        }
+        actions={
+          <ReportToolbarActions
+            onRefreshComplete={loadWeightings}
+            onExportPdf={handleExportPdf}
+            disabled={isLoading || !!error}
+          />
+        }
+      >
+        {/* Security Filter */}
+        <div className="w-full sm:w-48">
+          <MultiSelect
+            ariaLabel={t('sectorWeightings.filterBySecurityLabel')}
+            placeholder={t('sectorWeightings.allSecuritiesPlaceholder')}
+            options={securityOptions}
+            value={selectedSecurityIds}
+            onChange={setSelectedSecurityIds}
+          />
+        </div>
+        {(selectedAccountIds.length > 0 || selectedSecurityIds.length > 0) && (
+          <button
+            onClick={() => {
+              setClears((n) => n + 1);
+              accountFilter.onChange(EVERY_ACCOUNT);
+              setSelectedSecurityIds([]);
+            }}
+            className="px-4 py-2 text-sm font-medium rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+          >
+            {t('sectorWeightings.clearFilters')}
+          </button>
+        )}
+      </ReportToolbar>
+    </div>
+  );
+
   if (!data || (data.items.length === 0 && data.unclassifiedValue === 0)) {
     return (
-      <div className={`${CARD_CLASS} p-8 text-center`}>
-        <p className="text-gray-500 dark:text-gray-400">
-          {t('sectorWeightings.noData')}
-        </p>
+      <div className="space-y-6">
+        {/* The filter that left nothing has to be there to take off. */}
+        {(selectedAccountIds.length > 0 || selectedSecurityIds.length > 0) && toolbar}
+        <div className={`${CARD_CLASS} p-8 text-center`}>
+          <p className="text-gray-500 dark:text-gray-400">
+            {t('sectorWeightings.noData')}
+          </p>
+        </div>
       </div>
     );
   }
@@ -360,42 +405,7 @@ export function SectorWeightingsReport() {
   return (
     <div className="space-y-6">
       {/* Filters */}
-      <div className={`${CARD_CLASS} p-4`}>
-        <ReportToolbar
-          account={
-            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
-          }
-          actions={
-            <ReportToolbarActions
-              onRefreshComplete={loadWeightings}
-              onExportPdf={handleExportPdf}
-              disabled={isLoading || !!error}
-            />
-          }
-        >
-          {/* Security Filter */}
-          <div className="w-full sm:w-48">
-            <MultiSelect
-              ariaLabel={t('sectorWeightings.filterBySecurityLabel')}
-              placeholder={t('sectorWeightings.allSecuritiesPlaceholder')}
-              options={securityOptions}
-              value={selectedSecurityIds}
-              onChange={setSelectedSecurityIds}
-            />
-          </div>
-          {(selectedAccountIds.length > 0 || selectedSecurityIds.length > 0) && (
-            <button
-              onClick={() => {
-                accountFilter.onChange(EVERY_ACCOUNT);
-                setSelectedSecurityIds([]);
-              }}
-              className="px-4 py-2 text-sm font-medium rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-            >
-              {t('sectorWeightings.clearFilters')}
-            </button>
-          )}
-        </ReportToolbar>
-      </div>
+      {toolbar}
 
       <WeightingPartialNote result={data} />
 

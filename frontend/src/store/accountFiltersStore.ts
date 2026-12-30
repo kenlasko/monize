@@ -10,7 +10,9 @@ import { savedFiltersApi, type SavedFilter } from '@/lib/saved-filters';
 interface AccountFiltersState {
   /** By name; `null` until they have been read. */
   saved: readonly SavedFilter[] | null;
-  /** The last read failed and there is no earlier list to show. */
+  /** `saved` is the whole list, and not only what was saved here since. */
+  whole: boolean;
+  /** The last read failed and there is no earlier whole list to show. */
   failed: boolean;
   /** Counts what changed here, so an answer asked for before it is not adopted. */
   changes: number;
@@ -26,6 +28,7 @@ const byName = (rows: readonly SavedFilter[]) =>
 
 export const useAccountFiltersStore = create<AccountFiltersState>((set, get) => ({
   saved: null,
+  whole: false,
   failed: false,
   changes: 0,
   load: async () => {
@@ -35,28 +38,26 @@ export const useAccountFiltersStore = create<AccountFiltersState>((set, get) => 
       const { changes, saved } = get();
       if (changes === asked) {
         // The same cached list again: nothing to redraw.
-        if (saved !== rows) set({ saved: rows, failed: false });
+        if (saved !== rows || !get().whole) set({ saved: rows, whole: true, failed: false });
       } else if (saved !== null) {
         await get().load();
       }
     } catch {
-      if (get().changes === asked && get().saved === null) set({ failed: true });
+      if (get().changes === asked && !get().whole) set({ failed: true });
     }
   },
   put: (row) => {
-    const before = get().saved;
-    set(({ changes }) => ({
-      saved: byName([...(before ?? []).filter((other) => other.id !== row.id), row]),
-      failed: false,
+    set(({ saved, changes }) => ({
+      saved: byName([...(saved ?? []).filter((other) => other.id !== row.id), row]),
       changes: changes + 1,
     }));
     // The others have never been read, so this one is not the whole list.
-    if (before === null) void get().load();
+    if (!get().whole) void get().load();
   },
   remove: (id) =>
     set(({ saved, changes }) => ({
       saved: saved && saved.filter((row) => row.id !== id),
       changes: changes + 1,
     })),
-  clear: () => set(({ changes }) => ({ saved: null, failed: false, changes: changes + 1 })),
+  clear: () => set(({ changes }) => ({ saved: null, whole: false, failed: false, changes: changes + 1 })),
 }));

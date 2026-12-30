@@ -53,6 +53,19 @@ describe('accountFiltersStore', () => {
     await vi.waitFor(() => expect(names()).toEqual(['Cards', 'Savings']));
   });
 
+  it('still says the others could not be read after a save', async () => {
+    api.getAll.mockRejectedValue(new Error('offline'));
+    await store().load();
+    store().put(row('2', 'Savings'));
+    await vi.waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(2));
+    expect(store()).toMatchObject({ saved: [row('2', 'Savings')], failed: true });
+
+    api.getAll.mockResolvedValue([row('1', 'Cards'), row('2', 'Savings')]);
+    await store().load();
+    expect(names()).toEqual(['Cards', 'Savings']);
+    expect(store().failed).toBe(false);
+  });
+
   it('does not adopt an answer asked for before a change', async () => {
     api.getAll.mockResolvedValueOnce([row('1', 'Cards')]);
     await store().load();

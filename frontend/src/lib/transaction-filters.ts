@@ -6,6 +6,7 @@ import {
 } from '@/lib/sankey-flow-filter';
 import { payeeSelectionParams } from '@/lib/payee-selection';
 import { readPeriod } from '@/lib/period-filter';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import { sharesRecord } from '@/lib/saved-filters';
 import { isUuid } from '@/lib/uuid';
 import type { IncomeExpenseSide } from '@/lib/transactions';
@@ -100,6 +101,10 @@ export const savedRecordLists = ({ fromSaved }: TransactionFilterState): readonl
 
 const toFromSaved = (value: string | null, all: string): TransactionFilterState['fromSaved'] =>
   value === 'accounts' ? value : value === all;
+
+/** Whether the accounts are none at all, as a report whose account filter matches nothing says it. */
+export const matchesNone = ({ accountIds }: Pick<TransactionFilterState, 'accountIds'>): boolean =>
+  accountIds.length === 1 && accountIds[0] === NO_ACCOUNT_ID;
 
 /** Whether a link says its filters, or its account filters, came from a saved one. */
 export const isFromSaved = (params: Pick<URLSearchParams, 'get'>): boolean =>

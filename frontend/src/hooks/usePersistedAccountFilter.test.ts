@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@/test/render';
 import { useAuthStore } from '@/store/authStore';
 import type { Account } from '@/types/account';
-import { NO_ACCOUNT_ID } from '@/lib/account-scope';
+import { NO_ACCOUNT_ID, type AccountFacets } from '@/lib/account-scope';
 import { usePersistedAccountFilter, usePersistedAccountId } from './usePersistedAccountFilter';
 
 const KEY = 'monize-reports-test-accounts';
@@ -121,6 +121,30 @@ describe('usePersistedAccountFilter', () => {
     });
     expect(next.result.current.ids).toEqual(['card-1', 'card-2']);
     expect(JSON.parse(window.localStorage.getItem(KEY)!).accountIds).toEqual(['card-1', 'card-2']);
+  });
+
+  it('does not hand one person\'s rule to the next one using the browser', () => {
+    const accounts = [account('mine', { accountType: 'CREDIT_CARD' })];
+    const facets: AccountFacets = { status: '', institutionIds: [], accountTypes: ['CREDIT_CARD'], taxAdvantaged: '' };
+    const visit = (id: string) => {
+      useAuthStore.setState({ user: { id } as never });
+      return renderHook(() => usePersistedAccountFilter(KEY, accounts));
+    };
+    const first = visit('ann');
+    act(() => first.result.current.onChange({ accountIds: ['mine'], facets }));
+    const kept = window.localStorage.getItem(KEY);
+    first.unmount();
+
+    const second = visit('bob');
+    expect(second.result.current.choice).toEqual({ accountIds: [] });
+    expect(window.localStorage.getItem(KEY)).toBe(kept);
+    second.unmount();
+
+    const again = visit('ann');
+    expect(again.result.current.ids).toEqual(['mine']);
+    expect(again.result.current.choice.facets).toEqual(facets);
+    again.unmount();
+    useAuthStore.setState({ user: null });
   });
 
   it('asks for no account, never for all of them, when the criteria match nothing', () => {

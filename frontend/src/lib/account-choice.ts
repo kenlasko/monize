@@ -240,6 +240,21 @@ export function savedFromContent(
       });
 }
 
+/**
+ * What replaces a saved filter. A list keeps the accounts it names that this
+ * place does not offer: the reader neither saw them nor took them out.
+ */
+export function replacementFor(
+  row: SavedFilter,
+  content: AccountChoiceContent,
+  offered: readonly OfferedAccount[],
+): SavedFilterValues {
+  if (content.facets) return savedFromContent(content, offered);
+  const listed = new Set(offered.flatMap(idsOf));
+  const unseen = contentOfSaved(row.filters).accountIds.filter((id) => !listed.has(id));
+  return savedFromContent({ accountIds: [...content.accountIds, ...unseen] }, offered);
+}
+
 /** Whether both name the same accounts by the same means; a deleted account in a list does not tell them apart. */
 function sameContent(
   a: AccountChoiceContent,

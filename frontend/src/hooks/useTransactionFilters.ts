@@ -38,6 +38,7 @@ import {
   filtersToParams,
   hasTransactionFilterParams,
   isFromSaved,
+  matchesNone,
   pageFromParams,
   rememberSavedFilterStatus,
   saveFiltersToStorage,
@@ -151,7 +152,8 @@ function withoutMissing(
     if (kept.length === 0 && keepLast.includes(name)) return ids;
     return kept.length === ids.length ? ids : kept;
   };
-  const accountIds = keep('accountIds', lists.accounts);
+  // A report whose accounts match nothing sends the id nobody has: no rows, not all of them.
+  const accountIds = matchesNone(state) ? state.accountIds : keep('accountIds', lists.accounts);
   // An account shared with the reader can be with an institution only its owner lists.
   const institutionIds = keep('institutionIds', lists.institutions, (id) =>
     lists.accounts.some((account) => account.institutionId === id),
