@@ -239,7 +239,7 @@ function pendingInPeriod(
 /**
  * The order lines take the room in: refunds first, since they give room back,
  * then the largest deduction. A split stores no position and its rows come
- * back in any order, so the bill's order cannot decide what is posted; the
+ * back in any order, which so decides only between lines of equal amounts; the
  * projection walks the same way (`capDeductionLines` in
  * `frontend/src/lib/payroll-deduction-lines.ts`).
  */

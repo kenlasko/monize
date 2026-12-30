@@ -110,8 +110,11 @@ kept as the specification the code is held to.
    not a deduction (positive) is left alone. The cap never raises a figure.
    Several lines of one category share the room: refunds first, which give
    their amount back to it, then the largest deduction (table A2). The order
-   is the figures' own because a split stores no position. A transfer line is
-   never capped, though the year-to-date counts it (decision 6).
+   is the figures' own because a split stores no position; between two equal
+   amounts either may be the one reduced, and the total is the same. A
+   transfer line is never capped. The row on its other side holds the category
+   too and cancels it in the year-to-date, unless it is in another currency
+   (decision 6).
 6. **Year-to-date is category-wide in the bill's currency.** Rows of the
    category in any account count, in the period that contains the date asked
    about (today for the page and the read model; the posting date for a
@@ -121,8 +124,8 @@ kept as the specification the code is held to.
 7. **Projection state starts from the server's figure.** The read model
    carries `yearlyMaximum` and `paidToDate` as of today, whose difference the
    forecast clamps as `remainingRoom` does, before every occurrence; it walks
-   each occurrence in order, spends the expected amount (and any transfer line
-   in the category, uncapped) against the room left, and projects the
+   each occurrence in order, spends the expected amount (and a transfer line
+   in the category to another currency, uncapped) against the room left, and projects the
    occurrence at the template's amount, **less what the template already
    deducts for the category** (its line, or nothing when the figure was
    entered because the line is absent or zero), **plus what will be
@@ -140,7 +143,7 @@ kept as the specification the code is held to.
    held back until it is skipped, and nothing is deducted from it. Lines that
    come to 0 are a paycheque that is paid, and spend. The Edit Occurrence dialog opens a payroll bill's
    occurrence on the same lines (`projectPayrollOccurrence`, each line of a
-   category with its own amount, `capDeductionLines`), so what it
+   category with its own amount, by its id, `capDeductionLines`), so what it
    shows is what the forecast projects and the posting will cap to. **The room is one per category and currency,
    shared by every bill that names it** (`buildDeductionPools`): two
    paycheques deducting to the same category, a mid-month and a month-end,
@@ -171,7 +174,8 @@ kept as the specification the code is held to.
 - **INV-PAYROLL-003 (one surface, one answer).** The posting and the
   projection both reduce a line by `capDeductionLine` over the same
   `paid`/`remaining` definition (`payroll-deduction-cap.ts`); the forecast
-  reads the server's `remaining` and never re-derives it from rows.
+  reads the server's `yearlyMaximum` and `paidToDate`, clamps their difference
+  as `remainingRoom` does, and never re-derives them from rows.
 - **INV-PAYROLL-004 (one reminder per reset).** The notification's dedupe
   key is `pdr:reset:<ruleId>:<resetOn>`; `NotificationService.create` is
   `INSERT ... ON CONFLICT DO NOTHING`, so a second replica or a second day in

@@ -15,7 +15,7 @@ import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { getCategorySelectOptionsFor } from '@/lib/categoryUtils';
 import { createLogger } from '@/lib/logger';
-import { categoryLineAmounts, deductedByLines } from '@/lib/payroll-deduction-lines';
+import { categoryLines, deductedByLines } from '@/lib/payroll-deduction-lines';
 import { payrollDeductionsApi } from '@/lib/payroll-deductions';
 import { nextPeriodWindowOpen, payrollPeriodOf } from '@/lib/payroll-period';
 import type { Category } from '@/types/category';
@@ -63,7 +63,7 @@ export function billLineAmount(
   bill: ScheduledTransaction | undefined,
   categoryId: string,
 ): number | null {
-  return deductedByLines(categoryLineAmounts(bill?.splits ?? [], categoryId));
+  return deductedByLines(categoryLines(bill?.splits ?? [], categoryId).map((line) => line.amount));
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

@@ -8367,7 +8367,7 @@ forecast projects the same reduction.
   `payrollDeductions`, clamps their difference the same way, and never
   re-derives them from rows. Several lines of one category are added up for
   the expected amount and share the room on both sides, refunds first and then
-  the largest deduction, whatever order they were read in.
+  the largest deduction, so the order they were read in changes no total.
 - **Mechanism.** `payroll-deduction-cap.ts` holds the three functions and the
   one query; `loadScheduledPayrollDeductions` stamps the figures onto every
   `findAll` row; `frontend/src/lib/forecast.ts` pools the room per category

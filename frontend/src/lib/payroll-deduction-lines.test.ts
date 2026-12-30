@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { capDeductionLines, categoryLineAmounts, categoryTransferTotal, deductedByLines } from './payroll-deduction-lines';
+import { capDeductionLines, categoryLines, categoryTransferTotal, deductedByLines } from './payroll-deduction-lines';
 
-describe('categoryLineAmounts', () => {
+describe('categoryLines', () => {
   it('keeps the category\'s own lines in order, and no transfer or investment', () => {
     const lines = [
       { categoryId: 'gross', amount: 2500 },
-      { categoryId: 'ei', amount: -64 },
-      { categoryId: 'ei', transferAccountId: 'a2', amount: -500 },
+      { id: 'one', categoryId: 'ei', amount: -64 },
+      { categoryId: 'ei', transferAccountId: 'a2', transferAccount: { currencyCode: 'USD' }, amount: -500 },
+      { categoryId: 'ei', transferAccountId: 'a3', transferAccount: { currencyCode: 'CAD' }, amount: -70 },
       { categoryId: 'ei', investmentAction: 'BUY', amount: -200 },
-      { categoryId: 'ei', amount: 10 },
+      { id: 'two', categoryId: 'ei', amount: 10 },
     ];
-    expect(categoryLineAmounts(lines, 'ei')).toEqual([-64, 10]);
-    expect(categoryTransferTotal(lines, 'ei')).toBe(-500);
+    expect(categoryLines(lines, 'ei')).toEqual([{ id: 'one', amount: -64 }, { id: 'two', amount: 10 }]);
+    // The CAD one's other side cancels it in the year-to-date.
+    expect(categoryTransferTotal(lines, 'ei', 'CAD')).toBe(-500);
   });
 });
 

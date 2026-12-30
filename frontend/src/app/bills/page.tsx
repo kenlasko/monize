@@ -108,7 +108,7 @@ interface OverrideEditorState {
   // editor opens on its amount and lines rather than the template's.
   loanOccurrence: SelectedLoanOccurrence | null;
   // A payroll bill's occurrence as the yearly room leaves its deduction lines,
-  // by category id: the editor opens on those lines rather than the template's.
+  // by line id: the editor opens on those lines rather than the template's.
   payrollDeductions: PayrollOccurrenceLines | null;
 }
 

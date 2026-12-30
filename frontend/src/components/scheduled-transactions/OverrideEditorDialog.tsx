@@ -88,7 +88,7 @@ interface OverrideEditorDialogProps {
   /**
    * For a payroll bill with deduction rules, what each ruled category deducts
    * on this occurrence once the yearly room is spent (`projectPayrollOccurrence`),
-   * by category id: the dialog opens on those lines and their sum, never the
+   * by line id: the dialog opens on those lines and their sum, never the
    * template's. An override with lines or an amount of its own keeps them;
    * `prefillAmount` outranks their sum.
    */
@@ -397,13 +397,11 @@ export function OverrideEditorDialog({
         scheduledTransaction.isSplit &&
         scheduledTransaction.splits
       ) {
-        const rows = toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true });
-        const lines = rows.map((row) => {
-          const deducted = row.categoryId ? payrollDeductions[row.categoryId] : undefined;
-          if (!deducted || row.splitType !== 'category') return row;
-          const own = rows.filter((other) => other.splitType === 'category' && other.categoryId === row.categoryId);
-          return { ...row, amount: deducted[own.indexOf(row)] ?? row.amount };
-        });
+        const { splits } = scheduledTransaction;
+        const lines = toSplitRows(splits, { holdInvestmentAmounts: true }).map((row, index) => ({
+          ...row,
+          amount: payrollDeductions[splits[index].id] ?? row.amount,
+        }));
         const parent = sumMoney(
           lines.map((row) => Number(row.amount)),
           moneyDecimalsForCurrency(scheduledTransaction.currencyCode),

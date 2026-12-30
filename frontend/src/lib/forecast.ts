@@ -1,7 +1,7 @@
 import { anniversaryInYear } from '@/lib/payroll-period';
 import {
   capDeductionLines,
-  categoryLineAmounts,
+  categoryLines,
   categoryTransferTotal,
   type PayrollOccurrenceLines,
 } from '@/lib/payroll-deduction-lines';
@@ -265,7 +265,7 @@ interface Occurrence {
   /** An override holds it at 0 with no lines: there is no paycheque to deduct from. */
   heldAtZero?: boolean;
   /** What each ruled category deducts on this occurrence, once the room is spent. */
-  deductions?: { categoryId: string; lines: number[] }[];
+  deductions?: PayrollOccurrenceLines;
   /**
    * Priced from the schedule's history estimate (issue #2096). With `unknown`,
    * the estimate itself is unknown, which the builders report as an unknown
@@ -432,7 +432,7 @@ const positiveFigure = (value: number | null | undefined) =>
  */
 function spendableRules(transaction: ScheduledTransaction) {
   return (transaction.payrollDeductions ?? [])
-    .map(r => ({ ...r, own: categoryLineAmounts(transaction.splits ?? [], r.categoryId) }))
+    .map(r => ({ ...r, own: categoryLines(transaction.splits ?? [], r.categoryId) }))
     .filter(
       r =>
         r.expectedSource === 'line' ||
@@ -458,12 +458,12 @@ function spendableRules(transaction: ScheduledTransaction) {
       templateLines:
         r.own.length > 0
           ? r.own
-          : [r.expectedSource === 'line' ? 0 - (positiveFigure(r.expectedPerPaycheque) ?? 0) : 0],
+          : [{ amount: r.expectedSource === 'line' ? 0 - (positiveFigure(r.expectedPerPaycheque) ?? 0) : 0 }],
       fromLines: r.expectedSource === 'line',
       nextMaximum: Number(r.nextPeriod?.yearlyMaximum ?? r.yearlyMaximum),
       maximum: Number(r.yearlyMaximum),
       uncollected: roundMoney(Number(r.yearlyMaximum) - Number(r.paidToDate), moneyDecimalsForCurrency(r.currencyCode)),
-      transfers: categoryTransferTotal(transaction.splits ?? [], r.categoryId),
+      transfers: categoryTransferTotal(transaction.splits ?? [], r.categoryId, r.currencyCode),
       nextResetOn: r.nextResetOn,
       periodStart: r.periodStart,
       resetDate: r.resetDate,
@@ -477,10 +477,11 @@ function spendableRules(transaction: ScheduledTransaction) {
  * back, since the posting has no line to deduct it on.
  */
 function occurrenceLines(rule: ReturnType<typeof spendableRules>[number], expected: number, room: number): number[] {
-  if (rule.fromLines) return capDeductionLines(rule.templateLines, room, rule.decimals);
-  const target = rule.templateLines.findIndex(amount => amount <= 0);
-  if (target === -1) return [...rule.templateLines, ...capDeductionLines([0 - expected], room, rule.decimals)];
-  const lines = rule.templateLines.map((amount, index) => (index === target ? 0 - expected : amount));
+  const template = rule.templateLines.map(line => line.amount);
+  if (rule.fromLines) return capDeductionLines(template, room, rule.decimals);
+  const target = template.findIndex(amount => amount <= 0);
+  if (target === -1) return [...template, ...capDeductionLines([0 - expected], room, rule.decimals)];
+  const lines = template.map((amount, index) => (index === target ? 0 - expected : amount));
   return capDeductionLines(lines, room, rule.decimals);
 }
 
@@ -572,11 +573,15 @@ function spendPayrollDeductions(
   for (const { occurrence, rules, decimals } of walk) {
     const dateKey = occurrence.spendDate as string;
     let delta = 0;
-    const deductions: { categoryId: string; lines: number[] }[] = [];
+    const deductions: PayrollOccurrenceLines = {};
+    const answer = (rule: (typeof rules)[number], amounts: readonly number[]) =>
+      rule.templateLines.forEach((line, index) => {
+        if (line.id) deductions[line.id] = amounts[index];
+      });
     for (const rule of rules) {
       const pool = pools.get(rule.key) as DeductionPool;
       if (dateKey < pool.periodStart) {
-        deductions.push({ categoryId: rule.categoryId, lines: rule.templateLines });
+        answer(rule, rule.templateLines.map(line => line.amount));
         continue;
       }
       while (dateKey >= pool.nextResetOn) {
@@ -587,10 +592,10 @@ function spendPayrollDeductions(
       const expected = dateKey >= rule.nextResetOn ? rule.nextExpected : rule.expected;
       const lines = occurrenceLines(rule, expected, poolRoom(pool));
       const booked = sumMoney(lines, rule.decimals);
-      // A transfer line is never capped, but the year-to-date counts it.
+      // A transfer line is never capped, but the year-to-date may count it.
       pool.uncollected = sumMoney([pool.uncollected, booked, rule.transfers], rule.decimals);
-      deductions.push({ categoryId: rule.categoryId, lines });
-      if (!occurrence.stated) delta += booked - sumMoney(rule.templateLines, rule.decimals);
+      answer(rule, lines);
+      if (!occurrence.stated) delta += booked - sumMoney(rule.templateLines.map(line => line.amount), rule.decimals);
     }
     occurrence.deductions = deductions;
     occurrence.amount = roundMoney(occurrence.amount + roundMoney(delta, decimals), decimals);
@@ -630,8 +635,7 @@ export function projectPayrollOccurrence(
   const occurrence = (occurrences.get(billId) ?? []).find(
     o => o.spendDate === dateKey && (slotKey === undefined || o.slotDate === slotKey),
   );
-  if (!occurrence?.deductions) return null;
-  return Object.fromEntries(occurrence.deductions.map(d => [d.categoryId, d.lines]));
+  return occurrence?.deductions ?? null;
 }
 
 /**

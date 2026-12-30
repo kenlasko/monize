@@ -3147,18 +3147,25 @@ describe('buildForecast with payroll deductions', () => {
     ]);
   });
 
-  it('answers what one occurrence deducts per category, after every earlier occurrence has spent', () => {
+  const eiLine = { id: 'line-ei', categoryId: 'cat-ei', transferAccountId: null, amount: -64 };
+
+  it('answers what one occurrence deducts on each line, after every earlier occurrence has spent', () => {
     const cpp = { ...eiRule(500), ruleId: 'rule-cpp', categoryId: 'cat-cpp', categoryName: 'CPP', expectedPerPaycheque: 200 };
-    const bill = paycheque({ payrollDeductions: [eiRule(100), cpp] });
+    const bill = paycheque({ splits: [eiLine, { ...eiLine, id: 'line-cpp', categoryId: 'cat-cpp', amount: -200 }] as never, payrollDeductions: [eiRule(100), cpp] });
     // 24 April: EI 64 of 100, CPP 200 of 500. 8 May: EI the 36 left, CPP 200.
-    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': [-64], 'cat-cpp': [-200] });
-    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-08')).toEqual({ 'cat-ei': [-36], 'cat-cpp': [-200] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'line-ei': -64, 'line-cpp': -200 });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-08')).toEqual({ 'line-ei': -36, 'line-cpp': -200 });
     expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-09')).toBeNull();
     expect(projectPayrollOccurrence([paycheque()], 'st-pay', '2026-04-24')).toBeNull();
   });
 
   describe('a paycheque with two lines in one deduction category', () => {
-    const line = (categoryId: string, amount: number) => ({ categoryId, transferAccountId: null, amount });
+    const line = (categoryId: string, amount: number, id = `${categoryId}${amount}`) => ({ id, categoryId, transferAccountId: null, amount });
+    /** What the bill's lines come to on the day, in the bill's own order. */
+    const on = (bill: ScheduledTransaction, day: string) => {
+      const amounts = projectPayrollOccurrence([bill], 'st-pay', day);
+      return (bill.splits ?? []).filter((split) => split.id in (amounts ?? {})).map((split) => amounts?.[split.id]);
+    };
     const twoLines = (room: number, over: Record<string, unknown> = {}) =>
       paycheque({
         amount: 2426,
@@ -3171,54 +3178,60 @@ describe('buildForecast with payroll deductions', () => {
       paycheques(forecastPoints([makeAccount()], [twoLines(room)], 'month', 'all')).map(([, amount]) => amount);
 
     it('keeps each line as the bill has it while there is room', () => {
-      expect(projectPayrollOccurrence([twoLines(1000)], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': [-64, -10] });
+      expect(on(twoLines(1000), '2026-04-24')).toEqual([-64, -10]);
       expect(net(1000)).toEqual([2426, 2426]);
     });
 
     it('spends the room line by line, as the posting does', () => {
       // 100 left: 74 on 24 April, then 26, all of it on the first line.
-      expect(projectPayrollOccurrence([twoLines(100)], 'st-pay', '2026-05-08')).toEqual({ 'cat-ei': [-26, 0] });
+      expect(on(twoLines(100), '2026-05-08')).toEqual([-26, 0]);
       expect(net(100)).toEqual([2426, 2474]);
-      expect(projectPayrollOccurrence([twoLines(70)], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': [-64, -6] });
+      expect(on(twoLines(70), '2026-04-24')).toEqual([-64, -6]);
       expect(net(70)).toEqual([2430, 2500]);
     });
 
     it('gives the amount of a refund line back to the room', () => {
       const splits = [line('cat-ei', -100), line('cat-ei', 30), line('cat-ei', -50)] as never;
       const bill = twoLines(90, { splits, payrollDeductions: [{ ...eiRule(90), expectedPerPaycheque: 120 }] });
-      expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': [-100, 30, -20] });
+      expect(on(bill, '2026-04-24')).toEqual([-100, 30, -20]);
     });
 
     it('caps lines a refund cancels out, which the posting caps too', () => {
       const splits = [line('cat-ei', -50), line('cat-ei', 50)] as never;
       const bill = twoLines(0, { amount: 2500, splits, payrollDeductions: [{ ...eiRule(0), expectedPerPaycheque: 0 }] });
-      expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': [-50, 50] });
+      expect(on(bill, '2026-04-24')).toEqual([-50, 50]);
     });
 
     it('puts an entered figure on the first of two zeroed lines only', () => {
-      const splits = [line('cat-ei', 0), line('cat-ei', 0)] as never;
+      const splits = [line('cat-ei', 0, 'one'), line('cat-ei', 0, 'two')] as never;
       const bill = twoLines(70, { splits, payrollDeductions: [{ ...eiRule(70), expectedSource: 'entered' as const }] });
-      expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': [-64, 0] });
+      expect(on(bill, '2026-04-24')).toEqual([-64, 0]);
     });
 
-    it('leaves a transfer that carries the category uncapped, and counts it as paid', () => {
-      const splits = [{ ...line('cat-ei', -64), transferAccountId: 'acc-2' }, line('cat-ei', -10)] as never;
-      const bill = twoLines(78, { splits, payrollDeductions: [{ ...eiRule(78), expectedPerPaycheque: 10 }] });
-      expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': [-10] });
-      expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-08')).toEqual({ 'cat-ei': [-4] });
+    it('leaves a transfer that carries the category uncapped, counted as paid only in another currency', () => {
+      const second = (currencyCode: string) => {
+        const transfer = { ...line('cat-ei', -64), transferAccountId: 'acc-2', transferAccount: { currencyCode } };
+        const splits = [transfer, line('cat-ei', -10)] as never;
+        const bill = twoLines(78, { splits, payrollDeductions: [{ ...eiRule(78), expectedPerPaycheque: 10 }] });
+        expect(on(bill, '2026-04-24')).toEqual([-10]);
+        return on(bill, '2026-05-08');
+      };
+      // The row on the other side of a same-currency transfer cancels it.
+      expect(second('USD')).toEqual([-10]);
+      expect(second('EUR')).toEqual([-4]);
     });
 
     it('gives a refund no more room than the server would', () => {
       const refunded = (splits: unknown, paidToDate: number, remaining: number) =>
         twoLines(0, { splits, payrollDeductions: [{ ...eiRule(0), yearlyMaximum: 100, paidToDate, remaining }] });
-      const last = (bill: ScheduledTransaction) => projectPayrollOccurrence([bill], 'st-pay', '2026-05-08');
-      // 100 collected over the maximum: a refund of 50 does not reopen it.
-      const over = [line('cat-ei', -64), line('cat-ei', 0)];
-      const back = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: 2500 };
-      expect(last({ ...refunded(over, 200, 0), futureOverrides: [back] as never })).toEqual({ 'cat-ei': [0, 0] });
+      const last = (bill: ScheduledTransaction) => on(bill, '2026-05-08');
+      // 100 collected over the maximum: another bill's net refund of 30 does not reopen it.
+      const over = refunded([line('cat-ei', -64)], 200, 0);
+      const refund = { ...refunded([line('cat-ei', -10), line('cat-ei', 40)], 200, 0), id: 'st-refund', frequency: 'ONCE', nextDueDate: '2026-04-20' };
+      expect(projectPayrollOccurrence([refund as never, over], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei-64': 0 });
       // More paid back than taken: the room stops at the maximum.
       const paidBack = [line('cat-ei', -150), line('cat-ei', 1)];
-      expect(last(refunded(paidBack, -500, 100))).toEqual({ 'cat-ei': [-101, 1] });
+      expect(last(refunded(paidBack, -500, 100))).toEqual([-101, 1]);
     });
 
     it('adds no deduction a refund would have to pay for', () => {
@@ -3231,37 +3244,35 @@ describe('buildForecast with payroll deductions', () => {
 
     it('projects the same whichever order the lines are read in', () => {
       const of = (...amounts: number[]) =>
-        projectPayrollOccurrence(
-          [twoLines(70, { splits: amounts.map((amount) => line('cat-ei', amount)) })], 'st-pay', '2026-04-24',
-        );
-      expect(of(-64, -10)).toEqual({ 'cat-ei': [-64, -6] });
-      expect(of(-10, -64)).toEqual({ 'cat-ei': [-6, -64] });
+        on(twoLines(70, { splits: amounts.map((amount) => line('cat-ei', amount)) }), '2026-04-24');
+      expect(of(-64, -10)).toEqual([-64, -6]);
+      expect(of(-10, -64)).toEqual([-6, -64]);
     });
   });
 
   it('answers for an overdue payment, on what is left', () => {
-    const bill = paycheque({ nextDueDate: '2026-04-03', payrollDeductions: [eiRule(50)] });
-    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-03')).toEqual({ 'cat-ei': [-50] });
-    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-17')).toEqual({ 'cat-ei': [0] });
+    const bill = paycheque({ splits: [eiLine] as never, nextDueDate: '2026-04-03', payrollDeductions: [eiRule(50)] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-03')).toEqual({ 'line-ei': -50 });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-17')).toEqual({ 'line-ei': 0 });
   });
 
   it('tells two payments on one day apart by their slot', () => {
     const joined = { originalDate: '2026-05-08', overrideDate: '2026-04-24', amount: null } as never;
-    const bill = paycheque({ payrollDeductions: [eiRule(100)], futureOverrides: [joined] });
+    const bill = paycheque({ splits: [eiLine] as never, payrollDeductions: [eiRule(100)], futureOverrides: [joined] });
     const of = (slot: string) => projectPayrollOccurrence([bill], 'st-pay', '2026-04-24', undefined, slot);
-    expect([of('2026-04-24'), of('2026-05-08')]).toEqual([{ 'cat-ei': [-64] }, { 'cat-ei': [-36] }]);
+    expect([of('2026-04-24'), of('2026-05-08')]).toEqual([{ 'line-ei': -64 }, { 'line-ei': -36 }]);
   });
 
   it('answers for a payment moved to before its own slot', () => {
     const moved = { originalDate: '2026-05-08', overrideDate: '2026-05-01', amount: null } as never;
-    const bill = paycheque({ payrollDeductions: [eiRule(100)], futureOverrides: [moved] });
-    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-01')).toEqual({ 'cat-ei': [-36] });
+    const bill = paycheque({ splits: [eiLine] as never, payrollDeductions: [eiRule(100)], futureOverrides: [moved] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-01')).toEqual({ 'line-ei': -36 });
   });
 
   it('spends nothing on a paycheque held at 0', () => {
     const held = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: 0 } as never;
     const points = forecastPoints(
-      [makeAccount()], [paycheque({ payrollDeductions: [eiRule(64)], futureOverrides: [held] })], 'month', 'all',
+      [makeAccount()], [paycheque({ splits: [eiLine] as never, payrollDeductions: [eiRule(64)], futureOverrides: [held] })], 'month', 'all',
     );
     // The whole room is still there for the next one, as when it is skipped.
     expect(paycheques(points)).toEqual([['2026-04-24', 0], ['2026-05-08', 2436]]);
@@ -3270,9 +3281,9 @@ describe('buildForecast with payroll deductions', () => {
   it('spends on a paycheque whose lines come to 0', () => {
     // All of it goes elsewhere this once: the deduction is still taken from it.
     const allSaved = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: 0, isSplit: null } as never;
-    const bill = paycheque({ isSplit: true, payrollDeductions: [eiRule(64)], futureOverrides: [allSaved] });
-    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': [-64] });
-    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-08')).toEqual({ 'cat-ei': [0] });
+    const bill = paycheque({ splits: [eiLine] as never, isSplit: true, payrollDeductions: [eiRule(64)], futureOverrides: [allSaved] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'line-ei': -64 });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-08')).toEqual({ 'line-ei': 0 });
   });
 
   it('shares one walk between the single and the per-account forecasts', () => {
