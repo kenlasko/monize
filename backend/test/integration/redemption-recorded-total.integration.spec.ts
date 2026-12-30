@@ -166,6 +166,13 @@ describe("a redemption whose price does not reproduce its total (integration)", 
     ["a cent of interest", { accruedInterest: 15.06 }, 489.82, 504.88],
     ["two cents of fees", { commission: 0.2 }, 489.8, 504.85],
     ["the total itself", { totalAmount: 504.87 }, 504.87, 519.92],
+    // 505.05 - 15.23: the fee that makes the recorded total come out right.
+    [
+      "a fee, and the total it comes to",
+      { commission: 15.23, totalAmount: 489.82 },
+      489.82,
+      504.87,
+    ],
   ])(
     "moves the cash by the edit alone: %s",
     async (_label, change, total, cash) => {

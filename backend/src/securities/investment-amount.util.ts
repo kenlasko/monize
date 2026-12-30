@@ -234,7 +234,8 @@ export interface EditedInvestmentAmounts {
  * - the quantity, the price or the action changed, and not the total: the
  *   total is derived from them;
  * - only the charges changed: the principal is held, so the total moves by
- *   exactly the change in the charges and the price is left alone;
+ *   exactly the change in the charges and the price is left alone, unless the
+ *   request states the total its own figures come to, which then stands;
  * - nothing changed: neither figure is touched. A price is a rounded
  *   quotient, and an imported row may hold none at all, so re-deriving here
  *   would replace a stored fact with something else.
@@ -318,6 +319,23 @@ export function resolveEditedInvestmentAmounts(input: {
     };
   }
   if (commissionChanged) {
+    // A stated total equal to the stored one is usually a form resending it
+    // beside the new charges. One the new charges, the quantity and the price
+    // come to exactly is what the person asked for: they replaced a recorded
+    // total those figures did not reproduce (issue #3427), and holding the
+    // principal would move it off the figure they approved.
+    if (
+      stated.totalAmount !== undefined &&
+      deriveInvestmentTotal({ ...next, commission: nextCommission }) ===
+        roundMoney(num(stated.totalAmount))
+    ) {
+      return {
+        ...flags,
+        totalAmount: num(prior.totalAmount),
+        price: nextPrice,
+        rederived: true,
+      };
+    }
     return {
       ...flags,
       totalAmount: totalWithChargesChanged(

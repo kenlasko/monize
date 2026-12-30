@@ -173,6 +173,19 @@ describe('a recorded total the price does not reproduce', () => {
     expect(await save()).toMatchObject({ totalAmount: 504.87, price: 1 });
   });
 
+  it('states a computed total that is the recorded one, beside the charge that makes it so', async () => {
+    await open(trade());
+    const amount = within(screen.getByTestId('charges-table')).getByLabelText(/^Amount of fee or tax/);
+    await act(async () => {
+      fireEvent.change(amount, { target: { value: '15.23' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use $504.87 instead' }));
+    });
+
+    expect(await save()).toMatchObject({ totalAmount: 489.82, charges: [{ amount: 15.23 }] });
+  });
+
   it('takes the computed total typed by hand, though it leaves the price as it was', async () => {
     await open(trade());
     await type(/Total Amount/, '519.92');
