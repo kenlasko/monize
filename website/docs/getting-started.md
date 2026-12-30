@@ -130,9 +130,18 @@ The `-f` is required: the repository has no default Compose file. To build the
 images from source instead (for development), use `docker-compose.dev.yml`.
 
 4. Open Monize at `http://localhost:3001` (the `FRONTEND_PORT` and
-   `PUBLIC_APP_URL` settings in `.env`). If you reach it through a reverse proxy
-   or another host name, set `PUBLIC_APP_URL` to that address. Over `http://`,
-   `DISABLE_HTTPS_HEADERS=true` must be set (step 2).
+   `PUBLIC_APP_URL` settings in `.env`). If you reach it through a reverse proxy,
+   another host name or another port, set `PUBLIC_APP_URL` to exactly that
+   address, such as `https://money.example.com` or `http://192.168.1.20:4001`.
+   Over `http://`, `DISABLE_HTTPS_HEADERS=true` must be set (step 2).
+
+> [!IMPORTANT]
+> If `PUBLIC_APP_URL` is not the address in your browser, the pages load but
+> creating an account and signing in are refused, with a message that Monize does
+> not accept requests from this address. Correct it in `.env`, then run the
+> command from step 3 again: it recreates the containers with the new value,
+> which `docker compose restart` does not. To open Monize at more than one
+> address, list the others in `CORS_ORIGIN`, separated by commas.
 
 ### Using Kubernetes (Helm)
 

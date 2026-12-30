@@ -8,10 +8,12 @@ import '@/lib/zodConfig';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Link from 'next/link';
+import toast from 'react-hot-toast';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { authApi } from '@/lib/auth';
+import { isOriginNotAllowed } from '@/lib/errors';
 import { buildEmailSchema } from '@/lib/zod-helpers';
 
 const buildSchema = (tc: (key: string) => string) => z.object({
@@ -58,12 +60,16 @@ export default function ForgotPasswordPage() {
     setIsLoading(true);
     try {
       await authApi.forgotPassword(data.email);
-    } catch {
+    } catch (error) {
+      if (isOriginNotAllowed(error)) {
+        toast.error(t('originNotAllowed', { origin: window.location.origin }), { duration: 10000 });
+        return;
+      }
       // Show success even on error to prevent account enumeration
     } finally {
       setIsLoading(false);
-      setSubmitted(true);
     }
+    setSubmitted(true);
   };
 
   if (isCheckingSmtp) {

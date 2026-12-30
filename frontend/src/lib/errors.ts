@@ -45,6 +45,16 @@ export function getErrorCode(error: unknown): string | undefined {
 }
 
 /**
+ * Whether the server refused the request because the address this page was
+ * opened at is not one it allows (its `PUBLIC_APP_URL` / `CORS_ORIGIN`). Only
+ * the server's settings fix it, so a sign-in page says that instead of blaming
+ * what was typed; it says nothing about whether an account exists.
+ */
+export function isOriginNotAllowed(error: unknown): boolean {
+  return getErrorCode(error) === 'ORIGIN_NOT_ALLOWED';
+}
+
+/**
  * A response body's `message` as one string. A DTO refusal (the validation
  * pipe) answers it as a list of sentences, so a list is joined; anything else
  * that is not a non-empty string is the fallback.

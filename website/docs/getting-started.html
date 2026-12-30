@@ -94,10 +94,20 @@ setting one up is outside the scope of this documentation.</p>
 images from source instead (for development), use <code>docker-compose.dev.yml</code>.</p>
 <ol start="4">
 <li>Open Monize at <code>http://localhost:3001</code> (the <code>FRONTEND_PORT</code> and
-<code>PUBLIC_APP_URL</code> settings in <code>.env</code>). If you reach it through a reverse proxy
-or another host name, set <code>PUBLIC_APP_URL</code> to that address. Over <code>http://</code>,
-<code>DISABLE_HTTPS_HEADERS=true</code> must be set (step 2).</li>
+<code>PUBLIC_APP_URL</code> settings in <code>.env</code>). If you reach it through a reverse proxy,
+another host name or another port, set <code>PUBLIC_APP_URL</code> to exactly that
+address, such as <code>https://money.example.com</code> or <code>http://192.168.1.20:4001</code>.
+Over <code>http://</code>, <code>DISABLE_HTTPS_HEADERS=true</code> must be set (step 2).</li>
 </ol>
+<aside class="callout callout-important">
+<p class="callout-title">Important</p>
+<p>If <code>PUBLIC_APP_URL</code> is not the address in your browser, the pages load but
+creating an account and signing in are refused, with a message that Monize does
+not accept requests from this address. Correct it in <code>.env</code>, then run the
+command from step 3 again: it recreates the containers with the new value,
+which <code>docker compose restart</code> does not. To open Monize at more than one
+address, list the others in <code>CORS_ORIGIN</code>, separated by commas.</p>
+</aside>
 <h3 id="using-kubernetes-helm">Using Kubernetes (Helm)<a class="hlink" href="#using-kubernetes-helm" aria-label="Link to this section">#</a></h3>
 <p>Helm charts are provided in the <code>helm/</code> directory for Kubernetes deployments. Refer to the Helm README for detailed configuration options.</p>
 <h3 id="on-windows-installer">On Windows (Installer)<a class="hlink" href="#on-windows-installer" aria-label="Link to this section">#</a></h3>
