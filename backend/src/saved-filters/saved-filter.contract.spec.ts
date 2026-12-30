@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
+import { compareMigrationFilenames } from "../common/db/migration-filename";
 import { SAVED_FILTER_NAME_UNIQUE_INDEX } from "./entities/saved-filter.entity";
 import {
   SAVED_FILTER_NAME_MAX_LENGTH,
@@ -39,7 +40,7 @@ describe("the pages the database accepts", () => {
   it("are the API's in the newest migration that states them", () => {
     const stated = readdirSync(migrations)
       .filter((file) => /^\d{14}_.*\.sql$/.test(file))
-      .sort()
+      .sort(compareMigrationFilenames)
       .map((file) => acceptedSurfaces(readSql(join("migrations", file))))
       .filter((surfaces) => surfaces.length > 0);
     expect(stated[stated.length - 1]).toEqual(API_SURFACES);
