@@ -22,6 +22,7 @@ import {
   emptyBillEntry,
   paymentsOf,
   settlementCurrency,
+  startingPayments,
   usualDay,
   withEntry,
   type BillEntry,
@@ -37,6 +38,7 @@ import {
 } from '@/lib/what-if/plan';
 import type { Account } from '@/types/account';
 import { FREQUENCY_VALUES, type FrequencyType, type ScheduledTransaction } from '@/types/scheduled-transaction';
+import type { WhatIfChangeText } from './useWhatIfText';
 import { WHAT_IF_FORM_GRID, WhatIfFormProblem } from './WhatIfFormParts';
 
 const SCOPES: readonly WhatIfScope[] = ['one', 'several', 'onwards'];
@@ -48,6 +50,7 @@ interface WhatIfBillFormProps {
   plan: readonly WhatIfChange[];
   /** The change being edited, or absent for a new one. */
   editing?: WhatIfOccurrenceChange | WhatIfScheduleChange;
+  describe: (change: WhatIfChange) => WhatIfChangeText;
   /** The change as typed so far, for the chart; `null` while it says nothing. */
   onDraft: (change: WhatIfChange | null) => void;
   onSubmit: (change: WhatIfChange) => void;
@@ -60,6 +63,7 @@ export function WhatIfBillForm({
   accountsById,
   plan,
   editing,
+  describe,
   onDraft,
   onSubmit,
   onCancel,
@@ -99,8 +103,6 @@ export function WhatIfBillForm({
 
   const { schedule, payments } = paymentsFor(entry.scheduleId);
   const first = payments.find((p) => p.slotDate === entry.slot);
-  // A change is made within the payments one change can name; an edited one may start later.
-  const offered = payments.filter((p, index) => index < WHAT_IF_MAX_SLOTS || p === first);
   const currency = schedule ? settlementCurrency(schedule, accountsById) : undefined;
   const oneTime = schedule?.frequency === 'ONCE';
   // Shares moved with no cash: there is no amount to try.
@@ -109,7 +111,7 @@ export function WhatIfBillForm({
   const frequencies = FREQUENCY_VALUES.filter(
     (f) => f === schedule?.frequency || (isWhatIfFrequency(f) && f !== 'ONCE'),
   );
-  const { problem } = resultOf(entry);
+  const { problem, clash } = resultOf(entry);
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4" aria-label={t('actions.changeBill')}>
@@ -135,7 +137,7 @@ export function WhatIfBillForm({
             label={t(entry.scope === 'one' ? 'fields.payment' : 'fields.firstPayment')}
             value={entry.slot}
             onChange={(e) => update({ slot: e.target.value, amount: null, date: null })}
-            options={offered.map((p) => ({
+            options={startingPayments(payments, entry.slot).map((p) => ({
               value: p.slotDate,
               label:
                 p.amount === null
@@ -266,7 +268,7 @@ export function WhatIfBillForm({
         </>
       )}
 
-      {showProblem && problem && <WhatIfFormProblem problem={problem} />}
+      {showProblem && problem && <WhatIfFormProblem problem={problem} clash={clash && describe(clash).when} />}
       <FormActions
         onCancel={onCancel}
         submitLabel={t(editing ? 'actions.save' : 'actions.add')}

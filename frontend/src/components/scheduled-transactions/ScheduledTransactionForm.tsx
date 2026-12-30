@@ -233,6 +233,16 @@ function getTransferAccountId(st?: ScheduledTransaction): string {
   return st?.transferAccountId || '';
 }
 
+/**
+ * What a foreign bill charges when it costs `total` in the account's currency:
+ * `recomputeFx` the other way round. The fee is a cost on either sign, so it
+ * makes a payment larger and a deposit smaller.
+ */
+function foreignAmountFromTotal(total: number, rate: number, feePercent: number | null): number {
+  const share = 1 - (Math.sign(total) * Math.max(feePercent ?? 0, 0)) / 100;
+  return share > 0 ? total / share / rate : 0;
+}
+
 /** What an estimate preview is asked for (issues #2096, #2164, #2458). */
 interface EstimateRequest {
   accountId: string;
@@ -557,7 +567,7 @@ export function ScheduledTransactionForm({
   const [entryCurrency, setEntryCurrency] = useState<string>(
     scheduledTransaction?.originalCurrencyCode || '',
   );
-  const [foreignAmount, setForeignAmount] = useState<number | undefined>(() => {
+  const [enteredForeignAmount, setEnteredForeignAmount] = useState<number | undefined>(() => {
     if (scheduledTransaction?.originalAmount == null) return undefined;
     const original = Number(scheduledTransaction.originalAmount);
     const booked = Number(scheduledTransaction.amount);
@@ -575,6 +585,26 @@ export function ScheduledTransactionForm({
   const [fxRateLoading, setFxRateLoading] = useState(false);
   // Guards the rate-fetch effect from clobbering a rate the user typed in.
   const rateOverriddenRef = useRef(false);
+  // A filled-in total stays the total: what the biller charges follows from it
+  // at the rate and the fee in force, until a person enters that amount.
+  const [plannedTotal, setPlannedTotal] = useState<number | null>(() =>
+    scheduledTransaction?.originalAmount != null ? (prefill?.amount ?? null) : null,
+  );
+  const keepsPlannedTotal = plannedTotal !== null && accountCurrency === scheduledTransaction?.currencyCode;
+  const foreignAmount =
+    keepsPlannedTotal && selectedAccount && fxRate !== null && fxRate > 0
+      ? roundToEntryPlaces(
+          foreignAmountFromTotal(plannedTotal, fxRate, selectedAccount.fxFeePercent),
+          entryCurrency || accountCurrency,
+        )
+      : enteredForeignAmount;
+  // The amount entered since the form opened, for a rate that arrives after it.
+  const enteredForeignRef = useRef<number | undefined>(undefined);
+  const setForeignAmount = (value: number | undefined) => {
+    enteredForeignRef.current = value;
+    setPlannedTotal(null);
+    setEnteredForeignAmount(value);
+  };
 
   // Only a plain scheduled transaction can be entered in another currency: a
   // transfer already has cross-currency handling per leg, an investment carries
@@ -748,7 +778,8 @@ export function ScheduledTransactionForm({
         if (cancelled) return;
         setFxRate(rate);
         setFxRateLoading(false);
-        recomputeFx(foreignAmount, rate);
+        const entered = enteredForeignRef.current;
+        if (entered !== undefined || !keepsPlannedTotal) recomputeFx(entered ?? foreignAmount, rate);
       })
       .catch(() => {
         if (cancelled) return;

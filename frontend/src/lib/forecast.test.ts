@@ -3172,6 +3172,14 @@ describe('buildForecast with payroll deductions', () => {
     expect(paycheques(points)).toEqual([['2026-04-24', 0], ['2026-05-08', 2436]]);
   });
 
+  it('spends on a paycheque whose lines come to 0', () => {
+    // All of it goes elsewhere this once: the deduction is still taken from it.
+    const allSaved = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: 0, isSplit: null } as never;
+    const bill = paycheque({ isSplit: true, payrollDeductions: [eiRule(64)], futureOverrides: [allSaved] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': 64 });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-08')).toEqual({ 'cat-ei': 0 });
+  });
+
   it('shares one walk between the single and the per-account forecasts', () => {
     const multi = buildMultiAccountForecast(
       [makeAccount()],

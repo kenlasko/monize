@@ -127,8 +127,9 @@ kept as the specification the code is held to.
    period (an overdue paycheque from before the current period) neither
    spends the room nor changes: its ledger is written. An occurrence whose
    override states its own amount is projected as stated and still spends
-   the expected amount, except an amount of 0: that is a payment held back
-   until it is skipped, and nothing is deducted from it. The Edit Occurrence dialog opens a payroll bill's
+   the expected amount, except an amount of 0 without lines: that is a payment
+   held back until it is skipped, and nothing is deducted from it. Lines that
+   come to 0 are a paycheque that is paid, and spend. The Edit Occurrence dialog opens a payroll bill's
    occurrence on the same lines (`projectPayrollOccurrence`), so what it
    shows is what the forecast projects and the posting will cap to. **The room is one per category and currency,
    shared by every bill that names it** (`buildDeductionPools`): two

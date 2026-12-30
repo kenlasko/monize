@@ -93,8 +93,11 @@ Rules:
   it covers is refused as it is typed.
 - **A made-up item is on an account a schedule can be on**: the person's own, open,
   and not the one a shared group settles through.
+- **A change starts within five years**, at one of the bill's next 120 payments, and
+  names up to 120 payments from there, however far apart they are.
 - **A slot the person already edited keeps its own amount** under a permanent
-  change of amount, as a save of the bill does. The change says how many.
+  change of amount, as a save of the bill does. The change says how many. An edit of
+  the day alone has no amount to keep.
 - **A split moves its category lines.** With another total, transfer lines keep
   their amounts, because how much of a paycheque goes to savings is not known to
   follow the total.
@@ -260,6 +263,11 @@ occurrences, changes of schedules, new schedules.
 - **No answer is not a refusal.** Without a response, or with a gateway's 5xx in its
   place, the plan may have been stored. The page says so, reads the schedules from the
   server again and keeps the plan.
+- **The review stays open until the editor can be.** What the editor needs is fetched
+  while the dialog waits, and a failure leaves the dialog as it was.
+- **A bill in a foreign currency opens on the planned total.** What the biller charges
+  is worked out from it at the rate and the fee in force, until a person enters that
+  amount.
 - An editor opened for a change belongs to that change only: the next form opened on
   the page starts from its own bill, and removing a payment's old edit is not a save.
 
@@ -293,7 +301,9 @@ INV-SHARE-003 (browser storage and identity) and INV-MONEY-001 (precision).
   chart stays in view), the problems, and **Clear** and **Review and apply**.
 - The two ways in are "Change a bill" and "Add something new".
 - Each change says its bill, its payments and what happens to them, with a switch, an
-  edit and a remove button.
+  edit and a remove button. Removing one, and clearing the plan, asks first.
+- A change that runs into another one of the plan is refused with the payments of that
+  one, so the person knows which to edit.
 - On a phone the form's fields stack and the buttons take the full width.
 
 ## 11. Tests

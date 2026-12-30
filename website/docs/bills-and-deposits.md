@@ -304,7 +304,7 @@ The forecast shows the result while you type: a second line, **With your changes
 
 Under the chart the planner points out problems: an account that would go below zero, on which day and how far, or that would fall further below than it does today. It also says when your changes solve a shortfall. All your chequing, savings and cash accounts are checked, whichever ones the chart shows.
 
-Each change in the plan has a switch, so you can compare the forecast with and without it, and buttons to edit or remove it. **Clear Plan** removes them all.
+Each change in the plan has a switch, so you can compare the forecast with and without it, and buttons to edit or remove it. **Clear Plan** removes them all. Removing asks first.
 
 Click the bar again to close the planner. The forecast goes back to normal, and your plan is kept in this browser until you clear it, sign out, or switch to an account shared with you. It is not visible to anyone else or on your other devices.
 

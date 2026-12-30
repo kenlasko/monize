@@ -76,17 +76,13 @@ export type WhatIfChange = WhatIfOccurrenceChange | WhatIfScheduleChange | WhatI
 export const isWhatIfFrequency = (frequency: FrequencyType): boolean => frequency !== 'CUSTOM';
 
 /** What a new change of the same bill runs into, or `null` when it is free. */
-export function clashingChange(
-  plan: readonly WhatIfChange[],
-  change: WhatIfChange,
-): { change: WhatIfChange; slot: string | null } | null {
+export function clashingChange(plan: readonly WhatIfChange[], change: WhatIfChange): WhatIfChange | null {
   if (change.kind === 'new') return null;
   for (const other of plan) {
     if (other.id === change.id || other.kind !== change.kind || other.scheduleId !== change.scheduleId) continue;
-    if (other.kind === 'schedule') return { change: other, slot: null };
+    if (other.kind === 'schedule') return other;
     if (change.kind !== 'occurrences') continue;
-    const slot = change.slots.find((s) => other.slots.includes(s));
-    if (slot) return { change: other, slot };
+    if (change.slots.some((slot) => other.slots.includes(slot))) return other;
   }
   return null;
 }

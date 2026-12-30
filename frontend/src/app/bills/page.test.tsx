@@ -413,12 +413,15 @@ describe('BillsPage', () => {
       onSaved: vi.fn(), ...fields,
     });
 
+    /** Fetch, then open, as the planner does once its dialog has closed. */
+    const openEditor = (of: object) => act(async () => (await whatIf.actions.onOpenEditor(of))?.());
+
     it('opens the payment by its slot, with its own edit under the new figures', async () => {
       mockGetOverrideByDate.mockResolvedValue({ id: 'ov-1', originalDate: '2026-03-15', overrideDate: '2026-03-15' });
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
       const payment = request({ editor: 'payment' });
-      await act(async () => whatIf.actions.onOpenEditor(payment));
+      await openEditor(payment);
       expect(mockGetOverrideByDate).toHaveBeenCalledWith('st-1', '2026-03-15');
       expect(JSON.parse(screen.getByTestId('override-editor').dataset.opened as string)).toEqual({
         overrideDate: '2026-03-15', prefillAmount: -900, prefillDate: '2026-03-17', override: 'ov-1',
@@ -437,9 +440,9 @@ describe('BillsPage', () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
       const payment = request({ editor: 'payment', schedule: loan });
-      await act(async () => whatIf.actions.onOpenEditor(payment));
+      await openEditor(payment);
       expect(screen.queryByTestId('override-editor')).toBeNull();
-      await act(async () => whatIf.actions.onOpenEditor(payment));
+      await openEditor(payment);
       expect(JSON.parse(screen.getByTestId('override-editor').dataset.opened as string)).toMatchObject({
         prefillAmount: -900, loan: '2026-03-15',
       });
@@ -450,7 +453,7 @@ describe('BillsPage', () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
       const payment = request({ editor: 'payment' });
-      await act(async () => whatIf.actions.onOpenEditor(payment));
+      await openEditor(payment);
       await act(async () => fireEvent.click(screen.getByTestId('override-delete')));
       expect(payment.onSaved).not.toHaveBeenCalled();
       expect(mockGetAll).toHaveBeenCalledTimes(2);
@@ -465,7 +468,7 @@ describe('BillsPage', () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
       const bill = request({ editor: 'bill' });
-      await act(async () => whatIf.actions.onOpenEditor(bill));
+      await openEditor(bill);
       await act(async () => fireEvent.click(opener()));
       expect(screen.getByTestId('scheduled-transaction-form').dataset.prefill).toBeUndefined();
       await act(async () => fireEvent.click(screen.getByTestId('form-success')));
@@ -476,7 +479,7 @@ describe('BillsPage', () => {
       mockGetOverrideByDate.mockRejectedValue(new Error('down'));
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
-      await act(async () => whatIf.actions.onOpenEditor(request({ editor: 'payment' })));
+      await openEditor(request({ editor: 'payment' }));
       expect(screen.queryByTestId('override-editor')).toBeNull();
     });
 
@@ -487,7 +490,7 @@ describe('BillsPage', () => {
         render(<BillsPage />);
         await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
         const bill = request({ editor: 'bill' });
-        await act(async () => whatIf.actions.onOpenEditor(bill));
+        await openEditor(bill);
         expect(mockOpenEdit).toHaveBeenCalledWith(bill.schedule);
         expect(JSON.parse(screen.getByTestId('scheduled-transaction-form').dataset.prefill as string)).toEqual({
           amount: -900, nextDueDate: '2026-03-17', frequency: null,

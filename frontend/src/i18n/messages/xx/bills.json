@@ -188,7 +188,7 @@
       "datePast": "[XX-Select today or a later date.-XX]",
       "dateFar": "[XX-A payment can move by 366 days at most.-XX]",
       "daysPast": "[XX-This would put a payment before today. Enter another number of days.-XX]",
-      "clash": "[XX-The plan already changes this. Edit that change instead.-XX]",
+      "clash": "[XX-The plan already has a change for this: {when}. Edit that one instead.-XX]",
       "full": "[XX-A plan holds {max} changes at most. Remove one first.-XX]",
       "name": "[XX-Enter a name.-XX]",
       "account": "[XX-Select an account.-XX]",
@@ -202,6 +202,11 @@
       "switch": "[XX-Include {name}, {when}-XX]",
       "edit": "[XX-Edit {name}, {when}-XX]",
       "remove": "[XX-Remove {name}, {when}-XX]"
+    },
+    "remove": {
+      "title": "[XX-Remove Change-XX]",
+      "one": "[XX-Remove this change from the plan: {name}, {when}? Your real bills and deposits stay as they are.-XX]",
+      "all": "[XX-{count, plural, one {Remove # change from the plan? Your real bills and deposits stay as they are.} other {Remove all # changes from the plan? Your real bills and deposits stay as they are.}}-XX]"
     },
     "when": {
       "one": "[XX-Payment of {date}-XX]",

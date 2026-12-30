@@ -117,6 +117,19 @@ describe('a permanent change', () => {
     expect(outcomes.get(ids.payments)).toMatchObject({ gone: null, slots: ['2031-06-01'] });
   });
 
+  it.each<[string, WhatIfChange, object, object]>([
+    ['a change starting', permanent('2037-01-05', { stop: true }), {}, { gone: null, from: '2037-01-05' }],
+    ['payments', payments(['2031-01-05', '2039-01-05'], { skip: true }), {}, { missing: 0, slots: ['2031-01-05', '2039-01-05'] }],
+    [
+      'an edit left on the new pattern',
+      permanent('2031-01-05', { frequency: 'QUARTERLY' }),
+      { futureOverrides: [override('2039-01-05', { amount: -10 })] },
+      { droppedEdits: 0 },
+    ],
+  ])('reaches %s many years ahead', (_name, change, fields, expected) => {
+    expect(simulate([change], [schedule(ids.rent, fields)]).outcomes.get(change.id)).toMatchObject(expected);
+  });
+
   it('gives an estimated bill an amount from that payment on', () => {
     const estimated = schedule(ids.rent, {
       amountIsEstimated: true,
@@ -214,6 +227,23 @@ describe('splits, transfers and investments', () => {
     expect(balances([payments(['2031-01-05'], { amount: -10 })], days, [buy], accounts)).toEqual([990, 990, 840]);
     expect(balances([payments(['2031-01-05'], { shiftDays: 3 })], days, [buy], accounts)).toEqual([1000, 850, 700]);
     expect(balances([permanent('2031-01-05', { amount: -10 })], days, [buy], accounts)).toEqual([990, 990, 980]);
+  });
+
+  it('gives a trade moved to another day its new amount, and leaves one that states its own', () => {
+    const trade = (edit: object) =>
+      schedule(ids.rent, {
+        accountId: 'brokerage', isInvestment: true, investmentAction: 'BUY', amount: -100, investmentForecastExchangeRate: 1,
+        settlementAccountId: ids.chequing,
+        futureOverrides: [override('2031-01-05', { overrideDate: '2031-01-08', investmentForecastAmount: -100, ...edit })],
+      });
+    const accounts = [chequing, account('brokerage', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE' })];
+    const change = permanent('2031-01-05', { amount: -10 });
+    const days = ['2031-01-05', '2031-01-08', '2031-02-05'];
+    expect(balances([change], days, [trade({})], accounts)).toEqual([1000, 990, 980]);
+    expect(balances([change], days, [trade({ investmentQuantity: 5 })], accounts)).toEqual([1000, 900, 890]);
+    expect(simulate([change], [trade({ investmentQuantity: 5 })], accounts).outcomes.get(change.id)).toMatchObject({
+      keptEdits: 1,
+    });
   });
 
   it('makes a new transfer leave one account and reach the other', () => {

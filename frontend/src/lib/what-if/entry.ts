@@ -1,4 +1,4 @@
-import { addMonths, differenceInCalendarDays, format } from 'date-fns';
+import { addMonths, addYears, differenceInCalendarDays, format } from 'date-fns';
 import { isIncomeCategory } from '@/lib/category-type';
 import { pendingOccurrences, type PendingOccurrence } from '@/lib/forecast';
 import { occurrenceSettlementAccountId } from '@/lib/scheduled-effective-amount';
@@ -89,13 +89,19 @@ export type EntryProblem =
   | 'payments';
 
 export type EntryResult<T extends WhatIfChange> =
-  | { change: T; problem: null }
-  | { change: null; problem: EntryProblem };
+  | { change: T; problem: null; clash?: undefined }
+  /** `clash` is the change in the plan that this one runs into. */
+  | { change: null; problem: EntryProblem; clash?: WhatIfChange };
 
 const refuse = (problem: EntryProblem) => ({ change: null, problem }) as const;
 
+/** As many as one change can name, after any payment it can start at. */
+const LISTED_PAYMENTS = 2 * WHAT_IF_MAX_SLOTS;
+/** How far ahead a change can start. */
+const START_YEARS = 5;
+
 /**
- * The payments a bill has to come, as the forecast draws them. With a `plan`,
+ * The next payments a bill has to come, as the forecast draws them. With a `plan`,
  * after the plan's own permanent change of the bill: a change of one payment
  * acts on top of it, so that is what it differs from.
  */
@@ -106,8 +112,16 @@ export function paymentsOf(
 ): PendingOccurrence[] {
   const permanent = plan.filter((c) => c.kind === 'schedule' && c.scheduleId === schedule.id);
   return simulateWhatIf([schedule], permanent, accountsById).schedules.flatMap((part) =>
-    pendingOccurrences(part, accountsById),
+    pendingOccurrences(part, accountsById, { count: LISTED_PAYMENTS }),
   );
+}
+
+/** The payments a change can start at, and the one it does. */
+export function startingPayments(payments: readonly PendingOccurrence[], slot: string): PendingOccurrence[] {
+  const [next] = payments;
+  if (!next) return [];
+  const until = format(addYears(parseLocalDate(next.slotDate), START_YEARS), 'yyyy-MM-dd');
+  return payments.filter((p, index) => (index < WHAT_IF_MAX_SLOTS && p.slotDate < until) || p.slotDate === slot);
 }
 
 /** The currency a bill's payment moves its account in. */
@@ -219,7 +233,8 @@ export function billChangeFrom(
     };
     if (!change.skip && change.amount === null && change.shiftDays === null) return refuse('nothing');
   }
-  if (clashingChange(plan, change)) return refuse('clash');
+  const clash = clashingChange(plan, change);
+  if (clash) return { ...refuse('clash'), clash };
   if (plan.length >= WHAT_IF_MAX_CHANGES && !plan.some((c) => c.id === id)) return refuse('full');
   return { change, problem: null };
 }

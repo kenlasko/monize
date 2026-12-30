@@ -366,28 +366,33 @@ function BillsContent() {
   };
 
   // A What If change that is finished in the bill's own editor, opened with the
-  // new figures filled in (docs/specs/bills-what-if.md section 8).
-  const openWhatIfEditor = async (request: WhatIfEditorRequest) => {
+  // new figures filled in (docs/specs/bills-what-if.md section 8). What it needs
+  // is fetched first: `null` when that failed, else what opens it.
+  const openWhatIfEditor = async (request: WhatIfEditorRequest): Promise<(() => void) | null> => {
     const { schedule, editor, slot, amount, date, onSaved } = request;
     if (editor === 'bill') {
-      setWhatIfEdit(request);
-      openEdit(schedule);
-      return;
+      return () => {
+        setWhatIfEdit(request);
+        openEdit(schedule);
+      };
     }
     try {
-      setOverrideEditor({
-        isOpen: true,
-        transaction: schedule,
-        date: slot,
-        ...(await paymentLines(scheduledTransactions, schedule, slot, date, accounts, financialToday)),
-        prefillAmount: amount,
-        prefillDate: date,
-        onSaved,
-      });
+      const lines = await paymentLines(scheduledTransactions, schedule, slot, date, accounts, financialToday);
+      return () =>
+        setOverrideEditor({
+          isOpen: true,
+          transaction: schedule,
+          date: slot,
+          ...lines,
+          prefillAmount: amount,
+          prefillDate: date,
+          onSaved,
+        });
     } catch (error) {
       // An editor without the payment's own edit or lines would save over them unseen.
       logger.error('Failed to load a What If payment for its editor:', error);
       toast.error(getErrorMessage(error, t('toasts.loadFailed')));
+      return null;
     }
   };
   const whatIfActions: WhatIfPageActions = {

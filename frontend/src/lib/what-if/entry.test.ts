@@ -5,7 +5,7 @@ import {
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import {
   billChangeFrom, billEntryFrom, comesIn, directionUnknown, emptyBillEntry, emptyNewItem, newItemEntryFrom, newItemFrom, paymentsOf,
-  settlementCurrency, withEntry, type BillEntry, type NewItemEntry,
+  settlementCurrency, startingPayments, withEntry, type BillEntry, type NewItemEntry,
 } from './entry';
 import { WHAT_IF_MAX_CHANGES, type WhatIfChange } from './plan';
 
@@ -107,6 +107,25 @@ describe('billChangeFrom', () => {
     expect(build({ scope: 'several', count: 121, amount: { value: 1 } }, daily).problem).toBe('tooMany');
   });
 
+  it.each<[string, Partial<ScheduledTransaction>, Partial<BillEntry>, number, string]>([
+    ['100 months', {}, { count: 100 }, 100, '2039-04-05'],
+    ['10 years of a yearly bill', { frequency: 'YEARLY' }, { count: 10 }, 10, '2040-01-05'],
+    ['120 months from a payment years ahead', {}, { count: 120, slot: '2035-12-05' }, 120, '2045-11-05'],
+  ])('covers all of %s', (_name, fields, entry, length, last) => {
+    const { change } = build({ scope: 'several', amount: { value: 1 }, ...entry }, schedule(ids.rent, fields));
+    const slots = change?.kind === 'occurrences' ? change.slots : [];
+    expect([slots.length, slots.at(-1)]).toEqual([length, last]);
+  });
+
+  it('starts within five years and as many payments as one change names, or where it does already', () => {
+    const starts = (fields: Partial<ScheduledTransaction>, slot = '2031-01-05') =>
+      startingPayments(paymentsOf(schedule(ids.rent, fields), ACCOUNTS), slot).map((p) => p.slotDate);
+    expect([starts({}).length, starts({}).at(-1)]).toEqual([60, '2035-12-05']);
+    expect(starts({ frequency: 'DAILY' })).toHaveLength(120);
+    expect(starts({}, '2036-05-05').at(-1)).toBe('2036-05-05');
+    expect(startingPayments([], '2031-01-05')).toEqual([]);
+  });
+
   it("dates a bill for good from its own day, not from the next payment's edit", () => {
     const moved = schedule(ids.rent, { futureOverrides: [override('2031-01-05', { overrideDate: '2031-01-08' })] });
     expect(build({ scope: 'onwards', date: '2031-01-05' }, moved).problem).toBe('nothing');
@@ -122,7 +141,7 @@ describe('billChangeFrom', () => {
 
   it('refuses a second change of the same payment, or of the same bill for good', () => {
     const other = { ...payments(['2031-01-05'], { amount: -1 }), id: 'other' };
-    expect(build({ drop: true }, rent, [other]).problem).toBe('clash');
+    expect(build({ drop: true }, rent, [other])).toEqual({ change: null, problem: 'clash', clash: other });
     expect(build({ drop: true, slot: '2031-02-05' }, rent, [other]).problem).toBeNull();
     expect(build({ scope: 'onwards', drop: true }, rent, [permanent('2031-05-05')]).problem).toBe('clash');
     // Its own earlier version is not another change.

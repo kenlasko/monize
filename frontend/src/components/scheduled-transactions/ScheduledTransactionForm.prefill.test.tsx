@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@/test/render';
 import { ScheduledTransactionForm } from './ScheduledTransactionForm';
+import { accountsApi } from '@/lib/accounts';
+import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 
 // A bill opened by the What If planner with new figures filled in
@@ -109,6 +111,43 @@ describe('ScheduledTransactionForm opened with new figures', () => {
         { amount: -450 },
       ),
     ).toMatchObject({ amount: -450, originalAmount: -500, originalCurrencyCode: 'USD', exchangeRate: 0.9 });
+  });
+
+  const dollars = { amount: -922.5, originalAmount: -1000, originalCurrencyCode: 'USD', exchangeRate: 0.9 };
+
+  it('keeps the total of a foreign bill when its rate has moved, the fee of its account included', async () => {
+    vi.mocked(accountsApi.getAll).mockResolvedValueOnce([{ ...main, fxFeePercent: 2.5 }] as never);
+    vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValueOnce(0.8);
+    // 450.00 EUR at 0.80 is 562.50 USD, and 2.5% of 450.00 is the fee of 11.25.
+    expect(await saveWith(dollars, { amount: -461.25 })).toMatchObject({
+      amount: -461.25, originalAmount: -562.5, exchangeRate: 0.8,
+    });
+  });
+
+  it('follows the amount a person enters over it, at a rate that arrives later', async () => {
+    let answer: (rate: number) => void = () => undefined;
+    vi.mocked(exchangeRatesApi.getRateForDate).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    await act(async () => {
+      render(
+        <ScheduledTransactionForm
+          scheduledTransaction={{ ...bill, ...dollars } as never}
+          prefill={{ nextDueDate: null, frequency: null, amount: -450 }}
+        />,
+      );
+    });
+    const field = screen.getByLabelText(/^Amount/);
+    await act(async () => {
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: '-100' } });
+      fireEvent.blur(field);
+    });
+    await act(async () => answer(0.8));
+    await act(async () => {
+      fireEvent.click(document.querySelector('button[type="submit"]') as HTMLButtonElement);
+    });
+    expect(vi.mocked(scheduledTransactionsApi.update).mock.calls[0][1]).toMatchObject({
+      amount: -80, originalAmount: -100, exchangeRate: 0.8,
+    });
   });
 
   it('fills the total of a trade and lets the shares follow from its price', async () => {

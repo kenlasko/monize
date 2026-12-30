@@ -30,7 +30,8 @@ interface WhatIfApplyDialogProps {
   onApplied: (changeIds: string[]) => void;
   /** The schedules are not as this page holds them, or may not be: read them again. */
   onStale: () => void;
-  onOpenEditor: (change: WhatIfChange, editor: Extract<WhatIfApplyState, { state: 'editor' }>) => void;
+  /** Settles once the editor is open, or could not be. */
+  onOpenEditor: (change: WhatIfChange, editor: Extract<WhatIfApplyState, { state: 'editor' }>) => Promise<void>;
 }
 
 /** The HTTP status of a failed request, when it got an answer. */
@@ -64,6 +65,9 @@ export function WhatIfApplyDialog({
   const today = useFinancialToday();
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [isApplying, setIsApplying] = useState(false);
+  /** The change whose editor is being fetched. */
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const isBusy = isApplying || openingId !== null;
 
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const rows = useMemo(
@@ -103,20 +107,29 @@ export function WhatIfApplyDialog({
     }
   };
 
+  const openEditor = async (change: WhatIfChange, state: Extract<WhatIfApplyState, { state: 'editor' }>) => {
+    setOpeningId(change.id);
+    try {
+      await onOpenEditor(change, state);
+    } finally {
+      setOpeningId(null);
+    }
+  };
+
   return (
     <Modal
       isOpen
-      onClose={isApplying ? undefined : onClose}
+      onClose={isBusy ? undefined : onClose}
       maxWidth="2xl"
       padding="md"
       title={t('apply.title')}
       description={t('apply.description')}
       footer={
         <>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isApplying}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isBusy}>
             {tc('cancel')}
           </Button>
-          <Button type="button" onClick={apply} isLoading={isApplying} disabled={chosen.length === 0}>
+          <Button type="button" onClick={apply} isLoading={isApplying} disabled={isBusy || chosen.length === 0}>
             {t('apply.submit', { count: chosen.length })}
           </Button>
         </>
@@ -146,7 +159,7 @@ export function WhatIfApplyDialog({
                       type="checkbox"
                       checked={!unticked.has(change.id)}
                       onChange={(e) => toggle(change.id, e.target.checked)}
-                      disabled={isApplying}
+                      disabled={isBusy}
                       className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus-visible:ring-blue-500 dark:border-gray-600"
                     />
                     <span className="min-w-0 flex-1">{words}</span>
@@ -175,8 +188,9 @@ export function WhatIfApplyDialog({
                       variant="outline"
                       size="sm"
                       className="w-full sm:w-auto"
-                      disabled={isApplying}
-                      onClick={() => onOpenEditor(change, state)}
+                      isLoading={openingId === change.id}
+                      disabled={isBusy}
+                      onClick={() => openEditor(change, state)}
                     >
                       {t(`apply.open.${state.editor}`)}
                     </Button>

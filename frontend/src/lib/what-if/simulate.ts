@@ -28,7 +28,7 @@ export type WhatIfGoneReason =
 export interface WhatIfOutcome {
   /** `null` when it acts on something. */
   gone: WhatIfGoneReason | null;
-  /** The payments it changes that are still to come, by slot. */
+  /** The payments it changes that are still to come, by slot; of a permanent change the first. */
   slots: string[];
   /** How many of its payments are no longer to come. */
   missing: number;
@@ -70,7 +70,13 @@ function foldOverrides(schedule: ScheduledTransaction): ForecastSchedule {
   return { ...schedule, nextOverride: null, futureOverrides: [...next, ...overrides] };
 }
 
-/** `schedule` with a new amount on every payment nobody edited. */
+/** Whether an edited payment states what it costs, and so keeps it. */
+const statesAmount = (o: ScheduledTransactionOverride): boolean =>
+  o.amount !== null ||
+  o.isSplit === true ||
+  [o.investmentQuantity, o.investmentPrice, o.investmentTotalAmount].some((stated) => stated != null);
+
+/** `schedule` with a new amount on every payment that states none of its own. */
 function withAmount(schedule: ForecastSchedule, amount: number): ForecastSchedule {
   return {
     ...schedule,
@@ -78,7 +84,13 @@ function withAmount(schedule: ForecastSchedule, amount: number): ForecastSchedul
     amountIsEstimated: false,
     amountEstimate: null,
     // The amount is what reaches the cash account, so no rate is left to apply.
-    ...(schedule.isInvestment && { investmentForecastExchangeRate: 1 }),
+    ...(schedule.isInvestment && {
+      investmentForecastExchangeRate: 1,
+      // What the server worked out for an edit of the day alone is the old amount.
+      futureOverrides: (schedule.futureOverrides ?? []).map((o) =>
+        statesAmount(o) ? o : { ...o, investmentForecastAmount: amount },
+      ),
+    }),
     // A split carrying a trade is projected at its server total, not `amount`.
     ...(schedule.isSplit && { investmentForecastAmount: amount }),
   };
@@ -130,6 +142,9 @@ function withPayment(
   return { ...schedule, futureOverrides: [...overrides.filter((o) => o !== held), override] };
 }
 
+/** The last of some days, or one before any payment when there are none. */
+const lastOf = (days: readonly string[]): string => days.reduce((last, day) => (day > last ? day : last), '1000-01-01');
+
 const outcome = (fields: Partial<WhatIfOutcome> = {}): WhatIfOutcome => ({
   gone: null,
   slots: [],
@@ -147,7 +162,7 @@ function applyPermanent(
   change: WhatIfScheduleChange,
   accountsById: ReadonlyMap<string, Account>,
 ): { parts: ForecastSchedule[]; outcome: WhatIfOutcome } {
-  const payments = pendingOccurrences(schedule, accountsById);
+  const payments = pendingOccurrences(schedule, accountsById, { through: change.from });
   const index = payments.findIndex((p) => p.slotDate >= change.from);
   if (index === -1) return { parts: [schedule], outcome: outcome({ gone: 'noPayments', missing: 1 }) };
 
@@ -171,7 +186,9 @@ function applyPermanent(
   const changed = withPermanentChange(continued, change);
   const movesPattern = change.firstDate !== null || change.frequency !== null;
   const newSlots = movesPattern
-    ? new Set(pendingOccurrences(changed, accountsById).map((p) => p.slotDate))
+    ? new Set(
+        pendingOccurrences(changed, accountsById, { through: lastOf(later.map(slotOf)) }).map((p) => p.slotDate),
+      )
     : null;
   return {
     parts: [
@@ -179,13 +196,13 @@ function applyPermanent(
       ...(change.stop ? [] : [changed]),
     ],
     outcome: outcome({
-      slots: payments.slice(index).map((p) => p.slotDate),
+      slots: [from],
       from,
       fromNext: index === 0,
       keptEdits:
         change.stop || change.amount === null
           ? 0
-          : later.filter((o) => (o.amount !== null || o.isSplit === true) && (newSlots?.has(slotOf(o)) ?? true)).length,
+          : later.filter((o) => statesAmount(o) && (newSlots?.has(slotOf(o)) ?? true)).length,
       droppedEdits: change.stop || !newSlots ? 0 : later.filter((o) => !newSlots.has(slotOf(o))).length,
     }),
   };
@@ -199,7 +216,7 @@ function applyPayments(
   const wanted = new Set(change.slots);
   const found: string[] = [];
   const next = parts.map((part) =>
-    pendingOccurrences(part, accountsById)
+    pendingOccurrences(part, accountsById, { through: lastOf(change.slots) })
       .filter((payment) => wanted.has(payment.slotDate) && !found.includes(payment.slotDate))
       .reduce((schedule, payment) => {
         found.push(payment.slotDate);

@@ -17,7 +17,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { AccountSelectOption } from '@/lib/account-utils';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import { newClientId } from '@/lib/client-id';
-import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
+import { entryDecimalPlaces, getCurrencySymbol, roundToEntryPlaces } from '@/lib/format';
 import {
   emptyNewItem,
   newItemEntryFrom,
@@ -87,7 +87,8 @@ export function WhatIfNewItemForm({
       })),
     [categories, transfer],
   );
-  const currency = accountsById.get(entry.accountId)?.currencyCode ?? defaultCurrency;
+  const currencyOf = (accountId: string) => accountsById.get(accountId)?.currencyCode ?? defaultCurrency;
+  const currency = currencyOf(entry.accountId);
   const pickAccount: AccountSelectOption[] = [
     { value: '', label: t('fields.accountPlaceholder') },
     ...accountOptions,
@@ -130,7 +131,13 @@ export function WhatIfNewItemForm({
         <AccountSelect
           label={t(transfer ? 'fields.fromAccount' : 'fields.account')}
           value={entry.accountId}
-          onChange={(e) => update({ accountId: e.target.value })}
+          onChange={(e) =>
+            update({
+              accountId: e.target.value,
+              // 0.0051 of a coin is no amount of dollars.
+              amount: entry.amount && roundToEntryPlaces(entry.amount, currencyOf(e.target.value)),
+            })
+          }
           options={pickAccount}
         />
         {transfer && (

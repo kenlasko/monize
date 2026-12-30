@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
 import { getSelectByLabel } from '@/test/icon-select';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
+import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { WHAT_IF_PLAN_KEY, type WhatIfChange } from '@/lib/what-if/plan';
 import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/plan-storage';
 import { useAuthStore } from '@/store/authStore';
@@ -43,7 +44,8 @@ vi.mock('@/lib/scheduled-transactions', () => ({
 
 const owner = { userId: 'u-1', actingAsUserId: null as string | null };
 const onRefresh = vi.fn();
-const onOpenEditor = vi.fn<(request: WhatIfEditorRequest) => void>();
+const showEditor = vi.fn();
+const onOpenEditor = vi.fn<(request: WhatIfEditorRequest) => Promise<(() => void) | null>>();
 
 function renderChart(schedules: ScheduledTransaction[] = [rent, pay], withPlanner = true, accounts = [chequing, savings]) {
   return render(
@@ -60,6 +62,11 @@ const bar = () => screen.getByRole('button', { name: /What If\?/ });
 const click = (name: string | RegExp, index = 0) =>
   act(async () => {
     fireEvent.click(screen.getAllByRole('button', { name })[index]);
+  });
+/** Answer the question a removal asks first. */
+const confirm = (name: string) =>
+  act(async () => {
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
   });
 const type = (label: string | RegExp, value: string) =>
   act(async () => {
@@ -93,10 +100,12 @@ const openWith = async (changes: WhatIfChange[], schedules?: ScheduledTransactio
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearCurrencyDecimals();
   localStorage.clear();
   localStorage.setItem('cashFlowForecast.period', '90days');
   localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify([ids.chequing]));
   applyWhatIf.mockResolvedValue({ changed: [], created: [] });
+  onOpenEditor.mockResolvedValue(showEditor);
   useAuthStore.setState({ user: { id: 'u-1' } as never, actingAsUserId: null });
 });
 
@@ -256,6 +265,28 @@ describe('the What If planner', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Nothing is different yet.');
   });
 
+  it('names the change that is in the way', async () => {
+    await openWith([payments(['2031-01-05', '2031-02-05'], { amount: -900 })]);
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.rent);
+    await type('New Amount', '700');
+    await click('Add to Plan');
+    expect(screen.getByRole('alert')).toHaveTextContent(/already has a change for this: 2 payments, .+\. Edit that one instead\./);
+  });
+
+  it('keeps an amount to the places of the account it is put on', async () => {
+    registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }]);
+    renderChart([rent], true, [chequing, account(ids.savings, { name: 'Coins', currencyCode: 'BTC' })]);
+    await click(/What If\?/);
+    await click('Add Something New');
+    await type('Name', 'Trip');
+    await choose('Account', ids.savings);
+    await type('Amount', '1.23456789');
+    await choose('Account', ids.chequing);
+    await click('Add to Plan');
+    expect(readWhatIfPlan(owner)).toMatchObject([{ accountId: ids.chequing, amount: -1.23 }]);
+  });
+
   it('switches a change off, edits it and removes it', async () => {
     await openWith([payments(['2031-01-05'], { amount: -1150 })]);
     await act(async () => {
@@ -272,6 +303,11 @@ describe('the What If planner', () => {
     expect(readWhatIfPlan(owner)).toMatchObject([{ enabled: false, amount: -900 }]);
 
     await click(/Remove Rent/);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Remove this change from the plan: Rent, Payment of');
+    await confirm('Cancel');
+    expect(readWhatIfPlan(owner)).toHaveLength(1);
+    await click(/Remove Rent/);
+    await confirm('Remove');
     expect(localStorage.getItem(WHAT_IF_PLAN_KEY)).toBeNull();
   });
 
@@ -305,9 +341,12 @@ describe('the What If planner', () => {
     expect(readWhatIfPlan(owner)).toEqual([{ ...mine, enabled: false }, madeUp()]);
   });
 
-  it('clears the plan', async () => {
+  it('clears the plan once asked and answered', async () => {
     await openWith([payments(['2031-01-05'], { skip: true }), madeUp()]);
     await click('Clear Plan');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Remove all 2 changes from the plan?');
+    expect(readWhatIfPlan(owner)).toHaveLength(2);
+    await confirm('Clear Plan');
     expect(readWhatIfPlan(owner)).toEqual([]);
     expect(screen.getByTestId('area-chart')).toBeInTheDocument();
   });
@@ -416,8 +455,31 @@ describe('Review and Apply', () => {
     expect(request).toMatchObject({
       schedule: split, editor: 'payment', slot: '2031-01-05', amount: -900, date: '2031-01-07', frequency: null,
     });
+    expect(showEditor).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
     await act(async () => request.onSaved());
     expect(readWhatIfPlan(owner)).toMatchObject([{ slots: ['2031-02-05'] }]);
+  });
+
+  it('holds the review until the payment can be opened, and stays when it cannot', async () => {
+    const split = schedule(ids.rent, {
+      isSplit: true,
+      splits: [{ id: 's1', transferAccountId: null, categoryId: 'c', amount: -800 }] as never,
+    });
+    let settle: (show: (() => void) | null) => void = () => undefined;
+    onOpenEditor.mockReturnValue(new Promise((resolve) => { settle = resolve; }));
+    await openWith(
+      [payments(['2031-01-05'], { amount: -900 }), { ...payments(['2031-01-20'], { skip: true }), id: ids.madeUp, scheduleId: ids.pay }],
+      [split, pay],
+    );
+    await click('Review and Apply');
+    await click('Open Payment');
+    for (const name of [/Open Payment|Loading/, 'Cancel', 'Apply 1 Change']) {
+      expect(within(dialog()).getByRole('button', { name })).toBeDisabled();
+    }
+    await act(async () => settle(null));
+    expect(within(dialog()).getByRole('button', { name: 'Open Payment' })).toBeEnabled();
+    expect(showEditor).not.toHaveBeenCalled();
   });
 
   it('does not say a payment was stored that only an unticked change would make', async () => {

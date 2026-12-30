@@ -256,6 +256,8 @@ interface Occurrence {
   spendDate?: string;
   /** An override states the amount: it spends room but takes no add-back. */
   stated?: boolean;
+  /** An override holds it at 0 with no lines: there is no paycheque to deduct from. */
+  heldAtZero?: boolean;
   /** What each ruled category deducts on this occurrence, once the room is spent. */
   deductions?: { categoryId: string; deducted: number }[];
   /**
@@ -493,7 +495,7 @@ function buildDeductionPools(transactions: ScheduledTransaction[]): Map<string, 
  * reset and drops by the deduction from the first paycheque after it, and a
  * bill whose line still deducts rises by what the room cannot cover. An
  * override that states its amount is projected as stated and still spends,
- * unless that amount is 0: no paycheque, so nothing is deducted from one.
+ * unless it holds the payment at 0 with no lines: nothing is deducted then.
  * An occurrence on or after the reset date refills the pool to the next
  * period's maximum first, and spends the next period's expected figure
  * (spec section 11); one dated inside a closed period (an overdue paycheque from before
@@ -519,8 +521,7 @@ function spendPayrollDeductions(
     const rules = spendableRules(tx);
     if (rules.length === 0) continue;
     for (const occurrence of occurrencesById.get(tx.id) ?? []) {
-      const held = occurrence.stated === true && occurrence.amount === 0 && !occurrence.unknown;
-      if (occurrence.spendDate !== undefined && !held) {
+      if (occurrence.spendDate !== undefined && !occurrence.heldAtZero) {
         walk.push({ occurrence, rules, decimals: moneyDecimalsForCurrency(tx.currencyCode) });
       }
     }
@@ -630,25 +631,22 @@ export interface PendingOccurrence {
   amount: number | null;
 }
 
-/** How far ahead `pendingOccurrences` looks. */
-const PENDING_YEARS = 5;
-
 /**
- * The payments one schedule still has to come, in slot order, for
- * `PENDING_YEARS`: each on the day and at the amount the forecast would draw it
- * at. An overdue one is included on its own day. Payroll add-backs, which depend
- * on every other bill, are not in the amount.
+ * The payments one schedule still has to come, in slot order: `through` the
+ * first one on or after a day, or the next `count`. Each is on the day and at
+ * the amount the forecast would draw it at, an overdue one on its own day.
+ * Payroll add-backs, which depend on every other bill, are not in the amount.
  */
 export function pendingOccurrences(
   transaction: ForecastSchedule,
   accountsById: ReadonlyMap<string, Account>,
+  reach: { through: string } | { count: number },
 ): PendingOccurrence[] {
   const normalized = normalizeInvestmentForForecast(transaction, new Map(accountsById));
-  const cursor = parseLocalDate(transaction.nextDueDate.split('T')[0]);
-  // Wider than any override can move a payment, so none is filtered out.
-  const start = new Date(cursor.getFullYear() - PENDING_YEARS, 0, 1);
-  const end = new Date(cursor.getFullYear() + PENDING_YEARS, 11, 31);
-  return generateOccurrences(normalized, start, end).map((o) => ({
+  // Every day there is, so no payment is left out for where an edit put it.
+  const [start, end] = [new Date(1000, 0, 1), new Date(9999, 11, 31)];
+  const walk = 'count' in reach ? { maxSteps: reach.count } : { throughSlot: reach.through };
+  return generateOccurrences(normalized, start, end, walk).map((o) => ({
     slotDate: o.slotDate as string,
     date: o.date,
     amount: o.unknown ? null : o.amount,
@@ -666,12 +664,20 @@ export function pendingOccurrences(
  * nobody has posted or skipped: the bill is still owed, and a forecast that left
  * it out showed money that will not be there. The cash-flow forecasts carry;
  * `getProjectedBalanceAtDate` does not.
+ *
+ * `maxSteps` and `throughSlot` (the first slot on or after it is the last one
+ * walked) end the walk early, for a caller that wants the next payments rather
+ * than the ones of a period.
  */
 function generateOccurrences(
   transaction: ForecastSchedule,
   startDate: Date,
   endDate: Date,
-  { carryOverdue = false }: { carryOverdue?: boolean } = {},
+  {
+    carryOverdue = false,
+    maxSteps = MAX_OCCURRENCE_STEPS,
+    throughSlot,
+  }: { carryOverdue?: boolean; maxSteps?: number; throughSlot?: string } = {},
 ): Occurrence[] {
   const occurrences: Occurrence[] = [];
 
@@ -764,6 +770,11 @@ function generateOccurrences(
   // scalar; a base occurrence uses the base amount.
   const baseIsInvestment = transaction.isInvestment === true;
   const baseLines = transaction.isSplit ? transferLinesOf(transaction.splits) : [];
+  // The template's lines are inherited unless the override says it has none.
+  const holdsAtZero = (override: OverrideLookup | undefined): boolean =>
+    override?.amount != null &&
+    Number(override.amount) === 0 &&
+    (override.isSplit === false || (!override.isSplit && !transaction.isSplit));
   const linesFor = (override: OverrideLookup | undefined): TransferLine[] =>
     override?.transferLines ?? baseLines;
   const resolveOccurrence = (
@@ -827,6 +838,7 @@ function generateOccurrences(
         slotDate: slotKey,
         transferLines: linesFor(override),
         ownLines: override?.transferLines != null,
+        heldAtZero: holdsAtZero(override),
       });
     }
     return occurrences;
@@ -843,7 +855,7 @@ function generateOccurrences(
   // Generate occurrences until we pass the end date or run out of occurrences
   let iterations = 0;
 
-  while (iterations < MAX_OCCURRENCE_STEPS) {
+  while (iterations < Math.min(maxSteps, MAX_OCCURRENCE_STEPS)) {
     iterations++;
     const currentDateKey = formatDateKey(currentDate);
 
@@ -874,6 +886,7 @@ function generateOccurrences(
         slotDate: currentDateKey,
         transferLines: linesFor(override),
         ownLines: override?.transferLines != null,
+        heldAtZero: holdsAtZero(override),
       });
     }
 
@@ -884,6 +897,7 @@ function generateOccurrences(
     if (remainingOccurrences !== null) {
       remainingOccurrences--;
     }
+    if (throughSlot !== undefined && currentDateKey >= throughSlot) break;
 
     // Calculate next date based on frequency
     currentDate = advanceSchedule(currentDate, transaction);

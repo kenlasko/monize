@@ -7,6 +7,7 @@ import { isForecastAccount } from '@/components/bills/useCashFlowForecast';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS, HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { canPost } from '@/lib/forecast';
@@ -46,7 +47,8 @@ export interface WhatIfPageActions {
   categories: Category[];
   /** Read the schedules again: some were stored, or had changed. */
   onRefresh: () => void;
-  onOpenEditor: (request: WhatIfEditorRequest) => void;
+  /** Fetch what the editor needs. Resolves to what opens it, or `null` once a failure has been said. */
+  onOpenEditor: (request: WhatIfEditorRequest) => Promise<(() => void) | null>;
 }
 
 const NO_NOTICES: ReadonlyMap<string, WhatIfNotice> = new Map();
@@ -83,6 +85,8 @@ export function WhatIfPlanner({
   // The route is closed to a person acting for somebody else (section 8).
   const isActingDelegate = useAuthStore((state) => state.actingAsUserId !== null);
   const [isReviewing, setIsReviewing] = useState(false);
+  /** What a person asked to take off the plan, until they confirm it. */
+  const [removing, setRemoving] = useState<WhatIfChange | 'all' | null>(null);
   const describe = useWhatIfText(schedules, accounts, changes);
 
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
@@ -114,14 +118,13 @@ export function WhatIfPlanner({
     showForm(null);
   };
 
-  const openEditor = (change: WhatIfChange, state: Extract<WhatIfApplyState, { state: 'editor' }>) => {
+  const openEditor = async (change: WhatIfChange, state: Extract<WhatIfApplyState, { state: 'editor' }>) => {
     if (change.kind === 'new') return;
     const schedule = schedules.find((s) => s.id === change.scheduleId);
     if (!schedule) return;
-    setIsReviewing(false);
     const ofPayment = change.kind === 'occurrences';
     const shiftDays = ofPayment ? change.shiftDays : null;
-    actions.onOpenEditor({
+    const show = await actions.onOpenEditor({
       schedule,
       editor: state.editor,
       slot: state.slot,
@@ -130,6 +133,19 @@ export function WhatIfPlanner({
       frequency: ofPayment ? null : change.frequency,
       onSaved: () => (ofPayment ? plan.removeSlot(change.id, state.slot) : plan.remove([change.id])),
     });
+    if (!show) return;
+    setIsReviewing(false);
+    show();
+  };
+
+  const confirmRemoval = () => {
+    if (removing === 'all') {
+      plan.clear();
+    } else if (removing) {
+      if (form?.editing?.id === removing.id) showForm(null);
+      plan.remove([removing.id]);
+    }
+    setRemoving(null);
   };
 
   const formProps = {
@@ -186,10 +202,7 @@ export function WhatIfPlanner({
                 editingId={editing?.id ?? null}
                 onToggle={(change, on) => plan.put({ ...change, enabled: on })}
                 onEdit={(change) => showForm({ kind: change.kind === 'new' ? 'new' : 'bill', editing: change })}
-                onRemove={(change) => {
-                  if (editing?.id === change.id) showForm(null);
-                  plan.remove([change.id]);
-                }}
+                onRemove={setRemoving}
               />
             )}
 
@@ -198,6 +211,7 @@ export function WhatIfPlanner({
                 key={editing?.id ?? 'new'}
                 schedules={changeable}
                 editing={editing && editing.kind !== 'new' ? editing : undefined}
+                describe={describe}
                 {...formProps}
               />
             )}
@@ -234,7 +248,7 @@ export function WhatIfPlanner({
                 </Button>
                 {changes.length > 0 && (
                   <div className="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
-                    <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={plan.clear}>
+                    <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setRemoving('all')}>
                       {t('actions.clear')}
                     </Button>
                     {!isActingDelegate && (
@@ -258,6 +272,20 @@ export function WhatIfPlanner({
         )}
       </div>
 
+      <ConfirmDialog
+        isOpen={removing !== null}
+        title={t(removing === 'all' ? 'actions.clear' : 'remove.title')}
+        message={
+          removing === 'all'
+            ? t('remove.all', { count: changes.length })
+            : removing === null
+              ? ''
+              : t('remove.one', { name: describe(removing).name, when: describe(removing).when })
+        }
+        confirmLabel={t(removing === 'all' ? 'actions.clear' : 'actions.remove')}
+        onConfirm={confirmRemoval}
+        onCancel={() => setRemoving(null)}
+      />
       {isReviewing && (
         <WhatIfApplyDialog
           changes={enabled}

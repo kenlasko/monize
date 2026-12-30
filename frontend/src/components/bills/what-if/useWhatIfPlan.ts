@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WHAT_IF_PLAN_KEY, type WhatIfChange } from '@/lib/what-if/plan';
 import { readWhatIfPlan, writeWhatIfPlan, type WhatIfOwner } from '@/lib/what-if/plan-storage';
 import { useAuthStore } from '@/store/authStore';
@@ -57,15 +57,17 @@ export function useWhatIfPlan(): WhatIfPlan {
     return () => window.removeEventListener('storage', follow);
   }, [owner]);
 
-  const update = useCallback(
-    (next: (changes: WhatIfChange[]) => WhatIfChange[]) =>
-      setHeld((prev) => {
-        const changes = next(prev.changes);
-        if (prev.owner) writeWhatIfPlan(prev.owner, changes);
-        return { ...prev, changes };
-      }),
-    [],
-  );
+  // What the next change builds on, so that two made in one go both count.
+  const latest = useRef(held);
+  useEffect(() => {
+    latest.current = held;
+  }, [held]);
+  const update = useCallback((next: (changes: WhatIfChange[]) => WhatIfChange[]) => {
+    const { owner: of, changes } = latest.current;
+    latest.current = { owner: of, changes: next(changes) };
+    if (of) writeWhatIfPlan(of, latest.current.changes);
+    setHeld(latest.current);
+  }, []);
 
   return {
     changes: held.changes,
