@@ -77,6 +77,8 @@ import { PostScheduledTransactionDto } from "./dto/post-scheduled-transaction.dt
 import { Tag } from "../tags/entities/tag.entity";
 import { AccountsService } from "../accounts/accounts.service";
 import { TransactionsService } from "../transactions/transactions.service";
+import type { PreparedTransfer } from "../transactions/transaction-transfer.service";
+import type { CreateTransferDto } from "../transactions/dto/create-transfer.dto";
 import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
 import { FUNDING_ACCOUNT_ACTIONS } from "../securities/investment-replay.util";
@@ -669,6 +671,46 @@ function sameOverrideMutationBasis(
  * reads a parameter typed `EntityManager` that way).
  */
 export type PostBeforeWrite = (manager: EntityManager) => Promise<void>;
+
+/**
+ * What a posting inside a caller's transaction leaves for after that
+ * transaction's commit (INV-CACHE-001): the accounts, securities and settled
+ * schedules it touched, and the steps `post` otherwise runs itself once its own
+ * transaction has committed. Keyed, so a schedule posted twice re-prices its
+ * next installment once.
+ */
+export interface PostAfterCommit {
+  accountIds: Set<string>;
+  securityIds: Set<string>;
+  settledScheduleIds: Set<string>;
+  steps: Map<string, () => Promise<unknown>>;
+}
+
+/**
+ * A bank row the posting takes the place of
+ * (`docs/specs/import-scheduled-match.md` section 5). Set by the file import
+ * only, which posts inside its own transaction.
+ */
+export interface PostForBankRow {
+  /** Every line's amount as reviewed, by `occurrenceLineId`; null when not split. */
+  lineAmounts: ReadonlyMap<string, number> | null;
+  /** A transfer's authorization, decided before the transaction (`prepareBankRowTransfer`). */
+  preparedTransfer: PreparedTransfer | null;
+  /** Runs with the row written in the bank's account, in the same transaction. */
+  onWritten: (manager: EntityManager, transactionId: string) => Promise<void>;
+  afterCommit: PostAfterCommit;
+}
+
+/**
+ * How a review names one line of an occurrence: the split's own id, else (an
+ * override line stored before lines had one) its place in the override.
+ */
+export function occurrenceLineId(
+  line: { id?: string | null },
+  index: number,
+): string {
+  return line.id || `line-${index}`;
+}
 
 /** A hook run inside a posting transaction with the investment transaction the post created. */
 export type PostAfterInvestmentWrite = (
@@ -4713,8 +4755,15 @@ export class ScheduledTransactionsService {
        * trade email records the row its approval booked.
        */
       afterInvestmentWrite?: PostAfterInvestmentWrite;
+      /**
+       * The post takes the place of a bank row, inside the caller's
+       * transaction: it books the row's amount and the reviewed lines as given,
+       * and leaves everything it does after a commit to the caller. Answers null.
+       */
+      bankRow?: PostForBankRow;
     } = {},
   ): Promise<ScheduledTransaction | null> {
+    const { bankRow } = options;
     const scheduled = await this.findOne(userId, id);
 
     const nextDueDateStr = ensureYMD(scheduled.nextDueDate);
@@ -5207,6 +5256,19 @@ export class ScheduledTransactionsService {
         );
       }
 
+      // A bank row's lines post as they were reviewed: their structure is the
+      // occurrence's, their amounts add up to what the bank moved.
+      if (bankRow) {
+        const own = storedOverride?.splits?.length
+          ? storedOverride.splits
+          : (scheduled.splits ?? []);
+        transactionPayload.splits = this.reviewedBankRowLines(
+          transactionPayload.splits ?? [],
+          own.map(occurrenceLineId),
+          bankRow.lineAmounts,
+        );
+      }
+
       // Investment split amounts above are recomputed from the effective FX rate
       // (issue #1167), on every surface -- inline, override and base scheduled
       // splits. A re-resolved rate produces a new cash amount, so the parent must
@@ -5250,11 +5312,11 @@ export class ScheduledTransactionsService {
           storedOverride?.categoryId !== undefined
         ? storedOverride.categoryId
         : scheduled.categoryId || undefined;
-    const preparedTransfer =
+    const transferDto: CreateTransferDto | null =
       !scheduled.isInvestment &&
       scheduled.isTransfer &&
       scheduled.transferAccountId
-        ? await this.transactionsService.prepareTransfer(userId, {
+        ? {
             fromAccountId: scheduled.accountId,
             toAccountId: scheduled.transferAccountId,
             amount: Math.abs(finalAmount),
@@ -5280,8 +5342,14 @@ export class ScheduledTransactionsService {
               scheduled.tagIds && scheduled.tagIds.length > 0
                 ? scheduled.tagIds
                 : undefined,
-          })
+          }
         : null;
+    const preparedTransfer =
+      transferDto === null
+        ? null
+        : bankRow
+          ? this.bankRowTransfer(bankRow.preparedTransfer, transferDto)
+          : await this.transactionsService.prepareTransfer(userId, transferDto);
 
     // ONE transaction from here down: the occurrence claim, the money it
     // creates, the override it consumes and the schedule advancement.
@@ -5705,6 +5773,16 @@ export class ScheduledTransactionsService {
           transactionPayload.splits as any[],
           peers,
         );
+        if (capped.changed && bankRow) {
+          // The bank moved a stated amount, so a line cannot shrink here
+          // without the total: the lines are reviewed again instead.
+          throw new ConflictException(
+            tr(
+              "errors.scheduled.bankRowOverDeductionMaximum",
+              "A deduction of this scheduled transaction has reached its yearly maximum. Post it from Bills & Deposits.",
+            ),
+          );
+        }
         if (capped.changed) {
           transactionPayload.splits = capped.splits;
           transactionPayload.amount = sumMoney(
@@ -5779,6 +5857,7 @@ export class ScheduledTransactionsService {
           claimId,
           writtenTransfer.savedFromId,
         );
+        await bankRow?.onWritten(m, writtenTransfer.savedFromId);
         if (!preparedTransfer.hasForeignLeg) {
           postedMoney = {
             kind: "transfer",
@@ -5799,9 +5878,11 @@ export class ScheduledTransactionsService {
             // The posting's own entry, after the commit, undoes the row.
             recordHistory: false,
             ...(actorIsNotOwner ? { actorIsNotOwner: true } : {}),
+            ...(bankRow ? { deferDerivedRecompute: bankRow.afterCommit } : {}),
           },
         );
         await this.recordClaimTransaction(m, claimId, created.id);
+        await bankRow?.onWritten(m, created.id);
         postedMoney = { kind: "transaction", transactionId: created.id };
       } else {
         this.logger.log(
@@ -5891,6 +5972,19 @@ export class ScheduledTransactionsService {
       return false;
     });
 
+    // Everything below follows the commit. A bank row's posting has not
+    // committed yet -- its transaction is the import's -- so the steps are left
+    // to the import, which runs them once its own commit has succeeded.
+    const afterCommit = async (
+      step: string,
+      fn: () => Promise<unknown>,
+    ): Promise<void> => {
+      if (!bankRow) return this.afterPostCommit(id, step, fn);
+      bankRow.afterCommit.steps.set(`${id}:${step}`, () =>
+        this.afterPostCommit(id, step, fn),
+      );
+    };
+
     // The transfer's post-commit half: net-worth recalculation, tags and the
     // action-history entry. Deliberately after the transaction rather than
     // inside it -- the history recorder swallows its own failures, so nesting it
@@ -5898,18 +5992,27 @@ export class ScheduledTransactionsService {
     if (preparedTransfer && writtenTransfer) {
       const prepared = preparedTransfer;
       const written = writtenTransfer;
-      await this.afterPostCommit(id, "completeTransfer", () =>
+      const recordHistory = posting === undefined;
+      bankRow?.afterCommit.accountIds.add(prepared.dto.toAccountId);
+      await afterCommit(`completeTransfer:${written.savedFromId}`, () =>
         this.transactionsService.completeTransfer(
           prepared,
           written.savedFromId,
           written.savedToId,
-          { recordHistory: posting === undefined },
+          { recordHistory },
         ),
       );
     }
 
     if (posting) {
-      this.recordPosted(userId, posting);
+      const recorded = posting;
+      if (bankRow) {
+        await afterCommit(`recordPosted:${nextDueDateStr}`, async () =>
+          this.recordPosted(userId, recorded),
+        );
+      } else {
+        this.recordPosted(userId, recorded);
+      }
     }
 
     if (removedAfterOnce) {
@@ -5921,7 +6024,7 @@ export class ScheduledTransactionsService {
       // recalculation locks the parent and derives the loan from the current
       // split set itself, so a concurrent retarget (Loan A -> Loan B) cannot
       // recalculate the wrong loan (issue #1154 re-review).
-      await this.afterPostCommit(id, "recalculateLoanPaymentSplits", () =>
+      await afterCommit("recalculateLoanPaymentSplits", () =>
         this.loanService.recalculateLoanPaymentSplits(id),
       );
     }
@@ -5929,12 +6032,92 @@ export class ScheduledTransactionsService {
     // The posting moved the cursor and, usually, added a payment to the
     // history: the snapshot follows the new next occurrence (issue #2096).
     if (scheduled.amountIsEstimated) {
-      await this.afterPostCommit(id, "refreshEstimateSnapshot", () =>
+      await afterCommit("refreshEstimateSnapshot", () =>
         this.refreshEstimateSnapshot(userId, id),
       );
     }
 
+    if (bankRow) return null;
     return this.findOne(userId, id);
+  }
+
+  /**
+   * The occurrence's lines at the amounts reviewed for a bank row. They name
+   * exactly the lines the posting builds, or the occurrence is not the one
+   * reviewed. A line whose amount changed drops the received amount stated for
+   * the old one (INV-SCHEDSPLITFX-001): the market conversion applies.
+   */
+  private reviewedBankRowLines(
+    lines: readonly any[],
+    ids: readonly string[],
+    amounts: ReadonlyMap<string, number> | null,
+  ): any[] {
+    if (
+      amounts === null ||
+      lines.length !== ids.length ||
+      amounts.size !== ids.length ||
+      !ids.every((lineId) => amounts.has(lineId)) ||
+      lines.some((line) => line.investment)
+    ) {
+      throw this.changedConcurrently();
+    }
+    return lines.map((line, index) => {
+      const amount = amounts.get(ids[index])!;
+      return amount === Number(line.amount)
+        ? line
+        : { ...line, amount, transferTargetAmount: undefined };
+    });
+  }
+
+  /**
+   * A bank row's transfer: the authorization and the rate decided before the
+   * import's transaction, with the payload this posting builds. The two agree
+   * on what they decided, or the schedule moved in between.
+   */
+  private bankRowTransfer(
+    prepared: PreparedTransfer | null,
+    dto: CreateTransferDto,
+  ): PreparedTransfer {
+    if (
+      prepared === null ||
+      prepared.hasForeignLeg ||
+      prepared.dto.fromAccountId !== dto.fromAccountId ||
+      prepared.dto.toAccountId !== dto.toAccountId ||
+      prepared.dto.amount !== dto.amount ||
+      prepared.dto.transactionDate !== dto.transactionDate
+    ) {
+      throw this.changedConcurrently();
+    }
+    return {
+      ...prepared,
+      dto,
+      fromPayeeName: dto.payeeName || null,
+      toPayeeName: dto.payeeName || null,
+    };
+  }
+
+  /**
+   * Authorize and price the transfer a bank row would post for a transfer
+   * schedule. Called before the import's transaction opens: the account reads
+   * run under another identity, which cannot join it (`prepareTransfer`).
+   */
+  prepareBankRowTransfer(
+    userId: string,
+    transfer: Pick<
+      CreateTransferDto,
+      "fromAccountId" | "toAccountId" | "amount" | "transactionDate"
+    >,
+  ): Promise<PreparedTransfer> {
+    return this.transactionsService.prepareTransfer(userId, transfer);
+  }
+
+  private changedConcurrently(): ConflictException {
+    return new ConflictException(
+      tr(
+        "errors.scheduled.changedConcurrently",
+        "The scheduled transaction changed during the operation. Reload it and retry.",
+      ),
+    );
   }
 
   /**

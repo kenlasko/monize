@@ -2697,6 +2697,44 @@ describe("ScheduledTransactionLoanService", () => {
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
 
+    describe("projectOccurrenceLineAmounts (import-scheduled-match spec 5)", () => {
+      const project = (count = 2) =>
+        service.projectOccurrenceLineAmounts(
+          userId,
+          scheduledTransactionId,
+          count,
+        );
+
+      it("puts each occurrence's own principal and interest on the template's lines, signed", async () => {
+        const projected = await service.projectLoanOccurrences(
+          userId,
+          scheduledTransactionId,
+          2,
+        );
+        const lines = await project();
+        expect([...lines!.keys()]).toEqual(["2023-02-03", "2023-03-03"]);
+        for (const row of projected.occurrences) {
+          const own = lines!.get(row.originalDate)!;
+          expect(own.get("split-interest")).toBe(-row.interest!);
+          expect(own.get("split-principal")).toBeCloseTo(-row.principal!, 8);
+        }
+        expect(lines!.get("2023-02-03")!.get("split-interest")).toBe(-416.67);
+        expect(lines!.get("2023-03-03")!.get("split-interest")).not.toBe(
+          -416.67,
+        );
+      });
+
+      it("answers null for a schedule that pays no loan, whose template is read instead", async () => {
+        accountsRepository.findOne.mockResolvedValue(null);
+        await expect(project()).resolves.toBeNull();
+      });
+
+      it("answers no occurrence, never the template, when the ledger cannot be read", async () => {
+        ledgerAt(null);
+        await expect(project()).resolves.toEqual(new Map());
+      });
+    });
+
     describe("projectLoanOccurrencesMany (spec 8.7)", () => {
       it("answers the same projection as the single read, keyed by schedule", async () => {
         const many = await service.projectLoanOccurrencesMany(userId, [

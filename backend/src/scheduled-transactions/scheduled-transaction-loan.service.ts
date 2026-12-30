@@ -24,7 +24,11 @@ import {
   minorUnitAbsorbIndex,
 } from "../common/currency-minor-unit.util";
 import { withScopedDb } from "../common/db/scoped-db";
-import { FIAT_MONEY_DECIMALS, roundMoney } from "../common/round.util";
+import {
+  FIAT_MONEY_DECIMALS,
+  MONEY_SCALE,
+  roundMoney,
+} from "../common/round.util";
 import {
   loadCurrencyPlaces,
   moneyDecimalsForCode,
@@ -36,6 +40,7 @@ import {
 } from "../accounts/dated-loan-debt.util";
 import {
   findLoanAccount,
+  identifyLoanTemplate,
   InstallmentPurpose,
   readLoanFees,
   resolveInstallmentCore,
@@ -484,6 +489,80 @@ export class ScheduledTransactionLoanService {
       }
     });
     return projections;
+  }
+
+  /**
+   * What the next `count` occurrences of a loan bill put on each of its
+   * template lines, signed as the template signs them, keyed by the
+   * recurrence slot and then by the scheduled split's id: the projection's
+   * principal, interest, extra principal and fees, on the lines they belong to.
+   *
+   * `null` when the schedule is not a loan bill the projection prices; the
+   * caller then reads the template. A slot whose division is unknown (no rate
+   * at its date, the ledger unreadable) is absent, never the template's lines.
+   */
+  async projectOccurrenceLineAmounts(
+    userId: string,
+    scheduledTransactionId: string,
+    count: number,
+  ): Promise<ReadonlyMap<string, ReadonlyMap<string, number>> | null> {
+    return withScopedDb(this.dataSource, async (m) => {
+      const projection = await this.projectWithin(
+        m,
+        userId,
+        scheduledTransactionId,
+        count,
+      );
+      if (projection === null) return new Map();
+      if (projection.status !== "priced") return null;
+      const splits = await m
+        .getRepository(ScheduledTransactionSplit)
+        .find({ where: { scheduledTransactionId } });
+      const loanAccount = await findLoanAccount(m, splits);
+      if (!loanAccount) return null;
+      const template = identifyLoanTemplate(
+        splits,
+        loanAccount,
+        await readLoanFees(m, loanAccount),
+      );
+      if (!template.managed) return null;
+
+      const bySlot = new Map<string, ReadonlyMap<string, number>>();
+      for (const row of projection.occurrences) {
+        const { principal, interest, extraPrincipal, fees } = row;
+        if (
+          principal === null ||
+          interest === null ||
+          extraPrincipal === null ||
+          fees === null
+        ) {
+          continue;
+        }
+        const amounts = new Map<string, number>();
+        // Without a line of its own the extra is part of the principal line.
+        const { principalSplit, interestSplit, extraPrincipalSplit } = template;
+        if (principalSplit) {
+          amounts.set(
+            principalSplit.id,
+            0 -
+              roundMoney(
+                principal + (extraPrincipalSplit ? 0 : extraPrincipal),
+                MONEY_SCALE,
+              ),
+          );
+        }
+        amounts.set(interestSplit.id, 0 - interest);
+        if (extraPrincipalSplit) {
+          amounts.set(extraPrincipalSplit.id, 0 - extraPrincipal);
+        }
+        for (const { split } of template.feeLines) {
+          const fee = fees.find((f) => f.categoryId === split.categoryId);
+          amounts.set(split.id, 0 - (fee?.amount ?? 0));
+        }
+        bySlot.set(row.originalDate, amounts);
+      }
+      return bySlot;
+    });
   }
 
   /** The body of both projections; `null` when the ledger cannot be read (8.4). */

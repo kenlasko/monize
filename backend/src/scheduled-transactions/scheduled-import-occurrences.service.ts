@@ -1,0 +1,577 @@
+import { Injectable } from "@nestjs/common";
+import { DataSource, EntityManager, In } from "typeorm";
+import { Account } from "../accounts/entities/account.entity";
+import { Category } from "../categories/entities/category.entity";
+import { acquireAdvisoryLocks, LockScope } from "../common/db/locks";
+import { withScopedDb } from "../common/db/scoped-db";
+import { ensureYMD } from "../common/recurrence";
+import { sumMoney } from "../common/round.util";
+import { expandOccurrenceSlots } from "../common/scheduled-occurrences";
+import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-deduction-rule.entity";
+import {
+  applyPayrollDeductionCaps,
+  loadPooledPeerRules,
+} from "../payroll-deductions/payroll-deduction-cap";
+import { SplitKind } from "../transactions/entities/split-kind.enum";
+import {
+  OverrideSplit,
+  ScheduledTransactionOverride,
+} from "./entities/scheduled-transaction-override.entity";
+import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
+import { ScheduledTransactionSplit } from "./entities/scheduled-transaction-split.entity";
+import {
+  ResolvedScheduledOccurrence,
+  ScheduledOccurrenceService,
+} from "./scheduled-occurrence.service";
+import { ScheduledTransactionLoanService } from "./scheduled-transaction-loan.service";
+import {
+  occurrenceLineId,
+  tradeScheduleWindowDays,
+} from "./scheduled-transactions.service";
+
+/** One line of a split occurrence, at what posting it would book. */
+export interface ImportOccurrenceLine {
+  /** `occurrenceLineId`: how the review and the posting name the line. */
+  id: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  transferAccountId: string | null;
+  transferAccountName: string | null;
+  memo: string | null;
+  amount: number;
+}
+
+/**
+ * One occurrence a bank row of the account may pay
+ * (docs/specs/import-scheduled-match.md section 2).
+ */
+export interface ImportOccurrence {
+  scheduledTransactionId: string;
+  name: string;
+  payeeId: string | null;
+  payeeName: string | null;
+  /** The recurrence slot: the occurrence's identity. */
+  occurrenceDate: string;
+  /** The date it falls on, which an override may have moved. */
+  dueDate: string;
+  overrideId: string | null;
+  /** Signed, in the account's currency; null when unknown, which matches nothing. */
+  amount: number | null;
+  /** The amount is the schedule's estimate, not a figure anyone entered. */
+  estimated: boolean;
+  /** How many days a row may be from `dueDate`. */
+  windowDays: number;
+  /** The category a non-split occurrence posts under. */
+  categoryId: string | null;
+  categoryName: string | null;
+  transferAccountId: string | null;
+  transferAccountName: string | null;
+  /** The lines of a split; null for an occurrence that posts as one row. */
+  lines: ImportOccurrenceLine[] | null;
+}
+
+export interface ImportOccurrences {
+  /** Each schedule's occurrences from its next due one, in posting order. */
+  occurrences: ImportOccurrence[];
+  /** What each schedule was read as (`stillAsRead`). */
+  fingerprints: ReadonlyMap<string, string>;
+}
+
+/** The lines an occurrence posts, before the account's names are joined. */
+type RawLine = Omit<
+  ImportOccurrenceLine,
+  "categoryName" | "transferAccountName"
+>;
+
+const SCHEDULE_RELATIONS = ["account", "payee", "transferAccount", "splits"];
+
+/**
+ * The due occurrences a bank row of one account may pay, with the lines each
+ * would post, and the check that they are still what was read.
+ *
+ * Occurrence identity and amount are `ScheduledOccurrenceService`'s
+ * (INV-OCCURRENCE-003). It prices through the exchange rates, which can fetch
+ * and store one, so `list` runs outside any transaction of the caller;
+ * `stillAsRead` is what the caller's transaction asks before it writes.
+ */
+@Injectable()
+export class ScheduledImportOccurrencesService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly occurrences: ScheduledOccurrenceService,
+    private readonly loanService: ScheduledTransactionLoanService,
+  ) {}
+
+  /**
+   * Every candidate schedule's occurrences from its next due one through
+   * `through`. `settledLoanIds` are the loans an import rule settles: their
+   * payment schedules are the rule's.
+   */
+  async list(
+    userId: string,
+    account: Pick<Account, "id" | "currencyCode"> & { moneyDecimals: number },
+    through: string,
+    settledLoanIds: ReadonlySet<string>,
+  ): Promise<ImportOccurrences> {
+    const read = await withScopedDb(this.dataSource, async (m) => {
+      const settled = await this.settledSchedules(m, userId, settledLoanIds);
+      const rows = await m.getRepository(ScheduledTransaction).find({
+        where: {
+          userId,
+          accountId: account.id,
+          currencyCode: account.currencyCode,
+          isActive: true,
+          isInvestment: false,
+        },
+        relations: SCHEDULE_RELATIONS,
+      });
+      const schedules = rows.filter(
+        (row) => !settled.has(row.id) && isPostableForBankRow(row, userId),
+      );
+      return {
+        schedules,
+        overrides: await this.overridesOf(
+          m,
+          schedules.map((row) => row.id),
+        ),
+      };
+    });
+    if (read.schedules.length === 0) {
+      return { occurrences: [], fingerprints: new Map() };
+    }
+
+    const all: ImportOccurrence[] = [];
+    const raw = new Map<ImportOccurrence, RawLine[]>();
+    const expanded = await this.expandInOrder(userId, read, through);
+    for (const [schedule, slots] of expanded) {
+      const linesOf = slots.some((slot) => slot.isSplit)
+        ? await this.linePricer(userId, schedule, slots.length)
+        : async () => null;
+      for (const slot of slots) {
+        const override = read.overrides
+          .get(schedule.id)
+          ?.find((o) => o.id === slot.overrideId);
+        const lines = slot.isSplit ? await linesOf(slot, override) : null;
+        const occurrence = toImportOccurrence(
+          schedule,
+          slot,
+          occurrenceAmount(
+            schedule,
+            slot,
+            lines,
+            override,
+            account.moneyDecimals,
+          ),
+        );
+        all.push(occurrence);
+        if (lines) raw.set(occurrence, lines);
+      }
+    }
+    return {
+      occurrences: await this.withNames(userId, all, raw),
+      fingerprints: new Map(
+        read.schedules.map((row) => [
+          row.id,
+          scheduleFingerprint(row, read.overrides.get(row.id) ?? []),
+        ]),
+      ),
+    };
+  }
+
+  /**
+   * Row-lock the schedules in id order, then their payroll deduction
+   * categories, in the caller's transaction and before its first account lock
+   * (the order `post` takes them in), and say whether each schedule still is
+   * what `list` read: an occurrence posted, moved or
+   * edited since is a different one than the person reviewed.
+   */
+  async stillAsRead(
+    m: EntityManager,
+    userId: string,
+    fingerprints: ReadonlyMap<string, string>,
+  ): Promise<boolean> {
+    const ids = [...fingerprints.keys()].sort();
+    if (ids.length === 0) return true;
+    await m.query(
+      `SELECT id FROM scheduled_transactions
+        WHERE id = ANY($1::uuid[]) AND user_id = $2
+        ORDER BY id
+          FOR UPDATE`,
+      [ids, userId],
+    );
+    // Posting a bill with a payroll deduction queues on its category before the
+    // accounts; the import locks accounts row by row, so it queues here.
+    const deductions = await m.getRepository(PayrollDeductionRule).find({
+      select: { id: true, categoryId: true },
+      where: { scheduledTransactionId: In(ids), userId },
+    });
+    await acquireAdvisoryLocks(m, LockScope.PayrollCategory, [
+      ...new Set(deductions.map((rule) => `${userId}:${rule.categoryId}`)),
+    ]);
+    const rows = await m.getRepository(ScheduledTransaction).find({
+      where: { id: In(ids), userId },
+      relations: ["splits"],
+    });
+    const overrides = await this.overridesOf(m, ids);
+    const now = new Map(
+      rows.map((row) => [
+        row.id,
+        scheduleFingerprint(row, overrides.get(row.id) ?? []),
+      ]),
+    );
+    return ids.every((id) => now.get(id) === fingerprints.get(id));
+  }
+
+  /** The payment schedules of the loans in `loanIds`. */
+  private async settledSchedules(
+    m: EntityManager,
+    userId: string,
+    loanIds: ReadonlySet<string>,
+  ): Promise<Set<string>> {
+    if (loanIds.size === 0) return new Set();
+    const loans = await m.getRepository(Account).find({
+      select: { id: true, scheduledTransactionId: true },
+      where: { id: In([...loanIds]), userId },
+    });
+    return new Set(
+      loans.flatMap((loan) =>
+        loan.scheduledTransactionId ? [loan.scheduledTransactionId] : [],
+      ),
+    );
+  }
+
+  private async overridesOf(
+    m: EntityManager,
+    ids: readonly string[],
+  ): Promise<Map<string, ScheduledTransactionOverride[]>> {
+    const bySchedule = new Map<string, ScheduledTransactionOverride[]>();
+    if (ids.length === 0) return bySchedule;
+    const rows = await m.getRepository(ScheduledTransactionOverride).find({
+      where: { scheduledTransactionId: In([...ids]) },
+    });
+    for (const row of rows) {
+      const list = bySchedule.get(row.scheduledTransactionId) ?? [];
+      list.push(row);
+      bySchedule.set(row.scheduledTransactionId, list);
+    }
+    return bySchedule;
+  }
+
+  /**
+   * Each schedule's occurrences in the order it posts them. An occurrence
+   * moved past `through` still has to post before the ones behind it, so the
+   * expansion reaches as far as the last override of a slot inside the window.
+   */
+  private async expandInOrder(
+    userId: string,
+    read: {
+      schedules: ScheduledTransaction[];
+      overrides: Map<string, ScheduledTransactionOverride[]>;
+    },
+    through: string,
+  ): Promise<[ScheduledTransaction, ResolvedScheduledOccurrence[]][]> {
+    const result: [ScheduledTransaction, ResolvedScheduledOccurrence[]][] = [];
+    const byReach = new Map<string, ScheduledTransaction[]>();
+    for (const schedule of read.schedules) {
+      const overrides = read.overrides.get(schedule.id) ?? [];
+      const reach = overrides
+        .filter((o) => ensureYMD(o.originalDate) <= through)
+        .map((o) => ensureYMD(o.overrideDate))
+        .reduce((last, date) => (date > last ? date : last), through);
+      // Nothing due in the window: not worth pricing.
+      if (
+        expandOccurrenceSlots(schedule, overrides, { through: reach })
+          .length === 0
+      ) {
+        continue;
+      }
+      byReach.set(reach, [...(byReach.get(reach) ?? []), schedule]);
+    }
+    for (const [reach, schedules] of byReach) {
+      const slots = await this.occurrences.expand(userId, schedules, {
+        through: reach,
+      });
+      for (const schedule of schedules) {
+        result.push([
+          schedule,
+          slots
+            .filter((slot) => slot.scheduledTransactionId === schedule.id)
+            .sort((a, b) => a.originalDate.localeCompare(b.originalDate)),
+        ]);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * What each split occurrence of one schedule puts on its lines: the
+   * override's own lines, a loan bill's projected ones, else the template in
+   * the currency's smallest unit; a payroll deduction under its maximum. Null
+   * when a line's amount is unknown.
+   */
+  private async linePricer(
+    userId: string,
+    schedule: ScheduledTransaction,
+    count: number,
+  ): Promise<
+    (
+      slot: ResolvedScheduledOccurrence,
+      override: ScheduledTransactionOverride | undefined,
+    ) => Promise<RawLine[] | null>
+  > {
+    const splits = schedule.splits ?? [];
+    const pays = splits.some((split) => split.transferAccountId);
+    const projected = pays
+      ? await this.loanService.projectOccurrenceLineAmounts(
+          userId,
+          schedule.id,
+          count,
+        )
+      : null;
+    const template =
+      projected === null && splits.length > 0
+        ? (await this.loanService.bookTemplateAtMinorUnit(schedule, splits))
+            .amountsBySplitId
+        : null;
+    const cap = await this.deductionCap(userId, schedule);
+
+    return async (slot, override) => {
+      const own = override?.isSplit === true ? override.splits : null;
+      if (own?.length) {
+        if (own.some((line) => line.investment)) return null;
+        return cap(slot, own.map(overrideLine));
+      }
+      const amounts = projected ? projected.get(slot.originalDate) : template;
+      if (!amounts) return null;
+      return cap(
+        slot,
+        splits.map((split, index) =>
+          templateLine(split, index, amounts.get(split.id)),
+        ),
+      );
+    };
+  }
+
+  /** The yearly maximum of a payroll deduction, as the posting applies it. */
+  private async deductionCap(
+    userId: string,
+    schedule: ScheduledTransaction,
+  ): Promise<
+    (slot: ResolvedScheduledOccurrence, lines: RawLine[]) => Promise<RawLine[]>
+  > {
+    const { rules, peers } = await withScopedDb(this.dataSource, async (m) => {
+      const own = await m.getRepository(PayrollDeductionRule).find({
+        where: { scheduledTransactionId: schedule.id, userId },
+        relations: ["periods"],
+      });
+      return {
+        rules: own,
+        peers: await loadPooledPeerRules(
+          m,
+          userId,
+          schedule.id,
+          [...new Set(own.map((rule) => rule.categoryId))],
+          schedule.currencyCode,
+        ),
+      };
+    });
+    if (rules.length === 0) return async (_slot, lines) => lines;
+    return (slot, lines) =>
+      withScopedDb(this.dataSource, async (m) => {
+        const capped = await applyPayrollDeductionCaps(
+          m,
+          userId,
+          rules,
+          schedule.currencyCode,
+          slot.dueDate,
+          lines.map((line) => ({
+            ...line,
+            splitKind: line.transferAccountId ? "transfer" : "category",
+          })),
+          peers,
+        );
+        return capped.splits.map(({ splitKind: _kind, ...line }) => line);
+      });
+  }
+
+  /** The names the review shows for each category and each line's account. */
+  private async withNames(
+    userId: string,
+    occurrences: ImportOccurrence[],
+    raw: ReadonlyMap<ImportOccurrence, RawLine[]>,
+  ): Promise<ImportOccurrence[]> {
+    const lines = [...raw.values()].flat();
+    const categoryIds = unique([
+      ...occurrences.map((occurrence) => occurrence.categoryId),
+      ...lines.map((line) => line.categoryId),
+    ]);
+    const accountIds = unique(lines.map((line) => line.transferAccountId));
+    if (categoryIds.length + accountIds.length === 0 && lines.length === 0) {
+      return occurrences;
+    }
+    const names = await withScopedDb(this.dataSource, async (m) => {
+      const categories = await m.getRepository(Category).find({
+        select: { id: true, name: true },
+        where: { id: In(categoryIds), userId },
+      });
+      const accounts = await m.getRepository(Account).find({
+        select: { id: true, name: true },
+        where: { id: In(accountIds), userId },
+      });
+      return new Map(
+        [...categories, ...accounts].map((row) => [row.id, row.name]),
+      );
+    });
+    const nameOf = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+    return occurrences.map((occurrence) => {
+      return {
+        ...occurrence,
+        categoryName: nameOf(occurrence.categoryId),
+        lines:
+          raw.get(occurrence)?.map((line) => ({
+            ...line,
+            categoryName: nameOf(line.categoryId),
+            transferAccountName: nameOf(line.transferAccountId),
+          })) ?? null,
+      };
+    });
+  }
+}
+
+function unique(ids: readonly (string | null)[]): string[] {
+  return [...new Set(ids.filter((id): id is string => id !== null))];
+}
+
+/** Section 2: what a bank row's amount can state in full. */
+function isPostableForBankRow(
+  schedule: ScheduledTransaction,
+  userId: string,
+): boolean {
+  if (
+    schedule.splits?.some(
+      (split) => split.kind === SplitKind.INVESTMENT || split.investmentAction,
+    )
+  ) {
+    return false;
+  }
+  if (
+    schedule.originalCurrencyCode &&
+    (schedule.isSplit || schedule.amountIsEstimated)
+  ) {
+    return false;
+  }
+  // The other leg of a transfer into another owner's account cannot be
+  // written inside the import's transaction (`writeTransferLegs`).
+  return !schedule.isTransfer || schedule.transferAccount?.userId === userId;
+}
+
+function overrideLine(line: OverrideSplit, index: number): RawLine {
+  return {
+    id: occurrenceLineId(line, index),
+    categoryId: line.categoryId ?? null,
+    transferAccountId: line.transferAccountId ?? null,
+    memo: line.memo ?? null,
+    amount: Number(line.amount),
+  };
+}
+
+function templateLine(
+  split: ScheduledTransactionSplit,
+  index: number,
+  amount: number | undefined,
+): RawLine {
+  return {
+    id: occurrenceLineId(split, index),
+    categoryId: split.categoryId ?? null,
+    transferAccountId: split.transferAccountId ?? null,
+    memo: split.memo ?? null,
+    amount: amount ?? Number(split.amount),
+  };
+}
+
+function toImportOccurrence(
+  schedule: ScheduledTransaction,
+  slot: ResolvedScheduledOccurrence,
+  amount: number | null,
+): ImportOccurrence {
+  return {
+    scheduledTransactionId: schedule.id,
+    name: schedule.name,
+    payeeId: schedule.payeeId ?? null,
+    payeeName: schedule.payee?.name ?? schedule.payeeName ?? null,
+    occurrenceDate: slot.originalDate,
+    dueDate: slot.dueDate,
+    overrideId: slot.overrideId,
+    amount,
+    estimated: slot.estimated,
+    windowDays: tradeScheduleWindowDays(
+      schedule.frequency,
+      schedule.customRecurrence,
+    ),
+    categoryId: slot.isSplit ? null : slot.categoryId,
+    categoryName: null,
+    transferAccountId: schedule.isTransfer ? schedule.transferAccountId : null,
+    transferAccountName: schedule.isTransfer
+      ? (schedule.transferAccount?.name ?? null)
+      : null,
+    lines: null,
+  };
+}
+
+/**
+ * What the bank is expected to move. A split's own lines say it, unless an
+ * override states an amount and no lines; a transfer always leaves the account.
+ */
+function occurrenceAmount(
+  schedule: ScheduledTransaction,
+  slot: ResolvedScheduledOccurrence,
+  lines: RawLine[] | null,
+  override: ScheduledTransactionOverride | undefined,
+  moneyDecimals: number,
+): number | null {
+  if (slot.amount === null) return null;
+  if (schedule.isTransfer) return -Math.abs(slot.amount);
+  if (!slot.isSplit) return slot.amount;
+  if (lines === null) return null;
+  const statesAmountOnly =
+    override?.amount !== null &&
+    override?.amount !== undefined &&
+    !override.splits?.length;
+  return statesAmountOnly
+    ? slot.amount
+    : sumMoney(
+        lines.map((line) => line.amount),
+        moneyDecimals,
+      );
+}
+
+/**
+ * Everything about a schedule that decides what an occurrence is and what it
+ * posts. `updatedAt` covers the columns not named here.
+ */
+function scheduleFingerprint(
+  schedule: ScheduledTransaction,
+  overrides: readonly ScheduledTransactionOverride[],
+): string {
+  return JSON.stringify([
+    ensureYMD(schedule.nextDueDate),
+    schedule.isActive,
+    schedule.updatedAt?.getTime() ?? null,
+    (schedule.splits ?? [])
+      .map((split) => [
+        split.id,
+        split.categoryId ?? null,
+        split.transferAccountId ?? null,
+        Number(split.amount),
+      ])
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    overrides
+      .map((o) => [
+        o.id,
+        ensureYMD(o.originalDate),
+        ensureYMD(o.overrideDate),
+        o.updatedAt?.getTime() ?? null,
+      ])
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+  ]);
+}

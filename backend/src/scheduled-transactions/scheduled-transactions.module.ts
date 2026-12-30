@@ -9,6 +9,7 @@ import { ScheduledTransactionsService } from "./scheduled-transactions.service";
 import { ScheduledEffectiveAmountService } from "./scheduled-effective-amount.service";
 import { ScheduledOccurrenceService } from "./scheduled-occurrence.service";
 import { ScheduledAmountEstimateService } from "./scheduled-amount-estimate.service";
+import { ScheduledImportOccurrencesService } from "./scheduled-import-occurrences.service";
 import { ScheduledTransactionOverrideService } from "./scheduled-transaction-override.service";
 import { ScheduledTransactionLoanService } from "./scheduled-transaction-loan.service";
 import { ScheduledTransactionsController } from "./scheduled-transactions.controller";
@@ -46,6 +47,7 @@ import { SystemAlertsModule } from "../system-alerts/system-alerts.module";
     ScheduledEffectiveAmountService,
     ScheduledOccurrenceService,
     ScheduledAmountEstimateService,
+    ScheduledImportOccurrencesService,
     ScheduledTransactionOverrideService,
     ScheduledTransactionLoanService,
   ],
@@ -59,6 +61,7 @@ import { SystemAlertsModule } from "../system-alerts/system-alerts.module";
     ScheduledEffectiveAmountService,
     ScheduledOccurrenceService,
     ScheduledAmountEstimateService,
+    ScheduledImportOccurrencesService,
   ],
 })
 export class ScheduledTransactionsModule {}
