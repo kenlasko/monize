@@ -3234,6 +3234,9 @@ describe('buildForecast with payroll deductions', () => {
       };
       expect(second(line('cat-gross', 2500), line('cat-ei', -10))).toEqual([-10]);
       expect(second({ ...transfer, amount: -65 }, line('cat-ei', -10))).toEqual([-3]);
+      // An account the bill does not pay into: the line says what it receives, and in what.
+      const other = { transferAccountId: 'acc-3', transferTargetAmount: 60, transferTargetFromCurrency: 'USD', transferTargetToCurrency: 'GBP' };
+      expect(second({ ...line('cat-ei', -66), ...other }, line('cat-ei', -10))).toEqual([-2]);
     });
 
     it('gives a refund no more room than the server would', () => {

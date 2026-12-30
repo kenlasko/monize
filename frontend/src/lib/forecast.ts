@@ -473,6 +473,10 @@ function spendableRules(transaction: ScheduledTransaction) {
     }));
 }
 
+/** A transfer to an account in another currency, as an edited line states it or else as the template's does. */
+const isForeignTransfer = (line: TransferLine, rule: ReturnType<typeof spendableRules>[number]) =>
+  line.received ? line.received.to !== line.received.from : rule.foreignTargets.includes(line.accountId);
+
 /**
  * What the category's lines come to with `room` left: the template's own, or
  * the entered figure on one line that is no refund, the lowest id: a bill's
@@ -600,7 +604,7 @@ function spendPayrollDeductions(
       const booked = sumMoney(lines, rule.decimals);
       // Never capped, but the year-to-date counts them.
       const transfers = (occurrence.transferLines ?? [])
-        .filter(line => line.categoryId === rule.categoryId && rule.foreignTargets.includes(line.accountId))
+        .filter(line => line.categoryId === rule.categoryId && isForeignTransfer(line, rule))
         .map(line => line.amount);
       pool.uncollected = sumMoney([pool.uncollected, booked, ...transfers], rule.decimals);
       answer(rule, lines);

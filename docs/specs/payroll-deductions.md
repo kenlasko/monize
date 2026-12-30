@@ -125,7 +125,10 @@ kept as the specification the code is held to.
    carries `yearlyMaximum` and `paidToDate` as of today, whose difference the
    forecast clamps as `remainingRoom` does, before every occurrence; it walks
    each occurrence in order, spends the expected amount (and the
-   occurrence's own transfer lines in the category to another currency, uncapped) against the room left, and projects the
+   occurrence's own transfer lines in the category to another currency,
+   uncapped; an edited line to an account the bill does not pay into is known
+   to be one only when it states the amount received) against the room left,
+   and projects the
    occurrence at the template's amount, **less what the template already
    deducts for the category** (its line, or nothing when the figure was
    entered because the line is absent or zero), **plus what will be
