@@ -6,6 +6,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { apiFor, scrollUnderHeader, waitForReady } from "../readme/session";
+import { chooseIconSelectOption } from "../helpers/select";
 import { cardOf, docShot, openDocsSession } from "./capture";
 
 // website/docs/bills-and-deposits.md: the page, its forecast and list, the
@@ -242,6 +243,9 @@ async function openWhatIfPlan(): Promise<Locator> {
   const added = planner.getByRole("form", { name: "Add Something New" });
   await added.getByLabel("Name", { exact: true }).fill("Car Payment");
   await added.getByLabel("Amount", { exact: true }).fill("620");
+  await chooseIconSelectOption(added.getByLabel("Account", { exact: true }), {
+    label: /Chequing/,
+  });
   await added.getByLabel("Frequency").selectOption({ label: "Monthly" });
   await added.getByRole("button", { name: "Add to Plan" }).click();
   await expect(plan.getByRole("listitem")).toHaveCount(2);
