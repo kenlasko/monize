@@ -381,6 +381,28 @@
     "labelled": "{label}: {value}",
     "separator": "; "
   },
+  "accountPicker": {
+    "filter": "Filtruj",
+    "filterCount": "Filtruj ({count})",
+    "criteria": {
+      "institutionIds": "Instytucja",
+      "accountTypes": "Typ",
+      "taxAdvantaged": "Podatki",
+      "status": "Status"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Wszystkie pasujące, także otwarte później",
+    "onlyTicked": "Tylko zaznaczone konta",
+    "matchesNow": "Pasujące w tej chwili. Konto otwarte później nie zostanie dodane.",
+    "noMatch": "Żadne konto nie pasuje",
+    "noAccounts": "Brak kont",
+    "showOthers": "{count, plural, one {Pokaż pozostałe # konto} few {Pokaż pozostałe # konta} many {Pokaż pozostałe # kont} other {Pokaż pozostałe # konta}}",
+    "savedFilters": "Zapisane filtry kont",
+    "accountCount": "{count, plural, =0 {Brak kont} one {# konto} few {# konta} many {# kont} other {# konta}}",
+    "save": "Zapisz jako filtr kont",
+    "nameFilter": "Nazwij ten filtr kont",
+    "savedAs": "Zapisano jako {name}"
+  },
   "savedFilters": {
     "title": "Zapisane filtry",
     "button": "Zapisane",

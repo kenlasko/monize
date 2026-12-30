@@ -381,6 +381,28 @@
     "labelled": "{label}: {value}",
     "separator": "; "
   },
+  "accountPicker": {
+    "filter": "Lọc",
+    "filterCount": "Lọc ({count})",
+    "criteria": {
+      "institutionIds": "Tổ chức",
+      "accountTypes": "Loại",
+      "taxAdvantaged": "Thuế",
+      "status": "Trạng thái"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Tất cả mục khớp, kể cả tài khoản mở sau này",
+    "onlyTicked": "Chỉ các tài khoản bạn đã chọn",
+    "matchesNow": "Các tài khoản khớp lúc này. Tài khoản bạn mở sau này sẽ không được thêm.",
+    "noMatch": "Không có tài khoản nào khớp",
+    "noAccounts": "Không có tài khoản",
+    "showOthers": "{count, plural, other {Hiển thị # tài khoản khác}}",
+    "savedFilters": "Bộ lọc tài khoản đã lưu",
+    "accountCount": "{count, plural, =0 {Không có tài khoản} other {# tài khoản}}",
+    "save": "Lưu thành bộ lọc tài khoản",
+    "nameFilter": "Đặt tên cho bộ lọc tài khoản này",
+    "savedAs": "Đã lưu với tên {name}"
+  },
   "savedFilters": {
     "title": "Bộ lọc đã lưu",
     "button": "Đã lưu",
