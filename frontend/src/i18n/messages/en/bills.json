@@ -261,7 +261,7 @@
       "submit": "{count, plural, =0 {Apply} one {Apply # Change} other {Apply # Changes}}",
       "done": "{count, plural, one {# change applied} other {# changes applied}}",
       "failed": "The plan could not be applied. Nothing was changed.",
-      "unconfirmed": "The server did not answer, so the plan may or may not have been saved. Your bills were loaded again: check them before you apply it again.",
+      "unconfirmed": "The server gave no clear answer, so the plan may or may not have been saved. Your bills were loaded again: check them before you apply it again.",
       "laterSkips": "{count, plural, one {# payment is} other {# payments are}} behind another one, so it is kept at zero, is never posted automatically and asks to be skipped when it comes due.",
       "keptEdits": "{count, plural, one {# payment you edited keeps its} other {# payments you edited keep their}} own amount.",
       "droppedEdits": "{count, plural, one {# edited payment no longer falls} other {# edited payments no longer fall}} on the schedule and will be removed.",
