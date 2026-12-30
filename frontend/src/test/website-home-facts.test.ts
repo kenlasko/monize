@@ -124,6 +124,22 @@ describe('the marketing page says what the source says', () => {
     expect(linked.filter((name) => !screens.includes(name))).toEqual([]);
   });
 
+  /**
+   * The reconcile section sets a statement as the sum it is, in figures copied
+   * from the picture under it. A page about balances that match has to add up.
+   */
+  it('reconciles the statement it shows to zero', () => {
+    const figures = Object.fromEntries(
+      Array.from(section('features').matchAll(/<dt>([^<]+)<\/dt><dd>(&minus;)?\$([\d,]+\.\d{2})<\/dd>/g), ([, label, minus, amount]) => [
+        label.replace(/ \(\d+\)$/, ''),
+        Number(amount.replace(/[,.]/g, '')) * (minus ? -1 : 1),
+      ]),
+    );
+    expect(Object.keys(figures)).toEqual(['Reconciled balance', 'Selected', 'Statement balance', 'Difference']);
+    expect(figures['Reconciled balance'] + figures.Selected).toBe(figures['Statement balance']);
+    expect(figures.Difference).toBe(0);
+  });
+
   it('quotes the AI disclosure word for word', () => {
     const readme = read('README.md').replace(/’/g, "'");
     const quotes = Array.from(section('candour').matchAll(/“([^”]+)”/g), ([, quote]) => quote.replace(/’/g, "'"));
