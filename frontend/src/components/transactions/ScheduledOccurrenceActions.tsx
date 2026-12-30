@@ -74,6 +74,8 @@ type Step =
       kind: 'occurrence';
       existingOverride: ScheduledTransactionOverride | null;
       loanOccurrence: SelectedLoanOccurrence | null;
+      /** Worked out once: the editor starts over whenever it is handed other figures. */
+      payrollDeductions: Record<string, number> | null;
     }
   | { kind: 'schedule' }
   | { kind: 'post'; futureTransactions: FutureTransaction[] }
@@ -203,6 +205,22 @@ function OccurrenceActions({
     }
   };
 
+  // What a paycheque still has to deduct on the day it falls on, which for a
+  // moved one is not its recurrence slot. Read over the current schedules: the
+  // page may still be drawing the ones it kept from the last visit.
+  const readPayrollDeductions = async (
+    st: ScheduledTransaction,
+  ): Promise<Record<string, number> | null> => {
+    if (!st.payrollDeductions?.length) return null;
+    let schedules = scheduledTransactions;
+    try {
+      schedules = await scheduledTransactionsApi.getAll();
+    } catch (error) {
+      logger.error('Failed to read the schedules again:', error);
+    }
+    return projectPayrollOccurrence(schedules, st.id, occurrence.occurrenceDate, financialToday);
+  };
+
   const openOccurrence = async () => {
     if (!schedule) return;
     setBusy(true);
@@ -216,13 +234,16 @@ function OccurrenceActions({
       // As on Bills & Deposits: the editor opens on the template's figures.
       logger.error('Failed to load the occurrence override:', error);
     }
-    const loan = await readLoanOccurrence(schedule);
+    const [loan, payrollDeductions] = await Promise.all([
+      readLoanOccurrence(schedule),
+      readPayrollDeductions(schedule),
+    ]);
     setBusy(false);
     if (!loan.ok) {
       toast.error(t('scheduledActions.loadFailed'));
       return;
     }
-    setStep({ kind: 'occurrence', existingOverride, loanOccurrence: loan.value });
+    setStep({ kind: 'occurrence', existingOverride, loanOccurrence: loan.value, payrollDeductions });
   };
 
   const retrySchedules = async () => {
@@ -269,12 +290,7 @@ function OccurrenceActions({
         existingOverride={step.existingOverride}
         loanOccurrence={step.loanOccurrence}
         onCreateCategory={createCategory}
-        payrollDeductions={projectPayrollOccurrence(
-          scheduledTransactions,
-          schedule.id,
-          occurrence.originalDate,
-          financialToday,
-        )}
+        payrollDeductions={step.payrollDeductions}
         onClose={onClose}
         onSave={onChanged}
       />
