@@ -54,9 +54,12 @@ export function SavedAccountFilterRows({
               {on && (
                 <CheckIcon className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
               )}
-              <span className="shrink-0 text-xs text-gray-600 dark:text-gray-300">
-                {t('accountPicker.accountCount', { count })}
-              </span>
+              {/* Nothing on offer is accounts not read yet, not a filter that matches none. */}
+              {offered.length > 0 && (
+                <span className="shrink-0 text-xs text-gray-600 dark:text-gray-300">
+                  {t('accountPicker.accountCount', { count })}
+                </span>
+              )}
             </button>
           </li>
         );

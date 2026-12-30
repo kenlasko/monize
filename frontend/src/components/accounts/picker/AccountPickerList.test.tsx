@@ -326,6 +326,25 @@ describe('the account picker', () => {
       expect(screen.getByRole('button', { name: /Loans/ })).toBeDisabled();
       fireEvent.click(screen.getByRole('button', { name: /My cards/ }));
       expect(asked).toEqual(['visa', 'mc']);
+      expect(screen.getByText('Saved as My cards')).toBeInTheDocument();
     });
+
+    it('does not take criteria for a saved filter that ticks the same accounts', async () => {
+      api.getAll.mockResolvedValue([
+        saved('f1', 'Open cards', { accountTypes: ['CREDIT_CARD'], accountStatus: 'active' }),
+      ]);
+      render(<Form />);
+      await byType('Credit Card');
+      expect(asked).toEqual(['visa', 'mc']);
+      expect(screen.getByRole('button', { name: 'Save as account filter' })).toBeInTheDocument();
+      expect(screen.queryByText('Saved as Open cards')).not.toBeInTheDocument();
+    });
+  });
+
+  it('counts no accounts for a saved filter until there are accounts to count', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
+    render(<Report all={[]} />);
+    await open();
+    expect(screen.getByRole('button', { name: 'My cards' })).toBeInTheDocument();
   });
 });

@@ -80,12 +80,15 @@ export function AccountPickerList({
   const content: AccountChoiceContent =
     choice.facets || everyMatch ? { accountIds: [], facets } : { accountIds: ticked };
   const values = savedFromContent(content, offered);
-  const inForce = fixed
-    ? saved?.find((row) => {
-        const ids = matchingAccountIds(contentOfSaved(row.filters), offered);
-        return ids.length > 0 && sameSet(ids, ticked);
-      })
-    : savedFilterInForce(choice, offered, saved);
+  // A plain list does not say which filter it came from, so there it is the one
+  // that ticks the same accounts, unless the criteria on screen say otherwise.
+  const inForce =
+    fixed && !narrowed
+      ? saved?.find((row) => {
+          const ids = matchingAccountIds(contentOfSaved(row.filters), offered);
+          return ids.length > 0 && sameSet(ids, ticked);
+        })
+      : savedFilterInForce(fixed ? content : choice, offered, saved);
   // The one last on, whose name "save" offers to replace once it is changed.
   const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
   if (inForce && inForce !== changedFrom) setChangedFrom(inForce);
