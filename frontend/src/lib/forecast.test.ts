@@ -3157,6 +3157,42 @@ describe('buildForecast with payroll deductions', () => {
     expect(projectPayrollOccurrence([paycheque()], 'st-pay', '2026-04-24')).toBeNull();
   });
 
+  it('answers for an overdue payment, on what is left', () => {
+    const bill = paycheque({ nextDueDate: '2026-04-03', payrollDeductions: [eiRule(50)] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-03')).toEqual({ 'cat-ei': 50 });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-17')).toEqual({ 'cat-ei': 0 });
+  });
+
+  it('tells two payments on one day apart by their slot', () => {
+    const joined = { originalDate: '2026-05-08', overrideDate: '2026-04-24', amount: null } as never;
+    const bill = paycheque({ payrollDeductions: [eiRule(100)], futureOverrides: [joined] });
+    const of = (slot: string) => projectPayrollOccurrence([bill], 'st-pay', '2026-04-24', undefined, slot);
+    expect([of('2026-04-24'), of('2026-05-08')]).toEqual([{ 'cat-ei': 64 }, { 'cat-ei': 36 }]);
+  });
+
+  it('answers for a payment moved to before its own slot', () => {
+    const moved = { originalDate: '2026-05-08', overrideDate: '2026-05-01', amount: null } as never;
+    const bill = paycheque({ payrollDeductions: [eiRule(100)], futureOverrides: [moved] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-01')).toEqual({ 'cat-ei': 36 });
+  });
+
+  it('spends nothing on a paycheque held at 0', () => {
+    const held = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: 0 } as never;
+    const points = forecastPoints(
+      [makeAccount()], [paycheque({ payrollDeductions: [eiRule(64)], futureOverrides: [held] })], 'month', 'all',
+    );
+    // The whole room is still there for the next one, as when it is skipped.
+    expect(paycheques(points)).toEqual([['2026-04-24', 0], ['2026-05-08', 2436]]);
+  });
+
+  it('spends on a paycheque whose lines come to 0', () => {
+    // All of it goes elsewhere this once: the deduction is still taken from it.
+    const allSaved = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: 0, isSplit: null } as never;
+    const bill = paycheque({ isSplit: true, payrollDeductions: [eiRule(64)], futureOverrides: [allSaved] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-24')).toEqual({ 'cat-ei': 64 });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-08')).toEqual({ 'cat-ei': 0 });
+  });
+
   it('shares one walk between the single and the per-account forecasts', () => {
     const multi = buildMultiAccountForecast(
       [makeAccount()],

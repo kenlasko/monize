@@ -114,5 +114,188 @@
   "filters": {
     "showResults": "{count, plural, other {Hiển thị # hóa đơn và khoản tiền gửi}}",
     "noMatch": "Không có hóa đơn hay khoản tiền gửi nào khớp với các bộ lọc này"
+  },
+  "whatIf": {
+    "title": "Nếu… thì sao?",
+    "description": "Thử thay đổi các hóa đơn và khoản tiền gửi của bạn rồi xem kết quả trên dự báo. Không có gì được lưu cho đến khi bạn áp dụng.",
+    "changeCount": "{count, plural, one {# thay đổi} other {# thay đổi}}",
+    "empty": "Thay đổi một hóa đơn hoặc khoản tiền gửi đang có, hoặc thêm một khoản bạn đang cân nhắc. Dự báo ở trên hiển thị kết quả bằng một đường thứ hai.",
+    "delegate": "Chỉ chủ sở hữu của các hóa đơn này mới có thể áp dụng kế hoạch. Bạn vẫn có thể chỉnh sửa hóa đơn trong danh sách bên dưới nếu quyền truy cập của bạn cho phép.",
+    "unknownAccount": "một tài khoản không còn tồn tại",
+    "actions": {
+      "changeBill": "Thay đổi hóa đơn",
+      "addNew": "Thêm khoản mới",
+      "add": "Thêm vào kế hoạch",
+      "save": "Lưu thay đổi",
+      "edit": "Chỉnh sửa",
+      "remove": "Xóa",
+      "clear": "Xóa toàn bộ kế hoạch",
+      "review": "Xem lại và áp dụng"
+    },
+    "scope": {
+      "one": "Một lần",
+      "several": "Nhiều lần",
+      "onwards": "Từ lần này trở đi"
+    },
+    "drop": {
+      "one": "Bỏ qua lần thanh toán này",
+      "several": "Bỏ qua các lần thanh toán này",
+      "onwards": "Dừng từ lần thanh toán này"
+    },
+    "type": {
+      "bill": "Hóa đơn",
+      "deposit": "Tiền gửi",
+      "transfer": "Chuyển khoản"
+    },
+    "fields": {
+      "bill": "Hóa đơn hoặc tiền gửi",
+      "billPlaceholder": "Chọn hóa đơn hoặc khoản tiền gửi",
+      "payment": "Lần thanh toán",
+      "firstPayment": "Bắt đầu từ lần",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "Áp dụng cho bao nhiêu",
+      "unit": "Lần thanh toán hoặc tháng",
+      "unitPayments": "Lần thanh toán",
+      "unitMonths": "Tháng",
+      "scope": "Các lần thanh toán được thay đổi",
+      "direction": "Tiền vào hay tiền ra",
+      "newAmount": "Số tiền mới",
+      "amountVaries": "Số tiền khác nhau",
+      "newDate": "Ngày mới",
+      "newFirstDate": "Ngày thanh toán đầu tiên",
+      "days": "Số ngày muộn hơn (số âm nếu sớm hơn)",
+      "frequency": "Tần suất",
+      "type": "Khoản muốn thêm",
+      "name": "Tên",
+      "amount": "Số tiền",
+      "account": "Tài khoản",
+      "fromAccount": "Từ tài khoản",
+      "toAccount": "Đến tài khoản",
+      "accountPlaceholder": "Chọn tài khoản",
+      "date": "Ngày",
+      "startDate": "Ngày thanh toán đầu tiên",
+      "payments": "Số lần thanh toán",
+      "paymentsPlaceholder": "Không kết thúc",
+      "category": "Danh mục (tùy chọn)",
+      "categoryPlaceholder": "Chọn danh mục"
+    },
+    "entryProblem": {
+      "bill": "Hãy chọn một hóa đơn hoặc khoản tiền gửi.",
+      "payment": "Hãy chọn một lần thanh toán chưa diễn ra.",
+      "nothing": "Chưa có gì thay đổi. Hãy đổi số tiền, ngày hoặc tần suất, hoặc đánh dấu vào ô.",
+      "count": "Hãy nhập số lần thanh toán hoặc số tháng.",
+      "tooMany": "Một thay đổi bao gồm tối đa 120 lần thanh toán. Hãy nhập số nhỏ hơn.",
+      "days": "Một lần thanh toán chỉ có thể dời tối đa 366 ngày.",
+      "datePast": "Hãy chọn hôm nay hoặc một ngày sau đó.",
+      "dateOverlap": "Các lần thanh toán trước đó vẫn sẽ diễn ra. Hãy chọn một ngày sau lần cuối trong số đó.",
+      "dateFar": "Một lần thanh toán chỉ có thể dời tối đa 366 ngày.",
+      "daysPast": "Một lần thanh toán sẽ rơi vào trước hôm nay. Hãy nhập số ngày khác.",
+      "clash": "Kế hoạch đã có một thay đổi cho mục này: {when}. Hãy chỉnh sửa thay đổi đó.",
+      "full": "Một kế hoạch chỉ chứa tối đa {max} thay đổi. Hãy xóa bớt một thay đổi trước.",
+      "name": "Hãy nhập tên.",
+      "account": "Hãy chọn một tài khoản.",
+      "toAccount": "Hãy chọn tài khoản nhận tiền.",
+      "sameAccount": "Hãy chọn hai tài khoản khác nhau.",
+      "amount": "Hãy nhập số tiền lớn hơn 0.",
+      "payments": "Hãy nhập số lần thanh toán từ 1 đến 999, hoặc để trống nếu không kết thúc."
+    },
+    "list": {
+      "label": "Các thay đổi trong kế hoạch này",
+      "switch": "Tính cả {name}, {when}",
+      "edit": "Chỉnh sửa {name}, {when}",
+      "remove": "Xóa {name}, {when}"
+    },
+    "remove": {
+      "title": "Xóa thay đổi",
+      "one": "Xóa thay đổi này khỏi kế hoạch: {name}, {when}? Hóa đơn và khoản tiền gửi thật của bạn vẫn giữ nguyên.",
+      "all": "{count, plural, other {Xóa tất cả # thay đổi khỏi kế hoạch? Hóa đơn và khoản tiền gửi thật của bạn vẫn giữ nguyên.}}"
+    },
+    "when": {
+      "one": "Lần thanh toán ngày {date}",
+      "several": "{count, plural, one {# lần thanh toán} other {# lần thanh toán}}, từ {from} đến {to}",
+      "onwards": "Từ {date} trở đi",
+      "once": "Một lần, vào {date}",
+      "repeating": "{frequency}, từ {date}",
+      "repeatingTimes": "{frequency}, từ {date}, {count, plural, one {# lần thanh toán} other {# lần thanh toán}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount} thay vì {was}",
+      "skipped": "Bỏ qua",
+      "stops": "Dừng lại",
+      "movedTo": "Dời sang {date}",
+      "daysLater": "{count, plural, one {Muộn hơn # ngày} other {Muộn hơn # ngày}}",
+      "daysEarlier": "{count, plural, one {Sớm hơn # ngày} other {Sớm hơn # ngày}}",
+      "firstDate": "Lần thanh toán đầu tiên vào {date}",
+      "frequency": "Lặp lại: {frequency}",
+      "newBill": "Hóa đơn mới {amount} từ {account}",
+      "newDeposit": "Khoản tiền gửi mới {amount} vào {account}",
+      "newTransfer": "Chuyển khoản mới {amount} từ {account} đến {to}"
+    },
+    "chart": {
+      "scenario": "Với các thay đổi của bạn",
+      "baseline": "Theo lịch hiện tại",
+      "difference": "Chênh lệch",
+      "onDate": "vào {date}",
+      "before": "Trước đó {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "Vấn đề của kế hoạch này",
+      "goodLabel": "Những gì kế hoạch này giải quyết",
+      "worse": "<account></account> xuống dưới 0 sâu hơn, còn {amount} vào {date} thay vì {before}.",
+      "solved": "<account></account> không còn xuống dưới 0.",
+      "clear": "Với các thay đổi này, không có tài khoản nào xuống dưới 0."
+    },
+    "withheld": {
+      "baseline": "Không thể hiển thị chính dự báo, nên không có gì để so sánh với các thay đổi của bạn. Biểu đồ ở trên cho biết lý do.",
+      "loan": "{names} trả cho một khoản vay trên biểu đồ này, và chỉ khi lưu mới biết khoản thanh toán đã thay đổi làm giảm bao nhiêu nợ. Để xem tác động của thay đổi, hãy hiển thị tài khoản dùng để thanh toán.",
+      "missingRates": "Không thể hiển thị các thay đổi của bạn bằng {displayCurrency}: không có tỷ giá cho {currencies}. Hãy thêm tỷ giá, hoặc hiển thị các tài khoản cùng một loại tiền tệ.",
+      "crossCurrency": "Không thể hiển thị các thay đổi của bạn: tiền được chuyển vào một tài khoản dùng loại tiền khác ({names}), và số tiền đến nơi chỉ được xác định khi khoản thanh toán được ghi. Hãy hiển thị tài khoản dùng để trả thay vào đó.",
+      "unknownAmounts": "Không thể hiển thị các thay đổi của bạn: chưa biết trước {names} sẽ chuyển bao nhiêu tiền vào hoặc ra khỏi các tài khoản này. Hãy nhập số tiền trong kế hoạch, hoặc hiển thị một tài khoản khác."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "Hóa đơn này không còn tồn tại.",
+        "inactive": "Hóa đơn này không hoạt động, nên thay đổi không có tác dụng.",
+        "accountClosed": "Tài khoản mà hóa đơn này dùng đã đóng, nên thay đổi không có tác dụng.",
+        "noPayments": "Các lần thanh toán này đều không còn trong lịch sắp tới.",
+        "datedPayment": "Lần thanh toán được đặt ngày mới không còn trong lịch sắp tới, nên thay đổi không có tác dụng. Hãy chỉnh sửa để chọn một lần thanh toán khác."
+      },
+      "someGone": "{count, plural, one {# lần thanh toán không còn trong lịch sắp tới và không được tính.} other {# lần thanh toán không còn trong lịch sắp tới và không được tính.}}",
+      "laterThanPeriod": "Khoản này bắt đầu sau kỳ đang hiển thị. Hãy chọn kỳ dài hơn để xem.",
+      "noEffect": "Không làm thay đổi các tài khoản đang hiển thị."
+    },
+    "apply": {
+      "title": "Xem lại và áp dụng",
+      "description": "Các thay đổi được đánh dấu sẽ cùng được lưu vào hóa đơn và khoản tiền gửi thật của bạn. Nếu một thay đổi không lưu được thì không thay đổi nào được lưu. Không có giao dịch nào được ghi.",
+      "submit": "{count, plural, =0 {Áp dụng} one {Áp dụng # thay đổi} other {Áp dụng # thay đổi}}",
+      "done": "{count, plural, one {Đã áp dụng # thay đổi} other {Đã áp dụng # thay đổi}}",
+      "failed": "Không thể áp dụng kế hoạch. Không có gì bị thay đổi.",
+      "unconfirmed": "Máy chủ không trả lời rõ ràng, nên kế hoạch có thể đã được lưu hoặc chưa. Các hóa đơn của bạn đã được tải lại: hãy kiểm tra trước khi áp dụng lần nữa.",
+      "laterSkips": "{count, plural, one {# lần thanh toán chưa phải là lần kế tiếp, nên được giữ ở mức 0, không bao giờ được ghi tự động và khi đến hạn bạn sẽ được nhắc bỏ qua.} other {# lần thanh toán chưa phải là lần kế tiếp, nên được giữ ở mức 0, không bao giờ được ghi tự động và khi đến hạn bạn sẽ được nhắc bỏ qua.}}",
+      "heldEarlier": "{count, plural, other {# lần thanh toán trước đó giữ số tiền hiện tại và được lưu thành lần thanh toán đã chỉnh sửa.}}",
+      "keptEdits": "{count, plural, one {# lần thanh toán bạn đã chỉnh sửa giữ nguyên số tiền riêng.} other {# lần thanh toán bạn đã chỉnh sửa giữ nguyên số tiền riêng.}}",
+      "droppedEdits": "{count, plural, one {# lần thanh toán đã chỉnh sửa không còn khớp với lịch và sẽ bị xóa.} other {# lần thanh toán đã chỉnh sửa không còn khớp với lịch và sẽ bị xóa.}}",
+      "endsEstimate": "Hóa đơn sẽ không còn được ước tính mà dùng số tiền này.",
+      "needs": {
+        "bill": "Số tiền này cần được hoàn tất ngay trong hóa đơn; hóa đơn sẽ mở ra với số tiền đã điền sẵn.",
+        "payment": "Số tiền này cần được hoàn tất ngay trong lần thanh toán; lần thanh toán sẽ mở ra với số tiền đã điền sẵn. Hãy xử lý từng lần một."
+      },
+      "open": {
+        "bill": "Mở hóa đơn",
+        "payment": "Mở lần thanh toán"
+      },
+      "notYet": {
+        "laterPattern": "Chỉ có thể lưu ngày hoặc tần suất mới từ lần thanh toán kế tiếp. Hãy quay lại khi đến lượt lần thanh toán này.",
+        "laterAmount": "Hóa đơn này chỉ có thể nhận số tiền mới từ lần thanh toán kế tiếp. Hãy quay lại khi đến lượt lần thanh toán này.",
+        "laterEstimate": "Hóa đơn có số tiền ước tính chỉ có thể nhận số tiền cố định từ lần thanh toán kế tiếp. Hãy quay lại khi đến lượt lần thanh toán này.",
+        "laterSkip": "Chỉ có thể bỏ qua lần thanh toán kế tiếp của một khoản vay hoặc khoản đầu tư. Hãy quay lại khi đến lượt lần thanh toán này.",
+        "datePast": "Ngày mới đã qua. Hãy chỉnh sửa thay đổi để chọn hôm nay hoặc một ngày sau đó.",
+        "needsOther": "Lần thanh toán này chỉ có trong lịch sau khi áp dụng một thay đổi khác trong kế hoạch này.",
+        "unknownRate": "Chưa có tỷ giá từ {from} sang {to}, nên không thể điền số tiền mới thành tổng. Hãy thêm tỷ giá ở trang Tiền tệ.",
+        "category": "Danh mục của mục này không còn hoặc không còn phù hợp. Hãy chỉnh sửa thay đổi để chọn danh mục khác."
+      }
+    }
   }
 }

@@ -19,6 +19,21 @@ describe('scheduledTransactionsApi', () => {
     expect(result.id).toBe('st-1');
   });
 
+  it.each([['stored', true], ['refused, or unanswered', false]])(
+    'reads the schedules from the server again after a What If plan was %s',
+    async (_name, stored) => {
+      const plan = { seen: [], scheduleChanges: [], occurrenceChanges: [], newSchedules: [] };
+      for (const key of ['scheduled:all', 'accounts:all', 'categories:all']) setCache(key, [{ id: 'old' }], 60_000);
+      if (stored) vi.mocked(apiClient.post).mockResolvedValue({ data: { changed: [], created: [] } });
+      else vi.mocked(apiClient.post).mockRejectedValue(new Error('409'));
+      await scheduledTransactionsApi.applyWhatIf(plan).catch(() => undefined);
+      expect(apiClient.post).toHaveBeenCalledWith('/scheduled-transactions/what-if/apply', plan, { timeout: 120000 });
+      expect(getCached('scheduled:all')).toBeUndefined();
+      // A refusal may be about an account or a category that is gone.
+      for (const key of ['accounts:all', 'categories:all']) expect(getCached(key) === undefined).toBe(!stored);
+    },
+  );
+
   it('getAll fetches /scheduled-transactions', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [{ id: 'st-1' }] });
     const result = await scheduledTransactionsApi.getAll();
@@ -95,6 +110,11 @@ describe('scheduledTransactionsApi', () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { id: 'o-1' } });
     await scheduledTransactionsApi.getOverrideByDate('st-1', '2025-02-01');
     expect(apiClient.get).toHaveBeenCalledWith('/scheduled-transactions/st-1/overrides/date/2025-02-01');
+  });
+
+  it.each(['', null])('getOverrideByDate answers null for a payment never edited (body %j)', async (data) => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data });
+    expect(await scheduledTransactionsApi.getOverrideByDate('st-1', '2025-02-01')).toBeNull();
   });
 
   it('createOverride posts override data', async () => {

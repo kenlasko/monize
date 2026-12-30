@@ -3,7 +3,9 @@ import { ScheduledTransactionsController } from "./scheduled-transactions.contro
 import { ScheduledTransactionsService } from "./scheduled-transactions.service";
 import { DelegationService } from "../delegation/delegation.service";
 import { JointAccountsService } from "../delegation/joint-accounts.service";
+import { ScheduledWhatIfService } from "./scheduled-what-if.service";
 import {
+  ALLOW_DELEGATE_KEY,
   DELEGATED_SCHEDULED_PARAM_KEY,
   DELEGATED_SCHEDULED_READS_EVERY_ACCOUNT_KEY,
 } from "../delegation/decorators/delegate-access.decorator";
@@ -22,6 +24,7 @@ describe("ScheduledTransactionsController", () => {
   let mockService: Record<string, jest.Mock>;
   let delegationMock: Record<string, jest.Mock>;
   let jointMock: Record<string, jest.Mock>;
+  let whatIfMock: { apply: jest.Mock };
   const mockReq = { user: { id: "user-1" } };
 
   beforeEach(async () => {
@@ -58,6 +61,10 @@ describe("ScheduledTransactionsController", () => {
           useValue: mockService,
         },
         {
+          provide: ScheduledWhatIfService,
+          useValue: (whatIfMock = { apply: jest.fn() }),
+        },
+        {
           // The anchor route falls back to joint access, as GET
           // /accounts/:id/balance does, so a jointly shared loan is not
           // reported as "has no scheduled payment".
@@ -82,6 +89,26 @@ describe("ScheduledTransactionsController", () => {
     controller = module.get<ScheduledTransactionsController>(
       ScheduledTransactionsController,
     );
+  });
+
+  describe("applyWhatIf()", () => {
+    it("applies the plan as the signed-in person", async () => {
+      const dto = { seen: [] } as never;
+      whatIfMock.apply.mockResolvedValue({ changed: [], created: [] });
+      await controller.applyWhatIf(mockReq, dto);
+      expect(whatIfMock.apply).toHaveBeenCalledWith("user-1", dto);
+    });
+
+    // The delegate guard refuses a route without this mark, so its absence is
+    // what keeps a plan the owner's to apply (bills-what-if.md section 8).
+    it("is not open to a delegate", () => {
+      expect(
+        Reflect.getMetadata(
+          ALLOW_DELEGATE_KEY,
+          ScheduledTransactionsController.prototype.applyWhatIf,
+        ),
+      ).toBeUndefined();
+    });
   });
 
   describe("create()", () => {

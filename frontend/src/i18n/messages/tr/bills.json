@@ -114,5 +114,188 @@
   "filters": {
     "showResults": "{count, plural, one {# fatura veya mevduatı göster} other {# fatura ve mevduatı göster}}",
     "noMatch": "Bu filtrelerle eşleşen fatura veya mevduat yok"
+  },
+  "whatIf": {
+    "title": "Ya Şöyle Olursa?",
+    "description": "Faturalarınızda ve mevduatlarınızda değişiklikler deneyin, sonucu tahminde görün. Siz uygulayana kadar hiçbir şey kaydedilmez.",
+    "changeCount": "{count, plural, one {# değişiklik} other {# değişiklik}}",
+    "empty": "Mevcut bir faturayı veya mevduatı değiştirin ya da aklınızdaki yeni bir kalemi ekleyin. Yukarıdaki tahmin sonucu ikinci bir çizgiyle gösterir.",
+    "delegate": "Planı yalnızca bu faturaların sahibi uygulayabilir. Erişiminizin izin verdiği faturaları aşağıdaki listeden yine de düzenleyebilirsiniz.",
+    "unknownAccount": "artık burada olmayan bir hesap",
+    "actions": {
+      "changeBill": "Bir Faturayı Değiştir",
+      "addNew": "Yeni Kalem Ekle",
+      "add": "Plana Ekle",
+      "save": "Değişikliği Kaydet",
+      "edit": "Düzenle",
+      "remove": "Kaldır",
+      "clear": "Planı Temizle",
+      "review": "İncele ve Uygula"
+    },
+    "scope": {
+      "one": "Tek Ödeme",
+      "several": "Birkaç Ödeme",
+      "onwards": "Bu ve Sonrakiler"
+    },
+    "drop": {
+      "one": "Bu ödemeyi atla",
+      "several": "Bu ödemeleri atla",
+      "onwards": "Bu ödemeden itibaren durdur"
+    },
+    "type": {
+      "bill": "Fatura",
+      "deposit": "Mevduat",
+      "transfer": "Transfer"
+    },
+    "fields": {
+      "bill": "Fatura veya Mevduat",
+      "billPlaceholder": "Bir fatura veya mevduat seçin",
+      "payment": "Ödeme",
+      "firstPayment": "Başlangıç Ödemesi",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "Kaç Tane",
+      "unit": "Ödeme veya Ay",
+      "unitPayments": "Ödeme",
+      "unitMonths": "Ay",
+      "scope": "Değişecek ödemeler",
+      "direction": "Para Girişi veya Çıkışı",
+      "newAmount": "Yeni Tutar",
+      "amountVaries": "Tutarlar farklı",
+      "newDate": "Yeni Tarih",
+      "newFirstDate": "İlk Ödeme Tarihi",
+      "days": "Kaç Gün Sonra (Öncesi İçin Eksi)",
+      "frequency": "Sıklık",
+      "type": "Ne eklensin",
+      "name": "Ad",
+      "amount": "Tutar",
+      "account": "Hesap",
+      "fromAccount": "Gönderen Hesap",
+      "toAccount": "Alıcı Hesap",
+      "accountPlaceholder": "Bir hesap seçin",
+      "date": "Tarih",
+      "startDate": "İlk Ödeme Tarihi",
+      "payments": "Ödeme Sayısı",
+      "paymentsPlaceholder": "Bitiş yok",
+      "category": "Kategori (İsteğe Bağlı)",
+      "categoryPlaceholder": "Bir kategori seçin"
+    },
+    "entryProblem": {
+      "bill": "Bir fatura veya mevduat seçin.",
+      "payment": "Henüz yapılmamış bir ödeme seçin.",
+      "nothing": "Henüz bir şey değişmedi. Tutarı, tarihi veya sıklığı değiştirin ya da kutuyu işaretleyin.",
+      "count": "Ödeme veya ay sayısını girin.",
+      "tooMany": "Bir değişiklik en fazla 120 ödemeyi kapsar. Daha küçük bir sayı girin.",
+      "days": "Bir ödeme en fazla 366 gün kaydırılabilir.",
+      "datePast": "Bugünü veya daha sonraki bir tarihi seçin.",
+      "dateOverlap": "Bundan önceki ödemeler hâlâ gelecek. Bunların sonuncusundan sonraki bir tarih seçin.",
+      "dateFar": "Bir ödeme en fazla 366 gün kaydırılabilir.",
+      "daysPast": "Bu, bir ödemeyi bugünden önceye alır. Başka bir gün sayısı girin.",
+      "clash": "Planda bunun için zaten bir değişiklik var: {when}. Onu düzenleyin.",
+      "full": "Bir planda en fazla {max} değişiklik olabilir. Önce birini kaldırın.",
+      "name": "Bir ad girin.",
+      "account": "Bir hesap seçin.",
+      "toAccount": "Paranın gideceği hesabı seçin.",
+      "sameAccount": "İki farklı hesap seçin.",
+      "amount": "Sıfırdan büyük bir tutar girin.",
+      "payments": "1 ile 999 arasında bir ödeme sayısı girin veya bitiş olmasın istiyorsanız boş bırakın."
+    },
+    "list": {
+      "label": "Bu plandaki değişiklikler",
+      "switch": "Dahil et: {name}, {when}",
+      "edit": "Düzenle: {name}, {when}",
+      "remove": "Kaldır: {name}, {when}"
+    },
+    "remove": {
+      "title": "Değişikliği Kaldır",
+      "one": "Bu değişiklik plandan kaldırılsın mı: {name}, {when}? Gerçek faturalarınız ve mevduatlarınız olduğu gibi kalır.",
+      "all": "{count, plural, one {Plandan # değişiklik kaldırılsın mı? Gerçek faturalarınız ve mevduatlarınız olduğu gibi kalır.} other {Plandaki # değişikliğin tümü kaldırılsın mı? Gerçek faturalarınız ve mevduatlarınız olduğu gibi kalır.}}"
+    },
+    "when": {
+      "one": "{date} tarihli ödeme",
+      "several": "{count, plural, one {# ödeme} other {# ödeme}}, {from} ile {to} arası",
+      "onwards": "{date} tarihinden itibaren",
+      "once": "Tek seferlik, {date}",
+      "repeating": "{frequency}, {date} tarihinden itibaren",
+      "repeatingTimes": "{frequency}, {date} tarihinden itibaren, {count, plural, one {# ödeme} other {# ödeme}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{was} yerine {amount}",
+      "skipped": "Atlanacak",
+      "stops": "Durdurulacak",
+      "movedTo": "{date} tarihine taşınacak",
+      "daysLater": "{count, plural, one {# gün sonra} other {# gün sonra}}",
+      "daysEarlier": "{count, plural, one {# gün önce} other {# gün önce}}",
+      "firstDate": "İlk ödeme: {date}",
+      "frequency": "Tekrar: {frequency}",
+      "newBill": "{amount} tutarında yeni fatura, hesap: {account}",
+      "newDeposit": "{amount} tutarında yeni mevduat, hesap: {account}",
+      "newTransfer": "{amount} tutarında yeni transfer: {account} → {to}"
+    },
+    "chart": {
+      "scenario": "Değişikliklerinizle",
+      "baseline": "Şu anki programa göre",
+      "difference": "Fark",
+      "onDate": "{date} tarihinde",
+      "before": "Önce {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "Bu planın sorunları",
+      "goodLabel": "Bu planın çözdükleri",
+      "worse": "<account></account> sıfırın daha da altına düşüyor ve {date} tarihinde {before} yerine {amount} oluyor.",
+      "solved": "<account></account> artık sıfırın altına düşmüyor.",
+      "clear": "Bu değişikliklerle hiçbir hesap sıfırın altına düşmüyor."
+    },
+    "withheld": {
+      "baseline": "Tahminin kendisi gösterilemediği için değişikliklerinizi karşılaştıracak bir şey yok. Nedeni yukarıdaki grafikte yazıyor.",
+      "loan": "{names} bu grafikteki bir krediyi ödüyor ve değişen bir ödemenin borçtan ne kadar düşeceği ancak kaydedildikten sonra belli oluyor. Değişikliğin etkisini görmek için ödemenin çıktığı hesabı gösterin.",
+      "missingRates": "Değişiklikleriniz {displayCurrency} cinsinden gösterilemiyor: {currencies} için döviz kuru yok. Bir kur ekleyin veya tek para birimindeki hesapları gösterin.",
+      "crossCurrency": "Değişiklikleriniz gösterilemiyor: para başka para biriminde bir hesaba gidiyor ({names}) ve oraya ulaşan tutar ancak ödeme kaydedildiğinde belli oluyor. Bunun yerine ödemenin yapıldığı hesabı gösterin.",
+      "unknownAmounts": "Değişiklikleriniz gösterilemiyor: {names} için bu hesaplara yansıyacak tutar önceden bilinmiyor. Planda bir tutar girin veya başka bir hesabı gösterin."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "Bu fatura artık yok.",
+        "inactive": "Bu fatura pasif olduğu için değişikliğin bir etkisi yok.",
+        "accountClosed": "Kullandığı hesap kapalı olduğu için değişikliğin bir etkisi yok.",
+        "noPayments": "Bu ödemelerden bekleyen kalmadı.",
+        "datedPayment": "Yeni tarih verilen ödeme artık beklemiyor, bu yüzden değişikliğin bir etkisi yok. Başka bir ödeme seçmek için değişikliği düzenleyin."
+      },
+      "someGone": "{count, plural, one {Ödemelerinden # tanesi artık beklemiyor ve hesaba katılmadı.} other {Ödemelerinden # tanesi artık beklemiyor ve hesaba katılmadı.}}",
+      "laterThanPeriod": "Gösterilen dönemden sonra başlıyor. Görmek için daha uzun bir dönem seçin.",
+      "noEffect": "Gösterilen hesapları etkilemiyor."
+    },
+    "apply": {
+      "title": "İncele ve Uygula",
+      "description": "İşaretli değişiklikler gerçek faturalarınıza ve mevduatlarınıza hep birlikte kaydedilir. Biri kaydedilemezse hiçbiri kaydedilmez. Hesaplarınıza hiçbir işlem kaydedilmez.",
+      "submit": "{count, plural, =0 {Uygula} one {# Değişikliği Uygula} other {# Değişikliği Uygula}}",
+      "done": "{count, plural, one {# değişiklik uygulandı} other {# değişiklik uygulandı}}",
+      "failed": "Plan uygulanamadı. Hiçbir şey değiştirilmedi.",
+      "unconfirmed": "Sunucudan net bir yanıt gelmedi; plan kaydedilmiş de olabilir, kaydedilmemiş de. Faturalarınız yeniden yüklendi: planı tekrar uygulamadan önce onları kontrol edin.",
+      "laterSkips": "{count, plural, one {# ödemenin sırası henüz gelmediği için tutarı sıfır olarak tutulur, hiçbir zaman otomatik kaydedilmez ve vadesi geldiğinde atlamanız istenir.} other {# ödemenin sırası henüz gelmediği için tutarları sıfır olarak tutulur, hiçbir zaman otomatik kaydedilmez ve vadeleri geldiğinde atlamanız istenir.}}",
+      "heldEarlier": "{count, plural, one {Önceki # ödeme şimdiki tutarını korur ve düzenlenmiş ödeme olarak kaydedilir.} other {Önceki # ödeme şimdiki tutarını korur ve düzenlenmiş ödeme olarak kaydedilir.}}",
+      "keptEdits": "{count, plural, one {Düzenlediğiniz # ödeme kendi tutarını korur.} other {Düzenlediğiniz # ödeme kendi tutarını korur.}}",
+      "droppedEdits": "{count, plural, one {Düzenlenen # ödeme artık programa denk gelmiyor ve kaldırılacak.} other {Düzenlenen # ödeme artık programa denk gelmiyor ve kaldırılacak.}}",
+      "endsEstimate": "Faturanın tutarı artık tahmin edilmez, bu tutar kullanılır.",
+      "needs": {
+        "bill": "Bu tutar faturanın kendisinde tamamlanır; fatura, tutar doldurulmuş olarak açılır.",
+        "payment": "Bu tutar ödemenin kendisinde tamamlanır; ödeme, tutar doldurulmuş olarak açılır. Ödemeler tek tek düzenlenir."
+      },
+      "open": {
+        "bill": "Faturayı Aç",
+        "payment": "Ödemeyi Aç"
+      },
+      "notYet": {
+        "laterPattern": "Yeni bir tarih veya sıklık yalnızca sıradaki ödemeden itibaren kaydedilebilir. Sıra bu ödemeye geldiğinde tekrar deneyin.",
+        "laterAmount": "Bu faturaya yalnızca sıradaki ödemeden itibaren yeni bir tutar verilebilir. Sıra bu ödemeye geldiğinde tekrar deneyin.",
+        "laterEstimate": "Tahmini tutarlı bir faturaya yalnızca sıradaki ödemeden itibaren sabit bir tutar verilebilir. Sıra bu ödemeye geldiğinde tekrar deneyin.",
+        "laterSkip": "Bir kredinin veya yatırımın yalnızca sıradaki ödemesi atlanabilir. Sıra bu ödemeye geldiğinde tekrar deneyin.",
+        "datePast": "Yeni tarihi geçti. Değişikliği düzenleyip bugünü veya daha sonraki bir tarihi seçin.",
+        "needsOther": "Bu ödeme, ancak bu plandaki başka bir değişiklik uygulandığında programda yer alır.",
+        "unknownRate": "{from} - {to} döviz kuru bilinmediği için yeni tutar toplam olarak doldurulamıyor. Kuru Para Birimleri sayfasında ekleyin.",
+        "category": "Kategorisi artık yok veya artık uygun değil. Değişikliği düzenleyip başka bir kategori seçin."
+      }
+    }
   }
 }

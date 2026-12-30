@@ -12,6 +12,7 @@ import { ScheduledAmountEstimateService } from "./scheduled-amount-estimate.serv
 import { ScheduledImportOccurrencesService } from "./scheduled-import-occurrences.service";
 import { ScheduledTransactionOverrideService } from "./scheduled-transaction-override.service";
 import { ScheduledTransactionLoanService } from "./scheduled-transaction-loan.service";
+import { ScheduledWhatIfService } from "./scheduled-what-if.service";
 import { ScheduledTransactionsController } from "./scheduled-transactions.controller";
 import { AccountsModule } from "../accounts/accounts.module";
 import { TransactionsModule } from "../transactions/transactions.module";
@@ -50,6 +51,7 @@ import { SystemAlertsModule } from "../system-alerts/system-alerts.module";
     ScheduledImportOccurrencesService,
     ScheduledTransactionOverrideService,
     ScheduledTransactionLoanService,
+    ScheduledWhatIfService,
   ],
   controllers: [ScheduledTransactionsController],
   // Both read-side services are exported so a consumer that holds schedule rows

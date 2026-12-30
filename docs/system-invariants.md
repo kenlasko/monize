@@ -164,6 +164,9 @@ implied.
 | INV-OCCURRENCE-002 | A stored override price survives reopening | enforced |
 | INV-OCCURRENCE-003 | Every surface reports the effective occurrence: its current amount and currency, its direction, on the date it falls | enforced |
 | INV-OCCURRENCE-004 | An estimated schedule's occurrence is its month's history estimate unless an override states its amount, and is auto-posted only when that override states its amount and opts in | partial |
+| INV-WHATIF-001 | A What If scenario is the forecast of changed schedules: the builder, accounts, period, currency, conversion and day are the baseline's | enforced |
+| INV-WHATIF-002 | A What If plan changes no schedule, reminder, total or other surface until it is applied, and a closed planner changes nothing on the chart | enforced |
+| INV-WHATIF-003 | Applying a What If plan is one transaction judged against what the person reviewed: every selected change is stored or none is, and a repeat stores nothing | enforced |
 | INV-PAYROLL-001 | A payroll deduction rule never writes a ledger row; changing one changes no posted transaction | enforced |
 | INV-PAYROLL-002 | The cap on a deduction line is decided under the posting lock from the ledger as it stands | enforced |
 | INV-PAYROLL-003 | The posting and the projection reduce a line by one definition over the server's own figures | enforced |
@@ -8219,6 +8222,106 @@ Known scope         GET /scheduled-transactions/due and /upcoming return the raw
                     contract migration can add it. No source-scanning guard
                     keeps a new client surface off amountEstimate.
 Status              partial
+```
+
+### INV-WHATIF-001 -- a scenario is the same forecast of changed schedules
+
+```text
+Statement           The What If line on Bills & Deposits differs from the
+                    forecast it is drawn over in its schedules and in nothing
+                    else: same builder, accounts, period, currency, conversion,
+                    day, posted transactions and loan projections
+                    (docs/specs/bills-what-if.md section 3). A scenario with an
+                    unknown amount, rate or loan credit is withheld and says
+                    why; it is never drawn at the baseline's figure.
+Source of truth     The schedules as the page holds them, and the plan.
+Enforcement         useCashFlowForecast exposes one project(schedules), the
+                    closure over every other input that draws the baseline too
+                    (lib/forecast-projection.ts projectForecast), and the
+                    scenario builder takes no other way to a balance
+                    (lib/what-if/scenario.ts). simulateWhatIf hands it modified
+                    copies of the schedules and never touches the ones it was
+                    given. A changed bill that pays a loan on the chart is
+                    withheld (paysLoanAmong): INV-LOAN-009 leaves its credit to
+                    the server, which prices the stored bill only.
+Concurrency scope   -- (a read in the browser)
+Retry semantics     --
+Crash semantics     --
+Failure response    no scenario line, with the bill or the currency named; the
+                    baseline stays.
+Required tests      lib/what-if/simulate.test.ts (the specification's worked
+                    examples through buildForecast), lib/what-if/scenario.test.ts
+                    (withheld scenarios), lib/what-if/compare.test.ts.
+Status              enforced
+```
+
+### INV-WHATIF-002 -- a plan is only a plan
+
+```text
+Statement           Until it is applied, a What If plan changes no schedule and
+                    no figure, list, reminder or notification outside the
+                    planner and the chart above it. With the planner closed or
+                    nothing in it switched on, the chart is exactly its own.
+Source of truth     scheduled_transactions; the plan is a browser note.
+Enforcement         The plan is held in localStorage by lib/what-if/plan-
+                    storage.ts and sent to the server only by the apply request.
+                    useWhatIf answers no scenario unless the planner is open and
+                    a change is switched on, and CashFlowForecastChart then
+                    renders CashFlowForecastPlot, the dashboard widget's own
+                    component, which knows nothing of a scenario. The page's
+                    other surfaces are never handed the simulated schedules. The
+                    key is in IDENTITY_SCOPED_LOCAL_KEYS and the stored value
+                    names its person and owner, so another identity never reads
+                    it (INV-SHARE-003).
+Concurrency scope   browser
+Retry semantics     --
+Crash semantics     a plan that does not parse is dropped change by change.
+Failure response    --
+Required tests      components/bills/what-if/WhatIfPlanner.test.tsx (closed,
+                    switched off, cancelled, chart hidden),
+                    lib/what-if/plan-storage.test.ts.
+Status              enforced
+```
+
+### INV-WHATIF-003 -- a plan is stored whole, against what was reviewed
+
+```text
+Statement           POST /scheduled-transactions/what-if/apply stores every
+                    change it is sent or none of them, and none of them when a
+                    schedule it names, or an edited payment of one, is not as
+                    the person reviewed it. Sending it again stores nothing. It
+                    posts no transaction and moves no balance.
+Source of truth     scheduled_transactions and scheduled_transaction_overrides
+                    under their row locks.
+Enforcement         ScheduledWhatIfService.apply runs in one withScopedDb
+                    transaction: the category-owner lock, then each named
+                    schedule FOR UPDATE in id order and its pending overrides,
+                    compared with the updatedAt, nextDueDate and override set
+                    the request carries, before the first write. Any stored
+                    change moves one of those, so a repeat is refused; a new
+                    schedule is inserted under the id the plan gave it, so the
+                    primary key refuses its repeat. The writes are the ones the
+                    bill form, the payment editor and Skip use.
+Concurrency scope   schedule (row lock); category owner (shared advisory lock)
+Retry semantics     safe: a repeat after a commit is a 409 that writes nothing,
+                    and the page takes a made-up item whose id is a schedule off
+                    the plan.
+Crash semantics     before the commit nothing is stored; after it everything is,
+                    and only history entries can be missing (recorded after the
+                    commit).
+Failure response    409 changedConcurrently for a stale or repeated request; 400
+                    for a change that needs its editor, is not yet possible,
+                    names a payment that is not pending or contradicts another.
+                    With no answer the page says the result is not known and
+                    reads the schedules again. A new first date whose own
+                    payment is gone is never sent (simulateWhatIf, datedPayment):
+                    it would set the bill back to a payment already made.
+Required tests      scheduled-what-if-apply.integration.spec.ts (each stored
+                    form, stale schedule and override, a repeat, one refusal
+                    among several changes, two applies at once),
+                    scheduled-what-if.service.spec.ts,
+                    lib/what-if/apply.test.ts (the request).
+Status              enforced
 ```
 
 ## Payroll deductions

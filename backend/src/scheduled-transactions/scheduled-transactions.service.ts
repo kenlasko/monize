@@ -16,7 +16,13 @@ import {
   forwardRef,
   Logger,
 } from "@nestjs/common";
-import { LessThanOrEqual, DataSource, EntityManager, In } from "typeorm";
+import {
+  LessThanOrEqual,
+  DataSource,
+  EntityManager,
+  In,
+  Repository,
+} from "typeorm";
 import { Cron } from "@nestjs/schedule";
 import {
   ScheduledTransaction,
@@ -718,6 +724,36 @@ export type PostAfterInvestmentWrite = (
   investmentTransactionId: string,
 ) => Promise<void>;
 
+/** Who is updating a schedule, from the verified identity only. */
+export interface ScheduleUpdateOptions {
+  /**
+   * The editor is a delegate acting for the owner: an estimated schedule's
+   * payee and category, which decide whose history it reads, are the owner's
+   * to change (issue #2096).
+   */
+  actorIsDelegate?: boolean;
+}
+
+/** A schedule before and after an update, as its history entry records it. */
+export interface UpdatedSchedule {
+  before: ScheduledTransaction;
+  after: ScheduledTransaction;
+}
+
+/**
+ * Insert `row` under an id the caller chose. `save` would read the id first and
+ * turn a repeat into an update; an insert leaves it to the primary key, whose
+ * refusal the HTTP layer answers as a 409.
+ */
+async function insertUnderId(
+  repo: Repository<ScheduledTransaction>,
+  row: ScheduledTransaction,
+  id: string,
+): Promise<{ id: string }> {
+  await repo.insert({ ...row, id } as Parameters<typeof repo.insert>[0]);
+  return { id };
+}
+
 /** How far from a trade's day a scheduled investment may be due and still be the one the trade paid, at most. */
 export const TRADE_SCHEDULE_WINDOW_DAYS = 7;
 
@@ -1292,7 +1328,16 @@ export class ScheduledTransactionsService {
      * automatic posting skips the owner's structural rules (INV-RULE-001).
      * From the verified identity only.
      */
-    options: { actorIsDelegate?: boolean } = {},
+    options: {
+      actorIsDelegate?: boolean;
+      /**
+       * The id the row is inserted under, for a caller whose request may be
+       * sent twice (docs/specs/bills-what-if.md section 8). Inserted, never
+       * saved: an id already in the table is the primary key's refusal, not an
+       * update of the row that holds it.
+       */
+      id?: string;
+    } = {},
   ): Promise<ScheduledTransaction> {
     if (createDto.isInvestment && createDto.isTransfer) {
       throw new BadRequestException(
@@ -1583,7 +1628,9 @@ export class ScheduledTransactionsService {
         investmentExchangeRateToCurrency: investmentRateProvenance.to,
       });
 
-      const savedRow = await repo.save(scheduledTransaction);
+      const savedRow = options.id
+        ? await insertUnderId(repo, scheduledTransaction, options.id)
+        : await repo.save(scheduledTransaction);
 
       if (investmentCharges) {
         await writeScheduledInvestmentCharges(
@@ -3149,15 +3196,42 @@ export class ScheduledTransactionsService {
     userId: string,
     id: string,
     updateDto: UpdateScheduledTransactionDto,
-    options: {
-      /**
-       * The editor is a delegate acting for the owner: an estimated
-       * schedule's payee and category, which decide whose history it reads,
-       * are the owner's to change (issue #2096).
-       */
-      actorIsDelegate?: boolean;
-    } = {},
+    options: ScheduleUpdateOptions = {},
   ): Promise<ScheduledTransaction> {
+    const updated = await this.updateWithoutHistory(
+      userId,
+      id,
+      updateDto,
+      options,
+    );
+    this.recordUpdated(userId, updated);
+    return updated.after;
+  }
+
+  /**
+   * Record the "update" history entry of a schedule. A caller that updates one
+   * inside its own transaction uses `updateWithoutHistory` and calls this after
+   * that transaction commits, as `recordCreated` says of a create.
+   */
+  recordUpdated(userId: string, { before, after }: UpdatedSchedule): void {
+    this.actionHistoryService.record(userId, {
+      entityType: "scheduled_transaction",
+      entityId: after.id,
+      action: "update",
+      beforeData: before,
+      afterData: { ...after },
+      description: `Updated scheduled transaction "${after.name}"`,
+      descriptionKey: "updatedScheduledTransaction",
+      descriptionParams: { name: after.name },
+    });
+  }
+
+  async updateWithoutHistory(
+    userId: string,
+    id: string,
+    updateDto: UpdateScheduledTransactionDto,
+    options: ScheduleUpdateOptions = {},
+  ): Promise<UpdatedSchedule> {
     const scheduled = await this.findOne(userId, id);
     const beforeData = { ...scheduled };
 
@@ -4275,20 +4349,7 @@ export class ScheduledTransactionsService {
       }
     });
 
-    const result = await this.findOne(userId, id);
-
-    this.actionHistoryService.record(userId, {
-      entityType: "scheduled_transaction",
-      entityId: id,
-      action: "update",
-      beforeData,
-      afterData: { ...result },
-      description: `Updated scheduled transaction "${result.name}"`,
-      descriptionKey: "updatedScheduledTransaction",
-      descriptionParams: { name: result.name },
-    });
-
-    return result;
+    return { before: beforeData, after: await this.findOne(userId, id) };
   }
 
   async remove(userId: string, id: string): Promise<void> {

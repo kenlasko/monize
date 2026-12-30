@@ -114,5 +114,188 @@
   "filters": {
     "showResults": "{count, plural, other {顯示 # 筆帳單和存款}}",
     "noMatch": "沒有符合這些篩選條件的帳單或存款"
+  },
+  "whatIf": {
+    "title": "如果……會怎樣？",
+    "description": "試著變更您的帳單和存款，並在預測中查看結果。在您套用之前，不會儲存任何內容。",
+    "changeCount": "{count, plural, one {# 項變更} other {# 項變更}}",
+    "empty": "變更現有的帳單或存款，或新增您正在考慮的項目。上方的預測會以第二條線顯示結果。",
+    "delegate": "只有這些帳單的擁有者才能套用方案。在您的權限允許的範圍內，您仍可在下方清單中編輯帳單。",
+    "unknownAccount": "已不存在的帳戶",
+    "actions": {
+      "changeBill": "變更帳單",
+      "addNew": "新增項目",
+      "add": "加入方案",
+      "save": "儲存變更",
+      "edit": "編輯",
+      "remove": "移除",
+      "clear": "清空方案",
+      "review": "檢查並套用"
+    },
+    "scope": {
+      "one": "一次付款",
+      "several": "多次付款",
+      "onwards": "此次及以後"
+    },
+    "drop": {
+      "one": "跳過這次付款",
+      "several": "跳過這幾次付款",
+      "onwards": "從這次付款起停止"
+    },
+    "type": {
+      "bill": "帳單",
+      "deposit": "存款",
+      "transfer": "轉帳"
+    },
+    "fields": {
+      "bill": "帳單或存款",
+      "billPlaceholder": "選擇帳單或存款",
+      "payment": "付款",
+      "firstPayment": "起始付款",
+      "paymentOption": "{date}：{amount}",
+      "howMany": "持續多久",
+      "unit": "單位（次數或月數）",
+      "unitPayments": "次",
+      "unitMonths": "個月",
+      "scope": "要變更的付款",
+      "direction": "收入或支出",
+      "newAmount": "新金額",
+      "amountVaries": "金額不同",
+      "newDate": "新日期",
+      "newFirstDate": "首次付款日期",
+      "days": "延後天數（提前請填負數）",
+      "frequency": "頻率",
+      "type": "要新增的內容",
+      "name": "名稱",
+      "amount": "金額",
+      "account": "帳戶",
+      "fromAccount": "轉出帳戶",
+      "toAccount": "轉入帳戶",
+      "accountPlaceholder": "選擇帳戶",
+      "date": "日期",
+      "startDate": "首次付款日期",
+      "payments": "付款次數",
+      "paymentsPlaceholder": "不限次數",
+      "category": "類別（選填）",
+      "categoryPlaceholder": "選擇類別"
+    },
+    "entryProblem": {
+      "bill": "請選擇帳單或存款。",
+      "payment": "請選擇一次尚未發生的付款。",
+      "nothing": "目前還沒有任何變化。請變更金額、日期或頻率，或勾選核取方塊。",
+      "count": "請輸入付款次數或月數。",
+      "tooMany": "一項變更最多涵蓋 120 次付款。請輸入較小的數字。",
+      "days": "一次付款最多可移動 366 天。",
+      "datePast": "請選擇今天或之後的日期。",
+      "dateOverlap": "此前的付款仍會發生。請選擇其中最後一次之後的日期。",
+      "dateFar": "一次付款最多可移動 366 天。",
+      "daysPast": "這樣會有付款早於今天。請輸入其他天數。",
+      "clash": "方案中已有對此項的變更：{when}。請編輯那項變更。",
+      "full": "一個方案最多包含 {max} 項變更。請先移除一項。",
+      "name": "請輸入名稱。",
+      "account": "請選擇帳戶。",
+      "toAccount": "請選擇資金轉入的帳戶。",
+      "sameAccount": "請選擇兩個不同的帳戶。",
+      "amount": "請輸入大於零的金額。",
+      "payments": "請輸入 1 到 999 之間的付款次數，留空則不限次數。"
+    },
+    "list": {
+      "label": "此方案中的變更",
+      "switch": "包含 {name}，{when}",
+      "edit": "編輯 {name}，{when}",
+      "remove": "移除 {name}，{when}"
+    },
+    "remove": {
+      "title": "移除變更",
+      "one": "要從方案中移除此變更嗎：{name}，{when}？您的實際帳單和存款維持不變。",
+      "all": "{count, plural, other {要從方案中移除全部 # 項變更嗎？您的實際帳單和存款維持不變。}}"
+    },
+    "when": {
+      "one": "{date} 的付款",
+      "several": "{count, plural, one {# 次付款} other {# 次付款}}，{from} 至 {to}",
+      "onwards": "自 {date} 起",
+      "once": "一次性，{date}",
+      "repeating": "{frequency}，自 {date} 起",
+      "repeatingTimes": "{frequency}，自 {date} 起，{count, plural, one {# 次付款} other {# 次付款}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount}，原為 {was}",
+      "skipped": "跳過",
+      "stops": "停止",
+      "movedTo": "改到 {date}",
+      "daysLater": "{count, plural, one {延後 # 天} other {延後 # 天}}",
+      "daysEarlier": "{count, plural, one {提前 # 天} other {提前 # 天}}",
+      "firstDate": "首次付款：{date}",
+      "frequency": "重複：{frequency}",
+      "newBill": "新帳單 {amount}，從 {account} 支付",
+      "newDeposit": "新存款 {amount}，存入 {account}",
+      "newTransfer": "新轉帳 {amount}，從 {account} 轉至 {to}"
+    },
+    "chart": {
+      "scenario": "變更後",
+      "baseline": "依目前排程",
+      "difference": "差額",
+      "onDate": "{date}",
+      "before": "變更前 {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "此方案的問題",
+      "goodLabel": "此方案解決的問題",
+      "worse": "<account></account> 將進一步低於零，於 {date} 降至 {amount}，而不是 {before}。",
+      "solved": "<account></account> 不再低於零。",
+      "clear": "依這些變更，沒有帳戶會低於零。"
+    },
+    "withheld": {
+      "baseline": "預測本身無法顯示，因此無從與您的變更進行比較。原因請見上方圖表。",
+      "loan": "{names} 用於償還此圖表中的貸款，而變更後的付款能減少多少欠款，只有在儲存後才能得知。若要查看變更的影響，請改為顯示付款的帳戶。",
+      "missingRates": "您的變更無法以 {displayCurrency} 顯示：{currencies} 沒有可用匯率。請新增匯率，或顯示單一貨幣的帳戶。",
+      "crossCurrency": "無法顯示您的變更：{names} 會轉入另一種貨幣的帳戶，入帳金額要到付款過帳時才能確定。請改為顯示付款帳戶。",
+      "unknownAmounts": "無法顯示您的變更：{names} 在這些帳戶上的變動金額無法提前得知。請在方案中為其填寫金額，或顯示其他帳戶。"
+    },
+    "notice": {
+      "gone": {
+        "deleted": "此帳單已不存在。",
+        "inactive": "此帳單處於非活躍狀態，因此變更不會有作用。",
+        "accountClosed": "其使用的帳戶已關閉，因此變更不會有作用。",
+        "noPayments": "這些付款都已不再待處理。",
+        "datedPayment": "設定了新日期的那次付款已不再待處理，因此變更不會有作用。請編輯此變更，選擇另一次付款。"
+      },
+      "someGone": "{count, plural, one {其中 # 次付款已不再待處理，未計入。} other {其中 # 次付款已不再待處理，未計入。}}",
+      "laterThanPeriod": "它在顯示的期間之後才開始。請選擇較長的期間以查看。",
+      "noEffect": "它不影響所顯示的帳戶。"
+    },
+    "apply": {
+      "title": "檢查並套用",
+      "description": "勾選的變更會一併儲存到您的實際帳單和存款中。只要有一項無法儲存，就都不會儲存。不會過帳任何交易。",
+      "submit": "{count, plural, =0 {套用} one {套用 # 項變更} other {套用 # 項變更}}",
+      "done": "{count, plural, one {已套用 # 項變更} other {已套用 # 項變更}}",
+      "failed": "無法套用方案。未做任何變更。",
+      "unconfirmed": "伺服器沒有給出明確回應，因此方案可能已儲存，也可能沒有。您的帳單已重新載入：再次套用之前請先核對。",
+      "laterSkips": "{count, plural, one {# 次付款還沒輪到，因此會以零金額保留，不會自動過帳，到期時會提示您跳過。} other {# 次付款還沒輪到，因此會以零金額保留，不會自動過帳，到期時會提示您跳過。}}",
+      "heldEarlier": "{count, plural, other {此前的 # 次付款會保留現在的金額，並儲存為已編輯的付款。}}",
+      "keptEdits": "{count, plural, one {您編輯過的 # 次付款會保留各自的金額。} other {您編輯過的 # 次付款會保留各自的金額。}}",
+      "droppedEdits": "{count, plural, one {# 次已編輯的付款不再符合排程，將被移除。} other {# 次已編輯的付款不再符合排程，將被移除。}}",
+      "endsEstimate": "此帳單將不再估算，改用此金額。",
+      "needs": {
+        "bill": "此金額需要在帳單中完成變更；開啟帳單時，金額會預先填好。",
+        "payment": "此金額需要在該次付款中完成變更；開啟時，金額會預先填好。每次付款需逐一處理。"
+      },
+      "open": {
+        "bill": "開啟帳單",
+        "payment": "開啟付款"
+      },
+      "notYet": {
+        "laterPattern": "新的日期或頻率只能從下一次付款起儲存。等輪到這次付款時再來操作。",
+        "laterAmount": "此帳單只能從下一次付款起採用新金額。等輪到這次付款時再來操作。",
+        "laterEstimate": "估算帳單只能從下一次付款起採用固定金額。等輪到這次付款時再來操作。",
+        "laterSkip": "貸款或投資只能跳過下一次付款。等輪到這次付款時再來操作。",
+        "datePast": "新日期已過。請編輯此變更，選擇今天或之後的日期。",
+        "needsOther": "套用此方案中的另一項變更後，排程中才會有這次付款。",
+        "unknownRate": "沒有 {from} 兌 {to} 的匯率，因此無法將新金額填為總額。請在「貨幣」頁面新增匯率。",
+        "category": "其類別已不存在或不再適用。請編輯此變更，選擇其他類別。"
+      }
+    }
   }
 }

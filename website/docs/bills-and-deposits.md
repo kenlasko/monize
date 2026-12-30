@@ -6,7 +6,7 @@ The Bills & Deposits feature lets you schedule recurring transactions so you nev
 
 ## Overview
 
-Bills & Deposits manages your recurring financial obligations and expected income. It shows a cash flow forecast built from your schedules, lists every scheduled transaction (or shows them on a month calendar), and can post transactions automatically on their due dates.
+Bills & Deposits manages your recurring financial obligations and expected income. It shows a cash flow forecast built from your schedules, lets you [try changes before you make them](#what-if-planner), lists every scheduled transaction (or shows them on a month calendar), and can post transactions automatically on their due dates.
 
 ![The Bills & Deposits page](images/bills-deposits-page.png)
 
@@ -286,6 +286,45 @@ This helps you:
 - Ensure sufficient funds for automatic payments
 
 The same forecast is available as a [dashboard widget](dashboard.md#cash-flow-forecast).
+
+---
+
+## What If? Planner
+
+Would you still be fine if the rent went up in March? If you skipped a payment, moved a bill to after payday, or took on a car loan? The **What If?** bar under the forecast lets you try changes like these and see the result before you decide. Nothing in your real bills and deposits changes until you apply it.
+
+![The What If planner open under the forecast](images/what-if-planner.png)
+
+Click the bar to open the planner, then:
+
+- **Change a Bill** picks a bill, deposit or transfer you already have and changes **One Payment**, **Several Payments** (for a number of payments or months) or everything **From Then On**. You can try a new amount, a new date and, from then on, a new frequency. Tick the box to skip the payments, or to stop the bill
+- **Add Something New** tries a bill, deposit or transfer you do not have yet, once or repeating, with an end or without one
+
+The forecast shows the result while you type: a second line, **With your changes**, over the forecast **As scheduled now**. Hover to see both balances and the difference. Below the chart, the starting, ending and lowest balances show what they become and what they were before your changes.
+
+Under the chart the planner points out problems: an account that would go below zero, on which day and how far, or that would fall further below than it does today. It also says when your changes solve a shortfall. All your chequing, savings and cash accounts are checked, whichever ones the chart shows.
+
+Each change in the plan has a switch, so you can compare the forecast with and without it, and buttons to edit or remove it. **Clear Plan** removes them all. Removing asks first.
+
+Click the bar again to close the planner. The forecast goes back to normal, and your plan is kept in this browser until you clear it or switch to an account shared with you. It is still there after you sign out and in again, [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser, and it is not on your other devices.
+
+### Applying a Plan
+
+When you are happy with a change, click **Review and Apply**. Every change that is switched on is listed. Untick the ones you do not want yet and click **Apply**. The ticked changes are saved together: if one of them cannot be saved, none is. Applying changes your scheduled bills and deposits only. It never posts a transaction.
+
+![The Review and Apply dialog](images/what-if-apply.png)
+
+- **A new amount for a split, a scheduled investment, or a loan or mortgage payment** is finished in its own editor, because only you can say how the lines should change. **Open Bill** or **Open Payment** opens it with the new total filled in. A lasting new amount for a bill in a foreign currency works the same way
+- **A new date or frequency that starts after the next payment** cannot be saved yet. The dialog says so, and the change stays in your plan until that payment is the next one
+- **A new date that has passed while the change sat in your plan** cannot be saved. Edit the change to pick today or a later date
+- **Skipping a payment that is not the next one** sets it to zero, and it asks to be skipped when it comes due
+- **Payments you edited yourself** keep their own amount when the bill's amount changes. If a new date or frequency leaves an edited payment off the schedule, the dialog says it will be removed
+- **If a bill changed since you opened the page**, for example on another device, nothing is saved and the page loads the current version. Your plan is still there to check and apply again
+
+If you are looking at bills somebody shared with you, you can try changes, but only the owner can apply them.
+
+> [!NOTE]
+> The planner cannot show a changed payment on the forecast of the loan or mortgage it pays, because what a payment takes off the debt is worked out when it is saved. Show the account the payment comes from instead.
 
 ---
 

@@ -28,6 +28,8 @@ import { ScheduledTransactionsService } from "./scheduled-transactions.service";
 import { CreateScheduledTransactionDto } from "./dto/create-scheduled-transaction.dto";
 import { UpdateScheduledTransactionDto } from "./dto/update-scheduled-transaction.dto";
 import { PostScheduledTransactionDto } from "./dto/post-scheduled-transaction.dto";
+import { ApplyWhatIfDto } from "./dto/apply-what-if.dto";
+import { ScheduledWhatIfService } from "./scheduled-what-if.service";
 import { SkipScheduledTransactionDto } from "./dto/skip-scheduled-transaction.dto";
 import { ScheduledOccurrencesQueryDto } from "./dto/scheduled-occurrences-query.dto";
 import { AmountEstimateQueryDto } from "./dto/amount-estimate-query.dto";
@@ -89,6 +91,7 @@ export class ScheduledTransactionsController {
     private readonly scheduledTransactionsService: ScheduledTransactionsService,
     private readonly delegationService: DelegationService,
     private readonly jointAccounts: JointAccountsService,
+    private readonly whatIf: ScheduledWhatIfService,
   ) {}
 
   /**
@@ -147,6 +150,26 @@ export class ScheduledTransactionsController {
       // structural rules (INV-RULE-001); from the verified identity only.
       { actorIsDelegate: req.user.isActing === true },
     );
+  }
+
+  /**
+   * No `@AllowDelegate()`: the plan writes several schedules on several
+   * accounts at once, and a delegate keeps the single-schedule routes their
+   * grant covers (docs/specs/bills-what-if.md section 8).
+   */
+  @Post("what-if/apply")
+  @ApiOperation({
+    summary: "Store the changes of a What If plan, all of them or none",
+  })
+  @ApiResponse({ status: 201, description: "Every change stored" })
+  @ApiResponse({ status: 400, description: "A change cannot be stored" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({
+    status: 409,
+    description: "A schedule changed since the plan was reviewed",
+  })
+  applyWhatIf(@Request() req, @Body() dto: ApplyWhatIfDto) {
+    return this.whatIf.apply(req.user.id, dto);
   }
 
   @Get()
