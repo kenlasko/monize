@@ -720,6 +720,11 @@
     "transferNotMatched": "Transfer {{ amount }} dari \"{{ from }}\" ke \"{{ to }}\" pada {{ date }} tidak diimpor: transfer ini tidak dapat dicocokkan dengan salah satu transfer yang sudah tercatat di antara kedua akun ini pada hari itu. Perbaiki jumlah transfer yang sesuai dengannya, atau masukkan secara manual jika ini transfer yang berbeda.",
     "duplicatesChanged": "Kemungkinan duplikat telah berubah sejak diperiksa. Tidak ada yang diimpor; periksa lagi.",
     "duplicateDecisionRepeated": "Satu baris file hanya dapat memiliki satu keputusan tentang kemungkinan duplikatnya.",
+    "scheduledPostRepeated": "Satu baris file hanya dapat membayar satu transaksi terjadwal.",
+    "scheduledPostOutOfOrder": "Transaksi terjadwal mencatat kejadiannya secara berurutan. Catat juga yang sebelumnya, atau biarkan keduanya.",
+    "scheduledPostLines": "Baris pembagian tidak sesuai dengan transaksi terjadwal, atau jumlahnya tidak sama dengan jumlah dari bank. Tidak ada yang diimpor.",
+    "scheduledEarlierNotPosted": "Kejadian sebelumnya dari transaksi terjadwal ini tidak dapat dicatat, sehingga yang ini juga tidak dicatat.",
+    "scheduledMatchesChanged": "Transaksi terjadwal telah berubah sejak diperiksa. Tidak ada yang diimpor; periksa lagi.",
     "duplicateActionNotAllowed": "Transaksi yang sudah direkonsiliasi tidak dapat digabungkan atau diganti, dan transfer atau transaksi terbagi tidak dapat diganti. Tidak ada yang diimpor."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Kejadian ini sudah dicatat.",
     "noOccurrencesLeft": "Jadwal ini tidak memiliki kejadian tersisa untuk diposting atau dilewati.",
     "changedConcurrently": "Transaksi terjadwal berubah selama operasi. Muat ulang dan coba lagi.",
+    "bankRowOverDeductionMaximum": "Potongan pada transaksi terjadwal ini telah mencapai maksimum tahunannya. Catat dari Tagihan & Setoran.",
     "fxPlainOnly": "Mata uang lain hanya dapat dipakai pada transaksi terjadwal biasa, bukan pada transaksi terbagi, transfer, atau investasi",
     "fxRateUnavailable": "Tidak ada nilai tukar yang tersedia untuk {{ from }} ke {{ to }} pada {{ date }}. Masukkan jumlah dalam {{ to }} untuk mempostingnya.",
     "investmentActionRequired": "Tindakan investasi diperlukan untuk transaksi investasi terjadwal",

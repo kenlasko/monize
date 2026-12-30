@@ -720,6 +720,11 @@
     "transferNotMatched": "{{ date }}에 \"{{ from }}\"에서 \"{{ to }}\"(으)로의 {{ amount }} 이체를 가져오지 않았습니다: 그날 이 계좌 간에 이미 기록된 이체 중 어느 것에 해당하는지 확인할 수 없습니다. 해당하는 이체의 금액을 수정하거나, 별개의 이체라면 직접 입력하세요.",
     "duplicatesChanged": "확인한 이후 중복 가능 거래가 변경되었습니다. 아무것도 가져오지 않았습니다. 다시 확인하세요.",
     "duplicateDecisionRepeated": "파일의 한 행에는 중복 가능 거래에 대한 결정을 하나만 내릴 수 있습니다.",
+    "scheduledPostRepeated": "파일의 한 행은 예약 거래 하나만 지급할 수 있습니다.",
+    "scheduledPostOutOfOrder": "예약 거래의 발생 건은 순서대로 등록됩니다. 이전 건도 등록하거나 둘 다 그대로 두세요.",
+    "scheduledPostLines": "분할 행이 예약 거래와 맞지 않거나 합계가 은행 금액과 다릅니다. 아무것도 가져오지 않았습니다.",
+    "scheduledEarlierNotPosted": "이 예약 거래의 이전 발생 건을 등록하지 못해 이 건도 등록하지 않았습니다.",
+    "scheduledMatchesChanged": "확인한 이후 예약 거래가 변경되었습니다. 아무것도 가져오지 않았습니다. 다시 확인하세요.",
     "duplicateActionNotAllowed": "조정된 거래는 병합하거나 대체할 수 없으며, 이체나 분할 거래는 대체할 수 없습니다. 아무것도 가져오지 않았습니다."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "이 발생 건은 이미 등록되었습니다.",
     "noOccurrencesLeft": "이 일정에는 게시하거나 건너뛸 회차가 남아 있지 않습니다.",
     "changedConcurrently": "작업 중에 예약 거래가 변경되었습니다. 다시 불러온 후 다시 시도하세요.",
+    "bankRowOverDeductionMaximum": "이 예약 거래의 공제가 연간 상한액에 도달했습니다. 청구서 및 입금에서 등록하세요.",
     "fxPlainOnly": "다른 통화는 일반 예약 거래에서만 사용할 수 있으며 분할, 이체, 투자에서는 사용할 수 없습니다",
     "fxRateUnavailable": "{{ date }}에 {{ from }}에서 {{ to }}로의 환율을 사용할 수 없습니다. 게시하려면 금액을 {{ to }}로 입력하세요.",
     "investmentActionRequired": "예약 투자 거래에는 투자 작업이 필요합니다",

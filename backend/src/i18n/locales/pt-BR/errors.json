@@ -720,6 +720,11 @@
     "transferNotMatched": "A transferência de {{ amount }} de \"{{ from }}\" para \"{{ to }}\" em {{ date }} não foi importada: não foi possível associá-la a uma das transferências já registradas entre essas contas nesse dia. Corrija o valor da transferência à qual ela corresponde ou, se for uma transferência separada, insira-a manualmente.",
     "duplicatesChanged": "As possíveis duplicatas mudaram desde que foram verificadas. Nada foi importado; verifique novamente.",
     "duplicateDecisionRepeated": "Uma linha do arquivo só pode ter uma decisão sobre sua possível duplicata.",
+    "scheduledPostRepeated": "Uma linha do arquivo só pode pagar uma transação agendada.",
+    "scheduledPostOutOfOrder": "Uma transação agendada lança suas ocorrências em ordem. Lance também a anterior ou deixe as duas.",
+    "scheduledPostLines": "As linhas de divisão não correspondem à transação agendada ou não somam o valor do banco. Nada foi importado.",
+    "scheduledEarlierNotPosted": "Não foi possível lançar uma ocorrência anterior desta transação agendada, por isso esta também não foi lançada.",
+    "scheduledMatchesChanged": "As transações agendadas mudaram desde que foram verificadas. Nada foi importado; verifique novamente.",
     "duplicateActionNotAllowed": "Uma transação reconciliada não pode ser mesclada nem substituída, e uma transferência ou uma transação com divisões não pode ser substituída. Nada foi importado."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Esta ocorrência já foi lançada.",
     "noOccurrencesLeft": "Este agendamento não tem mais ocorrências para lançar ou pular.",
     "changedConcurrently": "A transação agendada foi alterada durante a operação. Recarregue-a e tente novamente.",
+    "bankRowOverDeductionMaximum": "Uma dedução desta transação agendada atingiu seu máximo anual. Lance-a em Faturas e depósitos.",
     "fxPlainOnly": "Só é possível usar outra moeda em uma transação agendada simples, não em uma divisão, transferência ou investimento",
     "fxRateUnavailable": "Não há uma taxa de câmbio disponível de {{ from }} para {{ to }} em {{ date }}. Insira o valor em {{ to }} para lançá-la.",
     "investmentActionRequired": "A ação de investimento é obrigatória para transações de investimento agendadas",

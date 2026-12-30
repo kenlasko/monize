@@ -720,6 +720,11 @@
     "transferNotMatched": "Il trasferimento di {{ amount }} da \"{{ from }}\" a \"{{ to }}\" del {{ date }} non è stato importato: non è stato possibile abbinarlo a uno dei trasferimenti già registrati tra questi conti in quel giorno. Correggi l'importo del trasferimento a cui corrisponde oppure, se è un trasferimento distinto, inseriscilo a mano.",
     "duplicatesChanged": "I possibili duplicati sono cambiati da quando sono stati controllati. Non è stato importato nulla; controlla di nuovo.",
     "duplicateDecisionRepeated": "Una riga del file può avere una sola decisione sul suo possibile duplicato.",
+    "scheduledPostRepeated": "Una riga del file può pagare una sola transazione pianificata.",
+    "scheduledPostOutOfOrder": "Una transazione pianificata registra le sue occorrenze in ordine. Registra anche quella precedente o lasciale entrambe.",
+    "scheduledPostLines": "Le righe di suddivisione non corrispondono alla transazione pianificata o non danno come somma l'importo della banca. Non è stato importato nulla.",
+    "scheduledEarlierNotPosted": "Non è stato possibile registrare un'occorrenza precedente di questa transazione pianificata, quindi non è stata registrata nemmeno questa.",
+    "scheduledMatchesChanged": "Le transazioni pianificate sono cambiate da quando sono state controllate. Non è stato importato nulla; controlla di nuovo.",
     "duplicateActionNotAllowed": "Una transazione riconciliata non può essere unita o sostituita, e un trasferimento o una transazione suddivisa non può essere sostituito. Non è stato importato nulla."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Questa occorrenza è già stata registrata.",
     "noOccurrencesLeft": "Questa pianificazione non ha più occorrenze da registrare o saltare.",
     "changedConcurrently": "La transazione pianificata è cambiata durante l'operazione. Ricaricala e riprova.",
+    "bankRowOverDeductionMaximum": "Una trattenuta di questa transazione pianificata ha raggiunto il suo massimo annuo. Registrala da Fatture & Versamenti.",
     "fxPlainOnly": "Una valuta diversa può essere usata solo su una transazione pianificata semplice, non su una suddivisione, un trasferimento o un investimento",
     "fxRateUnavailable": "Non è disponibile alcun tasso di cambio da {{ from }} a {{ to }} il {{ date }}. Inserisci l'importo in {{ to }} per registrarla.",
     "investmentActionRequired": "L'azione di investimento è obbligatoria per le transazioni di investimento pianificate",

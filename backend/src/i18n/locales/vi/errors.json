@@ -720,6 +720,11 @@
     "transferNotMatched": "Giao dịch chuyển khoản {{ amount }} từ \"{{ from }}\" đến \"{{ to }}\" ngày {{ date }} chưa được nhập: không thể khớp với một trong các giao dịch chuyển khoản đã ghi giữa hai tài khoản này trong ngày đó. Hãy sửa số tiền của giao dịch tương ứng, hoặc nhập thủ công nếu đây là một giao dịch chuyển khoản riêng.",
     "duplicatesChanged": "Các giao dịch có thể trùng lặp đã thay đổi kể từ khi được kiểm tra. Chưa có gì được nhập; hãy kiểm tra lại.",
     "duplicateDecisionRepeated": "Mỗi dòng của tệp chỉ có thể có một quyết định về giao dịch có thể trùng lặp của nó.",
+    "scheduledPostRepeated": "Một dòng của tệp chỉ có thể thanh toán một giao dịch định kỳ.",
+    "scheduledPostOutOfOrder": "Giao dịch định kỳ ghi nhận các lần theo thứ tự. Hãy ghi nhận cả lần trước đó, hoặc để lại cả hai.",
+    "scheduledPostLines": "Các dòng chia không khớp với giao dịch định kỳ hoặc không cộng thành số tiền của ngân hàng. Chưa có gì được nhập.",
+    "scheduledEarlierNotPosted": "Không thể ghi nhận một lần trước đó của giao dịch định kỳ này, nên lần này cũng không được ghi nhận.",
+    "scheduledMatchesChanged": "Các giao dịch định kỳ đã thay đổi kể từ khi được kiểm tra. Chưa có gì được nhập; hãy kiểm tra lại.",
     "duplicateActionNotAllowed": "Không thể gộp hoặc thay thế giao dịch đã điều hoà, và không thể thay thế giao dịch chuyển khoản hoặc giao dịch chia nhỏ. Chưa có gì được nhập."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Lần này đã được ghi nhận.",
     "noOccurrencesLeft": "Lịch này không còn lần nào để ghi sổ hoặc bỏ qua.",
     "changedConcurrently": "Giao dịch định kỳ đã thay đổi trong khi thực hiện thao tác. Hãy tải lại và thử lại.",
+    "bankRowOverDeductionMaximum": "Một khoản khấu trừ của giao dịch định kỳ này đã đạt mức tối đa hằng năm. Hãy ghi nhận từ Hóa đơn & Tiền gửi.",
     "fxPlainOnly": "Chỉ có thể dùng đơn vị tiền tệ khác trên giao tác theo lịch thông thường, không dùng được cho giao tác chia nhỏ, chuyển tiền hoặc đầu tư",
     "fxRateUnavailable": "Không có tỷ giá từ {{ from }} sang {{ to }} vào {{ date }}. Hãy nhập số tiền bằng {{ to }} để đăng.",
     "investmentActionRequired": "Hành động đầu tư là bắt buộc cho giao tác đầu tư theo lịch",

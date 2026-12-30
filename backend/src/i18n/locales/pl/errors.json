@@ -720,6 +720,11 @@
     "transferNotMatched": "Przelew {{ amount }} z konta „{{ from }}” na konto „{{ to }}” z dnia {{ date }} nie został zaimportowany: nie udało się go dopasować do jednego z przelewów już zapisanych między tymi kontami w tym dniu. Popraw kwotę przelewu, któremu odpowiada, lub wprowadź go ręcznie, jeśli jest to osobny przelew.",
     "duplicatesChanged": "Możliwe duplikaty zmieniły się od czasu ich sprawdzenia. Nic nie zaimportowano; sprawdź ponownie.",
     "duplicateDecisionRepeated": "Wiersz pliku może mieć tylko jedną decyzję dotyczącą jego możliwego duplikatu.",
+    "scheduledPostRepeated": "Wiersz pliku może opłacić tylko jedną zaplanowaną transakcję.",
+    "scheduledPostOutOfOrder": "Raty zaplanowanej transakcji księguje się po kolei. Zaksięguj także wcześniejszą albo pozostaw obie.",
+    "scheduledPostLines": "Wiersze podziału nie odpowiadają zaplanowanej transakcji lub nie sumują się do kwoty z banku. Nic nie zaimportowano.",
+    "scheduledEarlierNotPosted": "Nie udało się zaksięgować wcześniejszej raty tej zaplanowanej transakcji, więc tej również nie zaksięgowano.",
+    "scheduledMatchesChanged": "Zaplanowane transakcje zmieniły się od czasu ich sprawdzenia. Nic nie zaimportowano; sprawdź ponownie.",
     "duplicateActionNotAllowed": "Uzgodnionej transakcji nie można scalić ani zastąpić, a przelewu ani transakcji podzielonej nie można zastąpić. Nic nie zaimportowano."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Ta rata została już zaksięgowana.",
     "noOccurrencesLeft": "Ten harmonogram nie ma już wystąpień do zaksięgowania ani pominięcia.",
     "changedConcurrently": "Zaplanowana transakcja zmieniła się w trakcie operacji. Załaduj ją ponownie i spróbuj jeszcze raz.",
+    "bankRowOverDeductionMaximum": "Potrącenie w tej zaplanowanej transakcji osiągnęło roczne maksimum. Zaksięguj ją w sekcji Rachunki i wpłaty.",
     "fxPlainOnly": "Innej waluty można użyć tylko w zwykłej zaplanowanej transakcji, a nie w podziale, przelewie ani inwestycji",
     "fxRateUnavailable": "Dla {{ date }} nie ma dostępnego kursu wymiany z {{ from }} na {{ to }}. Wprowadź kwotę w {{ to }}, aby ją zaksięgować.",
     "investmentActionRequired": "Operacja inwestycyjna jest wymagana dla zaplanowanych transakcji inwestycyjnych",

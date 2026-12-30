@@ -720,6 +720,11 @@
     "transferNotMatched": "La transferencia de {{ amount }} de \"{{ from }}\" a \"{{ to }}\" del {{ date }} no se importó: no se pudo asociar a una de las transferencias ya registradas entre estas cuentas ese día. Corrija el importe de la transferencia a la que corresponde o, si es una transferencia distinta, introdúzcala a mano.",
     "duplicatesChanged": "Los posibles duplicados cambiaron desde que se comprobaron. No se importó nada; vuelve a comprobarlos.",
     "duplicateDecisionRepeated": "Una fila del archivo solo puede tener una decisión sobre su posible duplicado.",
+    "scheduledPostRepeated": "Una fila del archivo solo puede pagar una transacción planificada.",
+    "scheduledPostOutOfOrder": "Una transacción planificada registra sus ocurrencias en orden. Registra también la anterior o deja las dos.",
+    "scheduledPostLines": "Las líneas de división no corresponden a la transacción planificada o no suman el importe del banco. No se importó nada.",
+    "scheduledEarlierNotPosted": "No se pudo registrar una ocurrencia anterior de esta transacción planificada, así que esta tampoco se registró.",
+    "scheduledMatchesChanged": "Las transacciones planificadas cambiaron desde que se comprobaron. No se importó nada; vuelve a comprobarlas.",
     "duplicateActionNotAllowed": "Una transacción conciliada no se puede fusionar ni reemplazar, y una transferencia o una transacción con desglose no se puede reemplazar. No se importó nada."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Esta ocurrencia ya se ha registrado.",
     "noOccurrencesLeft": "Esta programación no tiene más ocurrencias que registrar u omitir.",
     "changedConcurrently": "La transacción planificada cambió durante la operación. Vuelva a cargarla e inténtelo de nuevo.",
+    "bankRowOverDeductionMaximum": "Una deducción de esta transacción planificada ha alcanzado su máximo anual. Regístrala desde Facturas y depósitos.",
     "fxPlainOnly": "Solo se puede usar otra moneda en una transacción planificada simple, no en un desglose, una transferencia ni una inversión",
     "fxRateUnavailable": "No hay un tipo de cambio disponible de {{ from }} a {{ to }} el {{ date }}. Introduce el importe en {{ to }} para registrarlo.",
     "investmentActionRequired": "Se requiere acción de inversión para las transacciones de inversión planificadas",

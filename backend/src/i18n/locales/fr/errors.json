@@ -720,6 +720,11 @@
     "transferNotMatched": "Le virement de {{ amount }} de « {{ from }} » vers « {{ to }} » du {{ date }} n'a pas été importé : il n'a pas pu être associé à l'un des virements déjà enregistrés entre ces comptes ce jour-là. Corrigez le montant du virement auquel il correspond ou, s'il s'agit d'un virement distinct, saisissez-le à la main.",
     "duplicatesChanged": "Les doublons possibles ont changé depuis leur vérification. Rien n'a été importé ; vérifiez de nouveau.",
     "duplicateDecisionRepeated": "Une ligne du fichier ne peut avoir qu'une seule décision sur son doublon possible.",
+    "scheduledPostRepeated": "Une ligne du fichier ne peut régler qu'une seule transaction récurrente.",
+    "scheduledPostOutOfOrder": "Une transaction récurrente enregistre ses occurrences dans l'ordre. Enregistrez aussi la précédente, ou laissez les deux.",
+    "scheduledPostLines": "Les lignes de répartition ne correspondent pas à la transaction récurrente ou leur total n'est pas le montant de la banque. Rien n'a été importé.",
+    "scheduledEarlierNotPosted": "Une occurrence précédente de cette transaction récurrente n'a pas pu être enregistrée ; celle-ci ne l'a donc pas été non plus.",
+    "scheduledMatchesChanged": "Les transactions récurrentes ont changé depuis leur vérification. Rien n'a été importé ; vérifiez de nouveau.",
     "duplicateActionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée ni remplacée, et un virement ou une transaction répartie ne peut pas être remplacé. Rien n'a été importé."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Cette occurrence a déjà été enregistrée.",
     "noOccurrencesLeft": "Cette planification n'a plus d'occurrence à enregistrer ou à ignorer.",
     "changedConcurrently": "La transaction récurrente a été modifiée pendant l'opération. Rechargez-la et réessayez.",
+    "bankRowOverDeductionMaximum": "Une retenue de cette transaction récurrente a atteint son maximum annuel. Enregistrez-la depuis Factures et dépôts.",
     "fxPlainOnly": "Une devise différente n'est possible que sur une transaction récurrente simple, pas sur une transaction fractionnée, un virement ou un investissement",
     "fxRateUnavailable": "Aucun taux de change n'est disponible de {{ from }} vers {{ to }} le {{ date }}. Saisissez le montant en {{ to }} pour l'enregistrer.",
     "investmentActionRequired": "Une action d'investissement est requise pour les transactions d'investissement récurrentes",

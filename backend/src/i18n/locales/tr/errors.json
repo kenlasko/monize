@@ -720,6 +720,11 @@
     "transferNotMatched": "{{ date }} tarihinde \"{{ from }}\" hesabından \"{{ to }}\" hesabına yapılan {{ amount }} tutarındaki transfer içe aktarılmadı: o gün bu hesaplar arasında zaten kayıtlı olan transferlerden biriyle eşleştirilemedi. Ait olduğu transferin tutarını düzeltin veya ayrı bir transferse elle girin.",
     "duplicatesChanged": "Olası mükerrerler denetlendikten sonra değişti. Hiçbir şey içe aktarılmadı; yeniden denetleyin.",
     "duplicateDecisionRepeated": "Dosyanın bir satırı için olası mükerreriyle ilgili yalnızca bir karar verilebilir.",
+    "scheduledPostRepeated": "Dosyanın bir satırı yalnızca bir zamanlanmış işlemi ödeyebilir.",
+    "scheduledPostOutOfOrder": "Zamanlanmış bir işlemin tekrarları sırayla kaydedilir. Öncekini de kaydedin veya ikisini de bırakın.",
+    "scheduledPostLines": "Bölme satırları zamanlanmış işlemle eşleşmiyor veya toplamları bankanın tutarını vermiyor. Hiçbir şey içe aktarılmadı.",
+    "scheduledEarlierNotPosted": "Bu zamanlanmış işlemin önceki bir tekrarı kaydedilemedi, bu yüzden bu da kaydedilmedi.",
+    "scheduledMatchesChanged": "Zamanlanmış işlemler denetlendikten sonra değişti. Hiçbir şey içe aktarılmadı; yeniden denetleyin.",
     "duplicateActionNotAllowed": "Mutabakatı sağlanmış bir işlem birleştirilemez veya değiştirilemez, bir transfer veya bölünmüş bir işlem de değiştirilemez. Hiçbir şey içe aktarılmadı."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Bu tekrar zaten kaydedildi.",
     "noOccurrencesLeft": "Bu planın göndermek veya atlamak için kalan oluşumu yok.",
     "changedConcurrently": "Zamanlanmış işlem, işlem sırasında değişti. Yeniden yükleyip tekrar deneyin.",
+    "bankRowOverDeductionMaximum": "Bu zamanlanmış işlemin bir kesintisi yıllık üst sınırına ulaştı. Faturalar ve Mevduatlar bölümünden kaydedin.",
     "fxPlainOnly": "Farklı bir para birimi yalnızca sade bir zamanlanmış işlemde kullanılabilir; bölünmüş işlem, transfer veya yatırımda kullanılamaz",
     "fxRateUnavailable": "{{ date }} tarihinde {{ from }} biriminden {{ to }} birimine döviz kuru yok. Kaydetmek için tutarı {{ to }} cinsinden girin.",
     "investmentActionRequired": "Zamanlanmış yatırım işlemleri için yatırım eylemi gereklidir",

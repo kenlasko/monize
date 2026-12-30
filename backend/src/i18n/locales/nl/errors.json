@@ -720,6 +720,11 @@
     "transferNotMatched": "De overboeking van {{ amount }} van \"{{ from }}\" naar \"{{ to }}\" op {{ date }} is niet geïmporteerd: deze kon niet worden gekoppeld aan een van de overboekingen die op die dag al tussen deze rekeningen zijn vastgelegd. Corrigeer het bedrag van de overboeking waar deze bij hoort, of voer deze handmatig in als het een aparte overboeking is.",
     "duplicatesChanged": "De mogelijke duplicaten zijn gewijzigd sinds ze werden gecontroleerd. Er is niets geïmporteerd; controleer opnieuw.",
     "duplicateDecisionRepeated": "Een regel uit het bestand kan maar één beslissing over zijn mogelijke duplicaat hebben.",
+    "scheduledPostRepeated": "Een regel uit het bestand kan maar één geplande transactie betalen.",
+    "scheduledPostOutOfOrder": "Een geplande transactie boekt de keren op volgorde. Boek ook de eerdere, of laat beide staan.",
+    "scheduledPostLines": "De splitsingsregels komen niet overeen met de geplande transactie of tellen niet op tot het bedrag van de bank. Er is niets geïmporteerd.",
+    "scheduledEarlierNotPosted": "Een eerdere keer van deze geplande transactie kon niet worden geboekt, dus deze is ook niet geboekt.",
+    "scheduledMatchesChanged": "De geplande transacties zijn gewijzigd sinds ze werden gecontroleerd. Er is niets geïmporteerd; controleer opnieuw.",
     "duplicateActionNotAllowed": "Een afgestemde transactie kan niet worden samengevoegd of vervangen, en een overboeking of een gesplitste transactie kan niet worden vervangen. Er is niets geïmporteerd."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Deze keer is al geboekt.",
     "noOccurrencesLeft": "Dit schema heeft geen voorkomens meer om te boeken of over te slaan.",
     "changedConcurrently": "De geplande transactie is tijdens de bewerking gewijzigd. Laad deze opnieuw en probeer het nogmaals.",
+    "bankRowOverDeductionMaximum": "Een inhouding van deze geplande transactie heeft het jaarmaximum bereikt. Boek deze via Facturen & stortingen.",
     "fxPlainOnly": "Een andere valuta kan alleen bij een gewone geplande transactie, niet bij een splitsing, overboeking of belegging",
     "fxRateUnavailable": "Er is voor {{ date }} geen wisselkoers beschikbaar voor {{ from }} naar {{ to }}. Voer het bedrag in {{ to }} in om te boeken.",
     "investmentActionRequired": "Beleggingsactie is vereist voor geplande beleggingstransacties",
