@@ -1762,7 +1762,7 @@ describe("MnyImportService", () => {
         idByHandle: new Map([[20, "security-1"]]),
         created: 1,
         reused: 0,
-        separatedSymbols: new Map([[20, "VOO-2"]]),
+        storedSymbols: new Map([[20, "VOO-2"]]),
         warnings: [
           {
             code: "securityCurrencyConflict",

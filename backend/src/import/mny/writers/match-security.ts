@@ -14,15 +14,17 @@ export interface SecurityMatch {
   readonly held: HeldSecurity | null;
   /** The symbol it is held or created under. */
   readonly symbol: string;
-  /** Set when a security of the user's in another currency was passed over. */
-  readonly separatedFrom: Security | null;
+  /** True when that is a suffixed symbol rather than the mapped one. */
+  readonly separated: boolean;
+  /** The user's security passed over because its currency is another one. */
+  readonly conflict: Security | null;
 }
 
 export const symbolKey = (symbol: string): string => symbol.toUpperCase();
 
 /**
  * Finds the user's own security for a mapped one: the same symbol in the same
- * currency.
+ * currency, that no other security of the file is.
  *
  * The mapped rows state their prices and totals in the file's currency for the
  * security, and a stored figure is read in `securities.currency_code`, so
@@ -31,55 +33,66 @@ export const symbolKey = (symbol: string): string => symbol.toUpperCase();
  * is left alone and the mapped one goes beside it under a suffixed symbol,
  * since symbols are unique per user.
  *
- * A suffixed symbol the user already has is taken only when it is the one an
- * earlier import put there, the same name in the same currency: `VOO-2` may as
- * well be another fund. One another security of this file is mapped to
- * (`fileSymbols`) is never taken.
+ * The mapper hands out the same suffixes to the file's own duplicates, so a
+ * suffixed symbol may be held by another of them: `claimedIds` are the
+ * securities the file's others already are, from a KMyMoney sync's mappings or
+ * earlier in this import, and none is matched again. Any other suffixed symbol
+ * the user has is taken only when an earlier import put it there, the same name
+ * in the same currency, and a new one never takes a symbol another security of
+ * this file is mapped to (`fileSymbols`).
  */
 export function matchSecurity(
   security: MappedSecurity,
   heldBySymbol: ReadonlyMap<string, HeldSecurity>,
   fileSymbols: ReadonlySet<string>,
+  claimedIds: ReadonlySet<string>,
 ): SecurityMatch {
   const held = heldBySymbol.get(symbolKey(security.symbol)) ?? null;
   const stored = held?.stored ?? null;
-  if (stored === null || stored.currencyCode === security.currencyCode) {
-    return { held, symbol: security.symbol, separatedFrom: null };
+  const conflict =
+    stored !== null && stored.currencyCode !== security.currencyCode
+      ? stored
+      : null;
+  if (conflict === null && (held === null || !claimedIds.has(held.id))) {
+    return {
+      held,
+      symbol: security.symbol,
+      separated: false,
+      conflict,
+    };
   }
 
   for (let suffix = 2; ; suffix += 1) {
     const symbol = suffixedSymbol(security.symbol, suffix);
-    if (fileSymbols.has(symbolKey(symbol))) continue;
     const candidate = heldBySymbol.get(symbolKey(symbol)) ?? null;
-    if (candidate === null || isEarlierImportOf(security, candidate.stored)) {
+    if (candidate === null) {
+      if (fileSymbols.has(symbolKey(symbol))) continue;
+      return { held: null, symbol, separated: true, conflict };
+    }
+    if (
+      candidate.stored !== null &&
+      !claimedIds.has(candidate.id) &&
+      candidate.stored.currencyCode === security.currencyCode &&
+      candidate.stored.name === security.name
+    ) {
       return {
         held: candidate,
-        symbol: candidate?.stored?.symbol ?? symbol,
-        separatedFrom: stored,
+        symbol: candidate.stored.symbol,
+        separated: true,
+        conflict,
       };
     }
   }
-}
-
-function isEarlierImportOf(
-  security: MappedSecurity,
-  stored: Security | null,
-): boolean {
-  return (
-    stored !== null &&
-    stored.currencyCode === security.currencyCode &&
-    stored.name === security.name
-  );
 }
 
 /** Names both securities and their currencies; the report shows the subject. */
 export function separatedSecurityWarning(
   security: MappedSecurity,
   symbol: string,
-  separatedFrom: Security,
+  conflict: Security,
 ): MnyWarning {
   return {
     code: "securityCurrencyConflict",
-    subject: `${separatedFrom.symbol} (${separatedFrom.currencyCode}) -> ${symbol} (${security.currencyCode})`,
+    subject: `${conflict.symbol} (${conflict.currencyCode}) -> ${symbol} (${security.currencyCode})`,
   };
 }

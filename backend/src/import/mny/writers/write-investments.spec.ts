@@ -293,7 +293,7 @@ describe("writeSecurities", () => {
           skipPriceUpdates: true,
         }),
       ]);
-      expect(result.separatedSymbols).toEqual(new Map([[1, "TSTA*-2"]]));
+      expect(result.storedSymbols).toEqual(new Map([[1, "TSTA*-2"]]));
       expect(result.warnings).toEqual([
         {
           code: "securityCurrencyConflict",
@@ -333,7 +333,44 @@ describe("writeSecurities", () => {
         }),
       ]);
 
-      expect(result.separatedSymbols).toEqual(new Map([[1, "TSTA*-5"]]));
+      expect(result.storedSymbols).toEqual(new Map([[1, "TSTA*-5"]]));
+    });
+
+    // Both importers' mappers suffix the file's own duplicates the same way.
+    it("never lands a second security of the file on the one kept apart before", async () => {
+      const kept = {
+        id: "brl",
+        symbol: "TSTA*-2",
+        name: "TST",
+        currencyCode: "BRL",
+      };
+      const second = security({
+        handle: 2,
+        symbol: "TSTA*-2",
+        name: "Second",
+        currencyCode: "BRL",
+      });
+
+      const again = doubles([dollars, kept]);
+      const reimport = await writeSecurities(again.manager, "user-1", [
+        real,
+        second,
+      ]);
+      expect(reimport.idByHandle.get(1)).toBe("brl");
+      expect(reimport.storedSymbols?.get(2)).toBe("TSTA*-2-2");
+
+      // A sync hands over only what it has not mapped, and names the rest.
+      const synced = doubles([dollars, kept]);
+      const sync = await writeSecurities(
+        synced.manager,
+        "user-1",
+        [second],
+        ["brl"],
+      );
+      expect(sync.created).toBe(1);
+      expect(sync.storedSymbols).toEqual(new Map([[2, "TSTA*-2-2"]]));
+      // Its symbol is taken, not held in another currency.
+      expect(sync.warnings).toEqual([]);
     });
 
     it("keeps a long symbol inside the column", async () => {
@@ -344,7 +381,7 @@ describe("writeSecurities", () => {
         { ...real, symbol },
       ]);
 
-      expect(result.separatedSymbols?.get(1)).toBe("ABCDEFGHIJKLMNOPQ-2");
+      expect(result.storedSymbols?.get(1)).toBe("ABCDEFGHIJKLMNOPQ-2");
     });
   });
 

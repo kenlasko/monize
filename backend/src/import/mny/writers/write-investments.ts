@@ -76,12 +76,12 @@ export interface WrittenSecurities {
    */
   readonly optionRowsRefused?: ReadonlySet<number>;
   /**
-   * `SEC.hsec` -> the symbol of each security kept apart from one the user has
-   * in another currency (`matchSecurity`), which is not the mapped symbol.
-   * Absent: none.
+   * `SEC.hsec` -> the symbol a security is stored under, where that may not be
+   * the mapped one: a security kept apart under a suffixed symbol
+   * (`matchSecurity`), or one a KMyMoney sync already mapped. Absent: none.
    */
-  readonly separatedSymbols?: ReadonlyMap<number, string>;
-  /** One `securityCurrencyConflict` per security kept apart. Absent: none. */
+  readonly storedSymbols?: ReadonlyMap<number, string>;
+  /** One `securityCurrencyConflict` per currency conflict. Absent: none. */
   readonly warnings?: readonly MnyWarning[];
 }
 
@@ -98,11 +98,13 @@ export async function writeSecurities(
   manager: EntityManager,
   userId: string,
   securities: readonly MappedSecurity[],
+  /** Ids the file's other securities already are (a KMyMoney sync's mappings). */
+  alreadyMappedIds: Iterable<string> = [],
 ): Promise<WrittenSecurities> {
   const repo = manager.getRepository(Security);
   const idByHandle = new Map<number, string>();
   const optionRowsRefused = new Set<number>();
-  const separatedSymbols = new Map<number, string>();
+  const storedSymbols = new Map<number, string>();
   const warnings: MnyWarning[] = [];
   let created = 0;
   let reused = 0;
@@ -130,6 +132,7 @@ export async function writeSecurities(
       { id: security.id, stored: security },
     ]),
   );
+  const claimedIds = new Set(alreadyMappedIds);
   const fileSymbols = new Set(
     securities.map((security) => symbolKey(security.symbol)),
   );
@@ -140,13 +143,15 @@ export async function writeSecurities(
     const {
       held: already,
       symbol,
-      separatedFrom,
-    } = matchSecurity(security, existingBySymbol, fileSymbols);
-    if (separatedFrom) {
-      separatedSymbols.set(security.handle, symbol);
-      warnings.push(separatedSecurityWarning(security, symbol, separatedFrom));
+      separated,
+      conflict,
+    } = matchSecurity(security, existingBySymbol, fileSymbols, claimedIds);
+    if (separated) storedSymbols.set(security.handle, symbol);
+    if (conflict) {
+      warnings.push(separatedSecurityWarning(security, symbol, conflict));
     }
     if (already) {
+      claimedIds.add(already.id);
       idByHandle.set(security.handle, already.id);
       reused += 1;
       if (already.stored && isOptionType(security.securityType)) {
@@ -181,7 +186,7 @@ export async function writeSecurities(
         isActive: true,
         // A suffixed symbol is one this import made up, so no provider
         // quotes it.
-        skipPriceUpdates: security.skipPriceUpdates || separatedFrom !== null,
+        skipPriceUpdates: security.skipPriceUpdates || separated,
       },
     });
     created += 1;
@@ -221,7 +226,7 @@ export async function writeSecurities(
     created,
     reused,
     optionRowsRefused,
-    separatedSymbols,
+    storedSymbols,
     warnings,
   };
 }

@@ -85,6 +85,8 @@ export interface KmySyncSession {
   readonly mapped: KmySyncMappedIds;
   /** Payee handle -> name, a mapped payee's as Monize has it. */
   readonly payeeNameByHandle: ReadonlyMap<number, string>;
+  /** Security handle -> symbol, a mapped security's as Monize has it. */
+  readonly securitySymbolByHandle: ReadonlyMap<number, string>;
   readonly mappedGroups: ReadonlyMap<string, KmyMappedGroup>;
   readonly classification: KmySyncClassification;
   /** The groups KMyMoney changed and Monize did not, paired (6.2). */
@@ -228,6 +230,30 @@ async function lockAndReadDiffering(
   return monize;
 }
 
+/**
+ * The symbols the mapped securities are stored under, which are not the file's
+ * where an earlier import kept one apart (`matchSecurity`) or the user renamed
+ * it: a sync's rows and report name the security they are on.
+ */
+async function mappedSecuritySymbols(
+  manager: EntityManager,
+  userId: string,
+  securityIdByHandle: ReadonlyMap<number, string>,
+): Promise<ReadonlyMap<number, string>> {
+  if (securityIdByHandle.size === 0) return new Map();
+  const rows = (await manager.query(
+    `SELECT id, symbol FROM securities WHERE id = ANY($1) AND user_id = $2`,
+    [[...securityIdByHandle.values()], userId],
+  )) as { id: string; symbol: string }[];
+  const symbolById = new Map(rows.map((row) => [row.id, row.symbol]));
+  return new Map(
+    [...securityIdByHandle].flatMap(([handle, id]): [number, string][] => {
+      const symbol = symbolById.get(id);
+      return symbol === undefined ? [] : [[handle, symbol]];
+    }),
+  );
+}
+
 export interface PrepareKmySyncOptions {
   /** The commit: take the holdings lock and the locks of 6.2. */
   readonly lock: boolean;
@@ -309,13 +335,18 @@ export async function prepareKmySync(
   const accountNameByKey = new Map(
     parsed.accounts.accounts.map((account) => [account.key, account.name]),
   );
+  const securitySymbolByHandle = await mappedSecuritySymbols(
+    manager,
+    userId,
+    mapped.securityIdByHandle,
+  );
   const straddling = unpairStraddling(
     parsed.investments.transactions.filter((row) => writes(row.sourceId)),
     accountNameByKey,
     new Map(
       parsed.securities.securities.map((security) => [
         security.handle,
-        security.symbol,
+        securitySymbolByHandle.get(security.handle) ?? security.symbol,
       ]),
     ),
   );
@@ -400,6 +431,7 @@ export async function prepareKmySync(
     view,
     mapped,
     payeeNameByHandle,
+    securitySymbolByHandle,
     mappedGroups,
     classification,
     plans: classification.outcomes.flatMap((outcome) =>
@@ -623,6 +655,10 @@ export function mergeKmySecurities(
         idByHandle: new Map([
           ...written.idByHandle,
           ...session.mapped.securityIdByHandle,
+        ]),
+        storedSymbols: new Map([
+          ...(written.storedSymbols ?? []),
+          ...session.securitySymbolByHandle,
         ]),
       }
     : written;

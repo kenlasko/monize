@@ -79,8 +79,9 @@ describe("kmy import: investment builder files (integration)", () => {
    * Spec 5.7.3: EXC trades in USD, the cash account is EUR. Buy 10 at 50 USD
    * with a 5 USD fee, paid with 459.09 EUR.
    */
-  const crossCurrencyFile = () =>
+  const crossCurrencyFile = (laterTrades: readonly string[] = []) =>
     kmyFile({
+      kvp: { "kmm-id": "{0A1B2C3D-4E5F-4071-8293-A4B5C6D7E8FA}" },
       accounts: [
         kmyAccount({
           id: "A000001",
@@ -139,6 +140,7 @@ describe("kmy import: investment builder files (integration)", () => {
           ],
           { id: kmyTxId(2), postdate: "2024-02-10" },
         ),
+        ...laterTrades,
       ],
     });
 
@@ -175,6 +177,45 @@ describe("kmy import: investment builder files (integration)", () => {
     expect(stored.map(Object.values)).toEqual([
       ["EXC", "EUR", 0, 0],
       ["EXC-2", "USD", 1, 1],
+    ]);
+
+    // A sync's new trade lands on the same one, and is named by its symbol.
+    const sale = kmyTransaction(
+      [
+        kmySplit({
+          id: "S0001",
+          account: "A000001",
+          value: "100/1",
+          shares: "90/1",
+        }),
+        kmySplit({
+          id: "S0002",
+          account: "A000003",
+          action: "Buy",
+          value: "-100/1",
+          shares: "-2/1",
+          price: "50/1",
+        }),
+      ],
+      { id: kmyTxId(3), postdate: "2024-03-10" },
+    );
+    const sync = await runKmy(toKmyBytes(crossCurrencyFile([sale]), "gzip"));
+
+    expect(sync.status).toBe("completed");
+    expect(
+      sync.result!.holdings.map((h) => [h.symbol, h.importedQuantity]),
+    ).toEqual([["EXC-2", 8]]);
+    expect(
+      await dataSource.query(
+        `SELECT s.symbol, i.action, i.description
+           FROM investment_transactions i
+           JOIN securities s ON s.id = i.security_id
+          WHERE i.user_id = $1 ORDER BY i.transaction_date`,
+        [userId],
+      ),
+    ).toEqual([
+      { symbol: "EXC-2", action: "BUY", description: "EXC-2" },
+      { symbol: "EXC-2", action: "SELL", description: "EXC-2" },
     ]);
   });
 
