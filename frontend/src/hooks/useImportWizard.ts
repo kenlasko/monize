@@ -1408,6 +1408,7 @@ export function useImportWizard() {
               incomeCategoriesNotFitting: result.incomeCategoriesNotFitting,
               neutralTaxLines: result.neutralTaxLines,
               optionEventsWithAmount: result.optionEventsWithAmount,
+              scheduledPosted: result.scheduledPosted,
             });
 
             totalCategoriesNotFitting += result.categoriesNotFitting ?? 0;

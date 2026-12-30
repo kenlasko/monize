@@ -227,6 +227,11 @@ export function CompleteStep({
                       {'\u2192'} {result.accountName}: {result.imported - (result.mergedTransfersDeleted ?? 0)} {t('complete.importedSuffix')}, {result.skipped} {t('complete.totalSkippedSuffix')}
                       {result.errors > 0 && <span className="text-red-600 dark:text-red-400">, {result.errors} {t('complete.errorsLabel')}</span>}
                     </p>
+                    {(result.scheduledPosted ?? 0) > 0 && (
+                      <p className="text-gray-600 dark:text-gray-400">
+                        {t('complete.scheduledPosted')} {result.scheduledPosted}
+                      </p>
+                    )}
                     <SkippedRowsList
                       rows={result.skippedRows}
                       total={result.skipped}

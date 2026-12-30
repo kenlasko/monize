@@ -1507,6 +1507,38 @@ describe('useImportWizard - possible duplicates (docs/specs/import-duplicate-rev
     expect(result.current.importResult?.scheduledPosted).toBe(1);
   });
 
+  it('keeps the scheduled transactions each file posted in a two-file import, and their total', async () => {
+    mockGetAllAccounts.mockResolvedValue([baseAccount()]);
+    mockParseQif.mockResolvedValue(baseParsedQif({ categories: [] }));
+    mockFindQifDuplicates
+      .mockResolvedValueOnce(answerOf({ scheduledMatches: [{ row: 0 }] }))
+      .mockResolvedValueOnce(answerOf({ scheduledMatches: [{ row: 0 }] }));
+    mockImportQif
+      .mockResolvedValueOnce(importResult({ imported: 0, scheduledPosted: 1 }))
+      .mockResolvedValueOnce(importResult({ imported: 2, scheduledPosted: 2 }));
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+    await act(async () => {
+      await result.current.handleFileSelect(fileEvent([makeFile('a.qif', '1'), makeFile('b.qif', '2')]));
+    });
+    act(() => {
+      result.current.setFileAccountId(0, 'acc-1');
+      result.current.setFileAccountId(1, 'acc-1');
+    });
+    await act(async () => {
+      await result.current.handleImport();
+    });
+    await act(async () => {
+      await result.current.handleImportWithDuplicates(new Map());
+    });
+    const bulk = result.current.bulkImportResult;
+    expect(bulk?.scheduledPosted).toBe(3);
+    expect(bulk?.fileResults).toEqual([
+      expect.objectContaining({ fileName: 'a.qif', imported: 0, scheduledPosted: 1 }),
+      expect.objectContaining({ fileName: 'b.qif', imported: 2, scheduledPosted: 2 }),
+    ]);
+  });
+
   it('imports nothing when the check fails: an empty list would import every row', async () => {
     mockFindQifDuplicates.mockRejectedValueOnce(new Error('down'));
     const { result } = await ready();

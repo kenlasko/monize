@@ -92,6 +92,8 @@ export interface BulkImportResult {
     incomeCategoriesNotFitting?: number;
     neutralTaxLines?: number;
     optionEventsWithAmount?: number;
+    /** Scheduled transactions posted in the place of the file's rows. */
+    scheduledPosted?: number;
     loanAccountsNeedingSetup?: Array<{
       accountId: string;
       accountName: string;
