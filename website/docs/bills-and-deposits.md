@@ -179,7 +179,7 @@ Under **Accounts** you can tick accounts or choose them by what they have in com
 
 The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip.
 
-The filters stay on in this browser until you change them, and are [kept separately for each user](settings-and-security.md#sharing-a-browser). To keep a set you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**.
+The filters stay on in this browser until you change them, and are [kept separately for each user](settings-and-security.md#sharing-a-browser). Switching to another person's finances, or back to your own, clears them. To keep a set you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**.
 
 ### The Bar Above the List
 

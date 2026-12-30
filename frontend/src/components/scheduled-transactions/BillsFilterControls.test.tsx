@@ -210,12 +210,12 @@ describe('BillsFilterControls', () => {
 
     it('says nothing of institutions that are not read yet, or not for this reader', async () => {
       institutions = undefined;
-      await showAccounts({ institutionIds: ['td'] });
+      await showAccounts({ institutionIds: ['td', 'rbc'] });
       expect(panel().queryByRole('alert')).not.toBeInTheDocument();
-      expect(chips()).toEqual(['Accounts: 1 selected']);
-      // The one that is on can still come off, without being called deleted.
+      expect(chips()).toEqual(['Accounts: 2 selected']);
+      // The ones that are on come off together: no name tells them apart.
       expect(panel().queryByRole('button', { name: 'Unknown' })).not.toBeInTheDocument();
-      await press('Institution');
+      await press('2 selected');
       expect(filters).toEqual(EMPTY_BILLS_FILTERS);
     });
 
@@ -235,6 +235,18 @@ describe('BillsFilterControls', () => {
       await showAccounts({ institutionIds: ['gone'] });
       await press('Unknown');
       expect(filters).toEqual(EMPTY_BILLS_FILTERS);
+    });
+
+    it('takes the deleted institutions off without the one beside them', async () => {
+      await showAccounts({ institutionIds: ['td', 'gone', 'gone too'] });
+      await press('Unknown');
+      expect(filters.institutionIds).toEqual(['td']);
+    });
+
+    it('keeps the deleted institutions while another one is taken off', async () => {
+      await showAccounts({ institutionIds: ['td', 'gone'] });
+      await press('TD');
+      expect(filters.institutionIds).toEqual(['gone']);
     });
 
     it('takes a status alone for a filter of this page, on and changed', async () => {

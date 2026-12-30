@@ -49,8 +49,10 @@ export interface EntitySwitcherMenu {
   hasRows: boolean;
   /** What is typed in the filter. */
   query: string;
-  /** List only these, the current entity too; `null` lists them all again. */
-  /** What was typed is cleared: these are the rows the reader asked for now. */
+  /**
+   * List only these, the current entity too; `null` lists them all again. What
+   * was typed is cleared: these are the rows the reader asked for now.
+   */
   show: (ids: ReadonlySet<string> | null) => void;
   close: () => void;
 }

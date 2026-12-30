@@ -125,6 +125,17 @@ describe('the account switcher with the picker in it', () => {
     expect(screen.queryByRole('button', { name: 'Save as account filter' })).not.toBeInTheDocument();
   });
 
+  it('keeps a name being typed while the search is used', async () => {
+    await openMenu();
+    await pickCards();
+    await press('Save as account filter');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'My ca' } });
+    search('visa');
+    expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
+    search('');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('My ca');
+  });
+
   it('finds a saved filter by name without saying nothing matches', async () => {
     await openMenu();
     search('my car');

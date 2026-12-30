@@ -32,6 +32,42 @@ describe('useBillsFilters', () => {
     expect(renderHook(() => useBillsFilters()).result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
   });
 
+  it('lets go of the filters another tab dropped, instead of writing them back', () => {
+    const { result } = renderHook(() => useBillsFilters());
+    act(() => result.current[1](FILTERS));
+    clearIdentityScopedLocalStorage();
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'monize-bills-payee-ids', newValue: null }),
+      );
+    });
+    expect(result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
+
+    act(() => result.current[1]({ ...result.current[0], type: 'bills' }));
+    expect(localStorage.getItem('monize-bills-payee-ids')).toBe('[]');
+    expect(localStorage.getItem('monize-bills-name-search')).toBe('""');
+  });
+
+  it('keeps its own filters while another tab only changes them', () => {
+    const { result } = renderHook(() => useBillsFilters());
+    act(() => result.current[1](FILTERS));
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'monize-bills-payee-ids', newValue: '["p9"]' }),
+      );
+    });
+    expect(result.current[0]).toEqual(FILTERS);
+  });
+
+  it('is no filter where what was kept cannot be read', () => {
+    localStorage.setItem('monize-bills-payee-ids', '[broken');
+    localStorage.setItem('monize-bills-filter-type', '"bills"');
+    expect(renderHook(() => useBillsFilters()).result.current[0]).toEqual({
+      ...EMPTY_BILLS_FILTERS,
+      type: 'bills',
+    });
+  });
+
   it("is another user's to have back, not the next one's to see", () => {
     const read = () => renderHook(() => useBillsFilters()).result.current;
     adoptUserLocalStorage('ann');

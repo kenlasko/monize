@@ -1,52 +1,57 @@
-import { useCallback, useMemo } from 'react';
-import type { AccountStatusFilter } from '@/lib/account-scope';
-import type { BillsFilterState, BillsTypeFilter } from '@/lib/bills-filters';
+import { useCallback, useEffect, useState } from 'react';
+import { EMPTY_BILLS_FILTERS, type BillsFilterState } from '@/lib/bills-filters';
 import { BILLS_FILTER_KEYS } from '@/lib/bills-filters-storage';
-import type { TriState } from '@/lib/transaction-filters';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { createLogger } from '@/lib/logger';
 
-const NONE: string[] = [];
+const logger = createLogger('BillsFilters');
+
+const NAMES = Object.keys(BILLS_FILTER_KEYS) as (keyof BillsFilterState)[];
+const KEYS: ReadonlySet<string> = new Set(Object.values(BILLS_FILTER_KEYS));
+
+/** One remembered filter, or none where nothing readable is kept. */
+function readOne(name: keyof BillsFilterState): unknown {
+  try {
+    const stored = window.localStorage.getItem(BILLS_FILTER_KEYS[name]);
+    return stored === null ? EMPTY_BILLS_FILTERS[name] : JSON.parse(stored);
+  } catch (error) {
+    logger.warn(`Could not read the remembered ${name}:`, error);
+    return EMPTY_BILLS_FILTERS[name];
+  }
+}
+
+function read(): BillsFilterState {
+  if (typeof window === 'undefined') return EMPTY_BILLS_FILTERS;
+  return Object.fromEntries(NAMES.map((name) => [name, readOne(name)])) as unknown as BillsFilterState;
+}
+
+function write(filters: BillsFilterState): void {
+  try {
+    NAMES.forEach((name) =>
+      window.localStorage.setItem(BILLS_FILTER_KEYS[name], JSON.stringify(filters[name])),
+    );
+  } catch (error) {
+    logger.warn('Could not remember the filters:', error);
+  }
+}
 
 /** The Bills & Deposits filters as one value, remembered in this browser. */
 export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) => void] {
-  const [type, setType] = useLocalStorage<BillsTypeFilter>(BILLS_FILTER_KEYS.type, 'all');
-  const [search, setSearch] = useLocalStorage(BILLS_FILTER_KEYS.search, '');
-  const [payeeIds, setPayeeIds] = useLocalStorage<string[]>(BILLS_FILTER_KEYS.payeeIds, NONE);
-  const [accountIds, setAccountIds] = useLocalStorage<string[]>(BILLS_FILTER_KEYS.accountIds, NONE);
-  const [accountStatus, setAccountStatus] = useLocalStorage<AccountStatusFilter>(
-    BILLS_FILTER_KEYS.accountStatus,
-    '',
-  );
-  const [institutionIds, setInstitutionIds] = useLocalStorage<string[]>(
-    BILLS_FILTER_KEYS.institutionIds,
-    NONE,
-  );
-  const [accountTypes, setAccountTypes] = useLocalStorage<string[]>(BILLS_FILTER_KEYS.accountTypes, NONE);
-  const [taxAdvantaged, setTaxAdvantaged] = useLocalStorage<TriState>(BILLS_FILTER_KEYS.taxAdvantaged, '');
-  const [categoryIds, setCategoryIds] = useLocalStorage<string[]>(BILLS_FILTER_KEYS.categoryIds, NONE);
+  const [filters, setFilters] = useState(read);
 
-  const filters = useMemo(
-    () => ({
-      type, search, payeeIds, accountIds, accountStatus, institutionIds, accountTypes, taxAdvantaged, categoryIds,
-    }),
-    [type, search, payeeIds, accountIds, accountStatus, institutionIds, accountTypes, taxAdvantaged, categoryIds],
-  );
-  const setFilters = useCallback(
-    (next: BillsFilterState) => {
-      setType(next.type);
-      setSearch(next.search);
-      setPayeeIds(next.payeeIds);
-      setAccountIds(next.accountIds);
-      setAccountStatus(next.accountStatus);
-      setInstitutionIds(next.institutionIds);
-      setAccountTypes(next.accountTypes);
-      setTaxAdvantaged(next.taxAdvantaged);
-      setCategoryIds(next.categoryIds);
-    },
-    [
-      setType, setSearch, setPayeeIds, setAccountIds, setAccountStatus, setInstitutionIds, setAccountTypes,
-      setTaxAdvantaged, setCategoryIds,
-    ],
-  );
-  return [filters, setFilters];
+  // Only a sign-in or a switch to another person's finances takes these keys
+  // away. When another tab did, what this one holds is somebody else's, and its
+  // next change would write it all back. `key` is null when all is cleared.
+  useEffect(() => {
+    const follow = ({ key, newValue }: StorageEvent) => {
+      if (key === null || (KEYS.has(key) && newValue === null)) setFilters(read());
+    };
+    window.addEventListener('storage', follow);
+    return () => window.removeEventListener('storage', follow);
+  }, []);
+
+  const change = useCallback((next: BillsFilterState) => {
+    write(next);
+    setFilters(next);
+  }, []);
+  return [filters, change];
 }

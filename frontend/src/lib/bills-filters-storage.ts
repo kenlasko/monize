@@ -1,3 +1,5 @@
+import type { BillsFilterState } from '@/lib/bills-filters';
+
 /**
  * Where Bills & Deposits remembers its filters. Read and written by
  * `useBillsFilters`; dropped on a delegate context switch
@@ -15,4 +17,4 @@ export const BILLS_FILTER_KEYS = {
   accountTypes: 'monize-bills-account-types',
   taxAdvantaged: 'monize-bills-tax-advantaged',
   categoryIds: 'monize-bills-category-ids',
-} as const;
+} as const satisfies Record<keyof BillsFilterState, string>;

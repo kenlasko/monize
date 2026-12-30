@@ -26,6 +26,9 @@ const STATUS_CHOICES: ReadonlyArray<{ value: AccountStatusFilter; labelKey: stri
   { value: 'closed', labelKey: 'filter.accounts.closedCount' },
 ];
 
+/** The one pill for the institutions that are set and have no name to show. */
+const UNNAMED = 'unnamed';
+
 const TAX_CHOICES: ReadonlyArray<{ value: TriState; labelKey: string }> = [
   { value: '', labelKey: 'filter.accountRules.taxAny' },
   { value: 'yes', labelKey: 'filter.accountRules.taxAdvantaged' },
@@ -33,7 +36,7 @@ const TAX_CHOICES: ReadonlyArray<{ value: TriState; labelKey: string }> = [
 ];
 
 const SEGMENTS = `${SEGMENTED_GROUP_CLASS} w-full`;
-const segment = (on: boolean) => `${segmentClass(on)} min-h-9 flex-1 px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
+const segment = (on: boolean) => `${segmentClass(on)} min-h-9 flex-1 px-1.5! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
 
 /** One of the choices that narrow the accounts, under its own name. */
 function Criterion({ label, children }: { label: string; children: (labelId: string) => ReactNode }) {
@@ -123,18 +126,17 @@ export function AccountFilterFields({
   // set stays listed so it can be taken off.
   const used = new Set(accounts.map((account) => account.institutionId));
   const known = new Set(institutions?.map((institution) => institution.id));
+  // Set and since deleted, or their names could not be read: nothing tells two
+  // of them apart, so they come off together.
+  const unnamed = state.institutionIds.filter((id) => !known.has(id));
   const institutionOptions = [
     ...(institutions ?? [])
       .filter((i) => used.has(i.id) || state.institutionIds.includes(i.id))
       .map((i) => ({ value: i.id, label: i.name, icon: <InstitutionLogo institution={i} size={16} /> }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })),
-    // One set and since deleted, or whose name could not be read.
-    ...state.institutionIds
-      .filter((id) => !known.has(id))
-      .map((id) => ({
-        value: id,
-        label: institutions ? t('deleted.unknown') : tc('accountPicker.criteria.institutionIds'),
-      })),
+    ...(unnamed.length > 0
+      ? [{ value: UNNAMED, label: institutions ? t('deleted.unknown') : tc('multiSelect.selectedCount', { count: unnamed.length }) }]
+      : []),
   ];
   const typeOptions = [...new Set([...accounts.map((a) => a.accountType as string), ...state.accountTypes])]
     .map((type) => ({ value: type, label: formatAccountType(type as Account['accountType'], tc) }))
@@ -165,8 +167,14 @@ export function AccountFilterFields({
         <PillCriterion
           label={t('filter.accountRules.institution')}
           options={institutionOptions}
-          value={state.institutionIds}
-          onChange={(institutionIds) => patchFilters({ institutionIds })}
+          value={unnamed.length > 0 ? [...state.institutionIds, UNNAMED] : state.institutionIds}
+          onChange={(chosen) =>
+            patchFilters({
+              institutionIds: chosen.filter(
+                (id) => id !== UNNAMED && (known.has(id) || chosen.includes(UNNAMED)),
+              ),
+            })
+          }
         />
       )}
       {typeOptions.length > 1 && (

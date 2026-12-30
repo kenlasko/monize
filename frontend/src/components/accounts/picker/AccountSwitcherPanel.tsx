@@ -82,6 +82,9 @@ function AccountSwitcherPanel({
   const query = menu.query.trim();
   const savedRows = available ? (saved ?? []).filter((row) => searchIncludes(row.name, query)) : [];
 
+  // Under "Show these"; the first line of the foot has the foot's own rule.
+  const ruleAbove = matching.length > 1 ? 'border-t border-gray-200 dark:border-gray-700' : '';
+
   const change = (next: AccountFacets) => {
     setFacets(next);
     menu.show(
@@ -148,9 +151,10 @@ function AccountSwitcherPanel({
         )}
         {(menu.hasRows || unfolded || savedRows.length === 0) && menu.list}
       </div>
-      {/* Not while a search shortens the list further than the criteria do. */}
-      {matching.length > 0 && query === '' && (
-        <div className="shrink-0 border-t border-gray-200 dark:border-gray-700">
+      {/* Not while a search shortens the list further than the criteria do; only
+          hidden, so a name being typed for these is still there after it. */}
+      {matching.length > 0 && (
+        <div hidden={query !== ''} className="shrink-0 border-t border-gray-200 dark:border-gray-700">
           {matching.length > 1 && (
             <button
               type="button"
@@ -167,11 +171,11 @@ function AccountSwitcherPanel({
             </button>
           )}
           {inSaved ? (
-            <SavedAsAccountFilter key={inSaved.id} row={inSaved} />
+            <SavedAsAccountFilter key={inSaved.id} row={inSaved} className={ruleAbove} />
           ) : available && (saved !== null || failed) && (
             <SaveAccountFilter
               key={JSON.stringify(values)}
-              className={matching.length > 1 ? 'border-t border-gray-200 dark:border-gray-700' : undefined}
+              className={ruleAbove}
               values={values}
               saved={saved ?? []}
               initialName=""
