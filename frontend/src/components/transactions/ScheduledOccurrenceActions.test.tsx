@@ -40,12 +40,14 @@ vi.mock('next/dynamic', () => ({
   default: () =>
     function DialogStub(props: any) {
       if (props.overrideDate !== undefined) {
+        handedDeductions.push(props.payrollDeductions);
         return (
           <div
             data-testid="override-editor"
             data-date={props.overrideDate}
             data-loan-due={props.loanOccurrence?.occurrence.dueDate ?? ''}
             data-loan-account={props.loanOccurrence?.loanAccountId ?? ''}
+            data-deductions={JSON.stringify(props.payrollDeductions)}
           >
             {props.existingOverride ? 'existing' : 'none'}
             <button onClick={props.onSave}>save occurrence</button>
@@ -69,6 +71,9 @@ vi.mock('next/dynamic', () => ({
       );
     },
 }));
+
+/** Every set of deductions the editor was handed, by reference. */
+const handedDeductions: unknown[] = [];
 
 const account = { id: 'acc-1', userId: 'u', currencyCode: 'CAD', name: 'Chequing' } as unknown as Account;
 const schedule = {
@@ -104,7 +109,10 @@ const rowOf = (o: AppliedForecastOccurrence, s: ScheduledTransaction | null) =>
 
 function renderActions(
   row = rowOf(occurrence(), schedule),
-  { schedulesUnavailable = false }: { schedulesUnavailable?: boolean } = {},
+  {
+    schedulesUnavailable = false,
+    scheduledTransactions = [schedule],
+  }: { schedulesUnavailable?: boolean; scheduledTransactions?: ScheduledTransaction[] } = {},
 ) {
   const onClose = vi.fn();
   const onChanged = vi.fn();
@@ -115,7 +123,7 @@ function renderActions(
       row={row}
       accounts={[account]}
       categories={[]}
-      scheduledTransactions={[schedule]}
+      scheduledTransactions={scheduledTransactions}
       schedulesUnavailable={schedulesUnavailable}
       onRetrySchedules={onRetrySchedules}
       onCategoriesCreated={onCategoriesCreated}
@@ -153,6 +161,70 @@ describe('ScheduledOccurrenceActions', () => {
     expect(editor).toHaveTextContent('existing');
     fireEvent.click(screen.getByText('save occurrence'));
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  describe('a paycheque', () => {
+    // 100.00 of EI left this year at 64.00 a week: one full deduction, then 36.00.
+    const paycheque = {
+      ...schedule,
+      amount: 2436,
+      currencyCode: 'CAD',
+      frequency: 'WEEKLY',
+      isActive: true,
+      occurrencesRemaining: null,
+      endDate: null,
+      payrollDeductions: [
+        {
+          ruleId: 'rule-ei', categoryId: 'cat-ei', categoryName: 'EI', yearlyMaximum: 1077.48,
+          expectedPerPaycheque: 64, expectedSource: 'line', periodStart: '2026-01-01', periodEnd: '2026-12-31',
+          nextResetOn: '2027-01-01', resetDate: '2026-01-01', paidToDate: 977.48, remaining: 100,
+          foreignCurrencyRows: 0, currencyCode: 'CAD',
+        },
+      ],
+    } as unknown as ScheduledTransaction;
+    const moved = { id: 'ov-1', originalDate: '2026-12-20', overrideDate: '2026-12-28', amount: null, isSplit: null };
+    const movedPaycheque = { ...paycheque, futureOverrides: [moved] } as unknown as ScheduledTransaction;
+    const deductionsOf = async (st: ScheduledTransaction, over: Partial<AppliedForecastOccurrence>) => {
+      renderActions(rowOf(occurrence(over), st), { scheduledTransactions: [st] });
+      await act(async () => {
+        fireEvent.click(screen.getByText('Change this occurrence only'));
+      });
+      return JSON.parse(screen.getByTestId('override-editor').dataset.deductions ?? 'null');
+    };
+
+    it('opens on what is left to deduct on its own day', async () => {
+      expect(await deductionsOf(paycheque, {})).toEqual({ 'cat-ei': 64 });
+    });
+
+    it('opens a moved one on what is left on the day it was moved to, after the payments before that day', async () => {
+      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': 36 });
+    });
+
+    it('keeps handing the open editor the same figures, so what was typed in it stays', async () => {
+      handedDeductions.length = 0;
+      const props = {
+        row: rowOf(occurrence({ occurrenceDate: '2026-12-28' }), movedPaycheque),
+        accounts: [account], scheduledTransactions: [movedPaycheque], schedulesUnavailable: false,
+        onRetrySchedules: vi.fn(), onCategoriesCreated: vi.fn(), onClose: vi.fn(), onChanged: vi.fn(),
+      };
+      const { rerender } = render(<ScheduledOccurrenceActions {...props} categories={[]} />);
+      await act(async () => {
+        fireEvent.click(screen.getByText('Change this occurrence only'));
+      });
+      // What a category created from a split line does to the page.
+      rerender(<ScheduledOccurrenceActions {...props} categories={[{ id: 'cat-new' } as never]} />);
+      expect(handedDeductions.length).toBeGreaterThan(1);
+      expect(new Set(handedDeductions).size).toBe(1);
+      expect(handedDeductions[0]).toEqual({ 'cat-ei': 36 });
+
+      // The page's own schedules arrive after a list it had kept: they count.
+      const refreshed = {
+        ...movedPaycheque,
+        payrollDeductions: movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, remaining: 500 })),
+      };
+      rerender(<ScheduledOccurrenceActions {...props} categories={[]} scheduledTransactions={[refreshed]} />);
+      expect(handedDeductions.at(-1)).toEqual({ 'cat-ei': 64 });
+    });
   });
 
   describe('a loan bill', () => {

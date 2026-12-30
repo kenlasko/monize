@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
@@ -145,6 +145,18 @@ function OccurrenceActions({
   const { occurrence } = row;
   const date = formatDate(occurrence.occurrenceDate);
   const next = isNextOccurrence(row);
+  const scheduleId = schedule?.id;
+  const { occurrenceDate } = occurrence;
+  // The day it falls on decides what is left to deduct, not the recurrence
+  // slot, which a moved payment no longer falls on. The same figures until the
+  // schedules change: the editor starts over whenever it is handed other ones.
+  const payrollDeductions = useMemo(
+    () =>
+      scheduleId === undefined
+        ? null
+        : projectPayrollOccurrence(scheduledTransactions, scheduleId, occurrenceDate, financialToday),
+    [scheduledTransactions, scheduleId, occurrenceDate, financialToday],
+  );
 
   const finish = () => {
     onChanged();
@@ -269,12 +281,7 @@ function OccurrenceActions({
         existingOverride={step.existingOverride}
         loanOccurrence={step.loanOccurrence}
         onCreateCategory={createCategory}
-        payrollDeductions={projectPayrollOccurrence(
-          scheduledTransactions,
-          schedule.id,
-          occurrence.originalDate,
-          financialToday,
-        )}
+        payrollDeductions={payrollDeductions}
         onClose={onClose}
         onSave={onChanged}
       />
