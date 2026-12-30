@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capDeductionLines, categoryLineAmounts, deductedByLines } from './payroll-deduction-lines';
+import { capDeductionLines, categoryLineAmounts, categoryTransferTotal, deductedByLines } from './payroll-deduction-lines';
 
 describe('categoryLineAmounts', () => {
   it('keeps the category\'s own lines in order, and no transfer or investment', () => {
@@ -11,6 +11,7 @@ describe('categoryLineAmounts', () => {
       { categoryId: 'ei', amount: 10 },
     ];
     expect(categoryLineAmounts(lines, 'ei')).toEqual([-64, 10]);
+    expect(categoryTransferTotal(lines, 'ei')).toBe(-500);
   });
 });
 
@@ -40,8 +41,10 @@ describe('capDeductionLines', () => {
     [[-300, -50], 300, [-300, 0]],
     [[-300, -50], 0, [0, 0]],
     [[0, -50], 0, [0, 0]],
+    [[-50, -300], 320, [-20, -300]],
     [[20, -50], 0, [20, -20]],
-    [[-100, 30, -50], 90, [-90, 30, -30]],
+    [[-50, 20], 0, [-20, 20]],
+    [[-100, 30, -50], 90, [-100, 30, -20]],
   ])('%j with %s left become %j', (amounts, room, expected) => {
     expect(capDeductionLines(amounts, room, 4)).toEqual(expected);
   });

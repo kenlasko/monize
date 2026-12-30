@@ -108,8 +108,10 @@ kept as the specification the code is held to.
    override splits and inline (Post dialog) splits are all capped: a category
    line with a rule is reduced to `-min(|line|, remaining)`. A line that is
    not a deduction (positive) is left alone. The cap never raises a figure.
-   Several lines of one category share the room in the bill's order, and a
-   positive one gives its amount back to it (table A2).
+   Several lines of one category share the room: refunds first, which give
+   their amount back to it, then the largest deduction (table A2). The order
+   is the figures' own because a split stores no position. A transfer line is
+   never capped, though the year-to-date counts it (decision 6).
 6. **Year-to-date is category-wide in the bill's currency.** Rows of the
    category in any account count, in the period that contains the date asked
    about (today for the page and the read model; the posting date for a
@@ -117,8 +119,10 @@ kept as the specification the code is held to.
    reported as `foreignCurrencyRows`, and the paid figure is then a lower
    bound (the cap errs towards collecting, never towards skipping).
 7. **Projection state starts from the server's figure.** The read model
-   carries `remaining` as of today; the forecast walks each occurrence in
-   order, spends the expected amount against the room left, and projects the
+   carries `yearlyMaximum` and `paidToDate` as of today, whose difference the
+   forecast clamps as `remainingRoom` does, before every occurrence; it walks
+   each occurrence in order, spends the expected amount (and any transfer line
+   in the category, uncapped) against the room left, and projects the
    occurrence at the template's amount, **less what the template already
    deducts for the category** (its line, or nothing when the figure was
    entered because the line is absent or zero), **plus what will be
@@ -253,7 +257,8 @@ two months plus one day; per user under `withUserContext`.
 | -300, -50 | 350 | 320 | -300, -20 |
 | -300, -50 | 350 | 300 | -300, 0 |
 | -300, -50 | 350 | 0 | 0, 0 |
-| -100, +30, -50 | 120 | 90 | -90, +30, -30 |
+| -50, -300 | 350 | 320 | -20, -300 |
+| -100, +30, -50 | 120 | 90 | -100, +30, -20 |
 | 0, 0 (entered 64) | 64 | 1000 | -64, 0 (projection only; the posting raises nothing) |
 
 ### B. Period of a date (`reset_date` 2026-01-01)

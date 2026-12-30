@@ -204,7 +204,7 @@ describe('ScheduledOccurrenceActions', () => {
     });
 
     it('works them out over the schedules as they are now, not as the page still draws them', async () => {
-      const rules = movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, remaining: 500 }));
+      const rules = movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, paidToDate: 577.48, remaining: 500 }));
       api.getAll.mockResolvedValue([{ ...movedPaycheque, payrollDeductions: rules }]);
       expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': [-64] });
     });

@@ -8363,9 +8363,11 @@ forecast projects the same reduction.
 
 - **Statement.** The posting and the projection reduce a line by
   `capDeductionLine` over `remainingRoom(yearlyMaximum, paidToDate)`; the
-  forecast reads `remaining` from the read model's `payrollDeductions` and
-  never re-derives it from rows. Several lines of one category are added up for
-  the expected amount and share the room in the bill's order on both sides.
+  forecast reads `yearlyMaximum` and `paidToDate` from the read model's
+  `payrollDeductions`, clamps their difference the same way, and never
+  re-derives them from rows. Several lines of one category are added up for
+  the expected amount and share the room on both sides, refunds first and then
+  the largest deduction, whatever order they were read in.
 - **Mechanism.** `payroll-deduction-cap.ts` holds the three functions and the
   one query; `loadScheduledPayrollDeductions` stamps the figures onto every
   `findAll` row; `frontend/src/lib/forecast.ts` pools the room per category

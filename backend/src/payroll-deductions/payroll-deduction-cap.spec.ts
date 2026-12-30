@@ -218,6 +218,32 @@ describe("payroll deduction cap", () => {
       expect(query).toHaveBeenCalledTimes(1);
     });
 
+    it("caps the same whichever order the lines are read in: refunds, then the largest", async () => {
+      const capped = async (paid: number, ...amounts: number[]) => {
+        const { m } = managerAnswering(() => ({
+          total: String(-paid),
+          foreign_rows: "0",
+        }));
+        const { splits: lines } = await applyPayrollDeductionCaps(
+          m,
+          USER,
+          [{ ...eiRule, yearlyMaximum: 1000 }],
+          "CAD",
+          "2026-04-24",
+          amounts.map((amount) => ({
+            splitKind: "category",
+            categoryId: EI,
+            amount,
+          })),
+        );
+        return lines.map((line) => line.amount);
+      };
+      expect(await capped(930, -64, -10)).toEqual([-64, -6]);
+      expect(await capped(930, -10, -64)).toEqual([-6, -64]);
+      expect(await capped(1000, -50, 20)).toEqual([-20, 20]);
+      expect(await capped(910, -100, 30, -50)).toEqual([-100, 30, -20]);
+    });
+
     it("pools every rule on the category and the lowest room binds (INV-PAYROLL-003)", async () => {
       // Bill A max 4000, bill B max 5000, 4000 paid: no room is left.
       const own = { ...eiRule, yearlyMaximum: 5000 };

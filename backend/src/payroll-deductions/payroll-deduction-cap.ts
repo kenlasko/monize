@@ -237,6 +237,17 @@ function pendingInPeriod(
 }
 
 /**
+ * The order lines take the room in: refunds first, since they give room back,
+ * then the largest deduction. A split stores no position and its rows come
+ * back in any order, so the bill's order cannot decide what is posted; the
+ * projection walks the same way (`capDeductionLines` in
+ * `frontend/src/lib/payroll-deduction-lines.ts`).
+ */
+function byCappingOrder(a: number, b: number): number {
+  return Number(b > 0) - Number(a > 0) || a - b;
+}
+
+/**
  * Reduce every category line a rule names to the room left on `postDate`,
  * reading the ledger through the posting transaction's own manager
  * (INV-PAYROLL-002). Lines without a rule, positive lines, transfer and
@@ -257,14 +268,18 @@ export async function applyPayrollDeductionCaps<T extends CappableSplit>(
   const roomByCategory = new Map<string, number>();
   const paidLookup = memoisedPaidLookup(m, userId);
   let changed = false;
-  const result: T[] = [];
-  for (const split of splits) {
+  const result: T[] = [...splits];
+  const walk = splits
+    .map((split, index) => ({ split, index }))
+    .sort((a, b) =>
+      byCappingOrder(Number(a.split.amount), Number(b.split.amount)),
+    );
+  for (const { split, index } of walk) {
     const rule =
       split.categoryId && !split.investment
         ? byCategory.get(split.categoryId)
         : undefined;
     if (!rule || (split.splitKind && split.splitKind !== "category")) {
-      result.push(split);
       continue;
     }
     let room = roomByCategory.get(rule.categoryId);
@@ -288,13 +303,11 @@ export async function applyPayrollDeductionCaps<T extends CappableSplit>(
       }
     }
     const capped = capDeductionLine(Number(split.amount), room);
-    // Two lines of one category share the room, in order.
+    // Two lines of one category share the room.
     roomByCategory.set(rule.categoryId, roundMoney(room + capped));
     if (capped !== roundMoney(Number(split.amount))) {
       changed = true;
-      result.push({ ...split, amount: capped });
-    } else {
-      result.push(split);
+      result[index] = { ...split, amount: capped };
     }
   }
   return { splits: result, changed };

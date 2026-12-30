@@ -2,6 +2,7 @@ import { anniversaryInYear } from '@/lib/payroll-period';
 import {
   capDeductionLines,
   categoryLineAmounts,
+  categoryTransferTotal,
   type PayrollOccurrenceLines,
 } from '@/lib/payroll-deduction-lines';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
@@ -391,13 +392,23 @@ function statedLineCredit(
 interface DeductionPool {
   /** The maximum the pool refills to at the next reset, and every one after it. */
   nextMaximum: number;
-  remaining: number;
+  /** The current period's maximum, which the room never exceeds. */
+  maximum: number;
+  /**
+   * The maximum less what the year has collected: below 0 when it collected
+   * too much, above the maximum when it paid back more than it took. The room
+   * is this figure clamped (`poolRoom`), as the server clamps `remaining`.
+   */
+  uncollected: number;
   nextResetOn: string;
   /** The current period's first day: an occurrence before it belongs to a closed period. */
   periodStart: string;
   /** The anchor the resets are anniversaries of; absent on an older read model. */
   resetDate?: string;
 }
+
+/** The room a paycheque may still deduct: the server's `remainingRoom`. */
+const poolRoom = (pool: DeductionPool) => Math.min(pool.maximum, Math.max(0, pool.uncollected));
 
 /**
  * The anniversary of `resetDate`'s month and day in the year after `after`,
@@ -450,7 +461,9 @@ function spendableRules(transaction: ScheduledTransaction) {
           : [r.expectedSource === 'line' ? 0 - (positiveFigure(r.expectedPerPaycheque) ?? 0) : 0],
       fromLines: r.expectedSource === 'line',
       nextMaximum: Number(r.nextPeriod?.yearlyMaximum ?? r.yearlyMaximum),
-      remaining: Number(r.remaining),
+      maximum: Number(r.yearlyMaximum),
+      uncollected: roundMoney(Number(r.yearlyMaximum) - Number(r.paidToDate), moneyDecimalsForCurrency(r.currencyCode)),
+      transfers: categoryTransferTotal(transaction.splits ?? [], r.categoryId),
       nextResetOn: r.nextResetOn,
       periodStart: r.periodStart,
       resetDate: r.resetDate,
@@ -458,15 +471,17 @@ function spendableRules(transaction: ScheduledTransaction) {
 }
 
 /**
- * The lines a rule deducts with while there is room: the template's own, or
- * the entered figure on the first line that is no refund.
+ * What the category's lines come to with `room` left: the template's own, or
+ * the entered figure on the first line that is no refund. Without such a line
+ * it follows the template's, taken from the room before a refund gives any
+ * back, since the posting has no line to deduct it on.
  */
-function expectedLines(rule: ReturnType<typeof spendableRules>[number], expected: number): number[] {
-  if (rule.fromLines) return rule.templateLines;
+function occurrenceLines(rule: ReturnType<typeof spendableRules>[number], expected: number, room: number): number[] {
+  if (rule.fromLines) return capDeductionLines(rule.templateLines, room, rule.decimals);
   const target = rule.templateLines.findIndex(amount => amount <= 0);
-  return target === -1
-    ? [...rule.templateLines, 0 - expected]
-    : rule.templateLines.map((amount, index) => (index === target ? 0 - expected : amount));
+  if (target === -1) return [...rule.templateLines, ...capDeductionLines([0 - expected], room, rule.decimals)];
+  const lines = rule.templateLines.map((amount, index) => (index === target ? 0 - expected : amount));
+  return capDeductionLines(lines, room, rule.decimals);
 }
 
 /**
@@ -486,14 +501,16 @@ function buildDeductionPools(transactions: ScheduledTransaction[]): Map<string, 
       if (!pool) {
         pools.set(rule.key, {
           nextMaximum: rule.nextMaximum,
-          remaining: rule.remaining,
+          maximum: rule.maximum,
+          uncollected: rule.uncollected,
           nextResetOn: rule.nextResetOn,
           periodStart: rule.periodStart,
           resetDate: rule.resetDate,
         });
       } else {
         pool.nextMaximum = Math.min(pool.nextMaximum, rule.nextMaximum);
-        pool.remaining = Math.min(pool.remaining, rule.remaining);
+        pool.maximum = Math.min(pool.maximum, rule.maximum);
+        pool.uncollected = Math.min(pool.uncollected, rule.uncollected);
         if (rule.periodStart < pool.periodStart) pool.periodStart = rule.periodStart;
         if (rule.nextResetOn < pool.nextResetOn) {
           pool.nextResetOn = rule.nextResetOn;
@@ -509,8 +526,8 @@ function buildDeductionPools(transactions: ScheduledTransaction[]): Map<string, 
  * Spend the payroll deductions of every bill against the pooled room, in date
  * order across bills (INV-PAYROLL-003).
  *
- * Each pool starts from the server's `remaining` -- the room left under the
- * yearly maximum as of today, read from the ledger -- and every occurrence
+ * Each pool starts from the server's `paidToDate` -- what the ledger holds
+ * against the yearly maximum as of today -- and every occurrence
  * walked spends the bill's own expected deduction against it. The occurrence
  * is then projected at the template's amount, less what the template already
  * deducts for the category (its line, or nothing when the figure was entered
@@ -563,13 +580,15 @@ function spendPayrollDeductions(
         continue;
       }
       while (dateKey >= pool.nextResetOn) {
-        pool.remaining = pool.nextMaximum;
+        pool.maximum = pool.nextMaximum;
+        pool.uncollected = pool.nextMaximum;
         pool.nextResetOn = nextAnniversary(pool.resetDate, pool.nextResetOn);
       }
       const expected = dateKey >= rule.nextResetOn ? rule.nextExpected : rule.expected;
-      const lines = capDeductionLines(expectedLines(rule, expected), pool.remaining, rule.decimals);
+      const lines = occurrenceLines(rule, expected, poolRoom(pool));
       const booked = sumMoney(lines, rule.decimals);
-      pool.remaining = roundMoney(pool.remaining + booked, rule.decimals);
+      // A transfer line is never capped, but the year-to-date counts it.
+      pool.uncollected = sumMoney([pool.uncollected, booked, rule.transfers], rule.decimals);
       deductions.push({ categoryId: rule.categoryId, lines });
       if (!occurrence.stated) delta += booked - sumMoney(rule.templateLines, rule.decimals);
     }
