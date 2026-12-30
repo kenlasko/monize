@@ -5,10 +5,10 @@ import {
   IsArray,
   IsOptional,
   IsString,
-  IsUUID,
   Length,
   ValidateIf,
 } from "class-validator";
+import { IsAccountFilterIds } from "../../common/validators/is-account-filter-ids.validator";
 
 import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
 import {
@@ -30,7 +30,7 @@ class DailyMovementScopeDto {
   // Bounded because an unbounded array is a lever on the query planner, and
   // `common/array-bound-dto.spec.ts` fails a new one without a cap.
   @ArrayMaxSize(200)
-  @IsUUID("4", { each: true })
+  @IsAccountFilterIds()
   accountIds?: string[];
 
   @ApiPropertyOptional({

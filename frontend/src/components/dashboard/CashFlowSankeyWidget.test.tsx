@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { render } from '@/test/render';
+import type { AccountPick } from '@/hooks/useAccountPick';
 import { CashFlowSankeyWidget } from './CashFlowSankeyWidget';
 import type { CashFlowSankeyNode, CashFlowSankeyResponse } from '@/types/built-in-reports';
 import type { CashFlowSankeyConfig } from './widget-config';
@@ -38,20 +39,12 @@ vi.mock('@/lib/categories', () => ({
 // (ReportAccountMultiSelect.test.tsx); this records what the widget hands it.
 const mockPickerAccounts = vi.fn();
 vi.mock('@/components/reports/ReportAccountMultiSelect', () => ({
-  ReportAccountMultiSelect: ({
-    accounts,
-    value,
-    onChange,
-  }: {
-    accounts: unknown[];
-    value: string[];
-    onChange: (ids: string[]) => void;
-  }) => (
+  ReportAccountMultiSelect: ({ pick }: { pick: AccountPick }) => (
     <button
       data-testid="scope-picker"
-      data-value={value.join(',')}
-      data-count={(mockPickerAccounts(accounts), accounts.length)}
-      onClick={() => onChange(['acc-savings'])}
+      data-value={pick.choice.accountIds.join(',')}
+      data-count={(mockPickerAccounts(pick.offered.map((entry) => entry.account)), pick.offered.length)}
+      onClick={() => pick.onChange({ accountIds: ['acc-savings'] })}
     >
       Accounts
     </button>
@@ -204,7 +197,9 @@ describe('CashFlowSankeyWidget', () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId('scope-picker'));
     });
-    expect(mockUpdateConfig).toHaveBeenCalledWith({ accountIds: ['acc-savings'] });
+    expect(mockUpdateConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ accountIds: ['acc-savings'] }),
+    );
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Subcategories' }));

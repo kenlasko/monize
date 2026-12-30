@@ -22,6 +22,8 @@ export interface RuleOption {
 /** The lists the editor's pickers offer, built once from the loaded lookups. */
 export interface RuleOptions {
   readonly accounts: RuleOption[];
+  /** The same accounts whole, for a picker of several of them (`RuleAccountsPicker`). */
+  readonly accountRows: readonly Account[];
   /**
    * The accounts a transfer may name: the transfer form's own rule (no
    * brokerage account, no closed one), in the same order and labels as `accounts`.
@@ -66,6 +68,7 @@ export function useRuleOptions(lookups: RuleLookups): RuleOptions {
       };
     };
     return {
+      accountRows: lookups.accounts,
       accounts: buildAccountDropdownOptions([...lookups.accounts], () => true, conditionAccountLabel)
         .filter((option) => option.value !== SEPARATOR_VALUE)
         .map(withAccountIcon),

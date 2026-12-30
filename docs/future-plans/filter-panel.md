@@ -11,7 +11,7 @@ Transactions, Bills & Deposits and both Investments registers have the filter si
 ## What is left
 
 1. **Accounts.** `AccountFilterPanel` folds a `FilterPanelHeader` above the list and is the last to use it, so moving it to the kit lets that component go.
-2. **Report account pickers.** Several reports take a list of accounts. Offering the account section's institution, type and tax choices there is the core request of issue #3272. A saved report that says "every match" needs the rule stored with it, not the ids it matched on the day.
+2. **Saved reports, rules and scenarios that follow an account filter.** Every account picker offers the criteria and the saved account filters (issue #3272), and a report or a widget keeps them as a rule. Custom reports, investment reports, transaction rules, Monte Carlo scenarios and the GEM strategy store a plain list of accounts, so there the criteria tick what matches on the day. Following the rule needs it stored with each of them and worked out on the server.
 3. **Account holder, and tax treatment in detail** (RRSP, TFSA, ISA and so on). Monize stores neither today, so this is a schema change and its own decision.
 
 ## Decisions to keep

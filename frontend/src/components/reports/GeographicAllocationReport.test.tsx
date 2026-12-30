@@ -163,6 +163,19 @@ describe('GeographicAllocationReport', () => {
     });
   });
 
+  it('keeps its account filter on screen when the filter leaves nothing', async () => {
+    window.localStorage.setItem('monize-reports-geographic-allocation-accounts', JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }));
+    mockGetPortfolioSummary.mockResolvedValue({ holdings: [] });
+    mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
+    mockGetSecurities.mockResolvedValue([]);
+    await act(async () => {
+      render(<GeographicAllocationReport />);
+    });
+    expect(await screen.findByText(/No investment holdings/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('No accounts');
+    window.localStorage.removeItem('monize-reports-geographic-allocation-accounts');
+  });
+
   it('renders summary cards with data', async () => {
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);

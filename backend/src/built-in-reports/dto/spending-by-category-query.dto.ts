@@ -8,11 +8,11 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUUID,
   Matches,
   MaxLength,
   ValidateIf,
 } from "class-validator";
+import { IsAccountFilterIds } from "../../common/validators/is-account-filter-ids.validator";
 import { ReportQueryDto } from "./report-query.dto";
 import { splitCsv } from "../../common/helpers/split-csv";
 import {
@@ -42,7 +42,7 @@ export class SpendingByCategoryQueryDto extends ReportQueryDto {
   // `common/array-bound-dto.spec.ts` fails a new one without a cap. No user has
   // more accounts than this to pick from in one filter.
   @ArrayMaxSize(200)
-  @IsUUID("4", { each: true })
+  @IsAccountFilterIds()
   accountIds?: string[];
 
   @ApiPropertyOptional({

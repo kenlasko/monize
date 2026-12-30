@@ -316,10 +316,11 @@ export function PortfolioValueReport() {
   );
   // Account filter is persisted so the report opens on the same set of accounts
   // the user last looked at, matching the investments page.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
   );
+  const selectedAccountIds = accountFilter.ids;
   const [reloadKey, setReloadKey] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   // The last load failed (the chart request, or the summary and accounts that
@@ -1449,12 +1450,7 @@ export function PortfolioValueReport() {
         <ReportToolbar
           align="baseline"
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              className="w-full sm:w-48"
-            />
+            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
           }
           dateRange={
             <DateRangeSelector

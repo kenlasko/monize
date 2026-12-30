@@ -8,7 +8,7 @@ import { Banner } from '@/components/rules/RuleEditorBanners';
 import { RuleRunFilterFields } from '@/components/rules/RuleRunFilterFields';
 import { RuleRunPreviewTable } from '@/components/rules/RuleRunPreviewTable';
 import { RuleSection } from '@/components/rules/RuleSection';
-import type { RuleOption } from '@/components/rules/use-rule-options';
+import type { Account } from '@/types/account';
 import { useRuleRunErrorMessage } from '@/components/rules/use-rule-run-error';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { createLogger } from '@/lib/logger';
@@ -49,7 +49,7 @@ export interface RuleTestOutcome {
 interface RuleTestPanelProps {
   /** The draft as it is now, saved or not. */
   draft: RuleDraft;
-  accountOptions: readonly RuleOption[];
+  accounts: readonly Account[];
   /** The condition text does not parse, so the draft is not what the reader sees. */
   blocked?: boolean;
   /** Told the outcome of the last finished test, or null when there is none. */
@@ -66,7 +66,7 @@ interface RuleTestPanelProps {
  * draft or the filters afterwards leaves the result on screen but marks it as
  * out of date, because it no longer describes what the reader is looking at.
  */
-export function RuleTestPanel({ draft, accountOptions, blocked = false, loaded = null, onResult, ruleId }: RuleTestPanelProps) {
+export function RuleTestPanel({ draft, accounts, blocked = false, loaded = null, onResult, ruleId }: RuleTestPanelProps) {
   const t = useTranslations('rules.test');
   const errorMessage = useRuleRunErrorMessage();
   const [filters, setFilters] = useState<RunFiltersState>(DEFAULT_RUN_FILTERS);
@@ -136,7 +136,7 @@ export function RuleTestPanel({ draft, accountOptions, blocked = false, loaded =
       anchor={tourAnchor(TOUR_ANCHORS.ruleEditorTest)}
       learnMore="rulesTesting"
     >
-      <RuleRunFilterFields filters={filters} accountOptions={accountOptions} onChange={setFilters} />
+      <RuleRunFilterFields filters={filters} accounts={accounts} onChange={setFilters} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button
           type="button"

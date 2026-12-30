@@ -642,6 +642,8 @@ describe('InvestmentsPage', () => {
       await waitFor(() => {
         expect(screen.getByText('All Investment Accounts')).toBeInTheDocument();
       });
+      // Announced by its own text, which says what is chosen.
+      expect(screen.getByTestId('multi-select')).not.toHaveAttribute('aria-label');
     });
 
     it('displays account names without " - Brokerage" suffix', async () => {

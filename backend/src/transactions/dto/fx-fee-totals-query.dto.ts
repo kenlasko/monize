@@ -5,9 +5,9 @@ import {
   ArrayMinSize,
   IsArray,
   IsOptional,
-  IsUUID,
   Matches,
 } from "class-validator";
+import { IsAccountFilterIds } from "../../common/validators/is-account-filter-ids.validator";
 import { splitCsv } from "../../common/helpers/split-csv";
 
 /**
@@ -25,7 +25,7 @@ export class FxFeeTotalsQueryDto {
   // Bounded because an unbounded array is a lever on the query planner, and
   // `common/array-bound-dto.spec.ts` fails a new one without a cap.
   @ArrayMaxSize(200)
-  @IsUUID("4", { each: true })
+  @IsAccountFilterIds()
   accountIds: string[];
 
   @ApiPropertyOptional({

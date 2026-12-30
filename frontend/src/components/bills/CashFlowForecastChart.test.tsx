@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup, render, screen, fireEvent, within } from '@/test/render';
+import { act, cleanup, render, screen, fireEvent, within } from '@/test/render';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { CashFlowForecastChart } from './CashFlowForecastChart';
 
@@ -29,6 +29,12 @@ const DEFAULT_TOOLTIP_POINT = {
     { name: 'D', amount: -4 },
   ],
 };
+
+// Opening the picker asks for the saved account filters; here they never arrive.
+vi.mock('@/lib/saved-filters', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/saved-filters')>()),
+  savedFiltersApi: { getAll: () => new Promise(() => {}) },
+}));
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div data-testid="responsive-container">{children}</div>,
@@ -176,6 +182,17 @@ const toggleAccount = (name: string) => {
   );
   if (!option) throw new Error(`No account option labelled "${name}"`);
   fireEvent.click(option.querySelector('input') as HTMLInputElement);
+};
+
+/** Tick accounts in the picker, and let the pause it waits for before telling the chart go by. */
+const pickAccounts = (...names: string[]) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  openAccountPicker();
+  names.forEach(toggleAccount);
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
+  vi.useRealTimers();
 };
 
 describe('CashFlowForecastChart', () => {
@@ -469,6 +486,33 @@ describe('CashFlowForecastChart', () => {
     expect(screen.getByText('Checking')).toBeInTheDocument();
     expect(screen.queryByText('Closed Account')).not.toBeInTheDocument();
     expect(screen.queryByText('House')).not.toBeInTheDocument();
+  });
+
+  it('says that the filter matches no account, not that nothing is scheduled', () => {
+    localStorage.setItem(
+      'cashFlowForecast.accountIds',
+      JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }),
+    );
+    render(
+      <CashFlowForecastChart scheduledTransactions={[]} accounts={[makeAccount()]} isLoading={false} />
+    );
+    expect(screen.getByText('No account matches')).toBeInTheDocument();
+    expect(screen.queryByText(/No scheduled transactions/)).not.toBeInTheDocument();
+  });
+
+  it('does not count a chosen account that has since been closed', () => {
+    localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify(['a1', 'a2']));
+    render(
+      <CashFlowForecastChart
+        scheduledTransactions={[]}
+        accounts={[
+          makeAccount({ id: 'a1', name: 'Checking' }),
+          makeAccount({ id: 'a2', name: 'Closed Account', isClosed: true }),
+        ]}
+        isLoading={false}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Accounts to forecast' })).toHaveTextContent('Checking');
   });
 
   describe('the user day', () => {
@@ -939,9 +983,7 @@ describe('CashFlowForecastChart', () => {
           isLoading={false}
         />,
       );
-      openAccountPicker();
-      toggleAccount('Checking');
-      toggleAccount('Savings');
+      pickAccounts('Checking', 'Savings');
       return result;
     };
 
@@ -1088,9 +1130,7 @@ describe('CashFlowForecastChart', () => {
           isLoading={false}
         />,
       );
-      openAccountPicker();
-      toggleAccount('Savings');
-      toggleAccount('Checking');
+      pickAccounts('Savings', 'Checking');
 
       expect(mockBuildMultiAccountForecast).toHaveBeenLastCalledWith(
         expect.anything(),
@@ -1113,9 +1153,7 @@ describe('CashFlowForecastChart', () => {
           isLoading={false}
         />,
       );
-      openAccountPicker();
-      toggleAccount('Checking');
-      toggleAccount('Savings');
+      pickAccounts('Checking', 'Savings');
 
       expect(screen.getByRole('alert')).toHaveTextContent(
         'no exchange rate is available for EUR',
@@ -1137,8 +1175,7 @@ describe('CashFlowForecastChart', () => {
           isLoading={false}
         />,
       );
-      openAccountPicker();
-      toggleAccount('Checking');
+      pickAccounts('Checking');
 
       expect(screen.getByTestId('area-chart')).toBeInTheDocument();
       expect(screen.queryByTestId('composed-chart')).not.toBeInTheDocument();
@@ -1261,8 +1298,7 @@ describe('CashFlowForecastChart', () => {
           isLoading={false}
         />,
       );
-      openAccountPicker();
-      toggleAccount('Savings');
+      pickAccounts('Savings');
 
       expect(localStorage.getItem('cashFlowForecast.accountIds')).toBe(
         JSON.stringify(['a2']),

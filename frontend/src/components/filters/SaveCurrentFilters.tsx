@@ -36,6 +36,10 @@ interface SaveCurrentFiltersProps {
   current: SavedFilterValues;
   saved: readonly SavedFilter[];
   initialName: string;
+  /** What the filter replaced says from now on, where that is not `current`. */
+  replacement?: (row: SavedFilter) => SavedFilterValues;
+  /** The line over the name box; "Save the filters that are on now" without one. */
+  heading?: string;
   /** `stillOpen` is whether this form is still the one on screen. */
   onSaved: (row: SavedFilter, stillOpen: boolean) => void;
   onOutOfDate: () => void;
@@ -52,6 +56,8 @@ export function SaveCurrentFilters({
   current,
   saved,
   initialName,
+  replacement,
+  heading,
   onSaved,
   onOutOfDate,
   onCancel,
@@ -74,7 +80,7 @@ export function SaveCurrentFilters({
     setBusy(true);
     try {
       const row = taken
-        ? await savedFiltersApi.update(taken.id, { filters: current })
+        ? await savedFiltersApi.update(taken.id, { filters: replacement?.(taken) ?? current })
         : await savedFiltersApi.create({ surface, name: trimmed, filters: current });
       toast.success(t(taken ? 'savedFilters.replaced' : 'savedFilters.saved', { name: row.name }));
       onSaved(row, onScreen.current);
@@ -100,7 +106,7 @@ export function SaveCurrentFilters({
     >
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-          {t('savedFilters.saveCurrent')}
+          {heading ?? t('savedFilters.saveCurrent')}
         </p>
         {onCancel && (
           <button

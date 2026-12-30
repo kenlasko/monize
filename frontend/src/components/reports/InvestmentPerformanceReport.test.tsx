@@ -282,6 +282,28 @@ describe('InvestmentPerformanceReport', () => {
     expect(document.querySelector('.animate-pulse')).toBeTruthy();
   });
 
+  it('keeps its account filter on screen when the filter leaves nothing', async () => {
+    window.localStorage.setItem('monize-reports-investment-performance-accounts', JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }));
+    mockGetPortfolioSummary.mockResolvedValue({
+      holdings: [],
+      holdingsByAccount: [],
+      allocation: [],
+      totalPortfolioValue: 0,
+      totalCostBasis: 0,
+      totalGainLoss: 0,
+      totalGainLossPercent: 0,
+    });
+    mockGetInvestmentAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'TFSA', accountSubType: 'INVESTMENT_BROKERAGE' },
+    ]);
+    await act(async () => {
+      render(<InvestmentPerformanceReport />);
+    });
+    expect(await screen.findByText(/No investment holdings/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('No accounts');
+    window.localStorage.removeItem('monize-reports-investment-performance-accounts');
+  });
+
   it('renders empty state when no holdings', async () => {
     mockGetPortfolioSummary.mockResolvedValue({
       holdings: [],

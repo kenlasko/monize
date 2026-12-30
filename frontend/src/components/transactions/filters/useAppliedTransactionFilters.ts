@@ -13,7 +13,7 @@ import { appliedFilterNames, type TransactionFilterName } from '@/lib/applied-tr
 import { buildCategoryLabelMap, isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { formatNameList } from '@/lib/helpers/format-name-list';
 import { SANKEY_NODE_LABEL_KEYS, sankeyFlowAccountId } from '@/lib/sankey-flow-filter';
-import type { TransactionFilterState } from '@/lib/transaction-filters';
+import { matchesNone, type TransactionFilterState } from '@/lib/transaction-filters';
 import type { Account, AccountType } from '@/types/account';
 import type { Category } from '@/types/category';
 import type { Institution } from '@/types/institution';
@@ -117,6 +117,7 @@ export function useTransactionFilterText({
     };
 
     const accountsValue = (): string => {
+      if (matchesNone(state)) return tc('accountPicker.noAccounts');
       if (state.accountIds.length > 0) {
         return brief(namesIn(named.accounts, state.accountIds), state.accountIds.length);
       }

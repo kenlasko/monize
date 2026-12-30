@@ -16,6 +16,7 @@ import {
 import { Account } from '@/types/account';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
+import { useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { chartColors } from '@/lib/chart-colors';
 import {
@@ -52,13 +53,15 @@ export function CreditUtilizationAccountsWidget({
   );
 
   const creditAccounts = useMemo(() => accounts.filter(isCreditAccount), [accounts]);
+  const accountPick = useWidgetAccountPick(config, updateConfig, creditAccounts);
+  const accountIds = accountPick.ids;
 
   const activeAccounts = useMemo(
     () =>
-      config.accountIds.length > 0
-        ? creditAccounts.filter((a) => config.accountIds.includes(a.id))
+      accountIds.length > 0
+        ? creditAccounts.filter((a) => accountIds.includes(a.id))
         : creditAccounts,
-    [creditAccounts, config.accountIds],
+    [creditAccounts, accountIds],
   );
 
   const displayCurrency = useMemo(() => {
@@ -76,13 +79,7 @@ export function CreditUtilizationAccountsWidget({
 
   const configControls = (
     <WidgetConfigRow label={t('widgets.accounts')}>
-      <ReportAccountMultiSelect
-        accounts={creditAccounts}
-        value={config.accountIds}
-        onChange={(accountIds) => updateConfig({ accountIds })}
-        filter={() => true}
-        className="w-full"
-      />
+      <ReportAccountMultiSelect pick={accountPick} className="w-full" />
     </WidgetConfigRow>
   );
 

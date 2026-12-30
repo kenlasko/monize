@@ -270,7 +270,7 @@ The **Cash Flow Forecast** above the list projects your account balances from to
 ![The Cash Flow Forecast chart](images/cash-flow-forecast.png)
 
 - Choose how far ahead to look: **7D**, **30D**, **90D**, **6M**, or **1Y**
-- **Accounts to forecast** picks the accounts. With none picked, one line shows the total of your chequing, savings and cash accounts, the money your bills are paid from; with two or more, each account gets its own line beside a **Total of Accounts** line
+- **Accounts to forecast** picks the accounts. With none picked, one line shows the total of your chequing, savings and cash accounts, the money your bills are paid from; with two or more, each account gets its own line beside a **Total of Accounts** line. You can also choose them by **Filter** or by a [saved account filter](reports.md#saved-account-filters)
 - If an account goes below zero in the period, a note above the chart says which one, when, and how far it falls, even when your other accounts cover the total. Click the account's name to see its own forecast. The note stays when the chart is hidden
 - Hover over the chart to see the balance on a day and the transactions that move it; an [estimated](#estimated-amounts) occurrence is marked **(estimated)**
 - Below the chart: the **Starting** balance (what the accounts hold now, before anything due today), the **Ending** balance and the lowest point of the period (**Min Balance**, or **Lowest** when it is below zero)

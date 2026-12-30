@@ -61,6 +61,32 @@ Beside the buttons, the selected period is shown between two arrows, for example
 
 Reports that can be limited to some of your accounts have an accounts selector. Monize remembers your selection for each report between visits. In **Spending by Category**, **Income by Source**, **Income vs Expenses** and **Cash Flow**, opening Transactions from the report carries over the selected accounts. Choose **All Accounts** to see transactions across accounts.
 
+To choose accounts by what they are instead of one by one, open the selector and click **Filter**, between **Select All** and **Clear**. A line of choices opens above the accounts: **Institution**, **Type**, **Tax** and **Status**. Only the ones that tell your accounts apart are listed.
+
+![The account selector with its Filter line open and Credit Card chosen](images/account-picker-filter.png)
+
+- Every account that matches is ticked and the list shortens to them. An account you open later joins by itself if it matches
+- Untick one of them and the report covers only the accounts left ticked; tick it again, before you close the selector, to go back to every match
+- Only the accounts the selector lists can match. Most reports and widgets list your open accounts, so there an account leaves the filter when you close it. **All Accounts** still counts its history, and [Transactions](transactions.md) and [Investments](investments.md) list closed accounts too
+- **Show the other accounts** brings the rest of the list back. Ticking one of those drops the choices and keeps the accounts you ticked
+- When nothing matches, the selector reads **No accounts** and the report is empty; it never falls back to all of them
+- **Clear** goes back to **All Accounts**
+
+### Saved Account Filters
+
+A set of accounts you use often can be kept under a name and used in every account selector: reports, dashboard widgets, the [Investments](investments.md) page and the cash flow forecast.
+
+- To save one, choose the accounts, by **Filter** or by ticking at least two, then click **Save as account filter** at the bottom of the selector, type a name and choose **Save**. You can also save one from the **Accounts** section of the [filter panel on Transactions](transactions.md#saved-filters)
+- Saved filters are listed at the top of the selector with the number of accounts each covers. Click one to use it, and click it again to take it off
+- To change one, use it, change the accounts, then save again and choose **Replace**. Every report and widget that uses it follows
+- **Delete**, at the bottom of the selector, removes the one in use. Reports and widgets that used it keep the accounts it covered when you last opened them
+
+![The account selector with two saved account filters, one of them in use](images/account-picker-saved.png)
+
+Some places keep a fixed list of accounts: transaction rules, custom and investment reports, Monte Carlo scenarios and the GEM strategy. There a filter ticks the accounts that match now, and an account you open later is not added. Transaction rules and custom reports list the holdings and the cash of an investment account separately, so a filter saved there names only the ones you ticked.
+
+Account filters are kept with your account, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). They are not shown while you act for another person.
+
 ### Filtering from Reports to Transactions
 
 You can click most data points -- a bar, a pie segment, a Sankey flow, or a table row -- to open the Transactions page with filters pre-applied, so you can drill down from a summary to the transactions behind it. A payee opens exactly that payee's transactions.

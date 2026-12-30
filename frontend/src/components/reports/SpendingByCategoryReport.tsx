@@ -31,7 +31,7 @@ import { useReportCategoryGroups } from '@/hooks/useReportCategoryGroups';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { TaggedFundsControls } from '@/components/reports/TaggedFundsControls';
 import { TaggedFundsStrip, type FundsFigure } from '@/components/reports/TaggedFundsStrip';
-import { useReportAccountScope, nonInvestmentAccounts } from '@/hooks/useReportAccountScope';
+import { useReportAccountScope } from '@/hooks/useReportAccountScope';
 import { useTaggedFundsFilter } from '@/hooks/useTaggedFundsFilter';
 import { useTaggedFunding } from '@/hooks/useTaggedFunding';
 import { spendingFunds } from '@/lib/spending-funds';
@@ -410,12 +410,7 @@ export function SpendingByCategoryReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={scope.offeredAccounts}
-              value={selectedAccountIds}
-              onChange={scope.setSelectedAccountIds}
-              filter={nonInvestmentAccounts}
-            />
+            <ReportAccountMultiSelect pick={scope.accountFilter} />
           }
           dateRange={
             <DateRangeSelector

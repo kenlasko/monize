@@ -20,6 +20,7 @@ import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useReportData } from '@/hooks/useReportData';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
+import { useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -105,6 +106,8 @@ export function PortfolioValueWidget({
     () => accounts.filter((a) => a.accountType === 'INVESTMENT'),
     [accounts],
   );
+  const accountPick = useWidgetAccountPick(config, updateConfig, investmentAccounts, { mode: 'portfolio' });
+  const accountIds = accountPick.ids;
 
   const isDaily = DAILY_RANGES.has(config.range);
   const today = useFinancialToday();
@@ -114,7 +117,7 @@ export function PortfolioValueWidget({
   );
 
   const accountIdsCsv =
-    config.accountIds.length > 0 ? config.accountIds.join(',') : undefined;
+    accountIds.length > 0 ? accountIds.join(',') : undefined;
 
   // A price series opens on the close it is measured from, not on the period
   // boundary the range names -- see `portfolio-range-window.ts`. Shared with
@@ -167,7 +170,7 @@ export function PortfolioValueWidget({
   // Scope it to the widget's configured accounts so it stays in sync with the
   // chart.
   const { data: summary } = useReportData(
-    () => investmentsApi.getPortfolioValuation(config.accountIds),
+    () => investmentsApi.getPortfolioValuation(accountIds),
     [accountIdsCsv, refreshKey],
   );
 
@@ -175,11 +178,11 @@ export function PortfolioValueWidget({
     // Scope the price refresh to the holdings this widget shows when an account
     // filter is active; otherwise refresh every eligible security.
     const scope =
-      config.accountIds.length > 0 && summary
+      accountIds.length > 0 && summary
         ? [...new Set(summary.holdings.map((h) => h.securityId))]
         : undefined;
     onRefresh(scope);
-  }, [config.accountIds, summary, onRefresh]);
+  }, [accountIds, summary, onRefresh]);
 
   // A withheld total shows as its known subtotal, under the partial marker.
   const valueTotal = summary ? summaryFigure(summary, 'portfolioValue') : null;
@@ -266,13 +269,7 @@ export function PortfolioValueWidget({
         />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('widgets.accounts')}>
-        <ReportAccountMultiSelect
-          accounts={investmentAccounts}
-          value={config.accountIds}
-          onChange={(accountIds) => updateConfig({ accountIds })}
-          mode="portfolio"
-          className="w-full"
-        />
+        <ReportAccountMultiSelect pick={accountPick} className="w-full" />
       </WidgetConfigRow>
     </>
   );

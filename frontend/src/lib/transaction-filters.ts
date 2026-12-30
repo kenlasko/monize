@@ -6,6 +6,7 @@ import {
 } from '@/lib/sankey-flow-filter';
 import { payeeSelectionParams } from '@/lib/payee-selection';
 import { readPeriod } from '@/lib/period-filter';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import { sharesRecord } from '@/lib/saved-filters';
 import { isUuid } from '@/lib/uuid';
 import type { IncomeExpenseSide } from '@/lib/transactions';
@@ -45,8 +46,9 @@ export interface TransactionFilterState {
   /**
    * These came from a saved filter, so an id whose record is gone still counts:
    * without it the filter would list more than the reader saved it for.
+   * `accounts` is a saved account filter, beside other filters of the reader's own.
    */
-  fromSaved: boolean;
+  fromSaved: boolean | 'accounts';
   /** What a report's drill-down narrows to; set by a link only. */
   reportSide?: IncomeExpenseSide;
   budgetFloat?: BudgetFloatFilter;
@@ -90,13 +92,30 @@ export const EMPTY_TRANSACTION_FILTERS: TransactionFilterState = {
 
 /** The filters that name records, which can be deleted. */
 const RECORD_LISTS = ['accountIds', 'institutionIds', 'categoryIds', 'payeeIds', 'tagIds'] as const;
+type RecordList = (typeof RECORD_LISTS)[number];
+const ACCOUNT_RECORD_LISTS: readonly RecordList[] = ['accountIds', 'institutionIds'];
+
+/** The lists a saved filter put there, whose ids stay when their records are gone. */
+export const savedRecordLists = ({ fromSaved }: TransactionFilterState): readonly RecordList[] =>
+  fromSaved === 'accounts' ? ACCOUNT_RECORD_LISTS : fromSaved ? RECORD_LISTS : [];
+
+const toFromSaved = (value: string | null, all: string): TransactionFilterState['fromSaved'] =>
+  value === 'accounts' ? value : value === all;
+
+/** Whether the accounts are none at all, as a report whose account filter matches nothing says it. */
+export const matchesNone = ({ accountIds }: Pick<TransactionFilterState, 'accountIds'>): boolean =>
+  accountIds.length === 1 && accountIds[0] === NO_ACCOUNT_ID;
+
+/** Whether a link says its filters, or its account filters, came from a saved one. */
+export const isFromSaved = (params: Pick<URLSearchParams, 'get'>): boolean =>
+  toFromSaved(params.get(FROM_SAVED_PARAM), 'yes') !== false;
 
 /** The filters after the reader's own change: no longer a saved one's once none of its records is left. */
 export function editedFilters(
   before: TransactionFilterState,
   after: TransactionFilterState,
 ): TransactionFilterState {
-  return after.fromSaved && !sharesRecord(before, after, RECORD_LISTS)
+  return after.fromSaved && !sharesRecord(before, after, savedRecordLists(after))
     ? { ...after, fromSaved: false }
     : after;
 }
@@ -166,7 +185,7 @@ const DIRECTIONS = new Set<string>(['any', 'in', 'out']);
 
 const toTagKeyOp = (value: string | null): TagKeyOp =>
   value !== null && TAG_KEY_OPS.has(value) ? (value as TagKeyOp) : 'hasValue';
-const toTriState = (value: string | null): TriState =>
+export const toTriState = (value: string | null): TriState =>
   value === 'yes' || value === 'no' ? value : '';
 const toStatuses = (values: string[]): TransactionStatus[] =>
   values.filter((v): v is TransactionStatus => STATUSES.has(v));
@@ -280,7 +299,7 @@ export function filtersFromParams(params: ReadParams): TransactionFilterState {
     tagKeyOp: toTagKeyOp(params.get('tagKeyOp')),
     tagKeyValue: text('tagKeyValue'),
     hasAttachments: toTriState(params.get('hasAttachments')),
-    fromSaved: params.get(FROM_SAVED_PARAM) === 'yes',
+    fromSaved: toFromSaved(params.get(FROM_SAVED_PARAM), 'yes'),
     reportSide: reportSideFromLink(params),
     budgetFloat: budgetFloatFromLink(params),
     sankeyFlow: sankeyFlowFromLink(params),
@@ -325,7 +344,7 @@ export function filtersFromStorage(): TransactionFilterState {
     tagKeyOp: toTagKeyOp(text(STORAGE_KEYS.tagKeyOp)),
     tagKeyValue: text(STORAGE_KEYS.tagKeyValue),
     hasAttachments: toTriState(text(STORAGE_KEYS.hasAttachments)),
-    fromSaved: text(STORAGE_KEYS.fromSaved) === '1',
+    fromSaved: toFromSaved(text(STORAGE_KEYS.fromSaved), '1'),
   };
 }
 
@@ -423,7 +442,9 @@ export function filtersToParams(
     }
   }
   setText('hasAttachments', state.hasAttachments);
-  if (state.fromSaved && params.toString() !== '') params.set(FROM_SAVED_PARAM, 'yes');
+  if (state.fromSaved && params.toString() !== '') {
+    params.set(FROM_SAVED_PARAM, state.fromSaved === true ? 'yes' : state.fromSaved);
+  }
   return params;
 }
 

@@ -161,10 +161,11 @@ export function CreditUtilizationReport() {
   const creditAccounts = useMemo(() => accountsData ?? [], [accountsData]);
 
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     creditAccounts,
   );
+  const selectedAccountIds = accountFilter.ids;
 
   // An empty selection means "all credit accounts", matching the other reports.
   const activeAccounts = useMemo(
@@ -350,12 +351,7 @@ export function CreditUtilizationReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={creditAccounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              filter={() => true}
-            />
+            <ReportAccountMultiSelect pick={accountFilter} />
           }
           actions={
             <ReportToolbarActions onExportPdf={handleExportPdf} />
