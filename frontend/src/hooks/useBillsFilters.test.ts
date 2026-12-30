@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { act, renderHook } from '@/test/render';
 import { EMPTY_BILLS_FILTERS, type BillsFilterState } from '@/lib/bills-filters';
-import { useAuthStore } from '@/store/authStore';
+import { clearIdentityScopedLocalStorage } from '@/lib/identity-session-storage';
+import { adoptUserLocalStorage } from '@/lib/user-local-storage';
 import { useBillsFilters } from './useBillsFilters';
 
 const FILTERS: BillsFilterState = {
@@ -20,23 +21,26 @@ describe('useBillsFilters', () => {
   beforeEach(() => {
     // Filters persist to localStorage, so reset it to keep cases isolated.
     localStorage.clear();
-    useAuthStore.setState({ user: null, actingAsUserId: null });
   });
 
-  it('is no filter for the next person here, and still on when its owner is back', () => {
-    const as = (id: string, actingAsUserId: string | null = null) =>
-      act(() => useAuthStore.setState({ user: { id } as never, actingAsUserId }));
-    as('ann');
-    const { result } = renderHook(() => useBillsFilters());
-    act(() => result.current[1](FILTERS));
-    as('ben');
-    expect(result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
-    as('ann', 'ben');
-    expect(result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
-    as('ben', 'ann');
-    expect(result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
-    as('ann');
-    expect(result.current[0]).toEqual(FILTERS);
+  it('is not carried into the bills of a person the reader acts for', () => {
+    const own = renderHook(() => useBillsFilters());
+    act(() => own.result.current[1](FILTERS));
+    own.unmount();
+
+    clearIdentityScopedLocalStorage();
+    expect(renderHook(() => useBillsFilters()).result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
+  });
+
+  it("is another user's to have back, not the next one's to see", () => {
+    const read = () => renderHook(() => useBillsFilters()).result.current;
+    adoptUserLocalStorage('ann');
+    const [, set] = read();
+    act(() => set(FILTERS));
+    adoptUserLocalStorage('ben');
+    expect(read()[0]).toEqual(EMPTY_BILLS_FILTERS);
+    adoptUserLocalStorage('ann');
+    expect(read()[0]).toEqual(FILTERS);
   });
 
   it('starts with no filters', () => {
