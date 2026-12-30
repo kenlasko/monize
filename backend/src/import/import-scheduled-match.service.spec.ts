@@ -325,6 +325,7 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
       ({
         userId: USER,
         heldExternalIds: new Map(held.map((key) => [key, {}])),
+        dateCounters: new Map(),
       }) as unknown as ImportContext;
     const row = { ...fileRow("2026-02-02", -1000), fitId: "bank-1" };
 
@@ -352,7 +353,14 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
         USER,
         "CLEARED",
         "ofx:bank-1",
+        expect.any(Date),
       ]);
+      expect(query.mock.calls[1][1]).toEqual([
+        "tx-1",
+        USER,
+        query.mock.calls[0][1][4],
+      ]);
+      expect(ctx.dateCounters.get("2026-02-02")).toBe(1);
       expect([...ctx.heldExternalIds.keys()]).toEqual(["ofx:bank-1"]);
     });
 

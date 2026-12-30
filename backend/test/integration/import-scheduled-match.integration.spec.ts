@@ -500,6 +500,44 @@ describe("file import matched with scheduled transactions (integration)", () => 
     expect(await balanceOf(loan.id)).toBeCloseTo(-10000 + principal, 2);
   });
 
+  it("keeps the file's order within a day between posted and imported rows", async () => {
+    await makeRent();
+    const content = ofx(
+      row("pay-1", FEB, "2000.00", "ACME PAYROLL"),
+      FEB_ROW,
+      row("fuel-1", FEB, "-20.00", "Fuel"),
+    );
+    const { scheduledMatches } = await check(content);
+    await run(content, [confirm(scheduledMatches[0])]);
+    const rows = await db.query(
+      `SELECT external_id FROM transactions WHERE account_id = $1
+        ORDER BY transaction_date, created_at`,
+      [checkingId],
+    );
+    expect(rows.map((r: { external_id: string }) => r.external_id)).toEqual([
+      "ofx:pay-1",
+      "ofx:feb-1",
+      "ofx:fuel-1",
+    ]);
+  });
+
+  it("undoes two postings of one bill, the later one first", async () => {
+    const id = await makeRent();
+    const content = ofx(FEB_ROW, MAR_ROW);
+    const { scheduledMatches } = await check(content);
+    await run(
+      content,
+      scheduledMatches.map((m) => confirm(m)),
+    );
+    // No settling: the import's answer already waits for both entries.
+    await asUser(() => history.undo(userId));
+    expect(await claims(id)).toEqual([FEB]);
+    await asUser(() => history.undo(userId));
+    expect(await claims(id)).toEqual([]);
+    expect(await nextDue(id)).toBe(FEB);
+    expect(await balanceOf(checkingId)).toBe(OPENING);
+  });
+
   it("undo of the posting puts the bill back", async () => {
     const id = await makeRent();
     const content = ofx(FEB_ROW);

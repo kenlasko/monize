@@ -105,6 +105,31 @@ describe("matchScheduledOccurrences (docs/specs/import-scheduled-match.md)", () 
       ).toEqual([[1, FEB, false]]);
     });
 
+    it("tells two schedules apart that differ only by a number, whatever their ids", () => {
+      const loan = (id: string, payeeName: string) =>
+        rent(FEB, {
+          scheduledTransactionId: id,
+          name: payeeName,
+          payeeId: null,
+          payeeName,
+        });
+      // The ids sort the other way round than the names.
+      const loans = [loan("z", "Car Loan 1"), loan("a", "Car Loan 2")];
+      const { matches } = match(
+        [row(0, FEB, -1500, "CAR LOAN 1"), row(1, FEB, -1500, "CAR LOAN 2")],
+        loans,
+      );
+      expect(
+        matches.map((m) => [m.row, m.occurrence.payeeName, m.exact]),
+      ).toEqual([
+        [0, "Car Loan 1", true],
+        [1, "Car Loan 2", true],
+      ]);
+      // With an amount apart nothing is exact, and the payee still decides.
+      const near = match([row(0, FEB, -1510, "CAR LOAN 1")], loans).matches;
+      expect(near.map((m) => m.occurrence.payeeName)).toEqual(["Car Loan 1"]);
+    });
+
     it("breaks a tie on the closest amount, then the row's position", () => {
       expect(
         pairs(
@@ -199,7 +224,7 @@ describe("payeeFit", () => {
   const oakwood = { name: "Rent", payeeName: "Oakwood Homes" };
   it.each<[string | null, string]>([
     ["oakwood homes", "match"],
-    ["OAKWOOD HOMES INC", "match"],
+    ["OAKWOOD HOMES INC", "similar"],
     ["Oakwood Homes Toronto", "similar"],
     ["Oakwod Homes", "similar"],
     ["Hydro One", "none"],

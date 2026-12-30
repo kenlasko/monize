@@ -88,8 +88,10 @@ export function payeeFit(
   const a = normalizePayeeName(raw);
   const b = normalizePayeeName(wanted);
   if (a === "" || b === "") return "none";
-  if (a === b) return "match";
-  return containsWords(a, b) ||
+  // Equal only once numbers and suffixes are dropped is similar, never the
+  // payee: "Car Loan 1" and "Car Loan 2" normalize to one name.
+  return a === b ||
+    containsWords(a, b) ||
     containsWords(b, a) ||
     similarity(a, b) >= NAME_SIMILARITY
     ? "similar"
@@ -108,6 +110,7 @@ interface Candidate<O> {
   position: number;
   occurrence: O;
   exact: boolean;
+  fit: PayeeFit;
   days: number;
   difference: number;
 }
@@ -140,10 +143,14 @@ function candidateOf<O extends MatchOccurrence>(
     position,
     occurrence,
     exact: same && fit === "match",
+    fit,
     days,
     difference,
   };
 }
+
+/** The closer payee first, between pairs as close in date and amount. */
+const FIT_ORDER: Record<PayeeFit, number> = { match: 0, similar: 1, none: 2 };
 
 const slotKey = (o: MatchOccurrence) =>
   `${o.scheduledTransactionId}|${o.occurrenceDate}`;
@@ -157,6 +164,7 @@ function takeInOrder<O extends MatchOccurrence>(
       Number(b.exact) - Number(a.exact) ||
       a.days - b.days ||
       a.difference - b.difference ||
+      FIT_ORDER[a.fit] - FIT_ORDER[b.fit] ||
       a.position - b.position ||
       slotKey(a.occurrence).localeCompare(slotKey(b.occurrence)),
   );

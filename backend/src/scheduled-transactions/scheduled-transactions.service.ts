@@ -6007,11 +6007,14 @@ export class ScheduledTransactionsService {
     if (posting) {
       const recorded = posting;
       if (bankRow) {
-        await afterCommit(`recordPosted:${nextDueDateStr}`, async () =>
+        // Awaited, unlike a single post's: an import can post two occurrences
+        // of one schedule, and Undo takes the newest entry, so they are
+        // written in the order they posted.
+        await afterCommit(`recordPosted:${nextDueDateStr}`, () =>
           this.recordPosted(userId, recorded),
         );
       } else {
-        this.recordPosted(userId, recorded);
+        void this.recordPosted(userId, recorded);
       }
     }
 
@@ -6128,8 +6131,8 @@ export class ScheduledTransactionsService {
   private recordPosted(
     userId: string,
     posting: { name: string; snapshot: ScheduledPostingSnapshot },
-  ): void {
-    void this.actionHistoryService.record(userId, {
+  ): Promise<unknown> {
+    return this.actionHistoryService.record(userId, {
       entityType: SCHEDULED_POSTING_ENTITY_TYPE,
       entityId: posting.snapshot.scheduledTransactionId,
       action: SCHEDULED_POSTING_ACTION,

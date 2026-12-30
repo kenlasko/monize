@@ -39,7 +39,11 @@ account into another of the user's own accounts. Left out:
   (`settle_loan_installment`): the rule already claims the occurrence for the
   bank's row;
 - a bill in a foreign currency that is split or estimated: its lines, or its
-  biller-currency figure, cannot be stated from the bank's amount.
+  biller-currency figure, cannot be stated from the bank's amount;
+- a transfer into an account that is closed or is not the user's own.
+
+A split with a line that pays such an account has no amount to compare: the
+posting would refuse that line.
 
 An occurrence whose amount is unknown (`ScheduledOccurrenceService` answers
 `null`) matches nothing: there is no figure to hold the row against. It still
@@ -61,11 +65,14 @@ it) and its effective amount (INV-OCCURRENCE-003; for a split, its lines):
 A payee is compared by its name and by its aliases (`matchesAliasPattern`); a
 schedule without a payee is compared by its own name. Names are similar when,
 without case, accents, store numbers and company suffixes
-(`normalizePayeeName`), one contains every significant word of the other, or
-they are at least 75% alike.
+(`normalizePayeeName`), they are equal, one contains every significant word of
+the other, or they are at least 75% alike. Names that are equal only once
+normalized are similar and not a match: "Car Loan 1" and "Car Loan 2" both
+normalize to "car loan".
 
 **One to one.** Exact matches are taken first, then the closest date, then the
-closest amount, then the row's position; a row or an occurrence already taken
+closest amount, then the better payee (a match, then similar, then any), then
+the row's position; a row or an occurrence already taken
 is skipped. `matchScheduledOccurrences`
 (`backend/src/import/match-scheduled-occurrences.ts`) is the one
 implementation.
@@ -123,10 +130,14 @@ field posts nothing.
    occurrence (`occurrencePin`). The posted row gets status Cleared, and the
    OFX bank id when no other row of the account holds it, so the next download
    recognizes it. For a transfer both go on the imported account's leg only.
+   `created_at` follows the row's place in the file, on both legs, so postings
+   and rows of one day keep the file's order in the register.
 4. What a posting does after its commit (net worth, the next loan
    installment, the estimate, the history entry whose undo rewinds the
-   schedule) is collected and run after the **import's** commit. A row that
-   fails contributes nothing.
+   schedule) is collected and run after the **import's** commit. The history
+   entries are written one after the other, in the order the occurrences were
+   posted, so undo rewinds the last one first. A row that fails contributes
+   nothing.
 
 A row whose posting is refused inside its savepoint (a deduction that reached
 its yearly maximum through an earlier row of the same file, say) is reported
@@ -143,6 +154,7 @@ Rent, monthly, -1,500.00, payee "Oakwood Homes", alias `OAKWOOD*`, next due
 |---|---|
 | 2026-02-01, -1,500.00, "OAKWOOD 4471" | exact |
 | 2026-02-03, -1,500.00, "OAKWOOD 4471" | possible (date) |
+| 2026-02-01, -1,500.00, "Oakwood Homes Inc", without the alias | possible (payee similar) |
 | 2026-02-01, -1,500.00, "TRANSFER 99" | possible (amount and date equal) |
 | 2026-02-03, -1,500.00, "TRANSFER 99" | none (payee) |
 | 2026-02-01, -1,650.00, "OAKWOOD 4471" | possible (exactly 10%) |

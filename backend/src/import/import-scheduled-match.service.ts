@@ -26,7 +26,7 @@ import type {
   ImportScheduledMatchDto,
   ImportScheduledPostDto,
 } from "./dto/import.dto";
-import type { ImportContext } from "./import-context";
+import { nextRowCreatedAt, type ImportContext } from "./import-context";
 import {
   ImportDuplicateDecisionRefusedException,
   ImportDuplicatesChangedException,
@@ -265,6 +265,7 @@ export class ImportScheduledMatchService {
     const key = ofxExternalId(row.fitId);
     const externalId =
       key !== null && !ctx.heldExternalIds.has(key) ? key : null;
+    const createdAt = nextRowCreatedAt(ctx, row.date);
     await this.scheduled.post(
       ctx.userId,
       occurrence.scheduledTransactionId,
@@ -283,12 +284,14 @@ export class ImportScheduledMatchService {
           lineAmounts: plan.lineAmounts,
           preparedTransfer: plan.preparedTransfer,
           afterCommit,
-          // The bank confirms this row, on its own account's leg only.
+          // The bank confirms this row, on its own account's leg only. Both
+          // legs take their place among the file's rows of the same day.
           onWritten: async (m, transactionId) => {
             await m.query(
               `UPDATE transactions
                   SET status = $3,
                       external_id = COALESCE(external_id, $4),
+                      created_at = $5,
                       updated_at = CURRENT_TIMESTAMP
                 WHERE id = $1 AND user_id = $2`,
               [
@@ -296,7 +299,14 @@ export class ImportScheduledMatchService {
                 ctx.userId,
                 TransactionStatus.CLEARED,
                 externalId,
+                createdAt,
               ],
+            );
+            await m.query(
+              `UPDATE transactions
+                  SET created_at = $3
+                WHERE linked_transaction_id = $1 AND user_id = $2`,
+              [transactionId, ctx.userId, createdAt],
             );
           },
         },

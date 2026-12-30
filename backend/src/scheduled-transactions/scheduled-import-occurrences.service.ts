@@ -258,9 +258,8 @@ export class ScheduledImportOccurrencesService {
   }
 
   /**
-   * Each schedule's occurrences in the order it posts them. An occurrence
-   * moved past `through` still has to post before the ones behind it, so the
-   * expansion reaches as far as the last override of a slot inside the window.
+   * Each schedule's occurrences in the order it posts them, without a gap up to
+   * the last one listed (`expansionReach`).
    */
   private async expandInOrder(
     userId: string,
@@ -274,10 +273,7 @@ export class ScheduledImportOccurrencesService {
     const byReach = new Map<string, ScheduledTransaction[]>();
     for (const schedule of read.schedules) {
       const overrides = read.overrides.get(schedule.id) ?? [];
-      const reach = overrides
-        .filter((o) => ensureYMD(o.originalDate) <= through)
-        .map((o) => ensureYMD(o.overrideDate))
-        .reduce((last, date) => (date > last ? date : last), through);
+      const reach = expansionReach(overrides, through);
       // Nothing due in the window: not worth pricing.
       if (
         expandOccurrenceSlots(schedule, overrides, { through: reach })
@@ -394,7 +390,10 @@ export class ScheduledImportOccurrencesService {
       });
   }
 
-  /** The names the review shows for each category and each line's account. */
+  /**
+   * The names the review shows for each category and each line's account, and
+   * no amount for an occurrence with a line that cannot be paid.
+   */
   private async withNames(
     userId: string,
     occurrences: ImportOccurrence[],
@@ -409,21 +408,31 @@ export class ScheduledImportOccurrencesService {
     if (categoryIds.length + accountIds.length === 0 && lines.length === 0) {
       return occurrences;
     }
-    const names = await withScopedDb(this.dataSource, async (m) => {
+    const { names, open } = await withScopedDb(this.dataSource, async (m) => {
       const categories = await m.getRepository(Category).find({
         select: { id: true, name: true },
         where: { id: In(categoryIds), userId },
       });
       const accounts = await m.getRepository(Account).find({
-        select: { id: true, name: true },
+        select: { id: true, name: true, isClosed: true },
         where: { id: In(accountIds), userId },
       });
-      return new Map(
-        [...categories, ...accounts].map((row) => [row.id, row.name]),
-      );
+      return {
+        names: new Map(
+          [...categories, ...accounts].map((row) => [row.id, row.name]),
+        ),
+        open: new Set(accounts.filter((a) => !a.isClosed).map((a) => a.id)),
+      };
     });
     const nameOf = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+    // A line that pays an account that is closed, or another person's, cannot
+    // be posted here: the occurrence matches nothing and keeps its place.
+    const unpayable = (line: RawLine) =>
+      line.transferAccountId !== null && !open.has(line.transferAccountId);
     return occurrences.map((occurrence) => {
+      if (raw.get(occurrence)?.some(unpayable)) {
+        return { ...occurrence, amount: null };
+      }
       return {
         ...occurrence,
         categoryName: nameOf(occurrence.categoryId),
@@ -440,6 +449,29 @@ export class ScheduledImportOccurrencesService {
 
 function unique(ids: readonly (string | null)[]): string[] {
   return [...new Set(ids.filter((id): id is string => id !== null))];
+}
+
+/**
+ * How far to expand so that no occurrence ahead of a listed one is missing. An
+ * override can move a slot past `through`, and it still posts before the slots
+ * behind it; or move a later slot into the window, and the slots ahead of that
+ * one, due after `through`, still post first.
+ */
+function expansionReach(
+  overrides: readonly ScheduledTransactionOverride[],
+  through: string,
+): string {
+  let reach = through;
+  for (;;) {
+    const next = overrides.reduce((last, override) => {
+      const slot = ensureYMD(override.originalDate);
+      const due = ensureYMD(override.overrideDate);
+      if (slot > last && due > last) return last;
+      return [slot, due].reduce((a, b) => (b > a ? b : a), last);
+    }, reach);
+    if (next === reach) return reach;
+    reach = next;
+  }
 }
 
 /** Section 2: what a bank row's amount can state in full. */
@@ -461,8 +493,13 @@ function isPostableForBankRow(
     return false;
   }
   // The other leg of a transfer into another owner's account cannot be
-  // written inside the import's transaction (`writeTransferLegs`).
-  return !schedule.isTransfer || schedule.transferAccount?.userId === userId;
+  // written inside the import's transaction (`writeTransferLegs`), and a
+  // closed account takes no money at all.
+  return (
+    !schedule.isTransfer ||
+    (schedule.transferAccount?.userId === userId &&
+      !schedule.transferAccount.isClosed)
+  );
 }
 
 function overrideLine(line: OverrideSplit, index: number): RawLine {

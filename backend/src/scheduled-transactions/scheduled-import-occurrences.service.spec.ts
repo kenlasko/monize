@@ -71,6 +71,7 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
   let schedules: ScheduledTransaction[];
   let overrides: object[];
   let loans: object[];
+  let lineAccounts: object[];
   let slots: object[];
   let deductionRules: object[];
   let expand: jest.Mock;
@@ -87,6 +88,7 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
     schedules = [schedule()];
     overrides = [];
     loans = [];
+    lineAccounts = [{ id: "loan-1", name: "Loan", isClosed: false }];
     slots = [slot(FEB), slot(MAR)];
     deductionRules = [];
     expand = jest.fn(async () => slots);
@@ -105,7 +107,7 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
       [
         Account,
         {
-          find: jest.fn(async () => [...loans, { id: "loan-1", name: "Loan" }]),
+          find: jest.fn(async () => [...loans, ...lineAccounts]),
         },
       ],
       [
@@ -176,6 +178,14 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
         transferAccount: { userId: "user-2", name: "Theirs" },
       },
     ],
+    [
+      "a transfer to a closed account",
+      {
+        isTransfer: true,
+        transferAccountId: "x",
+        transferAccount: { userId: USER, name: "Old savings", isClosed: true },
+      },
+    ],
   ])("leaves out %s", async (_name, fields) => {
     schedules = [schedule(fields)];
     await expect(list()).resolves.toEqual({
@@ -216,6 +226,33 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
     const answer = await list();
     expect(expand.mock.calls[0][2]).toEqual({ through: "2026-04-15" });
     expect(answer.occurrences.map((o) => o.occurrenceDate)).toEqual([FEB, MAR]);
+  });
+
+  it("reaches over the occurrences ahead of a later one moved into the window", async () => {
+    schedules = [schedule({ nextDueDate: MAR })];
+    overrides = [
+      {
+        id: "o-1",
+        scheduledTransactionId: "sched-1",
+        originalDate: "2026-04-01",
+        overrideDate: "2026-02-20",
+      },
+    ];
+    slots = [
+      slot("2026-04-01", { dueDate: "2026-02-20", overrideId: "o-1" }),
+      slot(MAR),
+    ];
+    const answer = await service.list(
+      USER,
+      ACCOUNT,
+      "2026-02-27",
+      new Set<string>(),
+    );
+    expect(expand.mock.calls[0][2]).toEqual({ through: "2026-04-01" });
+    expect(answer.occurrences.map((o) => o.occurrenceDate)).toEqual([
+      MAR,
+      "2026-04-01",
+    ]);
   });
 
   it("states a transfer as money leaving the account", async () => {
@@ -277,6 +314,20 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
         }),
       ]);
     });
+
+    it.each([
+      ["closed", { id: "loan-1", name: "Loan", isClosed: true }],
+      ["another person's", null],
+    ])(
+      "keep the occurrence without an amount when one pays an account that is %s",
+      async (_name, account) => {
+        lineAccounts = account ? [account] : [];
+        expect((await list()).occurrences.map((o) => o.amount)).toEqual([
+          null,
+          null,
+        ]);
+      },
+    );
 
     it("are a loan bill's projected ones; an occurrence it cannot divide is unknown", async () => {
       loanService.projectOccurrenceLineAmounts.mockResolvedValue(

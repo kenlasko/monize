@@ -300,6 +300,19 @@ export function recordSkippedRow(
   });
 }
 
+/**
+ * When the next row dated `date` was created: later for each row of one date,
+ * so the register keeps the file's order within it. The column's default is the
+ * transaction's start, one value for the whole import.
+ */
+export function nextRowCreatedAt(ctx: ImportContext, date: string): Date {
+  const counter = ctx.dateCounters.get(date) || 0;
+  ctx.dateCounters.set(date, counter + 1);
+  const createdAt = new Date();
+  createdAt.setMilliseconds(createdAt.getMilliseconds() + counter);
+  return createdAt;
+}
+
 /** The result counters one row's processing can raise before it fails. */
 const ROW_COUNTERS = [
   "categoriesCreated",
