@@ -107,6 +107,24 @@ interface MultiSelectListBaseProps {
    * group heading and a rule have nothing to hang on.
    */
   optionStyle?: "rows" | "pills";
+  /** A control of the caller's own, between Select All and Clear. */
+  action?: ReactNode;
+  /** The caller's own rows above the options, scrolled with them. */
+  above?: (search: ListSearch) => ReactNode;
+  /** The caller's own rows under the last option, scrolled with them. */
+  below?: (search: ListSearch) => ReactNode;
+  /** The caller's own foot, always in view. */
+  foot?: ReactNode;
+  /** The text of a list with nothing in it. */
+  noOptionsLabel?: string;
+}
+
+/** The list's search, for what a caller draws around the options. */
+export interface ListSearch {
+  /** Empty while nothing is typed. */
+  text: string;
+  matches: (label: string) => boolean;
+  clear: () => void;
 }
 
 /**
@@ -153,6 +171,11 @@ export function MultiSelectList({
   nowrap = false,
   variant = "menu",
   optionStyle = "rows",
+  action,
+  above,
+  below,
+  foot,
+  noOptionsLabel,
 }: MultiSelectListProps) {
   const t = useTranslations("common");
   const isPanel = variant === "panel";
@@ -357,6 +380,12 @@ export function MultiSelectList({
   }, [autoFocusSearch]);
 
   const inset = isPanel ? "px-0" : "px-3";
+  const search: ListSearch = {
+    text: searchText,
+    matches: (label) => searchIncludes(label, searchText),
+    clear: () => changeSearch(""),
+  };
+  const noOptions = noOptionsLabel ?? t("multiSelect.noOptions");
 
   return (
     <>
@@ -411,6 +440,7 @@ export function MultiSelectList({
         >
           {t("multiSelect.selectAll")}
         </button>
+        {action}
         <button
           type="button"
           onClick={handleClearAll}
@@ -445,15 +475,16 @@ export function MultiSelectList({
             : "flex-1 min-h-0 overflow-auto py-1"
         }
       >
+        {above?.(search)}
         {filteredOptions.length === 0 && !onCreateNew ? (
           <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-            {t("multiSelect.noOptions")}
+            {noOptions}
           </div>
         ) : (
           <>
             {filteredOptions.length === 0 && (
               <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                {t("multiSelect.noOptions")}
+                {noOptions}
               </div>
             )}
             {optionStyle === "pills" && (
@@ -562,7 +593,9 @@ export function MultiSelectList({
               })}
           </>
         )}
+        {below?.(search)}
       </div>
+      {foot}
 
       {/* Create new option */}
       {onCreateNew && (

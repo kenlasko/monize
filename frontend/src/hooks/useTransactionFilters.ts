@@ -19,6 +19,7 @@ import {
   accountMatchesFacets,
   accountStatusFromLink,
   registerAccounts,
+  type AccountFacets,
   type AccountStatusFilter,
 } from '@/lib/account-scope';
 import {
@@ -760,6 +761,24 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     [putInForce, applyLinkedAccountStatus],
   );
 
+  /**
+   * Put a saved account filter in force in place of the account filters on now;
+   * the page's other filters stay. Its Show Accounts is the filter's own, as a
+   * saved set's is.
+   */
+  const applyAccountFilter = useCallback(
+    (accountIds: string[], facets: AccountFacets | undefined) => {
+      patchFilters({
+        accountIds,
+        institutionIds: [...(facets?.institutionIds ?? [])],
+        accountTypes: [...(facets?.accountTypes ?? [])],
+        taxAdvantaged: facets?.taxAdvantaged ?? '',
+      });
+      applyLinkedAccountStatus({ status: facets?.status ?? '', fromSaved: true });
+    },
+    [patchFilters, applyLinkedAccountStatus],
+  );
+
   const undoClearFilters = useCallback(() => {
     if (!clearedFilters) return;
     const { filters, accountStatus, linked } = clearedFilters;
@@ -866,6 +885,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     canUndoClear: clearedFilters !== null,
     undoClearFilters,
     applyFilterSet,
+    applyAccountFilter,
     outsideReplacements,
     goToPage,
 

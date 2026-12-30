@@ -2283,7 +2283,12 @@ describe('DividendIncomeReport', () => {
     await screen.findByLabelText('Filter by account');
     await toggleAccountByName('My TFSA');
 
-    // Wait for the reload to complete and By Security button to appear
+    // The report is told once the reader pauses; wait for that and the reload after it.
+    await waitFor(() => {
+      expect(mockGetCapitalGains).toHaveBeenLastCalledWith(
+        expect.objectContaining({ accountIds: 'acc-1' }),
+      );
+    });
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'By Security' })).toBeInTheDocument();
     });

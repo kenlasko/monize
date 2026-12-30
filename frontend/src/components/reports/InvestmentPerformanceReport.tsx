@@ -121,8 +121,8 @@ export function InvestmentPerformanceReport() {
   const [comparisonExportable, setComparisonExportable] = useState(false);
   // Persisted so the report opens on the accounts the user last chose.
   // Accounts arrive with the data below, so stale IDs are pruned there.
-  const [selectedAccountIds, setSelectedAccountIds, pruneAccountFilter] =
-    usePersistedAccountFilter(ACCOUNTS_STORAGE_KEY);
+  const accountFilter = usePersistedAccountFilter(ACCOUNTS_STORAGE_KEY);
+  const selectedAccountIds = accountFilter.ids;
   const [reloadKey, setReloadKey] = useState(0);
   const [viewType, setViewType] = useState<'performance' | 'allocation'>('performance');
   const [chartMode, setChartMode] = useState<PerformanceChartMode>('portfolio');
@@ -212,7 +212,7 @@ export function InvestmentPerformanceReport() {
   const accounts = useMemo<Account[]>(() => response?.accounts ?? [], [response]);
   // Accounts load alongside the portfolio, so the persisted filter can only be
   // pruned of deleted accounts here, once the list is known.
-  pruneAccountFilter(accounts);
+  accountFilter.pruneAgainst(accounts);
 
   const formatPercent = (value: number) => formatSignedPercent(value);
 
@@ -598,11 +598,7 @@ export function InvestmentPerformanceReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-            />
+            <ReportAccountMultiSelect pick={accountFilter} />
           }
           dateRange={
             <DateRangeSelector

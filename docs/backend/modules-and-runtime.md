@@ -211,7 +211,7 @@ Four decisions are load-bearing:
 
 ## A saved filter is the client's, and only its ids are the server's
 
-`SavedFiltersModule` (`src/saved-filters/`) owns `saved_filters`: the filters a person has on, on one of the pages in `SAVED_FILTER_SURFACES`, under a name. `filters` is the page's own URL parameters. The server checks their shape and size (`@IsSavedFilterParams()`, 64 KB in all) and never their meaning, so a page adds a parameter without a change here.
+`SavedFiltersModule` (`src/saved-filters/`) owns `saved_filters`: the filters a person has on, on one of the surfaces in `SAVED_FILTER_SURFACES`, under a name. A surface is a page, or `accounts`: the account filters every account picker offers. `filters` is the page's own URL parameters; an account filter uses the Transactions page's. The server checks their shape and size (`@IsSavedFilterParams()`, 64 KB in all) and never their meaning, so a page adds a parameter without a change here.
 
 - **A parameter that names records ends in `Id` or `Ids`.** That is the one thing the server reads in the JSON (`isSavedFilterIdKey`, `src/saved-filters/saved-filter-ids.ts`). A payee merge, a restore and the support backup rewrite the ids behind such a key, and nothing finds an id stored behind any other. The one exception is `flowNode`, whose `account:<id>` a restore opens (`rewriteSavedFilterRow`). Every write stores those ids as a list and as PostgreSQL spells them (`savedFilterIdLists`), because a merge finds its candidates by the id's text; the page reads a list and a comma-joined value the same way.
 - **A saved filter never refuses a delete**, so an id in one may name nothing. It stays and matches nothing, because dropping it would show more than the reader asked for (INV-PAYEE-003).

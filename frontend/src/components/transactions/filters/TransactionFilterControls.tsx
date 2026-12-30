@@ -43,6 +43,7 @@ import {
   TagKeyFilterFields,
 } from './TransactionFilterFields';
 import { FavouriteAccountsRow } from './FavouriteAccountsRow';
+import { PanelAccountFilters } from './PanelAccountFilters';
 import { STATUS_LABEL_KEYS, type DescribeTransactionFilters } from './useAppliedTransactionFilters';
 
 /** The currencies the reader works in; empty until known, or when the lookup fails. */
@@ -291,7 +292,9 @@ export function TransactionFilterControls({
         }
       >
         <FilterSection {...section('accounts')}>
-          <AccountFilterFields filters={filters} accounts={accounts} institutions={institutions} />
+          <PanelAccountFilters filters={filters} accounts={accounts}>
+            <AccountFilterFields filters={filters} accounts={accounts} institutions={institutions} />
+          </PanelAccountFilters>
         </FilterSection>
         <FilterSection {...section('date')}>
           {calendarView ? (

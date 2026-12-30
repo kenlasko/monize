@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { createPortal } from 'react-dom';
@@ -10,6 +10,7 @@ import {
   MultiSelectList,
   flattenOptions,
   type MultiSelectHandlers,
+  type MultiSelectListProps,
   type MultiSelectOption,
 } from './MultiSelectList';
 import {
@@ -71,6 +72,19 @@ interface MultiSelectBaseProps {
    * margin the maximum, and the list is slid left to stay inside it.
    */
   menuFitsOptions?: boolean;
+  /**
+   * The trigger's text in place of the one worked out from the ticks, for a
+   * selection that has a name of its own (a saved account filter).
+   */
+  summary?: { text: string; icon?: ReactNode };
+  /** The least width of the open list, for one that holds more than its options. */
+  menuMinWidth?: number;
+  /**
+   * Draw the open list yourself from the props the standard one would get, for
+   * a list with parts of its own around the options. What it renders is on
+   * screen while the list is open, so its state starts again each time.
+   */
+  renderList?: (list: MultiSelectListProps) => ReactNode;
 }
 
 type MultiSelectProps = MultiSelectBaseProps & MultiSelectHandlers;
@@ -102,6 +116,9 @@ export function MultiSelect({
   sizeToLongestOption = false,
   variant = 'field',
   menuFitsOptions = false,
+  summary,
+  menuMinWidth,
+  renderList,
 }: MultiSelectProps) {
   const isCaret = variant === 'caret';
   const t = useTranslations('common');
@@ -127,13 +144,13 @@ export function MultiSelect({
   const updatePosition = useCallback(() => {
     if (!triggerRef.current) return;
     const next = placeVisibleList(triggerRef.current.getBoundingClientRect(), {
-      minWidth: isCaret ? CARET_MENU_MIN_WIDTH : 0,
+      minWidth: menuMinWidth ?? (isCaret ? CARET_MENU_MIN_WIDTH : 0),
       maxListHeight: Infinity,
       flipThreshold: FLIP_THRESHOLD,
     });
     // Same object when nothing moved, so a scroll frame does not re-render.
     setDropdownPos((prev) => (prev && sameVisiblePlacement(prev, next) ? prev : next));
-  }, [isCaret]);
+  }, [isCaret, menuMinWidth]);
 
   // What the list's width depends on, as a value: a caller that rebuilds its
   // options array on every render must not re-measure (and so narrow) a list
@@ -207,6 +224,24 @@ export function MultiSelect({
     return t('multiSelect.selectedCount', { count: value.length });
   }, [excluding, allLabel, allExceptLabel, allExcludedLabel, value, valueSet, flatOptions, placeholder, t]);
 
+  const list: MultiSelectListProps = {
+    options,
+    value,
+    exclude,
+    maxSelected,
+    showSearch,
+    autoFocusSearch: true,
+    nowrap: menuFitsOptions,
+    onCreateNew:
+      onCreateNew &&
+      (() => {
+        onCreateNew();
+        close();
+      }),
+    createNewLabel,
+    ...(onSelectionChange ? { onSelectionChange } : { onChange: onChange as (values: string[]) => void }),
+  };
+
   return (
     <div ref={wrapperRef} className={isCaret ? 'relative inline-block' : 'w-full relative'}>
       {label && (
@@ -256,11 +291,13 @@ export function MultiSelect({
         )}
       >
         <div className="flex items-center justify-between">
+          {summary?.icon}
           <span className={cn(
             'truncate',
-            !excluding && value.length === 0 && 'text-gray-400 dark:text-gray-400'
+            summary && 'min-w-0 flex-1',
+            !summary && !excluding && value.length === 0 && 'text-gray-400 dark:text-gray-400'
           )}>
-            {displayText}
+            {summary?.text ?? displayText}
           </span>
           <ChevronDownIcon
             className={cn('h-5 w-5 text-gray-400 transition-transform', isOpen && 'rotate-180')}
@@ -320,24 +357,7 @@ export function MultiSelect({
             maxHeight: dropdownPos.maxHeight,
           }}
         >
-          <MultiSelectList
-            options={options}
-            value={value}
-            exclude={exclude}
-            maxSelected={maxSelected}
-            showSearch={showSearch}
-            autoFocusSearch
-            nowrap={menuFitsOptions}
-            onCreateNew={
-              onCreateNew &&
-              (() => {
-                onCreateNew();
-                close();
-              })
-            }
-            createNewLabel={createNewLabel}
-            {...(onSelectionChange ? { onSelectionChange } : { onChange: onChange as (values: string[]) => void })}
-          />
+          {renderList ? renderList(list) : <MultiSelectList {...list} />}
         </div>,
         document.body,
       )}

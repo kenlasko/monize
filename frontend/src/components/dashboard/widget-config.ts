@@ -5,6 +5,12 @@
  * by useWidgetConfig, which memoizes on the defaults reference).
  */
 
+import {
+  choiceFromSettings,
+  settingsFromChoice,
+  type AccountChoice,
+  type AccountChoiceSettings,
+} from '@/lib/account-choice';
 import type { ForecastPeriod } from '@/lib/forecast';
 import type { NetWorthBarStyle } from '@/components/reports/NetWorthByAccountTypeChart';
 import { RECURRING_EXPENSE_RANGES, type RecurringExpenseRange } from '@/types/built-in-reports';
@@ -59,9 +65,17 @@ export interface RangeConfig {
   range: string;
 }
 
-export interface PortfolioValueConfig {
-  range: string;
+/**
+ * The accounts a widget covers. `accountIds` alone is the ones ticked, empty
+ * for every account; the settings beside it are a rule (criteria, or a saved
+ * account filter) in force instead (`useWidgetAccountPick`).
+ */
+export interface AccountsConfig extends AccountChoiceSettings {
   accountIds: string[];
+}
+
+export interface PortfolioValueConfig extends AccountsConfig {
+  range: string;
 }
 
 export interface IncomeBySourceConfig {
@@ -69,14 +83,9 @@ export interface IncomeBySourceConfig {
   chartType: 'pie' | 'bar';
 }
 
-export interface AccountsConfig {
-  accountIds: string[];
-}
-
 /** Timeframe + accounts config for the transaction-based summary charts. */
-export interface RangeAccountsConfig {
+export interface RangeAccountsConfig extends AccountsConfig {
   range: string;
-  accountIds: string[];
 }
 
 /**
@@ -98,13 +107,11 @@ export interface ExpensesPieConfig extends RangeAccountsConfig {
  * look-through breakdown, which sees inside a fund rather than filing the whole
  * of it under ETF.
  */
-export interface SecurityTypeAllocationConfig {
-  accountIds: string[];
+export interface SecurityTypeAllocationConfig extends AccountsConfig {
   view: 'type' | 'assetClass';
 }
 
-export interface GeographicConfig {
-  accountIds: string[];
+export interface GeographicConfig extends AccountsConfig {
   view: 'region' | 'exchange' | 'country';
 }
 
@@ -124,9 +131,8 @@ export interface UpcomingBillsConfig {
  * Cash Flow Forecast settings: how far ahead to project, and which accounts.
  * An empty `accountIds` is every account, drawn as one line.
  */
-export interface CashFlowForecastConfig {
+export interface CashFlowForecastConfig extends AccountsConfig {
   period: ForecastPeriod;
-  accountIds: string[];
 }
 
 /**
@@ -256,14 +262,17 @@ export type DashboardHeroSetChoice = (typeof DASHBOARD_HERO_SET_CHOICES)[number]
 export const DASHBOARD_HERO_PORTFOLIO_METRICS = ['simpleReturn', 'twr', 'mwr', 'cagr'] as const;
 export type DashboardHeroPortfolioMetric = (typeof DASHBOARD_HERO_PORTFOLIO_METRICS)[number];
 
-export interface DashboardHeroConfig {
+export interface DashboardHeroConfig extends Omit<AccountChoiceSettings, 'accountIds'> {
   enabled: boolean;
   set: DashboardHeroSetChoice;
   /** The net worth chart's window. */
   range: (typeof NET_WORTH_RANGES)[number];
   /** The portfolio chart's window: the Investments page value chart's ranges. */
   portfolioRange: (typeof PORTFOLIO_CHART_RANGES)[number];
-  /** The investment accounts the portfolio set covers; empty is all of them. */
+  /**
+   * The investment accounts the portfolio set covers; empty is all of them. A
+   * rule in force is beside it, as in a widget (`heroAccountChoice`).
+   */
   portfolioAccountIds: string[];
   portfolioMetric: DashboardHeroPortfolioMetric;
 }
@@ -282,6 +291,19 @@ export const DASHBOARD_HERO_DEFAULT: DashboardHeroConfig = {
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && (list as readonly string[]).includes(value);
 
+/** The hero's account choice, whose ids are kept under a name of their own. */
+export const heroAccountChoice = (
+  stored: Partial<Record<keyof DashboardHeroConfig, unknown>>,
+): AccountChoice => choiceFromSettings({ ...stored, accountIds: stored.portfolioAccountIds });
+
+/** An account choice as the hero keeps it. */
+export function heroAccountSettings(
+  choice: AccountChoice,
+): Pick<DashboardHeroConfig, 'portfolioAccountIds' | keyof Omit<AccountChoiceSettings, 'accountIds'>> {
+  const { accountIds: portfolioAccountIds, ...rule } = settingsFromChoice(choice);
+  return { portfolioAccountIds, ...rule };
+}
+
 /**
  * The hero's settings read from whatever is stored: each key the hero has,
  * taken only when it holds a value the hero offers, so a stale key from an
@@ -295,9 +317,7 @@ export function resolveDashboardHeroConfig(stored: unknown): DashboardHeroConfig
     set: isOneOf(DASHBOARD_HERO_SET_CHOICES, s.set) ? s.set : d.set,
     range: isOneOf(NET_WORTH_RANGES, s.range) ? s.range : d.range,
     portfolioRange: isOneOf(PORTFOLIO_CHART_RANGES, s.portfolioRange) ? s.portfolioRange : d.portfolioRange,
-    portfolioAccountIds: Array.isArray(s.portfolioAccountIds)
-      ? s.portfolioAccountIds.filter((id): id is string => typeof id === 'string')
-      : d.portfolioAccountIds,
+    ...heroAccountSettings(heroAccountChoice(s)),
     portfolioMetric: isOneOf(DASHBOARD_HERO_PORTFOLIO_METRICS, s.portfolioMetric)
       ? s.portfolioMetric
       : d.portfolioMetric,

@@ -36,6 +36,8 @@ interface SaveCurrentFiltersProps {
   current: SavedFilterValues;
   saved: readonly SavedFilter[];
   initialName: string;
+  /** The line over the name box; "Save the filters that are on now" without one. */
+  heading?: string;
   /** `stillOpen` is whether this form is still the one on screen. */
   onSaved: (row: SavedFilter, stillOpen: boolean) => void;
   onOutOfDate: () => void;
@@ -52,6 +54,7 @@ export function SaveCurrentFilters({
   current,
   saved,
   initialName,
+  heading,
   onSaved,
   onOutOfDate,
   onCancel,
@@ -100,7 +103,7 @@ export function SaveCurrentFilters({
     >
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-          {t('savedFilters.saveCurrent')}
+          {heading ?? t('savedFilters.saveCurrent')}
         </p>
         {onCancel && (
           <button

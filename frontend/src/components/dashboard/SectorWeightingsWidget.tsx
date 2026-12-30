@@ -17,6 +17,7 @@ import { investmentsApi } from '@/lib/investments';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useReportData } from '@/hooks/useReportData';
+import { useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { chartColors } from '@/lib/chart-colors';
 import { ChartTooltipPanel } from '@/components/reports/ChartTooltip';
@@ -50,13 +51,15 @@ export function SectorWeightingsWidget({ widgetId = WIDGET_ID, accounts, isLoadi
     () => accounts.filter((a) => a.accountType === 'INVESTMENT'),
     [accounts],
   );
+  const accountPick = useWidgetAccountPick(config, updateConfig, investmentAccounts, { mode: 'portfolio' });
+  const accountIds = accountPick.ids;
 
   const { data, isLoading: dataLoading } = useReportData(
     () =>
       investmentsApi.getSectorWeightings(
-        config.accountIds.length > 0 ? config.accountIds : undefined,
+        accountIds.length > 0 ? accountIds : undefined,
       ),
-    [config.accountIds],
+    [accountIds],
   );
 
   const chartData = useMemo(
@@ -73,13 +76,7 @@ export function SectorWeightingsWidget({ widgetId = WIDGET_ID, accounts, isLoadi
 
   const configControls = (
     <WidgetConfigRow label={t('widgets.accounts')}>
-      <ReportAccountMultiSelect
-        accounts={investmentAccounts}
-        value={config.accountIds}
-        onChange={(accountIds) => updateConfig({ accountIds })}
-        mode="portfolio"
-        className="w-full"
-      />
+      <ReportAccountMultiSelect pick={accountPick} className="w-full" />
     </WidgetConfigRow>
   );
 

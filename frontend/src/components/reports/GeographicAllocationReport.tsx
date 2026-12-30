@@ -230,10 +230,12 @@ export function GeographicAllocationReport() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [securities, setSecurities] = useState<Security[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
+    { mode: 'portfolio' },
   );
+  const selectedAccountIds = accountFilter.ids;
   const [viewType, setViewType] = useState<'region' | 'exchange' | 'country'>('region');
   const chartRef = useRef<HTMLDivElement>(null);
   const regionSort = useSortableTable<GeoRegionSortField>(
@@ -569,13 +571,7 @@ export function GeographicAllocationReport() {
         <ReportToolbar
           account={
             <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
-              <ReportAccountMultiSelect
-                accounts={accounts}
-                value={selectedAccountIds}
-                onChange={setSelectedAccountIds}
-                mode="portfolio"
-                className="w-full sm:w-48"
-              />
+              <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
             </div>
           }
           actions={

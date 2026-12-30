@@ -10,7 +10,7 @@ import { Modal } from '@/components/ui/Modal';
 import { transactionModalProps } from '@/components/transactions/transaction-modal';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { MultiSelect } from '@/components/ui/MultiSelect';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { PortfolioSummaryCard } from '@/components/investments/PortfolioSummaryCard';
 import { PortfolioValueBackdrop } from '@/components/investments/PortfolioValueBackdrop';
 import { PortfolioPerformanceCard } from '@/components/investments/PortfolioPerformanceCard';
@@ -68,7 +68,6 @@ import {
 import { PAGE_SIZE } from '@/lib/constants';
 import { useMobileAddChoices } from '@/store/mobileAddActionStore';
 import { useRetainScrollPosition } from '@/hooks/useRetainScrollPosition';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { TransactionFormPlaceholder } from '@/components/transactions/TransactionFormPlaceholder';
 
 /** The header switcher's row for "every investment account"; never an account id. */
@@ -366,23 +365,11 @@ function InvestmentsContent() {
   // One or more accounts, or all of them. The header shows the full field;
   // the desktop's pinned bar names the selection in its title and opens the
   // same picker from a caret beside it, so both choose the same way.
-  const accountIcon = useAccountPickerIcon();
-  const accountOptions = useMemo(
-    () =>
-      data.selectableAccounts.map((account: Account) => ({
-        value: account.id,
-        label: getAccountDisplayName(account),
-        icon: accountIcon(account),
-      })),
-    [data.selectableAccounts, getAccountDisplayName, accountIcon],
-  );
   const accountPicker = (
-    <MultiSelect
-      value={data.selectedAccountIds}
-      onChange={data.handleAccountChange}
+    <ReportAccountMultiSelect
+      pick={data.accountPick}
       placeholder={t('page.allInvestmentAccounts')}
-      showSearch={false}
-      options={accountOptions}
+      className="w-full"
     />
   );
 
@@ -433,14 +420,10 @@ function InvestmentsContent() {
                     })}
                   </p>
                   <div className="flex-shrink-0">
-                    <MultiSelect
+                    <ReportAccountMultiSelect
+                      pick={data.accountPick}
                       variant="caret"
                       ariaLabel={t('page.chooseAccounts')}
-                      value={data.selectedAccountIds}
-                      onChange={data.handleAccountChange}
-                      placeholder={t('page.allInvestmentAccounts')}
-                      showSearch={false}
-                      options={accountOptions}
                     />
                   </div>
                 </div>

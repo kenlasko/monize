@@ -77,10 +77,11 @@ export function RealizedGainsReport() {
   const { defaultCurrency } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
   );
+  const selectedAccountIds = accountFilter.ids;
   const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y', alignment: 'month' });
   const [viewType, setViewType] = useState<'chart' | 'table'>('chart');
   const [grouping, setGrouping] = useState<RealizedGainGrouping>('security');
@@ -512,12 +513,7 @@ export function RealizedGainsReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              className="w-full sm:w-48"
-            />
+            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
           }
           dateRange={
             <DateRangeSelector

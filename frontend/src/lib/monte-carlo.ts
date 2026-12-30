@@ -1,4 +1,5 @@
 import apiClient from './api';
+import type { Account } from '@/types/account';
 
 export type CashFlowType = 'ONE_TIME' | 'RECURRING';
 
@@ -238,12 +239,8 @@ export const monteCarloApi = {
   },
 
   /** Brokerage and standalone investment accounts only (no cash siblings). */
-  brokerageAccounts: async (): Promise<
-    Array<{ id: string; name: string; currencyCode: string }>
-  > => {
-    const r = await apiClient.get<
-      Array<{ id: string; name: string; currencyCode: string }>
-    >('/monte-carlo/accounts');
+  brokerageAccounts: async (): Promise<Account[]> => {
+    const r = await apiClient.get<Account[]>('/monte-carlo/accounts');
     return r.data;
   },
 

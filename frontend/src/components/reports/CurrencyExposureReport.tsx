@@ -217,10 +217,12 @@ export function CurrencyExposureReport() {
   const { defaultCurrency, convertToDefault, conversionToDefault, getRate } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
+    { mode: 'portfolio' },
   );
+  const selectedAccountIds = accountFilter.ids;
   const chartRef = useRef<HTMLDivElement>(null);
   const { sortField, sortDirection, handleSort } = useSortableTable<CurrencyExposureSortField>(
     'reports.currency-exposure.sort',
@@ -451,13 +453,7 @@ export function CurrencyExposureReport() {
         <ReportToolbar
           account={
             <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
-              <ReportAccountMultiSelect
-                accounts={accounts}
-                value={selectedAccountIds}
-                onChange={setSelectedAccountIds}
-                mode="portfolio"
-                className="w-full sm:w-48"
-              />
+              <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
             </div>
           }
           actions={

@@ -1,8 +1,16 @@
 import apiClient from './api';
 import { dedupe, invalidateCache } from './apiCache';
 
-/** The places that keep saved filters, each with its own list. */
-export type SavedFilterSurface = 'transactions' | 'bills' | 'investmentCash' | 'investmentTrades';
+/**
+ * The places that keep saved filters, each with its own list. `accounts` are the
+ * saved account filters every account picker offers (`lib/account-choice.ts`).
+ */
+export type SavedFilterSurface =
+  | 'transactions'
+  | 'bills'
+  | 'investmentCash'
+  | 'investmentTrades'
+  | 'accounts';
 
 /**
  * A set of filters as it is stored: the names a link would use, a list as a

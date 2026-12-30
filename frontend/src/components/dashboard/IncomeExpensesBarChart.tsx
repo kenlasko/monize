@@ -25,6 +25,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import type { ConvertedTotal } from '@/lib/currency-total';
 import { useReportData } from '@/hooks/useReportData';
+import { useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { resolveRangePreset } from '@/lib/date-range';
@@ -123,11 +124,11 @@ export function IncomeExpensesBarChart({
   const includeRealized = config.includeRealizedGains === true;
   // An investment account chosen with realized gains on stays in the settings
   // for when they are on again; while they are off it is not asked for.
-  const accountIds = useMemo(() => {
-    if (includeRealized || accounts.length === 0) return config.accountIds;
-    const offered = new Set(accounts.filter(nonInvestmentAccounts).map((a) => a.id));
-    return config.accountIds.filter((id) => offered.has(id));
-  }, [includeRealized, accounts, config.accountIds]);
+  const accountPick = useWidgetAccountPick(config, updateConfig, accounts, {
+    offer: includeRealized ? undefined : nonInvestmentAccounts,
+    onlyOffered: true,
+  });
+  const accountIds = accountPick.ids;
   const accountIdsKey = accountIds.join(',');
 
   /**
@@ -238,13 +239,7 @@ export function IncomeExpensesBarChart({
         />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('widgets.accounts')}>
-        <ReportAccountMultiSelect
-          accounts={accounts}
-          value={accountIds}
-          onChange={(accountIds) => updateConfig({ accountIds })}
-          filter={includeRealized ? undefined : nonInvestmentAccounts}
-          className="w-full"
-        />
+        <ReportAccountMultiSelect pick={accountPick} className="w-full" />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('incomeExpenses.includeRealizedGains')}>
         <div className="flex items-center gap-2">

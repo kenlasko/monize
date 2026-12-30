@@ -1,10 +1,11 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { useAccountPick } from '@/hooks/useAccountPick';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { userSettingsApi } from '@/lib/user-settings';
@@ -27,8 +28,12 @@ import {
   DASHBOARD_HERO_WIDGET_ID,
   DashboardHeroConfig,
   NET_WORTH_RANGES,
+  heroAccountChoice,
+  heroAccountSettings,
   resolveDashboardHeroConfig,
 } from './widget-config';
+
+const NO_ACCOUNTS: Account[] = [];
 
 interface DashboardHeroSettingsModalProps {
   isOpen: boolean;
@@ -128,7 +133,7 @@ function HeroSetGroup({
 export function DashboardHeroSettingsModal({
   isOpen,
   onClose,
-  investmentAccounts = [],
+  investmentAccounts = NO_ACCOUNTS,
 }: DashboardHeroSettingsModalProps) {
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
@@ -136,6 +141,13 @@ export function DashboardHeroSettingsModal({
     (s) => s.preferences?.dashboardWidgetConfig?.[DASHBOARD_HERO_WIDGET_ID],
   );
   const [hero, setHero] = useState<DashboardHeroConfig>(DASHBOARD_HERO_DEFAULT);
+  const accountChoice = useMemo(() => heroAccountChoice(hero), [hero]);
+  const accountPick = useAccountPick({
+    accounts: investmentAccounts,
+    choice: accountChoice,
+    onChange: (choice) => setHero((prev) => ({ ...prev, ...heroAccountSettings(choice) })),
+    mode: 'portfolio',
+  });
   // Masking the headline is this browser's, kept apart from the hero's account
   // settings: staged here, written to the browser store on Save.
   const storedMask = useHeroMaskStore((s) => s.maskHeadline);
@@ -255,13 +267,7 @@ export function DashboardHeroSettingsModal({
                 labelled={hero.set === 'auto'}
               >
                 <HeroRow label={t('widgets.accounts')} id="customize-hero-accounts">
-                  <ReportAccountMultiSelect
-                    accounts={investmentAccounts}
-                    value={hero.portfolioAccountIds}
-                    onChange={(portfolioAccountIds) => setHero((prev) => ({ ...prev, portfolioAccountIds }))}
-                    mode="portfolio"
-                    className="w-full sm:w-72"
-                  />
+                  <ReportAccountMultiSelect pick={accountPick} className="w-full sm:w-72" />
                 </HeroRow>
                 <HeroRow label={t('widgets.timeframe')} id="customize-hero-portfolio-range">
                   <div role="group" aria-labelledby="customize-hero-portfolio-range">

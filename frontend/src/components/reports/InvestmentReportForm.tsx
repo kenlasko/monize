@@ -11,7 +11,7 @@ import { Select } from '@/components/ui/Select';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { FALLBACK_ICON } from '@/lib/icons/icon-set';
 import { ColorPicker } from '@/components/ui/ColorPicker';
-import { MultiSelect } from '@/components/ui/MultiSelect';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { FormActions } from '@/components/ui/FormActions';
 import { InvestmentReportColumnChooser } from '@/components/reports/InvestmentReportColumnChooser';
@@ -29,7 +29,7 @@ import { accountsApi } from '@/lib/accounts';
 import { createLogger } from '@/lib/logger';
 import { useTranslations } from 'next-intl';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
+import { useFixedAccountPick } from '@/hooks/useAccountPick';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { PivotLayoutEditor } from '@/components/reports/PivotLayoutEditor';
 import {
@@ -91,7 +91,6 @@ export function InvestmentReportForm({
   const schema = useMemo(() => buildSchema(t), [t]);
   const tSecurity = useTranslations('securityDetail');
   const mainAccountName = useMainAccountName();
-  const accountIcon = useAccountPickerIcon();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [columns, setColumns] = useState<string[]>(
@@ -143,7 +142,7 @@ export function InvestmentReportForm({
       try {
         const all = await accountsApi.getAll(true);
         setAccounts(
-          // Closed accounts are kept here; accountOptions lists one only while selected.
+          // Closed accounts are kept here; the picker lists one only while selected.
           all.filter(
             (a) => a.accountType === 'INVESTMENT' && a.accountSubType !== 'INVESTMENT_CASH',
           ),
@@ -197,15 +196,12 @@ export function InvestmentReportForm({
       label: investmentColumnLabel(t, key),
     })),
   ];
-  const accountOptions = accounts
-    .filter((a) => !a.isClosed || accountIds.includes(a.id))
-    .map((a) => ({
-      value: a.id,
-      label: a.isClosed
-        ? tSecurity('accounts.closedSuffix', { name: mainAccountName(a.name) })
-        : mainAccountName(a.name),
-      icon: accountIcon(a),
-    }));
+  const accountPick = useFixedAccountPick({
+    accounts: accounts.filter((a) => !a.isClosed || accountIds.includes(a.id)),
+    accountIds,
+    onChange: setAccountIds,
+    mode: 'portfolio',
+  });
   const watchGroupBy = useWatch({ control, name: 'groupBy' });
   const watchName = useWatch({ control, name: 'name' });
 
@@ -325,11 +321,15 @@ export function InvestmentReportForm({
         <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
           {t('investmentReportForm.accounts')}
         </h3>
-        <MultiSelect
+        <ReportAccountMultiSelect
+          pick={accountPick}
+          className="w-full"
           label={t('investmentReportForm.labelInvestmentAccounts')}
-          options={accountOptions}
-          value={accountIds}
-          onChange={setAccountIds}
+          optionLabel={(account) =>
+            account.isClosed
+              ? tSecurity('accounts.closedSuffix', { name: mainAccountName(account.name) })
+              : mainAccountName(account.name)
+          }
           placeholder={t('investmentReportForm.accountsPlaceholder')}
         />
         <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">

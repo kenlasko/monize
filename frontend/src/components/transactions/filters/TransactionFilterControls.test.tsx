@@ -4,7 +4,10 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
 import { useTransactionFilters, type TransactionFilters } from '@/hooks/useTransactionFilters';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
+import type { SavedFilter } from '@/lib/saved-filters';
+import { useAccountFiltersStore } from '@/store/accountFiltersStore';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
+import { ACCOUNT_STATUS_STORAGE_KEY } from '@/lib/transaction-filters';
 import type { Account } from '@/types/account';
 import type { Institution } from '@/types/institution';
 import { TransactionFilterControls } from './TransactionFilterControls';
@@ -27,6 +30,12 @@ vi.mock('@/lib/exchange-rates', () => ({
       { code: 'FRF', isActive: false },
     ]),
   },
+}));
+
+const savedApi = vi.hoisted(() => ({ getAll: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() }));
+vi.mock('@/lib/saved-filters', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/saved-filters')>()),
+  savedFiltersApi: savedApi,
 }));
 
 const account = (id: string, name: string, fields: Partial<Account> = {}) =>
@@ -138,6 +147,8 @@ describe('TransactionFilterControls', () => {
   beforeEach(() => {
     localStorage.clear();
     useFilterPanelStore.setState({ open: false, section: null });
+    savedApi.getAll.mockResolvedValue([]);
+    useAccountFiltersStore.getState().clear();
   });
 
   it('says every filter in words, one chip each', async () => {
@@ -295,7 +306,10 @@ describe('TransactionFilterControls', () => {
     // Favourites come first in the list itself.
     expect(panel().getAllByRole('checkbox').map((box) => box.closest('label')?.textContent)[0]).toContain('Rainy day');
 
-    fireEvent.click(panel().getByRole('button', { name: 'Active (2)' }));
+    // The way to save the filters appears with the first one, and reads the saved ones.
+    await act(async () => {
+      fireEvent.click(panel().getByRole('button', { name: 'Active (2)' }));
+    });
     expect(panel().getByText('2 accounts included')).toBeInTheDocument();
     expect(filters.filterAccountIds).toEqual([]);
     expect(chips()).toEqual(['Accounts: Active']);
@@ -412,6 +426,84 @@ describe('TransactionFilterControls', () => {
       hasAttachments: 'yes',
       tagKey: 'trip',
       originalCurrencyCodes: ['USD'],
+    });
+  });
+
+  describe('the saved account filters of the account pickers', () => {
+    const savings = {
+      id: 'f1',
+      name: 'All savings',
+      surface: 'accounts',
+      filters: { accountTypes: ['SAVINGS'] },
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    } satisfies SavedFilter;
+    const offer = (rows: SavedFilter[]) =>
+      savedApi.getAll.mockImplementation(async (surface: string) => (surface === 'accounts' ? rows : []));
+    const press = (name: string | RegExp) =>
+      act(async () => {
+        fireEvent.click(panel().getByRole('button', { name }));
+      });
+
+    it('puts one on in place of the account filters, keeps the others, and takes it off', async () => {
+      offer([savings]);
+      await open('payeeId=metro&accountId=everyday');
+      await openSection('accounts');
+      await press(/All savings/);
+      expect(filters.filterState).toMatchObject({
+        accountIds: [],
+        accountTypes: ['SAVINGS'],
+        payeeIds: ['metro'],
+      });
+      expect(filters.filterAccountStatus).toBe('');
+      expect(panel().getByText('Saved as All savings')).toBeInTheDocument();
+
+      await press(/All savings/);
+      expect(filters.filterState).toMatchObject({ accountTypes: [], payeeIds: ['metro'] });
+    });
+
+    it('offers to replace the one that was on, until the account filters are cleared', async () => {
+      offer([savings]);
+      await open();
+      await openSection('accounts');
+      await press(/All savings/);
+      act(() => filters.patchFilters({ institutionIds: ['north'] }));
+      await press('Save as account filter');
+      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('All savings');
+
+      act(() => filters.removeFilter('accounts'));
+      act(() => filters.patchFilters({ institutionIds: ['north'] }));
+      await press('Save as account filter');
+      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    });
+
+    it('does not touch the reader\'s own Show Accounts', async () => {
+      offer([{ ...savings, filters: { accountTypes: ['SAVINGS'], accountStatus: 'closed' } }]);
+      await open();
+      await openSection('accounts');
+      await press(/All savings/);
+      expect(filters.filterAccountStatus).toBe('closed');
+      expect(filters.filteredAccounts.map((a) => a.id)).toEqual(['old']);
+      expect(localStorage.getItem(ACCOUNT_STATUS_STORAGE_KEY)).toBeNull();
+    });
+
+    it('saves the account section as one, apart from the page\'s own saved filters', async () => {
+      offer([]);
+      savedApi.create.mockImplementation(async (row: Omit<SavedFilter, 'id'>) => ({ id: 'new', ...row }));
+      await open('payeeId=metro');
+      await openSection('accounts');
+      expect(panel().queryByRole('button', { name: 'Save as account filter' })).not.toBeInTheDocument();
+      act(() => filters.patchFilters({ accountTypes: ['SAVINGS'] }));
+      await press('Save as account filter');
+      fireEvent.change(panel().getByRole('textbox', { name: 'Name' }), { target: { value: 'All savings' } });
+      offer([{ ...savings, id: 'new' }]);
+      await press('Save');
+      expect(savedApi.create).toHaveBeenCalledWith({
+        surface: 'accounts',
+        name: 'All savings',
+        filters: { accountTypes: ['SAVINGS'] },
+      });
+      expect(panel().getByText('Saved as All savings')).toBeInTheDocument();
     });
   });
 });

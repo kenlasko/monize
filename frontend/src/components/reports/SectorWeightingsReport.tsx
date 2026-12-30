@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useReportData } from '@/hooks/useReportData';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
+import { EVERY_ACCOUNT } from '@/lib/account-choice';
 import { ReportError } from '@/components/reports/ReportError';
 import { WeightingPartialNote } from '@/components/reports/WeightingPartialNote';
 import {
@@ -193,10 +194,12 @@ export function SectorWeightingsReport() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [securities, setSecurities] = useState<Security[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
+    { mode: 'portfolio' },
   );
+  const selectedAccountIds = accountFilter.ids;
   const [selectedSecurityIds, setSelectedSecurityIds] = useState<string[]>([]);
   const chartRef = useRef<HTMLDivElement>(null);
 
@@ -360,13 +363,7 @@ export function SectorWeightingsReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              mode="portfolio"
-              className="w-full sm:w-48"
-            />
+            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
           }
           actions={
             <ReportToolbarActions
@@ -389,7 +386,7 @@ export function SectorWeightingsReport() {
           {(selectedAccountIds.length > 0 || selectedSecurityIds.length > 0) && (
             <button
               onClick={() => {
-                setSelectedAccountIds([]);
+                accountFilter.onChange(EVERY_ACCOUNT);
                 setSelectedSecurityIds([]);
               }}
               className="px-4 py-2 text-sm font-medium rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"

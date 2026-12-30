@@ -1,108 +1,106 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useMainAccountName } from '@/hooks/useMainAccountName';
-import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
-import { orderForPicker } from '@/lib/account-utils';
-import { Account } from '@/types/account';
-import { buildLogicalAccounts } from '@/lib/logical-accounts';
+import { BookmarkIcon } from '@heroicons/react/24/outline';
+import { AccountPickerList } from '@/components/accounts/picker/AccountPickerList';
+import { useAccountFacetText } from '@/components/accounts/picker/useAccountFacetText';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
+import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
+import type { AccountPick } from '@/hooks/useAccountPick';
+import { useSavedAccountFilters } from '@/hooks/useSavedAccountFilters';
+import {
+  currentAccountChoice,
+  isAccountRule,
+  sameAccountChoice,
+  savedFilterInForce,
+  type AccountChoice,
+  type OfferedAccount,
+} from '@/lib/account-choice';
+import { NO_ACCOUNT_ID } from '@/lib/account-scope';
+import { orderForPicker } from '@/lib/account-utils';
+import type { Account } from '@/types/account';
 
 // Rapid checkbox toggles (the typical multi-account selection flow) should
-// collapse into a single reload once the user pauses, matching the debounce in
-// DividendIncomeReport. Without it, every checkbox click immediately re-renders
-// the host report into its loading skeleton, unmounting this dropdown and
-// forcing the user to re-open it for each account.
+// collapse into a single reload once the user pauses. Without it, every
+// checkbox click immediately re-renders the host report into its loading
+// skeleton, unmounting this dropdown and forcing the user to re-open it for
+// each account.
 const ACCOUNT_DEBOUNCE_MS = 350;
 
+/** Room for the picker's own line of criteria under a narrow trigger. */
+const MENU_MIN_WIDTH = 320;
+
 interface ReportAccountMultiSelectProps {
-  accounts: Account[];
-  value: string[];
-  onChange: (values: string[]) => void;
   /**
-   * Which half of a linked investment pair this report is asking about.
-   *
-   * The pair is one option either way -- the difference is only which id it
-   * submits: `transactions` reads the cash ledger, `portfolio` reads the
-   * holdings. Reports used to express this by passing opposite predicates
-   * ("drop the brokerage" vs "drop the cash"), which made two pickers that look
-   * identical submit different ids for the same account.
+   * The choice and what it is offered over, from the hook that keeps it:
+   * `usePersistedAccountFilter`, `useWidgetAccountPick` or `useFixedAccountPick`.
    */
-  mode?: 'transactions' | 'portfolio';
-  /**
-   * An additional domain restriction -- accounts with an FX fee, non-investment
-   * accounts. Applied to the underlying rows: an entity is offered when either
-   * of its ledgers passes. Not the place to express the pair split; use `mode`.
-   */
-  filter?: (account: Account) => boolean;
+  pick: AccountPick;
   className?: string;
+  label?: string;
+  ariaLabel?: string;
+  placeholder?: string;
+  error?: string;
+  disabled?: boolean;
+  /** An account's text where its name alone is not enough: "US Savings (USD)", "Old Card (Closed)". */
+  optionLabel?: (account: Account) => string;
+  /** `caret` is the bare chevron beside text that already names the accounts. */
+  variant?: 'field' | 'caret';
 }
 
-const sameIds = (a: string[], b: string[]) =>
-  a.length === b.length && a.every((id, i) => id === b[i]);
-
+/** The account picker of every report, widget and page that covers several accounts. */
 export function ReportAccountMultiSelect({
-  accounts,
-  value,
-  onChange,
-  mode = 'transactions',
-  filter,
+  pick,
   className = 'w-48',
+  label,
+  ariaLabel,
+  placeholder,
+  error,
+  disabled,
+  optionLabel,
+  variant,
 }: ReportAccountMultiSelectProps) {
   const t = useTranslations('reports');
-  const mainAccountName = useMainAccountName();
+  const tc = useTranslations('common');
   const accountIcon = useAccountPickerIcon();
-  // One option per account the user has, whichever ledger the report reads.
-  // An entity with no ledger for this mode -- an orphan brokerage has no cash
-  // register, an orphan cash half holds no securities -- is not offered,
-  // because there is no id to submit for it.
-  const offered = buildLogicalAccounts(accounts, mainAccountName)
-    .filter((logical) =>
-      filter ? logical.memberIds.some((id) => {
-        const member = accounts.find((a) => a.id === id);
-        return member ? filter(member) : false;
-      }) : true,
-    )
-    .map((logical) => ({
-      logical,
-      id: mode === 'portfolio' ? logical.holdingsAccountId : logical.cashRegisterId,
-    }))
-    .filter((entry): entry is { logical: typeof entry.logical; id: string } =>
-      entry.id !== null,
-    );
+  const { facetsText } = useAccountFacetText();
+  const { offered } = pick;
+
   // Favourites first, in the user's own arrangement, then the rest
   // alphabetically -- the order every account picker uses
   // (`orderForPicker`). A pair's star lives on its primary row, as in the
   // account switcher, and the name sorted on is the one shown.
-  const { favourites, rest } = orderForPicker(offered, (entry) => ({
-    isFavourite: entry.logical.primary.isFavourite === true,
-    favouriteSortOrder: entry.logical.primary.favouriteSortOrder ?? 0,
-    name: entry.logical.displayName,
-  }));
-  const options: MultiSelectOption[] = [...favourites, ...rest].map((entry, index) => ({
-    value: entry.id,
-    label: entry.logical.displayName,
-    icon: accountIcon(entry.logical.primary),
-    // A rule between the favourites and the rest, when there are both.
-    ...(index === favourites.length - 1 && rest.length > 0 ? { separatorAfter: true } : {}),
-  }));
+  const buildOptions = (entries: readonly OfferedAccount[]): MultiSelectOption[] => {
+    const { favourites, rest } = orderForPicker(entries, ({ logical }) => ({
+      isFavourite: logical.primary.isFavourite === true,
+      favouriteSortOrder: logical.primary.favouriteSortOrder ?? 0,
+      name: logical.displayName,
+    }));
+    return [...favourites, ...rest].map(({ id, account, logical }, index) => ({
+      value: id,
+      label: optionLabel?.(account) ?? logical.displayName,
+      icon: accountIcon(logical.primary),
+      // A rule between the favourites and the rest, when there are both.
+      ...(index === favourites.length - 1 && rest.length > 0 ? { separatorAfter: true } : {}),
+    }));
+  };
 
   // Local draft so checkbox toggles render instantly and the dropdown stays
   // open while selecting. The host report (which reloads its data from this
   // selection) is only notified after the user pauses.
-  const [draft, setDraft] = useState(value);
-  const [syncedValue, setSyncedValue] = useState(value);
+  const [draft, setDraft] = useState(pick.choice);
+  const [synced, setSynced] = useState(pick.choice);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Adopt external value changes (e.g. a reset) without a setState-in-effect.
-  if (value !== syncedValue && !sameIds(value, syncedValue)) {
-    setSyncedValue(value);
-    setDraft(value);
+  // Adopt external changes (e.g. a reset) without a setState-in-effect.
+  if (pick.choice !== synced && !sameAccountChoice(pick.choice, synced)) {
+    setSynced(pick.choice);
+    setDraft(pick.choice);
   }
 
   // Cancel any pending debounced notification whenever the parent pushes a new
-  // value. This covers the external-reset case: without it, a toggle made just
+  // choice. This covers the external-reset case: without it, a toggle made just
   // before the reset would still fire its (now stale) onChange after the reset
   // and clobber it. When our own debounce commits, the timer has already
   // cleared itself, so this is a no-op in the common path.
@@ -111,7 +109,7 @@ export function ReportAccountMultiSelect({
       clearTimeout(debounceRef.current);
       debounceRef.current = null;
     }
-  }, [value]);
+  }, [pick.choice]);
 
   useEffect(
     () => () => {
@@ -120,24 +118,74 @@ export function ReportAccountMultiSelect({
     [],
   );
 
-  const handleChange = (next: string[]) => {
+  const handleChoose = (next: AccountChoice) => {
     setDraft(next);
+    // A field of a form: Save may be the next click.
+    if (pick.fixed) {
+      pick.onChange(next);
+      return;
+    }
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       debounceRef.current = null;
-      onChange(next);
+      pick.onChange(next);
     }, ACCOUNT_DEBOUNCE_MS);
   };
 
+  const { saved } = useSavedAccountFilters(draft.filterId !== undefined);
+  const choice = useMemo(
+    () => currentAccountChoice(draft, offered, saved),
+    [draft, offered, saved],
+  );
+  const ticked = useMemo(
+    () => choice.accountIds.filter((id) => id !== NO_ACCOUNT_ID),
+    [choice],
+  );
+
+  // A saved filter reads by its name and criteria read as themselves, so the
+  // trigger says what is covered and not only how many accounts that is.
+  const inForce = pick.fixed ? undefined : savedFilterInForce(choice, offered, saved);
+  const matchesNone = ticked.length === 0 && choice.accountIds.length > 0;
+  const summary = inForce
+    ? {
+        text: inForce.name,
+        icon: (
+          <BookmarkIcon
+            className="mr-1.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400"
+            aria-hidden="true"
+          />
+        ),
+      }
+    : matchesNone
+      ? { text: tc('accountPicker.noAccounts') }
+      : isAccountRule(choice) && choice.facets
+        ? { text: facetsText(choice.facets) }
+        : undefined;
+
   return (
-    <div className={className}>
+    <div className={variant === 'caret' ? undefined : className}>
       <MultiSelect
-        ariaLabel={t('reportAccountMultiSelect.ariaLabel')}
-        placeholder={t('reportAccountMultiSelect.placeholder')}
-        options={options}
-        value={draft}
-        onChange={handleChange}
+        label={label}
+        ariaLabel={ariaLabel ?? t('reportAccountMultiSelect.ariaLabel')}
+        placeholder={placeholder ?? t('reportAccountMultiSelect.placeholder')}
+        error={error}
+        disabled={disabled}
+        variant={variant}
+        options={buildOptions(offered)}
+        value={ticked}
+        onChange={(accountIds) => handleChoose({ accountIds })}
+        summary={summary}
         menuFitsOptions
+        menuMinWidth={MENU_MIN_WIDTH}
+        renderList={(list) => (
+          <AccountPickerList
+            list={list}
+            pick={pick}
+            choice={choice}
+            buildOptions={buildOptions}
+            onChoose={handleChoose}
+          />
+        )}
       />
     </div>
   );

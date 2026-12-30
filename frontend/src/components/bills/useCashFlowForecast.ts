@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { chartSeriesColorAsidePrimary } from '@/lib/chart-colors';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import {
   buildForecast,
   loanBillIdsForForecast,
@@ -37,6 +38,7 @@ const logger = createLogger('useCashFlowForecast');
 export type LoanProjectionStatus = 'idle' | 'loading' | 'failed' | 'ready';
 
 const NO_LOAN_PROJECTIONS: LoanProjections = new Map();
+const NO_ACCOUNTS: Account[] = [];
 
 /** One account line, as the chart and its tooltip need it. */
 export interface CashFlowForecastAccountLine {
@@ -60,13 +62,17 @@ export function asForecastPeriod(value: unknown): ForecastPeriod | null {
 }
 
 /**
- * The accounts a forecast can be drawn for: open, and neither an asset nor a
+ * An account a forecast can be drawn for: open, and neither an asset nor a
  * brokerage account (neither moves on a scheduled cash flow).
  */
+export const isForecastAccount = (a: Account): boolean =>
+  !a.isClosed && a.accountType !== 'ASSET' && a.accountSubType !== 'INVESTMENT_BROKERAGE';
+
+/** Those accounts in the order the pickers list them. */
 export function forecastAccountOptions(accounts: Account[]): { value: string; label: string }[] {
   return buildAccountDropdownOptions(
     accounts,
-    a => !a.isClosed && a.accountType !== 'ASSET' && a.accountSubType !== 'INVESTMENT_BROKERAGE',
+    isForecastAccount,
     a => a.name,
     // The favourites/rest separator is a disabled row a `<select>` can render
     // and a checkbox list cannot, so drop it here rather than offering a
@@ -81,12 +87,14 @@ interface UseCashFlowForecastArgs {
   scheduledTransactions: ScheduledTransaction[];
   futureTransactions: FutureTransaction[];
   period: ForecastPeriod;
-  /** The selected account ids; empty means every spendable account, as one line. */
+  /**
+   * The selected account ids; empty means every spendable account, as one line.
+   * `NO_ACCOUNT_ID` (criteria that match nothing) is none of them.
+   */
   accountIds: string[];
 }
 
 export interface CashFlowForecast {
-  accountOptions: { value: string; label: string }[];
   /** The selection in picker order, restricted to accounts still on offer. */
   orderedAccountIds: string[];
   isMultiAccount: boolean;
@@ -123,7 +131,7 @@ export interface CashFlowForecast {
  * the same projection from the same inputs and cannot disagree about it.
  */
 export function useCashFlowForecast({
-  accounts,
+  accounts: allAccounts,
   scheduledTransactions,
   futureTransactions,
   period,
@@ -132,6 +140,7 @@ export function useCashFlowForecast({
   const { convertToDefault, defaultCurrency } = useExchangeRates();
   const today = useFinancialToday();
 
+  const accounts = accountIds.includes(NO_ACCOUNT_ID) ? NO_ACCOUNTS : allAccounts;
   const accountOptions = useMemo(() => forecastAccountOptions(accounts), [accounts]);
 
   /**
@@ -287,8 +296,8 @@ export function useCashFlowForecast({
   );
 
   const belowZero = useMemo(
-    () => belowZeroForecast(accounts, scheduledTransactions, period, futureTransactions, today),
-    [accounts, scheduledTransactions, period, futureTransactions, today],
+    () => belowZeroForecast(allAccounts, scheduledTransactions, period, futureTransactions, today),
+    [allAccounts, scheduledTransactions, period, futureTransactions, today],
   );
 
   const totalForecastedTransactions = useMemo(
@@ -297,7 +306,6 @@ export function useCashFlowForecast({
   );
 
   return {
-    accountOptions,
     orderedAccountIds,
     isMultiAccount,
     chartCurrency,

@@ -166,7 +166,7 @@ const DIRECTIONS = new Set<string>(['any', 'in', 'out']);
 
 const toTagKeyOp = (value: string | null): TagKeyOp =>
   value !== null && TAG_KEY_OPS.has(value) ? (value as TagKeyOp) : 'hasValue';
-const toTriState = (value: string | null): TriState =>
+export const toTriState = (value: string | null): TriState =>
   value === 'yes' || value === 'no' ? value : '';
 const toStatuses = (values: string[]): TransactionStatus[] =>
   values.filter((v): v is TransactionStatus => STATUSES.has(v));

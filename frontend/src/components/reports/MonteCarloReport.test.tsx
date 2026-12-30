@@ -123,6 +123,8 @@ const account = (
   id: 'acc-1',
   name: 'Brokerage',
   currencyCode: 'CAD',
+  accountType: 'INVESTMENT',
+  accountSubType: 'INVESTMENT_BROKERAGE',
   ...overrides,
 });
 
@@ -296,8 +298,8 @@ describe('MonteCarloReport', () => {
       vi.mocked(accountsApi.getAll).mockImplementationOnce((async (includeInactive?: boolean) =>
         includeInactive
           ? [
-              { id: 'old-1', name: 'Old Brokerage', currencyCode: 'CAD', isClosed: true },
-              { id: 'old-2', name: 'Other Closed', currencyCode: 'CAD', isClosed: true },
+              { ...account({ id: 'old-1', name: 'Old Brokerage' }), isClosed: true },
+              { ...account({ id: 'old-2', name: 'Other Closed' }), isClosed: true },
             ]
           : []) as never);
       mockApi.list.mockResolvedValueOnce([

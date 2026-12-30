@@ -15,7 +15,9 @@ import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { useReportData } from '@/hooks/useReportData';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useDefaultScopeShown } from '@/hooks/useAccountPick';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ChartViewToggle } from '@/components/ui/ChartViewToggle';
@@ -45,7 +47,6 @@ import type {
 
 type SankeyView = 'sankey' | 'table';
 
-const NO_IDS: string[] = [];
 
 /**
  * The report's settings, kept in this browser so returning to the report
@@ -65,10 +66,6 @@ export const SANKEY_STORAGE_KEYS = {
 const asDepth = (value: unknown): CashFlowSankeyDepth => (value === 2 ? 2 : 1);
 const asView = (value: unknown): SankeyView | null =>
   value === 'sankey' || value === 'table' ? value : null;
-const asAccountIds = (value: unknown): string[] | null =>
-  Array.isArray(value) && value.length > 0 && value.every((id) => typeof id === 'string')
-    ? value
-    : null;
 
 // The table's phone layout, as the sibling reports write it: the flow's name
 // takes line 1, its side and its amount split line 2. From `sm` up each row is
@@ -100,17 +97,16 @@ export function CashFlowSankeyReport() {
   const view: SankeyView = asView(storedView) ?? (isMobile ? 'table' : 'sankey');
   const [storedDepth, setDepth] = useLocalStorage<CashFlowSankeyDepth>(SANKEY_STORAGE_KEYS.depth, 1);
   const depth = asDepth(storedDepth);
-  // `null` until the reader picks: the server's default cash-flow scope, which
-  // the picker then shows as the accounts the response says it used.
-  const [storedAccountIds, setAccountIds] = useLocalStorage<string[] | null>(SANKEY_STORAGE_KEYS.accounts, null);
-  const accountIds = asAccountIds(storedAccountIds);
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
     useReportPeriod({ defaultRange: 'mtd', storageKey: SANKEY_STORAGE_KEYS.range });
   const { start: rangeStart, end: rangeEnd } = resolvedRange;
-  const requestedIds = accountIds ?? NO_IDS;
-  const scopeKey = requestedIds.join(',');
 
   const { data: accounts } = useReportData(() => accountsApi.getAll(), []);
+  // Empty until the reader picks: the server's default cash-flow scope, which
+  // the picker then shows as the accounts the response says it used.
+  const accountFilter = usePersistedAccountFilter(SANKEY_STORAGE_KEYS.accounts, accounts ?? undefined);
+  const requestedIds = accountFilter.ids;
+  const scopeKey = requestedIds.join(',');
   const { data: categories } = useReportData(() => categoriesApi.getAll(), []);
   const { data: response, isLoading, error, reload } = useReportData(
     () =>
@@ -125,6 +121,7 @@ export function CashFlowSankeyReport() {
     [isValid, rangeStart, rangeEnd, scopeKey, depth],
   );
 
+  const shownPick = useDefaultScopeShown(accountFilter, response?.scopeAccountIds);
   const { labelFor, colorOfNode } = useSankeyNodePresentation(categories);
 
   // The answer, once there is one to draw: nothing in the window is an empty
@@ -267,14 +264,7 @@ export function CashFlowSankeyReport() {
         <ReportToolbar
           align="stretch"
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts ?? []}
-              value={accountIds ?? response?.scopeAccountIds ?? NO_IDS}
-              // Clearing every account asks for the default scope again, which
-              // the picker then shows rather than an empty "all accounts".
-              onChange={(ids) => setAccountIds(asAccountIds(ids))}
-              className="w-full sm:w-56"
-            />
+            <ReportAccountMultiSelect pick={shownPick} className="w-full sm:w-56" />
           }
           dateRange={
             <DateRangeSelector

@@ -1,62 +1,110 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import {
+  useAccountPick,
+  type AccountPick,
+  type AccountPickOptions,
+} from '@/hooks/useAccountPick';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import {
+  choiceFromSettings,
+  isAccountRule,
+  sameAccountChoice,
+  settingsFromChoice,
+  type AccountChoice,
+  type AccountChoiceSettings,
+} from '@/lib/account-choice';
+import { NO_ACCOUNT_ID } from '@/lib/account-scope';
+import type { Account } from '@/types/account';
 
 type AccountLike = { id: string };
 
 const NO_SELECTION: string[] = [];
-const NO_ACCOUNTS: AccountLike[] = [];
+const NO_ACCOUNTS: Account[] = [];
+
+/** Ticked accounts are kept as the plain list they always were, a rule as settings. */
+const toStored = (choice: AccountChoice): string[] | AccountChoiceSettings =>
+  isAccountRule(choice) ? settingsFromChoice(choice) : choice.accountIds;
+
+/** Whether two lists hold the same rows; a report may build a new array of them on every render. */
+const sameEntries = (a: readonly Account[], b: readonly Account[]): boolean =>
+  a.length === b.length && a.every((account, i) => account === b[i]);
+
+export interface PersistedAccountFilter extends AccountPick {
+  /**
+   * For a report that loads its accounts along with its data, so they only
+   * exist further down the component: called there with them, in place of
+   * `accounts`. Do both and the two lists would fight each other, so pick one.
+   */
+  pruneAgainst: (accounts: readonly Account[]) => void;
+}
 
 /**
  * Account filter for a report, persisted to localStorage so the report opens
  * on the same accounts the user last looked at instead of resetting to "All
- * Accounts" on every visit.
+ * Accounts" on every visit. The report reads `ids` and hands the whole object
+ * to its `ReportAccountMultiSelect`.
  *
- * IDs are pruned against the report's account list once it loads, so an
+ * Ticked IDs are pruned against the report's account list once it loads, so an
  * account that has since been deleted (or is no longer offered by the report)
- * can't leave the report filtered on something that does not exist. Pruning
- * keys off the account IDs rather than the array identity, because most
- * reports rebuild their account list on every load.
+ * can't leave the report filtered on something that does not exist. A rule
+ * (criteria, or a saved account filter) is worked out over that list instead,
+ * and what it matched is kept, so the next visit asks for the right accounts
+ * before the list has loaded. Pruning keys off the account IDs rather than the
+ * array identity, because most reports rebuild their account list on every load.
  *
- * Reports that already have their account list when they call this hook pass
- * it as `accounts`. Reports that load accounts alongside their data -- so the
- * list only exists further down the component -- pass nothing and call the
- * returned `pruneAgainst(accounts)` there instead. Do both and the two lists
- * would fight each other, so pick one.
- *
- * Pruning runs during render (this project forbids setState inside effects);
+ * Both run during render (this project forbids setState inside effects);
  * setting state on the component currently rendering is React's sanctioned way
- * to derive state from changed inputs, and the ID key bounds it to one extra
- * render per account-list change.
+ * to derive state from changed inputs, and each is bounded to one extra render
+ * per change.
  */
 export function usePersistedAccountFilter(
   storageKey: string,
-  accounts: ReadonlyArray<AccountLike> = NO_ACCOUNTS,
-): [string[], (value: string[]) => void, (accounts: ReadonlyArray<AccountLike>) => void] {
-  const [stored, setStored] = useLocalStorage<string[]>(storageKey, NO_SELECTION);
-  // Guard against a hand-edited or legacy localStorage entry of the wrong
-  // shape. NO_SELECTION keeps the identity stable so callers can safely use
-  // the selection as an effect dependency.
-  const selectedIds = Array.isArray(stored) ? stored : NO_SELECTION;
+  accounts: readonly Account[] = NO_ACCOUNTS,
+  options?: AccountPickOptions,
+): PersistedAccountFilter {
+  const [stored, setStored] = useLocalStorage<string[] | AccountChoiceSettings>(
+    storageKey,
+    NO_SELECTION,
+  );
+  const choice = useMemo(() => choiceFromSettings(stored), [stored]);
 
+  const setChoice = useCallback((next: AccountChoice) => setStored(toStored(next)), [setStored]);
+
+  const [supplied, setSupplied] = useState<readonly Account[]>(NO_ACCOUNTS);
   const [prunedAgainst, setPrunedAgainst] = useState<string | null>(null);
 
-  const pruneAgainst = (list: ReadonlyArray<AccountLike>) => {
+  const prune = (list: readonly AccountLike[]) => {
     if (list.length === 0) return;
     const listKey = list.map((a) => a.id).join(',');
     if (listKey === prunedAgainst) return;
     setPrunedAgainst(listKey);
+    if (isAccountRule(choice)) return;
     const knownIds = new Set(list.map((a) => a.id));
-    const kept = selectedIds.filter((id) => knownIds.has(id));
-    if (kept.length !== selectedIds.length) {
+    const kept = choice.accountIds.filter((id) => knownIds.has(id) || id === NO_ACCOUNT_ID);
+    if (kept.length !== choice.accountIds.length) {
       setStored(kept);
     }
   };
 
-  pruneAgainst(accounts);
+  prune(accounts);
 
-  return [selectedIds, setStored, pruneAgainst];
+  const { current, ...pick } = useAccountPick({
+    accounts: accounts.length > 0 ? accounts : supplied,
+    choice,
+    onChange: setChoice,
+    ...options,
+  });
+  if (!sameAccountChoice(current, choice)) setStored(toStored(current));
+
+  return {
+    ...pick,
+    pruneAgainst: (list) => {
+      if (list.length > 0 && !sameEntries(list, supplied)) setSupplied(list);
+      prune(list);
+    },
+  };
 }
 
 /**

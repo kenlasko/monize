@@ -1,8 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act } from '@/test/render';
+import type { Account } from '@/types/account';
+import { NO_ACCOUNT_ID } from '@/lib/account-scope';
 import { usePersistedAccountFilter, usePersistedAccountId } from './usePersistedAccountFilter';
 
 const KEY = 'monize-reports-test-accounts';
+
+const account = (id: string, rest: Partial<Account> = {}): Account =>
+  ({ id, name: id, accountType: 'CHEQUING', isClosed: false, linkedAccountId: null, ...rest }) as Account;
 
 describe('usePersistedAccountFilter', () => {
   beforeEach(() => {
@@ -11,26 +16,26 @@ describe('usePersistedAccountFilter', () => {
 
   it('starts empty when nothing is stored', () => {
     const { result } = renderHook(() => usePersistedAccountFilter(KEY, []));
-    expect(result.current[0]).toEqual([]);
+    expect(result.current.ids).toEqual([]);
   });
 
   it('restores a stored selection', () => {
     window.localStorage.setItem(KEY, JSON.stringify(['acc-1']));
     const { result } = renderHook(() =>
-      usePersistedAccountFilter(KEY, [{ id: 'acc-1' }, { id: 'acc-2' }]),
+      usePersistedAccountFilter(KEY, [account('acc-1'), account('acc-2')]),
     );
-    expect(result.current[0]).toEqual(['acc-1']);
+    expect(result.current.ids).toEqual(['acc-1']);
     expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify(['acc-1']));
   });
 
   it('persists a new selection', () => {
     const { result } = renderHook(() =>
-      usePersistedAccountFilter(KEY, [{ id: 'acc-1' }]),
+      usePersistedAccountFilter(KEY, [account('acc-1')]),
     );
     act(() => {
-      result.current[1](['acc-1']);
+      result.current.onChange({ accountIds: ['acc-1'] });
     });
-    expect(result.current[0]).toEqual(['acc-1']);
+    expect(result.current.ids).toEqual(['acc-1']);
     expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify(['acc-1']));
   });
 
@@ -38,13 +43,13 @@ describe('usePersistedAccountFilter', () => {
     window.localStorage.setItem(KEY, JSON.stringify(['acc-1', 'gone']));
     const { result, rerender } = renderHook(
       ({ accounts }) => usePersistedAccountFilter(KEY, accounts),
-      { initialProps: { accounts: [] as Array<{ id: string }> } },
+      { initialProps: { accounts: [] as Account[] } },
     );
     // Nothing to prune against before the accounts arrive.
-    expect(result.current[0]).toEqual(['acc-1', 'gone']);
+    expect(result.current.ids).toEqual(['acc-1', 'gone']);
 
-    rerender({ accounts: [{ id: 'acc-1' }] });
-    expect(result.current[0]).toEqual(['acc-1']);
+    rerender({ accounts: [account('acc-1')] });
+    expect(result.current.ids).toEqual(['acc-1']);
     expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify(['acc-1']));
   });
 
@@ -52,12 +57,12 @@ describe('usePersistedAccountFilter', () => {
     window.localStorage.setItem(KEY, JSON.stringify(['acc-1']));
     const { result, rerender } = renderHook(
       ({ accounts }) => usePersistedAccountFilter(KEY, accounts),
-      { initialProps: { accounts: [{ id: 'acc-1' }] } },
+      { initialProps: { accounts: [account('acc-1')] } },
     );
-    const first = result.current[0];
+    const first = result.current.ids;
     // A fresh array with the same IDs (every report reload rebuilds one).
-    rerender({ accounts: [{ id: 'acc-1' }] });
-    expect(result.current[0]).toBe(first);
+    rerender({ accounts: [account('acc-1')] });
+    expect(result.current.ids).toBe(first);
   });
 
   it('prunes via pruneAgainst for reports that load accounts later', () => {
@@ -65,24 +70,65 @@ describe('usePersistedAccountFilter', () => {
     const { result, rerender } = renderHook(
       ({ accounts }) => {
         const filter = usePersistedAccountFilter(KEY);
-        filter[2](accounts);
+        filter.pruneAgainst(accounts);
         return filter;
       },
-      { initialProps: { accounts: [] as Array<{ id: string }> } },
+      { initialProps: { accounts: [] as Account[] } },
     );
-    expect(result.current[0]).toEqual(['acc-1', 'gone']);
+    expect(result.current.ids).toEqual(['acc-1', 'gone']);
 
-    rerender({ accounts: [{ id: 'acc-1' }] });
-    expect(result.current[0]).toEqual(['acc-1']);
+    rerender({ accounts: [account('acc-1')] });
+    expect(result.current.ids).toEqual(['acc-1']);
     expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify(['acc-1']));
   });
 
   it('ignores a stored value that is not an array', () => {
     window.localStorage.setItem(KEY, JSON.stringify('acc-1'));
     const { result } = renderHook(() =>
-      usePersistedAccountFilter(KEY, [{ id: 'acc-1' }]),
+      usePersistedAccountFilter(KEY, [account('acc-1')]),
     );
-    expect(result.current[0]).toEqual([]);
+    expect(result.current.ids).toEqual([]);
+  });
+
+  it('keeps criteria as a rule, and works it out over the accounts of each visit', () => {
+    const { result } = renderHook(() =>
+      usePersistedAccountFilter(KEY, [account('acc-1'), account('card-1', { accountType: 'CREDIT_CARD' })]),
+    );
+    act(() => {
+      result.current.onChange({
+        accountIds: ['card-1'],
+        facets: { status: '', institutionIds: [], accountTypes: ['CREDIT_CARD'], taxAdvantaged: '' },
+      });
+    });
+    expect(result.current.ids).toEqual(['card-1']);
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({
+      accountIds: ['card-1'],
+      accountTypes: ['CREDIT_CARD'],
+    });
+
+    // The next visit asks for the last matches until its accounts arrive, then for a new card too.
+    const next = renderHook(({ accounts }) => usePersistedAccountFilter(KEY, accounts), {
+      initialProps: { accounts: [] as Account[] },
+    });
+    expect(next.result.current.ids).toEqual(['card-1']);
+    next.rerender({
+      accounts: [
+        account('acc-1'),
+        account('card-1', { accountType: 'CREDIT_CARD' }),
+        account('card-2', { accountType: 'CREDIT_CARD' }),
+      ],
+    });
+    expect(next.result.current.ids).toEqual(['card-1', 'card-2']);
+    expect(JSON.parse(window.localStorage.getItem(KEY)!).accountIds).toEqual(['card-1', 'card-2']);
+  });
+
+  it('asks for no account, never for all of them, when the criteria match nothing', () => {
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({ accountIds: ['card-1'], accountTypes: ['CREDIT_CARD'] }),
+    );
+    const { result } = renderHook(() => usePersistedAccountFilter(KEY, [account('acc-1')]));
+    expect(result.current.ids).toEqual([NO_ACCOUNT_ID]);
   });
 });
 

@@ -1,3 +1,4 @@
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import { Account, AccountType } from '@/types/account';
 
 /**
@@ -301,6 +302,10 @@ export function buildAccountFilterLabel(
   const allAccounts = () => (t ? t('accountFilter.allAccounts') : 'All Accounts');
   if (availableAccounts.length === 0 || selectedIds.length === 0) {
     return allAccounts();
+  }
+  // Criteria that match no account cover none, which is not every one.
+  if (selectedIds.includes(NO_ACCOUNT_ID)) {
+    return t ? t('accountPicker.noAccounts') : 'No accounts';
   }
 
   const selectedSet = new Set(selectedIds);

@@ -82,6 +82,53 @@ test("report-spending-category", async () => {
   await docShot(page, "report-spending-category");
 });
 
+/** The open account selector of Spending by Category: its report behind it, unscrolled. */
+async function openAccountSelector(): Promise<void> {
+  await openReport("spending-by-category");
+  await top();
+  await page.getByRole("button", { name: "Filter by account" }).click();
+  await expect(
+    page.getByRole("button", { name: "Select All" }),
+  ).toBeVisible();
+}
+
+test("account-picker-filter", async () => {
+  await openAccountSelector();
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await page.getByRole("button", { name: "Type", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Credit Card" }).check();
+  await expect(
+    page.getByText("Every match, and new ones as you open them"),
+  ).toBeVisible();
+  await chartDrawn();
+  await docShot(page, "account-picker-filter");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.keyboard.press("Escape");
+});
+
+test("account-picker-saved", async () => {
+  // Two that were saved before; a second run finds them there.
+  const api = apiFor(page);
+  const surface = "accounts";
+  const existing = await api.get<{ name: string }[]>(
+    `/saved-filters?surface=${surface}`,
+  );
+  for (const [name, filters] of [
+    ["All my cards", { accountTypes: ["CREDIT_CARD"], accountStatus: "active" }],
+    ["Savings accounts", { accountTypes: ["SAVINGS"] }],
+  ] as const) {
+    if (!existing.some((row) => row.name === name))
+      await api.post("/saved-filters", { surface, name, filters });
+  }
+  await openAccountSelector();
+  await page.getByRole("button", { name: /^All my cards/ }).click();
+  await expect(page.getByText("Saved as All my cards")).toBeVisible();
+  await chartDrawn();
+  await docShot(page, "account-picker-saved");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.keyboard.press("Escape");
+});
+
 test("report-income-expenses", async () => {
   await openReport("income-vs-expenses");
   await expect(page.getByText("Total Income")).toBeVisible();

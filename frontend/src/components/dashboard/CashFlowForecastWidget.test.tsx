@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from '@/test/render';
 import { CashFlowForecastWidget } from './CashFlowForecastWidget';
 import type { CashFlowForecastConfig } from './widget-config';
@@ -264,6 +264,10 @@ describe('CashFlowForecastWidget', () => {
       (label) => label.textContent === 'Savings',
     )!;
     fireEvent.click(savings.querySelector('input') as HTMLInputElement);
-    expect(mockUpdateConfig).toHaveBeenCalledWith({ accountIds: ['acc-sav'] });
+    await waitFor(() =>
+      expect(mockUpdateConfig).toHaveBeenCalledWith(
+        expect.objectContaining({ accountIds: ['acc-sav'] }),
+      ),
+    );
   });
 });
