@@ -1899,7 +1899,8 @@ export class PortfolioService {
         // A bond linked to the engine is valued by accrual, every calendar day:
         // that is not a market move, and its row dated today would otherwise
         // decide which session the board shows and push every equity off it.
-        isPricedByQuoteProvider(h.security ?? {}),
+        // A GIC has no market to move in.
+        (!h.security || isPricedByQuoteProvider(h.security)),
     );
     if (activeHoldings.length === 0) return [];
 

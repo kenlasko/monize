@@ -1,9 +1,13 @@
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
+import {
+  isPricedByQuoteProvider,
+  isRefreshEligible,
+} from "./provider-priced.util";
 
 /**
  * INV-BOND-005: a security linked to a bond instrument is priced by the bond
- * engine only. Every path that asks a quote provider for a security's quote,
+ * engine only. INV-GIC-003: no quote provider prices a GIC. Every path that asks a quote provider for a security's quote,
  * bar, window or intraday series therefore consults ONE predicate,
  * `isPricedByQuoteProvider` (`provider-priced.util.ts`), directly or through
  * `isRefreshEligible`, which is built on it.
@@ -170,7 +174,27 @@ const read = (rel: string) =>
   stripComments(readFileSync(join(SRC_ROOT, rel), "utf8"));
 const relOf = (file: string) => relative(SRC_ROOT, file).split("\\").join("/");
 
-describe("a bond-linked security is never priced by a quote provider (INV-BOND-005)", () => {
+describe("the predicate", () => {
+  it("answers no for a GIC and for a bond link, and yes otherwise", () => {
+    const answers = [
+      { securityType: "GIC" },
+      { securityType: "BOND", bondProgramId: "program" },
+      { securityType: "BOND", bondProgramId: null },
+      { securityType: null },
+    ].map((security) => [
+      isPricedByQuoteProvider(security),
+      isRefreshEligible({ ...security, skipPriceUpdates: false }),
+    ]);
+    expect(answers).toEqual([
+      [false, false],
+      [false, false],
+      [true, true],
+      [true, true],
+    ]);
+  });
+});
+
+describe("a bond-linked security or a GIC is never priced by a quote provider (INV-BOND-005, INV-GIC-003)", () => {
   const files = sourceFiles(SRC_ROOT);
 
   it("scans files at all", () => {

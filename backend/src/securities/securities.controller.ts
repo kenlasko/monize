@@ -30,7 +30,10 @@ import { ParseSymbolPipe } from "../common/pipes/parse-symbol.pipe";
 import { assertStringParam } from "../common/query-param-utils";
 import { RolesGuard } from "../auth/guards/roles.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
-import { SecuritiesService } from "./securities.service";
+import {
+  SecuritiesService,
+  SecurityWithTermDeposit,
+} from "./securities.service";
 import {
   SecurityPriceService,
   PriceRefreshSummary,
@@ -429,8 +432,8 @@ export class SecuritiesController {
   findOne(
     @Request() req,
     @Param("id", ParseUUIDPipe) id: string,
-  ): Promise<Security> {
-    return this.securitiesService.findOne(req.user.id, id);
+  ): Promise<SecurityWithTermDeposit> {
+    return this.securitiesService.findOneWithTermDeposit(req.user.id, id);
   }
 
   @Get(":id/detail")

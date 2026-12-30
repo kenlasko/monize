@@ -46,6 +46,7 @@ describe("SecuritiesController", () => {
       findAll: jest.fn(),
       search: jest.fn(),
       findOne: jest.fn(),
+      findOneWithTermDeposit: jest.fn(),
       findBySymbol: jest.fn(),
       update: jest.fn(),
       deactivate: jest.fn(),
@@ -366,12 +367,15 @@ describe("SecuritiesController", () => {
   });
 
   describe("findOne", () => {
-    it("delegates to securitiesService.findOne with userId and id", async () => {
-      securitiesService.findOne.mockResolvedValue(mockSecurity);
+    it("delegates to securitiesService.findOneWithTermDeposit with userId and id", async () => {
+      securitiesService.findOneWithTermDeposit.mockResolvedValue(mockSecurity);
 
       const result = await controller.findOne(req, "sec-1");
 
-      expect(securitiesService.findOne).toHaveBeenCalledWith("user-1", "sec-1");
+      expect(securitiesService.findOneWithTermDeposit).toHaveBeenCalledWith(
+        "user-1",
+        "sec-1",
+      );
       expect(result).toEqual(mockSecurity);
     });
   });

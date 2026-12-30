@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "[XX-GIC terms can only be set on a security of type GIC.-XX]",
+    "maturityNotAfterIssue": "[XX-The maturity date must be after the issue date.-XX]",
+    "paymentDayAtMaturity": "[XX-A payment day applies only when interest is paid during the term. Clear the payment day, or choose how often interest is paid.-XX]",
+    "previousNotFound": "[XX-The term this GIC renews was not found.-XX]",
+    "previousLoops": "[XX-A GIC cannot renew itself, or a term that came after it.-XX]"
+  },
   "params": {
     "mustBeCalendarDate": "[XX-The value of \"{{ param }}\" must be a date in YYYY-MM-DD format-XX]",
     "requiredCalendarDate": "[XX-A value for \"{{ param }}\" is required, as a date in YYYY-MM-DD format-XX]",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "[XX-This security is the underlying of the option {{ symbol }}, so it cannot become an option itself.-XX]",
     "strikePriceOutOfRange": "[XX-The strike price must be above 0 and at most {{ max }}.-XX]",
     "exercisedOptionTermsFixed": "[XX-{{ field }} cannot change on an option that has been exercised or assigned, because its stock trades were written from it. Delete the exercises and assignments, change the option, and record them again.-XX]",
+    "gicNotQuoted": "[XX-A GIC has no market price, so no quote provider is asked for one. Its transactions set its price, or you can enter one yourself.-XX]",
     "lookupQueryRequired": "[XX-Provide a ticker symbol or security name to look up.-XX]",
     "lookupNotFound": "[XX-No security found matching \"{{ query }}\". Check the symbol or name, or specify an exchange.-XX]",
     "lookupAmbiguous": "[XX-\"{{ query }}\" matches multiple securities: {{ list }}. Re-run specifying an exchange.-XX]",

@@ -54,6 +54,7 @@ describe("SecuritiesService", () => {
   let mockYahooFinanceService: Record<string, jest.Mock>;
   let mockBondPriceService: Record<string, jest.Mock>;
   let mockBondSeriesService: { fetchProgramOffer: jest.Mock };
+  let mockTermDepositsService: Record<string, jest.Mock>;
   let mockCurrenciesService: { ensureCurrencyForUser: jest.Mock };
   let queryRunnerManager: Record<string, jest.Mock>;
   let scopedRepository: Record<string, any>;
@@ -152,6 +153,10 @@ describe("SecuritiesService", () => {
     mockCurrenciesService = {
       ensureCurrencyForUser: jest.fn().mockResolvedValue(undefined),
     };
+    mockTermDepositsService = {
+      apply: jest.fn().mockResolvedValue({ before: null, after: null }),
+      find: jest.fn().mockResolvedValue(null),
+    };
     mockBondSeriesService = {
       fetchProgramOffer: jest.fn().mockResolvedValue({
         listed: 1,
@@ -236,6 +241,7 @@ describe("SecuritiesService", () => {
       mockBondPriceService as never,
       mockBondSeriesService as never,
       mockCurrenciesService as never,
+      mockTermDepositsService as never,
     );
   });
 

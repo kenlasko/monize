@@ -6,6 +6,7 @@ import {
   IsIn,
   IsInt,
   IsNumber,
+  IsObject,
   IsPositive,
   IsOptional,
   IsString,
@@ -35,6 +36,7 @@ import {
   OPTION_TAX_KINDS,
 } from "../security-option-terms";
 import type { OptionRight, OptionTaxKind } from "../entities/security.entity";
+import { TermDepositTermsDto } from "../../term-deposits/dto/term-deposit-terms.dto";
 
 /**
  * One slice of a manual allocation breakdown (e.g. a country and its share of
@@ -334,6 +336,20 @@ export class CreateSecurityDto {
   @ValidateNested({ each: true })
   @Type(() => AllocationWeightDto)
   assetWeightings?: AllocationWeightDto[];
+
+  @ApiProperty({
+    description:
+      "The contract terms of a GIC. Omitted leaves them as they are, null " +
+      "removes them; within it, an omitted term is left and a null one cleared.",
+    required: false,
+    nullable: true,
+    type: () => TermDepositTermsDto,
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => TermDepositTermsDto)
+  termDeposit?: TermDepositTermsDto | null;
 
   // Option terms (`docs/specs/stock-options.md` section 6.1): only on an
   // OPTION or EMPLOYEE_OPTION security, the grant date and tax kind only on an

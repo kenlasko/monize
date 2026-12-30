@@ -2252,7 +2252,7 @@ export class SecurityPriceService {
     range: string,
     opts: { force?: boolean } = {},
   ): Promise<SeriesStoreOutcome> {
-    // A forced backfill ignores skipPriceUpdates, never the bond link.
+    // A forced backfill ignores skipPriceUpdates, never the bond link or a GIC.
     if (!isPricedByQuoteProvider(security)) return { stored: 0 };
     if (security.skipPriceUpdates && !opts.force) return { stored: 0 };
 
@@ -2546,10 +2546,15 @@ export class SecurityPriceService {
       return {
         symbol: security.symbol,
         success: false,
-        error: tr(
-          "errors.securities.bondPricedByEngine",
-          "This security is linked to a bond instrument and is priced by the bond engine, not by a quote provider. Use Recompute prices instead.",
-        ),
+        error: security.bondProgramId
+          ? tr(
+              "errors.securities.bondPricedByEngine",
+              "This security is linked to a bond instrument and is priced by the bond engine, not by a quote provider. Use Recompute prices instead.",
+            )
+          : tr(
+              "errors.securities.gicNotQuoted",
+              "A GIC has no market price, so no quote provider is asked for one. Its transactions set its price, or you can enter one yourself.",
+            ),
       };
     }
 
