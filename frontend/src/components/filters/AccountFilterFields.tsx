@@ -195,7 +195,8 @@ export function AccountFilterFields({
                   type="button"
                   aria-pressed={state.taxAdvantaged === value}
                   onClick={() => patchFilters({ taxAdvantaged: value })}
-                  className={segment(state.taxAdvantaged === value)}
+                  // As wide as its words ask: in equal thirds the long one breaks over three lines.
+                  className={`${segment(state.taxAdvantaged === value)} flex-auto!`}
                 >
                   {t('filter.accountRules.withCount', {
                     label: t(labelKey),
