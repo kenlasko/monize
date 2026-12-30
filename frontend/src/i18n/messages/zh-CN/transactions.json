@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "显示账户",
       "taxable": "应税",
+      "withCount": "{label} ({count})",
       "mode": "哪些账户",
       "ticked": "我勾选的",
       "everyMatch": "所有匹配的",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, other {有 # 个已勾选的账户不在此列表中。}}",
       "untickOutside": "取消勾选",
       "institution": "机构",
-      "anyInstitution": "任意",
       "type": "账户类型",
-      "anyType": "任意",
       "tax": "税务处理",
       "taxAny": "任意",
       "taxAdvantaged": "税收优惠账户",

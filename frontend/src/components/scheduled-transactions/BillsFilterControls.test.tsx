@@ -162,12 +162,10 @@ describe('BillsFilterControls', () => {
 
     it('narrows by institution, type and status, and says so in one chip', async () => {
       await showAccounts();
-      await press(/^Institution/);
       // Only the institutions some account is with.
-      expect(screen.queryByRole('checkbox', { name: 'RBC' })).not.toBeInTheDocument();
-      await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'TD' })));
-      await press(/^Account type/);
-      await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Credit Card' })));
+      expect(panel().queryByRole('button', { name: 'RBC' })).not.toBeInTheDocument();
+      await press('TD');
+      await press('Credit Card');
       await press('Active (1)');
       expect(filters).toEqual({
         ...EMPTY_BILLS_FILTERS,
@@ -216,9 +214,8 @@ describe('BillsFilterControls', () => {
       expect(panel().queryByRole('alert')).not.toBeInTheDocument();
       expect(chips()).toEqual(['Accounts: 1 selected']);
       // The one that is on can still come off, without being called deleted.
-      await press(/^Institution/);
-      expect(screen.queryByRole('checkbox', { name: 'Unknown' })).not.toBeInTheDocument();
-      await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Institution' })));
+      expect(panel().queryByRole('button', { name: 'Unknown' })).not.toBeInTheDocument();
+      await press('Institution');
       expect(filters).toEqual(EMPTY_BILLS_FILTERS);
     });
 
@@ -236,8 +233,7 @@ describe('BillsFilterControls', () => {
 
     it('keeps a deleted institution in the list, so it can be unticked', async () => {
       await showAccounts({ institutionIds: ['gone'] });
-      await press(/^Institution/);
-      await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Unknown' })));
+      await press('Unknown');
       expect(filters).toEqual(EMPTY_BILLS_FILTERS);
     });
 

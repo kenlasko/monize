@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckIcon } from '@heroicons/react/20/solid';
 import type { AccountFilterSource } from '@/components/filters/account-filter-source';
-import { MultiSelect } from '@/components/ui/MultiSelect';
+import { InstitutionLogo } from '@/components/institutions/InstitutionLogo';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
-import { Select } from '@/components/ui/Select';
+import { OptionPills } from '@/components/ui/OptionPills';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
@@ -26,8 +26,56 @@ const STATUS_CHOICES: ReadonlyArray<{ value: AccountStatusFilter; labelKey: stri
   { value: 'closed', labelKey: 'filter.accounts.closedCount' },
 ];
 
+const TAX_CHOICES: ReadonlyArray<{ value: TriState; labelKey: string }> = [
+  { value: '', labelKey: 'filter.accountRules.taxAny' },
+  { value: 'yes', labelKey: 'filter.accountRules.taxAdvantaged' },
+  { value: 'no', labelKey: 'filter.accountRules.taxable' },
+];
+
 const SEGMENTS = `${SEGMENTED_GROUP_CLASS} w-full`;
 const segment = (on: boolean) => `${segmentClass(on)} min-h-9 flex-1 px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
+
+/** One of the choices that narrow the accounts, under its own name. */
+function Criterion({ label, children }: { label: string; children: (labelId: string) => ReactNode }) {
+  const labelId = useId();
+  return (
+    <div>
+      <p id={labelId} className="mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+        {label}
+      </p>
+      {children(labelId)}
+    </div>
+  );
+}
+
+/** A criterion an account can meet in several ways, each a pill that is on or off. */
+function PillCriterion({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<{ value: string; label: string; icon?: ReactNode }>;
+  value: string[];
+  onChange: (value: string[]) => void;
+}) {
+  return (
+    <Criterion label={label}>
+      {(labelId) => (
+        <div role="group" aria-labelledby={labelId}>
+          <OptionPills
+            options={options}
+            isOn={(option) => value.includes(option)}
+            onToggle={(option) =>
+              onChange(value.includes(option) ? value.filter((v) => v !== option) : [...value, option])
+            }
+          />
+        </div>
+      )}
+    </Criterion>
+  );
+}
 
 /**
  * Which accounts the list covers. The four choices narrow the accounts on
@@ -43,7 +91,7 @@ export function AccountFilterFields({
   /** The accounts the page can show, an investment pair as one. */
   accounts: Account[];
   /** `undefined` while there is nothing to say of them, `null` when they could not be read. */
-  institutions: ReadonlyArray<Pick<Institution, 'id' | 'name'>> | null | undefined;
+  institutions: ReadonlyArray<Pick<Institution, 'id' | 'name' | 'hasLogo'>> | null | undefined;
 }) {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
@@ -68,6 +116,8 @@ export function AccountFilterFields({
     accounts.filter((account) => accountMatchesFacets(account, facets, except));
   const statusCount = (status: AccountStatusFilter) =>
     without('status').filter((a) => status === '' || a.isClosed === (status === 'closed')).length;
+  const taxCount = (tax: TriState) =>
+    without('taxAdvantaged').filter((a) => tax === '' || (a.isTaxAdvantaged === true) === (tax === 'yes')).length;
 
   // Only choices some account has, so none of them is a dead end; one already
   // set stays listed so it can be taken off.
@@ -76,7 +126,7 @@ export function AccountFilterFields({
   const institutionOptions = [
     ...(institutions ?? [])
       .filter((i) => used.has(i.id) || state.institutionIds.includes(i.id))
-      .map((i) => ({ value: i.id, label: i.name }))
+      .map((i) => ({ value: i.id, label: i.name, icon: <InstitutionLogo institution={i} size={16} /> }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })),
     // One set and since deleted, or whose name could not be read.
     ...state.institutionIds
@@ -111,42 +161,44 @@ export function AccountFilterFields({
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {institutionOptions.length > 0 && (
-          <MultiSelect
-            label={t('filter.accountRules.institution')}
-            ariaLabel={t('filter.accountRules.institution')}
-            options={institutionOptions}
-            value={state.institutionIds}
-            onChange={(institutionIds) => patchFilters({ institutionIds })}
-            placeholder={t('filter.accountRules.anyInstitution')}
-            menuFitsOptions
-          />
-        )}
-        {typeOptions.length > 1 && (
-          <MultiSelect
-            label={t('filter.accountRules.type')}
-            ariaLabel={t('filter.accountRules.type')}
-            options={typeOptions}
-            value={state.accountTypes}
-            onChange={(accountTypes) => patchFilters({ accountTypes })}
-            placeholder={t('filter.accountRules.anyType')}
-            menuFitsOptions
-          />
-        )}
-        {hasTaxChoice && (
-          <Select
-            label={t('filter.accountRules.tax')}
-            value={state.taxAdvantaged}
-            onChange={(e) => patchFilters({ taxAdvantaged: e.target.value as TriState })}
-            options={[
-              { value: '', label: t('filter.accountRules.taxAny') },
-              { value: 'yes', label: t('filter.accountRules.taxAdvantaged') },
-              { value: 'no', label: t('filter.accountRules.taxable') },
-            ]}
-          />
-        )}
-      </div>
+      {institutionOptions.length > 0 && (
+        <PillCriterion
+          label={t('filter.accountRules.institution')}
+          options={institutionOptions}
+          value={state.institutionIds}
+          onChange={(institutionIds) => patchFilters({ institutionIds })}
+        />
+      )}
+      {typeOptions.length > 1 && (
+        <PillCriterion
+          label={t('filter.accountRules.type')}
+          options={typeOptions}
+          value={state.accountTypes}
+          onChange={(accountTypes) => patchFilters({ accountTypes })}
+        />
+      )}
+      {hasTaxChoice && (
+        <Criterion label={t('filter.accountRules.tax')}>
+          {(labelId) => (
+            <div role="group" aria-labelledby={labelId} className={SEGMENTS}>
+              {TAX_CHOICES.map(({ value, labelKey }) => (
+                <button
+                  key={value || 'any'}
+                  type="button"
+                  aria-pressed={state.taxAdvantaged === value}
+                  onClick={() => patchFilters({ taxAdvantaged: value })}
+                  className={segment(state.taxAdvantaged === value)}
+                >
+                  {t('filter.accountRules.withCount', {
+                    label: t(labelKey),
+                    count: formatNumber(taxCount(value), 0),
+                  })}
+                </button>
+              ))}
+            </div>
+          )}
+        </Criterion>
+      )}
 
       {institutions === null && (
         <p role="alert" className="text-xs text-gray-600 dark:text-gray-300">

@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Mostrar cuentas",
       "taxable": "Sujetas a impuestos",
+      "withCount": "{label} ({count})",
       "mode": "Qué cuentas",
       "ticked": "Las que marco",
       "everyMatch": "Todas las que coinciden",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, one {# cuenta marcada no está en esta lista.} other {# cuentas marcadas no están en esta lista.}}",
       "untickOutside": "Desmarcar",
       "institution": "Institución",
-      "anyInstitution": "Cualquiera",
       "type": "Tipo de cuenta",
-      "anyType": "Cualquiera",
       "tax": "Tratamiento fiscal",
       "taxAny": "Cualquiera",
       "taxAdvantaged": "Con ventajas fiscales",

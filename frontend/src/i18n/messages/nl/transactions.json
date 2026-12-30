@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Rekeningen tonen",
       "taxable": "Belastbaar",
+      "withCount": "{label} ({count})",
       "mode": "Welke rekeningen",
       "ticked": "Die ik aanvink",
       "everyMatch": "Alle passende",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, one {# aangevinkte rekening staat niet in deze lijst.} other {# aangevinkte rekeningen staan niet in deze lijst.}}",
       "untickOutside": "Uitvinken",
       "institution": "Instelling",
-      "anyInstitution": "Alle",
       "type": "Rekeningtype",
-      "anyType": "Alle",
       "tax": "Fiscale behandeling",
       "taxAny": "Alle",
       "taxAdvantaged": "Fiscaal voordelig",

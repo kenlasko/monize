@@ -359,7 +359,7 @@ When nothing matches, the list says which filter to remove to see transactions a
 
 #### Accounts by Institution, Type or Tax Treatment
 
-The top of **Accounts** narrows the list of accounts: **All**, **Active** or **Closed**, and by **Institution**, **Account type** and **Tax treatment**. Once you narrow it, choose what is included:
+The top of **Accounts** narrows the list of accounts: **All**, **Active** or **Closed**, and by **Institution**, **Account type** and **Tax treatment**. Click as many institutions and account types as you want, and click one again to take it off; for tax treatment choose **Any**, **Tax-advantaged** or **Taxable**, each with how many accounts it leaves. Once you narrow it, choose what is included:
 
 - **Every match** -- All the accounts that match, such as every credit card at one bank. An account you open later joins by itself if it matches
 - **Ones I tick** -- Only the accounts you tick. The choices above just shorten the list

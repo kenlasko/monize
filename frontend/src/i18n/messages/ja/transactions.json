@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "口座を表示",
       "taxable": "課税対象",
+      "withCount": "{label} ({count})",
       "mode": "対象の口座",
       "ticked": "チェックした口座",
       "everyMatch": "一致するすべて",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, other {チェックした口座のうち # 件がこの一覧にありません。}}",
       "untickOutside": "チェックを外す",
       "institution": "金融機関",
-      "anyInstitution": "すべて",
       "type": "勘定科目の種類",
-      "anyType": "すべて",
       "tax": "税務上の扱い",
       "taxAny": "すべて",
       "taxAdvantaged": "税制優遇口座",

@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Pokaż konta",
       "taxable": "Opodatkowane",
+      "withCount": "{label} ({count})",
       "mode": "Które konta",
       "ticked": "Te, które zaznaczę",
       "everyMatch": "Wszystkie pasujące",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, one {# zaznaczonego konta nie ma na tej liście.} few {# zaznaczonych kont nie ma na tej liście.} many {# zaznaczonych kont nie ma na tej liście.} other {# zaznaczonych kont nie ma na tej liście.}}",
       "untickOutside": "Odznacz",
       "institution": "Instytucja",
-      "anyInstitution": "Dowolne",
       "type": "Typ konta",
-      "anyType": "Dowolne",
       "tax": "Traktowanie podatkowe",
       "taxAny": "Dowolne",
       "taxAdvantaged": "Z ulgą podatkową",

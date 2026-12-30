@@ -66,10 +66,10 @@ test.describe('Bills & Deposits filtering', () => {
     await page.getByRole('button', { name: /^Filters/ }).click();
     const panel = page.getByRole('region', { name: 'Filters' });
     await panel.getByRole('button', { name: /^Accounts/ }).click();
-    const type = panel.getByRole('button', { name: /^Account type/ });
-    await type.click();
-    await page.getByRole('checkbox', { name: 'Credit Card' }).check();
-    await type.click();
+    await panel
+      .getByRole('group', { name: 'Account type' })
+      .getByRole('button', { name: 'Credit Card' })
+      .click();
     await expect(row(rent)).toHaveCount(0);
     await expect(row(phone)).toBeVisible();
 

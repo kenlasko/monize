@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Afficher les comptes",
       "taxable": "Imposable",
+      "withCount": "{label} ({count})",
       "mode": "Quels comptes",
       "ticked": "Ceux que je coche",
       "everyMatch": "Tous ceux qui correspondent",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, one {# compte coché n’est pas dans cette liste.} other {# comptes cochés ne sont pas dans cette liste.}}",
       "untickOutside": "Décocher",
       "institution": "Établissement",
-      "anyInstitution": "Tous",
       "type": "Type de compte",
-      "anyType": "Tous",
       "tax": "Traitement fiscal",
       "taxAny": "Tous",
       "taxAdvantaged": "Avantage fiscal",
