@@ -90,6 +90,22 @@ describe("Undo of a security's allocation splits (integration)", () => {
     });
   });
 
+  it("undo of a rename does not bring back an asset class removed since", async () => {
+    await asUser(() =>
+      securities.update(userId, securityId, { name: "Renamed" }),
+    );
+    await settlePendingHistoryWrites();
+    // As deleteAssetOption does: a change no history entry records.
+    await db.manager.update(Security, securityId, { assetWeightings: null });
+
+    await undo();
+    expect(await stored()).toMatchObject({
+      name: "Five year GIC",
+      assetWeightings: null,
+      countryWeightings,
+    });
+  });
+
   it("redo of an undone create keeps the splits", async () => {
     await undo();
     expect(await stored()).toBeNull();

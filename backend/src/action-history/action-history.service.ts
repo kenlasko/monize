@@ -120,7 +120,7 @@ import { CustomReport } from "../reports/entities/custom-report.entity";
 import { Institution } from "../institutions/entities/institution.entity";
 import { InvestmentReport } from "../investment-reports/entities/investment-report.entity";
 import { INSTITUTION_COLUMNS, undoInstitution } from "./institution-undo";
-import { undoInsertValue } from "./undo-jsonb-columns";
+import { undoInsertValue, withoutUnchangedSplits } from "./undo-jsonb-columns";
 import {
   redoneScheduleDelete,
   undoScheduleDelete,
@@ -3364,14 +3364,18 @@ export class ActionHistoryService {
     manager: EntityManager,
   ): Promise<PriceRepair | null> {
     const { entityId, userId } = action;
-    const restore = () =>
-      this.undoSimpleEntity(action, manager, Security, "securities");
     if (action.action !== "update" || !entityId) {
-      await restore();
+      await this.undoSimpleEntity(action, manager, Security, "securities");
       return null;
     }
+    const replayed = {
+      ...action,
+      beforeData:
+        action.beforeData &&
+        withoutUnchangedSplits(action.beforeData, action.afterData),
+    };
     const before = await lockPricedSecurity(manager, userId, entityId);
-    await restore();
+    await this.undoSimpleEntity(replayed, manager, Security, "securities");
     const after = await lockPricedSecurity(manager, userId, entityId);
     if (!before || !after) return null;
     return clearPricesAfterEdit(manager, entityId, before, after);

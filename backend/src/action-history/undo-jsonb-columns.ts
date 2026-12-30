@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "util";
+
 /**
  * The JSONB columns an undo re-inserts, by table: checked against
  * `database/schema.sql` in both directions by `undo-jsonb-columns.spec.ts`.
@@ -28,4 +30,22 @@ export function undoInsertValue(
   return Array.isArray(value) && UNDO_JSONB_COLUMNS[tableName]?.has(column)
     ? JSON.stringify(value)
     : value;
+}
+
+/**
+ * A security edit's snapshot without the splits the edit left alone. Deleting
+ * an asset class or filling an ETF's breakdown changes a split without a
+ * history entry, so undoing an unrelated edit must not write the old one back.
+ */
+export function withoutUnchangedSplits(
+  before: Record<string, any>,
+  after: Record<string, any> | null,
+): Record<string, any> {
+  const { assetWeightings, countryWeightings, ...rest } = before;
+  const changed = Object.entries({ assetWeightings, countryWeightings }).filter(
+    ([key, value]) =>
+      value !== undefined &&
+      !isDeepStrictEqual(value ?? null, after?.[key] ?? null),
+  );
+  return { ...rest, ...Object.fromEntries(changed) };
 }
