@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Комиссии и налоги по инвестициям",
         "scheduledInvestmentCharges": "Запланированные комиссии и налоги по инвестициям",
         "securitySplits": "Записи истории дроблений",
+        "termDeposits": "Условия GIC и срочных вкладов",
         "deletedTransactions": "Удалённые транзакции",
         "kmySyncFiles": "Синхронизированные файлы KMyMoney",
         "kmySyncEntities": "Связи синхронизации KMyMoney",

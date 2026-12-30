@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Las condiciones de un depósito a plazo solo se pueden indicar en un valor de tipo «GIC / Depósito a plazo».",
+    "maturityNotAfterIssue": "La fecha de vencimiento debe ser posterior a la fecha de emisión.",
+    "paymentDayAtMaturity": "El día de pago solo se aplica cuando los intereses se pagan durante el plazo. Borra el día de pago o elige cada cuánto se pagan los intereses.",
+    "previousNotFound": "No se encontró el depósito que este renueva.",
+    "previousLoops": "Un depósito a plazo no puede renovarse a sí mismo ni renovar uno posterior."
+  },
   "params": {
     "mustBeCalendarDate": "El valor de \"{{ param }}\" debe ser una fecha con formato YYYY-MM-DD",
     "requiredCalendarDate": "Se requiere un valor para \"{{ param }}\", como fecha con formato YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Este valor es el subyacente de la opción {{ symbol }}, por lo que no puede convertirse en una opción.",
     "strikePriceOutOfRange": "El precio de ejercicio debe ser mayor que 0 y como máximo {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} no puede cambiar en una opción que se ha ejercido o asignado, porque sus operaciones de acciones se generaron a partir de ella. Elimina los ejercicios y las asignaciones, cambia la opción y vuelve a registrarlos.",
+    "gicNotQuoted": "Un depósito a plazo no tiene precio de mercado, así que no se consulta a ningún proveedor de cotizaciones. Su precio lo fijan sus transacciones, o puedes introducir uno tú mismo.",
     "lookupQueryRequired": "Proporcione un símbolo bursátil o el nombre de un valor para buscar.",
     "lookupNotFound": "No se encontró ningún valor que coincida con \"{{ query }}\". Comprueba el símbolo o el nombre, o especifica un mercado.",
     "lookupAmbiguous": "\"{{ query }}\" coincide con varios valores: {{ list }}. Vuelve a ejecutar la búsqueda especificando un mercado.",

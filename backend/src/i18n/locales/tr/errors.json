@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Vadeli mevduat koşulları yalnızca \"GIC / Vadeli mevduat\" türündeki bir menkul kıymette ayarlanabilir.",
+    "maturityNotAfterIssue": "Vade tarihi başlangıç tarihinden sonra olmalıdır.",
+    "paymentDayAtMaturity": "Ödeme günü yalnızca faiz vade süresince ödeniyorsa geçerlidir. Ödeme gününü temizleyin veya faizin ne sıklıkta ödendiğini seçin.",
+    "previousNotFound": "Bu mevduatın yenilediği mevduat bulunamadı.",
+    "previousLoops": "Bir mevduat kendisini veya kendisinden sonra gelen bir mevduatı yenileyemez."
+  },
   "params": {
     "mustBeCalendarDate": "\"{{ param }}\" değeri YYYY-MM-DD biçiminde bir tarih olmalıdır",
     "requiredCalendarDate": "\"{{ param }}\" değeri zorunludur ve YYYY-MM-DD biçiminde bir tarih olmalıdır",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Bu menkul kıymet {{ symbol }} opsiyonunun dayanağı olduğundan kendisi opsiyon olamaz.",
     "strikePriceOutOfRange": "Kullanım fiyatı 0'dan büyük ve en fazla {{ max }} olmalıdır.",
     "exercisedOptionTermsFixed": "Kullanılmış veya atanmış bir opsiyonda {{ field }} değiştirilemez, çünkü hisse işlemleri bu opsiyondan oluşturuldu. Kullanımları ve atamaları silin, opsiyonu değiştirin ve bunları yeniden kaydedin.",
+    "gicNotQuoted": "Vadeli mevduatın piyasa fiyatı yoktur, bu yüzden hiçbir fiyat teklifi sağlayıcısına sorulmaz. Fiyatını işlemleri belirler veya kendiniz girebilirsiniz.",
     "lookupQueryRequired": "Aranacak bir hisse sembolü veya menkul kıymet adı girin.",
     "lookupNotFound": "\"{{ query }}\" ile eşleşen menkul kıymet bulunamadı. Sembolü veya adı kontrol edin ya da bir borsa belirtin.",
     "lookupAmbiguous": "\"{{ query }}\" birden fazla menkul kıymetle eşleşiyor: {{ list }}. Bir borsa belirterek yeniden çalıştırın.",

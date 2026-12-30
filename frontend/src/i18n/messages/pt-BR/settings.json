@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Taxas e impostos de investimento",
         "scheduledInvestmentCharges": "Taxas e impostos de investimento agendados",
         "securitySplits": "Entradas do histórico de desdobramentos",
+        "termDeposits": "Condições de GIC e depósitos a prazo",
         "deletedTransactions": "Transações excluídas",
         "kmySyncFiles": "Arquivos do KMyMoney sincronizados",
         "kmySyncEntities": "Vínculos de sincronização do KMyMoney",

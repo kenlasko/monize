@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Les conditions d'un CPG ne peuvent être définies que sur un titre de type « CPG / Dépôt à terme ».",
+    "maturityNotAfterIssue": "La date d'échéance doit être postérieure à la date d'émission.",
+    "paymentDayAtMaturity": "Un jour de versement ne s'applique que si les intérêts sont versés pendant la durée du placement. Effacez le jour de versement ou choisissez la fréquence de versement des intérêts.",
+    "previousNotFound": "Le placement que ce CPG renouvelle est introuvable.",
+    "previousLoops": "Un CPG ne peut pas se renouveler lui-même ni renouveler un placement qui lui est postérieur."
+  },
   "params": {
     "mustBeCalendarDate": "La valeur de \"{{ param }}\" doit être une date au format YYYY-MM-DD",
     "requiredCalendarDate": "Une valeur pour \"{{ param }}\" est requise, sous forme de date au format YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Ce titre est le sous-jacent de l'option {{ symbol }}, il ne peut donc pas devenir lui-même une option.",
     "strikePriceOutOfRange": "Le prix d'exercice doit être supérieur à 0 et au plus {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} ne peut pas changer sur une option qui a été exercée ou affectée, car ses transactions sur actions ont été créées à partir d'elle. Supprimez les exercices et les affectations, modifiez l'option, puis enregistrez-les de nouveau.",
+    "gicNotQuoted": "Un CPG n'a pas de prix de marché ; aucun fournisseur de cours n'est donc interrogé. Son prix provient de ses transactions, ou vous pouvez en saisir un vous-même.",
     "lookupQueryRequired": "Indiquez un symbole boursier ou le nom d'un titre à rechercher.",
     "lookupNotFound": "Aucun titre ne correspond à « {{ query }} ». Vérifiez le symbole ou le nom, ou précisez une place boursière.",
     "lookupAmbiguous": "« {{ query }} » correspond à plusieurs titres : {{ list }}. Relancez la recherche en précisant une place boursière.",

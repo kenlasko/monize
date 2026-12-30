@@ -31,6 +31,7 @@
       "deleteFailed": "Échec de la suppression du titre",
       "favouriteFailed": "Échec de la mise à jour des favoris",
       "updateFailed": "Échec de la mise à jour du titre",
+      "editLoadFailed": "Impossible de charger les détails du CPG ; il n'a donc pas été ouvert pour modification. Veuillez réessayer.",
       "createFailed": "Échec de la création du titre"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Fonds commun",
     "BOND": "Obligation",
+    "GIC": "CPG / Dépôt à terme",
     "OPTION": "Option",
     "CRYPTO": "Crypto",
     "OTHER": "Autre",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "FC",
     "BOND_short": "Obl",
+    "GIC_short": "CPG",
     "OPTION_short": "Opt",
     "CRYPTO_short": "Cry",
     "OTHER_short": "Aut"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Fonds commun de placement",
       "bond": "Obligation",
+      "gic": "CPG / Dépôt à terme",
       "option": "Option",
       "employeeOption": "Option d'achat d'actions d'employé",
       "crypto": "Cryptomonnaie",
@@ -182,6 +186,47 @@
       "nso": "Non qualifiée (NSO)",
       "iso": "Incitative (ISO)",
       "taxKindHint": "Les options non qualifiées (NSO), et toutes les options d'employé canadiennes, prennent le prix du marché comme prix de revient à l'exercice ; les ISO prennent le prix d'exercice."
+    },
+    "gic": {
+      "legend": "Détails du CPG / dépôt à terme",
+      "help": "Recopiez ces informations du certificat ou du contrat. Tous les champs sont facultatifs : laissez vide ce que vous ne savez pas.",
+      "notStated": "Non précisé",
+      "annualRate": "Taux annuel",
+      "contractNumber": "Numéro de contrat",
+      "issueDate": "Date d'émission",
+      "maturityDate": "Date d'échéance",
+      "paymentFrequency": "Versement des intérêts",
+      "paymentFrequencies": {
+        "MONTHLY": "Mensuel",
+        "QUARTERLY": "Trimestriel",
+        "SEMI_ANNUAL": "Tous les six mois",
+        "ANNUAL": "Tous les ans",
+        "AT_MATURITY": "À l'échéance"
+      },
+      "paymentDay": "Jour de versement",
+      "paymentDays": {
+        "ISSUE_DAY": "Même jour du mois que la date d'émission",
+        "MONTH_END": "Dernier jour du mois"
+      },
+      "compounding": "Capitalisation",
+      "compoundings": {
+        "NONE": "Aucune (intérêts simples)",
+        "MONTHLY": "Mensuel",
+        "QUARTERLY": "Trimestriel",
+        "SEMI_ANNUAL": "Tous les six mois",
+        "ANNUAL": "Tous les ans"
+      },
+      "moreDetails": "Plus de détails",
+      "dayCount": "Base de calcul des jours",
+      "dayCounts": {
+        "ACTUAL_365_366": "Jours réels, année de 365 jours (366 en année bissextile)",
+        "ACTUAL_365": "Jours réels, année toujours de 365 jours",
+        "ACTUAL_360": "Jours réels, année de 360 jours",
+        "THIRTY_360": "Mois de 30 jours, année de 360 jours"
+      },
+      "dayCountAssumed": "Non précisé. Hypothèse : {method}",
+      "dayCountHint": "Façon dont le contrat compte les jours pour calculer les intérêts. N'en choisissez une que si votre contrat l'indique. Sinon, elle est enregistrée comme non précisée.",
+      "assetClassHint": "Si vous laissez ce champ vide et saisissez les deux dates, un nouveau CPG est classé en Trésorerie pour une durée d'un an ou moins, et en Obligations au-delà. Vous pourrez modifier ce choix ensuite."
     },
     "quoteProviderUseDefault": "Utiliser le défaut ({provider})",
     "symbolPlaceholder": "ex. : AAPL, XEQT, BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "Le nom est requis",
     "nameMax": "Le nom doit comporter 255 caractères ou moins",
     "isinInvalid": "Saisissez un ISIN valide de 12 caractères ou laissez le champ vide.",
+    "maturityAfterIssue": "La date d'échéance doit être postérieure à la date d'émission.",
     "currencyRequired": "La devise est requise",
     "bondProgramRequired": "Le type d'obligation est requis",
     "descriptionMax": "La description ne doit pas dépasser 5000 caractères",

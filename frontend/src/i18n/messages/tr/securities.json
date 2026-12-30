@@ -31,6 +31,7 @@
       "deleteFailed": "Menkul kıymet silinemedi",
       "favouriteFailed": "Favori güncellenemedi",
       "updateFailed": "Menkul kıymet güncellenemedi",
+      "editLoadFailed": "Vadeli mevduatın ayrıntıları yüklenemedi, bu yüzden düzenleme için açılmadı. Lütfen tekrar deneyin.",
       "createFailed": "Menkul kıymet oluşturulamadı"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Yatırım Fonu",
     "BOND": "Tahvil",
+    "GIC": "GIC / Vadeli mevduat",
     "OPTION": "Opsiyon",
     "CRYPTO": "Kripto",
     "OTHER": "Diğer",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "YF",
     "BOND_short": "Tah",
+    "GIC_short": "Vadeli mevduat",
     "OPTION_short": "Ops",
     "CRYPTO_short": "Kri",
     "OTHER_short": "Diğ"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Yatırım Fonu",
       "bond": "Tahvil",
+      "gic": "GIC / Vadeli mevduat",
       "option": "Opsiyon",
       "employeeOption": "Çalışan hisse senedi opsiyonu",
       "crypto": "Kripto Para",
@@ -182,6 +186,47 @@
       "nso": "Nitelikli olmayan (NSO)",
       "iso": "Teşvik (ISO)",
       "taxKindHint": "Nitelikli olmayan (NSO) ve tüm Kanada çalışan opsiyonları kullanımda piyasa fiyatını maliyet esası olarak alır; ISO kullanım fiyatını alır."
+    },
+    "gic": {
+      "legend": "GIC / vadeli mevduat ayrıntıları",
+      "help": "Bunları sertifikadan veya sözleşmeden aktarın. Tüm alanlar isteğe bağlıdır: bilmediklerinizi boş bırakın.",
+      "notStated": "Belirtilmemiş",
+      "annualRate": "Yıllık faiz oranı",
+      "contractNumber": "Sözleşme numarası",
+      "issueDate": "Başlangıç tarihi",
+      "maturityDate": "Vade tarihi",
+      "paymentFrequency": "Faiz ödemesi",
+      "paymentFrequencies": {
+        "MONTHLY": "Aylık",
+        "QUARTERLY": "Üç aylık",
+        "SEMI_ANNUAL": "Altı ayda bir",
+        "ANNUAL": "Yılda bir",
+        "AT_MATURITY": "Vade sonunda"
+      },
+      "paymentDay": "Ödeme günü",
+      "paymentDays": {
+        "ISSUE_DAY": "Ayın, başlangıç tarihiyle aynı günü",
+        "MONTH_END": "Ayın son günü"
+      },
+      "compounding": "Bileşik faiz",
+      "compoundings": {
+        "NONE": "Yok (basit faiz)",
+        "MONTHLY": "Aylık",
+        "QUARTERLY": "Üç aylık",
+        "SEMI_ANNUAL": "Altı ayda bir",
+        "ANNUAL": "Yılda bir"
+      },
+      "moreDetails": "Diğer ayrıntılar",
+      "dayCount": "Gün sayımı",
+      "dayCounts": {
+        "ACTUAL_365_366": "Gerçek gün sayısı, 365 günlük yıl (artık yılda 366)",
+        "ACTUAL_365": "Gerçek gün sayısı, her zaman 365 günlük yıl",
+        "ACTUAL_360": "Gerçek gün sayısı, 360 günlük yıl",
+        "THIRTY_360": "30 günlük aylar, 360 günlük yıl"
+      },
+      "dayCountAssumed": "Belirtilmemiş. Varsayılan: {method}",
+      "dayCountHint": "Sözleşmenin faizi hesaplamak için günleri nasıl saydığı. Yalnızca sözleşmenizde belirtilmişse birini seçin. Aksi halde belirtilmemiş olarak kaydedilir.",
+      "assetClassHint": "Bu alanı boş bırakıp iki tarihi de girerseniz yeni bir vadeli mevduat, vadesi bir yıl veya daha kısaysa Nakit, daha uzunsa Sabit getirili olarak sayılır. Bunu sonradan değiştirebilirsiniz."
     },
     "quoteProviderUseDefault": "Varsayılanı kullan ({provider})",
     "symbolPlaceholder": "örn., AAPL, XEQT, BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "Ad zorunludur",
     "nameMax": "Ad 255 karakter veya daha az olmalıdır",
     "isinInvalid": "Geçerli 12 karakterlik bir ISIN girin veya boş bırakın.",
+    "maturityAfterIssue": "Vade tarihi başlangıç tarihinden sonra olmalıdır.",
     "currencyRequired": "Para birimi zorunludur",
     "bondProgramRequired": "Tahvil türü zorunludur",
     "descriptionMax": "Açıklama en fazla 5000 karakter olabilir",

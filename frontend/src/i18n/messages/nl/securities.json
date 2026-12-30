@@ -31,6 +31,7 @@
       "deleteFailed": "Waardepapier verwijderen mislukt",
       "favouriteFailed": "Favoriet bijwerken mislukt",
       "updateFailed": "Waardepapier bijwerken mislukt",
+      "editLoadFailed": "De gegevens van het termijndeposito konden niet worden geladen, dus het is niet geopend om te bewerken. Probeer het opnieuw.",
       "createFailed": "Waardepapier aanmaken mislukt"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Beleggingsfonds",
     "BOND": "Obligatie",
+    "GIC": "GIC / Termijndeposito",
     "OPTION": "Optie",
     "CRYPTO": "Crypto",
     "OTHER": "Overig",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "BF",
     "BOND_short": "Obl",
+    "GIC_short": "Deposito",
     "OPTION_short": "Opt",
     "CRYPTO_short": "Cry",
     "OTHER_short": "Ov"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Beleggingsfonds",
       "bond": "Obligatie",
+      "gic": "GIC / Termijndeposito",
       "option": "Optie",
       "employeeOption": "Aandelenoptie voor werknemers",
       "crypto": "Cryptovaluta",
@@ -182,6 +186,47 @@
       "nso": "Niet-gekwalificeerd (NSO)",
       "iso": "Incentive (ISO)",
       "taxKindHint": "Niet-gekwalificeerde opties (NSO), en elke Canadese werknemersoptie, nemen de marktprijs als kostprijs bij uitoefening; bij ISO is dat de uitoefenprijs."
+    },
+    "gic": {
+      "legend": "Gegevens van GIC / termijndeposito",
+      "help": "Neem deze over van het certificaat of contract. Elk veld is optioneel: laat leeg wat u niet weet.",
+      "notStated": "Niet vermeld",
+      "annualRate": "Jaarrente",
+      "contractNumber": "Contractnummer",
+      "issueDate": "Uitgiftedatum",
+      "maturityDate": "Vervaldatum",
+      "paymentFrequency": "Rentebetaling",
+      "paymentFrequencies": {
+        "MONTHLY": "Maandelijks",
+        "QUARTERLY": "Driemaandelijks",
+        "SEMI_ANNUAL": "Elke zes maanden",
+        "ANNUAL": "Elk jaar",
+        "AT_MATURITY": "Op de vervaldatum"
+      },
+      "paymentDay": "Betaaldag",
+      "paymentDays": {
+        "ISSUE_DAY": "Dezelfde dag van de maand als de uitgiftedatum",
+        "MONTH_END": "Laatste dag van de maand"
+      },
+      "compounding": "Rente op rente",
+      "compoundings": {
+        "NONE": "Geen (enkelvoudige rente)",
+        "MONTHLY": "Maandelijks",
+        "QUARTERLY": "Driemaandelijks",
+        "SEMI_ANNUAL": "Elke zes maanden",
+        "ANNUAL": "Elk jaar"
+      },
+      "moreDetails": "Meer gegevens",
+      "dayCount": "Dagtelling",
+      "dayCounts": {
+        "ACTUAL_365_366": "Werkelijke dagen, jaar van 365 dagen (366 in een schrikkeljaar)",
+        "ACTUAL_365": "Werkelijke dagen, altijd een jaar van 365 dagen",
+        "ACTUAL_360": "Werkelijke dagen, jaar van 360 dagen",
+        "THIRTY_360": "Maanden van 30 dagen, jaar van 360 dagen"
+      },
+      "dayCountAssumed": "Niet vermeld. Aangenomen: {method}",
+      "dayCountHint": "Hoe het contract dagen telt om de rente te berekenen. Kies er alleen een als uw contract die noemt. Anders wordt dit vastgelegd als niet vermeld.",
+      "assetClassHint": "Als u dit leeg laat en beide datums invult, telt een nieuw termijndeposito als Kas bij een looptijd van een jaar of korter en als Vastrentende waarden bij een langere looptijd. U kunt dit later wijzigen."
     },
     "quoteProviderUseDefault": "Standaard gebruiken ({provider})",
     "symbolPlaceholder": "bijv. AAPL, XEQT, BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "Naam is verplicht",
     "nameMax": "Naam mag maximaal 255 tekens bevatten",
     "isinInvalid": "Voer een geldige ISIN van 12 tekens in of laat het veld leeg.",
+    "maturityAfterIssue": "De vervaldatum moet na de uitgiftedatum liggen.",
     "currencyRequired": "Valuta is verplicht",
     "bondProgramRequired": "Obligatiesoort is verplicht",
     "descriptionMax": "De omschrijving mag maximaal 5000 tekens bevatten",

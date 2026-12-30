@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "只有類型為「GIC / 定期存款」的證券才能設定定期存款條款。",
+    "maturityNotAfterIssue": "到期日必須晚於起息日。",
+    "paymentDayAtMaturity": "付息日僅適用於在存款期間內支付利息的情況。請清除付息日，或選擇付息頻率。",
+    "previousNotFound": "找不到此存款所續存的原存款。",
+    "previousLoops": "定期存款不能續存自身，也不能續存在其之後的存款。"
+  },
   "params": {
     "mustBeCalendarDate": "\"{{ param }}\" 的值必須是 YYYY-MM-DD 格式的日期",
     "requiredCalendarDate": "必須提供 \"{{ param }}\" 的值，且為 YYYY-MM-DD 格式的日期",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "此證券是選擇權 {{ symbol }} 的標的，因此不能變成選擇權。",
     "strikePriceOutOfRange": "履約價必須大於 0 且不超過 {{ max }}。",
     "exercisedOptionTermsFixed": "已行使或被指派的選擇權無法變更{{ field }}，因為其股票交易是據此產生的。請刪除這些行使與被指派，修改選擇權，然後重新記錄。",
+    "gicNotQuoted": "定期存款沒有市場價格，因此不會向任何報價提供者查詢。其價格由交易決定，您也可以自行輸入。",
     "lookupQueryRequired": "請輸入要查詢的股票代碼或證券名稱。",
     "lookupNotFound": "找不到與「{{ query }}」相符的證券。請檢查代碼或名稱，或指定一個交易所。",
     "lookupAmbiguous": "「{{ query }}」符合多個證券：{{ list }}。請指定交易所後重新執行。",

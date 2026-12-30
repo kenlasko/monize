@@ -31,6 +31,7 @@
       "deleteFailed": "Wertpapier konnte nicht gelöscht werden",
       "favouriteFailed": "Favorit konnte nicht aktualisiert werden",
       "updateFailed": "Wertpapier konnte nicht aktualisiert werden",
+      "editLoadFailed": "Die Angaben zum Festgeld konnten nicht geladen werden, daher wurde es nicht zur Bearbeitung geöffnet. Bitte versuche es erneut.",
       "createFailed": "Wertpapier konnte nicht erstellt werden"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Investmentfonds",
     "BOND": "Anleihe",
+    "GIC": "GIC / Festgeld",
     "OPTION": "Option",
     "CRYPTO": "Krypto",
     "OTHER": "Sonstiges",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "IF",
     "BOND_short": "Anl",
+    "GIC_short": "Festgeld",
     "OPTION_short": "Opt",
     "CRYPTO_short": "Kry",
     "OTHER_short": "Son"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Investmentfonds",
       "bond": "Anleihe",
+      "gic": "GIC / Festgeld",
       "option": "Option",
       "employeeOption": "Mitarbeiteraktienoption",
       "crypto": "Kryptowährung",
@@ -182,6 +186,47 @@
       "nso": "Nicht qualifiziert (NSO)",
       "iso": "Incentive (ISO)",
       "taxKindHint": "Nicht qualifizierte Optionen (NSO) und alle kanadischen Mitarbeiteroptionen nehmen bei der Ausübung den Marktpreis als Anschaffungskosten; ISO nimmt den Ausübungspreis."
+    },
+    "gic": {
+      "legend": "Angaben zu GIC / Festgeld",
+      "help": "Übernimm diese Angaben aus der Urkunde oder dem Vertrag. Alle Felder sind optional: Lass leer, was du nicht weißt.",
+      "notStated": "Nicht angegeben",
+      "annualRate": "Jahreszins",
+      "contractNumber": "Vertragsnummer",
+      "issueDate": "Ausgabedatum",
+      "maturityDate": "Fälligkeitsdatum",
+      "paymentFrequency": "Zinszahlung",
+      "paymentFrequencies": {
+        "MONTHLY": "Monatlich",
+        "QUARTERLY": "Vierteljährlich",
+        "SEMI_ANNUAL": "Alle sechs Monate",
+        "ANNUAL": "Jährlich",
+        "AT_MATURITY": "Bei Fälligkeit"
+      },
+      "paymentDay": "Zahlungstag",
+      "paymentDays": {
+        "ISSUE_DAY": "Gleicher Tag des Monats wie das Ausgabedatum",
+        "MONTH_END": "Letzter Tag des Monats"
+      },
+      "compounding": "Zinseszins",
+      "compoundings": {
+        "NONE": "Keiner (einfache Verzinsung)",
+        "MONTHLY": "Monatlich",
+        "QUARTERLY": "Vierteljährlich",
+        "SEMI_ANNUAL": "Alle sechs Monate",
+        "ANNUAL": "Jährlich"
+      },
+      "moreDetails": "Weitere Angaben",
+      "dayCount": "Zinstagemethode",
+      "dayCounts": {
+        "ACTUAL_365_366": "Tatsächliche Tage, Jahr mit 365 Tagen (366 im Schaltjahr)",
+        "ACTUAL_365": "Tatsächliche Tage, Jahr immer mit 365 Tagen",
+        "ACTUAL_360": "Tatsächliche Tage, Jahr mit 360 Tagen",
+        "THIRTY_360": "Monate mit 30 Tagen, Jahr mit 360 Tagen"
+      },
+      "dayCountAssumed": "Nicht angegeben. Angenommen: {method}",
+      "dayCountHint": "Wie der Vertrag die Tage für die Zinsberechnung zählt. Wähle nur dann eine Methode, wenn dein Vertrag sie nennt. Andernfalls wird sie als nicht angegeben gespeichert.",
+      "assetClassHint": "Wenn du dieses Feld leer lässt und beide Daten eingibst, zählt ein neues Festgeld bei einer Laufzeit von bis zu einem Jahr als Barmittel und bei einer längeren als Anleihen. Du kannst das später ändern."
     },
     "quoteProviderUseDefault": "Standard verwenden ({provider})",
     "symbolPlaceholder": "z. B. AAPL, XEQT, BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "Name ist erforderlich",
     "nameMax": "Name darf maximal 255 Zeichen lang sein",
     "isinInvalid": "Gib eine gültige ISIN mit 12 Zeichen ein oder lass das Feld leer.",
+    "maturityAfterIssue": "Das Fälligkeitsdatum muss nach dem Ausgabedatum liegen.",
     "currencyRequired": "Währung ist erforderlich",
     "bondProgramRequired": "Anleiheart ist erforderlich",
     "descriptionMax": "Die Beschreibung darf höchstens 5000 Zeichen lang sein",

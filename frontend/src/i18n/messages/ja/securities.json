@@ -31,6 +31,7 @@
       "deleteFailed": "有価証券の削除に失敗しました",
       "favouriteFailed": "お気に入りの更新に失敗しました",
       "updateFailed": "有価証券の更新に失敗しました",
+      "editLoadFailed": "定期預金の詳細を読み込めなかったため、編集画面を開きませんでした。もう一度お試しください。",
       "createFailed": "有価証券の作成に失敗しました"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "投資信託",
     "BOND": "債券",
+    "GIC": "GIC / 定期預金",
     "OPTION": "オプション",
     "CRYPTO": "暗号資産",
     "OTHER": "その他",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "投信",
     "BOND_short": "債券",
+    "GIC_short": "定期預金",
     "OPTION_short": "オプ",
     "CRYPTO_short": "暗号",
     "OTHER_short": "他"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "投資信託",
       "bond": "債券",
+      "gic": "GIC / 定期預金",
       "option": "オプション",
       "employeeOption": "従業員ストックオプション",
       "crypto": "暗号資産",
@@ -182,6 +186,47 @@
       "nso": "非適格（NSO）",
       "iso": "インセンティブ（ISO）",
       "taxKindHint": "非適格（NSO）およびカナダのすべての従業員オプションは、行使時に市場価格を取得原価とします。ISOは権利行使価格を取得原価とします。"
+    },
+    "gic": {
+      "legend": "GIC / 定期預金の詳細",
+      "help": "証書または契約書の内容を入力してください。すべての項目は任意です。わからない項目は空欄のままにしてください。",
+      "notStated": "記載なし",
+      "annualRate": "年利率",
+      "contractNumber": "契約番号",
+      "issueDate": "発行日",
+      "maturityDate": "満期日",
+      "paymentFrequency": "利息の支払い",
+      "paymentFrequencies": {
+        "MONTHLY": "毎月",
+        "QUARTERLY": "四半期ごと",
+        "SEMI_ANNUAL": "6か月ごと",
+        "ANNUAL": "毎年",
+        "AT_MATURITY": "満期時"
+      },
+      "paymentDay": "支払日",
+      "paymentDays": {
+        "ISSUE_DAY": "発行日と同じ日",
+        "MONTH_END": "月の末日"
+      },
+      "compounding": "複利",
+      "compoundings": {
+        "NONE": "なし（単利）",
+        "MONTHLY": "毎月",
+        "QUARTERLY": "四半期ごと",
+        "SEMI_ANNUAL": "6か月ごと",
+        "ANNUAL": "毎年"
+      },
+      "moreDetails": "その他の詳細",
+      "dayCount": "日数計算",
+      "dayCounts": {
+        "ACTUAL_365_366": "実日数、1年365日（うるう年は366日）",
+        "ACTUAL_365": "実日数、常に1年365日",
+        "ACTUAL_360": "実日数、1年360日",
+        "THIRTY_360": "1か月30日、1年360日"
+      },
+      "dayCountAssumed": "記載なし。想定：{method}",
+      "dayCountHint": "契約で利息を計算するときの日数の数え方です。契約書に記載がある場合にのみ選択してください。選択しない場合は「記載なし」として記録されます。",
+      "assetClassHint": "ここを空欄にして両方の日付を入力すると、新しい定期預金は期間が1年以内なら現金、それより長ければ債券として扱われます。後で変更できます。"
     },
     "quoteProviderUseDefault": "デフォルトを使用（{provider}）",
     "symbolPlaceholder": "例: AAPL、XEQT、BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "名前は必須です",
     "nameMax": "名前は 255 文字以内にしてください",
     "isinInvalid": "有効な 12 文字の ISIN を入力するか、空欄にしてください。",
+    "maturityAfterIssue": "満期日は発行日より後の日付にしてください。",
     "currencyRequired": "通貨は必須です",
     "bondProgramRequired": "債券の種類は必須です",
     "descriptionMax": "説明は5000文字以内である必要があります",

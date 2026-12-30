@@ -31,6 +31,7 @@
       "deleteFailed": "删除证券失败",
       "favouriteFailed": "更新收藏失败",
       "updateFailed": "更新证券失败",
+      "editLoadFailed": "无法加载定期存款的详细信息，因此未打开编辑。请重试。",
       "createFailed": "创建证券失败"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "投资基金",
     "BOND": "债券",
+    "GIC": "GIC / 定期存款",
     "OPTION": "期权",
     "CRYPTO": "加密货币",
     "OTHER": "其他",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "基",
     "BOND_short": "债",
+    "GIC_short": "定期存款",
     "OPTION_short": "权",
     "CRYPTO_short": "币",
     "OTHER_short": "他"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "投资基金",
       "bond": "债券",
+      "gic": "GIC / 定期存款",
       "option": "期权",
       "employeeOption": "员工股票期权",
       "crypto": "加密货币",
@@ -182,6 +186,47 @@
       "nso": "非法定（NSO）",
       "iso": "激励型（ISO）",
       "taxKindHint": "非法定（NSO）以及所有加拿大员工期权在行权时以市场价格作为成本基础；ISO 以行权价作为成本基础。"
+    },
+    "gic": {
+      "legend": "GIC / 定期存款详情",
+      "help": "请按存单或合同填写。所有字段均为选填：不清楚的请留空。",
+      "notStated": "未说明",
+      "annualRate": "年利率",
+      "contractNumber": "合同编号",
+      "issueDate": "起息日",
+      "maturityDate": "到期日",
+      "paymentFrequency": "付息方式",
+      "paymentFrequencies": {
+        "MONTHLY": "每月",
+        "QUARTERLY": "每季度",
+        "SEMI_ANNUAL": "每六个月",
+        "ANNUAL": "每年",
+        "AT_MATURITY": "到期时"
+      },
+      "paymentDay": "付息日",
+      "paymentDays": {
+        "ISSUE_DAY": "与起息日相同的日期",
+        "MONTH_END": "每月最后一天"
+      },
+      "compounding": "复利",
+      "compoundings": {
+        "NONE": "无（单利）",
+        "MONTHLY": "每月",
+        "QUARTERLY": "每季度",
+        "SEMI_ANNUAL": "每六个月",
+        "ANNUAL": "每年"
+      },
+      "moreDetails": "更多详情",
+      "dayCount": "计息天数",
+      "dayCounts": {
+        "ACTUAL_365_366": "实际天数，一年按 365 天（闰年按 366 天）",
+        "ACTUAL_365": "实际天数，一年始终按 365 天",
+        "ACTUAL_360": "实际天数，一年按 360 天",
+        "THIRTY_360": "每月按 30 天，一年按 360 天"
+      },
+      "dayCountAssumed": "未说明。假定：{method}",
+      "dayCountHint": "合同计算利息时的天数计算方式。仅当合同中有说明时才选择，否则将记录为未说明。",
+      "assetClassHint": "如果此处留空并填写了两个日期，新的定期存款期限在一年或以内时计为现金，超过一年时计为固定收益。之后可以更改。"
     },
     "quoteProviderUseDefault": "使用默认（{provider}）",
     "symbolPlaceholder": "例如：AAPL、XEQT、BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "名称为必填项",
     "nameMax": "名称不能超过 255 个字符",
     "isinInvalid": "请输入有效的 12 位 ISIN，或留空。",
+    "maturityAfterIssue": "到期日必须晚于起息日。",
     "currencyRequired": "货币为必填项",
     "bondProgramRequired": "债券种类为必填项",
     "descriptionMax": "描述不能超过5000个字符",
