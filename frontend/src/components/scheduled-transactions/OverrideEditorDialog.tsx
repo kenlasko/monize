@@ -30,6 +30,7 @@ import {
   SelectedLoanOccurrence,
 } from '@/types/scheduled-transaction';
 import { loanOccurrenceLines } from '@/lib/loan-occurrence';
+import { tradeTotalFromCash } from '@/lib/scheduled-trade-total';
 import { useLoanOccurrenceMissingText } from './useLoanOccurrenceMissingText';
 import { estimatedOccurrenceAmount, occurrenceFollowsEstimate } from '@/lib/scheduled-effective-amount';
 import { estimateSubjectOf, useAmountEstimateText } from './useAmountEstimateText';
@@ -74,6 +75,8 @@ interface OverrideEditorDialogProps {
   // the post-reconciliation flow to prefill a liability payment with the
   // reconciled balance.
   prefillAmount?: number | null;
+  /** The day to open on instead of the payment's own (a What If plan's). */
+  prefillDate?: string | null;
   /**
    * For a loan bill, the occurrence as the server priced it at its own due
    * date (INV-LOAN-009): the dialog opens on its amount and its principal,
@@ -112,6 +115,7 @@ export function OverrideEditorDialog({
   accounts,
   existingOverride,
   prefillAmount,
+  prefillDate,
   loanOccurrence,
   payrollDeductions,
   onClose,
@@ -233,6 +237,7 @@ export function OverrideEditorDialog({
     scheduledTransaction,
     overrideDate,
     prefillAmount,
+    prefillDate,
     loanOccurrence,
     payrollDeductions,
     isInvestmentKind,
@@ -260,7 +265,9 @@ export function OverrideEditorDialog({
       }
     };
     if (isOpen) {
-      if (existingOverride) {
+      if (prefillDate) {
+        setSelectedDate(prefillDate);
+      } else if (existingOverride) {
         // Use the existing override's date (which may differ from the original calculated date)
         setSelectedDate(existingOverride.overrideDate);
       } else {
@@ -435,6 +442,27 @@ export function OverrideEditorDialog({
         );
       } else {
         setInvestmentTotalValue('');
+      }
+      // A total filled in is the amount invested, as if typed: the shares
+      // follow from the price, and no fetched price rescales it.
+      const prefillTotal =
+        prefillAmount != null && isInvestmentKind ? tradeTotalFromCash(scheduledTransaction, prefillAmount) : null;
+      if (prefillTotal !== null) {
+        if (isInvestmentAmountOnly) setInvestmentTotalAmount(prefillTotal);
+        if (isInvestmentQuantityPrice) {
+          setInvestmentTotalValue(prefillTotal);
+          setUserEditedTotal(true);
+          if (typeof initialPrice === 'number' && initialPrice > 0) {
+            setInvestmentQuantity(
+              quantityFromTotal(
+                prefillTotal,
+                initialPrice,
+                baseInvestmentAction(scheduledTransaction.investmentAction as InvestmentAction) === 'SELL' ? -1 : 1,
+                Number(scheduledTransaction.investmentCommission ?? 0),
+              ),
+            );
+          }
+        }
       }
       setMarketPrice(null);
       setMarketPriceDate(null);

@@ -5,15 +5,12 @@ import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { chartSeriesColorAsidePrimary } from '@/lib/chart-colors';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import {
-  buildForecast,
   loanBillIdsForForecast,
-  buildMultiAccountForecast,
   getForecastSummary,
   ForecastPeriod,
-  ForecastDataPoint,
-  ForecastAccountSeries,
   FutureTransaction,
 } from '@/lib/forecast';
+import { projectForecast, type CashFlowForecastPoint, type ForecastProjection } from '@/lib/forecast-projection';
 import {
   FORECAST_LOAN_OCCURRENCE_COUNT,
   firstUnpricedLoanOccurrence,
@@ -45,11 +42,7 @@ export interface CashFlowForecastAccountLine {
   color: string;
 }
 
-/**
- * A point on screen. `balances` is present only in multi-account mode, where
- * `balance` is the total of those per-account figures.
- */
-export type CashFlowForecastPoint = ForecastDataPoint & { balances?: Record<string, number> };
+export type { CashFlowForecastPoint };
 
 /** Every forecast period, in the order the period switchers offer them. */
 export const FORECAST_PERIODS: ForecastPeriod[] = ['week', 'month', '90days', '6months', 'year'];
@@ -114,6 +107,9 @@ export interface CashFlowForecast {
   summary: ReturnType<typeof getForecastSummary>;
   /** The spendable accounts the period takes below zero, whatever is selected. */
   belowZero: BelowZeroForecast;
+  /** The same forecast of other schedules: a What If scenario (INV-WHATIF-001). */
+  project: (schedules: ScheduledTransaction[]) => ForecastProjection;
+  projectBelowZero: (schedules: ScheduledTransaction[]) => BelowZeroForecast;
   totalForecastedTransactions: number;
 }
 
@@ -231,39 +227,25 @@ export function useCashFlowForecast({
     };
   }, [accounts, orderedAccountIds, defaultCurrency]);
 
-  const forecast = useMemo<{
-    points: CashFlowForecastPoint[];
-    series: ForecastAccountSeries[];
-    missingCurrencies: string[];
-    unknownEstimates?: string[];
-    unknownLoanCredits?: string[];
-    crossCurrencyCredits?: string[];
-  }>(() => {
-    const convert = needsConversion ? convertToDefault : undefined;
-    if (isMultiAccount) {
-      return buildMultiAccountForecast(
-        accounts, scheduledTransactions, period, orderedAccountIds, futureTransactions,
-        convert, today, loanProjections,
-      );
-    }
-    // One account (or none, meaning every spendable one) is a single line, and that
-    // line already is the total -- so it keeps the filled-area presentation
-    // unchanged.
-    const single = buildForecast(
-      accounts, scheduledTransactions, period, orderedAccountIds[0] ?? 'all',
-      futureTransactions, convert, today, loanProjections,
-    );
-    return {
-      points: single.points as CashFlowForecastPoint[],
-      series: [],
-      missingCurrencies: single.missingCurrencies,
-      unknownEstimates: single.unknownEstimates,
-      unknownLoanCredits: single.unknownLoanCredits,
-      crossCurrencyCredits: single.crossCurrencyCredits,
-    };
-  }, [accounts, scheduledTransactions, period, orderedAccountIds, isMultiAccount, futureTransactions, needsConversion, convertToDefault, today, loanProjections]);
+  const project = useCallback(
+    (schedules: ScheduledTransaction[]) =>
+      projectForecast(
+        {
+          accounts,
+          accountIds: orderedAccountIds,
+          period,
+          futureTransactions,
+          convert: needsConversion ? convertToDefault : undefined,
+          today,
+          loanProjections,
+        },
+        schedules,
+      ),
+    [accounts, orderedAccountIds, period, futureTransactions, needsConversion, convertToDefault, today, loanProjections],
+  );
+  const forecast = useMemo(() => project(scheduledTransactions), [project, scheduledTransactions]);
 
-  const unknownLoanCredits = useMemo(() => forecast.unknownLoanCredits ?? [], [forecast.unknownLoanCredits]);
+  const { unknownLoanCredits } = forecast;
   const unknownLoanCreditReasons = useMemo(
     () =>
       Object.fromEntries(
@@ -286,9 +268,14 @@ export function useCashFlowForecast({
     [forecast.points, chartCurrency],
   );
 
+  const projectBelowZero = useCallback(
+    (schedules: ScheduledTransaction[]) =>
+      belowZeroForecast(accounts, schedules, period, futureTransactions, today),
+    [accounts, period, futureTransactions, today],
+  );
   const belowZero = useMemo(
-    () => belowZeroForecast(accounts, scheduledTransactions, period, futureTransactions, today),
-    [accounts, scheduledTransactions, period, futureTransactions, today],
+    () => projectBelowZero(scheduledTransactions),
+    [projectBelowZero, scheduledTransactions],
   );
 
   const totalForecastedTransactions = useMemo(
@@ -304,14 +291,16 @@ export function useCashFlowForecast({
     points: forecast.points,
     accountLines,
     missingCurrencies: forecast.missingCurrencies,
-    unknownEstimates: forecast.unknownEstimates ?? [],
+    unknownEstimates: forecast.unknownEstimates,
     unknownLoanCredits,
     unknownLoanCreditReasons,
     loanProjectionStatus,
     retryLoanProjections,
-    crossCurrencyCredits: forecast.crossCurrencyCredits ?? [],
+    crossCurrencyCredits: forecast.crossCurrencyCredits,
     summary,
     belowZero,
+    project,
+    projectBelowZero,
     totalForecastedTransactions,
   };
 }

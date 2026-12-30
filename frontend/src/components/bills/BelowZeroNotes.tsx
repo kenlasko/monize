@@ -5,7 +5,22 @@ import { useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import type { BelowZeroForecast } from '@/lib/forecast-below-zero';
+import type { BelowZeroAccount, BelowZeroForecast } from '@/lib/forecast-below-zero';
+
+/** One account's day and depth below zero; `name` is how the account is drawn. */
+export function BelowZeroSentence({ account: a, name }: { account: BelowZeroAccount; name: ReactNode }) {
+  const t = useTranslations('bills');
+  const { formatDate } = useDateFormat();
+  const { formatCurrency } = useNumberFormat();
+  const deeper = a.lowestBalance < a.balance;
+  const key = a.alreadyBelow ? (deeper ? 'nowAndLowest' : 'now') : deeper ? 'onAndLowest' : 'on';
+  return t.rich(`forecast.belowZero.${key}`, {
+    account: () => name,
+    date: formatDate(a.date),
+    lowestDate: formatDate(a.lowestDate),
+    amount: formatCurrency(deeper ? a.lowestBalance : a.balance, a.currencyCode),
+  });
+}
 
 interface BelowZeroNotesProps {
   forecast: BelowZeroForecast;
@@ -24,8 +39,6 @@ interface BelowZeroNotesProps {
  */
 export function BelowZeroNotes({ forecast, shownAccountIds, onShowAccount, className = '' }: BelowZeroNotesProps) {
   const t = useTranslations('bills');
-  const { formatDate } = useDateFormat();
-  const { formatCurrency } = useNumberFormat();
   const { below, unchecked } = forecast;
   if (below.length === 0 && unchecked.length === 0) return null;
 
@@ -49,25 +62,14 @@ export function BelowZeroNotes({ forecast, shownAccountIds, onShowAccount, class
       aria-label={t('forecast.belowZero.label')}
       className={`space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200 ${className}`}
     >
-      {below.map((a) => {
-        const deeper = a.lowestBalance < a.balance;
-        const key = a.alreadyBelow
-          ? deeper ? 'nowAndLowest' : 'now'
-          : deeper ? 'onAndLowest' : 'on';
-        return (
-          <li key={a.accountId} className="flex items-start gap-2">
-            <ExclamationTriangleIcon aria-hidden="true" className="mt-0.5 h-4 w-4 flex-shrink-0" />
-            <span>
-              {t.rich(`forecast.belowZero.${key}`, {
-                account: () => nameOf(a.accountId, a.name),
-                date: formatDate(a.date),
-                lowestDate: formatDate(a.lowestDate),
-                amount: formatCurrency(deeper ? a.lowestBalance : a.balance, a.currencyCode),
-              })}
-            </span>
-          </li>
-        );
-      })}
+      {below.map((a) => (
+        <li key={a.accountId} className="flex items-start gap-2">
+          <ExclamationTriangleIcon aria-hidden="true" className="mt-0.5 h-4 w-4 flex-shrink-0" />
+          <span>
+            <BelowZeroSentence account={a} name={nameOf(a.accountId, a.name)} />
+          </span>
+        </li>
+      ))}
       {unchecked.map((a) => (
         <li key={a.accountId}>
           {t.rich('forecast.belowZero.unchecked', { account: () => nameOf(a.accountId, a.name) })}

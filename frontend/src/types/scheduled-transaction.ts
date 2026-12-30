@@ -628,3 +628,49 @@ export interface ScheduledOccurrence {
   transferAccountId: string | null;
   isTransfer: boolean;
 }
+
+/**
+ * A What If plan to store (docs/specs/bills-what-if.md section 8): the changes,
+ * and the schedules they touch as this page read them. The server refuses the
+ * whole request with 409 when any of those has changed since.
+ */
+export interface ApplyWhatIfData {
+  seen: {
+    id: string;
+    updatedAt: string;
+    nextDueDate: string;
+    overrides: { id: string; updatedAt: string }[];
+  }[];
+  scheduleChanges: {
+    scheduledTransactionId: string;
+    from: string;
+    stop: boolean;
+    amount: number | null;
+    firstDate: string | null;
+    frequency: FrequencyType | null;
+  }[];
+  occurrenceChanges: {
+    scheduledTransactionId: string;
+    slots: string[];
+    skip: boolean;
+    amount: number | null;
+    shiftDays: number | null;
+  }[];
+  newSchedules: {
+    id: string;
+    name: string;
+    accountId: string;
+    transferAccountId: string | null;
+    categoryId: string | null;
+    amount: number;
+    date: string;
+    frequency: FrequencyType;
+    payments: number | null;
+  }[];
+}
+
+/** The ids of the schedules an apply changed and created. */
+export interface AppliedWhatIf {
+  changed: string[];
+  created: string[];
+}

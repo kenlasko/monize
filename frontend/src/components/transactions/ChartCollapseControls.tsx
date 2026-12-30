@@ -28,7 +28,14 @@ export function ChartCollapseButton({ onCollapse }: { onCollapse: () => void }) 
  * What stands in for the folded chart band: one slim card, the whole of which
  * brings the band back, so restoring it is a single click anywhere on it.
  */
-export function CollapsedChartStrip({ onExpand }: { onExpand: () => void }) {
+export function CollapsedChartStrip({
+  onExpand,
+  className = 'mb-6',
+}: {
+  onExpand: () => void;
+  /** The space under it. */
+  className?: string;
+}) {
   const t = useTranslations('transactions');
   return (
     <button
@@ -37,7 +44,7 @@ export function CollapsedChartStrip({ onExpand }: { onExpand: () => void }) {
       aria-expanded={false}
       aria-label={t('charts.collapse.show')}
       data-testid="chart-collapsed-strip"
-      className={`${CARD_CLASS} ${HOVER_ROW_ON_CARD} mb-6 w-full flex items-center justify-between gap-3 px-3 sm:px-6 py-2 text-sm text-gray-600 dark:text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
+      className={`${CARD_CLASS} ${HOVER_ROW_ON_CARD} ${className} w-full flex items-center justify-between gap-3 px-3 sm:px-6 py-2 text-sm text-gray-600 dark:text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
     >
       <span className="inline-flex items-center gap-2">
         <ChartBarIcon className="h-4 w-4 text-gray-400" aria-hidden="true" />

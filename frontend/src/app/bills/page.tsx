@@ -9,6 +9,7 @@ import { DocumentArrowDownIcon, ExclamationTriangleIcon, FunnelIcon } from '@her
 import { Button } from '@/components/ui/Button';
 import { ScheduledTransactionForm } from '@/components/scheduled-transactions/ScheduledTransactionForm';
 import { CashFlowForecastChart } from '@/components/bills/CashFlowForecastChart';
+import type { WhatIfEditorRequest, WhatIfPageActions } from '@/components/bills/what-if/WhatIfPlanner';
 import { ScheduledCalendarGrid } from '@/components/bills/ScheduledCalendarGrid';
 import { CalendarMonthNav } from '@/components/calendar/CalendarMonthNav';
 import { ScheduledTransactionList } from '@/components/scheduled-transactions/ScheduledTransactionList';
@@ -97,6 +98,10 @@ interface OverrideEditorState {
   existingOverride: ScheduledTransactionOverride | null;
   // When set (post-reconciliation flow), seeds the Amount field with this value.
   prefillAmount: number | null;
+  // The day to open on in place of the payment's own (a What If plan's).
+  prefillDate?: string | null;
+  // Told of a save, beside the reload (a What If plan drops the payment).
+  onSaved?: () => void;
   // A loan bill's occurrence as the server priced it at its own due date: the
   // editor opens on its amount and lines rather than the template's.
   loanOccurrence: SelectedLoanOccurrence | null;
@@ -194,6 +199,8 @@ function BillsContent() {
     transferAccountId: string;
     amount: number;
   } | null>(null);
+  // The What If change the bill form is finishing, while it is open.
+  const [whatIfEdit, setWhatIfEdit] = useState<WhatIfEditorRequest | null>(null);
   const [reconcileHandled, setReconcileHandled] = useState(false);
   const [datePicker, setDatePicker] = useState<{
     isOpen: boolean;
@@ -297,6 +304,7 @@ function BillsContent() {
 
   const handleFormClose = () => {
     close();
+    setWhatIfEdit(null);
     if (createPrefill) {
       setCreatePrefill(null);
       clearReconcileParams();
@@ -305,6 +313,8 @@ function BillsContent() {
 
   const handleFormSuccess = () => {
     close();
+    whatIfEdit?.onSaved();
+    setWhatIfEdit(null);
     if (createPrefill) {
       setCreatePrefill(null);
       clearReconcileParams();
@@ -340,6 +350,39 @@ function BillsContent() {
       loanOccurrence: null,
     payrollDeductions: null,
     });
+  };
+
+  // A What If change that is finished in the bill's own editor, opened with the
+  // new figures filled in (docs/specs/bills-what-if.md section 8).
+  const openWhatIfEditor = async (request: WhatIfEditorRequest) => {
+    const { schedule, editor, slot, amount, date, onSaved } = request;
+    if (editor === 'bill') {
+      setWhatIfEdit(request);
+      openEdit(schedule);
+      return;
+    }
+    try {
+      setOverrideEditor({
+        isOpen: true,
+        transaction: schedule,
+        date: slot,
+        existingOverride: await scheduledTransactionsApi.getOverrideByDate(schedule.id, slot),
+        prefillAmount: amount,
+        prefillDate: date,
+        onSaved,
+        loanOccurrence: null,
+        payrollDeductions: null,
+      });
+    } catch (error) {
+      // An editor without the payment's own edit would save over it unseen.
+      logger.error('Failed to fetch the override of a What If payment:', error);
+      toast.error(getErrorMessage(error, t('toasts.loadFailed')));
+    }
+  };
+  const whatIfActions: WhatIfPageActions = {
+    categories,
+    onRefresh: refreshData,
+    onOpenEditor: openWhatIfEditor,
   };
 
   const handleEditOccurrence = async (transaction: ScheduledTransaction) => {
@@ -461,6 +504,7 @@ function BillsContent() {
   };
 
   const handleOverrideEditorSave = () => {
+    overrideEditor.onSaved?.();
     refreshData();
   };
 
@@ -821,6 +865,7 @@ function BillsContent() {
                   accounts={accounts}
                   futureTransactions={futureTransactions}
                   isLoading={isLoading}
+                  whatIfActions={whatIfActions}
                 />
               </ErrorBoundary>
             </div>
@@ -931,6 +976,11 @@ function BillsContent() {
           <ScheduledTransactionForm
             key={editingTransaction?.id || (createPrefill ? 'new-prefill' : 'new')}
             scheduledTransaction={editingTransaction}
+            prefill={
+              whatIfEdit
+                ? { amount: whatIfEdit.amount, nextDueDate: whatIfEdit.date, frequency: whatIfEdit.frequency }
+                : undefined
+            }
             initialMode={createPrefill ? 'transfer' : undefined}
             initialAmount={createPrefill?.amount}
             initialTransferAccountId={createPrefill?.transferAccountId}
@@ -964,6 +1014,7 @@ function BillsContent() {
           accounts={accounts}
           existingOverride={overrideEditor.existingOverride}
           prefillAmount={overrideEditor.prefillAmount}
+          prefillDate={overrideEditor.prefillDate}
           loanOccurrence={overrideEditor.loanOccurrence}
           payrollDeductions={overrideEditor.payrollDeductions}
           onClose={handleOverrideEditorClose}

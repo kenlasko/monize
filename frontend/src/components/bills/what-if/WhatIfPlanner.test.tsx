@@ -1,0 +1,345 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import toast from 'react-hot-toast';
+import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
+import { WHAT_IF_PLAN_KEY, type WhatIfChange } from '@/lib/what-if/plan';
+import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/storage';
+import { useAuthStore } from '@/store/authStore';
+import { chequing, ids, madeUp, pay, payments, permanent, rent, savings, schedule } from '@/test/what-if/fixtures';
+import type { ScheduledTransaction } from '@/types/scheduled-transaction';
+import { CashFlowForecastChart } from '../CashFlowForecastChart';
+import type { WhatIfEditorRequest } from './WhatIfPlanner';
+
+// The forecast and the simulation run for real: these tests are about what the
+// person sees of them. Only the drawing library is stood in for.
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: any) => <div>{children}</div>,
+  AreaChart: ({ children }: any) => <div data-testid="area-chart">{children}</div>,
+  ComposedChart: ({ children, data }: any) => (
+    <div data-testid="composed-chart" data-points={JSON.stringify(data)}>{children}</div>
+  ),
+  LineChart: ({ children }: any) => <div data-testid="line-chart">{children}</div>,
+  Area: ({ dataKey }: any) => <div data-testid="area" data-key={dataKey} />,
+  Line: ({ dataKey, dot }: any) => (
+    <svg data-testid="line" data-key={dataKey}>
+      {typeof dot === 'function' && Array.from({ length: 12 }, (_, index) => dot({ cx: 50, cy: 60, index }))}
+    </svg>
+  ),
+  XAxis: ({ tickFormatter }: any) => <div>{tickFormatter('2031-01-05')}</div>,
+  YAxis: ({ tickFormatter }: any) => <div>{tickFormatter(2000)}</div>,
+  CartesianGrid: () => null,
+  Tooltip: () => null,
+  ReferenceLine: () => null,
+}));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2031-01-01' }));
+vi.mock('@/hooks/useExchangeRates', () => ({
+  useExchangeRates: () => ({ convertToDefault: () => null, defaultCurrency: 'USD' }),
+}));
+const { applyWhatIf } = vi.hoisted(() => ({ applyWhatIf: vi.fn() }));
+vi.mock('@/lib/scheduled-transactions', () => ({
+  scheduledTransactionsApi: { applyWhatIf, getLoanOccurrences: vi.fn() },
+}));
+
+const owner = { userId: 'u-1', actingAsUserId: null as string | null };
+const onRefresh = vi.fn();
+const onOpenEditor = vi.fn<(request: WhatIfEditorRequest) => void>();
+
+function renderChart(schedules: ScheduledTransaction[] = [rent, pay], withPlanner = true) {
+  return render(
+    <CashFlowForecastChart
+      scheduledTransactions={schedules}
+      accounts={[chequing, savings]}
+      isLoading={false}
+      whatIfActions={withPlanner ? { categories: [], onRefresh, onOpenEditor } : undefined}
+    />,
+  );
+}
+
+const bar = () => screen.getByRole('button', { name: /What If\?/ });
+const click = (name: string | RegExp, index = 0) =>
+  act(async () => {
+    fireEvent.click(screen.getAllByRole('button', { name })[index]);
+  });
+const type = (label: string | RegExp, value: string) =>
+  act(async () => {
+    const field = screen.getByLabelText(label);
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+  });
+const choose = (label: string | RegExp, value: string) =>
+  act(async () => {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  });
+
+/** The scenario's balance at the end of each day, or `null` without an overlay. */
+function scenarioOn(...days: string[]): number[] | null {
+  const chart = screen.queryByTestId('what-if-forecast');
+  if (!chart) return null;
+  const points = JSON.parse(within(chart).getByTestId('composed-chart').dataset.points ?? '[]') as {
+    date: string;
+    scenario: number;
+  }[];
+  return days.map((day) => points.filter((p) => p.date <= day).at(-1)?.scenario as number);
+}
+const openWith = async (changes: WhatIfChange[], schedules?: ScheduledTransaction[]) => {
+  writeWhatIfPlan(owner, changes);
+  renderChart(schedules);
+  await act(async () => {
+    fireEvent.click(bar());
+  });
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  localStorage.setItem('cashFlowForecast.period', '90days');
+  localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify([ids.chequing]));
+  applyWhatIf.mockResolvedValue({ changed: [], created: [] });
+  useAuthStore.setState({ user: { id: 'u-1' } as never, actingAsUserId: null });
+});
+
+describe('the What If planner', () => {
+  it('is only under a chart whose page can act on it', () => {
+    renderChart(undefined, false);
+    expect(screen.queryByRole('button', { name: /What If\?/ })).toBeNull();
+  });
+
+  it('starts closed over a remembered plan, and the chart is its own until it opens', async () => {
+    await openWith([payments(['2031-01-05'], { amount: -1150 })]);
+    expect(scenarioOn('2031-01-05')).toEqual([-150]);
+    expect(screen.queryByTestId('area-chart')).toBeNull();
+
+    // Shrunk back to the bar, the chart is what it was; the plan is kept.
+    await click(/What If\?/);
+    expect(bar()).toHaveAttribute('aria-expanded', 'false');
+    expect(bar()).toHaveTextContent('1 change');
+    expect(screen.queryByTestId('what-if-forecast')).toBeNull();
+    expect(screen.getByTestId('area-chart')).toBeInTheDocument();
+    expect(readWhatIfPlan(owner)).toHaveLength(1);
+  });
+
+  it('draws a change of one payment as it is typed, then keeps it', async () => {
+    renderChart();
+    await click(/What If\?/);
+    expect(scenarioOn('2031-01-05')).toBeNull();
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.rent);
+    expect(screen.getByLabelText('New Amount')).toHaveValue('800.00');
+    await type('New Amount', '1150');
+    expect(scenarioOn('2031-01-05', '2031-02-05')).toEqual([-150, -50]);
+    // Previewed, and not in the plan before it is added.
+    expect(localStorage.getItem(WHAT_IF_PLAN_KEY)).toBeNull();
+
+    await click('Add to Plan');
+    const list = screen.getByRole('list', { name: 'Changes in this plan' });
+    expect(list).toHaveTextContent('Rent');
+    expect(list).toHaveTextContent('$1,150.00 instead of $800.00');
+    expect(readWhatIfPlan(owner)).toMatchObject([{ kind: 'occurrences', slots: ['2031-01-05'], amount: -1150 }]);
+    expect(screen.getByRole('list', { name: 'Problems with this plan' })).toHaveTextContent('Chequing goes below zero');
+  });
+
+  it('drops the preview with Cancel', async () => {
+    renderChart();
+    await click(/What If\?/);
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.rent);
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Skip this payment'));
+    });
+    expect(scenarioOn('2031-01-05')).toEqual([1000]);
+    await click('Cancel');
+    expect(scenarioOn('2031-01-05')).toBeNull();
+    expect(screen.getByTestId('area-chart')).toBeInTheDocument();
+  });
+
+  it('changes several payments, and a bill for good', async () => {
+    renderChart();
+    await click(/What If\?/);
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.rent);
+    await click('Several Payments');
+    await type('For How Many', '2');
+    await type('New Amount', '700');
+    await click('Add to Plan');
+    expect(scenarioOn('2031-01-05', '2031-02-05', '2031-03-05')).toEqual([300, 500, 600]);
+
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.pay);
+    await click('From Then On');
+    await choose('Starting With', '2031-02-20');
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Stop from this payment on'));
+    });
+    await click('Add to Plan');
+    expect(scenarioOn('2031-03-20')).toEqual([-300]);
+    expect(readWhatIfPlan(owner)).toMatchObject([{ slots: ['2031-01-05', '2031-02-05'] }, { kind: 'schedule', stop: true }]);
+  });
+
+  it('adds something that does not exist', async () => {
+    renderChart();
+    await click(/What If\?/);
+    await click('Add Something New');
+    await click('Add to Plan');
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a name.');
+    await type('Name', 'Roof');
+    await type('Amount', '500');
+    await choose('Account', ids.chequing);
+    await choose('Frequency', 'ONCE');
+    await click('Add to Plan');
+    expect(scenarioOn('2031-01-02', '2031-01-05')).toEqual([500, -300]);
+    expect(screen.getByRole('list', { name: 'Changes in this plan' })).toHaveTextContent(
+      'New bill of $500.00 from Chequing',
+    );
+  });
+
+  it('asks for a difference before it adds one', async () => {
+    renderChart();
+    await click(/What If\?/);
+    await click('Change a Bill');
+    await click('Add to Plan');
+    expect(screen.getByRole('alert')).toHaveTextContent('Select a bill or deposit.');
+    await choose('Bill or Deposit', ids.rent);
+    await click('Add to Plan');
+    expect(screen.getByRole('alert')).toHaveTextContent('Nothing is different yet.');
+  });
+
+  it('switches a change off, edits it and removes it', async () => {
+    await openWith([payments(['2031-01-05'], { amount: -1150 })]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('switch', { name: /Include Rent/ }));
+    });
+    expect(scenarioOn('2031-01-05')).toBeNull();
+    expect(screen.getByTestId('area-chart')).toBeInTheDocument();
+
+    await click(/Edit Rent/);
+    expect(screen.getByLabelText('New Amount')).toHaveValue('1,150.00');
+    await type('New Amount', '900');
+    await click('Save Change');
+    // It was switched off, and saving it does not switch it on.
+    expect(readWhatIfPlan(owner)).toMatchObject([{ enabled: false, amount: -900 }]);
+
+    await click(/Remove Rent/);
+    expect(localStorage.getItem(WHAT_IF_PLAN_KEY)).toBeNull();
+  });
+
+  it('clears the plan', async () => {
+    await openWith([payments(['2031-01-05'], { skip: true }), madeUp()]);
+    await click('Clear Plan');
+    expect(readWhatIfPlan(owner)).toEqual([]);
+    expect(screen.getByTestId('area-chart')).toBeInTheDocument();
+  });
+
+  it('closes with the chart, and brings a hidden chart back', async () => {
+    await openWith([payments(['2031-01-05'], { skip: true })]);
+    await click('Hide chart');
+    expect(bar()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('what-if-forecast')).toBeNull();
+    await click(/What If\?/);
+    expect(scenarioOn('2031-01-05')).toEqual([1000]);
+  });
+
+  it('says what a stale change is about', async () => {
+    await openWith([payments(['2031-01-05'], { skip: true })], [pay]);
+    expect(screen.getByRole('list', { name: 'Changes in this plan' })).toHaveTextContent('This bill no longer exists.');
+  });
+
+  it('counts a made-up item that has been stored once', async () => {
+    await openWith([madeUp()], [rent, pay, schedule(ids.madeUp, { name: 'Roof', amount: -500, frequency: 'ONCE' })]);
+    expect(bar()).not.toHaveTextContent('1 change');
+    expect(scenarioOn('2031-01-05')).toBeNull();
+  });
+});
+
+describe('Review and Apply', () => {
+  const dialog = () => screen.getByRole('dialog', { name: 'Review and Apply' });
+
+  it('stores the ticked changes and keeps the rest of the plan', async () => {
+    await openWith([payments(['2031-01-05'], { amount: -1150 }), permanent('2031-02-05', { amount: -900 })]);
+    await click('Review and Apply');
+    await act(async () => {
+      fireEvent.click(within(dialog()).getAllByRole('checkbox')[1]);
+    });
+    await click('Apply 1 Change');
+    expect(applyWhatIf).toHaveBeenCalledTimes(1);
+    expect(applyWhatIf.mock.calls[0][0]).toMatchObject({
+      seen: [{ id: ids.rent, nextDueDate: '2031-01-05' }],
+      occurrenceChanges: [{ slots: ['2031-01-05'], amount: -1150 }],
+      scheduleChanges: [],
+    });
+    expect(toast.success).toHaveBeenCalledWith('1 change applied');
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(readWhatIfPlan(owner)).toMatchObject([{ id: ids.permanent }]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the plan and reads the schedules again when one has changed since', async () => {
+    applyWhatIf.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: 'Changed' } } });
+    await openWith([payments(['2031-01-05'], { amount: -1150 })]);
+    await click('Review and Apply');
+    await click('Apply 1 Change');
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(readWhatIfPlan(owner)).toHaveLength(1);
+  });
+
+  it('stays open when the request fails, with nothing read again', async () => {
+    applyWhatIf.mockRejectedValue(new Error('down'));
+    await openWith([payments(['2031-01-05'], { amount: -1150 })]);
+    await click('Review and Apply');
+    await click('Apply 1 Change');
+    expect(toast.error).toHaveBeenCalled();
+    expect(onRefresh).not.toHaveBeenCalled();
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  it('opens the payment itself for an amount of a split, one payment at a time', async () => {
+    const split = schedule(ids.rent, {
+      isSplit: true,
+      splits: [{ id: 's1', transferAccountId: null, categoryId: 'c', amount: -800 }] as never,
+    });
+    await openWith([payments(['2031-01-05', '2031-02-05'], { amount: -900, shiftDays: 2 })], [split, pay]);
+    await click('Review and Apply');
+    expect(within(dialog()).queryByRole('checkbox')).toBeNull();
+    expect(within(dialog()).getByRole('button', { name: 'Apply' })).toBeDisabled();
+    await click('Open Payment');
+    const request = onOpenEditor.mock.calls[0][0];
+    expect(request).toMatchObject({
+      schedule: split, editor: 'payment', slot: '2031-01-05', amount: -900, date: '2031-01-07', frequency: null,
+    });
+    await act(async () => request.onSaved());
+    expect(readWhatIfPlan(owner)).toMatchObject([{ slots: ['2031-02-05'] }]);
+  });
+
+  it('says what storing a change does beside it, and what cannot be stored yet', async () => {
+    const edited = schedule(ids.rent, { futureOverrides: [{ ...payEdit('2031-02-05') }] });
+    await openWith(
+      [
+        payments(['2031-03-05'], { skip: true }),
+        permanent('2031-01-05', { amount: -900 }),
+        { ...permanent('2031-02-20', { frequency: 'WEEKLY' }), id: ids.madeUp, scheduleId: ids.pay, scheduleName: 'Pay' },
+      ],
+      [edited, pay],
+    );
+    await click('Review and Apply');
+    expect(dialog()).toHaveTextContent('1 payment is behind another one');
+    expect(dialog()).toHaveTextContent('1 payment you edited keeps its own amount.');
+    expect(dialog()).toHaveTextContent('A new date or frequency can only be saved from the next payment on.');
+    expect(within(dialog()).getByRole('button', { name: 'Apply 2 Changes' })).toBeEnabled();
+  });
+
+  it('is not offered to a person acting for somebody else', async () => {
+    useAuthStore.setState({ actingAsUserId: 'u-9' });
+    writeWhatIfPlan({ userId: 'u-1', actingAsUserId: 'u-9' }, [payments(['2031-01-05'], { skip: true })]);
+    renderChart();
+    await click(/What If\?/);
+    expect(scenarioOn('2031-01-05')).toEqual([1000]);
+    expect(screen.queryByRole('button', { name: 'Review and Apply' })).toBeNull();
+    expect(screen.getByText(/Only the owner of these bills can apply a plan/)).toBeInTheDocument();
+  });
+});
+
+function payEdit(slot: string) {
+  return { id: 'o-1', originalDate: slot, overrideDate: slot, amount: -10, isSplit: null, splits: null, updatedAt: '' } as never as
+    NonNullable<ScheduledTransaction['futureOverrides']>[number];
+}

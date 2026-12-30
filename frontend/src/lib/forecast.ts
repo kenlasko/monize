@@ -211,6 +211,16 @@ function formatDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * A schedule as the forecast walks it. `skippedSlots` is the What If planner's
+ * (docs/specs/bills-what-if.md section 3): payments that will not happen. Their
+ * slots are walked and counted like any other and emit nothing. No schedule the
+ * server sent carries it.
+ */
+export interface ForecastSchedule extends ScheduledTransaction {
+  skippedSlots?: readonly string[];
+}
+
 /** One occurrence produced for the forecast. */
 interface Occurrence {
   date: string;
@@ -608,6 +618,44 @@ export function scheduleOccurrenceSlots(
   }));
 }
 
+/** A payment still to come, as the forecast projects it. */
+export interface PendingOccurrence {
+  /** The recurrence slot, the key of its override. */
+  slotDate: string;
+  /** The day it falls on. */
+  date: string;
+  /** What it moves the account it settles in by; `null` when that is not known. */
+  amount: number | null;
+}
+
+/** How far ahead `pendingOccurrences` looks. */
+const PENDING_YEARS = 5;
+
+/**
+ * The payments one schedule still has to come, in slot order, at most `limit`:
+ * each on the day and at the amount the forecast would draw it at. An overdue
+ * one is included on its own day. Payroll add-backs, which depend on every
+ * other bill, are not in the amount.
+ */
+export function pendingOccurrences(
+  transaction: ForecastSchedule,
+  accountsById: ReadonlyMap<string, Account>,
+  limit: number,
+): PendingOccurrence[] {
+  const normalized = normalizeInvestmentForForecast(transaction, new Map(accountsById));
+  const cursor = parseLocalDate(transaction.nextDueDate.split('T')[0]);
+  // Wider than any override can move a payment, so none is filtered out.
+  const start = new Date(cursor.getFullYear() - PENDING_YEARS, 0, 1);
+  const end = new Date(cursor.getFullYear() + PENDING_YEARS, 11, 31);
+  return generateOccurrences(normalized, start, end)
+    .slice(0, limit)
+    .map((o) => ({
+      slotDate: o.slotDate as string,
+      date: o.date,
+      amount: o.unknown ? null : o.amount,
+    }));
+}
+
 /**
  * Generate all occurrence dates for a scheduled transaction within a date range.
  * Uses override data (amount, date) from futureOverrides for each occurrence.
@@ -621,7 +669,7 @@ export function scheduleOccurrenceSlots(
  * `getProjectedBalanceAtDate` does not.
  */
 function generateOccurrences(
-  transaction: ScheduledTransaction,
+  transaction: ForecastSchedule,
   startDate: Date,
   endDate: Date,
   { carryOverdue = false }: { carryOverdue?: boolean } = {},
@@ -629,6 +677,7 @@ function generateOccurrences(
   const occurrences: Occurrence[] = [];
 
   if (!transaction.isActive) return occurrences;
+  const skipped = new Set(transaction.skippedSlots);
 
   const startTime = startDate.getTime();
   const endTime = endDate.getTime();
@@ -772,7 +821,7 @@ function generateOccurrences(
     const effectiveTime = effectiveDate.getTime();
     const effectiveKey = formatDateKey(effectiveDate);
     const placed = place(effectiveTime, effectiveKey, slotKey);
-    if (placed && (!txEndTime || effectiveTime <= txEndTime)) {
+    if (placed && !skipped.has(slotKey) && (!txEndTime || effectiveTime <= txEndTime)) {
       occurrences.push({
         ...placed,
         ...withDeductions(resolveOccurrence(override, effectiveKey), effectiveKey),
@@ -812,7 +861,7 @@ function generateOccurrences(
     // Only include if effective date is within our forecast range (or, when
     // carrying, before it)
     const placed = place(effectiveTime, effectiveDateKey, currentDateKey);
-    if (placed) {
+    if (placed && !skipped.has(currentDateKey)) {
       occurrences.push({
         ...placed,
         ...withDeductions(resolveOccurrence(override, effectiveDateKey), effectiveDateKey),
@@ -903,6 +952,21 @@ export function loanBillIdsForForecast(
     )
     .map((tx) => tx.id)
     .sort();
+}
+
+/**
+ * Whether a bill pays into a loan or mortgage among `accountIds` through a split
+ * line, whose size the server works out from the bill as it is stored: a
+ * changed copy of the bill has no known credit there (INV-LOAN-009).
+ */
+export function paysLoanAmong(
+  bill: ScheduledTransaction,
+  accounts: readonly Account[],
+  accountIds: readonly string[],
+): boolean {
+  return accounts.some(
+    (a) => accountIds.includes(a.id) && LOAN_LIKE_ACCOUNT_TYPES.has(a.accountType) && hasLineInto(bill, a.id),
+  );
 }
 
 /** Whether a split schedule's template or any override sends a transfer line to `accountId`. */

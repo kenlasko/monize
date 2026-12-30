@@ -114,5 +114,170 @@
   "filters": {
     "showResults": "[XX-Show {count, plural, one {# bill or deposit} other {# bills and deposits}}-XX]",
     "noMatch": "[XX-No bills or deposits match these filters-XX]"
+  },
+  "whatIf": {
+    "title": "[XX-What If?-XX]",
+    "description": "[XX-Try changes to your bills and deposits and see them on the forecast. Nothing is saved until you apply it.-XX]",
+    "changeCount": "[XX-{count, plural, one {# change} other {# changes}}-XX]",
+    "empty": "[XX-Change a bill or deposit you have, or add one you are thinking about. The forecast above shows the result as a second line.-XX]",
+    "delegate": "[XX-Only the owner of these bills can apply a plan. You can still edit a bill in the list below where your access allows it.-XX]",
+    "unknownAccount": "[XX-an account that is no longer here-XX]",
+    "actions": {
+      "changeBill": "[XX-Change a Bill-XX]",
+      "addNew": "[XX-Add Something New-XX]",
+      "add": "[XX-Add to Plan-XX]",
+      "save": "[XX-Save Change-XX]",
+      "edit": "[XX-Edit-XX]",
+      "remove": "[XX-Remove-XX]",
+      "clear": "[XX-Clear Plan-XX]",
+      "review": "[XX-Review and Apply-XX]"
+    },
+    "scope": {
+      "one": "[XX-One Payment-XX]",
+      "several": "[XX-Several Payments-XX]",
+      "onwards": "[XX-From Then On-XX]"
+    },
+    "drop": {
+      "one": "[XX-Skip this payment-XX]",
+      "several": "[XX-Skip these payments-XX]",
+      "onwards": "[XX-Stop from this payment on-XX]"
+    },
+    "type": {
+      "bill": "[XX-Bill-XX]",
+      "deposit": "[XX-Deposit-XX]",
+      "transfer": "[XX-Transfer-XX]"
+    },
+    "fields": {
+      "bill": "[XX-Bill or Deposit-XX]",
+      "billPlaceholder": "[XX-Select a bill or deposit-XX]",
+      "payment": "[XX-Payment-XX]",
+      "firstPayment": "[XX-Starting With-XX]",
+      "paymentOption": "[XX-{date}: {amount}-XX]",
+      "howMany": "[XX-For How Many-XX]",
+      "unit": "[XX-Payments or Months-XX]",
+      "unitPayments": "[XX-Payments-XX]",
+      "unitMonths": "[XX-Months-XX]",
+      "scope": "[XX-Which payments change-XX]",
+      "newAmount": "[XX-New Amount-XX]",
+      "newDate": "[XX-New Date-XX]",
+      "newFirstDate": "[XX-First Payment On-XX]",
+      "days": "[XX-Days Later (Minus for Earlier)-XX]",
+      "frequency": "[XX-Frequency-XX]",
+      "type": "[XX-What to add-XX]",
+      "name": "[XX-Name-XX]",
+      "amount": "[XX-Amount-XX]",
+      "account": "[XX-Account-XX]",
+      "fromAccount": "[XX-From Account-XX]",
+      "toAccount": "[XX-To Account-XX]",
+      "accountPlaceholder": "[XX-Select an account-XX]",
+      "date": "[XX-Date-XX]",
+      "startDate": "[XX-First Payment On-XX]",
+      "payments": "[XX-Number of Payments-XX]",
+      "paymentsPlaceholder": "[XX-No end-XX]",
+      "category": "[XX-Category (Optional)-XX]",
+      "categoryPlaceholder": "[XX-Select a category-XX]"
+    },
+    "entryProblem": {
+      "bill": "[XX-Select a bill or deposit.-XX]",
+      "payment": "[XX-Select a payment that is still to come.-XX]",
+      "nothing": "[XX-Nothing is different yet. Change the amount, the date or the frequency, or tick the box.-XX]",
+      "count": "[XX-Enter how many payments or months.-XX]",
+      "days": "[XX-A payment can move by 366 days at most.-XX]",
+      "datePast": "[XX-Select today or a later date.-XX]",
+      "dateFar": "[XX-A payment can move by 366 days at most.-XX]",
+      "clash": "[XX-The plan already changes this. Edit that change instead.-XX]",
+      "full": "[XX-A plan holds {max} changes at most. Remove one first.-XX]",
+      "name": "[XX-Enter a name.-XX]",
+      "account": "[XX-Select an account.-XX]",
+      "toAccount": "[XX-Select the account the money goes to.-XX]",
+      "sameAccount": "[XX-Select two different accounts.-XX]",
+      "amount": "[XX-Enter an amount above zero.-XX]",
+      "payments": "[XX-Enter between 1 and 999 payments, or leave it empty for no end.-XX]"
+    },
+    "list": {
+      "label": "[XX-Changes in this plan-XX]",
+      "switch": "[XX-Include {name}, {when}-XX]",
+      "edit": "[XX-Edit {name}, {when}-XX]",
+      "remove": "[XX-Remove {name}, {when}-XX]"
+    },
+    "when": {
+      "one": "[XX-Payment of {date}-XX]",
+      "several": "[XX-{count, plural, one {# payment} other {# payments}}, {from} to {to}-XX]",
+      "onwards": "[XX-From {date} on-XX]",
+      "once": "[XX-Once, on {date}-XX]",
+      "repeating": "[XX-{frequency}, from {date}-XX]",
+      "repeatingTimes": "[XX-{frequency}, from {date}, {count, plural, one {# payment} other {# payments}}-XX]"
+    },
+    "what": {
+      "amount": "[XX-{amount}-XX]",
+      "amountInstead": "[XX-{amount} instead of {was}-XX]",
+      "skipped": "[XX-Skipped-XX]",
+      "stops": "[XX-Stops-XX]",
+      "movedTo": "[XX-Moved to {date}-XX]",
+      "daysLater": "[XX-{count, plural, one {# day later} other {# days later}}-XX]",
+      "daysEarlier": "[XX-{count, plural, one {# day earlier} other {# days earlier}}-XX]",
+      "firstDate": "[XX-First payment on {date}-XX]",
+      "frequency": "[XX-Repeats: {frequency}-XX]",
+      "newBill": "[XX-New bill of {amount} from {account}-XX]",
+      "newDeposit": "[XX-New deposit of {amount} into {account}-XX]",
+      "newTransfer": "[XX-New transfer of {amount} from {account} to {to}-XX]"
+    },
+    "chart": {
+      "scenario": "[XX-With your changes-XX]",
+      "baseline": "[XX-As scheduled now-XX]",
+      "difference": "[XX-Difference-XX]",
+      "onDate": "[XX-on {date}-XX]",
+      "now": "[XX-Now {amount}-XX]",
+      "more": "[XX-+{amount}-XX]"
+    },
+    "problems": {
+      "label": "[XX-Problems with this plan-XX]",
+      "goodLabel": "[XX-What this plan solves-XX]",
+      "worse": "[XX-<account></account> falls further below zero, to {amount} on {date} instead of {before}.-XX]",
+      "solved": "[XX-<account></account> no longer goes below zero.-XX]",
+      "clear": "[XX-No account goes below zero with these changes.-XX]"
+    },
+    "withheld": {
+      "baseline": "[XX-The forecast itself cannot be shown, so there is nothing to compare your changes with. The chart above says why.-XX]",
+      "loan": "[XX-{names} pays a loan on this chart, and what a changed payment takes off the debt is only known once it is saved. To see the effect of the change, show the account it is paid from instead.-XX]",
+      "missingRates": "[XX-Your changes cannot be shown in {displayCurrency}: no exchange rate is available for {currencies}. Add a rate, or show accounts of one currency.-XX]",
+      "unknownAmounts": "[XX-Your changes cannot be shown: the amount that {names} moves on these accounts is not known in advance. Give it an amount in the plan, or show another account.-XX]"
+    },
+    "notice": {
+      "gone": {
+        "deleted": "[XX-This bill no longer exists.-XX]",
+        "inactive": "[XX-This bill is inactive, so the change does nothing.-XX]",
+        "accountClosed": "[XX-The account it uses is closed, so the change does nothing.-XX]",
+        "noPayments": "[XX-None of these payments is still to come.-XX]"
+      },
+      "someGone": "[XX-{count, plural, one {# of its payments is} other {# of its payments are}} no longer to come and left out.-XX]",
+      "laterThanPeriod": "[XX-It starts after the period shown. Pick a longer one to see it.-XX]",
+      "noEffect": "[XX-It does not change the accounts shown.-XX]"
+    },
+    "apply": {
+      "title": "[XX-Review and Apply-XX]",
+      "description": "[XX-The ticked changes are saved to your real bills and deposits together. If one of them cannot be saved, none is. No transaction is posted.-XX]",
+      "submit": "[XX-{count, plural, =0 {Apply} one {Apply # Change} other {Apply # Changes}}-XX]",
+      "done": "[XX-{count, plural, one {# change applied} other {# changes applied}}-XX]",
+      "failed": "[XX-The plan could not be applied. Nothing was changed.-XX]",
+      "laterSkips": "[XX-{count, plural, one {# payment is} other {# payments are}} behind another one, so it is kept at zero, is never posted automatically and asks to be skipped when it comes due.-XX]",
+      "keptEdits": "[XX-{count, plural, one {# payment you edited keeps its} other {# payments you edited keep their}} own amount.-XX]",
+      "droppedEdits": "[XX-{count, plural, one {# edited payment no longer falls} other {# edited payments no longer fall}} on the schedule and will be removed.-XX]",
+      "endsEstimate": "[XX-The bill stops being estimated and uses this amount.-XX]",
+      "needs": {
+        "bill": "[XX-This amount is finished in the bill itself, which opens with it filled in.-XX]",
+        "payment": "[XX-This amount is finished in the payment itself, which opens with it filled in. Each payment is done one at a time.-XX]"
+      },
+      "open": {
+        "bill": "[XX-Open Bill-XX]",
+        "payment": "[XX-Open Payment-XX]"
+      },
+      "notYet": {
+        "laterPattern": "[XX-A new date or frequency can only be saved from the next payment on. Come back when this payment is the next one.-XX]",
+        "laterAmount": "[XX-This bill can only take a new amount from the next payment on. Come back when this payment is the next one.-XX]",
+        "laterEstimate": "[XX-An estimated bill can only take a fixed amount from the next payment on. Come back when this payment is the next one.-XX]",
+        "laterSkip": "[XX-Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one.-XX]"
+      }
+    }
   }
 }

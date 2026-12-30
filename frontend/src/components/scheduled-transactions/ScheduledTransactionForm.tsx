@@ -28,6 +28,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { TagForm } from '@/components/tags/TagForm';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows, toCreateSplitData } from '@/components/transactions/SplitEditor';
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
+import { tradeTotalFromCash } from '@/lib/scheduled-trade-total';
 import { CurrencyPickerButton } from '@/components/transactions/CurrencyPickerButton';
 import {
   distributeRemainderProportionally,
@@ -189,8 +190,19 @@ const buildScheduledTransactionSchema = (t: (key: string) => string) => z.object
 
 type ScheduledTransactionFormData = z.infer<ReturnType<typeof buildScheduledTransactionSchema>>;
 
+/** What a What If plan fills in on the bill it opens (docs/specs/bills-what-if.md section 8). */
+export interface ScheduledTransactionPrefill {
+  /** Signed, in the currency the bill settles in. */
+  amount: number;
+  /** `null` keeps the bill's own. */
+  nextDueDate: string | null;
+  frequency: FrequencyType | null;
+}
+
 interface ScheduledTransactionFormProps {
   scheduledTransaction?: ScheduledTransaction;
+  /** Values to open an existing schedule on in place of its own. */
+  prefill?: ScheduledTransactionPrefill;
   templateTransaction?: Transaction;
   // Prefill hints for a brand-new schedule (ignored when editing an existing
   // schedule or building from a template). Used by the post-reconciliation
@@ -275,6 +287,7 @@ function estimateRequestKeyOf(fields: {
 
 export function ScheduledTransactionForm({
   scheduledTransaction,
+  prefill,
   templateTransaction,
   initialMode,
   initialAmount,
@@ -325,9 +338,23 @@ export function ScheduledTransactionForm({
   const [investmentFundingAccountId, setInvestmentFundingAccountId] = useState<string>(
     scheduledTransaction?.investmentFundingAccountId || '',
   );
-  const [investmentQuantity, setInvestmentQuantity] = useState<number | ''>(
-    scheduledTransaction?.investmentQuantity != null ? Number(scheduledTransaction.investmentQuantity) : '',
+  // A filled-in total is the amount invested, as if typed: the shares follow
+  // from the bill's price.
+  const [prefillTotal] = useState(() =>
+    prefill && scheduledTransaction?.isInvestment ? tradeTotalFromCash(scheduledTransaction, prefill.amount) : null,
   );
+  const [investmentQuantity, setInvestmentQuantity] = useState<number | ''>(() => {
+    if (scheduledTransaction?.investmentQuantity == null) return '';
+    const price = Number(scheduledTransaction.investmentPrice ?? 0);
+    return prefillTotal !== null && price > 0
+      ? quantityFromTotal(
+          prefillTotal,
+          price,
+          baseInvestmentAction(scheduledTransaction.investmentAction as InvestmentAction ?? 'BUY') === 'SELL' ? -1 : 1,
+          Number(scheduledTransaction.investmentCommission ?? 0),
+        )
+      : Number(scheduledTransaction.investmentQuantity);
+  });
   const [investmentPrice, setInvestmentPrice] = useState<number | ''>(
     scheduledTransaction?.investmentPrice != null ? Number(scheduledTransaction.investmentPrice) : '',
   );
@@ -339,7 +366,9 @@ export function ScheduledTransactionForm({
   const charges = useInvestmentChargeLines({ transaction: chargeSource });
   const investmentCommission = charges.commission;
   const [investmentTotalAmount, setInvestmentTotalAmount] = useState<number | ''>(
-    scheduledTransaction?.investmentTotalAmount != null ? Number(scheduledTransaction.investmentTotalAmount) : '',
+    scheduledTransaction?.investmentTotalAmount != null
+      ? (prefillTotal ?? Number(scheduledTransaction.investmentTotalAmount))
+      : '',
   );
 
   // BUY/SELL/REINVEST helpers: latest market price (used when Price is blank)
@@ -355,6 +384,7 @@ export function ScheduledTransactionForm({
     const p = scheduledTransaction?.investmentPrice;
     const c = scheduledTransaction?.investmentCommission ?? 0;
     if (q != null && p != null) {
+      if (prefillTotal !== null) return prefillTotal;
       const sign = baseInvestmentAction(scheduledTransaction?.investmentAction as InvestmentAction ?? 'BUY') === 'SELL' ? -1 : 1;
       return totalFromQuantity(Number(q), Number(p), sign, Number(c));
     }
@@ -420,22 +450,28 @@ export function ScheduledTransactionForm({
           payeeId: scheduledTransaction.payeeId || '',
           payeeName: scheduledTransaction.payeeName || '',
           categoryId: scheduledTransaction.categoryId || '',
-          amount: isScheduledTransfer(scheduledTransaction)
-            ? Math.abs(roundToEntryPlaces(Number(scheduledTransaction.amount), scheduledTransaction.currencyCode))
-            : (bookedTemplate?.parentAmount ??
-              roundToEntryPlaces(Number(scheduledTransaction.amount), scheduledTransaction.currencyCode)),
+          amount: prefill
+            ? roundToEntryPlaces(
+                isScheduledTransfer(scheduledTransaction) ? Math.abs(prefill.amount) : prefill.amount,
+                scheduledTransaction.currencyCode,
+              )
+            : isScheduledTransfer(scheduledTransaction)
+              ? Math.abs(roundToEntryPlaces(Number(scheduledTransaction.amount), scheduledTransaction.currencyCode))
+              : (bookedTemplate?.parentAmount ??
+                roundToEntryPlaces(Number(scheduledTransaction.amount), scheduledTransaction.currencyCode)),
           currencyCode: scheduledTransaction.currencyCode,
           description: scheduledTransaction.description || '',
           referenceNumber: scheduledTransaction.referenceNumber || '',
           paymentWebsite: scheduledTransaction.paymentWebsite || '',
-          frequency: scheduledTransaction.frequency,
+          frequency: prefill?.frequency ?? scheduledTransaction.frequency,
           customRecurrence: scheduledTransaction.customRecurrence ?? null,
-          nextDueDate: scheduledTransaction.nextDueDate.split('T')[0],
+          nextDueDate: prefill?.nextDueDate ?? scheduledTransaction.nextDueDate.split('T')[0],
           endDate: scheduledTransaction.endDate?.split('T')[0] || '',
           occurrencesRemaining: scheduledTransaction.occurrencesRemaining ?? undefined,
           isActive: scheduledTransaction.isActive,
           autoPost: scheduledTransaction.autoPost,
-          amountIsEstimated: scheduledTransaction.amountIsEstimated === true,
+          // An amount filled in replaces the estimate.
+          amountIsEstimated: scheduledTransaction.amountIsEstimated === true && !prefill,
           reminderDaysBefore: scheduledTransaction.reminderDaysBefore,
         }
       : templateTransaction
@@ -521,11 +557,16 @@ export function ScheduledTransactionForm({
   const [entryCurrency, setEntryCurrency] = useState<string>(
     scheduledTransaction?.originalCurrencyCode || '',
   );
-  const [foreignAmount, setForeignAmount] = useState<number | undefined>(
-    scheduledTransaction?.originalAmount != null
-      ? Number(scheduledTransaction.originalAmount)
-      : undefined,
-  );
+  const [foreignAmount, setForeignAmount] = useState<number | undefined>(() => {
+    if (scheduledTransaction?.originalAmount == null) return undefined;
+    const original = Number(scheduledTransaction.originalAmount);
+    const booked = Number(scheduledTransaction.amount);
+    // The filled-in amount in the biller's currency, by what the bill's own
+    // pair of amounts says one is worth, the account's fee included.
+    return prefill && booked !== 0
+      ? roundToEntryPlaces((original * prefill.amount) / booked, scheduledTransaction.originalCurrencyCode)
+      : original;
+  });
   const [fxRate, setFxRate] = useState<number | null>(
     scheduledTransaction?.originalCurrencyCode
       ? Number(scheduledTransaction.exchangeRate)

@@ -163,8 +163,8 @@ person and of the account owner they act for. An entry of another version or ano
 person is ignored. The key is in `IDENTITY_SCOPED_LOCAL_KEYS`, so a sign-out and a
 switch of context drop it (INV-SHARE-003), and wiping the account's data drops it.
 
-A plan holds bill ids, dates, amounts and the names the person typed for made-up
-items. It is read through a validating parser: a change that does not parse is left
+A plan holds ids, dates, amounts, and the names of the bills it changes and of the
+items made up. It is read through a validating parser: a change that does not parse is left
 out, never guessed at.
 
 The planner itself starts closed on every visit.
@@ -201,9 +201,9 @@ occurrences, changes of schedules, new schedules.
   The category-owner lock is taken first, then every named schedule is locked in id
   order.
 - **Judged against what was reviewed.** Each schedule carries the `updatedAt` and the
-  `nextDueDate` the person saw, and each slot the id and `updatedAt` of the override
-  it had, or none. Any difference refuses the whole request with 409 before anything
-  is written; the page reloads and the plan stays.
+  `nextDueDate` the person saw, and the id and `updatedAt` of every edited payment it
+  still had to come. Any difference refuses the whole request with 409 before
+  anything is written; the page reloads and the plan stays.
 - **A second send stores nothing twice.** Any stored change moves a pin, so a repeat
   is a 409. A new schedule is created under the id its plan entry was given, and an
   id already in the table is the same 409. The page treats a made-up item whose id is

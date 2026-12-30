@@ -13,6 +13,7 @@ import {
   INVESTMENTS_BROKERAGE_FILTERS_KEY,
   INVESTMENTS_CASH_FILTERS_KEY,
 } from '@/lib/investment-register-filters-storage';
+import { WHAT_IF_PLAN_KEY } from '@/lib/what-if/plan';
 
 const logger = createLogger('IdentitySessionStorage');
 
@@ -75,12 +76,15 @@ export function clearIdentityScopedSessionStorage(): void {
 /**
  * localStorage keys that remember a value from one account's data: the
  * Investments registers' filters hold that account's search text and the ids
- * of its securities, payees and categories (#2737). localStorage outlives the
- * session, so a sign-out or a context switch drops them too.
+ * of its securities, payees and categories (#2737), and the What If plan its
+ * bills, their amounts and accounts (docs/specs/bills-what-if.md section 7).
+ * localStorage outlives the session, so a sign-out or a context switch drops
+ * them too.
  */
 export const IDENTITY_SCOPED_LOCAL_KEYS: readonly string[] = [
   INVESTMENTS_BROKERAGE_FILTERS_KEY,
   INVESTMENTS_CASH_FILTERS_KEY,
+  WHAT_IF_PLAN_KEY,
 ];
 
 /** Drop every localStorage entry in `IDENTITY_SCOPED_LOCAL_KEYS`. */

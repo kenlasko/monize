@@ -1,0 +1,286 @@
+import { addMonths, differenceInCalendarDays, format } from 'date-fns';
+import { pendingOccurrences, type PendingOccurrence } from '@/lib/forecast';
+import { occurrenceSettlementAccountId } from '@/lib/scheduled-effective-amount';
+import { parseLocalDate } from '@/lib/utils';
+import type { Account } from '@/types/account';
+import type { FrequencyType, ScheduledTransaction } from '@/types/scheduled-transaction';
+import {
+  clashingChange,
+  WHAT_IF_MAX_CHANGES,
+  WHAT_IF_MAX_SHIFT_DAYS,
+  WHAT_IF_MAX_SLOTS,
+  type WhatIfChange,
+  type WhatIfNewItem,
+  type WhatIfOccurrenceChange,
+  type WhatIfScheduleChange,
+} from './plan';
+import { ymdPlusDays } from './simulate';
+
+/** The most payments a made-up item says; the server's DTO bound. */
+export const WHAT_IF_MAX_PAYMENTS = 999;
+/** The longest name a made-up item takes; the server's DTO bound. */
+export const WHAT_IF_MAX_NAME = 255;
+
+/** Which payments a change covers: one, a run of them, or all from one on. */
+export type WhatIfScope = 'one' | 'several' | 'onwards';
+
+/**
+ * "Change a bill" as typed. A field nobody has touched is `null`: it shows what
+ * the bill does today and changes nothing.
+ */
+export interface BillEntry {
+  scheduleId: string;
+  scope: WhatIfScope;
+  /** Skip the payments, or stop the bill, instead of changing them. */
+  drop: boolean;
+  /** The first payment covered, by slot. */
+  slot: string;
+  count: number | undefined;
+  unit: 'payments' | 'months';
+  /** The size of the payment; its direction is the bill's. */
+  amount: { value: number | undefined } | null;
+  /** The new day of the one payment, or of the first one changed for good. */
+  date: string | null;
+  /** How many days each of several payments moves, back when negative. */
+  days: number | undefined;
+  frequency: FrequencyType | null;
+}
+
+/** "Add something new" as typed. */
+export interface NewItemEntry {
+  type: 'bill' | 'deposit' | 'transfer';
+  name: string;
+  accountId: string;
+  transferAccountId: string;
+  categoryId: string;
+  /** Unsigned: the type says which way it goes. */
+  amount: number | undefined;
+  date: string;
+  frequency: FrequencyType;
+  payments: number | undefined;
+}
+
+/** What keeps an entry from being a change. Each has a message of its own. */
+export type EntryProblem =
+  | 'bill'
+  | 'payment'
+  | 'nothing'
+  | 'count'
+  | 'days'
+  | 'datePast'
+  | 'dateFar'
+  | 'clash'
+  | 'full'
+  | 'name'
+  | 'account'
+  | 'toAccount'
+  | 'sameAccount'
+  | 'amount'
+  | 'payments';
+
+export type EntryResult<T extends WhatIfChange> =
+  | { change: T; problem: null }
+  | { change: null; problem: EntryProblem };
+
+const refuse = (problem: EntryProblem) => ({ change: null, problem }) as const;
+
+/** The payments a bill has to come, as the forecast draws them today. */
+export const paymentsOf = (
+  schedule: ScheduledTransaction,
+  accountsById: ReadonlyMap<string, Account>,
+): PendingOccurrence[] => pendingOccurrences(schedule, accountsById, WHAT_IF_MAX_SLOTS);
+
+/** The currency a bill's payment moves its account in. */
+export function settlementCurrency(
+  schedule: ScheduledTransaction,
+  accountsById: ReadonlyMap<string, Account>,
+): string {
+  const accountId = occurrenceSettlementAccountId(schedule, accountsById);
+  return (accountId && accountsById.get(accountId)?.currencyCode) || schedule.currencyCode;
+}
+
+/** The payments an entry covers. */
+export function coveredPayments(entry: BillEntry, payments: readonly PendingOccurrence[]): PendingOccurrence[] {
+  const start = payments.findIndex((p) => p.slotDate === entry.slot);
+  if (start === -1) return [];
+  const rest = payments.slice(start);
+  if (entry.scope === 'one') return rest.slice(0, 1);
+  if (entry.scope === 'onwards') return rest;
+  if (entry.count === undefined) return [];
+  if (entry.unit === 'payments') return rest.slice(0, entry.count);
+  const end = format(addMonths(parseLocalDate(entry.slot), entry.count), 'yyyy-MM-dd');
+  return rest.filter((p) => p.slotDate < end);
+}
+
+/** Money out unless the bill says otherwise; a payment of 0 says nothing. */
+const directionOf = (schedule: ScheduledTransaction, payment: PendingOccurrence | undefined): 1 | -1 =>
+  (payment?.amount || Number(schedule.amount)) > 0 ? 1 : -1;
+
+export function billChangeFrom(
+  entry: BillEntry,
+  schedule: ScheduledTransaction | undefined,
+  payments: readonly PendingOccurrence[],
+  plan: readonly WhatIfChange[],
+  { id, enabled, today }: { id: string; enabled: boolean; today: string },
+): EntryResult<WhatIfOccurrenceChange | WhatIfScheduleChange> {
+  if (!schedule) return refuse('bill');
+  if (entry.scope === 'several' && !(entry.count !== undefined && entry.count >= 1)) return refuse('count');
+  const covered = coveredPayments(entry, payments);
+  if (covered.length === 0) return refuse('payment');
+
+  const [first] = covered;
+  const typed = entry.amount?.value;
+  const amount =
+    typed === undefined || covered.every((p) => p.amount !== null && Math.abs(p.amount) === typed)
+      ? null
+      : // `|| 0` keeps a typed 0 from becoming -0.
+        directionOf(schedule, first) * typed || 0;
+  const date = entry.date !== null && entry.date !== '' && entry.date !== first.date ? entry.date : null;
+  if (!entry.drop && entry.scope !== 'several' && date !== null && date < today) return refuse('datePast');
+
+  const base = { id, enabled, scheduleId: schedule.id, scheduleName: schedule.name };
+  let change: WhatIfOccurrenceChange | WhatIfScheduleChange;
+  if (entry.scope === 'onwards') {
+    const frequency = entry.frequency !== null && entry.frequency !== schedule.frequency ? entry.frequency : null;
+    change = {
+      ...base,
+      kind: 'schedule',
+      from: first.slotDate,
+      stop: entry.drop,
+      amount: entry.drop ? null : amount,
+      firstDate: entry.drop ? null : date,
+      frequency: entry.drop ? null : frequency,
+    };
+    if (!change.stop && change.amount === null && change.firstDate === null && change.frequency === null) {
+      return refuse('nothing');
+    }
+  } else {
+    const shiftDays =
+      entry.scope === 'several'
+        ? entry.days || null
+        : date !== null
+          ? differenceInCalendarDays(parseLocalDate(date), parseLocalDate(first.slotDate))
+          : null;
+    if (!entry.drop && shiftDays !== null && Math.abs(shiftDays) > WHAT_IF_MAX_SHIFT_DAYS) {
+      return refuse(entry.scope === 'several' ? 'days' : 'dateFar');
+    }
+    change = {
+      ...base,
+      kind: 'occurrences',
+      slots: covered.map((p) => p.slotDate),
+      skip: entry.drop,
+      amount: entry.drop ? null : amount,
+      shiftDays: entry.drop ? null : shiftDays,
+    };
+    if (!change.skip && change.amount === null && change.shiftDays === null) return refuse('nothing');
+  }
+  if (clashingChange(plan, change)) return refuse('clash');
+  if (plan.length >= WHAT_IF_MAX_CHANGES && !plan.some((c) => c.id === id)) return refuse('full');
+  return { change, problem: null };
+}
+
+export function emptyBillEntry(schedule: ScheduledTransaction | undefined, slot = ''): BillEntry {
+  return {
+    scheduleId: schedule?.id ?? '',
+    scope: 'one',
+    drop: false,
+    slot,
+    count: 3,
+    unit: 'payments',
+    amount: null,
+    date: null,
+    days: undefined,
+    frequency: null,
+  };
+}
+
+/** A stored change back in the form, on the payments it still has. */
+export function billEntryFrom(
+  change: WhatIfOccurrenceChange | WhatIfScheduleChange,
+  payments: readonly PendingOccurrence[],
+): BillEntry {
+  const amount = change.amount === null ? null : { value: Math.abs(change.amount) };
+  if (change.kind === 'schedule') {
+    return {
+      ...emptyBillEntry(undefined, payments.find((p) => p.slotDate >= change.from)?.slotDate ?? ''),
+      scheduleId: change.scheduleId,
+      scope: 'onwards',
+      drop: change.stop,
+      amount,
+      date: change.firstDate,
+      frequency: change.frequency,
+    };
+  }
+  const pending = change.slots.filter((slot) => payments.some((p) => p.slotDate === slot));
+  const single = change.slots.length === 1;
+  return {
+    ...emptyBillEntry(undefined, pending[0] ?? ''),
+    scheduleId: change.scheduleId,
+    scope: single ? 'one' : 'several',
+    drop: change.skip,
+    count: single ? 3 : pending.length,
+    amount,
+    date: single && change.shiftDays !== null && pending[0] ? ymdPlusDays(pending[0], change.shiftDays) : null,
+    days: single ? undefined : (change.shiftDays ?? undefined),
+  };
+}
+
+export function newItemFrom(
+  entry: NewItemEntry,
+  plan: readonly WhatIfChange[],
+  { id, enabled, today }: { id: string; enabled: boolean; today: string },
+): EntryResult<WhatIfNewItem> {
+  const name = entry.name.trim();
+  const transfer = entry.type === 'transfer';
+  if (name === '') return refuse('name');
+  if (entry.accountId === '') return refuse('account');
+  if (transfer && entry.transferAccountId === '') return refuse('toAccount');
+  if (transfer && entry.transferAccountId === entry.accountId) return refuse('sameAccount');
+  if (entry.amount === undefined || entry.amount <= 0) return refuse('amount');
+  if (entry.date === '' || entry.date < today) return refuse('datePast');
+  const once = entry.frequency === 'ONCE';
+  if (!once && entry.payments !== undefined && !(entry.payments >= 1 && entry.payments <= WHAT_IF_MAX_PAYMENTS)) {
+    return refuse('payments');
+  }
+  if (plan.length >= WHAT_IF_MAX_CHANGES && !plan.some((c) => c.id === id)) return refuse('full');
+  return {
+    problem: null,
+    change: {
+      id,
+      enabled,
+      kind: 'new',
+      name,
+      accountId: entry.accountId,
+      transferAccountId: transfer ? entry.transferAccountId : null,
+      categoryId: entry.categoryId || null,
+      amount: entry.type === 'deposit' ? entry.amount : -entry.amount,
+      date: entry.date,
+      frequency: entry.frequency,
+      payments: once ? null : (entry.payments ?? null),
+    },
+  };
+}
+
+export const emptyNewItem = (today: string): NewItemEntry => ({
+  type: 'bill',
+  name: '',
+  accountId: '',
+  transferAccountId: '',
+  categoryId: '',
+  amount: undefined,
+  date: today,
+  frequency: 'MONTHLY',
+  payments: undefined,
+});
+
+export const newItemEntryFrom = (item: WhatIfNewItem): NewItemEntry => ({
+  type: item.transferAccountId !== null ? 'transfer' : item.amount > 0 ? 'deposit' : 'bill',
+  name: item.name,
+  accountId: item.accountId,
+  transferAccountId: item.transferAccountId ?? '',
+  categoryId: item.categoryId ?? '',
+  amount: Math.abs(item.amount),
+  date: item.date,
+  frequency: item.frequency,
+  payments: item.payments ?? undefined,
+});

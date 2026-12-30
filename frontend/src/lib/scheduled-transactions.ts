@@ -12,6 +12,8 @@ import {
   LoanOccurrencesProjection,
   ScheduleAmountEstimate,
   FrequencyType,
+  ApplyWhatIfData,
+  AppliedWhatIf,
 } from '@/types/scheduled-transaction';
 import { dedupe, invalidateBalanceCaches, invalidateCache } from './apiCache';
 
@@ -29,6 +31,16 @@ export const scheduledTransactionsApi = {
   // Create a new scheduled transaction
   create: async (data: CreateScheduledTransactionData): Promise<ScheduledTransaction> => {
     const response = await apiClient.post<ScheduledTransaction>('/scheduled-transactions', data);
+    invalidateCache('scheduled:');
+    return response.data;
+  },
+
+  /**
+   * Store the ticked changes of a What If plan, all of them or none
+   * (docs/specs/bills-what-if.md section 8). Schedules only: no balance moves.
+   */
+  applyWhatIf: async (data: ApplyWhatIfData): Promise<AppliedWhatIf> => {
+    const response = await apiClient.post<AppliedWhatIf>('/scheduled-transactions/what-if/apply', data);
     invalidateCache('scheduled:');
     return response.data;
   },

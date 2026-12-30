@@ -1,0 +1,128 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, act, fireEvent } from '@/test/render';
+import { ScheduledTransactionForm } from './ScheduledTransactionForm';
+import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
+
+// A bill opened by the What If planner with new figures filled in
+// (docs/specs/bills-what-if.md section 8): saving stores exactly those.
+
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/hooks/useNumberFormat', async () => {
+  const { numberFormatMockDefaults } = await import('@/test/number-format-mock');
+  return { useNumberFormat: () => ({ ...numberFormatMockDefaults(), defaultCurrency: 'EUR' }) };
+});
+vi.mock('@/hooks/useDateFormat', () => ({
+  useDateFormat: () => ({ formatDate: (d: string) => d, dateFormat: 'browser', datePattern: 'YYYY-MM-DD' }),
+}));
+vi.mock('@/lib/exchange-rates', () => ({
+  exchangeRatesApi: {
+    getRateForDate: vi.fn().mockResolvedValue(0.9),
+    getCurrencies: vi.fn().mockResolvedValue([]),
+  },
+}));
+vi.mock('@/components/transactions/CurrencyPickerButton', () => ({ CurrencyPickerButton: () => null }));
+
+const MAIN = '33333333-3333-4333-8333-333333333333';
+const BROKERAGE = '44444444-4444-4444-8444-444444444444';
+const SECURITY = '55555555-5555-4555-8555-555555555555';
+const main = { id: MAIN, name: 'Main', currencyCode: 'EUR', isClosed: false, accountType: 'CHEQUING', accountSubType: null };
+const brokerage = { ...main, id: BROKERAGE, name: 'Broker', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE' };
+
+vi.mock('@/lib/accounts', () => ({ accountsApi: { getAll: vi.fn(async () => [main, brokerage]) } }));
+vi.mock('@/lib/categories', () => ({ categoriesApi: { getAll: vi.fn().mockResolvedValue([]), create: vi.fn() } }));
+vi.mock('@/lib/payees', () => ({
+  payeesApi: { getAll: vi.fn().mockResolvedValue([]), create: vi.fn(), getById: vi.fn() },
+}));
+vi.mock('@/lib/tags', () => ({
+  tagsApi: { getAll: vi.fn().mockResolvedValue([]), getUsage: vi.fn().mockResolvedValue({}), create: vi.fn() },
+}));
+vi.mock('@/lib/scheduled-transactions', () => ({
+  scheduledTransactionsApi: {
+    create: vi.fn(),
+    update: vi.fn().mockResolvedValue({}),
+    getOverrides: vi.fn().mockResolvedValue([]),
+    previewEstimate: vi.fn().mockResolvedValue(null),
+  },
+}));
+vi.mock('@/lib/investments', () => ({
+  investmentsApi: {
+    getSecurities: vi.fn(async () => [{ id: SECURITY, symbol: 'ABC', name: 'Abc', currencyCode: 'EUR', isActive: true }]),
+    getSecurityPrices: vi.fn().mockResolvedValue([]),
+  },
+}));
+vi.mock('@/lib/logger', () => ({
+  createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
+}));
+
+const bill = {
+  id: 'sched-1', name: 'Rent', accountId: MAIN, account: main, payeeId: null, payeeName: null, categoryId: null,
+  amount: -1200, currencyCode: 'EUR', description: '', frequency: 'MONTHLY', customRecurrence: null,
+  nextDueDate: '2031-01-05', startDate: '2030-01-05', endDate: null, occurrencesRemaining: null, isActive: true,
+  autoPost: false, reminderDaysBefore: 3, isTransfer: false, isSplit: false, tagIds: [], splits: [], futureOverrides: [],
+};
+
+async function saveWith(
+  fields: object,
+  prefill: { amount: number; nextDueDate?: string | null; frequency?: 'WEEKLY' | null },
+) {
+  await act(async () => {
+    render(
+      <ScheduledTransactionForm
+        scheduledTransaction={{ ...bill, ...fields } as never}
+        prefill={{ nextDueDate: null, frequency: null, ...prefill }}
+      />,
+    );
+  });
+  await act(async () => {
+    fireEvent.click(document.querySelector('button[type="submit"]') as HTMLButtonElement);
+  });
+  await act(async () => {});
+  return vi.mocked(scheduledTransactionsApi.update).mock.calls[0]?.[1];
+}
+
+describe('ScheduledTransactionForm opened with new figures', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('stores the amount, and keeps what was not filled in', async () => {
+    expect(await saveWith({}, { amount: -1000 })).toMatchObject({
+      amount: -1000, nextDueDate: '2031-01-05', frequency: 'MONTHLY',
+    });
+  });
+
+  it('stores the next date and the frequency beside it', async () => {
+    expect(await saveWith({}, { amount: -1000, nextDueDate: '2031-01-09', frequency: 'WEEKLY' })).toMatchObject({
+      amount: -1000, nextDueDate: '2031-01-09', frequency: 'WEEKLY',
+    });
+  });
+
+  it('turns an estimate into the amount', async () => {
+    expect(await saveWith({ amountIsEstimated: true }, { amount: -1000 })).toMatchObject({
+      amount: -1000, amountIsEstimated: false,
+    });
+  });
+
+  it('fills a foreign bill in the currency it is billed in, at what its own pair is worth', async () => {
+    // 1,000.00 USD booked as 900.00 EUR: 450.00 EUR is 500.00 USD.
+    expect(
+      await saveWith(
+        { amount: -900, originalAmount: -1000, originalCurrencyCode: 'USD', exchangeRate: 0.9 },
+        { amount: -450 },
+      ),
+    ).toMatchObject({ amount: -450, originalAmount: -500, originalCurrencyCode: 'USD', exchangeRate: 0.9 });
+  });
+
+  it('fills the total of a trade and lets the shares follow from its price', async () => {
+    await saveWith(
+      {
+        accountId: BROKERAGE, account: brokerage, isInvestment: true, investmentAction: 'BUY',
+        investmentSecurityId: SECURITY, investmentQuantity: 10, investmentPrice: 20, amount: -200,
+        investmentForecastExchangeRate: 1,
+      },
+      { amount: -300 },
+    );
+    expect(screen.getByDisplayValue('300.00')).toBeInTheDocument();
+    expect(vi.mocked(scheduledTransactionsApi.update).mock.calls[0][1]).toMatchObject({
+      amount: -300, investmentQuantity: 15, investmentPrice: 20,
+    });
+  });
+});

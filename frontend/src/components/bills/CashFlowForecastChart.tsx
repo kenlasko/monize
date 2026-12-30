@@ -10,6 +10,9 @@ import { ForecastPeriod, FutureTransaction, FORECAST_PERIOD_LABELS } from '@/lib
 import { useCashFlowForecast, FORECAST_PERIODS, asForecastPeriod } from './useCashFlowForecast';
 import { BelowZeroNotes } from './BelowZeroNotes';
 import { CashFlowForecastPlot } from './CashFlowForecastPlot';
+import { useWhatIf } from './what-if/useWhatIf';
+import { WhatIfForecastFigure } from './what-if/WhatIfForecastFigure';
+import { WhatIfPlanner, type WhatIfPageActions } from './what-if/WhatIfPlanner';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { ChartCollapseButton, CollapsedChartStrip } from '@/components/transactions/ChartCollapseControls';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -20,6 +23,8 @@ interface CashFlowForecastChartProps {
   accounts: Account[];
   futureTransactions?: FutureTransaction[];
   isLoading: boolean;
+  /** Puts the What If planner under the chart (docs/specs/bills-what-if.md). */
+  whatIfActions?: WhatIfPageActions;
 }
 
 const STORAGE_KEY_PERIOD = 'cashFlowForecast.period';
@@ -65,6 +70,7 @@ export function CashFlowForecastChart({
   accounts,
   futureTransactions = NO_FUTURE_TRANSACTIONS,
   isLoading,
+  whatIfActions,
 }: CashFlowForecastChartProps) {
   const t = useTranslations('bills');
   const [selectedPeriod, setSelectedPeriod] = useState<ForecastPeriod>(() => getStoredPeriod());
@@ -75,7 +81,6 @@ export function CashFlowForecastChart({
   // A hand-edited entry that is not a boolean reads as open rather than as a
   // truthy string folding the chart.
   const collapsed = storedCollapsed === true;
-  const collapse = useCallback(() => setCollapsed(true), [setCollapsed]);
   const expand = useCallback(() => setCollapsed(false), [setCollapsed]);
 
   // Persist period changes
@@ -99,6 +104,31 @@ export function CashFlowForecastChart({
 
   const showAccount = useCallback((accountId: string) => setSelectedAccountIds([accountId]), []);
 
+  const whatIf = useWhatIf(whatIfActions !== undefined && !isLoading, scheduledTransactions, accounts, forecast);
+  const { close: closeWhatIf } = whatIf;
+  const overlay = whatIf.scenario?.overlay ?? null;
+  // A scenario is only ever seen on the chart, so hiding one closes the other.
+  const collapse = useCallback(() => {
+    closeWhatIf();
+    setCollapsed(true);
+  }, [closeWhatIf, setCollapsed]);
+
+  // The bar sits directly under the chart card; without it the card keeps the
+  // page's own gap.
+  const gap = whatIfActions ? 'mb-2' : 'mb-6';
+  const planner = whatIfActions && !isLoading && (
+    <WhatIfPlanner
+      whatIf={whatIf}
+      schedules={scheduledTransactions}
+      accounts={accounts}
+      accountOptions={accountOptions}
+      currencyCode={forecast.chartCurrency}
+      onShowAccount={showAccount}
+      onOpen={expand}
+      actions={whatIfActions}
+    />
+  );
+
   // Folding the chart away does not fold the warning: it is the one part that
   // asks for something to be done. Opening an account's forecast unfolds it.
   if (collapsed) {
@@ -115,14 +145,15 @@ export function CashFlowForecastChart({
             className="mb-3"
           />
         )}
-        <CollapsedChartStrip onExpand={expand} />
+        <CollapsedChartStrip onExpand={expand} className={gap} />
+        {planner}
       </>
     );
   }
 
   if (isLoading) {
     return (
-      <div className={`${CARD_CLASS} p-3 sm:p-6 mb-6`}>
+      <div className={`${CARD_CLASS} p-3 sm:p-6 ${gap}`}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
             {t('forecast.title')}
@@ -138,74 +169,95 @@ export function CashFlowForecastChart({
 
   if (forecast.missingCurrencies.length > 0 || forecast.unknownEstimates.length > 0 || forecast.unknownLoanCredits.length > 0 || forecast.crossCurrencyCredits.length > 0) {
     return (
-      <div className={`${CARD_CLASS} p-3 sm:p-6 mb-6`}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            {t('forecast.title')}
-          </h3>
-          <ChartCollapseButton onCollapse={collapse} />
+      <>
+        <div className={`${CARD_CLASS} p-3 sm:p-6 ${gap}`}>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              {t('forecast.title')}
+            </h3>
+            <ChartCollapseButton onCollapse={collapse} />
+          </div>
+          <CashFlowForecastPlot
+            forecast={forecast}
+            accounts={accounts}
+            scheduledTransactions={scheduledTransactions}
+            onShowAccount={showAccount}
+          />
         </div>
-        <CashFlowForecastPlot
-          forecast={forecast}
-          accounts={accounts}
-          scheduledTransactions={scheduledTransactions}
-          onShowAccount={showAccount}
-        />
-      </div>
+        {planner}
+      </>
     );
   }
 
   return (
-    <div className={`${CARD_CLASS} p-3 sm:p-6 mb-6`}>
-      {/* Header with controls; the fold button stays top-right at every width */}
-      <div className="flex items-start sm:items-center justify-between gap-2 mb-4">
-        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {t('forecast.title')}
-            </h3>
-            {totalForecastedTransactions > 0 && (
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {t('forecast.scheduledCount', { count: totalForecastedTransactions })}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-            {/* Period selector */}
-            <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('forecast.title')}>
-              {FORECAST_PERIODS.map((period) => (
-                <button
-                  key={period}
-                  type="button"
-                  onClick={() => setSelectedPeriod(period)}
-                  aria-pressed={selectedPeriod === period}
-                  className={segmentClass(selectedPeriod === period)}
-                >
-                  {FORECAST_PERIOD_LABELS[period]}
-                </button>
-              ))}
+    <>
+      <div className={`${CARD_CLASS} p-3 sm:p-6 ${gap}`}>
+        {/* Header with controls; the fold button stays top-right at every width */}
+        <div className="flex items-start sm:items-center justify-between gap-2 mb-4">
+          <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                {t('forecast.title')}
+              </h3>
+              {totalForecastedTransactions > 0 && (
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {t('forecast.scheduledCount', { count: totalForecastedTransactions })}
+                </p>
+              )}
             </div>
-            {/* Account selector: no selection means every spendable account, as one line */}
-            <div className="w-56">
-              <MultiSelect
-                ariaLabel={t('forecast.accountsAriaLabel')}
-                placeholder={t('forecast.spendableAccounts')}
-                options={accountOptions}
-                value={orderedAccountIds}
-                onChange={setSelectedAccountIds}
-              />
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              {/* Period selector */}
+              <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('forecast.title')}>
+                {FORECAST_PERIODS.map((period) => (
+                  <button
+                    key={period}
+                    type="button"
+                    onClick={() => setSelectedPeriod(period)}
+                    aria-pressed={selectedPeriod === period}
+                    className={segmentClass(selectedPeriod === period)}
+                  >
+                    {FORECAST_PERIOD_LABELS[period]}
+                  </button>
+                ))}
+              </div>
+              {/* Account selector: no selection means every spendable account, as one line */}
+              <div className="w-56">
+                <MultiSelect
+                  ariaLabel={t('forecast.accountsAriaLabel')}
+                  placeholder={t('forecast.spendableAccounts')}
+                  options={accountOptions}
+                  value={orderedAccountIds}
+                  onChange={setSelectedAccountIds}
+                />
+              </div>
             </div>
           </div>
+          <ChartCollapseButton onCollapse={collapse} />
         </div>
-        <ChartCollapseButton onCollapse={collapse} />
-      </div>
 
-      <CashFlowForecastPlot
-        forecast={forecast}
-        accounts={accounts}
-        scheduledTransactions={scheduledTransactions}
-        onShowAccount={showAccount}
-      />
-    </div>
+        {/* The planner names the scenario's shortfalls itself, right below. */}
+        {overlay ? (
+          <WhatIfForecastFigure
+            overlay={overlay}
+            currencyCode={forecast.chartCurrency}
+            note={
+              orderedAccountIds.length === 0
+                ? t('forecast.spendableNote')
+                : forecast.isMultiAccount
+                  ? t('forecast.totalOfAccounts')
+                  : undefined
+            }
+          />
+        ) : (
+          <CashFlowForecastPlot
+            forecast={forecast}
+            accounts={accounts}
+            scheduledTransactions={scheduledTransactions}
+            onShowAccount={showAccount}
+          />
+        )}
+      </div>
+      {planner}
+    </>
   );
 }
