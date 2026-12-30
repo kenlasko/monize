@@ -1008,7 +1008,7 @@
     "reference": "참조 번호",
     "transferTo": "{account}(으)로 이체",
     "split": "분할",
-    "legend": "{payee} 처리 방법",
+    "legend": "{payee}: 같은 거래인가요?",
     "post": "예약 거래 등록",
     "postHelp": "{date}에 {amount}(으)로 등록되며, 행은 따로 가져오지 않습니다.",
     "import": "다른 거래",

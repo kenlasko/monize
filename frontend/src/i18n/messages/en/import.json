@@ -1008,7 +1008,7 @@
     "reference": "Reference",
     "transferTo": "Transfer to {account}",
     "split": "Split",
-    "legend": "What to do with {payee}",
+    "legend": "{payee}: is this the same transaction?",
     "post": "Post the scheduled transaction",
     "postHelp": "It is posted on {date} for {amount}, and the row is not imported separately.",
     "import": "Not the same",

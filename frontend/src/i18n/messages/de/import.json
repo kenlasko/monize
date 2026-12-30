@@ -1008,7 +1008,7 @@
     "reference": "Referenz",
     "transferTo": "Überweisung an {account}",
     "split": "Aufteilung",
-    "legend": "Was mit {payee} geschehen soll",
+    "legend": "{payee}: Ist das dieselbe Buchung?",
     "post": "Terminierte Buchung buchen",
     "postHelp": "Sie wird am {date} über {amount} gebucht, und die Zeile wird nicht zusätzlich importiert.",
     "import": "Nicht dieselbe",

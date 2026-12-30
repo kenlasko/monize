@@ -1008,7 +1008,7 @@
     "reference": "參考號碼",
     "transferTo": "轉帳至 {account}",
     "split": "分割",
-    "legend": "如何處理 {payee}",
+    "legend": "{payee}：這是同一筆交易嗎？",
     "post": "記入排程交易",
     "postHelp": "將於 {date} 以 {amount} 記入，該列不會另行匯入。",
     "import": "不是同一筆",

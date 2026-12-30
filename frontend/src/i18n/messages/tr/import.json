@@ -1008,7 +1008,7 @@
     "reference": "Referans",
     "transferTo": "{account} hesabına transfer",
     "split": "Bölünmüş",
-    "legend": "{payee} için ne yapılsın",
+    "legend": "{payee}: bu aynı işlem mi?",
     "post": "Zamanlanmış işlemi kaydet",
     "postHelp": "{date} tarihinde {amount} tutarıyla kaydedilir ve satır ayrıca içe aktarılmaz.",
     "import": "Aynı değil",

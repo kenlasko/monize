@@ -1008,7 +1008,7 @@
     "reference": "Referensi",
     "transferTo": "Transfer ke {account}",
     "split": "Terbagi",
-    "legend": "Apa yang dilakukan dengan {payee}",
+    "legend": "{payee}: apakah ini transaksi yang sama?",
     "post": "Catat transaksi terjadwal",
     "postHelp": "Transaksi ini dicatat pada {date} sebesar {amount}, dan barisnya tidak diimpor secara terpisah.",
     "import": "Bukan yang sama",

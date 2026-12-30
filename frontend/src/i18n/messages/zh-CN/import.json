@@ -1008,7 +1008,7 @@
     "reference": "参考号",
     "transferTo": "转账至 {account}",
     "split": "拆分",
-    "legend": "如何处理 {payee}",
+    "legend": "{payee}：这是同一笔交易吗？",
     "post": "记入定期交易",
     "postHelp": "将于 {date} 以 {amount} 记入，该行不会另行导入。",
     "import": "不是同一笔",

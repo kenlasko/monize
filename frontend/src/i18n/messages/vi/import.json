@@ -1008,7 +1008,7 @@
     "reference": "Tham chiếu",
     "transferTo": "Chuyển khoản đến {account}",
     "split": "Phần chia",
-    "legend": "Làm gì với {payee}",
+    "legend": "{payee}: đây có phải là cùng một giao dịch không?",
     "post": "Ghi nhận giao dịch định kỳ",
     "postHelp": "Giao dịch được ghi nhận vào {date} với số tiền {amount}, và dòng này không được nhập riêng.",
     "import": "Không phải cùng một giao dịch",

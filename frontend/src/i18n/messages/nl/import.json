@@ -1008,7 +1008,7 @@
     "reference": "Referentie",
     "transferTo": "Overboeking naar {account}",
     "split": "Gesplitst",
-    "legend": "Wat te doen met {payee}",
+    "legend": "{payee}: is dit dezelfde transactie?",
     "post": "De geplande transactie boeken",
     "postHelp": "Deze wordt geboekt op {date} voor {amount}, en de regel wordt niet apart geïmporteerd.",
     "import": "Niet dezelfde",

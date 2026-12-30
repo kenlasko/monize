@@ -1008,7 +1008,7 @@
     "reference": "Référence",
     "transferTo": "Virement vers {account}",
     "split": "Répartition",
-    "legend": "Que faire de {payee}",
+    "legend": "{payee} : est-ce la même transaction ?",
     "post": "Enregistrer la transaction récurrente",
     "postHelp": "Elle est enregistrée le {date} pour {amount}, et la ligne n'est pas importée séparément.",
     "import": "Ce n'est pas la même",

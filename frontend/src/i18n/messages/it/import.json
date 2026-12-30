@@ -1008,7 +1008,7 @@
     "reference": "Riferimento",
     "transferTo": "Trasferimento a {account}",
     "split": "Suddivisione",
-    "legend": "Cosa fare con {payee}",
+    "legend": "{payee}: è la stessa transazione?",
     "post": "Registra la transazione pianificata",
     "postHelp": "Viene registrata il {date} per {amount}, e la riga non viene importata a parte.",
     "import": "Non è la stessa",

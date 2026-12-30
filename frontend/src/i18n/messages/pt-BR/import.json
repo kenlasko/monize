@@ -1008,7 +1008,7 @@
     "reference": "Referência",
     "transferTo": "Transferência para {account}",
     "split": "Dividida",
-    "legend": "O que fazer com {payee}",
+    "legend": "{payee}: é a mesma transação?",
     "post": "Lançar a transação agendada",
     "postHelp": "Ela é lançada em {date} no valor de {amount}, e a linha não é importada separadamente.",
     "import": "Não é a mesma",

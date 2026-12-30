@@ -1008,7 +1008,7 @@
     "reference": "Numer referencyjny",
     "transferTo": "Przelew na konto {account}",
     "split": "Podział",
-    "legend": "Co zrobić z transakcją {payee}",
+    "legend": "{payee}: czy to ta sama transakcja?",
     "post": "Zaksięguj zaplanowaną transakcję",
     "postHelp": "Zostanie zaksięgowana {date} na kwotę {amount}, a wiersz nie zostanie zaimportowany osobno.",
     "import": "To nie ta sama",

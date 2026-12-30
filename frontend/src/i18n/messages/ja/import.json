@@ -1008,7 +1008,7 @@
     "reference": "参照番号",
     "transferTo": "{account} への振替",
     "split": "分割",
-    "legend": "{payee} の扱い",
+    "legend": "{payee}: 同じ取引ですか？",
     "post": "スケジュール取引を記帳する",
     "postHelp": "{date} に {amount} で記帳され、行は別途インポートされません。",
     "import": "別の取引",
