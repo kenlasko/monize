@@ -229,7 +229,31 @@ When there are possible duplicates, a **Possible duplicates** step lists them im
 
 A **Reconciled** transaction can only be kept or imported beside, and a transfer or a split cannot be deleted from here. Click **Import** to import the file with your choices, or **Back** to return to the review. If the account changed in the meantime (someone entered a closer match, say), nothing is imported and you are asked to check again.
 
-When no row looks like an existing transaction, the import runs straight away. Investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.
+### Scheduled Bills and Deposits
+
+The same step also lists the rows that look like a [scheduled bill or deposit](bills-and-deposits.md) still due in the account. Each row is shown beside the scheduled transaction, and you choose which of the two is written:
+
+| Choice | What happens |
+|--------|--------------|
+| **Post the scheduled transaction** | The scheduled transaction is posted on the bank's date and for the bank's amount, with its own payee, category, split lines, tags and memo, and is marked **Cleared**. The row is not imported separately, and the bill moves on to its next due date |
+| **Not the same** | The row is imported as it is, and the scheduled transaction stays due |
+
+![A row of the file beside the scheduled transaction it looks like](images/import-scheduled-match.png)
+
+A row and a scheduled transaction are compared by amount, date and payee:
+
+- **Exact match** -- the amount and the date are the same, and the row's payee is the scheduled payee or one of its [aliases](categories-and-payees.md#payee-aliases). It starts as **Post the scheduled transaction**.
+- **Possible match** -- the amount is within 10%, the date is up to 7 days away (less for a schedule that repeats every week or two), and the payee is the same or similar. When the amount and the date are both exact, any payee will do. It starts as **Not the same**, so nothing is posted unless you say so.
+
+Adding the bank's name for a payee as an alias is what turns a possible match into an exact one next month.
+
+**When the amount is different** on a split bill, the split lines that will be posted are listed under the choice, and the difference goes on the largest category line. Pick another line under **Put the Difference On** if it belongs elsewhere. A loan payment shows the principal and interest worked out for that payment.
+
+**Occurrences are posted in order.** A file with two months of rent matches both, but the second can only be posted together with the first. A row that looks like a later occurrence while an earlier one is still open is listed under **Not offered yet**, with the date of the earlier one: go back, post or skip that one in Bills & Deposits, and start the import again if you want the match.
+
+Bills in another currency are matched only when they are not split and their amount is not estimated. Scheduled investment trades, and loan payments an import rule already settles, are not listed. Posting from an import can be undone like any other posting from Bills & Deposits.
+
+When no row looks like an existing transaction or a scheduled one, the import runs straight away. Investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.
 
 ### Step 7: Import Complete
 
@@ -238,6 +262,7 @@ After a successful import, you see:
 | Metric | Description |
 |--------|-------------|
 | **Imported** | Transactions successfully imported |
+| **Scheduled transactions posted** | Rows that posted a [scheduled bill or deposit](#scheduled-bills-and-deposits) instead of being imported. Shown when there are any |
 | **Skipped** | Rows not imported: an OFX row imported before ("already imported"), the other side of a transfer that is already recorded ("transfer already recorded"), a possible duplicate you kept your transaction for ("kept your existing transaction instead", see [Possible Duplicates](#possible-duplicates)), a CSV row, QIF record or OFX transaction whose date could not be read ("date could not be read", or "no date"; Monize never makes up a date), or an investment CSV row missing what its action needs ("missing security", "missing quantity", "missing amount", "sell without price or proceeds", "split without ratio"). The skipped rows are listed with their date (for a CSV row, its row number too; for an unreadable date, the date text instead), amount and payee |
 | **Errors** | Transactions that failed (with error details) |
 | **Categories created** | New categories added |
