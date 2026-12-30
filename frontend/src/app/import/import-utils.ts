@@ -1,4 +1,13 @@
-import { CsvColumnMappingConfig, ImportDuplicateRow, ImportSkippedRow, ParsedQifResponse } from '@/lib/import';
+import {
+  CsvColumnMappingConfig,
+  ImportDuplicateDecision,
+  ImportDuplicateRow,
+  ImportScheduledBlocked,
+  ImportScheduledMatch,
+  ImportScheduledPost,
+  ImportSkippedRow,
+  ParsedQifResponse,
+} from '@/lib/import';
 import type { OfxStatementSource } from './ofx-statement-review';
 export { formatAccountType, isInvestmentBrokerageAccount } from '@/lib/account-utils';
 
@@ -27,9 +36,10 @@ export interface ImportFileData {
 }
 
 /**
- * The possible duplicates of the files about to be imported, per file
- * (docs/specs/import-duplicate-review.md section 5): what the duplicates step
- * lists before the import runs. Only files with at least one pair are here.
+ * What the duplicates step lists before the import runs, per file: the possible
+ * duplicates (docs/specs/import-duplicate-review.md section 5) and the rows that
+ * look like a scheduled transaction still due
+ * (docs/specs/import-scheduled-match.md). Only files with at least one are here.
  */
 export interface ImportDuplicateReviewFile {
   /** The file's index in `importFiles`. */
@@ -38,6 +48,14 @@ export interface ImportDuplicateReviewFile {
   accountName: string;
   currencyCode: string;
   rows: ImportDuplicateRow[];
+  scheduledMatches: ImportScheduledMatch[];
+  scheduledBlocked: ImportScheduledBlocked[];
+}
+
+/** What the person decided in the duplicates step about one file. */
+export interface ImportFileDecisions {
+  duplicateDecisions: ImportDuplicateDecision[];
+  scheduledPosts: ImportScheduledPost[];
 }
 
 export interface BulkImportResult {
@@ -56,6 +74,8 @@ export interface BulkImportResult {
   neutralTaxLines?: number;
   /** Stock option events recorded although the file gave them an amount, every file's. */
   optionEventsWithAmount?: number;
+  /** Scheduled transactions posted in the place of a row, every file's. */
+  scheduledPosted?: number;
   fileResults: Array<{
     fileName: string;
     accountName: string;

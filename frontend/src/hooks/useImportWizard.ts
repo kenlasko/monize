@@ -17,7 +17,6 @@ import {
   CsvTransferRule,
   SavedColumnMapping,
   ParsedQifMultiAccountResponse,
-  ImportDuplicateDecision,
   ImportCsvRequest,
   ImportOfxRequest,
   ImportQifRequest,
@@ -46,6 +45,7 @@ import {
   ImportFileData,
   BulkImportResult,
   ImportDuplicateReviewFile,
+  ImportFileDecisions,
   formatAccountType,
   isInvestmentBrokerageAccount,
   ACCOUNT_TYPE_OPTIONS,
@@ -1230,9 +1230,12 @@ export function useImportWizard() {
     catMappings: CategoryMapping[],
     accMappings: AccountMapping[],
     secMappings: SecurityMapping[],
-    duplicateDecisions?: ImportDuplicateDecision[],
+    { duplicateDecisions = [], scheduledPosts = [] }: Partial<ImportFileDecisions> = {},
   ): ImportCsvRequest | ImportOfxRequest | ImportQifRequest => {
-    const decisions = duplicateDecisions && duplicateDecisions.length > 0 ? { duplicateDecisions } : {};
+    const decisions = {
+      ...(duplicateDecisions.length > 0 ? { duplicateDecisions } : {}),
+      ...(scheduledPosts.length > 0 ? { scheduledPosts } : {}),
+    };
     if (fileType === 'csv') {
       return {
         content: fileData.fileContent,
@@ -1272,7 +1275,8 @@ export function useImportWizard() {
 
   /**
    * Ask the server which rows of each file look like transactions already in
-   * its account. An investment file is not compared. A failed check throws:
+   * its account, and which look like a scheduled transaction still due. An
+   * investment file is not compared. A failed check throws:
    * the import must not run as if there were none.
    */
   const findDuplicateReview = async (): Promise<ImportDuplicateReviewFile[]> => {
@@ -1290,13 +1294,16 @@ export function useImportWizard() {
             : fileType === 'ofx'
               ? await importApi.findOfxDuplicates(body as ImportOfxRequest)
               : await importApi.findQifDuplicates(body as ImportQifRequest);
-        if (answer.rows.length === 0) return null;
+        const { rows, scheduledMatches, scheduledBlocked } = answer;
+        if (rows.length + scheduledMatches.length + scheduledBlocked.length === 0) return null;
         return {
           fileIndex,
           fileName: fileData.fileName,
           accountName: accounts.find((a) => a.id === fileData.selectedAccountId)?.name ?? '',
           currencyCode: answer.currencyCode,
-          rows: answer.rows,
+          rows,
+          scheduledMatches,
+          scheduledBlocked,
         };
       },
     );
@@ -1304,9 +1311,10 @@ export function useImportWizard() {
   };
 
   /**
-   * The review step's Import: list the possible duplicates first, and import
-   * at once only when there are none (docs/specs/import-duplicate-review.md
-   * section 5).
+   * The review step's Import: list the possible duplicates and the rows that
+   * look like a scheduled transaction first, and import at once only when there
+   * are none (docs/specs/import-duplicate-review.md section 5,
+   * docs/specs/import-scheduled-match.md section 5).
    */
   const handleImport = async () => {
     if (importFiles.length === 0) return;
@@ -1336,10 +1344,10 @@ export function useImportWizard() {
   };
 
   /** The duplicates step's Import: the decisions go with each file. */
-  const handleImportWithDuplicates = (decisions: Map<number, ImportDuplicateDecision[]>) =>
+  const handleImportWithDuplicates = (decisions: ReadonlyMap<number, ImportFileDecisions>) =>
     runImport(decisions);
 
-  const runImport = async (decisionsByFile: ReadonlyMap<number, ImportDuplicateDecision[]>) => {
+  const runImport = async (decisionsByFile: ReadonlyMap<number, ImportFileDecisions>) => {
     setIsLoading(true);
     try {
       const importFn = (
@@ -1366,6 +1374,7 @@ export function useImportWizard() {
         let totalIncomeCategoriesNotFitting = 0;
         let totalNeutralTaxLines = 0;
         let totalOptionEventsWithAmount = 0;
+        let totalScheduledPosted = 0;
         let totalImported = 0;
         let totalSkipped = 0;
         let totalErrors = 0;
@@ -1404,6 +1413,7 @@ export function useImportWizard() {
             totalIncomeCategoriesNotFitting += result.incomeCategoriesNotFitting ?? 0;
             totalNeutralTaxLines += result.neutralTaxLines ?? 0;
             totalOptionEventsWithAmount += result.optionEventsWithAmount ?? 0;
+            totalScheduledPosted += result.scheduledPosted ?? 0;
             totalImported += result.imported - (result.mergedTransfersDeleted ?? 0);
             totalSkipped += result.skipped;
             totalErrors += result.errors;
@@ -1481,14 +1491,16 @@ export function useImportWizard() {
           ...(totalOptionEventsWithAmount > 0
             ? { optionEventsWithAmount: totalOptionEventsWithAmount }
             : {}),
+          ...(totalScheduledPosted > 0 ? { scheduledPosted: totalScheduledPosted } : {}),
           loanAccountsNeedingSetup: allLoanAccountsNeedingSetup.length > 0 ? allLoanAccountsNeedingSetup : undefined,
         });
         setStep('complete');
 
+        const imported = totalImported + totalScheduledPosted;
         if (totalErrors === 0) {
-          toast.success(t('toasts.importedFromFiles', { imported: totalImported, files: importFiles.length }));
+          toast.success(t('toasts.importedFromFiles', { imported, files: importFiles.length }));
         } else {
-          toast.success(t('toasts.importedWithErrors', { imported: totalImported, errors: totalErrors }));
+          toast.success(t('toasts.importedWithErrors', { imported, errors: totalErrors }));
         }
       } else {
         const result = await importFn(importFiles[0], categoryMappings, accountMappings, securityMappings);
@@ -1496,16 +1508,19 @@ export function useImportWizard() {
         setImportResult(result);
         setStep('complete');
 
+        // A row that posted its scheduled transaction came in from the file too.
+        const imported = result.imported + (result.scheduledPosted ?? 0);
         if (result.errors === 0) {
-          toast.success(t('toasts.imported', { imported: result.imported }));
+          toast.success(t('toasts.imported', { imported }));
         } else {
-          toast.success(t('toasts.importedWithErrors', { imported: result.imported, errors: result.errors }));
+          toast.success(t('toasts.importedWithErrors', { imported, errors: result.errors }));
         }
       }
     } catch (error) {
       toast.error(getErrorMessage(error, t('toasts.importFailed')));
-      // The possible duplicates changed since they were listed and nothing was
-      // written: back to the review, whose Import lists them again.
+      // The possible duplicates or the scheduled transactions changed since they
+      // were listed and nothing was written: back to the review, whose Import
+      // lists them again.
       if (isAxiosError(error) && error.response?.status === 409) setStep('review');
     } finally {
       setIsLoading(false);

@@ -9,7 +9,15 @@ import { BINARY_IMPORT_RESUME_KEY } from '@/lib/binary-import-resume';
 // --- Mocks ---
 const mockParseQif = vi.fn();
 const mockImportQif = vi.fn();
-const noDuplicates = async (..._args: unknown[]) => ({ accountId: 'acc-1', currencyCode: 'CAD', rows: [] as unknown[] });
+const answerOf = (over: { rows?: unknown[]; scheduledMatches?: unknown[]; scheduledBlocked?: unknown[] } = {}) => ({
+  accountId: 'acc-1',
+  currencyCode: 'CAD',
+  rows: [] as unknown[],
+  scheduledMatches: [] as unknown[],
+  scheduledBlocked: [] as unknown[],
+  ...over,
+});
+const noDuplicates = async (..._args: unknown[]) => answerOf();
 // No file has a possible duplicate unless a test says so.
 const mockFindQifDuplicates = vi.fn(noDuplicates);
 const mockFindOfxDuplicates = vi.fn(noDuplicates);
@@ -1430,7 +1438,7 @@ describe('useImportWizard - possible duplicates (docs/specs/import-duplicate-rev
   });
 
   it('lists the pairs before importing anything', async () => {
-    mockFindQifDuplicates.mockResolvedValueOnce({ accountId: 'acc-1', currencyCode: 'CAD', rows: [PAIR] });
+    mockFindQifDuplicates.mockResolvedValueOnce(answerOf({ rows: [PAIR] }));
     const { result } = await ready();
     await act(async () => {
       await result.current.handleImport();
@@ -1443,17 +1451,58 @@ describe('useImportWizard - possible duplicates (docs/specs/import-duplicate-rev
   });
 
   it('imports with the decisions made in the list', async () => {
-    mockFindQifDuplicates.mockResolvedValueOnce({ accountId: 'acc-1', currencyCode: 'CAD', rows: [PAIR] });
+    mockFindQifDuplicates.mockResolvedValueOnce(answerOf({ rows: [PAIR] }));
     const { result } = await ready();
     await act(async () => {
       await result.current.handleImport();
     });
-    const decisions = new Map([[0, [{ row: 0, transactionId: 'tx-manual', action: 'merge' as const }]]]);
+    const decisions = new Map([
+      [
+        0,
+        {
+          duplicateDecisions: [{ row: 0, transactionId: 'tx-manual', action: 'merge' as const }],
+          scheduledPosts: [],
+        },
+      ],
+    ]);
     await act(async () => {
       await result.current.handleImportWithDuplicates(decisions);
     });
-    expect(mockImportQif.mock.calls[0][0].duplicateDecisions).toEqual(decisions.get(0));
+    expect(mockImportQif.mock.calls[0][0].duplicateDecisions).toEqual(decisions.get(0)?.duplicateDecisions);
+    expect(mockImportQif.mock.calls[0][0]).not.toHaveProperty('scheduledPosts');
     expect(result.current.step).toBe('complete');
+  });
+
+  it.each([
+    ['a match', { scheduledMatches: [{ row: 0 }] }],
+    ['a row blocked by an earlier occurrence', { scheduledBlocked: [{ row: 0 }] }],
+  ])('stops for %s with a scheduled transaction though nothing is a duplicate', async (_name, over) => {
+    mockFindQifDuplicates.mockResolvedValueOnce(answerOf(over));
+    const { result } = await ready();
+    await act(async () => {
+      await result.current.handleImport();
+    });
+    expect(result.current.step).toBe('duplicates');
+    expect(mockImportQif).not.toHaveBeenCalled();
+    expect(result.current.duplicateReview).toEqual([expect.objectContaining({ rows: [], ...over })]);
+  });
+
+  it('sends the scheduled transactions to post, and counts them as imported', async () => {
+    mockFindQifDuplicates.mockResolvedValueOnce(answerOf({ scheduledMatches: [{ row: 0 }] }));
+    const { result } = await ready();
+    mockImportQif.mockResolvedValue(importResult({ imported: 0, scheduledPosted: 1 }));
+    await act(async () => {
+      await result.current.handleImport();
+    });
+    const post = { row: 0, scheduledTransactionId: 'sched-1', occurrenceDate: '2026-02-01', overrideId: null };
+    await act(async () => {
+      await result.current.handleImportWithDuplicates(
+        new Map([[0, { duplicateDecisions: [], scheduledPosts: [post] }]]),
+      );
+    });
+    expect(mockImportQif.mock.calls[0][0].scheduledPosts).toEqual([post]);
+    expect(mockImportQif.mock.calls[0][0]).not.toHaveProperty('duplicateDecisions');
+    expect(result.current.importResult?.scheduledPosted).toBe(1);
   });
 
   it('imports nothing when the check fails: an empty list would import every row', async () => {
@@ -1474,12 +1523,12 @@ describe('useImportWizard - possible duplicates (docs/specs/import-duplicate-rev
     let inFlight = 0;
     let peak = 0;
     const held = () =>
-      new Promise<{ accountId: string; currencyCode: string; rows: unknown[] }>((resolve) => {
+      new Promise<ReturnType<typeof answerOf>>((resolve) => {
         inFlight += 1;
         peak = Math.max(peak, inFlight);
         answers.push(() => {
           inFlight -= 1;
-          resolve({ accountId: 'acc-1', currencyCode: 'CAD', rows: [PAIR] });
+          resolve(answerOf({ rows: [PAIR] }));
         });
       });
     mockFindQifDuplicates.mockImplementationOnce(held).mockImplementationOnce(held);

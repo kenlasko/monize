@@ -267,15 +267,84 @@ export interface ImportDuplicateRow {
   duplicateActions: ImportDuplicateAction[];
 }
 
+/** One line of a split scheduled transaction, at what posting it would book. */
+export interface ImportScheduledLine {
+  id: string;
+  categoryName: string | null;
+  transferAccountName: string | null;
+  memo: string | null;
+  amount: number;
+}
+
+/** The due occurrence of a scheduled bill or deposit that a row looks like. */
+export interface ImportScheduledOccurrence {
+  scheduledTransactionId: string;
+  name: string;
+  /** The recurrence date that names the occurrence. */
+  occurrenceDate: string;
+  overrideId: string | null;
+  /** The date it falls on, which an override may have moved. */
+  dueDate: string;
+  amount: number;
+  /** The amount is an estimate from past payments. */
+  estimated: boolean;
+  payeeName: string | null;
+  categoryName: string | null;
+  /** The account a scheduled transfer pays into. */
+  transferAccountName: string | null;
+  /** Empty when the occurrence is not split. */
+  lines: ImportScheduledLine[];
+  /** The line a difference in amount goes on unless the person picks another. */
+  differenceLineId: string | null;
+}
+
+interface ImportScheduledRow {
+  /** The row's position in the parsed file, 0-based. */
+  row: number;
+  transactionDate: string;
+  amount: number;
+  payee: string | null;
+  memo: string | null;
+  referenceNumber: string | null;
+}
+
+/** A row that looks like a scheduled transaction still due (docs/specs/import-scheduled-match.md). */
+export interface ImportScheduledMatch extends ImportScheduledRow {
+  /** Payee, date and amount all agree. */
+  exact: boolean;
+  scheduled: ImportScheduledOccurrence;
+}
+
+/** A row whose scheduled transaction has an earlier occurrence to post or skip first. */
+export interface ImportScheduledBlocked extends ImportScheduledRow {
+  scheduledTransactionId: string;
+  name: string;
+  dueDate: string;
+  blockedByDueDate: string;
+}
+
+/** A row the person confirmed is a scheduled transaction: it is posted in the row's place. */
+export interface ImportScheduledPost {
+  row: number;
+  scheduledTransactionId: string;
+  occurrenceDate: string;
+  overrideId: string | null;
+  /** Every line of a split with its reviewed amount; they add up to the row's amount. */
+  lines?: { id: string; amount: number }[];
+}
+
 /** `POST /import/{qif,ofx,csv}/duplicates`: nothing in it was written. */
 export interface ImportDuplicatesResponse {
   accountId: string;
   currencyCode: string;
   rows: ImportDuplicateRow[];
+  scheduledMatches: ImportScheduledMatch[];
+  scheduledBlocked: ImportScheduledBlocked[];
 }
 
 export interface ImportQifRequest {
   duplicateDecisions?: ImportDuplicateDecision[];
+  scheduledPosts?: ImportScheduledPost[];
   content: string;
   accountId: string;
   categoryMappings: CategoryMapping[];
@@ -486,6 +555,7 @@ export interface ImportOfxRequest {
   confirmSharedAccount?: boolean;
   rememberAccount?: boolean;
   duplicateDecisions?: ImportDuplicateDecision[];
+  scheduledPosts?: ImportScheduledPost[];
   content: string;
   accountId: string;
   categoryMappings: CategoryMapping[];
@@ -495,6 +565,7 @@ export interface ImportOfxRequest {
 
 export interface ImportCsvRequest {
   duplicateDecisions?: ImportDuplicateDecision[];
+  scheduledPosts?: ImportScheduledPost[];
   content: string;
   accountId: string;
   columnMapping: CsvColumnMappingConfig;
@@ -589,6 +660,8 @@ export interface ImportResult {
   duplicatesMerged?: number;
   /** Possible duplicates imported after the transaction each pairs with was deleted. Absent when zero. */
   duplicatesReplaced?: number;
+  /** Scheduled transactions posted in the place of a row; not counted in `imported`. Absent when zero. */
+  scheduledPosted?: number;
   createdMappings?: {
     categories: Record<string, string>;
     accounts: Record<string, string>;
@@ -649,8 +722,9 @@ export const importApi = {
 
   /**
    * The rows an import of this file would hold for a decision
-   * (docs/specs/import-duplicate-review.md section 5). The body is the
-   * import's own; nothing is written.
+   * (docs/specs/import-duplicate-review.md section 5), and the rows that look
+   * like a scheduled transaction still due (docs/specs/import-scheduled-match.md).
+   * The body is the import's own; nothing is written.
    */
   findQifDuplicates: async (data: ImportQifRequest): Promise<ImportDuplicatesResponse> => {
     const response = await apiClient.post('/import/qif/duplicates', data, { timeout: 120000 });

@@ -746,6 +746,16 @@ describe('CompleteStep', () => {
     ).toBeInTheDocument();
   });
 
+  it('counts the scheduled transactions posted in place of rows, and shows no line when none were', () => {
+    const { unmount } = render(<CompleteStep {...defaultProps} />);
+    expect(screen.queryByText('Scheduled transactions posted:')).not.toBeInTheDocument();
+    unmount();
+    render(<CompleteStep {...defaultProps} importResult={{ ...defaultProps.importResult!, scheduledPosted: 3 }} />);
+    expect(screen.getByText('Scheduled transactions posted:').closest('li')).toHaveTextContent(
+      'Scheduled transactions posted: 3',
+    );
+  });
+
   it('shows no bond series line when the count is absent or zero', () => {
     const { unmount } = render(<CompleteStep {...defaultProps} />);
     expect(screen.queryByText(/imported without a series/)).not.toBeInTheDocument();
