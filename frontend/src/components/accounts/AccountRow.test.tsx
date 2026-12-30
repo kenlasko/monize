@@ -1305,6 +1305,60 @@ describe('AccountRow', () => {
       expect(screen.getByText('Cash $3500.00')).toBeInTheDocument();
     });
 
+    it.each(['compact', 'dense'] as const)(
+      'opens the same two figures from the balance at %s density',
+      (density) => {
+        renderAccountRow(
+          createDefaultProps({
+            account: brokerage,
+            logical: logical(15500),
+            brokerageMarketValue: 12000,
+            density,
+          }),
+        );
+
+        // Nothing is drawn under the balance, so the row keeps its height.
+        expect(screen.queryByText(/Investments/)).not.toBeInTheDocument();
+
+        const trigger = screen.getByRole('button', { name: /Investments \$12000\.00\s+Cash \$3500\.00/ });
+        expect(trigger).toHaveTextContent('$15500.00');
+        // The label replaces the figure for a screen reader, so it is said beside it.
+        expect(
+          screen.getAllByText('$15500.00').some((el) => el.classList.contains('sr-only')),
+        ).toBe(true);
+
+        fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+        expect(screen.getByRole('tooltip').textContent).toBe('Investments $12000.00\nCash $3500.00');
+      },
+    );
+
+    it('adds no tooltip at Normal density, where both figures are on the row', () => {
+      renderAccountRow(
+        createDefaultProps({
+          account: brokerage,
+          logical: logical(15500),
+          brokerageMarketValue: 12000,
+        }),
+      );
+
+      expect(screen.queryByRole('button', { name: /Investments/ })).not.toBeInTheDocument();
+    });
+
+    it('offers no breakdown at Compact density when the total is unknown', () => {
+      renderAccountRow(
+        createDefaultProps({
+          account: brokerage,
+          logical: logical(null),
+          brokerageMarketValue: 9000,
+          unpricedHoldingsCount: 2,
+          density: 'compact',
+        }),
+      );
+
+      expect(screen.getByText('—')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Investments/ })).not.toBeInTheDocument();
+    });
+
     it('drops the pairing chrome that existed to explain two rows', () => {
       const props = createDefaultProps({
         account: brokerage,
