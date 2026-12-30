@@ -106,6 +106,46 @@ describe("Undo of a security's allocation splits (integration)", () => {
     });
   });
 
+  describe("a split filled without a history entry", () => {
+    const retype = async (securityType: string) => {
+      await asUser(() =>
+        securities.update(userId, securityId, { securityType }),
+      );
+      await settlePendingHistoryWrites();
+    };
+    // As fillEtfBreakdowns does once the security is an ETF.
+    const fill = () =>
+      db.manager.update(Security, securityId, { assetWeightings });
+
+    it("undo back to a type that takes no split clears it", async () => {
+      await retype("STOCK");
+      await retype("ETF");
+      await fill();
+
+      await undo();
+      expect(await stored()).toMatchObject({
+        securityType: "STOCK",
+        assetWeightings: null,
+      });
+    });
+
+    it("redo to a type that takes no split clears it", async () => {
+      await db.manager.update(Security, securityId, {
+        securityType: "ETF",
+        assetWeightings: null,
+      });
+      await retype("STOCK");
+      await undo();
+      await fill();
+
+      await redo();
+      expect(await stored()).toMatchObject({
+        securityType: "STOCK",
+        assetWeightings: null,
+      });
+    });
+  });
+
   it("redo of an undone create keeps the splits", async () => {
     await undo();
     expect(await stored()).toBeNull();

@@ -1,7 +1,11 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { ALLOWED_COLUMNS } from "./action-history.service";
-import { UNDO_JSONB_COLUMNS, undoInsertValue } from "./undo-jsonb-columns";
+import {
+  replayedSecurityEdit,
+  UNDO_JSONB_COLUMNS,
+  undoInsertValue,
+} from "./undo-jsonb-columns";
 
 const schema = readFileSync(
   join(__dirname, "../../../database/schema.sql"),
@@ -33,5 +37,36 @@ describe("UNDO_JSONB_COLUMNS", () => {
     expect(undoInsertValue("scheduled_transactions", "tag_ids", [])).toBe("[]");
     expect(undoInsertValue("payees", "abbreviations", ["hd"])).toEqual(["hd"]);
     expect(undoInsertValue("securities", "asset_weightings", null)).toBeNull();
+  });
+});
+
+describe("replayedSecurityEdit", () => {
+  const split = [{ name: "Bonds", weight: 1 }];
+
+  it("clears the asset split when the replay moves to a type that takes none", () => {
+    expect(
+      replayedSecurityEdit(
+        { securityType: "STOCK", assetWeightings: null },
+        { securityType: "ETF", assetWeightings: null },
+        "ETF",
+      ),
+    ).toEqual({ securityType: "STOCK", assetWeightings: null });
+  });
+
+  it("leaves an unchanged split out when the type stays or takes a split", () => {
+    const same = { securityType: "STOCK", assetWeightings: null };
+    expect(replayedSecurityEdit(same, same, "STOCK")).toEqual({
+      securityType: "STOCK",
+    });
+    expect(
+      replayedSecurityEdit(
+        { securityType: "GIC", assetWeightings: split },
+        { securityType: "ETF", assetWeightings: split },
+        "ETF",
+      ),
+    ).toEqual({ securityType: "GIC" });
+    expect(
+      replayedSecurityEdit({ name: "Old" }, { name: "New" }, "ETF"),
+    ).toEqual({ name: "Old" });
   });
 });

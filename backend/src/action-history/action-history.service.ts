@@ -120,7 +120,7 @@ import { CustomReport } from "../reports/entities/custom-report.entity";
 import { Institution } from "../institutions/entities/institution.entity";
 import { InvestmentReport } from "../investment-reports/entities/investment-report.entity";
 import { INSTITUTION_COLUMNS, undoInstitution } from "./institution-undo";
-import { undoInsertValue, withoutUnchangedSplits } from "./undo-jsonb-columns";
+import { replayedSecurityEdit, undoInsertValue } from "./undo-jsonb-columns";
 import {
   redoneScheduleDelete,
   undoScheduleDelete,
@@ -3368,13 +3368,17 @@ export class ActionHistoryService {
       await this.undoSimpleEntity(action, manager, Security, "securities");
       return null;
     }
+    const before = await lockPricedSecurity(manager, userId, entityId);
     const replayed = {
       ...action,
       beforeData:
         action.beforeData &&
-        withoutUnchangedSplits(action.beforeData, action.afterData),
+        replayedSecurityEdit(
+          action.beforeData,
+          action.afterData,
+          before?.securityType ?? null,
+        ),
     };
-    const before = await lockPricedSecurity(manager, userId, entityId);
     await this.undoSimpleEntity(replayed, manager, Security, "securities");
     const after = await lockPricedSecurity(manager, userId, entityId);
     if (!before || !after) return null;
