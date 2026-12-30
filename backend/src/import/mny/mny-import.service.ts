@@ -517,6 +517,7 @@ export class MnyImportService {
       parsed,
       written.accountIdByKey,
       written.securityIdByHandle,
+      written.separatedSymbols,
     );
 
     // Delete-on-complete: the bytes have done their job, and they are the
@@ -566,8 +567,9 @@ export class MnyImportService {
         })),
       // Commit-time payee refusals the preview could not see.
       ...written.payeeExtras.warnings,
-      // Investment categories of a type their row cannot hold, which only
-      // the merge into existing categories shows.
+      // Securities kept apart from the user's own in another currency, and
+      // investment categories of a type their row cannot hold: only the merge
+      // into existing data shows either.
       ...written.investmentWarnings,
       // Abbreviations and marks an existing category refused.
       ...(written.categoryAttributes?.warnings ?? []),
@@ -683,6 +685,7 @@ export class MnyImportService {
   ): Promise<{
     accountIdByKey: ReadonlyMap<string, string>;
     securityIdByHandle: ReadonlyMap<number, string>;
+    separatedSymbols: ReadonlyMap<number, string>;
     accountsCreated: number;
     categoriesCreated: number;
     payeesCreated: number;
@@ -896,7 +899,8 @@ export class MnyImportService {
         symbolByHandle: new Map(
           parsed.securities.securities.map((security) => [
             security.handle,
-            security.symbol,
+            securities.separatedSymbols?.get(security.handle) ??
+              security.symbol,
           ]),
         ),
         // A trade whose cash a banking row already records links to that row,
@@ -1054,6 +1058,7 @@ export class MnyImportService {
       const result = {
         accountIdByKey: accounts.idByKey,
         securityIdByHandle: securities.idByHandle,
+        separatedSymbols: securities.separatedSymbols ?? new Map(),
         accountsCreated: accounts.created,
         categoriesCreated: categories.created,
         payeesCreated: payees.created,
@@ -1066,7 +1071,11 @@ export class MnyImportService {
         investmentTransactionsCreated:
           investments.investmentTransactionsCreated,
         bondRowsWithoutSeries: investments.bondRowsWithoutSeries,
-        investmentWarnings: [...investments.warnings, ...(kmy?.warnings ?? [])],
+        investmentWarnings: [
+          ...(securities.warnings ?? []),
+          ...investments.warnings,
+          ...(kmy?.warnings ?? []),
+        ],
         categoriesNotFitting: transactions.categoriesNotFitting,
         billsCreated: bills.created,
         pricesImported,
@@ -1230,6 +1239,7 @@ export class MnyImportService {
     parsed: MnyParsedFile,
     accountIdByKey: ReadonlyMap<string, string>,
     securityIdByHandle: ReadonlyMap<number, string>,
+    separatedSymbols: ReadonlyMap<number, string>,
   ): Promise<MnyHoldingVerification[]> {
     if (parsed.holdingChecks.length === 0) {
       return [];
@@ -1269,7 +1279,7 @@ export class MnyImportService {
 
       return {
         accountName: nameByKey.get(check.accountKey) ?? check.accountKey,
-        symbol: check.symbol,
+        symbol: separatedSymbols.get(check.securityHandle) ?? check.symbol,
         lotQuantity: check.lotQuantity,
         replayQuantity: check.replayQuantity,
         importedQuantity: roundToDecimals(importedQuantity, HOLDING_DECIMALS),

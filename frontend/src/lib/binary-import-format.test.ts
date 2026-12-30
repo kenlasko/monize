@@ -105,6 +105,7 @@ describe('binary import format descriptors', () => {
       'loanTermsNotImported',
       'investmentCategoryNotHeld',
       'kmySyncTransferPartnerSynced',
+      'securityCurrencyConflict',
     ]);
   });
 

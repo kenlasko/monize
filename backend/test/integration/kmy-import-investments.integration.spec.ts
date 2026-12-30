@@ -75,10 +75,12 @@ describe("kmy import: investment builder files (integration)", () => {
     }));
   };
 
-  it("imports a cross-currency trade: the cash leaves the EUR account at the file's amount and the row carries the implied rate", async () => {
-    // Spec 5.7.3: EXC trades in USD, the cash account is EUR. Buy 10 at 50
-    // USD with a 5 USD fee, paid with 459.09 EUR.
-    const xml = kmyFile({
+  /**
+   * Spec 5.7.3: EXC trades in USD, the cash account is EUR. Buy 10 at 50 USD
+   * with a 5 USD fee, paid with 459.09 EUR.
+   */
+  const crossCurrencyFile = () =>
+    kmyFile({
       accounts: [
         kmyAccount({
           id: "A000001",
@@ -140,7 +142,44 @@ describe("kmy import: investment builder files (integration)", () => {
       ],
     });
 
-    const job = await runKmy(toKmyBytes(xml, "gzip"));
+  // Issue #3424: a symbol held in another currency is not the file's security.
+  it("keeps a security apart from the user's own of the same symbol in another currency", async () => {
+    await dataSource.query(
+      `INSERT INTO securities (user_id, symbol, name, currency_code)
+       VALUES ($1, 'EXC', 'Example Corp', 'EUR')`,
+      [userId],
+    );
+
+    const job = await runKmy(toKmyBytes(crossCurrencyFile(), "gzip"));
+
+    expect(job.status).toBe("completed");
+    expect(job.result!.warnings).toContainEqual(
+      expect.objectContaining({
+        code: "securityCurrencyConflict",
+        count: 1,
+        samples: ["EXC (EUR) -> EXC-2 (USD)"],
+      }),
+    );
+    expect(job.result!.holdings.map((h) => [h.symbol, h.matches])).toEqual([
+      ["EXC-2", true],
+    ]);
+    const stored = await dataSource.query(
+      `SELECT s.symbol, s.currency_code AS quoted,
+              (SELECT COUNT(*)::int FROM investment_transactions i
+                WHERE i.security_id = s.id) AS trades,
+              (SELECT COUNT(*)::int FROM security_prices p
+                WHERE p.security_id = s.id) AS prices
+         FROM securities s WHERE s.user_id = $1 ORDER BY s.symbol`,
+      [userId],
+    );
+    expect(stored.map(Object.values)).toEqual([
+      ["EXC", "EUR", 0, 0],
+      ["EXC-2", "USD", 1, 1],
+    ]);
+  });
+
+  it("imports a cross-currency trade: the cash leaves the EUR account at the file's amount and the row carries the implied rate", async () => {
+    const job = await runKmy(toKmyBytes(crossCurrencyFile(), "gzip"));
 
     expect(job.status).toBe("completed");
     const result = job.result!;

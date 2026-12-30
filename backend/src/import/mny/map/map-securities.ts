@@ -110,10 +110,19 @@ export function stripMarketPrefix(symbol: string): string {
 }
 
 /**
- * Makes a symbol unique within the import, staying inside the column width.
- * The base is trimmed back before suffixing so `-2` never pushes the result
- * over the limit and truncates two distinct securities back onto each other.
+ * `VOO` as `VOO-2`, staying inside the column width. The base is trimmed back
+ * before suffixing so `-2` never pushes the result over the limit and truncates
+ * two distinct securities back onto each other.
  */
+export function suffixedSymbol(symbol: string, suffix: number): string {
+  const stem = symbol.slice(
+    0,
+    MAX_SECURITY_SYMBOL_LENGTH - COLLISION_SUFFIX_RESERVE,
+  );
+  return `${stem}-${suffix}`;
+}
+
+/** Makes a symbol unique within the import. */
 function uniqueSymbol(
   symbol: string,
   taken: Set<string>,
@@ -124,12 +133,8 @@ function uniqueSymbol(
     return { symbol: base, collided: false };
   }
 
-  const stem = base.slice(
-    0,
-    MAX_SECURITY_SYMBOL_LENGTH - COLLISION_SUFFIX_RESERVE,
-  );
   for (let suffix = 2; ; suffix += 1) {
-    const candidate = `${stem}-${suffix}`;
+    const candidate = suffixedSymbol(base, suffix);
     if (!taken.has(candidate.toUpperCase())) {
       taken.add(candidate.toUpperCase());
       return { symbol: candidate, collided: true };

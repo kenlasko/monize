@@ -333,6 +333,12 @@ export const MNY_WARNING_CODES = [
    * (docs/specs/kmymoney-sync.md 5.6).
    */
   "kmySyncTransferPartnerSynced",
+  /**
+   * A security whose symbol the user already has in another currency, so it was
+   * imported as one of its own under a suffixed symbol (`matchSecurity`). The
+   * subject names both with their currencies.
+   */
+  "securityCurrencyConflict",
 ] as const;
 
 export type MnyWarningCode = (typeof MNY_WARNING_CODES)[number];
