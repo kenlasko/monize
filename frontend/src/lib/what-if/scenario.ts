@@ -23,6 +23,8 @@ export type WhatIfWithheld =
   /** A changed bill pays a loan the chart shows. */
   | { reason: 'loan'; names: string[] }
   | { reason: 'missingRates'; currencies: string[] }
+  /** Payments into an account of another currency, whose amount there is set when they post. */
+  | { reason: 'crossCurrency'; names: string[] }
   /** Payments whose amount is not known. */
   | { reason: 'unknownAmounts'; names: string[] };
 
@@ -82,11 +84,10 @@ function projectChanges(
     if (projection.missingCurrencies.length > 0) {
       return { reason: 'missingRates', currencies: projection.missingCurrencies };
     }
-    const unknown = [
-      ...projection.unknownEstimates,
-      ...projection.unknownLoanCredits,
-      ...projection.crossCurrencyCredits,
-    ];
+    if (projection.crossCurrencyCredits.length > 0) {
+      return { reason: 'crossCurrency', names: namesOf(projection.crossCurrencyCredits) };
+    }
+    const unknown = [...projection.unknownEstimates, ...projection.unknownLoanCredits];
     return projection.points.length === 0 || unknown.length > 0
       ? { reason: 'unknownAmounts', names: namesOf(unknown) }
       : null;

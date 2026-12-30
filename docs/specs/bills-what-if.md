@@ -180,6 +180,11 @@ one. The scenario does the same, on its own:
   the scenario is withheld, naming the bill and the way out: show the account it is
   paid from.
 
+- **A payment into an account of another currency.** What lands there is set when it
+  posts, so the scenario is withheld with that reason, not as an amount to fill in.
+- **While the chart waits for its loans** the planner says nothing: a request that has
+  not answered is not missing data.
+
 An unknown figure is never drawn as zero or as the baseline's figure.
 
 ## 7. Where a plan is kept
@@ -252,8 +257,11 @@ occurrences, changes of schedules, new schedules.
 - Schedule changes are written before occurrence changes, the order the simulation
   uses. Slots are then checked to be pending on the schedule as written.
 - History entries are recorded after the commit, one per schedule changed or
-  created, so each can be undone. An override and a skip are not in the history, as
-  they are not when made one at a time.
+  created, so each can be undone. An override and a skip have no entry, as they have
+  none when made one at a time. Undoing a changed bill puts it back as it was before
+  the plan, on the payment that was next then, also when the plan skipped that one;
+  redoing it leaves it as the plan did. Edited payments stay, those held at the
+  earlier amount included, which the dialog says it will make.
 
 - **The payment editor opens on the payment's own lines**, under the total filled in:
   a loan's interest and principal on that day (INV-LOAN-009), a paycheque's deductions
@@ -262,6 +270,8 @@ occurrences, changes of schedules, new schedules.
   lines are the schedule's. When they cannot be read, it does not open. A payment the
   plan also moves has the lines of its new day; a loan's are known for that day only
   while it passes no other payment and the rate and fees on both sides are the same.
+- **What a refusal names is read again.** Schedules, accounts and categories come from
+  the server after one, not from the browser's cache.
 - **No answer is not a refusal.** Without a response, or with a gateway's 5xx in its
   place, the plan may have been stored. The page says so, reads the schedules from the
   server again and keeps the plan.

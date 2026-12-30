@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { WHAT_IF_PLAN_KEY, type WhatIfChange } from '@/lib/what-if/plan';
 import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/plan-storage';
+import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { useAuthStore } from '@/store/authStore';
 import { account, chequing, ids, madeUp, pay, payments, permanent, rent, savings, schedule } from '@/test/what-if/fixtures';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
@@ -382,6 +383,27 @@ describe('the What If planner', () => {
     expect(screen.queryByText('No account goes below zero with these changes.')).toBeNull();
   });
 
+  it('waits for the loans of the chart before it says anything about them', async () => {
+    const loan = account(ids.savings, { name: 'Car loan', accountType: 'LOAN', currentBalance: -5000 });
+    const loanBill = schedule(ids.rent, {
+      isSplit: true,
+      splits: [
+        { id: 's1', transferAccountId: ids.savings, transferAccount: loan, categoryId: null, amount: -700 },
+        { id: 's2', transferAccountId: null, categoryId: 'interest', amount: -100 },
+      ] as never,
+    });
+    let refuse: (error: Error) => void = () => undefined;
+    vi.mocked(scheduledTransactionsApi.getLoanOccurrences).mockReturnValueOnce(new Promise((_, reject) => { refuse = reject; }));
+    localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify([ids.savings]));
+    writeWhatIfPlan(owner, [{ ...payments(['2031-01-20'], { skip: true }), scheduleId: ids.pay }]);
+    renderChart([loanBill, pay], true, [chequing, loan]);
+    await click(/What If\?/);
+    expect(scheduledTransactionsApi.getLoanOccurrences).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/The forecast itself cannot be shown/)).toBeNull();
+    await act(async () => refuse(new Error('down')));
+    expect(screen.getByText(/The forecast itself cannot be shown/)).toBeInTheDocument();
+  });
+
   it('closes with the chart, and brings a hidden chart back', async () => {
     await openWith([payments(['2031-01-05'], { skip: true })]);
     await click('Hide chart');
@@ -535,9 +557,16 @@ describe('Review and Apply', () => {
     );
     await click('Review and Apply');
     expect(dialog()).toHaveTextContent('1 payment is behind another one');
+    expect(dialog()).not.toHaveTextContent('before it');
     expect(dialog()).toHaveTextContent('1 payment you edited keeps its own amount.');
     expect(dialog()).toHaveTextContent('A new date or frequency can only be saved from the next payment on.');
     expect(within(dialog()).getByRole('button', { name: 'Apply 2 Changes' })).toBeEnabled();
+  });
+
+  it('says that the payments before a later amount are saved as edited', async () => {
+    await openWith([permanent('2031-03-05', { amount: -900 })]);
+    await click('Review and Apply');
+    expect(dialog()).toHaveTextContent('2 payments before it keep the amount they have now, and are saved as edited payments.');
   });
 
   it('is not offered to a person acting for somebody else', async () => {

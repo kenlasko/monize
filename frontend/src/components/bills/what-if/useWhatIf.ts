@@ -11,6 +11,7 @@ import {
 } from '@/lib/what-if/scenario';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
+import type { CashFlowForecast } from '../useCashFlowForecast';
 import { useWhatIfPlan, type WhatIfPlan } from './useWhatIfPlan';
 
 /** The form in view: a bill's change or a new item, and the change it edits. */
@@ -44,7 +45,7 @@ export function useWhatIf(
   enabled: boolean,
   schedules: ScheduledTransaction[],
   accounts: Account[],
-  baseline: WhatIfBaseline,
+  baseline: WhatIfBaseline & Pick<CashFlowForecast, 'loanProjectionStatus'>,
 ): WhatIf {
   const plan = useWhatIfPlan(schedules);
   const { changes } = plan;
@@ -68,7 +69,8 @@ export function useWhatIf(
     () => ({ points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero }),
     [points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero],
   );
-  const shown = enabled && isOpen;
+  // While the chart waits for its loans there is nothing to compare with yet.
+  const shown = enabled && isOpen && baseline.loanProjectionStatus !== 'loading';
   const scenario = useMemo(() => {
     if (!shown) return null;
     // The entry in the form stands in for the change it edits, on or off as that is.
@@ -86,7 +88,7 @@ export function useWhatIf(
   );
 
   return {
-    isOpen: shown,
+    isOpen: enabled && isOpen,
     open: useCallback(() => setIsOpen(true), []),
     close,
     plan,

@@ -37,6 +37,8 @@ export interface WhatIfOutcome {
   fromNext: boolean;
   /** For a permanent amount: payments edited one by one, which keep theirs. */
   keptEdits: number;
+  /** For a permanent amount: payments before it, which are stored at the amount they have now. */
+  heldEarlier: number;
   /** For another day or frequency: edited payments that fall off the pattern. */
   droppedEdits: number;
 }
@@ -152,6 +154,7 @@ const outcome = (fields: Partial<WhatIfOutcome> = {}): WhatIfOutcome => ({
   from: null,
   fromNext: false,
   keptEdits: 0,
+  heldEarlier: 0,
   droppedEdits: 0,
   ...fields,
 });
@@ -203,6 +206,10 @@ function applyPermanent(
         change.stop || change.amount === null
           ? 0
           : later.filter((o) => statesAmount(o) && (newSlots?.has(slotOf(o)) ?? true)).length,
+      heldEarlier:
+        change.stop || change.amount === null
+          ? 0
+          : index - overrides.filter((o) => slotOf(o) < from && statesAmount(o)).length,
       droppedEdits: change.stop || !newSlots ? 0 : later.filter((o) => !newSlots.has(slotOf(o))).length,
     }),
   };

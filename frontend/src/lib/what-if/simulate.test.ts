@@ -87,6 +87,16 @@ describe('a permanent change', () => {
     expect(simulate(changes, [edited]).outcomes.get(ids.permanent)?.keptEdits).toBe(1);
   });
 
+  it('says how many payments before it are held at the amount they have now', () => {
+    const edited = schedule(ids.rent, {
+      futureOverrides: [override('2031-01-05', { amount: -10 }), override('2031-02-05', { overrideDate: '2031-02-09' })],
+    });
+    const heldBefore = (change: WhatIfChange) => simulate([change], [edited]).outcomes.get(ids.permanent)?.heldEarlier;
+    expect(heldBefore(permanent('2031-04-05', { amount: -100 }))).toBe(2);
+    expect(heldBefore(permanent('2031-04-05', { stop: true }))).toBe(0);
+    expect(heldBefore(permanent('2031-01-05', { amount: -100 }))).toBe(0);
+  });
+
   it('counts the payments left across the change', () => {
     const three = schedule(ids.rent, { occurrencesRemaining: 3 });
     expect(

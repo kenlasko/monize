@@ -46,6 +46,11 @@ export const scheduledTransactionsApi = {
         timeout: 120000,
       });
       return response.data;
+    } catch (error) {
+      // It may name an account or a category that is gone.
+      invalidateCache('accounts:');
+      invalidateCache('categories:');
+      throw error;
     } finally {
       // A refusal says the cached list is out of date, and a lost answer may
       // follow a plan that was stored: the next read asks the server.

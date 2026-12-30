@@ -80,7 +80,7 @@ describe('compareBelowZero', () => {
 
 describe('changeNotice', () => {
   const outcome = (fields: Partial<WhatIfOutcome>): WhatIfOutcome => ({
-    gone: null, slots: [], missing: 0, from: null, fromNext: false, keptEdits: 0, droppedEdits: 0, ...fields,
+    gone: null, slots: [], missing: 0, from: null, fromNext: false, keptEdits: 0, heldEarlier: 0, droppedEdits: 0, ...fields,
   });
   const change = payments(['2031-01-05']);
 

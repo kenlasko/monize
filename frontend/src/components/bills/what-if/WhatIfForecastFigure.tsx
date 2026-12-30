@@ -25,6 +25,7 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { chartColors } from '@/lib/chart-colors';
 import { CHART_GRID_PROPS } from '@/lib/chart-style';
+import { countOverdueOccurrences } from '@/lib/forecast';
 import { gainLossColor } from '@/lib/format';
 import { moneyDifference, type WhatIfPoint } from '@/lib/what-if/compare';
 import type { WhatIfOverlay } from '@/lib/what-if/scenario';
@@ -35,14 +36,19 @@ interface WhatIfTooltipProps {
   payload?: Array<{ payload: WhatIfPoint }>;
   formatValue: (value: number) => string;
   formatChange: (value: number) => string;
+  /** Names the account of each transaction, where the scenario adds up several. */
+  accountNames?: ReadonlyMap<string, string>;
 }
 
 /** Both balances of the hovered day, their difference, and what the scenario applies. */
-export function WhatIfTooltip({ active, payload, formatValue, formatChange }: WhatIfTooltipProps) {
+export function WhatIfTooltip({ active, payload, formatValue, formatChange, accountNames }: WhatIfTooltipProps) {
   const t = useTranslations('bills.whatIf');
+  const tc = useTranslations('common');
   const formatChartDate = useChartDateFormat();
   const point = active ? payload?.[0]?.payload : undefined;
   if (!point) return null;
+  // They land on the first day, which would drop for no reason to be seen.
+  const overdueCount = countOverdueOccurrences(point.transactions);
   const rows = [
     { key: 'scenario', color: chartColors.projected, label: t('chart.scenario'), value: point.scenario },
     { key: 'baseline', color: chartColors.primary, label: t('chart.baseline'), value: point.baseline },
@@ -72,7 +78,16 @@ export function WhatIfTooltip({ active, payload, formatValue, formatChange }: Wh
             </span>
           </p>
         )}
-        <ForecastTooltipTransactions transactions={point.transactions} formatValue={formatValue} />
+        {overdueCount > 0 && (
+          <p className="text-xs text-amber-700 dark:text-amber-300">
+            {tc('scheduledOverdue.included', { count: overdueCount })}
+          </p>
+        )}
+        <ForecastTooltipTransactions
+          transactions={point.transactions}
+          formatValue={formatValue}
+          accountNames={accountNames}
+        />
       </div>
     </ChartTooltipPanel>
   );
@@ -83,6 +98,7 @@ interface WhatIfForecastFigureProps {
   currencyCode: string;
   /** What the one baseline line adds up: every spendable account, or several picked ones. */
   note?: string;
+  accountNames?: ReadonlyMap<string, string>;
   chartClassName?: string;
 }
 
@@ -96,6 +112,7 @@ export function WhatIfForecastFigure({
   overlay,
   currencyCode,
   note,
+  accountNames,
   chartClassName = 'h-72',
 }: WhatIfForecastFigureProps) {
   const t = useTranslations('bills');
@@ -192,7 +209,11 @@ export function WhatIfForecastFigure({
               width="auto"
               domain={['auto', 'auto']}
             />
-            <Tooltip content={<WhatIfTooltip formatValue={formatValue} formatChange={formatChange} />} />
+            <Tooltip
+              content={
+                <WhatIfTooltip formatValue={formatValue} formatChange={formatChange} accountNames={accountNames} />
+              }
+            />
             <ReferenceLine y={0} stroke={chartColors.expense} strokeDasharray="5 5" strokeOpacity={0.5} />
             <Area
               type="monotone"

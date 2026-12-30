@@ -250,6 +250,7 @@
       "baseline": "[XX-The forecast itself cannot be shown, so there is nothing to compare your changes with. The chart above says why.-XX]",
       "loan": "[XX-{names} pays a loan on this chart, and what a changed payment takes off the debt is only known once it is saved. To see the effect of the change, show the account it is paid from instead.-XX]",
       "missingRates": "[XX-Your changes cannot be shown in {displayCurrency}: no exchange rate is available for {currencies}. Add a rate, or show accounts of one currency.-XX]",
+      "crossCurrency": "[XX-Your changes cannot be shown: {names} goes to an account in another currency, and the amount that lands there is only set when the payment posts. Show the account it is paid from instead.-XX]",
       "unknownAmounts": "[XX-Your changes cannot be shown: the amount that {names} moves on these accounts is not known in advance. Give it an amount in the plan, or show another account.-XX]"
     },
     "notice": {
@@ -272,6 +273,7 @@
       "failed": "[XX-The plan could not be applied. Nothing was changed.-XX]",
       "unconfirmed": "[XX-The server gave no clear answer, so the plan may or may not have been saved. Your bills were loaded again: check them before you apply it again.-XX]",
       "laterSkips": "[XX-{count, plural, one {# payment is behind another one, so it is kept at zero, is never posted automatically and asks to be skipped when it comes due.} other {# payments are behind another one, so they are kept at zero, are never posted automatically and ask to be skipped when they come due.}}-XX]",
+      "heldEarlier": "[XX-{count, plural, one {# payment before it keeps the amount it has now, and is saved as an edited payment.} other {# payments before it keep the amount they have now, and are saved as edited payments.}}-XX]",
       "keptEdits": "[XX-{count, plural, one {# payment you edited keeps its} other {# payments you edited keep their}} own amount.-XX]",
       "droppedEdits": "[XX-{count, plural, one {# edited payment no longer falls} other {# edited payments no longer fall}} on the schedule and will be removed.-XX]",
       "endsEstimate": "[XX-The bill stops being estimated and uses this amount.-XX]",

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
@@ -102,6 +102,10 @@ export function CashFlowForecastChart({
   });
   const { accountOptions, orderedAccountIds, totalForecastedTransactions } = forecast;
 
+  const accountNames = useMemo(
+    () => new Map(forecast.accountLines.map((line) => [line.accountId, line.name])),
+    [forecast.accountLines],
+  );
   const showAccount = useCallback((accountId: string) => setSelectedAccountIds([accountId]), []);
 
   const whatIf = useWhatIf(whatIfActions !== undefined && !isLoading, scheduledTransactions, accounts, forecast);
@@ -241,6 +245,7 @@ export function CashFlowForecastChart({
           <WhatIfForecastFigure
             overlay={overlay}
             currencyCode={forecast.chartCurrency}
+            accountNames={accountNames}
             note={
               orderedAccountIds.length === 0
                 ? t('forecast.spendableNote')

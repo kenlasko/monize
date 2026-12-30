@@ -84,6 +84,7 @@ export function WhatIfApplyDialog({
     if (!outcome || !schedule || change.kind === 'new') return [];
     if (change.kind === 'occurrences') return laterSkips > 0 ? [t('apply.laterSkips', { count: laterSkips })] : [];
     return [
+      ...(outcome.heldEarlier > 0 ? [t('apply.heldEarlier', { count: outcome.heldEarlier })] : []),
       ...(outcome.keptEdits > 0 ? [t('apply.keptEdits', { count: outcome.keptEdits })] : []),
       ...(outcome.droppedEdits > 0 ? [t('apply.droppedEdits', { count: outcome.droppedEdits })] : []),
       ...(change.amount !== null && schedule.amountIsEstimated ? [t('apply.endsEstimate')] : []),

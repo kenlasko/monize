@@ -34,6 +34,8 @@ function WithheldNote({ withheld, currencyCode }: { withheld: WhatIfWithheld; cu
       return t('loan', { names: withheld.names.join(', ') });
     case 'missingRates':
       return t('missingRates', { currencies: withheld.currencies.join(', '), displayCurrency: currencyCode });
+    case 'crossCurrency':
+      return t('crossCurrency', { names: withheld.names.join(', ') });
     case 'unknownAmounts':
       return t('unknownAmounts', { names: withheld.names.join(', ') });
   }

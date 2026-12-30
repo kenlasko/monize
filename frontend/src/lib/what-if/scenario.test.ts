@@ -132,7 +132,18 @@ describe('buildWhatIfScenario', () => {
       const scenario = scenarioOf([madeUp({ transferAccountId: 'euros' })], {
         accounts: [chequing, euros], accountIds: ['euros'],
       });
-      expect(scenario).toMatchObject({ overlay: null, withheld: { reason: 'unknownAmounts', names: ['Roof'] } });
+      expect(scenario).toMatchObject({ overlay: null, withheld: { reason: 'crossCurrency', names: ['Roof'] } });
+    });
+
+    it('for a change that brings in a bill of unknown amount', () => {
+      const power = schedule('power', {
+        name: 'Power', nextDueDate: '2031-06-05', amountIsEstimated: true,
+        amountEstimate: { status: 'insufficient_history', months: {} } as never,
+      });
+      const sooner = { ...payments(['2031-06-05'], { shiftDays: -100 }), scheduleId: 'power' };
+      expect(scenarioOf([sooner], { schedules: [rent, power] })).toMatchObject({
+        overlay: null, withheld: { reason: 'unknownAmounts', names: ['Power'] },
+      });
     });
 
     it('when the chart has nothing to compare with', () => {
