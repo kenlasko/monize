@@ -106,8 +106,11 @@ export class TermDepositsService {
     if (input === null || !isGicSecurityType(securityType)) {
       if (!before) return { before, after: null };
       await this.lockTerms(m, userId);
+      // Read again under the locks: a term linked to this one since is part of
+      // what the undo puts back.
+      const removed = await this.find(m, userId, securityId);
       await repo.delete({ id: before.id, userId });
-      return { before, after: null };
+      return { before: removed, after: null };
     }
     if (input === undefined) return { before, after: before };
 

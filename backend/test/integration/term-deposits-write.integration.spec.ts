@@ -397,6 +397,28 @@ describe("Term deposit writes (integration)", () => {
       });
     });
 
+    it("records a link saved while the terms are being removed, so undo restores it", async () => {
+      const first = await create(FULL);
+      const next = await create(FULL);
+      const firstTerm = (await rowOf(first.id)).id;
+      const linking = await holdLock(
+        dataSource,
+        `UPDATE term_deposits SET previous_id = $1 WHERE security_id = $2`,
+        [firstTerm, next.id],
+      );
+      const removal = update(first.id, { termDeposit: null });
+      removal.catch(() => undefined);
+      try {
+        await waitForLockWaiters(dataSource, 1, { blockedBy: linking });
+      } finally {
+        await linking.release();
+      }
+      await removal;
+      expect((await rowOf(next.id)).previous_id).toBeNull();
+      await undo();
+      expect((await rowOf(next.id)).previous_id).toBe(firstTerm);
+    });
+
     it.each([
       [
         "a delete",
