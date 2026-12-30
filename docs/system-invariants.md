@@ -3925,7 +3925,24 @@ Enforcement         securities/price-currency.util.ts decides it once:
                     and backfillTransactionPrices deletes a transaction-sourced
                     row on any day that has trades but none qualifying (a day
                     with no trade at all is left alone).
-Known gap           **Unverifiable is accepted, not refused.** A provider that
+                    The Money and KMyMoney imports write a file's prices and
+                    trades in the file's currency for the security, so
+                    writeSecurities reuses a security the user has only when its
+                    currency is the same (matchSecurity,
+                    import/mny/writers/match-security.ts); otherwise the file's
+                    is created beside it under a suffixed symbol, with a
+                    securityCurrencyConflict warning (issue #3424).
+Known gap           **A KMyMoney sync writes to a mapped security whatever its
+                    currency.** The mapping an earlier import recorded is kept
+                    (docs/specs/kmymoney-sync.md 6.4), so where that security is
+                    in another currency than the file's (imported before
+                    issue #3424, or its currency changed since) the new trades
+                    and prices are stored on it in the file's currency. It is
+                    disclosed, not prevented: mappedCurrencyWarnings
+                    (import/kmy/sync/kmy-sync-securities.ts) raises
+                    kmySyncSecurityCurrencyDiffers naming the security and both
+                    currencies. Refusing would block every later sync.
+                    **Unverifiable is accepted, not refused.** A provider that
                     reports no currency (MSN's chart series routinely does not,
                     and its Quotes endpoint only sometimes does), or a security
                     with no recorded currency, is stored with a logged warning
@@ -3997,7 +4014,14 @@ Required tests      Present: providers/quote-currency.util.spec.ts (the table:
                     day averages only its converted row, both writers delete
                     an old row on an unconverted day (the backfill sparing a
                     day with no trade), and loadValuationSeries' fallback
-                    (window and pre-window boundary) agrees.
+                    (window and pre-window boundary) agrees. For the imports,
+                    write-investments.spec.ts, and mny-import and
+                    kmy-import-investments under backend/test/integration/: a
+                    symbol held in another currency keeps none of the file's
+                    rows or prices; kmy-sync-securities.spec.ts and
+                    kmy-import-investments, that a sync writing to a mapped
+                    security in another currency warns and leaves the security
+                    as it is.
                     Owed: an integration test that a refused refresh leaves the
                     previous row intact.
 Status              partial
@@ -4026,6 +4050,7 @@ writers average only rows whose own rate converts them or whose settlement
 currency is the security's (`tradePriceInSecurityCurrencySql`), and use the price
 as stored rather than converting it again; the backfill also removes a row it
 stored for such a day before the filter. The entry stays partial for the
+KMyMoney sync onto a mapped security in another currency, for the
 unverifiable-provider gap, for a trade price's currency being inferred rather than
 recorded (the conservative exclusions and the third-currency funding case named
 under Known gap), and for the owed refused-refresh integration test above.

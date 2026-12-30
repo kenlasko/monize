@@ -602,6 +602,7 @@
     "tradeCashAcrossExcludedAccount": "{count, plural, other {# giao dịch đầu tư}} chuyển tiền qua tài khoản bạn đã loại trừ. Số tiền đó được ghi vào tiền mặt của chính tài khoản đầu tư, nên số dư này khác với Money. Hãy nhập cả tài khoản kia để tránh điều này.",
     "balanceMismatch": "{count, plural, other {# tài khoản}} có số dư cuối khác với tệp Money.",
     "duplicateSecuritySymbol": "{count, plural, other {# chứng khoán}} dùng chung mã với chứng khoán khác; những mã sau đã được đổi tên để giữ riêng biệt.",
+    "securityCurrencyConflict": "{count, plural, other {# chứng khoán}} có cùng mã với chứng khoán bạn đã có bằng loại tiền tệ khác, nên được nhập riêng với mã mới và tắt cập nhật giá. Chứng khoán của bạn không bị thay đổi.",
     "generatedSecuritySymbol": "{count, plural, other {# chứng khoán}} không có mã trong Money, nên một mã tạm đã được tạo và việc cập nhật giá được tắt.",
     "unknownInvestmentAction": "{count, plural, other {# giao dịch đầu tư}} dùng một thao tác mà Monize không nhận ra và đã bị bỏ qua.",
     "unconfirmedInvestmentAction": "{count, plural, other {# giao dịch đầu tư}} dùng một thao tác Money có ý nghĩa được suy đoán chứ không được ghi nhận; hãy đối chiếu với Money.",
@@ -795,6 +796,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# lần chuyển chứng khoán}} được nhập mà không có cặp, vì nửa còn lại đã được nhập trong một lần đồng bộ trước.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# chứng khoán}} có loại tiền tệ trong Monize khác với trong KMyMoney. Lần đồng bộ này vẫn thêm các giao dịch và giá mới với số liệu của KMyMoney giữ nguyên, nên các giá trị hiển thị có thể sai. Hãy kiểm tra loại tiền tệ của chứng khoán trong Monize.",
     "unknownAccountType": "{count, plural, other {# tài khoản}} có loại mà Monize không nhận ra, hoặc không truy cập được từ cây tài khoản của KMyMoney, và đã bị bỏ qua.",
     "duplicateAccountName": "{count, plural, other {# tài khoản}} trùng tên với tài khoản khác và đã được đổi tên.",
     "unknownCurrency": "{count, plural, other {# tài khoản hoặc chứng khoán}} dùng loại tiền mà tệp không định nghĩa, hoặc không có loại tiền, và được gán tiền tệ cơ sở.",
@@ -834,6 +836,7 @@
     "securityTransferInferred": "{count, plural, other {# cặp}} rút ra và nạp vào cùng số cổ phiếu trong cùng một ngày được nhập thành chuyển khoản giữa các tài khoản môi giới, kèm giá vốn. Hãy kiểm tra từng cặp có đúng là chuyển khoản chứ không phải bán rồi tặng.",
     "sharesRounded": "{count, plural, other {# số lượng cổ phiếu}} có hơn tám chữ số thập phân và đã được làm tròn còn tám.",
     "duplicateSecuritySymbol": "{count, plural, other {# chứng khoán}} dùng chung mã với chứng khoán khác; những mã sau đã được đổi tên để giữ riêng biệt.",
+    "securityCurrencyConflict": "{count, plural, other {# chứng khoán}} có cùng mã với chứng khoán bạn đã có bằng loại tiền tệ khác, nên được nhập riêng với mã mới và tắt cập nhật giá. Chứng khoán của bạn không bị thay đổi.",
     "generatedSecuritySymbol": "{count, plural, other {# chứng khoán}} không có mã trong KMyMoney, nên một mã giữ chỗ đã được tạo và tính năng cập nhật giá bị tắt.",
     "loanInterestRateNotImported": "{count, plural, other {# khoản vay}} có lãi suất trong KMyMoney chưa được nhập. Hãy nhập lãi suất đó vào tài khoản khoản vay trong Monize.",
     "loanTermsNotImported": "{count, plural, other {# khoản vay}} có kỳ hạn hoặc số tiền ban đầu trong KMyMoney không đọc được nên chưa được nhập.",

@@ -602,6 +602,7 @@
     "tradeCashAcrossExcludedAccount": "{count, plural, other {# 笔投资交易}}的现金经由被您排除的账户流动。这些现金改为记入投资账户自身的现金，因此该余额与 Money 不同。若要避免这种情况，请一并导入另一个账户。",
     "balanceMismatch": "{count, plural, other {# 个账户}}的最终余额与 Money 文件不一致。",
     "duplicateSecuritySymbol": "{count, plural, other {# 只证券}}与另一只共用代码；为保持区分，后出现的已重命名。",
+    "securityCurrencyConflict": "{count, plural, other {# 只证券}}与您已有的另一币种证券代码相同，因此以新代码单独导入，并关闭了价格更新。您原有的证券未作更改。",
     "generatedSecuritySymbol": "{count, plural, other {# 只证券}}在 Money 中没有代码，因此生成了占位代码，并保持价格更新为关闭。",
     "unknownInvestmentAction": "{count, plural, other {# 笔投资交易}}使用了 Monize 无法识别的操作，已跳过。",
     "unconfirmedInvestmentAction": "{count, plural, other {# 笔投资交易}}使用了含义靠推断而非有据可查的 Money 操作，请与 Money 核对。",
@@ -795,6 +796,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# 笔证券转移}}已作为未配对交易导入，因为另一半已在之前的同步中导入。",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# 只证券}}在 Monize 中的币种与 KMyMoney 中不同。本次同步仍按 KMyMoney 的原始数字添加了新的交易和价格，因此显示的数值可能有误。请在 Monize 中检查该证券的币种。",
     "unknownAccountType": "{count, plural, other {# 个账户}}的类型 Monize 无法识别，或无法从 KMyMoney 的账户树访问，已跳过。",
     "duplicateAccountName": "{count, plural, other {# 个账户}}与另一个账户同名，已重命名。",
     "unknownCurrency": "{count, plural, other {# 个账户或证券}}引用了文件中未定义的货币，或未指定货币，改用基准货币。",
@@ -834,6 +836,7 @@
     "securityTransferInferred": "同一天对相同股数的{count, plural, other {# 组}}转出与转入，已作为携带成本的券商账户间转账导入。请逐一检查是否确为转账，而不是卖出加赠与。",
     "sharesRounded": "{count, plural, other {# 个股数}}的小数位超过八位，已四舍五入到八位。",
     "duplicateSecuritySymbol": "{count, plural, other {# 只证券}}与另一只共用代码；为保持区分，后出现的已重命名。",
+    "securityCurrencyConflict": "{count, plural, other {# 只证券}}与您已有的另一币种证券代码相同，因此以新代码单独导入，并关闭了价格更新。您原有的证券未作更改。",
     "generatedSecuritySymbol": "{count, plural, other {# 只证券}}在 KMyMoney 中没有代码，因此生成了占位代码并关闭了价格更新。",
     "loanInterestRateNotImported": "{count, plural, other {# 笔贷款}}在 KMyMoney 中设有利率，但未导入。请在 Monize 的贷款账户中输入。",
     "loanTermsNotImported": "{count, plural, other {# 笔贷款}}在 KMyMoney 中的期限或原始金额无法读取，因此未导入。",

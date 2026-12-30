@@ -602,6 +602,7 @@
     "tradeCashAcrossExcludedAccount": "{count, plural, other {# transaksi investasi}} memindahkan uang tunai melalui akun yang Anda kecualikan. Uang tunai itu dicatat di kas akun investasi itu sendiri, sehingga saldonya berbeda dari Money. Impor juga akun lainnya untuk menghindari hal ini.",
     "balanceMismatch": "{count, plural, other {# akun}} berakhir dengan saldo yang berbeda dari berkas Money.",
     "duplicateSecuritySymbol": "{count, plural, other {# efek}} berbagi simbol dengan efek lain; yang berikutnya diganti namanya agar tetap terpisah.",
+    "securityCurrencyConflict": "{count, plural, other {# efek}} memiliki simbol yang sama dengan efek yang sudah Anda miliki dalam mata uang lain, jadi diimpor secara terpisah dengan simbol baru dan pembaruan harga dimatikan. Efek Anda sendiri tidak diubah.",
     "generatedSecuritySymbol": "{count, plural, other {# efek}} tidak memiliki simbol di Money, jadi simbol sementara dibuat dan pembaruan harga dibiarkan mati.",
     "unknownInvestmentAction": "{count, plural, other {# transaksi investasi}} memakai aksi yang tidak dikenali Monize dan dilewati.",
     "unconfirmedInvestmentAction": "{count, plural, other {# transaksi investasi}} memakai aksi Money yang artinya disimpulkan, bukan terdokumentasi; periksa terhadap Money.",
@@ -795,6 +796,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# transfer saham}} diimpor tanpa pasangan, karena separuh lainnya sudah diimpor oleh sinkronisasi sebelumnya.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# efek}} memiliki mata uang di Monize yang berbeda dengan di KMyMoney. Sinkronisasi ini tetap menambahkan transaksi dan harga barunya dengan angka KMyMoney apa adanya, jadi nilai yang ditampilkan mungkin salah. Periksa mata uang efek tersebut di Monize.",
     "unknownAccountType": "{count, plural, other {# akun}} memiliki jenis yang tidak dikenali Monize, atau tidak dapat dijangkau dari pohon akun KMyMoney, sehingga dilewati.",
     "duplicateAccountName": "{count, plural, other {# akun}} bernama sama dengan akun lain dan diganti namanya.",
     "unknownCurrency": "{count, plural, other {# akun atau efek}} memakai mata uang yang tidak didefinisikan berkas, atau tidak memakai satu pun, dan diberi mata uang dasar.",
@@ -834,6 +836,7 @@
     "securityTransferInferred": "{count, plural, other {# pasang}} penarikan dan penambahan saham yang sama pada hari yang sama diimpor sebagai transfer antarakun pialang, dengan membawa biaya perolehan. Periksa bahwa masing-masing memang transfer, bukan penjualan lalu hibah.",
     "sharesRounded": "{count, plural, other {# jumlah lembar}} memiliki lebih dari delapan angka desimal dan dibulatkan menjadi delapan.",
     "duplicateSecuritySymbol": "{count, plural, other {# efek}} berbagi simbol dengan efek lain; yang berikutnya diganti namanya agar tetap terpisah.",
+    "securityCurrencyConflict": "{count, plural, other {# efek}} memiliki simbol yang sama dengan efek yang sudah Anda miliki dalam mata uang lain, jadi diimpor secara terpisah dengan simbol baru dan pembaruan harga dimatikan. Efek Anda sendiri tidak diubah.",
     "generatedSecuritySymbol": "{count, plural, other {# efek}} tidak memiliki simbol di KMyMoney, jadi simbol sementara dibuat dan pembaruan harga dibiarkan mati.",
     "loanInterestRateNotImported": "{count, plural, other {# pinjaman}} memiliki suku bunga di KMyMoney yang tidak diimpor. Masukkan di akun pinjaman di Monize.",
     "loanTermsNotImported": "{count, plural, other {# pinjaman}} memiliki jangka waktu atau jumlah awal di KMyMoney yang tidak dapat dibaca, sehingga tidak diimpor.",

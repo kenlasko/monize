@@ -82,7 +82,13 @@ const linkUpdates = (query: jest.Mock) =>
   );
 
 function doubles(
-  existingSecurities: { id: string; symbol: string }[] = [],
+  /** In USD, the mapped securities' currency, unless one says otherwise. */
+  existingSecurities: {
+    id: string;
+    symbol: string;
+    name?: string;
+    currencyCode?: string;
+  }[] = [],
   /** Securities the user has linked to a bond program, and the series on sale. */
   bond: {
     linked: string[];
@@ -93,7 +99,11 @@ function doubles(
 ) {
   let ledgerReads = 0;
   const securities = {
-    find: jest.fn().mockResolvedValue(existingSecurities),
+    find: jest
+      .fn()
+      .mockResolvedValue(
+        existingSecurities.map((held) => ({ currencyCode: "USD", ...held })),
+      ),
     insert: jest.fn().mockResolvedValue(undefined),
   } as unknown as Record<string, jest.Mock>;
   const investments = {
@@ -257,6 +267,146 @@ describe("writeSecurities", () => {
     expect(result.created).toBe(0);
     expect(result.idByHandle.get(1)).toBe("existing");
     expect(securities.insert).not.toHaveBeenCalled();
+  });
+
+  // Issue #3424: BRL trades landed on a USD security and were exported as USD.
+  describe("when the symbol is held in another currency", () => {
+    const real = security({
+      handle: 1,
+      symbol: "TSTA*",
+      name: "TST",
+      currencyCode: "BRL",
+    });
+    const dollars = { id: "usd", symbol: "tsta*", name: "TST" };
+
+    it("creates one beside it, unpriced, and says so", async () => {
+      const { manager, securities } = doubles([dollars]);
+
+      const result = await writeSecurities(manager, "user-1", [real]);
+
+      expect([result.created, result.reused]).toEqual([1, 0]);
+      expect(securities.insert.mock.calls[0][0]).toEqual([
+        expect.objectContaining({
+          id: result.idByHandle.get(1),
+          symbol: "TSTA*-2",
+          currencyCode: "BRL",
+          skipPriceUpdates: true,
+        }),
+      ]);
+      expect(result.storedSymbols).toEqual(new Map([[1, "TSTA*-2"]]));
+      expect(result.warnings).toEqual([
+        {
+          code: "securityCurrencyConflict",
+          subject: "tsta* (USD) -> TSTA*-2 (BRL)",
+        },
+      ]);
+    });
+
+    it("reuses the one an earlier import put there", async () => {
+      const { manager, securities } = doubles([
+        dollars,
+        { id: "brl", symbol: "TSTA*-2", name: "TST", currencyCode: "BRL" },
+      ]);
+
+      const result = await writeSecurities(manager, "user-1", [real]);
+
+      expect(result.idByHandle.get(1)).toBe("brl");
+      expect([result.created, result.reused]).toEqual([0, 1]);
+      expect(result.warnings).toHaveLength(1);
+      expect(securities.insert).not.toHaveBeenCalled();
+    });
+
+    it("takes no suffixed symbol that is another security's, held or in the file", async () => {
+      const { manager } = doubles([
+        dollars,
+        { id: "other", symbol: "TSTA*-2", name: "Other", currencyCode: "BRL" },
+        { id: "usd-3", symbol: "TSTA*-3", name: "TST" },
+      ]);
+
+      const result = await writeSecurities(manager, "user-1", [
+        real,
+        security({
+          handle: 2,
+          symbol: "TSTA*-4",
+          name: "Fourth",
+          currencyCode: "BRL",
+        }),
+      ]);
+
+      expect(result.storedSymbols).toEqual(new Map([[1, "TSTA*-5"]]));
+    });
+
+    // Both importers' mappers suffix the file's own duplicates the same way.
+    it("never lands a second security of the file on the one kept apart before", async () => {
+      const kept = {
+        id: "brl",
+        symbol: "TSTA*-2",
+        name: "TST",
+        currencyCode: "BRL",
+      };
+      const second = security({
+        handle: 2,
+        symbol: "TSTA*-2",
+        name: "Second",
+        currencyCode: "BRL",
+      });
+
+      const again = doubles([dollars, kept]);
+      const reimport = await writeSecurities(again.manager, "user-1", [
+        real,
+        second,
+      ]);
+      expect(reimport.idByHandle.get(1)).toBe("brl");
+      expect(reimport.storedSymbols?.get(2)).toBe("TSTA*-2-2");
+
+      // A sync hands over only what it has not mapped, and names the rest.
+      const synced = doubles([dollars, kept]);
+      const sync = await writeSecurities(
+        synced.manager,
+        "user-1",
+        [second],
+        ["brl"],
+      );
+      expect(sync.created).toBe(1);
+      expect(sync.storedSymbols).toEqual(new Map([[2, "TSTA*-2-2"]]));
+      // Its symbol is taken, not held in another currency.
+      expect(sync.warnings).toEqual([
+        { code: "duplicateSecuritySymbol", subject: "TSTA*-2 -> TSTA*-2-2" },
+      ]);
+    });
+
+    it("lands two of the file's securities of one name where the first import did", async () => {
+      const twin = { ...real, handle: 2, symbol: "TSTA*-2" };
+      const first = doubles([dollars]);
+      const imported = await writeSecurities(first.manager, "user-1", [
+        real,
+        twin,
+      ]);
+      const rows = first.securities.insert.mock.calls[0][0];
+      expect(rows.map((row: { symbol: string }) => row.symbol)).toEqual([
+        "TSTA*-3",
+        "TSTA*-2",
+      ]);
+
+      const again = doubles([dollars, ...rows]);
+      const reimport = await writeSecurities(again.manager, "user-1", [
+        real,
+        twin,
+      ]);
+      expect(reimport.idByHandle).toEqual(imported.idByHandle);
+      expect(again.securities.insert).not.toHaveBeenCalled();
+    });
+
+    it("keeps a long symbol inside the column", async () => {
+      const symbol = "ABCDEFGHIJKLMNOPQRST";
+      const { manager } = doubles([{ id: "usd", symbol }]);
+
+      const result = await writeSecurities(manager, "user-1", [
+        { ...real, symbol },
+      ]);
+
+      expect(result.storedSymbols?.get(1)).toBe("ABCDEFGHIJKLMNOPQ-2");
+    });
   });
 
   it("leaves the security type unset rather than guessing from Money's sct", async () => {

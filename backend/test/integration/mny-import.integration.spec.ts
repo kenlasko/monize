@@ -2695,11 +2695,13 @@ describe("mny writers (integration)", () => {
         // The call's Buy to Open (-701.30) and Sell to Close (+499.35), and
         // the employee Exercise & Sell's 750.00: each trade's sleeve row was
         // dropped because the trade was to write it.
-        await ensureCurrency("USD");
+        // Held in CAD, as the file quotes them: in another currency they would
+        // be separate securities.
+        await ensureCurrency("CAD");
         for (const symbol of ["T1C*", "TSC2G*"]) {
           await dataSource.query(
             `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
-             VALUES ($1, $2, $2, 'STOCK', 'USD')`,
+             VALUES ($1, $2, $2, 'STOCK', 'CAD')`,
             [userId, symbol],
           );
         }
@@ -2725,6 +2727,70 @@ describe("mny writers (integration)", () => {
           );
         expect(balanceOf("Test Brokerage A - Cash")).toBe(19798.05);
         expect(balanceOf("Test Employee Options - Cash")).toBe(750);
+      });
+
+      // Issue #3424: the file's BRL trades landed on the user's own USD
+      // security, so the investment export labelled BRL figures as USD.
+      it("keeps the file's BRL securities apart from the user's own in USD", async () => {
+        await ensureCurrency("BRL");
+        for (const symbol of ["TSTA*", "TSTC*"]) {
+          await dataSource.query(
+            `INSERT INTO securities (user_id, symbol, name, currency_code)
+             VALUES ($1, $2, $2, 'USD')`,
+            [userId, symbol],
+          );
+        }
+
+        const job = await runImport("sampleMoneyPlusRegression");
+
+        expect(job.status).toBe("completed");
+        expect(
+          job.result!.warnings.find(
+            ({ code }) => code === "securityCurrencyConflict",
+          ),
+        ).toMatchObject({
+          count: 2,
+          samples: expect.arrayContaining([
+            expect.stringMatching(/^TSTA\* \(USD\) -> TSTA\*-\d \(BRL\)$/),
+            expect.stringMatching(/^TSTC\* \(USD\) -> TSTC\*-\d \(BRL\)$/),
+          ]),
+        });
+        const trades = await dataSource.query(
+          `SELECT i.description AS memo, s.currency_code AS quoted,
+                  i.price::float AS price, i.total_amount::float AS total,
+                  t.amount::float AS cash, t.currency_code AS paid
+             FROM investment_transactions i
+             JOIN securities s ON s.id = i.security_id
+             JOIN transactions t ON t.id = i.transaction_id
+            WHERE i.user_id = $1 AND i.description IN ('STK-10', 'CD-01')
+            ORDER BY i.transaction_date`,
+          [userId],
+        );
+        expect(trades.map(Object.values)).toEqual([
+          ["STK-10", "BRL", 50, 5800, 1160, "USD"],
+          ["CD-01", "BRL", 5, 50501.55, -10100.31, "USD"],
+        ]);
+        // The user's own securities hold none of the file's rows or prices.
+        expect(
+          await dataSource.query(
+            `SELECT s.symbol FROM securities s
+              WHERE s.user_id = $1 AND s.symbol IN ('TSTA*', 'TSTC*')
+                AND s.currency_code = 'USD'
+                AND NOT EXISTS (SELECT 1 FROM investment_transactions i
+                                 WHERE i.security_id = s.id)
+                AND NOT EXISTS (SELECT 1 FROM security_prices p
+                                 WHERE p.security_id = s.id)
+              ORDER BY s.symbol`,
+            [userId],
+          ),
+        ).toEqual([{ symbol: "TSTA*" }, { symbol: "TSTC*" }]);
+        // The report names each holding as it is stored.
+        expect(job.result!.holdings.filter((line) => !line.matches)).toEqual(
+          [],
+        );
+        expect(job.result!.holdings.map((line) => line.symbol)).not.toEqual(
+          expect.arrayContaining(["TSTA*"]),
+        );
       });
 
       it("creates the securities the file shows activity for", async () => {

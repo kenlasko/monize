@@ -32,6 +32,12 @@ import {
 import { investmentWritesOwnCashRow } from "../map/investment-cash";
 import { INSERT_CHUNK_SIZE, chunk } from "./chunk";
 import { TagLink, tagIdsFor, writeTransactionTagLinks } from "./write-tags";
+import {
+  type HeldSecurity,
+  matchSecurity,
+  separatedSecurityWarning,
+  symbolKey,
+} from "./match-security";
 import { cashLegRow, keptCashRows } from "./write-investment-cash-leg";
 import {
   STORED_TERM_KEYS,
@@ -69,10 +75,19 @@ export interface WrittenSecurities {
    * Absent: none (a writer of its own securities, the KMyMoney sync merge).
    */
   readonly optionRowsRefused?: ReadonlySet<number>;
+  /**
+   * `SEC.hsec` -> the symbol a security is stored under, where that may not be
+   * the mapped one: a security kept apart under a suffixed symbol
+   * (`matchSecurity`), or one a KMyMoney sync already mapped. Absent: none.
+   */
+  readonly storedSymbols?: ReadonlyMap<number, string>;
+  /** One per security kept apart (`separatedSecurityWarning`). Absent: none. */
+  readonly warnings?: readonly MnyWarning[];
 }
 
 /**
- * Creates the mapped securities, reusing any the user already has by symbol.
+ * Creates the mapped securities, reusing any the user already has by symbol
+ * and currency (`matchSecurity`).
  *
  * Find-or-create by symbol matches how accounts, categories and payees behave,
  * so a re-import into a wiped profile is clean and a second import into a
@@ -83,10 +98,14 @@ export async function writeSecurities(
   manager: EntityManager,
   userId: string,
   securities: readonly MappedSecurity[],
+  /** Ids the file's other securities already are (a KMyMoney sync's mappings). */
+  alreadyMappedIds: Iterable<string> = [],
 ): Promise<WrittenSecurities> {
   const repo = manager.getRepository(Security);
   const idByHandle = new Map<number, string>();
   const optionRowsRefused = new Set<number>();
+  const storedSymbols = new Map<number, string>();
+  const warnings: MnyWarning[] = [];
   let created = 0;
   let reused = 0;
 
@@ -96,25 +115,43 @@ export async function writeSecurities(
 
   const existing = await repo.find({
     where: { userId },
-    select: ["id", "symbol", "securityType", ...STORED_TERM_KEYS],
+    select: [
+      "id",
+      "symbol",
+      "name",
+      "currencyCode",
+      "securityType",
+      ...STORED_TERM_KEYS,
+    ],
   });
   // A security created by this import is matched as reused too, as before,
   // with no stored row: the mapper made every symbol unique, so none is.
-  const existingBySymbol = new Map<
-    string,
-    { id: string; stored: Security | null }
-  >(
+  const existingBySymbol = new Map<string, HeldSecurity>(
     existing.map((security) => [
-      security.symbol.toUpperCase(),
+      symbolKey(security.symbol),
       { id: security.id, stored: security },
     ]),
+  );
+  const claimedIds = new Set(alreadyMappedIds);
+  const fileSymbols = new Set(
+    securities.map((security) => symbolKey(security.symbol)),
   );
 
   const pending: { row: Partial<Security>; security: MappedSecurity }[] = [];
   const reusedOptions: { security: MappedSecurity; stored: Security }[] = [];
   for (const security of securities) {
-    const already = existingBySymbol.get(security.symbol.toUpperCase());
+    const {
+      held: already,
+      symbol,
+      separated,
+      conflict,
+    } = matchSecurity(security, existingBySymbol, fileSymbols, claimedIds);
+    if (separated) {
+      storedSymbols.set(security.handle, symbol);
+      warnings.push(separatedSecurityWarning(security, symbol, conflict));
+    }
     if (already) {
+      claimedIds.add(already.id);
       idByHandle.set(security.handle, already.id);
       reused += 1;
       if (already.stored && isOptionType(security.securityType)) {
@@ -129,13 +166,13 @@ export async function writeSecurities(
 
     const id = randomUUID();
     idByHandle.set(security.handle, id);
-    existingBySymbol.set(security.symbol.toUpperCase(), { id, stored: null });
+    existingBySymbol.set(symbolKey(symbol), { id, stored: null });
     pending.push({
       security,
       row: {
         id,
         userId,
-        symbol: security.symbol,
+        symbol,
         name: security.name,
         // Money's `sct` codes are not stable across releases, so the type is
         // left for the user rather than guessed (design 6.3), except where a
@@ -147,7 +184,9 @@ export async function writeSecurities(
         exchange: null,
         currencyCode: security.currencyCode,
         isActive: true,
-        skipPriceUpdates: security.skipPriceUpdates,
+        // A suffixed symbol is one this import made up, so no provider
+        // quotes it.
+        skipPriceUpdates: security.skipPriceUpdates || separated,
       },
     });
     created += 1;
@@ -182,7 +221,14 @@ export async function writeSecurities(
     }
   }
 
-  return { idByHandle, created, reused, optionRowsRefused };
+  return {
+    idByHandle,
+    created,
+    reused,
+    optionRowsRefused,
+    storedSymbols,
+    warnings,
+  };
 }
 
 /**

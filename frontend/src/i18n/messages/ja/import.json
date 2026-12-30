@@ -602,6 +602,7 @@
     "tradeCashAcrossExcludedAccount": "{count, plural, other {# 件の投資取引}} の現金は、除外した口座を通じて動いていました。その現金は代わりに投資口座自体の現金に記録されたため、残高が Money と異なります。これを避けるには、もう一方の口座もインポートしてください。",
     "balanceMismatch": "{count, plural, other {# 件の口座}} の最終残高が Money ファイルと異なります。",
     "duplicateSecuritySymbol": "{count, plural, other {# 件の証券}} が他の証券とシンボルを共有していました。別々のまま保つため、後のものは名前を変更しました。",
+    "securityCurrencyConflict": "{count, plural, other {# 件の証券}}のシンボルが、別の通貨ですでにお持ちの証券と同じであるため、新しいシンボルで別の証券としてインポートし、価格更新はオフにしました。お持ちの証券は変更していません。",
     "generatedSecuritySymbol": "{count, plural, other {# 件の証券}} には Money 上でシンボルがないため、仮のシンボルを生成し、価格更新はオフのままにしました。",
     "unknownInvestmentAction": "{count, plural, other {# 件の投資取引}} に Monize が認識できないアクションが使われていたため、スキップしました。",
     "unconfirmedInvestmentAction": "{count, plural, other {# 件の投資取引}} に、意味が文書化されておらず推定にとどまる Money のアクションが使われています。Money と照合して確認してください。",
@@ -795,6 +796,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# 件の株式の振替}}は、もう一方が以前の同期ですでにインポートされていたため、対応する相手なしでインポートしました。",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# 件の証券}}の通貨が、Monize と KMyMoney で異なります。この同期では、新しい取引と価格を KMyMoney の数値のまま追加したため、表示される金額が正しくない可能性があります。Monize で証券の通貨を確認してください。",
     "unknownAccountType": "{count, plural, other {# 件の口座}}は、Monize が認識できない種別であるか、KMyMoney の口座ツリーからたどれないため、スキップしました。",
     "duplicateAccountName": "{count, plural, other {# 件の口座}}が他の口座と同名だったため、名前を変更しました。",
     "unknownCurrency": "{count, plural, other {# 件の口座または証券}}がファイルに定義されていない通貨、または通貨なしを指しているため、基準通貨を使用します。",
@@ -834,6 +836,7 @@
     "securityTransferInferred": "同じ日に同じ株数の出庫と入庫があった {count, plural, other {# 組}}を、取得原価を引き継ぐ証券会社口座間の振替としてインポートしました。売却と贈与ではなく振替であったか、それぞれ確認してください。",
     "sharesRounded": "{count, plural, other {# 件の株数}}の小数点以下が 8 桁を超えていたため、8 桁に丸めました。",
     "duplicateSecuritySymbol": "{count, plural, other {# 件の証券}}が他の証券とシンボルを共有していました。別々のまま保つため、後のものは名前を変更しました。",
+    "securityCurrencyConflict": "{count, plural, other {# 件の証券}}のシンボルが、別の通貨ですでにお持ちの証券と同じであるため、新しいシンボルで別の証券としてインポートし、価格更新はオフにしました。お持ちの証券は変更していません。",
     "generatedSecuritySymbol": "{count, plural, other {# 件の証券}}には KMyMoney 上でシンボルがないため、仮のシンボルを生成し、価格更新はオフのままにしました。",
     "loanInterestRateNotImported": "{count, plural, other {# 件のローン}}には KMyMoney に金利が設定されていますが、インポートしませんでした。Monize のローン口座で入力してください。",
     "loanTermsNotImported": "{count, plural, other {# 件のローン}}には KMyMoney に期間または当初の金額が設定されていますが、読み取れなかったためインポートしませんでした。",

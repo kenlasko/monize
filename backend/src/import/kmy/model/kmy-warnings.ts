@@ -79,4 +79,6 @@ export const KMY_WARNING_CODES: readonly MnyWarningCode[] = [
   "loanTermsNotImported",
   "investmentCategoryNotHeld",
   "kmySyncTransferPartnerSynced",
+  "securityCurrencyConflict",
+  "kmySyncSecurityCurrencyDiffers",
 ];

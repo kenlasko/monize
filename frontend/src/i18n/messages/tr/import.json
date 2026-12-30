@@ -602,6 +602,7 @@
     "tradeCashAcrossExcludedAccount": "{count, plural, other {# yatırım işlemi}} nakdi dışarıda bıraktığınız bir hesap üzerinden hareket ettirdi. Nakit bunun yerine yatırım hesabının kendi nakdine kaydedildi, bu yüzden o bakiye Money'den farklıdır. Bunu önlemek için diğer hesabı da içe aktarın.",
     "balanceMismatch": "{count, plural, other {# hesap}} Money dosyasından farklı bir bakiyeyle sonuçlandı.",
     "duplicateSecuritySymbol": "{count, plural, other {# menkul kıymet}} sembolünü bir başkasıyla paylaşıyordu; ayrı kalsınlar diye sonrakiler yeniden adlandırıldı.",
+    "securityCurrencyConflict": "{count, plural, other {# menkul kıymetin}} sembolü, sizde başka bir para biriminde zaten bulunan bir menkul kıymetle aynı; bu yüzden yeni bir sembolle ayrı olarak içe aktarıldı ve fiyat güncellemeleri kapatıldı. Kendi menkul kıymetleriniz değiştirilmedi.",
     "generatedSecuritySymbol": "{count, plural, other {# menkul kıymetin}} Money'de sembolü yok; bu yüzden bir yer tutucu üretildi ve fiyat güncellemeleri kapalı bırakıldı.",
     "unknownInvestmentAction": "{count, plural, other {# yatırım işlemi}} Monize'nin tanımadığı bir eylem kullandı ve atlandı.",
     "unconfirmedInvestmentAction": "{count, plural, other {# yatırım işlemi}} anlamı belgelenmiş değil çıkarsanmış bir Money eylemi kullandı; bunları Money ile karşılaştırın.",
@@ -795,6 +796,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "{count, plural, other {# kıymet transferi}} eşi olmadan içe aktarıldı, çünkü diğer yarısı önceki bir eşitlemede zaten içe aktarılmıştı.",
+    "kmySyncSecurityCurrencyDiffers": "{count, plural, other {# menkul kıymetin}} para birimi Monize ile KMyMoney'de farklı. Bu eşitleme yeni işlemleri ve fiyatları yine de KMyMoney'deki rakamlarla olduğu gibi ekledi; bu yüzden gösterilen değerler yanlış olabilir. Menkul kıymetin para birimini Monize'de kontrol edin.",
     "unknownAccountType": "{count, plural, other {# hesap}} Monize'nin tanımadığı bir türe sahipti ya da KMyMoney'in hesap ağacından erişilemiyordu ve atlandı.",
     "duplicateAccountName": "{count, plural, other {# hesap}} başka bir hesapla aynı adı paylaşıyordu ve yeniden adlandırıldı.",
     "unknownCurrency": "{count, plural, other {# hesap veya menkul kıymet}} dosyada tanımlı olmayan bir para birimi kullanıyor ya da hiç kullanmıyor ve temel para birimi verildi.",
@@ -834,6 +836,7 @@
     "securityTransferInferred": "Aynı gün aynı hisselerin çıkışı ve girişinden oluşan {count, plural, other {# çift}}, maliyeti taşıyan, aracı kurum hesapları arasında bir transfer olarak içe aktarıldı. Her birinin satış ve hediye değil, transfer olduğunu kontrol edin.",
     "sharesRounded": "{count, plural, other {# hisse adedi}} sekizden fazla ondalık basamağa sahipti ve sekize yuvarlandı.",
     "duplicateSecuritySymbol": "{count, plural, other {# menkul kıymet}} sembolünü bir başkasıyla paylaşıyordu; ayrı kalsınlar diye sonrakiler yeniden adlandırıldı.",
+    "securityCurrencyConflict": "{count, plural, other {# menkul kıymetin}} sembolü, sizde başka bir para biriminde zaten bulunan bir menkul kıymetle aynı; bu yüzden yeni bir sembolle ayrı olarak içe aktarıldı ve fiyat güncellemeleri kapatıldı. Kendi menkul kıymetleriniz değiştirilmedi.",
     "generatedSecuritySymbol": "{count, plural, other {# menkul kıymetin}} KMyMoney'de sembolü yok, bu yüzden bir yer tutucu oluşturuldu ve fiyat güncellemeleri kapalı bırakıldı.",
     "loanInterestRateNotImported": "{count, plural, other {# kredinin}} KMyMoney'de içe aktarılmayan bir faiz oranı var. Bunu Monize'de kredi hesabına girin.",
     "loanTermsNotImported": "{count, plural, other {# kredinin}} KMyMoney'de okunamayan bir vadesi veya ilk tutarı var, bu nedenle içe aktarılmadı.",

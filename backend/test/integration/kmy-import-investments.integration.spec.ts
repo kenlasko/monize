@@ -75,10 +75,13 @@ describe("kmy import: investment builder files (integration)", () => {
     }));
   };
 
-  it("imports a cross-currency trade: the cash leaves the EUR account at the file's amount and the row carries the implied rate", async () => {
-    // Spec 5.7.3: EXC trades in USD, the cash account is EUR. Buy 10 at 50
-    // USD with a 5 USD fee, paid with 459.09 EUR.
-    const xml = kmyFile({
+  /**
+   * Spec 5.7.3: EXC trades in USD, the cash account is EUR. Buy 10 at 50 USD
+   * with a 5 USD fee, paid with 459.09 EUR.
+   */
+  const crossCurrencyFile = (laterTrades: readonly string[] = []) =>
+    kmyFile({
+      kvp: { "kmm-id": "{0A1B2C3D-4E5F-4071-8293-A4B5C6D7E8FA}" },
       accounts: [
         kmyAccount({
           id: "A000001",
@@ -137,10 +140,131 @@ describe("kmy import: investment builder files (integration)", () => {
           ],
           { id: kmyTxId(2), postdate: "2024-02-10" },
         ),
+        ...laterTrades,
       ],
     });
 
-    const job = await runKmy(toKmyBytes(xml, "gzip"));
+  /** 2 EXC sold on 2024-03-10, which a second upload adds. */
+  const laterSale = () =>
+    kmyTransaction(
+      [
+        kmySplit({
+          id: "S0001",
+          account: "A000001",
+          value: "100/1",
+          shares: "90/1",
+        }),
+        kmySplit({
+          id: "S0002",
+          account: "A000003",
+          action: "Buy",
+          value: "-100/1",
+          shares: "-2/1",
+          price: "50/1",
+        }),
+      ],
+      { id: kmyTxId(3), postdate: "2024-03-10" },
+    );
+
+  // Issue #3424: a symbol held in another currency is not the file's security.
+  it("keeps a security apart from the user's own of the same symbol in another currency", async () => {
+    await dataSource.query(
+      `INSERT INTO securities (user_id, symbol, name, currency_code)
+       VALUES ($1, 'EXC', 'Example Corp', 'EUR')`,
+      [userId],
+    );
+
+    const job = await runKmy(toKmyBytes(crossCurrencyFile(), "gzip"));
+
+    expect(job.status).toBe("completed");
+    expect(job.result!.warnings).toContainEqual(
+      expect.objectContaining({
+        code: "securityCurrencyConflict",
+        count: 1,
+        samples: ["EXC (EUR) -> EXC-2 (USD)"],
+      }),
+    );
+    expect(job.result!.holdings.map((h) => [h.symbol, h.matches])).toEqual([
+      ["EXC-2", true],
+    ]);
+    const stored = await dataSource.query(
+      `SELECT s.symbol, s.currency_code AS quoted,
+              (SELECT COUNT(*)::int FROM investment_transactions i
+                WHERE i.security_id = s.id) AS trades,
+              (SELECT COUNT(*)::int FROM security_prices p
+                WHERE p.security_id = s.id) AS prices
+         FROM securities s WHERE s.user_id = $1 ORDER BY s.symbol`,
+      [userId],
+    );
+    expect(stored.map(Object.values)).toEqual([
+      ["EXC", "EUR", 0, 0],
+      ["EXC-2", "USD", 1, 1],
+    ]);
+
+    // A sync's new trade lands on the same one, and is named by its symbol.
+    const sync = await runKmy(
+      toKmyBytes(crossCurrencyFile([laterSale()]), "gzip"),
+    );
+
+    expect(sync.status).toBe("completed");
+    expect(
+      sync.result!.holdings.map((h) => [h.symbol, h.importedQuantity]),
+    ).toEqual([["EXC-2", 8]]);
+    expect(
+      await dataSource.query(
+        `SELECT s.symbol, i.action, i.description
+           FROM investment_transactions i
+           JOIN securities s ON s.id = i.security_id
+          WHERE i.user_id = $1 ORDER BY i.transaction_date`,
+        [userId],
+      ),
+    ).toEqual([
+      { symbol: "EXC-2", action: "BUY", description: "EXC-2" },
+      { symbol: "EXC-2", action: "SELL", description: "EXC-2" },
+    ]);
+  });
+
+  // The mapping an earlier import recorded is kept whatever the currency
+  // (INV-PRICE-001, Known gap), so the sync has to say so.
+  it("warns when a sync adds a trade to a mapped security in another currency, and only then", async () => {
+    await runKmy(toKmyBytes(crossCurrencyFile(), "gzip"));
+    await dataSource.query(
+      `UPDATE securities SET currency_code = 'EUR' WHERE user_id = $1`,
+      [userId],
+    );
+    const differs = (job: Awaited<ReturnType<typeof runKmy>>) =>
+      job.result!.warnings.filter(
+        (warning) => warning.code === "kmySyncSecurityCurrencyDiffers",
+      );
+
+    // The same trades and the same price date: nothing lands on the security.
+    const repeat = await runKmy(toKmyBytes(crossCurrencyFile(), "xml"));
+    expect(repeat.status).toBe("completed");
+    expect(differs(repeat)).toEqual([]);
+
+    const sync = await runKmy(
+      toKmyBytes(crossCurrencyFile([laterSale()]), "gzip"),
+    );
+    expect(sync.status).toBe("completed");
+    expect(differs(sync)).toEqual([
+      expect.objectContaining({
+        count: 1,
+        samples: ["EXC (Monize: EUR, KMyMoney: USD)"],
+      }),
+    ]);
+    expect(
+      await dataSource.query(
+        `SELECT s.symbol, s.currency_code AS quoted,
+                (SELECT COUNT(*)::int FROM investment_transactions i
+                  WHERE i.security_id = s.id) AS trades
+           FROM securities s WHERE s.user_id = $1`,
+        [userId],
+      ),
+    ).toEqual([{ symbol: "EXC", quoted: "EUR", trades: 2 }]);
+  });
+
+  it("imports a cross-currency trade: the cash leaves the EUR account at the file's amount and the row carries the implied rate", async () => {
+    const job = await runKmy(toKmyBytes(crossCurrencyFile(), "gzip"));
 
     expect(job.status).toBe("completed");
     const result = job.result!;

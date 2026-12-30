@@ -602,6 +602,7 @@
     "tradeCashAcrossExcludedAccount": "[XX-{count, plural, one {# investment transaction} other {# investment transactions}} moved cash through an account you left out. The cash was put in the investment account's own cash instead, so that balance differs from Money. Import the other account too to avoid this.-XX]",
     "balanceMismatch": "[XX-{count, plural, one {# account} other {# accounts}} ended with a balance that differs from the Money file.-XX]",
     "duplicateSecuritySymbol": "[XX-{count, plural, one {# security shares} other {# securities share}} a symbol with another; the later ones were renamed so they stay separate.-XX]",
+    "securityCurrencyConflict": "[XX-{count, plural, one {# security has the same symbol as one you already have in another currency, so it was} other {# securities have the same symbols as ones you already have in another currency, so they were}} imported separately under a new symbol, with price updates off. Your own {count, plural, one {security was} other {securities were}} not changed.-XX]",
     "generatedSecuritySymbol": "[XX-{count, plural, one {# security has} other {# securities have}} no symbol in Money, so a placeholder was generated and price updates left off.-XX]",
     "unknownInvestmentAction": "[XX-{count, plural, one {# investment transaction} other {# investment transactions}} used an action Monize does not recognize and were skipped.-XX]",
     "unconfirmedInvestmentAction": "[XX-{count, plural, one {# investment transaction} other {# investment transactions}} used a Money action whose meaning is inferred rather than documented; check them against Money.-XX]",
@@ -795,6 +796,7 @@
   },
   "kmyWarnings": {
     "kmySyncTransferPartnerSynced": "[XX-{count, plural, one {# share transfer was} other {# share transfers were}} imported unpaired, because the other half was already imported by an earlier sync.-XX]",
+    "kmySyncSecurityCurrencyDiffers": "[XX-{count, plural, one {# security is} other {# securities are}} in a different currency in Monize than in KMyMoney. This sync still added its new trades and prices to {count, plural, one {it} other {them}}, with KMyMoney's figures unchanged, so the values shown may be wrong. Check the security's currency in Monize.-XX]",
     "unknownAccountType": "[XX-{count, plural, one {# account has} other {# accounts have}} a type Monize does not recognize, or {count, plural, one {is} other {are}} not reachable from KMyMoney's account tree, and {count, plural, one {was} other {were}} skipped.-XX]",
     "duplicateAccountName": "[XX-{count, plural, one {# account shared} other {# accounts shared}} a name with another and {count, plural, one {was} other {were}} renamed.-XX]",
     "unknownCurrency": "[XX-{count, plural, one {# account or security uses} other {# accounts or securities use}} a currency the file does not define, or none, and {count, plural, one {was} other {were}} given the base currency.-XX]",
@@ -834,6 +836,7 @@
     "securityTransferInferred": "[XX-{count, plural, one {# pair} other {# pairs}} of a removal and an addition of the same shares on the same day {count, plural, one {was} other {were}} imported as a transfer between brokerage accounts, carrying the cost. Check that each was a transfer and not a sale and a gift.-XX]",
     "sharesRounded": "[XX-{count, plural, one {# share count has} other {# share counts have}} more than eight decimal places and {count, plural, one {was} other {were}} rounded to eight.-XX]",
     "duplicateSecuritySymbol": "[XX-{count, plural, one {# security shares} other {# securities share}} a symbol with another; the later ones were renamed so they stay separate.-XX]",
+    "securityCurrencyConflict": "[XX-{count, plural, one {# security has the same symbol as one you already have in another currency, so it was} other {# securities have the same symbols as ones you already have in another currency, so they were}} imported separately under a new symbol, with price updates off. Your own {count, plural, one {security was} other {securities were}} not changed.-XX]",
     "generatedSecuritySymbol": "[XX-{count, plural, one {# security has} other {# securities have}} no symbol in KMyMoney, so a placeholder was generated and price updates left off.-XX]",
     "loanInterestRateNotImported": "[XX-{count, plural, one {# loan has} other {# loans have}} an interest rate in KMyMoney that was not imported. Enter it on the loan account in Monize.-XX]",
     "loanTermsNotImported": "[XX-{count, plural, one {# loan has} other {# loans have}} a term or original amount in KMyMoney that could not be read, so it was not imported.-XX]",

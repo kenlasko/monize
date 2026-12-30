@@ -394,6 +394,9 @@ together, per account.
   `$` is Money's index marker rather than part of the prefix. `stripMarketPrefix` removes only
   the market segment. Left on, `writeSecurities` matches existing holdings by symbol, so
   `US:VTI` creates a second security beside the user's own `VTI` and every quote lookup 404s.
+- **A security the user holds is matched by symbol and currency** (`writers/match-security.ts`).
+  The mapped prices and totals are in the file's currency for the security and nothing on a row
+  says so, so landing them on a security of another currency relabels them all (issue #3424).
 - **`act` 3 and `act` 4 (cash distributions) have no `TRN_INV` row.** Drive the investment mapper from `TRN`;
   iterating `TRN_INV` drops every dividend.
 - **No `SEC.sct` code means anything portable, so none is read.** The codes shift between
