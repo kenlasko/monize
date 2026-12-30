@@ -531,8 +531,9 @@ describe('SecurityPerformanceReport', () => {
 
     // Two header rows carry the column, the phone's and the wide screen's.
     const totalHeader = () => screen.getAllByRole('columnheader', { name: /Total/ })[0];
-    const totals = () => screen.getAllByText(/^\$50[04]\.\d\d$/).map((cell) => cell.textContent);
-    const orders: (string | null)[][] = [];
+    // The cell carries its phone caption beside the figure.
+    const totals = () => screen.getAllByText(/^\$50[04]\.\d\d$/).map((cell) => cell.textContent?.replace('Total', ''));
+    const orders: (string | undefined)[][] = [];
     for (let i = 0; i < 2; i++) {
       await act(async () => {
         fireEvent.click(totalHeader());
