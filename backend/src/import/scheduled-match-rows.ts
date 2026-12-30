@@ -52,22 +52,23 @@ export async function scheduledMatchCandidates(
   file: ScheduledMatchFile,
 ): Promise<ScheduledMatchCandidate[]> {
   const { rows, pairedIds } = file;
-  const { incoming, heldKeys } = fileDuplicateIncoming(
+  const { incoming } = fileDuplicateIncoming(
     rows,
     file.heldExternalIds,
     loanCategoryNames(file.categoryMappings),
   );
+  // Of the whole file, so a copy is one even when its first is in the account.
+  const repeats = repeatedRows(rows);
   const ordinary = incoming
-    .filter(({ ref }) => !pairedIds.has(ref))
+    .filter(({ ref }) => !pairedIds.has(ref) && !repeats.has(ref))
     .map(({ ref }) => ({ row: ref, paysInto: null }));
-  const transfers = transferRows(file);
-  const found = [
+  const transfers = transferRows(file).filter(({ row }) => !repeats.has(row));
+  return [
     ...ordinary,
     ...(transfers.length === 0
       ? []
-      : await notInAccount(m, userId, file, transfers, heldKeys)),
+      : await notInAccount(m, userId, file, transfers)),
   ].sort((a, b) => a.row - b.row);
-  return withoutRepeats(rows, found);
 }
 
 /** The transfers and loan payments that name no account still to be created. */
@@ -104,16 +105,15 @@ function isHeld(file: ScheduledMatchFile, row: QifTransaction): boolean {
 
 /**
  * The transfers the account does not record: none of the same amount near the
- * date, and no estimated leg on the date, which the row would confirm
- * (`matchPendingTransfer`).
+ * date, and no estimated leg the row would confirm (`matchPendingTransfer`).
  */
 async function notInAccount(
   m: EntityManager,
   userId: string,
-  { accountId, rows, pairedIds }: ScheduledMatchFile,
+  file: ScheduledMatchFile,
   transfers: readonly ScheduledMatchCandidate[],
-  heldKeys: ReadonlySet<string>,
 ): Promise<ScheduledMatchCandidate[]> {
+  const { accountId, rows, pairedIds } = file;
   const incoming = transfers.map(({ row }) => ({
     ref: row,
     date: rows[row].date,
@@ -127,6 +127,12 @@ async function notInAccount(
     { excludeBankSynced: false },
   );
   const taken = new Set(pairedIds.values());
+  // A transaction that is a row imported before is that row, no other.
+  const heldKeys = new Set(
+    rows
+      .filter((row) => isHeld(file, row))
+      .map((row) => ofxExternalId(row.fitId)),
+  );
   const recorded = matchPossibleDuplicates(
     incoming,
     candidates.filter(
@@ -134,38 +140,51 @@ async function notInAccount(
         !taken.has(id) && (externalId === null || !heldKeys.has(externalId)),
     ),
   );
+  const legs = returnedRows<{ d: string; into: string; out: boolean }>(
+    await m.query(
+      `SELECT TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS d,
+              linked.account_id AS into,
+              t.amount < 0 AS out
+         FROM transactions t
+         JOIN transactions linked ON linked.id = t.linked_transaction_id
+        WHERE t.user_id = $1
+          AND t.account_id = $2
+          AND t.is_transfer = true
+          AND ${PROVISIONAL_LEG_SQL}
+          AND t.transaction_date = ANY($3::date[])`,
+      [userId, accountId, [...new Set(incoming.map((row) => row.date))]],
+    ),
+  );
   const estimated = new Set(
-    returnedRows<{ d: string }>(
-      await m.query(
-        `SELECT DISTINCT TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS d
-           FROM transactions t
-          WHERE t.user_id = $1
-            AND t.account_id = $2
-            AND t.is_transfer = true
-            AND ${PROVISIONAL_LEG_SQL}
-            AND t.transaction_date = ANY($3::date[])`,
-        [userId, accountId, [...new Set(incoming.map((row) => row.date))]],
-      ),
-    ).map((row) => row.d),
+    legs.map((leg) => legKey(leg.d, leg.into, leg.out)),
   );
-  return transfers.filter(
-    ({ row }) => !recorded.has(row) && !estimated.has(rows[row].date),
-  );
+  return transfers.filter(({ row, paysInto }) => {
+    if (recorded.has(row)) return false;
+    const { date, amount, isTransfer } = rows[row];
+    return !(
+      isTransfer &&
+      paysInto !== null &&
+      estimated.has(legKey(date, paysInto, amount < 0))
+    );
+  });
 }
 
-/** The import writes one of the rows that carry one bank id, the first. */
-function withoutRepeats(
-  rows: readonly QifTransaction[],
-  found: readonly ScheduledMatchCandidate[],
-): ScheduledMatchCandidate[] {
+const legKey = (date: string, accountId: string, out: boolean) =>
+  `${date}|${accountId}|${out}`;
+
+/** The rows whose bank id, date and amount an earlier row has: the import skips them. */
+function repeatedRows(rows: readonly QifTransaction[]): ReadonlySet<number> {
   const first = new Map<string, HeldBankRow>();
-  return found.filter(({ row }) => {
-    const key = ofxExternalId(rows[row].fitId);
-    if (key === null) return true;
+  const repeats = new Set<number>();
+  for (const [position, row] of rows.entries()) {
+    const key = ofxExternalId(row.fitId);
+    if (key === null) continue;
     const earlier = first.get(key);
-    if (earlier !== undefined) return !isSameBankRow(earlier, rows[row]);
-    const { date, amount } = rows[row];
-    first.set(key, { transactionDate: date, amount });
-    return true;
-  });
+    if (earlier === undefined) {
+      first.set(key, { transactionDate: row.date, amount: row.amount });
+    } else if (isSameBankRow(earlier, row)) {
+      repeats.add(position);
+    }
+  }
+  return repeats;
 }

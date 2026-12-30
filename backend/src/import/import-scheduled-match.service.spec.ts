@@ -451,6 +451,16 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
       expect([...ctx.heldExternalIds.keys()]).toEqual(["ofx:bank-1"]);
     });
 
+    it("counts the transfer it wrote, so a later line like it is another one", async () => {
+      listed = [occurrence(FEB, { lines: null, transferAccountId: "savings" })];
+      const plans = await plan([post(0, FEB, { lines: undefined })]);
+      const ctx = context();
+      await service.post(ctx, plans.byRow.get(0)!, row);
+      expect([...ctx.transferDupCounts]).toEqual([
+        ["linked|2026-02-02|-1000|savings", 1],
+      ]);
+    });
+
     it("does not give a second row a bank id another holds", async () => {
       const plans = await plan([post(0, FEB)]);
       await service.post(context(["ofx:bank-1"]), plans.byRow.get(0)!, row);
@@ -494,6 +504,8 @@ describe("defaultDifferenceLineId", () => {
     const loan = [line("loan", -950, "loan"), line("interest", -50)];
     expect(pick(loan, 50)).toBe("interest");
     expect(pick(loan, 80)).toBe("loan");
+    // A line of nothing has no direction to keep.
+    expect(pick([line("loan", -600, "loan"), line("fee", 0)], 10)).toBe("loan");
     expect(pick([line("small", -10), line("smaller", -5)], 80)).toBe("small");
   });
 });

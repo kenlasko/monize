@@ -209,6 +209,32 @@ export async function loadPooledPeerRules(
   }));
 }
 
+/** A deduction line about to be booked before the ones being capped. */
+export interface PendingDeduction {
+  categoryId: string | null;
+  /** Signed, as the split line is. */
+  amount: number;
+  date: string;
+}
+
+/** What `pending` adds to the year-to-date of one rule's period. */
+function pendingInPeriod(
+  pending: readonly PendingDeduction[],
+  categoryId: string,
+  { periodStart, periodEnd }: DeductionPeriod,
+): number {
+  return roundMoney(
+    pending
+      .filter(
+        (line) =>
+          line.categoryId === categoryId &&
+          line.date >= periodStart &&
+          line.date <= periodEnd,
+      )
+      .reduce((paid, line) => roundMoney(paid - Number(line.amount)), 0),
+  );
+}
+
 /**
  * Reduce every category line a rule names to the room left on `postDate`,
  * reading the ledger through the posting transaction's own manager
@@ -223,6 +249,7 @@ export async function applyPayrollDeductionCaps<T extends CappableSplit>(
   postDate: string,
   splits: readonly T[],
   peers: readonly DeductionRuleFacts[] = [],
+  pending: readonly PendingDeduction[] = [],
 ): Promise<CapResult<T>> {
   if (rules.length === 0) return { splits: [...splits], changed: false };
   const byCategory = new Map(rules.map((r) => [r.categoryId, r]));
@@ -253,7 +280,10 @@ export async function applyPayrollDeductionCaps<T extends CappableSplit>(
         // The maximum of the period the posting falls in, not the one
         // entered last (spec section 11).
         const { yearlyMaximum } = figuresForPeriod(r, period.periodStart);
-        room = Math.min(room, remainingRoom(yearlyMaximum, paid.paidToDate));
+        const paidToDate = roundMoney(
+          paid.paidToDate + pendingInPeriod(pending, r.categoryId, period),
+        );
+        room = Math.min(room, remainingRoom(yearlyMaximum, paidToDate));
       }
     }
     const capped = capDeductionLine(Number(split.amount), room);

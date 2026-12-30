@@ -141,6 +141,32 @@ describe("payroll deduction cap", () => {
       ]);
     });
 
+    it("counts the lines about to be booked first, each rule over its own year", async () => {
+      const { m } = managerAnswering(() => ({ total: "0", foreign_rows: "0" }));
+      const january = { ...eiRule, yearlyMaximum: 100 };
+      const july = { ...january, id: "r2", resetDate: "2025-07-01" };
+      const pending = [
+        { categoryId: EI, amount: -90, date: "2025-12-31" },
+        { categoryId: CPP, amount: -50, date: "2026-01-15" },
+      ];
+      const lineWith = async (peers: (typeof january)[]) =>
+        (
+          await applyPayrollDeductionCaps(
+            m,
+            USER,
+            [january],
+            "CAD",
+            "2026-01-31",
+            splits,
+            peers,
+            pending,
+          )
+        ).splits[1].amount;
+      // December is another year for the bill's own rule, the same for July's.
+      expect(await lineWith([])).toBe(-64);
+      expect(await lineWith([july])).toBe(-10);
+    });
+
     it("zeroes the line once the room is spent and reports no change when none is needed", async () => {
       const spent = managerAnswering(() => ({
         total: "-1077.48",

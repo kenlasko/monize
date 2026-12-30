@@ -34,7 +34,7 @@ import {
   ImportDuplicateDecisionRefusedException,
   ImportDuplicatesChangedException,
 } from "./import-duplicates";
-import { countTransferTurn } from "./import-transfer-dedupe";
+import { countLinkedTransfer } from "./import-transfer-dedupe";
 import {
   matchScheduledOccurrences,
   paidAccountIds,
@@ -95,7 +95,7 @@ export function defaultDifferenceLineId(
   difference: number,
 ): string | null {
   const keepsDirection = lines.filter(
-    ({ amount }) => (amount + difference) * amount >= 0,
+    ({ amount }) => amount !== 0 && (amount + difference) * amount >= 0,
   );
   const categoryLines = (of: readonly ImportOccurrenceLine[]) =>
     of.filter((line) => !line.transferAccountId);
@@ -356,9 +356,11 @@ export class ImportScheduledMatchService {
       },
     );
     if (externalId !== null) holdKey(ctx.heldExternalIds, externalId, row);
-    // The transfer is recorded now: a later line of the file like this one is
-    // another transfer, not this one again.
-    countTransferTurn(ctx, row);
+    // The transfer is recorded now, whatever the row said it was: a later
+    // line of the file like it is another transfer, not this one again.
+    if (occurrence.transferAccountId !== null) {
+      countLinkedTransfer(ctx, row, occurrence.transferAccountId);
+    }
     return afterCommit;
   }
 

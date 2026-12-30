@@ -429,26 +429,22 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
       await expect(answer.paidOn(due, FEB, [])).resolves.toBe(due);
     });
 
-    it("leave a deduction what the occurrences paid before it in the year take", async () => {
+    it("are capped after the lines of the occurrences paid before it", async () => {
       deductionRules = [
         { categoryId: "cat-interest", resetDate: "2026-01-01" },
       ];
       mockCaps.mockImplementation(
         async (...args: [never, never, never, never, string, object[]]) => ({
-          splits: args[5].map((l, index) => ({ ...l, amount: -index })),
+          splits: args[5],
         }),
       );
       const answer = await list();
       const [feb, mar] = answer.occurrences;
-      const paid = await answer.paidOn(mar, MAR, [
-        { occurrence: feb, date: "2025-12-31" },
-        { occurrence: feb, date: FEB },
+      await answer.paidOn(mar, MAR, [{ occurrence: feb, date: "2026-02-02" }]);
+      expect(mockCaps.mock.lastCall.at(-1)).toEqual([
+        { categoryId: null, amount: -600, date: "2026-02-02" },
+        { categoryId: "cat-interest", amount: -400, date: "2026-02-02" },
       ]);
-      // Only February's deduction line of the same year goes first.
-      expect(
-        mockCaps.mock.lastCall[5].map((l: { id: string }) => l.id),
-      ).toEqual(["interest", "principal", "interest"]);
-      expect(paid.lines!.map((l) => l.amount)).toEqual([-1, -2]);
     });
 
     it("add up to an amount an override states without lines of its own only with a difference", async () => {

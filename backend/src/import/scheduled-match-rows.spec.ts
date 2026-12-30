@@ -32,14 +32,14 @@ const recorded = (over: object = {}) => ({
 
 describe("scheduledMatchCandidates (docs/specs/import-scheduled-match.md section 3)", () => {
   let existing: object[];
-  let estimatedDates: object[];
+  let estimatedLegs: object[];
   let query: jest.Mock;
 
   beforeEach(() => {
     existing = [];
-    estimatedDates = [];
+    estimatedLegs = [];
     query = jest.fn(async (sql: string) =>
-      sql.includes("amount_is_provisional") ? estimatedDates : existing,
+      sql.includes("amount_is_provisional") ? estimatedLegs : existing,
     );
   });
 
@@ -104,13 +104,45 @@ describe("scheduledMatchCandidates (docs/specs/import-scheduled-match.md section
   });
 
   it("leave out a transfer that would confirm an estimated leg", async () => {
-    estimatedDates = [{ d: DATE }];
+    estimatedLegs = [{ d: DATE, into: "savings", out: true }];
     await expect(
       candidates([
         transfer("Savings"),
         transfer("Savings", { date: "2026-02-02" }),
+        transfer("Skipped"),
+        transfer("Savings", { amount: 200 }),
+        fileRow({ category: "Mortgage" }),
       ]),
-    ).resolves.toEqual([{ row: 1, paysInto: "savings" }]);
+    ).resolves.toEqual([
+      { row: 1, paysInto: "savings" },
+      { row: 2, paysInto: null },
+      { row: 3, paysInto: "savings" },
+      { row: 4, paysInto: "loan" },
+    ]);
+  });
+
+  it("tell a new transfer from one of the same amount imported before", async () => {
+    existing = [recorded({ external_id: "ofx:held" })];
+    const held = new Map([
+      ["ofx:held", { transactionDate: DATE, amount: -200 }],
+    ]);
+    await expect(
+      candidates(
+        [
+          transfer("Savings", { fitId: "held" }),
+          fileRow({ category: "Mortgage", fitId: "new" }),
+        ],
+        { heldExternalIds: held },
+      ),
+    ).resolves.toEqual([{ row: 1, paysInto: "loan" }]);
+  });
+
+  it("leave out the copy of a bank row whose first is in the account", async () => {
+    await expect(
+      candidates([fileRow({ fitId: "twice" }), fileRow({ fitId: "twice" })], {
+        pairedIds: new Map([[0, "tx-1"]]),
+      }),
+    ).resolves.toEqual([]);
   });
 
   it("leave out a row imported before, and the second copy of a repeated one", async () => {

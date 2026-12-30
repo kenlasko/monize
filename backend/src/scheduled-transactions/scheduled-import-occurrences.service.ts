@@ -14,7 +14,6 @@ import {
   applyPayrollDeductionCaps,
   loadPooledPeerRules,
 } from "../payroll-deductions/payroll-deduction-cap";
-import { deductionPeriod } from "../payroll-deductions/payroll-deduction-period";
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import {
   OverrideSplit,
@@ -477,36 +476,28 @@ export class ScheduledImportOccurrencesService {
       };
     });
     if (rules.length === 0) return async (_date, lines) => lines;
-    // Lines of one category share its room in order, so the earlier
-    // occurrences' lines of the same period go first.
-    const inPeriod = (line: RawLine, paid: string, date: string): boolean => {
-      const rule = rules.find((r) => r.categoryId === line.categoryId);
-      return (
-        rule !== undefined &&
-        deductionPeriod(rule.resetDate, paid).periodStart ===
-          deductionPeriod(rule.resetDate, date).periodStart
-      );
-    };
     return (date, lines, earlier) =>
       withScopedDb(this.dataSource, async (m) => {
-        const before = earlier.flatMap(({ occurrence, date: paid }) =>
-          (occurrence.lines ?? []).filter((line) => inPeriod(line, paid, date)),
-        );
         const capped = await applyPayrollDeductionCaps(
           m,
           userId,
           rules,
           schedule.currencyCode,
           date,
-          [...before, ...lines].map((line) => ({
+          lines.map((line) => ({
             ...line,
             splitKind: line.transferAccountId ? "transfer" : "category",
           })),
           peers,
+          earlier.flatMap(({ occurrence, date: paid }) =>
+            (occurrence.lines ?? []).map(({ categoryId, amount }) => ({
+              categoryId,
+              amount,
+              date: paid,
+            })),
+          ),
         );
-        return capped.splits
-          .slice(before.length)
-          .map(({ splitKind: _kind, ...line }) => line);
+        return capped.splits.map(({ splitKind: _kind, ...line }) => line);
       });
   }
 
