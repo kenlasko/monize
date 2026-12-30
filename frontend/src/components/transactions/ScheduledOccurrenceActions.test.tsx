@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   getOverrideByDate: vi.fn(),
   skip: vi.fn(),
   getLoanOccurrences: vi.fn(),
+  getAll: vi.fn(),
 }));
 vi.mock('@/lib/scheduled-transactions', () => ({
   scheduledTransactionsApi: api,
@@ -138,6 +139,8 @@ describe('ScheduledOccurrenceActions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getOverrideByDate.mockResolvedValue(null);
+    // Without an answer the figures are over the schedules the page holds.
+    api.getAll.mockRejectedValue(new Error('down'));
     mockLoadFuture.mockResolvedValue([]);
   });
 
@@ -200,30 +203,36 @@ describe('ScheduledOccurrenceActions', () => {
       expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': 36 });
     });
 
-    it('keeps handing the open editor the same figures, so what was typed in it stays', async () => {
+    it('works them out over the schedules as they are now, not as the page still draws them', async () => {
+      const rules = movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, remaining: 500 }));
+      api.getAll.mockResolvedValue([{ ...movedPaycheque, payrollDeductions: rules }]);
+      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': 64 });
+    });
+
+    it('hands the open editor the same figures while the page renders and reloads, so what was typed stays', async () => {
       handedDeductions.length = 0;
       const props = {
         row: rowOf(occurrence({ occurrenceDate: '2026-12-28' }), movedPaycheque),
-        accounts: [account], scheduledTransactions: [movedPaycheque], schedulesUnavailable: false,
+        accounts: [account], schedulesUnavailable: false,
         onRetrySchedules: vi.fn(), onCategoriesCreated: vi.fn(), onClose: vi.fn(), onChanged: vi.fn(),
       };
-      const { rerender } = render(<ScheduledOccurrenceActions {...props} categories={[]} />);
+      const view = (scheduledTransactions: ScheduledTransaction[], categories: { id: string }[] = []) => (
+        <ScheduledOccurrenceActions
+          {...props}
+          scheduledTransactions={scheduledTransactions}
+          categories={categories as never[]}
+        />
+      );
+      const { rerender } = render(view([movedPaycheque]));
       await act(async () => {
         fireEvent.click(screen.getByText('Change this occurrence only'));
       });
-      // What a category created from a split line does to the page.
-      rerender(<ScheduledOccurrenceActions {...props} categories={[{ id: 'cat-new' } as never]} />);
-      expect(handedDeductions.length).toBeGreaterThan(1);
+      rerender(view([movedPaycheque], [{ id: 'cat-new' }])); // a category created from a split line
+      rerender(view([{ ...movedPaycheque }])); // the list read again
+      rerender(view([])); // or that failed
+      expect(handedDeductions.length).toBeGreaterThan(3);
       expect(new Set(handedDeductions).size).toBe(1);
       expect(handedDeductions[0]).toEqual({ 'cat-ei': 36 });
-
-      // The page's own schedules arrive after a list it had kept: they count.
-      const refreshed = {
-        ...movedPaycheque,
-        payrollDeductions: movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, remaining: 500 })),
-      };
-      rerender(<ScheduledOccurrenceActions {...props} categories={[]} scheduledTransactions={[refreshed]} />);
-      expect(handedDeductions.at(-1)).toEqual({ 'cat-ei': 64 });
     });
   });
 
