@@ -4,9 +4,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { SaveAccountFilter, SavedAsAccountFilter } from '@/components/accounts/picker/AccountFilterFoot';
 import { SavedAccountFilterRows } from '@/components/accounts/picker/SavedAccountFilterRows';
+import type { AccountFilterSource } from '@/components/filters/account-filter-source';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useSavedAccountFilters } from '@/hooks/useSavedAccountFilters';
-import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import {
   contentOfSaved,
   matchingAccountIds,
@@ -30,14 +30,15 @@ export function PanelAccountFilters({
   accounts,
   children,
 }: {
-  filters: TransactionFilters;
+  filters: AccountFilterSource;
   accounts: Account[];
   children: ReactNode;
 }) {
   const t = useTranslations('common');
   const stripName = useMainAccountName();
   const { saved, failed, available } = useSavedAccountFilters(true);
-  const { filterState, accountFacets, applyAccountFilter, removeAccountFilter } = filters;
+  const { filterState, accountFacets, applyAccountFilter, removeAccountFilter, statusIsFilter } =
+    filters;
   const { accountIds, fromSaved } = filterState;
 
   const offered = useMemo(
@@ -52,7 +53,9 @@ export function PanelAccountFilters({
   // The one last put on, whose name "save" offers to replace once it is changed.
   const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
   // The reader's own Show Accounts is on without anybody putting a filter on.
-  const chosen = accountIds.length > 0 || hasAccountFacets({ ...accountFacets, status: '' });
+  const chosen =
+    accountIds.length > 0 ||
+    hasAccountFacets(statusIsFilter ? accountFacets : { ...accountFacets, status: '' });
   const says = savedFilterSaying(content, offered, saved, changedFrom?.id);
   const inForce =
     chosen || fromSaved === 'accounts' || says?.id === changedFrom?.id ? says : undefined;

@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckIcon } from '@heroicons/react/20/solid';
+import type { AccountFilterSource } from '@/components/filters/account-filter-source';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import { Select } from '@/components/ui/Select';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
-import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
   accountMatchesFacets,
@@ -40,9 +40,9 @@ export function AccountFilterFields({
   accounts,
   institutions,
 }: {
-  filters: TransactionFilters;
+  filters: AccountFilterSource;
   accounts: Account[];
-  institutions: Institution[];
+  institutions: ReadonlyArray<Pick<Institution, 'id' | 'name'>>;
 }) {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');

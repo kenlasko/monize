@@ -102,6 +102,12 @@ export const savedRecordLists = ({ fromSaved }: TransactionFilterState): readonl
 const toFromSaved = (value: string | null, all: string): TransactionFilterState['fromSaved'] =>
   value === 'accounts' ? value : value === all;
 
+/** What the accounts have to match, less Show Accounts, which each page keeps its own way. */
+export type AccountRuleState = Pick<
+  TransactionFilterState,
+  'institutionIds' | 'accountTypes' | 'taxAdvantaged'
+>;
+
 /** Whether the accounts are none at all, as a report whose account filter matches nothing says it. */
 export const matchesNone = ({ accountIds }: Pick<TransactionFilterState, 'accountIds'>): boolean =>
   accountIds.length === 1 && accountIds[0] === NO_ACCOUNT_ID;

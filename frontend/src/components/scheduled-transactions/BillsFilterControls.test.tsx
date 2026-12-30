@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@/test/render';
 import { EMPTY_BILLS_FILTERS, type BillsFilterState } from '@/lib/bills-filters';
-import { savedFiltersApi } from '@/lib/saved-filters';
+import { savedFiltersApi, type SavedFilter } from '@/lib/saved-filters';
+import { useAccountFiltersStore } from '@/store/accountFiltersStore';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
@@ -13,9 +14,17 @@ vi.mock('@/lib/saved-filters', async (importOriginal) => ({
   savedFiltersApi: { getAll: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
 }));
 
+vi.mock('@/hooks/useInstitutionLogos', () => {
+  const logos = new Map([
+    ['td', { id: 'td', name: 'TD' }],
+    ['rbc', { id: 'rbc', name: 'RBC' }],
+  ]);
+  return { useInstitutionLogos: () => logos };
+});
+
 const ACCOUNTS = [
-  { id: 'everyday', name: 'Everyday', accountType: 'CHEQUING' },
-  { id: 'card', name: 'Travel card', accountType: 'CREDIT_CARD' },
+  { id: 'everyday', name: 'Everyday', accountType: 'CHEQUING', isClosed: false, institutionId: 'td' },
+  { id: 'card', name: 'Travel card', accountType: 'CREDIT_CARD', isClosed: false, institutionId: 'td' },
 ] as Account[];
 const PAYEES = [
   { id: 'hydro', name: 'Hydro One' },
@@ -58,6 +67,7 @@ describe('BillsFilterControls', () => {
   beforeEach(() => {
     useFilterPanelStore.setState({ open: false, section: null });
     vi.mocked(savedFiltersApi.getAll).mockResolvedValue([]);
+    useAccountFiltersStore.getState().clear();
   });
 
   it('says every filter in words, one chip each', () => {
@@ -105,6 +115,61 @@ describe('BillsFilterControls', () => {
     fireEvent.click(screen.getByRole('option', { name: /^Bills\s*Category/ }));
     // This list is filtered here, so the parent alone would hide its children's.
     expect(filters.categoryIds).toEqual(['bills', 'power']);
+  });
+
+  describe('the account section', () => {
+    const press = (name: string | RegExp) =>
+      act(async () => {
+        fireEvent.click(panel().getByRole('button', { name }));
+      });
+    const showAccounts = async (initial: Partial<BillsFilterState> = {}) => {
+      useFilterPanelStore.setState({ open: true, section: 'accounts' });
+      await act(async () => show(initial));
+    };
+    const offer = (row: Partial<SavedFilter>) =>
+      vi.mocked(savedFiltersApi.getAll).mockImplementation(async (surface) =>
+        surface === 'accounts' ? [{ id: 'f1', surface, createdAt: '', updatedAt: '', ...row } as SavedFilter] : [],
+      );
+
+    it('narrows by institution, type and status, and says so in one chip', async () => {
+      await showAccounts();
+      await press(/^Institution/);
+      // Only the institutions some schedule's account is with.
+      expect(screen.queryByRole('checkbox', { name: 'RBC' })).not.toBeInTheDocument();
+      await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'TD' })));
+      await press(/^Account type/);
+      await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Credit Card' })));
+      await press('Active (1)');
+      expect(filters).toEqual({
+        ...EMPTY_BILLS_FILTERS,
+        institutionIds: ['td'],
+        accountTypes: ['CREDIT_CARD'],
+        accountStatus: 'active',
+      });
+      expect(panel().getByText('1 account included')).toBeInTheDocument();
+      expect(chips()).toEqual(['Accounts: Active, TD, Credit Card']);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove the Accounts filter' }));
+      expect(filters).toEqual(EMPTY_BILLS_FILTERS);
+    });
+
+    it('puts a saved account filter on beside the other filters, and takes it off', async () => {
+      offer({ name: 'My cards', filters: { accountTypes: ['CREDIT_CARD'] } });
+      await showAccounts({ payeeIds: ['bell'], accountIds: ['everyday'] });
+      await press(/^My cards/);
+      expect(filters).toEqual({ ...EMPTY_BILLS_FILTERS, payeeIds: ['bell'], accountTypes: ['CREDIT_CARD'] });
+      expect(panel().getByText('Saved as My cards')).toBeInTheDocument();
+      await press(/^My cards/);
+      expect(filters).toEqual({ ...EMPTY_BILLS_FILTERS, payeeIds: ['bell'] });
+    });
+
+    it('takes a status alone for a filter of this page, on and changed', async () => {
+      offer({ name: 'Open ones', filters: { accountStatus: 'active' } });
+      await showAccounts({ accountStatus: 'active' });
+      expect(panel().getByRole('button', { name: /^Open ones/ })).toHaveAttribute('aria-pressed', 'true');
+      await press(/^Open ones/);
+      expect(filters).toEqual(EMPTY_BILLS_FILTERS);
+    });
   });
 
   it('brings a saved filter back in place of the filters on', async () => {

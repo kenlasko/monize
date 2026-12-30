@@ -2,23 +2,26 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
 import {
   matchFilterSuggestions,
   notChosen,
   type PatchSuggestion,
 } from '@/components/filters/filter-suggestions';
+import { AccountFilterFields } from '@/components/filters/AccountFilterFields';
 import { FilterBar } from '@/components/filters/FilterBar';
 import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
+import { PanelAccountFilters } from '@/components/filters/PanelAccountFilters';
+import { useAccountFilterText } from '@/components/filters/useAccountFilterText';
 import { useFilterControls } from '@/components/filters/useFilterControls';
 import { useFilterText, type FilterText } from '@/components/filters/useFilterText';
 import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
+import { useInstitutionLogos } from '@/hooks/useInstitutionLogos';
 import {
   EMPTY_BILLS_FILTERS,
   billsFilterNames,
@@ -39,6 +42,7 @@ import {
 } from '@/lib/categoryUtils';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
+import { useBillsAccountFilter } from './useBillsAccountFilter';
 
 const TYPES = [
   { type: 'all', countKey: 'viewTabs.filterAll' },
@@ -73,14 +77,14 @@ export function BillsFilterControls({
   const tTx = useTranslations('transactions');
   const { brief, summary } = useFilterText();
   const categoryTypeLabels = useCategoryFilterLabels();
-  const accountIcon = useAccountPickerIcon();
+  const institutionsById = useInstitutionLogos();
+  const institutions = useMemo(() => [...institutionsById.values()], [institutionsById]);
+  const accountsText = useAccountFilterText({ accounts, institutions });
   const active = billsFilterNames(value).length > 0 || value.search.trim() !== '';
   const controls = useFilterControls({ value, empty: EMPTY_BILLS_FILTERS, active, onChange });
 
-  const accountOptions = useMemo(
-    () => accounts.map((a) => ({ value: a.id, label: a.name, icon: accountIcon(a) })),
-    [accounts, accountIcon],
-  );
+  const accountFilter = useBillsAccountFilter(value, accounts, controls.patch);
+  const { accountFilterOptions: accountOptions } = accountFilter;
   const payeeOptions = useMemo(() => payees.map((p) => ({ value: p.id, label: p.name })), [payees]);
   const categoryLabels = useMemo(() => buildCategoryLabelMap(categories), [categories]);
   const categoryOptions = useMemo(
@@ -97,7 +101,7 @@ export function BillsFilterControls({
       ids.map((id) => records.find((r) => r.id === id)?.name).filter((name) => name !== undefined);
     const valueOf: Record<BillsFilterName, () => string> = {
       type: () => t(state.type === 'bills' ? 'viewTabs.chipBills' : 'viewTabs.chipDeposits'),
-      accounts: () => brief(namesOf(accounts, state.accountIds), state.accountIds.length),
+      accounts: () => accountsText(state, state.accountStatus),
       category: () =>
         brief(
           state.categoryIds
@@ -231,15 +235,13 @@ export function BillsFilterControls({
           </div>
         </FilterSection>
         <FilterSection {...section('accounts')}>
-          <MultiSelectList
-            variant="panel"
-            options={accountOptions}
-            value={value.accountIds}
-            onChange={(accountIds) => controls.patch({ accountIds })}
-            searchLabel={tTx('filter.find.accounts')}
-            ariaLabel={tTx('filter.names.accounts')}
-            autoFocusSearch
-          />
+          <PanelAccountFilters filters={accountFilter} accounts={accounts}>
+            <AccountFilterFields
+              filters={accountFilter}
+              accounts={accounts}
+              institutions={institutions}
+            />
+          </PanelAccountFilters>
         </FilterSection>
         <FilterSection {...section('category')}>
           <MultiSelectList

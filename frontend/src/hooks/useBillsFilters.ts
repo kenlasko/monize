@@ -1,5 +1,7 @@
 import { useCallback, useMemo } from 'react';
+import type { AccountStatusFilter } from '@/lib/account-scope';
 import type { BillsFilterState, BillsTypeFilter } from '@/lib/bills-filters';
+import type { TriState } from '@/lib/transaction-filters';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 const STORAGE_KEYS = {
@@ -7,6 +9,10 @@ const STORAGE_KEYS = {
   search: 'monize-bills-name-search',
   payeeIds: 'monize-bills-payee-ids',
   accountIds: 'monize-bills-account-ids',
+  accountStatus: 'monize-bills-account-status',
+  institutionIds: 'monize-bills-institution-ids',
+  accountTypes: 'monize-bills-account-types',
+  taxAdvantaged: 'monize-bills-tax-advantaged',
   categoryIds: 'monize-bills-category-ids',
 } as const;
 
@@ -18,11 +24,23 @@ export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) =
   const [search, setSearch] = useLocalStorage(STORAGE_KEYS.search, '');
   const [payeeIds, setPayeeIds] = useLocalStorage<string[]>(STORAGE_KEYS.payeeIds, NONE);
   const [accountIds, setAccountIds] = useLocalStorage<string[]>(STORAGE_KEYS.accountIds, NONE);
+  const [accountStatus, setAccountStatus] = useLocalStorage<AccountStatusFilter>(
+    STORAGE_KEYS.accountStatus,
+    '',
+  );
+  const [institutionIds, setInstitutionIds] = useLocalStorage<string[]>(
+    STORAGE_KEYS.institutionIds,
+    NONE,
+  );
+  const [accountTypes, setAccountTypes] = useLocalStorage<string[]>(STORAGE_KEYS.accountTypes, NONE);
+  const [taxAdvantaged, setTaxAdvantaged] = useLocalStorage<TriState>(STORAGE_KEYS.taxAdvantaged, '');
   const [categoryIds, setCategoryIds] = useLocalStorage<string[]>(STORAGE_KEYS.categoryIds, NONE);
 
   const filters = useMemo(
-    () => ({ type, search, payeeIds, accountIds, categoryIds }),
-    [type, search, payeeIds, accountIds, categoryIds],
+    () => ({
+      type, search, payeeIds, accountIds, accountStatus, institutionIds, accountTypes, taxAdvantaged, categoryIds,
+    }),
+    [type, search, payeeIds, accountIds, accountStatus, institutionIds, accountTypes, taxAdvantaged, categoryIds],
   );
   const setFilters = useCallback(
     (next: BillsFilterState) => {
@@ -30,9 +48,16 @@ export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) =
       setSearch(next.search);
       setPayeeIds(next.payeeIds);
       setAccountIds(next.accountIds);
+      setAccountStatus(next.accountStatus);
+      setInstitutionIds(next.institutionIds);
+      setAccountTypes(next.accountTypes);
+      setTaxAdvantaged(next.taxAdvantaged);
       setCategoryIds(next.categoryIds);
     },
-    [setType, setSearch, setPayeeIds, setAccountIds, setCategoryIds],
+    [
+      setType, setSearch, setPayeeIds, setAccountIds, setAccountStatus, setInstitutionIds, setAccountTypes,
+      setTaxAdvantaged, setCategoryIds,
+    ],
   );
   return [filters, setFilters];
 }

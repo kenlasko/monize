@@ -597,7 +597,7 @@ function BillsContent() {
       return true;
     });
 
-    const shown = filterScheduledTransactions(byType, filters);
+    const shown = filterScheduledTransactions(byType, filters, accounts);
     // A link names one row, so the remembered filters must not hide it. Kept
     // while the URL names it, without touching what the reader has saved.
     const linked = shown.some((t) => t.id === linkedBillId)
@@ -605,7 +605,7 @@ function BillsContent() {
       : scheduledTransactions.filter((t) => t.id === linkedBillId);
 
     return [...shown, ...linked];
-  }, [scheduledTransactions, filters, linkedBillId]);
+  }, [scheduledTransactions, filters, accounts, linkedBillId]);
 
   // How many schedules each type segment would show, for its label. The same
   // `billKind` the filter above uses, so a count never disagrees with its list.

@@ -8,6 +8,10 @@ const FILTERS: BillsFilterState = {
   search: 'rent',
   payeeIds: ['p1'],
   accountIds: ['a1', 'a2'],
+  accountStatus: 'active',
+  institutionIds: ['i1'],
+  accountTypes: ['CREDIT_CARD'],
+  taxAdvantaged: 'no',
   categoryIds: ['c1'],
 };
 

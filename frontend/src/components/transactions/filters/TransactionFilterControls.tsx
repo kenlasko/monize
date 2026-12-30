@@ -10,7 +10,9 @@ import {
   type PatchSuggestion,
 } from '@/components/filters/filter-suggestions';
 import { FilterBar, type AppliedFilter } from '@/components/filters/FilterBar';
+import { AccountFilterFields } from '@/components/filters/AccountFilterFields';
 import { FilterPanel } from '@/components/filters/FilterPanel';
+import { PanelAccountFilters } from '@/components/filters/PanelAccountFilters';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterText } from '@/components/filters/useFilterText';
@@ -36,14 +38,12 @@ import type { Institution } from '@/types/institution';
 import { TransactionStatus, type SearchInterpretation } from '@/types/transaction';
 import { SearchInterpretationLine } from '../SearchInterpretationLine';
 import { SearchSyntaxHelp } from '../SearchSyntaxHelp';
-import { AccountFilterFields } from './AccountFilterFields';
 import {
   AmountFilterFields,
   AttachmentFilterFields,
   TagKeyFilterFields,
 } from './TransactionFilterFields';
 import { FavouriteAccountsRow } from './FavouriteAccountsRow';
-import { PanelAccountFilters } from './PanelAccountFilters';
 import { STATUS_LABEL_KEYS, type DescribeTransactionFilters } from './useAppliedTransactionFilters';
 
 /** The currencies the reader works in; empty until known, or when the lookup fails. */

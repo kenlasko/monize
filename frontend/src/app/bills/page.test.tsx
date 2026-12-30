@@ -1940,6 +1940,13 @@ describe('BillsPage', () => {
       expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 3 of 6 bills and deposits');
     });
 
+    it('leaves the schedules of the accounts that match', async () => {
+      localStorage.setItem('monize-bills-account-types', '["LOAN"]');
+      render(<BillsPage />);
+      expect(await screen.findByText('No bills or deposits match these filters')).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: '1 filter applied' })).toHaveTextContent('Accounts: Loan');
+    });
+
     it('exports the list as drawn to CSV', async () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());

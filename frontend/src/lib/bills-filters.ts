@@ -1,6 +1,22 @@
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { type CategoryTypeSource, isIncomeCategory } from '@/lib/category-type';
-import { filterValues, savedList, savedText, type SavedFilterValues } from '@/lib/saved-filters';
+import {
+  accountMatchesFacets,
+  accountStatusFromLink,
+  hasAccountFacets,
+  registerAccounts,
+  type AccountFacets,
+  type AccountStatusFilter,
+} from '@/lib/account-scope';
+import { accountFacetsOf } from '@/lib/applied-transaction-filters';
+import {
+  filterValues,
+  savedList,
+  savedParams,
+  savedText,
+  type SavedFilterValues,
+} from '@/lib/saved-filters';
+import { toTriState, type TriState } from '@/lib/transaction-filters';
 import { Payee } from '@/types/payee';
 import { Account } from '@/types/account';
 
@@ -13,14 +29,27 @@ export interface BillsFilterState {
   search: string;
   payeeIds: string[];
   accountIds: string[];
+  /** With no account ticked, every account that matches these is in view. */
+  accountStatus: AccountStatusFilter;
+  institutionIds: string[];
+  accountTypes: string[];
+  taxAdvantaged: TriState;
   categoryIds: string[];
 }
+
+const NO_ACCOUNT_FILTERS = {
+  accountIds: [],
+  accountStatus: '',
+  institutionIds: [],
+  accountTypes: [],
+  taxAdvantaged: '',
+} satisfies Partial<BillsFilterState>;
 
 export const EMPTY_BILLS_FILTERS: BillsFilterState = {
   type: 'all',
   search: '',
   payeeIds: [],
-  accountIds: [],
+  ...NO_ACCOUNT_FILTERS,
   categoryIds: [],
 };
 
@@ -30,7 +59,7 @@ export type BillsFilterName = 'type' | 'accounts' | 'category' | 'payee';
 /** The change that takes each filter off, in the order the panel lists them. */
 const WITHOUT: Record<BillsFilterName, Partial<BillsFilterState>> = {
   type: { type: 'all' },
-  accounts: { accountIds: [] },
+  accounts: NO_ACCOUNT_FILTERS,
   category: { categoryIds: [] },
   payee: { payeeIds: [] },
 };
@@ -38,11 +67,15 @@ const WITHOUT: Record<BillsFilterName, Partial<BillsFilterState>> = {
 export const withoutBillsFilter = (name: BillsFilterName): Partial<BillsFilterState> =>
   WITHOUT[name];
 
+/** What the accounts have to match. */
+export const billsAccountFacets = (state: Omit<BillsFilterState, 'type'>): AccountFacets =>
+  accountFacetsOf(state, state.accountStatus);
+
 /** The filters in force. The search is not one: its text stays in its box. */
 export function billsFilterNames(state: BillsFilterState): BillsFilterName[] {
   const applies: Record<BillsFilterName, boolean> = {
     type: state.type !== 'all',
-    accounts: state.accountIds.length > 0,
+    accounts: state.accountIds.length > 0 || hasAccountFacets(billsAccountFacets(state)),
     category: state.categoryIds.length > 0,
     payee: state.payeeIds.length > 0,
   };
@@ -55,6 +88,10 @@ export function savedFromBillsFilters(state: BillsFilterState): SavedFilterValue
     search: state.search.trim(),
     payeeIds: state.payeeIds,
     accountIds: state.accountIds,
+    accountStatus: state.accountStatus,
+    institutionIds: state.institutionIds,
+    accountTypes: state.accountTypes,
+    taxAdvantaged: state.taxAdvantaged,
     categoryIds: state.categoryIds,
   });
 }
@@ -66,6 +103,10 @@ export function billsFiltersFromSaved(values: SavedFilterValues): BillsFilterSta
     search: savedText(values, 'search'),
     payeeIds: savedList(values, 'payeeIds'),
     accountIds: savedList(values, 'accountIds'),
+    accountStatus: accountStatusFromLink(savedParams(values)) ?? '',
+    institutionIds: savedList(values, 'institutionIds'),
+    accountTypes: savedList(values, 'accountTypes'),
+    taxAdvantaged: toTriState(savedText(values, 'taxAdvantaged')),
     categoryIds: savedList(values, 'categoryIds'),
   };
 }
@@ -141,6 +182,19 @@ function scheduledTransactionMatchesCategories(
   return false;
 }
 
+/** The accounts in view: the ticked ones, or every one that matches; `null` for all of them. */
+function accountIdsInView(
+  filters: Omit<BillsFilterState, 'type'>,
+  accounts: readonly Account[],
+): ReadonlySet<string> | null {
+  if (filters.accountIds.length > 0) return new Set(filters.accountIds);
+  const facets = billsAccountFacets(filters);
+  if (!hasAccountFacets(facets)) return null;
+  return new Set(
+    accounts.filter((account) => accountMatchesFacets(account, facets)).map((account) => account.id),
+  );
+}
+
 /**
  * Apply the Bills & Deposits filters (name, payee, account, category) to a
  * list of scheduled transactions. Filtering is client-side and immutable. The
@@ -149,20 +203,18 @@ function scheduledTransactionMatchesCategories(
 export function filterScheduledTransactions(
   transactions: ScheduledTransaction[],
   filters: Omit<BillsFilterState, 'type'>,
+  /** Every account, for the ones that match a rule. */
+  accounts: readonly Account[],
 ): ScheduledTransaction[] {
   const name = filters.search.trim().toLowerCase();
+  const accountIds = accountIdsInView(filters, accounts);
 
   return transactions.filter((t) => {
     if (name && !(t.name || '').toLowerCase().includes(name)) {
       return false;
     }
 
-    if (
-      filters.accountIds.length > 0 &&
-      !filters.accountIds.includes(t.accountId)
-    ) {
-      return false;
-    }
+    if (accountIds && !accountIds.has(t.accountId)) return false;
 
     if (filters.payeeIds.length > 0) {
       if (!t.payeeId || !filters.payeeIds.includes(t.payeeId)) {
@@ -191,7 +243,8 @@ export function deriveAccountsFromScheduledTransactions(
   accounts: Account[],
 ): Account[] {
   const usedIds = new Set(transactions.map((t) => t.accountId));
-  return accounts
+  // The register's accounts, so an investment account keeps its pair's star.
+  return registerAccounts(accounts)
     .filter((a) => usedIds.has(a.id))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
