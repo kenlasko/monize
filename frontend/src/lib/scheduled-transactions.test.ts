@@ -27,7 +27,7 @@ describe('scheduledTransactionsApi', () => {
       if (stored) vi.mocked(apiClient.post).mockResolvedValue({ data: { changed: [], created: [] } });
       else vi.mocked(apiClient.post).mockRejectedValue(new Error('409'));
       await scheduledTransactionsApi.applyWhatIf(plan).catch(() => undefined);
-      expect(apiClient.post).toHaveBeenCalledWith('/scheduled-transactions/what-if/apply', plan);
+      expect(apiClient.post).toHaveBeenCalledWith('/scheduled-transactions/what-if/apply', plan, { timeout: 120000 });
       expect(getCached('scheduled:all')).toBeUndefined();
     },
   );
@@ -108,6 +108,11 @@ describe('scheduledTransactionsApi', () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { id: 'o-1' } });
     await scheduledTransactionsApi.getOverrideByDate('st-1', '2025-02-01');
     expect(apiClient.get).toHaveBeenCalledWith('/scheduled-transactions/st-1/overrides/date/2025-02-01');
+  });
+
+  it.each(['', null])('getOverrideByDate answers null for a payment never edited (body %j)', async (data) => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data });
+    expect(await scheduledTransactionsApi.getOverrideByDate('st-1', '2025-02-01')).toBeNull();
   });
 
   it('createOverride posts override data', async () => {

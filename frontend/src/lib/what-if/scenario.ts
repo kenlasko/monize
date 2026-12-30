@@ -14,7 +14,7 @@ import {
   type WhatIfPoint,
 } from './compare';
 import type { WhatIfChange } from './plan';
-import { simulatedScheduleOwner, simulateWhatIf, type WhatIfOutcome } from './simulate';
+import { simulatedScheduleOwner, simulateWhatIf } from './simulate';
 
 /** Why the scenario has no line (docs/specs/bills-what-if.md section 6). */
 export type WhatIfWithheld =
@@ -37,9 +37,6 @@ export interface WhatIfScenario {
   overlay: WhatIfOverlay | null;
   withheld: WhatIfWithheld | null;
   belowZero: BelowZeroChanges;
-  /** By change id, for every switched-on change. */
-  outcomes: ReadonlyMap<string, WhatIfOutcome>;
-  notices: ReadonlyMap<string, WhatIfNotice>;
 }
 
 /** What of the chart's own forecast a scenario is compared with and built by. */
@@ -53,18 +50,13 @@ export interface WhatIfBaseline {
   projectBelowZero: (schedules: ScheduledTransaction[]) => BelowZeroForecast;
 }
 
-/**
- * The scenario of the switched-on `changes`, or `null` when none is: the chart
- * is then its own (INV-WHATIF-002).
- */
-export function buildWhatIfScenario(
+/** The forecast of the schedules as `enabled` makes them, and why it is not shown if it is not. */
+function projectChanges(
   schedules: ScheduledTransaction[],
   accounts: Account[],
-  changes: readonly WhatIfChange[],
+  enabled: readonly WhatIfChange[],
   baseline: WhatIfBaseline,
-): WhatIfScenario | null {
-  const enabled = changes.filter((change) => change.enabled);
-  if (enabled.length === 0) return null;
+) {
   const accountsById = new Map(accounts.map((a) => [a.id, a]));
   const { outcomes, changedScheduleIds, ...simulated } = simulateWhatIf(schedules, enabled, accountsById);
 
@@ -100,6 +92,23 @@ export function buildWhatIfScenario(
       : null;
   })();
 
+  return { schedules: simulated.schedules, outcomes, projection, withheld };
+}
+
+/**
+ * The scenario of the switched-on `changes`, or `null` when none is: the chart
+ * is then its own (INV-WHATIF-002).
+ */
+export function buildWhatIfScenario(
+  schedules: ScheduledTransaction[],
+  accounts: Account[],
+  changes: readonly WhatIfChange[],
+  baseline: WhatIfBaseline,
+): WhatIfScenario | null {
+  const enabled = changes.filter((change) => change.enabled);
+  if (enabled.length === 0) return null;
+  const { schedules: changed, projection, withheld } = projectChanges(schedules, accounts, enabled, baseline);
+
   const starting = baseline.summary.startingBalance;
   const overlay: WhatIfOverlay | null = withheld
     ? null
@@ -108,6 +117,28 @@ export function buildWhatIfScenario(
         baseline: forecastMarks(baseline.points, starting),
         scenario: forecastMarks(projection.points, starting),
       };
+
+  return {
+    overlay,
+    withheld,
+    belowZero: compareBelowZero(baseline.belowZero, baseline.projectBelowZero(changed)),
+  };
+}
+
+/**
+ * What to know about each switched-on change, by its id. A forecast per change,
+ * so it is worked out for the plan and not for every letter typed in the form.
+ */
+export function whatIfNotices(
+  schedules: ScheduledTransaction[],
+  accounts: Account[],
+  changes: readonly WhatIfChange[],
+  baseline: WhatIfBaseline,
+): ReadonlyMap<string, WhatIfNotice> {
+  const enabled = changes.filter((change) => change.enabled);
+  if (enabled.length === 0) return new Map();
+  const accountsById = new Map(accounts.map((a) => [a.id, a]));
+  const { outcomes, projection, withheld } = projectChanges(schedules, accounts, enabled, baseline);
 
   /**
    * Whether the scenario would be another one without this change, or `null`
@@ -122,18 +153,10 @@ export function buildWhatIfScenario(
     return mergeForecasts(without.points, projection.points, baseline.chartCurrency).some((p) => p.difference !== 0);
   };
   const lastDay = baseline.points[baseline.points.length - 1]?.date;
-  const notices = new Map(
+  return new Map(
     enabled.flatMap((change): [string, WhatIfNotice][] => {
       const notice = changeNotice(change, outcomes.get(change.id), movesChart(change), lastDay);
       return notice ? [[change.id, notice]] : [];
     }),
   );
-
-  return {
-    overlay,
-    withheld,
-    belowZero: compareBelowZero(baseline.belowZero, baseline.projectBelowZero(simulated.schedules)),
-    outcomes,
-    notices,
-  };
 }

@@ -8,7 +8,7 @@ import {
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import type { WhatIfChange } from './plan';
-import { buildWhatIfScenario, type WhatIfBaseline } from './scenario';
+import { buildWhatIfScenario, whatIfNotices, type WhatIfBaseline } from './scenario';
 
 /** A chart of `accountIds` over `schedules`, built as `useCashFlowForecast` builds it. */
 function chartOf(
@@ -39,11 +39,16 @@ const scenarioOf = (
   { schedules = [rent, pay], accounts = [chequing, savings], accountIds = [ids.chequing], period = '90days' as const } = {} as {
     schedules?: ScheduledTransaction[]; accounts?: Account[]; accountIds?: string[]; period?: 'month' | '90days';
   },
-) => buildWhatIfScenario(schedules, accounts, changes, chartOf(schedules, accounts, accountIds, period));
+) => {
+  const chart = chartOf(schedules, accounts, accountIds, period);
+  const scenario = buildWhatIfScenario(schedules, accounts, changes, chart);
+  return scenario && { ...scenario, notices: whatIfNotices(schedules, accounts, changes, chart) };
+};
 
 describe('buildWhatIfScenario', () => {
   it('is nothing at all while no change is switched on', () => {
     expect(scenarioOf([])).toBeNull();
+    expect(whatIfNotices([rent], [chequing], [], chartOf([rent])).size).toBe(0);
     expect(scenarioOf([payments(['2031-01-05'], { skip: true, enabled: false })])).toBeNull();
   });
 

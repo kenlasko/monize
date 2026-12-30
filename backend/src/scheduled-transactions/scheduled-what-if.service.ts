@@ -116,6 +116,20 @@ export class ScheduledWhatIfService {
         for (const change of dto.occurrenceChanges) {
           await this.applyOccurrenceChange(m, userId, change);
         }
+        // A skip moves the bill on after its change was read: what redo writes
+        // is the bill as the whole plan left it.
+        for (const change of updated) {
+          if (
+            dto.occurrenceChanges.some(
+              (c) => c.skip && c.scheduledTransactionId === change.after.id,
+            )
+          ) {
+            change.after = await this.scheduled.findOne(
+              userId,
+              change.after.id,
+            );
+          }
+        }
         const created: ScheduledTransaction[] = [];
         for (const item of dto.newSchedules) {
           created.push(await this.createSchedule(m, userId, item));

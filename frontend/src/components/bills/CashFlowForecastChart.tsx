@@ -118,6 +118,8 @@ export function CashFlowForecastChart({
   const gap = whatIfActions ? 'mb-2' : 'mb-6';
   const planner = whatIfActions && !isLoading && (
     <WhatIfPlanner
+      // The same bar in every branch below, so opening it keeps the focus on it.
+      key="what-if"
       whatIf={whatIf}
       schedules={scheduledTransactions}
       accounts={accounts}

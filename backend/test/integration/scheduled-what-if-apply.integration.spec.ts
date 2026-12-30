@@ -404,6 +404,20 @@ describe("Applying a What If plan (integration)", () => {
       ]);
     });
 
+    it("records a changed bill as its skipped payment left it", async () => {
+      const id = await bill();
+      await apply({
+        scheduleChanges: [permanent(id, "2031-01-05", { amount: -1000 })],
+        occurrenceChanges: [payments(id, ["2031-01-05"], { skip: true })],
+      });
+      await historyReaches(1);
+      const [entry] = await db.query(
+        `SELECT before_data AS before, after_data AS after FROM action_history`,
+      );
+      expect(entry.before).toMatchObject({ nextDueDate: "2031-01-05" });
+      expect(entry.after).toMatchObject({ nextDueDate: "2031-02-05" });
+    });
+
     it("records one history entry per schedule changed and created", async () => {
       const id = await bill();
       await apply({

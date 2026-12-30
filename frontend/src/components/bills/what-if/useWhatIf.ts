@@ -2,7 +2,13 @@
 
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import type { WhatIfChange } from '@/lib/what-if/plan';
-import { buildWhatIfScenario, type WhatIfBaseline, type WhatIfScenario } from '@/lib/what-if/scenario';
+import type { WhatIfNotice } from '@/lib/what-if/compare';
+import {
+  buildWhatIfScenario,
+  whatIfNotices,
+  type WhatIfBaseline,
+  type WhatIfScenario,
+} from '@/lib/what-if/scenario';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { useWhatIfPlan, type WhatIfPlan } from './useWhatIfPlan';
@@ -23,7 +29,11 @@ export interface WhatIf {
   setDraft: (change: WhatIfChange | null) => void;
   /** `null` while the planner is closed or nothing in it is switched on. */
   scenario: WhatIfScenario | null;
+  /** What to know about the changes of the plan, by id. */
+  notices: ReadonlyMap<string, WhatIfNotice>;
 }
+
+const NO_NOTICES: ReadonlyMap<string, WhatIfNotice> = new Map();
 
 /**
  * The planner's state and the scenario it draws, with the entry being typed in
@@ -54,23 +64,29 @@ export function useWhatIf(
   }, [showForm]);
 
   const { points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero } = baseline;
+  const forecast = useMemo<WhatIfBaseline>(
+    () => ({ points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero }),
+    [points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero],
+  );
+  const shown = enabled && isOpen;
   const scenario = useMemo(() => {
-    if (!enabled || !isOpen) return null;
+    if (!shown) return null;
     // The entry in the form stands in for the change it edits, on or off as that is.
     const stored = shownDraft && changes.find((c) => c.id === shownDraft.id);
     const drawn = shownDraft
       ? [...changes.filter((c) => c !== stored), { ...shownDraft, enabled: stored?.enabled ?? true }]
       : changes;
-    return buildWhatIfScenario(schedules, accounts, drawn, {
-      points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero,
-    });
-  }, [
-    enabled, isOpen, shownDraft, changes, schedules, accounts,
-    points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero,
-  ]);
+    return buildWhatIfScenario(schedules, accounts, drawn, forecast);
+  }, [shown, shownDraft, changes, schedules, accounts, forecast]);
+  // The line comes first: with a long plan these take a moment more.
+  const noticed = useDeferredValue(changes);
+  const notices = useMemo(
+    () => (shown ? whatIfNotices(schedules, accounts, noticed, forecast) : NO_NOTICES),
+    [shown, schedules, accounts, noticed, forecast],
+  );
 
   return {
-    isOpen: enabled && isOpen,
+    isOpen: shown,
     open: useCallback(() => setIsOpen(true), []),
     close,
     plan,
@@ -78,5 +94,6 @@ export function useWhatIf(
     showForm,
     setDraft,
     scenario,
+    notices,
   };
 }

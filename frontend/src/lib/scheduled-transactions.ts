@@ -41,7 +41,10 @@ export const scheduledTransactionsApi = {
    */
   applyWhatIf: async (data: ApplyWhatIfData): Promise<AppliedWhatIf> => {
     try {
-      const response = await apiClient.post<AppliedWhatIf>('/scheduled-transactions/what-if/apply', data);
+      const response = await apiClient.post<AppliedWhatIf>('/scheduled-transactions/what-if/apply', data, {
+        // A long plan is many writes in one transaction.
+        timeout: 120000,
+      });
       return response.data;
     } finally {
       // A refusal says the cached list is out of date, and a lost answer may
@@ -224,7 +227,8 @@ export const scheduledTransactionsApi = {
     const response = await apiClient.get<ScheduledTransactionOverride | null>(
       `/scheduled-transactions/${scheduledTransactionId}/overrides/date/${date}`,
     );
-    return response.data;
+    // None is an empty body, which arrives as "".
+    return response.data || null;
   },
 
   // Create an override for a specific occurrence

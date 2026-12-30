@@ -12,7 +12,6 @@ import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { canPost } from '@/lib/forecast';
 import type { WhatIfApplyState } from '@/lib/what-if/apply';
-import type { WhatIfNotice } from '@/lib/what-if/compare';
 import type { WhatIfChange } from '@/lib/what-if/plan';
 import { ymdPlusDays } from '@/lib/what-if/simulate';
 import { useAuthStore } from '@/store/authStore';
@@ -50,8 +49,6 @@ export interface WhatIfPageActions {
   /** Fetch what the editor needs. Resolves to what opens it, or `null` once a failure has been said. */
   onOpenEditor: (request: WhatIfEditorRequest) => Promise<(() => void) | null>;
 }
-
-const NO_NOTICES: ReadonlyMap<string, WhatIfNotice> = new Map();
 
 interface WhatIfPlannerProps {
   whatIf: WhatIf;
@@ -198,7 +195,7 @@ export function WhatIfPlanner({
               <WhatIfChangeList
                 changes={changes}
                 describe={describe}
-                notices={scenario?.notices ?? NO_NOTICES}
+                notices={whatIf.notices}
                 editingId={editing?.id ?? null}
                 onToggle={(change, on) => plan.put({ ...change, enabled: on })}
                 onEdit={(change) => showForm({ kind: change.kind === 'new' ? 'new' : 'bill', editing: change })}

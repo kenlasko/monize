@@ -94,6 +94,7 @@ describe("ScheduledWhatIfService", () => {
         schedule = bill({ nextDueDate: "2031-02-05" });
         return schedule;
       }),
+      findOne: jest.fn(async () => schedule),
       recordUpdated: jest.fn(),
       recordCreated: jest.fn(),
     };
@@ -160,6 +161,19 @@ describe("ScheduledWhatIfService", () => {
       { actorIsDelegate: false },
     );
     expect(scheduled.recordUpdated).toHaveBeenCalledTimes(1);
+  });
+
+  it("records a bill as its skips left it", async () => {
+    await apply({
+      ...permanent("2031-01-05", { amount: -900 }),
+      occurrenceChanges: [
+        { scheduledTransactionId: "st-1", slots: ["2031-01-05"], skip: true },
+      ],
+    });
+    expect(scheduled.recordUpdated).toHaveBeenCalledWith("user-1", {
+      before: { id: "st-1" },
+      after: expect.objectContaining({ nextDueDate: "2031-02-05" }),
+    });
   });
 
   it("reads an empty string beside a change as no change", async () => {

@@ -387,8 +387,12 @@ describe('the What If planner', () => {
     await click('Hide chart');
     expect(bar()).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('what-if-forecast')).toBeNull();
+    const pressed = bar();
+    pressed.focus();
     await click(/What If\?/);
     expect(scenarioOn('2031-01-05')).toEqual([1000]);
+    expect(document.activeElement).toBe(pressed);
+    expect(bar()).toBe(pressed);
   });
 
   it('says what a stale change is about', async () => {
