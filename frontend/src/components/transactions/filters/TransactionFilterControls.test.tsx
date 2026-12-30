@@ -351,6 +351,12 @@ describe('TransactionFilterControls', () => {
       const plain = panel().getByRole('button', { name: 'Plain' });
       expect(plain).toHaveAttribute('aria-pressed', 'false');
       expect(plain).toHaveTextContent(/^Plain$/);
+      // jsdom has no layout or colours. A contrast theme drew on and off alike,
+      // and a phone cut a long name to one line it could not show in full.
+      expect(rome).toHaveClass('forced-colors:bg-[Highlight]!');
+      expect(plain).not.toHaveClass('forced-colors:bg-[Highlight]!');
+      expect(within(plain).getByText('Plain')).toHaveClass('break-words', 'sm:truncate');
+      expect(within(plain).getByText('Plain')).not.toHaveClass('truncate');
       expect(plain.querySelector('[aria-hidden]')).not.toBeInTheDocument();
       fireEvent.click(plain);
       expect(filters.filterState.tagIds).toEqual(['rome', 'plain']);
