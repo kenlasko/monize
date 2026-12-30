@@ -53,13 +53,18 @@ export function asForecastPeriod(value: unknown): ForecastPeriod | null {
 }
 
 /**
- * The accounts a forecast can be drawn for: open, and neither an asset nor a
- * brokerage account (neither moves on a scheduled cash flow).
+ * Whether a forecast can be drawn for the account: open, and neither an asset
+ * nor a brokerage account (neither moves on a scheduled cash flow).
  */
+export function isForecastAccount(account: Account): boolean {
+  return !account.isClosed && account.accountType !== 'ASSET' && account.accountSubType !== 'INVESTMENT_BROKERAGE';
+}
+
+/** The accounts a forecast can be drawn for, as the account filter lists them. */
 export function forecastAccountOptions(accounts: Account[]): { value: string; label: string }[] {
   return buildAccountDropdownOptions(
     accounts,
-    a => !a.isClosed && a.accountType !== 'ASSET' && a.accountSubType !== 'INVESTMENT_BROKERAGE',
+    isForecastAccount,
     a => a.name,
     // The favourites/rest separator is a disabled row a `<select>` can render
     // and a checkbox list cannot, so drop it here rather than offering a

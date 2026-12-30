@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
@@ -124,7 +125,7 @@ export function WhatIfApplyDialog({
         </>
       }
     >
-      <ul aria-label={t('list.label')} className="divide-y divide-gray-200 dark:divide-gray-700">
+      <ul aria-label={t('list.label')} className={TABLE_BODY_CLASS}>
         {rows.map(({ change, outcome, schedule, apply: state }) => {
           const { name, when, what } = describe(change);
           const words = (

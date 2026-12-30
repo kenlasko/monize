@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
+import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { useFrequencyLabel } from '@/components/scheduled-transactions/useFrequencyLabel';
 import { Combobox } from '@/components/ui/Combobox';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
@@ -13,6 +14,7 @@ import { segmentClass, SEGMENTED_GROUP_CLASS } from '@/components/ui/segmented-c
 import { Select } from '@/components/ui/Select';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import type { AccountSelectOption } from '@/lib/account-utils';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import { newClientId } from '@/lib/client-id';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
@@ -33,7 +35,7 @@ import { WHAT_IF_FORM_GRID, WhatIfFormProblem } from './WhatIfFormParts';
 const TYPES: readonly NewItemEntry['type'][] = ['bill', 'deposit', 'transfer'];
 
 interface WhatIfNewItemFormProps {
-  accountOptions: { value: string; label: string }[];
+  accountOptions: AccountSelectOption[];
   accountsById: ReadonlyMap<string, Account>;
   categories: Category[];
   plan: readonly WhatIfChange[];
@@ -86,7 +88,10 @@ export function WhatIfNewItemForm({
     [categories, transfer],
   );
   const currency = accountsById.get(entry.accountId)?.currencyCode ?? defaultCurrency;
-  const pickAccount = [{ value: '', label: t('fields.accountPlaceholder') }, ...accountOptions];
+  const pickAccount: AccountSelectOption[] = [
+    { value: '', label: t('fields.accountPlaceholder') },
+    ...accountOptions,
+  ];
   const { problem } = resultOf(entry);
 
   return (
@@ -122,14 +127,14 @@ export function WhatIfNewItemForm({
           value={entry.amount}
           onChange={(amount) => update({ amount })}
         />
-        <Select
+        <AccountSelect
           label={t(transfer ? 'fields.fromAccount' : 'fields.account')}
           value={entry.accountId}
           onChange={(e) => update({ accountId: e.target.value })}
           options={pickAccount}
         />
         {transfer && (
-          <Select
+          <AccountSelect
             label={t('fields.toAccount')}
             value={entry.transferAccountId}
             onChange={(e) => update({ transferAccountId: e.target.value })}

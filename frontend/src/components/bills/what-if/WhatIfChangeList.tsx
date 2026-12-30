@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { ActionIcon } from '@/components/ui/row-actions';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import type { WhatIfNotice } from '@/lib/what-if/compare';
 import type { WhatIfChange } from '@/lib/what-if/plan';
@@ -49,7 +50,7 @@ export function WhatIfChangeList({
   const t = useTranslations('bills.whatIf');
   const noticeText = useNoticeText();
   return (
-    <ul aria-label={t('list.label')} className="divide-y divide-gray-200 dark:divide-gray-700">
+    <ul aria-label={t('list.label')} className={TABLE_BODY_CLASS}>
       {changes.map((change) => {
         const { name, when, what } = describe(change);
         const notice = change.enabled ? notices.get(change.id) : undefined;

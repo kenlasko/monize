@@ -121,7 +121,6 @@ export function CashFlowForecastChart({
       whatIf={whatIf}
       schedules={scheduledTransactions}
       accounts={accounts}
-      accountOptions={accountOptions}
       currencyCode={forecast.chartCurrency}
       onShowAccount={showAccount}
       onOpen={expand}

@@ -75,9 +75,9 @@ describe('clearIdentityScopedLocalStorage', () => {
     window.localStorage.clear();
   });
 
-  it("names the Investments registers' remembered filters", () => {
+  it("names the Investments registers' remembered filters and the What If plan", () => {
     expect([...IDENTITY_SCOPED_LOCAL_KEYS].sort()).toEqual(
-      ['monize-investments-brokerage-filters', 'monize-investments-cash-filters'].sort(),
+      ['monize-bills-what-if', 'monize-investments-brokerage-filters', 'monize-investments-cash-filters'].sort(),
     );
   });
 

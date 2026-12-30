@@ -3,9 +3,12 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { isForecastAccount } from '@/components/bills/useCashFlowForecast';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS, HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
+import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { canPost } from '@/lib/forecast';
 import type { WhatIfApplyState } from '@/lib/what-if/apply';
 import type { WhatIfNotice } from '@/lib/what-if/compare';
@@ -52,7 +55,6 @@ interface WhatIfPlannerProps {
   whatIf: WhatIf;
   schedules: ScheduledTransaction[];
   accounts: Account[];
-  accountOptions: { value: string; label: string }[];
   currencyCode: string;
   onShowAccount: (accountId: string) => void;
   /** Opening it brings a hidden chart back. */
@@ -69,7 +71,6 @@ export function WhatIfPlanner({
   whatIf,
   schedules,
   accounts,
-  accountOptions,
   currencyCode,
   onShowAccount,
   onOpen,
@@ -91,6 +92,11 @@ export function WhatIfPlanner({
         .filter((s) => canPost(s, accountsById))
         .sort((a, b) => a.name.localeCompare(b.name)),
     [schedules, accountsById],
+  );
+  const accountLabel = useAccountOptionLabel();
+  const accountOptions = useMemo(
+    () => buildAccountDropdownOptions(accounts, isForecastAccount, accountLabel),
+    [accounts, accountLabel],
   );
   const enabled = useMemo(() => changes.filter((change) => change.enabled), [changes]);
 

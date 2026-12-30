@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
+import { getSelectByLabel } from '@/test/icon-select';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { WHAT_IF_PLAN_KEY, type WhatIfChange } from '@/lib/what-if/plan';
 import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/plan-storage';
@@ -69,7 +70,7 @@ const type = (label: string | RegExp, value: string) =>
   });
 const choose = (label: string | RegExp, value: string) =>
   act(async () => {
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.change(getSelectByLabel(label), { target: { value } });
   });
 
 /** The scenario's balance at the end of each day, or `null` without an overlay. */
