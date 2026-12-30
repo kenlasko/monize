@@ -252,7 +252,7 @@ The filters above the list narrow down which accounts are shown. On a phone, eac
 A counter beside the filters shows how many accounts match, in the form **"X of Y accounts"**. When the filters match nothing, a **Clear Filters** action resets them all at once.
 
 > [!NOTE]
-> Your filter, grouping and row density choices are remembered between visits.
+> Your filter, grouping and row density choices are remembered between visits. The filters are [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser.
 
 When you leave the Accounts page and come back, by **Back** or by its tab, the list is drawn at once from what it last showed and refreshed underneath, and the page returns to where you had scrolled. The same is true of Transactions, Bills & Deposits, Investments, Reports and Budgets.
 

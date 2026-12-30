@@ -73,10 +73,11 @@ export function clearIdentityScopedSessionStorage(): void {
 }
 
 /**
- * localStorage keys that remember a value from one account's data: the
+ * localStorage keys a switch to another person's finances drops: the
  * Investments registers' filters hold that account's search text and the ids
  * of its securities, payees and categories (#2737). localStorage outlives the
- * session, so a sign-out or a context switch drops them too.
+ * reload the switch does. A sign-in as a different user is not handled here:
+ * `adoptUserLocalStorage` sets every page's values aside for their owner.
  */
 export const IDENTITY_SCOPED_LOCAL_KEYS: readonly string[] = [
   INVESTMENTS_BROKERAGE_FILTERS_KEY,

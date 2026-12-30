@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { isKeptAfterDataWipe } from '@/lib/clear-data-local-storage';
 
 /**
  * The ZAP baseline scan reports every entry it finds in localStorage on a
@@ -113,6 +114,14 @@ describe('persisted browser storage', () => {
       [...found.keys()].sort(),
       'A store persisting to localStorage must be listed in PERSISTED_STORE_KEYS with the reason its contents may sit in storage that any XSS can read.',
     ).toEqual(Object.keys(PERSISTED_STORE_KEYS).sort());
+  });
+
+  // A store holds its value in memory, so taking its key out of localStorage at
+  // a sign-in as another user (`adoptUserLocalStorage`) would not change what is
+  // on screen, and the store's next write would bring the old value back.
+  it('leaves every store out of the per-user swap, but the chat logout() clears', () => {
+    const swapped = Object.keys(PERSISTED_STORE_KEYS).filter((key) => !isKeptAfterDataWipe(key));
+    expect(swapped).toEqual(['monize:ai-chat-messages']);
   });
 
   it('writes only the two non-identifying envelopes before login', async () => {

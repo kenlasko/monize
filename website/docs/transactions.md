@@ -453,7 +453,7 @@ The **Accounts** section of the filter panel also lists your [saved account filt
 
 ### Filter Persistence
 
-The filters you leave on are remembered in this browser, so they persist between sessions. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override the remembered ones temporarily. When you came from a report, a **Back to report** button beside **Quick Add** returns you to it with its settings as you left them; see [Reports](reports.md).
+The filters you leave on are remembered in this browser, so they persist between sessions. They are [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override the remembered ones temporarily. When you came from a report, a **Back to report** button beside **Quick Add** returns you to it with its settings as you left them; see [Reports](reports.md).
 
 ---
 
