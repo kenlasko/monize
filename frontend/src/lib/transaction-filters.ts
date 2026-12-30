@@ -7,6 +7,7 @@ import {
 import { payeeSelectionParams } from '@/lib/payee-selection';
 import { readPeriod } from '@/lib/period-filter';
 import { sharesRecord } from '@/lib/saved-filters';
+import { TRANSACTION_FILTER_PREFIX } from '@/lib/transaction-filter-owner';
 import { isUuid } from '@/lib/uuid';
 import type { IncomeExpenseSide } from '@/lib/transactions';
 import { TransactionStatus, type AmountDirection, type TagKeyOp } from '@/types/transaction';
@@ -103,46 +104,44 @@ export function editedFilters(
 
 type ReadParams = Pick<URLSearchParams, 'get' | 'has'>;
 
-const STORAGE_PREFIX = 'transactions.filter.';
-
 /** LocalStorage keys, one per saved filter. A report's scope is never saved. */
 const STORAGE_KEYS = {
-  accountIds: `${STORAGE_PREFIX}accountIds`,
-  institutionIds: `${STORAGE_PREFIX}institutionIds`,
-  accountTypes: `${STORAGE_PREFIX}accountTypes`,
-  taxAdvantaged: `${STORAGE_PREFIX}taxAdvantaged`,
-  categoryIds: `${STORAGE_PREFIX}categoryIds`,
-  payeeIds: `${STORAGE_PREFIX}payeeIds`,
+  accountIds: `${TRANSACTION_FILTER_PREFIX}accountIds`,
+  institutionIds: `${TRANSACTION_FILTER_PREFIX}institutionIds`,
+  accountTypes: `${TRANSACTION_FILTER_PREFIX}accountTypes`,
+  taxAdvantaged: `${TRANSACTION_FILTER_PREFIX}taxAdvantaged`,
+  categoryIds: `${TRANSACTION_FILTER_PREFIX}categoryIds`,
+  payeeIds: `${TRANSACTION_FILTER_PREFIX}payeeIds`,
   /** '1' when `payeeIds` holds the payees HIDDEN ("every payee but these"). */
-  payeeExclude: `${STORAGE_PREFIX}payeeExclude`,
-  tagIds: `${STORAGE_PREFIX}tagIds`,
-  timePeriod: `${STORAGE_PREFIX}timePeriod`,
-  startDate: `${STORAGE_PREFIX}startDate`,
-  endDate: `${STORAGE_PREFIX}endDate`,
-  search: `${STORAGE_PREFIX}search`,
-  amountFrom: `${STORAGE_PREFIX}amountFrom`,
-  amountTo: `${STORAGE_PREFIX}amountTo`,
-  amountDirection: `${STORAGE_PREFIX}amountDirection`,
-  statuses: `${STORAGE_PREFIX}statuses`,
-  originalCurrencyCodes: `${STORAGE_PREFIX}originalCurrencyCodes`,
-  tagKey: `${STORAGE_PREFIX}tagKey`,
-  tagKeyOp: `${STORAGE_PREFIX}tagKeyOp`,
-  tagKeyValue: `${STORAGE_PREFIX}tagKeyValue`,
-  hasAttachments: `${STORAGE_PREFIX}hasAttachments`,
-  fromSaved: `${STORAGE_PREFIX}fromSaved`,
+  payeeExclude: `${TRANSACTION_FILTER_PREFIX}payeeExclude`,
+  tagIds: `${TRANSACTION_FILTER_PREFIX}tagIds`,
+  timePeriod: `${TRANSACTION_FILTER_PREFIX}timePeriod`,
+  startDate: `${TRANSACTION_FILTER_PREFIX}startDate`,
+  endDate: `${TRANSACTION_FILTER_PREFIX}endDate`,
+  search: `${TRANSACTION_FILTER_PREFIX}search`,
+  amountFrom: `${TRANSACTION_FILTER_PREFIX}amountFrom`,
+  amountTo: `${TRANSACTION_FILTER_PREFIX}amountTo`,
+  amountDirection: `${TRANSACTION_FILTER_PREFIX}amountDirection`,
+  statuses: `${TRANSACTION_FILTER_PREFIX}statuses`,
+  originalCurrencyCodes: `${TRANSACTION_FILTER_PREFIX}originalCurrencyCodes`,
+  tagKey: `${TRANSACTION_FILTER_PREFIX}tagKey`,
+  tagKeyOp: `${TRANSACTION_FILTER_PREFIX}tagKeyOp`,
+  tagKeyValue: `${TRANSACTION_FILTER_PREFIX}tagKeyValue`,
+  hasAttachments: `${TRANSACTION_FILTER_PREFIX}hasAttachments`,
+  fromSaved: `${TRANSACTION_FILTER_PREFIX}fromSaved`,
 } as const satisfies Partial<Record<keyof TransactionFilterState, string>>;
 
 /** Marks a link whose filters came from a saved filter (`fromSaved`). */
 export const FROM_SAVED_PARAM = 'fromSaved';
 
 /** The Show Accounts choice, a preference kept apart from the filters above. */
-export const ACCOUNT_STATUS_STORAGE_KEY = `${STORAGE_PREFIX}accountStatus`;
+export const ACCOUNT_STATUS_STORAGE_KEY = `${TRANSACTION_FILTER_PREFIX}accountStatus`;
 
 /**
  * The Show Accounts of the saved filter left on, as a link spells it. The next
  * visit finds the filter whole, and the reader's own choice is still theirs.
  */
-const SAVED_FILTER_STATUS_KEY = `${STORAGE_PREFIX}savedFilterStatus`;
+const SAVED_FILTER_STATUS_KEY = `${TRANSACTION_FILTER_PREFIX}savedFilterStatus`;
 
 /**
  * Every parameter that makes a URL a filtered link. Any one of them replaces

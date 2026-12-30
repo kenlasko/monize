@@ -1,4 +1,8 @@
 import { createLogger } from '@/lib/logger';
+import {
+  SET_ASIDE_FILTERS_PREFIX,
+  TRANSACTION_FILTER_OWNER_KEY,
+} from '@/lib/transaction-filter-owner';
 
 const logger = createLogger('ClearDataLocalStorage');
 
@@ -25,6 +29,7 @@ const KEPT_KEYS: ReadonlySet<string> = new Set([
   'monize:weak-jwt-secret-banner-dismissed',
   'postLoginReturnTo',
   'monize-sign-in-email',
+  TRANSACTION_FILTER_OWNER_KEY,
   // Display settings
   'monize-theme',
   'monize-color-theme',
@@ -59,7 +64,12 @@ const KEPT_PATTERNS: readonly RegExp[] = [
 ];
 
 export function isKeptAfterDataWipe(key: string): boolean {
-  return KEPT_KEYS.has(key) || KEPT_PATTERNS.some((re) => re.test(key));
+  return (
+    KEPT_KEYS.has(key) ||
+    // Another user's filters: the wipe did not touch that user's records.
+    key.startsWith(SET_ASIDE_FILTERS_PREFIX) ||
+    KEPT_PATTERNS.some((re) => re.test(key))
+  );
 }
 
 /**

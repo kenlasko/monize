@@ -9,6 +9,7 @@ import {
   clearIdentityScopedSessionStorage,
 } from '@/lib/identity-session-storage';
 import { clearPageSnapshots } from '@/lib/page-snapshot';
+import { adoptTransactionFilters } from '@/lib/transaction-filter-owner';
 import { markWhatsNewPendingForLogin } from './whatsNewStore';
 import type {
   DelegateContext,
@@ -89,6 +90,9 @@ export const useAuthStore = create<AuthState>()(
         // A sign-out earlier in this tab suppressed 401 recovery; this session
         // needs it back.
         endSignOut();
+        // SECURITY: The Transactions page's remembered filters and search text
+        // are one user's; another user signing in here must not be shown them.
+        adoptTransactionFilters(user.id);
         // Backend sets httpOnly cookies; we only track auth state in Zustand
         set({
           user,

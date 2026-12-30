@@ -105,6 +105,21 @@ describe('authStore', () => {
       useAuthStore.getState().login(mockUser, 'httpOnly');
       expect(isSigningOut()).toBe(false);
     });
+
+    it("keeps one user's transaction filters from the next, and for their return", () => {
+      const search = () => window.localStorage.getItem('transactions.filter.search');
+      const { login, logout } = useAuthStore.getState();
+      login(mockUser, 'httpOnly');
+      window.localStorage.setItem('transactions.filter.search', 'clinic');
+      logout();
+
+      login({ ...mockUser, id: 'user-2' }, 'httpOnly');
+      expect(search()).toBeNull();
+      logout();
+
+      login(mockUser, 'httpOnly');
+      expect(search()).toBe('clinic');
+    });
   });
 
   describe('logout', () => {
