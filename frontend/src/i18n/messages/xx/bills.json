@@ -248,7 +248,8 @@
         "deleted": "[XX-This bill no longer exists.-XX]",
         "inactive": "[XX-This bill is inactive, so the change does nothing.-XX]",
         "accountClosed": "[XX-The account it uses is closed, so the change does nothing.-XX]",
-        "noPayments": "[XX-None of these payments is still to come.-XX]"
+        "noPayments": "[XX-None of these payments is still to come.-XX]",
+        "datedPayment": "[XX-The payment this new date is for is no longer to come, so the change does nothing. Edit it to pick another payment.-XX]"
       },
       "someGone": "[XX-{count, plural, one {# of its payments is} other {# of its payments are}} no longer to come and left out.-XX]",
       "laterThanPeriod": "[XX-It starts after the period shown. Pick a longer one to see it.-XX]",
@@ -260,6 +261,7 @@
       "submit": "[XX-{count, plural, =0 {Apply} one {Apply # Change} other {Apply # Changes}}-XX]",
       "done": "[XX-{count, plural, one {# change applied} other {# changes applied}}-XX]",
       "failed": "[XX-The plan could not be applied. Nothing was changed.-XX]",
+      "unconfirmed": "[XX-The server did not answer, so the plan may or may not have been saved. Your bills were loaded again: check them before you apply it again.-XX]",
       "laterSkips": "[XX-{count, plural, one {# payment is} other {# payments are}} behind another one, so it is kept at zero, is never posted automatically and asks to be skipped when it comes due.-XX]",
       "keptEdits": "[XX-{count, plural, one {# payment you edited keeps its} other {# payments you edited keep their}} own amount.-XX]",
       "droppedEdits": "[XX-{count, plural, one {# edited payment no longer falls} other {# edited payments no longer fall}} on the schedule and will be removed.-XX]",

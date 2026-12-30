@@ -83,6 +83,8 @@ export interface BelowZeroChanges {
   still: BelowZeroAccount[];
   /** Below zero only without the scenario. */
   solved: BelowZeroAccount[];
+  /** Accounts the scenario cannot say anything about. */
+  unchecked: BelowZeroForecast['unchecked'];
   /** Every account was checked, and none goes below zero in the scenario. */
   clear: boolean;
 }
@@ -103,6 +105,7 @@ export function compareBelowZero(baseline: BelowZeroForecast, scenario: BelowZer
     // One that could not be checked before is not news of the scenario either.
     still: scenario.below.filter((a) => unknownBefore.has(a.accountId) || (before.has(a.accountId) && !isWorse(a))),
     solved: baseline.below.filter((a) => !after.has(a.accountId) && !unknownAfter.has(a.accountId)),
+    unchecked: scenario.unchecked,
     clear: scenario.below.length === 0 && scenario.unchecked.length === 0,
   };
 }

@@ -292,6 +292,7 @@ function BillsContent() {
   const handleCreateNew = () => {
     // Clear any stale reconcile prefill so a manual create starts blank.
     setCreatePrefill(null);
+    setWhatIfEdit(null);
     openCreate();
   };
 
@@ -301,6 +302,17 @@ function BillsContent() {
       router.replace('/bills');
     }
   };
+
+  // Every way into the form says whether it finishes a What If change. The
+  // "Discard" of its unsaved-changes question closes it without telling this
+  // page, so a request left over from there must not fill in the next bill.
+  const openSchedule = useCallback(
+    (schedule: ScheduledTransaction) => {
+      setWhatIfEdit(null);
+      openEdit(schedule);
+    },
+    [openEdit],
+  );
 
   const handleFormClose = () => {
     close();
@@ -548,6 +560,7 @@ function BillsContent() {
     const amount = reconcileAmount ? Number(reconcileAmount) : undefined;
     if (reconcileCreate && reconcileTransferAccountId) {
       setCreatePrefill({ transferAccountId: reconcileTransferAccountId, amount: amount ?? 0 });
+      setWhatIfEdit(null);
       openCreate();
     } else if (reconcileEditId) {
       const target = scheduledTransactions.find((st) => st.id === reconcileEditId);
@@ -923,7 +936,7 @@ function BillsContent() {
                   ) : (
                     <ScheduledTransactionList
                       transactions={filteredTransactions}
-                      onEdit={openEdit}
+                      onEdit={openSchedule}
                       onEditOccurrence={handleEditOccurrence}
                       onPost={handlePost}
                       onRefresh={refreshData}
@@ -958,7 +971,7 @@ function BillsContent() {
                 {/* Calendar View: the grid sits on the page, not in a card, so
                     its weekday row carries no fill, as the Transactions calendar's
                     does. */}
-                <ScheduledCalendarGrid days={calendarDays} onSelect={openEdit} />
+                <ScheduledCalendarGrid days={calendarDays} onSelect={openSchedule} />
               </>
             )}
           </>
@@ -1019,6 +1032,7 @@ function BillsContent() {
           payrollDeductions={overrideEditor.payrollDeductions}
           onClose={handleOverrideEditorClose}
           onSave={handleOverrideEditorSave}
+          onDeleted={refreshData}
           onCreateCategory={createCategoryFromTypedName}
         />
       )}

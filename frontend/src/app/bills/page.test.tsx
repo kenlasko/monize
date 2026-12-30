@@ -317,13 +317,14 @@ vi.mock('@/components/scheduled-transactions/ScheduledTransactionList', () => ({
 }));
 
 vi.mock('@/components/scheduled-transactions/OverrideEditorDialog', () => ({
-  OverrideEditorDialog: ({ isOpen, onClose, onSave, overrideDate, prefillAmount, prefillDate, existingOverride }: any) => isOpen ? (
+  OverrideEditorDialog: ({ isOpen, onClose, onSave, onDeleted, overrideDate, prefillAmount, prefillDate, existingOverride }: any) => isOpen ? (
     <div
       data-testid="override-editor"
       data-opened={JSON.stringify({ overrideDate, prefillAmount, prefillDate, override: existingOverride?.id })}
     >
       <button data-testid="override-close" onClick={onClose}>Close</button>
       <button data-testid="override-save" onClick={onSave}>Save</button>
+      <button data-testid="override-delete" onClick={onDeleted}>Reset</button>
     </div>
   ) : null,
 }));
@@ -424,6 +425,33 @@ describe('BillsPage', () => {
       await act(async () => fireEvent.click(screen.getByTestId('override-save')));
       expect(payment.onSaved).toHaveBeenCalledTimes(1);
       expect(mockGetAll).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps a payment on the plan when only its old edit was removed', async () => {
+      mockGetOverrideByDate.mockResolvedValue({ id: 'ov-1' });
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+      const payment = request({ editor: 'payment' });
+      await act(async () => whatIf.actions.onOpenEditor(payment));
+      await act(async () => fireEvent.click(screen.getByTestId('override-delete')));
+      expect(payment.onSaved).not.toHaveBeenCalled();
+      expect(mockGetAll).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['another bill', () => within(screen.getByTestId('st-st-2')).getByText(mockScheduledTransactions[1].name)],
+      ['a new one', () => screen.getByRole('button', { name: '+ New Schedule' })],
+    ])('does not fill %s in with the figures of a form that was discarded', async (_name, opener) => {
+      // "Discard" closes the form inside useFormModal: the page hears nothing.
+      formModal.showForm = true;
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+      const bill = request({ editor: 'bill' });
+      await act(async () => whatIf.actions.onOpenEditor(bill));
+      await act(async () => fireEvent.click(opener()));
+      expect(screen.getByTestId('scheduled-transaction-form').dataset.prefill).toBeUndefined();
+      await act(async () => fireEvent.click(screen.getByTestId('form-success')));
+      expect(bill.onSaved).not.toHaveBeenCalled();
     });
 
     it('does not open the payment without knowing whether it was edited', async () => {

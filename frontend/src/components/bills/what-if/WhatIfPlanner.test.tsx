@@ -177,6 +177,22 @@ describe('the What If planner', () => {
     expect(readWhatIfPlan(owner)).toMatchObject([{ slots: ['2031-01-05', '2031-02-05'] }, { kind: 'schedule', stop: true }]);
   });
 
+  it('asks how many payments to skip, and nothing else about them', async () => {
+    renderChart();
+    await click(/What If\?/);
+    await click('Change a Bill');
+    await choose('Bill or Deposit', ids.rent);
+    await click('Several Payments');
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Skip these payments'));
+    });
+    expect(screen.queryByLabelText('New Amount')).toBeNull();
+    expect(screen.queryByLabelText(/Days Later/)).toBeNull();
+    await type('For How Many', '2');
+    await click('Add to Plan');
+    expect(readWhatIfPlan(owner)).toMatchObject([{ slots: ['2031-01-05', '2031-02-05'], skip: true }]);
+  });
+
   it('adds something that does not exist', async () => {
     renderChart();
     await click(/What If\?/);
@@ -229,6 +245,18 @@ describe('the What If planner', () => {
     await click('Clear Plan');
     expect(readWhatIfPlan(owner)).toEqual([]);
     expect(screen.getByTestId('area-chart')).toBeInTheDocument();
+  });
+
+  it('keeps naming an account whose forecast is not known while the plan is drawn', async () => {
+    const unknown = schedule(ids.pay, {
+      name: 'Hydro', accountId: ids.savings, amount: -50, amountIsEstimated: true, amountEstimate: null,
+    });
+    await openWith([permanent('2031-01-05', { amount: -100 })], [rent, unknown]);
+    expect(scenarioOn('2031-01-05')).toEqual([900]);
+    expect(within(screen.getByRole('list', { name: 'Problems with this plan' })).getByRole('listitem')).toHaveTextContent(
+      'Savings',
+    );
+    expect(screen.queryByText('No account goes below zero with these changes.')).toBeNull();
   });
 
   it('closes with the chart, and brings a hidden chart back', async () => {
@@ -284,8 +312,21 @@ describe('Review and Apply', () => {
     expect(readWhatIfPlan(owner)).toHaveLength(1);
   });
 
-  it('stays open when the request fails, with nothing read again', async () => {
-    applyWhatIf.mockRejectedValue(new Error('down'));
+  it.each([
+    ['no answer', new Error('Network Error')],
+    ['a proxy that gave up', { isAxiosError: true, response: { status: 504, data: {} } }],
+  ])('says the result is not known after %s, and reads the schedules again', async (_name, error) => {
+    applyWhatIf.mockRejectedValue(error);
+    await openWith([payments(['2031-01-05'], { amount: -1150 })]);
+    await click('Review and Apply');
+    await click('Apply 1 Change');
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/may or may not have been saved/));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(readWhatIfPlan(owner)).toHaveLength(1);
+  });
+
+  it('stays open when the plan is refused, with nothing read again', async () => {
+    applyWhatIf.mockRejectedValue({ isAxiosError: true, response: { status: 400, data: {} } });
     await openWith([payments(['2031-01-05'], { amount: -1150 })]);
     await click('Review and Apply');
     await click('Apply 1 Change');

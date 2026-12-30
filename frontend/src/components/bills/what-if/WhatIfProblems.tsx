@@ -54,7 +54,7 @@ export function WhatIfProblems({ scenario, currencyCode, onShowAccount }: WhatIf
   const t = useTranslations('bills');
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
-  const { added, worse, still, solved, clear } = scenario.belowZero;
+  const { added, worse, still, solved, unchecked, clear } = scenario.belowZero;
   const nameOf = (account: { accountId: string; name: string }) => (
     <button
       type="button"
@@ -65,7 +65,8 @@ export function WhatIfProblems({ scenario, currencyCode, onShowAccount }: WhatIf
       {account.name}
     </button>
   );
-  const hasProblems = scenario.withheld !== null || added.length + worse.length + still.length > 0;
+  const hasProblems = 
+    scenario.withheld !== null || added.length + worse.length + still.length + unchecked.length > 0;
 
   return (
     <div className="space-y-2" aria-live="polite">
@@ -94,6 +95,11 @@ export function WhatIfProblems({ scenario, currencyCode, onShowAccount }: WhatIf
           {still.map((a) => (
             <Line key={a.accountId}>
               <BelowZeroSentence account={a} name={nameOf(a)} />
+            </Line>
+          ))}
+          {unchecked.map((a) => (
+            <Line key={a.accountId}>
+              {t.rich('forecast.belowZero.unchecked', { account: () => nameOf(a) })}
             </Line>
           ))}
         </ul>

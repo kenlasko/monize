@@ -67,6 +67,19 @@ describe('a permanent change', () => {
     expect(outcomes.get(ids.permanent)).toMatchObject({ from: '2031-01-05', fromNext: true });
   });
 
+  it('does not put the new date of a payment made since on a later one', () => {
+    // The January payment went out before the plan moving it to the 10th was
+    // applied: on February's, the 10th of January would be paid a second time.
+    const paid = schedule(ids.rent, { nextDueDate: '2031-02-05' });
+    const { schedules, outcomes, changedScheduleIds } = simulate(
+      [permanent('2031-01-05', { amount: -1000, firstDate: '2031-01-10' })],
+      [paid],
+    );
+    expect(outcomes.get(ids.permanent)).toMatchObject({ gone: 'datedPayment' });
+    expect(schedules).toEqual([paid]);
+    expect(changedScheduleIds.size).toBe(0);
+  });
+
   it('keeps the amount of a payment edited on its own, and says so', () => {
     const edited = schedule(ids.rent, { futureOverrides: [override('2031-02-05', { amount: -10 })] });
     const changes = [permanent('2031-01-05', { amount: -100 })];

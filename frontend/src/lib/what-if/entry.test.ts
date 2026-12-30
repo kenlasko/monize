@@ -95,6 +95,14 @@ describe('billEntryFrom', () => {
     const entry = billEntryFrom(payments(['2031-01-05', '2031-02-05', '2031-03-05'], { amount: -5 }), paymentsOf(later, ACCOUNTS));
     expect(entry).toMatchObject({ scope: 'several', slot: '2031-02-05', count: 2 });
   });
+
+  it('leaves a new date behind with the payment it was for', () => {
+    const later = schedule(ids.rent, { nextDueDate: '2031-02-05' });
+    const change = permanent('2031-01-05', { amount: -5, firstDate: '2031-01-10' });
+    expect(billEntryFrom(change, paymentsOf(later, ACCOUNTS))).toMatchObject({
+      scope: 'onwards', slot: '2031-02-05', date: null, amount: { value: 5 },
+    });
+  });
 });
 
 describe('newItemFrom', () => {

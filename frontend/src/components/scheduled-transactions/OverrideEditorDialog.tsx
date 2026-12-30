@@ -94,6 +94,8 @@ interface OverrideEditorDialogProps {
   payrollDeductions?: Record<string, number> | null;
   onClose: () => void;
   onSave: () => void;
+  /** The occurrence's edit was removed, and nothing saved in its place. Without it, `onSave` is told. */
+  onDeleted?: () => void;
   /**
    * Create a category from text typed into any of this dialog's category
    * pickers -- the Category field and each split line's own -- resolving to the
@@ -120,6 +122,7 @@ export function OverrideEditorDialog({
   payrollDeductions,
   onClose,
   onSave,
+  onDeleted,
   onCreateCategory,
 }: OverrideEditorDialogProps) {
   const t = useTranslations('scheduledTransactions');
@@ -787,7 +790,7 @@ export function OverrideEditorDialog({
     try {
       await scheduledTransactionsApi.deleteOverride(scheduledTransaction.id, existingOverride.id);
       toast.success(t('overrideEditor.toasts.deleted'));
-      onSave();
+      (onDeleted ?? onSave)();
       onClose();
     } catch (error) {
       toast.error(getErrorMessage(error, t('overrideEditor.toasts.deleteFailed')));

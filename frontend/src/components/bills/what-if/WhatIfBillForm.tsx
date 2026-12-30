@@ -139,27 +139,6 @@ export function WhatIfBillForm({
             }))}
           />
         )}
-        {schedule && entry.scope === 'several' && (
-          <>
-            <NumericInput
-              label={t('fields.howMany')}
-              value={entry.count}
-              onChange={(count) => update({ count })}
-              decimalPlaces={0}
-              min={1}
-              max={WHAT_IF_MAX_SLOTS}
-            />
-            <Select
-              label={t('fields.unit')}
-              value={entry.unit}
-              onChange={(e) => update({ unit: e.target.value as BillEntry['unit'] })}
-              options={[
-                { value: 'payments', label: t('fields.unitPayments') },
-                { value: 'months', label: t('fields.unitMonths') },
-              ]}
-            />
-          </>
-        )}
       </div>
 
       {schedule && (
@@ -191,9 +170,30 @@ export function WhatIfBillForm({
             </label>
           </div>
 
-          {!entry.drop && (
+          {(entry.scope === 'several' || !entry.drop) && (
             <div className={WHAT_IF_FORM_GRID}>
-              {!cashless && (
+              {entry.scope === 'several' && (
+                <>
+                  <NumericInput
+                    label={t('fields.howMany')}
+                    value={entry.count}
+                    onChange={(count) => update({ count })}
+                    decimalPlaces={0}
+                    min={1}
+                    max={WHAT_IF_MAX_SLOTS}
+                  />
+                  <Select
+                    label={t('fields.unit')}
+                    value={entry.unit}
+                    onChange={(e) => update({ unit: e.target.value as BillEntry['unit'] })}
+                    options={[
+                      { value: 'payments', label: t('fields.unitPayments') },
+                      { value: 'months', label: t('fields.unitMonths') },
+                    ]}
+                  />
+                </>
+              )}
+              {!entry.drop && !cashless && (
                 <CurrencyInput
                   label={t('fields.newAmount')}
                   prefix={getCurrencySymbol(currency ?? schedule.currencyCode)}
@@ -209,7 +209,7 @@ export function WhatIfBillForm({
                   onChange={(value) => update({ amount: { value } })}
                 />
               )}
-              {entry.scope === 'several' ? (
+              {!entry.drop && entry.scope === 'several' && (
                 <NumericInput
                   label={t('fields.days')}
                   value={entry.days}
@@ -218,7 +218,8 @@ export function WhatIfBillForm({
                   allowNegative
                   max={WHAT_IF_MAX_SHIFT_DAYS}
                 />
-              ) : (
+              )}
+              {!entry.drop && entry.scope !== 'several' && (
                 <DateInput
                   label={t(entry.scope === 'one' ? 'fields.newDate' : 'fields.newFirstDate')}
                   value={entry.date ?? first?.date ?? ''}
@@ -226,7 +227,7 @@ export function WhatIfBillForm({
                   onChange={(e) => update({ date: e.target.value })}
                 />
               )}
-              {entry.scope === 'onwards' && (
+              {!entry.drop && entry.scope === 'onwards' && (
                 <Select
                   label={t('fields.frequency')}
                   value={entry.frequency ?? schedule.frequency}

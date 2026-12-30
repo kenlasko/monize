@@ -28,7 +28,7 @@ interface WhatIfApplyDialogProps {
   onClose: () => void;
   /** Stored: these changes are off the plan, and the schedules have changed. */
   onApplied: (changeIds: string[]) => void;
-  /** Nothing was stored because a schedule has changed since it was read. */
+  /** The schedules are not as this page holds them, or may not be: read them again. */
   onStale: () => void;
   onOpenEditor: (change: WhatIfChange, editor: Extract<WhatIfApplyState, { state: 'editor' }>) => void;
 }
@@ -36,6 +36,12 @@ interface WhatIfApplyDialogProps {
 /** The HTTP status of a failed request, when it got an answer. */
 const statusOf = (error: unknown): number | undefined =>
   (error as { response?: { status?: number } } | null)?.response?.status;
+
+/**
+ * Whether the server said no. Without an answer, or with a proxy's word for
+ * the server's, the plan may have been stored all the same.
+ */
+const wasRefused = (status: number | undefined): boolean => status !== undefined && status < 500;
 
 /**
  * "Review and apply" (docs/specs/bills-what-if.md section 8): every switched-on
@@ -99,8 +105,9 @@ export function WhatIfApplyDialog({
       onApplied(applied.map(({ id }) => id));
     } catch (error) {
       logger.error('Failed to apply the What If plan:', error);
-      toast.error(getErrorMessage(error, t('apply.failed')));
-      if (statusOf(error) === 409) onStale();
+      const status = statusOf(error);
+      toast.error(wasRefused(status) ? getErrorMessage(error, t('apply.failed')) : t('apply.unconfirmed'));
+      if (status === 409 || !wasRefused(status)) onStale();
     } finally {
       setIsApplying(false);
     }

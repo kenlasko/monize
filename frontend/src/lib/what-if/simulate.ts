@@ -17,7 +17,13 @@ import {
 } from './plan';
 
 /** Why a change has nothing to act on. */
-export type WhatIfGoneReason = 'deleted' | 'inactive' | 'accountClosed' | 'noPayments';
+export type WhatIfGoneReason =
+  | 'deleted'
+  | 'inactive'
+  | 'accountClosed'
+  | 'noPayments'
+  /** The one payment its new date is for; the later ones were given none. */
+  | 'datedPayment';
 
 /** What became of one switched-on change in the simulation. */
 export interface WhatIfOutcome {
@@ -147,6 +153,11 @@ function applyPermanent(
   if (index === -1) return { parts: [schedule], outcome: outcome({ gone: 'noPayments', missing: 1 }) };
 
   const from = payments[index].slotDate;
+  // The new date belongs to the payment it was chosen for. Put on a later one,
+  // it would set the bill back to a day that payment has already been made for.
+  if (change.firstDate !== null && from !== change.from) {
+    return { parts: [schedule], outcome: outcome({ gone: 'datedPayment', missing: 1 }) };
+  }
   const overrides = schedule.futureOverrides ?? [];
   const later = overrides.filter((o) => slotOf(o) >= from);
   const continued: ForecastSchedule = {

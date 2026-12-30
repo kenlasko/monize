@@ -63,6 +63,31 @@ describe('OverrideEditorDialog opened with new figures', () => {
     ).toMatchObject({ originalDate: '2031-01-05', overrideDate: '2031-01-09', amount: -150 });
   });
 
+  it('tells a removed edit from a saved one', async () => {
+    const [onSave, onDeleted] = [vi.fn(), vi.fn()];
+    await act(async () => {
+      render(
+        <OverrideEditorDialog
+          isOpen
+          scheduledTransaction={{ ...trade, isInvestment: false, investmentAction: null } as never}
+          overrideDate="2031-01-05"
+          existingOverride={{ id: 'o1', originalDate: '2031-01-05', overrideDate: '2031-01-05', amount: -9 } as never}
+          prefillAmount={-150}
+          categories={[]}
+          accounts={[main] as never}
+          onClose={vi.fn()}
+          onSave={onSave}
+          onDeleted={onDeleted}
+        />,
+      );
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to Default' }));
+    });
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it('fills the total of a trade and lets the shares follow from its price', async () => {
     expect(await saveWith({}, { prefillAmount: -300 })).toMatchObject({
       overrideDate: '2031-01-05', investmentQuantity: 15, investmentPrice: 20,

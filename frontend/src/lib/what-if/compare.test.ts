@@ -58,6 +58,7 @@ describe('compareBelowZero', () => {
       worse: [{ account: below('deeper', -11), lowestBefore: -10 }],
       still: [below('same', -10), below('better', -9)],
       solved: [below('solved', -10)],
+      unchecked: [],
       clear: false,
     });
   });
@@ -67,7 +68,7 @@ describe('compareBelowZero', () => {
       added: [], still: [below('a', -1)],
     });
     expect(compareBelowZero(accountsBelow([below('a', -1)]), accountsBelow([], ['a']))).toMatchObject({
-      solved: [], clear: false,
+      solved: [], unchecked: [{ accountId: 'a' }], clear: false,
     });
   });
 

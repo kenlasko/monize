@@ -8312,6 +8312,10 @@ Crash semantics     before the commit nothing is stored; after it everything is,
 Failure response    409 changedConcurrently for a stale or repeated request; 400
                     for a change that needs its editor, is not yet possible,
                     names a payment that is not pending or contradicts another.
+                    With no answer the page says the result is not known and
+                    reads the schedules again. A new first date whose own
+                    payment is gone is never sent (simulateWhatIf, datedPayment):
+                    it would set the bill back to a payment already made.
 Required tests      scheduled-what-if-apply.integration.spec.ts (each stored
                     form, stale schedule and override, a repeat, one refusal
                     among several changes, two applies at once),

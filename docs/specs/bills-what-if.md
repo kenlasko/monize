@@ -134,7 +134,9 @@ exactly what they were (INV-WHATIF-002).
 | an account falls further below | below in both, and its lowest is lower in the scenario |
 | an account still falls below zero | below in both, and no further in the scenario |
 | a shortfall is solved | below in the baseline and not in the scenario; shown as good news |
+| an account cannot be checked | an amount on it is unknown in the scenario; it is named, as the chart's own notes name it |
 | a change has nothing to act on | the bill is gone, inactive or its account closed, or none of its slots is pending |
+| the payment a new date is for is gone | a permanent change with a new first date whose own slot is no longer pending. It is not moved to the next one: that would set the bill back to a day it was already paid for |
 | some of a change's payments are gone | paid, skipped, or no longer on the schedule |
 | a change is not visible here | it moves nothing on the chosen accounts, or only after the chosen period |
 | the scenario cannot be drawn | section 6 |
@@ -217,6 +219,12 @@ occurrences, changes of schedules, new schedules.
 - History entries are recorded after the commit, one per schedule changed or
   created, so each can be undone. An override and a skip are not in the history, as
   they are not when made one at a time.
+
+- **No answer is not a refusal.** Without a response, or with a gateway's 5xx in its
+  place, the plan may have been stored. The page says so, reloads the schedules and
+  keeps the plan.
+- An editor opened for a change belongs to that change only: the next form opened on
+  the page starts from its own bill, and removing a payment's old edit is not a save.
 
 After a success the applied changes leave the plan and the page reloads its
 schedules. The plan's other changes stay.

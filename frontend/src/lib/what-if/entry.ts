@@ -201,13 +201,15 @@ export function billEntryFrom(
 ): BillEntry {
   const amount = change.amount === null ? null : { value: Math.abs(change.amount) };
   if (change.kind === 'schedule') {
+    const slot = payments.find((p) => p.slotDate >= change.from)?.slotDate ?? '';
     return {
-      ...emptyBillEntry(undefined, payments.find((p) => p.slotDate >= change.from)?.slotDate ?? ''),
+      ...emptyBillEntry(undefined, slot),
       scheduleId: change.scheduleId,
       scope: 'onwards',
       drop: change.stop,
       amount,
-      date: change.firstDate,
+      // Its new date was for the payment it started with, and for no later one.
+      date: slot === change.from ? change.firstDate : null,
       frequency: change.frequency,
     };
   }
