@@ -355,6 +355,13 @@ describe('the accounts the filters work over', () => {
     expect(shown({ accountTypes: ['INVESTMENT'] })).toEqual(['buy', 'fee', 'old']);
   });
 
+  it('finds a scheduled investment under the account that pays for it too', () => {
+    const buy = makeTransaction({ id: 'buy', accountId: 'b', isInvestment: true, investmentFundingAccountId: 'q' });
+    const found = (state: Partial<BillsFilterState>) => filterSchedules([buy], filters(state), ALL).length;
+    expect([found({ accountIds: ['q'] }), found({ accountIds: ['c'] }), found({ accountIds: ['o'] })]).toEqual([1, 1, 0]);
+    expect(scheduledAccountIds([buy], offered(ALL))).toEqual(new Set(['c', 'q']));
+  });
+
   it('finds the schedules on a closed account', () => {
     expect(shown({ accountStatus: 'closed' })).toEqual(['old']);
   });

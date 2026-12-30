@@ -63,8 +63,8 @@ interface BillsFilterControlsProps {
   offered: readonly OfferedAccount[];
   /** The ones a schedule is on: what typing offers, so no suggestion empties the list. */
   scheduledAccounts: ReadonlySet<string>;
-  /** `null` when they could not be read. */
-  institutions: Institution[] | null;
+  /** `undefined` while there is nothing to say of them, `null` when they could not be read. */
+  institutions: Institution[] | null | undefined;
   /** The payees the schedules name. */
   payees: BillsPayeeOption[];
   categories: Category[];
@@ -194,6 +194,7 @@ export function BillsFilterControls({
       const state = withOfferedAccounts(billsFiltersFromSaved(values), offered);
       return summary(describe(state), state.search);
     },
+    held: (values) => savedFromBillsFilters(withOfferedAccounts(billsFiltersFromSaved(values), offered)),
     onApply: (values) => controls.replace(withOfferedAccounts(billsFiltersFromSaved(values), offered)),
   });
 
@@ -252,8 +253,7 @@ export function BillsFilterControls({
             <AccountFilterFields
               filters={accountFilter}
               accounts={accounts}
-              institutions={institutions ?? NONE}
-              institutionsFailed={institutions === null}
+              institutions={institutions}
             />
           </PanelAccountFilters>
         </FilterSection>

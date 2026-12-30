@@ -130,7 +130,10 @@ vi.mock('@/lib/accounts', () => ({
   },
 }));
 
-vi.mock('@/lib/institutions', () => ({ institutionsApi: { getAll: vi.fn().mockResolvedValue([]) } }));
+const mockGetAllInstitutions = vi.fn();
+vi.mock('@/lib/institutions', () => ({
+  institutionsApi: { getAll: () => mockGetAllInstitutions() },
+}));
 
 const mockGetAllTransactions = vi.fn();
 vi.mock('@/lib/transactions', () => ({
@@ -399,6 +402,7 @@ describe('BillsPage', () => {
     mockGetAllCategories.mockResolvedValue([]);
     mockCreateCategory.mockReset();
     mockGetAllAccounts.mockResolvedValue([]);
+    mockGetAllInstitutions.mockResolvedValue([]);
     mockGetAllTransactions.mockResolvedValue({ data: [], total: 0 });
     mockGetOverrides.mockResolvedValue([]);
     mockGetOverrideByDate.mockResolvedValue(null);
@@ -1972,6 +1976,12 @@ describe('BillsPage', () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 1 of 6'));
       expect(screen.getByText(second.name)).toBeInTheDocument();
+    });
+
+    it('does not wait for the institutions, which only the filters name', async () => {
+      mockGetAllInstitutions.mockReturnValue(new Promise(() => {}));
+      render(<BillsPage />);
+      expect(await screen.findByText('Rent')).toBeInTheDocument();
     });
 
     it('exports the list as drawn to CSV', async () => {

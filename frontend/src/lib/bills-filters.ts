@@ -1,5 +1,6 @@
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { type CategoryTypeSource, isIncomeCategory } from '@/lib/category-type';
+import { occurrenceAccountIds } from '@/lib/scheduled-effective-amount';
 import type { OfferedAccount } from '@/lib/account-choice';
 import {
   accountMatchesFacets,
@@ -183,6 +184,18 @@ function scheduledTransactionMatchesCategories(
 }
 
 /**
+ * The accounts a schedule is found under: its own, and the one that pays for a
+ * scheduled investment, which can be another.
+ */
+function accountsOfSchedule(offered: readonly OfferedAccount[]) {
+  const byId = new Map(
+    offered.flatMap(({ logical }) => logical.memberIds.map((id) => [id, logical.primary] as const)),
+  );
+  return (transaction: ScheduledTransaction): string[] =>
+    occurrenceAccountIds({ transferAccountId: null }, transaction, byId).concat(transaction.accountId);
+}
+
+/**
  * The accounts in view, by every id a schedule can name them with: the ticked
  * ones, or every one that matches; `null` for all of them.
  */
@@ -214,13 +227,14 @@ export function filterScheduledTransactions(
 ): ScheduledTransaction[] {
   const name = filters.search.trim().toLowerCase();
   const accountIds = accountIdsInView(filters, offered);
+  const accountsOf = accountsOfSchedule(offered);
 
   return transactions.filter((t) => {
     if (name && !(t.name || '').toLowerCase().includes(name)) {
       return false;
     }
 
-    if (accountIds && !accountIds.has(t.accountId)) return false;
+    if (accountIds && !accountsOf(t).some((id) => accountIds.has(id))) return false;
 
     if (filters.payeeIds.length > 0) {
       if (!t.payeeId || !filters.payeeIds.includes(t.payeeId)) {
@@ -248,7 +262,7 @@ export function scheduledAccountIds(
   transactions: readonly ScheduledTransaction[],
   offered: readonly OfferedAccount[],
 ): ReadonlySet<string> {
-  const used = new Set(transactions.map((t) => t.accountId));
+  const used = new Set(transactions.flatMap(accountsOfSchedule(offered)));
   return new Set(
     offered.filter(({ logical }) => logical.memberIds.some((id) => used.has(id))).map(({ id }) => id),
   );

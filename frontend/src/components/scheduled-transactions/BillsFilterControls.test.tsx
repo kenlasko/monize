@@ -23,9 +23,12 @@ const INSTITUTIONS = [
 const ACCOUNTS = [
   { id: 'everyday', name: 'Everyday', accountType: 'CHEQUING', isClosed: false, institutionId: 'td' },
   { id: 'card', name: 'Travel card', accountType: 'CREDIT_CARD', isClosed: false, institutionId: 'td' },
+  { id: 'b', name: 'TFSA', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'c', isClosed: false },
+  { id: 'c', name: 'TFSA', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'b', isClosed: false },
+  { id: 'old', name: 'Travel card', accountType: 'CREDIT_CARD', isClosed: true },
   // No schedule is on this one.
   { id: 'house', name: 'House fund', accountType: 'SAVINGS', isClosed: false, institutionId: null },
-] as Account[];
+] as unknown as Account[];
 const PAYEES = [
   { id: 'hydro', name: 'Hydro One' },
   { id: 'bell', name: 'Bell' },
@@ -38,7 +41,7 @@ const CATEGORIES = [
 let filters: BillsFilterState;
 const OFFERED = offerAccounts(ACCOUNTS, 'schedules', undefined, (name) => name);
 const SCHEDULED = new Set(['everyday', 'card']);
-let institutions: Institution[] | null;
+let institutions: Institution[] | null | undefined;
 function Host({ initial }: { initial: Partial<BillsFilterState> }) {
   const [value, setValue] = useState({ ...EMPTY_BILLS_FILTERS, ...initial });
   return (
@@ -197,6 +200,26 @@ describe('BillsFilterControls', () => {
       expect(panel().getByRole('alert')).toHaveTextContent('Failed to load institutions');
     });
 
+    it('says nothing of institutions that are not read yet, or not for this reader', async () => {
+      institutions = undefined;
+      await showAccounts({ institutionIds: ['td'] });
+      expect(panel().queryByRole('alert')).not.toBeInTheDocument();
+      expect(panel().queryByRole('button', { name: /^Institution/ })).not.toBeInTheDocument();
+      expect(chips()).toEqual(['Accounts: 1 selected']);
+    });
+
+    it('says in the chip that one of the institutions is gone', async () => {
+      await showAccounts({ institutionIds: ['td', 'gone'] });
+      expect(chips()).toEqual(['Accounts: TD or Unknown']);
+    });
+
+    it('tells a closed account from an open one of the same name', async () => {
+      await showAccounts();
+      const names = panel().getAllByRole('checkbox', { name: /^Travel card/ }).map((box) => box.closest('label')?.textContent);
+      expect(new Set(names).size).toBe(2);
+      expect(names).toContainEqual(expect.stringMatching(/Closed/));
+    });
+
     it('keeps a deleted institution in the list, so it can be unticked', async () => {
       await showAccounts({ institutionIds: ['gone'] });
       await press(/^Institution/);
@@ -211,6 +234,19 @@ describe('BillsFilterControls', () => {
       await press(/^Open ones/);
       expect(filters).toEqual(EMPTY_BILLS_FILTERS);
     });
+  });
+
+  it('knows a saved filter is on though it names the other half of an investment pair', async () => {
+    vi.mocked(savedFiltersApi.getAll).mockResolvedValue([
+      { id: 's', surface: 'bills', name: 'My TFSA', filters: { accountIds: ['b'] }, createdAt: '', updatedAt: '' },
+    ]);
+    show();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Saved filters' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^My TFSA/ })));
+    expect(filters.accountIds).toEqual(['c']);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Saved filters' })));
+    expect(screen.getByRole('button', { name: /^My TFSA/ })).toHaveAttribute('aria-current', 'true');
+    expect(screen.queryByRole('button', { name: 'Save these filters' })).not.toBeInTheDocument();
   });
 
   it('brings a saved filter back in place of the filters on', async () => {

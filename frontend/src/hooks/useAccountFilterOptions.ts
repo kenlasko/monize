@@ -13,6 +13,8 @@ import type { Account } from '@/types/account';
  */
 export function useAccountFilterOptions(accounts: Account[]): MultiSelectOption[] {
   const accountIcon = useAccountPickerIcon();
+  // Says which one is closed; the panel lists those too.
+  const closedLabel = useTranslations('transactions')('accountWidget.closed');
   const t = useTranslations('accountDetail');
   return useMemo(() => {
     // New arrays, so a memo other consumers read is left in its own order.
@@ -20,7 +22,7 @@ export function useAccountFilterOptions(accounts: Account[]): MultiSelectOption[
     const sectioned = favourites.length > 0 && rest.length > 0;
     const toOption = (account: Account, group: string): MultiSelectOption => ({
       value: account.id,
-      label: account.name,
+      label: account.isClosed ? `${account.name} (${closedLabel})` : account.name,
       icon: accountIcon(account),
       ...(sectioned ? { group } : {}),
     });
@@ -28,5 +30,5 @@ export function useAccountFilterOptions(accounts: Account[]): MultiSelectOption[
       ...favourites.map((account) => toOption(account, t('header.switchFavourites'))),
       ...rest.map((account) => toOption(account, t('header.switchOtherAccounts'))),
     ];
-  }, [accounts, accountIcon, t]);
+  }, [accounts, accountIcon, closedLabel, t]);
 }

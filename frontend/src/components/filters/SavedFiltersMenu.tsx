@@ -17,7 +17,6 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { getErrorMessage } from '@/lib/errors';
 import {
   hasFilterValues,
-  sameFilterValues,
   savedFiltersApi,
   SAVED_FILTER_NAME_MAX,
   type SavedFilter,
@@ -95,7 +94,7 @@ export function SavedFiltersMenu({
 }
 
 function SavedFilterList({
-  saved: { surface, current, describe, onApply, appliedId, onUsed, version, readAgain, onChanged },
+  saved: { surface, current, isOn: areOn, describe, onApply, appliedId, onUsed, version, readAgain, onChanged },
   onDone,
 }: {
   saved: SavedFilters;
@@ -178,7 +177,7 @@ function SavedFilterList({
     if (!onScreen.current) readAgain();
     onChanged();
   };
-  const isOn = (row: SavedFilter) => sameFilterValues(row.filters, current);
+  const isOn = (row: SavedFilter) => areOn(row.filters);
   const canSave = hasFilterValues(current) && !saved.some(isOn);
 
   return (

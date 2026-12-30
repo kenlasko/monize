@@ -39,9 +39,8 @@ import type { CategoryHolder } from '@/lib/category-type';
 import { buildCategoryColorMap, buildCategoryLabelMap } from '@/lib/categoryUtils';
 import { accountsApi } from '@/lib/accounts';
 import { offerAccounts } from '@/lib/account-choice';
-import { institutionsApi } from '@/lib/institutions';
+import { useInstitutionChoices } from '@/hooks/useInstitutionChoices';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
-import type { Institution } from '@/types/institution';
 import { SelectedLoanOccurrence, ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
 import { Category } from '@/types/category';
 import { Account } from '@/types/account';
@@ -94,7 +93,6 @@ interface BillsSnapshot {
   scheduledTransactions: ScheduledTransaction[];
   categories: Category[];
   accounts: Account[];
-  institutions: Institution[] | null;
   futureTransactions: FutureTransaction[];
 }
 
@@ -173,8 +171,7 @@ function BillsContent() {
   // Closed ones too: a schedule can still be on one, and the filters find it.
   const [allAccounts, setAllAccounts] = useState<Account[]>(snapshot?.accounts ?? []);
   const accounts = useMemo(() => allAccounts.filter((account) => !account.isClosed), [allAccounts]);
-  // `null` when they could not be read, which the filter panel says.
-  const [institutions, setInstitutions] = useState<Institution[] | null>(snapshot?.institutions ?? []);
+  const institutions = useInstitutionChoices();
   const [futureTransactions, setFutureTransactions] = useState<FutureTransaction[]>(
     snapshot?.futureTransactions ?? [],
   );
@@ -245,12 +242,11 @@ function BillsContent() {
     const run = async () => {
       const generation = ++loadGenerationRef.current;
       try {
-        const [transactionsData, categoriesData, accountsData, futureData, institutionsData] = await Promise.all([
+        const [transactionsData, categoriesData, accountsData, futureData] = await Promise.all([
           scheduledTransactionsApi.getAll(),
           categoriesApi.getAll(),
           accountsApi.getAll(true),
           loadFutureTransactions(t('forecast.untitledTransaction')),
-          institutionsApi.getAll().catch(() => null),
         ]);
         // A newer load started while this one was awaiting: discard this result
         // so it cannot overwrite the fresher state.
@@ -258,7 +254,6 @@ function BillsContent() {
         setScheduledTransactions(transactionsData);
         setCategories(categoriesData);
         setAllAccounts(accountsData);
-        setInstitutions(institutionsData);
         setFutureTransactions(futureData);
         hasDataRef.current = true;
         setLoadFailed(false);
@@ -266,7 +261,6 @@ function BillsContent() {
           scheduledTransactions: transactionsData,
           categories: categoriesData,
           accounts: accountsData,
-          institutions: institutionsData,
           futureTransactions: futureData,
         });
       } catch (error) {

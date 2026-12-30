@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import type { AccountStatusFilter } from '@/lib/account-scope';
-import type { BillsFilterState, BillsTypeFilter } from '@/lib/bills-filters';
+import { EMPTY_BILLS_FILTERS, type BillsFilterState, type BillsTypeFilter } from '@/lib/bills-filters';
 import type { TriState } from '@/lib/transaction-filters';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useAuthStore } from '@/store/authStore';
 
 const STORAGE_KEYS = {
   type: 'monize-bills-filter-type',
@@ -14,11 +15,15 @@ const STORAGE_KEYS = {
   accountTypes: 'monize-bills-account-types',
   taxAdvantaged: 'monize-bills-tax-advantaged',
   categoryIds: 'monize-bills-category-ids',
+  owner: 'monize-bills-filters-owner',
 } as const;
 
 const NONE: string[] = [];
 
-/** The Bills & Deposits filters as one value, remembered in this browser. */
+/**
+ * The Bills & Deposits filters as one value, remembered in this browser for the
+ * person whose bills they were set on: for the next one here they are none.
+ */
 export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) => void] {
   const [type, setType] = useLocalStorage<BillsTypeFilter>(STORAGE_KEYS.type, 'all');
   const [search, setSearch] = useLocalStorage(STORAGE_KEYS.search, '');
@@ -35,6 +40,9 @@ export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) =
   const [accountTypes, setAccountTypes] = useLocalStorage<string[]>(STORAGE_KEYS.accountTypes, NONE);
   const [taxAdvantaged, setTaxAdvantaged] = useLocalStorage<TriState>(STORAGE_KEYS.taxAdvantaged, '');
   const [categoryIds, setCategoryIds] = useLocalStorage<string[]>(STORAGE_KEYS.categoryIds, NONE);
+  const [owner, setOwner] = useLocalStorage<string | null>(STORAGE_KEYS.owner, null);
+  const person = useAuthStore((s) => s.actingAsUserId ?? s.user?.id ?? null);
+  const isOthers = owner !== null && person !== null && owner !== person;
 
   const filters = useMemo(
     () => ({
@@ -53,11 +61,12 @@ export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) =
       setAccountTypes(next.accountTypes);
       setTaxAdvantaged(next.taxAdvantaged);
       setCategoryIds(next.categoryIds);
+      setOwner(person);
     },
     [
       setType, setSearch, setPayeeIds, setAccountIds, setAccountStatus, setInstitutionIds, setAccountTypes,
-      setTaxAdvantaged, setCategoryIds,
+      setTaxAdvantaged, setCategoryIds, setOwner, person,
     ],
   );
-  return [filters, setFilters];
+  return [isOthers ? EMPTY_BILLS_FILTERS : filters, setFilters];
 }

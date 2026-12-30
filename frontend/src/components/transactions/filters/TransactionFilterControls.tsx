@@ -81,7 +81,8 @@ interface TransactionFilterControlsProps {
   applied: AppliedFilter[];
   describe: DescribeTransactionFilters;
   accounts: Account[];
-  institutions: Institution[];
+  /** `undefined` while there is nothing to say of them, `null` when they could not be read. */
+  institutions: Institution[] | null | undefined;
   /** How the server read the search now applied. */
   searchInterpretation: SearchInterpretation | undefined;
   /** The calendar shows one month of its own, so the date filter is not in force. */

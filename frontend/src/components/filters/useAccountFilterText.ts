@@ -42,7 +42,9 @@ export function useAccountFilterText({
       if (status !== '') parts.push(t(`filter.accountRules.${status}`));
       if (state.institutionIds.length > 0) {
         const names = namesIn(named.institutions, state.institutionIds);
-        parts.push(names.length > 0 ? either(names) : brief([], state.institutionIds.length));
+        // One that is gone is said too, or the list would read as complete.
+        const some = names.length < state.institutionIds.length ? [...names, t('deleted.unknown')] : names;
+        parts.push(names.length > 0 ? either(some) : brief([], state.institutionIds.length));
       }
       if (state.accountTypes.length > 0) {
         parts.push(either(state.accountTypes.map((type) => formatAccountType(type as AccountType, tc))));

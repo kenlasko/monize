@@ -38,14 +38,12 @@ export function AccountFilterFields({
   filters,
   accounts,
   institutions,
-  institutionsFailed = false,
 }: {
   filters: AccountFilterSource;
   /** The accounts the page can show, an investment pair as one. */
   accounts: Account[];
-  institutions: ReadonlyArray<Pick<Institution, 'id' | 'name'>>;
-  /** They could not be read, so there are none to choose from. */
-  institutionsFailed?: boolean;
+  /** `undefined` while there is nothing to say of them, `null` when they could not be read. */
+  institutions: ReadonlyArray<Pick<Institution, 'id' | 'name'>> | null | undefined;
 }) {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
@@ -74,8 +72,8 @@ export function AccountFilterFields({
   // Only choices some account has, so none of them is a dead end; one already
   // set stays listed so it can be taken off.
   const used = new Set(accounts.map((account) => account.institutionId));
-  const known = new Set(institutions.map((institution) => institution.id));
-  const institutionOptions = [
+  const known = new Set(institutions?.map((institution) => institution.id));
+  const institutionOptions = !institutions ? [] : [
     ...institutions
       .filter((i) => used.has(i.id) || state.institutionIds.includes(i.id))
       .map((i) => ({ value: i.id, label: i.name }))
@@ -147,7 +145,7 @@ export function AccountFilterFields({
         )}
       </div>
 
-      {institutionsFailed && (
+      {institutions === null && (
         <p role="alert" className="text-xs text-gray-600 dark:text-gray-300">
           {ti('page.toasts.loadFailed')}
         </p>
