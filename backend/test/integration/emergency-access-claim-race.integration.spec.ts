@@ -149,4 +149,37 @@ describe("emergency access claim race (integration, INV-CLAIM-001)", () => {
     );
     expect(contact.claim_token_used_at).not.toBeNull();
   });
+
+  it("ends the previous holder's single sign-on with the claim (INV-AUTH-005)", async () => {
+    await db.query(
+      `UPDATE users SET auth_provider = 'oidc', oidc_subject = 'old-holder',
+              pending_oidc_subject = 'another-login', oidc_link_pending = true,
+              oidc_link_token = 'link-hash',
+              oidc_link_expires_at = CURRENT_TIMESTAMP + interval '1 hour'
+        WHERE id = $1`,
+      [ownerId],
+    );
+
+    await controller.complete(
+      { token, newPassword: PASSWORD_A },
+      fakeResponse(),
+    );
+
+    const rows: Record<string, unknown>[] = await db.query(
+      `SELECT auth_provider, oidc_subject, pending_oidc_subject,
+              oidc_link_pending, oidc_link_token, oidc_link_expires_at
+         FROM users WHERE id = $1`,
+      [ownerId],
+    );
+    expect(rows).toEqual([
+      {
+        auth_provider: "local",
+        oidc_subject: null,
+        pending_oidc_subject: null,
+        oidc_link_pending: false,
+        oidc_link_token: null,
+        oidc_link_expires_at: null,
+      },
+    ]);
+  });
 });
