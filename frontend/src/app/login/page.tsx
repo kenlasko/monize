@@ -25,6 +25,7 @@ import {
 import { DEMO_USER_EMAIL, DEMO_USER_PASSWORD } from '@/lib/demo-credentials';
 import { TwoFactorSignInDetails, User } from '@/types/auth';
 import { createLogger } from '@/lib/logger';
+import { isOriginNotAllowed } from '@/lib/errors';
 import { buildEmailSchema } from '@/lib/zod-helpers';
 import { safeReturnTo } from '@/lib/return-to';
 
@@ -176,7 +177,11 @@ export default function LoginPage() {
       } else {
         router.push('/dashboard');
       }
-    } catch {
+    } catch (error) {
+      if (isOriginNotAllowed(error)) {
+        toast.error(t('originNotAllowed', { origin: window.location.origin }), { duration: 10000 });
+        return;
+      }
       // SECURITY: Use generic error message to prevent account enumeration
       toast.error(t('toasts.invalidCredentials'));
     } finally {

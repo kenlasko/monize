@@ -344,6 +344,35 @@ describe('LoginPage', () => {
     });
   });
 
+  it('says which setting to change, not that the password is wrong, when the server refuses the address (#3446)', async () => {
+    (authApi.login as ReturnType<typeof vi.fn>).mockRejectedValue({
+      response: { status: 403, data: { errorCode: 'ORIGIN_NOT_ALLOWED' } },
+    });
+
+    render(<LoginPage />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'right' } });
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    });
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        `Monize does not accept requests from this address, ${window.location.origin}. On the server, set PUBLIC_APP_URL to ${window.location.origin}, or add it to CORS_ORIGIN, then recreate the containers.`,
+        { duration: 10000 },
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith('Invalid email or password');
+  });
+
   it('shows 2FA verify when login requires 2FA', async () => {
     (authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ requires2FA: true, tempToken: 'temp-token-123' });
 
