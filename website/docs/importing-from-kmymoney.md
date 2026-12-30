@@ -248,7 +248,7 @@ The review step shows the counts (**New**, **Updated**, **Unchanged**, **Kept as
 
 **Cryptocurrency.** A coin can only be the currency of a Crypto account in Monize. A security priced in a cryptocurrency is not imported, and its trades come across as plain cash movements.
 
-**Securities sharing a symbol.** Monize's symbols are unique, so the second security with the same symbol gets a suffix (`VOO-2`) and a note. A security with no symbol gets a generated placeholder and is excluded from automatic price updates.
+**Securities sharing a symbol.** Monize's symbols are unique, so the second security with the same symbol gets a suffix (`VOO-2`) and a note. A security with no symbol gets a generated placeholder and is excluded from automatic price updates. A security you already have is reused only when it is in the same currency. If yours is in another currency, the file's security is imported beside it with a suffix and price updates off, yours is left as it was, and the report names both.
 
 **A first import does not merge with data entered another way.** See [Before You Start](#before-you-start). Later uploads of the same file sync; see [Syncing Again](#syncing-again).
 

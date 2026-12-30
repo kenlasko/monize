@@ -1128,7 +1128,7 @@ Cash side: transfer in 1000 - 505 + 7.50 + 145 = 647.50 USD, the reference's exp
 | KMyMoney | Monize | Rule |
 |---|---|---|
 | `SECURITY` referenced by an imported holding | security | others are not imported (counted); KMyMoney's `CURRENCIES` are never securities |
-| `symbol` | `symbol` | trimmed; unique within the import by `-2` suffixes within 20 characters (`duplicateSecuritySymbol`); empty gets `placeholderSymbol(name)` with `skipPriceUpdates` (`generatedSecuritySymbol`); find-or-create by symbol (shared writer) |
+| `symbol` | `symbol` | trimmed; unique within the import by `-2` suffixes within 20 characters (`duplicateSecuritySymbol`); empty gets `placeholderSymbol(name)` with `skipPriceUpdates` (`generatedSecuritySymbol`); find-or-create by symbol and currency (shared writer, `matchSecurity`): a security the user holds in another currency is passed over and this one is created under a `-2` suffix with `skipPriceUpdates` (`securityCurrencyConflict`) |
 | `name` | `name` | |
 | `type` 0 / 1 / 2 / 4 | `securityType` STOCK / MUTUAL_FUND / BOND / null | |
 | `trading-currency` | `currencyCode` | empty: the base currency, `unknownCurrency`; a CRYPTO code: the security is not imported (INV-CRYPTO-001), `securityNotImported`, its trades import as cash only |
@@ -1321,6 +1321,7 @@ WP4 writes; they avoid `--` (frontend rule).
 | crossCurrencyTransferRateMissing | 5.6.4, a transfer's receiving leg left with no rate | yes | {count} transfers between accounts in different currencies have no exchange rate, neither in their amounts nor in the file's prices, and were imported without one. Open the receiving side of each and enter the rate. |
 | crossCurrencyTradeUnconverted (existing) | commodity not convertible | yes | {count} trades were recorded in a currency other than the security's and the file has no rate to convert them; their amounts were imported unconverted. Check the price of each. |
 | duplicateSecuritySymbol (existing) | | | {count} securities share a symbol with another; the later ones were renamed so they stay separate. |
+| securityCurrencyConflict (shared with Money) | the symbol is held in another currency (raised at commit; the subject names both) | | {count} securities have the same symbol as one you already have in another currency, so they were imported separately under a new symbol, with price updates off. |
 | generatedSecuritySymbol (existing) | | | {count} securities have no symbol in KMyMoney, so a placeholder was generated and price updates left off. |
 | loanInterestRateNotImported | 5.11: an AssetLoan with `ir-` KVPs (its latest rate), or a loan's `ir-` value that does not parse or lies outside 0 to 100 (that value) | | {count} loans have an interest rate in KMyMoney that was not imported. Enter it on the loan account in Monize. |
 | loanTermsNotImported | 5.11: a loan's `loan-amount` or `term` that could not be read or converted (`detail` names the KVP and its value) | | {count} loans have a term or original amount in KMyMoney that could not be read, so it was not imported. |
