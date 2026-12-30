@@ -19,6 +19,8 @@ interface RowInput {
   amount?: string;
   currency?: string | null;
   symbol?: string | null;
+  /** The interest paid with a redemption, off its companion row. */
+  interest?: string | null;
   /** The row's own settlement rate, as the column stores it. */
   rate?: string | null;
   /** The currency that rate converts the amount into. */
@@ -31,6 +33,7 @@ function row(over: RowInput = {}) {
     status: over.status ?? TransactionStatus.CLEARED,
     transaction_date: over.date ?? "2026-09-01",
     total_amount: over.amount ?? "1000.0000",
+    accrued_interest: over.interest ?? null,
     currency_code: over.currency === undefined ? "EUR" : over.currency,
     symbol: over.symbol === undefined ? "AAA" : over.symbol,
     exchange_rate: over.rate === undefined ? null : over.rate,
@@ -118,6 +121,24 @@ describe("InvestmentTransactionSummaryService", () => {
     expect(summary.fxComplete).toBe(false);
     // The pairs alone cannot say how many rows fell out of the subtotal.
     expect(summary.excludedCount).toBe(1);
+  });
+
+  // Issue #3427: the interest has no row in the report's table, so a card that
+  // read the proceeds alone left it out of the volume.
+  it("counts a redemption with the interest paid out with it", async () => {
+    returnRows([
+      row({
+        action: InvestmentAction.REDEEM,
+        currency: "PLN",
+        amount: "489.8200",
+        interest: "15.0500",
+      }),
+    ]);
+
+    const summary = await service.summarize("u1", {}, undefined);
+
+    expect(summary.total).toBe(504.87);
+    expect(summary.transactionCount).toBe(1);
   });
 
   it("asks for no rate when the row is already in the reporting currency", async () => {

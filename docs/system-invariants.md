@@ -3800,7 +3800,11 @@ Enforcement         securities/investment-amount.util.ts is the one door:
                     (map-investments.ts, totalAmountOf).
                     InvestmentTransactionForm makes the total an editable field:
                     the last edited of total and price wins, the same pattern it
-                    already uses between the converted amount and the rate.
+                    already uses between the converted amount and the rate. An
+                    edited trade whose stored total its quantity, price and
+                    charges do not come to (unreproducedTradeTotal, an imported
+                    row) keeps it and sends none, until the person changes one of
+                    them or takes the computed total the form names.
                     A trade email that states only a price proposes the total of
                     the price as written (ParsedTrade.priceUnits8, 1e-8 units),
                     not of the 4-decimal card price: tradeExecutedTotalUnits in
@@ -3809,7 +3813,12 @@ Test                investment-amount.util.spec.ts (both directions and the
                     refusals); investment-transactions.service.spec.ts -- a SELL
                     of 141 shares supplied as 820.91 stores 820.9100 and
                     5.8220567376, a resent description-only edit keeps the stored
-                    total, a quantity change re-derives it. parse-trade.spec.ts:
+                    total, a quantity change re-derives it.
+                    InvestmentTransactionForm.recordedTotal.test.tsx and
+                    redemption-recorded-total.integration.spec.ts: a redemption
+                    of 505.05 at 1 recorded as 489.82 plus 15.05 of interest, its
+                    interest raised by a cent, moves the cash by a cent.
+                    parse-trade.spec.ts:
                     10,000 x 1.23456789 proposes 12,345.6789, not 12,346.0000.
 Status              enforced
 ```

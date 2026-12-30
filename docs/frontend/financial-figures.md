@@ -452,6 +452,10 @@ Totals over those rows are the server's, not the client's: `investmentReportsApi
 
 Sorting a money column across currencies compares numbers that are not comparable. The table sorts by `(currency, value)` and says so under the heading; it never ranks a raw 100 EUR above a raw 90 USD.
 
+**A redemption's row is printed through `investmentRowTotal`** (`lib/investment-actions.ts`), never its bare `totalAmount`: the interest paid out with it is a row `GET /investment-transactions` leaves out, so the proceeds alone disagree with the cash account and show the interest nowhere (issue #3427).
+
+**An edit form keeps a stored trade total its own figures do not come to** (`unreproducedTradeTotal`, same file): it shows it, says what the quantity, price and charges come to, and sends no `totalAmount` until the person restates it (INV-TRADE-001).
+
 ## A trade's quantity is printed through `tradeQuantityText`: a SPLIT holds a ratio, not shares
 
 `investment_transactions.quantity` is a share count for every action but SPLIT, where it is the ratio the position was multiplied by. A surface that formats the column itself prints a 5-for-1 split as "5 shares". `tradeQuantityText(action, quantity, formatShares)` (`frontend/src/lib/split-ratio.ts`) decides, and `formatSplitRatio` writes the ratio as "5:1" in the reader's number format. Any positive ratio is shown: the register once printed "-" for whole ratios above 4, and the edit form said none was set, while the holding was already multiplied by them (issue #3324). A CSV keeps the raw number. Text the server writes, such as an MCP confirmation, takes the line from `tradeQuantityLine` (`backend/src/securities/split-ratio.util.ts`).

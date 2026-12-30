@@ -548,7 +548,9 @@
     "netDeposited": "净存入",
     "summaryFeesSuffix": "{sign} {amount} 费用",
     "summaryTaxesSuffix": "{sign} {amount} 税款",
-    "summaryAccruedInterestSuffix": "+ {amount} 应计利息"
+    "summaryAccruedInterestSuffix": "+ {amount} 应计利息",
+    "keptTotalNote": "这是该交易已记录的总金额。按其数量、价格、费用和应计利息（如有）计算为 {computed}。保存时会保留已记录的总金额，因此该差额不会计入现金记录。更改数量或价格会重新计算总金额。",
+    "keptTotalReplace": "改用 {computed}"
   },
   "charges": {
     "heading": "费用和税款",

@@ -548,7 +548,9 @@
     "netDeposited": "Зачислено нетто",
     "summaryFeesSuffix": "{sign} {amount} комиссий",
     "summaryTaxesSuffix": "{sign} {amount} налогов",
-    "summaryAccruedInterestSuffix": "+ {amount} накопленных процентов"
+    "summaryAccruedInterestSuffix": "+ {amount} накопленных процентов",
+    "keptTotalNote": "Это общая сумма, записанная для данной операции. Количество, цена, комиссии и накопленные проценты (если есть) дают {computed}. При сохранении записанная сумма не меняется, поэтому эта разница не попадает в денежную операцию. При изменении количества или цены сумма пересчитывается.",
+    "keptTotalReplace": "Использовать {computed}"
   },
   "charges": {
     "heading": "Комиссии и налоги",

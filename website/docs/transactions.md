@@ -345,7 +345,7 @@ Start typing in the search box and Monize offers the filters that match: a payee
 | Filter | Description |
 |--------|-------------|
 | **Accounts** | Tick one or more accounts, or [choose them by what they have in common](#accounts-by-institution-type-or-tax-treatment). Your [favourite accounts](accounts.md#favourite-accounts) are listed first under **Favourites**, in the order you arranged them, then the rest alphabetically under **Other accounts** |
-| **Date** | Quick periods that set the date range for you (All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year), or a **Start Date** and **End Date** of your own. A period you picked by name moves with the calendar: **Month to Date** saved in June shows July in July |
+| **Date** | Quick periods that set the date range for you (All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year), or a **Start Date** and **End Date** of your own. Click the period you picked again to go back to **All Dates**. A period you picked by name moves with the calendar: **Month to Date** saved in June shows July in July |
 | **Amount** | **At least** and **At most**, typed without a minus sign, and **Either**, **Money out**, or **Money in**. 40 to 50 with **Either** finds a payment of 42.50 and a refund of 42.50 |
 | **Category** | One or more categories |
 | **Payee** | One or more payees, or [every payee but a few](#every-payee-but-a-few) |

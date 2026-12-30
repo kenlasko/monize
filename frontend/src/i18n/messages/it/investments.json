@@ -548,7 +548,9 @@
     "netDeposited": "Netto depositato",
     "summaryFeesSuffix": "{sign} {amount} di commissioni",
     "summaryTaxesSuffix": "{sign} {amount} di imposte",
-    "summaryAccruedInterestSuffix": "+ {amount} di interessi maturati"
+    "summaryAccruedInterestSuffix": "+ {amount} di interessi maturati",
+    "keptTotalNote": "Questo è il totale registrato per questa transazione. Quantità, prezzo, commissioni ed eventuali interessi maturati danno {computed}. Salvando si mantiene il totale registrato, quindi il movimento di liquidità non assorbe questa differenza. Se modifichi la quantità o il prezzo, il totale viene ricalcolato.",
+    "keptTotalReplace": "Usa invece {computed}"
   },
   "charges": {
     "heading": "Commissioni e imposte",

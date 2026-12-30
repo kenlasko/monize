@@ -1707,7 +1707,7 @@ describe('InvestmentTransactionForm', () => {
     // that will be stored -- and never the drifting tail.
     const transaction = {
       id: 't1', accountId: 'a1', action: 'BUY' as const, transactionDate: '2024-01-01',
-      quantity: 3, price: 53.245, commission: 0, totalAmount: 159.74, description: '',
+      quantity: 3, price: 53.245, commission: 0, totalAmount: 159.735, description: '',
     } as any;
 
     render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);

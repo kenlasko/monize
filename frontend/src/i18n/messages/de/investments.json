@@ -548,7 +548,9 @@
     "netDeposited": "Netto eingezahlt",
     "summaryFeesSuffix": "{sign} {amount} Gebühren",
     "summaryTaxesSuffix": "{sign} {amount} Steuern",
-    "summaryAccruedInterestSuffix": "+ {amount} aufgelaufene Zinsen"
+    "summaryAccruedInterestSuffix": "+ {amount} aufgelaufene Zinsen",
+    "keptTotalNote": "Dies ist der für diese Transaktion erfasste Gesamtbetrag. Menge, Preis, Gebühren und etwaige aufgelaufene Zinsen ergeben {computed}. Beim Speichern bleibt der erfasste Gesamtbetrag erhalten, sodass die Differenz nicht in die Bargeldbuchung einfließt. Wenn Sie die Menge oder den Preis ändern, wird der Gesamtbetrag neu berechnet.",
+    "keptTotalReplace": "Stattdessen {computed} verwenden"
   },
   "charges": {
     "heading": "Gebühren und Steuern",

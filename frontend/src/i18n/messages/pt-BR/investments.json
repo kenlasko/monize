@@ -548,7 +548,9 @@
     "netDeposited": "Líquido depositado",
     "summaryFeesSuffix": "{sign} {amount} em taxas",
     "summaryTaxesSuffix": "{sign} {amount} em impostos",
-    "summaryAccruedInterestSuffix": "+ {amount} de juros acumulados"
+    "summaryAccruedInterestSuffix": "+ {amount} de juros acumulados",
+    "keptTotalNote": "Este é o total registrado para esta transação. A quantidade, o preço, as taxas e os eventuais juros corridos somam {computed}. Ao salvar, o total registrado é mantido, então essa diferença não passa para o lançamento em dinheiro. Alterar a quantidade ou o preço recalcula o total.",
+    "keptTotalReplace": "Usar {computed} em vez disso"
   },
   "charges": {
     "heading": "Taxas e Impostos",

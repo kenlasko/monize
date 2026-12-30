@@ -445,7 +445,9 @@ a report's converted figure is no evidence of the rate a trade was made at.
   exercise's 2.323 USD shows as 11.76 BRL at 5.07, not 11.78), and a bond's in
   percent of par (`dPrice` 0.1 shows as 50.70). `qty` times `dPrice` does not always
   give `amt`: CD-09 redeems 223.03 units at 1 with 2.01 commission for 215.41.
-  Both figures are Money's, so both are converted.
+  Both figures are Money's, so both are converted. V2-BD05 is the same shape: on a
+  renewed CD the units times the price less the commission come to the cash,
+  interest included, while `amt` leaves the interest (`amtInt`) out.
 
 ### The `act` field
 

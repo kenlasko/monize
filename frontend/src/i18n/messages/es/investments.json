@@ -548,7 +548,9 @@
     "netDeposited": "Neto depositado",
     "summaryFeesSuffix": "{sign} {amount} en comisiones",
     "summaryTaxesSuffix": "{sign} {amount} en impuestos",
-    "summaryAccruedInterestSuffix": "+ {amount} de intereses devengados"
+    "summaryAccruedInterestSuffix": "+ {amount} de intereses devengados",
+    "keptTotalNote": "Este es el total registrado para esta transacción. Su cantidad, precio, comisiones y los intereses devengados, si los hay, suman {computed}. Al guardar se conserva el total registrado, por lo que el movimiento de efectivo no incorpora esa diferencia. Si cambias la cantidad o el precio, el total se vuelve a calcular.",
+    "keptTotalReplace": "Usar {computed} en su lugar"
   },
   "charges": {
     "heading": "Comisiones e Impuestos",

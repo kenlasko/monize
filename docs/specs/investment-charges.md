@@ -277,7 +277,7 @@ make a total agree.**
 | --- | --- | --- | --- |
 | The total (alone or with anything else) | stored as given | kept when it already implies the total with these charges; otherwise derived by 5.1, so the remainder is in the price | as stated |
 | The quantity, the price or the action, and not the total | derived by 5.1 | as given | as stated |
-| Only the charges | the principal is held: `T' = T - C_old + C_new` for a BUY, `T' = T + C_old - C_new` for a SELL and a cash distribution | untouched | as stated |
+| Only the charges | the principal is held: `T' = T - C_old + C_new` for a BUY, `T' = T + C_old - C_new` for a SELL and a cash distribution. A stated total equal to the stored one stands when the quantity, the price and the new charges come to it exactly: it replaces a recorded total they did not reproduce (issue #3427) | untouched | as stated |
 | Nothing (every field resent unchanged) | untouched | untouched | untouched |
 
 The third row is new. Today a changed commission re-derives the total from the

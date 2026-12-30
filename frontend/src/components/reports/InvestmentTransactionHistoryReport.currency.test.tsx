@@ -184,6 +184,21 @@ describe('InvestmentTransactionHistoryReport currencies', () => {
     expect(renderedText()).not.toContain('PLN 1000.00');
   });
 
+  // Issue #3427: the interest has no row of its own here, so a row that printed
+  // the proceeds alone disagreed with the cash account.
+  it('prints a redemption with the interest paid out with it', async () => {
+    mockGetTransactions.mockResolvedValue({
+      data: [
+        { ...EQUAL_NUMBERS_TWO_CURRENCIES[0], action: 'REDEEM', totalAmount: 489.82, accruedInterest: 15.05 },
+      ],
+      pagination: { hasMore: false },
+    });
+    await renderReport();
+
+    expect(renderedText()).toContain('EUR 504.87');
+    expect(renderedText()).not.toContain('EUR 489.82');
+  });
+
   it('never shows the arithmetic sum of two currencies as the volume', async () => {
     await renderReport();
     // 2,000 is what adding the raw numbers gives. The answer is the server's

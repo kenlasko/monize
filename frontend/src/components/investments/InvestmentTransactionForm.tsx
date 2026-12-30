@@ -74,6 +74,7 @@ import {
   OPTION_EVENT_ACTIONS,
   redemptionTotalWithInterest,
   supportsAccruedInterest,
+  unreproducedTradeTotal,
 } from '@/lib/investment-actions';
 import {
   isOptionStockLegAction,
@@ -679,7 +680,10 @@ function InvestmentTransactionFormFields({
   const { categories: categoryList, createCategory } = useInvestmentCategories();
   const chargesTotal = charges.commission;
 
-  useFormDirtyNotify(isDirty || charges.changed, onDirtyChange);
+  // The person replaced a recorded total the form was keeping (`keptTotal`).
+  const [totalRestated, setTotalRestated] = useState(false);
+
+  useFormDirtyNotify(isDirty || charges.changed || totalRestated, onDirtyChange);
 
   const watchedAccountId = useWatch({ control, name: 'accountId' });
   const watchedAction = useWatch({ control, name: 'action' }) as InvestmentAction;
@@ -943,8 +947,8 @@ function InvestmentTransactionFormFields({
     onConversionStateChange?.(needsConversion);
   }, [needsConversion, onConversionStateChange]);
 
-  // Calculate total amount
-  const totalAmount = useMemo(() => {
+  // What the quantity, the price and the charges on screen come to
+  const computedTotal = useMemo(() => {
     // An other expense is its fees and taxes and nothing else.
     if (watchedAction === 'MISC_EXPENSE') return chargesTotal;
     // An option event and a cost basis adjustment move no cash.
@@ -972,6 +976,51 @@ function InvestmentTransactionFormFields({
     chargesTotal,
     watchedAccruedInterest,
   ]);
+
+  /**
+   * The recorded total of an edited trade that its own quantity, price and
+   * charges do not come to (`unreproducedTradeTotal`). It is the fact
+   * (INV-TRADE-001), so it stands until the person changes the quantity, the
+   * price, the type or the total itself: computing it here instead moved the
+   * linked cash by the whole difference on any save (issue #3427). A changed
+   * charge moves it by the change alone, and a redemption's interest is added
+   * as it is to a computed total, both as the server does
+   * (`resolveEditedInvestmentAmounts`).
+   */
+  const recordedTotal = transaction ? unreproducedTradeTotal(transaction) : null;
+  // What the recorded total comes to on screen with these charges, whether or
+  // not it is the one in force; `null` once the type or the quantity differs.
+  const recordedTotalWith = (chargesOnScreen: number): number | null => {
+    if (
+      !transaction ||
+      recordedTotal === null ||
+      watchedAction !== transaction.action ||
+      watchedQuantity !== Number(transaction.quantity ?? 0)
+    ) {
+      return null;
+    }
+    const moreCharges = chargesOnScreen - Number(transaction.commission ?? 0);
+    const kept = roundToDecimals(
+      baseInvestmentAction(transaction.action) === 'BUY'
+        ? recordedTotal + moreCharges
+        : recordedTotal - moreCharges,
+      4,
+    );
+    return supportsAccruedInterest(transaction.action)
+      ? redemptionTotalWithInterest(kept, watchedAccruedInterest)
+      : kept;
+  };
+  const keptTotal =
+    totalRestated || watchedPrice !== Number(transaction?.price ?? 0)
+      ? null
+      : recordedTotalWith(chargesTotal);
+  const totalAmount = keptTotal ?? computedTotal;
+  // Said on screen when the two are a cent or more apart, and only where the
+  // row has a price for the other figure to come from.
+  const showsKeptTotalNote =
+    keptTotal !== null &&
+    watchedPrice > 0 &&
+    Math.abs(roundToDecimals(keptTotal - computedTotal, 4)) >= 0.01;
 
   // Editing an exercise or assignment: the settlement account, the cash side
   // and the commission live on the stock row it wrote, so they load from it. The
@@ -1165,6 +1214,8 @@ function InvestmentTransactionFormFields({
   const handleTotalAmountChange = (value: number | undefined) => {
     if (value === undefined || value === null) return;
     if (!watchedQuantity) return;
+    // The recorded total, handed back as it is.
+    if (keptTotal !== null && value === keptTotal) return;
     const base = baseInvestmentAction(watchedAction);
     const buySide = base === 'BUY' || base === 'REINVEST';
     const basis = typedPriceBasis.current;
@@ -1193,17 +1244,30 @@ function InvestmentTransactionFormFields({
           setValue('price', typedPrice, { shouldDirty: true, shouldValidate: true });
         }
         charges.setLines(withRemainderLine(charges.lines, remainder));
+        setTotalRestated(true);
         return;
       }
+    }
+    // With no remainder line left, the charges are the person's lines plus a
+    // rebate the untouched lines still carry.
+    const charged = roundToDecimals(stated + rebateWithout, 4);
+    // Typed back to the recorded total: the field reports every keystroke, so
+    // the ones before this derived a price from a total on its way here. The
+    // row is as it was opened, its own price included.
+    if (typedPrice === null && value === recordedTotalWith(charged)) {
+      charges.setLines(personLines);
+      priceEditedByPerson.current = false;
+      typedPriceBasis.current = null;
+      setTotalRestated(false);
+      setValue('price', transaction?.price ?? 0, { shouldDirty: true, shouldValidate: true });
+      return;
     }
     const proceeds = supportsAccruedInterest(watchedAction)
       ? value - watchedAccruedInterest
       : value;
-    // With no remainder line left, the charges are the person's lines plus a
-    // rebate the untouched lines still carry.
-    const charged = roundToDecimals(stated + rebateWithout, 4);
     const gross = buySide ? proceeds - charged : proceeds + charged;
     if (!(gross > 0)) return;
+    setTotalRestated(true);
     charges.setLines(personLines);
     priceEditedByPerson.current = true;
     if (typedPrice === null) typedPriceBasis.current = { kind: 'total', value };
@@ -1918,12 +1982,16 @@ function InvestmentTransactionFormFields({
         // What the trade came to, sent as the fact it is: the server stores it
         // as given and derives the price from it, so the figure the user
         // approved on screen is the figure in the ledger. A cash distribution
-        // sends its net, the gross on screen less its charges (spec 5.2).
+        // sends its net, the gross on screen less its charges (spec 5.2). A
+        // recorded total the form kept is not restated: the server keeps it
+        // and its price, moving it only by a change in the charges.
         totalAmount:
-          (actionIn(action, quantityPriceActions) && !isSplit) ||
-          actionIn(action, amountOnlyActions)
-            ? storedTotalAmount
-            : undefined,
+          keptTotal !== null
+            ? undefined
+            : (actionIn(action, quantityPriceActions) && !isSplit) ||
+                actionIn(action, amountOnlyActions)
+              ? storedTotalAmount
+              : undefined,
         // Always sent for a redemption, including as 0: an omitted field means
         // "unchanged" to the backend, so clearing the box has to say so.
         accruedInterest: supportsAccruedInterest(action)
@@ -2480,6 +2548,9 @@ function InvestmentTransactionFormFields({
             prefix={currencySymbol}
             value={watchedPrice || undefined}
             onChange={(value) => {
+              // Leaving the field hands back the six places it shows, which is
+              // not a new price for a row whose recorded total is kept.
+              if (keptTotal !== null && value === roundToDecimals(watchedPrice, 6)) return;
               priceEditedByPerson.current = true;
               typedPriceBasis.current = value ? { kind: 'price', value } : null;
               setValue('price', value, { shouldValidate: true });
@@ -3077,6 +3148,26 @@ function InvestmentTransactionFormFields({
           {needsQuantityPrice && (
             <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {tradeCaption}
+            </div>
+          )}
+          {showsKeptTotalNote && (
+            <div
+              role="note"
+              data-testid="kept-total-note"
+              className="mt-2 space-y-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"
+            >
+              <p>
+                {t('transactionForm.keptTotalNote', {
+                  computed: formatCurrency(computedTotal, transactionCurrency),
+                })}
+              </p>
+              {computedTotal > 0 && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setTotalRestated(true)}>
+                  {t('transactionForm.keptTotalReplace', {
+                    computed: formatCurrency(computedTotal, transactionCurrency),
+                  })}
+                </Button>
+              )}
             </div>
           )}
           {needsConversion && (
