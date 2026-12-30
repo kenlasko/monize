@@ -2592,7 +2592,8 @@ CREATE INDEX idx_investment_reports_user_id ON investment_reports(user_id);
 CREATE INDEX idx_investment_reports_user_favourite ON investment_reports(user_id, is_favourite);
 CREATE INDEX idx_investment_reports_user_sort ON investment_reports(user_id, sort_order);
 
--- Saved filters: a name for the filters a person has on, on one page.
+-- Saved filters: a name for the filters a person has on, on one page. The
+-- `accounts` ones name a set of accounts, for every account picker.
 -- filters: the page's own URL parameters, { <parameter>: string | string[] }. The
 -- ids inside have no foreign key on purpose: a saved filter never stops the
 -- record it names from being deleted.
@@ -2604,7 +2605,7 @@ CREATE TABLE saved_filters (
     filters JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT saved_filters_surface_check CHECK (surface IN ('transactions', 'bills', 'investmentCash', 'investmentTrades'))
+    CONSTRAINT saved_filters_surface_check CHECK (surface IN ('transactions', 'bills', 'investmentCash', 'investmentTrades', 'accounts'))
 );
 
 -- One name per person and page, ignoring case; also serves the list.
