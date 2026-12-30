@@ -1,0 +1,269 @@
+import { MONEY_SCALE, roundMoney } from "../common/round.util";
+import { daysBetweenYMD } from "../common/date-utils";
+import { matchesAliasPattern } from "../payees/alias-match.util";
+import {
+  normalizePayeeName,
+  significantTokens,
+  similarity,
+} from "../payees/payee-normalize.util";
+import type { ImportOccurrence } from "../scheduled-transactions/scheduled-import-occurrences.service";
+
+/**
+ * Matching the rows of a file import with the scheduled occurrences still due
+ * in its account (docs/specs/import-scheduled-match.md sections 3 and 4).
+ * Pure: the review and the import both match through `matchScheduledOccurrences`.
+ */
+
+/** How far a possible match's amount may be from the scheduled one. */
+export const SCHEDULED_AMOUNT_TOLERANCE = 0.1;
+
+/** How alike two normalized names must be to count as similar. */
+const NAME_SIMILARITY = 0.75;
+
+const MIN_TOKEN_LENGTH = 3;
+
+/** A file row, as the matcher needs it. */
+export interface ScheduledMatchRow {
+  /** Its position in the parsed file. */
+  row: number;
+  /** `YYYY-MM-DD`. */
+  date: string;
+  amount: number;
+  payee: string | null;
+}
+
+export type MatchOccurrence = Pick<
+  ImportOccurrence,
+  | "scheduledTransactionId"
+  | "occurrenceDate"
+  | "dueDate"
+  | "amount"
+  | "windowDays"
+  | "name"
+  | "payeeId"
+  | "payeeName"
+>;
+
+export interface ScheduledMatch<O extends MatchOccurrence = ImportOccurrence> {
+  row: number;
+  occurrence: O;
+  /** Payee, date and amount all agree. */
+  exact: boolean;
+}
+
+/** A row whose occurrence cannot post before an earlier one does. */
+export interface ScheduledBlocked<
+  O extends MatchOccurrence = ImportOccurrence,
+> {
+  row: number;
+  occurrence: O;
+  /** The occurrence to post or skip first. */
+  blockedBy: O;
+}
+
+export interface ScheduledMatches<
+  O extends MatchOccurrence = ImportOccurrence,
+> {
+  matches: ScheduledMatch<O>[];
+  blocked: ScheduledBlocked<O>[];
+}
+
+type PayeeFit = "match" | "similar" | "none";
+
+/** Whether the bank's text names the occurrence's payee. */
+export function payeeFit(
+  text: string | null,
+  occurrence: Pick<MatchOccurrence, "name" | "payeeName">,
+  aliases: readonly string[],
+): PayeeFit {
+  const raw = text?.trim() ?? "";
+  if (raw === "") return "none";
+  const wanted = (occurrence.payeeName ?? "").trim() || occurrence.name.trim();
+  if (
+    raw.toLowerCase() === wanted.toLowerCase() ||
+    aliases.some((alias) => matchesAliasPattern(raw, alias))
+  ) {
+    return "match";
+  }
+  const a = normalizePayeeName(raw);
+  const b = normalizePayeeName(wanted);
+  if (a === "" || b === "") return "none";
+  if (a === b) return "match";
+  return containsWords(a, b) ||
+    containsWords(b, a) ||
+    similarity(a, b) >= NAME_SIMILARITY
+    ? "similar"
+    : "none";
+}
+
+/** Whether every significant word of `words` is one of `name`. */
+function containsWords(name: string, words: string): boolean {
+  const wanted = significantTokens(words, MIN_TOKEN_LENGTH);
+  const held = new Set(name.split(" "));
+  return wanted.length > 0 && wanted.every((word) => held.has(word));
+}
+
+interface Candidate<O> {
+  row: ScheduledMatchRow;
+  position: number;
+  occurrence: O;
+  exact: boolean;
+  days: number;
+  difference: number;
+}
+
+/** The pair as a candidate, or null when the rule of section 3 refuses it. */
+function candidateOf<O extends MatchOccurrence>(
+  row: ScheduledMatchRow,
+  position: number,
+  occurrence: O,
+  aliases: readonly string[],
+): Candidate<O> | null {
+  const { amount } = occurrence;
+  if (amount === null || amount === 0 || amount > 0 !== row.amount > 0) {
+    return null;
+  }
+  const days = Math.abs(daysBetweenYMD(row.date, occurrence.dueDate));
+  if (days > occurrence.windowDays) return null;
+  const difference = roundMoney(Math.abs(row.amount - amount), MONEY_SCALE);
+  if (
+    difference >
+    roundMoney(Math.abs(amount) * SCHEDULED_AMOUNT_TOLERANCE, MONEY_SCALE)
+  ) {
+    return null;
+  }
+  const same = days === 0 && difference === 0;
+  const fit = payeeFit(row.payee, occurrence, aliases);
+  if (fit === "none" && !same) return null;
+  return {
+    row,
+    position,
+    occurrence,
+    exact: same && fit === "match",
+    days,
+    difference,
+  };
+}
+
+const slotKey = (o: MatchOccurrence) =>
+  `${o.scheduledTransactionId}|${o.occurrenceDate}`;
+
+/** Section 3's ranking, one to one: rows and occurrences are each taken once. */
+function takeInOrder<O extends MatchOccurrence>(
+  candidates: readonly Candidate<O>[],
+): Candidate<O>[] {
+  const ranked = [...candidates].sort(
+    (a, b) =>
+      Number(b.exact) - Number(a.exact) ||
+      a.days - b.days ||
+      a.difference - b.difference ||
+      a.position - b.position ||
+      slotKey(a.occurrence).localeCompare(slotKey(b.occurrence)),
+  );
+  const rows = new Set<number>();
+  const slots = new Set<string>();
+  return ranked.filter((candidate) => {
+    const slot = slotKey(candidate.occurrence);
+    if (rows.has(candidate.position) || slots.has(slot)) return false;
+    rows.add(candidate.position);
+    slots.add(slot);
+    return true;
+  });
+}
+
+/** Whether `a` is written before `b`: the import writes by date, then position. */
+function writtenBefore(a: Candidate<unknown>, b: Candidate<unknown>): boolean {
+  return a.row.date === b.row.date
+    ? a.row.row < b.row.row
+    : a.row.date < b.row.date;
+}
+
+/**
+ * Match `rows` with `occurrences`, which hold each schedule's occurrences from
+ * its next due one without a gap, in posting order. `aliasesByPayee` holds the
+ * alias patterns of each payee.
+ *
+ * A match behind an occurrence no row pays cannot post, so it is withdrawn
+ * and the rows are matched again without it: its row may still pay another
+ * schedule. What stays withdrawn with its row unmatched is reported as blocked.
+ */
+export function matchScheduledOccurrences<O extends MatchOccurrence>(
+  rows: readonly ScheduledMatchRow[],
+  occurrences: readonly O[],
+  aliasesByPayee: ReadonlyMap<string, readonly string[]>,
+): ScheduledMatches<O> {
+  const bySchedule = new Map<string, O[]>();
+  for (const occurrence of occurrences) {
+    const list = bySchedule.get(occurrence.scheduledTransactionId) ?? [];
+    list.push(occurrence);
+    bySchedule.set(occurrence.scheduledTransactionId, list);
+  }
+  let candidates = rows.flatMap((row, position) =>
+    occurrences.flatMap((occurrence) => {
+      const candidate = candidateOf(
+        row,
+        position,
+        occurrence,
+        (occurrence.payeeId && aliasesByPayee.get(occurrence.payeeId)) || [],
+      );
+      return candidate ? [candidate] : [];
+    }),
+  );
+
+  const withdrawn = new Map<number, { taken: Candidate<O>; blockedBy: O }>();
+  for (;;) {
+    const taken = takeInOrder(candidates);
+    const bySlot = new Map(taken.map((c) => [slotKey(c.occurrence), c]));
+    const dropped = new Set<string>();
+    for (const list of bySchedule.values()) {
+      let previous: Candidate<O> | null = null;
+      let blockedBy: O | null = null;
+      for (const occurrence of list) {
+        const candidate = bySlot.get(slotKey(occurrence));
+        if (!candidate) {
+          blockedBy ??= occurrence;
+          continue;
+        }
+        if (
+          blockedBy === null &&
+          previous &&
+          !writtenBefore(previous, candidate)
+        ) {
+          blockedBy = occurrence;
+        }
+        if (blockedBy === null) {
+          previous = candidate;
+          continue;
+        }
+        dropped.add(slotKey(occurrence));
+        // The first, closest match a row lost is the one to report.
+        if (blockedBy !== occurrence && !withdrawn.has(candidate.position)) {
+          withdrawn.set(candidate.position, { taken: candidate, blockedBy });
+        }
+      }
+    }
+    if (dropped.size === 0) {
+      const matchedRows = new Set(taken.map((c) => c.row.row));
+      return {
+        matches: taken
+          .map(({ row, occurrence, exact }) => ({
+            row: row.row,
+            occurrence,
+            exact,
+          }))
+          .sort((a, b) => a.row - b.row),
+        blocked: [...withdrawn.values()]
+          .filter(({ taken: { row } }) => !matchedRows.has(row.row))
+          .map(({ taken: { row, occurrence }, blockedBy }) => ({
+            row: row.row,
+            occurrence,
+            blockedBy,
+          }))
+          .sort((a, b) => a.row - b.row),
+      };
+    }
+    candidates = candidates.filter(
+      (candidate) => !dropped.has(slotKey(candidate.occurrence)),
+    );
+  }
+}

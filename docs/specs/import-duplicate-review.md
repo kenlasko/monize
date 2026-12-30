@@ -188,6 +188,9 @@ file of the same run was imported (both chose to replace one transaction,
 say) is refused with nothing written for it and reported among the per-file
 results; importing that file again lists its pairs afresh.
 
+A row this check pairs with nothing may still pay a scheduled bill or deposit;
+the same answer lists those (`docs/specs/import-scheduled-match.md`).
+
 ## 6. Invariants
 
 **INV-IMPORT-004, a possible duplicate is never written without the person's

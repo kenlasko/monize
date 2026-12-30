@@ -113,10 +113,11 @@ field posts nothing.
    are prepared here, because their authorization reads under another identity
    (`TransactionTransferService.prepareTransfer`).
 2. Inside the transaction, before the first write, the schedules are locked in
-   id order, ahead of the account rows as `ScheduledTransactionsService.post`
-   takes them, and compared with what step 1 read. A schedule, override or
-   line that changed, or a row that is a possible duplicate or already
-   imported by now, refuses the import (409). Nothing was written.
+   id order, with their payroll deduction categories after them, ahead of the
+   account rows as `ScheduledTransactionsService.post` takes them, and compared
+   with what step 1 read. A schedule, override or line that changed, or a row
+   that is a possible duplicate or already imported by now, refuses the import
+   (409). Nothing was written.
 3. Each confirmed row posts its occurrence through
    `ScheduledTransactionsService.post`, in the row's savepoint, pinned to the
    occurrence (`occurrencePin`). The posted row gets status Cleared, and the

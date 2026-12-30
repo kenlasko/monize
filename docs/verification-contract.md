@@ -82,6 +82,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-IMPORT-007 an import never invents a tax meaning | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-IMPORT-008 import verified against the file's own figures | **required** | required | supporting | -- | -- | -- | -- | -- |
 | INV-IMPORT-009 OFX statement goes only where confirmed | required | -- | required | **required** | -- | -- | -- | -- |
+| INV-IMPORT-010 imported row pays an occurrence only as confirmed | required | -- | **required** | supporting | -- | -- | -- | -- |
 | INV-BANKSYNC-001 imported at most once | supporting | -- | **required** | required | supporting | -- | -- | -- |
 | INV-BANKSYNC-002 key never leaves the server | **required** | supporting | -- | -- | -- | -- | -- | -- |
 | INV-BANKSYNC-003 account currency or nothing | **required** | -- | required | -- | -- | -- | -- | -- |

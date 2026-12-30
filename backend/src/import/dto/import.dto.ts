@@ -16,10 +16,13 @@ import {
   Max,
   ArrayMaxSize,
   IsEnum,
+  ValidateIf,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { AccountType } from "../../accounts/entities/account.entity";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
+import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
+import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
 import type { CsvInvestmentSummary } from "../csv-parser";
 import {
   DUPLICATE_ACTIONS,
@@ -249,6 +252,72 @@ export class ImportDuplicateDecisionDto {
   action: DuplicateAction;
 }
 
+/** The most lines one confirmed scheduled transaction carries. */
+export const MAX_SCHEDULED_POST_LINES = 500;
+
+/** The reviewed amount of one split line of a scheduled transaction. */
+export class ImportScheduledPostLineDto {
+  @ApiProperty({ description: "The line's id, as the check listed it" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  id: string;
+
+  @ApiProperty({ description: "Signed amount, in the account's currency" })
+  @IsMoneyAmount()
+  @Min(-999999999999)
+  @Max(999999999999)
+  amount: number;
+}
+
+/**
+ * A row of the file the person confirmed is a scheduled bill or deposit
+ * (docs/specs/import-scheduled-match.md section 5): the occurrence is posted
+ * in the row's place.
+ */
+export class ImportScheduledPostDto {
+  @ApiProperty({
+    description: "The row's position in the parsed file, 0-based",
+  })
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  row: number;
+
+  @ApiProperty()
+  @IsUUID()
+  scheduledTransactionId: string;
+
+  @ApiProperty({
+    description: "The occurrence's recurrence date, YYYY-MM-DD, as listed",
+  })
+  @IsCalendarDate()
+  occurrenceDate: string;
+
+  @ApiPropertyOptional({
+    description: "The override listed on the occurrence, or null",
+    nullable: true,
+    type: String,
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  overrideId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Every split line with its reviewed amount; they add up to the row's amount. Only for a split.",
+    type: [ImportScheduledPostLineDto],
+    maxItems: MAX_SCHEDULED_POST_LINES,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_SCHEDULED_POST_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => ImportScheduledPostLineDto)
+  lines?: ImportScheduledPostLineDto[];
+}
+
 /** The decisions field every single-account file import shares. */
 class DuplicateDecisionsField {
   @ApiPropertyOptional({
@@ -263,6 +332,19 @@ class DuplicateDecisionsField {
   @ValidateNested({ each: true })
   @Type(() => ImportDuplicateDecisionDto)
   duplicateDecisions?: ImportDuplicateDecisionDto[];
+
+  @ApiPropertyOptional({
+    description:
+      "The rows confirmed as scheduled transactions, from the check's scheduledMatches. A row not named here is imported as usual.",
+    type: [ImportScheduledPostDto],
+    maxItems: MAX_DUPLICATE_DECISIONS,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_DUPLICATE_DECISIONS)
+  @ValidateNested({ each: true })
+  @Type(() => ImportScheduledPostDto)
+  scheduledPosts?: ImportScheduledPostDto[];
 }
 
 export class ImportQifDto extends DuplicateDecisionsField {
@@ -638,6 +720,12 @@ export class ImportResultDto {
 
   @ApiPropertyOptional({
     description:
+      "Rows whose scheduled transaction was posted in their place (not counted in `imported`). Absent when zero.",
+  })
+  scheduledPosted?: number;
+
+  @ApiPropertyOptional({
+    description:
       "Number of imported transactions that one of the user's transaction rules (trigger: import) changed. Absent when no rule changed a row.",
   })
   transactionsChangedByRules?: number;
@@ -715,6 +803,123 @@ export class ImportDuplicateRowDto {
   duplicateActions: DuplicateAction[];
 }
 
+/** A row of the file, beside the scheduled transaction it looks like. */
+class ImportScheduledRowDto {
+  @ApiProperty({
+    description: "The row's position in the parsed file, 0-based",
+  })
+  row: number;
+
+  @ApiProperty({ description: "YYYY-MM-DD" })
+  transactionDate: string;
+
+  @ApiProperty()
+  amount: number;
+
+  @ApiProperty({ nullable: true, type: String })
+  payee: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  memo: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  referenceNumber: string | null;
+}
+
+/** One line of a split scheduled transaction, at what posting it would book. */
+export class ImportScheduledLineDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  categoryName: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  transferAccountName: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  memo: string | null;
+
+  @ApiProperty()
+  amount: number;
+}
+
+/** The scheduled occurrence a row looks like. */
+export class ImportScheduledOccurrenceDto {
+  @ApiProperty()
+  scheduledTransactionId: string;
+
+  @ApiProperty()
+  name: string;
+
+  @ApiProperty({ description: "The recurrence date that names it, YYYY-MM-DD" })
+  occurrenceDate: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  overrideId: string | null;
+
+  @ApiProperty({ description: "The date it falls on, YYYY-MM-DD" })
+  dueDate: string;
+
+  @ApiProperty()
+  amount: number;
+
+  @ApiProperty({ description: "The amount is an estimate from past payments" })
+  estimated: boolean;
+
+  @ApiProperty({ nullable: true, type: String })
+  payeeName: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  categoryName: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "The account a scheduled transfer pays into",
+  })
+  transferAccountName: string | null;
+
+  @ApiProperty({
+    type: [ImportScheduledLineDto],
+    description: "The split's lines; empty when it is not split",
+  })
+  lines: ImportScheduledLineDto[];
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "The line a difference in amount goes on unless changed",
+  })
+  differenceLineId: string | null;
+}
+
+/** A row that looks like a scheduled transaction still due. */
+export class ImportScheduledMatchDto extends ImportScheduledRowDto {
+  @ApiProperty({ description: "Payee, date and amount all agree" })
+  exact: boolean;
+
+  @ApiProperty({ type: ImportScheduledOccurrenceDto })
+  scheduled: ImportScheduledOccurrenceDto;
+}
+
+/** A row whose scheduled transaction has an earlier occurrence still open. */
+export class ImportScheduledBlockedDto extends ImportScheduledRowDto {
+  @ApiProperty()
+  scheduledTransactionId: string;
+
+  @ApiProperty()
+  name: string;
+
+  @ApiProperty({ description: "The occurrence the row looks like, YYYY-MM-DD" })
+  dueDate: string;
+
+  @ApiProperty({
+    description: "The earlier occurrence to post or skip first, YYYY-MM-DD",
+  })
+  blockedByDueDate: string;
+}
+
 /** `POST /import/{qif,ofx,csv}/duplicates`: nothing in it was written. */
 export class ImportDuplicatesResponseDto {
   @ApiProperty()
@@ -725,6 +930,19 @@ export class ImportDuplicatesResponseDto {
 
   @ApiProperty({ type: [ImportDuplicateRowDto] })
   rows: ImportDuplicateRowDto[];
+
+  @ApiProperty({
+    type: [ImportScheduledMatchDto],
+    description: "The rows that look like a scheduled transaction still due",
+  })
+  scheduledMatches: ImportScheduledMatchDto[];
+
+  @ApiProperty({
+    type: [ImportScheduledBlockedDto],
+    description:
+      "The rows whose scheduled transaction has an earlier occurrence to post or skip first",
+  })
+  scheduledBlocked: ImportScheduledBlockedDto[];
 }
 
 // --- Multi-account QIF DTOs ---

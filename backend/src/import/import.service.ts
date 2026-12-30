@@ -76,6 +76,7 @@ import {
   CsvHeadersResponseDto,
   ColumnMappingResponseDto,
   ImportDuplicateDecisionDto,
+  ImportScheduledPostDto,
   ImportDuplicatesResponseDto,
   SKIPPED_ROWS_LIMIT,
 } from "./dto/import.dto";
@@ -131,8 +132,18 @@ import {
   mergeFileRow,
   pairFileRows,
   planFileDuplicates,
+  unpairedRows,
   type FileDuplicatePlan,
 } from "./import-duplicates";
+import {
+  ImportScheduledMatchService,
+  newPostAfterCommit,
+  NO_SCHEDULED_POSTS,
+  scheduledMatchesChanged,
+  type ScheduledPostPlan,
+  type ScheduledPostPlans,
+} from "./import-scheduled-match.service";
+import type { PostAfterCommit } from "../scheduled-transactions/scheduled-transactions.service";
 
 /** The account an import writes to, with its currency's money precision. */
 interface ImportDestination {
@@ -166,6 +177,7 @@ export class ImportService {
     private regularProcessor: ImportRegularProcessorService,
     private rulesApplier: TransactionRulesApplierService,
     private sourceAccounts: ImportSourceAccountsService,
+    private scheduledMatches: ImportScheduledMatchService,
     @Inject(forwardRef(() => HoldingsService))
     private holdingsService: HoldingsService,
     @Inject(forwardRef(() => TransactionsService))
@@ -257,7 +269,7 @@ export class ImportService {
       dto.accountMappings,
       dto.securityMappings,
       dto.dateFormat as DateFormat,
-      dto.duplicateDecisions,
+      dto,
     );
   }
 
@@ -1212,7 +1224,7 @@ export class ImportService {
       dto.accountMappings,
       [],
       dto.dateFormat as DateFormat,
-      dto.duplicateDecisions,
+      dto,
       {
         beforeWrite: async (manager) => {
           const destination = await this.lockDestination(
@@ -1237,7 +1249,10 @@ export class ImportService {
             (result.unreadableDateRows?.length ?? 0) +
             (result.unreadableAmountRows?.length ?? 0);
           const inAccount =
-            importResult.imported + importResult.skipped - unreadable;
+            importResult.imported +
+            (importResult.scheduledPosted ?? 0) +
+            importResult.skipped -
+            unreadable;
           if (dto.rememberAccount !== true || inAccount <= 0) return;
           await this.sourceAccounts.remember(
             manager,
@@ -1344,7 +1359,7 @@ export class ImportService {
       dto.accountMappings,
       dto.securityMappings || [],
       dto.dateFormat as DateFormat,
-      dto.duplicateDecisions,
+      dto,
     );
   }
 
@@ -1422,7 +1437,7 @@ export class ImportService {
     accountId: string,
     categoryMappings: CategoryMappingDto[],
   ): Promise<ImportDuplicatesResponseDto> {
-    return withScopedDb(this.dataSource, async (manager) => {
+    const checked = await withScopedDb(this.dataSource, async (manager) => {
       const account = await manager.getRepository(Account).findOne({
         where: { id: accountId, userId },
       });
@@ -1431,11 +1446,7 @@ export class ImportService {
           tr("errors.import.accountNotFound", "Account not found"),
         );
       }
-      const answer: ImportDuplicatesResponseDto = {
-        accountId,
-        currencyCode: account.currencyCode,
-        rows: [],
-      };
+      const answer = { account, moneyDecimals: 0, rows: [], comparable: [] };
       if (
         result.accountType === "INVESTMENT" ||
         account.accountSubType === AccountSubType.INVESTMENT_BROKERAGE
@@ -1457,10 +1468,65 @@ export class ImportService {
         loanCategoryNames(categoryMappings),
       );
       return {
-        ...answer,
+        account,
+        moneyDecimals: decimals,
         rows: fileDuplicateRows(result.transactions, pairs, decimals),
+        comparable: unpairedRows(
+          result.transactions,
+          held,
+          loanCategoryNames(categoryMappings),
+          pairs,
+        ),
       };
     });
+    const { account, moneyDecimals, rows, comparable } = checked;
+    // Outside the read above: pricing an occurrence can fetch a rate.
+    const scheduled = await this.scheduledMatches.review(
+      userId,
+      { id: account.id, currencyCode: account.currencyCode, moneyDecimals },
+      result.transactions,
+      comparable,
+    );
+    return {
+      accountId,
+      currencyCode: account.currencyCode,
+      rows,
+      ...scheduled,
+    };
+  }
+
+  /**
+   * The confirmed scheduled transactions of an import, held to the matches a
+   * check would list now (docs/specs/import-scheduled-match.md section 5).
+   * Before the import's transaction: see `ImportScheduledMatchService.plan`.
+   */
+  private async planScheduledPosts(
+    userId: string,
+    { account, moneyDecimals }: ImportDestination,
+    rows: QifParseResult["transactions"],
+    loanCategories: ReadonlySet<string>,
+    posts: readonly ImportScheduledPostDto[],
+  ): Promise<ScheduledPostPlans> {
+    if (posts.length === 0) return NO_SCHEDULED_POSTS;
+    const comparable = await withScopedDb(this.dataSource, async (manager) => {
+      const held = await loadHeldExternalIds(manager, account.id, rows);
+      const pairs = await pairFileRows(
+        manager,
+        userId,
+        account.id,
+        rows,
+        held,
+        loanCategories,
+      );
+      return unpairedRows(rows, held, loanCategories, pairs);
+    });
+    return this.scheduledMatches.plan(
+      userId,
+      { id: account.id, currencyCode: account.currencyCode, moneyDecimals },
+      rows,
+      comparable,
+      posts,
+    );
   }
 
   // --- Column Mapping CRUD ---
@@ -1712,7 +1778,13 @@ export class ImportService {
     accountMappings: AccountMappingDto[],
     securityMappings?: SecurityMappingDto[],
     _dateFormat?: DateFormat,
-    duplicateDecisions: readonly ImportDuplicateDecisionDto[] = [],
+    {
+      duplicateDecisions = [],
+      scheduledPosts = [],
+    }: {
+      duplicateDecisions?: readonly ImportDuplicateDecisionDto[];
+      scheduledPosts?: readonly ImportScheduledPostDto[];
+    } = {},
     hooks: ImportTransactionHooks = {},
   ): Promise<ImportResultDto> {
     // The account currency's money precision is read with the account; the
@@ -1773,6 +1845,15 @@ export class ImportService {
       categoryMap,
       securityMap,
     );
+
+    const scheduledPlans = await this.planScheduledPosts(
+      userId,
+      firstRead,
+      result.transactions,
+      loanCategoryNames(categoryMappings),
+      isInvestment ? [] : scheduledPosts,
+    );
+    const postedAfterCommit = newPostAfterCommit();
 
     const affectedAccountIds = new Set<string>();
     affectedAccountIds.add(accountId);
@@ -1857,6 +1938,12 @@ export class ImportService {
         // category lock holds a type change off every category the rows take.
         await this.lockImportedHoldingScopes(manager, userId);
         await lockCategoryOwnerShared(manager, userId);
+        // The schedules to post, before the account rows, as `post` locks them.
+        await this.scheduledMatches.lockAndVerify(
+          manager,
+          userId,
+          scheduledPlans,
+        );
         const { account, moneyDecimals } =
           (await hooks.beforeWrite?.(manager)) ?? firstRead;
 
@@ -1907,6 +1994,19 @@ export class ImportService {
               duplicateDecisions,
               loanCategoryNames(categoryMappings),
             );
+        if (scheduledPlans.byRow.size > 0) {
+          const free = new Set(
+            unpairedRows(
+              result.transactions,
+              ctx.heldExternalIds,
+              loanCategoryNames(categoryMappings),
+              duplicatePlans,
+            ),
+          );
+          if ([...scheduledPlans.byRow.keys()].some((row) => !free.has(row))) {
+            throw scheduledMatchesChanged();
+          }
+        }
 
         // Create new entities
         await this.entityCreator.createCategories(
@@ -1989,6 +2089,7 @@ export class ImportService {
             const counters = snapshotRowCounters(importResult);
             // `txIndex` is 1-based; the decisions name 0-based positions.
             const duplicate = duplicatePlans.get(txIndex - 1);
+            const scheduledPost = scheduledPlans.byRow.get(txIndex - 1);
             // A replace frees the deleted row's bank id in the map; a rolled
             // back row puts the delete back, so it puts the id back too.
             const replacedKey =
@@ -2002,6 +2103,13 @@ export class ImportService {
             try {
               if (isInvestment) {
                 await this.investmentProcessor.processTransaction(ctx, qifTx);
+              } else if (scheduledPost !== undefined) {
+                await this.postScheduledRow(
+                  ctx,
+                  scheduledPost,
+                  qifTx,
+                  postedAfterCommit,
+                );
               } else if (
                 duplicate === undefined ||
                 (await this.applyDuplicatePlan(
@@ -2096,6 +2204,20 @@ export class ImportService {
         ),
       );
     }
+
+    // What each posted occurrence left for after the commit (INV-CACHE-001):
+    // its accounts and settled schedules join the import's, and its own steps
+    // (history entry, next installment, estimate) run now.
+    for (const affected of postedAfterCommit.accountIds) {
+      affectedAccountIds.add(affected);
+    }
+    for (const scheduleId of postedAfterCommit.settledScheduleIds) {
+      settledScheduleIds.add(scheduleId);
+    }
+    for (const securityId of postedAfterCommit.securityIds) {
+      deferredRecompute.securityIds.add(securityId);
+    }
+    for (const step of postedAfterCommit.steps.values()) await step();
 
     // A replaced transaction's deletion moved these; their balances and net
     // worth are recomputed with the rest, and its securities' bond prices here.
@@ -2193,6 +2315,30 @@ export class ImportService {
         );
         return false;
     }
+  }
+
+  /**
+   * Post the scheduled occurrence the person confirmed, in the row's place
+   * and its savepoint. What it leaves for after the commit joins the import's
+   * only once it has succeeded, so a rolled back row leaves nothing.
+   */
+  private async postScheduledRow(
+    ctx: ImportContext,
+    plan: ScheduledPostPlan,
+    qifTx: QifParseResult["transactions"][number],
+    importAfterCommit: PostAfterCommit,
+  ): Promise<void> {
+    const left = await this.scheduledMatches.post(ctx, plan, qifTx);
+    for (const id of left.accountIds) importAfterCommit.accountIds.add(id);
+    for (const id of left.securityIds) importAfterCommit.securityIds.add(id);
+    for (const id of left.settledScheduleIds) {
+      importAfterCommit.settledScheduleIds.add(id);
+    }
+    for (const [key, step] of left.steps) {
+      importAfterCommit.steps.set(key, step);
+    }
+    ctx.importResult.scheduledPosted =
+      (ctx.importResult.scheduledPosted ?? 0) + 1;
   }
 
   private buildCategoryMappings(mappings: CategoryMappingDto[]): {

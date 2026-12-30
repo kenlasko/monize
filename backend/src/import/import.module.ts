@@ -6,6 +6,7 @@ import { KmyParserService } from "./kmy/kmy-parser.service";
 import { KMY_SOURCE_PARSER } from "./mny/model/import-source";
 import { ImportService } from "./import.service";
 import { ImportSourceAccountsService } from "./import-source-accounts.service";
+import { ImportScheduledMatchService } from "./import-scheduled-match.service";
 import { ImportEntityCreatorService } from "./import-entity-creator.service";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
@@ -22,6 +23,7 @@ import { UsersModule } from "../users/users.module";
 import { TransactionRulesModule } from "../transaction-rules/transaction-rules.module";
 import { TagsModule } from "../tags/tags.module";
 import { TransactionsModule } from "../transactions/transactions.module";
+import { ScheduledTransactionsModule } from "../scheduled-transactions/scheduled-transactions.module";
 import { DeliveriesModule } from "../deliveries/deliveries.module";
 
 @Module({
@@ -35,6 +37,9 @@ import { DeliveriesModule } from "../deliveries/deliveries.module";
     // For TransactionsService.remove: "delete mine and import" of a possible
     // duplicate goes through the one delete path, in the import's transaction.
     TransactionsModule,
+    // For the scheduled transactions a file's rows pay: their occurrences and
+    // the one posting path (docs/specs/import-scheduled-match.md).
+    forwardRef(() => ScheduledTransactionsModule),
     // The delivery rematch after an import commits
     // (`ImportPostProcessingService.run`); DeliveriesModule imports no feature
     // module.
@@ -44,6 +49,7 @@ import { DeliveriesModule } from "../deliveries/deliveries.module";
   providers: [
     ImportService,
     ImportSourceAccountsService,
+    ImportScheduledMatchService,
     ImportPostProcessingService,
     ImportEntityCreatorService,
     ImportInvestmentProcessorService,

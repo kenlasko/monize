@@ -310,6 +310,7 @@ const ROW_COUNTERS = [
   "incomeCategoriesNotFitting",
   "optionEventsWithAmount",
   "transactionsChangedByRules",
+  "scheduledPosted",
 ] as const;
 
 export type RowCounterSnapshot = Pick<

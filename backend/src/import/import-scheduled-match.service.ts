@@ -1,0 +1,461 @@
+import { Inject, Injectable, forwardRef } from "@nestjs/common";
+import { DataSource, EntityManager, In } from "typeorm";
+import { Account } from "../accounts/entities/account.entity";
+import { addDaysYMD } from "../common/date-utils";
+import { withScopedDb } from "../common/db/scoped-db";
+import { roundMoney, sumMoney } from "../common/round.util";
+import { tr } from "../i18n/translate";
+import { PayeeAlias } from "../payees/entities/payee-alias.entity";
+import { ScheduledImportOccurrencesService } from "../scheduled-transactions/scheduled-import-occurrences.service";
+import type {
+  ImportOccurrence,
+  ImportOccurrenceLine,
+  ImportOccurrences,
+} from "../scheduled-transactions/scheduled-import-occurrences.service";
+import {
+  ScheduledTransactionsService,
+  TRADE_SCHEDULE_WINDOW_DAYS,
+} from "../scheduled-transactions/scheduled-transactions.service";
+import type { PostAfterCommit } from "../scheduled-transactions/scheduled-transactions.service";
+import { SETTLE_LOAN_INSTALLMENT } from "../transaction-rules/rule-action.types";
+import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
+import type { PreparedTransfer } from "../transactions/transaction-transfer.service";
+import { TransactionStatus } from "../transactions/entities/transaction.entity";
+import type {
+  ImportScheduledBlockedDto,
+  ImportScheduledMatchDto,
+  ImportScheduledPostDto,
+} from "./dto/import.dto";
+import type { ImportContext } from "./import-context";
+import {
+  ImportDuplicateDecisionRefusedException,
+  ImportDuplicatesChangedException,
+} from "./import-duplicates";
+import {
+  matchScheduledOccurrences,
+  type ScheduledMatches,
+} from "./match-scheduled-occurrences";
+import { holdKey, ofxExternalId } from "./ofx-external-id";
+import type { QifTransaction } from "./qif-parser";
+
+/** The account a file is imported into. */
+export interface ScheduledMatchAccount extends Pick<
+  Account,
+  "id" | "currencyCode"
+> {
+  moneyDecimals: number;
+}
+
+/** One confirmed match, ready to post inside the import's transaction. */
+export interface ScheduledPostPlan {
+  occurrence: ImportOccurrence;
+  lineAmounts: ReadonlyMap<string, number> | null;
+  preparedTransfer: PreparedTransfer | null;
+}
+
+/** The confirmed matches of one import, by file row, and what they were read from. */
+export interface ScheduledPostPlans {
+  byRow: ReadonlyMap<number, ScheduledPostPlan>;
+  fingerprints: ReadonlyMap<string, string>;
+}
+
+export const NO_SCHEDULED_POSTS: ScheduledPostPlans = {
+  byRow: new Map(),
+  fingerprints: new Map(),
+};
+
+export function newPostAfterCommit(): PostAfterCommit {
+  return {
+    accountIds: new Set(),
+    securityIds: new Set(),
+    settledScheduleIds: new Set(),
+    steps: new Map(),
+  };
+}
+
+/** The line a difference goes on unless the person picks another (spec section 5). */
+export function defaultDifferenceLineId(
+  lines: readonly ImportOccurrenceLine[],
+): string | null {
+  const categoryLines = lines.filter((line) => !line.transferAccountId);
+  const from = categoryLines.length > 0 ? categoryLines : lines;
+  return (
+    from.reduce<ImportOccurrenceLine | null>(
+      (largest, line) =>
+        largest === null || Math.abs(line.amount) > Math.abs(largest.amount)
+          ? line
+          : largest,
+      null,
+    )?.id ?? null
+  );
+}
+
+/**
+ * The rows of a file import and the scheduled occurrences they pay
+ * (docs/specs/import-scheduled-match.md, INV-IMPORT-010): the matches the
+ * review shows, the confirmed ones held to the same matches before the import
+ * writes anything, and the posting of each in the row's place.
+ */
+@Injectable()
+export class ImportScheduledMatchService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly rulesApplier: TransactionRulesApplierService,
+    @Inject(forwardRef(() => ScheduledImportOccurrencesService))
+    private readonly occurrences: ScheduledImportOccurrencesService,
+    @Inject(forwardRef(() => ScheduledTransactionsService))
+    private readonly scheduled: ScheduledTransactionsService,
+  ) {}
+
+  /**
+   * What the review shows. `comparable` are the positions of the rows the
+   * duplicate check compared and paired with nothing.
+   */
+  async review(
+    userId: string,
+    account: ScheduledMatchAccount,
+    rows: readonly QifTransaction[],
+    comparable: readonly number[],
+  ): Promise<{
+    scheduledMatches: ImportScheduledMatchDto[];
+    scheduledBlocked: ImportScheduledBlockedDto[];
+  }> {
+    const { found } = await this.match(userId, account, rows, comparable);
+    return {
+      scheduledMatches: found.matches.map(({ row, occurrence, exact }) => ({
+        ...rowView(rows[row], row),
+        exact,
+        scheduled: {
+          scheduledTransactionId: occurrence.scheduledTransactionId,
+          name: occurrence.name,
+          occurrenceDate: occurrence.occurrenceDate,
+          overrideId: occurrence.overrideId,
+          dueDate: occurrence.dueDate,
+          amount: occurrence.amount as number,
+          estimated: occurrence.estimated,
+          payeeName: occurrence.payeeName,
+          categoryName: occurrence.categoryName,
+          transferAccountName: occurrence.transferAccountName,
+          lines: (occurrence.lines ?? []).map((line) => ({
+            id: line.id,
+            categoryName: line.categoryName,
+            transferAccountName: line.transferAccountName,
+            memo: line.memo,
+            amount: line.amount,
+          })),
+          differenceLineId: defaultDifferenceLineId(occurrence.lines ?? []),
+        },
+      })),
+      scheduledBlocked: found.blocked.map(({ row, occurrence, blockedBy }) => ({
+        ...rowView(rows[row], row),
+        scheduledTransactionId: occurrence.scheduledTransactionId,
+        name: occurrence.name,
+        dueDate: occurrence.dueDate,
+        blockedByDueDate: blockedBy.dueDate,
+      })),
+    };
+  }
+
+  /**
+   * Hold the confirmed matches to the ones found now, and prepare what has to
+   * be decided before the import's transaction opens. Writes nothing: a
+   * refusal here refuses the whole import.
+   */
+  async plan(
+    userId: string,
+    account: ScheduledMatchAccount,
+    rows: readonly QifTransaction[],
+    comparable: readonly number[],
+    posts: readonly ImportScheduledPostDto[],
+  ): Promise<ScheduledPostPlans> {
+    if (posts.length === 0) return NO_SCHEDULED_POSTS;
+    const { found, listed } = await this.match(
+      userId,
+      account,
+      rows,
+      comparable,
+    );
+    const matchByRow = new Map(found.matches.map((m) => [m.row, m]));
+    const byRow = new Map<number, ScheduledPostPlan>();
+    for (const post of posts) {
+      if (byRow.has(post.row)) {
+        throw refused(
+          tr(
+            "errors.import.scheduledPostRepeated",
+            "A row of the file can pay only one scheduled transaction.",
+          ),
+        );
+      }
+      const occurrence = matchByRow.get(post.row)?.occurrence;
+      if (
+        !occurrence ||
+        occurrence.scheduledTransactionId !== post.scheduledTransactionId ||
+        occurrence.occurrenceDate !== post.occurrenceDate ||
+        occurrence.overrideId !== (post.overrideId ?? null)
+      ) {
+        throw scheduledMatchesChanged();
+      }
+      byRow.set(post.row, {
+        occurrence,
+        lineAmounts: reviewedLines(
+          occurrence,
+          post,
+          rows[post.row].amount,
+          account.moneyDecimals,
+        ),
+        preparedTransfer: null,
+      });
+    }
+    assertNoGap(listed.occurrences, byRow);
+
+    const prepared = new Map<number, ScheduledPostPlan>();
+    for (const [row, plan] of byRow) {
+      const { transferAccountId } = plan.occurrence;
+      prepared.set(row, {
+        ...plan,
+        preparedTransfer:
+          transferAccountId === null
+            ? null
+            : await this.scheduled.prepareBankRowTransfer(userId, {
+                fromAccountId: account.id,
+                toAccountId: transferAccountId,
+                amount: Math.abs(rows[row].amount),
+                transactionDate: rows[row].date,
+              }),
+      });
+    }
+    const scheduleIds = new Set(
+      [...byRow.values()].map((p) => p.occurrence.scheduledTransactionId),
+    );
+    return {
+      byRow: prepared,
+      fingerprints: new Map(
+        [...listed.fingerprints].filter(([id]) => scheduleIds.has(id)),
+      ),
+    };
+  }
+
+  /**
+   * The first locks of the import's transaction after the advisory ones:
+   * the schedules, ahead of the account rows, as `post` takes them. Refuses
+   * when one is no longer what `plan` read.
+   */
+  async lockAndVerify(
+    m: EntityManager,
+    userId: string,
+    plans: ScheduledPostPlans,
+  ): Promise<void> {
+    if (!(await this.occurrences.stillAsRead(m, userId, plans.fingerprints))) {
+      throw scheduledMatchesChanged();
+    }
+  }
+
+  /**
+   * Post the occurrence in the row's place, in the row's savepoint. Answers
+   * what is left for after the import's commit; a row that throws leaves
+   * nothing.
+   */
+  async post(
+    ctx: ImportContext,
+    plan: ScheduledPostPlan,
+    row: QifTransaction,
+  ): Promise<PostAfterCommit> {
+    const { occurrence } = plan;
+    const afterCommit = newPostAfterCommit();
+    const key = ofxExternalId(row.fitId);
+    const externalId =
+      key !== null && !ctx.heldExternalIds.has(key) ? key : null;
+    await this.scheduled.post(
+      ctx.userId,
+      occurrence.scheduledTransactionId,
+      {
+        transactionDate: row.date,
+        amount: row.amount,
+        ...(row.number ? { referenceNumber: row.number } : {}),
+      },
+      {
+        expectedDueDate: occurrence.occurrenceDate,
+        occurrencePin: {
+          occurrenceDate: occurrence.dueDate,
+          overrideId: occurrence.overrideId,
+        },
+        bankRow: {
+          lineAmounts: plan.lineAmounts,
+          preparedTransfer: plan.preparedTransfer,
+          afterCommit,
+          // The bank confirms this row, on its own account's leg only.
+          onWritten: async (m, transactionId) => {
+            await m.query(
+              `UPDATE transactions
+                  SET status = $3,
+                      external_id = COALESCE(external_id, $4),
+                      updated_at = CURRENT_TIMESTAMP
+                WHERE id = $1 AND user_id = $2`,
+              [
+                transactionId,
+                ctx.userId,
+                TransactionStatus.CLEARED,
+                externalId,
+              ],
+            );
+          },
+        },
+      },
+    );
+    if (externalId !== null) holdKey(ctx.heldExternalIds, externalId, row);
+    return afterCommit;
+  }
+
+  private async match(
+    userId: string,
+    account: ScheduledMatchAccount,
+    rows: readonly QifTransaction[],
+    comparable: readonly number[],
+  ): Promise<{ found: ScheduledMatches; listed: ImportOccurrences }> {
+    const candidates = comparable.map((row) => ({
+      row,
+      date: rows[row].date,
+      amount: rows[row].amount,
+      payee: rows[row].payee || null,
+    }));
+    if (candidates.length === 0) {
+      return {
+        found: { matches: [], blocked: [] },
+        listed: { occurrences: [], fingerprints: new Map() },
+      };
+    }
+    const last = candidates.reduce(
+      (latest, row) => (row.date > latest ? row.date : latest),
+      "",
+    );
+    const listed = await this.occurrences.list(
+      userId,
+      account,
+      addDaysYMD(last, TRADE_SCHEDULE_WINDOW_DAYS),
+      await this.loansSettledByImportRules(userId),
+    );
+    const aliases = await this.aliasesOf(userId, listed.occurrences);
+    return {
+      found: matchScheduledOccurrences(candidates, listed.occurrences, aliases),
+      listed,
+    };
+  }
+
+  private async loansSettledByImportRules(
+    userId: string,
+  ): Promise<ReadonlySet<string>> {
+    const rules = await withScopedDb(this.dataSource, (m) =>
+      this.rulesApplier.loadRulesFor(m, userId, "import"),
+    );
+    return new Set(
+      rules.flatMap((rule) =>
+        rule.actions.flatMap((action) =>
+          action.type === SETTLE_LOAN_INSTALLMENT ? [action.loanAccountId] : [],
+        ),
+      ),
+    );
+  }
+
+  private async aliasesOf(
+    userId: string,
+    occurrences: readonly ImportOccurrence[],
+  ): Promise<ReadonlyMap<string, readonly string[]>> {
+    const payeeIds = [
+      ...new Set(occurrences.flatMap((o) => (o.payeeId ? [o.payeeId] : []))),
+    ];
+    const byPayee = new Map<string, string[]>();
+    if (payeeIds.length === 0) return byPayee;
+    const aliases = await withScopedDb(this.dataSource, (m) =>
+      m
+        .getRepository(PayeeAlias)
+        .find({ where: { userId, payeeId: In(payeeIds) } }),
+    );
+    for (const { payeeId, alias } of aliases) {
+      byPayee.set(payeeId, [...(byPayee.get(payeeId) ?? []), alias]);
+    }
+    return byPayee;
+  }
+}
+
+function rowView(row: QifTransaction, position: number) {
+  return {
+    row: position,
+    transactionDate: row.date,
+    amount: row.amount,
+    payee: row.payee || null,
+    memo: row.memo || null,
+    referenceNumber: row.number || null,
+  };
+}
+
+/**
+ * The reviewed amount of each line, naming exactly the occurrence's lines and
+ * adding up to what the bank moved; null for an occurrence without lines.
+ */
+function reviewedLines(
+  occurrence: ImportOccurrence,
+  post: ImportScheduledPostDto,
+  rowAmount: number,
+  moneyDecimals: number,
+): ReadonlyMap<string, number> | null {
+  const given = post.lines ?? [];
+  if (occurrence.lines === null) {
+    if (given.length > 0) throw linesRefused();
+    return null;
+  }
+  const amounts = new Map(given.map((line) => [line.id, line.amount]));
+  if (
+    amounts.size !== given.length ||
+    amounts.size !== occurrence.lines.length ||
+    !occurrence.lines.every((line) => amounts.has(line.id)) ||
+    sumMoney([...amounts.values()], moneyDecimals) !==
+      roundMoney(rowAmount, moneyDecimals)
+  ) {
+    throw linesRefused();
+  }
+  return amounts;
+}
+
+/** Section 4: each schedule's confirmed occurrences run from its next due one. */
+function assertNoGap(
+  listed: readonly ImportOccurrence[],
+  byRow: ReadonlyMap<number, ScheduledPostPlan>,
+): void {
+  const confirmed = new Set([...byRow.values()].map((p) => p.occurrence));
+  const skipped = new Set<string>();
+  for (const occurrence of listed) {
+    if (!confirmed.has(occurrence)) {
+      skipped.add(occurrence.scheduledTransactionId);
+    } else if (skipped.has(occurrence.scheduledTransactionId)) {
+      throw refused(
+        tr(
+          "errors.import.scheduledPostOutOfOrder",
+          "A scheduled transaction posts its occurrences in order. Post the earlier one too, or leave both.",
+        ),
+      );
+    }
+  }
+}
+
+function refused(message: string): ImportDuplicateDecisionRefusedException {
+  return new ImportDuplicateDecisionRefusedException(message);
+}
+
+function linesRefused(): ImportDuplicateDecisionRefusedException {
+  return refused(
+    tr(
+      "errors.import.scheduledPostLines",
+      "The split lines do not match the scheduled transaction, or do not add up to the bank's amount. Nothing was imported.",
+    ),
+  );
+}
+
+/** What was reviewed is not what is there now; nothing was written. */
+export function scheduledMatchesChanged(): ImportDuplicatesChangedException {
+  return new ImportDuplicatesChangedException(
+    tr(
+      "errors.import.scheduledMatchesChanged",
+      "The scheduled transactions changed since they were checked. Nothing was imported; check again.",
+    ),
+  );
+}
