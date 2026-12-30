@@ -720,6 +720,11 @@
     "transferNotMatched": "Die Überweisung von {{ amount }} von \"{{ from }}\" nach \"{{ to }}\" am {{ date }} wurde nicht importiert: Sie konnte keiner der Überweisungen zugeordnet werden, die an diesem Tag zwischen diesen Konten bereits erfasst sind. Korrigieren Sie den Betrag der Überweisung, zu der sie gehört, oder erfassen Sie sie von Hand, wenn es sich um eine eigene Überweisung handelt.",
     "duplicatesChanged": "Die möglichen Duplikate haben sich seit der Prüfung geändert. Es wurde nichts importiert; prüfen Sie erneut.",
     "duplicateDecisionRepeated": "Für eine Zeile der Datei ist nur eine Entscheidung über ihr mögliches Duplikat möglich.",
+    "scheduledPostRepeated": "Eine Zeile der Datei kann nur eine terminierte Buchung bezahlen.",
+    "scheduledPostOutOfOrder": "Eine terminierte Buchung bucht ihre Fälligkeiten der Reihe nach. Buchen Sie auch die frühere oder lassen Sie beide aus.",
+    "scheduledPostLines": "Die Aufteilungszeilen passen nicht zur terminierten Buchung oder ergeben nicht den Betrag der Bank. Es wurde nichts importiert.",
+    "scheduledEarlierNotPosted": "Eine frühere Fälligkeit dieser terminierten Buchung konnte nicht gebucht werden, daher wurde auch diese nicht gebucht.",
+    "scheduledMatchesChanged": "Die terminierten Buchungen haben sich seit der Prüfung geändert. Es wurde nichts importiert; prüfen Sie erneut.",
     "duplicateActionNotAllowed": "Eine abgeglichene Buchung kann nicht zusammengeführt oder ersetzt werden, und eine Überweisung oder eine Splitbuchung kann nicht ersetzt werden. Es wurde nichts importiert."
   },
   "monteCarlo": {
@@ -804,6 +809,7 @@
     "occurrenceAlreadyPosted": "Dieser Vorgang wurde bereits gebucht.",
     "noOccurrencesLeft": "Dieser Zeitplan hat keine Termine mehr, die gebucht oder übersprungen werden können.",
     "changedConcurrently": "Die terminierte Buchung wurde während des Vorgangs geändert. Laden Sie sie neu und versuchen Sie es erneut.",
+    "bankRowOverDeductionMaximum": "Ein Abzug dieser terminierten Buchung hat seinen Jahreshöchstbetrag erreicht. Buchen Sie sie unter Rechnungen & Einzahlungen.",
     "fxPlainOnly": "Eine abweichende Währung ist nur bei einer einfachen terminierten Buchung möglich, nicht bei einer Aufteilung, Überweisung oder Investition",
     "fxRateUnavailable": "Für {{ from }} zu {{ to }} ist am {{ date }} kein Wechselkurs verfügbar. Geben Sie den Betrag in {{ to }} ein, um ihn zu buchen.",
     "investmentActionRequired": "Investmentaktion ist für terminierte Investmentbuchungen erforderlich",

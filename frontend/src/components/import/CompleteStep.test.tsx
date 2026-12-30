@@ -746,6 +746,41 @@ describe('CompleteStep', () => {
     ).toBeInTheDocument();
   });
 
+  it('counts the scheduled transactions posted in place of rows, and shows no line when none were', () => {
+    const { unmount } = render(<CompleteStep {...defaultProps} />);
+    expect(screen.queryByText('Scheduled transactions posted:')).not.toBeInTheDocument();
+    unmount();
+    render(<CompleteStep {...defaultProps} importResult={{ ...defaultProps.importResult!, scheduledPosted: 3 }} />);
+    expect(screen.getByText('Scheduled transactions posted:').closest('li')).toHaveTextContent(
+      'Scheduled transactions posted: 3',
+    );
+  });
+
+  it('counts the scheduled transactions posted in a bulk import, in total and on each file that posted one', () => {
+    const file = { accountName: 'My Chequing', skipped: 0, errors: 0, errorMessages: [] };
+    render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={null}
+        isBulkImport
+        bulkImportResult={{
+          totalImported: 4, totalSkipped: 0, totalErrors: 0, categoriesCreated: 0, accountsCreated: 0,
+          payeesCreated: 0, securitiesCreated: 0, scheduledPosted: 3,
+          fileResults: [
+            { ...file, fileName: 'jan.qif', imported: 0, scheduledPosted: 3 },
+            { ...file, fileName: 'feb.qif', imported: 4 },
+          ],
+        }}
+      />,
+    );
+    // The overall summary, then the one file that posted any.
+    const lines = screen.getAllByText(/^Scheduled transactions posted:/);
+    expect(lines).toHaveLength(2);
+    expect(lines[0].closest('li')).toHaveTextContent('Scheduled transactions posted: 3');
+    expect(lines[1]).toHaveTextContent('Scheduled transactions posted: 3');
+    expect(lines[1].parentElement).toHaveTextContent('jan.qif');
+  });
+
   it('shows no bond series line when the count is absent or zero', () => {
     const { unmount } = render(<CompleteStep {...defaultProps} />);
     expect(screen.queryByText(/imported without a series/)).not.toBeInTheDocument();

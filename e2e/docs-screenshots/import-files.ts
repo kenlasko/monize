@@ -279,3 +279,17 @@ export function fieldSelect(page: Page, label: string): Locator {
 export async function leaveWizard(page: Page): Promise<void> {
   await page.goto("/dashboard");
 }
+
+/** A chequing download with the rent, and a split bill that came in 9.50 higher. */
+export const SCHEDULED_BILLS_OFX = [
+  "OFXHEADER:100",
+  "DATA:OFXSGML",
+  "VERSION:102",
+  "",
+  "<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD",
+  "<BANKACCTFROM><BANKID>001<ACCTID>5550104242<ACCTTYPE>CHECKING</BANKACCTFROM>",
+  "<BANKTRANLIST>",
+  ofxRow("20261201", "-1535.00", "R1", "OAKWOOD HOMES"),
+  ofxRow("20261204", "-149.50", "R2", "MAPLE TELECOM"),
+  "</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>",
+].join("\n");

@@ -111,6 +111,11 @@ export function transferAccountIdOf(
   return undefined;
 }
 
+const linkedSignature = (
+  { date, amount }: { date: string; amount: number },
+  accountId: string,
+): string => `linked|${date}|${amount}|${accountId}`;
+
 /**
  * The counter key of a transfer line: the linked one for a line naming a known
  * account (matched against that account's linked and split-linked rows), the
@@ -125,7 +130,7 @@ function transferSignatureKeys(ctx: ImportContext, qifTx: any): string[] {
   // A line naming a known account is matched only as a linked transfer.
   keys.push(
     transferAccountId
-      ? `linked|${qifTx.date}|${qifTx.amount}|${transferAccountId}`
+      ? linkedSignature(qifTx, transferAccountId)
       : `split|${qifTx.date}|${qifTx.amount}`,
   );
   return keys;
@@ -149,6 +154,18 @@ export function countTransferTurn(ctx: ImportContext, qifTx: any): void {
   for (const sigKey of transferSignatureKeys(ctx, qifTx)) {
     bumpSignature(ctx, sigKey);
   }
+}
+
+/**
+ * Count a linked transfer the import wrote without `isDuplicateTransfer`, as
+ * the line of its signature that it is.
+ */
+export function countLinkedTransfer(
+  ctx: ImportContext,
+  row: { date: string; amount: number },
+  transferAccountId: string,
+): void {
+  bumpSignature(ctx, linkedSignature(row, transferAccountId));
 }
 
 /**
@@ -233,7 +250,7 @@ export async function isDuplicateTransfer(
       // incorrectly skipped. Matches processCashTransfer counting logic.
       const seenSoFar = bumpSignature(
         ctx,
-        `linked|${qifTx.date}|${qifTx.amount}|${mappedTransferAccountId}`,
+        linkedSignature(qifTx, mappedTransferAccountId),
       );
       if (existingCount > 0 && seenSoFar + 1 <= existingCount) {
         return true;

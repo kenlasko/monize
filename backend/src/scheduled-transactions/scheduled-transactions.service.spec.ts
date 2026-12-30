@@ -4942,6 +4942,123 @@ describe("ScheduledTransactionsService", () => {
       expect(payload.amount).toBe(2446.52);
     });
 
+    describe("in the place of a bank row (docs/specs/import-scheduled-match.md section 5)", () => {
+      const splitLine = (id: string, amount: number) =>
+        ({
+          id,
+          scheduledTransactionId: stId,
+          categoryId: `cat-${id}`,
+          transferAccountId: null,
+          amount,
+          memo: null,
+        }) as any;
+      const bankRow = (amounts: [string, number][] | null) => ({
+        lineAmounts: amounts && new Map(amounts),
+        preparedTransfer: null,
+        onWritten: jest.fn().mockResolvedValue(undefined),
+        afterCommit: {
+          accountIds: new Set<string>(),
+          securityIds: new Set<string>(),
+          settledScheduleIds: new Set<string>(),
+          steps: new Map<string, () => Promise<unknown>>(),
+        },
+      });
+      beforeEach(() => {
+        stubFindOne(
+          makeScheduled({
+            isSplit: true,
+            amount: -1000,
+            splits: [splitLine("rent", -900), splitLine("water", -100)],
+          }),
+        );
+        const overrideQb = mockQueryBuilder(null);
+        overrideQb.getOne.mockResolvedValue(null);
+        overridesRepo.createQueryBuilder.mockReturnValue(overrideQb);
+        accountsRepo.findOne.mockResolvedValue(null);
+      });
+
+      it("books the reviewed lines and leaves what follows a commit to the caller", async () => {
+        const row = bankRow([
+          ["rent", -900],
+          ["water", -110],
+        ]);
+        await expect(
+          service.post(userId, stId, { amount: -1010 }, { bankRow: row }),
+        ).resolves.toBeNull();
+        const [, payload, options] = transactionsService.create.mock.calls[0];
+        expect(payload.amount).toBe(-1010);
+        expect(payload.splits.map((s: any) => s.amount)).toEqual([-900, -110]);
+        expect(options.deferDerivedRecompute).toBe(row.afterCommit);
+        expect(row.onWritten).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.any(String),
+        );
+        expect(
+          [...row.afterCommit.steps.keys()].some((key) =>
+            key.startsWith(`${stId}:recordPosted:`),
+          ),
+        ).toBe(true);
+      });
+
+      it.each<[string, [string, number][] | null]>([
+        ["no lines", null],
+        ["a missing line", [["rent", -1000]]],
+        [
+          "another line",
+          [
+            ["rent", -900],
+            ["fees", -100],
+          ],
+        ],
+      ])("refuses %s, writing nothing", async (_name, amounts) => {
+        await expect(
+          service.post(
+            userId,
+            stId,
+            { amount: -1000 },
+            { bankRow: bankRow(amounts) },
+          ),
+        ).rejects.toThrow(ConflictException);
+        expect(transactionsService.create).not.toHaveBeenCalled();
+      });
+
+      it("refuses a deduction its yearly maximum would shrink, instead of moving the bank's total", async () => {
+        payrollRulesRepo.find.mockResolvedValue([
+          {
+            id: "rule-1",
+            categoryId: "cat-water",
+            yearlyMaximum: 50,
+            resetDate: "2025-01-01",
+            expectedPerPaycheque: null,
+          },
+        ]);
+        const base = mockDataSource.query.getMockImplementation()!;
+        mockDataSource.query.mockImplementation(
+          async (sql: string, params?: unknown[]) => {
+            if (String(sql).includes("foreign_rows")) {
+              return [{ total: "0", foreign_rows: "0" }];
+            }
+            if (String(sql).includes("payroll_deduction_rules")) return [];
+            return base(sql, params);
+          },
+        );
+        await expect(
+          service.post(
+            userId,
+            stId,
+            { amount: -1000 },
+            {
+              bankRow: bankRow([
+                ["rent", -900],
+                ["water", -100],
+              ]),
+            },
+          ),
+        ).rejects.toThrow(/yearly maximum/);
+        expect(transactionsService.create).not.toHaveBeenCalled();
+      });
+    });
+
     it("takes the category lock before the paid read and pools a peer rule's lower cap (INV-PAYROLL-002, INV-PAYROLL-003)", async () => {
       const scheduled = makeScheduled({
         isSplit: true,

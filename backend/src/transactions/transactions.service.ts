@@ -5944,6 +5944,13 @@ export class TransactionsService {
     };
   }
 
+  /** See `TransactionSplitService.prewarmSplitTransferRates`. */
+  prewarmSplitTransferRates(
+    ...args: Parameters<TransactionSplitService["prewarmSplitTransferRates"]>
+  ): Promise<void> {
+    return this.splitService.prewarmSplitTransferRates(...args);
+  }
+
   /**
    * Validate and authorize a transfer without writing it. See
    * `TransactionTransferService.prepareTransfer` -- a caller that already holds

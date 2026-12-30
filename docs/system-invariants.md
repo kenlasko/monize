@@ -65,6 +65,7 @@ implied.
 | INV-IMPORT-007 | An import never invents a tax meaning it cannot resolve | enforced |
 | INV-IMPORT-008 | An MNY or KMY import is verified against the file's own figures, never its own mapped rows | partial |
 | INV-IMPORT-009 | An OFX statement is imported into an account in its own currency, apart from other bank accounts, unless the person confirms it | enforced |
+| INV-IMPORT-010 | An imported row posts a scheduled occurrence in its place only when the person confirmed that match, atomically with the row | enforced |
 | INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
@@ -716,6 +717,42 @@ The specification is `docs/specs/ofx-statement-accounts.md`. A statement that
 names no currency, or does not identify its account, cannot be checked and is imported; the wizard
 says so. Two statements of one file sent to one account in separate requests are
 caught by the server only once the first is remembered there.
+
+### INV-IMPORT-010 -- an imported row pays a scheduled occurrence only as confirmed
+
+```text
+Statement           A CSV, QIF or OFX row that looks like a due scheduled
+                    occurrence is imported as usual unless the person confirmed
+                    that match. A confirmed row is written once, as the
+                    occurrence's posting at the bank's date and amount, with the
+                    lines that were reviewed; the row itself is not. The claim,
+                    the money and the cursor commit with the import or not at all.
+Source of truth     scheduled_transactions, its overrides and splits;
+                    scheduled_transaction_postings; transactions
+Enforcement         matchScheduledOccurrences
+                    (backend/src/import/match-scheduled-occurrences.ts) for the
+                    review and again in ImportScheduledMatchService.plan before
+                    the import's transaction; lockAndVerify row-locks the
+                    schedules FOR UPDATE in id order and compares them with what
+                    was read (ScheduledImportOccurrencesService.stillAsRead);
+                    ScheduledTransactionsService.post writes the occurrence in
+                    the row's savepoint, pinned (occurrencePin), under the claim
+                    of INV-OCCURRENCE-001.
+Concurrency scope   the confirmed schedules (row locks, held to the commit)
+Retry semantics     A refusal wrote nothing; check again. A row posted before is
+                    recognized by its FITID, or as a possible duplicate
+                    (INV-IMPORT-004), and its occurrence is no longer due.
+Failure response    409 (a match, a schedule or a row changed), 400 (a repeated
+                    row, a gap in the occurrences, lines that do not add up)
+Required tests      Unit: match-scheduled-occurrences.spec.ts,
+                    scheduled-import-occurrences.service.spec.ts,
+                    import-scheduled-match.service.spec.ts. Integration:
+                    import-scheduled-match.integration.spec.ts.
+Status              enforced
+```
+
+The specification is `docs/specs/import-scheduled-match.md`. Bank sync, the
+Microsoft Money, KMyMoney and multi-account QIF imports do not offer matches.
 
 ## Bank sync
 

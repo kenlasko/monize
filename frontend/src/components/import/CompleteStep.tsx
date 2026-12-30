@@ -177,6 +177,9 @@ export function CompleteStep({
               <ul className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
                 <li><strong>{t('complete.filesImported')}</strong> {bulkImportResult.fileResults.length}</li>
                 <li><strong>{t('complete.totalImported')}</strong> {bulkImportResult.totalImported} {t('complete.totalImportedSuffix')}</li>
+                {(bulkImportResult.scheduledPosted ?? 0) > 0 && (
+                  <li><strong>{t('complete.scheduledPosted')}</strong> {bulkImportResult.scheduledPosted}</li>
+                )}
                 <li><strong>{t('complete.totalSkipped')}</strong> {bulkImportResult.totalSkipped} {t('complete.totalSkippedSuffix')}</li>
                 <li><strong>{t('complete.totalErrors')}</strong> {bulkImportResult.totalErrors}</li>
                 <li><strong>{t('complete.categoriesCreated')}</strong> {bulkImportResult.categoriesCreated}</li>
@@ -224,6 +227,11 @@ export function CompleteStep({
                       {'\u2192'} {result.accountName}: {result.imported - (result.mergedTransfersDeleted ?? 0)} {t('complete.importedSuffix')}, {result.skipped} {t('complete.totalSkippedSuffix')}
                       {result.errors > 0 && <span className="text-red-600 dark:text-red-400">, {result.errors} {t('complete.errorsLabel')}</span>}
                     </p>
+                    {(result.scheduledPosted ?? 0) > 0 && (
+                      <p className="text-gray-600 dark:text-gray-400">
+                        {t('complete.scheduledPosted')} {result.scheduledPosted}
+                      </p>
+                    )}
                     <SkippedRowsList
                       rows={result.skippedRows}
                       total={result.skipped}
@@ -273,6 +281,11 @@ export function CompleteStep({
               <li>
                 <strong>{t('complete.imported')}</strong> {importResult.imported - (importResult.mergedTransfersDeleted ?? 0)} {t('complete.importedSuffix')}
               </li>
+              {(importResult.scheduledPosted ?? 0) > 0 && (
+                <li>
+                  <strong>{t('complete.scheduledPosted')}</strong> {importResult.scheduledPosted}
+                </li>
+              )}
               <li>
                 <strong>{t('complete.skipped')}</strong> {importResult.skipped} {t('complete.skippedSuffix')}
               </li>

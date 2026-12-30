@@ -23,6 +23,7 @@ import {
   currencyMoneyDecimals,
   ImportContext,
   importMoneyDecimals,
+  nextRowCreatedAt,
   recordSkippedRow,
   updateAccountBalance,
 } from "./import-context";
@@ -161,11 +162,7 @@ export class ImportRegularProcessorService {
             resolvedPayee.defaultCategoryId,
           );
 
-    // Generate unique createdAt timestamp
-    const counter = ctx.dateCounters.get(qifTx.date) || 0;
-    ctx.dateCounters.set(qifTx.date, counter + 1);
-    const baseTime = new Date();
-    baseTime.setMilliseconds(baseTime.getMilliseconds() + counter);
+    const baseTime = nextRowCreatedAt(ctx, qifTx.date);
 
     // Determine status through the one shared derivation, so the regular and
     // investment import paths cannot disagree on what the same flags mean.
