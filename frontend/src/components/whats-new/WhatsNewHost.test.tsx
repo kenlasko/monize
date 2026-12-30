@@ -81,7 +81,7 @@ describe('WhatsNewHost', () => {
       backendVersion: undefined,
     });
     useTourStore.setState({ active: null, progress: {}, progressLoaded: true });
-    useAuthStore.setState({ isAuthenticated: false });
+    useAuthStore.setState({ isAuthenticated: false, user: null });
     mockApi.getWhatsNew.mockResolvedValue({
       currentVersion: '1.12.1',
       autoShow: false,
@@ -107,6 +107,26 @@ describe('WhatsNewHost', () => {
     );
     expect(mockApi.getWhatsNew).toHaveBeenCalledTimes(1);
     expect(useWhatsNewStore.getState().isOpen).toBe(true);
+  });
+
+  it('holds the digest until a forced password change is done', async () => {
+    mockPathname = '/change-password';
+    signedInViaLogin();
+    useAuthStore.setState({ user: { mustChangePassword: true } as never });
+    mockApi.getWhatsNew.mockResolvedValue({
+      currentVersion: '1.12.1',
+      autoShow: true,
+      notes: NOTES,
+    });
+
+    await renderHost();
+    expect(mockApi.getWhatsNew).not.toHaveBeenCalled();
+    expect(useWhatsNewStore.getState().isOpen).toBe(false);
+
+    await act(async () => {
+      useAuthStore.setState({ user: { mustChangePassword: false } as never });
+    });
+    await waitFor(() => expect(useWhatsNewStore.getState().isOpen).toBe(true));
   });
 
   it('publishes the backend version for the Settings About section', async () => {

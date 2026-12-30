@@ -15,6 +15,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 
 import { copyBackups, CopyRequest } from "./backup-copier";
+import { folderErrorFrom } from "./backup-folder";
 
 const ANN = "11111111-1111-4111-8111-111111111111";
 const BOB = "22222222-2222-4222-8222-222222222222";
@@ -152,8 +153,10 @@ describe("copyBackups", () => {
     await expect(copy()).resolves.toBeDefined();
   });
 
-  const asUser = process.getuid?.() === 0 ? it.skip : it;
-  asUser("says when it may not write there", async () => {
+  // Neither root nor Windows is refused by a folder's mode bits.
+  const modeBitsHold = process.platform !== "win32" && process.getuid?.() !== 0;
+  const whereRefused = modeBitsHold ? it : it.skip;
+  whereRefused("says when it may not write there", async () => {
     chmodSync(folder, 0o500);
     try {
       await expect(copy()).rejects.toMatchObject({ problem: "not-writable" });
@@ -161,4 +164,14 @@ describe("copyBackups", () => {
       chmodSync(folder, 0o700);
     }
   });
+
+  it.each(["EACCES", "EPERM", "EROFS"])(
+    "reads a refusal with %s as a folder it may not write to",
+    (code) => {
+      const refusal = Object.assign(new Error("refused"), { code });
+      expect(folderErrorFrom(refusal)).toMatchObject({
+        problem: "not-writable",
+      });
+    },
+  );
 });

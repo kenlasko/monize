@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/authStore';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { createLogger } from '@/lib/logger';
+import { selectSessionReady } from '@/lib/session-ready';
 
 const logger = createLogger('CurrencyRegistryLoader');
 
@@ -23,7 +24,7 @@ const logger = createLogger('CurrencyRegistryLoader');
  * the registry, and the next sign-in loads it again.
  */
 export function CurrencyRegistryLoader() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
   const authHydrated = useAuthStore((state) => state._hasHydrated);
   // Whether this session's load has started (or succeeded), and which session
   // a load belongs to: a sign-out bumps the generation so an answer still in
@@ -52,19 +53,19 @@ export function CurrencyRegistryLoader() {
 
   useEffect(() => {
     if (!authHydrated) return;
-    if (!isAuthenticated) {
+    if (!sessionReady) {
       if (loadStarted.current) generation.current += 1;
       loadStarted.current = false;
       clearCurrencyDecimals();
       return;
     }
     load();
-  }, [isAuthenticated, authHydrated, load]);
+  }, [sessionReady, authHydrated, load]);
 
   // Retry a failed load when the reader comes back to the tab or the network
   // returns; a no-op once a load has started or succeeded.
   useEffect(() => {
-    if (!authHydrated || !isAuthenticated) return;
+    if (!authHydrated || !sessionReady) return;
     const retry = () => {
       if (document.visibilityState === 'visible') load();
     };
@@ -74,7 +75,7 @@ export function CurrencyRegistryLoader() {
       document.removeEventListener('visibilitychange', retry);
       window.removeEventListener('online', retry);
     };
-  }, [isAuthenticated, authHydrated, load]);
+  }, [sessionReady, authHydrated, load]);
 
   return null;
 }

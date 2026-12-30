@@ -1,3 +1,4 @@
+import { passwordChangeDue } from "../auth/oidc/oidc-password-login";
 import { User } from "./entities/user.entity";
 
 /**
@@ -108,6 +109,22 @@ export function toUserProfile(user: Partial<User>): PartialUserProfile {
     profile.hasPassword = !!user.passwordHash;
   }
   return profile as PartialUserProfile;
+}
+
+/**
+ * Serialize `user` for the account holder. `mustChangePassword` says whether a
+ * change is due now (`passwordChangeDue`), which is what the client redirects
+ * on, not whether the flag is stored: `toUserProfile` has the stored one, for
+ * the administrator managing the row.
+ */
+export function toOwnProfile(
+  user: User,
+  passwordLoginAllowed: boolean,
+): UserProfile {
+  return {
+    ...toUserProfile(user),
+    mustChangePassword: passwordChangeDue(user, passwordLoginAllowed),
+  };
 }
 
 /**

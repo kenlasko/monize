@@ -204,6 +204,36 @@ describe("TransactionRulesApplierService structure writes", () => {
       { type: "convert_to_transfer", toAccountId: LOAN, clearCategory: true },
     ]);
 
+    it("clears the payee before copying the row to the other account", async () => {
+      const source = { payeeId: PAYEE_OVER, description: "Bank memo" };
+      const h = harness(source);
+      h.mock.update.mockImplementation(async (entity, _where, patch) => {
+        if (entity === Transaction) Object.assign(source, patch);
+        return { affected: 1 };
+      });
+      await run(
+        h,
+        rule("PRINCIPAL: *", [
+          {
+            type: "convert_to_transfer",
+            toAccountId: LOAN,
+            clearCategory: true,
+            clearPayee: true,
+          },
+        ]),
+      );
+      const expected = {
+        payeeId: null,
+        payeeName: null,
+        description: "Bank memo",
+      };
+      expect(source).toMatchObject(expected);
+      expect(h.mock.create).toHaveBeenCalledWith(
+        Transaction,
+        expect.objectContaining(expected),
+      );
+    });
+
     it("creates the counterpart, moves only the target, and reports it", async () => {
       const h = harness({ amount: "-640.1500" as never });
       const { applied } = await run(h, convert);

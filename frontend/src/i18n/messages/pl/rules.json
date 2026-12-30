@@ -232,6 +232,8 @@
       "directionTo": "Wydatek: pieniądze trafiają na inne konto",
       "directionFrom": "Przychód: pieniądze pochodzą z innego konta",
       "clearCategory": "Usuń kategorię",
+      "clearPayee": "Usuń odbiorcę",
+      "clearPayeeHelp": "Usuń odbiorcę po obu stronach przelewu i zachowaj opis.",
       "clearCategoryHelp": "Przelew nie ma kategorii. Wyłącz, aby zachować kategorię, którą transakcja już ma.",
       "convertCategory": "Kategoria przelewu (opcjonalnie)",
       "splitPayee": "Odbiorca transakcji (opcjonalnie)",

@@ -49,13 +49,28 @@ Registered globally via `APP_FILTER`, `APP_GUARD`, `APP_INTERCEPTOR`:
 | `GlobalExceptionFilter` | Catches all exceptions; handles HttpException and TypeORM QueryFailedError |
 | `ThrottlerGuard` | Rate limiting (100 requests/minute). It never sees `/oauth/*`, which the provider answers before the Nest router: `createOAuthEndpointThrottle` (`src/oauth/oauth-endpoint-throttle.ts`), mounted in `main.ts` ahead of the provider, caps the routes that store a row for an anonymous caller per IP, in the same storage under a hashed key |
 | `CsrfGuard` | CSRF double-submit cookie validation |
-| `MustChangePasswordGuard` | Blocks access until password change (admin-reset users) |
 | `DemoModeGuard` | Restricts write operations in demo mode |
 | `PatAccessGuard` | Decides whether a personal access token may reach a REST route (opt-in, scope). Registered from `AuthModule` (`APP_GUARD` with `useExisting`), as `AccountDelegateGuard` is from `DelegationModule`, so it applies app-wide |
+| `MustChangePasswordInterceptor` | Refuses an account with a temporary password (403) until it is changed, except on a `@SkipPasswordCheck()` route. First of the interceptors |
 | `CsrfRefreshInterceptor` | Refreshes CSRF token cookie on responses |
 | `ClassSerializerInterceptor` | Applies `@Exclude()` / `@Expose()` from class-transformer |
 
 Also configured: `ConfigModule` (global), `TypeOrmModule` (async, PostgreSQL), `ThrottlerModule`, `ScheduleModule`.
+
+## A check that needs the signed-in user is not a global guard
+
+Nest runs every global guard before the route's own, so in an `APP_GUARD` `AuthGuard('jwt')` has not run and `req.user` is always undefined. The forced password change was one, `if (!user) return true` was its first line, and it let every request through: an account holding a temporary password had the whole API, and only the client's redirect to `/change-password` said otherwise. Its unit spec put a user on the request and passed.
+
+- **Use a global interceptor.** `MustChangePasswordInterceptor` (`src/auth/interceptors/must-change-password.interceptor.ts`) runs after every guard and before the pipes and the handler. `must-change-password.guard.spec.ts` fails an `APP_GUARD` that reads the request's user, and holds the interceptor's registration in `app.module.ts`. A guard that must decide earlier reads the token itself, as `AccountDelegateGuard` does.
+- **Prove it over HTTP.** A spec that builds the context by hand cannot see the order; `must-change-password.http.spec.ts` sends requests through the global guards, passport-jwt and the interceptor.
+- **`@SkipPasswordCheck()` is a reviewed list of handlers**, in the same guard spec: the password change, the CSRF token it needs, the profile that says one is due, and two controllers that authenticate some other way. It goes on the handler, never on a controller of several: on the whole of `AuthController` it left `switch-context` open, so a delegate with a temporary password was switched into the owner's account, where nothing told the client a change was due and every request was refused. While a person acts for somebody else no route is exempt, because the profile route answers with the owner's profile there. A 403 on another route is the client asking too early, not a missing exemption (`docs/frontend/api-and-cache.md`). INV-AUTH-007.
+- **Ask `passwordChangeDue`, never the stored flag** (`src/auth/oidc/oidc-password-login.ts`). An SSO account's password does not sign in while `OIDC_ALLOW_PASSWORD_LOGIN` is off, and `changePassword` refuses it then, so an account held to the stored flag could never get out: `/login` sent its live session back to `/change-password`. `toAuthState` and `toOwnProfile` carry the answer to the credential checks and to the client; `toUserProfile` has the stored flag, for the administrator only. The guard spec lists who may read each. Nothing but a new password clears the flag, an SSO sign-in and an SSO link included: turning the option on makes the password sign in again, and a temporary one an administrator has seen must not come back as a permanent one. The cost is that such an account is then held, its SSO sessions too, until the password is changed or reset.
+
+## A CSRF token is bound to the authenticated identity
+
+`CsrfGuard` checks a token against the access token's `sub`, which is the delegate while one acts, and `req.user.id` is the owner then. Everything that mints one uses the same identity: `setAuthCookies` takes the user who signed in and `GET /auth/csrf-refresh` takes `req.user.realUserId`. The refresh bound it to the owner, so once a delegate's cookie needed refreshing every write failed until they signed in again. `verifyCsrfToken` answers false for a signature of any length: `timingSafeEqual` throws on unequal lengths, which turned a malformed token into a 500.
+
+The refusal carries `errorCode: "CSRF_TOKEN_REJECTED"`, and the client refreshes and retries on that. It used to look for `CSRF token` in the message, which is translated: a reader in French, German, Spanish and most other languages was never given the retry.
 
 ## A personal access token reaches REST only on a route that opted in
 
@@ -156,7 +171,14 @@ CodeQL builds one call graph over the whole tree, specs included, so a function 
 
 ## A JWT verifier accepts only its own token type
 
-One `JWT_SECRET` signs every token the server mints: access tokens, `2fa_pending`, `step_up`, the OIDC re-auth marker (`oidc_reauth_pending`) and artifact (`oidc_reauth`). A verifier that deny-lists the types it knows accepts every type it does not, so a script-readable step-up token or re-auth artifact sent as `Authorization: Bearer` passed `JwtStrategy` as a five-minute access token (A26-L06). Access tokens carry `type: "access"` (`ACCESS_TOKEN_TYPE`, `src/auth/access-token.ts`, set in `TokenService`), and every verifier that authenticates a request with one checks `isAccessTokenPayload`: `JwtStrategy.validate` refuses anything else, `AccountDelegateGuard` leaves it to `AuthGuard('jwt')`. The other verifiers check their own positive type (`StepUpGuard`, `two-factor.service.ts`). A type-less payload is accepted for one release, because access tokens minted before the claim live 15 minutes; remove that arm in the next release. Still open: `resolveCookieUser` in `src/oauth/oauth-interaction.controller.ts` deny-lists `2fa_pending` only.
+One `JWT_SECRET` signs every token the server mints: access tokens, `2fa_pending`, `step_up`, the OIDC re-auth marker (`oidc_reauth_pending`) and artifact (`oidc_reauth`). A verifier that deny-lists the types it knows accepts every type it does not, so a script-readable step-up token or re-auth artifact sent as `Authorization: Bearer` passed `JwtStrategy` as a five-minute access token (A26-L06). Access tokens carry `type: "access"` (`ACCESS_TOKEN_TYPE`, `src/auth/access-token.ts`, set in `TokenService`), and every verifier that authenticates a request with one checks `isAccessTokenPayload`: `JwtStrategy.validate` refuses anything else, `AccountDelegateGuard` leaves it to `AuthGuard('jwt')`, and the OAuth consent pages (`resolveCookieUser` in `src/oauth/oauth-interaction.controller.ts`), which authenticate from the cookie themselves, treat it as signed out. The other verifiers check their own positive type (`StepUpGuard`, `two-factor.service.ts`). A type-less payload is accepted for one release, because access tokens minted before the claim live 15 minutes; remove that arm in the next release.
+
+## The token a guard checks is the token that authenticates
+
+A global guard runs before `AuthGuard('jwt')`, so it reads the token itself, and the two readings have to be one. `AccountDelegateGuard` matched `"Bearer "` exactly while passport-jwt takes the scheme in any case, any whitespace after it, and ignores text after the token; the guard lets through what it does not recognise, so a delegate who sent `bearer <acting token>` ran as the owner with no limit applied (GHSA-w2fp-hw5j-hvc9). Matching the case and the spacing would still have missed the trailing text.
+
+- **One reader.** `accessTokenOf` (`src/auth/request-access-token.ts`) is passport-jwt's own extractor with the cookie fallback. `AccountDelegateGuard`, `JwtStrategy` and `CsrfGuard` all call it; `request-access-token.guard.spec.ts` fails any other file that parses a bearer header or reads the `auth_token` cookie, unless it is listed there with its reason.
+- **The check leaves a record, and the identity requires it.** `AccountDelegateGuard` records an acting token it admitted (`admitActingToken`, a `WeakMap` on the request, as for a PAT), and `JwtStrategy.validate` refuses with 403 an acting token that is not the one recorded. A guard that did not run, did not see the token or could not verify it therefore ends in a refusal. A new way of authenticating an acting token goes through the same record. INV-DELEGATION-003.
 
 ## The demo login is written once
 

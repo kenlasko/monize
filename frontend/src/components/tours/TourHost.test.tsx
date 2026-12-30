@@ -70,7 +70,7 @@ beforeEach(() => {
   setDesktop();
   listAccounts.mockClear().mockResolvedValue([]);
   useTourStore.setState({ active: null, progress: {}, progressLoaded: false });
-  useAuthStore.setState({ isAuthenticated: true });
+  useAuthStore.setState({ isAuthenticated: true, user: null });
   useHelpStore.setState({ open: false, history: [], cursor: -1 });
 });
 
@@ -90,6 +90,20 @@ describe('TourHost', () => {
     );
     expect(getProgress).toHaveBeenCalledTimes(1);
     expect(useTourStore.getState().progress['x/y'].status).toBe('completed');
+  });
+
+  it('loads progress only after a forced password change is done', async () => {
+    useAuthStore.setState({ user: { mustChangePassword: true } as never });
+    await mountHost();
+    expect(getProgress).not.toHaveBeenCalled();
+
+    await act(async () => {
+      useAuthStore.setState({ user: { mustChangePassword: false } as never });
+    });
+    await waitFor(() =>
+      expect(useTourStore.getState().progressLoaded).toBe(true),
+    );
+    expect(getProgress).toHaveBeenCalledTimes(1);
   });
 
   it('walks a centered tour and completes on Done', async () => {

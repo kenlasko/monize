@@ -542,10 +542,14 @@ function structural(
   );
   if (!planned.ok) return skip(state, action, planned.reason);
   const { structure } = planned;
+  const payeeId =
+    action.type === "convert_to_transfer" && action.clearPayee
+      ? null
+      : action.payeeId;
   const payee =
-    action.payeeId === undefined
+    payeeId === undefined
       ? {}
-      : { payeeId: action.payeeId, payeeName: null, payeeCreate: null };
+      : { payeeId, payeeName: null, payeeCreate: null };
   // A conversion naming a category gives both legs that one, of any type; one
   // that clears it leaves none; one that keeps it keeps the row's on both.
   const namedCategory =
@@ -704,7 +708,8 @@ function diffState(
     ...(before.payeeId !== after.payeeId
       ? { payeeId: { before: before.payeeId, after: after.payeeId } }
       : {}),
-    ...(after.payeeName !== null && after.payeeName !== before.payeeName
+    ...((after.payeeName !== null || after.payeeId === null) &&
+    after.payeeName !== before.payeeName
       ? { payeeName: { before: before.payeeName, after: after.payeeName } }
       : {}),
     ...(after.payeeCreate !== null && after.payeeCreate !== before.payeeCreate
@@ -794,7 +799,10 @@ function netChanges(first: WorkingState, last: WorkingState): RuleNetChanges {
     ...(categoryWritten(first, last) ? { categoryId: last.categoryId } : {}),
     ...(last.payeeCreate !== null
       ? { createPayee: last.payeeCreate, payeeName: last.payeeCreate }
-      : first.payeeId !== last.payeeId
+      : first.payeeId !== last.payeeId ||
+          (first.payeeName !== null &&
+            last.payeeName === null &&
+            last.payeeId === null)
         ? {
             payeeId: last.payeeId,
             ...(last.payeeName !== null ? { payeeName: last.payeeName } : {}),

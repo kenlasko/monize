@@ -129,6 +129,25 @@ describe('usePushResumeOnSignIn', () => {
     await waitFor(() => expect(mockResume).toHaveBeenCalledTimes(2));
   });
 
+  // One attempt per sign-in, and the API refuses it until then.
+  it('keeps its attempt until a forced password change is done', async () => {
+    markRegisteredEndpointHeld('user-1', 'aaaabbbbccccdddd');
+    useAuthStore.setState({
+      user: { id: 'user-1', mustChangePassword: true } as never,
+    });
+
+    renderHook(() => usePushResumeOnSignIn());
+    await act(async () => {});
+    expect(mockGetConfig).not.toHaveBeenCalled();
+
+    await act(async () => {
+      useAuthStore.setState({
+        user: { id: 'user-1', mustChangePassword: false } as never,
+      });
+    });
+    await waitFor(() => expect(mockResume).toHaveBeenCalledTimes(1));
+  });
+
   it('does nothing while the instance offers no push', async () => {
     markRegisteredEndpointHeld('user-1', 'aaaabbbbccccdddd');
     mockGetConfig.mockResolvedValue({

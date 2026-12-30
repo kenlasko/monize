@@ -2,7 +2,7 @@
 
 Next.js App Router application (React 19, Tailwind CSS v4, Zustand, react-hook-form + Zod, next-intl, Vitest). All commands run from this directory.
 
-This file is an index. The rules themselves live in `docs/frontend/` (start at `docs/frontend/README.md`) and are read when the work touches their subject. Most of them are also enforced by a source-scanning test whose failure message names the thing to use, so a rule is met by fixing the code, never by widening a guard's baseline or its allowlist.
+This file is an index. The rules themselves live in `docs/frontend/` (start at `docs/frontend/README.md`) and are read when the work touches their subject. Most are also enforced by a source-scanning test; fix the code, never its baseline or allowlist.
 
 ## Commands
 
@@ -59,6 +59,7 @@ npm run docs:build         # Regenerate website/docs/ from its Markdown
 | An investment row's money | the row's own `amountCurrencyCode` / `priceCurrencyCode` / `commissionCurrencyCode`, converted with `convertRowAmount`; a VOID row dropped with `investmentRowHasEffect` | the account's currency, the reader's, or a client-side sum across rows |
 | CSV | `exportToCsv` / `exportCsvSections` (`lib/csv-export.ts`) | a second `text/csv` Blob |
 | Link to the user documentation (`PageHeader` `help`; `InfoTooltip` `learnMore`; `EmptyState` `help`; an inline guide link) | a `DOCS_LINKS` key (`lib/docs-links.ts`): `help="key"`/`learnMore="key"`, or `HelpLink` (`components/help/HelpLink.tsx`) for an inline link | a `helpUrl` prop, a docs or wiki URL literal, a hand-rolled `<a href={docsUrl(...)}>` |
+| A shell load for a signed-in user | `selectSessionReady` (`lib/session-ready.ts`) | `isAuthenticated` |
 | Random id | `newClientId()` (`lib/client-id.ts`) | `Math.random()`, or a bare `crypto.randomUUID()` (undefined over plain HTTP) |
 | Chart colour | `chartColors` tokens (`lib/chart-colors.ts`) | a hex literal in a `fill`, `stroke` or `stopColor` |
 | Chart grid, tooltip shell, hover dot | `CHART_GRID_PROPS`, `CHART_TOOLTIP_CLASS` (`lib/chart-style.ts`), `ChartActiveDot` | a written dash or stroke, the inline shell, `activeDot={{...}}` |

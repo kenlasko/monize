@@ -51,6 +51,7 @@ describe("AuthEmailService", () => {
   beforeEach(async () => {
     configValues = {};
     usersRepository = {
+      update: jest.fn(),
       findOne: jest.fn(),
       save: jest.fn(),
       createQueryBuilder: jest.fn(),
@@ -219,6 +220,20 @@ describe("AuthEmailService", () => {
       expect(mockAndWhere).toHaveBeenLastCalledWith(
         expect.stringContaining("authProvider <> 'oidc'"),
         expect.objectContaining({ oidcAllowed: true }),
+      );
+    });
+
+    // The person chose this password, so nothing temporary is left to change:
+    // the API would refuse them everything until they chose another.
+    it("ends a forced password change", async () => {
+      mockExecute.mockResolvedValue({ affected: 1, raw: [{ id: "user-1" }] });
+      passwordBreachService.isBreached.mockResolvedValue(false);
+      tokenService.revokeAllUserRefreshTokens.mockResolvedValue(undefined);
+
+      await service.resetPassword("valid-token", "NewSecurePassword123!");
+
+      expect(mockSet).toHaveBeenCalledWith(
+        expect.objectContaining({ mustChangePassword: false }),
       );
     });
 

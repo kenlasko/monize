@@ -18,11 +18,13 @@ import { LAST_TRANSACTION_DATE_KEY } from '@/lib/lastTransactionDate';
 
 const state: {
   isAuthenticated: boolean;
+  user: { mustChangePassword: boolean } | null;
   actingAsUserId: string | null;
   availableContexts: any[];
   setDelegation: (a: string | null, c: any[]) => void;
 } = {
   isAuthenticated: true,
+  user: null,
   actingAsUserId: null,
   availableContexts: [],
   setDelegation: vi.fn((a, c) => {
@@ -41,6 +43,7 @@ describe('DelegationBanner', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.isAuthenticated = true;
+    state.user = null;
     state.actingAsUserId = null;
     state.availableContexts = [];
     state.setDelegation = vi.fn((a, c) => {
@@ -195,6 +198,32 @@ describe('DelegationBanner', () => {
 
     await waitFor(() => expect(delegationApi.switchContext).toHaveBeenCalled());
     expect(window.sessionStorage.getItem(key)).toBe('x');
+  });
+
+  // Switched into the owner's account they could reach neither its data nor
+  // their own password change (INV-AUTH-007).
+  it('does not switch a delegate who must change their password first', async () => {
+    state.user = { mustChangePassword: true };
+    vi.mocked(delegationApi.getContexts).mockResolvedValue({
+      capabilities: null,
+      sections: null,
+      actingAsUserId: null,
+      contexts: [{ userId: 'o1', label: 'Owner', isSelf: false, ownerHas2FA: false }],
+    });
+    vi.mocked(delegationApi.switchContext).mockResolvedValue({ actingAsUserId: 'o1' });
+
+    let view: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<DelegationBanner />);
+    });
+    expect(delegationApi.getContexts).not.toHaveBeenCalled();
+    expect(delegationApi.switchContext).not.toHaveBeenCalled();
+
+    state.user = { mustChangePassword: false };
+    await act(async () => {
+      view.rerender(<DelegationBanner />);
+    });
+    await waitFor(() => expect(delegationApi.switchContext).toHaveBeenCalledWith('o1'));
   });
 
   it('auto-picks the only owner context for a pure delegate', async () => {

@@ -9,6 +9,7 @@ import {
 } from '@/lib/push';
 import { notifyPushDevicesChanged } from '@/lib/pushDevicesSignal';
 import { createLogger } from '@/lib/logger';
+import { selectSessionReady } from '@/lib/session-ready';
 
 const logger = createLogger('PushResume');
 
@@ -26,7 +27,7 @@ const logger = createLogger('PushResume');
  */
 export function usePushResumeOnSignIn(): void {
   const userId = useAuthStore((state) =>
-    state.isAuthenticated ? (state.user?.id ?? null) : null,
+    selectSessionReady(state) ? (state.user?.id ?? null) : null,
   );
   const attemptedFor = useRef<string | null>(null);
 

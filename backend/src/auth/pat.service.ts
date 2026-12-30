@@ -5,12 +5,19 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { DataSource, EntityTarget, ObjectLiteral, Repository } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { PersonalAccessToken } from "./entities/personal-access-token.entity";
 import { User } from "../users/entities/user.entity";
 import { CreatePatDto } from "./dto/create-pat.dto";
 import { hashToken } from "./crypto.util";
+import { oidcPasswordLoginAllowed } from "./oidc/oidc-password-login";
+import {
+  AUTH_STATE_COLUMNS,
+  toAuthState,
+  type UserAuthStateRow,
+} from "./user-state.util";
 import { withSystemContext } from "../common/db/with-context";
 import { tr } from "../i18n/translate";
 
@@ -55,14 +62,14 @@ export interface ValidatedToken {
   owner: PatOwnerState;
 }
 
-export type PatOwnerState = Pick<
-  User,
-  "id" | "isActive" | "mustChangePassword" | "role"
->;
+export type PatOwnerState = UserAuthStateRow;
 
 @Injectable()
 export class PatService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly configService: ConfigService,
+  ) {}
 
   /**
    * One repository call in its own short scoped transaction -- the RLS-era
@@ -189,12 +196,14 @@ export class PatService {
     }
 
     // SECURITY: Verify user account is active and not flagged for password change
-    const user = await this.scoped(User, (repo) =>
+    const row = await this.scoped(User, (repo) =>
       repo.findOne({
         where: { id: token.userId },
-        select: ["id", "isActive", "mustChangePassword", "role"],
+        select: [...AUTH_STATE_COLUMNS],
       }),
     );
+    const user =
+      row && toAuthState(row, oidcPasswordLoginAllowed(this.configService));
     if (!user || !user.isActive) {
       throw new UnauthorizedException(
         tr("errors.auth.userAccountInactive", "User account is inactive"),
@@ -222,12 +231,7 @@ export class PatService {
       userId: token.userId,
       scopes: token.scopes,
       tokenId: token.id,
-      owner: {
-        id: user.id,
-        isActive: user.isActive,
-        mustChangePassword: user.mustChangePassword,
-        role: user.role,
-      },
+      owner: user,
     };
   }
 

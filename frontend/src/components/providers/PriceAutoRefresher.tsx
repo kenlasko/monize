@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useAuthStore } from '@/store/authStore';
+import { selectSessionReady } from '@/lib/session-ready';
 import { AUTO_PRICE_REFRESH_INTERVAL_MS } from '@/lib/price-auto-refresh';
 import { createLogger } from '@/lib/logger';
 
@@ -37,12 +38,12 @@ const loadRefreshState = () => import('@/lib/price-refresh-state');
  * an unscoped Refresh button, restarts the interval.
  */
 export function PriceAutoRefresher() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
   const authHydrated = useAuthStore((state) => state._hasHydrated);
   const isDelegateView = useAuthStore((state) => !!state.actingAsUserId);
 
   useEffect(() => {
-    if (!authHydrated || !isAuthenticated || isDelegateView) return;
+    if (!authHydrated || !sessionReady || isDelegateView) return;
     let stopped = false;
     const startedAt = Date.now();
     const check = () => {
@@ -63,7 +64,7 @@ export function PriceAutoRefresher() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [authHydrated, isAuthenticated, isDelegateView]);
+  }, [authHydrated, sessionReady, isDelegateView]);
 
   return null;
 }

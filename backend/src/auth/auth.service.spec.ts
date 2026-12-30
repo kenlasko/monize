@@ -518,6 +518,11 @@ describe("AuthService", () => {
       expect(tempDelegate.lockedUntil).toBeNull();
       expect(result.accessToken).toBeDefined();
       expect(result.user).not.toHaveProperty("passwordHash");
+      // Whoever was signed in on the owner's password is not any more; the
+      // claimant's own session is created after that.
+      expect(oauthProviderService.revokeAllForUser).toHaveBeenCalledWith(
+        "deleg-3",
+      );
       // The claim path reuses the existing row: no SERIALIZABLE create
       // transaction is opened (every other scoped read is transaction(cb)).
       expect(
@@ -1863,6 +1868,12 @@ describe("AuthService", () => {
       );
       expect(oauthProviderService.revokeAllForUser).toHaveBeenCalledWith("u1");
       expect(sendSpy).not.toHaveBeenCalled();
+      // Nothing saves the row after the merge revoked on it.
+      expect(usersRepository.save).toHaveBeenCalledTimes(1);
+      expect(usersRepository.update).toHaveBeenLastCalledWith(
+        { id: "u1" },
+        { lastLogin: expect.any(Date) },
+      );
     });
 
     it("with OIDC_REQUIRE_VERIFIED_EMAIL=false also merges directly on the duplicate-email (23505) catch path", async () => {
@@ -1898,6 +1909,37 @@ describe("AuthService", () => {
       expect(existing.authProvider).toBe("oidc");
       expect(existing.passwordHash).toBe("hash");
       expect(sendSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("getUserStateById", () => {
+    it.each([
+      ["a local account", "local", false, true],
+      ["an SSO account while password sign-in is on", "oidc", true, true],
+      ["an SSO account while password sign-in is off", "oidc", false, false],
+    ])(
+      "says whether %s has a password change due",
+      async (_label, authProvider, allowed, due) => {
+        Object.assign(service, { oidcPasswordLogin: allowed });
+        const stored = { ...mockUser, authProvider, mustChangePassword: true };
+        usersRepository.findOne.mockResolvedValue(stored);
+
+        // Spread into `req.user`, so exactly these: never the password hash.
+        await expect(service.getUserStateById(mockUser.id)).resolves.toEqual({
+          id: mockUser.id,
+          isActive: true,
+          role: mockUser.role,
+          mustChangePassword: due,
+        });
+        expect(service.sanitizeUser(stored as User).mustChangePassword).toBe(
+          due,
+        );
+      },
+    );
+
+    it("answers null for nobody", async () => {
+      usersRepository.findOne.mockResolvedValue(null);
+      await expect(service.getUserStateById("gone")).resolves.toBeNull();
     });
   });
 
@@ -2522,7 +2564,12 @@ describe("AuthService", () => {
       expect(existing.passwordHash).toBe("linked-before-1858");
       expect(existing.resetToken).toBe("pending-reset");
       expect(existing.oidcSubject).toBe("oidc-sub-123");
-      expect(usersRepository.save).toHaveBeenCalledWith(existing);
+      // Neither is written: only the sign-in time is.
+      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "oidc-existing" },
+        { lastLogin: expect.any(Date) },
+      );
     });
 
     it("with OIDC_ALLOW_PASSWORD_LOGIN keeps the password and the TOTP secret on an OIDC login", async () => {
@@ -2744,7 +2791,7 @@ describe("AuthService", () => {
         usersRepository.save.mockImplementation((u) => u);
       });
 
-      it("merges directly, revokes nothing and clears reset state and the forced change with the flag off", async () => {
+      it("merges directly, revokes nothing, clears reset state and keeps the password-change flag with the option off", async () => {
         stageOneTokenFamily();
         const existing = ssoByEmail();
         usersRepository.findOne
@@ -2758,7 +2805,8 @@ describe("AuthService", () => {
         expect(existing.passwordHash).toBe("kept-hash");
         expect(existing.resetToken).toBeNull();
         expect(existing.resetTokenExpiry).toBeNull();
-        expect(existing.mustChangePassword).toBe(false);
+        // A temporary password stays temporary if the option is turned on.
+        expect(existing.mustChangePassword).toBe(true);
         expect(refreshTokensRepository.update).not.toHaveBeenCalled();
       });
 
@@ -2819,6 +2867,33 @@ describe("AuthService", () => {
       expect(result.user.firstName).toBe("New");
     });
 
+    // Whether a change is due is `passwordChangeDue`'s question. Clearing the
+    // flag here would let a temporary password sign in unchanged once password
+    // sign-in is turned back on.
+    it("leaves a stored password-change flag alone at an SSO sign-in", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        id: "oidc-existing",
+        oidcSubject: "oidc-sub-existing",
+        authProvider: "oidc",
+        mustChangePassword: true,
+      });
+      usersRepository.save.mockImplementation((u) => u);
+
+      await service.findOrCreateOidcUser({
+        sub: "oidc-sub-existing",
+        email: mockUser.email,
+        email_verified: true,
+      });
+
+      // The flag is not written: only the sign-in time is.
+      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "oidc-existing" },
+        { lastLogin: expect.any(Date) },
+      );
+    });
+
     it("does not update when info has not changed", async () => {
       const existingOidcUser = {
         ...mockUser,
@@ -2842,8 +2917,12 @@ describe("AuthService", () => {
         family_name: "User",
       });
 
-      // save called once for lastLogin update only (not for field updates)
-      expect(usersRepository.save).toHaveBeenCalledTimes(1);
+      // Only lastLogin is written, and no field update.
+      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: existingOidcUser.id },
+        { lastLogin: expect.any(Date) },
+      );
     });
 
     it("throws ForbiddenException when registration is disabled", async () => {
@@ -3034,6 +3113,15 @@ describe("AuthService", () => {
       expect(result.user.twoFactorSecret).toBeNull();
       expect(result.user.pendingTwoFactorSecret).toBeNull();
       expect(result.user.backupCodes).toBeNull();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "oidc-2fa" },
+        {
+          lastLogin: expect.any(Date),
+          twoFactorSecret: null,
+          pendingTwoFactorSecret: null,
+          backupCodes: null,
+        },
+      );
       expect(preferencesRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({ twoFactorEnabled: false }),
       );

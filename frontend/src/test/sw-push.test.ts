@@ -611,7 +611,8 @@ describe('service worker subscription rotation', () => {
 // that into a stop; a stop that still fails opens the app instead of leaving
 // the nag running with nothing to show for the tap.
 describe('the Stop action on a reminder push', () => {
-  const store = { get: async () => ({ value: 'csrf-before-refresh' }) };
+  // As Cookie Store returns it: the text Express stored, colon encoded.
+  const store = { get: async () => ({ value: 'nonce%3Acsrf-before-refresh' }) };
   const calls: { url: string; method?: string }[] = [];
   const fetchScript = (statuses: number[]): FetchStub => {
     calls.length = 0;
@@ -632,6 +633,41 @@ describe('the Stop action on a reminder push', () => {
       '/api/v1/notifications/reminders/rem-1/stop',
     ]);
     expect(sw.openWindow).not.toHaveBeenCalled();
+  });
+
+  it('sends the token decoded, as the server compares it', async () => {
+    const fetcher = vi.fn<FetchStub>(async () => new Response('', { status: 201 }));
+    const sw = loadServiceWorker([], fetcher, store);
+    await sw.dispatchClick({ reminderId: 'rem-1' }, 'stop-reminder');
+    expect(fetcher.mock.calls[0][1]?.headers).toEqual({
+      'X-CSRF-Token': 'nonce:csrf-before-refresh',
+    });
+  });
+
+  it('fetches a token instead when the stored one cannot be decoded', async () => {
+    const fetcher = vi.fn<FetchStub>(async (url) =>
+      url === '/api/v1/auth/csrf-refresh'
+        ? Response.json({ csrfToken: 'nonce:fetched' })
+        : new Response('', { status: 201 }),
+    );
+    const sw = loadServiceWorker([], fetcher, { get: async () => ({ value: '%E0%A4%A' }) });
+    await sw.dispatchClick({ reminderId: 'rem-1' }, 'stop-reminder');
+    expect(fetcher.mock.calls[1][1]?.headers).toEqual({ 'X-CSRF-Token': 'nonce:fetched' });
+  });
+
+  it('fetches a current token once when the server refuses the stored one', async () => {
+    const refused = () => Response.json({ errorCode: 'CSRF_TOKEN_REJECTED' }, { status: 403 });
+    const fetcher = vi.fn<FetchStub>(async (url) =>
+      url === '/api/v1/auth/csrf-refresh' ? Response.json({ csrfToken: 'nonce:new' }) : refused(),
+    );
+    const sw = loadServiceWorker([], fetcher, store);
+    await sw.dispatchClick({ reminderId: 'rem-1' }, 'stop-reminder');
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      '/api/v1/notifications/reminders/rem-1/stop',
+      '/api/v1/auth/csrf-refresh',
+      '/api/v1/notifications/reminders/rem-1/stop',
+    ]);
+    expect(sw.openWindow).toHaveBeenCalledWith(`${ORIGIN}/reminders`);
   });
 
   it('refreshes the session once and retries when the stop answers 401', async () => {

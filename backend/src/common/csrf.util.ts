@@ -33,9 +33,13 @@ export function verifyCsrfToken(
     .createHmac("sha256", bindingSecret)
     .update(`${nonce}:${bindingId}`)
     .digest("hex");
-  return crypto.timingSafeEqual(
-    Buffer.from(providedHmac, "utf-8"),
-    Buffer.from(expectedHmac, "utf-8"),
+  // timingSafeEqual throws on buffers of different lengths, and the caller's
+  // token can be any length. The length of an HMAC is no secret.
+  const provided = Buffer.from(providedHmac, "utf-8");
+  const expected = Buffer.from(expectedHmac, "utf-8");
+  return (
+    provided.length === expected.length &&
+    crypto.timingSafeEqual(provided, expected)
   );
 }
 

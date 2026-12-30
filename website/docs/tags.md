@@ -178,7 +178,7 @@ Tags integrate with the transaction filter panel, letting you find all transacti
 ### Filtering in the Transaction List
 
 1. Click **Filters** on the Transactions page and open **Tags**, or type the tag's name in the search box and pick it from the list
-2. Tick one or more tags
+2. Click one or more tags; click a tag again to take it off
 3. The transaction list updates to show only transactions (or splits) matching the selected tags
 
 Tag filters work alongside other filters (accounts, categories, payees, date range, search). The tags you chose appear in a **Tags** chip beside the **Filters** button.

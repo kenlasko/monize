@@ -9,7 +9,12 @@ vi.mock('@/lib/price-refresh-state', () => ({
   runAutomaticPriceRefresh: () => mockRun(),
 }));
 
-let authState: { isAuthenticated: boolean; _hasHydrated: boolean; actingAsUserId: string | null } = {
+let authState: {
+  isAuthenticated: boolean;
+  user?: { mustChangePassword: boolean };
+  _hasHydrated: boolean;
+  actingAsUserId: string | null;
+} = {
   isAuthenticated: true,
   _hasHydrated: true,
   actingAsUserId: null,
@@ -74,6 +79,13 @@ describe('PriceAutoRefresher', () => {
     // in; one here as well would value the same history beside it (#1888).
     await renderRefresher();
     await advance(60_000);
+    expect(mockRun).not.toHaveBeenCalled();
+  });
+
+  it('asks nothing while a forced password change is due', async () => {
+    authState = { ...authState, user: { mustChangePassword: true } };
+    await renderRefresher();
+    await advance(AUTO_PRICE_REFRESH_INTERVAL_MS + 60_000);
     expect(mockRun).not.toHaveBeenCalled();
   });
 

@@ -12,6 +12,99 @@ describe("FxConversion (INV-REPORT-005)", () => {
     expect(decimalOf(0)).toEqual({ digits: 0n, scale: 0 });
   });
 
+  /**
+   * The digits are read off the plain spelling where there is one, because a
+   * daily valuation reads hundreds of thousands (issue #3419). The reading it
+   * replaced, off `toExponential()` alone, is the reference: the two must name
+   * one decimal for every double, or a report's midpoint moves.
+   */
+  describe("reads the same decimal as the exponential spelling", () => {
+    const reference = (value: number) => {
+      const [mantissa, exponent] = value.toExponential().split("e");
+      const [whole, fraction = ""] = mantissa.replace("-", "").split(".");
+      const scale = fraction.length - Number(exponent);
+      const digits =
+        BigInt(whole + fraction) * 10n ** BigInt(Math.max(0, -scale));
+      return {
+        digits: value < 0 ? -digits : digits,
+        scale: Math.max(0, scale),
+      };
+    };
+
+    it.each([
+      1,
+      1200,
+      0.1,
+      0.0012,
+      0.000001,
+      0.0000001,
+      1.5e-9,
+      123456789012345,
+      1234567890123456,
+      0.1 + 0.2,
+      41919.852249999996,
+      Number.MAX_SAFE_INTEGER,
+      999999999999999900000,
+      1e21,
+      1.25e25,
+      Number.MIN_VALUE,
+      Number.MAX_VALUE,
+    ])("%p, and its negation", (value) => {
+      expect(decimalOf(value)).toEqual(reference(value));
+      expect(decimalOf(-value)).toEqual(reference(-value));
+    });
+
+    it("a sweep of products across the magnitudes a ledger holds", () => {
+      let seed = 3419;
+      const next = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+      const differing: number[] = [];
+      for (let i = 0; i < 5000; i++) {
+        const value = next() * (next() - 0.5) * 10 ** Math.floor(next() * 14);
+        const read = decimalOf(value);
+        const expected = reference(value);
+        if (read.digits !== expected.digits || read.scale !== expected.scale) {
+          differing.push(value);
+        }
+      }
+      expect(differing).toEqual([]);
+    });
+  });
+
+  it("reads units and the computed flag together as it reads them apart", () => {
+    for (const conversion of [
+      FxConversion.multiply(1915209.2725, 1.8886341581),
+      FxConversion.divide(-41919.852249999996, 0.7312345678),
+      FxConversion.ratio(12.34, 98.7654, 65.4321),
+      FxConversion.identity(0),
+    ]) {
+      expect(conversion.componentAt(20)).toEqual({
+        units: conversion.unitsAt(20),
+        computed: conversion.hasComputedParts,
+      });
+    }
+  });
+
+  it("applies one observation to many amounts as it would to each alone", () => {
+    const inverse = {
+      status: "resolved",
+      rate: 1 / 0.7312345678,
+      observedRate: 0.7312345678,
+      observedOn: "2026-06-15",
+      direction: "inverse",
+      ageDays: 0,
+      reason: null,
+    } as const;
+    for (const amount of [100.01, -7.5, 0.0001]) {
+      const shared = FxConversion.fromRateResolution(amount, inverse)!;
+      const alone = FxConversion.divide(amount, 0.7312345678);
+      expect(shared.unitsAt(20)).toBe(alone.unitsAt(20));
+      expect(shared.value).toBe(alone.value);
+    }
+  });
+
   it("multiplies the two decimals exactly", () => {
     // 18 significant digits: more than a double holds.
     expect(FxConversion.multiply(1915209.2725, 1.8886341581).unitsAt(14)).toBe(

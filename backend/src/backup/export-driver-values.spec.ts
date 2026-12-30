@@ -59,6 +59,11 @@ const SAVED_FILTER_QUERIES_PATH = join(
   __dirname,
   "export-table-queries.saved-filters.ts",
 );
+/** The KMyMoney sync keys' queries, spread into the builder's list. */
+const KMY_SYNC_QUERIES_PATH = join(
+  __dirname,
+  "export-table-queries.kmy-sync.ts",
+);
 /** The budget tables' queries, spread into the builder's list. */
 const BUDGET_QUERIES_PATH = join(__dirname, "export-table-queries.budgets.ts");
 /** Where the restore's insert -- and its bytea decode -- lives. */
@@ -73,6 +78,7 @@ const securityRecordExportSource = readFileSync(
   "utf8",
 );
 const savedFilterExportSource = readFileSync(SAVED_FILTER_QUERIES_PATH, "utf8");
+const kmySyncExportSource = readFileSync(KMY_SYNC_QUERIES_PATH, "utf8");
 const budgetExportSource = readFileSync(BUDGET_QUERIES_PATH, "utf8");
 const restoreSource = readFileSync(INSERT_PATH, "utf8");
 
@@ -140,6 +146,7 @@ function exportQueries(): Map<string, string> {
     retirementExportSource +
     securityRecordExportSource +
     savedFilterExportSource +
+    kmySyncExportSource +
     budgetExportSource;
   const queries = new Map<string, string>();
   for (const match of block.matchAll(

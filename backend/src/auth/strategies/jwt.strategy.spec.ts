@@ -1,12 +1,14 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { UnauthorizedException } from "@nestjs/common";
+import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtStrategy } from "./jwt.strategy";
 import { AuthService } from "../auth.service";
 import { DelegationService } from "../../delegation/delegation.service";
 import { getRequestContext } from "../../common/request-context";
 import { admitPat } from "../pat-access/pat-bearer";
+import { admitActingToken } from "../request-access-token";
 import type { ValidatedToken } from "../pat.service";
+import type { Request } from "express";
 
 // Real tokens always carry a UUID `sub` (it is the user's id). jwt.strategy now
 // seeds a user context via withUserContext(payload.sub), which validates the id
@@ -16,6 +18,18 @@ const DELEGATE_ID = "22222222-2222-2222-2222-222222222222";
 const OWNER_ID = "33333333-3333-3333-3333-333333333333";
 const DELEG_ID = "44444444-4444-4444-4444-444444444444";
 const NONEXISTENT_ID = "99999999-9999-9999-9999-999999999999";
+
+const TOKEN = "header.payload.signature";
+
+const plainRequest = () =>
+  ({ headers: { authorization: `Bearer ${TOKEN}` } }) as Request;
+
+/** A request as it reaches the strategy: an acting one was admitted first. */
+const requestFor = (payload: object): Request => {
+  const req = plainRequest();
+  if ("actingAsUserId" in payload) admitActingToken(req, TOKEN);
+  return req;
+};
 
 describe("JwtStrategy", () => {
   let strategy: JwtStrategy;
@@ -124,12 +138,12 @@ describe("JwtStrategy", () => {
     it("rejects 2fa_pending tokens", async () => {
       const payload = { sub: USER_ID, type: "2fa_pending" };
 
-      await expect(strategy.validate(payload)).rejects.toThrow(
-        UnauthorizedException,
-      );
-      await expect(strategy.validate(payload)).rejects.toThrow(
-        "2FA verification required",
-      );
+      await expect(
+        strategy.validate(requestFor(payload), payload),
+      ).rejects.toThrow(UnauthorizedException);
+      await expect(
+        strategy.validate(requestFor(payload), payload),
+      ).rejects.toThrow("2FA verification required");
     });
 
     // One JWT_SECRET signs every token type; only an access token may act as
@@ -141,9 +155,9 @@ describe("JwtStrategy", () => {
       async (type) => {
         authService.getUserStateById.mockResolvedValue(mockUser);
 
-        await expect(strategy.validate({ sub: USER_ID, type })).rejects.toThrow(
-          UnauthorizedException,
-        );
+        await expect(
+          strategy.validate(plainRequest(), { sub: USER_ID, type }),
+        ).rejects.toThrow(UnauthorizedException);
         expect(authService.getUserStateById).not.toHaveBeenCalled();
       },
     );
@@ -152,14 +166,16 @@ describe("JwtStrategy", () => {
       authService.getUserStateById.mockResolvedValue(mockUser);
 
       await expect(
-        strategy.validate({ sub: USER_ID, type: "access" }),
+        strategy.validate(plainRequest(), { sub: USER_ID, type: "access" }),
       ).resolves.toMatchObject({ realUserId: USER_ID, isActing: false });
     });
 
     it("accepts a type-less access token minted before the type existed (one-release grace)", async () => {
       authService.getUserStateById.mockResolvedValue(mockUser);
 
-      await expect(strategy.validate({ sub: USER_ID })).resolves.toMatchObject({
+      await expect(
+        strategy.validate(plainRequest(), { sub: USER_ID }),
+      ).resolves.toMatchObject({
         realUserId: USER_ID,
       });
     });
@@ -171,28 +187,28 @@ describe("JwtStrategy", () => {
         isActive: false,
       });
 
-      await expect(strategy.validate(payload)).rejects.toThrow(
-        UnauthorizedException,
-      );
-      await expect(strategy.validate(payload)).rejects.toThrow(
-        "User not found or inactive",
-      );
+      await expect(
+        strategy.validate(requestFor(payload), payload),
+      ).rejects.toThrow(UnauthorizedException);
+      await expect(
+        strategy.validate(requestFor(payload), payload),
+      ).rejects.toThrow("User not found or inactive");
     });
 
     it("rejects when user is not found", async () => {
       const payload = { sub: NONEXISTENT_ID };
       authService.getUserStateById.mockResolvedValue(null);
 
-      await expect(strategy.validate(payload)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        strategy.validate(requestFor(payload), payload),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it("returns enriched self user for a non-delegate payload", async () => {
       const payload = { sub: USER_ID };
       authService.getUserStateById.mockResolvedValue(mockUser);
 
-      const result = await strategy.validate(payload);
+      const result = await strategy.validate(requestFor(payload), payload);
 
       expect(authService.getUserStateById).toHaveBeenCalledWith(USER_ID);
       expect(result).toEqual({
@@ -219,7 +235,7 @@ describe("JwtStrategy", () => {
       delegationService.validateActingContext.mockResolvedValue({});
       delegationService.readableAccountIds.mockResolvedValue(["acct-1"]);
 
-      const result = await strategy.validate(payload);
+      const result = await strategy.validate(requestFor(payload), payload);
 
       expect(delegationService.validateActingContext).toHaveBeenCalledWith({
         delegateUserId: DELEGATE_ID,
@@ -238,6 +254,38 @@ describe("JwtStrategy", () => {
       });
     });
 
+    it.each([
+      ["was never admitted", () => plainRequest()],
+      [
+        "is not the token that was admitted",
+        () => {
+          const req = plainRequest();
+          admitActingToken(req, "another.acting.token");
+          return req;
+        },
+      ],
+      [
+        "was admitted on another request",
+        () => {
+          admitActingToken(plainRequest(), TOKEN);
+          return plainRequest();
+        },
+      ],
+    ])("refuses an acting token that %s, before any read", async (_l, make) => {
+      const payload = {
+        sub: DELEGATE_ID,
+        actingAsUserId: OWNER_ID,
+        delegationId: DELEG_ID,
+      };
+      authService.getUserStateById.mockResolvedValue(mockUser);
+
+      await expect(strategy.validate(make(), payload)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(authService.getUserStateById).not.toHaveBeenCalled();
+      expect(delegationService.validateActingContext).not.toHaveBeenCalled();
+    });
+
     it("fails closed when the delegation is no longer valid", async () => {
       const payload = {
         sub: DELEGATE_ID,
@@ -252,9 +300,9 @@ describe("JwtStrategy", () => {
         new UnauthorizedException("Delegated access is no longer valid"),
       );
 
-      await expect(strategy.validate(payload)).rejects.toThrow(
-        "Delegated access is no longer valid",
-      );
+      await expect(
+        strategy.validate(requestFor(payload), payload),
+      ).rejects.toThrow("Delegated access is no longer valid");
       expect(delegationService.readableAccountIds).not.toHaveBeenCalled();
     });
 
@@ -270,9 +318,9 @@ describe("JwtStrategy", () => {
         isActive: false,
       });
 
-      await expect(strategy.validate(payload)).rejects.toThrow(
-        "User not found or inactive",
-      );
+      await expect(
+        strategy.validate(requestFor(payload), payload),
+      ).rejects.toThrow("User not found or inactive");
       expect(delegationService.validateActingContext).not.toHaveBeenCalled();
     });
 
@@ -298,7 +346,7 @@ describe("JwtStrategy", () => {
         return Promise.resolve({});
       });
 
-      await strategy.validate(payload);
+      await strategy.validate(requestFor(payload), payload);
 
       // Seeded from the delegate's own id (the authenticated principal), never
       // a system bypass.
@@ -319,9 +367,9 @@ describe("JwtStrategy", () => {
     it("rejects a non-UUID sub before hitting the database", async () => {
       const payload = { sub: "not-a-uuid" };
 
-      await expect(strategy.validate(payload)).rejects.toThrow(
-        "withUserContext requires a valid UUID",
-      );
+      await expect(
+        strategy.validate(requestFor(payload), payload),
+      ).rejects.toThrow("withUserContext requires a valid UUID");
       expect(authService.getUserStateById).not.toHaveBeenCalled();
     });
   });

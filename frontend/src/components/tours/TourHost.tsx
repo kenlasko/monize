@@ -9,6 +9,7 @@ import { useTourStore } from '@/store/tourStore';
 import { toursApi } from '@/lib/tours-api';
 import { createLogger } from '@/lib/logger';
 import { helpTarget } from '@/lib/docs-links';
+import { selectSessionReady } from '@/lib/session-ready';
 import { findTourAnchor } from '@/lib/tours/anchors';
 import { getTourById } from '@/lib/tours/registry';
 import type { TourStepLink } from '@/lib/tours/types';
@@ -66,7 +67,7 @@ export function TourHost() {
   const t = useTranslations('tours');
   const pathname = usePathname();
   const router = useRouter();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
 
   const active = useTourStore((s) => s.active);
   const progressLoaded = useTourStore((s) => s.progressLoaded);
@@ -151,9 +152,9 @@ export function TourHost() {
     if (!stepRequirementsMet(active.steps[active.stepIndex], requirements)) omit();
   }, [active, showingOutro, requirements, omit]);
 
-  // Load progress once when authenticated.
+  // Load progress once, when the session can be used.
   useEffect(() => {
-    if (!isAuthenticated || progressLoaded) return;
+    if (!sessionReady || progressLoaded) return;
     let cancelled = false;
     toursApi
       .getProgress()
@@ -164,7 +165,7 @@ export function TourHost() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, progressLoaded, setProgress]);
+  }, [sessionReady, progressLoaded, setProgress]);
 
   // Navigate to the step's route, then move on to waiting for its anchor.
   useEffect(() => {

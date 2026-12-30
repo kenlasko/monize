@@ -92,6 +92,8 @@ Stored:
 Exactly one of `toAccountId` (for an expense, the money goes there) and
 `fromAccountId` (for an income, the money came from there). `clearCategory`
 defaults to `true`. `payeeId` is optional and sets the payee of both legs.
+The optional `clearPayee` flag defaults to `false`. When enabled, it clears the
+payee ID and name on both legs, preserves the description and excludes `payeeId`.
 Name form (assistant, MCP): `toAccountName` / `fromAccountName`, `payeeName`.
 
 ### 3.4 `split`

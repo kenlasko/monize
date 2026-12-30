@@ -243,8 +243,9 @@ export class FxAggregate {
         this.nonFiniteSum += amount.value;
         return;
       }
-      if (amount.hasComputedParts) this.floatComponents = true;
-      this.addUnits(amount.unitsAt(ACCUMULATION_DECIMALS));
+      const { units, computed } = amount.componentAt(ACCUMULATION_DECIMALS);
+      if (computed) this.floatComponents = true;
+      this.addUnits(units);
       return;
     }
     if (!Number.isFinite(amount)) {

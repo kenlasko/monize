@@ -77,11 +77,10 @@ import { encrypt, decrypt, derivePurposeKey } from "./crypto.util";
 import { LOGIN_DEVICE_MAX_AGE_MS } from "./login-device";
 import { withSystemContext } from "../common/db/with-context";
 import { tr } from "../i18n/translate";
-import { toDelegatedUserProfile, toUserProfile } from "../users/user-profile";
+import { toDelegatedUserProfile, toOwnProfile } from "../users/user-profile";
 
 @ApiTags("Authentication")
 @Controller("auth")
-@SkipPasswordCheck()
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
   private localAuthEnabled: boolean;
@@ -505,7 +504,6 @@ export class AuthController {
    */
   @Get("oidc/reauth")
   @UseGuards(AuthGuard("jwt"))
-  @SkipPasswordCheck()
   @ApiBearerAuth()
   @ApiOperation({
     summary: "Start an OIDC re-authentication for a destructive action",
@@ -805,12 +803,15 @@ export class AuthController {
 
   @Get("csrf-refresh")
   @UseGuards(AuthGuard("jwt"))
+  @SkipPasswordCheck()
   @AllowDelegate()
   @ApiBearerAuth()
   @ApiOperation({ summary: "Refresh CSRF token cookie" })
   async csrfRefresh(@Request() req, @Res() res: Response) {
+    // CsrfGuard checks the binding against the token's `sub`, which is the
+    // delegate while one acts; `req.user.id` is the owner then.
     const csrfToken = generateCsrfToken(
-      req.user.id,
+      req.user.realUserId,
       this.authService.getCsrfKey(),
     );
     // Workers without Cookie Store cannot read Set-Cookie. Return the same
@@ -826,6 +827,7 @@ export class AuthController {
 
   @Get("profile")
   @UseGuards(AuthGuard("jwt"))
+  @SkipPasswordCheck()
   @AllowDelegate()
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get current user profile" })
@@ -840,7 +842,7 @@ export class AuthController {
     if (!user) return null;
     return req.user.isActing
       ? toDelegatedUserProfile(user)
-      : toUserProfile(user);
+      : toOwnProfile(user, oidcPasswordLoginAllowed(this.configService));
   }
 
   @Get("me-self")
@@ -857,7 +859,7 @@ export class AuthController {
     // caller's own: the full profile, credential-state booleans included.
     const user = await this.authService.getUserById(req.user.realUserId);
     if (!user) return null;
-    return toUserProfile(user);
+    return toOwnProfile(user, oidcPasswordLoginAllowed(this.configService));
   }
 
   @Get("contexts")

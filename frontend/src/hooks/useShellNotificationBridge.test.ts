@@ -81,6 +81,17 @@ describe('useShellNotificationBridge', () => {
     });
   });
 
+  it('polls at once when a forced password change is done, and not before', async () => {
+    useAuthStore.setState({ user: { id: 'user-1', mustChangePassword: true } as never });
+    renderHook(() => useShellNotificationBridge());
+    await flush();
+    expect(mockList).not.toHaveBeenCalled();
+
+    await act(async () => signIn('user-1'));
+    await flush();
+    expect(mockList).toHaveBeenCalledTimes(1);
+  });
+
   it('polls again every interval', async () => {
     renderHook(() => useShellNotificationBridge());
     await flush();

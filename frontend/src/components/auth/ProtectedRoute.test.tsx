@@ -125,6 +125,8 @@ describe('ProtectedRoute', () => {
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith('/change-password');
     });
+    // Every request the page would make is refused until then.
+    expect(screen.queryByTestId('protected-content')).not.toBeInTheDocument();
   });
 
   it('redirects to /setup-2fa when force2fa enabled and 2FA not set up', async () => {

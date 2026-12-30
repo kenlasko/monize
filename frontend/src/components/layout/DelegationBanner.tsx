@@ -10,6 +10,7 @@ import {
   clearIdentityScopedSessionStorage,
 } from '@/lib/identity-session-storage';
 import { createLogger } from '@/lib/logger';
+import { selectSessionReady } from '@/lib/session-ready';
 
 const logger = createLogger('DelegationBanner');
 
@@ -19,7 +20,7 @@ const logger = createLogger('DelegationBanner');
  */
 export function DelegationBanner() {
   const t = useTranslations('layout');
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionReady = useAuthStore(selectSessionReady);
   const actingAsUserId = useAuthStore((s) => s.actingAsUserId);
   const availableContexts = useAuthStore((s) => s.availableContexts);
   const setDelegation = useAuthStore((s) => s.setDelegation);
@@ -54,7 +55,7 @@ export function DelegationBanner() {
   }, [t]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!sessionReady) return;
     let cancelled = false;
     delegationApi
       .getContexts()
@@ -85,11 +86,11 @@ export function DelegationBanner() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, setDelegation, switchTo]);
+  }, [sessionReady, setDelegation, switchTo]);
 
   // Nothing to switch between when there is at most one context (a pure
   // delegate with a single owner, or a normal user) -- hide the banner.
-  if (!isAuthenticated || availableContexts.length < 2) return null;
+  if (!sessionReady || availableContexts.length < 2) return null;
 
   const current =
     availableContexts.find((c) =>

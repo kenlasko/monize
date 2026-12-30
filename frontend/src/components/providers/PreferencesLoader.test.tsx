@@ -46,11 +46,14 @@ vi.mock('@/lib/user-settings', () => ({
   },
 }));
 
+let mockUser: { mustChangePassword: boolean } | null = null;
+
 // Mock auth store
 vi.mock('@/store/authStore', () => ({
   useAuthStore: (selector: any) => {
     const state = {
       isAuthenticated: true,
+      user: mockUser,
       _hasHydrated: true,
     };
     return selector ? selector(state) : state;
@@ -80,6 +83,7 @@ describe('PreferencesLoader', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    mockUser = null;
     mockPreferences = { theme: 'dark', colorTheme: 'latte', uiStyle: 'folio' };
   });
 
@@ -211,6 +215,39 @@ describe('PreferencesLoader', () => {
     expect(Cookies.set).not.toHaveBeenCalled();
     expect(mockRefresh).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('preLoginLocale')).toBeNull();
+  });
+
+  // The API refuses both requests until the password is changed. A failed load
+  // counts as loaded, and the pre-login language is read once, so either one
+  // sent too early would leave the wrong settings for the whole session.
+  it('waits for a forced password change, then loads and saves', async () => {
+    sessionStorage.setItem('preLoginLocale', 'fr');
+    mockPreferences = { ...mockPreferences, language: 'es' };
+    mockUser = { mustChangePassword: true };
+    vi.mocked(Cookies.get).mockReturnValue('fr' as never);
+    mockApiUpdatePreferences.mockResolvedValue({ language: 'fr' });
+    const tree = (
+      <PreferencesLoader>
+        <div>Child</div>
+      </PreferencesLoader>
+    );
+
+    const { rerender } = render(tree);
+
+    expect(mockLoadPreferences).not.toHaveBeenCalled();
+    expect(mockClearPreferences).not.toHaveBeenCalled();
+    expect(mockApiUpdatePreferences).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('preLoginLocale')).toBe('fr');
+
+    mockUser = { mustChangePassword: false };
+    rerender(
+      <PreferencesLoader>
+        <div>Child</div>
+      </PreferencesLoader>,
+    );
+
+    await waitFor(() => expect(mockLoadPreferences).toHaveBeenCalled());
+    expect(mockApiUpdatePreferences).toHaveBeenCalledWith({ language: 'fr' });
   });
 
   it('consumes the pre-login flag without saving when it matches the stored preference', () => {

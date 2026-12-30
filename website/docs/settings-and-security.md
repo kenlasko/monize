@@ -43,7 +43,7 @@ The **Profile** section holds your **First Name**, **Last Name** and **Email**. 
 
 ![The Profile section](images/settings-profile.png)
 
-Changing your email address asks for your **Current Password** as well. When the server can send email, the change does not take effect straight away: Monize sends a confirmation link to the new address (and a notice to the old one), and the section shows *"A confirmation link was sent to ... Your email address changes once you follow it."* Follow the link, then sign in again with the new address. A newer request replaces a pending one, so only the latest link works. On a server without email, the change applies as soon as you save.
+Changing your email address asks for your **Current Password** as well. When the server can send email, the change does not take effect straight away: Monize sends a confirmation link to the new address (and a notice to the old one), and the section shows *"A confirmation link was sent to ... Your email address changes once you follow it."* Follow the link, then sign in again with the new address. A newer request replaces a pending one, so only the latest link works, and changing or resetting your password cancels it. On a server without email, the change applies as soon as you save.
 
 ### Preferences
 
@@ -819,7 +819,7 @@ When OIDC is configured, a **Sign in with SSO** button appears on the login page
 | `LOCAL_AUTH_ENABLED` | `true` | Set to `false` for SSO-only sign-in, with no email and password form |
 | `REGISTRATION_ENABLED` | `true` | Set to `false` to stop new accounts being registered |
 | `OIDC_PROVIDER_NAME` | unset | Names your provider on the SSO buttons (up to 40 characters) instead of "SSO" |
-| `OIDC_ALLOW_PASSWORD_LOGIN` | `false` | Lets an SSO account that also has a local password sign in with it when the identity provider is down. Enable 2FA on those accounts, or the password is a single factor. |
+| `OIDC_ALLOW_PASSWORD_LOGIN` | `false` | Lets an SSO account that also has a local password sign in with it when the identity provider is down. Enable 2FA on those accounts, or the password is a single factor. An account that still has an unchanged temporary password must change it once this is on; if it is forgotten, use the emailed reset link or **Reset Password** in user management (a delegate-only login is not listed there and needs the link). |
 | `OIDC_REQUIRE_VERIFIED_EMAIL` | `true` | Trusts the provider's email only when it asserts `email_verified`; an SSO sign-in then joins an existing password account only after an email confirmation (needs SMTP). Turn off only if you trust your provider to verify email ownership. |
 
 An administrator can turn an SSO account back into a local one with **Unlink SSO** in [User Management](#user-management).
@@ -1240,7 +1240,7 @@ Under **Credentials**, choose one of three methods for setting the new user's in
 
 #### Upgrading Delegate-Only Users
 
-If a user already exists as a [delegate](shared-access.md) (someone who was granted shared access but never created a full account), creating an account with the same email address will upgrade them to a full user while preserving all existing delegations.
+If a user already exists as a [delegate](shared-access.md) (someone who was granted shared access but never created a full account), creating an account with the same email address will upgrade them to a full user while preserving all existing delegations. The password and sessions they had as a delegate stop working: they sign in with the password you set, or choose one through the invite link.
 
 ### Instance Notification Settings
 

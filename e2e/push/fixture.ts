@@ -10,10 +10,22 @@ type PushHarness = {
   requests: RequestRecord[];
   stopStatuses: number[];
   refreshStatus: number;
+  /** What the server accepts; change it to make the browser's cookie stale. */
+  csrfToken: string;
   worker: Worker;
   push: (payload: unknown) => Promise<void>;
   click: (action?: string) => Promise<void>;
 };
+
+/**
+ * A token shaped like the server's `nonce:hmac`. The colon is the point: Express
+ * writes it into the cookie as `%3A`, and compares the header with the decoded
+ * value. A fake token without one hid a worker that sent the encoded text back.
+ */
+export const CSRF_TOKEN = 'nonce:browser-csrf';
+export const REFRESHED_CSRF_TOKEN = 'nonce:browser-csrf-refreshed';
+const csrfCookie = (token: string) =>
+  `csrf_token=${encodeURIComponent(token)}; Path=/; SameSite=Lax`;
 
 /** How long one push may take to become visible before the test gives up. */
 const PUSH_DELIVERY_TIMEOUT_MS = 10_000;
@@ -60,7 +72,7 @@ async function showState(worker: Worker): Promise<ShowState> {
 export const test = base.extend<{ pushHarness: PushHarness }>({
   pushHarness: async ({ page, context }, use) => {
     const requests: RequestRecord[] = [];
-    const state = { stopStatuses: [201], refreshStatus: 200, csrfToken: 'browser-csrf' };
+    const state = { stopStatuses: [201], refreshStatus: 200, csrfToken: CSRF_TOKEN };
     const server = createServer((req, res) => {
       const path = req.url ?? '/';
       if (path.startsWith('/api/')) {
@@ -73,20 +85,24 @@ export const test = base.extend<{ pushHarness: PushHarness }>({
         res.setHeader('Content-Type', 'application/json');
         if (path === '/api/v1/auth/csrf-refresh') {
           res.setHeader('Cache-Control', 'no-store');
-          res.setHeader('Set-Cookie', `csrf_token=${state.csrfToken}; Path=/; SameSite=Lax`);
+          res.setHeader('Set-Cookie', csrfCookie(state.csrfToken));
           res.end(JSON.stringify({ csrfToken: state.csrfToken }));
         } else {
+          const csrfRefused =
+            path !== '/api/v1/auth/refresh' && req.headers['x-csrf-token'] !== state.csrfToken;
           res.statusCode =
             path === '/api/v1/auth/refresh'
               ? state.refreshStatus
-              : req.headers['x-csrf-token'] === state.csrfToken
-                ? (state.stopStatuses.shift() ?? 201)
-                : 403;
+              : csrfRefused
+                ? 403
+                : (state.stopStatuses.shift() ?? 201);
           if (path === '/api/v1/auth/refresh' && res.statusCode === 200) {
-            state.csrfToken = 'browser-csrf-refreshed';
-            res.setHeader('Set-Cookie', `csrf_token=${state.csrfToken}; Path=/; SameSite=Lax`);
+            state.csrfToken = REFRESHED_CSRF_TOKEN;
+            res.setHeader('Set-Cookie', csrfCookie(state.csrfToken));
           }
-          res.end(JSON.stringify({ stopped: true }));
+          res.end(
+            JSON.stringify(csrfRefused ? { errorCode: 'CSRF_TOKEN_REJECTED' } : { stopped: true }),
+          );
         }
       } else if (path === '/sw.js') {
         res.setHeader('Content-Type', 'application/javascript');
@@ -106,7 +122,7 @@ export const test = base.extend<{ pushHarness: PushHarness }>({
     try {
       await context.grantPermissions(['notifications'], { origin });
       await context.addCookies([
-        { name: 'csrf_token', value: 'browser-csrf', url: origin },
+        { name: 'csrf_token', value: encodeURIComponent(CSRF_TOKEN), url: origin },
         { name: 'session', value: 'browser-session', url: origin, httpOnly: true },
       ]);
       await page.goto(origin + '/initial');
@@ -142,6 +158,12 @@ export const test = base.extend<{ pushHarness: PushHarness }>({
         },
         set refreshStatus(value) {
           state.refreshStatus = value;
+        },
+        get csrfToken() {
+          return state.csrfToken;
+        },
+        set csrfToken(value) {
+          state.csrfToken = value;
         },
         // Deliver a push and do not return until its notification is one the
         // browser will hand back.

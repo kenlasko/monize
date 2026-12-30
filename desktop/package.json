@@ -1,6 +1,6 @@
 {
   "name": "monize-desktop",
-  "version": "1.24.3",
+  "version": "1.24.4",
   "description": "Monize for Windows and macOS: the Electron shell that runs the backend, the frontend and a bundled PostgreSQL on one machine",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -49,9 +49,9 @@
     "typescript-eslint": "^8.76.0"
   },
   "overrides": {
-    "minimatch@>=7": "^11.0.10",
+    "minimatch@>=7": "^11.0.25",
     "semver@~7.7.3": "^7.8.6",
-    "tar": "^8.1.0",
+    "tar": "^8.2.2",
     "@jest/reporters": {
       "glob": "^14.0.6"
     },

@@ -1,3 +1,4 @@
+import * as bcrypt from "bcryptjs";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConfigService } from "@nestjs/config";
 import { I18nService } from "nestjs-i18n";
@@ -140,6 +141,7 @@ describe("AdminService", () => {
 
   beforeEach(async () => {
     usersRepository = {
+      update: jest.fn(),
       find: jest.fn(),
       findOne: jest.fn(),
       save: jest.fn().mockImplementation((data) => data),
@@ -527,6 +529,105 @@ describe("AdminService", () => {
       expect(result.upgraded).toBe(true);
       // No new row created -- the existing delegate row is reused.
       expect(transactionManager.create).not.toHaveBeenCalled();
+    });
+
+    // The owner who set the delegate up may know its password, and the
+    // promotion can make the login an administrator's.
+    it.each([
+      ["an invite", { sendInvite: true }],
+      ["a password", { password: "Sup3rStr0ng!Pass" }],
+      ["a temporary password", {}],
+    ])(
+      "ends the delegate login's access when promoted with %s",
+      async (_label, choice) => {
+        const ownerKnown = "Owner-Issued-1";
+        transactionManager.findOne.mockResolvedValue({
+          id: "delegate-1",
+          email: "delegate@example.com",
+          authProvider: "local",
+          role: "user",
+          isDelegateOnly: true,
+          passwordHash: await bcrypt.hash(ownerKnown, 4),
+          mustChangePassword: true,
+        });
+
+        await service.createUser({
+          email: "delegate@example.com",
+          role: "admin",
+          ...choice,
+        });
+
+        const savedUser = transactionManager.save.mock.calls[0][0];
+        // Replaced, not removed: an expired invite is recovered by a new link.
+        expect(savedUser.passwordHash).toBeTruthy();
+        expect(await bcrypt.compare(ownerKnown, savedUser.passwordHash)).toBe(
+          false,
+        );
+        expect(usersRepository.update).toHaveBeenCalledWith(
+          { id: "delegate-1" },
+          expect.objectContaining({
+            pendingEmail: null,
+            emailChangeToken: null,
+          }),
+        );
+        expect(refreshTokensRepository.update).toHaveBeenCalledWith(
+          { userId: "delegate-1", isRevoked: false },
+          { isRevoked: true },
+        );
+        expect(patRepository.update).toHaveBeenCalledWith(
+          { userId: "delegate-1", isRevoked: false },
+          { isRevoked: true },
+        );
+        expect(trustedDevicesRepository.delete).toHaveBeenCalledWith({
+          userId: "delegate-1",
+        });
+        expect(oauthProviderService.revokeAllForUser).toHaveBeenCalledWith(
+          "delegate-1",
+        );
+      },
+    );
+
+    it("sends a promoted delegate's invite even when ending the old sessions fails", async () => {
+      transactionManager.findOne.mockResolvedValue({
+        id: "delegate-1",
+        email: "delegate@example.com",
+        authProvider: "local",
+        role: "user",
+        isDelegateOnly: true,
+        passwordHash: "$2a$10$existing",
+      });
+      oauthProviderService.revokeAllForUser.mockRejectedValue(
+        new Error("payload store down"),
+      );
+
+      await expect(
+        service.createUser({ email: "delegate@example.com", sendInvite: true }),
+      ).rejects.toThrow("payload store down");
+
+      expect(emailService.sendMail).toHaveBeenCalledWith(
+        "delegate@example.com",
+        expect.any(String),
+        expect.stringContaining("/reset-password?token="),
+      );
+    });
+
+    it("answers without the email change the promotion cancelled", async () => {
+      transactionManager.findOne.mockResolvedValue({
+        id: "delegate-1",
+        email: "delegate@example.com",
+        authProvider: "local",
+        role: "user",
+        isDelegateOnly: true,
+        passwordHash: "$2a$10$existing",
+        pendingEmail: "owner@example.com",
+      });
+
+      const result = await service.createUser({
+        email: "delegate@example.com",
+        password: "Sup3rStr0ng!Pass",
+      });
+
+      expect(result.pendingEmail).toBeNull();
     });
 
     it("rejects creating a user whose email is already a full account", async () => {

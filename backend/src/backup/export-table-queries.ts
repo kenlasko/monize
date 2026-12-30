@@ -1,6 +1,7 @@
 import { SHARED_EXPORT_GROUPS, exportedAttachment } from "./shared-backup";
 import { BUDGET_EXPORTS } from "./export-table-queries.budgets";
 import { CATEGORY_TAX_LINE_FILTER_EXPORTS } from "./export-table-queries.category-tax";
+import { KMY_SYNC_EXPORTS } from "./export-table-queries.kmy-sync";
 import { RETIREMENT_PLAN_EXPORTS } from "./export-table-queries.retirement-plans";
 import { SAVED_FILTER_EXPORTS } from "./export-table-queries.saved-filters";
 import { SECURITY_RECORD_EXPORTS } from "./export-table-queries.security-records";
@@ -777,24 +778,6 @@ export function buildExportTableQueries(
       key: "gem_strategy_signals",
       sql: "SELECT * FROM gem_strategy_signals WHERE user_id = $1",
     },
-    // KMyMoney sync keys (docs/specs/kmymoney-sync.md section 9): a restored
-    // profile keeps them, so its next upload syncs instead of doubling. After
-    // every row they reference; the keyless marker travels like any row.
-    {
-      key: "kmy_sync_files",
-      sql: "SELECT * FROM kmy_sync_files WHERE user_id = $1 ORDER BY created_at, id",
-    },
-    {
-      key: "kmy_sync_entities",
-      sql: "SELECT * FROM kmy_sync_entities WHERE user_id = $1",
-    },
-    {
-      key: "kmy_sync_transactions",
-      sql: "SELECT * FROM kmy_sync_transactions WHERE user_id = $1",
-    },
-    {
-      key: "kmy_sync_transaction_rows",
-      sql: "SELECT * FROM kmy_sync_transaction_rows WHERE user_id = $1",
-    },
+    ...KMY_SYNC_EXPORTS,
   ];
 }

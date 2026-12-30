@@ -35,6 +35,7 @@ import { generateReadablePassword } from "./utils/password-generator";
 import { hashToken } from "../auth/crypto.util";
 import { OAuthProviderService } from "../oauth/oauth-provider.service";
 import {
+  NO_PENDING_EMAIL_CHANGE,
   revokeRefreshSessionsAfterCommit,
   revokeStandingCredentials,
 } from "../auth/credential-revocation";
@@ -279,7 +280,18 @@ export class AdminService {
           const rawToken = crypto.randomBytes(32).toString("hex");
           user.resetToken = hashToken(rawToken);
           user.resetTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
-          // The invitee sets their own password via the reset link.
+          // The invitee sets their own password via the reset link. The one a
+          // delegate login had may be known to the owner who issued it, so it
+          // is replaced by one nobody knows. Not by none: an account without a
+          // password cannot ask for another link once this one expires.
+          if (upgraded) {
+            user.passwordHash = await bcrypt.hash(
+              crypto.randomBytes(32).toString("hex"),
+              this.BCRYPT_ROUNDS,
+            );
+            user.failedLoginAttempts = 0;
+            user.lockedUntil = null;
+          }
           user.mustChangePassword = false;
           inviteToken = rawToken;
         } else if (dto.password) {
@@ -306,33 +318,29 @@ export class AdminService {
         }
 
         const saved = await manager.save(user);
+        // Whoever signed in to the delegate login must not keep the account
+        // (INV-AUTH-005).
+        if (upgraded) {
+          await this.revokeStandingAccess(manager, saved.id);
+          Object.assign(saved, NO_PENDING_EMAIL_CHANGE);
+        }
         return { saved, upgraded };
       },
     );
-
-    if (inviteToken) {
-      const frontendUrl = this.configService.get<string>(
-        "PUBLIC_APP_URL",
-        "http://localhost:3000",
-      );
-      const inviteUrl = `${frontendUrl}/reset-password?token=${inviteToken}`;
-      const lang = await withScopedDb(this.dataSource, (manager) =>
-        resolveUserEmailLocale(manager.getRepository(UserPreference), saved.id),
-      );
-      const t = emailTranslator(this.i18n, lang);
-      this.emailService
-        .sendMail(
+    // The account exists from here on, so its invite goes out even when ending
+    // the old sessions fails: creating it again is refused, and nobody knows its
+    // password. The failure still reaches the administrator.
+    try {
+      if (upgraded) await this.endSessionsAfterCommit(saved.id);
+    } finally {
+      if (inviteToken) {
+        await this.sendAccountInvite(
+          saved.id,
           email,
-          t("emails.accountInvite.subject", "Your Monize account is ready"),
-          accountInviteTemplate(dto.firstName || "", inviteUrl, t),
-        )
-        .catch((err) =>
-          this.logger.warn(
-            `Failed to send account invite email: ${
-              err instanceof Error ? err.message : err
-            }`,
-          ),
+          dto.firstName,
+          inviteToken,
         );
+      }
     }
 
     return {
@@ -341,6 +349,37 @@ export class AdminService {
       invited: !!inviteToken,
       upgraded,
     };
+  }
+
+  /** The set-your-password link of a new account, in the invitee's language. */
+  private async sendAccountInvite(
+    userId: string,
+    email: string,
+    firstName: string | undefined,
+    inviteToken: string,
+  ): Promise<void> {
+    const frontendUrl = this.configService.get<string>(
+      "PUBLIC_APP_URL",
+      "http://localhost:3000",
+    );
+    const inviteUrl = `${frontendUrl}/reset-password?token=${inviteToken}`;
+    const lang = await withScopedDb(this.dataSource, (manager) =>
+      resolveUserEmailLocale(manager.getRepository(UserPreference), userId),
+    );
+    const t = emailTranslator(this.i18n, lang);
+    this.emailService
+      .sendMail(
+        email,
+        t("emails.accountInvite.subject", "Your Monize account is ready"),
+        accountInviteTemplate(firstName || "", inviteUrl, t),
+      )
+      .catch((err) =>
+        this.logger.warn(
+          `Failed to send account invite email: ${
+            err instanceof Error ? err.message : err
+          }`,
+        ),
+      );
   }
 
   async updateUserRole(
@@ -449,6 +488,7 @@ export class AdminService {
       // A disable and the end of its standing credentials are one commit.
       if (!isActive) {
         await this.revokeStandingAccess(manager, targetUserId);
+        Object.assign(updated, NO_PENDING_EMAIL_CHANGE);
       }
       return updated;
     });
