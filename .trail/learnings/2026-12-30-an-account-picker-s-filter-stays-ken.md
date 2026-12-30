@@ -29,11 +29,34 @@ touches:
 - Monte Carlo, the momentum strategy, rules and saved report definitions only tick what matches now, because the server stores and runs a plain list for them.
 
 In the code: `frontend/src/lib/account-choice.ts`, `frontend/src/lib/no-account.ts`, `frontend/src/hooks/useAccountPick.ts`, `frontend/src/components/accounts/picker/AccountPickerList.tsx`, `frontend/src/store/accountFiltersStore.ts`, surface `accounts` in `backend/src/saved-filters/saved-filter.types.ts`.
+- A report, widget or page follows a saved account filter only when the reader
+  pressed it or just saved it. Ticks that happen to name the same accounts stay a
+  plain list, because two saved filters can match the same ticks, and a filter can
+  name accounts the place does not offer; following it would then change later
+  figures without anybody having asked.
+- A filter that matches no account asks for an id nobody has, on every read, since
+  an empty account list means all accounts everywhere in the app.
+- Replacing a list filter keeps the accounts the place does not list, because the
+  reader never saw them to take them out.
+- A rule kept in the browser carries whose it is: unlike a list of ids, no pruning
+  would stop the next person signing in there from inheriting it.
 
 ## Tried and ruled out
 - Criteria always visible in the picker, or a second dialog: both made the common case, ticking two accounts, slower.
 - Account holder as a criterion in the picker: the picker's account rows do not carry it.
+- Following whichever saved filter the ticks match: it offered to replace a filter
+  nobody had used, and picked one of two at random.
+- Writing localStorage inside a setState updater: React does not run it for a
+  component on its way off the screen, so a tick made just before leaving was lost.
 
 ## Watch out
 - Investment accounts are pairs. `useAccountPick` takes a mode (`transactions`, `portfolio`, `ledgers`) that says which half is asked for; the wrong mode gives a selection the server answers with nothing.
 - The Investments page must pass its selectable accounts to `usePersistedAccountFilter`, or a remembered cash half survives as a selection nobody can see.
+- The open list is a dialog named like its button, so tests look the picker up by
+  the button role, not by label.
+- A report that returns early with an empty state has to keep its toolbar, or the
+  filter that emptied it cannot be taken off.
+
+In the code: `followedFilter`, `savedFilterTicking`, `replacementFor` in
+`frontend/src/lib/account-choice.ts`; `frontend/src/hooks/usePersistedAccountFilter.ts`;
+`frontend/src/hooks/useLocalStorage.ts`; `NO_ACCOUNT_ID` in `frontend/src/lib/no-account.ts`.
