@@ -152,6 +152,7 @@ describe("AdminService", () => {
 
     preferencesRepository = {
       delete: jest.fn(),
+      update: jest.fn(),
       findOne: jest.fn().mockResolvedValue(null),
     };
 
@@ -555,6 +556,9 @@ describe("AdminService", () => {
           email: "delegate@example.com",
           role: "admin",
           ...choice,
+          twoFactorSecret: "owner-enrolled",
+          pendingTwoFactorSecret: "owner-started",
+          backupCodes: "[]",
         });
 
         const savedUser = transactionManager.save.mock.calls[0][0];
@@ -569,6 +573,16 @@ describe("AdminService", () => {
             pendingEmail: null,
             emailChangeToken: null,
           }),
+        // An authenticator the owner enrolled would lock the new holder out.
+        expect(savedUser).toMatchObject({
+          twoFactorSecret: null,
+          pendingTwoFactorSecret: null,
+          backupCodes: null,
+        });
+        expect(preferencesRepository.update).toHaveBeenCalledWith(
+          { userId: "delegate-1" },
+          { twoFactorEnabled: false },
+        );
         );
         expect(refreshTokensRepository.update).toHaveBeenCalledWith(
           { userId: "delegate-1", isRevoked: false },

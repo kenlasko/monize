@@ -1,6 +1,13 @@
 import type { User } from "../users/entities/user.entity";
 import type { UserPreference } from "../users/entities/user-preference.entity";
 
+/** The columns of a second factor, set up or half set up, emptied. */
+export const NO_TWO_FACTOR = {
+  twoFactorSecret: null,
+  pendingTwoFactorSecret: null,
+  backupCodes: null,
+} as const;
+
 /**
  * Whether two-factor authentication is in force for a user: the preference flag
  * is on AND a confirmed TOTP secret is stored.

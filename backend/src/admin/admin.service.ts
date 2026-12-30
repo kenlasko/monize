@@ -33,6 +33,7 @@ import { TrustedDevice } from "../users/entities/trusted-device.entity";
 import { patchUserPreferences } from "../users/user-preference-writer";
 import { generateReadablePassword } from "./utils/password-generator";
 import { hashToken } from "../auth/crypto.util";
+import { NO_TWO_FACTOR } from "../auth/two-factor-state";
 import { OAuthProviderService } from "../oauth/oauth-provider.service";
 import {
   NO_PENDING_EMAIL_CHANGE,
@@ -278,6 +279,7 @@ export class AdminService {
 
         if (dto.sendInvite) {
           const rawToken = crypto.randomBytes(32).toString("hex");
+          Object.assign(user, NO_TWO_FACTOR);
           user.resetToken = hashToken(rawToken);
           user.resetTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
           // The invitee sets their own password via the reset link. The one a
@@ -342,6 +344,11 @@ export class AdminService {
         );
       }
     }
+          // Whoever knew the old password could have set up the second factor,
+          // and it would lock the new holder out.
+          await manager
+            .getRepository(UserPreference)
+            .update({ userId: saved.id }, { twoFactorEnabled: false });
 
     return {
       ...toUserProfile(saved),
@@ -893,14 +900,7 @@ export class AdminService {
         );
       }
 
-      await users.update(
-        { id: targetUserId },
-        {
-          twoFactorSecret: null,
-          pendingTwoFactorSecret: null,
-          backupCodes: null,
-        },
-      );
+      await users.update({ id: targetUserId }, NO_TWO_FACTOR);
       await patchUserPreferences(manager, targetUserId, {
         twoFactorEnabled: false,
       });

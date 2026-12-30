@@ -1240,7 +1240,7 @@ Under **Credentials**, choose one of three methods for setting the new user's in
 
 #### Upgrading Delegate-Only Users
 
-If a user already exists as a [delegate](shared-access.md) (someone who was granted shared access but never created a full account), creating an account with the same email address will upgrade them to a full user while preserving all existing delegations. The password and sessions they had as a delegate stop working: they sign in with the password you set, or choose one through the invite link.
+If a user already exists as a [delegate](shared-access.md) (someone who was granted shared access but never created a full account), creating an account with the same email address will upgrade them to a full user while preserving all existing delegations. The password and sessions they had as a delegate stop working: they sign in with the password you set, or choose one through the invite link. Two-factor authentication on the delegate login is switched off, and they can set it up again from Settings.
 
 ### Instance Notification Settings
 
