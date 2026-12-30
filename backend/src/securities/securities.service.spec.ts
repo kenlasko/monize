@@ -1870,6 +1870,26 @@ describe("SecuritiesService", () => {
         );
       });
 
+      it.each([
+        ["GIC", "ETF", 1],
+        ["GIC", "GIC", 0],
+        ["ETF", "GIC", 0],
+        ["ETF", "STOCK", 0],
+      ])(
+        "on a %s saved as %s, backfills prices %i time(s)",
+        async (from, to, times) => {
+          securitiesRepository.findOne
+            .mockResolvedValueOnce({ ...mockSecurity, securityType: from })
+            .mockResolvedValueOnce({ ...mockSecurity, securityType: to });
+
+          await service.update("user-1", "sec-1", { securityType: to });
+
+          expect(
+            mockSecurityPriceService.backfillSecurity,
+          ).toHaveBeenCalledTimes(times);
+        },
+      );
+
       it("reprices a coin whose symbol becomes a pair in another currency", async () => {
         const coin = {
           ...mockSecurity,

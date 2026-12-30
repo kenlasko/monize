@@ -1591,7 +1591,13 @@ export class SecuritiesService {
         securityId: id,
         cleared: null,
       });
-    } else if (!saved.skipPriceUpdates && beforeData.skipPriceUpdates) {
+    } else if (
+      !saved.skipPriceUpdates &&
+      (beforeData.skipPriceUpdates ||
+        // A GIC was never priced (INV-GIC-003), so its new type starts here.
+        (isGicSecurityType(beforeData.securityType) &&
+          !isGicSecurityType(saved.securityType)))
+    ) {
       this.securityPriceService.backfillSecurity(saved).catch((err) => {
         this.logger.warn(
           `Background price backfill failed for ${saved.symbol}: ${err.message}`,

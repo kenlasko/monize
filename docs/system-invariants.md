@@ -7734,7 +7734,8 @@ Enforcement         isPricedByQuoteProvider
                     (INV-BOND-005). Its securityType is a required property, so
                     a caller that did not load the type does not compile.
                     provider-priced.guard.spec.ts fails a path that does not
-                    ask. A fetch in flight while a security becomes a GIC writes
+                    ask. SecurityNewsService asks for no headlines on it either.
+                    A fetch in flight while a security becomes a GIC writes
                     nothing: the price upserts require the type the fetch began
                     with (INV-PRICE-002).
 Limits              A provider price stored before this rule, or while the

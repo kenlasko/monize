@@ -100,6 +100,20 @@ describe("SecurityNewsService", () => {
       expect(yahoo.fetchNews).not.toHaveBeenCalled();
     });
 
+    it("asks nobody about a GIC, whose symbol is made up", async () => {
+      securitiesService.findOne.mockResolvedValue({
+        id: SECURITY_ID,
+        symbol: "CASH",
+        securityType: "GIC",
+        quoteProvider: "yahoo",
+      });
+      expect(await service.getNews(USER_ID, SECURITY_ID)).toEqual({
+        provider: null,
+        items: [],
+      });
+      expect(yahoo.fetchNews).not.toHaveBeenCalled();
+    });
+
     it("falls back to the user's default provider", async () => {
       givenSecurity(null);
       preferenceRepo.findOne.mockResolvedValue({ defaultQuoteProvider: "msn" });
