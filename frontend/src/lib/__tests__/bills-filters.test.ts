@@ -2,14 +2,17 @@ import { describe, it, expect } from 'vitest';
 import {
   filterScheduledTransactions,
   derivePayeesFromScheduledTransactions,
-  deriveAccountsFromScheduledTransactions,
+  billsAccounts,
   billsFilterNames,
   billsFiltersFromSaved,
   savedFromBillsFilters,
+  scheduledAccountIds,
+  withOfferedAccounts,
   withoutBillsFilter,
   EMPTY_BILLS_FILTERS,
   BillsFilterState,
 } from '../bills-filters';
+import { offerAccounts } from '@/lib/account-choice';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
 
@@ -37,11 +40,14 @@ function makeTransaction(
   } as ScheduledTransaction;
 }
 
+const offered = (accounts: Account[]) =>
+  offerAccounts(accounts, 'schedules', undefined, (name) => name.replace(/ - .*/, ''));
+
 const filterSchedules = (
   transactions: ScheduledTransaction[],
   state: BillsFilterState,
   accounts: Account[] = [],
-) => filterScheduledTransactions(transactions, state, accounts);
+) => filterScheduledTransactions(transactions, state, offered(accounts));
 
 const filters = (overrides: Partial<BillsFilterState>): BillsFilterState => ({
   ...EMPTY_BILLS_FILTERS,
@@ -317,33 +323,51 @@ describe('filterScheduledTransactions - special categories', () => {
   });
 });
 
-describe('deriveAccountsFromScheduledTransactions', () => {
-  const accounts = [
-    { id: 'acc-1', name: 'Zeta' } as Account,
-    { id: 'acc-2', name: 'Alpha' } as Account,
-    { id: 'acc-3', name: 'Unused' } as Account,
+describe('the accounts the filters work over', () => {
+  const PAIR = [
+    { id: 'b', name: 'TFSA - Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'c', isClosed: false },
+    { id: 'c', name: 'TFSA - Cash', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'b', isClosed: false },
+  ] as Account[];
+  const ORPHAN = { id: 'o', name: 'Old broker', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: null, isClosed: true } as Account;
+  const CHEQUING = { id: 'q', name: 'Everyday', accountType: 'CHEQUING', isClosed: false } as Account;
+  const ALL = [...PAIR, ORPHAN, CHEQUING];
+  // A scheduled investment is on the brokerage half, a transfer in on the cash half.
+  const schedules = [
+    makeTransaction({ id: 'buy', accountId: 'b' }),
+    makeTransaction({ id: 'fee', accountId: 'c' }),
+    makeTransaction({ id: 'old', accountId: 'o' }),
+    makeTransaction({ id: 'rent', accountId: 'q' }),
   ];
+  const shown = (state: Partial<BillsFilterState>) =>
+    filterSchedules(schedules, filters(state), ALL).map((t) => t.id);
 
-  it('returns only accounts referenced by the schedules, sorted by name', () => {
-    const txns = [
-      makeTransaction({ id: '1', accountId: 'acc-1' }),
-      makeTransaction({ id: '2', accountId: 'acc-2' }),
-      makeTransaction({ id: '3', accountId: 'acc-1' }),
-    ];
-    const result = deriveAccountsFromScheduledTransactions(txns, accounts);
-    expect(result.map((a) => a.id)).toEqual(['acc-2', 'acc-1']);
+  it('offers an investment pair once, under its own name, and an orphan brokerage', () => {
+    expect(billsAccounts(offered(ALL)).map((a) => [a.id, a.name]).sort()).toEqual([
+      ['c', 'TFSA'],
+      ['o', 'Old broker'],
+      ['q', 'Everyday'],
+    ]);
   });
 
-  it('offers an investment account as its cash half, with the star of the pair', () => {
-    const pair = [
-      { id: 'b', name: 'TFSA - Brokerage', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'c', isFavourite: true },
-      { id: 'c', name: 'TFSA - Cash', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'b', isFavourite: false },
-    ] as Account[];
-    const result = deriveAccountsFromScheduledTransactions([makeTransaction({ accountId: 'c' })], pair);
-    expect(result.map((a) => [a.id, a.isFavourite])).toEqual([['c', true]]);
+  it('finds the schedules on either half of the pair, ticked or matched', () => {
+    expect(shown({ accountIds: ['c'] })).toEqual(['buy', 'fee']);
+    expect(shown({ accountIds: ['b'] })).toEqual(['buy', 'fee']);
+    expect(shown({ accountTypes: ['INVESTMENT'] })).toEqual(['buy', 'fee', 'old']);
   });
 
-  it('returns an empty array when there are no schedules', () => {
-    expect(deriveAccountsFromScheduledTransactions([], accounts)).toEqual([]);
+  it('finds the schedules on a closed account', () => {
+    expect(shown({ accountStatus: 'closed' })).toEqual(['old']);
+  });
+
+  it('matches exactly the accounts it says are included', () => {
+    const rule = filters({ accountTypes: ['INVESTMENT'], accountStatus: 'active' });
+    expect(shown(rule)).toEqual(['buy', 'fee']);
+    expect(scheduledAccountIds(schedules, offered(ALL))).toEqual(new Set(['c', 'o', 'q']));
+  });
+
+  it('reads a remembered brokerage half as the account on offer, once', () => {
+    expect(withOfferedAccounts(filters({ accountIds: ['b', 'c', 'gone'] }), offered(ALL)).accountIds).toEqual(['c', 'gone']);
+    const same = filters({ accountIds: ['c', 'q'] });
+    expect(withOfferedAccounts(same, offered(ALL))).toBe(same);
   });
 });

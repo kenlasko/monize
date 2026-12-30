@@ -20,8 +20,11 @@ import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import type { TransactionFilterName } from '@/lib/applied-transaction-filters';
+import { offerAccounts } from '@/lib/account-choice';
+import { registerAccounts } from '@/lib/account-scope';
 import { SPECIAL_CATEGORY_FILTER_IDS } from '@/lib/categoryUtils';
 import { currencySymbolFor } from '@/lib/currency-decimals';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
@@ -106,6 +109,13 @@ export function TransactionFilterControls({
   onSwitchAccount,
 }: TransactionFilterControlsProps) {
   const t = useTranslations('transactions');
+  const stripName = useMainAccountName();
+  // The register reads the cash ledger of an investment pair.
+  const ledgers = useMemo(() => registerAccounts(accounts), [accounts]);
+  const offeredAccounts = useMemo(
+    () => offerAccounts(accounts, 'transactions', undefined, stripName),
+    [accounts, stripName],
+  );
   const {
     filterState: state,
     filterAccountStatus,
@@ -292,8 +302,12 @@ export function TransactionFilterControls({
         }
       >
         <FilterSection {...section('accounts')}>
-          <PanelAccountFilters filters={filters} accounts={accounts}>
-            <AccountFilterFields filters={filters} accounts={accounts} institutions={institutions} />
+          <PanelAccountFilters filters={filters} offered={offeredAccounts}>
+            <AccountFilterFields
+              filters={filters}
+              accounts={ledgers}
+              institutions={institutions}
+            />
           </PanelAccountFilters>
         </FilterSection>
         <FilterSection {...section('date')}>

@@ -1,10 +1,10 @@
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { type CategoryTypeSource, isIncomeCategory } from '@/lib/category-type';
+import type { OfferedAccount } from '@/lib/account-choice';
 import {
   accountMatchesFacets,
   accountStatusFromLink,
   hasAccountFacets,
-  registerAccounts,
   type AccountFacets,
   type AccountStatusFilter,
 } from '@/lib/account-scope';
@@ -182,17 +182,23 @@ function scheduledTransactionMatchesCategories(
   return false;
 }
 
-/** The accounts in view: the ticked ones, or every one that matches; `null` for all of them. */
+/**
+ * The accounts in view, by every id a schedule can name them with: the ticked
+ * ones, or every one that matches; `null` for all of them.
+ */
 function accountIdsInView(
   filters: Omit<BillsFilterState, 'type'>,
-  accounts: readonly Account[],
+  offered: readonly OfferedAccount[],
 ): ReadonlySet<string> | null {
-  if (filters.accountIds.length > 0) return new Set(filters.accountIds);
+  const { accountIds } = filters;
   const facets = billsAccountFacets(filters);
-  if (!hasAccountFacets(facets)) return null;
-  return new Set(
-    accounts.filter((account) => accountMatchesFacets(account, facets)).map((account) => account.id),
+  if (accountIds.length === 0 && !hasAccountFacets(facets)) return null;
+  const inView = offered.filter(({ logical }) =>
+    accountIds.length > 0
+      ? logical.memberIds.some((id) => accountIds.includes(id))
+      : accountMatchesFacets(logical.primary, facets),
   );
+  return new Set([...accountIds, ...inView.flatMap(({ logical }) => logical.memberIds)]);
 }
 
 /**
@@ -203,11 +209,11 @@ function accountIdsInView(
 export function filterScheduledTransactions(
   transactions: ScheduledTransaction[],
   filters: Omit<BillsFilterState, 'type'>,
-  /** Every account, for the ones that match a rule. */
-  accounts: readonly Account[],
+  /** Every account, a pair as one. */
+  offered: readonly OfferedAccount[],
 ): ScheduledTransaction[] {
   const name = filters.search.trim().toLowerCase();
-  const accountIds = accountIdsInView(filters, accounts);
+  const accountIds = accountIdsInView(filters, offered);
 
   return transactions.filter((t) => {
     if (name && !(t.name || '').toLowerCase().includes(name)) {
@@ -233,18 +239,35 @@ export function filterScheduledTransactions(
   });
 }
 
+/** Each account the filters offer as one row: an investment pair under its own name, by its cash half's id. */
+export const billsAccounts = (offered: readonly OfferedAccount[]): Account[] =>
+  offered.map(({ id, logical }) => ({ ...logical.primary, id, name: logical.displayName }));
+
+/** The accounts on offer that some schedule is on, by the id they are offered under. */
+export function scheduledAccountIds(
+  transactions: readonly ScheduledTransaction[],
+  offered: readonly OfferedAccount[],
+): ReadonlySet<string> {
+  const used = new Set(transactions.map((t) => t.accountId));
+  return new Set(
+    offered.filter(({ logical }) => logical.memberIds.some((id) => used.has(id))).map(({ id }) => id),
+  );
+}
+
 /**
- * The subset of accounts that are actually referenced by the given scheduled
- * transactions, sorted alphabetically. Keeps the Accounts filter dropdown
- * scoped to accounts used in Bills & Deposits.
+ * The filters with either half of an investment pair as the one account it is.
+ * An older version of the page, and a saved filter, may name the brokerage half.
  */
-export function deriveAccountsFromScheduledTransactions(
-  transactions: ScheduledTransaction[],
-  accounts: Account[],
-): Account[] {
-  const usedIds = new Set(transactions.map((t) => t.accountId));
-  // The register's accounts, so an investment account keeps its pair's star.
-  return registerAccounts(accounts)
-    .filter((a) => usedIds.has(a.id))
-    .sort((a, b) => a.name.localeCompare(b.name));
+export function withOfferedAccounts(
+  state: BillsFilterState,
+  offered: readonly OfferedAccount[],
+): BillsFilterState {
+  const offeredAs = new Map(
+    offered.flatMap(({ id, logical }) => logical.memberIds.map((member) => [member, id] as const)),
+  );
+  const accountIds = [...new Set(state.accountIds.map((id) => offeredAs.get(id) ?? id))];
+  return accountIds.every((id, i) => id === state.accountIds[i]) &&
+    accountIds.length === state.accountIds.length
+    ? state
+    : { ...state, accountIds };
 }

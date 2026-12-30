@@ -175,7 +175,7 @@ The search box and the **Filters** button sit above the list, and work as they d
 
 ![Bills & Deposits with the filter panel open and two filters applied](images/bills-filters.png)
 
-Under **Accounts** you can tick accounts or choose them by what they have in common: open or closed, institution, account type and tax treatment. With **Every match**, a schedule on an account you open later is included if the account matches; with **Ones I tick**, only the accounts you tick are. Your [saved account filters](reports.md#saved-account-filters) are listed there too, and **Save as account filter** keeps the accounts you chose for every report and widget.
+Under **Accounts** you can tick accounts or choose them by what they have in common: open or closed, institution, account type and tax treatment. With **Every match**, a schedule on an account you open later is included if the account matches; with **Ones I tick**, only the accounts you tick are. An investment account covers both its bills and its scheduled investments, and closed accounts are listed too. Your [saved account filters](reports.md#saved-account-filters) are listed there too, and **Save as account filter** keeps the accounts you chose for every report and widget.
 
 The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip.
 

@@ -5,8 +5,10 @@ import { EMPTY_BILLS_FILTERS, type BillsFilterState } from '@/lib/bills-filters'
 import { savedFiltersApi, type SavedFilter } from '@/lib/saved-filters';
 import { useAccountFiltersStore } from '@/store/accountFiltersStore';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
+import { offerAccounts } from '@/lib/account-choice';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
+import type { Institution } from '@/types/institution';
 import { BillsFilterControls } from './BillsFilterControls';
 
 vi.mock('@/lib/saved-filters', async (importOriginal) => ({
@@ -14,17 +16,15 @@ vi.mock('@/lib/saved-filters', async (importOriginal) => ({
   savedFiltersApi: { getAll: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
 }));
 
-vi.mock('@/hooks/useInstitutionLogos', () => {
-  const logos = new Map([
-    ['td', { id: 'td', name: 'TD' }],
-    ['rbc', { id: 'rbc', name: 'RBC' }],
-  ]);
-  return { useInstitutionLogos: () => logos };
-});
-
+const INSTITUTIONS = [
+  { id: 'td', name: 'TD' },
+  { id: 'rbc', name: 'RBC' },
+] as Institution[];
 const ACCOUNTS = [
   { id: 'everyday', name: 'Everyday', accountType: 'CHEQUING', isClosed: false, institutionId: 'td' },
   { id: 'card', name: 'Travel card', accountType: 'CREDIT_CARD', isClosed: false, institutionId: 'td' },
+  // No schedule is on this one.
+  { id: 'house', name: 'House fund', accountType: 'SAVINGS', isClosed: false, institutionId: null },
 ] as Account[];
 const PAYEES = [
   { id: 'hydro', name: 'Hydro One' },
@@ -36,6 +36,9 @@ const CATEGORIES = [
 ] as unknown as Category[];
 
 let filters: BillsFilterState;
+const OFFERED = offerAccounts(ACCOUNTS, 'schedules', undefined, (name) => name);
+const SCHEDULED = new Set(['everyday', 'card']);
+let institutions: Institution[] | null;
 function Host({ initial }: { initial: Partial<BillsFilterState> }) {
   const [value, setValue] = useState({ ...EMPTY_BILLS_FILTERS, ...initial });
   return (
@@ -46,7 +49,9 @@ function Host({ initial }: { initial: Partial<BillsFilterState> }) {
         setValue(next);
       }}
       typeCounts={{ all: 6, bills: 3, deposits: 1 }}
-      accounts={ACCOUNTS}
+      offered={OFFERED}
+      scheduledAccounts={SCHEDULED}
+      institutions={institutions}
       payees={PAYEES}
       categories={CATEGORIES}
       matching={3}
@@ -68,6 +73,7 @@ describe('BillsFilterControls', () => {
     useFilterPanelStore.setState({ open: false, section: null });
     vi.mocked(savedFiltersApi.getAll).mockResolvedValue([]);
     useAccountFiltersStore.getState().clear();
+    institutions = INSTITUTIONS;
   });
 
   it('says every filter in words, one chip each', () => {
@@ -95,6 +101,16 @@ describe('BillsFilterControls', () => {
     // The panel then asks whether these filters are saved already.
     await act(async () => fireEvent.click(group.getByRole('button', { name: 'Bills (3)' })));
     expect(filters.type).toBe('bills');
+  });
+
+  it('suggests only accounts that a schedule is on', () => {
+    show();
+    const box = screen.getByRole('combobox', { name: 'Search' });
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'house' } });
+    expect(screen.queryByRole('option', { name: /House fund/ })).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'travel' } });
+    expect(screen.getByRole('option', { name: /Travel card/ })).toBeInTheDocument();
   });
 
   it('turns typed words into the filter they name, and adds to the ones on', () => {
@@ -134,7 +150,7 @@ describe('BillsFilterControls', () => {
     it('narrows by institution, type and status, and says so in one chip', async () => {
       await showAccounts();
       await press(/^Institution/);
-      // Only the institutions some schedule's account is with.
+      // Only the institutions some account is with.
       expect(screen.queryByRole('checkbox', { name: 'RBC' })).not.toBeInTheDocument();
       await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'TD' })));
       await press(/^Account type/);
@@ -161,6 +177,31 @@ describe('BillsFilterControls', () => {
       expect(panel().getByText('Saved as My cards')).toBeInTheDocument();
       await press(/^My cards/);
       expect(filters).toEqual({ ...EMPTY_BILLS_FILTERS, payeeIds: ['bell'] });
+    });
+
+    it('offers every account, and names a saved filter only when all of its accounts are ticked', async () => {
+      offer({ name: 'Household', filters: { accountIds: ['everyday', 'card', 'house'] } });
+      await showAccounts({ accountIds: ['everyday', 'card'] });
+      expect(panel().queryByText('Saved as Household')).not.toBeInTheDocument();
+      expect(panel().getByRole('button', { name: /^Household/ })).toHaveAttribute('aria-pressed', 'false');
+
+      await press(/^Household/);
+      // The one without a schedule yet is kept for the day it has one.
+      expect([...filters.accountIds].sort()).toEqual(['card', 'everyday', 'house']);
+      expect(panel().getByText('Saved as Household')).toBeInTheDocument();
+    });
+
+    it('says when the institutions could not be read', async () => {
+      institutions = null;
+      await showAccounts();
+      expect(panel().getByRole('alert')).toHaveTextContent('Failed to load institutions');
+    });
+
+    it('keeps a deleted institution in the list, so it can be unticked', async () => {
+      await showAccounts({ institutionIds: ['gone'] });
+      await press(/^Institution/);
+      await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Unknown' })));
+      expect(filters).toEqual(EMPTY_BILLS_FILTERS);
     });
 
     it('takes a status alone for a filter of this page, on and changed', async () => {

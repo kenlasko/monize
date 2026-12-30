@@ -40,6 +40,10 @@ In the code: `frontend/src/lib/account-choice.ts`, `frontend/src/lib/no-account.
   reader never saw them to take them out.
 - A rule kept in the browser carries whose it is: unlike a list of ids, no pruning
   would stop the next person signing in there from inheriting it.
+- The account section of the Bills & Deposits filter panel is given every account the reader has, closed ones included and an investment pair as one. Saved account filters are named, put on and replaced against that list, so a list holding only accounts with a schedule would name a filter wrongly and lose its other accounts when it is replaced.
+- A schedule is matched on either half of an investment pair: a scheduled investment is stored on the brokerage half, a bill or transfer on the cash half.
+- Typing in the search box still suggests only accounts some schedule is on, because any other suggestion would empty the list.
+- A deleted institution stays in the filter as "Unknown" and can be unticked, as a payee that is gone does on this page. Dropping it would make a saved filter show everything.
 
 ## Tried and ruled out
 - Criteria always visible in the picker, or a second dialog: both made the common case, ticking two accounts, slower.
@@ -48,6 +52,7 @@ In the code: `frontend/src/lib/account-choice.ts`, `frontend/src/lib/no-account.
   nobody had used, and picked one of two at random.
 - Writing localStorage inside a setState updater: React does not run it for a
   component on its way off the screen, so a tick made just before leaving was lost.
+- Reducing the accounts with `registerAccounts`, as Transactions does: it drops the brokerage half, and scheduled investments could not be filtered at all.
 
 ## Watch out
 - Investment accounts are pairs. `useAccountPick` takes a mode (`transactions`, `portfolio`, `ledgers`) that says which half is asked for; the wrong mode gives a selection the server answers with nothing.
@@ -60,3 +65,6 @@ In the code: `frontend/src/lib/account-choice.ts`, `frontend/src/lib/no-account.
 In the code: `followedFilter`, `savedFilterTicking`, `replacementFor` in
 `frontend/src/lib/account-choice.ts`; `frontend/src/hooks/usePersistedAccountFilter.ts`;
 `frontend/src/hooks/useLocalStorage.ts`; `NO_ACCOUNT_ID` in `frontend/src/lib/no-account.ts`.
+
+## In the code:
+- `offerAccounts(..., 'schedules', ...)` in `frontend/src/lib/account-choice.ts`, `filterScheduledTransactions` in `frontend/src/lib/bills-filters.ts`.

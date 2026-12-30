@@ -12,7 +12,6 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
   accountMatchesFacets,
   hasAccountFacets,
-  registerAccounts,
   type AccountFacetName,
   type AccountStatusFilter,
 } from '@/lib/account-scope';
@@ -39,13 +38,18 @@ export function AccountFilterFields({
   filters,
   accounts,
   institutions,
+  institutionsFailed = false,
 }: {
   filters: AccountFilterSource;
+  /** The accounts the page can show, an investment pair as one. */
   accounts: Account[];
   institutions: ReadonlyArray<Pick<Institution, 'id' | 'name'>>;
+  /** They could not be read, so there are none to choose from. */
+  institutionsFailed?: boolean;
 }) {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
+  const ti = useTranslations('institutions');
   const { formatNumber } = useNumberFormat();
   const {
     filterState: state,
@@ -62,23 +66,29 @@ export function AccountFilterFields({
   const [ticking, setTicking] = useState(false);
   const picking = ticked.length > 0 || ticking;
 
-  const all = registerAccounts(accounts);
   const without = (except: AccountFacetName) =>
-    all.filter((account) => accountMatchesFacets(account, facets, except));
+    accounts.filter((account) => accountMatchesFacets(account, facets, except));
   const statusCount = (status: AccountStatusFilter) =>
     without('status').filter((a) => status === '' || a.isClosed === (status === 'closed')).length;
 
   // Only choices some account has, so none of them is a dead end; one already
   // set stays listed so it can be taken off.
-  const used = new Set(all.map((account) => account.institutionId));
-  const institutionOptions = institutions
-    .filter((i) => used.has(i.id) || state.institutionIds.includes(i.id))
-    .map((i) => ({ value: i.id, label: i.name }))
-    .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
-  const typeOptions = [...new Set([...all.map((a) => a.accountType as string), ...state.accountTypes])]
+  const used = new Set(accounts.map((account) => account.institutionId));
+  const known = new Set(institutions.map((institution) => institution.id));
+  const institutionOptions = [
+    ...institutions
+      .filter((i) => used.has(i.id) || state.institutionIds.includes(i.id))
+      .map((i) => ({ value: i.id, label: i.name }))
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })),
+    // One set and since deleted, or with a name this reader is not given.
+    ...state.institutionIds
+      .filter((id) => !known.has(id))
+      .map((id) => ({ value: id, label: t('deleted.unknown') })),
+  ];
+  const typeOptions = [...new Set([...accounts.map((a) => a.accountType as string), ...state.accountTypes])]
     .map((type) => ({ value: type, label: formatAccountType(type as Account['accountType'], tc) }))
     .sort((a, b) => a.label.localeCompare(b.label));
-  const hasTaxChoice = state.taxAdvantaged !== '' || all.some((a) => a.isTaxAdvantaged);
+  const hasTaxChoice = state.taxAdvantaged !== '' || accounts.some((a) => a.isTaxAdvantaged);
 
   const narrowed = hasAccountFacets(facets);
   const shown = new Set(filteredAccounts.map((account) => account.id));
@@ -136,6 +146,12 @@ export function AccountFilterFields({
           />
         )}
       </div>
+
+      {institutionsFailed && (
+        <p role="alert" className="text-xs text-gray-600 dark:text-gray-300">
+          {ti('page.toasts.loadFailed')}
+        </p>
+      )}
 
       {narrowed && (
         <div>

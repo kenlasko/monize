@@ -8,7 +8,7 @@ import type { Account } from '@/types/account';
 /** The Bills & Deposits account filters, as the filter panel's account section takes them. */
 export function useBillsAccountFilter(
   value: BillsFilterState,
-  /** The accounts the schedules name. */
+  /** Every account, an investment pair as one (`billsAccounts`). */
   accounts: Account[],
   patch: (patch: Partial<BillsFilterState>) => void,
 ): AccountFilterSource {

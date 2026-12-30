@@ -77,8 +77,10 @@ export interface OfferedAccount {
  * reads the cash ledger, `portfolio` the holdings. The pair is one account
  * either way; only the id submitted for it differs. `ledgers` offers each half
  * for itself, for a rule, which reads whichever ledger a transaction is in.
+ * `schedules` offers every account: a bill is on the cash ledger and a scheduled
+ * investment on the holdings, so an orphan brokerage is offered too.
  */
-export type AccountPickMode = 'transactions' | 'portfolio' | 'ledgers';
+export type AccountPickMode = 'transactions' | 'portfolio' | 'ledgers' | 'schedules';
 
 /**
  * The accounts a picker offers, one entry per account the reader has (one per
@@ -107,7 +109,10 @@ export function offerAccounts(
           logical,
         }));
       }
-      const id = mode === 'portfolio' ? logical.holdingsAccountId : logical.cashRegisterId;
+      const id =
+        mode === 'portfolio'
+          ? logical.holdingsAccountId
+          : (logical.cashRegisterId ?? (mode === 'schedules' ? logical.holdingsAccountId : null));
       return id === null ? [] : [{ id, account: logical.primary, logical }];
     });
 }

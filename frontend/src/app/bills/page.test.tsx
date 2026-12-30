@@ -130,6 +130,8 @@ vi.mock('@/lib/accounts', () => ({
   },
 }));
 
+vi.mock('@/lib/institutions', () => ({ institutionsApi: { getAll: vi.fn().mockResolvedValue([]) } }));
+
 const mockGetAllTransactions = vi.fn();
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: {
@@ -1945,6 +1947,31 @@ describe('BillsPage', () => {
       render(<BillsPage />);
       expect(await screen.findByText('No bills or deposits match these filters')).toBeInTheDocument();
       expect(screen.getByRole('list', { name: '1 filter applied' })).toHaveTextContent('Accounts: Loan');
+    });
+
+    it('finds a schedule on a closed account and one on a brokerage account', async () => {
+      const account = (id: string, rest: object) => ({ id, name: id, accountType: 'CHEQUING', isClosed: false, ...rest });
+      // As the server answers: closed accounts only when they are asked for.
+      mockGetAllAccounts.mockImplementation(async (includeInactive?: boolean) =>
+        [
+          account('closed', { isClosed: true }),
+          account('b', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'c' }),
+          account('c', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'b' }),
+        ].filter((a) => includeInactive || !a.isClosed),
+      );
+      const [first, second, ...others] = mockScheduledTransactions;
+      mockGetAll.mockResolvedValue([{ ...first, accountId: 'closed' }, { ...second, accountId: 'b' }, ...others]);
+      localStorage.setItem('monize-bills-account-status', '"closed"');
+      const { unmount } = render(<BillsPage />);
+      await waitFor(() => expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 1 of 6'));
+      expect(screen.getByText(first.name)).toBeInTheDocument();
+      unmount();
+
+      localStorage.setItem('monize-bills-account-status', '""');
+      localStorage.setItem('monize-bills-account-types', '["INVESTMENT"]');
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 1 of 6'));
+      expect(screen.getByText(second.name)).toBeInTheDocument();
     });
 
     it('exports the list as drawn to CSV', async () => {

@@ -38,14 +38,19 @@ import { createCategoryFromInput } from '@/lib/category-create';
 import type { CategoryHolder } from '@/lib/category-type';
 import { buildCategoryColorMap, buildCategoryLabelMap } from '@/lib/categoryUtils';
 import { accountsApi } from '@/lib/accounts';
+import { offerAccounts } from '@/lib/account-choice';
+import { institutionsApi } from '@/lib/institutions';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
+import type { Institution } from '@/types/institution';
 import { SelectedLoanOccurrence, ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
 import { Category } from '@/types/category';
 import { Account } from '@/types/account';
 import { useBillsFilters } from '@/hooks/useBillsFilters';
 import {
   filterScheduledTransactions,
+  scheduledAccountIds,
+  withOfferedAccounts,
   derivePayeesFromScheduledTransactions,
-  deriveAccountsFromScheduledTransactions,
 } from '@/lib/bills-filters';
 import { BILLS_CSV_HEADERS, buildBillsCsvRows } from '@/lib/bills-export';
 import { exportToCsv } from '@/lib/csv-export';
@@ -89,6 +94,7 @@ interface BillsSnapshot {
   scheduledTransactions: ScheduledTransaction[];
   categories: Category[];
   accounts: Account[];
+  institutions: Institution[] | null;
   futureTransactions: FutureTransaction[];
 }
 
@@ -164,7 +170,11 @@ function BillsContent() {
     snapshot?.scheduledTransactions ?? [],
   );
   const [categories, setCategories] = useState<Category[]>(snapshot?.categories ?? []);
-  const [accounts, setAccounts] = useState<Account[]>(snapshot?.accounts ?? []);
+  // Closed ones too: a schedule can still be on one, and the filters find it.
+  const [allAccounts, setAllAccounts] = useState<Account[]>(snapshot?.accounts ?? []);
+  const accounts = useMemo(() => allAccounts.filter((account) => !account.isClosed), [allAccounts]);
+  // `null` when they could not be read, which the filter panel says.
+  const [institutions, setInstitutions] = useState<Institution[] | null>(snapshot?.institutions ?? []);
   const [futureTransactions, setFutureTransactions] = useState<FutureTransaction[]>(
     snapshot?.futureTransactions ?? [],
   );
@@ -184,7 +194,7 @@ function BillsContent() {
   useEffect(() => {
     if (highlightId) setViewMode('table');
   }, [highlightId, setViewMode]);
-  const [filters, setFilters] = useBillsFilters();
+  const [storedFilters, setFilters] = useBillsFilters();
   const [calendarMonth, setCalendarMonth] = useState(() => rangeAnchor({ today: financialToday }));
   const [overrideEditor, setOverrideEditor] = useState<OverrideEditorState>({
     isOpen: false,
@@ -235,18 +245,20 @@ function BillsContent() {
     const run = async () => {
       const generation = ++loadGenerationRef.current;
       try {
-        const [transactionsData, categoriesData, accountsData, futureData] = await Promise.all([
+        const [transactionsData, categoriesData, accountsData, futureData, institutionsData] = await Promise.all([
           scheduledTransactionsApi.getAll(),
           categoriesApi.getAll(),
-          accountsApi.getAll(),
+          accountsApi.getAll(true),
           loadFutureTransactions(t('forecast.untitledTransaction')),
+          institutionsApi.getAll().catch(() => null),
         ]);
         // A newer load started while this one was awaiting: discard this result
         // so it cannot overwrite the fresher state.
         if (generation !== loadGenerationRef.current) return;
         setScheduledTransactions(transactionsData);
         setCategories(categoriesData);
-        setAccounts(accountsData);
+        setAllAccounts(accountsData);
+        setInstitutions(institutionsData);
         setFutureTransactions(futureData);
         hasDataRef.current = true;
         setLoadFailed(false);
@@ -254,6 +266,7 @@ function BillsContent() {
           scheduledTransactions: transactionsData,
           categories: categoriesData,
           accounts: accountsData,
+          institutions: institutionsData,
           futureTransactions: futureData,
         });
       } catch (error) {
@@ -582,10 +595,20 @@ function BillsContent() {
     [scheduledTransactions]
   );
 
-  // Accounts that actually appear in Bills & Deposits, for the filter dropdown
-  const billsAccounts = useMemo(
-    () => deriveAccountsFromScheduledTransactions(scheduledTransactions, accounts),
-    [scheduledTransactions, accounts]
+  // Every account, an investment pair as one: a bill names its cash half and a
+  // scheduled investment its brokerage half.
+  const stripName = useMainAccountName();
+  const offeredAccounts = useMemo(
+    () => offerAccounts(allAccounts, 'schedules', undefined, stripName),
+    [allAccounts, stripName],
+  );
+  const scheduledAccounts = useMemo(
+    () => scheduledAccountIds(scheduledTransactions, offeredAccounts),
+    [scheduledTransactions, offeredAccounts],
+  );
+  const filters = useMemo(
+    () => withOfferedAccounts(storedFilters, offeredAccounts),
+    [storedFilters, offeredAccounts],
   );
 
   // Filter by type and the Name/Payee/Account/Category filters; the order is
@@ -597,7 +620,7 @@ function BillsContent() {
       return true;
     });
 
-    const shown = filterScheduledTransactions(byType, filters, accounts);
+    const shown = filterScheduledTransactions(byType, filters, offeredAccounts);
     // A link names one row, so the remembered filters must not hide it. Kept
     // while the URL names it, without touching what the reader has saved.
     const linked = shown.some((t) => t.id === linkedBillId)
@@ -605,7 +628,7 @@ function BillsContent() {
       : scheduledTransactions.filter((t) => t.id === linkedBillId);
 
     return [...shown, ...linked];
-  }, [scheduledTransactions, filters, accounts, linkedBillId]);
+  }, [scheduledTransactions, filters, offeredAccounts, linkedBillId]);
 
   // How many schedules each type segment would show, for its label. The same
   // `billKind` the filter above uses, so a count never disagrees with its list.
@@ -621,8 +644,8 @@ function BillsContent() {
   const categoryColorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
   const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
   const accountNameMap = useMemo(
-    () => new Map(accounts.map((account) => [account.id, account.name])),
-    [accounts],
+    () => new Map(allAccounts.map((account) => [account.id, account.name])),
+    [allAccounts],
   );
 
   // The list's order, any column, remembered in this browser; next due first
@@ -893,7 +916,9 @@ function BillsContent() {
                   value={filters}
                   onChange={setFilters}
                   typeCounts={typeCounts}
-                  accounts={billsAccounts}
+                  offered={offeredAccounts}
+                  scheduledAccounts={scheduledAccounts}
+                  institutions={institutions}
                   categories={categories}
                   payees={payees}
                   matching={filteredTransactions.length}
