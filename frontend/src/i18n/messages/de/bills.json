@@ -114,5 +114,188 @@
   "filters": {
     "showResults": "{count, plural, one {# Rechnung oder Einzahlung anzeigen} other {# Rechnungen und Einzahlungen anzeigen}}",
     "noMatch": "Keine Rechnungen oder Einzahlungen entsprechen diesen Filtern"
+  },
+  "whatIf": {
+    "title": "Was wäre, wenn?",
+    "description": "Probieren Sie Änderungen an Ihren Rechnungen und Einzahlungen aus und sehen Sie das Ergebnis in der Prognose. Es wird nichts gespeichert, bis Sie die Änderungen anwenden.",
+    "changeCount": "{count, plural, one {# Änderung} other {# Änderungen}}",
+    "empty": "Ändern Sie eine vorhandene Rechnung oder Einzahlung, oder fügen Sie eine hinzu, über die Sie nachdenken. Die Prognose oben zeigt das Ergebnis als zweite Linie.",
+    "delegate": "Nur der Eigentümer dieser Rechnungen kann einen Plan anwenden. In der Liste unten können Sie Rechnungen weiterhin bearbeiten, soweit Ihr Zugriff es erlaubt.",
+    "unknownAccount": "(Konto nicht mehr vorhanden)",
+    "actions": {
+      "changeBill": "Rechnung ändern",
+      "addNew": "Neues hinzufügen",
+      "add": "Zum Plan hinzufügen",
+      "save": "Änderung speichern",
+      "edit": "Bearbeiten",
+      "remove": "Entfernen",
+      "clear": "Plan leeren",
+      "review": "Prüfen und anwenden"
+    },
+    "scope": {
+      "one": "Eine Zahlung",
+      "several": "Mehrere Zahlungen",
+      "onwards": "Alle ab dann"
+    },
+    "drop": {
+      "one": "Diese Zahlung überspringen",
+      "several": "Diese Zahlungen überspringen",
+      "onwards": "Ab dieser Zahlung beenden"
+    },
+    "type": {
+      "bill": "Rechnung",
+      "deposit": "Einzahlung",
+      "transfer": "Überweisung"
+    },
+    "fields": {
+      "bill": "Rechnung oder Einzahlung",
+      "billPlaceholder": "Rechnung oder Einzahlung auswählen",
+      "payment": "Zahlung",
+      "firstPayment": "Beginnend mit",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "Anzahl",
+      "unit": "Zahlungen oder Monate",
+      "unitPayments": "Zahlungen",
+      "unitMonths": "Monate",
+      "scope": "Welche Zahlungen sich ändern",
+      "direction": "Eingang oder Ausgang",
+      "newAmount": "Neuer Betrag",
+      "amountVaries": "Unterschiedliche Beträge",
+      "newDate": "Neues Datum",
+      "newFirstDate": "Erste Zahlung am",
+      "days": "Tage später (Minus für früher)",
+      "frequency": "Häufigkeit",
+      "type": "Was Sie hinzufügen",
+      "name": "Name",
+      "amount": "Betrag",
+      "account": "Konto",
+      "fromAccount": "Von Konto",
+      "toAccount": "Auf Konto",
+      "accountPlaceholder": "Konto auswählen",
+      "date": "Datum",
+      "startDate": "Erste Zahlung am",
+      "payments": "Anzahl der Zahlungen",
+      "paymentsPlaceholder": "Unbefristet",
+      "category": "Kategorie (optional)",
+      "categoryPlaceholder": "Kategorie auswählen"
+    },
+    "entryProblem": {
+      "bill": "Wählen Sie eine Rechnung oder Einzahlung aus.",
+      "payment": "Wählen Sie eine Zahlung aus, die noch bevorsteht.",
+      "nothing": "Noch ist nichts anders. Ändern Sie den Betrag, das Datum oder die Häufigkeit, oder setzen Sie das Häkchen.",
+      "count": "Geben Sie die Anzahl der Zahlungen oder Monate ein.",
+      "tooMany": "Eine Änderung umfasst höchstens 120 Zahlungen. Geben Sie eine kleinere Zahl ein.",
+      "days": "Eine Zahlung lässt sich um höchstens 366 Tage verschieben.",
+      "datePast": "Wählen Sie das heutige oder ein späteres Datum aus.",
+      "dateOverlap": "Die Zahlungen davor kommen weiterhin. Wählen Sie ein Datum nach der letzten von ihnen aus.",
+      "dateFar": "Eine Zahlung lässt sich um höchstens 366 Tage verschieben.",
+      "daysPast": "Damit läge eine Zahlung vor dem heutigen Tag. Geben Sie eine andere Anzahl von Tagen ein.",
+      "clash": "Der Plan enthält dafür bereits eine Änderung: {when}. Bearbeiten Sie stattdessen diese.",
+      "full": "Ein Plan umfasst höchstens {max} Änderungen. Entfernen Sie zuerst eine.",
+      "name": "Geben Sie einen Namen ein.",
+      "account": "Wählen Sie ein Konto aus.",
+      "toAccount": "Wählen Sie das Konto aus, auf das das Geld geht.",
+      "sameAccount": "Wählen Sie zwei verschiedene Konten aus.",
+      "amount": "Geben Sie einen Betrag über null ein.",
+      "payments": "Geben Sie 1 bis 999 Zahlungen ein, oder lassen Sie das Feld leer, wenn es kein Ende gibt."
+    },
+    "list": {
+      "label": "Änderungen in diesem Plan",
+      "switch": "Berücksichtigen: {name}, {when}",
+      "edit": "Bearbeiten: {name}, {when}",
+      "remove": "Entfernen: {name}, {when}"
+    },
+    "remove": {
+      "title": "Änderung entfernen",
+      "one": "Diese Änderung aus dem Plan entfernen: {name}, {when}? Ihre echten Rechnungen und Einzahlungen bleiben, wie sie sind.",
+      "all": "{count, plural, one {# Änderung aus dem Plan entfernen? Ihre echten Rechnungen und Einzahlungen bleiben, wie sie sind.} other {Alle # Änderungen aus dem Plan entfernen? Ihre echten Rechnungen und Einzahlungen bleiben, wie sie sind.}}"
+    },
+    "when": {
+      "one": "Zahlung am {date}",
+      "several": "{count, plural, one {# Zahlung} other {# Zahlungen}}, {from} bis {to}",
+      "onwards": "Ab {date}",
+      "once": "Einmalig am {date}",
+      "repeating": "{frequency}, ab {date}",
+      "repeatingTimes": "{frequency}, ab {date}, {count, plural, one {# Zahlung} other {# Zahlungen}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount} statt {was}",
+      "skipped": "Wird übersprungen",
+      "stops": "Endet",
+      "movedTo": "Verschoben auf {date}",
+      "daysLater": "{count, plural, one {# Tag später} other {# Tage später}}",
+      "daysEarlier": "{count, plural, one {# Tag früher} other {# Tage früher}}",
+      "firstDate": "Erste Zahlung am {date}",
+      "frequency": "Wiederholung: {frequency}",
+      "newBill": "Neue Rechnung über {amount}, bezahlt von {account}",
+      "newDeposit": "Neue Einzahlung von {amount} auf {account}",
+      "newTransfer": "Neue Überweisung über {amount} von {account} auf {to}"
+    },
+    "chart": {
+      "scenario": "Mit Ihren Änderungen",
+      "baseline": "Wie derzeit geplant",
+      "difference": "Differenz",
+      "onDate": "am {date}",
+      "before": "Vorher {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "Probleme mit diesem Plan",
+      "goodLabel": "Was dieser Plan löst",
+      "worse": "<account></account> fällt noch weiter unter null und sinkt bis zum {date} auf {amount} statt auf {before}.",
+      "solved": "<account></account> fällt nicht mehr unter null.",
+      "clear": "Mit diesen Änderungen fällt kein Konto unter null."
+    },
+    "withheld": {
+      "baseline": "Die Prognose selbst kann nicht angezeigt werden, daher lassen sich Ihre Änderungen mit nichts vergleichen. Den Grund nennt das Diagramm oben.",
+      "loan": "Mit {names} wird ein Kredit in diesem Diagramm abbezahlt, und wie viel eine geänderte Zahlung davon tilgt, steht erst fest, wenn sie gespeichert ist. Um die Auswirkung der Änderung zu sehen, zeigen Sie stattdessen das Konto an, von dem gezahlt wird.",
+      "missingRates": "Ihre Änderungen können nicht in {displayCurrency} angezeigt werden: Für {currencies} ist kein Wechselkurs verfügbar. Fügen Sie einen Kurs hinzu, oder zeigen Sie nur Konten in einer Währung an.",
+      "crossCurrency": "Ihre Änderungen können nicht angezeigt werden: Das Geld geht auf ein Konto in einer anderen Währung ({names}), und welcher Betrag dort ankommt, steht erst fest, wenn die Zahlung gebucht wird. Zeigen Sie stattdessen das Konto an, von dem gezahlt wird.",
+      "unknownAmounts": "Ihre Änderungen können nicht angezeigt werden: Der Betrag von {names} auf diesen Konten ist nicht im Voraus bekannt. Geben Sie im Plan einen Betrag an, oder zeigen Sie ein anderes Konto an."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "Diese Rechnung existiert nicht mehr.",
+        "inactive": "Diese Rechnung ist inaktiv, daher bewirkt die Änderung nichts.",
+        "accountClosed": "Das verwendete Konto ist geschlossen, daher bewirkt die Änderung nichts.",
+        "noPayments": "Keine dieser Zahlungen steht noch bevor.",
+        "datedPayment": "Die Zahlung, für die das neue Datum gilt, steht nicht mehr bevor, daher bewirkt die Änderung nichts. Bearbeiten Sie die Änderung, um eine andere Zahlung auszuwählen."
+      },
+      "someGone": "{count, plural, one {# der Zahlungen steht nicht mehr bevor und wird nicht berücksichtigt.} other {# der Zahlungen stehen nicht mehr bevor und werden nicht berücksichtigt.}}",
+      "laterThanPeriod": "Die Änderung beginnt erst nach dem angezeigten Zeitraum. Wählen Sie einen längeren Zeitraum, um sie zu sehen.",
+      "noEffect": "Die Änderung wirkt sich nicht auf die angezeigten Konten aus."
+    },
+    "apply": {
+      "title": "Prüfen und anwenden",
+      "description": "Die angehakten Änderungen werden zusammen in Ihren echten Rechnungen und Einzahlungen gespeichert. Lässt sich eine davon nicht speichern, wird keine gespeichert. Es wird nichts gebucht.",
+      "submit": "{count, plural, =0 {Anwenden} one {# Änderung anwenden} other {# Änderungen anwenden}}",
+      "done": "{count, plural, one {# Änderung angewendet} other {# Änderungen angewendet}}",
+      "failed": "Der Plan konnte nicht angewendet werden. Es wurde nichts geändert.",
+      "unconfirmed": "Der Server hat nicht eindeutig geantwortet, daher ist unklar, ob der Plan gespeichert wurde. Ihre Rechnungen wurden neu geladen: Prüfen Sie sie, bevor Sie den Plan erneut anwenden.",
+      "laterSkips": "{count, plural, one {# Zahlung kommt erst nach einer anderen. Ihr Betrag bleibt deshalb auf null, sie wird nie automatisch gebucht und ist bei Fälligkeit zu überspringen.} other {# Zahlungen kommen erst nach einer anderen. Ihr Betrag bleibt deshalb auf null, sie werden nie automatisch gebucht und sind bei Fälligkeit zu überspringen.}}",
+      "heldEarlier": "{count, plural, one {# Zahlung davor behält ihren jetzigen Betrag und wird als bearbeitete Zahlung gespeichert.} other {# Zahlungen davor behalten ihren jetzigen Betrag und werden als bearbeitete Zahlungen gespeichert.}}",
+      "keptEdits": "{count, plural, one {# von Ihnen bearbeitete Zahlung behält ihren eigenen Betrag.} other {# von Ihnen bearbeitete Zahlungen behalten ihren eigenen Betrag.}}",
+      "droppedEdits": "{count, plural, one {# bearbeitete Zahlung fällt nicht mehr auf den Zeitplan und wird entfernt.} other {# bearbeitete Zahlungen fallen nicht mehr auf den Zeitplan und werden entfernt.}}",
+      "endsEstimate": "Die Rechnung wird nicht mehr geschätzt und verwendet diesen Betrag.",
+      "needs": {
+        "bill": "Diesen Betrag speichern Sie in der Rechnung selbst. Sie öffnet sich mit dem bereits eingetragenen Betrag.",
+        "payment": "Diesen Betrag speichern Sie in der Zahlung selbst. Sie öffnet sich mit dem bereits eingetragenen Betrag. Jede Zahlung wird einzeln bearbeitet."
+      },
+      "open": {
+        "bill": "Rechnung öffnen",
+        "payment": "Zahlung öffnen"
+      },
+      "notYet": {
+        "laterPattern": "Ein neues Datum oder eine neue Häufigkeit kann nur ab der nächsten Zahlung gespeichert werden. Kommen Sie wieder, wenn diese Zahlung die nächste ist.",
+        "laterAmount": "Diese Rechnung kann einen neuen Betrag nur ab der nächsten Zahlung übernehmen. Kommen Sie wieder, wenn diese Zahlung die nächste ist.",
+        "laterEstimate": "Eine geschätzte Rechnung kann einen festen Betrag nur ab der nächsten Zahlung übernehmen. Kommen Sie wieder, wenn diese Zahlung die nächste ist.",
+        "laterSkip": "Bei einem Kredit oder einer Investition kann nur die nächste Zahlung übersprungen werden. Kommen Sie wieder, wenn diese Zahlung die nächste ist.",
+        "datePast": "Das neue Datum ist verstrichen. Bearbeiten Sie die Änderung und wählen Sie das heutige oder ein späteres Datum.",
+        "needsOther": "Diese Zahlung steht erst im Zeitplan, wenn eine andere Änderung dieses Plans angewendet wurde.",
+        "unknownRate": "Es ist kein Wechselkurs von {from} nach {to} bekannt, daher kann der neue Betrag nicht als Gesamtbetrag eingetragen werden. Fügen Sie den Kurs auf der Seite „Währungen“ hinzu.",
+        "category": "Die Kategorie gibt es nicht mehr, oder sie passt nicht mehr dazu. Bearbeiten Sie die Änderung und wählen Sie eine andere aus."
+      }
+    }
   }
 }

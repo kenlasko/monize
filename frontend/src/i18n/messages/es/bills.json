@@ -114,5 +114,188 @@
   "filters": {
     "showResults": "{count, plural, one {Mostrar # factura o depósito} other {Mostrar # facturas y depósitos}}",
     "noMatch": "Ninguna factura ni depósito coincide con estos filtros"
+  },
+  "whatIf": {
+    "title": "¿Y si...?",
+    "description": "Prueba cambios en tus facturas y depósitos y mira el resultado en el pronóstico. No se guarda nada hasta que los apliques.",
+    "changeCount": "{count, plural, one {# cambio} many {# de cambios} other {# cambios}}",
+    "empty": "Cambia una factura o un depósito que ya tengas, o añade uno que te estés planteando. El pronóstico de arriba muestra el resultado como una segunda línea.",
+    "delegate": "Solo el propietario de estas facturas puede aplicar un plan. Aun así, puedes editar una factura en la lista de abajo si tu acceso lo permite.",
+    "unknownAccount": "una cuenta que ya no está disponible",
+    "actions": {
+      "changeBill": "Cambiar una factura",
+      "addNew": "Añadir algo nuevo",
+      "add": "Añadir al plan",
+      "save": "Guardar cambio",
+      "edit": "Editar",
+      "remove": "Quitar",
+      "clear": "Vaciar plan",
+      "review": "Revisar y aplicar"
+    },
+    "scope": {
+      "one": "Un pago",
+      "several": "Varios pagos",
+      "onwards": "De ahí en adelante"
+    },
+    "drop": {
+      "one": "Omitir este pago",
+      "several": "Omitir estos pagos",
+      "onwards": "Terminar a partir de este pago"
+    },
+    "type": {
+      "bill": "Factura",
+      "deposit": "Depósito",
+      "transfer": "Transferencia"
+    },
+    "fields": {
+      "bill": "Factura o depósito",
+      "billPlaceholder": "Selecciona una factura o un depósito",
+      "payment": "Pago",
+      "firstPayment": "A partir del pago",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "Cuántos",
+      "unit": "Pagos o meses",
+      "unitPayments": "Pagos",
+      "unitMonths": "Meses",
+      "scope": "Qué pagos cambian",
+      "direction": "Entrada o salida de dinero",
+      "newAmount": "Nuevo importe",
+      "amountVaries": "Importes distintos",
+      "newDate": "Nueva fecha",
+      "newFirstDate": "Primer pago el",
+      "days": "Días de aplazamiento (negativo para adelantar)",
+      "frequency": "Frecuencia",
+      "type": "Qué añadir",
+      "name": "Nombre",
+      "amount": "Importe",
+      "account": "Cuenta",
+      "fromAccount": "Cuenta origen",
+      "toAccount": "Cuenta destino",
+      "accountPlaceholder": "Selecciona una cuenta",
+      "date": "Fecha",
+      "startDate": "Primer pago el",
+      "payments": "Número de pagos",
+      "paymentsPlaceholder": "Sin límite",
+      "category": "Categoría (opcional)",
+      "categoryPlaceholder": "Selecciona una categoría"
+    },
+    "entryProblem": {
+      "bill": "Selecciona una factura o un depósito.",
+      "payment": "Selecciona un pago que aún esté por llegar.",
+      "nothing": "Todavía no hay ninguna diferencia. Cambia el importe, la fecha o la frecuencia, o marca la casilla.",
+      "count": "Introduce el número de pagos o de meses.",
+      "tooMany": "Un cambio abarca 120 pagos como máximo. Introduce un número menor.",
+      "days": "Un pago se puede mover 366 días como máximo.",
+      "datePast": "Selecciona hoy o una fecha posterior.",
+      "dateOverlap": "Los pagos anteriores siguen pendientes. Selecciona una fecha posterior al último de ellos.",
+      "dateFar": "Un pago se puede mover 366 días como máximo.",
+      "daysPast": "Un pago quedaría antes de hoy. Introduce otro número de días.",
+      "clash": "El plan ya tiene un cambio para esto: {when}. Edita ese cambio en su lugar.",
+      "full": "Un plan admite {max} cambios como máximo. Quita uno primero.",
+      "name": "Introduce un nombre.",
+      "account": "Selecciona una cuenta.",
+      "toAccount": "Selecciona la cuenta que recibe el dinero.",
+      "sameAccount": "Selecciona dos cuentas distintas.",
+      "amount": "Introduce un importe mayor que cero.",
+      "payments": "Introduce entre 1 y 999 pagos, o deja el campo vacío si no hay límite."
+    },
+    "list": {
+      "label": "Cambios de este plan",
+      "switch": "Incluir {name}, {when}",
+      "edit": "Editar {name}, {when}",
+      "remove": "Quitar {name}, {when}"
+    },
+    "remove": {
+      "title": "Quitar cambio",
+      "one": "¿Quitar este cambio del plan: {name}, {when}? Tus facturas y depósitos reales se quedan como están.",
+      "all": "{count, plural, one {¿Quitar # cambio del plan? Tus facturas y depósitos reales se quedan como están.} many {¿Quitar los # de cambios del plan? Tus facturas y depósitos reales se quedan como están.} other {¿Quitar los # cambios del plan? Tus facturas y depósitos reales se quedan como están.}}"
+    },
+    "when": {
+      "one": "Pago del {date}",
+      "several": "{count, plural, one {# pago} many {# de pagos} other {# pagos}}, del {from} al {to}",
+      "onwards": "A partir del {date}",
+      "once": "Una vez, el {date}",
+      "repeating": "{frequency}, a partir del {date}",
+      "repeatingTimes": "{frequency}, a partir del {date}, {count, plural, one {# pago} many {# de pagos} other {# pagos}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount} en lugar de {was}",
+      "skipped": "Se omite",
+      "stops": "Termina",
+      "movedTo": "Movido al {date}",
+      "daysLater": "{count, plural, one {# día después} many {# de días después} other {# días después}}",
+      "daysEarlier": "{count, plural, one {# día antes} many {# de días antes} other {# días antes}}",
+      "firstDate": "Primer pago el {date}",
+      "frequency": "Se repite: {frequency}",
+      "newBill": "Nueva factura de {amount}, pagada desde {account}",
+      "newDeposit": "Nuevo depósito de {amount} en {account}",
+      "newTransfer": "Nueva transferencia de {amount} de {account} a {to}"
+    },
+    "chart": {
+      "scenario": "Con tus cambios",
+      "baseline": "Como está planificado ahora",
+      "difference": "Diferencia",
+      "onDate": "el {date}",
+      "before": "Antes {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "Problemas de este plan",
+      "goodLabel": "Lo que resuelve este plan",
+      "worse": "<account></account> queda aún más por debajo de cero y baja hasta {amount} el {date} en lugar de {before}.",
+      "solved": "<account></account> ya no queda por debajo de cero.",
+      "clear": "Con estos cambios, ninguna cuenta queda por debajo de cero."
+    },
+    "withheld": {
+      "baseline": "El pronóstico en sí no se puede mostrar, así que no hay nada con lo que comparar tus cambios. El gráfico de arriba indica el motivo.",
+      "loan": "Con {names} se paga un préstamo de este gráfico, y cuánto reduce la deuda un pago modificado solo se sabe una vez guardado. Para ver el efecto del cambio, muestra la cuenta desde la que se paga.",
+      "missingRates": "Tus cambios no se pueden mostrar en {displayCurrency}: no hay tipo de cambio disponible para {currencies}. Añade un tipo, o muestra cuentas de una sola moneda.",
+      "crossCurrency": "Tus cambios no se pueden mostrar: el dinero va a una cuenta en otra moneda ({names}), y el importe que llega allí solo se fija cuando se registra el pago. Muestra en su lugar la cuenta desde la que se paga.",
+      "unknownAmounts": "Tus cambios no se pueden mostrar: el importe de {names} en estas cuentas no se conoce de antemano. Indica un importe en el plan, o muestra otra cuenta."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "Esta factura ya no existe.",
+        "inactive": "Esta factura está inactiva, así que el cambio no tiene efecto.",
+        "accountClosed": "La cuenta que usa está cerrada, así que el cambio no tiene efecto.",
+        "noPayments": "Ninguno de estos pagos va a llegar ya.",
+        "datedPayment": "El pago al que corresponde esta nueva fecha ya no va a llegar, así que el cambio no tiene efecto. Edítalo para elegir otro pago."
+      },
+      "someGone": "{count, plural, one {# de los pagos ya no va a llegar y no se tiene en cuenta.} many {# de los pagos ya no van a llegar y no se tienen en cuenta.} other {# de los pagos ya no van a llegar y no se tienen en cuenta.}}",
+      "laterThanPeriod": "El cambio empieza después del período mostrado. Elige un período más largo para verlo.",
+      "noEffect": "El cambio no afecta a las cuentas mostradas."
+    },
+    "apply": {
+      "title": "Revisar y aplicar",
+      "description": "Los cambios marcados se guardan juntos en tus facturas y depósitos reales. Si alguno no se puede guardar, no se guarda ninguno. No se registra ninguna transacción.",
+      "submit": "{count, plural, =0 {Aplicar} one {Aplicar # cambio} many {Aplicar # de cambios} other {Aplicar # cambios}}",
+      "done": "{count, plural, one {# cambio aplicado} many {# de cambios aplicados} other {# cambios aplicados}}",
+      "failed": "No se pudo aplicar el plan. No se ha cambiado nada.",
+      "unconfirmed": "El servidor no dio una respuesta clara, así que no se sabe si el plan se guardó. Tus facturas se han vuelto a cargar: compruébalas antes de aplicar el plan de nuevo.",
+      "laterSkips": "{count, plural, one {# pago va después de otro, así que se queda en cero, nunca se registra automáticamente y habrá que omitirlo cuando venza.} many {# de pagos van después de otro, así que se quedan en cero, nunca se registran automáticamente y habrá que omitirlos cuando venzan.} other {# pagos van después de otro, así que se quedan en cero, nunca se registran automáticamente y habrá que omitirlos cuando venzan.}}",
+      "heldEarlier": "{count, plural, one {# pago anterior conserva su importe actual y se guarda como pago editado.} many {# de pagos anteriores conservan su importe actual y se guardan como pagos editados.} other {# pagos anteriores conservan su importe actual y se guardan como pagos editados.}}",
+      "keptEdits": "{count, plural, one {# pago que editaste conserva su propio importe.} many {# de pagos que editaste conservan su propio importe.} other {# pagos que editaste conservan su propio importe.}}",
+      "droppedEdits": "{count, plural, one {# pago editado ya no coincide con la programación y se eliminará.} many {# de pagos editados ya no coinciden con la programación y se eliminarán.} other {# pagos editados ya no coinciden con la programación y se eliminarán.}}",
+      "endsEstimate": "La factura deja de estimarse y usa este importe.",
+      "needs": {
+        "bill": "Este importe lo guardas en la propia factura, que se abre con él ya introducido.",
+        "payment": "Este importe lo guardas en el propio pago, que se abre con él ya introducido. Los pagos se hacen de uno en uno."
+      },
+      "open": {
+        "bill": "Abrir factura",
+        "payment": "Abrir pago"
+      },
+      "notYet": {
+        "laterPattern": "Una nueva fecha o frecuencia solo se puede guardar a partir del próximo pago. Vuelve cuando este pago sea el próximo.",
+        "laterAmount": "Esta factura solo admite un nuevo importe a partir del próximo pago. Vuelve cuando este pago sea el próximo.",
+        "laterEstimate": "Una factura estimada solo admite un importe fijo a partir del próximo pago. Vuelve cuando este pago sea el próximo.",
+        "laterSkip": "En un préstamo o una inversión solo se puede omitir el próximo pago. Vuelve cuando este pago sea el próximo.",
+        "datePast": "Su nueva fecha ya ha pasado. Edita el cambio para elegir hoy o una fecha posterior.",
+        "needsOther": "Este pago solo está en el calendario cuando se aplica otro cambio de este plan.",
+        "unknownRate": "No se conoce el tipo de cambio de {from} a {to}, así que el nuevo importe no se puede rellenar como total. Añade el tipo en la página Monedas.",
+        "category": "Su categoría ya no existe o ya no le corresponde. Edita el cambio para elegir otra."
+      }
+    }
   }
 }
