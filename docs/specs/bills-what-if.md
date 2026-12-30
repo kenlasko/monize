@@ -122,6 +122,8 @@ exactly what they were (INV-WHATIF-002).
   mark the scenario.
 - The summary compares starting, ending and lowest balance, the lowest with its day,
   and the difference of each.
+- While the scenario is drawn, the planner's own notes (section 5) stand in for the
+  chart's notes about accounts below zero, which are about the baseline.
 - The form's unsaved entry is previewed in the scenario as it is typed.
 
 ## 5. Problems that are pointed out
@@ -130,6 +132,7 @@ exactly what they were (INV-WHATIF-002).
 |---|---|
 | an account falls below zero | below in the scenario and not in the baseline: account, day, balance |
 | an account falls further below | below in both, and its lowest is lower in the scenario |
+| an account still falls below zero | below in both, and no further in the scenario |
 | a shortfall is solved | below in the baseline and not in the scenario; shown as good news |
 | a change has nothing to act on | the bill is gone, inactive or its account closed, or none of its slots is pending |
 | some of a change's payments are gone | paid, skipped, or no longer on the schedule |
@@ -243,7 +246,8 @@ INV-SHARE-003 (browser storage and identity) and INV-MONEY-001 (precision).
 - Open, it holds the list of changes, the entry form inline (not a dialog, so the
   chart stays in view), the problems, and **Clear** and **Review and apply**.
 - The two ways in are "Change a bill" and "Add something new".
-- Each change is one sentence with a switch, an edit and a remove button.
+- Each change says its bill, its payments and what happens to them, with a switch, an
+  edit and a remove button.
 - On a phone the form's fields stack and the buttons take the full width.
 
 ## 11. Tests

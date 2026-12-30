@@ -181,6 +181,9 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-OCCURRENCE-002 override price | required | -- | -- | -- | -- | -- | -- | required |
 | INV-OCCURRENCE-003 one effective occurrence | **required** | **required** | -- | -- | -- | -- | optional | optional |
 | INV-OCCURRENCE-004 an estimated occurrence is its month's estimate | **required** | -- | -- | -- | -- | -- | -- | optional |
+| INV-WHATIF-001 a scenario is the same forecast of changed schedules | **required** | -- | -- | -- | -- | -- | -- | -- |
+| INV-WHATIF-002 a plan is only a plan | **required** | -- | -- | -- | -- | -- | -- | -- |
+| INV-WHATIF-003 a plan is stored whole, against what was reviewed | supporting | -- | **required** | required | -- | -- | -- | -- |
 | INV-CLAIM-001 single-use claim | supporting | -- | required | **required** | optional | optional | -- | required |
 | INV-AUTH-001 refresh rotation | supporting | -- | required | **required** | -- | -- | -- | optional |
 | INV-AUTH-002 login counter | supporting | -- | required | **required** | -- | -- | -- | -- |
