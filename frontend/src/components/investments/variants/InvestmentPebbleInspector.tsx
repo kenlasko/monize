@@ -20,7 +20,6 @@ import {
   InvestmentPriceValue,
   InvestmentSharesValue,
   InvestmentTotalValue,
-  investmentRowTotal,
   type InvestmentActionInfo,
 } from '@/components/investments/InvestmentTransactionListParts';
 import { rowBasisAdjustment, signedAmount } from '@/lib/basis-adjustment';
@@ -28,6 +27,7 @@ import {
   actionMovesShares,
   cashDistributionGross,
   isBasisAdjustment,
+  investmentRowTotal,
   isCashDistribution,
   supportsAccruedInterest,
 } from '@/lib/investment-actions';

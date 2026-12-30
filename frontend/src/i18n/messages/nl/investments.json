@@ -548,7 +548,9 @@
     "netDeposited": "Netto gestort",
     "summaryFeesSuffix": "{sign} {amount} kosten",
     "summaryTaxesSuffix": "{sign} {amount} belastingen",
-    "summaryAccruedInterestSuffix": "+ {amount} opgelopen rente"
+    "summaryAccruedInterestSuffix": "+ {amount} opgelopen rente",
+    "keptTotalNote": "Dit is het totaal dat voor deze transactie is vastgelegd. Aantal, koers, kosten en eventuele opgelopen rente komen uit op {computed}. Bij opslaan blijft het vastgelegde totaal behouden, zodat dit verschil niet in de kasboeking terechtkomt. Als u het aantal of de koers wijzigt, wordt het totaal opnieuw berekend.",
+    "keptTotalReplace": "In plaats daarvan {computed} gebruiken"
   },
   "charges": {
     "heading": "Kosten en belastingen",

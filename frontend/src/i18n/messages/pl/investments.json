@@ -548,7 +548,9 @@
     "netDeposited": "Wpłacono netto",
     "summaryFeesSuffix": "{sign} {amount} opłat",
     "summaryTaxesSuffix": "{sign} {amount} podatków",
-    "summaryAccruedInterestSuffix": "+ {amount} odsetek naliczonych"
+    "summaryAccruedInterestSuffix": "+ {amount} odsetek naliczonych",
+    "keptTotalNote": "To suma zapisana dla tej transakcji. Jej ilość, cena, opłaty i ewentualne odsetki naliczone dają {computed}. Zapisanie zachowuje zapisaną sumę, więc ta różnica nie trafia do operacji gotówkowej. Zmiana ilości lub ceny powoduje ponowne obliczenie sumy.",
+    "keptTotalReplace": "Użyj zamiast tego {computed}"
   },
   "charges": {
     "heading": "Opłaty i podatki",

@@ -548,7 +548,9 @@
     "netDeposited": "Bersih disetor",
     "summaryFeesSuffix": "{sign} {amount} biaya",
     "summaryTaxesSuffix": "{sign} {amount} pajak",
-    "summaryAccruedInterestSuffix": "+ {amount} bunga akrual"
+    "summaryAccruedInterestSuffix": "+ {amount} bunga akrual",
+    "keptTotalNote": "Ini adalah total yang tercatat untuk transaksi ini. Kuantitas, harga, biaya, dan bunga akrual (jika ada) menghasilkan {computed}. Menyimpan akan mempertahankan total yang tercatat, sehingga selisih itu tidak masuk ke entri kas. Mengubah kuantitas atau harga akan menghitung ulang total.",
+    "keptTotalReplace": "Gunakan {computed} sebagai gantinya"
   },
   "charges": {
     "heading": "Biaya dan Pajak",

@@ -548,7 +548,9 @@
     "netDeposited": "[XX-Net deposited-XX]",
     "summaryFeesSuffix": "[XX-{sign} {amount} fees-XX]",
     "summaryTaxesSuffix": "[XX-{sign} {amount} taxes-XX]",
-    "summaryAccruedInterestSuffix": "[XX-+ {amount} accrued interest-XX]"
+    "summaryAccruedInterestSuffix": "[XX-+ {amount} accrued interest-XX]",
+    "keptTotalNote": "[XX-This is the total recorded for this transaction. Its quantity, price, fees and any accrued interest come to {computed}. Saving keeps the recorded total, so the cash entry does not take on that difference. Changing the quantity or the price recalculates the total.-XX]",
+    "keptTotalReplace": "[XX-Use {computed} instead-XX]"
   },
   "charges": {
     "heading": "[XX-Fees and Taxes-XX]",

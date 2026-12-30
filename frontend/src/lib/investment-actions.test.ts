@@ -19,6 +19,8 @@ import {
   redemptionTotalWithInterest,
   REINVESTED_INCOME_ACTIONS,
   supportsAccruedInterest,
+  investmentRowTotal,
+  unreproducedTradeTotal,
 } from './investment-actions';
 
 describe('baseInvestmentAction', () => {
@@ -309,5 +311,31 @@ describe('traded option actions', () => {
     ['BUY_TO_CLOSE', 'BUY'],
   ] as const)('%s behaves as %s', (action, base) => {
     expect(baseInvestmentAction(action)).toBe(base);
+  });
+});
+
+describe('unreproducedTradeTotal', () => {
+  const renewed = { action: 'REDEEM', quantity: 505.05, price: 1, commission: 0.18, totalAmount: 489.82 } as const;
+
+  it('names the total a trade records and its own figures do not come to', () => {
+    expect(unreproducedTradeTotal(renewed)).toBe(489.82);
+    expect(unreproducedTradeTotal({ ...renewed, action: 'BUY', totalAmount: 504.87 })).toBe(504.87);
+    expect(unreproducedTradeTotal({ ...renewed, action: 'BUY', price: null, totalAmount: 500 })).toBe(500);
+  });
+
+  it('is null where the total follows from them, or the action works no total out', () => {
+    expect(unreproducedTradeTotal({ ...renewed, totalAmount: 504.87 })).toBeNull();
+    expect(unreproducedTradeTotal({ ...renewed, action: 'BUY', totalAmount: 505.23 })).toBeNull();
+    expect(unreproducedTradeTotal({ ...renewed, totalAmount: 0 })).toBeNull();
+    expect(unreproducedTradeTotal({ ...renewed, action: 'DIVIDEND' })).toBeNull();
+    expect(unreproducedTradeTotal({ ...renewed, action: 'REINVEST' })).toBeNull();
+  });
+});
+
+describe('investmentRowTotal', () => {
+  it('adds the interest a redemption paid, and only a redemption', () => {
+    expect(investmentRowTotal({ action: 'REDEEM', totalAmount: 489.82, accruedInterest: 15.05 })).toBe(504.87);
+    expect(investmentRowTotal({ action: 'REDEEM', totalAmount: 489.82 })).toBe(489.82);
+    expect(investmentRowTotal({ action: 'SELL', totalAmount: 100 })).toBe(100);
   });
 });

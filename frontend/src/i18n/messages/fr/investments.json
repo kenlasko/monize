@@ -548,7 +548,9 @@
     "netDeposited": "Net déposé",
     "summaryFeesSuffix": "{sign} {amount} de frais",
     "summaryTaxesSuffix": "{sign} {amount} d'impôts",
-    "summaryAccruedInterestSuffix": "+ {amount} d'intérêts courus"
+    "summaryAccruedInterestSuffix": "+ {amount} d'intérêts courus",
+    "keptTotalNote": "Il s'agit du total enregistré pour cette transaction. Sa quantité, son prix, ses frais et les éventuels intérêts courus donnent {computed}. L'enregistrement conserve ce total ; l'écriture de trésorerie ne reprend donc pas cet écart. Modifier la quantité ou le prix recalcule le total.",
+    "keptTotalReplace": "Utiliser plutôt {computed}"
   },
   "charges": {
     "heading": "Frais et impôts",
