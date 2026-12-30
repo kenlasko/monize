@@ -11,9 +11,9 @@ import type { AccountPick } from '@/hooks/useAccountPick';
 import { useSavedAccountFilters } from '@/hooks/useSavedAccountFilters';
 import {
   currentAccountChoice,
+  followedFilter,
   isAccountRule,
   sameAccountChoice,
-  savedFilterInForce,
   type AccountChoice,
   type OfferedAccount,
 } from '@/lib/account-choice';
@@ -103,17 +103,17 @@ export function ReportAccountMultiSelect({
     setDraft(pick.choice);
   }
 
-  // Cancel any pending debounced notification whenever the parent pushes a new
-  // choice. This covers the external-reset case: without it, a toggle made just
-  // before the reset would still fire its (now stale) onChange after the reset
-  // and clobber it. When our own debounce commits, the timer has already
-  // cleared itself, so this is a no-op in the common path.
+  // Cancel any pending debounced notification whenever the parent pushes a
+  // different choice. This covers the external-reset case: without it, a toggle
+  // made just before the reset would still fire its (now stale) onChange after
+  // the reset and clobber it. The same choice in a new object (a widget's
+  // settings as the server answers a save) leaves the next toggle pending.
   useEffect(() => {
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
       debounceRef.current = null;
     }
-  }, [pick.choice]);
+  }, [synced]);
 
   useEffect(
     () => () => {
@@ -148,7 +148,7 @@ export function ReportAccountMultiSelect({
 
   // A saved filter reads by its name and criteria read as themselves, so the
   // trigger says what is covered and not only how many accounts that is.
-  const inForce = pick.fixed ? undefined : savedFilterInForce(choice, offered, saved);
+  const inForce = followedFilter(choice, saved);
   const matchesNone = ticked.length === 0 && choice.accountIds.length > 0;
   const summary = inForce
     ? {

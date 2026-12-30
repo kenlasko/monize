@@ -75,6 +75,7 @@ export function CashFlowForecastChart({
   // Empty is every spendable account, as one line.
   const accountFilter = usePersistedAccountFilter(STORAGE_KEY_ACCOUNTS, accounts, {
     offer: isForecastAccount,
+    onlyOffered: true,
   });
   const [storedCollapsed, setCollapsed] = useLocalStorage<unknown>(STORAGE_KEY_COLLAPSED, false);
   // A hand-edited entry that is not a boolean reads as open rather than as a

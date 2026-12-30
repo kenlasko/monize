@@ -5,16 +5,19 @@ import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useSavedAccountFilters } from '@/hooks/useSavedAccountFilters';
 import {
   choiceFromSettings,
-  currentAccountChoice,
   isAccountRule,
+  keptAccountChoice,
   offerAccounts,
-  sameAccountContent,
+  resolveAccountIds,
+  sameAccountChoice,
   settingsFromChoice,
   type AccountChoice,
   type AccountChoiceSettings,
   type AccountPickMode,
   type OfferedAccount,
 } from '@/lib/account-choice';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
+import { useAuthStore } from '@/store/authStore';
 import type { Account } from '@/types/account';
 
 /** Which accounts a place offers: read by its picker and by whatever works out a rule. */
@@ -51,15 +54,15 @@ export interface AccountPick {
 
 interface AccountPickInput extends AccountPickOptions {
   accounts: readonly Account[];
-  /** Kept between renders by the caller: a new object cancels a change the picker has not sent yet. */
+  /** Kept between renders by the caller, since the accounts are worked out from it. */
   choice: AccountChoice;
   onChange: (choice: AccountChoice) => void;
 }
 
 /**
  * An account choice worked out over the accounts a place offers. `current` is
- * the choice brought up to date with its saved filter and the accounts, for a
- * caller that keeps it.
+ * the choice brought up to date with its saved filter and the accounts, as a
+ * caller that keeps it should (`keptAccountChoice`).
  */
 export function useAccountPick({
   accounts,
@@ -76,7 +79,7 @@ export function useAccountPick({
     [accounts, mode, offer, stripName],
   );
   const current = useMemo(
-    () => currentAccountChoice(choice, offered, saved),
+    () => keptAccountChoice(choice, offered, saved),
     [choice, offered, saved],
   );
   const shown = useMemo(() => {
@@ -84,7 +87,9 @@ export function useAccountPick({
     const accountIds = choice.accountIds.filter((id) => offered.some((entry) => entry.id === id));
     return accountIds.length === choice.accountIds.length ? choice : { accountIds };
   }, [onlyOffered, choice, offered]);
-  const asked = isAccountRule(choice) ? current.accountIds : shown.accountIds;
+  const asked = isAccountRule(choice)
+    ? resolveAccountIds(choice, offered, saved)
+    : shown.accountIds;
   // Callers fetch by these, and a rule worked out again over the same accounts
   // is a new array of the same ids.
   const key = asked.join(',');
@@ -112,11 +117,47 @@ export function useDefaultScopeShown(
   return { ...pick, choice: shown };
 }
 
+/** The settings have no use for the id nobody has: no accounts beside a rule says the same. */
+const withoutNoAccount = (choice: AccountChoice): AccountChoice => ({
+  ...choice,
+  accountIds: choice.accountIds.filter((id) => id !== NO_ACCOUNT_ID),
+});
+
 /**
- * The account choice of a dashboard widget, kept flat among its settings. A
- * saved filter changed since the widget last kept a copy is copied again, so
- * the widget still has it once the filter is deleted.
+ * An account choice kept among a person's settings, brought up to date there: a
+ * saved filter changed since the last copy is copied again, so the place still
+ * has it once the filter is deleted, and so are the accounts a rule matches,
+ * which are asked for before the account list has loaded.
  */
+export function useKeptAccountPick({
+  choice,
+  onChange,
+  ...input
+}: AccountPickInput): AccountPick {
+  const { current, ...pick } = useAccountPick({ choice, onChange, ...input });
+  // Somebody acting for another person sees other accounts under the settings.
+  const own = useAuthStore((s) => s.actingAsUserId === null);
+
+  const kept = withoutNoAccount(current);
+  const outOfDate =
+    own &&
+    isAccountRule(choice) &&
+    pick.offered.length > 0 &&
+    !sameAccountChoice(withoutNoAccount(choice), kept);
+  // One attempt for each content: a save the server refuses is not repeated.
+  const copied = useRef('');
+  const copy = JSON.stringify(settingsFromChoice(kept));
+  useEffect(() => {
+    if (!outOfDate || copied.current === copy) return;
+    copied.current = copy;
+    onChange(kept);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outOfDate, copy]);
+
+  return pick;
+}
+
+/** The account choice of a dashboard widget, kept flat among its settings. */
 export function useWidgetAccountPick<T extends AccountChoiceSettings>(
   config: T,
   updateConfig: (patch: Partial<T>) => unknown,
@@ -124,25 +165,12 @@ export function useWidgetAccountPick<T extends AccountChoiceSettings>(
   options?: AccountPickOptions,
 ): AccountPick {
   const choice = useMemo(() => choiceFromSettings(config), [config]);
-  const save = (next: AccountChoice) =>
-    void updateConfig(settingsFromChoice(next) as Partial<T>);
-  const { current, ...pick } = useAccountPick({ accounts, choice, onChange: save, ...options });
-
-  const outOfDate =
-    choice.filterId !== undefined &&
-    pick.offered.length > 0 &&
-    !sameAccountContent(choice, current, pick.offered);
-  // One attempt for each content: a save the server refuses is not repeated.
-  const copied = useRef('');
-  const copy = JSON.stringify(settingsFromChoice(current));
-  useEffect(() => {
-    if (!outOfDate || copied.current === copy) return;
-    copied.current = copy;
-    save(current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outOfDate, copy]);
-
-  return pick;
+  return useKeptAccountPick({
+    accounts,
+    choice,
+    onChange: (next) => void updateConfig(settingsFromChoice(next) as Partial<T>),
+    ...options,
+  });
 }
 
 /** The accounts of a setting that is a plain list of them, and stays one. */

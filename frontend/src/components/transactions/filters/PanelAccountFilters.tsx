@@ -11,7 +11,7 @@ import {
   contentOfSaved,
   matchingAccountIds,
   offerAccounts,
-  savedFilterInForce,
+  savedFilterSaying,
   savedFromContent,
   type AccountChoiceContent,
 } from '@/lib/account-choice';
@@ -48,15 +48,16 @@ export function PanelAccountFilters({
     accountIds.length === 0 && hasAccountFacets(accountFacets)
       ? { accountIds: [], facets: accountFacets }
       : { accountIds };
-  const inForce = savedFilterInForce(content, offered, saved);
   // The one last on, whose name "save" offers to replace once it is changed.
   const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
+  const inForce = savedFilterSaying(content, offered, saved, changedFrom?.id);
   if (inForce && inForce !== changedFrom) setChangedFrom(inForce);
   // Nothing chosen is a new start: the next set is not a change to that one.
   if (changedFrom && !content.facets && accountIds.length === 0) setChangedFrom(null);
 
   const apply = (row: SavedFilter) => {
     const next = contentOfSaved(row.filters);
+    setChangedFrom(row);
     applyAccountFilter(next.facets ? [] : matchingAccountIds(next, offered), next.facets);
   };
 

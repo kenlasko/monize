@@ -488,6 +488,21 @@ describe('CashFlowForecastChart', () => {
     expect(screen.queryByText('House')).not.toBeInTheDocument();
   });
 
+  it('does not count a chosen account that has since been closed', () => {
+    localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify(['a1', 'a2']));
+    render(
+      <CashFlowForecastChart
+        scheduledTransactions={[]}
+        accounts={[
+          makeAccount({ id: 'a1', name: 'Checking' }),
+          makeAccount({ id: 'a2', name: 'Closed Account', isClosed: true }),
+        ]}
+        isLoading={false}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Accounts to forecast' })).toHaveTextContent('Checking');
+  });
+
   describe('the user day', () => {
     afterEach(() => {
       cleanup();

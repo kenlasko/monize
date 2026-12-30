@@ -93,6 +93,15 @@ export function SavedAsAccountFilter({ row, onDeleted }: { row: SavedFilter; onD
   const remove = useAccountFiltersStore((s) => s.remove);
   const load = useAccountFiltersStore((s) => s.load);
   const [busy, setBusy] = useState(false);
+  // Called when the server answers, on the accounts chosen by then; nothing to
+  // do once another choice has taken this line off the screen.
+  const whenDeleted = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => {
+    whenDeleted.current = onDeleted;
+    return () => {
+      whenDeleted.current = undefined;
+    };
+  }, [onDeleted]);
 
   const handleDelete = async () => {
     setBusy(true);
@@ -100,7 +109,7 @@ export function SavedAsAccountFilter({ row, onDeleted }: { row: SavedFilter; onD
       await savedFiltersApi.delete(row.id);
       toast.success(t('savedFilters.deleted', { name: row.name }));
       // The accounts stay as they are; only the name goes.
-      onDeleted?.();
+      whenDeleted.current?.();
       remove(row.id);
     } catch (cause) {
       toast.error(getErrorMessage(cause, t('savedFilters.deleteFailed')));

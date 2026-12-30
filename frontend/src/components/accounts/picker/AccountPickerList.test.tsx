@@ -22,7 +22,7 @@ vi.mock('@/hooks/useInstitutionLogos', () => {
 });
 
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
-import { useAccountPick, useFixedAccountPick } from '@/hooks/useAccountPick';
+import { useAccountPick, useFixedAccountPick, type AccountPickOptions } from '@/hooks/useAccountPick';
 import type { AccountChoice } from '@/lib/account-choice';
 import { NO_ACCOUNT_ID } from '@/lib/account-scope';
 import { useAccountFiltersStore } from '@/store/accountFiltersStore';
@@ -73,10 +73,11 @@ function Report({ initial = { accountIds: [] }, all = accounts }: { initial?: Ac
   return <ReportAccountMultiSelect pick={pick} />;
 }
 
-function Form() {
+function Form({ all = accounts, ...options }: { all?: Account[] } & AccountPickOptions) {
   const [accountIds, setAccountIds] = useState<string[]>([]);
   useLayoutEffect(() => publish(accountIds));
-  return <ReportAccountMultiSelect pick={useFixedAccountPick({ accounts, accountIds, onChange: setAccountIds })} />;
+  const pick = useFixedAccountPick({ accounts: all, accountIds, onChange: setAccountIds, ...options });
+  return <ReportAccountMultiSelect pick={pick} />;
 }
 
 const trigger = () => screen.getByRole('button', { name: 'Filter by account' });
@@ -222,6 +223,65 @@ describe('the account picker', () => {
     expect(trigger()).toHaveTextContent('All Accounts');
   });
 
+  it('follows a saved filter spelled out by hand, so its name is never on an own copy', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
+    render(<Report />);
+    await byType('Credit Card');
+    expect(screen.getByText('Saved as My cards')).toBeInTheDocument();
+    await settle();
+    expect(chosen.filterId).toBe('f1');
+
+    tick('Visa');
+    expect(screen.queryByText('Saved as My cards')).not.toBeInTheDocument();
+    await settle();
+    expect(chosen).toEqual({ accountIds: ['mc'] });
+  });
+
+  it('names no saved filter over criteria kept from before it was saved', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
+    render(
+      <Report
+        initial={{
+          accountIds: ['visa', 'mc'],
+          facets: { status: '', institutionIds: [], accountTypes: ['CREDIT_CARD'], taxAdvantaged: '' },
+        }}
+      />,
+    );
+    await open();
+    expect(await screen.findByRole('button', { name: /My cards/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(trigger()).toHaveTextContent('Credit Card');
+    expect(screen.queryByText('Saved as My cards')).not.toBeInTheDocument();
+  });
+
+  it('claims neither of two saved filters that say the same, until one is pressed', async () => {
+    api.getAll.mockResolvedValue([
+      saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] }),
+      saved('f2', 'Plastic', { accountTypes: ['CREDIT_CARD'] }),
+    ]);
+    render(<Report />);
+    await byType('Credit Card');
+    expect(screen.queryByText(/^Saved as/)).not.toBeInTheDocument();
+    press('Filter (1)');
+    fireEvent.click(screen.getByRole('button', { name: /Plastic/ }));
+    expect(screen.getByText('Saved as Plastic')).toBeInTheDocument();
+  });
+
+  it('leaves alone what was chosen while a delete was on its way', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
+    let answer = () => {};
+    api.delete.mockReturnValue(new Promise<void>((resolve) => (answer = resolve)));
+    render(<Report initial={{ accountIds: ['visa', 'mc'], filterId: 'f1' }} />);
+    await open();
+    await waitFor(() => expect(trigger()).toHaveTextContent('My cards'));
+    press('Delete');
+    press('Clear');
+    tick('Rainy Day');
+    await act(async () => answer());
+    await settle();
+    expect(trigger()).toHaveTextContent('Rainy Day');
+    expect(chosen).toEqual({ accountIds: ['sav'] });
+  });
+
   it('finds a saved filter by the text typed', async () => {
     api.getAll.mockResolvedValue([
       saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] }),
@@ -327,6 +387,64 @@ describe('the account picker', () => {
       fireEvent.click(screen.getByRole('button', { name: /My cards/ }));
       expect(asked).toEqual(['visa', 'mc']);
       expect(screen.getByText('Saved as My cards')).toBeInTheDocument();
+    });
+
+    it('clears the ticks that stayed when the criteria match no account', async () => {
+      render(<Form />);
+      await byType('Credit Card');
+      tick('Savings');
+      press('Institution');
+      tick('TD');
+      press(/^Type/);
+      tick('Credit Card');
+      expect(screen.getByText('No account matches')).toBeInTheDocument();
+      expect(asked).toEqual(['visa']);
+      press('Clear');
+      expect(asked).toEqual([]);
+      expect(listed()).toHaveLength(4);
+    });
+
+    it('names and deletes the saved filter that was pressed, not another with the same accounts', async () => {
+      api.getAll.mockResolvedValue([
+        saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] }),
+        saved('f2', 'Plastic', { accountIds: ['visa', 'mc'] }),
+      ]);
+      api.delete.mockResolvedValue(undefined);
+      render(<Form />);
+      await open();
+      tick('Visa');
+      tick('Mastercard');
+      expect(screen.queryByText(/^Saved as/)).not.toBeInTheDocument();
+      press('Clear');
+      fireEvent.click(screen.getByRole('button', { name: /Plastic/ }));
+      expect(screen.getByText('Saved as Plastic')).toBeInTheDocument();
+      await act(async () => press('Delete'));
+      expect(api.delete).toHaveBeenCalledWith('f2');
+      expect(asked).toEqual(['visa', 'mc']);
+    });
+
+    it('stays as it was ticked when it is saved, where the halves of a pair are apart', async () => {
+      const half = (id: string, name: string, accountSubType: string, linkedAccountId: string) =>
+        account(id, name, { accountType: 'INVESTMENT', accountSubType, linkedAccountId } as Partial<Account>);
+      const all = [
+        ...accounts,
+        half('tfsa-b', 'TFSA - Brokerage', 'INVESTMENT_BROKERAGE', 'tfsa-c'),
+        half('tfsa-c', 'TFSA - Cash', 'INVESTMENT_CASH', 'tfsa-b'),
+      ];
+      api.create.mockImplementation(async (row: Omit<SavedFilter, 'id'>) => ({ id: 'new', ...row }));
+      render(<Form all={all} mode="ledgers" />);
+      await open();
+      const boxes = () => screen.getAllByRole('checkbox', { name: /TFSA/ });
+      fireEvent.click(boxes()[0]);
+      tick('Visa');
+      const before = [...asked];
+      expect(before).toHaveLength(2);
+      press('Save as account filter');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Mine' } });
+      await act(async () => press('Save'));
+      expect(api.create).toHaveBeenCalled();
+      expect(asked).toEqual(before);
+      expect(boxes().filter((box) => (box as HTMLInputElement).checked)).toHaveLength(1);
     });
 
     it('does not take criteria for a saved filter that ticks the same accounts', async () => {

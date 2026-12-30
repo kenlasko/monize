@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@/test/render';
+import { useAuthStore } from '@/store/authStore';
 import type { Account } from '@/types/account';
 import { NO_ACCOUNT_ID } from '@/lib/account-scope';
 import { usePersistedAccountFilter, usePersistedAccountId } from './usePersistedAccountFilter';
@@ -129,6 +130,16 @@ describe('usePersistedAccountFilter', () => {
     );
     const { result } = renderHook(() => usePersistedAccountFilter(KEY, [account('acc-1')]));
     expect(result.current.ids).toEqual([NO_ACCOUNT_ID]);
+  });
+
+  it('keeps the copy of a saved list while acting for somebody with other accounts', () => {
+    const own = { accountIds: ['acc-1', 'acc-2'], accountFilterId: 'f1' };
+    window.localStorage.setItem(KEY, JSON.stringify(own));
+    useAuthStore.setState({ actingAsUserId: 'owner-1' });
+    const { result } = renderHook(() => usePersistedAccountFilter(KEY, [account('theirs')]));
+    expect(result.current.ids).toEqual([NO_ACCOUNT_ID]);
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual(own);
+    act(() => useAuthStore.setState({ actingAsUserId: null }));
   });
 });
 

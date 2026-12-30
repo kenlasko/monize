@@ -122,6 +122,13 @@ describe('CashFlowForecastWidget', () => {
     mockGetTransactions.mockResolvedValue({ data: FUTURE_ROWS });
   });
 
+  it('does not count a stored account it no longer offers among the ones it covers', async () => {
+    configState.current = { period: 'month', accountIds: ['acc-chq', 'acc-house'] };
+    await renderWidget();
+    fireEvent.click(screen.getByLabelText('Configure Cash Flow Forecast'));
+    expect(screen.getByLabelText('Accounts to forecast')).toHaveTextContent('Chequing');
+  });
+
   it('titles the widget and links the title to Bills & Deposits', async () => {
     await renderWidget();
     expect(screen.getByRole('link', { name: 'Cash Flow Forecast' })).toHaveAttribute('href', '/bills');

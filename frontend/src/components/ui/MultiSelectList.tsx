@@ -107,6 +107,8 @@ interface MultiSelectListBaseProps {
    * group heading and a rule have nothing to hang on.
    */
   optionStyle?: "rows" | "pills";
+  /** What Clear does with nothing typed, where the options shown are not all that is ticked. */
+  onClear?: () => void;
   /** A control of the caller's own, between Select All and Clear. */
   action?: ReactNode;
   /** The caller's own rows above the options, scrolled with them. */
@@ -171,6 +173,7 @@ export function MultiSelectList({
   nowrap = false,
   variant = "menu",
   optionStyle = "rows",
+  onClear,
   action,
   above,
   below,
@@ -359,6 +362,10 @@ export function MultiSelectList({
   };
 
   const handleClearAll = () => {
+    if (onClear && !searchText) {
+      onClear();
+      return;
+    }
     if (excludable && !searchText) {
       emit([], false);
       return;

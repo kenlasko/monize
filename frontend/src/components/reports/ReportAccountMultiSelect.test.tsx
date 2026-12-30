@@ -152,11 +152,26 @@ describe('ReportAccountMultiSelect', () => {
 
     // Before the 350ms debounce elapses, the parent resets the selection
     // externally. The pending (now stale) onChange must NOT fire afterwards.
-    rerender(<Picker accounts={accounts} choice={every()} onChange={onChange} />);
+    rerender(<Picker accounts={accounts} choice={{ accountIds: ['a2'] }} onChange={onChange} />);
     act(() => {
       vi.advanceTimersByTime(350);
     });
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps a pending tick when the parent hands over the same choice in a new object', async () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const { rerender } = render(<Picker accounts={accounts} choice={{ accountIds: ['a2'] }} onChange={onChange} />);
+    await open();
+    fireEvent.click(screen.getByText('RRSP'));
+
+    // A widget's settings, as the server answers the save of the tick before.
+    rerender(<Picker accounts={accounts} choice={{ accountIds: ['a2'] }} onChange={onChange} />);
+    act(() => {
+      vi.advanceTimersByTime(350);
+    });
+    expect(onChange).toHaveBeenCalledWith({ accountIds: ['a2', 'a3'] });
   });
 
   it('adopts an external value reset', async () => {

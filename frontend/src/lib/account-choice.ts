@@ -134,7 +134,11 @@ export function matchingAccountIds(
     .map((entry) => entry.id);
 }
 
-const savedRowOf = (choice: AccountChoice, saved: readonly SavedFilter[] | null) =>
+/** The saved filter a choice follows. */
+export const followedFilter = (
+  choice: AccountChoice,
+  saved: readonly SavedFilter[] | null,
+): SavedFilter | undefined =>
   choice.filterId === undefined ? undefined : saved?.find((row) => row.id === choice.filterId);
 
 /** An empty list means every account, so a rule that matches none names one nobody has. */
@@ -150,10 +154,9 @@ export function resolveAccountIds(
   saved: readonly SavedFilter[] | null,
 ): string[] {
   if (!isAccountRule(choice)) return choice.accountIds;
-  const row = savedRowOf(choice, saved);
-  const content = row ? contentOfSaved(row.filters) : choice;
-  if (offered.length === 0 || (!row && !choice.facets)) return orNoAccount(choice.accountIds);
-  return orNoAccount(matchingAccountIds(content, offered));
+  if (offered.length === 0) return orNoAccount(choice.accountIds);
+  const row = followedFilter(choice, saved);
+  return orNoAccount(matchingAccountIds(row ? contentOfSaved(row.filters) : choice, offered));
 }
 
 /** The choice with its saved filter's current content and its accounts worked out again. */
@@ -163,7 +166,7 @@ export function currentAccountChoice(
   saved: readonly SavedFilter[] | null,
 ): AccountChoice {
   if (!isAccountRule(choice)) return choice;
-  const row = savedRowOf(choice, saved);
+  const row = followedFilter(choice, saved);
   const facets = row ? contentOfSaved(row.filters).facets : choice.facets;
   return {
     accountIds: resolveAccountIds(choice, offered, saved),
@@ -171,6 +174,20 @@ export function currentAccountChoice(
     ...(choice.filterId !== undefined && { filterId: choice.filterId }),
   };
 }
+
+/**
+ * The choice as a place keeps it. A saved list that cannot be read (deleted, or
+ * somebody else's while acting for them) keeps the copy it left: worked out
+ * over other accounts it would be lost for when the filter is back.
+ */
+export const keptAccountChoice = (
+  choice: AccountChoice,
+  offered: readonly OfferedAccount[],
+  saved: readonly SavedFilter[] | null,
+): AccountChoice =>
+  choice.facets || followedFilter(choice, saved)
+    ? currentAccountChoice(choice, offered, saved)
+    : choice;
 
 // ---- As a saved filter -----------------------------------------------------
 
@@ -217,25 +234,55 @@ export function savedFromContent(
       });
 }
 
-/** Whether two of them name the same accounts by the same means. */
-export function sameAccountContent(
+/** Whether both name the same accounts by the same means; a deleted account in a list does not tell them apart. */
+function sameContent(
   a: AccountChoiceContent,
   b: AccountChoiceContent,
   offered: readonly OfferedAccount[],
 ): boolean {
-  return sameFilterValues(savedFromContent(a, offered), savedFromContent(b, offered));
+  if (a.facets || b.facets) {
+    return sameFilterValues(savedFromContent(a, offered), savedFromContent(b, offered));
+  }
+  const ids = matchingAccountIds(a, offered);
+  return ids.length > 0 && ids.join() === matchingAccountIds(b, offered).join();
 }
 
-/** The saved filter a choice is, by its own reference first, then by what it says. */
-export function savedFilterInForce(
-  choice: AccountChoice,
+/** Of the saved filters that fit, the one last pressed; without one, none unless a single one fits. */
+const theOne = (rows: readonly SavedFilter[] | undefined, preferredId: string | undefined) =>
+  rows?.find((row) => row.id === preferredId) ?? (rows?.length === 1 ? rows[0] : undefined);
+
+/**
+ * The saved filter that says what this says, where no reference names it: one
+ * the reader has just spelled out by hand, or a place that keeps none.
+ */
+export function savedFilterSaying(
+  content: AccountChoiceContent,
   offered: readonly OfferedAccount[],
   saved: readonly SavedFilter[] | null,
+  preferredId?: string,
 ): SavedFilter | undefined {
-  const row = savedRowOf(choice, saved);
-  if (row) return row;
-  if (!choice.facets && choice.accountIds.length === 0) return undefined;
-  return saved?.find((other) => sameAccountContent(contentOfSaved(other.filters), choice, offered));
+  if (!content.facets && content.accountIds.length === 0) return undefined;
+  return theOne(
+    saved?.filter((row) => sameContent(contentOfSaved(row.filters), content, offered)),
+    preferredId,
+  );
+}
+
+/** The saved filter that ticks exactly these accounts, for a place that keeps a plain list. */
+export function savedFilterTicking(
+  ids: readonly string[],
+  offered: readonly OfferedAccount[],
+  saved: readonly SavedFilter[] | null,
+  preferredId?: string,
+): SavedFilter | undefined {
+  const ticked = [...ids].sort().join();
+  if (ticked === '') return undefined;
+  return theOne(
+    saved?.filter(
+      (row) => matchingAccountIds(contentOfSaved(row.filters), offered).sort().join() === ticked,
+    ),
+    preferredId,
+  );
 }
 
 // ---- As a stored setting ---------------------------------------------------

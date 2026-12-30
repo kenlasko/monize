@@ -462,6 +462,20 @@ describe('TransactionFilterControls', () => {
       expect(filters.filterState).toMatchObject({ accountTypes: [], payeeIds: ['metro'] });
     });
 
+    it('shows a list as on though one of its accounts is deleted, and the one pressed of two alike', async () => {
+      offer([
+        { ...savings, filters: { accountIds: ['everyday', 'old', 'gone'] } },
+        { ...savings, id: 'f2', name: 'The same two', filters: { accountIds: ['old', 'everyday'] } },
+      ]);
+      await open();
+      await openSection('accounts');
+      await press(/The same two/);
+      expect(panel().getByText('Saved as The same two')).toBeInTheDocument();
+      await press(/The same two/);
+      await press(/All savings/);
+      expect(panel().getByText('Saved as All savings')).toBeInTheDocument();
+    });
+
     it('offers to replace the one that was on, until the account filters are cleared', async () => {
       offer([savings]);
       await open();

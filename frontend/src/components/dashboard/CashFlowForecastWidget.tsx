@@ -61,7 +61,10 @@ export function CashFlowForecastWidget({
   // Stored settings are whatever the preference row holds; read each through
   // its shape so a stale value cannot reach the forecast.
   const period = asForecastPeriod(config.period) ?? CASH_FLOW_FORECAST_DEFAULT.period;
-  const accountPick = useWidgetAccountPick(config, updateConfig, accounts, { offer: isForecastAccount });
+  const accountPick = useWidgetAccountPick(config, updateConfig, accounts, {
+    offer: isForecastAccount,
+    onlyOffered: true,
+  });
 
   // The current balance excludes posted rows dated after today, so a forecast
   // without them is wrong rather than partial. They are loaded once the

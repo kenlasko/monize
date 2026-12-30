@@ -25,6 +25,7 @@ export function AccountConditionPicker({
       className="w-full"
       optionLabel={storedName}
       placeholder={placeholder}
+      ariaLabel={null}
     />
   );
 }

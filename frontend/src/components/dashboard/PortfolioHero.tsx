@@ -12,7 +12,8 @@ import { isComplete } from '@/lib/currency-total';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
-import { useAccountPick } from '@/hooks/useAccountPick';
+import { useKeptAccountPick } from '@/hooks/useAccountPick';
+import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { useReportData } from '@/hooks/useReportData';
 import { usePortfolioRangeWindow } from '@/hooks/usePortfolioRangeWindow';
 import { usePortfolioPeriodResult } from '@/hooks/usePortfolioPeriodResult';
@@ -23,7 +24,13 @@ import {
 } from '@/components/investments/portfolio-value-series';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
-import { heroAccountChoice, type DashboardHeroConfig } from './widget-config';
+import {
+  DASHBOARD_HERO_DEFAULT,
+  DASHBOARD_HERO_WIDGET_ID,
+  heroAccountChoice,
+  heroAccountSettings,
+  type DashboardHeroConfig,
+} from './widget-config';
 import type { Account } from '@/types/account';
 import { buildAccountFilterLabel } from '@/lib/account-utils';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
@@ -45,9 +52,6 @@ const PORTFOLIO_HERO_VARIANTS: StyleVariants<PortfolioHeroViewProps> = {
   folio: PortfolioHeroFolio,
   pebble: PortfolioHeroPebble,
 };
-
-/** The hero's accounts are chosen in its settings dialog, not here. */
-const SET_IN_THE_SETTINGS = () => {};
 
 interface PortfolioHeroProps {
   config: DashboardHeroConfig;
@@ -98,10 +102,12 @@ export function PortfolioHero({
   const formatChartDate = useChartDateFormat();
   const range = config.portfolioRange;
   const accountChoice = useMemo(() => heroAccountChoice(config), [config]);
-  const { ids: portfolioAccountIds } = useAccountPick({
+  const { updateConfig } = useWidgetConfig(DASHBOARD_HERO_WIDGET_ID, DASHBOARD_HERO_DEFAULT);
+  // Chosen in the hero's settings; only kept up to date here.
+  const { ids: portfolioAccountIds } = useKeptAccountPick({
     accounts: investmentAccounts,
     choice: accountChoice,
-    onChange: SET_IN_THE_SETTINGS,
+    onChange: (next) => void updateConfig(heroAccountSettings(next)),
     mode: 'portfolio',
   });
   const accountIdsCsv =

@@ -874,6 +874,36 @@ describe('useTransactionFilters - sync effects when entity lists change', () => 
     expect(reloaded.current.filterPayeeIds).toEqual(['gone']);
   });
 
+  it('treats a saved account filter as a saved one, over a reload and on the next visit', () => {
+    localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('active'));
+    const institutions = [{ id: 'north', name: 'North' }];
+    const accounts = [{ id: 'a1', name: 'A', isClosed: false, institutionId: 'north' }];
+    const props = { ...defaultOptions, institutions, accounts } as any;
+    const { result, unmount } = renderHook(() => useTransactionFilters(props));
+    act(() =>
+      result.current.applyAccountFilter([], {
+        status: 'closed', institutionIds: ['gone'], accountTypes: [], taxAdvantaged: '',
+      }),
+    );
+    expect(result.current.filterState).toMatchObject({ institutionIds: ['gone'], fromSaved: true });
+    mockReplace.mockClear();
+    act(() => result.current.updateUrl(1));
+    const link = String(mockReplace.mock.calls.at(-1)?.[0]).split('?')[1];
+    unmount();
+
+    mockSearchParams = new URLSearchParams(link);
+    const reloaded = renderHook(() => useTransactionFilters(props));
+    expect(reloaded.result.current.filterState.institutionIds).toEqual(['gone']);
+    expect(reloaded.result.current.filterAccountStatus).toBe('closed');
+    reloaded.unmount();
+
+    mockSearchParams = new URLSearchParams();
+    const { result: next } = renderHook(() => useTransactionFilters(props));
+    expect(next.current.filterState.institutionIds).toEqual(['gone']);
+    expect(next.current.filterAccountStatus).toBe('closed');
+    expect(localStorage.getItem('transactions.filter.accountStatus')).toBe('"active"');
+  });
+
   it('forgets a deleted institution, but never a saved filter\'s last one', () => {
     const institutions = [{ id: 'north', name: 'North' }];
     // A joint account can be with an institution only its owner lists.

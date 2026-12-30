@@ -763,20 +763,23 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
 
   /**
    * Put a saved account filter in force in place of the account filters on now;
-   * the page's other filters stay. Its Show Accounts is the filter's own, as a
-   * saved set's is.
+   * the page's other filters stay. Its Show Accounts is the filter's own, and
+   * its records count once they are gone, as a saved set's do.
    */
   const applyAccountFilter = useCallback(
     (accountIds: string[], facets: AccountFacets | undefined) => {
-      patchFilters({
+      isFilterChange.current = true;
+      setStoredFilters((prev) => ({
+        ...prev,
         accountIds,
         institutionIds: [...(facets?.institutionIds ?? [])],
         accountTypes: [...(facets?.accountTypes ?? [])],
         taxAdvantaged: facets?.taxAdvantaged ?? '',
-      });
+        fromSaved: true,
+      }));
       applyLinkedAccountStatus({ status: facets?.status ?? '', fromSaved: true });
     },
-    [patchFilters, applyLinkedAccountStatus],
+    [applyLinkedAccountStatus],
   );
 
   const undoClearFilters = useCallback(() => {

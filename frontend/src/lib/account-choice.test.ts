@@ -5,12 +5,14 @@ import {
   choiceFromSettings,
   contentOfSaved,
   currentAccountChoice,
+  followedFilter,
+  keptAccountChoice,
   matchingAccountIds,
   NO_FACETS,
   offerAccounts,
   resolveAccountIds,
-  sameAccountContent,
-  savedFilterInForce,
+  savedFilterSaying,
+  savedFilterTicking,
   savedFromContent,
   settingsFromChoice,
   type AccountChoice,
@@ -104,6 +106,19 @@ describe('resolveAccountIds', () => {
   it('keeps the accounts of a deleted filter that was a list', () => {
     expect(resolveAccountIds({ accountIds: ['chq'], filterId: 'f1' }, offered, [])).toEqual(['chq']);
   });
+
+  it('asks only for accounts there are, while a filter that is a list cannot be read', () => {
+    const choice = { accountIds: ['chq', 'gone'], filterId: 'f1' };
+    expect(resolveAccountIds(choice, offered, null)).toEqual(['chq']);
+    expect(resolveAccountIds({ accountIds: ['gone'], filterId: 'f1' }, offered, [])).toEqual([NO_ACCOUNT_ID]);
+    // What is kept stays whole, for when the filter can be read again.
+    expect(keptAccountChoice(choice, offered, null)).toBe(choice);
+    expect(keptAccountChoice(choice, offered, [saved({ accountIds: ['card'] })])).toEqual({
+      accountIds: ['card'],
+      facets: undefined,
+      filterId: 'f1',
+    });
+  });
 });
 
 describe('a saved account filter', () => {
@@ -116,15 +131,42 @@ describe('a saved account filter', () => {
     const fromReport = savedFromContent({ accountIds: ['chq', 'tfsa-c'] }, offered);
     expect(contentOfSaved(fromReport)).toEqual({ accountIds: ['chq', 'tfsa-b'] });
     expect(matchingAccountIds(contentOfSaved(fromReport), offered)).toEqual(['chq', 'tfsa-c']);
-    expect(sameAccountContent({ accountIds: ['tfsa-b'] }, { accountIds: ['tfsa-c'] }, offered)).toBe(true);
+    const row = saved({ accountIds: ['tfsa-b'] });
+    expect(savedFilterSaying({ accountIds: ['tfsa-c'] }, offered, [row])).toBe(row);
   });
 
-  it('is in force by what it says when no reference names it', () => {
+  it('is found by what it says, which the same accounts ticked by hand do not', () => {
     const row = saved({ accountTypes: ['CREDIT_CARD'] });
-    expect(savedFilterInForce({ accountIds: ['card', 'old'], facets: cards }, offered, [row])).toBe(row);
-    // The same accounts ticked by hand are a list, not the rule.
-    expect(savedFilterInForce({ accountIds: ['card', 'old'] }, offered, [row])).toBeUndefined();
-    expect(savedFilterInForce({ accountIds: [] }, offered, [row])).toBeUndefined();
+    expect(savedFilterSaying({ accountIds: ['card', 'old'], facets: cards }, offered, [row])).toBe(row);
+    expect(savedFilterSaying({ accountIds: ['card', 'old'] }, offered, [row])).toBeUndefined();
+    expect(savedFilterSaying({ accountIds: [] }, offered, [saved({})])).toBeUndefined();
+    // Following one takes a reference to it.
+    expect(followedFilter({ accountIds: ['card', 'old'], facets: cards }, [row])).toBeUndefined();
+    expect(followedFilter({ accountIds: [], filterId: 'f1' }, [row])).toBe(row);
+  });
+
+  it('is still found as a list once one of its accounts is deleted', () => {
+    const row = saved({ accountIds: ['chq', 'card', 'gone'] });
+    expect(savedFilterSaying({ accountIds: ['card', 'chq'] }, offered, [row])).toBe(row);
+    expect(savedFilterSaying({ accountIds: ['gone-2'] }, offered, [saved({ accountIds: ['gone'] })])).toBeUndefined();
+  });
+
+  it('is found by the accounts it ticks where a plain list is kept', () => {
+    const row = saved({ accountTypes: ['CREDIT_CARD'] });
+    expect(savedFilterTicking(['old', 'card'], offered, [row])).toBe(row);
+    expect(savedFilterTicking(['card'], offered, [row])).toBeUndefined();
+    expect(savedFilterTicking([], offered, [saved({ accountTypes: ['LOAN'] })])).toBeUndefined();
+  });
+
+  it('is not guessed at where two say the same, unless one was the last pressed', () => {
+    const rows = [saved({ accountTypes: ['CREDIT_CARD'] }), saved({ accountTypes: ['CREDIT_CARD'] }, 'f2')];
+    const content = { accountIds: [], facets: cards };
+    expect(savedFilterSaying(content, offered, rows)).toBeUndefined();
+    expect(savedFilterSaying(content, offered, rows, 'f2')).toBe(rows[1]);
+    expect(savedFilterTicking(['card', 'old'], offered, rows)).toBeUndefined();
+    expect(savedFilterTicking(['card', 'old'], offered, rows, 'f2')).toBe(rows[1]);
+    // The last pressed is no answer once it no longer fits.
+    expect(savedFilterTicking(['card', 'old'], offered, [rows[0]], 'f2')).toBe(rows[0]);
   });
 });
 

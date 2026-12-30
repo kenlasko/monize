@@ -12,13 +12,14 @@ import {
 import type { AccountPick } from '@/hooks/useAccountPick';
 import { useSavedAccountFilters } from '@/hooks/useSavedAccountFilters';
 import {
-  contentOfSaved,
   currentAccountChoice,
   EVERY_ACCOUNT,
   facetCount,
+  followedFilter,
   matchingAccountIds,
   NO_FACETS,
-  savedFilterInForce,
+  savedFilterSaying,
+  savedFilterTicking,
   savedFromContent,
   type AccountChoice,
   type AccountChoiceContent,
@@ -36,6 +37,8 @@ const NONE_SAVED: readonly SavedFilter[] = [];
 
 const sameSet = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((id) => b.includes(id));
+
+const following = (row: SavedFilter): AccountChoice => ({ accountIds: [], filterId: row.id });
 
 /**
  * The open account picker: the standard list, with the saved account filters
@@ -80,18 +83,26 @@ export function AccountPickerList({
   const content: AccountChoiceContent =
     choice.facets || everyMatch ? { accountIds: [], facets } : { accountIds: ticked };
   const values = savedFromContent(content, offered);
-  // A plain list does not say which filter it came from, so there it is the one
-  // that ticks the same accounts, unless the criteria on screen say otherwise.
-  const inForce =
-    fixed && !narrowed
-      ? saved?.find((row) => {
-          const ids = matchingAccountIds(contentOfSaved(row.filters), offered);
-          return ids.length > 0 && sameSet(ids, ticked);
-        })
-      : savedFilterInForce(fixed ? content : choice, offered, saved);
   // The one last on, whose name "save" offers to replace once it is changed.
   const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
+  // A plain list does not say which filter it came from, so there it is the one
+  // that ticks the same accounts, unless the criteria on screen say otherwise.
+  const inForce = !fixed
+    ? followedFilter(choice, saved)
+    : narrowed
+      ? savedFilterSaying(content, offered, saved, changedFrom?.id)
+      : savedFilterTicking(ticked, offered, saved, changedFrom?.id);
   if (inForce && inForce !== changedFrom) setChangedFrom(inForce);
+
+  /**
+   * What the reader spelled out, as the choice it makes. Saying what a saved
+   * filter says is choosing it, so its name is on screen only while it is followed.
+   */
+  const choiceOf = (said: AccountChoiceContent): AccountChoice => {
+    if (fixed) return said;
+    const row = savedFilterSaying(said, offered, saved, changedFrom?.id);
+    return currentAccountChoice(row ? following(row) : said, offered, row ? [row] : null);
+  };
 
   const choose = (next: AccountChoice) => {
     setNarrowing(NO_FACETS);
@@ -111,7 +122,7 @@ export function AccountPickerList({
       return;
     }
     if (!fixed) {
-      choose(currentAccountChoice({ accountIds: [], facets: next }, offered, null));
+      choose(choiceOf({ accountIds: [], facets: next }));
       return;
     }
     const ids = matchingAccountIds({ accountIds: [], facets: next }, offered);
@@ -126,19 +137,20 @@ export function AccountPickerList({
       return;
     }
     if (!narrowed || !ids.every((id) => matching.includes(id))) {
-      choose({ accountIds: ids });
+      choose(choiceOf({ accountIds: ids }));
       return;
     }
     if (!fixed && sameSet(ids, matching)) {
-      choose(currentAccountChoice({ accountIds: [], facets }, offered, null));
+      choose(choiceOf({ accountIds: [], facets }));
       return;
     }
-    onChoose({ accountIds: ids });
+    onChoose(choiceOf({ accountIds: ids }));
     setNarrowing(facets);
   };
 
   const applySaved = (row: SavedFilter) => {
-    const next = currentAccountChoice({ accountIds: [], filterId: row.id }, offered, [row]);
+    const next = currentAccountChoice(following(row), offered, [row]);
+    setChangedFrom(row);
     choose(fixed ? { accountIds: next.accountIds } : next);
   };
 
@@ -159,6 +171,7 @@ export function AccountPickerList({
       {...list}
       onSelectionChange={undefined}
       onChange={changeTicks}
+      onClear={clear}
       options={shown}
       noOptionsLabel={narrowed && matching.length === 0 ? t('accountPicker.noMatch') : undefined}
       action={
@@ -258,7 +271,9 @@ export function AccountPickerList({
               values={values}
               saved={saved ?? NONE_SAVED}
               initialName={changedFrom?.name ?? ''}
-              onSaved={applySaved}
+              // A plain list stays as it was ticked: a filter names both halves of
+              // a pair, and this place may have only one of them.
+              onSaved={fixed ? setChangedFrom : applySaved}
             />
           )
         )
