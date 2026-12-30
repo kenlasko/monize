@@ -230,10 +230,12 @@ export function GeographicAllocationReport() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [securities, setSecurities] = useState<Security[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
+    { mode: 'portfolio' },
   );
+  const selectedAccountIds = accountFilter.ids;
   const [viewType, setViewType] = useState<'region' | 'exchange' | 'country'>('region');
   const chartRef = useRef<HTMLDivElement>(null);
   const regionSort = useSortableTable<GeoRegionSortField>(
@@ -552,12 +554,71 @@ export function GeographicAllocationReport() {
     );
   }
 
+  const toolbar = (
+    <div className={`${CARD_CLASS} p-4`}>
+      <ReportToolbar
+        account={
+          <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
+            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
+          </div>
+        }
+        actions={
+          <ReportToolbarActions
+            onRefreshComplete={() => {
+              reload();
+              reloadCountry();
+            }}
+            onExportPdf={handleExportPdf}
+            disabled={isLoading || countryUnavailable}
+          />
+        }
+      >
+        {/* Five controls: they wrap on a phone rather than carrying the
+            export off the right of the card. */}
+        <div
+          className={`${SEGMENTED_GROUP_CLASS} flex-wrap`}
+          role="group"
+          aria-label={t('reportPage.viewLabel')}
+        >
+          <button
+            type="button"
+            onClick={() => setViewType('region')}
+            aria-pressed={viewType === 'region'}
+            className={segmentClass(viewType === 'region')}
+          >
+            {t('geographicAllocation.viewByRegion')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewType('exchange')}
+            aria-pressed={viewType === 'exchange'}
+            className={segmentClass(viewType === 'exchange')}
+          >
+            {t('geographicAllocation.viewByExchange')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewType('country')}
+            aria-pressed={viewType === 'country'}
+            className={segmentClass(viewType === 'country')}
+          >
+            {t('geographicAllocation.viewByCountry')}
+          </button>
+        </div>
+      </ReportToolbar>
+    </div>
+  );
+
   if (holdings.length === 0) {
     return (
-      <div className={`${CARD_CLASS} p-8 text-center`}>
-        <p className="text-gray-500 dark:text-gray-400">
-          {t('geographicAllocation.empty')}
-        </p>
+      <div className="space-y-6">
+        {/* The filter that left nothing has to be there to take off. */}
+        {accountFilter.ids.length > 0 && toolbar}
+        <div className={`${CARD_CLASS} p-8 text-center`}>
+          <p className="text-gray-500 dark:text-gray-400">
+            {t('geographicAllocation.empty')}
+          </p>
+        </div>
       </div>
     );
   }
@@ -565,64 +626,7 @@ export function GeographicAllocationReport() {
   return (
     <div className="space-y-6">
       {/* Filters & View Toggle */}
-      <div className={`${CARD_CLASS} p-4`}>
-        <ReportToolbar
-          account={
-            <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
-              <ReportAccountMultiSelect
-                accounts={accounts}
-                value={selectedAccountIds}
-                onChange={setSelectedAccountIds}
-                mode="portfolio"
-                className="w-full sm:w-48"
-              />
-            </div>
-          }
-          actions={
-            <ReportToolbarActions
-              onRefreshComplete={() => {
-                reload();
-                reloadCountry();
-              }}
-              onExportPdf={handleExportPdf}
-              disabled={isLoading || countryUnavailable}
-            />
-          }
-        >
-          {/* Five controls: they wrap on a phone rather than carrying the
-              export off the right of the card. */}
-          <div
-            className={`${SEGMENTED_GROUP_CLASS} flex-wrap`}
-            role="group"
-            aria-label={t('reportPage.viewLabel')}
-          >
-            <button
-              type="button"
-              onClick={() => setViewType('region')}
-              aria-pressed={viewType === 'region'}
-              className={segmentClass(viewType === 'region')}
-            >
-              {t('geographicAllocation.viewByRegion')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewType('exchange')}
-              aria-pressed={viewType === 'exchange'}
-              className={segmentClass(viewType === 'exchange')}
-            >
-              {t('geographicAllocation.viewByExchange')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewType('country')}
-              aria-pressed={viewType === 'country'}
-              className={segmentClass(viewType === 'country')}
-            >
-              {t('geographicAllocation.viewByCountry')}
-            </button>
-          </div>
-        </ReportToolbar>
-      </div>
+      {toolbar}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">

@@ -381,6 +381,28 @@
     "labelled": "[XX-{label}: {value}-XX]",
     "separator": "[XX-; -XX]"
   },
+  "accountPicker": {
+    "filter": "[XX-Filter-XX]",
+    "filterCount": "[XX-Filter ({count})-XX]",
+    "criteria": {
+      "institutionIds": "[XX-Institution-XX]",
+      "accountTypes": "[XX-Type-XX]",
+      "taxAdvantaged": "[XX-Tax-XX]",
+      "status": "[XX-Status-XX]"
+    },
+    "inUse": "[XX-{name}: {value}-XX]",
+    "everyMatch": "[XX-Every match, and new ones as you open them-XX]",
+    "onlyTicked": "[XX-Only the accounts you ticked-XX]",
+    "matchesNow": "[XX-The matches as of now. An account you open later is not added.-XX]",
+    "noMatch": "[XX-No account matches-XX]",
+    "noAccounts": "[XX-No accounts-XX]",
+    "showOthers": "[XX-{count, plural, one {Show the other account} other {Show the other # accounts}}-XX]",
+    "savedFilters": "[XX-Saved account filters-XX]",
+    "accountCount": "[XX-{count, plural, =0 {No accounts} one {# account} other {# accounts}}-XX]",
+    "save": "[XX-Save as account filter-XX]",
+    "nameFilter": "[XX-Name this account filter-XX]",
+    "savedAs": "[XX-Saved as {name}-XX]"
+  },
   "savedFilters": {
     "title": "[XX-Saved filters-XX]",
     "button": "[XX-Saved-XX]",

@@ -6,9 +6,9 @@ import toast from 'react-hot-toast';
 import { Banner } from '@/components/rules/RuleEditorBanners';
 import { RuleRunFilterFields } from '@/components/rules/RuleRunFilterFields';
 import { RuleRunAiReviewOutcome, RuleRunPreviewTable, RuleRunSkippedList } from '@/components/rules/RuleRunPreviewTable';
-import type { RuleOption } from '@/components/rules/use-rule-options';
+import type { Account } from '@/types/account';
 import { previewChangedKey, useRuleRunErrorMessage } from '@/components/rules/use-rule-run-error';
-import { useRunAccountOptions } from '@/components/rules/use-run-account-options';
+import { useRunAccounts } from '@/components/rules/use-run-accounts';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Modal } from '@/components/ui/Modal';
@@ -37,7 +37,7 @@ interface RunRuleDialogProps {
   /** The rule to run; null keeps the dialog closed. */
   rule: RunnableRule | null;
   /** The accounts a run can be limited to; loaded here when the caller has none. */
-  accountOptions?: readonly RuleOption[];
+  accounts?: readonly Account[];
   onClose: () => void;
 }
 
@@ -72,11 +72,11 @@ type RunState =
   | { status: 'error'; message: string }
   | { status: 'done'; result: RuleRunResult };
 
-function RunRuleBody({ rule, accountOptions, onClose }: RunRuleDialogProps & { rule: RunnableRule }) {
+function RunRuleBody({ rule, accounts: provided, onClose }: RunRuleDialogProps & { rule: RunnableRule }) {
   const t = useTranslations('rules.run');
   const tc = useTranslations('common');
   const errorMessage = useRuleRunErrorMessage();
-  const accounts = useRunAccountOptions(accountOptions);
+  const accounts = useRunAccounts(provided);
   const [filters, setFilters] = useState<RunFiltersState>(DEFAULT_RUN_FILTERS);
   const [preview, setPreview] = useState<PreviewState>({ status: 'idle' });
   const [run, setRun] = useState<RunState>({ status: 'idle' });
@@ -200,7 +200,7 @@ function RunRuleBody({ rule, accountOptions, onClose }: RunRuleDialogProps & { r
             (accounts.state.status === 'ready' && (
               <RuleRunFilterFields
                 filters={filters}
-                accountOptions={accounts.state.options}
+                accounts={accounts.state.accounts}
                 onChange={setFilters}
                 disabled={running}
               />
@@ -238,8 +238,8 @@ function RunRuleBody({ rule, accountOptions, onClose }: RunRuleDialogProps & { r
  * The run sends the preview's fingerprint; if the data moved since, the server
  * refuses and the dialog shows a new preview instead of writing anything.
  */
-export function RunRuleDialog({ rule, accountOptions, onClose }: RunRuleDialogProps) {
+export function RunRuleDialog({ rule, accounts, onClose }: RunRuleDialogProps) {
   if (rule === null) return null;
   // Keyed by rule: opening it for another rule starts from a clean state.
-  return <RunRuleBody key={rule.id} rule={rule} accountOptions={accountOptions} onClose={onClose} />;
+  return <RunRuleBody key={rule.id} rule={rule} accounts={accounts} onClose={onClose} />;
 }

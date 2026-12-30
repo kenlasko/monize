@@ -130,6 +130,16 @@ describe('the What If planner', () => {
     expect(readWhatIfPlan(owner)).toHaveLength(1);
   });
 
+  it('draws no line over a filter that matches no account, and still warns of the accounts it empties', async () => {
+    localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }));
+    await openWith([payments(['2031-01-05'], { amount: -1150 })]);
+    expect(scenarioOn('2031-01-05')).toBeNull();
+    expect(screen.getByText('No account matches')).toBeInTheDocument();
+    const problems = screen.getByRole('list', { name: 'Problems with this plan' });
+    expect(problems).toHaveTextContent('The forecast itself cannot be shown');
+    expect(problems).toHaveTextContent('Chequing goes below zero');
+  });
+
   it('draws a change of one payment as it is typed, then keeps it', async () => {
     renderChart();
     await click(/What If\?/);

@@ -11,6 +11,7 @@ import { exportForeignTransactionsCsv } from '@/lib/fx-fees-csv';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useFormModal } from '@/hooks/useFormModal';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
+import type { AccountChoice } from '@/lib/account-choice';
 import { createLogger } from '@/lib/logger';
 import { Modal } from '@/components/ui/Modal';
 import { transactionModalProps } from '@/components/transactions/transaction-modal';
@@ -109,10 +110,11 @@ export function ForeignCurrencyFeesReport() {
   const eligibleAccounts = useMemo(() => accounts.filter(hasFxFee), [accounts]);
 
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     eligibleAccounts,
   );
+  const selectedAccountIds = accountFilter.ids;
 
   // No selection means "all eligible accounts".
   const effectiveAccountIds = useMemo(
@@ -274,11 +276,14 @@ export function ForeignCurrencyFeesReport() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountKey, feeLoadedKey, currencyKey, availableKey, page, refreshTick]);
 
-  const handleAccountChange = useCallback((values: string[]) => {
-    setSelectedAccountIds(values);
-    setSelectedCurrencies([]);
-    setPage(1);
-  }, [setSelectedAccountIds, setSelectedCurrencies, setPage]);
+  const accountPick = {
+    ...accountFilter,
+    onChange: (choice: AccountChoice) => {
+      accountFilter.onChange(choice);
+      setSelectedCurrencies([]);
+      setPage(1);
+    },
+  };
 
   const handleCurrencyFilterChange = useCallback((values: string[]) => {
     setSelectedCurrencies(values);
@@ -348,13 +353,7 @@ export function ForeignCurrencyFeesReport() {
           {/* Both pickers take the card's width on a phone -- side by side
               they are wider than the screen -- and their toolbar widths from
               `sm` up. */}
-          <ReportAccountMultiSelect
-            accounts={accounts}
-            value={selectedAccountIds}
-            onChange={handleAccountChange}
-            filter={hasFxFee}
-            className="w-full sm:w-48"
-          />
+          <ReportAccountMultiSelect pick={accountPick} className="w-full sm:w-48" />
           <div className="w-full max-w-full sm:w-52">
             <MultiSelect
               ariaLabel={t('currencyFilter.label')}

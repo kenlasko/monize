@@ -381,6 +381,28 @@
     "labelled": "{label}: {value}",
     "separator": "; "
   },
+  "accountPicker": {
+    "filter": "Filtra",
+    "filterCount": "Filtra ({count})",
+    "criteria": {
+      "institutionIds": "Istituto",
+      "accountTypes": "Tipo",
+      "taxAdvantaged": "Fisco",
+      "status": "Stato"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Tutti quelli che corrispondono, anche i futuri",
+    "onlyTicked": "Solo i conti spuntati",
+    "matchesNow": "Quelli che corrispondono ora. Un conto aperto più avanti non viene aggiunto.",
+    "noMatch": "Nessun conto corrisponde",
+    "noAccounts": "Nessun conto",
+    "showOthers": "{count, plural, one {Mostra l’altro conto} other {Mostra gli altri # conti}}",
+    "savedFilters": "Filtri dei conti salvati",
+    "accountCount": "{count, plural, =0 {Nessun conto} one {# conto} other {# conti}}",
+    "save": "Salva come filtro dei conti",
+    "nameFilter": "Dai un nome a questo filtro dei conti",
+    "savedAs": "Salvato come {name}"
+  },
   "savedFilters": {
     "title": "Filtri salvati",
     "button": "Salvati",

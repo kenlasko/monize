@@ -176,8 +176,14 @@ function CashFlowForecastFigure({
   const formatChartDate = useChartDateFormat();
   const estimateText = useAmountEstimateText();
   const loanMissingText = useLoanOccurrenceMissingText();
-  const { chartCurrency, isMultiAccount, accountLines, summary, totalForecastedTransactions } =
-    forecast;
+  const {
+    chartCurrency,
+    isMultiAccount,
+    matchesNone,
+    accountLines,
+    summary,
+    totalForecastedTransactions,
+  } = forecast;
   const forecastData = forecast.points;
   // High/low value bubbles the user has temporarily dismissed, keyed by the
   // value they marked so a forecast change with a new extreme shows its bubble
@@ -375,7 +381,8 @@ function CashFlowForecastFigure({
         <div className={`${chartClassName} flex flex-col items-center justify-center text-gray-500 dark:text-gray-400`}>
           <p>{t('forecast.noData')}</p>
           <p className="text-sm mt-1">
-            {accounts.length === 0 ? t('forecast.noAccounts') :
+            {matchesNone ? tc('accountPicker.noMatch') :
+             accounts.length === 0 ? t('forecast.noAccounts') :
              isSpendableTotal && !accounts.some(isSpendableAccount) ? t('forecast.noSpendableAccounts') :
              scheduledTransactions.length === 0 ? t('forecast.noScheduled') :
              t('forecast.noMatchingAccount')}

@@ -117,6 +117,27 @@ describe('SectorWeightingsReport', () => {
     });
   });
 
+  it('keeps its account filter on screen when the filter leaves nothing', async () => {
+    window.localStorage.setItem('monize-reports-sector-weightings-accounts', JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }));
+    mockGetSectorWeightings.mockResolvedValue({
+      items: [],
+      totalPortfolioValue: 0,
+      totalDirectValue: 0,
+      totalEtfValue: 0,
+      unclassifiedValue: 0,
+    });
+    mockGetInvestmentAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'TFSA', currencyCode: 'CAD', accountSubType: 'INVESTMENT_BROKERAGE' },
+    ]);
+    mockGetSecurities.mockResolvedValue([]);
+    await act(async () => {
+      render(<SectorWeightingsReport />);
+    });
+    expect(await screen.findByText(/No investment holdings/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('No accounts');
+    window.localStorage.removeItem('monize-reports-sector-weightings-accounts');
+  });
+
   it('renders summary cards with data', async () => {
     mockGetSectorWeightings.mockResolvedValue(mockWeightingsData);
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);

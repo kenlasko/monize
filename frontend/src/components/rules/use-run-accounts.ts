@@ -1,20 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
-import type { RuleOption } from '@/components/rules/use-rule-options';
 import { accountsApi } from '@/lib/accounts';
-import { buildAccountDropdownOptions, SEPARATOR_VALUE } from '@/lib/account-utils';
 import { createLogger } from '@/lib/logger';
 import type { Account } from '@/types/account';
 
-const logger = createLogger('RunAccountOptions');
+const logger = createLogger('RunAccounts');
 
-
-export type RunAccountOptionsState =
+export type RunAccountsState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; options: readonly RuleOption[] };
+  | { status: 'ready'; accounts: readonly Account[] };
 
 /**
  * The accounts a run can be limited to: the caller's own, since a rule may not
@@ -22,14 +18,11 @@ export type RunAccountOptionsState =
  * the list page has nothing loaded and fetches them. A failed load is an
  * error with a retry, never an empty picker that would read as "all accounts".
  */
-export function useRunAccountOptions(provided?: readonly RuleOption[]): {
-  state: RunAccountOptionsState;
+export function useRunAccounts(provided?: readonly Account[]): {
+  state: RunAccountsState;
   reload: () => void;
 } {
-  const accountLabel = useAccountOptionLabel({ distinguishInvestmentHalves: true });
-  const [loaded, setLoaded] = useState<{ status: 'loading' } | { status: 'error' } | { status: 'ready'; accounts: Account[] }>({
-    status: 'loading',
-  });
+  const [loaded, setLoaded] = useState<RunAccountsState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const needsFetch = provided === undefined;
 
@@ -51,21 +44,10 @@ export function useRunAccountOptions(provided?: readonly RuleOption[]): {
     };
   }, [needsFetch, attempt]);
 
-  const fetched = useMemo(
-    () =>
-      loaded.status === 'ready'
-        ? buildAccountDropdownOptions(loaded.accounts, () => true, accountLabel)
-            .filter((option) => option.value !== SEPARATOR_VALUE)
-            .map(({ value, label }) => ({ value, label }))
-        : [],
-    [loaded, accountLabel],
+  const state = useMemo<RunAccountsState>(
+    () => (provided ? { status: 'ready', accounts: provided } : loaded),
+    [provided, loaded],
   );
-
-  const state: RunAccountOptionsState = provided
-    ? { status: 'ready', options: provided }
-    : loaded.status === 'ready'
-      ? { status: 'ready', options: fetched }
-      : { status: loaded.status };
 
   return {
     state,

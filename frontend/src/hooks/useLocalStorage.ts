@@ -26,18 +26,22 @@ export function useLocalStorage<T>(
 
   const setValue = useCallback(
     (value: T | ((prev: T) => T)) => {
-      setStoredValue((prev) => {
-        const valueToStore = value instanceof Function ? value(prev) : value;
-
-        // Save to localStorage
+      const save = (valueToStore: T): T => {
         try {
           window.localStorage.setItem(key, JSON.stringify(valueToStore));
         } catch (error) {
           logger.warn(`Error setting localStorage key "${key}":`, error);
         }
-
         return valueToStore;
-      });
+      };
+      if (value instanceof Function) {
+        setStoredValue((prev) => save(value(prev)));
+        return;
+      }
+      // Written here and not in an updater: React does not run one for a
+      // component on its way off the screen, whose last change would be lost.
+      save(value);
+      setStoredValue(value);
     },
     [key]
   );

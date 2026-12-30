@@ -24,7 +24,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, enabled: boolea
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       const active = document.activeElement;
-      if (e.shiftKey && (active === first || !panel.contains(active))) {
+      if (e.shiftKey && (active === first || active === panel || !panel.contains(active))) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && (active === last || !panel.contains(active))) {

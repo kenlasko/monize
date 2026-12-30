@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { accountsApi } from '@/lib/accounts';
 import { useReportData } from '@/hooks/useReportData';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
+import type { AccountPick } from '@/hooks/useAccountPick';
 import { transferScopeFor, type TransferScope } from '@/lib/transfer-scope';
 import type { Account } from '@/types/account';
 
@@ -15,8 +16,10 @@ const NO_SELECTION: string[] = [];
 
 export interface ReportAccountScope {
   offeredAccounts: Account[];
+  /** The accounts to ask about; empty is every account. */
   selectedAccountIds: string[];
-  setSelectedAccountIds: (ids: string[]) => void;
+  /** The whole choice, for the report's `ReportAccountMultiSelect`. */
+  accountFilter: AccountPick;
   /** Stable key of the selection, for a fetch's dependency list. */
   accountIdsKey: string;
   /**
@@ -48,10 +51,8 @@ function useOfferedAccounts(): { offeredAccounts: Account[]; offeredIds: string[
  */
 export function useReportAccountScope(storageKey: string): ReportAccountScope {
   const { offeredAccounts, offeredIds } = useOfferedAccounts();
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
-    storageKey,
-    offeredAccounts,
-  );
+  const accountFilter = usePersistedAccountFilter(storageKey, offeredAccounts);
+  const selectedAccountIds = accountFilter.ids;
   const transferScope = useMemo(
     () => transferScopeFor(selectedAccountIds, offeredIds),
     [selectedAccountIds, offeredIds],
@@ -59,7 +60,7 @@ export function useReportAccountScope(storageKey: string): ReportAccountScope {
   return {
     offeredAccounts,
     selectedAccountIds,
-    setSelectedAccountIds,
+    accountFilter,
     accountIdsKey: selectedAccountIds.join(','),
     transferScope,
   };

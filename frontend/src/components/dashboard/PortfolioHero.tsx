@@ -12,6 +12,8 @@ import { isComplete } from '@/lib/currency-total';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
+import { useKeptAccountPick } from '@/hooks/useAccountPick';
+import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { useReportData } from '@/hooks/useReportData';
 import { usePortfolioRangeWindow } from '@/hooks/usePortfolioRangeWindow';
 import { usePortfolioPeriodResult } from '@/hooks/usePortfolioPeriodResult';
@@ -22,7 +24,13 @@ import {
 } from '@/components/investments/portfolio-value-series';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
-import type { DashboardHeroConfig } from './widget-config';
+import {
+  DASHBOARD_HERO_DEFAULT,
+  DASHBOARD_HERO_WIDGET_ID,
+  heroAccountChoice,
+  heroAccountSettings,
+  type DashboardHeroConfig,
+} from './widget-config';
 import type { Account } from '@/types/account';
 import { buildAccountFilterLabel } from '@/lib/account-utils';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
@@ -93,8 +101,17 @@ export function PortfolioHero({
   const { formatCurrency, formatSignedPercent, defaultCurrency } = useNumberFormat();
   const formatChartDate = useChartDateFormat();
   const range = config.portfolioRange;
+  const accountChoice = useMemo(() => heroAccountChoice(config), [config]);
+  const { updateConfig } = useWidgetConfig(DASHBOARD_HERO_WIDGET_ID, DASHBOARD_HERO_DEFAULT);
+  // Chosen in the hero's settings; only kept up to date here.
+  const { ids: portfolioAccountIds } = useKeptAccountPick({
+    accounts: investmentAccounts,
+    choice: accountChoice,
+    onChange: (next) => void updateConfig(heroAccountSettings(next)),
+    mode: 'portfolio',
+  });
   const accountIdsCsv =
-    config.portfolioAccountIds.length > 0 ? config.portfolioAccountIds.join(',') : undefined;
+    portfolioAccountIds.length > 0 ? portfolioAccountIds.join(',') : undefined;
 
   // The window as the Investments page value chart resolves it.
   const today = useFinancialToday();
@@ -130,7 +147,7 @@ export function PortfolioHero({
   } = useReportData(
     () =>
       hasInvestments
-        ? investmentsApi.getPortfolioValuation(config.portfolioAccountIds)
+        ? investmentsApi.getPortfolioValuation(portfolioAccountIds)
         : Promise.resolve(null),
     [hasInvestments, accountIdsCsv, refreshKey],
     { requestKey: summaryKey },
@@ -148,7 +165,7 @@ export function PortfolioHero({
   } = useReportData(
     () =>
       hasInvestments && needsReturns
-        ? investmentsApi.getPortfolioSummary(config.portfolioAccountIds)
+        ? investmentsApi.getPortfolioSummary(portfolioAccountIds)
         : Promise.resolve(null),
     [hasInvestments, needsReturns, accountIdsCsv, refreshKey],
     { requestKey: returnsKey },
@@ -172,7 +189,7 @@ export function PortfolioHero({
   const accountsLabel = useMemo(
     () =>
       buildAccountFilterLabel(
-        config.portfolioAccountIds,
+        portfolioAccountIds,
         investmentAccounts
           .filter((a) => a.accountSubType === 'INVESTMENT_BROKERAGE' || !a.accountSubType)
           .sort((a, b) => a.name.localeCompare(b.name)),
@@ -184,7 +201,7 @@ export function PortfolioHero({
         },
         tc,
       ),
-    [config.portfolioAccountIds, investmentAccounts, mainAccountName, tc],
+    [portfolioAccountIds, investmentAccounts, mainAccountName, tc],
   );
 
   const points = useMemo(

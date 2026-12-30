@@ -23,7 +23,14 @@ vi.mock('@/hooks/useExchangeRates', () => ({
 }));
 
 vi.mock('@/hooks/usePersistedAccountFilter', () => {
-  const filterState = [[], vi.fn(), vi.fn()] as const;
+  const filterState = {
+    offered: [],
+    choice: { accountIds: [] },
+    ids: [],
+    onChange: vi.fn(),
+    fixed: false,
+    pruneAgainst: vi.fn(),
+  };
   return { usePersistedAccountFilter: () => filterState };
 });
 

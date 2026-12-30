@@ -154,15 +154,12 @@ export function IncomeVsExpensesReport() {
   // every account, so an investment account chosen with realized gains on is
   // still chosen when they are switched back on; while they are off, only the
   // offered accounts are asked for.
-  const [storedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accountsData ?? undefined,
+    { offer: includeRealized ? undefined : nonInvestmentAccounts, onlyOffered: true },
   );
-  const selectedAccountIds = useMemo(() => {
-    if (includeRealized || accountsData === null) return storedAccountIds;
-    const offered = new Set(offeredAccounts.map((a) => a.id));
-    return storedAccountIds.filter((id) => offered.has(id));
-  }, [includeRealized, accountsData, offeredAccounts, storedAccountIds]);
+  const selectedAccountIds = accountFilter.ids;
   const accountIdsKey = selectedAccountIds.join(',');
   // "All Accounts" bounds the tagged flows by every offered account, so it reads
   // them as an explicit every-account selection does (spec 10.8.1). While the
@@ -531,12 +528,7 @@ export function IncomeVsExpensesReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={offeredAccounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              filter={includeRealized ? undefined : nonInvestmentAccounts}
-            />
+            <ReportAccountMultiSelect pick={accountFilter} />
           }
           dateRange={
             <DateRangeSelector

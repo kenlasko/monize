@@ -381,6 +381,28 @@
     "labelled": "{label}: {value}",
     "separator": "；"
   },
+  "accountPicker": {
+    "filter": "絞り込み",
+    "filterCount": "絞り込み ({count})",
+    "criteria": {
+      "institutionIds": "金融機関",
+      "accountTypes": "種類",
+      "taxAdvantaged": "税務",
+      "status": "状態"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "一致するすべて (後で開設した口座も含む)",
+    "onlyTicked": "チェックした口座のみ",
+    "matchesNow": "現時点で一致する口座です。後で開設した口座は追加されません。",
+    "noMatch": "一致する口座はありません",
+    "noAccounts": "口座なし",
+    "showOthers": "{count, plural, other {他の # 件の口座を表示}}",
+    "savedFilters": "保存済みの口座フィルター",
+    "accountCount": "{count, plural, =0 {口座なし} other {# 件の口座}}",
+    "save": "口座フィルターとして保存",
+    "nameFilter": "この口座フィルターの名前",
+    "savedAs": "{name} として保存済み"
+  },
   "savedFilters": {
     "title": "保存済みフィルター",
     "button": "保存済み",

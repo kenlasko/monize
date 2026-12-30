@@ -48,7 +48,8 @@ import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions'
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
-import { MultiSelect } from '@/components/ui/MultiSelect';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
+import { useFixedAccountPick } from '@/hooks/useAccountPick';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { createLogger } from '@/lib/logger';
@@ -217,20 +218,16 @@ export function MonteCarloReport() {
   const num = (v: unknown): number =>
     typeof v === 'number' && Number.isFinite(v) ? v : 0;
 
-  const accountOptions = useMemo(
-    () =>
-      accounts
-        .filter((a) => !a.isClosed || form.accountIds.includes(a.id))
-        .map((a) => ({
-          value: a.id,
-          label: a.isClosed
-            ? tSecurity('accounts.closedSuffix', {
-                name: foreignCurrencyLabel(mainAccountName(a.name), a.currencyCode),
-              })
-            : foreignCurrencyLabel(mainAccountName(a.name), a.currencyCode),
-        })),
-    [accounts, form.accountIds, foreignCurrencyLabel, mainAccountName, tSecurity],
+  const offeredAccounts = useMemo(
+    () => accounts.filter((a) => !a.isClosed || form.accountIds.includes(a.id)),
+    [accounts, form.accountIds],
   );
+  const accountPick = useFixedAccountPick({
+    accounts: offeredAccounts,
+    accountIds: form.accountIds,
+    onChange: (accountIds) => updateField('accountIds', accountIds),
+    mode: 'portfolio',
+  });
 
   const chartData = useMemo(() => {
     if (!result) return [];
@@ -709,12 +706,14 @@ export function MonteCarloReport() {
                 className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm"
               />
             </div>
-            <MultiSelect
-              menuFitsOptions
+            <ReportAccountMultiSelect
+              pick={accountPick}
+              className="w-full"
               label={t('monteCarlo.investmentAccounts')}
-              options={accountOptions}
-              value={form.accountIds}
-              onChange={(v) => updateField('accountIds', v)}
+              optionLabel={(account) => {
+                const name = foreignCurrencyLabel(mainAccountName(account.name), account.currencyCode);
+                return account.isClosed ? tSecurity('accounts.closedSuffix', { name }) : name;
+              }}
               placeholder={t('monteCarlo.selectAccountsPlaceholder')}
             />
           </div>

@@ -5,15 +5,21 @@ import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
-import { MultiSelect } from '@/components/ui/MultiSelect';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { ForecastPeriod, FutureTransaction, FORECAST_PERIOD_LABELS } from '@/lib/forecast';
-import { useCashFlowForecast, FORECAST_PERIODS, asForecastPeriod } from './useCashFlowForecast';
+import {
+  useCashFlowForecast,
+  FORECAST_PERIODS,
+  asForecastPeriod,
+  isForecastAccount,
+} from './useCashFlowForecast';
 import { BelowZeroNotes } from './BelowZeroNotes';
 import { CashFlowForecastPlot } from './CashFlowForecastPlot';
 import { useWhatIf } from './what-if/useWhatIf';
 import { WhatIfForecastFigure } from './what-if/WhatIfForecastFigure';
 import { WhatIfPlanner, type WhatIfPageActions } from './what-if/WhatIfPlanner';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { ChartCollapseButton, CollapsedChartStrip } from '@/components/transactions/ChartCollapseControls';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
@@ -40,26 +46,22 @@ function getStoredPeriod(): ForecastPeriod {
 }
 
 /**
- * The stored selection. An empty array means every spendable account, so a user
- * who never picked one -- and one upgrading from the single-account selector with
- * 'all' stored -- lands on the same view they had.
+ * A browser that last chose its account with the single-account selector keeps
+ * that choice: its account moves to the key the picker reads. 'all' is what an
+ * absent key already means.
  */
-function getStoredAccountIds(): string[] {
-  if (typeof window === 'undefined') return [];
-  const stored = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
-  if (stored) {
-    try {
-      const parsed: unknown = JSON.parse(stored);
-      if (Array.isArray(parsed)) {
-        return parsed.filter((id): id is string => typeof id === 'string');
-      }
-    } catch {
-      // Unparseable: fall through to the legacy key rather than throwing during
-      // the first render.
-    }
+function adoptLegacyAccount(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY_ACCOUNTS) ?? 'null');
+    if (stored !== null) return;
+  } catch {
+    // Unparseable: the legacy key stands in for it.
   }
   const legacy = localStorage.getItem(STORAGE_KEY_ACCOUNT_LEGACY);
-  return legacy && legacy !== 'all' ? [legacy] : [];
+  if (legacy && legacy !== 'all') {
+    localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify([legacy]));
+  }
 }
 
 /** A stable empty list, so a caller passing none does not rebuild the forecast. */
@@ -74,9 +76,13 @@ export function CashFlowForecastChart({
 }: CashFlowForecastChartProps) {
   const t = useTranslations('bills');
   const [selectedPeriod, setSelectedPeriod] = useState<ForecastPeriod>(() => getStoredPeriod());
-  const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>(() =>
-    getStoredAccountIds(),
-  );
+  // Before the first read of the choice, which is in the hook under it.
+  useState(adoptLegacyAccount);
+  // Empty is every spendable account, as one line.
+  const accountFilter = usePersistedAccountFilter(STORAGE_KEY_ACCOUNTS, accounts, {
+    offer: isForecastAccount,
+    onlyOffered: true,
+  });
   const [storedCollapsed, setCollapsed] = useLocalStorage<unknown>(STORAGE_KEY_COLLAPSED, false);
   // A hand-edited entry that is not a boolean reads as open rather than as a
   // truthy string folding the chart.
@@ -88,25 +94,24 @@ export function CashFlowForecastChart({
     localStorage.setItem(STORAGE_KEY_PERIOD, selectedPeriod);
   }, [selectedPeriod]);
 
-  // Persist account changes
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(selectedAccountIds));
-  }, [selectedAccountIds]);
-
   const forecast = useCashFlowForecast({
     accounts,
     scheduledTransactions,
     futureTransactions,
     period: selectedPeriod,
-    accountIds: selectedAccountIds,
+    accountIds: accountFilter.ids,
   });
-  const { accountOptions, orderedAccountIds, totalForecastedTransactions } = forecast;
+  const { totalForecastedTransactions } = forecast;
 
   const accountNames = useMemo(
     () => new Map(forecast.accountLines.map((line) => [line.accountId, line.name])),
     [forecast.accountLines],
   );
-  const showAccount = useCallback((accountId: string) => setSelectedAccountIds([accountId]), []);
+  const { onChange: chooseAccounts } = accountFilter;
+  const showAccount = useCallback(
+    (accountId: string) => chooseAccounts({ accountIds: [accountId] }),
+    [chooseAccounts],
+  );
 
   const whatIf = useWhatIf(whatIfActions !== undefined && !isLoading, scheduledTransactions, accounts, forecast);
   const { close: closeWhatIf } = whatIf;
@@ -226,15 +231,12 @@ export function CashFlowForecastChart({
                 ))}
               </div>
               {/* Account selector: no selection means every spendable account, as one line */}
-              <div className="w-56">
-                <MultiSelect
-                  ariaLabel={t('forecast.accountsAriaLabel')}
-                  placeholder={t('forecast.spendableAccounts')}
-                  options={accountOptions}
-                  value={orderedAccountIds}
-                  onChange={setSelectedAccountIds}
-                />
-              </div>
+              <ReportAccountMultiSelect
+                pick={accountFilter}
+                ariaLabel={t('forecast.accountsAriaLabel')}
+                placeholder={t('forecast.spendableAccounts')}
+                className="w-56"
+              />
             </div>
           </div>
           <ChartCollapseButton onCollapse={collapse} />
@@ -247,7 +249,7 @@ export function CashFlowForecastChart({
             currencyCode={forecast.chartCurrency}
             accountNames={accountNames}
             note={
-              orderedAccountIds.length === 0
+              forecast.orderedAccountIds.length === 0
                 ? t('forecast.spendableNote')
                 : forecast.isMultiAccount
                   ? t('forecast.totalOfAccounts')

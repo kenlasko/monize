@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/Input";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { Select } from "@/components/ui/Select";
-import { MultiSelect } from "@/components/ui/MultiSelect";
+import { ReportAccountMultiSelect } from "@/components/reports/ReportAccountMultiSelect";
+import { useFixedAccountPick } from "@/hooks/useAccountPick";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { FormActions } from "@/components/ui/FormActions";
@@ -215,22 +216,21 @@ export function GemSettingsForm({
     },
   });
 
-  const accountOptions = useMemo(() => {
-    const investmentAccounts = (data?.accounts ?? []).filter(
-      (account) =>
-        account.accountType === "INVESTMENT" &&
-        // The cash half of a brokerage pair holds no securities.
-        account.accountSubType !== "INVESTMENT_CASH",
-    );
-    return investmentAccounts.map((account) => ({
-      value: account.id,
-      label: foreignCurrencyLabel(account.name, account.currencyCode),
-    }));
-  }, [data?.accounts, foreignCurrencyLabel]);
+  const investmentAccounts = useMemo(
+    () => (data?.accounts ?? []).filter((account) => account.accountType === "INVESTMENT"),
+    [data?.accounts],
+  );
 
-  // MultiSelect and the numeric inputs are controlled, so their values are read
+  // The account picker and the numeric inputs are controlled, so their values are read
   // back through the form state rather than from a DOM value.
   const selectedAccountIds = useWatch({ control, name: "accountIds" });
+  const accountPick = useFixedAccountPick({
+    accounts: investmentAccounts,
+    accountIds: selectedAccountIds,
+    onChange: (ids) => setValue("accountIds", ids, { shouldDirty: true }),
+    // The cash half of a brokerage pair holds no securities.
+    mode: "portfolio",
+  });
   const watchedLookback = useWatch({ control, name: "lookbackMonths" });
   const watchedTaxRatePercent = useWatch({ control, name: "taxRatePercent" });
   const watchedCommissionAmount = useWatch({ control, name: "commissionAmount" });
@@ -527,15 +527,15 @@ export function GemSettingsForm({
           <GemCard title={t("gem.settings.generalTitle")}>
             <div className="space-y-3">
               <div {...tourAnchor(TOUR_ANCHORS.gemSettingsAccounts)}>
-                <MultiSelect
+                <ReportAccountMultiSelect
+                  pick={accountPick}
+                  className="w-full"
                   label={t("gem.settings.accounts")}
                   // The visible label is not tied to the trigger button, so name
                   // it explicitly for screen readers and keyboard users.
                   ariaLabel={t("gem.settings.accounts")}
-                  options={accountOptions}
-                  value={selectedAccountIds}
-                  onChange={(ids) =>
-                    setValue("accountIds", ids, { shouldDirty: true })
+                  optionLabel={(account) =>
+                    foreignCurrencyLabel(account.name, account.currencyCode)
                   }
                   placeholder={t("gem.settingsForm.noAccount")}
                   error={errors.accountIds?.message}

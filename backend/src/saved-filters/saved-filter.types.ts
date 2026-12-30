@@ -1,6 +1,6 @@
 /**
- * The pages, and parts of a page, that keep their own saved filters. Written
- * again only in `saved_filters_surface_check` (`database/schema.sql`);
+ * The pages, and parts of a page, that keep their own saved filters, and
+ * `accounts`, the ones every account picker offers. Written again only in `saved_filters_surface_check` (`database/schema.sql`);
  * `saved-filter.contract.spec.ts` holds the two equal.
  */
 export const SAVED_FILTER_SURFACES = [
@@ -8,6 +8,7 @@ export const SAVED_FILTER_SURFACES = [
   "bills",
   "investmentCash",
   "investmentTrades",
+  "accounts",
 ] as const;
 
 export type SavedFilterSurface = (typeof SAVED_FILTER_SURFACES)[number];

@@ -10,7 +10,7 @@ import { Payee } from '@/types/payee';
 import { Tag } from '@/types/tag';
 import { MultiSelect, MultiSelectOption } from '@/components/ui/MultiSelect';
 import { PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
+import { AccountConditionPicker } from '@/components/reports/AccountConditionPicker';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
 import { NEW_TAG_MATCH_RULE, TagPatternEditor } from '@/components/reports/TagPatternEditor';
@@ -26,6 +26,15 @@ interface FilterBuilderProps {
 
 const ENTITY_FIELDS: FilterField[] = ['account', 'category', 'payee', 'tag'];
 
+const NONE_CHOSEN: string[] = [];
+
+const chosenIds = (condition: FilterCondition): string[] =>
+  Array.isArray(condition.value)
+    ? condition.value
+    : condition.value
+      ? [condition.value]
+      : NONE_CHOSEN;
+
 export function FilterBuilder({ value, onChange, accounts, categories, payees, tags }: FilterBuilderProps) {
   const t = useTranslations('reports');
 
@@ -37,14 +46,6 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
     { value: 'tagPattern', label: t('filterBuilder.fieldTagPattern') },
     { value: 'text', label: t('filterBuilder.fieldText') },
   ];
-
-  const accountIcon = useAccountPickerIcon();
-  const accountOptions: MultiSelectOption[] = useMemo(() =>
-    [...accounts]
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((a) => ({ value: a.id, label: a.name, icon: accountIcon(a) })),
-    [accounts, accountIcon]
-  );
 
   const categoryOptions: MultiSelectOption[] = useMemo(() => {
     const specialOptions: MultiSelectOption[] = [
@@ -86,8 +87,6 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
 
   const getValueOptions = (field: FilterField): MultiSelectOption[] => {
     switch (field) {
-      case 'account':
-        return accountOptions;
       case 'category':
         return categoryOptions;
       case 'payee':
@@ -236,10 +235,17 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
                         placeholder={t('filterBuilder.searchTextPlaceholder')}
                         className="min-w-0 rounded-md border border-gray-300 shadow-sm px-2 py-1.5 text-sm dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
                       />
+                    ) : condition.field === 'account' ? (
+                      <AccountConditionPicker
+                        accounts={accounts}
+                        accountIds={chosenIds(condition)}
+                        onChange={(accountIds) => updateCondition(gi, ci, { value: accountIds })}
+                        placeholder={t('filterBuilder.selectPlaceholder.account')}
+                      />
                     ) : (
                       <MultiSelect
                         options={getValueOptions(condition.field)}
-                        value={Array.isArray(condition.value) ? condition.value : condition.value ? [condition.value] : []}
+                        value={chosenIds(condition)}
                         onChange={(values) => updateCondition(gi, ci, { value: values })}
                         {...(condition.field === 'payee'
                           ? {

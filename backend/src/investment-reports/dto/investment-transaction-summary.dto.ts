@@ -6,8 +6,8 @@ import {
   IsDateString,
   IsEnum,
   IsOptional,
-  IsUUID,
 } from "class-validator";
+import { IsAccountFilterIds } from "../../common/validators/is-account-filter-ids.validator";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import { splitCsv } from "../../common/helpers/split-csv";
 
@@ -27,7 +27,7 @@ export class InvestmentTransactionSummaryQueryDto {
   // Bounded for the reason `common/array-bound-dto.spec.ts` enforces: an
   // unbounded array is a lever on the query planner.
   @ArrayMaxSize(200)
-  @IsUUID("4", { each: true })
+  @IsAccountFilterIds()
   accountIds?: string[];
 
   @ApiPropertyOptional({

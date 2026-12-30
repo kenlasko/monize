@@ -19,20 +19,13 @@ import {
 import { showErrorToast } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { accountsApi } from '@/lib/accounts';
+import type { Account } from '@/types/account';
 
 const logger = createLogger('useMonteCarloScenarios');
 
 const ACTIVE_ID_KEY = 'monize-monte-carlo-active-id';
 
 export const MAX_COMPARE_SCENARIOS = 4;
-
-export interface BrokerageAccount {
-  id: string;
-  name: string;
-  currencyCode: string;
-  /** Set only on a closed account a saved scenario still names. */
-  isClosed?: boolean;
-}
 
 export const DEFAULT_INPUTS: MonteCarloScenarioInputs = {
   accountIds: [],
@@ -155,7 +148,7 @@ export const inputsFromForm = (f: FormState): MonteCarloScenarioInputs => {
 
 export function useMonteCarloScenarios() {
   const t = useTranslations('reports');
-  const [accounts, setAccounts] = useState<BrokerageAccount[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [scenarios, setScenarios] = useState<MonteCarloScenario[]>([]);
   const [activeId, setActiveId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
@@ -208,12 +201,12 @@ export function useMonteCarloScenarios() {
         // needs it listed so it can be removed.
         const known = new Set(accs.map((a) => a.id));
         const missing = new Set(scns.flatMap((s) => s.accountIds).filter((id) => !known.has(id)));
-        let closed: BrokerageAccount[] = [];
+        let closed: Account[] = [];
         if (missing.size > 0) {
           try {
-            closed = (await accountsApi.getAll(true))
-              .filter((a) => a.isClosed && missing.has(a.id))
-              .map((a) => ({ id: a.id, name: a.name, currencyCode: a.currencyCode, isClosed: true }));
+            closed = (await accountsApi.getAll(true)).filter(
+              (a) => a.isClosed && missing.has(a.id),
+            );
           } catch (err) {
             logger.error('Failed to load closed accounts:', err);
           }

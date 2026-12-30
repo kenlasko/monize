@@ -12,6 +12,7 @@ import { useFinancialToday } from '@/hooks/useFinancialToday';
 import type { ConvertedTotal } from '@/lib/currency-total';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useReportData } from '@/hooks/useReportData';
+import { useDefaultScopeShown, useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { PartialTotal } from '@/components/ui/PartialTotal';
@@ -59,7 +60,8 @@ export function CashFlowSankeyWidget({ widgetId = WIDGET_ID, accounts, isLoading
   // its shape so a stale value cannot reach the request.
   const depth = config.depth === 2 ? 2 : 1;
   const view = config.view === 'table' ? 'table' : 'sankey';
-  const accountIds = Array.isArray(config.accountIds) ? config.accountIds : [];
+  const accountPick = useWidgetAccountPick(config, updateConfig, accounts);
+  const accountIds = accountPick.ids;
   const accountIdsKey = accountIds.join(',');
 
   const today = useFinancialToday();
@@ -78,6 +80,8 @@ export function CashFlowSankeyWidget({ widgetId = WIDGET_ID, accounts, isLoading
     [start, end, accountIdsKey, depth],
   );
   const data = response && response.nodes.length > 0 ? response : null;
+  // No choice is the server's default scope; show which accounts that was.
+  const shownPick = useDefaultScopeShown(accountPick, response?.scopeAccountIds);
   const { labelFor, colorOfNode } = useSankeyNodePresentation(categories);
 
   const plain = (total: number | null) =>
@@ -132,13 +136,7 @@ export function CashFlowSankeyWidget({ widgetId = WIDGET_ID, accounts, isLoading
         />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('widgets.accounts')}>
-        <ReportAccountMultiSelect
-          accounts={accounts}
-          // Empty is the server's default scope; show which accounts that was.
-          value={accountIds.length > 0 ? accountIds : (response?.scopeAccountIds ?? [])}
-          onChange={(ids) => updateConfig({ accountIds: ids })}
-          className="w-full"
-        />
+        <ReportAccountMultiSelect pick={shownPick} className="w-full" />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('cashFlowSankey.depth')}>
         <WidgetSegmentedControl

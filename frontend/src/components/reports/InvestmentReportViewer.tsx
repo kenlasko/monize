@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { ReportDetailHeader } from '@/components/reports/ReportDetailHeader';
 import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
-import { MultiSelect } from '@/components/ui/MultiSelect';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { ReportToolbar } from '@/components/reports/ReportToolbar';
@@ -32,12 +32,11 @@ import { roundToCurrencyPlaces } from '@/lib/format';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
 import { useTranslations } from 'next-intl';
-import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import type { ConvertedTotal } from '@/lib/currency-total';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
+import { useFixedAccountPick } from '@/hooks/useAccountPick';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { PivotTable } from '@/components/reports/PivotTable';
 import { usePivotPresentation } from '@/components/reports/usePivotPresentation';
@@ -61,11 +60,9 @@ interface InvestmentReportViewerProps {
 export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps) {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
-  const mainAccountName = useMainAccountName();
   const router = useRouter();
   const { formatNumber, formatPercent, formatCurrency, formatQuantity } = useNumberFormat();
   const { formatDate } = useDateFormat();
-  const accountIcon = useAccountPickerIcon();
   const [report, setReport] = useState<InvestmentReport | null>(null);
   const [result, setResult] = useState<InvestmentReportResult | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -87,6 +84,12 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
     setSeededReportId(report.id);
     setSelectedAccountIds(report.config.accountIds ?? []);
   }
+  const accountPick = useFixedAccountPick({
+    accounts,
+    accountIds: selectedAccountIds,
+    onChange: setSelectedAccountIds,
+    mode: 'portfolio',
+  });
   // Show monetary values in each holding's own currency, or convert to the
   // user's base currency.
   const [currencyMode, setCurrencyMode] = useState<'native' | 'base'>('native');
@@ -359,13 +362,11 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
               <span className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 {t('investmentReportViewer.accountsLabel')}
               </span>
-              <MultiSelect
-                menuFitsOptions
+              <ReportAccountMultiSelect
+                pick={accountPick}
+                className="w-full"
                 ariaLabel={t('investmentReportViewer.accountsLabel')}
                 placeholder={t('investmentReportViewer.accountsPlaceholder')}
-                options={accounts.map((a) => ({ value: a.id, label: mainAccountName(a.name), icon: accountIcon(a) }))}
-                value={selectedAccountIds}
-                onChange={setSelectedAccountIds}
               />
             </div>
           }

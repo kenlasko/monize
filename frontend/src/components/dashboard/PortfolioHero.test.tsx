@@ -17,6 +17,12 @@ vi.mock('@/lib/investments', () => ({
   },
 }));
 
+const updatePreferences = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/user-settings', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/user-settings')>();
+  return { ...actual, userSettingsApi: { ...actual.userSettingsApi, updatePreferences } };
+});
+
 const loadSeries = vi.fn();
 vi.mock('@/components/investments/portfolio-value-series', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/components/investments/portfolio-value-series')>()),
@@ -146,6 +152,16 @@ describe('PortfolioHero', () => {
     expect(getPortfolioValuation).toHaveBeenCalledWith(['tfsa']);
     expect(loadSeries).toHaveBeenCalledWith(expect.objectContaining({ accountIds: 'tfsa' }));
     expect(periodArgs).toHaveBeenCalledWith(expect.objectContaining({ accountIds: 'tfsa', range: '1y' }));
+  });
+
+  it('brings the accounts its criteria match up to date in its settings', async () => {
+    updatePreferences.mockResolvedValue({});
+    await renderHero(config({ portfolioAccountIds: ['tfsa'], accountTypes: ['INVESTMENT'] }));
+    expect(updatePreferences).toHaveBeenCalledTimes(1);
+    expect(updatePreferences.mock.calls[0][0].dashboardWidgetConfig['dashboard-hero']).toMatchObject({
+      portfolioAccountIds: ['tfsa', 'rrsp', 'lira'],
+      accountTypes: ['INVESTMENT'],
+    });
   });
 
   it('names the ones left out when most are chosen', async () => {

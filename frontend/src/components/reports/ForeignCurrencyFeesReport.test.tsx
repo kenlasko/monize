@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@/test/render';
+import type { AccountPick } from '@/hooks/useAccountPick';
 import { ForeignCurrencyFeesReport } from './ForeignCurrencyFeesReport';
 import type { Account } from '@/types/account';
 
@@ -40,10 +41,10 @@ vi.mock('@/lib/logger', () => ({
 
 // Account selector: expose a button per offered account so tests can select.
 vi.mock('@/components/reports/ReportAccountMultiSelect', () => ({
-  ReportAccountMultiSelect: ({ accounts, filter, onChange }: any) => (
+  ReportAccountMultiSelect: ({ pick }: { pick: AccountPick }) => (
     <div data-testid="account-select">
-      {accounts.filter(filter).map((a: any) => (
-        <button key={a.id} onClick={() => onChange([a.id])}>{`acct-${a.id}`}</button>
+      {pick.offered.map(({ id }) => (
+        <button key={id} onClick={() => pick.onChange({ accountIds: [id] })}>{`acct-${id}`}</button>
       ))}
     </div>
   ),

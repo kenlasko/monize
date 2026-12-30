@@ -44,7 +44,11 @@ import {
   assertPageWithinMax,
   PAGINATION_LIMIT_DESCRIPTION,
 } from "../common/dto/pagination-query.dto";
-import { assertStringParam, parseUuids } from "../common/query-param-utils";
+import {
+  assertStringParam,
+  parseUuids,
+  UUID_REGEX,
+} from "../common/query-param-utils";
 import {
   INVESTMENT_SEARCH_ENUM_VALUES,
   MAX_SEARCH_LENGTH,
@@ -118,10 +122,8 @@ export class InvestmentTransactionsController {
       typeof accountIds === "string" && accountIds.length > 0
         ? accountIds.split(",").filter(Boolean)
         : undefined;
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     for (const id of ids ?? []) {
-      if (!uuidRegex.test(id))
+      if (!UUID_REGEX.test(id))
         throw new BadRequestException(
           tr(
             "errors.params.mustBeCsvUuids",
