@@ -116,6 +116,7 @@ export function ConvertToTransferFields({ action, options, onChange, fields }: C
         label={tx('fields.payeeOptional')}
         placeholder={tx('placeholders.selectOrTypePayee')}
         options={options.payees}
+        disabled={action.clearPayee}
         value={action.payeeId}
         onChange={(payeeId) => onChange({ ...action, payeeId })}
         error={fieldError('payeeId')}
@@ -131,6 +132,12 @@ export function ConvertToTransferFields({ action, options, onChange, fields }: C
         error={fieldError('categoryId')}
         valueIsId
         usePortal
+      />
+      <RuleSwitchRow
+        checked={action.clearPayee ?? false}
+        onChange={(clearPayee) => onChange({ ...action, clearPayee, payeeId: '' })}
+        label={t('clearPayee')}
+        help={t('clearPayeeHelp')}
       />
       {/* A named category goes on both legs; only without one does the switch decide. */}
       {action.categoryId === '' && (

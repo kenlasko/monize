@@ -233,12 +233,14 @@ function readConvert(
   let direction: TransferDirection = 'to';
   if (hasFrom && !hasTo) direction = 'from';
   const accountId = readOptionalId(direction === 'from' ? input.fromAccountId : input.toAccountId, repairs);
+  if (input.clearPayee !== undefined && typeof input.clearPayee !== 'boolean') repairs.note();
   if (input.clearCategory !== undefined && typeof input.clearCategory !== 'boolean') repairs.note();
   return {
     ...blank,
     direction,
     accountId,
     // A missing flag reads as the server's default: a transfer has no category.
+    ...(input.clearPayee === true ? { clearPayee: true } : {}),
     clearCategory: typeof input.clearCategory === 'boolean' ? input.clearCategory : blank.clearCategory,
     categoryId: readOptionalId(input.categoryId, repairs),
     payeeId: readOptionalId(input.payeeId, repairs),
@@ -411,8 +413,9 @@ export function actionToApi(action: EditorAction): RuleAction {
             ? { fromAccountId: action.accountId }
             : { toAccountId: action.accountId }),
         clearCategory: action.clearCategory,
+        ...(action.clearPayee ? { clearPayee: true } : {}),
         ...(action.categoryId !== '' ? { categoryId: action.categoryId } : {}),
-        ...(action.payeeId !== '' ? { payeeId: action.payeeId } : {}),
+        ...(!action.clearPayee && action.payeeId !== '' ? { payeeId: action.payeeId } : {}),
       };
     case 'split':
       return {

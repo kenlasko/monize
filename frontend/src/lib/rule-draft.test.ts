@@ -351,6 +351,13 @@ describe('the structural actions', () => {
     expect(actionToApi(draft.actions[0])).toEqual(stored);
   });
 
+  it('round-trips an explicit payee removal', () => {
+    const stored = { type: 'convert_to_transfer', toAccountId: ACCOUNT, clearCategory: true, clearPayee: true };
+    const { draft, repaired } = read({ actions: [stored] as never });
+    expect(repaired).toBe(0);
+    expect(actionToApi(draft.actions[0])).toEqual(stored);
+  });
+
   it('writes the income side as fromAccountId and a card with no payee without one', () => {
     const stored = { type: 'convert_to_transfer', fromAccountId: ACCOUNT, clearCategory: false };
     const { draft, repaired } = read({ actions: [stored] as never });

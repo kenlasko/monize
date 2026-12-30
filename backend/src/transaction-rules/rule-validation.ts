@@ -595,6 +595,7 @@ function validateConvertToTransfer(
       "toAccountId",
       "fromAccountId",
       "clearCategory",
+      "clearPayee",
       "payeeId",
       "categoryId",
     ],
@@ -609,6 +610,15 @@ function validateConvertToTransfer(
   optionalUuid(action, "toAccountId", path, push);
   optionalUuid(action, "fromAccountId", path, push);
   optionalUuid(action, "payeeId", path, push);
+  if (
+    action.clearPayee !== undefined &&
+    typeof action.clearPayee !== "boolean"
+  ) {
+    push(`${path}.clearPayee`, "VALUE_TYPE");
+  }
+  if (action.clearPayee === true && action.payeeId !== undefined) {
+    push(path, "CONFLICTING_ACTIONS");
+  }
   if (typeof action.clearCategory !== "boolean") {
     push(`${path}.clearCategory`, "VALUE_TYPE");
   }

@@ -232,6 +232,8 @@
       "directionTo": "[XX-Expense: the money goes to another account-XX]",
       "directionFrom": "[XX-Income: the money comes from another account-XX]",
       "clearCategory": "[XX-Clear the category-XX]",
+      "clearPayee": "[XX-Clear the payee-XX]",
+      "clearPayeeHelp": "[XX-Remove the payee from both sides of the transfer and keep the description.-XX]",
       "clearCategoryHelp": "[XX-Turn this off to keep the category the transaction already has, on both sides of the transfer.-XX]",
       "convertCategory": "[XX-Category for the transfer (optional)-XX]",
       "splitPayee": "[XX-Payee of the transaction (optional)-XX]",

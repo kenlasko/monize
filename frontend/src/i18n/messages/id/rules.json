@@ -232,6 +232,8 @@
       "directionTo": "Pengeluaran: uang pergi ke akun lain",
       "directionFrom": "Pemasukan: uang datang dari akun lain",
       "clearCategory": "Hapus kategori",
+      "clearPayee": "Hapus penerima",
+      "clearPayeeHelp": "Hapus penerima dari kedua sisi transfer dan pertahankan deskripsi.",
       "clearCategoryHelp": "Transfer tidak memiliki kategori. Matikan untuk mempertahankan kategori yang sudah dimiliki transaksi.",
       "convertCategory": "Kategori untuk transfer (opsional)",
       "splitPayee": "Penerima transaksi (opsional)",

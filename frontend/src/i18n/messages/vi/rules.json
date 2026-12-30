@@ -232,6 +232,8 @@
       "directionTo": "Chi: tiền chuyển sang tài khoản khác",
       "directionFrom": "Thu: tiền đến từ tài khoản khác",
       "clearCategory": "Xóa danh mục",
+      "clearPayee": "Xóa người nhận",
+      "clearPayeeHelp": "Xóa người nhận ở cả hai bên giao dịch chuyển tiền và giữ nguyên mô tả.",
       "clearCategoryHelp": "Giao dịch chuyển khoản không có danh mục. Tắt để giữ danh mục mà giao dịch đã có.",
       "convertCategory": "Danh mục cho khoản chuyển (tùy chọn)",
       "splitPayee": "Người nhận của giao dịch (tùy chọn)",
