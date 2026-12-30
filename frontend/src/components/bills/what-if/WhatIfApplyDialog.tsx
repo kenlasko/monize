@@ -10,9 +10,8 @@ import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
-import { applyRequest, applyStateOf, skippableNow, type WhatIfApplyState } from '@/lib/what-if/apply';
+import { applyRequest, applyRows, type WhatIfApplyRow, type WhatIfApplyState } from '@/lib/what-if/apply';
 import type { WhatIfChange } from '@/lib/what-if/plan';
-import { simulateWhatIf, type WhatIfOutcome } from '@/lib/what-if/simulate';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import type { WhatIfChangeText } from './useWhatIfText';
@@ -67,27 +66,16 @@ export function WhatIfApplyDialog({
   const [isApplying, setIsApplying] = useState(false);
 
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
-  const rows = useMemo(() => {
-    const { outcomes } = simulateWhatIf(schedules, changes, accountsById);
-    return changes.map((change) => {
-      const outcome = outcomes.get(change.id);
-      const schedule = change.kind === 'new' ? undefined : schedules.find((s) => s.id === change.scheduleId);
-      return { change, outcome, schedule, apply: applyStateOf(change, outcome, schedule, accountsById, today) };
-    });
-  }, [changes, schedules, accountsById, today]);
+  const rows = useMemo(
+    () => applyRows(changes, schedules, accountsById, today, unticked),
+    [changes, schedules, accountsById, today, unticked],
+  );
   const chosen = rows.filter(({ change, apply }) => apply.state === 'ready' && !unticked.has(change.id));
 
   /** What storing a ready change does that its own words do not say. */
-  const sideEffects = (
-    change: WhatIfChange,
-    outcome: WhatIfOutcome | undefined,
-    schedule: ScheduledTransaction | undefined,
-  ): string[] => {
+  const sideEffects = ({ change, outcome, schedule, laterSkips }: WhatIfApplyRow): string[] => {
     if (!outcome || !schedule || change.kind === 'new') return [];
-    if (change.kind === 'occurrences') {
-      const later = change.skip ? outcome.slots.length - skippableNow(schedule, outcome.slots, accountsById) : 0;
-      return later > 0 ? [t('apply.laterSkips', { count: later })] : [];
-    }
+    if (change.kind === 'occurrences') return laterSkips > 0 ? [t('apply.laterSkips', { count: laterSkips })] : [];
     return [
       ...(outcome.keptEdits > 0 ? [t('apply.keptEdits', { count: outcome.keptEdits })] : []),
       ...(outcome.droppedEdits > 0 ? [t('apply.droppedEdits', { count: outcome.droppedEdits })] : []),
@@ -135,7 +123,8 @@ export function WhatIfApplyDialog({
       }
     >
       <ul aria-label={t('list.label')} className={TABLE_BODY_CLASS}>
-        {rows.map(({ change, outcome, schedule, apply: state }) => {
+        {rows.map((row) => {
+          const { change, outcome, apply: state } = row;
           const { name, when, what } = describe(change);
           const words = (
             <>
@@ -162,7 +151,7 @@ export function WhatIfApplyDialog({
                     />
                     <span className="min-w-0 flex-1">{words}</span>
                   </label>
-                  {sideEffects(change, outcome, schedule).map((note) => (
+                  {sideEffects(row).map((note) => (
                     <p key={note} className="mt-1 pl-7 text-amber-700 dark:text-amber-300">
                       {note}
                     </p>

@@ -119,8 +119,8 @@ export type WhatIfNotice =
   | { kind: 'noEffect' };
 
 /**
- * What to say about one change, from its outcome and whether the forecast
- * `movesChart` with it alone. `null` when that forecast could not be drawn.
+ * What to say about one change, from its outcome and whether it `movesChart`:
+ * whether the scenario would differ without it, `null` when that is not known.
  */
 export function changeNotice(
   change: WhatIfChange,

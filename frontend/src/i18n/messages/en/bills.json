@@ -281,7 +281,8 @@
         "laterAmount": "This bill can only take a new amount from the next payment on. Come back when this payment is the next one.",
         "laterEstimate": "An estimated bill can only take a fixed amount from the next payment on. Come back when this payment is the next one.",
         "laterSkip": "Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one.",
-        "datePast": "Its new date has passed. Edit the change to pick today or a later date."
+        "datePast": "Its new date has passed. Edit the change to pick today or a later date.",
+        "needsOther": "This payment is only on the schedule once another change in this plan is applied."
       }
     }
   }

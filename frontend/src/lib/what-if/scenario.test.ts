@@ -69,6 +69,16 @@ describe('buildWhatIfScenario', () => {
     expect(scenario?.notices.get(ids.payments)).toEqual({ kind: 'noEffect' });
   });
 
+  it('knows a change that shows only beside another one', () => {
+    const plan = [permanent('2031-01-05', { amount: -1000 }), payments(['2031-02-05'], { amount: -800 })];
+    expect(scenarioOf(plan)?.notices.size).toBe(0);
+    const weekly = [permanent('2031-01-05', { frequency: 'WEEKLY' }), payments(['2031-01-12'], { skip: true })];
+    expect(scenarioOf(weekly)?.notices.size).toBe(0);
+    // Kept at an amount the plan gives it anyway, it does nothing.
+    const idle = [permanent('2031-01-05', { amount: -1000 }), payments(['2031-02-05'], { amount: -1000 })];
+    expect([...(scenarioOf(idle)?.notices ?? [])]).toEqual([[ids.payments, { kind: 'noEffect' }]]);
+  });
+
   it('reports a shortfall it solves', () => {
     const poor = account(ids.chequing, { currentBalance: 700 });
     const scenario = scenarioOf([payments(['2031-01-05'], { shiftDays: 20 })], { accounts: [poor, savings] });

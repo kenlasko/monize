@@ -146,7 +146,7 @@ exactly what they were (INV-WHATIF-002).
 | a change has nothing to act on | the bill is gone, inactive or its account closed, or none of its slots is pending |
 | the payment a new date is for is gone | a permanent change with a new first date whose own slot is no longer pending. It is not moved to the next one: that would set the bill back to a day it was already paid for |
 | some of a change's payments are gone | paid, skipped, or no longer on the schedule |
-| a change is not visible here | it moves nothing on the chosen accounts, or only after the chosen period |
+| a change is not visible here | the scenario would be the same without it on the chosen accounts, or it comes only after the chosen period |
 | the scenario cannot be drawn | section 6 |
 
 Accounts are checked as the baseline's own notes check them: every spendable
@@ -193,6 +193,11 @@ after, each with a checkbox. Each is in one of these states:
 | needs the editor | another amount on a split, a scheduled investment, a loan or mortgage payment; a permanent amount on a bill in a foreign currency | a button opens the bill form or the payment editor with the new total filled in; saving there takes the payment, or the change, off the plan |
 | not yet | a permanent date or frequency change, or a permanent amount that needs the editor or replaces an estimate, starting later than the next payment; skipping a later payment of a scheduled investment, a loan or a mortgage | the reason is shown; it becomes possible once that payment is the next one |
 | not yet, its date has passed | a new date, or a made-up item's first one, that was still to come when it was planned and is before today now | the dialog asks for today or a later date |
+| not yet, it needs another change | a payment that is on the bill only once the plan's permanent change of it is stored, while that one is unticked, not storable here, or, for a payment that needs the editor, not stored yet | the reason is shown |
+
+A row's state follows the other ticks: it is what storing that change finds on the
+bill then. Every ready, ticked row is in the request, so none is reported as applied
+without having been stored.
 
 What `ready` stores:
 

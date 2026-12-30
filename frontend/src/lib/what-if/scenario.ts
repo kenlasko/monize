@@ -109,12 +109,17 @@ export function buildWhatIfScenario(
         scenario: forecastMarks(projection.points, starting),
       };
 
-  /** Whether the chart moves with this change alone, or `null` when that cannot be told. */
+  /**
+   * Whether the scenario would be another one without this change, or `null`
+   * when that cannot be told. Not whether the change moves the chart by itself:
+   * one payment kept at the old amount does nothing without the new one.
+   */
   const movesChart = (change: WhatIfChange): boolean | null => {
     if (withheld) return null;
-    const alone = baseline.project(simulateWhatIf(schedules, [change], accountsById).schedules);
-    if (alone.points.length === 0) return null;
-    return mergeForecasts(baseline.points, alone.points, baseline.chartCurrency).some((p) => p.difference !== 0);
+    const rest = enabled.filter((other) => other !== change);
+    const without = baseline.project(simulateWhatIf(schedules, rest, accountsById).schedules);
+    if (without.points.length === 0) return null;
+    return mergeForecasts(without.points, projection.points, baseline.chartCurrency).some((p) => p.difference !== 0);
   };
   const lastDay = baseline.points[baseline.points.length - 1]?.date;
   const notices = new Map(

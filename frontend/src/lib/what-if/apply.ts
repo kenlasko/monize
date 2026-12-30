@@ -1,8 +1,9 @@
 import { isLoanBillCandidate } from '@/lib/loan-occurrence';
-import { pendingOccurrences } from '@/lib/forecast';
+import type { PendingOccurrence } from '@/lib/forecast';
 import type { Account } from '@/types/account';
 import type { ApplyWhatIfData, ScheduledTransaction } from '@/types/scheduled-transaction';
-import { WHAT_IF_MAX_SLOTS, type WhatIfChange } from './plan';
+import { paymentsOf } from './entry';
+import type { WhatIfChange } from './plan';
 import { simulateWhatIf, ymdPlusDays, type WhatIfOutcome } from './simulate';
 
 /** Why a change cannot be stored yet (docs/specs/bills-what-if.md section 8). */
@@ -12,7 +13,9 @@ export type NotYetReason =
   | 'laterEstimate'
   | 'laterSkip'
   /** A plan is kept for as long as the person likes, and its dates do not wait. */
-  | 'datePast';
+  | 'datePast'
+  /** Its payment is on the bill only once another change in the plan is stored. */
+  | 'needsOther';
 
 /** What applying one change takes. */
 export type WhatIfApplyState =
@@ -33,13 +36,8 @@ function paysLoan(schedule: ScheduledTransaction, accounts: Iterable<Account>): 
  * How many of `slots` the ordinary skip can take: the ones next in line, with
  * no payment left standing before them.
  */
-export function skippableNow(
-  schedule: ScheduledTransaction,
-  slots: readonly string[],
-  accountsById: ReadonlyMap<string, Account>,
-): number {
+export function skippableNow(pending: readonly PendingOccurrence[], slots: readonly string[]): number {
   const wanted = new Set(slots);
-  const pending = pendingOccurrences(schedule, accountsById, WHAT_IF_MAX_SLOTS);
   const firstKept = pending.findIndex((p) => !wanted.has(p.slotDate));
   return firstKept === -1 ? pending.length : firstKept;
 }
@@ -52,12 +50,14 @@ function datesBefore(today: string, change: WhatIfChange, slots: readonly string
   return !skip && shiftDays !== null && slots.some((slot) => ymdPlusDays(slot, shiftDays) < today);
 }
 
-export function applyStateOf(
+/** `outcome` and the bill's `pending` payments are what the change finds when it is stored. */
+function applyStateOf(
   change: WhatIfChange,
   outcome: WhatIfOutcome | undefined,
   schedule: ScheduledTransaction | undefined,
   accountsById: ReadonlyMap<string, Account>,
   today: string,
+  pending: readonly PendingOccurrence[],
 ): WhatIfApplyState {
   if (!outcome || outcome.gone) return { state: 'gone' };
   if (datesBefore(today, change, outcome.slots)) return { state: 'notYet', reason: 'datePast' };
@@ -69,7 +69,7 @@ export function applyStateOf(
     if (change.skip) {
       const blocked =
         (schedule.isInvestment || loan) &&
-        skippableNow(schedule, outcome.slots, accountsById) < outcome.slots.length;
+        skippableNow(pending, outcome.slots) < outcome.slots.length;
       return blocked ? { state: 'notYet', reason: 'laterSkip' } : { state: 'ready' };
     }
     if (change.amount === null) return { state: 'ready' };
@@ -95,6 +95,66 @@ export function applyStateOf(
   }
   if (!outcome.fromNext && schedule.amountIsEstimated) return { state: 'notYet', reason: 'laterEstimate' };
   return { state: 'ready' };
+}
+
+/** One switched-on change in the review, with what storing it takes. */
+export interface WhatIfApplyRow {
+  change: WhatIfChange;
+  schedule: ScheduledTransaction | undefined;
+  outcome: WhatIfOutcome | undefined;
+  apply: WhatIfApplyState;
+  /** How many skipped payments are behind one that stays. */
+  laterSkips: number;
+}
+
+/**
+ * What storing each of `changes` takes. A change of some payments is judged on
+ * the bill it will find: with the bill's permanent change when that one is
+ * stored along with it, and as the bill is now when that one is unticked, or
+ * when its own editor is opened first. A payment the bill does not have then is
+ * never stored, nor said to be.
+ */
+export function applyRows(
+  changes: readonly WhatIfChange[],
+  schedules: readonly ScheduledTransaction[],
+  accountsById: ReadonlyMap<string, Account>,
+  today: string,
+  unticked: ReadonlySet<string>,
+): WhatIfApplyRow[] {
+  const others = changes.filter((change) => change.kind !== 'schedule');
+  const rowsWith = (permanent: readonly WhatIfChange[]) => {
+    const { outcomes } = simulateWhatIf(schedules, [...permanent, ...others], accountsById);
+    return (change: WhatIfChange): WhatIfApplyRow => {
+      const outcome = outcomes.get(change.id);
+      const schedule = change.kind === 'new' ? undefined : schedules.find((s) => s.id === change.scheduleId);
+      const pending = schedule ? paymentsOf(schedule, accountsById, permanent) : [];
+      return {
+        change,
+        schedule,
+        outcome,
+        apply: applyStateOf(change, outcome, schedule, accountsById, today, pending),
+        laterSkips:
+          change.kind === 'occurrences' && change.skip && outcome
+            ? outcome.slots.length - skippableNow(pending, outcome.slots)
+            : 0,
+      };
+    };
+  };
+  const permanent = changes.filter((change) => change.kind === 'schedule');
+  const planned = rowsWith(permanent);
+  const stored = rowsWith(permanent.filter((c) => !unticked.has(c.id) && planned(c).apply.state === 'ready'));
+  const asItIs = rowsWith([]);
+
+  return changes.map((change) => {
+    const inPlan = planned(change);
+    if (change.kind !== 'occurrences') return inPlan;
+    const withStored = stored(change);
+    const row = withStored.apply.state === 'editor' ? asItIs(change) : withStored;
+    const found = new Set(row.outcome?.slots);
+    return inPlan.outcome?.slots.every((slot) => found.has(slot))
+      ? row
+      : { ...inPlan, apply: { state: 'notYet', reason: 'needsOther' } };
+  });
 }
 
 /** A schedule as this page read it, which the server compares before writing. */

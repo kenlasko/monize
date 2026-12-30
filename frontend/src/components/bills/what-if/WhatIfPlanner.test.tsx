@@ -388,6 +388,16 @@ describe('Review and Apply', () => {
     expect(readWhatIfPlan(owner)).toMatchObject([{ slots: ['2031-02-05'] }]);
   });
 
+  it('does not say a payment was stored that only an unticked change would make', async () => {
+    await openWith([permanent('2031-01-05', { frequency: 'WEEKLY' }), payments(['2031-01-12'], { skip: true })]);
+    await click('Review and Apply');
+    expect(within(dialog()).getByRole('button', { name: 'Apply 2 Changes' })).toBeEnabled();
+    await act(async () => fireEvent.click(within(dialog()).getAllByRole('checkbox')[0]));
+    expect(dialog()).toHaveTextContent('only on the schedule once another change in this plan is applied');
+    expect(within(dialog()).getAllByRole('checkbox')).toHaveLength(1);
+    expect(within(dialog()).getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
+
   it('stores nothing on a day gone by, and says what to do about it', async () => {
     await openWith([madeUp({ date: '2030-12-20' }), payments(['2031-01-05'], { amount: -900 })]);
     await click('Review and Apply');

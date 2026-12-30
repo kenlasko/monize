@@ -4,15 +4,15 @@ import {
 } from '@/test/what-if/fixtures';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
-import { applyRequest, applyStateOf, skippableNow } from './apply';
+import { applyRequest, applyRows, skippableNow } from './apply';
+import { paymentsOf } from './entry';
 import type { WhatIfChange } from './plan';
-import { simulateWhatIf } from './simulate';
 
 const byId = (accounts: Account[]) => new Map(accounts.map((a) => [a.id, a]));
 const ACCOUNTS = byId([chequing, savings]);
 
 const stateOf = (change: WhatIfChange, bill: ScheduledTransaction = rent, accounts = ACCOUNTS, today = TODAY) =>
-  applyStateOf(change, simulateWhatIf([bill], [change], accounts).outcomes.get(change.id), bill, accounts, today);
+  applyRows([change], [bill], accounts, today, new Set())[0].apply;
 
 const split = schedule(ids.rent, {
   isSplit: true,
@@ -28,7 +28,7 @@ const estimated = schedule(ids.rent, {
 });
 const paidLoan = byId([chequing, account('loan', { accountType: 'LOAN', scheduledTransactionId: ids.rent })]);
 
-describe('applyStateOf', () => {
+describe('applyRows', () => {
   const january = ['2031-01-05'];
   const february = ['2031-02-05'];
   const READY = { state: 'ready' };
@@ -81,10 +81,68 @@ describe('applyStateOf', () => {
   });
 });
 
+describe('applyRows of a payment only a permanent change makes', () => {
+  const weekly = permanent('2031-01-05', { frequency: 'WEEKLY' });
+  const second = ['2031-01-12'];
+  const rowsOf = (changes: WhatIfChange[], bill = rent, unticked: string[] = []) =>
+    applyRows(changes, [bill], ACCOUNTS, TODAY, new Set(unticked));
+  const needsOther = { state: 'notYet', reason: 'needsOther' };
+
+  it('is ready along with that change, and waits for it when it is unticked', () => {
+    const plan = [weekly, payments(second, { skip: true })];
+    expect(rowsOf(plan).map((r) => r.apply.state)).toEqual(['ready', 'ready']);
+    expect(rowsOf(plan, rent, [weekly.id]).map((r) => r.apply)).toEqual([{ state: 'ready' }, needsOther]);
+  });
+
+  it('waits when that change cannot be stored here itself', () => {
+    const both = permanent('2031-01-05', { frequency: 'WEEKLY', amount: -900 });
+    expect(rowsOf([both, payments(second, { shiftDays: 1 })], split).map((r) => r.apply)).toEqual([
+      { state: 'editor', editor: 'bill', slot: '2031-01-05', amount: -900 }, needsOther,
+    ]);
+  });
+
+  it('opens no editor on it before that change is stored, ticked or not', () => {
+    expect(rowsOf([weekly, payments(second, { amount: -900 })], split)[1].apply).toEqual(needsOther);
+    // The payment the bill has either way can be finished at once.
+    expect(rowsOf([weekly, payments(['2031-01-05'], { amount: -900 })], split)[1].apply).toMatchObject({
+      state: 'editor', slot: '2031-01-05',
+    });
+  });
+
+  it('waits when only some of its payments are there without that change', () => {
+    const plan = [weekly, payments(['2031-01-05', '2031-01-12'], { amount: -900 })];
+    expect(rowsOf(plan, rent, [weekly.id])[1].apply).toEqual(needsOther);
+  });
+
+  it('is ready once the stop that would take its payment is unticked', () => {
+    const stop = permanent('2031-02-05', { stop: true });
+    const plan = [stop, payments(['2031-02-05'], { skip: true })];
+    expect(rowsOf(plan)[1].apply).toEqual({ state: 'gone' });
+    expect(rowsOf(plan, rent, [stop.id])[1].apply).toEqual({ state: 'ready' });
+  });
+
+  it('counts the skips behind another payment on the pattern being stored', () => {
+    const plan = [weekly, payments(['2031-01-05', '2031-01-12'], { skip: true })];
+    expect(rowsOf(plan)[1].laterSkips).toBe(0);
+    expect(rowsOf([payments(['2031-02-05'], { skip: true })])[0].laterSkips).toBe(1);
+  });
+
+  it('is always in the request when it is ready', () => {
+    const plan = [weekly, payments(second, { skip: true }), madeUp()];
+    for (const unticked of [[], [weekly.id], [ids.payments], [ids.madeUp]]) {
+      const ready = rowsOf(plan, rent, unticked).filter((r) => r.apply.state === 'ready' && !unticked.includes(r.change.id));
+      const request = applyRequest([rent], ready.map((r) => r.change), ACCOUNTS);
+      const stored = request.scheduleChanges.length + request.occurrenceChanges.length + request.newSchedules.length;
+      expect(stored).toBe(ready.length);
+    }
+  });
+});
+
 describe('skippableNow', () => {
   it('counts the payments next in line and none behind a kept one', () => {
-    expect(skippableNow(rent, ['2031-01-05', '2031-02-05', '2031-04-05'], ACCOUNTS)).toBe(2);
-    expect(skippableNow(rent, ['2031-02-05'], ACCOUNTS)).toBe(0);
+    const pending = paymentsOf(rent, ACCOUNTS);
+    expect(skippableNow(pending, ['2031-01-05', '2031-02-05', '2031-04-05'])).toBe(2);
+    expect(skippableNow(pending, ['2031-02-05'])).toBe(0);
   });
 });
 
