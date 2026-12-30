@@ -162,8 +162,8 @@ describe('DangerZoneSection', () => {
     it.each([
       { downgraded: false, left: null },
       { downgraded: true, left: 'clinic' },
-    ])('leaves $left as the remembered transaction search when downgraded is $downgraded', async ({ downgraded, left }) => {
-      window.localStorage.setItem('transactions.filter.search', 'clinic');
+    ])('leaves $left as the remembered account search when downgraded is $downgraded', async ({ downgraded, left }) => {
+      window.localStorage.setItem('accounts.filter.search', 'clinic');
       (userSettingsApi.deleteAccount as ReturnType<typeof vi.fn>).mockResolvedValue({ downgraded });
 
       render(<DangerZoneSection user={localUser} />);
@@ -174,7 +174,7 @@ describe('DangerZoneSection', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
 
       await waitFor(() => expect(authState.logout).toHaveBeenCalled());
-      expect(window.localStorage.getItem('transactions.filter.search')).toBe(left);
+      expect(window.localStorage.getItem('accounts.filter.search')).toBe(left);
     });
 
     // Only the header sign-out holds a device. A deleted or downgraded account

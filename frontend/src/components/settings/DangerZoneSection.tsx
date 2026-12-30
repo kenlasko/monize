@@ -15,7 +15,6 @@ import { User } from '@/types/auth';
 import { takeOidcReauthArtifact } from '@/lib/stepUpToken';
 import { clearDataLocalStorage } from '@/lib/clear-data-local-storage';
 import { forgetRememberedSignInEmail } from '@/lib/remembered-sign-in-email';
-import { clearTransactionFilterStorage } from '@/lib/transaction-filters';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 interface DowngradeNoticeProps {
@@ -104,7 +103,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
       } else {
         // A downgraded account still signs in, so only this branch forgets it.
         forgetRememberedSignInEmail();
-        clearTransactionFilterStorage();
+        clearDataLocalStorage();
         toast.success(t('deleteAccount.toasts.deleted'));
       }
       // Both halves, on both branches. A deleted account takes its rows with

@@ -579,6 +579,10 @@ The sign-in page includes a **Keep me signed in** checkbox that extends your ses
 
 Closing the browser or quitting the Windows or macOS app does not end the session: open Monize again within that time and you are still signed in. **Signing out does end it**, whether or not the box was ticked, and the next visit asks for your password again.
 
+### Sharing a browser
+
+When more than one person signs in to Monize on the same browser, the filters, search text, selected accounts and periods the pages remember are kept separately for each user. Someone else who signs in does not see yours, and yours are back the next time you sign in there. Display settings such as the theme, row density and hidden columns belong to the browser and are shared.
+
 ### The desktop app remembers your email address
 
 In a browser, the browser's own password manager can fill in the sign-in page. The Windows and macOS apps have none, so there a sign-in with **Keep me signed in** ticked also remembers your email address, and fills it in the next time you sign in on that computer. Your password is never stored.

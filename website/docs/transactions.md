@@ -451,7 +451,7 @@ Saved filters are kept with your account and not in the browser, so they are the
 
 ### Filter Persistence
 
-The filters you leave on are remembered in this browser, so they persist between sessions. They are kept separately for each user: someone else who signs in on the same browser does not see your filters or search text, and yours are back when you next sign in. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override the remembered ones temporarily. When you came from a report, a **Back to report** button beside **Quick Add** returns you to it with its settings as you left them; see [Reports](reports.md).
+The filters you leave on are remembered in this browser, so they persist between sessions. They are [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override the remembered ones temporarily. When you came from a report, a **Back to report** button beside **Quick Add** returns you to it with its settings as you left them; see [Reports](reports.md).
 
 ---
 

@@ -106,19 +106,20 @@ describe('authStore', () => {
       expect(isSigningOut()).toBe(false);
     });
 
-    it("keeps one user's transaction filters from the next, and for their return", () => {
-      const search = () => window.localStorage.getItem('transactions.filter.search');
+    it("keeps what one user's pages remember from the next user, and for their return", () => {
+      const keys = ['transactions.filter.search', 'accounts.filter.search', 'monize-investments-cash-filters'];
+      const remembered = () => keys.map((key) => window.localStorage.getItem(key));
       const { login, logout } = useAuthStore.getState();
       login(mockUser, 'httpOnly');
-      window.localStorage.setItem('transactions.filter.search', 'clinic');
+      keys.forEach((key) => window.localStorage.setItem(key, 'clinic'));
       logout();
 
       login({ ...mockUser, id: 'user-2' }, 'httpOnly');
-      expect(search()).toBeNull();
+      expect(remembered()).toEqual([null, null, null]);
       logout();
 
       login(mockUser, 'httpOnly');
-      expect(search()).toBe('clinic');
+      expect(remembered()).toEqual(['clinic', 'clinic', 'clinic']);
     });
   });
 
