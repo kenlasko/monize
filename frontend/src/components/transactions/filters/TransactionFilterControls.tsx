@@ -179,6 +179,7 @@ export function TransactionFilterControls({
       ...notChosen(accountFilterOptions, state.accountIds).map((o) => ({
         id: `account-${o.value}`,
         label: o.label,
+        searchText: o.name,
         icon: o.icon,
         kind: kind('account'),
         patch: { accountIds: [...state.accountIds, o.value] },

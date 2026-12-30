@@ -45,9 +45,12 @@ export interface EntitySwitcherItem {
 export interface EntitySwitcherMenu {
   /** The rows. */
   list: ReactNode;
+  /** Whether `list` has any row; with none it says so. */
+  hasRows: boolean;
   /** What is typed in the filter. */
   query: string;
   /** List only these, the current entity too; `null` lists them all again. */
+  /** What was typed is cleared: these are the rows the reader asked for now. */
   show: (ids: ReadonlySet<string> | null) => void;
   close: () => void;
 }
@@ -429,7 +432,11 @@ export function EntitySwitcher({
             top: placement.top,
             bottom: placement.bottom,
           }}
-          className="z-[100] flex flex-col overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800"
+          // A panel is given no height of its own to fit into: what a short
+          // screen cannot hold scrolls.
+          className={`z-[100] flex flex-col rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800 ${
+            panel ? 'overflow-x-hidden overflow-y-auto' : 'overflow-hidden'
+          }`}
         >
           {showFilter && (
             <div className="shrink-0 border-b border-gray-200 p-2 dark:border-gray-700">
@@ -451,8 +458,12 @@ export function EntitySwitcher({
                   {rows}
                 </div>
               ),
+              hasRows: matches.length > 0,
               query,
-              show: setShownIds,
+              show: (ids) => {
+                setQuery('');
+                setShownIds(ids);
+              },
               close,
             })
           ) : (

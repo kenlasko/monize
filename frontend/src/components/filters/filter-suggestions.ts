@@ -15,25 +15,26 @@ export const MAX_FILTER_SUGGESTIONS = 8;
 const MIN_LATIN_LENGTH = 2;
 
 /**
- * The candidates `text` names, best first: those that start with it, then
+ * The candidates `typed` names, best first: those that start with it, then
  * those with a word that does ("groc" finds "Food: Groceries"), then the rest
  * that contain it. Within each, candidates keep the order they were given in.
  */
 export function matchFilterSuggestions<S extends FilterSuggestion>(
   candidates: readonly S[],
-  text: string,
+  typed: string,
   limit = MAX_FILTER_SUGGESTIONS,
 ): S[] {
-  const query = text.trim();
+  const query = typed.trim();
   if (query === '' || (query.length < MIN_LATIN_LENGTH && /^[\x20-\x7e]$/.test(query))) return [];
   const matcher = createSearchMatcher(query);
   const ranked: S[][] = [[], [], []];
   for (const candidate of candidates) {
-    if (!matcher.includes(candidate.label)) continue;
-    const startsWord = candidate.label
+    const text = candidate.searchText ?? candidate.label;
+    if (!matcher.includes(text)) continue;
+    const startsWord = text
       .split(/[\s:/(-]+/)
       .some((word) => word !== '' && normalizeForSearch(word) !== '' && matcher.startsWith(word));
-    ranked[matcher.startsWith(candidate.label) ? 0 : startsWord ? 1 : 2].push(candidate);
+    ranked[matcher.startsWith(text) ? 0 : startsWord ? 1 : 2].push(candidate);
   }
   return ranked.flat().slice(0, limit);
 }

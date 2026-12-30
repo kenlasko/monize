@@ -12,6 +12,7 @@ import {
   matchingAccountIds,
   NO_FACETS,
   offerAccounts,
+  savedFilterSaying,
   savedFromContent,
   type AccountChoiceContent,
   type OfferedAccount,
@@ -23,7 +24,7 @@ import { cn } from '@/lib/utils';
 import type { Account } from '@/types/account';
 import { accountCriteria } from './account-criteria';
 import { AccountCriteriaChips } from './AccountCriteriaChips';
-import { SaveAccountFilter } from './AccountFilterFoot';
+import { SaveAccountFilter, SavedAsAccountFilter } from './AccountFilterFoot';
 import { SavedAccountFilterRows } from './SavedAccountFilterRows';
 
 interface AccountSwitcherPanelProps {
@@ -75,7 +76,11 @@ function AccountSwitcherPanel({
     accountTypes: facets.accountTypes.length > 0 ? facets.accountTypes : inForce.accountTypes,
     taxAdvantaged: facets.taxAdvantaged || inForce.taxAdvantaged,
   };
-  const values = savedFromContent({ accountIds: [], facets: rule }, every);
+  const content: AccountChoiceContent = { accountIds: [], facets: rule };
+  const values = savedFromContent(content, every);
+  const inSaved = on > 0 ? savedFilterSaying(content, every, saved) : undefined;
+  const query = menu.query.trim();
+  const savedRows = available ? (saved ?? []).filter((row) => searchIncludes(row.name, query)) : [];
 
   const change = (next: AccountFacets) => {
     setFacets(next);
@@ -122,26 +127,29 @@ function AccountSwitcherPanel({
             )}
           </div>
         )}
-        {unfolded && <AccountCriteriaChips criteria={criteria} facets={facets} onChange={change} />}
         {!unfolded && available && failed && (
           <p role="alert" className="px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
             {t('savedFilters.loadFailed')}
           </p>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* The criteria scroll with the rows, or many institutions would leave the
+          rows no room. On a phone on its side the whole menu scrolls as one. */}
+      <div className="min-h-0 flex-1 overflow-y-auto [@media(max-height:36rem)]:flex-none [@media(max-height:36rem)]:overflow-visible">
+        {unfolded && <AccountCriteriaChips criteria={criteria} facets={facets} onChange={change} />}
         {!unfolded && available && (
           <SavedAccountFilterRows
-            rows={(saved ?? []).filter((row) => searchIncludes(row.name, menu.query.trim()))}
+            rows={savedRows}
             inForceId={undefined}
             offered={every}
             needsMatch
             onPress={applySaved}
           />
         )}
-        {menu.list}
+        {(menu.hasRows || unfolded || savedRows.length === 0) && menu.list}
       </div>
-      {matching.length > 0 && (
+      {/* Not while a search shortens the list further than the criteria do. */}
+      {matching.length > 0 && query === '' && (
         <div className="shrink-0 border-t border-gray-200 dark:border-gray-700">
           {matching.length > 1 && (
             <button
@@ -158,7 +166,9 @@ function AccountSwitcherPanel({
               {t('accountPicker.showMatches', { count: matching.length })}
             </button>
           )}
-          {available && (saved !== null || failed) && (
+          {inSaved ? (
+            <SavedAsAccountFilter key={inSaved.id} row={inSaved} />
+          ) : available && (saved !== null || failed) && (
             <SaveAccountFilter
               key={JSON.stringify(values)}
               className={matching.length > 1 ? 'border-t border-gray-200 dark:border-gray-700' : undefined}

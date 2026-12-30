@@ -1,4 +1,4 @@
-import type { MultiSelectOption } from '@/components/ui/MultiSelect';
+import type { AccountFilterOption } from '@/hooks/useAccountFilterOptions';
 import type { AccountFacets, AccountStatusFilter } from '@/lib/account-scope';
 import type { AccountRuleState, TransactionFilterState } from '@/lib/transaction-filters';
 import type { Account } from '@/types/account';
@@ -15,7 +15,7 @@ export interface AccountFilterSource {
   accountFacets: AccountFacets;
   /** The accounts the facets leave, and the same ones as choices. */
   filteredAccounts: Account[];
-  accountFilterOptions: MultiSelectOption[];
+  accountFilterOptions: AccountFilterOption[];
   filterAccountStatus: AccountStatusFilter;
   setFilterAccountStatus: (status: AccountStatusFilter) => void;
   /**

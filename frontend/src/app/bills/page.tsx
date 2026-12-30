@@ -171,7 +171,7 @@ function BillsContent() {
   // Closed ones too: a schedule can still be on one, and the filters find it.
   const [allAccounts, setAllAccounts] = useState<Account[]>(snapshot?.accounts ?? []);
   const accounts = useMemo(() => allAccounts.filter((account) => !account.isClosed), [allAccounts]);
-  const institutions = useInstitutionChoices();
+  const { institutions, retry: retryInstitutions } = useInstitutionChoices();
   const [futureTransactions, setFutureTransactions] = useState<FutureTransaction[]>(
     snapshot?.futureTransactions ?? [],
   );
@@ -238,6 +238,7 @@ function BillsContent() {
   // Setting isLoading on a refresh unmounted the list and the chart and drew
   // the whole page again for every change.
   const refreshData = useCallback(() => {
+    retryInstitutions();
     // Writes live in `run` so they land after the request, not during the effect.
     const run = async () => {
       const generation = ++loadGenerationRef.current;
@@ -280,7 +281,7 @@ function BillsContent() {
       }
     };
     return run();
-  }, [t]);
+  }, [t, retryInstitutions]);
 
 
   useEffect(() => {

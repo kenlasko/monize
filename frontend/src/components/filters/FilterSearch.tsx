@@ -12,6 +12,8 @@ import { cn, inputBaseClasses } from '@/lib/utils';
 export interface FilterSuggestion {
   id: string;
   label: string;
+  /** What typing matches, where the label says more than the name. */
+  searchText?: string;
   /** Which filter it is, shown beside it: "Payee". */
   kind: string;
   icon?: ReactNode;

@@ -2918,6 +2918,20 @@ describe('TransactionsPage', () => {
         expect(floating()).toHaveAttribute('aria-hidden', 'true');
       });
 
+      it('opens the same menu from every account switcher on the page', async () => {
+        await filterToOneAccount();
+        await waitFor(() => {
+          expect(screen.getByText('Current Balance')).toBeInTheDocument();
+        });
+        bandScrolled?.(true);
+        const carets = screen.getAllByRole('button', { name: 'Switch to another account', hidden: true });
+        expect(carets.length).toBeGreaterThan(1);
+        for (const caret of carets) {
+          // A dialog is the menu with the saved account filters and criteria in it.
+          expect(caret).toHaveAttribute('aria-haspopup', 'dialog');
+        }
+      });
+
       it('stays pinned when the account is switched from it part way down the page', async () => {
         await filterToOneAccount();
         await waitFor(() => {

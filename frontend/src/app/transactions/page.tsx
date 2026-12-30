@@ -2480,6 +2480,7 @@ function TransactionsContent() {
                     institution={widgetInstitution}
                     switchableAccounts={filters.filteredAccounts}
                     onSwitchAccount={handleWidgetAccountSwitch}
+                    switcherPanel={accountSwitcherPanel}
                     onEdit={() => accountModal.openEdit(retainedWidget.account)}
                     onExpand={expandFromFloatingBar}
                     trailing={<FloatingAddButton />}

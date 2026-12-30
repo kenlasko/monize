@@ -168,6 +168,7 @@ export function BillsFilterControls({
       ).map((o) => ({
         id: `account-${o.value}`,
         label: o.label,
+        searchText: o.name,
         icon: o.icon,
         kind: tTx('filter.suggestions.account'),
         patch: { accountIds: [...value.accountIds, o.value] },

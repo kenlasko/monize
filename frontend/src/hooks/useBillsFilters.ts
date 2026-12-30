@@ -22,7 +22,8 @@ const NONE: string[] = [];
 
 /**
  * The Bills & Deposits filters as one value, remembered in this browser for the
- * person whose bills they were set on: for the next one here they are none.
+ * person who set them, on the bills they were set on: for anybody else here
+ * they are none.
  */
 export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) => void] {
   const [type, setType] = useLocalStorage<BillsTypeFilter>(STORAGE_KEYS.type, 'all');
@@ -41,7 +42,10 @@ export function useBillsFilters(): [BillsFilterState, (next: BillsFilterState) =
   const [taxAdvantaged, setTaxAdvantaged] = useLocalStorage<TriState>(STORAGE_KEYS.taxAdvantaged, '');
   const [categoryIds, setCategoryIds] = useLocalStorage<string[]>(STORAGE_KEYS.categoryIds, NONE);
   const [owner, setOwner] = useLocalStorage<string | null>(STORAGE_KEYS.owner, null);
-  const person = useAuthStore((s) => s.actingAsUserId ?? s.user?.id ?? null);
+  // Somebody acting for another person is neither of the two on their own.
+  const person = useAuthStore((s) =>
+    s.user === null ? null : s.actingAsUserId === null ? s.user.id : `${s.user.id}:${s.actingAsUserId}`,
+  );
   const isOthers = owner !== null && person !== null && owner !== person;
 
   const filters = useMemo(

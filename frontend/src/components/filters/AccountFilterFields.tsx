@@ -73,15 +73,18 @@ export function AccountFilterFields({
   // set stays listed so it can be taken off.
   const used = new Set(accounts.map((account) => account.institutionId));
   const known = new Set(institutions?.map((institution) => institution.id));
-  const institutionOptions = !institutions ? [] : [
-    ...institutions
+  const institutionOptions = [
+    ...(institutions ?? [])
       .filter((i) => used.has(i.id) || state.institutionIds.includes(i.id))
       .map((i) => ({ value: i.id, label: i.name }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })),
-    // One set and since deleted, or with a name this reader is not given.
+    // One set and since deleted, or whose name could not be read.
     ...state.institutionIds
       .filter((id) => !known.has(id))
-      .map((id) => ({ value: id, label: t('deleted.unknown') })),
+      .map((id) => ({
+        value: id,
+        label: institutions ? t('deleted.unknown') : tc('accountPicker.criteria.institutionIds'),
+      })),
   ];
   const typeOptions = [...new Set([...accounts.map((a) => a.accountType as string), ...state.accountTypes])]
     .map((type) => ({ value: type, label: formatAccountType(type as Account['accountType'], tc) }))

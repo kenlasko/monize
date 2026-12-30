@@ -17,6 +17,9 @@ const ACCOUNTS = [
   { id: 'visa', name: 'WS Visa', accountType: 'CREDIT_CARD', isClosed: false },
   { id: 'master', name: 'Rogers Mastercard', accountType: 'CREDIT_CARD', isClosed: false },
   { id: 'chequing', name: 'WS Chequing', accountType: 'CHEQUING', isClosed: false },
+  ...['Bills', 'Car', 'Gifts', 'House', 'Rainy day', 'Spare', 'Travel'].map((name) => ({
+    id: name, name, accountType: 'SAVINGS', isClosed: false,
+  })),
   { id: 'old', name: 'Old card', accountType: 'CREDIT_CARD', isClosed: true },
 ] as unknown as Account[];
 const OPEN = ACCOUNTS.filter((account) => !account.isClosed);
@@ -54,6 +57,9 @@ const openMenu = async () => {
   });
   await press('Switch account');
 };
+const EVERY_OTHER = OPEN.filter(({ id }) => id !== 'visa').map(({ name }) => name);
+const search = (value: string) =>
+  fireEvent.change(screen.getByRole('textbox', { name: 'Filter accounts...' }), { target: { value } });
 const rows = () => screen.getAllByRole('menuitem').map((row) => row.textContent);
 const pickCards = async () => {
   await press('Filter');
@@ -70,7 +76,7 @@ describe('the account switcher with the picker in it', () => {
 
   it('still switches with one click', async () => {
     await openMenu();
-    expect(rows()).toEqual(['Rogers Mastercard', 'WS Chequing']);
+    expect(rows()).toEqual(EVERY_OTHER);
     fireEvent.click(screen.getByRole('menuitem', { name: 'WS Chequing' }));
     expect(onSelect).toHaveBeenCalledWith('chequing');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -100,12 +106,42 @@ describe('the account switcher with the picker in it', () => {
     await openMenu();
     await pickCards();
     await press('Clear');
-    expect(rows()).toEqual(['Rogers Mastercard', 'WS Chequing']);
+    expect(rows()).toEqual(EVERY_OTHER);
     await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Credit Card' })));
     await press('Switch account');
     await press('Switch account');
-    expect(rows()).toEqual(['Rogers Mastercard', 'WS Chequing']);
+    expect(rows()).toEqual(EVERY_OTHER);
     expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument();
+  });
+
+  it('acts on the accounts on screen: criteria clear the search, and a search hides what covers more', async () => {
+    await openMenu();
+    search('visa');
+    await pickCards();
+    expect(rows()).toEqual(['WS Visa', 'Rogers Mastercard']);
+    search('visa');
+    expect(rows()).toEqual(['WS Visa']);
+    expect(screen.queryByRole('button', { name: /^Show these/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save as account filter' })).not.toBeInTheDocument();
+  });
+
+  it('finds a saved filter by name without saying nothing matches', async () => {
+    await openMenu();
+    search('my car');
+    expect(screen.getByRole('button', { name: /^My cards/ })).toBeInTheDocument();
+    expect(screen.queryByText('No match')).not.toBeInTheDocument();
+    search('zzz');
+    expect(screen.getByText('No match')).toBeInTheDocument();
+  });
+
+  it('names criteria that are saved already in place of saving them twice', async () => {
+    vi.mocked(savedFiltersApi.getAll).mockResolvedValue([
+      { ...CARDS, filters: { accountTypes: ['CREDIT_CARD'], accountStatus: 'active' } },
+    ]);
+    await openMenu();
+    await pickCards();
+    expect(screen.getByText('Saved as My cards')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save as account filter' })).not.toBeInTheDocument();
   });
 
   it('saves the criteria as an account filter; Escape leaves the naming, not the menu', async () => {

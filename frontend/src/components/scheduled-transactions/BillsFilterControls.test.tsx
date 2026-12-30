@@ -40,7 +40,7 @@ const CATEGORIES = [
 
 let filters: BillsFilterState;
 const OFFERED = offerAccounts(ACCOUNTS, 'schedules', undefined, (name) => name);
-const SCHEDULED = new Set(['everyday', 'card']);
+const SCHEDULED = new Set(['everyday', 'card', 'old']);
 let institutions: Institution[] | null | undefined;
 function Host({ initial }: { initial: Partial<BillsFilterState> }) {
   const [value, setValue] = useState({ ...EMPTY_BILLS_FILTERS, ...initial });
@@ -106,6 +106,16 @@ describe('BillsFilterControls', () => {
     expect(filters.type).toBe('bills');
   });
 
+  it('suggests an account by its name, not by the word that says it is closed', () => {
+    show();
+    const box = screen.getByRole('combobox', { name: 'Search' });
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'closed' } });
+    expect(screen.queryByRole('option', { name: /Travel card/ })).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'travel' } });
+    expect(screen.getByRole('option', { name: /Travel card \(Closed\)/ })).toBeInTheDocument();
+  });
+
   it('suggests only accounts that a schedule is on', () => {
     show();
     const box = screen.getByRole('combobox', { name: 'Search' });
@@ -113,7 +123,7 @@ describe('BillsFilterControls', () => {
     fireEvent.change(box, { target: { value: 'house' } });
     expect(screen.queryByRole('option', { name: /House fund/ })).not.toBeInTheDocument();
     fireEvent.change(box, { target: { value: 'travel' } });
-    expect(screen.getByRole('option', { name: /Travel card/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('option', { name: /Travel card/ })).toHaveLength(2);
   });
 
   it('turns typed words into the filter they name, and adds to the ones on', () => {
@@ -204,8 +214,12 @@ describe('BillsFilterControls', () => {
       institutions = undefined;
       await showAccounts({ institutionIds: ['td'] });
       expect(panel().queryByRole('alert')).not.toBeInTheDocument();
-      expect(panel().queryByRole('button', { name: /^Institution/ })).not.toBeInTheDocument();
       expect(chips()).toEqual(['Accounts: 1 selected']);
+      // The one that is on can still come off, without being called deleted.
+      await press(/^Institution/);
+      expect(screen.queryByRole('checkbox', { name: 'Unknown' })).not.toBeInTheDocument();
+      await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Institution' })));
+      expect(filters).toEqual(EMPTY_BILLS_FILTERS);
     });
 
     it('says in the chip that one of the institutions is gone', async () => {

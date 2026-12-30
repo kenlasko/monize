@@ -33,6 +33,8 @@ describe('useBillsFilters', () => {
     expect(result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
     as('ann', 'ben');
     expect(result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
+    as('ben', 'ann');
+    expect(result.current[0]).toEqual(EMPTY_BILLS_FILTERS);
     as('ann');
     expect(result.current[0]).toEqual(FILTERS);
   });
