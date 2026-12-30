@@ -207,6 +207,47 @@ describe('a recorded total the price does not reproduce', () => {
     expect(await save()).toMatchObject({ price: 1.23456789, totalAmount: undefined });
   });
 
+  // The field reports every keystroke, so a total typed back passes through others.
+  it.each([
+    ['a redemption', {}, 1, '504.8', '504.87'],
+    [
+      'a purchase stored without a price',
+      { action: 'BUY', price: null, commission: 0, totalAmount: 500, accruedInterest: undefined },
+      0,
+      '50',
+      '500',
+    ],
+  ] as const)('gives %s its own price back when its total is typed back', async (_label, over, price, part, whole) => {
+    await open(trade(over as Partial<InvestmentTransaction>));
+    await type(/Total Amount/, part);
+    expect(Number(input('Price per Share').value)).not.toBe(price);
+    await type(/Total Amount/, whole);
+
+    expect(total()).toBe(Number(whole));
+    const payload = await save();
+    expect(payload.price).toBe(price);
+    expect(payload.totalAmount).toBeUndefined();
+  });
+
+  it('returns to the recorded total, note included, after the computed one was taken', async () => {
+    await open(trade());
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use $519.92 instead' }));
+    });
+    await type(/Total Amount/, '504.87');
+
+    expect(note()).toHaveTextContent('$519.92');
+    expect(await save()).toMatchObject({ price: 1, totalAmount: undefined });
+  });
+
+  it('keeps a price the person typed when they type the recorded total beside it', async () => {
+    await open(trade({ action: 'BUY', quantity: 10, price: 100, commission: 0, totalAmount: 1005, accruedInterest: undefined }));
+    await type('Price per Share', '99');
+    await type(/Total Amount/, '1005');
+
+    expect(await save()).toMatchObject({ price: 99, totalAmount: 1005, charges: [{ amount: 15 }] });
+  });
+
   it('works the total out again from a changed quantity', async () => {
     await open(trade());
     await type('Quantity (Shares)', '100');

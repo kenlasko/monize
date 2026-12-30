@@ -988,18 +988,18 @@ function InvestmentTransactionFormFields({
    * (`resolveEditedInvestmentAmounts`).
    */
   const recordedTotal = transaction ? unreproducedTradeTotal(transaction) : null;
-  const keptTotal = (() => {
+  // What the recorded total comes to on screen with these charges, whether or
+  // not it is the one in force; `null` once the type or the quantity differs.
+  const recordedTotalWith = (chargesOnScreen: number): number | null => {
     if (
       !transaction ||
       recordedTotal === null ||
-      totalRestated ||
       watchedAction !== transaction.action ||
-      watchedQuantity !== Number(transaction.quantity ?? 0) ||
-      watchedPrice !== Number(transaction.price ?? 0)
+      watchedQuantity !== Number(transaction.quantity ?? 0)
     ) {
       return null;
     }
-    const moreCharges = chargesTotal - Number(transaction.commission ?? 0);
+    const moreCharges = chargesOnScreen - Number(transaction.commission ?? 0);
     const kept = roundToDecimals(
       baseInvestmentAction(transaction.action) === 'BUY'
         ? recordedTotal + moreCharges
@@ -1009,7 +1009,11 @@ function InvestmentTransactionFormFields({
     return supportsAccruedInterest(transaction.action)
       ? redemptionTotalWithInterest(kept, watchedAccruedInterest)
       : kept;
-  })();
+  };
+  const keptTotal =
+    totalRestated || watchedPrice !== Number(transaction?.price ?? 0)
+      ? null
+      : recordedTotalWith(chargesTotal);
   const totalAmount = keptTotal ?? computedTotal;
   // Said on screen when the two are a cent or more apart, and only where the
   // row has a price for the other figure to come from.
@@ -1210,7 +1214,7 @@ function InvestmentTransactionFormFields({
   const handleTotalAmountChange = (value: number | undefined) => {
     if (value === undefined || value === null) return;
     if (!watchedQuantity) return;
-    // Retyping the recorded total is not a change to it.
+    // The recorded total, handed back as it is.
     if (keptTotal !== null && value === keptTotal) return;
     const base = baseInvestmentAction(watchedAction);
     const buySide = base === 'BUY' || base === 'REINVEST';
@@ -1244,12 +1248,23 @@ function InvestmentTransactionFormFields({
         return;
       }
     }
-    const proceeds = supportsAccruedInterest(watchedAction)
-      ? value - watchedAccruedInterest
-      : value;
     // With no remainder line left, the charges are the person's lines plus a
     // rebate the untouched lines still carry.
     const charged = roundToDecimals(stated + rebateWithout, 4);
+    // Typed back to the recorded total: the field reports every keystroke, so
+    // the ones before this derived a price from a total on its way here. The
+    // row is as it was opened, its own price included.
+    if (typedPrice === null && value === recordedTotalWith(charged)) {
+      charges.setLines(personLines);
+      priceEditedByPerson.current = false;
+      typedPriceBasis.current = null;
+      setTotalRestated(false);
+      setValue('price', transaction?.price ?? 0, { shouldDirty: true, shouldValidate: true });
+      return;
+    }
+    const proceeds = supportsAccruedInterest(watchedAction)
+      ? value - watchedAccruedInterest
+      : value;
     const gross = buySide ? proceeds - charged : proceeds + charged;
     if (!(gross > 0)) return;
     setTotalRestated(true);
