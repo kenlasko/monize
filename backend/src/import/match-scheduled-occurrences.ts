@@ -30,6 +30,8 @@ export interface ScheduledMatchRow {
   date: string;
   amount: number;
   payee: string | null;
+  /** The account the file says the money went to; null when it says none. */
+  paysInto: string | null;
 }
 
 export type MatchOccurrence = Pick<
@@ -42,7 +44,20 @@ export type MatchOccurrence = Pick<
   | "name"
   | "payeeId"
   | "payeeName"
+  | "transferAccountId"
+  | "lines"
 >;
+
+/** Every account the occurrence pays into. */
+export function paidAccountIds(
+  occurrence: Pick<MatchOccurrence, "transferAccountId" | "lines">,
+): string[] {
+  const ids = [
+    occurrence.transferAccountId,
+    ...(occurrence.lines ?? []).map((line) => line.transferAccountId),
+  ];
+  return [...new Set(ids.filter((id): id is string => id !== null))];
+}
 
 export interface ScheduledMatch<O extends MatchOccurrence = ImportOccurrence> {
   row: number;
@@ -126,6 +141,12 @@ function candidateOf<O extends MatchOccurrence>(
   if (amount === null || amount === 0 || amount > 0 !== row.amount > 0) {
     return null;
   }
+  if (
+    row.paysInto !== null &&
+    !paidAccountIds(occurrence).includes(row.paysInto)
+  ) {
+    return null;
+  }
   const days = Math.abs(daysBetweenYMD(row.date, occurrence.dueDate));
   if (days > occurrence.windowDays) return null;
   const difference = roundMoney(Math.abs(row.amount - amount), MONEY_SCALE);
@@ -193,7 +214,9 @@ function writtenBefore(a: Candidate<unknown>, b: Candidate<unknown>): boolean {
  *
  * A match behind an occurrence no row pays cannot post, so it is withdrawn
  * and the rows are matched again without it: its row may still pay another
- * schedule. What stays withdrawn with its row unmatched is reported as blocked.
+ * schedule. When that leaves a row for the occurrence it waited for, it comes
+ * back, once. What stays withdrawn with its row unmatched is reported as
+ * blocked.
  */
 export function matchScheduledOccurrences<O extends MatchOccurrence>(
   rows: readonly ScheduledMatchRow[],
@@ -206,7 +229,7 @@ export function matchScheduledOccurrences<O extends MatchOccurrence>(
     list.push(occurrence);
     bySchedule.set(occurrence.scheduledTransactionId, list);
   }
-  let candidates = rows.flatMap((row, position) =>
+  const all = rows.flatMap((row, position) =>
     occurrences.flatMap((occurrence) => {
       const candidate = candidateOf(
         row,
@@ -219,8 +242,12 @@ export function matchScheduledOccurrences<O extends MatchOccurrence>(
   );
 
   const withdrawn = new Map<number, { taken: Candidate<O>; blockedBy: O }>();
+  const gone = new Set<string>();
+  const restored = new Set<string>();
   for (;;) {
-    const taken = takeInOrder(candidates);
+    const taken = takeInOrder(
+      all.filter((candidate) => !gone.has(slotKey(candidate.occurrence))),
+    );
     const bySlot = new Map(taken.map((c) => [slotKey(c.occurrence), c]));
     const dropped = new Set<string>();
     for (const list of bySchedule.values()) {
@@ -251,6 +278,29 @@ export function matchScheduledOccurrences<O extends MatchOccurrence>(
       }
     }
     if (dropped.size === 0) {
+      const freed = [...bySchedule.values()].flatMap((list) =>
+        list.flatMap((occurrence, index) => {
+          const slot = slotKey(occurrence);
+          return gone.has(slot) &&
+            !restored.has(slot) &&
+            index > 0 &&
+            bySlot.has(slotKey(list[index - 1]))
+            ? [slot]
+            : [];
+        }),
+      );
+      if (freed.length > 0) {
+        for (const slot of freed) {
+          gone.delete(slot);
+          restored.add(slot);
+        }
+        for (const [position, { taken: lost }] of withdrawn) {
+          if (freed.includes(slotKey(lost.occurrence))) {
+            withdrawn.delete(position);
+          }
+        }
+        continue;
+      }
       const matchedRows = new Set(taken.map((c) => c.row.row));
       return {
         matches: taken
@@ -270,8 +320,6 @@ export function matchScheduledOccurrences<O extends MatchOccurrence>(
           .sort((a, b) => a.row - b.row),
       };
     }
-    candidates = candidates.filter(
-      (candidate) => !dropped.has(slotKey(candidate.occurrence)),
-    );
+    for (const slot of dropped) gone.add(slot);
   }
 }

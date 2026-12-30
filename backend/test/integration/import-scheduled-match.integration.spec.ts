@@ -602,6 +602,107 @@ describe("file import matched with scheduled transactions (integration)", () => 
     expect(await nextDue(id)).toBe("2026-02-01");
   });
 
+  it("gives a second paycheque only what the first leaves of a maximum", async () => {
+    const id = await makeSchedule(
+      { name: "Pay", amount: 900, nextDueDate: FEB },
+      [
+        { categoryId: rentCategoryId, amount: 1000 },
+        { categoryId: waterCategoryId, amount: -100 },
+      ],
+    );
+    await db.query(
+      `INSERT INTO payroll_deduction_rules
+         (user_id, scheduled_transaction_id, category_id, yearly_maximum, reset_date)
+       VALUES ($1, $2, $3, 150, '2026-01-01')`,
+      [userId, id, waterCategoryId],
+    );
+    const content = ofx(
+      row("pay-1", FEB, "900.00", "OAKWOOD PAY"),
+      row("pay-2", MAR, "950.00", "OAKWOOD PAY"),
+    );
+    const { scheduledMatches } = await check(content);
+    expect(
+      scheduledMatches.map((m) =>
+        m.scheduled.lines.map((l) => l.amount).sort((a, b) => a - b),
+      ),
+    ).toEqual([
+      [-100, 1000],
+      [-50, 1000],
+    ]);
+    const result = await run(
+      content,
+      scheduledMatches.map((m) => confirm(m)),
+    );
+    expect(result).toMatchObject({ scheduledPosted: 2, errors: 0 });
+  });
+
+  it("says why the later postings of a bill were not made when an earlier one fails", async () => {
+    const id = await makeRent();
+    const content = ofx(FEB_ROW, MAR_ROW, FUEL);
+    const { scheduledMatches } = await check(content);
+    await db.query(
+      `CREATE FUNCTION test_refuse_first() RETURNS trigger AS $$
+       BEGIN RAISE EXCEPTION 'row failed'; END $$ LANGUAGE plpgsql`,
+    );
+    await db.query(
+      `CREATE TRIGGER test_refuse_first BEFORE UPDATE OF external_id ON transactions
+         FOR EACH ROW WHEN (NEW.external_id = 'ofx:feb-1')
+         EXECUTE FUNCTION test_refuse_first()`,
+    );
+    let result: ImportResultDto;
+    try {
+      result = await run(
+        content,
+        scheduledMatches.map((m) => confirm(m)),
+      );
+    } finally {
+      await db.query(`DROP TRIGGER test_refuse_first ON transactions`);
+      await db.query(`DROP FUNCTION test_refuse_first()`);
+    }
+    expect(result).toMatchObject({ imported: 1, errors: 2 });
+    expect(result.errorMessages[0]).toContain("row failed");
+    expect(result.errorMessages[1]).toContain("earlier occurrence");
+    expect(await claims(id)).toEqual([]);
+    expect(await balanceOf(checkingId)).toBe(OPENING - 20);
+  });
+
+  it("offers a scheduled transfer to a row the bank marks as a transfer, once", async () => {
+    const savingsId = (
+      await createTestAccount(db, userId, {
+        name: "Savings",
+        currencyCode: "USD",
+        openingBalance: 0,
+        currentBalance: 0,
+      })
+    ).id;
+    await makeSchedule({
+      name: "To savings",
+      payeeId: null,
+      payeeName: null,
+      amount: -200,
+      isTransfer: true,
+      transferAccountId: savingsId,
+    });
+    const xfer = row("x-1", FEB, "-200.00", "To savings").replace(
+      "<TRNTYPE>DEBIT",
+      "<TRNTYPE>XFER",
+    );
+    const { scheduledMatches } = await check(ofx(xfer));
+    expect(scheduledMatches).toEqual([
+      expect.objectContaining({
+        exact: true,
+        scheduled: expect.objectContaining({ transferAccountIds: [savingsId] }),
+      }),
+    ]);
+    const result = await run(ofx(xfer), [confirm(scheduledMatches[0])]);
+    expect(result).toMatchObject({ scheduledPosted: 1, errors: 0 });
+    expect(await balanceOf(checkingId)).toBe(OPENING - 200);
+    expect(await balanceOf(savingsId)).toBe(200);
+    // The same transfer under another bank id is in the account already.
+    const again = await check(ofx(xfer.replace("x-1", "x-2")));
+    expect(again.scheduledMatches).toEqual([]);
+  });
+
   it("checks a file with a mistyped year in one row", async () => {
     await makeRent();
     const { scheduledMatches } = await check(

@@ -14,6 +14,7 @@ import {
   applyPayrollDeductionCaps,
   loadPooledPeerRules,
 } from "../payroll-deductions/payroll-deduction-cap";
+import { deductionPeriod } from "../payroll-deductions/payroll-deduction-period";
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import {
   OverrideSplit,
@@ -72,6 +73,12 @@ export interface ImportOccurrence {
   lines: ImportOccurrenceLine[] | null;
 }
 
+/** An occurrence and the date a bank row pays it on. */
+export interface PaidOccurrence {
+  occurrence: ImportOccurrence;
+  date: string;
+}
+
 export interface ImportOccurrences {
   /** Each schedule's occurrences from its next due one, in posting order. */
   occurrences: ImportOccurrence[];
@@ -79,11 +86,13 @@ export interface ImportOccurrences {
   fingerprints: ReadonlyMap<string, string>;
   /**
    * The occurrence as a row dated `date` posts it: a payroll deduction is held
-   * to the maximum of the year the bank paid in, not the one it was due in.
+   * to the maximum of the year the bank paid in, not the one it was due in,
+   * less what the schedule's `earlier` occurrences take of it first.
    */
   paidOn: (
     occurrence: ImportOccurrence,
     date: string,
+    earlier: readonly PaidOccurrence[],
   ) => Promise<ImportOccurrence>;
 }
 
@@ -105,6 +114,7 @@ type LinePricer = (
   slot: ResolvedScheduledOccurrence,
   override: ScheduledTransactionOverride | undefined,
   date: string,
+  earlier: readonly PaidOccurrence[],
 ) => Promise<RawLine[] | null>;
 
 /** A schedule as it was read, with everything that says what it posts next. */
@@ -173,7 +183,10 @@ export class ScheduledImportOccurrencesService {
     const raw = new Map<ImportOccurrence, RawLine[]>();
     const linesOn = new Map<
       string,
-      (date: string) => Promise<{ amount: number | null; lines: RawLine[] }>
+      (
+        date: string,
+        earlier: readonly PaidOccurrence[],
+      ) => Promise<{ amount: number | null; lines: RawLine[] }>
     >();
     const expanded = await this.expandInOrder(userId, read, through);
     for (const [schedule, slots] of expanded) {
@@ -188,7 +201,7 @@ export class ScheduledImportOccurrencesService {
           .get(schedule.id)
           ?.find((o) => o.id === slot.overrideId);
         const lines = slot.isSplit
-          ? await linesOf(slot, override, slot.dueDate)
+          ? await linesOf(slot, override, slot.dueDate, [])
           : null;
         const amountOf = (priced: RawLine[] | null) =>
           occurrenceAmount(
@@ -202,8 +215,9 @@ export class ScheduledImportOccurrencesService {
         all.push(occurrence);
         if (lines) {
           raw.set(occurrence, lines);
-          linesOn.set(slotKey(occurrence), async (date) => {
-            const priced = (await linesOf(slot, override, date)) ?? lines;
+          linesOn.set(slotKey(occurrence), async (date, earlier) => {
+            const priced =
+              (await linesOf(slot, override, date, earlier)) ?? lines;
             return { amount: amountOf(priced), lines: priced };
           });
         }
@@ -221,11 +235,13 @@ export class ScheduledImportOccurrencesService {
           ),
         ]),
       ),
-      paidOn: async (occurrence, date) => {
+      paidOn: async (occurrence, date, earlier) => {
         const priced = linesOn.get(slotKey(occurrence));
         if (!priced || occurrence.lines === null) return occurrence;
-        if (date === occurrence.dueDate) return occurrence;
-        const { amount, lines } = await priced(date);
+        if (date === occurrence.dueDate && earlier.length === 0) {
+          return occurrence;
+        }
+        const { amount, lines } = await priced(date, earlier);
         return {
           ...occurrence,
           amount,
@@ -415,11 +431,11 @@ export class ScheduledImportOccurrencesService {
         : null;
     const cap = await this.deductionCap(userId, schedule);
 
-    return async (slot, override, date) => {
+    return async (slot, override, date, earlier) => {
       const own = override?.isSplit === true ? override.splits : null;
       if (own?.length) {
         if (own.some((line) => line.investment)) return null;
-        return cap(date, own.map(overrideLine));
+        return cap(date, own.map(overrideLine), earlier);
       }
       const amounts = projected ? projected.get(slot.originalDate) : template;
       if (!amounts) return null;
@@ -428,6 +444,7 @@ export class ScheduledImportOccurrencesService {
         splits.map((split, index) =>
           templateLine(split, index, amounts.get(split.id)),
         ),
+        earlier,
       );
     };
   }
@@ -436,7 +453,13 @@ export class ScheduledImportOccurrencesService {
   private async deductionCap(
     userId: string,
     schedule: ScheduledTransaction,
-  ): Promise<(date: string, lines: RawLine[]) => Promise<RawLine[]>> {
+  ): Promise<
+    (
+      date: string,
+      lines: RawLine[],
+      earlier: readonly PaidOccurrence[],
+    ) => Promise<RawLine[]>
+  > {
     const { rules, peers } = await withScopedDb(this.dataSource, async (m) => {
       const own = await m.getRepository(PayrollDeductionRule).find({
         where: { scheduledTransactionId: schedule.id, userId },
@@ -454,21 +477,36 @@ export class ScheduledImportOccurrencesService {
       };
     });
     if (rules.length === 0) return async (_date, lines) => lines;
-    return (date, lines) =>
+    // Lines of one category share its room in order, so the earlier
+    // occurrences' lines of the same period go first.
+    const inPeriod = (line: RawLine, paid: string, date: string): boolean => {
+      const rule = rules.find((r) => r.categoryId === line.categoryId);
+      return (
+        rule !== undefined &&
+        deductionPeriod(rule.resetDate, paid).periodStart ===
+          deductionPeriod(rule.resetDate, date).periodStart
+      );
+    };
+    return (date, lines, earlier) =>
       withScopedDb(this.dataSource, async (m) => {
+        const before = earlier.flatMap(({ occurrence, date: paid }) =>
+          (occurrence.lines ?? []).filter((line) => inPeriod(line, paid, date)),
+        );
         const capped = await applyPayrollDeductionCaps(
           m,
           userId,
           rules,
           schedule.currencyCode,
           date,
-          lines.map((line) => ({
+          [...before, ...lines].map((line) => ({
             ...line,
             splitKind: line.transferAccountId ? "transfer" : "category",
           })),
           peers,
         );
-        return capped.splits.map(({ splitKind: _kind, ...line }) => line);
+        return capped.splits
+          .slice(before.length)
+          .map(({ splitKind: _kind, ...line }) => line);
       });
   }
 

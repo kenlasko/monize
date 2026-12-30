@@ -20,6 +20,8 @@ const rent = (
   name: "Rent",
   payeeId: PAYEE,
   payeeName: "Oakwood Homes",
+  transferAccountId: null,
+  lines: null,
   ...overrides,
 });
 const row = (
@@ -27,7 +29,8 @@ const row = (
   date: string,
   amount: number,
   payee: string | null,
-): ScheduledMatchRow => ({ row: position, date, amount, payee });
+  paysInto: string | null = null,
+): ScheduledMatchRow => ({ row: position, date, amount, payee, paysInto });
 
 const match = (rows: ScheduledMatchRow[], occurrences: MatchOccurrence[]) =>
   matchScheduledOccurrences(rows, occurrences, ALIASES);
@@ -239,5 +242,38 @@ describe("payeeFit", () => {
     expect(payeeFit("Rent", { name: "Rent", payeeName: null }, [])).toBe(
       "match",
     );
+  });
+
+  it("matches a transfer only with a schedule that pays the account it names", () => {
+    const transfer = rent(FEB, { transferAccountId: "savings" });
+    const loan = rent(FEB, {
+      lines: [{ transferAccountId: "loan" }] as MatchOccurrence["lines"],
+    });
+    const to = (account: string) => [row(0, FEB, -1500, null, account)];
+    expect(pairs(to("savings"), [transfer])).toHaveLength(1);
+    expect(pairs(to("loan"), [loan])).toHaveLength(1);
+    expect(pairs(to("visa"), [transfer])).toEqual([]);
+    expect(pairs(to("savings"), [rent(FEB)])).toEqual([]);
+  });
+
+  it("offers an occurrence again when the one ahead of it gets a row after all", () => {
+    // The February row first pays the bill that is behind an open one.
+    const other = (date: string) =>
+      rent(date, { scheduledTransactionId: "a-other" });
+    const answer = match(
+      [row(0, FEB, -1500, "OAKWOOD 1"), row(1, MAR, -1500, "OAKWOOD 2")],
+      [other("2025-12-01"), other(FEB), rent(FEB), rent(MAR)],
+    );
+    expect(
+      answer.matches.map((m) => [
+        m.row,
+        m.occurrence.scheduledTransactionId,
+        m.occurrence.occurrenceDate,
+      ]),
+    ).toEqual([
+      [0, "rent", FEB],
+      [1, "rent", MAR],
+    ]);
+    expect(answer.blocked).toEqual([]);
   });
 });

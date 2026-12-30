@@ -53,8 +53,19 @@ it is not listed and blocks nothing.
 
 ## 3. The matching rule
 
-Only the rows the duplicate check compares are considered, less those it
-paired with an existing transaction. A row and an occurrence are a **match**
+Only rows the account does not hold yet are considered
+(`scheduledMatchCandidates`, `backend/src/import/scheduled-match-rows.ts`):
+
+- the rows the duplicate check compares, less those it paired with an existing
+  transaction;
+- the transfers and loan payments, which that check leaves out, when the
+  account has no transaction of the same amount near the date. When the file
+  names the other account, only a schedule that pays that account matches; an
+  account the import has yet to create matches nothing;
+- of rows repeating one bank id, date and amount, the first: the import skips
+  the others.
+
+A row and an occurrence are a **match**
 when all of these hold, on the occurrence's date (an override may have moved
 it) and its effective amount (INV-OCCURRENCE-003; for a split, its lines):
 
@@ -105,7 +116,9 @@ due).
 
 **The amount is the bank's.** The occurrence posts at the row's amount. When a
 split's lines add up to something else, the difference goes on one line the
-person picks, by default the largest category line. The request carries the
+person picks, by default the largest category line; when the difference would
+turn that line from money out into money in (or the other way round), the
+largest line that keeps its direction. The request carries the
 amount of every line as shown, so what is posted is what was reviewed.
 
 The lines shown are those the occurrence would post: an override's own lines;
@@ -113,8 +126,10 @@ for a loan payment the projection's principal, interest, extra principal and
 fees for that occurrence (`projectLoanOccurrencesMany`); otherwise the template
 in the currency's smallest unit (`bookTemplateAtMinorUnit`). A payroll
 deduction is shown under its yearly maximum (INV-PAYROLL-002), for the year the
-row's date falls in: that is the date it posts on. The match itself compares
-the amount on the due date.
+row's date falls in: that is the date it posts on. What the schedule's earlier
+matches in the file take of the maximum is not there for a later one. The match
+itself compares the amount on the due date, and is exact only when the amount
+it would post is the row's.
 
 **Several files in one import.** Each is checked against the accounts as they
 are now, but they are imported in turn, so what the first does changes what the
@@ -159,6 +174,8 @@ field posts nothing.
 A row whose posting is refused inside its savepoint (a deduction that reached
 its yearly maximum through an earlier row of the same file, say) is reported
 as an error like any other row, with neither the row nor the posting written.
+The later rows of the same schedule are then reported too, naming that reason:
+its occurrences post in order (section 4).
 
 The result counts them in `scheduledPosted`, not in `imported`.
 
@@ -188,6 +205,7 @@ picks principal (-610.00).
 | Case | Kind |
 |---|---|
 | Section 6's tables, one to one, order, gaps | unit, `match-scheduled-occurrences.spec.ts` |
+| Which rows: transfers, loan payments, repeated bank ids | unit, `scheduled-match-rows.spec.ts` |
 | Which schedules, lines, loans, unknown amounts, the fingerprint | unit, `scheduled-import-occurrences.service.spec.ts` |
 | Decisions refused before any write | unit, `import-scheduled-match.service.spec.ts` |
 | Posting in the import's transaction: splits, transfer, balance, two occurrences, undo entry, recognition of a second download, rollback of a failed row | integration, `import-scheduled-match.integration.spec.ts` |

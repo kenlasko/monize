@@ -132,21 +132,6 @@ export async function pairFileRows(
   );
 }
 
-/**
- * The rows compared and paired with nothing, by position: the ones that may
- * pay a scheduled transaction (docs/specs/import-scheduled-match.md section 3).
- */
-export function unpairedRows(
-  rows: readonly QifTransaction[],
-  heldExternalIds: ReadonlyMap<string, HeldBankRow>,
-  loanCategories: ReadonlySet<string>,
-  pairs: ReadonlyMap<number, unknown>,
-): number[] {
-  return fileDuplicateIncoming(rows, heldExternalIds, loanCategories)
-    .incoming.map((row) => row.ref)
-    .filter((position) => !pairs.has(position));
-}
-
 /** The check's answer for each pair, in file order. */
 export function fileDuplicateRows(
   rows: readonly QifTransaction[],

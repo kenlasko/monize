@@ -243,11 +243,11 @@ The same step also lists the rows that look like a [scheduled bill or deposit](b
 A row and a scheduled transaction are compared by amount, date and payee:
 
 - **Exact match** -- the amount and the date are the same, and the row's payee is the scheduled payee or one of its [aliases](categories-and-payees.md#payee-aliases). It starts as **Post the scheduled transaction**.
-- **Possible match** -- the amount is within 10%, the date is up to 7 days away (less for a schedule that repeats every week or two), and the payee is the same or similar. When the amount and the date are both exact, any payee will do. It starts as **Not the same**, so nothing is posted unless you say so.
+- **Possible match** -- the amount is within 10%, the date is up to 7 days away (less for a schedule that repeats every week or two), and the payee is the same or similar. When the amount and the date are both exact, any payee will do. A row the file marks as a transfer to one of your accounts matches only a scheduled transaction that pays that account. It starts as **Not the same**, so nothing is posted unless you say so.
 
 Adding the bank's name for a payee as an alias is what turns a possible match into an exact one next month.
 
-**When the amount is different** on a split bill, the split lines that will be posted are listed under the choice, and the difference goes on the largest category line. Pick another line under **Put the Difference On** if it belongs elsewhere. A loan payment shows the principal and interest worked out for that payment.
+**When the amount is different** on a split bill, the split lines that will be posted are listed under the choice, and the difference goes on the largest category line (or the largest line that can take it without turning from money out into money in). Pick another line under **Put the Difference On** if it belongs elsewhere. A loan payment shows the principal and interest worked out for that payment.
 
 **Occurrences are posted in order.** A file with two months of rent matches both, but the second can only be posted together with the first. A row that looks like a later occurrence while an earlier one is still open is listed under **Not offered yet**, with the date of the earlier one: go back, post or skip that one in Bills & Deposits, and start the import again if you want the match.
 

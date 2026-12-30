@@ -1304,7 +1304,7 @@ describe("ImportService", () => {
           userId,
           expect.objectContaining({ id: "acct-1", currencyCode: "CAD" }),
           [expect.objectContaining({ payee: "Grocery Store" })],
-          [0],
+          [{ row: 0, paysInto: null }],
         );
       });
 
@@ -1336,7 +1336,7 @@ describe("ImportService", () => {
             userId,
             expect.objectContaining({ id: "acct-1" }),
             expect.any(Array),
-            [0],
+            [{ row: 0, paysInto: null }],
             [post],
           );
           expect(mockScheduledMatches.lockAndVerify).toHaveBeenCalledTimes(1);

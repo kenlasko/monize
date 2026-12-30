@@ -132,17 +132,21 @@ import {
   mergeFileRow,
   pairFileRows,
   planFileDuplicates,
-  unpairedRows,
   type FileDuplicatePlan,
 } from "./import-duplicates";
 import {
   ImportScheduledMatchService,
   newPostAfterCommit,
   NO_SCHEDULED_POSTS,
+  assertEarlierPosted,
   scheduledMatchesChanged,
   type ScheduledPostPlan,
   type ScheduledPostPlans,
 } from "./import-scheduled-match.service";
+import {
+  scheduledMatchCandidates,
+  type ScheduledMatchFile,
+} from "./scheduled-match-rows";
 import type { PostAfterCommit } from "../scheduled-transactions/scheduled-transactions.service";
 
 /** The account an import writes to, with its currency's money precision. */
@@ -282,7 +286,7 @@ export class ImportService {
       userId,
       this.parseQifForImport(dto),
       dto.accountId,
-      dto.categoryMappings,
+      dto,
     );
   }
 
@@ -1274,7 +1278,7 @@ export class ImportService {
       userId,
       this.ofxStatementForImport(dto).result,
       dto.accountId,
-      dto.categoryMappings,
+      dto,
     );
   }
 
@@ -1372,7 +1376,7 @@ export class ImportService {
       userId,
       this.parseCsvForImport(dto),
       dto.accountId,
-      dto.categoryMappings,
+      dto,
     );
   }
 
@@ -1435,7 +1439,10 @@ export class ImportService {
     userId: string,
     result: QifParseResult,
     accountId: string,
-    categoryMappings: CategoryMappingDto[],
+    {
+      categoryMappings,
+      accountMappings,
+    }: Pick<ImportQifDto, "categoryMappings" | "accountMappings">,
   ): Promise<ImportDuplicatesResponseDto> {
     const checked = await withScopedDb(this.dataSource, async (manager) => {
       const account = await manager.getRepository(Account).findOne({
@@ -1471,12 +1478,14 @@ export class ImportService {
         account,
         moneyDecimals: decimals,
         rows: fileDuplicateRows(result.transactions, pairs, decimals),
-        comparable: unpairedRows(
-          result.transactions,
-          held,
-          loanCategoryNames(categoryMappings),
-          pairs,
-        ),
+        comparable: await scheduledMatchCandidates(manager, userId, {
+          accountId,
+          rows: result.transactions,
+          heldExternalIds: held,
+          accountMappings: accountMappings ?? [],
+          categoryMappings,
+          pairedIds: new Map([...pairs].map(([row, { id }]) => [row, id])),
+        }),
       };
     });
     const { account, moneyDecimals, rows, comparable } = checked;
@@ -1504,7 +1513,7 @@ export class ImportService {
     userId: string,
     { account, moneyDecimals }: ImportDestination,
     rows: QifParseResult["transactions"],
-    loanCategories: ReadonlySet<string>,
+    mappings: Pick<ScheduledMatchFile, "accountMappings" | "categoryMappings">,
     posts: readonly ImportScheduledPostDto[],
   ): Promise<ScheduledPostPlans> {
     if (posts.length === 0) return NO_SCHEDULED_POSTS;
@@ -1516,9 +1525,15 @@ export class ImportService {
         account.id,
         rows,
         held,
-        loanCategories,
+        loanCategoryNames(mappings.categoryMappings),
       );
-      return unpairedRows(rows, held, loanCategories, pairs);
+      return scheduledMatchCandidates(manager, userId, {
+        ...mappings,
+        accountId: account.id,
+        rows,
+        heldExternalIds: held,
+        pairedIds: new Map([...pairs].map(([row, { id }]) => [row, id])),
+      });
     });
     return this.scheduledMatches.plan(
       userId,
@@ -1850,7 +1865,7 @@ export class ImportService {
       userId,
       firstRead,
       result.transactions,
-      loanCategoryNames(categoryMappings),
+      { accountMappings: accountMappings ?? [], categoryMappings },
       isInvestment ? [] : scheduledPosts,
     );
     const postedAfterCommit = newPostAfterCommit();
@@ -1995,14 +2010,17 @@ export class ImportService {
               loanCategoryNames(categoryMappings),
             );
         if (scheduledPlans.byRow.size > 0) {
-          const free = new Set(
-            unpairedRows(
-              result.transactions,
-              ctx.heldExternalIds,
-              loanCategoryNames(categoryMappings),
-              duplicatePlans,
+          const candidates = await scheduledMatchCandidates(manager, userId, {
+            accountId,
+            rows: result.transactions,
+            heldExternalIds: ctx.heldExternalIds,
+            accountMappings: accountMappings ?? [],
+            categoryMappings,
+            pairedIds: new Map(
+              [...duplicatePlans].map(([row, plan]) => [row, plan.existing.id]),
             ),
-          );
+          });
+          const free = new Set(candidates.map(({ row }) => row));
           if ([...scheduledPlans.byRow.keys()].some((row) => !free.has(row))) {
             throw scheduledMatchesChanged();
           }
@@ -2079,6 +2097,8 @@ export class ImportService {
         // (INV-RULE-005). `txIndex` stays the row's place in the file, which
         // the messages name.
         const totalTransactions = result.transactions.length;
+        // Schedules with a posting that failed: the later ones wait for it.
+        const heldUpSchedules = new Set<string>();
         for (const { row: qifTx, position: txIndex } of orderByDateStable(
           result.transactions,
           (row) => row.date,
@@ -2104,6 +2124,7 @@ export class ImportService {
               if (isInvestment) {
                 await this.investmentProcessor.processTransaction(ctx, qifTx);
               } else if (scheduledPost !== undefined) {
+                assertEarlierPosted(heldUpSchedules, scheduledPost);
                 await this.postScheduledRow(
                   ctx,
                   scheduledPost,
@@ -2141,6 +2162,11 @@ export class ImportService {
               // The payee the row created and the rule change it counted were
               // rolled back with it, so their counters go back too.
               restoreRowCounters(importResult, counters);
+              if (scheduledPost !== undefined) {
+                heldUpSchedules.add(
+                  scheduledPost.occurrence.scheduledTransactionId,
+                );
+              }
               if (replacedKey !== null && replacedHolder !== undefined) {
                 ctx.heldExternalIds.set(replacedKey, replacedHolder);
               }

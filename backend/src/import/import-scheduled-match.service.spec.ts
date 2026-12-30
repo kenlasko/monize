@@ -10,10 +10,12 @@ import {
   ImportDuplicatesChangedException,
 } from "./import-duplicates";
 import {
+  assertEarlierPosted,
   defaultDifferenceLineId,
   ImportScheduledMatchService,
   NO_SCHEDULED_POSTS,
   SCHEDULED_MATCH_HORIZON_DAYS,
+  type ScheduledPostPlan,
   type ScheduledPostPlans,
 } from "./import-scheduled-match.service";
 import type { QifTransaction } from "./qif-parser";
@@ -64,6 +66,10 @@ const occurrence = (
   lines: LINES,
   ...overrides,
 });
+
+/** Every row, none naming an account. */
+const all = (rows: readonly unknown[]) =>
+  rows.map((_row, row) => ({ row, paysInto: null }));
 
 const fileRow = (date: string, amount: number, payee = "Mortgage") =>
   ({ date, amount, payee, memo: "", number: "77" }) as QifTransaction;
@@ -128,7 +134,7 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
   const plan = (
     posts: ImportScheduledPostDto[],
     rows = [fileRow(FEB, -1000), fileRow(MAR, -1000)],
-    comparable = rows.map((_row, position) => position),
+    comparable = all(rows),
   ): Promise<ScheduledPostPlans> =>
     service.plan(USER, ACCOUNT, rows, comparable, posts);
 
@@ -138,7 +144,7 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
         USER,
         ACCOUNT,
         [fileRow(FEB, -1010)],
-        [0],
+        all([0]),
       );
       expect(answer.scheduledBlocked).toEqual([]);
       expect(answer.scheduledMatches).toEqual([
@@ -170,7 +176,7 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
         USER,
         ACCOUNT,
         [fileRow(MAR, -1000)],
-        [0],
+        all([0]),
       );
       expect(answer.scheduledMatches).toEqual([]);
       expect(answer.scheduledBlocked).toEqual([
@@ -203,7 +209,7 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
         USER,
         ACCOUNT,
         [fileRow(MAR, -1000), fileRow(FEB, -1000)],
-        [0, 1],
+        all([0, 1]),
       );
       expect(occurrences.list).toHaveBeenCalledWith(
         USER,
@@ -219,7 +225,7 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
       USER,
       ACCOUNT,
       [fileRow(FEB, -1000), fileRow("9999-12-31", -5)],
-      [0, 1],
+      all([0, 1]),
     );
     expect(occurrences.list.mock.calls[0][2]).toBe(
       addDaysYMD(todayYMD(), SCHEDULED_MATCH_HORIZON_DAYS),
@@ -234,14 +240,42 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
       lines: paid,
     }));
     const rows = [fileRow("2026-01-31", -1000)];
-    const { scheduledMatches } = await service.review(USER, ACCOUNT, rows, [0]);
-    expect(paidOn).toHaveBeenCalledWith(listed[0], "2026-01-31");
+    const { scheduledMatches } = await service.review(
+      USER,
+      ACCOUNT,
+      rows,
+      all(rows),
+    );
+    expect(paidOn).toHaveBeenCalledWith(listed[0], "2026-01-31", []);
     expect(scheduledMatches[0].scheduled).toMatchObject({
       amount: -990,
       lines: [{ amount: -600 }, { amount: -390 }],
     });
     const plans = await plan([post(0, FEB)], rows);
     expect(plans.byRow.get(0)!.occurrence.amount).toBe(-990);
+  });
+
+  it("prices a later occurrence after the earlier ones, and calls it exact only at the amount it posts", async () => {
+    paidOn.mockImplementation(
+      async (o: ImportOccurrence, _date: string, earlier: unknown[]) =>
+        earlier.length > 0 ? { ...o, amount: -950 } : o,
+    );
+    const rows = [fileRow(MAR, -1000), fileRow(FEB, -1000)];
+    const { scheduledMatches } = await service.review(
+      USER,
+      ACCOUNT,
+      rows,
+      all(rows),
+    );
+    expect(paidOn).toHaveBeenLastCalledWith(listed[1], MAR, [
+      { occurrence: listed[0], date: FEB },
+    ]);
+    expect(
+      scheduledMatches.map((m) => [m.row, m.exact, m.scheduled.amount]),
+    ).toEqual([
+      [0, false, -950],
+      [1, true, -1000],
+    ]);
   });
 
   describe("plan", () => {
@@ -377,6 +411,8 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
         userId: USER,
         heldExternalIds: new Map(held.map((key) => [key, {}])),
         dateCounters: new Map(),
+        accountMap: new Map(),
+        transferDupCounts: new Map(),
       }) as unknown as ImportContext;
     const row = { ...fileRow("2026-02-02", -1000), fitId: "bank-1" };
 
@@ -439,17 +475,35 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
 });
 
 describe("defaultDifferenceLineId", () => {
+  const pick = (lines: ReturnType<typeof line>[], difference = -1) =>
+    defaultDifferenceLineId(lines, difference);
+
   it("is the largest category line, else the largest line, else none", () => {
     expect(
-      defaultDifferenceLineId([
+      pick([
         line("loan", -900, "loan"),
         line("small", -10),
         line("large", -90),
       ]),
     ).toBe("large");
-    expect(
-      defaultDifferenceLineId([line("a", -1, "x"), line("b", -2, "y")]),
-    ).toBe("b");
-    expect(defaultDifferenceLineId([])).toBeNull();
+    expect(pick([line("a", -1, "x"), line("b", -2, "y")])).toBe("b");
+    expect(pick([])).toBeNull();
+  });
+
+  it("is not a line the difference would turn round, while another holds it", () => {
+    const loan = [line("loan", -950, "loan"), line("interest", -50)];
+    expect(pick(loan, 50)).toBe("interest");
+    expect(pick(loan, 80)).toBe("loan");
+    expect(pick([line("small", -10), line("smaller", -5)], 80)).toBe("small");
+  });
+});
+
+describe("assertEarlierPosted", () => {
+  it("refuses a schedule whose earlier row failed, and no other", () => {
+    const plan = { occurrence: occurrence(MAR) } as ScheduledPostPlan;
+    expect(() => assertEarlierPosted(new Set([RENT]), plan)).toThrow(
+      /earlier occurrence/,
+    );
+    expect(() => assertEarlierPosted(new Set(["x"]), plan)).not.toThrow();
   });
 });

@@ -672,6 +672,7 @@
     "scheduledPostRepeated": "[XX-A row of the file can pay only one scheduled transaction.-XX]",
     "scheduledPostOutOfOrder": "[XX-A scheduled transaction posts its occurrences in order. Post the earlier one too, or leave both.-XX]",
     "scheduledPostLines": "[XX-The split lines do not match the scheduled transaction, or do not add up to the bank's amount. Nothing was imported.-XX]",
+    "scheduledEarlierNotPosted": "[XX-An earlier occurrence of this scheduled transaction could not be posted, so this one was not posted either.-XX]",
     "scheduledMatchesChanged": "[XX-The scheduled transactions changed since they were checked. Nothing was imported; check again.-XX]",
     "duplicateActionNotAllowed": "[XX-A reconciled transaction cannot be merged or replaced, and a transfer or a split cannot be replaced. Nothing was imported.-XX]",
     "accountClosed": "[XX-The account is closed. Reopen it or choose another account.-XX]",

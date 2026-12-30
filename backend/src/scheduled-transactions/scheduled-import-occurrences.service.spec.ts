@@ -398,7 +398,9 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
     });
 
     it("hold a deduction to the maximum of the year the bank paid in", async () => {
-      deductionRules = [{ categoryId: "cat-interest" }];
+      deductionRules = [
+        { categoryId: "cat-interest", resetDate: "2026-01-01" },
+      ];
       mockCaps.mockImplementation(
         async (
           _m,
@@ -418,13 +420,35 @@ describe("ScheduledImportOccurrencesService (docs/specs/import-scheduled-match.m
       const answer = await list();
       const [due] = answer.occurrences;
       expect(due.amount).toBe(-1000);
-      const paid = await answer.paidOn(due, "2026-01-31");
+      const paid = await answer.paidOn(due, "2026-01-31", []);
       expect(paid.amount).toBe(-600);
       expect(paid.lines!.map((l) => [l.id, l.categoryName, l.amount])).toEqual([
         ["principal", null, -600],
         ["interest", "Interest", 0],
       ]);
-      await expect(answer.paidOn(due, FEB)).resolves.toBe(due);
+      await expect(answer.paidOn(due, FEB, [])).resolves.toBe(due);
+    });
+
+    it("leave a deduction what the occurrences paid before it in the year take", async () => {
+      deductionRules = [
+        { categoryId: "cat-interest", resetDate: "2026-01-01" },
+      ];
+      mockCaps.mockImplementation(
+        async (...args: [never, never, never, never, string, object[]]) => ({
+          splits: args[5].map((l, index) => ({ ...l, amount: -index })),
+        }),
+      );
+      const answer = await list();
+      const [feb, mar] = answer.occurrences;
+      const paid = await answer.paidOn(mar, MAR, [
+        { occurrence: feb, date: "2025-12-31" },
+        { occurrence: feb, date: FEB },
+      ]);
+      // Only February's deduction line of the same year goes first.
+      expect(
+        mockCaps.mock.lastCall[5].map((l: { id: string }) => l.id),
+      ).toEqual(["interest", "principal", "interest"]);
+      expect(paid.lines!.map((l) => l.amount)).toEqual([-1, -2]);
     });
 
     it("add up to an amount an override states without lines of its own only with a difference", async () => {

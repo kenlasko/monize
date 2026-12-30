@@ -34,12 +34,15 @@ import {
   ImportDuplicateDecisionRefusedException,
   ImportDuplicatesChangedException,
 } from "./import-duplicates";
+import { countTransferTurn } from "./import-transfer-dedupe";
 import {
   matchScheduledOccurrences,
+  paidAccountIds,
   type ScheduledMatches,
 } from "./match-scheduled-occurrences";
 import { holdKey, ofxExternalId } from "./ofx-external-id";
 import type { QifTransaction } from "./qif-parser";
+import type { ScheduledMatchCandidate } from "./scheduled-match-rows";
 
 /**
  * How far ahead of today an occurrence is still matched. A mistyped year in one
@@ -82,12 +85,27 @@ export function newPostAfterCommit(): PostAfterCommit {
   };
 }
 
-/** The line a difference goes on unless the person picks another (spec section 5). */
+/**
+ * The line a difference goes on unless the person picks another (spec section
+ * 5): the largest category line, else the largest line, that it does not turn
+ * from money out into money in or the other way round.
+ */
 export function defaultDifferenceLineId(
   lines: readonly ImportOccurrenceLine[],
+  difference: number,
 ): string | null {
-  const categoryLines = lines.filter((line) => !line.transferAccountId);
-  const from = categoryLines.length > 0 ? categoryLines : lines;
+  const keepsDirection = lines.filter(
+    ({ amount }) => (amount + difference) * amount >= 0,
+  );
+  const categoryLines = (of: readonly ImportOccurrenceLine[]) =>
+    of.filter((line) => !line.transferAccountId);
+  const from =
+    [
+      categoryLines(keepsDirection),
+      keepsDirection,
+      categoryLines(lines),
+      lines,
+    ].find((choice) => choice.length > 0) ?? [];
   return (
     from.reduce<ImportOccurrenceLine | null>(
       (largest, line) =>
@@ -117,14 +135,14 @@ export class ImportScheduledMatchService {
   ) {}
 
   /**
-   * What the review shows. `comparable` are the positions of the rows the
-   * duplicate check compared and paired with nothing.
+   * What the review shows. `comparable` are the rows not in the account yet
+   * (`scheduledMatchCandidates`).
    */
   async review(
     userId: string,
     account: ScheduledMatchAccount,
     rows: readonly QifTransaction[],
-    comparable: readonly number[],
+    comparable: readonly ScheduledMatchCandidate[],
   ): Promise<{
     scheduledMatches: ImportScheduledMatchDto[];
     scheduledBlocked: ImportScheduledBlockedDto[];
@@ -153,7 +171,16 @@ export class ImportScheduledMatchService {
             memo: line.memo,
             amount: line.amount,
           })),
-          differenceLineId: defaultDifferenceLineId(occurrence.lines ?? []),
+          differenceLineId: defaultDifferenceLineId(
+            occurrence.lines ?? [],
+            sumMoney(
+              [
+                rows[row].amount,
+                ...(occurrence.lines ?? []).map((line) => -line.amount),
+              ],
+              account.moneyDecimals,
+            ),
+          ),
         },
       })),
       scheduledBlocked: found.blocked.map(({ row, occurrence, blockedBy }) => ({
@@ -175,7 +202,7 @@ export class ImportScheduledMatchService {
     userId: string,
     account: ScheduledMatchAccount,
     rows: readonly QifTransaction[],
-    comparable: readonly number[],
+    comparable: readonly ScheduledMatchCandidate[],
     posts: readonly ImportScheduledPostDto[],
   ): Promise<ScheduledPostPlans> {
     if (posts.length === 0) return NO_SCHEDULED_POSTS;
@@ -329,6 +356,9 @@ export class ImportScheduledMatchService {
       },
     );
     if (externalId !== null) holdKey(ctx.heldExternalIds, externalId, row);
+    // The transfer is recorded now: a later line of the file like this one is
+    // another transfer, not this one again.
+    countTransferTurn(ctx, row);
     return afterCommit;
   }
 
@@ -336,13 +366,14 @@ export class ImportScheduledMatchService {
     userId: string,
     account: ScheduledMatchAccount,
     rows: readonly QifTransaction[],
-    comparable: readonly number[],
+    comparable: readonly ScheduledMatchCandidate[],
   ): Promise<{ found: ScheduledMatches; listed: ImportOccurrences }> {
-    const candidates = comparable.map((row) => ({
+    const candidates = comparable.map(({ row, paysInto }) => ({
       row,
       date: rows[row].date,
       amount: rows[row].amount,
       payee: rows[row].payee || null,
+      paysInto,
     }));
     if (candidates.length === 0) {
       return {
@@ -367,13 +398,33 @@ export class ImportScheduledMatchService {
       listed.occurrences,
       aliases,
     );
+    // In posting order: what an earlier posting takes of a deduction's yearly
+    // maximum is not there for a later one.
     const matches: ScheduledMatches["matches"] = [];
-    for (const match of found.matches) {
+    for (const match of [...found.matches].sort((a, b) =>
+      a.occurrence.occurrenceDate.localeCompare(b.occurrence.occurrenceDate),
+    )) {
+      const occurrence = await listed.paidOn(
+        match.occurrence,
+        rows[match.row].date,
+        matches
+          .filter(
+            (earlier) =>
+              earlier.occurrence.scheduledTransactionId ===
+              match.occurrence.scheduledTransactionId,
+          )
+          .map((earlier) => ({
+            occurrence: earlier.occurrence,
+            date: rows[earlier.row].date,
+          })),
+      );
       matches.push({
         ...match,
-        occurrence: await listed.paidOn(match.occurrence, rows[match.row].date),
+        occurrence,
+        exact: match.exact && occurrence.amount === match.occurrence.amount,
       });
     }
+    matches.sort((a, b) => a.row - b.row);
     return { found: { ...found, matches }, listed };
   }
 
@@ -411,15 +462,6 @@ export class ImportScheduledMatchService {
     }
     return byPayee;
   }
-}
-
-/** Every account the occurrence pays into. */
-function paidAccountIds(occurrence: ImportOccurrence): string[] {
-  const ids = [
-    occurrence.transferAccountId,
-    ...(occurrence.lines ?? []).map((line) => line.transferAccountId),
-  ];
-  return [...new Set(ids.filter((id): id is string => id !== null))];
 }
 
 function rowView(row: QifTransaction, position: number) {
@@ -495,6 +537,23 @@ function linesRefused(): ImportDuplicateDecisionRefusedException {
     tr(
       "errors.import.scheduledPostLines",
       "The split lines do not match the scheduled transaction, or do not add up to the bank's amount. Nothing was imported.",
+    ),
+  );
+}
+
+/**
+ * Refuse a row whose schedule still has the earlier occurrence of a failed row
+ * to post: occurrences post in order, so this one cannot.
+ */
+export function assertEarlierPosted(
+  heldUpSchedules: ReadonlySet<string>,
+  { occurrence }: ScheduledPostPlan,
+): void {
+  if (!heldUpSchedules.has(occurrence.scheduledTransactionId)) return;
+  throw new Error(
+    tr(
+      "errors.import.scheduledEarlierNotPosted",
+      "An earlier occurrence of this scheduled transaction could not be posted, so this one was not posted either.",
     ),
   );
 }
