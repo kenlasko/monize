@@ -15,6 +15,7 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import type { ConvertedTotal } from '@/lib/currency-total';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { useReportData } from '@/hooks/useReportData';
+import { useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -123,6 +124,8 @@ export function ExpensesPieChart({ widgetId = WIDGET_ID, accounts, isLoading }: 
     widgetId,
     EXPENSES_PIE_DEFAULT,
   );
+  const accountPick = useWidgetAccountPick(config, updateConfig, accounts, { offer: nonInvestmentAccounts });
+  const accountIds = accountPick.ids;
   // Whether the Other slice is opened into the categories inside it. A view
   // state, not a setting: it belongs to this glance at the chart, so it is not
   // persisted and it closes whenever the data behind it changes.
@@ -131,7 +134,7 @@ export function ExpensesPieChart({ widgetId = WIDGET_ID, accounts, isLoading }: 
   const today = useFinancialToday();
 
   const { start, end } = useMemo(() => resolveRangePreset(config.range, { today }), [config.range, today]);
-  const accountIdsKey = config.accountIds.join(',');
+  const accountIdsKey = accountIds.join(',');
 
   /**
    * The breakdown comes from the Spending by Category report, which is the one
@@ -151,7 +154,7 @@ export function ExpensesPieChart({ widgetId = WIDGET_ID, accounts, isLoading }: 
       builtInReportsApi.getSpendingByCategory({
         startDate: start || undefined,
         endDate: end,
-        accountIds: config.accountIds.length > 0 ? config.accountIds : undefined,
+        accountIds: accountIds.length > 0 ? accountIds : undefined,
         rollupToParent: config.topLevelOnly,
       }),
     [start, end, accountIdsKey, config.topLevelOnly],
@@ -237,7 +240,7 @@ export function ExpensesPieChart({ widgetId = WIDGET_ID, accounts, isLoading }: 
 
   const handleCategoryClick = (categoryId: string) => {
     if (categoryId) {
-      router.push(buildReportRegisterHref(config.accountIds, {
+      router.push(buildReportRegisterHref(accountIds, {
         categoryIds: [categoryId], startDate: start, endDate: end,
       }));
     }
@@ -271,13 +274,7 @@ export function ExpensesPieChart({ widgetId = WIDGET_ID, accounts, isLoading }: 
         />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('widgets.accounts')}>
-        <ReportAccountMultiSelect
-          accounts={accounts}
-          value={config.accountIds}
-          onChange={(accountIds) => updateConfig({ accountIds })}
-          filter={nonInvestmentAccounts}
-          className="w-full"
-        />
+        <ReportAccountMultiSelect pick={accountPick} className="w-full" />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('expensesPieChart.topLevelOnly')}>
         <div className="flex items-center gap-2">

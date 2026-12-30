@@ -6,6 +6,7 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
 import { Input } from '@/components/ui/Input';
 import { MultiSelect } from '@/components/ui/MultiSelect';
+import { RuleAccountsPicker } from '@/components/rules/RuleAccountsPicker';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -95,12 +96,18 @@ export function RuleValueControl({ leaf, options, onChange, captureCodes = [] }:
       const list =
         spec.kind === 'accountId' ? options.accounts : spec.kind === 'payeeId' ? options.payees : options.categories;
       if (shape === 'list') {
-        const placeholder =
-          spec.kind === 'accountId'
-            ? t('value.accounts')
-            : spec.kind === 'payeeId'
-              ? t('value.payees')
-              : t('value.categories');
+        if (spec.kind === 'accountId') {
+          return (
+            <RuleAccountsPicker
+              label={label}
+              accounts={options.accountRows}
+              accountIds={asStrings(value)}
+              onChange={onChange}
+              placeholder={t('value.accounts')}
+            />
+          );
+        }
+        const placeholder = spec.kind === 'payeeId' ? t('value.payees') : t('value.categories');
         return (
           <MultiSelect label={label} options={list} value={asStrings(value)} onChange={onChange} placeholder={placeholder} />
         );

@@ -1,8 +1,18 @@
 'use client';
 
-import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useCallback,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslations } from 'next-intl';
 import { useClickOutside } from '@/hooks/useClickOutside';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
@@ -10,6 +20,7 @@ import {
   MultiSelectList,
   flattenOptions,
   type MultiSelectHandlers,
+  type MultiSelectListProps,
   type MultiSelectOption,
 } from './MultiSelectList';
 import {
@@ -71,6 +82,21 @@ interface MultiSelectBaseProps {
    * margin the maximum, and the list is slid left to stay inside it.
    */
   menuFitsOptions?: boolean;
+  /**
+   * The trigger's text in place of the one worked out from the ticks, for a
+   * selection that has a name of its own (a saved account filter).
+   */
+  summary?: { text: string; icon?: ReactNode };
+  /** The least width of the open list, for one that holds more than its options. */
+  menuMinWidth?: number;
+  /**
+   * Draw the open list yourself from the props the standard one would get, for
+   * a list with parts of its own around the options. What it renders is on
+   * screen while the list is open, so its state starts again each time. Being
+   * more than options, it is a dialog: Tab stays in it, and Escape closes it
+   * and not a dialog around the field.
+   */
+  renderList?: (list: MultiSelectListProps) => ReactNode;
 }
 
 type MultiSelectProps = MultiSelectBaseProps & MultiSelectHandlers;
@@ -102,6 +128,9 @@ export function MultiSelect({
   sizeToLongestOption = false,
   variant = 'field',
   menuFitsOptions = false,
+  summary,
+  menuMinWidth,
+  renderList,
 }: MultiSelectProps) {
   const isCaret = variant === 'caret';
   const t = useTranslations('common');
@@ -127,13 +156,13 @@ export function MultiSelect({
   const updatePosition = useCallback(() => {
     if (!triggerRef.current) return;
     const next = placeVisibleList(triggerRef.current.getBoundingClientRect(), {
-      minWidth: isCaret ? CARET_MENU_MIN_WIDTH : 0,
+      minWidth: menuMinWidth ?? (isCaret ? CARET_MENU_MIN_WIDTH : 0),
       maxListHeight: Infinity,
       flipThreshold: FLIP_THRESHOLD,
     });
     // Same object when nothing moved, so a scroll frame does not re-render.
     setDropdownPos((prev) => (prev && sameVisiblePlacement(prev, next) ? prev : next));
-  }, [isCaret]);
+  }, [isCaret, menuMinWidth]);
 
   // What the list's width depends on, as a value: a caller that rebuilds its
   // options array on every render must not re-measure (and so narrow) a list
@@ -178,6 +207,18 @@ export function MultiSelect({
   // Close on click outside
   useClickOutside([wrapperRef, dropdownRef], close);
 
+  const isDialog = renderList !== undefined;
+  useFocusTrap(dropdownRef, isDialog && isOpen);
+  const handleDialogKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    // A part of the list has taken it: naming a filter, which it cancels.
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    close();
+    triggerRef.current?.focus();
+  };
+
   /**
    * The candidate widest labels, for the trigger's sizer. Character count is a
    * proxy -- the font is proportional -- so several of the longest are rendered
@@ -206,6 +247,24 @@ export function MultiSelect({
     }
     return t('multiSelect.selectedCount', { count: value.length });
   }, [excluding, allLabel, allExceptLabel, allExcludedLabel, value, valueSet, flatOptions, placeholder, t]);
+
+  const list: MultiSelectListProps = {
+    options,
+    value,
+    exclude,
+    maxSelected,
+    showSearch,
+    autoFocusSearch: true,
+    nowrap: menuFitsOptions,
+    onCreateNew:
+      onCreateNew &&
+      (() => {
+        onCreateNew();
+        close();
+      }),
+    createNewLabel,
+    ...(onSelectionChange ? { onSelectionChange } : { onChange: onChange as (values: string[]) => void }),
+  };
 
   return (
     <div ref={wrapperRef} className={isCaret ? 'relative inline-block' : 'w-full relative'}>
@@ -244,6 +303,7 @@ export function MultiSelect({
         onClick={() => !disabled && toggleOpen()}
         disabled={disabled}
         aria-label={ariaLabel}
+        {...(isDialog && { 'aria-haspopup': 'dialog', 'aria-expanded': isOpen })}
         className={cn(
           'block w-full rounded-md border border-gray-300 shadow-sm px-3 py-2 text-left',
           'focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none',
@@ -256,11 +316,13 @@ export function MultiSelect({
         )}
       >
         <div className="flex items-center justify-between">
+          {summary?.icon}
           <span className={cn(
             'truncate',
-            !excluding && value.length === 0 && 'text-gray-400 dark:text-gray-400'
+            summary && 'min-w-0 flex-1',
+            !summary && !excluding && value.length === 0 && 'text-gray-400 dark:text-gray-400'
           )}>
-            {displayText}
+            {summary?.text ?? displayText}
           </span>
           <ChevronDownIcon
             className={cn('h-5 w-5 text-gray-400 transition-transform', isOpen && 'rotate-180')}
@@ -305,7 +367,13 @@ export function MultiSelect({
       {isOpen && dropdownPos && createPortal(
         <div
           ref={dropdownRef}
-          className="fixed z-[100] flex flex-col overflow-hidden bg-white dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 rounded-md ring-1 ring-black ring-opacity-5 dark:ring-gray-600"
+          {...(isDialog && {
+            role: 'dialog',
+            tabIndex: -1,
+            'aria-label': ariaLabel ?? label ?? placeholder,
+            onKeyDown: handleDialogKey,
+          })}
+          className="fixed z-[100] flex flex-col overflow-hidden bg-white focus:outline-none dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 rounded-md ring-1 ring-black ring-opacity-5 dark:ring-gray-600"
           style={{
             top: dropdownPos.top,
             transform: dropdownPos.transform,
@@ -320,24 +388,7 @@ export function MultiSelect({
             maxHeight: dropdownPos.maxHeight,
           }}
         >
-          <MultiSelectList
-            options={options}
-            value={value}
-            exclude={exclude}
-            maxSelected={maxSelected}
-            showSearch={showSearch}
-            autoFocusSearch
-            nowrap={menuFitsOptions}
-            onCreateNew={
-              onCreateNew &&
-              (() => {
-                onCreateNew();
-                close();
-              })
-            }
-            createNewLabel={createNewLabel}
-            {...(onSelectionChange ? { onSelectionChange } : { onChange: onChange as (values: string[]) => void })}
-          />
+          {renderList ? renderList(list) : <MultiSelectList {...list} />}
         </div>,
         document.body,
       )}

@@ -21,6 +21,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { countryBucketId, useCountryLabel } from '@/hooks/useCountryLabel';
 import { useReportData } from '@/hooks/useReportData';
+import { useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { chartColors, chartSeriesColor } from '@/lib/chart-colors';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
@@ -78,18 +79,20 @@ export function GeographicAllocationWidget({
     () => accounts.filter((a) => a.accountType === 'INVESTMENT'),
     [accounts],
   );
+  const accountPick = useWidgetAccountPick(config, updateConfig, investmentAccounts, { mode: 'portfolio' });
+  const accountIds = accountPick.ids;
 
-  const accountIds = config.accountIds.length > 0 ? config.accountIds : undefined;
+  const requestedIds = accountIds.length > 0 ? accountIds : undefined;
 
   // What each priced request asks for, without the refresh key: a reload after
   // a price refresh keeps the chart drawn until the new answer lands.
   const countryView = config.view === 'country';
-  const scopeKey = JSON.stringify(config.accountIds);
-  const countryKey = JSON.stringify([config.accountIds, countryView]);
+  const scopeKey = JSON.stringify(accountIds);
+  const countryKey = JSON.stringify([accountIds, countryView]);
 
   const { data: summary, dataKey: summaryDataKey, isLoading: summaryLoading } = useReportData(
-    () => investmentsApi.getPortfolioValuation(accountIds),
-    [config.accountIds, refreshKey],
+    () => investmentsApi.getPortfolioValuation(requestedIds),
+    [accountIds, refreshKey],
     { requestKey: scopeKey },
   );
 
@@ -102,8 +105,8 @@ export function GeographicAllocationWidget({
   // rates to answer it.
   const { data: countryResp, dataKey: countryDataKey, isLoading: countryLoading } = useReportData(
     () =>
-      countryView ? investmentsApi.getCountryWeightings(accountIds) : Promise.resolve(null),
-    [config.accountIds, countryView, refreshKey],
+      countryView ? investmentsApi.getCountryWeightings(requestedIds) : Promise.resolve(null),
+    [accountIds, countryView, refreshKey],
     { requestKey: countryKey },
   );
 
@@ -173,13 +176,7 @@ export function GeographicAllocationWidget({
   const configControls = (
     <>
       <WidgetConfigRow label={t('widgets.accounts')}>
-        <ReportAccountMultiSelect
-          accounts={investmentAccounts}
-          value={config.accountIds}
-          onChange={(ids) => updateConfig({ accountIds: ids })}
-          mode="portfolio"
-          className="w-full"
-        />
+        <ReportAccountMultiSelect pick={accountPick} className="w-full" />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('widgets.view')}>
         <WidgetSegmentedControl

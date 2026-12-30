@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@/test/render';
 import { RuleTestPanel } from './RuleTestPanel';
-import { ACCOUNT_ID, COFFEE_ID, TAG_ID, makePreview } from './rules-test-fixtures';
+import { ACCOUNT_ID, COFFEE_ID, TAG_ID, makePreview, ownAccounts } from './rules-test-fixtures';
 import { emptyDraft, type RuleDraft } from '@/lib/rule-draft';
 import { createAction } from '@/lib/rule-actions';
 import { AxiosError } from 'axios';
@@ -18,7 +18,6 @@ vi.mock('@/lib/logger', () => ({
   }),
 }));
 
-const accountOptions = [{ value: ACCOUNT_ID, label: 'Chequing (CAD)' }];
 
 /** A complete draft: no condition (every transaction) and one add-tags action. */
 function completeDraft(tagIds: string[] = [TAG_ID]): RuleDraft {
@@ -29,13 +28,13 @@ function completeDraft(tagIds: string[] = [TAG_ID]): RuleDraft {
 async function renderPanel(draft: RuleDraft = completeDraft(), ruleId?: string) {
   let result!: ReturnType<typeof render>;
   await act(async () => {
-    result = render(<RuleTestPanel draft={draft} accountOptions={accountOptions} ruleId={ruleId} />);
+    result = render(<RuleTestPanel draft={draft} accounts={ownAccounts} ruleId={ruleId} />);
   });
   return {
     ...result,
     rerenderWith: async (next: RuleDraft) => {
       await act(async () => {
-        result.rerender(<RuleTestPanel draft={next} accountOptions={accountOptions} ruleId={ruleId} />);
+        result.rerender(<RuleTestPanel draft={next} accounts={ownAccounts} ruleId={ruleId} />);
       });
     },
   };

@@ -121,8 +121,8 @@ export function InvestmentPerformanceReport() {
   const [comparisonExportable, setComparisonExportable] = useState(false);
   // Persisted so the report opens on the accounts the user last chose.
   // Accounts arrive with the data below, so stale IDs are pruned there.
-  const [selectedAccountIds, setSelectedAccountIds, pruneAccountFilter] =
-    usePersistedAccountFilter(ACCOUNTS_STORAGE_KEY);
+  const accountFilter = usePersistedAccountFilter(ACCOUNTS_STORAGE_KEY);
+  const selectedAccountIds = accountFilter.ids;
   const [reloadKey, setReloadKey] = useState(0);
   const [viewType, setViewType] = useState<'performance' | 'allocation'>('performance');
   const [chartMode, setChartMode] = useState<PerformanceChartMode>('portfolio');
@@ -212,7 +212,7 @@ export function InvestmentPerformanceReport() {
   const accounts = useMemo<Account[]>(() => response?.accounts ?? [], [response]);
   // Accounts load alongside the portfolio, so the persisted filter can only be
   // pruned of deleted accounts here, once the list is known.
-  pruneAccountFilter(accounts);
+  accountFilter.pruneAgainst(accounts);
 
   const formatPercent = (value: number) => formatSignedPercent(value);
 
@@ -514,10 +514,81 @@ export function InvestmentPerformanceReport() {
   // portfolio with nothing in it replaces the report.
   const ready = !error && !(isLoading && response === null);
   const hasHoldings = !!portfolio && !!summaryValues && portfolio.holdings.length > 0;
+  const toolbar = (
+    <div className={`${CARD_CLASS} p-4`}>
+      <ReportToolbar
+        account={
+          <ReportAccountMultiSelect pick={accountFilter} />
+        }
+        dateRange={
+          <DateRangeSelector
+            ranges={REPORT_RANGES_MARKET}
+            // Only `all` needs translating; the rest are locale-neutral
+            // abbreviations `formatLabel` handles.
+            labels={{ all: t('investmentPerformance.rangeAll') }}
+            value={perfRange}
+            onChange={setPerfRange}
+            periodNav={perfPeriodNav}
+            showCustom
+            customStartDate={perfCustomStart}
+            onCustomStartDateChange={setPerfCustomStart}
+            customEndDate={perfCustomEnd}
+            onCustomEndDateChange={setPerfCustomEnd}
+            activeColour="bg-blue-600"
+            size="sm"
+          />
+        }
+        actions={
+          <ReportToolbarActions
+            onRefreshComplete={() => setReloadKey((k) => k + 1)}
+            onExportPdf={handleExportPdf}
+            // Both requests feed the export; the chart's only its own view.
+            disabled={isLoading || !!error || (viewType === 'performance' && !comparisonExportable)}
+          />
+        }
+      >
+        <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('reportPage.viewLabel')}>
+          <button
+            type="button"
+            onClick={() => setViewType('performance')}
+            aria-pressed={viewType === 'performance'}
+            className={segmentClass(viewType === 'performance')}
+          >
+            {t('investmentPerformance.viewHoldings')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewType('allocation')}
+            aria-pressed={viewType === 'allocation'}
+            className={segmentClass(viewType === 'allocation')}
+          >
+            {t('investmentPerformance.viewAllocation')}
+          </button>
+        </div>
+        {viewType === 'performance' && !indexCatalogError && indexOptions.length > 0 && (
+          <div className="w-full sm:w-auto sm:min-w-[250px]">
+            <MultiSelect
+              ariaLabel={t('securityPerformance.selectIndexesPlaceholder')}
+              options={indexOptions}
+              value={selectedIndexCodes}
+              onChange={setSelectedIndexCodes}
+              placeholder={t('securityPerformance.selectIndexesPlaceholder')}
+              sizeToLongestOption
+            />
+          </div>
+        )}
+      </ReportToolbar>
+    </div>
+  );
+
   if (ready && !hasHoldings) {
     return (
-      <div className={`${CARD_CLASS} p-6`}>
-        <EmptyState title={t('investmentPerformance.noHoldings')} />
+      <div className="space-y-6">
+        {/* The filter that left nothing has to be there to take off. */}
+        {accountFilter.ids.length > 0 && toolbar}
+        <div className={`${CARD_CLASS} p-6`}>
+          <EmptyState title={t('investmentPerformance.noHoldings')} />
+        </div>
       </div>
     );
   }
@@ -595,74 +666,7 @@ export function InvestmentPerformanceReport() {
       )}
 
       {/* Controls */}
-      <div className={`${CARD_CLASS} p-4`}>
-        <ReportToolbar
-          account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-            />
-          }
-          dateRange={
-            <DateRangeSelector
-              ranges={REPORT_RANGES_MARKET}
-              // Only `all` needs translating; the rest are locale-neutral
-              // abbreviations `formatLabel` handles.
-              labels={{ all: t('investmentPerformance.rangeAll') }}
-              value={perfRange}
-              onChange={setPerfRange}
-              periodNav={perfPeriodNav}
-              showCustom
-              customStartDate={perfCustomStart}
-              onCustomStartDateChange={setPerfCustomStart}
-              customEndDate={perfCustomEnd}
-              onCustomEndDateChange={setPerfCustomEnd}
-              activeColour="bg-blue-600"
-              size="sm"
-            />
-          }
-          actions={
-            <ReportToolbarActions
-              onRefreshComplete={() => setReloadKey((k) => k + 1)}
-              onExportPdf={handleExportPdf}
-              // Both requests feed the export; the chart's only its own view.
-              disabled={isLoading || !!error || (viewType === 'performance' && !comparisonExportable)}
-            />
-          }
-        >
-          <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('reportPage.viewLabel')}>
-            <button
-              type="button"
-              onClick={() => setViewType('performance')}
-              aria-pressed={viewType === 'performance'}
-              className={segmentClass(viewType === 'performance')}
-            >
-              {t('investmentPerformance.viewHoldings')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewType('allocation')}
-              aria-pressed={viewType === 'allocation'}
-              className={segmentClass(viewType === 'allocation')}
-            >
-              {t('investmentPerformance.viewAllocation')}
-            </button>
-          </div>
-          {viewType === 'performance' && !indexCatalogError && indexOptions.length > 0 && (
-            <div className="w-full sm:w-auto sm:min-w-[250px]">
-              <MultiSelect
-                ariaLabel={t('securityPerformance.selectIndexesPlaceholder')}
-                options={indexOptions}
-                value={selectedIndexCodes}
-                onChange={setSelectedIndexCodes}
-                placeholder={t('securityPerformance.selectIndexesPlaceholder')}
-                sizeToLongestOption
-              />
-            </div>
-          )}
-        </ReportToolbar>
-      </div>
+      {toolbar}
 
       {error ? (
         <ReportError onRetry={reload} />

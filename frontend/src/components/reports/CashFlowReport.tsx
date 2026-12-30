@@ -158,10 +158,11 @@ export function CashFlowReport() {
   );
   // Persisted so the report opens on the accounts the user last chose; empty
   // means every account, which is the report as it always was.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     offeredAccounts,
   );
+  const selectedAccountIds = accountFilter.ids;
   const accountIdsKey = selectedAccountIds.join(',');
   // "All Accounts" bounds the tagged flows by every offered account, so it reads
   // them as an explicit every-account selection does (spec 10.8.1). While the
@@ -437,12 +438,7 @@ export function CashFlowReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={offeredAccounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              filter={nonInvestmentAccounts}
-            />
+            <ReportAccountMultiSelect pick={accountFilter} />
           }
           dateRange={
             <DateRangeSelector

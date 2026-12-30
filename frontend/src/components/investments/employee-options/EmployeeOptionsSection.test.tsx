@@ -1,10 +1,12 @@
 import { createRef } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { cleanup } from '@testing-library/react';
 import { render, screen, fireEvent, waitFor, act } from '@/test/render';
 import { EmployeeOptionsSection, type EmployeeOptionsSectionHandle } from './EmployeeOptionsSection';
 import { investmentsApi } from '@/lib/investments';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import { grantSummary } from './fixtures';
 
 vi.mock('@/hooks/useNumberFormat', async () => {
@@ -14,6 +16,17 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 vi.mock('@/lib/investments', () => ({
   investmentsApi: { getEmployeeOptions: vi.fn(), getSecurities: vi.fn(), exerciseEmployeeOption: vi.fn() },
 }));
+const grantFormProps = vi.hoisted(() => vi.fn());
+vi.mock('./EmployeeOptionGrantForm', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./EmployeeOptionGrantForm')>();
+  return {
+    ...actual,
+    EmployeeOptionGrantForm: (props: Parameters<typeof actual.EmployeeOptionGrantForm>[0]) => {
+      grantFormProps(props);
+      return <actual.EmployeeOptionGrantForm {...props} />;
+    },
+  };
+});
 vi.mock('@/lib/accounts', () => ({ accountsApi: { getAll: vi.fn() } }));
 vi.mock('@/lib/categories', () => ({ categoriesApi: { getAll: vi.fn(), create: vi.fn() } }));
 vi.mock('@/lib/logger', () => ({
@@ -87,6 +100,21 @@ describe('EmployeeOptionsSection', () => {
       ref.current?.openGrantForm();
     });
     expect(await screen.findByText('Add an employee option grant')).toBeInTheDocument();
+  });
+
+  it('starts a grant on the one account shown, and on none where no account matches', async () => {
+    api.getEmployeeOptions.mockResolvedValue({ asOf: '2026-12-20', grants: [] });
+    vi.mocked(accountsApi.getAll).mockResolvedValue([
+      { id: 'a1', name: 'Broker', accountType: 'INVESTMENT', accountSubType: null, currencyCode: 'USD', isClosed: false },
+    ] as never);
+    const openForm = async (accountIds: string[]) => {
+      const ref = await renderSection({ accountIds });
+      await act(async () => ref.current?.openGrantForm());
+      return (await screen.findByText('Add an employee option grant')) && grantFormProps.mock.calls.at(-1)?.[0];
+    };
+    expect(await openForm(['a1'])).toMatchObject({ defaultAccountId: 'a1' });
+    cleanup();
+    expect(await openForm([NO_ACCOUNT_ID])).toMatchObject({ defaultAccountId: undefined });
   });
 
   it('opens the exercise form from a grant and asks again after the host bumps its key', async () => {

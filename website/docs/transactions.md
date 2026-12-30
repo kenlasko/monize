@@ -449,6 +449,8 @@ A saved filter never stops you from deleting an account, institution, payee, cat
 
 Saved filters are kept with your account and not in the browser, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). [Bills & Deposits](bills-and-deposits.md#filtering) and each of the two registers on [Investments](investments.md#transactions) have their own. Neither button is shown while you act for another person.
 
+The **Accounts** section of the filter panel also lists your [saved account filters](reports.md#saved-account-filters), the ones every report and widget offers. Click one to use its accounts here; your other filters stay on. **Save as account filter**, at the bottom of the section, keeps the accounts chosen there as one.
+
 ### Filter Persistence
 
 The filters you leave on are remembered in this browser, so they persist between sessions. They are [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser. When navigating from a report, the dashboard, or another page, the link's filters are applied via URL parameters and override the remembered ones temporarily. When you came from a report, a **Back to report** button beside **Quick Add** returns you to it with its settings as you left them; see [Reports](reports.md).

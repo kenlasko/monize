@@ -1,5 +1,9 @@
 import { ConflictException } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import {
+  ActionHistoryService,
+  settlePendingHistoryWrites,
+} from "@/action-history/action-history.service";
 import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
 import { withUserContext } from "@/common/db/with-context";
@@ -69,6 +73,20 @@ describe("Payee abbreviations (integration)", () => {
     ]);
     userId = (await createTestUserDirect(db)).id;
     otherUserId = (await createTestUserDirect(db)).id;
+  });
+
+  it("undo of a delete puts the payee's codes back", async () => {
+    const history = harness.module.get(ActionHistoryService, { strict: false });
+    const payee = await asUser(() =>
+      payees.create(userId, { name: "Home Depot", abbreviations: ["hd"] }),
+    );
+    await settlePendingHistoryWrites();
+    await asUser(() => payees.remove(userId, payee.id));
+    await settlePendingHistoryWrites();
+
+    await asUser(() => history.undo(userId));
+
+    expect(await storedCodes(payee.id)).toEqual(["hd"]);
   });
 
   it("stores a payee's codes trimmed and without repeats", async () => {

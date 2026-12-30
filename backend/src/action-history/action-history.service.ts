@@ -120,6 +120,7 @@ import { CustomReport } from "../reports/entities/custom-report.entity";
 import { Institution } from "../institutions/entities/institution.entity";
 import { InvestmentReport } from "../investment-reports/entities/investment-report.entity";
 import { INSTITUTION_COLUMNS, undoInstitution } from "./institution-undo";
+import { replayedSecurityEdit, undoInsertValue } from "./undo-jsonb-columns";
 import {
   redoneScheduleDelete,
   undoScheduleDelete,
@@ -716,7 +717,7 @@ export const MAX_JSONB_SIZE_BYTES = 512 * 1024; // 500 KB
 
 // Whitelist of allowed table names and column names for reinsertEntity()
 // to prevent SQL injection via crafted JSONB keys
-const ALLOWED_COLUMNS: Record<string, Set<string>> = {
+export const ALLOWED_COLUMNS: Record<string, Set<string>> = {
   categories: new Set([
     "id",
     "user_id",
@@ -853,6 +854,10 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "sector",
     "industry",
     "sector_weightings",
+    "country_weightings",
+    // A type change can clear the asset class, so it is written back with the
+    // type (issue #3436).
+    "asset_weightings",
     "sector_data_updated_at",
     // Option terms: written back with the type, so an undone type change
     // restores the terms its CHECKs require beside it (stock-options 6.1).
@@ -3359,14 +3364,22 @@ export class ActionHistoryService {
     manager: EntityManager,
   ): Promise<PriceRepair | null> {
     const { entityId, userId } = action;
-    const restore = () =>
-      this.undoSimpleEntity(action, manager, Security, "securities");
     if (action.action !== "update" || !entityId) {
-      await restore();
+      await this.undoSimpleEntity(action, manager, Security, "securities");
       return null;
     }
     const before = await lockPricedSecurity(manager, userId, entityId);
-    await restore();
+    const replayed = {
+      ...action,
+      beforeData:
+        action.beforeData &&
+        replayedSecurityEdit(
+          action.beforeData,
+          action.afterData,
+          before?.securityType ?? null,
+        ),
+    };
+    await this.undoSimpleEntity(replayed, manager, Security, "securities");
     const after = await lockPricedSecurity(manager, userId, entityId);
     if (!before || !after) return null;
     return clearPricesAfterEdit(manager, entityId, before, after);
@@ -4100,7 +4113,7 @@ export class ActionHistoryService {
         continue;
       }
       columns.push(col);
-      values.push(data[k]);
+      values.push(undoInsertValue(tableName, col, data[k]));
     }
 
     if (columns.length === 0) return;

@@ -125,6 +125,10 @@ export const useAuthStore = create<AuthState>()(
         import('@/store/preferencesStore').then(({ usePreferencesStore }) => {
           usePreferencesStore.getState().clearPreferences();
         });
+        // SECURITY: The saved account filters name the person's accounts.
+        import('@/store/accountFiltersStore').then(({ useAccountFiltersStore }) => {
+          useAccountFiltersStore.getState().clear();
+        });
         // SECURITY: The header logout navigates without a reload, so the chat
         // held in memory (and re-persisted by the store) outlives the session.
         import('@/store/aiChatStore').then(({ useAiChatStore }) => {

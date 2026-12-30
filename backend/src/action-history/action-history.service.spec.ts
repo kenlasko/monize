@@ -691,6 +691,54 @@ describe("ActionHistoryService", () => {
       );
     });
 
+    it("undoing a security edit restores its asset class and country split with its type (#3436)", async () => {
+      const assetWeightings = [{ name: "Fixed Income", weight: 1 }];
+      const countryWeightings = [{ name: "Canada", weight: 1 }];
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        action: "update",
+        entityType: "security",
+        entityId: "sec-1",
+        beforeData: {
+          id: "sec-1",
+          securityType: "GIC",
+          assetWeightings,
+          countryWeightings,
+        },
+        afterData: { id: "sec-1", securityType: "STOCK" },
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.undo(userId);
+
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        Security,
+        "sec-1",
+        { securityType: "GIC", assetWeightings, countryWeightings },
+      );
+    });
+
+    it("re-inserts a security's JSONB arrays as JSON, not as PostgreSQL arrays (#3436)", async () => {
+      const assetWeightings = [{ name: "Fixed Income", weight: 1 }];
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        action: "delete",
+        entityType: "security",
+        entityId: "sec-1",
+        beforeData: { id: "sec-1", symbol: "GIC1", assetWeightings },
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      await service.undo(userId);
+
+      const insert = mockQueryRunner.query.mock.calls.find(([sql]: [string]) =>
+        String(sql).includes('INSERT INTO "securities"'),
+      );
+      expect(insert[0]).toContain('"asset_weightings"');
+      expect(insert[1]).toContain(JSON.stringify(assetWeightings));
+    });
+
     it("undoing a security create records the split history that goes with it", async () => {
       const entry = {
         id: "split-1",

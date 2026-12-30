@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsOptional, IsUUID } from "class-validator";
+import { ArrayMaxSize, IsArray, IsOptional } from "class-validator";
+import { IsAccountFilterIds } from "../../common/validators/is-account-filter-ids.validator";
 import { splitCsv } from "../../common/helpers/split-csv";
 import { ReportQueryDto } from "./report-query.dto";
 
@@ -20,6 +21,6 @@ export class IncomeBySourceQueryDto extends ReportQueryDto {
   // Bounded because an unbounded array is a lever on the query planner, and
   // `common/array-bound-dto.spec.ts` fails a new one without a cap.
   @ArrayMaxSize(200)
-  @IsUUID("4", { each: true })
+  @IsAccountFilterIds()
   accountIds?: string[];
 }

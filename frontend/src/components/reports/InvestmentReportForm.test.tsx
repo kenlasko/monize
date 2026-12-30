@@ -186,7 +186,7 @@ describe('InvestmentReportForm', () => {
       render(<InvestmentReportForm report={report} onSubmit={vi.fn()} onCancel={vi.fn()} />);
     });
     const labels = (await screen.findAllByTestId('account-option')).map((e) => e.textContent);
-    expect(labels).toEqual(['Open One', 'Old Named (closed)']);
+    expect(labels).toEqual(['Old Named (closed)', 'Open One']);
     expect(accountsApi.getAll).toHaveBeenCalledWith(true);
   });
 

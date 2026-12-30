@@ -121,6 +121,26 @@ describe("Saved filters (integration)", () => {
     expect(listed[1].filters).toEqual({ ...filters, payeeIds: ["a", "b"] });
   });
 
+  it("keeps the account filters every picker offers as a list of their own", async () => {
+    await create("Cards");
+    const cards = await create("Cards", {
+      surface: "accounts",
+      filters: {
+        accountTypes: ["CREDIT_CARD"],
+        institutionIds: "a,b",
+        accountStatus: "active",
+      },
+    });
+
+    const listed = await asUser(() => savedFilters.list(userId, "accounts"));
+    expect(listed).toEqual([cards]);
+    expect(cards.filters).toEqual({
+      accountTypes: ["CREDIT_CARD"],
+      institutionIds: ["a", "b"],
+      accountStatus: "active",
+    });
+  });
+
   describe("a name", () => {
     it("is taken in any case on the same page, and free on another or for another person", async () => {
       await create("Groceries");

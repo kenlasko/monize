@@ -2,7 +2,7 @@
 
 import { FxConversion } from '@/lib/fx-conversion';
 import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useReportData } from '@/hooks/useReportData';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
@@ -34,7 +34,8 @@ import { REPORT_RANGES_TREND } from '@/lib/report-period';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { ReportToolbar } from '@/components/reports/ReportToolbar';
-import { MultiSelect } from '@/components/ui/MultiSelect';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
+import type { AccountChoice } from '@/lib/account-choice';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import {
   CAPTION_CLASS,
@@ -61,7 +62,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { ChartViewToggle } from '@/components/ui/ChartViewToggle';
 import { CHART_GRID_PROPS, CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 type SeriesKey = 'dividends' | 'interest' | 'capitalGains';
@@ -218,17 +218,8 @@ export function DividendIncomeReport() {
   const chartRef = useRef<HTMLDivElement>(null);
   // Persisted so the report opens on the accounts the user last chose.
   // Accounts arrive with the data below, so stale IDs are pruned there.
-  const [selectedAccountIds, setSelectedAccountIds, pruneAccountFilter] =
-    usePersistedAccountFilter(ACCOUNTS_STORAGE_KEY);
-  // Debounced mirror of selectedAccountIds. The data-load effect keys off
-  // this, not the raw selection, so rapid toggles in the MultiSelect (e.g.
-  // ticking three accounts in a row) don't fire one fetch per click. Seeded
-  // from the persisted selection so the first fetch already honours it.
-  const [appliedAccountIds, setAppliedAccountIds] = useState<string[]>(selectedAccountIds);
-  const accountDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (accountDebounceRef.current) clearTimeout(accountDebounceRef.current);
-  }, []);
+  const accountFilter = usePersistedAccountFilter(ACCOUNTS_STORAGE_KEY);
+  const selectedAccountIds = accountFilter.ids;
   const [selectedSecurityId, setSelectedSecurityId] = useState<string>('');
   // When exactly one account is selected we keep its native currency; with no
   // selection (all accounts) or several selected accounts we may have mixed
@@ -277,8 +268,8 @@ export function DividendIncomeReport() {
   // Capital gains require a window; fall back to a wide window when the user
   // picks "All Time" so the backend still has bounds to enumerate.
   const cgStart = rangeStart || '1970-01-01';
-  const accountIdsParam = appliedAccountIds.length > 0
-    ? appliedAccountIds.join(',')
+  const accountIdsParam = selectedAccountIds.length > 0
+    ? selectedAccountIds.join(',')
     : undefined;
 
   // Primary data load: dividend / interest / CAPITAL_GAIN transactions, the
@@ -346,7 +337,7 @@ export function DividendIncomeReport() {
         accounts: accountsData,
       };
     },
-    [appliedAccountIds, rangeStart, rangeEnd, isValid],
+    [selectedAccountIds, rangeStart, rangeEnd, isValid],
   );
 
   const transactions = useMemo<InvestmentTransaction[]>(
@@ -362,9 +353,8 @@ export function DividendIncomeReport() {
     [response],
   );
   // Accounts only exist once the data loads, so the persisted filter is pruned
-  // here. A prune lands in localStorage immediately and so takes effect on the
-  // next visit; the debounced mirror above keeps this session's fetches stable.
-  pruneAccountFilter(accounts);
+  // here.
+  accountFilter.pruneAgainst(accounts);
 
   // Lazy-load daily capital gains only when the user switches to the daily view.
   const {
@@ -382,7 +372,7 @@ export function DividendIncomeReport() {
             granularity: 'day',
           })
         : Promise.resolve(null),
-    [viewType, appliedAccountIds, rangeStart, rangeEnd, isValid],
+    [viewType, selectedAccountIds, rangeStart, rangeEnd, isValid],
   );
 
   const dailyCapitalGains = useMemo<CapitalGainEntry[]>(
@@ -641,21 +631,14 @@ export function DividendIncomeReport() {
     [displayedDailyData],
   );
 
-  // Account filter options for the MultiSelect, memoized so the filter/sort/map
-  // chain (and the new array of option objects) is not rebuilt every render.
-  const accountIcon = useAccountPickerIcon();
-  const accountOptions = useMemo(
-    () =>
-      accounts
-        .filter((a) => a.accountSubType !== 'INVESTMENT_BROKERAGE')
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((account) => ({
-          value: account.id,
-          label: mainAccountName(account.name),
-          icon: accountIcon(account),
-        })),
-    [accounts, mainAccountName, accountIcon],
-  );
+  const accountPick = {
+    ...accountFilter,
+    onChange: (choice: AccountChoice) => {
+      accountFilter.onChange(choice);
+      // Stale selections can't hide all rows of the accounts chosen now.
+      setSelectedSecurityId('');
+    },
+  };
 
   const securityData = useMemo((): SecurityIncome[] => {
     const securityMap = new Map<string, { name: string; parts: IncomeParts }>();
@@ -1081,31 +1064,11 @@ export function DividendIncomeReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <div className="w-48">
-              <MultiSelect
-                menuFitsOptions
-                ariaLabel={t('dividendIncome.filterByAccountLabel')}
-                placeholder={t('dividendIncome.allAccountsPlaceholder')}
-                options={accountOptions}
-                value={selectedAccountIds}
-                onChange={(values) => {
-                  setSelectedAccountIds(values);
-                  // Reset security filter when the account selection changes so
-                  // stale selections can't hide all rows.
-                  setSelectedSecurityId('');
-                  // Debounce the actual reload so rapid checkbox toggles (the
-                  // typical multi-account selection flow) collapse into a single
-                  // fetch once the user pauses.
-                  if (accountDebounceRef.current) {
-                    clearTimeout(accountDebounceRef.current);
-                  }
-                  accountDebounceRef.current = setTimeout(() => {
-                    setAppliedAccountIds(values);
-                    accountDebounceRef.current = null;
-                  }, 350);
-                }}
-              />
-            </div>
+            <ReportAccountMultiSelect
+              pick={accountPick}
+              ariaLabel={t('dividendIncome.filterByAccountLabel')}
+              placeholder={t('dividendIncome.allAccountsPlaceholder')}
+            />
           }
           dateRange={
             <DateRangeSelector

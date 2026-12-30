@@ -381,6 +381,28 @@
     "labelled": "{label} : {value}",
     "separator": "; "
   },
+  "accountPicker": {
+    "filter": "Filtrer",
+    "filterCount": "Filtrer ({count})",
+    "criteria": {
+      "institutionIds": "Établissement",
+      "accountTypes": "Type",
+      "taxAdvantaged": "Fiscalité",
+      "status": "Statut"
+    },
+    "inUse": "{name} : {value}",
+    "everyMatch": "Tous ceux qui correspondent, y compris les prochains",
+    "onlyTicked": "Seulement les comptes cochés",
+    "matchesNow": "Ceux qui correspondent maintenant. Un compte ouvert plus tard n’est pas ajouté.",
+    "noMatch": "Aucun compte ne correspond",
+    "noAccounts": "Aucun compte",
+    "showOthers": "{count, plural, one {Afficher l’autre compte} other {Afficher les # autres comptes}}",
+    "savedFilters": "Filtres de comptes enregistrés",
+    "accountCount": "{count, plural, =0 {Aucun compte} one {# compte} other {# comptes}}",
+    "save": "Enregistrer comme filtre de comptes",
+    "nameFilter": "Nommer ce filtre de comptes",
+    "savedAs": "Enregistré sous {name}"
+  },
   "savedFilters": {
     "title": "Filtres enregistrés",
     "button": "Enregistrés",

@@ -126,10 +126,11 @@ export function DividendYieldGrowthReport() {
   const chartRef = useRef<HTMLDivElement>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
   );
+  const selectedAccountIds = accountFilter.ids;
   const [viewType, setViewType] = useState<'yield' | 'growth' | 'frequency'>('yield');
   const isSingleAccount = selectedAccountIds.length === 1;
   const yieldSort = useSortableTable<YieldSortField>(
@@ -625,11 +626,7 @@ export function DividendYieldGrowthReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-            />
+            <ReportAccountMultiSelect pick={accountFilter} />
           }
           actions={
             <ReportToolbarActions

@@ -251,10 +251,12 @@ export function SecurityTypeAllocationReport() {
   const { defaultCurrency, convertToDefault, conversionToDefault } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
+    { mode: 'portfolio' },
   );
+  const selectedAccountIds = accountFilter.ids;
   const [expandedType, setExpandedType] = useState<string | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
   const { sortField, sortDirection, handleSort } = useSortableTable<SecurityTypeSortField>(
@@ -480,12 +482,35 @@ export function SecurityTypeAllocationReport() {
     );
   }
 
+  const toolbar = (
+    <div className={`${CARD_CLASS} p-4`}>
+      <ReportToolbar
+        account={
+          <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
+            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
+          </div>
+        }
+        actions={
+          <ReportToolbarActions
+            onRefreshComplete={loadData}
+            onExportPdf={handleExportPdf}
+            disabled={isLoading || !!error}
+          />
+        }
+      />
+    </div>
+  );
+
   if (allocationData.length === 0) {
     return (
-      <div className={`${CARD_CLASS} p-8 text-center`}>
-        <p className="text-gray-500 dark:text-gray-400">
-          {t('securityTypeAllocation.noData')}
-        </p>
+      <div className="space-y-6">
+        {/* The filter that left nothing has to be there to take off. */}
+        {accountFilter.ids.length > 0 && toolbar}
+        <div className={`${CARD_CLASS} p-8 text-center`}>
+          <p className="text-gray-500 dark:text-gray-400">
+            {t('securityTypeAllocation.noData')}
+          </p>
+        </div>
       </div>
     );
   }
@@ -493,28 +518,7 @@ export function SecurityTypeAllocationReport() {
   return (
     <div className="space-y-6">
       {/* Account Filter */}
-      <div className={`${CARD_CLASS} p-4`}>
-        <ReportToolbar
-          account={
-            <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
-              <ReportAccountMultiSelect
-                accounts={accounts}
-                value={selectedAccountIds}
-                onChange={setSelectedAccountIds}
-                mode="portfolio"
-                className="w-full sm:w-48"
-              />
-            </div>
-          }
-          actions={
-            <ReportToolbarActions
-              onRefreshComplete={loadData}
-              onExportPdf={handleExportPdf}
-              disabled={isLoading || !!error}
-            />
-          }
-        />
-      </div>
+      {toolbar}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
