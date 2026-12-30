@@ -78,8 +78,11 @@ kept as the specification the code is held to.
    account currency. A deduction line is negative in the ledger; "paid" is the
    negation of the category's signed sum, so a refund row lowers it.
 3. **The expected amount comes from the bill when it can.** When the bill
-   has a split line for the category, that line's magnitude is the expected
-   amount and the stored `expected_per_paycheque` is ignored. When it has no
+   has a deduction line for the category, what the category's lines deduct
+   together is the expected amount and the stored `expected_per_paycheque` is
+   ignored. Several lines are added up and a positive one among them is taken
+   off, never below zero; a transfer or investment line that carries the
+   category is not one of them, as in the posting. When it has no
    such line, the user must enter one; the projection uses it, and the posting
    has nothing to cap. `expectedSource` in the read model says which. The
    figure the form suggests for an entered amount is the magnitude the
@@ -105,6 +108,8 @@ kept as the specification the code is held to.
    override splits and inline (Post dialog) splits are all capped: a category
    line with a rule is reduced to `-min(|line|, remaining)`. A line that is
    not a deduction (positive) is left alone. The cap never raises a figure.
+   Several lines of one category share the room in the bill's order, and a
+   positive one gives its amount back to it (table A2).
 6. **Year-to-date is category-wide in the bill's currency.** Rows of the
    category in any account count, in the period that contains the date asked
    about (today for the page and the read model; the posting date for a
@@ -130,7 +135,8 @@ kept as the specification the code is held to.
    the expected amount, except an amount of 0 without lines: that is a payment
    held back until it is skipped, and nothing is deducted from it. Lines that
    come to 0 are a paycheque that is paid, and spend. The Edit Occurrence dialog opens a payroll bill's
-   occurrence on the same lines (`projectPayrollOccurrence`), so what it
+   occurrence on the same lines (`projectPayrollOccurrence`, each line of a
+   category with its own amount, `capDeductionLines`), so what it
    shows is what the forecast projects and the posting will cap to. **The room is one per category and currency,
    shared by every bill that names it** (`buildDeductionPools`): two
    paycheques deducting to the same category, a mid-month and a month-end,
@@ -239,6 +245,17 @@ two months plus one day; per user under `withUserContext`.
 | -300 | -5 (over-collected) | 0 |
 | 250 (not a deduction) | 0 | 250 |
 
+### A2. Several lines of one category (`applyPayrollDeductionCaps`, `capDeductionLines`)
+
+| lines | expected | remaining | result |
+|---|---|---|---|
+| -300, -50 | 350 | 1000 | -300, -50 |
+| -300, -50 | 350 | 320 | -300, -20 |
+| -300, -50 | 350 | 300 | -300, 0 |
+| -300, -50 | 350 | 0 | 0, 0 |
+| -100, +30, -50 | 120 | 90 | -90, +30, -30 |
+| 0, 0 (entered 64) | 64 | 1000 | -64, 0 (projection only; the posting raises nothing) |
+
 ### B. Period of a date (`reset_date` 2026-01-01)
 
 | asOf | periodStart | periodEnd | nextResetOn |
@@ -290,6 +307,9 @@ October leaves every row posted before October exactly as it was.
   decision 6 says.
 - Posting: a base-split post with a rule caps the line and re-sums the
   parent; a post with no rule is unchanged; a positive line is untouched.
+- Two lines in one category (table A2): the expected amount adds them up on
+  the server and on the rule form; the forecast and the Edit Occurrence
+  dialog give each its own amount.
 - Cron: a rule inside the window writes once; outside it writes nothing;
   a lost insert sends nothing.
 - Frontend: the forecast spends room, projects each occurrence at the

@@ -275,6 +275,32 @@ describe("payroll deduction cap", () => {
       ).toEqual({ expectedPerPaycheque: 64, expectedSource: "line" });
     });
 
+    it("adds up the category's own lines, less a refund among them", () => {
+      const rule = { categoryId: EI, expectedPerPaycheque: 99 };
+      const expected = (
+        ...lines: Parameters<typeof resolveExpectedPerPaycheque>[1]
+      ) => resolveExpectedPerPaycheque(rule, lines).expectedPerPaycheque;
+      const line = (amount: number) => ({ categoryId: EI, amount });
+      expect(expected(line(-64), line(-10))).toBe(74);
+      expect(expected(line(0), line(-10))).toBe(10);
+      expect(expected(line(-100), line(30), line(-50))).toBe(120);
+      expect(expected(line(-50), line(80))).toBe(0);
+      expect(expected(line(-64), { categoryId: CPP, amount: -10 })).toBe(64);
+    });
+
+    it("does not count a transfer or an investment that carries the category", () => {
+      expect(
+        resolveExpectedPerPaycheque(
+          { categoryId: EI, expectedPerPaycheque: null },
+          [
+            { categoryId: EI, transferAccountId: "acc", amount: -500 },
+            { categoryId: EI, investmentAction: "BUY", amount: -200 },
+            { categoryId: EI, amount: -64 },
+          ],
+        ),
+      ).toEqual({ expectedPerPaycheque: 64, expectedSource: "line" });
+    });
+
     it("falls back to the entered figure, then to unknown", () => {
       expect(
         resolveExpectedPerPaycheque(

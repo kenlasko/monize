@@ -82,26 +82,37 @@ describe('OverrideEditorDialog: a payroll occurrence as the yearly room leaves i
   });
 
   it('opens on the capped deduction line and the re-summed net pay', () => {
-    renderEditor({ payrollDeductions: { 'cat-ei': 36 } });
+    renderEditor({ payrollDeductions: { 'cat-ei': [-36] } });
     expect(lines()).toEqual(['2500', '-36']);
     expect(screen.getByTestId('parent')).toHaveTextContent('2464');
   });
 
   it('keeps a total filled in over the capped lines', () => {
-    renderEditor({ prefillAmount: 2600, payrollDeductions: { 'cat-ei': 36 } });
+    renderEditor({ prefillAmount: 2600, payrollDeductions: { 'cat-ei': [-36] } });
     expect(lines()).toEqual(['2500', '-36']);
     expect(screen.getByTestId('parent')).toHaveTextContent('2600');
   });
 
+  it('gives each of two lines in one category its own amount', () => {
+    const second = { ...paycheque.splits[1], id: '33333333-3333-4333-8333-333333333333', amount: -10, memo: 'EI top-up' };
+    const transfer = { ...second, id: '44444444-4444-4444-8444-444444444444', transferAccountId: 'a2', amount: -5 };
+    renderEditor({
+      scheduledTransaction: { ...paycheque, amount: 2421, splits: [...paycheque.splits, transfer, second] },
+      payrollDeductions: { 'cat-ei': [-64, -6] },
+    });
+    expect(lines()).toEqual(['2500', '-64', '-5', '-6']);
+    expect(screen.getByTestId('parent')).toHaveTextContent('2425');
+  });
+
   it('zeroes the line once the room is spent, and keeps the template without a projection', () => {
-    renderEditor({ payrollDeductions: { 'cat-ei': 0 } });
+    renderEditor({ payrollDeductions: { 'cat-ei': [0] } });
     expect(lines()).toEqual(['2500', '0']);
     expect(screen.getByTestId('parent')).toHaveTextContent('2500');
   });
 
   it('leaves an override with lines of its own, or a stated amount, as the user wrote it', () => {
     const { unmount } = renderEditor({
-      payrollDeductions: { 'cat-ei': 36 },
+      payrollDeductions: { 'cat-ei': [-36] },
       existingOverride: {
         id: 'o1',
         scheduledTransactionId: 'st-pay',
@@ -123,7 +134,7 @@ describe('OverrideEditorDialog: a payroll occurrence as the yearly room leaves i
     expect(lines()).toEqual(['2600', '-64']);
     unmount();
     renderEditor({
-      payrollDeductions: { 'cat-ei': 36 },
+      payrollDeductions: { 'cat-ei': [-36] },
       existingOverride: {
         id: 'o2',
         scheduledTransactionId: 'st-pay',

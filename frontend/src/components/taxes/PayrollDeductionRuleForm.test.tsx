@@ -95,6 +95,8 @@ describe('payrollBillOptions, billDeductionCategoryIds and billLineAmount', () =
     expect(billLineAmount(bill(), 'cat-gross')).toBeNull();
     expect(billLineAmount(bill(), 'cat-cpp')).toBeNull();
     expect(billLineAmount(undefined, 'cat-ei')).toBeNull();
+    const ei = bill().splits!.find((s) => s.categoryId === 'cat-ei')!;
+    expect(billLineAmount({ ...bill(), splits: [...bill().splits!, { ...ei, amount: -10 }] }, 'cat-ei')).toBe(74);
   });
 });
 

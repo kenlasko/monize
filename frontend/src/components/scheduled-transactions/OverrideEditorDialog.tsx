@@ -56,6 +56,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
+import type { PayrollOccurrenceLines } from '@/lib/payroll-deduction-lines';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import {
   ScheduledChargeLinesSummary,
@@ -91,7 +92,7 @@ interface OverrideEditorDialogProps {
    * template's. An override with lines or an amount of its own keeps them;
    * `prefillAmount` outranks their sum.
    */
-  payrollDeductions?: Record<string, number> | null;
+  payrollDeductions?: PayrollOccurrenceLines | null;
   onClose: () => void;
   onSave: () => void;
   /** The occurrence's edit was removed, and nothing saved in its place. Without it, `onSave` is told. */
@@ -396,11 +397,13 @@ export function OverrideEditorDialog({
         scheduledTransaction.isSplit &&
         scheduledTransaction.splits
       ) {
-        const lines = toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true }).map((row) =>
-          row.categoryId && row.categoryId in payrollDeductions
-            ? { ...row, amount: -payrollDeductions[row.categoryId] }
-            : row,
-        );
+        const rows = toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true });
+        const lines = rows.map((row) => {
+          const deducted = row.categoryId ? payrollDeductions[row.categoryId] : undefined;
+          if (!deducted || row.splitType !== 'category') return row;
+          const own = rows.filter((other) => other.splitType === 'category' && other.categoryId === row.categoryId);
+          return { ...row, amount: deducted[own.indexOf(row)] ?? row.amount };
+        });
         const parent = sumMoney(
           lines.map((row) => Number(row.amount)),
           moneyDecimalsForCurrency(scheduledTransaction.currencyCode),

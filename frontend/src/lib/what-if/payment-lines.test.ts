@@ -49,9 +49,9 @@ describe('paymentLines', () => {
   it('takes the deductions of the day the payment now falls on', async () => {
     const edit = override('2031-02-05', { overrideDate: '2031-02-09' });
     api.getOverrideByDate.mockResolvedValue(edit);
-    projectPayrollOccurrence.mockReturnValue({ 'cat-ei': 36 });
+    projectPayrollOccurrence.mockReturnValue({ 'cat-ei': [-36] });
     expect(await paymentLines([rent], rent, '2031-02-05')).toEqual({
-      existingOverride: edit, loanOccurrence: null, payrollDeductions: { 'cat-ei': 36 },
+      existingOverride: edit, loanOccurrence: null, payrollDeductions: { 'cat-ei': [-36] },
     });
     expect(projectPayrollOccurrence).toHaveBeenCalledWith([expect.anything()], ids.rent, '2031-02-09', TODAY, '2031-02-05');
   });

@@ -196,17 +196,17 @@ describe('ScheduledOccurrenceActions', () => {
     };
 
     it('opens on what is left to deduct on its own day', async () => {
-      expect(await deductionsOf(paycheque, {})).toEqual({ 'cat-ei': 64 });
+      expect(await deductionsOf(paycheque, {})).toEqual({ 'cat-ei': [-64] });
     });
 
     it('opens a moved one on what is left on the day it was moved to, after the payments before that day', async () => {
-      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': 36 });
+      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': [-36] });
     });
 
     it('works them out over the schedules as they are now, not as the page still draws them', async () => {
       const rules = movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, remaining: 500 }));
       api.getAll.mockResolvedValue([{ ...movedPaycheque, payrollDeductions: rules }]);
-      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': 64 });
+      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': [-64] });
     });
 
     it('hands the open editor the same figures while the page renders and reloads, so what was typed stays', async () => {
@@ -232,7 +232,7 @@ describe('ScheduledOccurrenceActions', () => {
       rerender(view([])); // or that failed
       expect(handedDeductions.length).toBeGreaterThan(3);
       expect(new Set(handedDeductions).size).toBe(1);
-      expect(handedDeductions[0]).toEqual({ 'cat-ei': 36 });
+      expect(handedDeductions[0]).toEqual({ 'cat-ei': [-36] });
     });
   });
 

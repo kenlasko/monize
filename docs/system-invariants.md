@@ -8364,13 +8364,15 @@ forecast projects the same reduction.
 - **Statement.** The posting and the projection reduce a line by
   `capDeductionLine` over `remainingRoom(yearlyMaximum, paidToDate)`; the
   forecast reads `remaining` from the read model's `payrollDeductions` and
-  never re-derives it from rows.
+  never re-derives it from rows. Several lines of one category are added up for
+  the expected amount and share the room in the bill's order on both sides.
 - **Mechanism.** `payroll-deduction-cap.ts` holds the three functions and the
   one query; `loadScheduledPayrollDeductions` stamps the figures onto every
   `findAll` row; `frontend/src/lib/forecast.ts` pools the room per category
   across every bill (`buildDeductionPools`), spends it per occurrence in date
   order (`spendPayrollDeductions`), projects the template less its current
-  line plus the deduction due, refills on the anchor's anniversary, and
+  lines plus the deduction due, line by line (`capDeductionLines` in
+  `frontend/src/lib/payroll-deduction-lines.ts`), refills on the anchor's anniversary, and
   answers one occurrence's lines to the Edit Occurrence dialog
   (`projectPayrollOccurrence`); `forecast.test.ts` and
   `OverrideEditorDialog.payroll.test.tsx`. The rows "paid" sums are one SQL

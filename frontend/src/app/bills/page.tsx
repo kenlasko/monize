@@ -79,6 +79,7 @@ import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useHighlightParam } from '@/hooks/useHighlightTarget';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
 import { readPageSnapshot, writePageSnapshot } from '@/lib/page-snapshot';
+import type { PayrollOccurrenceLines } from '@/lib/payroll-deduction-lines';
 import { useRetainScrollPosition } from '@/hooks/useRetainScrollPosition';
 
 const logger = createLogger('Bills');
@@ -108,7 +109,7 @@ interface OverrideEditorState {
   loanOccurrence: SelectedLoanOccurrence | null;
   // A payroll bill's occurrence as the yearly room leaves its deduction lines,
   // by category id: the editor opens on those lines rather than the template's.
-  payrollDeductions: Record<string, number> | null;
+  payrollDeductions: PayrollOccurrenceLines | null;
 }
 
 /**

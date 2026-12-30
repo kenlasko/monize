@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { capDeductionLines, categoryLineAmounts, deductedByLines } from './payroll-deduction-lines';
+
+describe('categoryLineAmounts', () => {
+  it('keeps the category\'s own lines in order, and no transfer or investment', () => {
+    const lines = [
+      { categoryId: 'gross', amount: 2500 },
+      { categoryId: 'ei', amount: -64 },
+      { categoryId: 'ei', transferAccountId: 'a2', amount: -500 },
+      { categoryId: 'ei', investmentAction: 'BUY', amount: -200 },
+      { categoryId: 'ei', amount: 10 },
+    ];
+    expect(categoryLineAmounts(lines, 'ei')).toEqual([-64, 10]);
+  });
+});
+
+describe('deductedByLines', () => {
+  it.each([
+    [[], null],
+    [[0, 20], null],
+    [[-64], 64],
+    [[-64, -10], 74],
+    [[-0.1, -0.2], 0.3],
+    [[-100, 30, -50], 120],
+    [[-50, 80], 0],
+  ])('%j deduct %s', (amounts, expected) => {
+    expect(deductedByLines(amounts)).toBe(expected);
+  });
+});
+
+// The posting's walk over the same lines (`applyPayrollDeductionCaps`).
+describe('capDeductionLines', () => {
+  it.each([
+    [[-64], 1000, [-64]],
+    [[-64], 53.48, [-53.48]],
+    [[-64], 0, [0]],
+    [[-64], -5, [0]],
+    [[-300, -50], 1000, [-300, -50]],
+    [[-300, -50], 320, [-300, -20]],
+    [[-300, -50], 300, [-300, 0]],
+    [[-300, -50], 0, [0, 0]],
+    [[0, -50], 0, [0, 0]],
+    [[20, -50], 0, [20, -20]],
+    [[-100, 30, -50], 90, [-90, 30, -30]],
+  ])('%j with %s left become %j', (amounts, room, expected) => {
+    expect(capDeductionLines(amounts, room, 4)).toEqual(expected);
+  });
+});

@@ -22,6 +22,7 @@ import {
   scheduledConfirmConfig,
 } from '@/components/scheduled-transactions/ScheduledTransactionListParts';
 import type { ScheduledRegisterRow } from '@/lib/scheduled-register-rows';
+import type { PayrollOccurrenceLines } from '@/lib/payroll-deduction-lines';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
 import type {
@@ -75,7 +76,7 @@ type Step =
       existingOverride: ScheduledTransactionOverride | null;
       loanOccurrence: SelectedLoanOccurrence | null;
       /** Worked out once: the editor starts over whenever it is handed other figures. */
-      payrollDeductions: Record<string, number> | null;
+      payrollDeductions: PayrollOccurrenceLines | null;
     }
   | { kind: 'schedule' }
   | { kind: 'post'; futureTransactions: FutureTransaction[] }
@@ -210,7 +211,7 @@ function OccurrenceActions({
   // page may still be drawing the ones it kept from the last visit.
   const readPayrollDeductions = async (
     st: ScheduledTransaction,
-  ): Promise<Record<string, number> | null> => {
+  ): Promise<PayrollOccurrenceLines | null> => {
     if (!st.payrollDeductions?.length) return null;
     let schedules = scheduledTransactions;
     try {
