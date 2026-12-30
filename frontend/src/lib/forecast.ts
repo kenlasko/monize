@@ -632,28 +632,25 @@ export interface PendingOccurrence {
 const PENDING_YEARS = 5;
 
 /**
- * The payments one schedule still has to come, in slot order, at most `limit`:
- * each on the day and at the amount the forecast would draw it at. An overdue
+ * The payments one schedule still has to come, in slot order, for
+ * `PENDING_YEARS`: each on the day and at the amount the forecast would draw it at. An overdue
  * one is included on its own day. Payroll add-backs, which depend on every
  * other bill, are not in the amount.
  */
 export function pendingOccurrences(
   transaction: ForecastSchedule,
   accountsById: ReadonlyMap<string, Account>,
-  limit: number,
 ): PendingOccurrence[] {
   const normalized = normalizeInvestmentForForecast(transaction, new Map(accountsById));
   const cursor = parseLocalDate(transaction.nextDueDate.split('T')[0]);
   // Wider than any override can move a payment, so none is filtered out.
   const start = new Date(cursor.getFullYear() - PENDING_YEARS, 0, 1);
   const end = new Date(cursor.getFullYear() + PENDING_YEARS, 11, 31);
-  return generateOccurrences(normalized, start, end)
-    .slice(0, limit)
-    .map((o) => ({
-      slotDate: o.slotDate as string,
-      date: o.date,
-      amount: o.unknown ? null : o.amount,
-    }));
+  return generateOccurrences(normalized, start, end).map((o) => ({
+    slotDate: o.slotDate as string,
+    date: o.date,
+    amount: o.unknown ? null : o.amount,
+  }));
 }
 
 /**

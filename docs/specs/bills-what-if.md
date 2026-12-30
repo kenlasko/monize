@@ -81,6 +81,12 @@ Rules:
 - **A change of one payment is a difference from the plan.** While the plan also
   changes the bill for good, the form lists the bill's payments as that change
   leaves them, and an amount or a day is another one when it differs from those.
+- **A change names at most 120 payments**, and one that would cover more is refused,
+  never cut short. The simulation itself looks as far ahead as the forecast does.
+- **A new first date is a new day for the bill**, so it is compared with the bill's
+  own day. An edit that moved the next payment alone does not count as that day.
+- **Editing a change keeps the payments it names** until another start, number or
+  scope is picked. When none of them is left, the form is on the next payment.
 - **No payment is put before today.** A move by days that would do so to any payment
   it covers is refused as it is typed.
 - **A made-up item is on an account a schedule can be on**: the person's own, open,
@@ -132,7 +138,8 @@ exactly what they were (INV-WHATIF-002).
   and the difference of each.
 - While the scenario is drawn, the planner's own notes (section 5) stand in for the
   chart's notes about accounts below zero, which are about the baseline.
-- The form's unsaved entry is previewed in the scenario as it is typed.
+- The form's unsaved entry is previewed in the scenario as it is typed. The entry of a
+  change that is switched off is not drawn, as that change is not.
 
 ## 5. Problems that are pointed out
 
@@ -180,6 +187,9 @@ A plan holds ids, dates, amounts, and the names of the bills it changes and of t
 items made up. It is read through a validating parser: a change that does not parse is left
 out, never guessed at.
 
+A change made in another tab of this browser is taken over at once, so neither tab
+writes an older plan over the other's.
+
 The planner itself starts closed on every visit.
 
 ## 8. Applying
@@ -193,11 +203,15 @@ after, each with a checkbox. Each is in one of these states:
 | needs the editor | another amount on a split, a scheduled investment, a loan or mortgage payment; a permanent amount on a bill in a foreign currency | a button opens the bill form or the payment editor with the new total filled in; saving there takes the payment, or the change, off the plan |
 | not yet | a permanent date or frequency change, or a permanent amount that needs the editor or replaces an estimate, starting later than the next payment; skipping a later payment of a scheduled investment, a loan or a mortgage | the reason is shown; it becomes possible once that payment is the next one |
 | not yet, its date has passed | a new date, or a made-up item's first one, that was still to come when it was planned and is before today now | the dialog asks for today or a later date |
+| not yet, its rate is not known | a new amount of a trade in another currency than its cash account, while no rate between them is known | the pair is named: with no rate there is no total to fill in |
 | not yet, it needs another change | a payment that is on the bill only once the plan's permanent change of it is stored, while that one is unticked, not storable here, or, for a payment that needs the editor, not stored yet | the reason is shown |
 
 A row's state follows the other ticks: it is what storing that change finds on the
 bill then. Every ready, ticked row is in the request, so none is reported as applied
 without having been stored.
+
+The skips of one bill are one run, however many changes they were planned as: they
+are judged together and sent in order as one change.
 
 What `ready` stores:
 
@@ -238,7 +252,9 @@ occurrences, changes of schedules, new schedules.
   a loan's interest and principal on that day (INV-LOAN-009), a paycheque's deductions
   in what is left of the year (INV-PAYROLL-003). Where a line cannot be worked out,
   or the payment is further off than the server prices, the editor says that the
-  lines are the schedule's. When they cannot be read, it does not open.
+  lines are the schedule's. When they cannot be read, it does not open. A payment the
+  plan also moves has the lines of its new day; a loan's are known for that day only
+  while it passes no other payment and the rate and fees on both sides are the same.
 - **No answer is not a refusal.** Without a response, or with a gateway's 5xx in its
   place, the plan may have been stored. The page says so, reloads the schedules and
   keeps the plan.

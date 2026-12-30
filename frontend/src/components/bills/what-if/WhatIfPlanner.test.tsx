@@ -275,6 +275,36 @@ describe('the What If planner', () => {
     expect(localStorage.getItem(WHAT_IF_PLAN_KEY)).toBeNull();
   });
 
+  it('switches off the change being edited', async () => {
+    await openWith([payments(['2031-01-05'], { amount: -900 })]);
+    await click(/^Edit/);
+    await type('New Amount', '1000');
+    expect(scenarioOn('2031-01-05')).toEqual([0]);
+    await act(async () => fireEvent.click(screen.getByRole('switch')));
+    expect(scenarioOn('2031-01-05')).toBeNull();
+    await click('Save Change');
+    expect(readWhatIfPlan(owner)).toMatchObject([{ enabled: false, amount: -1000 }]);
+  });
+
+  it('is on a payment the person can see when those of the change are gone', async () => {
+    await openWith([payments(['2030-12-05'], { amount: -900 })]);
+    await click(/^Edit/);
+    expect(getSelectByLabel('Payment')).toHaveValue('2031-01-05');
+    await click('Save Change');
+    expect(readWhatIfPlan(owner)).toMatchObject([{ slots: ['2031-01-05'], amount: -900 }]);
+  });
+
+  it('takes over what another tab makes of the plan', async () => {
+    const mine = payments(['2031-01-05'], { amount: -900 });
+    await openWith([mine]);
+    const theirs = [mine, madeUp()];
+    writeWhatIfPlan(owner, theirs);
+    await act(async () => window.dispatchEvent(new StorageEvent('storage', { key: WHAT_IF_PLAN_KEY })));
+    expect(screen.getAllByRole('switch')).toHaveLength(2);
+    await act(async () => fireEvent.click(screen.getAllByRole('switch')[0]));
+    expect(readWhatIfPlan(owner)).toEqual([{ ...mine, enabled: false }, madeUp()]);
+  });
+
   it('clears the plan', async () => {
     await openWith([payments(['2031-01-05'], { skip: true }), madeUp()]);
     await click('Clear Plan');

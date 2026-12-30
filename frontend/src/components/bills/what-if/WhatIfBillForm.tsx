@@ -22,6 +22,8 @@ import {
   emptyBillEntry,
   paymentsOf,
   settlementCurrency,
+  usualDay,
+  withEntry,
   type BillEntry,
   type WhatIfScope,
 } from '@/lib/what-if/entry';
@@ -83,7 +85,7 @@ export function WhatIfBillForm({
     return billChangeFrom(of, schedule, payments, plan, { id, enabled: true, today });
   };
   const update = (patch: Partial<BillEntry>) => {
-    const next = { ...entry, ...patch };
+    const next = withEntry(entry, patch);
     setEntry(next);
     setShowProblem(false);
     onDraft(resultOf(next).change);
@@ -97,6 +99,8 @@ export function WhatIfBillForm({
 
   const { schedule, payments } = paymentsFor(entry.scheduleId);
   const first = payments.find((p) => p.slotDate === entry.slot);
+  // A change is made within the payments one change can name; an edited one may start later.
+  const offered = payments.filter((p, index) => index < WHAT_IF_MAX_SLOTS || p === first);
   const currency = schedule ? settlementCurrency(schedule, accountsById) : undefined;
   const oneTime = schedule?.frequency === 'ONCE';
   // Shares moved with no cash: there is no amount to try.
@@ -131,7 +135,7 @@ export function WhatIfBillForm({
             label={t(entry.scope === 'one' ? 'fields.payment' : 'fields.firstPayment')}
             value={entry.slot}
             onChange={(e) => update({ slot: e.target.value, amount: null, date: null })}
-            options={payments.map((p) => ({
+            options={offered.map((p) => ({
               value: p.slotDate,
               label:
                 p.amount === null
@@ -241,7 +245,7 @@ export function WhatIfBillForm({
               {!entry.drop && entry.scope !== 'several' && (
                 <DateInput
                   label={t(entry.scope === 'one' ? 'fields.newDate' : 'fields.newFirstDate')}
-                  value={entry.date ?? first?.date ?? ''}
+                  value={entry.date ?? (first ? usualDay(entry.scope, first) : '')}
                   onDateChange={(date) => update({ date })}
                   onChange={(e) => update({ date: e.target.value })}
                 />

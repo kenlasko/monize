@@ -183,6 +183,7 @@
       "payment": "Select a payment that is still to come.",
       "nothing": "Nothing is different yet. Change the amount, the date or the frequency, or tick the box.",
       "count": "Enter how many payments or months.",
+      "tooMany": "One change covers 120 payments at most. Enter a smaller number.",
       "days": "A payment can move by 366 days at most.",
       "datePast": "Select today or a later date.",
       "dateFar": "A payment can move by 366 days at most.",
@@ -264,7 +265,7 @@
       "done": "{count, plural, one {# change applied} other {# changes applied}}",
       "failed": "The plan could not be applied. Nothing was changed.",
       "unconfirmed": "The server gave no clear answer, so the plan may or may not have been saved. Your bills were loaded again: check them before you apply it again.",
-      "laterSkips": "{count, plural, one {# payment is} other {# payments are}} behind another one, so it is kept at zero, is never posted automatically and asks to be skipped when it comes due.",
+      "laterSkips": "{count, plural, one {# payment is behind another one, so it is kept at zero, is never posted automatically and asks to be skipped when it comes due.} other {# payments are behind another one, so they are kept at zero, are never posted automatically and ask to be skipped when they come due.}}",
       "keptEdits": "{count, plural, one {# payment you edited keeps its} other {# payments you edited keep their}} own amount.",
       "droppedEdits": "{count, plural, one {# edited payment no longer falls} other {# edited payments no longer fall}} on the schedule and will be removed.",
       "endsEstimate": "The bill stops being estimated and uses this amount.",
@@ -282,7 +283,8 @@
         "laterEstimate": "An estimated bill can only take a fixed amount from the next payment on. Come back when this payment is the next one.",
         "laterSkip": "Only the next payment of a loan or an investment can be skipped. Come back when this payment is the next one.",
         "datePast": "Its new date has passed. Edit the change to pick today or a later date.",
-        "needsOther": "This payment is only on the schedule once another change in this plan is applied."
+        "needsOther": "This payment is only on the schedule once another change in this plan is applied.",
+        "unknownRate": "No exchange rate from {from} to {to} is known, so the new amount cannot be filled in as a total. Add the rate on the Currencies page."
       }
     }
   }

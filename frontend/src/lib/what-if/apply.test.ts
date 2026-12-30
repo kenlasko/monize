@@ -46,6 +46,15 @@ describe('applyRows', () => {
       schedule(ids.rent, { futureOverrides: [override('2031-01-05', { isSplit: true, splits: [] as never })] }),
       ACCOUNTS, editor('payment', '2031-01-05'),
     ],
+    [
+      'an amount of a trade at no known rate', payments(january, { amount: -900 }),
+      { ...investment, investmentForecastExchangeRate: null, investmentSecurity: { currencyCode: 'EUR' } as never }, ACCOUNTS,
+      { ...notYet('unknownRate'), pair: { from: 'EUR', to: 'USD' } },
+    ],
+    [
+      'a day of a trade at no known rate', payments(january, { shiftDays: 2 }),
+      { ...investment, investmentForecastExchangeRate: null }, ACCOUNTS, READY,
+    ],
     ['a later skip of a simple bill', payments(february, { skip: true }), rent, ACCOUNTS, READY],
     ['the next skip of a loan payment', payments(january, { skip: true }), rent, paidLoan, READY],
     ['a later skip of a loan payment', payments(february, { skip: true }), rent, paidLoan, notYet('laterSkip')],
@@ -135,6 +144,37 @@ describe('applyRows of a payment only a permanent change makes', () => {
       const stored = request.scheduleChanges.length + request.occurrenceChanges.length + request.newSchedules.length;
       expect(stored).toBe(ready.length);
     }
+  });
+});
+
+describe('applyRows of several skips of one bill', () => {
+  const skip = (id: string, ...slots: string[]) => ({ ...payments(slots, { skip: true }), id });
+  const [january, february, april] = ['2031-01-05', '2031-02-05', '2031-04-05'];
+  const states = (changes: WhatIfChange[], unticked: string[] = [], accounts = paidLoan) =>
+    applyRows(changes, [rent], accounts, TODAY, new Set(unticked)).map((r) => (r.apply.state === 'ready' ? r.laterSkips : r.apply));
+  const laterSkip = { state: 'notYet', reason: 'laterSkip' };
+
+  it('takes the ticked ones as one run', () => {
+    expect(states([skip('b', february), skip('a', january)])).toEqual([0, 0]);
+    expect(states([skip('b', february), skip('a', january)], ['a'])).toEqual([laterSkip, 0]);
+    expect(states([skip('b', february), skip('a', january)], ['a'], ACCOUNTS)).toEqual([1, 0]);
+  });
+
+  it('counts on no payment of a skip that cannot be stored', () => {
+    // March is behind February, whose own change also names a payment behind April.
+    const march = '2031-03-05';
+    expect(states([skip('a', january), skip('b', february, '2031-05-05'), skip('c', march)])).toEqual([0, laterSkip, laterSkip]);
+    expect(states([skip('a', january), skip('b', february, april), skip('c', march)])).toEqual([0, 0, 0]);
+  });
+
+  it('sends them in order as one change', () => {
+    const { occurrenceChanges } = applyRequest(
+      [rent], [skip('b', february, april), payments(['2031-03-05'], { amount: -1 }), skip('a', january)], ACCOUNTS,
+    );
+    expect(occurrenceChanges).toEqual([
+      { scheduledTransactionId: ids.rent, slots: [january, february, april], skip: true, amount: null, shiftDays: null },
+      { scheduledTransactionId: ids.rent, slots: ['2031-03-05'], skip: false, amount: -1, shiftDays: null },
+    ]);
   });
 });
 

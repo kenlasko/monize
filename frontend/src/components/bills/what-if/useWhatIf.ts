@@ -56,7 +56,11 @@ export function useWhatIf(
   const { points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero } = baseline;
   const scenario = useMemo(() => {
     if (!enabled || !isOpen) return null;
-    const drawn = shownDraft ? [...changes.filter((c) => c.id !== shownDraft.id), shownDraft] : changes;
+    // The entry in the form stands in for the change it edits, on or off as that is.
+    const stored = shownDraft && changes.find((c) => c.id === shownDraft.id);
+    const drawn = shownDraft
+      ? [...changes.filter((c) => c !== stored), { ...shownDraft, enabled: stored?.enabled ?? true }]
+      : changes;
     return buildWhatIfScenario(schedules, accounts, drawn, {
       points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero,
     });

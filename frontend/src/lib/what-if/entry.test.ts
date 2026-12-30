@@ -5,7 +5,7 @@ import {
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import {
   billChangeFrom, billEntryFrom, comesIn, directionUnknown, emptyBillEntry, emptyNewItem, newItemEntryFrom, newItemFrom, paymentsOf,
-  settlementCurrency, type BillEntry, type NewItemEntry,
+  settlementCurrency, withEntry, type BillEntry, type NewItemEntry,
 } from './entry';
 import { WHAT_IF_MAX_CHANGES, type WhatIfChange } from './plan';
 
@@ -45,6 +45,7 @@ describe('billChangeFrom', () => {
     ['too many days', { scope: 'several', days: 400 }, 'days'],
     ['days that put the first of them before today', { scope: 'several', days: -5 }, 'daysPast'],
     ['no number of payments', { scope: 'several', count: undefined, days: 1 }, 'count'],
+    ['the day of the bill itself, for good', { scope: 'onwards', date: '2031-01-05' }, 'nothing'],
     ['a payment that is gone', { slot: '2030-12-05', drop: true }, 'payment'],
   ])('refuses %s', (_name, fields, problem) => {
     expect(build(fields)).toEqual({ change: null, problem });
@@ -96,6 +97,24 @@ describe('billChangeFrom', () => {
     );
   });
 
+  it('covers no part of a run longer than one change can name', () => {
+    const daily = schedule(ids.rent, { frequency: 'DAILY' });
+    const months = (count: number) => build({ scope: 'several', unit: 'months', count, amount: { value: 1 } }, daily);
+    expect(months(6)).toEqual({ change: null, problem: 'tooMany' });
+    expect(months(3).change).toMatchObject({ kind: 'occurrences' });
+    const { change } = build({ scope: 'several', slot: '2031-04-20', count: 90, amount: { value: 1 } }, daily);
+    expect(change?.kind === 'occurrences' && change.slots.length).toBe(90);
+    expect(build({ scope: 'several', count: 121, amount: { value: 1 } }, daily).problem).toBe('tooMany');
+  });
+
+  it("dates a bill for good from its own day, not from the next payment's edit", () => {
+    const moved = schedule(ids.rent, { futureOverrides: [override('2031-01-05', { overrideDate: '2031-01-08' })] });
+    expect(build({ scope: 'onwards', date: '2031-01-05' }, moved).problem).toBe('nothing');
+    expect(build({ scope: 'onwards', date: '2031-01-08' }, moved)).toMatchObject({ change: { firstDate: '2031-01-08' } });
+    // The one payment goes back to the bill's day.
+    expect(build({ date: '2031-01-05' }, moved)).toMatchObject({ change: { shiftDays: 0 } });
+  });
+
   it('counts an amount as different while one covered payment is not at it', () => {
     const edited = schedule(ids.rent, { futureOverrides: [override('2031-02-05', { amount: -10 })] });
     expect(build({ scope: 'several', count: 2, amount: { value: 800 } }, edited)).toMatchObject({ change: { amount: -800 } });
@@ -135,6 +154,25 @@ describe('billEntryFrom', () => {
     const later = schedule(ids.rent, { nextDueDate: '2031-02-05' });
     const entry = billEntryFrom(payments(['2031-01-05', '2031-02-05', '2031-03-05'], { amount: -5 }), paymentsOf(later, ACCOUNTS));
     expect(entry).toMatchObject({ scope: 'several', slot: '2031-02-05', count: 2 });
+  });
+
+  it('keeps the payments it was made for until others are picked', () => {
+    const change = payments(['2031-01-05', '2031-02-05', '2031-03-05'], { amount: -5 });
+    const weekly = paymentsOf(rent, ACCOUNTS, [permanent('2031-01-05', { frequency: 'WEEKLY' })]);
+    const both = payments(['2031-01-05', '2031-01-19'], { amount: -5 });
+    const entry = billEntryFrom(both, weekly);
+    const save = (of: BillEntry) => billChangeFrom(of, rent, weekly, [both], base).change;
+    expect(save(withEntry(entry, { amount: { value: 6 } }))).toMatchObject({ slots: both.slots, amount: -6 });
+    expect(save(withEntry(entry, { count: 3 }))).toMatchObject({ slots: ['2031-01-05', '2031-01-12', '2031-01-19'] });
+    expect(billEntryFrom(change, paymentsOf(rent, ACCOUNTS)).slots).toEqual(change.slots);
+  });
+
+  it('is on the next payment when all of its own are gone', () => {
+    const later = paymentsOf(schedule(ids.rent, { nextDueDate: '2031-04-05' }), ACCOUNTS);
+    expect(billEntryFrom(payments(['2031-01-05'], { amount: -5 }), later)).toMatchObject({ scope: 'one', slot: '2031-04-05' });
+    expect(billEntryFrom(payments(['2031-01-05', '2031-02-05'], { amount: -5 }), later)).toMatchObject({
+      scope: 'several', slot: '2031-04-05', count: 2, slots: null,
+    });
   });
 
   it('leaves a new date behind with the payment it was for', () => {

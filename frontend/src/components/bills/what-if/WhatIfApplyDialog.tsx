@@ -165,7 +165,7 @@ export function WhatIfApplyDialog({
                       {state.state === 'editor'
                         ? t(`apply.needs.${state.editor}`)
                         : state.state === 'notYet'
-                          ? t(`apply.notYet.${state.reason}`)
+                          ? t(`apply.notYet.${state.reason}`, state.pair)
                           : noticeText({ kind: 'gone', reason: outcome?.gone ?? 'deleted' })}
                     </p>
                   </div>

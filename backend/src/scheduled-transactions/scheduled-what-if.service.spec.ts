@@ -162,6 +162,25 @@ describe("ScheduledWhatIfService", () => {
     expect(scheduled.recordUpdated).toHaveBeenCalledTimes(1);
   });
 
+  it("reads an empty string beside a change as no change", async () => {
+    await apply(
+      permanent("2031-01-05", { firstDate: "", frequency: "", amount: -900 }),
+    );
+    expect(scheduled.updateWithoutHistory.mock.calls[0][2]).toEqual({
+      amount: -900,
+    });
+  });
+
+  it("refuses a change of nothing but empty strings", async () => {
+    for (const dto of [
+      permanent("2031-01-05", { firstDate: "", frequency: "", amount: "" }),
+      payments(["2031-01-05"], { amount: "", shiftDays: "" }),
+    ]) {
+      await expect(apply(dto)).rejects.toThrow(BadRequestException);
+    }
+    nothingWritten();
+  });
+
   it("takes the edited payments off a pattern it leaves", async () => {
     overrides = [override("2031-01-20"), override("2031-02-05")];
     await apply(permanent("2031-01-05", { firstDate: "2031-01-20" }));

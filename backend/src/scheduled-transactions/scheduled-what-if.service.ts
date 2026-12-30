@@ -76,6 +76,10 @@ const notYet = (name: string) =>
     ),
   );
 
+/** An optional field's value; absent, null and the "" a form may send say nothing. */
+const stated = <T>(value: T | null | undefined): T | null =>
+  value === undefined || (value as unknown) === "" ? null : value;
+
 /** Same instant, whichever way the client spelled it. */
 const sameInstant = (a: Date | string, b: Date | string): boolean =>
   new Date(a).getTime() === new Date(b).getTime();
@@ -265,9 +269,9 @@ export class ScheduledWhatIfService {
       );
     }
 
-    const amount = change.amount ?? null;
-    const frequency = change.frequency ?? null;
-    const firstDate = change.firstDate ?? null;
+    const amount = stated(change.amount);
+    const frequency = stated(change.frequency);
+    const firstDate = stated(change.firstDate);
     if (amount === null && frequency === null && firstDate === null) {
       throw new BadRequestException(
         tr("errors.scheduled.whatIfEmptyChange", "This change says nothing"),
@@ -346,8 +350,8 @@ export class ScheduledWhatIfService {
       return;
     }
 
-    const amount = change.amount ?? null;
-    const shiftDays = change.shiftDays ?? null;
+    const amount = stated(change.amount);
+    const shiftDays = stated(change.shiftDays);
     if (amount === null && shiftDays === null) {
       throw new BadRequestException(
         tr("errors.scheduled.whatIfEmptyChange", "This change says nothing"),
@@ -513,7 +517,9 @@ export class ScheduledWhatIfService {
         currencyCode: account.currencyCode,
         frequency: item.frequency,
         nextDueDate: item.date,
-        ...(item.payments != null && { occurrencesRemaining: item.payments }),
+        ...(stated(item.payments) !== null && {
+          occurrencesRemaining: item.payments as number,
+        }),
         ...(item.categoryId && { categoryId: item.categoryId }),
         ...(item.transferAccountId && {
           isTransfer: true,

@@ -9,7 +9,6 @@ import { parseLocalDate } from '@/lib/utils';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
 import {
-  WHAT_IF_MAX_SLOTS,
   type WhatIfChange,
   type WhatIfNewItem,
   type WhatIfOccurrenceChange,
@@ -148,7 +147,7 @@ function applyPermanent(
   change: WhatIfScheduleChange,
   accountsById: ReadonlyMap<string, Account>,
 ): { parts: ForecastSchedule[]; outcome: WhatIfOutcome } {
-  const payments = pendingOccurrences(schedule, accountsById, WHAT_IF_MAX_SLOTS);
+  const payments = pendingOccurrences(schedule, accountsById);
   const index = payments.findIndex((p) => p.slotDate >= change.from);
   if (index === -1) return { parts: [schedule], outcome: outcome({ gone: 'noPayments', missing: 1 }) };
 
@@ -172,7 +171,7 @@ function applyPermanent(
   const changed = withPermanentChange(continued, change);
   const movesPattern = change.firstDate !== null || change.frequency !== null;
   const newSlots = movesPattern
-    ? new Set(pendingOccurrences(changed, accountsById, WHAT_IF_MAX_SLOTS).map((p) => p.slotDate))
+    ? new Set(pendingOccurrences(changed, accountsById).map((p) => p.slotDate))
     : null;
   return {
     parts: [
@@ -200,7 +199,7 @@ function applyPayments(
   const wanted = new Set(change.slots);
   const found: string[] = [];
   const next = parts.map((part) =>
-    pendingOccurrences(part, accountsById, WHAT_IF_MAX_SLOTS)
+    pendingOccurrences(part, accountsById)
       .filter((payment) => wanted.has(payment.slotDate) && !found.includes(payment.slotDate))
       .reduce((schedule, payment) => {
         found.push(payment.slotDate);

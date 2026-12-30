@@ -38,6 +38,11 @@ export interface BillEntry {
   slot: string;
   count: number | undefined;
   unit: 'payments' | 'months';
+  /**
+   * The payments of the change being edited, until other ones are picked: they
+   * need not be a run of `count` once the plan also changes the frequency.
+   */
+  slots: string[] | null;
   /** The size of the payment; its direction is the bill's. */
   amount: { value: number | undefined } | null;
   /** Whether money comes in, for a bill of 0, which does not say (`directionUnknown`). */
@@ -69,6 +74,7 @@ export type EntryProblem =
   | 'payment'
   | 'nothing'
   | 'count'
+  | 'tooMany'
   | 'days'
   | 'datePast'
   | 'dateFar'
@@ -99,9 +105,9 @@ export function paymentsOf(
   plan: readonly WhatIfChange[] = [],
 ): PendingOccurrence[] {
   const permanent = plan.filter((c) => c.kind === 'schedule' && c.scheduleId === schedule.id);
-  return simulateWhatIf([schedule], permanent, accountsById)
-    .schedules.flatMap((part) => pendingOccurrences(part, accountsById, WHAT_IF_MAX_SLOTS))
-    .slice(0, WHAT_IF_MAX_SLOTS);
+  return simulateWhatIf([schedule], permanent, accountsById).schedules.flatMap((part) =>
+    pendingOccurrences(part, accountsById),
+  );
 }
 
 /** The currency a bill's payment moves its account in. */
@@ -120,6 +126,10 @@ export function coveredPayments(entry: BillEntry, payments: readonly PendingOccu
   const rest = payments.slice(start);
   if (entry.scope === 'one') return rest.slice(0, 1);
   if (entry.scope === 'onwards') return rest;
+  if (entry.slots) {
+    const kept = new Set(entry.slots);
+    return rest.filter((p) => kept.has(p.slotDate));
+  }
   if (entry.count === undefined) return [];
   if (entry.unit === 'payments') return rest.slice(0, entry.count);
   const end = format(addMonths(parseLocalDate(entry.slot), entry.count), 'yyyy-MM-dd');
@@ -140,6 +150,13 @@ export const comesIn = (
     ? (picked ?? (schedule.category ? isIncomeCategory(schedule.category) : false))
     : (payment?.amount || Number(schedule.amount)) > 0;
 
+/**
+ * The day an entry's payment is on before it is moved. For good, that is the
+ * bill's own day: an edit of the one payment moves it and not the ones after.
+ */
+export const usualDay = (scope: WhatIfScope, payment: PendingOccurrence): string =>
+  scope === 'onwards' ? payment.slotDate : payment.date;
+
 export function billChangeFrom(
   entry: BillEntry,
   schedule: ScheduledTransaction | undefined,
@@ -151,6 +168,7 @@ export function billChangeFrom(
   if (entry.scope === 'several' && !(entry.count !== undefined && entry.count >= 1)) return refuse('count');
   const covered = coveredPayments(entry, payments);
   if (covered.length === 0) return refuse('payment');
+  if (entry.scope === 'several' && covered.length > WHAT_IF_MAX_SLOTS) return refuse('tooMany');
 
   const [first] = covered;
   const typed = entry.amount?.value;
@@ -159,7 +177,7 @@ export function billChangeFrom(
       ? null
       : // `|| 0` keeps a typed 0 from becoming -0.
         (comesIn(schedule, first, entry.incoming) ? typed : -typed) || 0;
-  const date = entry.date !== null && entry.date !== '' && entry.date !== first.date ? entry.date : null;
+  const date = entry.date !== null && entry.date !== '' && entry.date !== usualDay(entry.scope, first) ? entry.date : null;
   if (!entry.drop && entry.scope !== 'several' && date !== null && date < today) return refuse('datePast');
 
   const base = { id, enabled, scheduleId: schedule.id, scheduleName: schedule.name };
@@ -214,6 +232,7 @@ export function emptyBillEntry(schedule: ScheduledTransaction | undefined, slot 
     slot,
     count: 3,
     unit: 'payments',
+    slots: null,
     amount: null,
     incoming: null,
     date: null,
@@ -221,6 +240,15 @@ export function emptyBillEntry(schedule: ScheduledTransaction | undefined, slot 
     frequency: null,
   };
 }
+
+/** What picks the payments: with any of them touched, the stored ones no longer hold. */
+const PICKS_PAYMENTS: readonly (keyof BillEntry)[] = ['scheduleId', 'scope', 'slot', 'count', 'unit'];
+
+export const withEntry = (entry: BillEntry, patch: Partial<BillEntry>): BillEntry => ({
+  ...entry,
+  ...patch,
+  ...(PICKS_PAYMENTS.some((field) => field in patch) && { slots: null }),
+});
 
 /** A stored change back in the form, on the payments it still has. */
 export function billEntryFrom(
@@ -230,7 +258,7 @@ export function billEntryFrom(
   const amount = change.amount === null ? null : { value: Math.abs(change.amount) };
   const incoming = change.amount ? change.amount > 0 : null;
   if (change.kind === 'schedule') {
-    const slot = payments.find((p) => p.slotDate >= change.from)?.slotDate ?? '';
+    const slot = (payments.find((p) => p.slotDate >= change.from) ?? payments[0])?.slotDate ?? '';
     return {
       ...emptyBillEntry(undefined, slot),
       scheduleId: change.scheduleId,
@@ -246,11 +274,13 @@ export function billEntryFrom(
   const pending = change.slots.filter((slot) => payments.some((p) => p.slotDate === slot));
   const single = change.slots.length === 1;
   return {
-    ...emptyBillEntry(undefined, pending[0] ?? ''),
+    // With none of its payments left, the form is on the next one, as it says.
+    ...emptyBillEntry(undefined, pending[0] ?? payments[0]?.slotDate ?? ''),
     scheduleId: change.scheduleId,
     scope: single ? 'one' : 'several',
     drop: change.skip,
-    count: single ? 3 : pending.length,
+    count: single ? 3 : pending.length || change.slots.length,
+    slots: single || pending.length === 0 ? null : pending,
     amount,
     incoming,
     date: single && change.shiftDays !== null && pending[0] ? ymdPlusDays(pending[0], change.shiftDays) : null,

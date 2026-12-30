@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
-import type { WhatIfChange } from '@/lib/what-if/plan';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { WHAT_IF_PLAN_KEY, type WhatIfChange } from '@/lib/what-if/plan';
 import { readWhatIfPlan, writeWhatIfPlan, type WhatIfOwner } from '@/lib/what-if/plan-storage';
 import { useAuthStore } from '@/store/authStore';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
@@ -46,6 +46,16 @@ export function useWhatIfPlan(): WhatIfPlan {
   const [held, setHeld] = useState(() => read(owner));
   // Another person's plan is never shown, not even for the frame an effect takes.
   if (held.owner !== owner) setHeld(read(owner));
+
+  // Another tab changed the plan: taken over here, or this tab's next change
+  // would write its own older one back. `key` is null when all is cleared.
+  useEffect(() => {
+    const follow = ({ key }: StorageEvent) => {
+      if (key === WHAT_IF_PLAN_KEY || key === null) setHeld(read(owner));
+    };
+    window.addEventListener('storage', follow);
+    return () => window.removeEventListener('storage', follow);
+  }, [owner]);
 
   const update = useCallback(
     (next: (changes: WhatIfChange[]) => WhatIfChange[]) =>

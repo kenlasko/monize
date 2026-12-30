@@ -379,7 +379,7 @@ function BillsContent() {
         isOpen: true,
         transaction: schedule,
         date: slot,
-        ...(await paymentLines(scheduledTransactions, schedule, slot, financialToday)),
+        ...(await paymentLines(scheduledTransactions, schedule, slot, date, accounts, financialToday)),
         prefillAmount: amount,
         prefillDate: date,
         onSaved,
