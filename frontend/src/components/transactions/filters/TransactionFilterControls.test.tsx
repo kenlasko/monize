@@ -75,7 +75,10 @@ const PAYEES = [
   { id: 'costco', name: 'Costco', isActive: true },
   { id: 'metro', name: 'Metro', isActive: true },
 ] as never[];
-const TAGS = [{ id: 'rome', name: 'Trip:Rome' }] as never[];
+const TAGS = [
+  { id: 'rome', name: 'Trip:Rome', icon: 'star', color: '#0d9488' },
+  { id: 'plain', name: 'Plain', icon: null, color: null },
+] as never[];
 
 /** The hook's answer as of the last render. */
 let filters: TransactionFilters;
@@ -337,17 +340,50 @@ describe('TransactionFilterControls', () => {
     expect(panel().queryByRole('button', { name: 'Last Month' })).not.toBeInTheDocument();
   });
 
+  it('draws tags, statuses and currencies as pills, with the icon or symbol of each', async () => {
+    registerCurrencyDecimals([{ code: 'XCH', decimalPlaces: 8 }] as never);
+    try {
+      await open('tagIds=rome&originalCurrencyCodes=XCH');
+      await openSection('tags');
+      const rome = panel().getByRole('button', { name: 'Trip:Rome' });
+      expect(rome).toHaveAttribute('aria-pressed', 'true');
+      expect(rome.querySelector('[style*="color"]')).toBeInTheDocument();
+      const plain = panel().getByRole('button', { name: 'Plain' });
+      expect(plain).toHaveAttribute('aria-pressed', 'false');
+      expect(plain).toHaveTextContent(/^Plain$/);
+      expect(plain.querySelector('[aria-hidden]')).not.toBeInTheDocument();
+      fireEvent.click(plain);
+      expect(filters.filterState.tagIds).toEqual(['rome', 'plain']);
+      fireEvent.click(rome);
+      expect(filters.filterState.tagIds).toEqual(['plain']);
+      fireEvent.change(panel().getByRole('textbox', { name: 'Find a tag' }), { target: { value: 'rom' } });
+      expect(panel().queryByRole('button', { name: 'Plain' })).not.toBeInTheDocument();
+
+      await openSection('status');
+      fireEvent.click(panel().getByRole('button', { name: 'Select All' }));
+      expect(filters.filterState.statuses).toHaveLength(4);
+
+      await openSection('currency');
+      expect(panel().getByRole('button', { name: 'USD' })).toHaveTextContent('$USD');
+      // Its symbol is its code, which is not said twice.
+      expect(panel().getByRole('button', { name: 'XCH' })).toHaveTextContent(/^XCH$/);
+      expect(panel().queryByRole('checkbox')).not.toBeInTheDocument();
+    } finally {
+      act(() => clearCurrencyDecimals());
+    }
+  });
+
   it('sets tags, status, attachments, tag key and currency from their sections', async () => {
     await open();
     await openSection('status');
-    fireEvent.click(panel().getByRole('checkbox', { name: 'Reconciled' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Reconciled' }));
     await openSection('attachments');
     fireEvent.click(panel().getByRole('button', { name: 'Yes' }));
     await openSection('tagKey');
     fireEvent.change(panel().getByLabelText('Tag key'), { target: { value: 'trip' } });
     await openSection('currency');
-    fireEvent.click(panel().getByRole('checkbox', { name: 'USD' }));
-    expect(panel().queryByRole('checkbox', { name: 'FRF' })).not.toBeInTheDocument();
+    fireEvent.click(panel().getByRole('button', { name: 'USD' }));
+    expect(panel().queryByRole('button', { name: 'FRF' })).not.toBeInTheDocument();
     expect(filters.filterState).toMatchObject({
       statuses: ['RECONCILED'],
       hasAttachments: 'yes',

@@ -64,12 +64,12 @@ describe("an importer that does not know Money's codes 8 and 28 (v1.24.3)", () =
 
     // Return of capital V185, paid to a bank account: 201.85.
     expect(differing).toEqual([
-      { name: "TESTE Invest USD 1 - Cash", file: 42262.78, imported: 42060.93 },
+      { name: "TESTE Invest USD 1 - Cash", file: 41493.6, imported: 41291.75 },
     ]);
     expect(parsed.warnings).toContainEqual({
       code: "mappedBalanceDiffers",
       subject: "TESTE Invest USD 1 - Cash",
-      detail: "file 42262.78, import 42060.93",
+      detail: "file 41493.6, import 41291.75",
     });
   });
 

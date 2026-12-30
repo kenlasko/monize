@@ -5,67 +5,67 @@ Converted to base currency: Brazilian real
 
 Date,Account,Investment,Activity,C,Quantity,Price,Commission,Total,Memo,Transfer Account,Category
 
-2024-08-26,TESTE Invest USD 1,TST_SPIN_PARENT_USD,Add Shares,,25,"US$ 5,05",,631.5000,,,
+2024-08-26,TESTE Invest USD 1,TST_SPIN_CHILD_USD,Add Shares,,50,"US$ 2,53",,640.3400,,,
+2024-08-22,TESTE Invest USD 1,TST_MERGER_NEW_USD,Add Shares,,115,"US$ 2,02",,1178.7800,,,
 2024-08-26,TESTE Invest USD 1,TST_SPIN_PARENT_USD,Remove Shares,,25,"US$ 0,00",,,,,
-2024-08-22,TESTE Invest USD 1,TST_MERGER_NEW_USD,Add Shares,,115,"US$ 2,02",,1162.5000,,,
-2024-08-26,TESTE Invest USD 1,TST_SPIN_CHILD_USD,Add Shares,,50,"US$ 2,53",,631.5000,,,
+2024-08-26,TESTE Invest USD 1,TST_SPIN_PARENT_USD,Add Shares,,25,"US$ 5,05",,640.3400,,,
 2024-08-22,TESTE Invest USD 1,TST_MERGER_OLD_USD,Remove Shares,,23,,,,,,
-2024-08-19,TESTE Invest USD 1,TST_SPLIT_USD,Buy,,42,"US$ 5,00",10.2500,1060.2500,AUX-S01,TESTE Invest USD 1 (Cash),
-2024-08-20,TESTE Invest USD 1,TST_MERGER_OLD_USD,Buy,,23,"US$ 10,00",12.5000,1162.5000,AUX-S02,TESTE Invest USD 1 (Cash),
-2024-08-21,TESTE Invest USD 1,TST_MERGER_NEW_USD,Buy,,27,"US$ 12,03",13.2500,1637.3000,AUX-S02.1,TESTE Invest USD 1 (Cash),
-2024-08-23,TESTE Invest USD 1,TST_SPIN_PARENT_USD,Buy,,25,"US$ 10,03",9.2500,1263.0000,AUX-S03,TESTE Invest USD 1 (Cash),
-2024-08-24,TESTE Invest USD 1,TST_SPIN_CHILD_USD,Buy,,33,"US$ 11,02",12.5000,1830.8000,AUX-S03.1,TESTE Invest USD 1 (Cash),
-2024-04-29,TESTE Invest USD 1,TST_BOND_USD,Buy,,1.106,"US$ 1.000,00",67.0500,55392.9000,BND-01,TESTE Invest USD 1 (Cash),
-2024-04-30,TESTE Invest USD 1,TST_BOND_USD,Sell,,"11,07","US$ 1.000,00",58.6500,538.4500,BND-02,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-05-01,TESTE Invest USD 1,TST_BOND_USD,Interest,,,,,505.4000,BND-03,TESTE Invest USD 1 (Cash),Investment Income : Interest
-2024-05-02,TESTE Invest USD 1,TST_BOND_USD,Other Income,,,,,505.4500,BND-04,TESTE Invest USD 1 (Cash),TESTE Income
-2024-05-03,TESTE Invest USD 1,TST_BOND_USD,Other Expense,,,,,505.5000,BND-05,TESTE Invest USD 1 (Cash),TESTE Expense
-2024-05-04,TESTE Invest USD 1,TST_BOND_USD,Return of Capital,,,,,505.5500,BND-06,TESTE Invest USD 1 (Cash),
-2024-05-05,TESTE Invest USD 1,TST_BOND_USD,Reinvest Interest,,"3,12","US$ 1.000,00",6.1500,162.1500,BND-07,,Investment Income : Interest
-2024-05-06,TESTE Invest USD 1,TST_BOND_USD,Add Shares,,"4,13","US$ 102,32",,21.1500,BND-08,,
+2024-08-19,TESTE Invest USD 1,TST_SPLIT_USD,Buy,,42,"US$ 5,00",10.3900,1075.0900,AUX-S01,TESTE Invest USD 1 (Cash),
+2024-08-20,TESTE Invest USD 1,TST_MERGER_OLD_USD,Buy,,23,"US$ 10,00",12.6800,1178.7800,AUX-S02,TESTE Invest USD 1 (Cash),
+2024-08-21,TESTE Invest USD 1,TST_MERGER_NEW_USD,Buy,,27,"US$ 12,03",13.4400,1660.2200,AUX-S02.1,TESTE Invest USD 1 (Cash),
+2024-08-23,TESTE Invest USD 1,TST_SPIN_PARENT_USD,Buy,,25,"US$ 10,03",9.3800,1280.6800,AUX-S03,TESTE Invest USD 1 (Cash),
+2024-08-24,TESTE Invest USD 1,TST_SPIN_CHILD_USD,Buy,,33,"US$ 11,02",12.6800,1856.4300,AUX-S03.1,TESTE Invest USD 1 (Cash),
+2024-04-29,TESTE Invest USD 1,TST_BOND_USD,Buy,,1.106,"US$ 1.000,00",67.9900,56168.4000,BND-01,TESTE Invest USD 1 (Cash),
+2024-04-30,TESTE Invest USD 1,TST_BOND_USD,Sell,,"11,07","US$ 1.000,00",59.4700,545.9900,BND-02,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-05-01,TESTE Invest USD 1,TST_BOND_USD,Interest,,,,,512.4800,BND-03,TESTE Invest USD 1 (Cash),Investment Income : Interest
+2024-05-02,TESTE Invest USD 1,TST_BOND_USD,Other Income,,,,,512.5300,BND-04,TESTE Invest USD 1 (Cash),TESTE Income
+2024-05-03,TESTE Invest USD 1,TST_BOND_USD,Other Expense,,,,,512.5800,BND-05,TESTE Invest USD 1 (Cash),TESTE Expense
+2024-05-04,TESTE Invest USD 1,TST_BOND_USD,Return of Capital,,,,,512.6300,BND-06,TESTE Invest USD 1 (Cash),
+2024-05-05,TESTE Invest USD 1,TST_BOND_USD,Reinvest Interest,,"3,12","US$ 1.000,00",6.2400,164.4200,BND-07,,Investment Income : Interest
+2024-05-06,TESTE Invest USD 1,TST_BOND_USD,Add Shares,,"4,13","US$ 102,32",,21.4500,BND-08,,
 2024-05-07,TESTE Invest USD 1,TST_BOND_USD,Remove Shares,,"4,14","US$ 0,00",,,BND-09,,
-2024-05-08,TESTE Invest USD 1,TST_BOND_USD_SHORT,Short Sell,,215,"R$ 50,00",16.0500,91.4500,BND-10,TESTE Invest USD 1 (Cash),
-2024-05-09,TESTE Invest USD 1,TST_BOND_USD_SHORT,Cover Short,,"6,16","R$ 50,00",0.1500,3.2500,BND-11,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-04-18,TESTE Invest USD 1,TST_CD_USD,Buy,,10.095,"R$ 5,00",26.5500,50501.5500,CD-01,TESTE Invest USD 1 (Cash),
-2024-04-19,TESTE Invest USD 1,TST_CD_USD,Interest,,,,,504.8000,CD-02,TESTE Invest USD 1 (Cash),Investment Income : Interest
-2024-04-20,TESTE Invest USD 1,TST_CD_USD,Other Income,,,,,504.8500,CD-03,TESTE Invest USD 1 (Cash),TESTE Income
-2024-04-21,TESTE Invest USD 1,TST_CD_USD,Other Expense,,,,,504.9000,CD-04,TESTE Invest USD 1 (Cash),TESTE Expense
-2024-04-22,TESTE Invest USD 1,TST_CD_USD,Reinvest Interest,,"100,99","R$ 5,00",,504.9500,CD-05,,Investment Income : Interest
-2024-04-23,TESTE Invest USD 1,TST_CD_USD,Add Shares,,101,"R$ 5,00",,505.0000,CD-06,,
+2024-05-08,TESTE Invest USD 1,TST_BOND_USD_SHORT,Short Sell,,215,"R$ 50,70",16.2700,92.7300,BND-10,TESTE Invest USD 1 (Cash),
+2024-05-09,TESTE Invest USD 1,TST_BOND_USD_SHORT,Cover Short,,"6,16","R$ 50,70",0.1500,3.3000,BND-11,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-04-18,TESTE Invest USD 1,TST_CD_USD,Buy,,10.095,"R$ 5,07",26.9200,51208.5700,CD-01,TESTE Invest USD 1 (Cash),
+2024-04-19,TESTE Invest USD 1,TST_CD_USD,Interest,,,,,511.8700,CD-02,TESTE Invest USD 1 (Cash),Investment Income : Interest
+2024-04-20,TESTE Invest USD 1,TST_CD_USD,Other Income,,,,,511.9200,CD-03,TESTE Invest USD 1 (Cash),TESTE Income
+2024-04-21,TESTE Invest USD 1,TST_CD_USD,Other Expense,,,,,511.9700,CD-04,TESTE Invest USD 1 (Cash),TESTE Expense
+2024-04-22,TESTE Invest USD 1,TST_CD_USD,Reinvest Interest,,"100,99","R$ 5,07",,512.0200,CD-05,,Investment Income : Interest
+2024-04-23,TESTE Invest USD 1,TST_CD_USD,Add Shares,,101,"R$ 5,07",,512.0700,CD-06,,
 2024-04-24,TESTE Invest USD 1,TST_CD_USD,Remove Shares,,"101,01",,,,CD-07,,
-2024-04-25,TESTE Invest USD 1,TST_CD_USD,Redeem CD/Bond,,"119,46","R$ 5,00",6.6000,590.7000,CD-08,TESTE Banco USD 1,Investment Income : Interest
-2024-04-26,TESTE Invest USD 1,TST_CD_USD,Redeem CD/Bond,,"223,03","R$ 5,00",10.0500,1077.0500,CD-09,TESTE Banco USD 1,Investment Income : Interest
-2024-04-26,TESTE Invest USD 1,TST_CD_USD #2,Buy,,"221,02","R$ 5,00",,1105.1000,CD-09,TESTE Banco USD 1,
-2024-02-05,TESTE Invest USD 1,TST_INDEX_USD2,Buy,,1.022,"US$ 10,00",,51100.0000,IDX-01,TESTE Invest USD 1 (Cash),
-2024-02-06,TESTE Invest USD 1,TST_INDEX_USD2,Sell,,"10,23","US$ 10,00",,511.5000,IDX-02,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-02-07,TESTE Invest USD 1,TST_INDEX_USD2,Dividend,,,,,501.2000,IDX-03,TESTE Invest USD 1 (Cash),Investment Income : Dividends
-2024-02-08,TESTE Invest USD 1,TST_INDEX_USD2,Other Income,,,,,501.2500,IDX-04,TESTE Invest USD 1 (Cash),TESTE Income
-2024-02-09,TESTE Invest USD 1,TST_INDEX_USD2,Other Expense,,,,,501.3000,IDX-05,TESTE Invest USD 1 (Cash),TESTE Expense
-2024-02-10,TESTE Invest USD 1,TST_INDEX_USD2,Return of Capital,,,,,501.3500,IDX-06,TESTE Invest USD 1 (Cash),
-2024-02-11,TESTE Invest USD 1,TST_INDEX_USD2,Reinvest Dividend,,"2,28","US$ 10,00",,114.0000,IDX-07,,Investment Income : Dividends
-2024-02-12,TESTE Invest USD 1,TST_INDEX_USD2,Add Shares,,"3,29","US$ 18,00",,296.1000,IDX-08,,
+2024-04-25,TESTE Invest USD 1,TST_CD_USD,Redeem CD/Bond,,"119,46","R$ 5,07",6.6900,598.9700,CD-08,TESTE Banco USD 1,Investment Income : Interest
+2024-04-26,TESTE Invest USD 1,TST_CD_USD,Redeem CD/Bond,,"223,03","R$ 5,07",10.1900,1092.1300,CD-09,TESTE Banco USD 1,Investment Income : Interest
+2024-04-26,TESTE Invest USD 1,TST_CD_USD #2,Buy,,"221,02","R$ 5,07",,1120.5700,CD-09,TESTE Banco USD 1,
+2024-02-05,TESTE Invest USD 1,TST_INDEX_USD2,Buy,,1.022,"US$ 10,00",,51815.4000,IDX-01,TESTE Invest USD 1 (Cash),
+2024-02-06,TESTE Invest USD 1,TST_INDEX_USD2,Sell,,"10,23","US$ 10,00",,518.6600,IDX-02,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-02-07,TESTE Invest USD 1,TST_INDEX_USD2,Dividend,,,,,508.2200,IDX-03,TESTE Invest USD 1 (Cash),Investment Income : Dividends
+2024-02-08,TESTE Invest USD 1,TST_INDEX_USD2,Other Income,,,,,508.2700,IDX-04,TESTE Invest USD 1 (Cash),TESTE Income
+2024-02-09,TESTE Invest USD 1,TST_INDEX_USD2,Other Expense,,,,,508.3200,IDX-05,TESTE Invest USD 1 (Cash),TESTE Expense
+2024-02-10,TESTE Invest USD 1,TST_INDEX_USD2,Return of Capital,,,,,508.3700,IDX-06,TESTE Invest USD 1 (Cash),
+2024-02-11,TESTE Invest USD 1,TST_INDEX_USD2,Reinvest Dividend,,"2,28","US$ 10,00",,115.6000,IDX-07,,Investment Income : Dividends
+2024-02-12,TESTE Invest USD 1,TST_INDEX_USD2,Add Shares,,"3,29","US$ 18,00",,300.2500,IDX-08,,
 2024-02-13,TESTE Invest USD 1,TST_INDEX_USD2,Remove Shares,,"3,3","US$ 0,00",,,IDX-09,,
-2024-02-14,TESTE Invest USD 1,TST_INDEX_USD_SHORT,Short Sell,,131,"R$ 50,00",,6550.0000,IDX-10,TESTE Invest USD 1 (Cash),
-2024-02-15,TESTE Invest USD 1,TST_INDEX_USD_SHORT,Cover Short,,"5,32","R$ 50,00",,266.0000,IDX-11,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-02-20,TESTE Invest USD 1,TST_FUNDO_USD,Buy,,1.037,"US$ 10,00",,51850.0000,MF-01,TESTE Invest USD 1 (Cash),
-2024-02-21,TESTE Invest USD 1,TST_FUNDO_USD,Sell,,"10,38","US$ 10,00",,519.0000,MF-02,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-02-22,TESTE Invest USD 1,TST_FUNDO_USD,Dividend,,,,,501.9500,MF-03,TESTE Invest USD 1 (Cash),Investment Income : Dividends
-2024-02-23,TESTE Invest USD 1,TST_FUNDO_USD,Interest,,,,,502.0000,MF-04,TESTE Invest USD 1 (Cash),Investment Income : Interest
-2024-02-24,TESTE Invest USD 1,TST_FUNDO_USD,Other Income,,,,,502.0500,MF-05,TESTE Invest USD 1 (Cash),TESTE Income
-2024-02-25,TESTE Invest USD 1,TST_FUNDO_USD,Other Expense,,,,,502.1000,MF-06,TESTE Invest USD 1 (Cash),TESTE Expense
-2024-02-26,TESTE Invest USD 1,TST_FUNDO_USD,Return of Capital,,,,,502.1500,MF-07,TESTE Invest USD 1 (Cash),
-2024-02-27,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest Dividend,,"2,44","US$ 10,00",,122.0000,MF-08,,Investment Income : Dividends
-2024-02-28,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest Interest,,"2,45","US$ 10,00",,122.5000,MF-09,,Investment Income : Interest
+2024-02-14,TESTE Invest USD 1,TST_INDEX_USD_SHORT,Short Sell,,131,"R$ 50,70",,6641.7000,IDX-10,TESTE Invest USD 1 (Cash),
+2024-02-15,TESTE Invest USD 1,TST_INDEX_USD_SHORT,Cover Short,,"5,32","R$ 50,70",,269.7200,IDX-11,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-02-20,TESTE Invest USD 1,TST_FUNDO_USD,Buy,,1.037,"US$ 10,00",,52575.9000,MF-01,TESTE Invest USD 1 (Cash),
+2024-02-21,TESTE Invest USD 1,TST_FUNDO_USD,Sell,,"10,38","US$ 10,00",,526.2700,MF-02,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-02-22,TESTE Invest USD 1,TST_FUNDO_USD,Dividend,,,,,508.9800,MF-03,TESTE Invest USD 1 (Cash),Investment Income : Dividends
+2024-02-23,TESTE Invest USD 1,TST_FUNDO_USD,Interest,,,,,509.0300,MF-04,TESTE Invest USD 1 (Cash),Investment Income : Interest
+2024-02-24,TESTE Invest USD 1,TST_FUNDO_USD,Other Income,,,,,509.0800,MF-05,TESTE Invest USD 1 (Cash),TESTE Income
+2024-02-25,TESTE Invest USD 1,TST_FUNDO_USD,Other Expense,,,,,509.1300,MF-06,TESTE Invest USD 1 (Cash),TESTE Expense
+2024-02-26,TESTE Invest USD 1,TST_FUNDO_USD,Return of Capital,,,,,509.1800,MF-07,TESTE Invest USD 1 (Cash),
+2024-02-27,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest Dividend,,"2,44","US$ 10,00",,123.7100,MF-08,,Investment Income : Dividends
+2024-02-28,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest Interest,,"2,45","US$ 10,00",,124.2200,MF-09,,Investment Income : Interest
 2024-02-29,TESTE Invest USD 1,TST_FUNDO_USD,Add Shares,,"3,46","US$ 0,00",,0.0000,MF-10,,
 2024-03-01,TESTE Invest USD 1,TST_FUNDO_USD,Remove Shares,,"3,47","US$ 0,00",,,MF-11,,
-2024-03-02,TESTE Invest USD 1,TST_FUNDO_USD_SHORT,Short Sell,,148,"R$ 50,00",,7400.0000,MF-12,TESTE Invest USD 1 (Cash),
-2024-03-03,TESTE Invest USD 1,TST_FUNDO_USD_SHORT,Cover Short,,"5,49","R$ 50,00",0.6500,275.1500,MF-13,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-03-04,TESTE Invest USD 1,TST_FUNDO_USD,S-Term Cap Gains Dist,,,,,502.5000,MF-14,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-03-05,TESTE Invest USD 1,TST_FUNDO_USD,Mid-Term Cap Gains Dist,,,,,502.5500,MF-15,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-03-06,TESTE Invest USD 1,TST_FUNDO_USD,L-Term Cap Gains Dist,,,,,502.6000,MF-16,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-03-07,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest S-Term CG Dist,,"2,53","US$ 10,00",,126.5000,MF-17,,Investment Income : Capital Gains
-2024-03-08,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest Mid-Term CG Dist,,"2,54","US$ 10,00",,127.0000,MF-18,,Investment Income : Capital Gains
-2024-03-09,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest L-Term CG Dist,,"2,55","US$ 10,00",,127.5000,MF-19,,Investment Income : Capital Gains
+2024-03-02,TESTE Invest USD 1,TST_FUNDO_USD_SHORT,Short Sell,,148,"R$ 50,70",,7503.6000,MF-12,TESTE Invest USD 1 (Cash),
+2024-03-03,TESTE Invest USD 1,TST_FUNDO_USD_SHORT,Cover Short,,"5,49","R$ 50,70",0.6600,279.0000,MF-13,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-03-04,TESTE Invest USD 1,TST_FUNDO_USD,S-Term Cap Gains Dist,,,,,509.5400,MF-14,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-03-05,TESTE Invest USD 1,TST_FUNDO_USD,Mid-Term Cap Gains Dist,,,,,509.5900,MF-15,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-03-06,TESTE Invest USD 1,TST_FUNDO_USD,L-Term Cap Gains Dist,,,,,509.6400,MF-16,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-03-07,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest S-Term CG Dist,,"2,53","US$ 10,00",,128.2700,MF-17,,Investment Income : Capital Gains
+2024-03-08,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest Mid-Term CG Dist,,"2,54","US$ 10,00",,128.7800,MF-18,,Investment Income : Capital Gains
+2024-03-09,TESTE Invest USD 1,TST_FUNDO_USD,Reinvest L-Term CG Dist,,"2,55","US$ 10,00",,129.2900,MF-19,,Investment Income : Capital Gains
 2024-04-06,TESTE Invest BRL 2,TST_MM_BRL,Buy,,1.083,"R$ 10,00",,10830.0000,MM-01,TESTE Invest BRL 2 (Cash),
 2024-04-07,TESTE Invest BRL 2,TST_MM_BRL,Sell,,"10,84","R$ 10,00",,108.4000,MM-02,TESTE Invest BRL 2 (Cash),Investment Income : Capital Gains
 2024-04-08,TESTE Invest BRL 2,TST_MM_BRL,Dividend,,,,,100.8500,MM-03,TESTE Invest BRL 2 (Cash),Investment Income : Dividends
@@ -78,17 +78,17 @@ Date,Account,Investment,Activity,C,Quantity,Price,Commission,Total,Memo,Transfer
 2024-04-15,TESTE Invest BRL 2,TST_MM_BRL,Remove Shares,,"3,92","R$ 0,00",,,MM-10,,
 2024-05-15,TESTE Invest USD 1,TST_OPCAO_USD_ADD,Add Shares,,"0,05","US$ 0,00",,0.0000,OEQ-01,,
 2024-05-16,TESTE Invest USD 1,TST_OPCAO_USD_ADD,Remove Shares,,"0,05","US$ 0,00",,,OEQ-02,,
-2024-05-17,TESTE Invest USD 1,TST_OPCAO_USD,Buy to Open,,12,"US$ 2,24",8.2500,13448.2500,OEQ-03,TESTE Invest USD 1 (Cash),
-2024-05-18,TESTE Invest USD 1,TST_OPCAO_USD,Sell to Close,,3,"US$ 2,25",5.1500,3369.8500,OEQ-04,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-05-21,TESTE Invest USD 1,TST_OPCAO_USD_SHORT,Sell to Open,,7,"US$ 2,28",7.7000,7972.3000,OEQ-05,TESTE Invest USD 1 (Cash),
-2024-05-22,TESTE Invest USD 1,TST_OPCAO_USD_SHORT,Buy to Close,,7,"US$ 2,29",16.0500,8031.0500,OEQ-06,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-05-17,TESTE Invest USD 1,TST_OPCAO_USD,Buy to Open,,12,"US$ 2,24",8.3700,13636.5300,OEQ-03,TESTE Invest USD 1 (Cash),
+2024-05-18,TESTE Invest USD 1,TST_OPCAO_USD,Sell to Close,,3,"US$ 2,25",5.2200,3417.0300,OEQ-04,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-05-21,TESTE Invest USD 1,TST_OPCAO_USD_SHORT,Sell to Open,,7,"US$ 2,28",7.8100,8083.9100,OEQ-05,TESTE Invest USD 1 (Cash),
+2024-05-22,TESTE Invest USD 1,TST_OPCAO_USD_SHORT,Buy to Close,,7,"US$ 2,29",16.2700,8143.4800,OEQ-06,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
 2024-05-20,TESTE Invest USD 1,TST_OPCAO_USD,Expire,,5,,,,OEQ-08,,
 2024-05-23,TESTE Invest USD 1,TST_IDX-OPTION_USD_ADD,Add Shares,,"0,05","US$ 0,00",,0.0000,OIX-01,,
 2024-05-24,TESTE Invest USD 1,TST_IDX-OPTION_USD_ADD,Remove Shares,,"0,05","US$ 0,00",,,OIX-02,,
-2024-05-25,TESTE Invest USD 1,TST_IDX-OPTION_USD,Buy to Open,,12,"R$ 11,60",16.0500,13936.0500,OIX-03,TESTE Invest USD 1 (Cash),
-2024-05-26,TESTE Invest USD 1,TST_IDX-OPTION_USD,Sell to Close,,3,"R$ 11,65",30.0000,3465.0000,OIX-04,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-05-29,TESTE Invest USD 1,TST_IDX-OPTION_USD_SHORT,Sell to Open,,7,"US$ 2,36",26.0500,8233.9500,OIX-05,TESTE Invest USD 1 (Cash),
-2024-05-30,TESTE Invest USD 1,TST_IDX-OPTION_USD_SHORT,Buy to Close,,7,"US$ 2,57",255.0000,9250.0000,OIX-06,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-05-25,TESTE Invest USD 1,TST_IDX-OPTION_USD,Buy to Open,,12,"R$ 11,76",16.2700,14131.1500,OIX-03,TESTE Invest USD 1 (Cash),
+2024-05-26,TESTE Invest USD 1,TST_IDX-OPTION_USD,Sell to Close,,3,"R$ 11,81",30.4200,3513.5100,OIX-04,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-05-29,TESTE Invest USD 1,TST_IDX-OPTION_USD_SHORT,Sell to Open,,7,"US$ 2,36",26.4100,8349.2300,OIX-05,TESTE Invest USD 1 (Cash),
+2024-05-30,TESTE Invest USD 1,TST_IDX-OPTION_USD_SHORT,Buy to Close,,7,"US$ 2,57",258.5700,9379.5000,OIX-06,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
 2024-05-28,TESTE Invest USD 1,TST_IDX-OPTION_USD,Expire,,5,,,,OIX-08,,
 2024-05-31,TESTE Invest USD 1,TST_OTHER-OPTION_USD_ADD,Add Shares,,"0,05","R$ 0,00",,0.0000,OOT-01,,
 2024-06-01,TESTE Invest USD 1,TST_OTHER-OPTION_USD_ADD,Remove Shares,,"0,05","R$ 0,00",,,OOT-02,,
@@ -111,31 +111,46 @@ Date,Account,Investment,Activity,C,Quantity,Price,Commission,Total,Memo,Transfer
 2024-03-30,TESTE Invest BRL 1,TST_OTHER_BRL,Reinvest S-Term CG Dist,,"2,76","R$ 10,00",,27.6000,OTH-17,,Investment Income : Capital Gains
 2024-03-31,TESTE Invest BRL 1,TST_OTHER_BRL,Reinvest Mid-Term CG Dist,,"2,77","R$ 10,00",,27.7000,OTH-18,,Investment Income : Capital Gains
 2024-04-01,TESTE Invest BRL 1,TST_OTHER_BRL,Reinvest L-Term CG Dist,,"2,78","R$ 10,00",,27.8000,OTH-19,,Investment Income : Capital Gains
-2024-01-21,TESTE Invest USD 1,TST_ACAO_USD,Buy,,1.007,"US$ 10,00",,50350.0000,STK-01,TESTE Invest USD 1 (Cash),
-2024-01-22,TESTE Invest USD 1,TST_ACAO_USD,Sell,,"10,08","US$ 10,00",,504.0000,STK-02,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-01-23,TESTE Invest USD 1,TST_ACAO_USD,Dividend,,,,,500.4500,STK-03,TESTE Invest USD 1 (Cash),Investment Income : Dividends
-2024-01-24,TESTE Invest USD 1,TST_ACAO_USD,Other Income,,,,,500.5000,STK-04,TESTE Invest USD 1 (Cash),TESTE Income
-2024-01-25,TESTE Invest USD 1,TST_ACAO_USD,Other Expense,,,,,500.5500,STK-05,TESTE Invest USD 1 (Cash),TESTE Expense
-2024-01-26,TESTE Invest USD 1,TST_ACAO_USD,Return of Capital,,,,,500.6000,STK-06,TESTE Invest USD 1 (Cash),
-2024-01-27,TESTE Invest USD 1,TST_ACAO_USD,Reinvest Dividend,,"2,13","US$ 10,00",,106.5000,STK-07,,Investment Income : Dividends
+2024-01-21,TESTE Invest USD 1,TST_ACAO_USD,Buy,,1.007,"US$ 10,00",,51054.9000,STK-01,TESTE Invest USD 1 (Cash),
+2024-01-22,TESTE Invest USD 1,TST_ACAO_USD,Sell,,"10,08","US$ 10,00",,511.0600,STK-02,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-01-23,TESTE Invest USD 1,TST_ACAO_USD,Dividend,,,,,507.4600,STK-03,TESTE Invest USD 1 (Cash),Investment Income : Dividends
+2024-01-24,TESTE Invest USD 1,TST_ACAO_USD,Other Income,,,,,507.5100,STK-04,TESTE Invest USD 1 (Cash),TESTE Income
+2024-01-25,TESTE Invest USD 1,TST_ACAO_USD,Other Expense,,,,,507.5600,STK-05,TESTE Invest USD 1 (Cash),TESTE Expense
+2024-01-26,TESTE Invest USD 1,TST_ACAO_USD,Return of Capital,,,,,507.6100,STK-06,TESTE Invest USD 1 (Cash),
+2024-01-27,TESTE Invest USD 1,TST_ACAO_USD,Reinvest Dividend,,"2,13","US$ 10,00",,107.9900,STK-07,,Investment Income : Dividends
 2024-01-28,TESTE Invest USD 1,TST_ACAO_USD,Add Shares,,"3,14","US$ 0,00",,0.0000,STK-08,,
 2024-01-29,TESTE Invest USD 1,TST_ACAO_USD,Remove Shares,,"3,15","US$ 0,00",,,STK-09,,
-2024-01-30,TESTE Invest USD 1,TST_ACAO_USD_SHORT,Short Sell,,116,"R$ 50,00",,5800.0000,STK-10,TESTE Invest USD 1 (Cash),
-2024-01-31,TESTE Invest USD 1,TST_ACAO_USD_SHORT,Cover Short,,"5,17","R$ 50,00",,258.5000,STK-11,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
-2024-05-27,TESTE Invest USD 1,TST_IDX-OPTION_USD,Sell to Close,,4,"R$ 11,60",,4646.0000,"Transaction from exercise of TST_IDX-OPTION_USD option. The Price includes the option strike price and any costs, including premiums and commissions.",,Investment Income : Capital Gains
-2024-05-19,TESTE Invest USD 1,TST_ACAO_USD,Buy,,400,"US$ 52,24",1.6000,104483.6000,"Transaction from exercise of TST_OPCAO_USD option. The Price includes the option strike price and any costs, including premiums and commissions.",,
-2024-05-19,TESTE Invest USD 1,TST_OPCAO_USD,Sell to Close,,4,"US$ 2,24",,4482.0000,"Transaction from exercise of TST_OPCAO_USD option. The Price includes the option strike price and any costs, including premiums and commissions.",,Investment Income : Capital Gains
-2024-07-10,TESTE Invest USD 1,TST_FUNDO_USD,Interest,,,,,1008.9000,V178,TESTE Banco USD 1,Investment Income : Interest
-2024-07-13,TESTE Invest USD 1,TST_FUNDO_USD,Other Income,,,,,1009.0500,V181,TESTE Banco USD 1,TESTE Income
-2024-07-17,TESTE Invest USD 1,TST_FUNDO_USD,Return of Capital,,,,,1009.2500,V185,TESTE Banco USD 1,
-2024-07-20,TESTE Invest USD 1,TST_FUNDO_USD,S-Term Cap Gains Dist,,,,,1009.4000,V188,TESTE Banco USD 1,Investment Income : Capital Gains
-2024-07-26,TESTE Invest USD 1,TST_FUNDO_USD,L-Term Cap Gains Dist,,,,,1009.7000,V194,TESTE Banco USD 1,Investment Income : Capital Gains
+2024-01-30,TESTE Invest USD 1,TST_ACAO_USD_SHORT,Short Sell,,116,"R$ 50,70",,5881.2000,STK-10,TESTE Invest USD 1 (Cash),
+2024-01-31,TESTE Invest USD 1,TST_ACAO_USD_SHORT,Cover Short,,"5,17","R$ 50,70",,262.1200,STK-11,TESTE Invest USD 1 (Cash),Investment Income : Capital Gains
+2024-05-27,TESTE Invest USD 1,TST_IDX-OPTION_USD,Sell to Close,,4,"R$ 11,76",,4711.0400,"Transaction from exercise of TST_IDX-OPTION_USD option. The Price includes the option strike price and any costs, including premiums and commissions.",,Investment Income : Capital Gains
+2024-05-19,TESTE Invest USD 1,TST_ACAO_USD,Buy,,400,"US$ 52,24",1.6200,105946.3700,"Transaction from exercise of TST_OPCAO_USD option. The Price includes the option strike price and any costs, including premiums and commissions.",,
+2024-05-19,TESTE Invest USD 1,TST_OPCAO_USD,Sell to Close,,4,"US$ 2,24",,4544.7500,"Transaction from exercise of TST_OPCAO_USD option. The Price includes the option strike price and any costs, including premiums and commissions.",,Investment Income : Capital Gains
+2024-07-10,TESTE Invest USD 1,TST_FUNDO_USD,Interest,,,,,1023.0200,V178,TESTE Banco USD 1,Investment Income : Interest
+2024-07-13,TESTE Invest USD 1,TST_FUNDO_USD,Other Income,,,,,1023.1800,V181,TESTE Banco USD 1,TESTE Income
+2024-07-17,TESTE Invest USD 1,TST_FUNDO_USD,Return of Capital,,,,,1023.3800,V185,TESTE Banco USD 1,
+2024-07-20,TESTE Invest USD 1,TST_FUNDO_USD,S-Term Cap Gains Dist,,,,,1023.5300,V188,TESTE Banco USD 1,Investment Income : Capital Gains
+2024-07-26,TESTE Invest USD 1,TST_FUNDO_USD,L-Term Cap Gains Dist,,,,,1023.8400,V194,TESTE Banco USD 1,Investment Income : Capital Gains
+2025-03-01,TESTE Invest USD 1,TST_V2_BOND_REDEEM_USD,Redeem CD/Bond,,"110,1","US$ 1,00",0.1000,558.1100,V2-BD01,TESTE Banco USD 1,Investment Income : Interest
+2025-02-27,TESTE Invest USD 1,TST_V2_BOND_REDEEM_USD,Buy,,"300,2","US$ 1,00",,1522.0100,V2-BD01-PREP,TESTE Invest USD 1 (Cash),
+2025-03-02,TESTE Invest USD 1,TST_V2_BOND_REDEEM_USD,Redeem CD/Bond,,"190,1","US$ 1,00",0.7100,963.1000,V2-BD02,TESTE Banco USD 1,Investment Income : Interest
+2025-03-05,TESTE Invest USD 1,TST_V2_CD_RENEW_USD #3,Buy,,"504,87","US$ 1,00",,2559.6900,V2-BD05,TESTE Invest USD 2 (Cash),
+2025-03-05,TESTE Invest USD 1,TST_V2_CD_RENEW_USD,Redeem CD/Bond,,"505,05","US$ 1,00",0.9100,2483.3900,V2-BD05,TESTE Invest USD 2 (Cash),Investment Income : Interest
+2025-02-27,TESTE Invest USD 1,TST_V2_CD_RENEW_USD #2,Buy,,"503,98","US$ 1,00",,2555.1800,V2-BD05,TESTE Invest USD 1 (Cash),
+2025-02-27,TESTE Invest USD 1,TST_V2_CD_RENEW_USD,Buy,,"505,05","US$ 1,00",,2560.6000,V2-BD05-PREP,TESTE Banco USD 1,
+2025-02-01,TESTE Invest BRL Cashless,TST_V2_LK_BRL,Buy,,"21,01","R$ 10,00",,210.1000,V2-LK01,TESTE Banco BRL 1,
+2025-02-01,TESTE Invest USD Cashless,TST_V2_LK_USD,Buy,,"22,01","US$ 11,00",,1227.5000,V2-LK01U,TESTE Banco USD 1,
+2025-02-02,TESTE Invest BRL Cashless,TST_V2_LK_BRL,Sell,,"8,02","R$ 12,00",,96.2400,V2-LK02,TESTE Banco BRL 2,Investment Income : Capital Gains
+2025-02-02,TESTE Invest USD Cashless,TST_V2_LK_USD,Sell,,"9,02","US$ 13,00",,594.5100,V2-LK02U,TESTE Banco USD 2,Investment Income : Capital Gains
+2025-02-03,TESTE Invest BRL Cashless,TST_V2_LK_BRL,Dividend,,,,,113.0300,V2-LK03,TESTE Banco BRL 1,Investment Income : Dividends
+2025-02-03,TESTE Invest USD Cashless,TST_V2_LK_USD,Dividend,,,,,573.5700,V2-LK03U,TESTE Banco USD 1,Investment Income : Dividends
+2025-02-04,TESTE Invest USD 1,TST_ACAO_USD,Other Expense,,,,,578.1800,V2-LK04,TESTE Banco USD 1,TESTE V2 Investment Fee
+2025-02-05,TESTE Invest BRL 1,TST_V2_LK_SPLIT_BRL,Buy,,"10,4","R$ 10,00",,104.0000,V2-LK05.2,TESTE Banco BRL 1,
 2024-06-17,TESTE Invest BRL 1,TST_OTHER_BRL,Buy,,"2,11","R$ 10,00",,21.1000,X10,TESTE Invest BRL 1 (Cash),
 2024-06-18,TESTE Invest BRL 1,TST_OTHER_BRL,Buy,,"2,12","R$ 10,00",,21.2000,X11,TESTE Invest BRL 1 (Cash),
-2024-06-22,TESTE Invest USD 1,TST_ACAO_USD,Dividend,,,,,575.7500,X15,TESTE Banco USD 1,Investment Income : Dividends
-2024-06-24,TESTE Invest USD 1,TST_ACAO_USD,Other Expense,,,,,585.8500,X17,TESTE Banco USD 1,TESTE Expense
+2024-06-22,TESTE Invest USD 1,TST_ACAO_USD,Dividend,,,,,583.8100,X15,TESTE Banco USD 1,Investment Income : Dividends
+2024-06-24,TESTE Invest USD 1,TST_ACAO_USD,Other Expense,,,,,594.0500,X17,TESTE Banco USD 1,TESTE Expense
 2024-06-30,TESTE Invest BRL 1,TST_OTHER_BRL,Sell,,"2,22","R$ 10,00",0.3700,21.8300,X22,TESTE Banco BRL 1,Investment Income : Capital Gains
-2024-06-29,TESTE Invest USD 1,TST_ACAO_USD,Dividend,,,,,626.2500,X25,TESTE Banco USD 2,Investment Income : Dividends
-2024-07-05,TESTE Invest USD 1,TST_FUNDO_USD,Other Expense,,,,,641.4000,X28,TESTE Invest USD 1 (Cash),TESTE Tax Expense
-2024-07-07,TESTE Invest USD 1,TST_ACAO_USD,Other Expense,,,,,651.5000,X30,TESTE Invest USD 1 (Cash),TESTE Expense
+2024-06-29,TESTE Invest USD 1,TST_ACAO_USD,Dividend,,,,,635.0200,X25,TESTE Banco USD 2,Investment Income : Dividends
+2024-07-05,TESTE Invest USD 1,TST_FUNDO_USD,Other Expense,,,,,650.3800,X28,TESTE Invest USD 1 (Cash),TESTE Tax Expense
+2024-07-07,TESTE Invest USD 1,TST_ACAO_USD,Other Expense,,,,,660.6200,X30,TESTE Invest USD 1 (Cash),TESTE Expense
  

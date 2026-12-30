@@ -162,7 +162,7 @@ describe("mappingSummary", () => {
       line.startsWith("  TESTE Invest USD 1 - Cash"),
     );
 
-    expect(cash).toMatch(/42262\.78\s+42262\.78 ok$/);
+    expect(cash).toMatch(/41493\.60\s+41493\.60 ok$/);
     expect(lines.filter((line) => line.endsWith(" MISMATCH"))).toEqual([]);
   });
 
