@@ -145,6 +145,8 @@ The columns referencing `currencies(code)` were spelled out in four places and w
 
 `pg` returns `bytea` as a `Buffer` and DATE/TIMESTAMP as `Date`; `JSON.stringify` mangles a Buffer into `{"type":"Buffer","data":[...]}`. The backup export reads every bytea column through `encode(col, 'base64')`, and `backend/src/backup/export-driver-values.spec.ts` fails if a new one is added without it. Same family as the raw-select rule in `docs/backend/entities-and-dtos.md`.
 
+The same holds on the way in: `pg` binds a JavaScript array as a PostgreSQL array literal, which a JSONB column refuses and a `TEXT[]` column needs. An undo's raw re-insert therefore binds through `undoInsertValue` (`backend/src/action-history/undo-jsonb-columns.ts`), whose column list `undo-jsonb-columns.spec.ts` checks against `database/schema.sql`. A column a person's edit can change, or that a type change clears, also belongs in `ALLOWED_COLUMNS` (`backend/src/action-history/action-history.service.ts`): one left out is silently not restored (issue #3436).
+
 ## `created_at` cannot order rows written in one transaction
 
 `CURRENT_TIMESTAMP` is **transaction start time** in PostgreSQL and TypeORM leans on the column default, so every row a single transaction writes (a whole `.mny` import, a whole restore) carries the same `created_at`, and any tiebreak on it falls through to the next key -- in the register, a random UUID. The stored balance survives that; the running balance beside it does not (a same-day debit ordered before the credit that funded it shows the account overdrawn).
