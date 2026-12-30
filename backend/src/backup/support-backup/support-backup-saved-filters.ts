@@ -100,6 +100,59 @@ export function scrubSavedFilterIds(tables: TableMap): TableMap {
   };
 }
 
+/** The settings that keep a widget on a saved account filter, or on criteria. */
+const WIDGET_FILTER_ID_KEY = "accountFilterId";
+const WIDGET_INSTITUTION_IDS_KEY = "accountInstitutionIds";
+
+/**
+ * The same for the account filters dashboard widgets follow: deleting a saved
+ * filter or an institution leaves its id in `dashboard_widget_config`, where
+ * only account ids are taken out (`widget-config-merge.ts`).
+ */
+export function scrubWidgetFilterIds(tables: TableMap): TableMap {
+  const rows = tables.user_preferences;
+  if (!rows?.length) return tables;
+
+  const idsOf = (table: string) =>
+    new Set<unknown>((tables[table] ?? []).map((row) => row.id));
+  const filters = idsOf("saved_filters");
+  const institutions = idsOf("institutions");
+
+  const scrubSettings = (settings: unknown): unknown => {
+    if (!isRecord(settings)) return settings;
+    return Object.fromEntries(
+      Object.entries(settings).flatMap(([key, value]) => {
+        if (key === WIDGET_FILTER_ID_KEY) {
+          return filters.has(value) ? [[key, value]] : [];
+        }
+        if (key === WIDGET_INSTITUTION_IDS_KEY) {
+          return Array.isArray(value)
+            ? [[key, value.filter((id) => institutions.has(id))]]
+            : [];
+        }
+        return [[key, value]];
+      }),
+    );
+  };
+
+  return {
+    ...tables,
+    user_preferences: rows.map((row) => {
+      const widgets = row.dashboard_widget_config;
+      if (!isRecord(widgets)) return row;
+      return {
+        ...row,
+        dashboard_widget_config: Object.fromEntries(
+          Object.entries(widgets).map(([id, settings]) => [
+            id,
+            scrubSettings(settings),
+          ]),
+        ),
+      };
+    }),
+  };
+}
+
 /** `uq_saved_filters_user_surface_name`, for `dedupeMaskedText`. */
 export const SAVED_FILTER_UNIQUE_MASKED_TEXT: Record<string, UniqueTextKey[]> =
   {

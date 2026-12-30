@@ -16,7 +16,7 @@ import {
   ApiBearerAuth,
   ApiQuery,
 } from "@nestjs/swagger";
-import { assertStringParam } from "../common/query-param-utils";
+import { assertStringParam, UUID_REGEX } from "../common/query-param-utils";
 import { NetWorthService, JointNetWorthScope } from "./net-worth.service";
 import {
   PeriodResultWindow,
@@ -115,10 +115,8 @@ export class NetWorthController {
   private parseAccountIds(value?: string): string[] | undefined {
     const ids = value ? value.split(",").filter(Boolean) : undefined;
     if (!ids) return undefined;
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     for (const id of ids) {
-      if (!uuidRegex.test(id))
+      if (!UUID_REGEX.test(id))
         throw new BadRequestException(
           tr(
             "errors.params.mustBeCsvUuids",
