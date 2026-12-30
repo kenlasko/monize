@@ -28,9 +28,8 @@ export interface RecordedRate {
  * `TRN.dRateToBase` turns the row's amount, in its account's currency, into the
  * file's base currency; this is its inverse, base -> account. For a trade of a
  * security quoted in the base currency that is the trade's own security ->
- * account rate, which is how Money comes to show CD-01 of
- * `sample-moneyplus-regression.mny` (10,100.31 USD at 5) as 50,501.55 BRL at
- * 5.00 a unit (issue #3352).
+ * account rate, which makes CD-01 of `sample-moneyplus-regression.mny`
+ * (10,100.31 USD at 5) 50,501.55 BRL at 5.00 a unit (issue #3352).
  *
  * The pair is the file's own, whatever currency the wizard gave the account.
  * Money writes null or 0 on a row it recorded no rate for. A rate of exactly 1

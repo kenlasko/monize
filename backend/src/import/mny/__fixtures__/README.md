@@ -105,10 +105,16 @@ in BRL and USD. It holds 25 of Money Plus's activities over stocks, indexes,
 funds, money market funds, CDs, bonds and options, trades paid from and into
 outside accounts, a stock split, a merger, a spin-off, and an equity and an
 index option exercise. Each row's memo names its case (`STK-01`, `BND-02`).
+This is the author's second version (2026-12-30). It keeps every transaction of
+the first with the same figures and adds the 2025 rows, whose memos start `V2-`:
+transfers between BRL and USD accounts (`FX`), trades in accounts with no cash
+side and a purchase inside a bank split (`LK`), and a bond redeemed in two parts
+and a CD renewed into another (`BD`).
 `sample-moneyplus-regression/` holds Money's own two reports of it, kept byte
 for byte: the investment report's totals and commissions are in BRL whatever the
-row's currency, and the account report's amounts are in the account's currency
-whatever its heading says. `mny-regression-fixture.spec.ts` compares the import
+row's currency, converted at the file's current rate of 5.07 and not at the 5
+each trade records, and the account report's amounts are in the account's
+currency whatever its heading says. `mny-regression-fixture.spec.ts` compares the import
 with both, row by row and balance by balance.
 
 `sample-moneyplus-regression.mny`, `sample-money2000-de.mny` and
