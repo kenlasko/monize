@@ -14,6 +14,7 @@ import { cn, inputBaseClasses } from "@/lib/utils";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { searchIncludes } from "@/lib/helpers/search-match";
 import { isTouchDevice } from "@/lib/touch-device";
+import { OptionPills } from "./OptionPills";
 
 export interface MultiSelectOption {
   value: string;
@@ -100,6 +101,12 @@ interface MultiSelectListBaseProps {
    * the list in the filter panel, with taller rows and a height of its own.
    */
   variant?: "menu" | "panel";
+  /**
+   * `pills` draws each option as a pill that is on or off instead of a row
+   * with a tick box: for a flat list of short names, where a hierarchy, a
+   * group heading and a rule have nothing to hang on.
+   */
+  optionStyle?: "rows" | "pills";
 }
 
 /**
@@ -145,6 +152,7 @@ export function MultiSelectList({
   createNewLabel = "Create new...",
   nowrap = false,
   variant = "menu",
+  optionStyle = "rows",
 }: MultiSelectListProps) {
   const t = useTranslations("common");
   const isPanel = variant === "panel";
@@ -369,10 +377,7 @@ export function MultiSelectList({
               onChange={(e) => changeSearch(e.target.value)}
               placeholder={searchLabel ?? t("multiSelect.search")}
               aria-label={searchLabel}
-              className={cn(
-                inputBaseClasses,
-                "pr-8 text-sm dark:bg-gray-700",
-              )}
+              className={cn(inputBaseClasses, "pr-8 text-sm dark:bg-gray-700")}
             />
             {searchText && (
               <button
@@ -451,102 +456,110 @@ export function MultiSelectList({
                 {t("multiSelect.noOptions")}
               </div>
             )}
-            {filteredOptions.map((option, index) => {
-              // A heading opens each run of options sharing a group, and
-              // stays while searching (unlike the rule) because it names
-              // what the matches under it are, not a boundary between rows.
-              const opensSection =
-                option.group !== undefined &&
-                filteredOptions[index - 1]?.group !== option.group;
-              const selectionState = getSelectionState(
-                option.value,
-                option.hasChildren,
-              );
-              const isChecked = selectionState === "all";
-              const isIndeterminate = selectionState === "some";
+            {optionStyle === "pills" && (
+              <OptionPills
+                options={filteredOptions}
+                isOn={(option) => getSelectionState(option, false) === "all"}
+                onToggle={(option) => handleToggle(option, false)}
+              />
+            )}
+            {optionStyle === "rows" &&
+              filteredOptions.map((option, index) => {
+                // A heading opens each run of options sharing a group, and
+                // stays while searching (unlike the rule) because it names
+                // what the matches under it are, not a boundary between rows.
+                const opensSection =
+                  option.group !== undefined &&
+                  filteredOptions[index - 1]?.group !== option.group;
+                const selectionState = getSelectionState(
+                  option.value,
+                  option.hasChildren,
+                );
+                const isChecked = selectionState === "all";
+                const isIndeterminate = selectionState === "some";
 
-              // When searching, show parent name for context (flatten the hierarchy)
-              const isSearching = searchText.length > 0;
-              const parentLabel = option.parentValue
-                ? optionMap.get(option.parentValue)?.label
-                : null;
+                // When searching, show parent name for context (flatten the hierarchy)
+                const isSearching = searchText.length > 0;
+                const parentLabel = option.parentValue
+                  ? optionMap.get(option.parentValue)?.label
+                  : null;
 
-              // The rule belongs to the row below the boundary rather than
-              // to a divider element of its own, so it cannot outlive the
-              // rows it separates when a search empties one side.
-              const startsGroup =
-                !isSearching &&
-                filteredOptions[index - 1]?.separatorAfter === true;
+                // The rule belongs to the row below the boundary rather than
+                // to a divider element of its own, so it cannot outlive the
+                // rows it separates when a search empties one side.
+                const startsGroup =
+                  !isSearching &&
+                  filteredOptions[index - 1]?.separatorAfter === true;
 
-              const row = (
-                <label
-                  key={option.value}
-                  className={cn(
-                    "flex items-center cursor-pointer",
-                    isPanel
-                      ? "min-h-11 rounded-md px-1 py-1.5 sm:min-h-9"
-                      : "px-3 py-2",
-                    HOVER_ROW_ON_CARD,
-                    option.hasChildren && "font-medium",
-                    startsGroup &&
-                      "mt-1 border-t border-gray-200 dark:border-gray-700",
-                  )}
-                  style={{
-                    paddingLeft: `${(isSearching ? 0 : option.level * 1.25) + (isPanel ? 0.25 : 0.75)}rem`,
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    ref={(el) => {
-                      if (el) el.indeterminate = isIndeterminate;
-                    }}
-                    onChange={() =>
-                      handleToggle(option.value, option.hasChildren)
-                    }
+                const row = (
+                  <label
+                    key={option.value}
                     className={cn(
-                      "h-4 w-4 rounded border-gray-300 text-blue-600",
-                      "focus-visible:ring-blue-500 focus-visible:ring-offset-0",
-                      "dark:border-gray-500 dark:bg-gray-700 dark:focus-visible:ring-blue-400",
-                    )}
-                  />
-                  {option.icon != null && (
-                    <span aria-hidden="true" className="ml-2 flex shrink-0">
-                      {option.icon}
-                    </span>
-                  )}
-                  <span
-                    className={cn(
-                      "ml-2 text-sm text-gray-900 dark:text-gray-100",
+                      "flex items-center cursor-pointer",
+                      isPanel
+                        ? "min-h-11 rounded-md px-1 py-1.5 sm:min-h-9"
+                        : "px-3 py-2",
+                      HOVER_ROW_ON_CARD,
                       option.hasChildren && "font-medium",
-                      nowrap && "whitespace-nowrap",
-                    )}
-                  >
-                    {isSearching && parentLabel && (
-                      <span className="text-gray-500 dark:text-gray-400">
-                        {parentLabel} &rsaquo;{" "}
-                      </span>
-                    )}
-                    {option.label}
-                  </span>
-                </label>
-              );
-              if (!opensSection) return row;
-              return (
-                <Fragment key={option.value}>
-                  <p
-                    className={cn(
-                      "px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500",
-                      index > 0 &&
+                      startsGroup &&
                         "mt-1 border-t border-gray-200 dark:border-gray-700",
                     )}
+                    style={{
+                      paddingLeft: `${(isSearching ? 0 : option.level * 1.25) + (isPanel ? 0.25 : 0.75)}rem`,
+                    }}
                   >
-                    {option.group}
-                  </p>
-                  {row}
-                </Fragment>
-              );
-            })}
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      ref={(el) => {
+                        if (el) el.indeterminate = isIndeterminate;
+                      }}
+                      onChange={() =>
+                        handleToggle(option.value, option.hasChildren)
+                      }
+                      className={cn(
+                        "h-4 w-4 rounded border-gray-300 text-blue-600",
+                        "focus-visible:ring-blue-500 focus-visible:ring-offset-0",
+                        "dark:border-gray-500 dark:bg-gray-700 dark:focus-visible:ring-blue-400",
+                      )}
+                    />
+                    {option.icon != null && (
+                      <span aria-hidden="true" className="ml-2 flex shrink-0">
+                        {option.icon}
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        "ml-2 text-sm text-gray-900 dark:text-gray-100",
+                        option.hasChildren && "font-medium",
+                        nowrap && "whitespace-nowrap",
+                      )}
+                    >
+                      {isSearching && parentLabel && (
+                        <span className="text-gray-500 dark:text-gray-400">
+                          {parentLabel} &rsaquo;{" "}
+                        </span>
+                      )}
+                      {option.label}
+                    </span>
+                  </label>
+                );
+                if (!opensSection) return row;
+                return (
+                  <Fragment key={option.value}>
+                    <p
+                      className={cn(
+                        "px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500",
+                        index > 0 &&
+                          "mt-1 border-t border-gray-200 dark:border-gray-700",
+                      )}
+                    >
+                      {option.group}
+                    </p>
+                    {row}
+                  </Fragment>
+                );
+              })}
           </>
         )}
       </div>

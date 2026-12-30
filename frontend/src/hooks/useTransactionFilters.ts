@@ -55,6 +55,7 @@ import { isUuid } from '@/lib/uuid';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
+import { tagOptionIcon } from '@/components/tags/tagOptionIcon';
 
 function savedAccountStatus(): AccountStatusFilter {
   if (typeof window === 'undefined') return '';
@@ -467,7 +468,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const tagFilterOptions = useMemo(() => {
     return [...tags]
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
-      .map(tag => ({ value: tag.id, label: tag.name }));
+      .map(tag => ({ value: tag.id, label: tag.name, icon: tagOptionIcon(tag) }));
   }, [tags]);
 
   // Forget a filter's records once they no longer exist. A ticked account that

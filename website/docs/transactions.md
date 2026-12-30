@@ -349,11 +349,11 @@ Start typing in the search box and Monize offers the filters that match: a payee
 | **Amount** | **At least** and **At most**, typed without a minus sign, and **Either**, **Money out**, or **Money in**. 40 to 50 with **Either** finds a payment of 42.50 and a refund of 42.50 |
 | **Category** | One or more categories |
 | **Payee** | One or more payees, or [every payee but a few](#every-payee-but-a-few) |
-| **Tags** | One or more [tags](tags.md). A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |
+| **Tags** | One or more [tags](tags.md), each a button with the tag's icon. A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |
 | **Tag key** | A [key:value tag](tags.md#filtering-transactions-by-tag-key) and a **Condition**: has a value, has no value, value contains, or value does not contain |
-| **Status** | One or more reconciliation statuses (Unreconciled, Cleared, Reconciled, Void) |
+| **Status** | One or more reconciliation statuses (Unreconciled, Cleared, Reconciled, Void). Click a status to choose it, and again to take it off |
 | **Attachments** | **Yes** or **No** to find transactions with or without attachments |
-| **Currency** | Transactions entered in a particular foreign currency |
+| **Currency** | Transactions entered in one or more foreign currencies, each shown with its symbol |
 
 When nothing matches, the list says which filter to remove to see transactions again, and how many each would bring back.
 

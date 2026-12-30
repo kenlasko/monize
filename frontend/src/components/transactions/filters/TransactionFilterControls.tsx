@@ -18,8 +18,10 @@ import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
+import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import type { TransactionFilterName } from '@/lib/applied-transaction-filters';
 import { SPECIAL_CATEGORY_FILTER_IDS } from '@/lib/categoryUtils';
+import { currencySymbolFor } from '@/lib/currency-decimals';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { MAX_FILTER_IDS } from '@/lib/payee-selection';
 import {
@@ -61,6 +63,12 @@ function useActiveCurrencyCodes(): string[] {
     };
   }, []);
   return codes;
+}
+
+/** A currency as an option: its code, with its symbol where that says more than the code. */
+function currencyOption(code: string) {
+  const symbol = currencySymbolFor(code);
+  return { value: code, label: code, icon: symbol === code ? undefined : symbol };
 }
 
 interface TransactionFilterControlsProps {
@@ -118,6 +126,8 @@ export function TransactionFilterControls({
   } = filters;
   const categoryTypeLabels = useCategoryFilterLabels();
   const { summary } = useFilterText();
+  // A coin's symbol comes from the currency registry, which can fill in later.
+  useCurrencyDecimalsVersion();
   const activeCurrencies = useActiveCurrencyCodes();
   const currencyCodes = useMemo(
     () => [...new Set([...activeCurrencies, ...state.originalCurrencyCodes])].sort(),
@@ -323,6 +333,7 @@ export function TransactionFilterControls({
         <FilterSection {...section('tags')}>
           <MultiSelectList
             variant="panel"
+            optionStyle="pills"
             options={tagFilterOptions}
             value={state.tagIds}
             onChange={(tagIds) => patchFilters({ tagIds })}
@@ -339,6 +350,7 @@ export function TransactionFilterControls({
         <FilterSection {...section('status')}>
           <MultiSelectList
             variant="panel"
+            optionStyle="pills"
             showSearch={false}
             options={Object.values(TransactionStatus).map((status) => ({
               value: status,
@@ -356,8 +368,9 @@ export function TransactionFilterControls({
           <FilterSection {...section('currency')}>
             <MultiSelectList
               variant="panel"
+              optionStyle="pills"
               showSearch={currencyCodes.length > 8}
-              options={currencyCodes.map((code) => ({ value: code, label: code }))}
+              options={currencyCodes.map(currencyOption)}
               value={state.originalCurrencyCodes}
               onChange={(originalCurrencyCodes) => patchFilters({ originalCurrencyCodes })}
               searchLabel={t('filter.find.currency')}
