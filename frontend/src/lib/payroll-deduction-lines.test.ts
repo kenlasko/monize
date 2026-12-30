@@ -27,7 +27,7 @@ describe('deductedByLines', () => {
     [[-100, 30, -50], 120],
     [[-50, 80], 0],
   ])('%j deduct %s', (amounts, expected) => {
-    expect(deductedByLines(amounts)).toBe(expected);
+    expect(deductedByLines(amounts, 4)).toBe(expected);
   });
 });
 

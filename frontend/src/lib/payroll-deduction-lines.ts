@@ -1,4 +1,4 @@
-import { roundMoney, sumMoney } from '@/lib/format';
+import { moneyDecimalsForCurrency, roundMoney, sumMoney } from '@/lib/format';
 
 /**
  * A category's lines on a payroll bill, and what the room under a yearly
@@ -28,8 +28,8 @@ export function categoryLines(lines: readonly BillLine[], categoryId: string): {
 }
 
 /** What a category's lines deduct together, a refund among them taken off; `null` when none deducts. */
-export function deductedByLines(amounts: readonly number[]): number | null {
-  return amounts.some((amount) => amount < 0) ? Math.max(0, -sumMoney([...amounts])) : null;
+export function deductedByLines(amounts: readonly number[], decimals: number): number | null {
+  return amounts.some((amount) => amount < 0) ? Math.max(0, -sumMoney(amounts, decimals)) : null;
 }
 
 /**
@@ -42,6 +42,7 @@ export function categoryTransferTotal(lines: readonly BillLine[], categoryId: st
     lines
       .filter((line) => line.categoryId === categoryId && line.transferAccount && line.transferAccount.currencyCode !== currency)
       .map((line) => Number(line.amount)),
+    moneyDecimalsForCurrency(currency),
   );
 }
 

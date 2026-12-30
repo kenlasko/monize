@@ -3202,10 +3202,12 @@ describe('buildForecast with payroll deductions', () => {
       expect(on(bill, '2026-04-24')).toEqual([-50, 50]);
     });
 
-    it('puts an entered figure on the first of two zeroed lines only', () => {
+    it('puts an entered figure on one of two zeroed lines, the same one on every read', () => {
       const splits = [line('cat-ei', 0, 'one'), line('cat-ei', 0, 'two')] as never;
       const bill = twoLines(70, { splits, payrollDeductions: [{ ...eiRule(70), expectedSource: 'entered' as const }] });
       expect(on(bill, '2026-04-24')).toEqual([-64, 0]);
+      // The same line when the next read returns them the other way round.
+      expect(on({ ...bill, splits: [...bill.splits!].reverse() }, '2026-04-24')).toEqual([0, -64]);
     });
 
     it('leaves a transfer that carries the category uncapped, counted as paid only in another currency', () => {

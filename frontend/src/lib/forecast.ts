@@ -472,16 +472,19 @@ function spendableRules(transaction: ScheduledTransaction) {
 
 /**
  * What the category's lines come to with `room` left: the template's own, or
- * the entered figure on the first line that is no refund. Without such a line
+ * the entered figure on one line that is no refund, the lowest id: a bill's
+ * lines are read in any order. Without such a line
  * it follows the template's, taken from the room before a refund gives any
  * back, since the posting has no line to deduct it on.
  */
 function occurrenceLines(rule: ReturnType<typeof spendableRules>[number], expected: number, room: number): number[] {
   const template = rule.templateLines.map(line => line.amount);
   if (rule.fromLines) return capDeductionLines(template, room, rule.decimals);
-  const target = template.findIndex(amount => amount <= 0);
-  if (target === -1) return [...template, ...capDeductionLines([0 - expected], room, rule.decimals)];
-  const lines = template.map((amount, index) => (index === target ? 0 - expected : amount));
+  const [open] = rule.templateLines
+    .filter(line => line.amount <= 0)
+    .sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+  if (!open) return [...template, ...capDeductionLines([0 - expected], room, rule.decimals)];
+  const lines = rule.templateLines.map(line => (line === open ? 0 - expected : line.amount));
   return capDeductionLines(lines, room, rule.decimals);
 }
 

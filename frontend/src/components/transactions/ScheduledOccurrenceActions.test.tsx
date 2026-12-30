@@ -49,6 +49,7 @@ vi.mock('next/dynamic', () => ({
             data-loan-due={props.loanOccurrence?.occurrence.dueDate ?? ''}
             data-loan-account={props.loanOccurrence?.loanAccountId ?? ''}
             data-deductions={JSON.stringify(props.payrollDeductions)}
+            data-lines={(props.scheduledTransaction.splits ?? []).map((split: any) => split.id).join()}
           >
             {props.existingOverride ? 'existing' : 'none'}
             <button onClick={props.onSave}>save occurrence</button>
@@ -208,6 +209,13 @@ describe('ScheduledOccurrenceActions', () => {
       const rules = movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, paidToDate: 577.48, remaining: 500 }));
       api.getAll.mockResolvedValue([{ ...movedPaycheque, payrollDeductions: rules }]);
       expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'line-ei': -64 });
+    });
+
+    it('opens on the lines the figures name, when the bill was saved again since the page read it', async () => {
+      const saved = movedPaycheque.splits!.map((split) => ({ ...split, id: 'line-ei-new' }));
+      api.getAll.mockResolvedValue([{ ...movedPaycheque, splits: saved }]);
+      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'line-ei-new': -36 });
+      expect(screen.getByTestId('override-editor')).toHaveAttribute('data-lines', 'line-ei-new');
     });
 
     it('hands the open editor the same figures while the page renders and reloads, so what was typed stays', async () => {

@@ -14,6 +14,7 @@ import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { getCategorySelectOptionsFor } from '@/lib/categoryUtils';
+import { moneyDecimalsForCurrency } from '@/lib/format';
 import { createLogger } from '@/lib/logger';
 import { categoryLines, deductedByLines } from '@/lib/payroll-deduction-lines';
 import { payrollDeductionsApi } from '@/lib/payroll-deductions';
@@ -63,7 +64,9 @@ export function billLineAmount(
   bill: ScheduledTransaction | undefined,
   categoryId: string,
 ): number | null {
-  return deductedByLines(categoryLines(bill?.splits ?? [], categoryId).map((line) => line.amount));
+  if (!bill) return null;
+  const amounts = categoryLines(bill.splits ?? [], categoryId).map((line) => line.amount);
+  return deductedByLines(amounts, moneyDecimalsForCurrency(bill.currencyCode));
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
