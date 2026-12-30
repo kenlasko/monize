@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDataLocalStorage } from '@/lib/clear-data-local-storage';
 import { clearIdentityScopedLocalStorage } from '@/lib/identity-session-storage';
+import { adoptUserLocalStorage } from '@/lib/user-local-storage';
 import { madeUp, payments, permanent } from '@/test/what-if/fixtures';
 import { WHAT_IF_MAX_CHANGES, WHAT_IF_PLAN_KEY } from './plan';
 import { readWhatIfPlan, writeWhatIfPlan } from './plan-storage';
@@ -66,7 +67,16 @@ describe('the stored What If plan', () => {
     setItem.mockRestore();
   });
 
-  it('goes with a sign-out, a change of context and a wipe of the data', () => {
+  it('is set aside while somebody else is signed in, and there again for its owner', () => {
+    adoptUserLocalStorage(me.userId);
+    writeWhatIfPlan(me, plan);
+    adoptUserLocalStorage('u-2');
+    expect(localStorage.getItem(WHAT_IF_PLAN_KEY)).toBeNull();
+    adoptUserLocalStorage(me.userId);
+    expect(readWhatIfPlan(me)).toEqual(plan);
+  });
+
+  it('goes with a change of context and a wipe of the data', () => {
     writeWhatIfPlan(me, plan);
     clearIdentityScopedLocalStorage();
     expect(localStorage.getItem(WHAT_IF_PLAN_KEY)).toBeNull();

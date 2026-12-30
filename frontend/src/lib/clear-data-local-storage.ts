@@ -2,13 +2,20 @@ import { createLogger } from '@/lib/logger';
 
 const logger = createLogger('ClearDataLocalStorage');
 
+/** The id of the user whose values the pages' keys hold (`user-local-storage.ts`). */
+export const LOCAL_STORAGE_OWNER_KEY = 'monize-local-storage-owner';
+
+/** Another user's remembered values, set aside under their id until they sign in. */
+export const SET_ASIDE_PREFIX = 'monize-local-storage-of:';
+
 /**
  * localStorage keys that survive a wipe of the user's data: how the screen
  * looks, and the session and device plumbing. Everything else this origin
  * keeps in localStorage is a filter, a picked account, a remembered entry
  * value or a cached result that can point at a record the wipe deleted
  * (#3063: Bills & Deposits payee and category filters counted ids that no
- * longer existed), so it is cleared rather than reconciled key by key.
+ * longer existed), so it is cleared rather than reconciled key by key. The same
+ * split decides what is one user's and changes hands at sign-in (#3442).
  */
 const KEPT_KEYS: ReadonlySet<string> = new Set([
   // Session and device plumbing
@@ -25,6 +32,7 @@ const KEPT_KEYS: ReadonlySet<string> = new Set([
   'monize:weak-jwt-secret-banner-dismissed',
   'postLoginReturnTo',
   'monize-sign-in-email',
+  LOCAL_STORAGE_OWNER_KEY,
   // Display settings
   'monize-theme',
   'monize-color-theme',
@@ -34,6 +42,8 @@ const KEPT_KEYS: ReadonlySet<string> = new Set([
   'monize-hidden-columns',
   'monize-help-width',
   'monize-view-mode',
+  'monize-hero-mask',
+  'monize-transaction-entry',
   'monize-register-date-display',
   'monize-settings-sections',
   'monize-retirement-plan-years',
@@ -59,7 +69,12 @@ const KEPT_PATTERNS: readonly RegExp[] = [
 ];
 
 export function isKeptAfterDataWipe(key: string): boolean {
-  return KEPT_KEYS.has(key) || KEPT_PATTERNS.some((re) => re.test(key));
+  return (
+    KEPT_KEYS.has(key) ||
+    // Another user's values: the wipe did not touch that user's records.
+    key.startsWith(SET_ASIDE_PREFIX) ||
+    KEPT_PATTERNS.some((re) => re.test(key))
+  );
 }
 
 /**

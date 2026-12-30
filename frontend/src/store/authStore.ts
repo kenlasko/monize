@@ -9,6 +9,7 @@ import {
   clearIdentityScopedSessionStorage,
 } from '@/lib/identity-session-storage';
 import { clearPageSnapshots } from '@/lib/page-snapshot';
+import { adoptUserLocalStorage } from '@/lib/user-local-storage';
 import { markWhatsNewPendingForLogin } from './whatsNewStore';
 import type {
   DelegateContext,
@@ -46,7 +47,7 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       token: null,
       isAuthenticated: false,
@@ -89,6 +90,9 @@ export const useAuthStore = create<AuthState>()(
         // A sign-out earlier in this tab suppressed 401 recovery; this session
         // needs it back.
         endSignOut();
+        // SECURITY: The filters, search text and selections the pages remember
+        // are one user's; another user signing in here must not be shown them.
+        adoptUserLocalStorage(user.id);
         // Backend sets httpOnly cookies; we only track auth state in Zustand
         set({
           user,
@@ -106,7 +110,9 @@ export const useAuthStore = create<AuthState>()(
         // remembered entry date/currency; the next identity on this tab must
         // not be drawn them (INV-SHARE-003).
         clearIdentityScopedSessionStorage();
-        clearIdentityScopedLocalStorage();
+        // Set while acting for somebody else, these name that person's records,
+        // so they are not the signed-in user's to find at the next sign-in.
+        if (get().actingAsUserId !== null) clearIdentityScopedLocalStorage();
         // SECURITY: The pages' last-drawn data (balances, account names) is
         // held in memory for a quick return; the next identity must not see it.
         clearPageSnapshots();

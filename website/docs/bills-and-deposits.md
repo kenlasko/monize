@@ -177,7 +177,7 @@ The search box and the **Filters** button sit above the list, and work as they d
 
 The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip.
 
-The filters stay on in this browser until you change them. To keep a set you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**.
+The filters stay on in this browser until you change them, and are [kept separately for each user](settings-and-security.md#sharing-a-browser). To keep a set you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**.
 
 ### The Bar Above the List
 
@@ -306,7 +306,7 @@ Under the chart the planner points out problems: an account that would go below 
 
 Each change in the plan has a switch, so you can compare the forecast with and without it, and buttons to edit or remove it. **Clear Plan** removes them all. Removing asks first.
 
-Click the bar again to close the planner. The forecast goes back to normal, and your plan is kept in this browser until you clear it, sign out, or switch to an account shared with you. It is not visible to anyone else or on your other devices.
+Click the bar again to close the planner. The forecast goes back to normal, and your plan is kept in this browser until you clear it or switch to an account shared with you. It is still there after you sign out and in again, [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser, and it is not on your other devices.
 
 ### Applying a Plan
 

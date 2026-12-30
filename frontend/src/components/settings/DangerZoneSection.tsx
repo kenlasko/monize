@@ -103,6 +103,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
       } else {
         // A downgraded account still signs in, so only this branch forgets it.
         forgetRememberedSignInEmail();
+        clearDataLocalStorage();
         toast.success(t('deleteAccount.toasts.deleted'));
       }
       // Both halves, on both branches. A deleted account takes its rows with

@@ -105,6 +105,33 @@ describe('authStore', () => {
       useAuthStore.getState().login(mockUser, 'httpOnly');
       expect(isSigningOut()).toBe(false);
     });
+
+    it("forgets another person's Investments filters when signing out while acting for them", () => {
+      const key = 'monize-investments-cash-filters';
+      const { login, logout } = useAuthStore.getState();
+      login(mockUser, 'httpOnly');
+      useAuthStore.setState({ actingAsUserId: 'owner-1' });
+      window.localStorage.setItem(key, 'clinic');
+      logout();
+      login(mockUser, 'httpOnly');
+      expect(window.localStorage.getItem(key)).toBeNull();
+    });
+
+    it("keeps what one user's pages remember from the next user, and for their return", () => {
+      const keys = ['transactions.filter.search', 'accounts.filter.search', 'monize-investments-cash-filters'];
+      const remembered = () => keys.map((key) => window.localStorage.getItem(key));
+      const { login, logout } = useAuthStore.getState();
+      login(mockUser, 'httpOnly');
+      keys.forEach((key) => window.localStorage.setItem(key, 'clinic'));
+      logout();
+
+      login({ ...mockUser, id: 'user-2' }, 'httpOnly');
+      expect(remembered()).toEqual([null, null, null]);
+      logout();
+
+      login(mockUser, 'httpOnly');
+      expect(remembered()).toEqual(['clinic', 'clinic', 'clinic']);
+    });
   });
 
   describe('logout', () => {

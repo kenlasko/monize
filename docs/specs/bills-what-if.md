@@ -193,8 +193,10 @@ An unknown figure is never drawn as zero or as the baseline's figure.
 
 In `localStorage`, one entry, with a version number and the ids of the signed-in
 person and of the account owner they act for. An entry of another version or another
-person is ignored. The key is in `IDENTITY_SCOPED_LOCAL_KEYS`, so a sign-out and a
-switch of context drop it (INV-SHARE-003), and wiping the account's data drops it.
+person is ignored. The key is in `IDENTITY_SCOPED_LOCAL_KEYS`, so a switch of context
+drops it (INV-SHARE-003), and wiping the account's data drops it. It outlives a
+sign-out: when somebody else signs in, `adoptUserLocalStorage` sets it aside for its
+owner, who finds it again at the next sign-in.
 
 A plan holds ids, dates, amounts, and the names of the bills it changes and of the
 items made up. It is read through a validating parser: a change that does not parse is left
@@ -334,7 +336,7 @@ INV-SHARE-003 (browser storage and identity) and INV-MONEY-001 (precision).
 | overlay only while open; closing restores the chart; hiding the chart closes it | frontend component |
 | withheld baseline, withheld scenario, loan on the chart | frontend unit and component |
 | each problem of section 5 | frontend unit |
-| storage: version, person, malformed entries, sign-out | frontend unit |
+| storage: version, person, malformed entries, a switch of context, another sign-in | frontend unit |
 | the states of section 8 | frontend unit |
 | each row of the "stored as" table | backend integration, real PostgreSQL |
 | one refused change stores nothing | backend integration |
