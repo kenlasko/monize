@@ -44,6 +44,6 @@ export function admitActingToken(req: object, token: string): void {
 
 /** Whether the token this request authenticates with is the one admitted. */
 export function isActingTokenAdmitted(req: TokenCarrier & object): boolean {
-  const token = accessTokenOf(req);
-  return token !== null && admitted.get(req) === token;
+  const presented = accessTokenOf(req);
+  return presented !== null && admitted.get(req) === presented;
 }

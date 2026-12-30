@@ -74,7 +74,7 @@ function isUnauthEndpoint(url: string | undefined): boolean {
 // The API's machine-readable codes for its two session-wide 403s. The messages
 // beside them are translated, so they are never what is matched.
 const CSRF_TOKEN_REJECTED = 'CSRF_TOKEN_REJECTED';
-const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
+const CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
 
 // Response interceptor to handle errors
 let isLoggingOut = false;
@@ -227,7 +227,7 @@ async function learnOfPasswordChange(): Promise<void> {
     });
     if (useAuthStore.getState().isAuthenticated) useAuthStore.getState().setUser(data);
   } catch (error) {
-    if (getErrorCode(error) === PASSWORD_CHANGE_REQUIRED) await endSession();
+    if (getErrorCode(error) === CHANGE_REQUIRED) await endSession();
   }
 }
 
@@ -248,7 +248,7 @@ export async function recoverFromForbidden(code: string | undefined): Promise<bo
     return refreshed;
   }
   if (
-    code === PASSWORD_CHANGE_REQUIRED &&
+    code === CHANGE_REQUIRED &&
     !useAuthStore.getState().user?.mustChangePassword &&
     !isLoggingOut &&
     !isSigningOut()
