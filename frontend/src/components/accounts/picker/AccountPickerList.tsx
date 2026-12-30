@@ -21,6 +21,7 @@ import {
   savedFilterSaying,
   savedFilterTicking,
   savedFromContent,
+  saysTheSame,
   type AccountChoice,
   type AccountChoiceContent,
   type OfferedAccount,
@@ -83,7 +84,8 @@ export function AccountPickerList({
   const content: AccountChoiceContent =
     choice.facets || everyMatch ? { accountIds: [], facets } : { accountIds: ticked };
   const values = savedFromContent(content, offered);
-  // The one last on, whose name "save" offers to replace once it is changed.
+  // The one last put on, whose name "save" offers to replace once it is
+  // changed. Never one the ticks only happen to match on their way elsewhere.
   const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
   // A plain list does not say which filter it came from, so there it is the one
   // that ticks the same accounts, unless the criteria on screen say otherwise.
@@ -92,16 +94,19 @@ export function AccountPickerList({
     : narrowed
       ? savedFilterSaying(content, offered, saved, changedFrom?.id)
       : savedFilterTicking(ticked, offered, saved, changedFrom?.id);
-  if (inForce && inForce !== changedFrom) setChangedFrom(inForce);
+  if (!fixed && inForce && inForce !== changedFrom) setChangedFrom(inForce);
 
   /**
-   * What the reader spelled out, as the choice it makes. Saying what a saved
-   * filter says is choosing it, so its name is on screen only while it is followed.
+   * What the reader spelled out, as the choice it makes. Put back to what the
+   * filter last on says, it follows that one again; any other saved filter has
+   * to be pressed, since it may name accounts this place does not show.
    */
   const choiceOf = (said: AccountChoiceContent): AccountChoice => {
     if (fixed) return said;
-    const row = savedFilterSaying(said, offered, saved, changedFrom?.id);
-    return currentAccountChoice(row ? following(row) : said, offered, row ? [row] : null);
+    const row = saved?.find((one) => one.id === changedFrom?.id);
+    return row && saysTheSame(row, said, offered)
+      ? currentAccountChoice(following(row), offered, [row])
+      : currentAccountChoice(said, offered, null);
   };
 
   const choose = (next: AccountChoice) => {

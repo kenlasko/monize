@@ -141,6 +141,18 @@ describe('usePersistedAccountFilter', () => {
     expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual(own);
     act(() => useAuthStore.setState({ actingAsUserId: null }));
   });
+
+  it('keeps the matches of the reader\'s own accounts while acting for somebody else', () => {
+    const own = { accountIds: ['card-1'], accountTypes: ['CREDIT_CARD'] };
+    window.localStorage.setItem(KEY, JSON.stringify(own));
+    useAuthStore.setState({ actingAsUserId: 'owner-1' });
+    const { result } = renderHook(() =>
+      usePersistedAccountFilter(KEY, [account('theirs', { accountType: 'CREDIT_CARD' })]),
+    );
+    expect(result.current.ids).toEqual(['theirs']);
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual(own);
+    act(() => useAuthStore.setState({ actingAsUserId: null }));
+  });
 });
 
 describe('usePersistedAccountId', () => {

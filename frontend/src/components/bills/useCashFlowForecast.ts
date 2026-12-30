@@ -98,6 +98,8 @@ export interface CashFlowForecast {
   /** The selection in picker order, restricted to accounts still on offer. */
   orderedAccountIds: string[];
   isMultiAccount: boolean;
+  /** The account filter matches none of them, which is why there is nothing to draw. */
+  matchesNone: boolean;
   /** The currency every figure is in. */
   chartCurrency: string;
   points: CashFlowForecastPoint[];
@@ -140,7 +142,8 @@ export function useCashFlowForecast({
   const { convertToDefault, defaultCurrency } = useExchangeRates();
   const today = useFinancialToday();
 
-  const accounts = accountIds.includes(NO_ACCOUNT_ID) ? NO_ACCOUNTS : allAccounts;
+  const matchesNone = accountIds.includes(NO_ACCOUNT_ID);
+  const accounts = matchesNone ? NO_ACCOUNTS : allAccounts;
   const accountOptions = useMemo(() => forecastAccountOptions(accounts), [accounts]);
 
   /**
@@ -308,6 +311,7 @@ export function useCashFlowForecast({
   return {
     orderedAccountIds,
     isMultiAccount,
+    matchesNone,
     chartCurrency,
     points: forecast.points,
     accountLines,

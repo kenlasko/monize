@@ -488,6 +488,18 @@ describe('CashFlowForecastChart', () => {
     expect(screen.queryByText('House')).not.toBeInTheDocument();
   });
 
+  it('says that the filter matches no account, not that nothing is scheduled', () => {
+    localStorage.setItem(
+      'cashFlowForecast.accountIds',
+      JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }),
+    );
+    render(
+      <CashFlowForecastChart scheduledTransactions={[]} accounts={[makeAccount()]} isLoading={false} />
+    );
+    expect(screen.getByText('No account matches')).toBeInTheDocument();
+    expect(screen.queryByText(/No scheduled transactions/)).not.toBeInTheDocument();
+  });
+
   it('does not count a chosen account that has since been closed', () => {
     localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify(['a1', 'a2']));
     render(

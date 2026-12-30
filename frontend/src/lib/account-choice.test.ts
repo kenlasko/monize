@@ -11,6 +11,7 @@ import {
   NO_FACETS,
   offerAccounts,
   resolveAccountIds,
+  sameAccountRule,
   savedFilterSaying,
   savedFilterTicking,
   savedFromContent,
@@ -129,10 +130,22 @@ describe('a saved account filter', () => {
 
   it('names a pair the same way wherever it was ticked, and is found by either half', () => {
     const fromReport = savedFromContent({ accountIds: ['chq', 'tfsa-c'] }, offered);
-    expect(contentOfSaved(fromReport)).toEqual({ accountIds: ['chq', 'tfsa-b'] });
+    expect(contentOfSaved(fromReport)).toEqual({ accountIds: ['chq', 'tfsa-b', 'tfsa-c'] });
     expect(matchingAccountIds(contentOfSaved(fromReport), offered)).toEqual(['chq', 'tfsa-c']);
     const row = saved({ accountIds: ['tfsa-b'] });
     expect(savedFilterSaying({ accountIds: ['tfsa-c'] }, offered, [row])).toBe(row);
+  });
+
+  it('names only the half that was ticked where the halves are offered apart', () => {
+    const ledgers = offerAccounts(accounts, 'ledgers', undefined, strip);
+    const cash = savedFromContent({ accountIds: ['tfsa-c'] }, ledgers);
+    expect(contentOfSaved(cash)).toEqual({ accountIds: ['tfsa-c'] });
+    expect(matchingAccountIds(contentOfSaved(cash), ledgers)).toEqual(['tfsa-c']);
+    // Elsewhere the half stands for its pair, and a pair ticks both halves here.
+    const portfolio = offerAccounts(accounts, 'portfolio', undefined, strip);
+    expect(matchingAccountIds(contentOfSaved(cash), portfolio)).toEqual(['tfsa-b']);
+    const whole = savedFromContent({ accountIds: ['tfsa-c'] }, offered);
+    expect(matchingAccountIds(contentOfSaved(whole), ledgers)).toEqual(['tfsa-b', 'tfsa-c']);
   });
 
   it('is found by what it says, which the same accounts ticked by hand do not', () => {
@@ -168,6 +181,12 @@ describe('a saved account filter', () => {
     // The last pressed is no answer once it no longer fits.
     expect(savedFilterTicking(['card', 'old'], offered, [rows[0]], 'f2')).toBe(rows[0]);
   });
+
+  it('is not named for some of its accounts, unless it was the one pressed', () => {
+    const row = saved({ accountIds: ['chq', 'elsewhere'] });
+    expect(savedFilterTicking(['chq'], offered, [row])).toBeUndefined();
+    expect(savedFilterTicking(['chq'], offered, [row], 'f1')).toBe(row);
+  });
 });
 
 describe('a choice as stored settings', () => {
@@ -187,6 +206,14 @@ describe('a choice as stored settings', () => {
     expect(choiceFromSettings(['chq', 7])).toEqual({ accountIds: ['chq'] });
     expect(choiceFromSettings('chq')).toEqual({ accountIds: [] });
     expect(choiceFromSettings({ accountIds: null, accountStatus: 'nonsense', accountTypes: 'x' })).toEqual({ accountIds: [] });
+  });
+
+  it('is the same rule whatever accounts it covers by now', () => {
+    const rule = { accountIds: ['card'], facets: cards };
+    expect(sameAccountRule(rule, { ...rule, accountIds: ['card', 'old'] })).toBe(true);
+    expect(sameAccountRule({ accountIds: ['card'], filterId: 'f1' }, { ...rule, filterId: 'f1' })).toBe(true);
+    expect(sameAccountRule(rule, { ...rule, filterId: 'f1' })).toBe(false);
+    expect(sameAccountRule({ accountIds: ['card'] }, { accountIds: ['card', 'old'] })).toBe(false);
   });
 
   it('names every setting, so a new choice clears what the last one said', () => {

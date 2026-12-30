@@ -65,6 +65,8 @@ export const isAccountRule = (choice: AccountChoice): boolean =>
 /** One account a picker offers, and the id it submits for it. */
 export interface OfferedAccount {
   id: string;
+  /** One half of a pair, offered for itself: it does not stand for the other. */
+  half?: boolean;
   /** The row a label is written from: the half itself where the halves are offered apart. */
   account: Account;
   logical: LogicalAccount;
@@ -100,6 +102,7 @@ export function offerAccounts(
       if (mode === 'ledgers') {
         return logical.memberIds.map((id) => ({
           id,
+          half: logical.memberIds.length > 1,
           account: byId.get(id) ?? logical.primary,
           logical,
         }));
@@ -112,10 +115,13 @@ export function offerAccounts(
 /**
  * Every id that means this account: the two halves of a pair are one account
  * to the reader, and a filter saved on one page names it by the half that page
- * reads. The other half counts even where the page was not given it.
+ * reads. The other half counts even where the page was not given it. A place
+ * that offers the halves apart means only the one.
  */
-const idsOf = ({ logical }: OfferedAccount): string[] =>
-  logical.primary.linkedAccountId
+const idsOf = ({ id, half, logical }: OfferedAccount): string[] =>
+  half
+    ? [id]
+    : logical.primary.linkedAccountId
     ? [...logical.memberIds, logical.primary.linkedAccountId]
     : logical.memberIds;
 
@@ -209,12 +215,12 @@ export function contentOfSaved(values: SavedFilterValues): AccountChoiceContent 
   };
 }
 
-/** Each account by its own id rather than the half a page reads; an id not on offer is kept. */
-function canonicalIds(ids: readonly string[], offered: readonly OfferedAccount[]): string[] {
-  const canonical = new Map(
-    offered.flatMap((entry) => idsOf(entry).map((id) => [id, entry.logical.id] as const)),
+/** The accounts by every id that means them, so both halves of a pair; an id not on offer is kept. */
+function wholeAccountIds(ids: readonly string[], offered: readonly OfferedAccount[]): string[] {
+  const whole = new Map(
+    offered.flatMap((entry) => idsOf(entry).map((id) => [id, idsOf(entry)] as const)),
   );
-  return [...new Set(ids.map((id) => canonical.get(id) ?? id))];
+  return [...new Set(ids.flatMap((id) => whole.get(id) ?? [id]))];
 }
 
 /** What a choice says, as it is saved; empty for every account. */
@@ -230,7 +236,7 @@ export function savedFromContent(
         accountStatus: facets.status,
       })
     : filterValues({
-        accountIds: canonicalIds(accountIds.filter((id) => id !== NO_ACCOUNT_ID), offered),
+        accountIds: wholeAccountIds(accountIds.filter((id) => id !== NO_ACCOUNT_ID), offered),
       });
 }
 
@@ -247,41 +253,52 @@ function sameContent(
   return ids.length > 0 && ids.join() === matchingAccountIds(b, offered).join();
 }
 
-/** Of the saved filters that fit, the one last pressed; without one, none unless a single one fits. */
-const theOne = (rows: readonly SavedFilter[] | undefined, preferredId: string | undefined) =>
-  rows?.find((row) => row.id === preferredId) ?? (rows?.length === 1 ? rows[0] : undefined);
+/** Whether the saved filter still says what this says, over the accounts on offer. */
+export const saysTheSame = (
+  row: SavedFilter,
+  content: AccountChoiceContent,
+  offered: readonly OfferedAccount[],
+): boolean => sameContent(contentOfSaved(row.filters), content, offered);
+
+/** The only one there is: of two that fit, neither is claimed. */
+const theOnly = (rows: readonly SavedFilter[] | undefined) =>
+  rows?.length === 1 ? rows[0] : undefined;
 
 /**
- * The saved filter that says what this says, where no reference names it: one
- * the reader has just spelled out by hand, or a place that keeps none.
+ * The saved filter that says what this says, for a page that offers every
+ * account and keeps no reference: the one last pressed if it does.
  */
 export function savedFilterSaying(
   content: AccountChoiceContent,
   offered: readonly OfferedAccount[],
   saved: readonly SavedFilter[] | null,
-  preferredId?: string,
+  pressedId?: string,
 ): SavedFilter | undefined {
   if (!content.facets && content.accountIds.length === 0) return undefined;
-  return theOne(
-    saved?.filter((row) => sameContent(contentOfSaved(row.filters), content, offered)),
-    preferredId,
-  );
+  const fits = saved?.filter((row) => saysTheSame(row, content, offered));
+  return fits?.find((row) => row.id === pressedId) ?? theOnly(fits);
 }
 
-/** The saved filter that ticks exactly these accounts, for a place that keeps a plain list. */
+/**
+ * The saved filter that ticks exactly these accounts, for a place that keeps a
+ * plain list. One that was not pressed has to name nothing else: a list with an
+ * account this place does not offer says more than the ticks do.
+ */
 export function savedFilterTicking(
   ids: readonly string[],
   offered: readonly OfferedAccount[],
   saved: readonly SavedFilter[] | null,
-  preferredId?: string,
+  pressedId?: string,
 ): SavedFilter | undefined {
   const ticked = [...ids].sort().join();
   if (ticked === '') return undefined;
-  return theOne(
-    saved?.filter(
-      (row) => matchingAccountIds(contentOfSaved(row.filters), offered).sort().join() === ticked,
-    ),
-    preferredId,
+  const fits = saved?.filter(
+    (row) => matchingAccountIds(contentOfSaved(row.filters), offered).sort().join() === ticked,
+  );
+  const known = new Set(offered.flatMap(idsOf));
+  return (
+    fits?.find((row) => row.id === pressedId) ??
+    theOnly(fits?.filter((row) => contentOfSaved(row.filters).accountIds.every((id) => known.has(id))))
   );
 }
 
@@ -339,6 +356,13 @@ export function settingsFromChoice(
     accountTaxAdvantaged: facets?.taxAdvantaged || undefined,
   };
 }
+
+/** Whether both follow the same saved filter or the same criteria, whatever accounts that is by now. */
+export const sameAccountRule = (a: AccountChoice, b: AccountChoice): boolean =>
+  isAccountRule(a) &&
+  a.filterId === b.filterId &&
+  (a.filterId !== undefined ||
+    sameAccountChoice({ ...a, accountIds: [] }, { ...b, accountIds: [] }));
 
 /** Whether two choices are the same setting. */
 export const sameAccountChoice = (a: AccountChoice, b: AccountChoice): boolean =>

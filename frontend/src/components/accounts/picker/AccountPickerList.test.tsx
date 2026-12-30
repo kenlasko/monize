@@ -22,6 +22,7 @@ vi.mock('@/hooks/useInstitutionLogos', () => {
 });
 
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
+import { Modal } from '@/components/ui/Modal';
 import { useAccountPick, useFixedAccountPick, type AccountPickOptions } from '@/hooks/useAccountPick';
 import type { AccountChoice } from '@/lib/account-choice';
 import { NO_ACCOUNT_ID } from '@/lib/account-scope';
@@ -223,18 +224,45 @@ describe('the account picker', () => {
     expect(trigger()).toHaveTextContent('All Accounts');
   });
 
-  it('follows a saved filter spelled out by hand, so its name is never on an own copy', async () => {
+  it('follows a saved filter again once what was unticked is ticked', async () => {
     api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
-    render(<Report />);
-    await byType('Credit Card');
-    expect(screen.getByText('Saved as My cards')).toBeInTheDocument();
-    await settle();
-    expect(chosen.filterId).toBe('f1');
-
+    render(<Report initial={{ accountIds: ['visa', 'mc'], filterId: 'f1' }} />);
+    await open();
+    expect(await screen.findByText('Saved as My cards')).toBeInTheDocument();
     tick('Visa');
     expect(screen.queryByText('Saved as My cards')).not.toBeInTheDocument();
     await settle();
     expect(chosen).toEqual({ accountIds: ['mc'] });
+
+    tick('Visa');
+    expect(screen.getByText('Saved as My cards')).toBeInTheDocument();
+    await settle();
+    expect(chosen.filterId).toBe('f1');
+  });
+
+  it('does not follow a saved filter the ticks only happen to match, nor offer to replace it', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'Joint', { accountIds: ['visa', 'mc'] })]);
+    render(<Report />);
+    await open();
+    tick('Visa');
+    tick('Mastercard');
+    expect(screen.queryByText('Saved as Joint')).not.toBeInTheDocument();
+    await settle();
+    expect(chosen).toEqual({ accountIds: ['visa', 'mc'] });
+
+    tick('Rainy Day');
+    press('Save as account filter');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+  });
+
+  it('offers to replace the saved filter that was changed', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'Joint', { accountIds: ['visa', 'mc'] })]);
+    render(<Report />);
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /Joint/ }));
+    tick('Rainy Day');
+    press('Save as account filter');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Joint');
   });
 
   it('names no saved filter over criteria kept from before it was saved', async () => {
@@ -253,7 +281,7 @@ describe('the account picker', () => {
     expect(screen.queryByText('Saved as My cards')).not.toBeInTheDocument();
   });
 
-  it('claims neither of two saved filters that say the same, until one is pressed', async () => {
+  it('claims none of the saved filters that say what the criteria do, until one is pressed', async () => {
     api.getAll.mockResolvedValue([
       saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] }),
       saved('f2', 'Plastic', { accountTypes: ['CREDIT_CARD'] }),
@@ -442,8 +470,9 @@ describe('the account picker', () => {
       press('Save as account filter');
       fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Mine' } });
       await act(async () => press('Save'));
-      expect(api.create).toHaveBeenCalled();
+      expect(api.create.mock.calls[0][0].filters.accountIds.toSorted()).toEqual(before.toSorted());
       expect(asked).toEqual(before);
+      expect(screen.getByText('Saved as Mine')).toBeInTheDocument();
       expect(boxes().filter((box) => (box as HTMLInputElement).checked)).toHaveLength(1);
     });
 
@@ -456,6 +485,48 @@ describe('the account picker', () => {
       expect(asked).toEqual(['visa', 'mc']);
       expect(screen.getByRole('button', { name: 'Save as account filter' })).toBeInTheDocument();
       expect(screen.queryByText('Saved as Open cards')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('in a dialog', () => {
+    const onClose = vi.fn();
+    const inDialog = async () => {
+      render(
+        <Modal isOpen onClose={onClose} title="Settings">
+          <Report />
+        </Modal>,
+      );
+      await open();
+      tick('Visa');
+      tick('Rainy Day');
+    };
+
+    it('takes Escape for the name first, then for itself, and never for the dialog', async () => {
+      await inDialog();
+      press('Save as account filter');
+      const escape = () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      escape();
+      expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'Visa' })).toBeInTheDocument();
+      escape();
+      expect(screen.queryByRole('checkbox', { name: 'Visa' })).not.toBeInTheDocument();
+      expect(trigger()).toHaveFocus();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    });
+
+    it('keeps Tab among its own controls', async () => {
+      await inDialog();
+      const popup = screen.getByRole('dialog', { name: 'Filter by account' });
+      const filter = within(popup).getByRole('button', { name: 'Filter' });
+      filter.focus();
+      // Moving on from here is the browser's own; the dialog around must not take it.
+      expect(fireEvent.keyDown(filter, { key: 'Tab' })).toBe(true);
+      expect(filter).toHaveFocus();
+      const last = within(popup).getByRole('button', { name: 'Save as account filter' });
+      last.focus();
+      fireEvent.keyDown(last, { key: 'Tab' });
+      expect(popup).toContainElement(document.activeElement as HTMLElement);
     });
   });
 

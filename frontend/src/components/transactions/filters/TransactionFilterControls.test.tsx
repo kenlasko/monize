@@ -476,6 +476,17 @@ describe('TransactionFilterControls', () => {
       expect(panel().getByText('Saved as All savings')).toBeInTheDocument();
     });
 
+    it('takes one off though none of its accounts is left', async () => {
+      offer([{ ...savings, name: 'Old loans', filters: { accountTypes: ['LOAN'] } }]);
+      await open('accountTypes=LOAN&fromSaved=accounts');
+      await openSection('accounts');
+      const row = panel().getByRole('button', { name: /Old loans/ });
+      expect(row).toHaveAttribute('aria-pressed', 'true');
+      await press(/Old loans/);
+      expect(filters.filterState).toMatchObject({ accountTypes: [], fromSaved: false });
+      expect(row).toBeDisabled();
+    });
+
     it('offers to replace the one that was on, until the account filters are cleared', async () => {
       offer([savings]);
       await open();

@@ -191,7 +191,7 @@ The editor can show what a rule would do before you save it. Neither test change
 
 ### The Test Panel: What Would Change
 
-The **Test** panel below the actions tries the whole rule, saved or not, on your existing transactions. Choose the **Accounts** (all by default), a **From** and **To** date, and how many of the **Newest transactions to examine** (200 by default, up to 1,000), then click **Test rule**. The result says how many transactions would change out of how many were examined, lists each one with its **Planned change**, and lists the transactions the rule would leave alone with the reason (for example, it is a transfer, which has no category). When the dates hold more transactions than the number examined, the result says so: only the newest are included, so raise the number or narrow the dates to reach older ones.
+The **Test** panel below the actions tries the whole rule, saved or not, on your existing transactions. Choose the **Accounts** (all by default; a [saved account filter](reports.md#saved-account-filters) ticks the ones that match now), a **From** and **To** date, and how many of the **Newest transactions to examine** (200 by default, up to 1,000), then click **Test rule**. The result says how many transactions would change out of how many were examined, lists each one with its **Planned change**, and lists the transactions the rule would leave alone with the reason (for example, it is a transfer, which has no category). When the dates hold more transactions than the number examined, the result says so: only the newest are included, so raise the number or narrow the dates to reach older ones.
 
 ![The Test panel after Test rule: how many transactions would change out of those examined, and each one with its new description and, where it lacks it, the Date night tag](images/rules-test-panel.png)
 
@@ -203,7 +203,7 @@ When you change the rule or the filters after a test, the result stays on screen
 
 A saved rule can be applied to the transactions you already have: choose **Run on existing transactions** in its row's menu on the Rules page, or click **Run on existing transactions** in the editor (save your changes first).
 
-1. Choose the **Accounts**, the **From** and **To** dates and how many of the **Newest transactions to examine**.
+1. Choose the **Accounts**, the **From** and **To** dates and how many of the **Newest transactions to examine**. **Filter** or a [saved account filter](reports.md#saved-account-filters) ticks the accounts that match now.
 2. Click **Preview**. The dialog lists every transaction the rule would change and how, and the ones it would leave alone with the reason. Nothing has changed yet.
 3. Click **Confirm and run** to apply exactly what the preview showed.
 

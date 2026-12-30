@@ -31,17 +31,18 @@ import {
 import {
   ACCOUNT_STATUS_STORAGE_KEY,
   EMPTY_TRANSACTION_FILTERS,
-  FROM_SAVED_PARAM,
   clearTransactionFilterStorage,
   editedFilters,
   filtersFromParams,
   filtersFromStorage,
   filtersToParams,
   hasTransactionFilterParams,
+  isFromSaved,
   pageFromParams,
   rememberSavedFilterStatus,
   saveFiltersToStorage,
   savedFilterStatusParams,
+  savedRecordLists,
   type TransactionFilterState,
 } from '@/lib/transaction-filters';
 import { withResolvedDates } from '@/lib/period-filter';
@@ -136,23 +137,28 @@ interface UseTransactionFiltersOptions {
 function withoutMissing(
   state: TransactionFilterState,
   lists: Omit<UseTransactionFiltersOptions, 'weekStartsOn'>,
-  keepLast: boolean,
+  keepLast: ReturnType<typeof savedRecordLists>,
 ): TransactionFilterState {
-  const keep = (ids: string[], records: ReadonlyArray<{ id: string }>, special?: (id: string) => boolean) => {
+  const keep = (
+    name: (typeof keepLast)[number],
+    records: ReadonlyArray<{ id: string }>,
+    special?: (id: string) => boolean,
+  ) => {
+    const ids = state[name];
     if (ids.length === 0 || records.length === 0) return ids;
     const known = new Set(records.map((record) => record.id));
     const kept = ids.filter((id) => known.has(id) || special?.(id));
-    if (kept.length === 0 && keepLast) return ids;
+    if (kept.length === 0 && keepLast.includes(name)) return ids;
     return kept.length === ids.length ? ids : kept;
   };
-  const accountIds = keep(state.accountIds, lists.accounts);
+  const accountIds = keep('accountIds', lists.accounts);
   // An account shared with the reader can be with an institution only its owner lists.
-  const institutionIds = keep(state.institutionIds, lists.institutions, (id) =>
+  const institutionIds = keep('institutionIds', lists.institutions, (id) =>
     lists.accounts.some((account) => account.institutionId === id),
   );
-  const categoryIds = keep(state.categoryIds, lists.categories, isSpecialCategoryFilterId);
-  const payeeIds = keep(state.payeeIds, lists.payees);
-  const tagIds = keep(state.tagIds, lists.tags);
+  const categoryIds = keep('categoryIds', lists.categories, isSpecialCategoryFilterId);
+  const payeeIds = keep('payeeIds', lists.payees);
+  const tagIds = keep('tagIds', lists.tags);
   return accountIds === state.accountIds &&
     institutionIds === state.institutionIds &&
     categoryIds === state.categoryIds &&
@@ -216,7 +222,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const applyAccountStatusFrom = useCallback((params: Pick<URLSearchParams, 'get'>) => {
     const status = accountStatusFromLink(params);
     linkedAccountStatus.current =
-      status === null ? null : { status, fromSaved: params.get(FROM_SAVED_PARAM) === 'yes' };
+      status === null ? null : { status, fromSaved: isFromSaved(params) };
     applyAccountStatus(status ?? savedAccountStatus());
   }, []);
   const setFilterAccountStatus = useCallback((status: AccountStatusFilter) => {
@@ -483,7 +489,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
       withoutMissing(
         prev,
         { accounts, institutions, categories, payees, tags },
-        prev.fromSaved && !isActing,
+        isActing ? [] : savedRecordLists(prev),
       ));
   }, [accounts, institutions, categories, payees, tags, filtersInitialized, isActing]);
 
@@ -764,23 +770,34 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   /**
    * Put a saved account filter in force in place of the account filters on now;
    * the page's other filters stay. Its Show Accounts is the filter's own, and
-   * its records count once they are gone, as a saved set's do.
+   * its records count once they are gone, as a saved set's do. `matches` are
+   * the accounts it covers now.
    */
   const applyAccountFilter = useCallback(
-    (accountIds: string[], facets: AccountFacets | undefined) => {
+    ({ facets }: { facets?: AccountFacets }, matches: string[]) => {
       isFilterChange.current = true;
       setStoredFilters((prev) => ({
         ...prev,
-        accountIds,
+        accountIds: facets ? [] : matches,
         institutionIds: [...(facets?.institutionIds ?? [])],
         accountTypes: [...(facets?.accountTypes ?? [])],
         taxAdvantaged: facets?.taxAdvantaged ?? '',
-        fromSaved: true,
+        fromSaved: prev.fromSaved === true ? true : 'accounts',
+        // A Sankey node lists only its report's accounts: another one shows nothing.
+        ...(prev.sankeyFlow &&
+          !matches.every((id) => prev.sankeyFlow?.accountIds.includes(id)) && { sankeyFlow: undefined }),
       }));
       applyLinkedAccountStatus({ status: facets?.status ?? '', fromSaved: true });
     },
     [applyLinkedAccountStatus],
   );
+
+  /** Take a saved account filter off again: the reader's own Show Accounts comes back with it. */
+  const removeAccountFilter = useCallback(() => {
+    patchFilters(withoutFilter('accounts'));
+    linkedAccountStatus.current = null;
+    applyAccountStatus(savedAccountStatus());
+  }, [patchFilters]);
 
   const undoClearFilters = useCallback(() => {
     if (!clearedFilters) return;
@@ -794,8 +811,9 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   /** Take one filter off: what the × on its chip does. */
   const removeFilter = useCallback((name: TransactionFilterName) => {
     patchFilters(withoutFilter(name));
-    if (name === 'accounts') clearAccountStatus(true);
-  }, [patchFilters, clearAccountStatus]);
+    // "Every account" stays with the rest of a saved filter, not with the reader's own ones.
+    if (name === 'accounts') clearAccountStatus(filterState.fromSaved === true);
+  }, [patchFilters, clearAccountStatus, filterState.fromSaved]);
 
   /** Search the rows now rather than when the debounce runs out. */
   const submitSearch = useCallback(() => {
@@ -889,6 +907,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     undoClearFilters,
     applyFilterSet,
     applyAccountFilter,
+    removeAccountFilter,
     outsideReplacements,
     goToPage,
 

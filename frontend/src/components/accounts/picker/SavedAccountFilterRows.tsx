@@ -19,7 +19,7 @@ export function SavedAccountFilterRows({
   rows: readonly SavedFilter[];
   inForceId: string | undefined;
   offered: readonly OfferedAccount[];
-  /** A filter none of the accounts here match cannot be used. */
+  /** A filter none of the accounts here match cannot be put on. */
   needsMatch: boolean;
   onPress: (row: SavedFilter) => void;
 }) {
@@ -38,7 +38,7 @@ export function SavedAccountFilterRows({
             <button
               type="button"
               aria-pressed={on}
-              disabled={needsMatch && count === 0}
+              disabled={needsMatch && count === 0 && !on}
               onClick={() => onPress(row)}
               className={cn(
                 'flex min-h-9 w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-gray-900 dark:text-gray-100',

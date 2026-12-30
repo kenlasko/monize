@@ -14,6 +14,7 @@ import {
   followedFilter,
   isAccountRule,
   sameAccountChoice,
+  sameAccountRule,
   type AccountChoice,
   type OfferedAccount,
 } from '@/lib/account-choice';
@@ -95,29 +96,41 @@ export function ReportAccountMultiSelect({
   // selection) is only notified after the user pauses.
   const [draft, setDraft] = useState(pick.choice);
   const [synced, setSynced] = useState(pick.choice);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [replaced, setReplaced] = useState(0);
+  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; next: AccountChoice } | null>(null);
+  const tell = useRef(pick.onChange);
+  useEffect(() => {
+    tell.current = pick.onChange;
+  }, [pick.onChange]);
 
-  // Adopt external changes (e.g. a reset) without a setState-in-effect.
+  // Adopt external changes (e.g. a reset) without a setState-in-effect. A rule
+  // the host only brought up to date leaves what the reader is changing it to.
   if (pick.choice !== synced && !sameAccountChoice(pick.choice, synced)) {
     setSynced(pick.choice);
-    setDraft(pick.choice);
+    if (draft === synced || !sameAccountRule(pick.choice, synced)) {
+      setDraft(pick.choice);
+      setReplaced((n) => n + 1);
+    }
   }
 
-  // Cancel any pending debounced notification whenever the parent pushes a
-  // different choice. This covers the external-reset case: without it, a toggle
-  // made just before the reset would still fire its (now stale) onChange after
-  // the reset and clobber it. The same choice in a new object (a widget's
-  // settings as the server answers a save) leaves the next toggle pending.
+  // Cancel any pending debounced notification when the parent replaces the
+  // choice. Without it, a toggle made just before an external reset would
+  // still fire its (now stale) onChange after the reset and clobber it.
   useEffect(() => {
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-    }
-  }, [synced]);
+    if (!pending.current) return;
+    clearTimeout(pending.current.timer);
+    pending.current = null;
+  }, [replaced]);
 
+  // Told on the way out rather than forgotten: a link followed, or a widget's
+  // settings closed, straight after a tick.
   useEffect(
     () => () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (!pending.current) return;
+      const { timer, next } = pending.current;
+      clearTimeout(timer);
+      pending.current = null;
+      tell.current(next);
     },
     [],
   );
@@ -129,11 +142,14 @@ export function ReportAccountMultiSelect({
       pick.onChange(next);
       return;
     }
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      debounceRef.current = null;
-      pick.onChange(next);
-    }, ACCOUNT_DEBOUNCE_MS);
+    if (pending.current) clearTimeout(pending.current.timer);
+    pending.current = {
+      next,
+      timer: setTimeout(() => {
+        pending.current = null;
+        tell.current(next);
+      }, ACCOUNT_DEBOUNCE_MS),
+    };
   };
 
   const { saved } = useSavedAccountFilters(draft.filterId !== undefined);

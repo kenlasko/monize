@@ -16,6 +16,7 @@ import {
   type AccountChoiceSettings,
 } from '@/lib/account-choice';
 import { NO_ACCOUNT_ID } from '@/lib/account-scope';
+import { useAuthStore } from '@/store/authStore';
 import type { Account } from '@/types/account';
 
 type AccountLike = { id: string };
@@ -96,7 +97,9 @@ export function usePersistedAccountFilter(
     onChange: setChoice,
     ...options,
   });
-  if (!sameAccountChoice(current, choice)) setStored(toStored(current));
+  // Somebody acting for another person sees other accounts under their own setting.
+  const own = useAuthStore((s) => s.actingAsUserId === null);
+  if (own && !sameAccountChoice(current, choice)) setStored(toStored(current));
 
   return {
     ...pick,

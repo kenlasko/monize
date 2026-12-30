@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@/test/render';
 import { ReportAccountMultiSelect } from './ReportAccountMultiSelect';
 import { useAccountPick, type AccountPickOptions } from '@/hooks/useAccountPick';
+import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import type { AccountChoice } from '@/lib/account-choice';
 import type { Account } from '@/types/account';
 
@@ -172,6 +173,36 @@ describe('ReportAccountMultiSelect', () => {
       vi.advanceTimersByTime(350);
     });
     expect(onChange).toHaveBeenCalledWith({ accountIds: ['a2', 'a3'] });
+  });
+
+  it('keeps a pending tick when the rule it changes is only brought up to date', async () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const rule = (accountIds: string[]): AccountChoice => ({
+      accountIds,
+      facets: { status: '', institutionIds: [], accountTypes: ['INVESTMENT'], taxAdvantaged: '' },
+    });
+    const { rerender } = render(<Picker accounts={accounts} choice={rule(['a2'])} onChange={onChange} />);
+    await open();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'RRSP' }));
+    rerender(<Picker accounts={accounts} choice={rule(['a2', 'a3'])} onChange={onChange} />);
+    expect(screen.getByRole('checkbox', { name: 'RRSP' })).not.toBeChecked();
+    act(() => {
+      vi.advanceTimersByTime(350);
+    });
+    expect(onChange).toHaveBeenCalledWith({ accountIds: ['a2'] });
+  });
+
+  it('keeps a tick made just before the page is left', async () => {
+    const KEY = 'monize-test-left-page';
+    localStorage.removeItem(KEY);
+    const Page = () => <ReportAccountMultiSelect pick={usePersistedAccountFilter(KEY, accounts)} />;
+    const { unmount } = render(<Page />);
+    await open();
+    fireEvent.click(screen.getByText('RRSP'));
+    expect(localStorage.getItem(KEY)).toBeNull();
+    unmount();
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['a3']);
   });
 
   it('adopts an external value reset', async () => {
