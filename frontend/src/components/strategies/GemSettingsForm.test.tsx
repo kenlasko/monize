@@ -216,7 +216,7 @@ describe("GemSettingsForm", () => {
     // No pick-lists offering nothing, and nothing to save over the stored
     // configuration with.
     expect(
-      screen.queryByLabelText("Strategy accounts"),
+      screen.queryByRole("button", { name: "Strategy accounts" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
     expect(
@@ -239,14 +239,14 @@ describe("GemSettingsForm", () => {
     });
 
     await waitFor(() =>
-      expect(screen.getByLabelText("Strategy accounts")).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: "Strategy accounts" })).toBeInTheDocument(),
     );
   });
 
   it("prefills the stored configuration", async () => {
     await renderForm();
 
-    expect(screen.getByLabelText("Strategy accounts")).toHaveTextContent(
+    expect(screen.getByRole("button", { name: "Strategy accounts" })).toHaveTextContent(
       "Broker IRA",
     );
     expect(screen.getByLabelText("Evaluation frequency")).toHaveValue(
@@ -268,7 +268,7 @@ describe("GemSettingsForm", () => {
 
     // The account picker is a multi-select, so its options live in a dropdown.
     await act(async () => {
-      fireEvent.click(screen.getByLabelText("Strategy accounts"));
+      fireEvent.click(screen.getByRole("button", { name: "Strategy accounts" }));
     });
     expect(
       screen
@@ -430,7 +430,7 @@ describe("GemSettingsForm", () => {
       fireEvent.change(screen.getByLabelText("Commission per Trade (optional)"), {
         target: { value: "" },
       });
-      fireEvent.click(screen.getByLabelText("Strategy accounts"));
+      fireEvent.click(screen.getByRole("button", { name: "Strategy accounts" }));
     });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Clear" }));
@@ -452,7 +452,7 @@ describe("GemSettingsForm", () => {
     await renderForm();
 
     await act(async () => {
-      fireEvent.click(screen.getByLabelText("Strategy accounts"));
+      fireEvent.click(screen.getByRole("button", { name: "Strategy accounts" }));
     });
     await act(async () => {
       fireEvent.click(
@@ -460,7 +460,7 @@ describe("GemSettingsForm", () => {
       );
     });
     // Both accounts now feed the strategy, so the trigger shows a count.
-    expect(screen.getByLabelText("Strategy accounts")).toHaveTextContent(
+    expect(screen.getByRole("button", { name: "Strategy accounts" })).toHaveTextContent(
       "2 selected",
     );
 
@@ -589,7 +589,7 @@ describe("GemSettingsForm", () => {
       })),
     });
 
-    expect(screen.getByLabelText("Strategy accounts")).toHaveTextContent(
+    expect(screen.getByRole("button", { name: "Strategy accounts" })).toHaveTextContent(
       "No account assigned",
     );
     expect(screen.getByLabelText("Tax Rate (optional)")).toHaveValue("");

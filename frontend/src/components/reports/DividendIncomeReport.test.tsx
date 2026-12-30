@@ -5,7 +5,7 @@ import { DividendIncomeReport } from './DividendIncomeReport';
 // Helpers for driving the account MultiSelect (which renders its dropdown via a
 // portal and toggles with checkboxes rather than a native <select>).
 function openAccountFilter() {
-  fireEvent.click(screen.getByLabelText('Filter by account'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
 }
 async function toggleAccountByName(name: string) {
   openAccountFilter();
@@ -16,7 +16,7 @@ async function toggleAccountByName(name: string) {
   if (!checkbox) throw new Error(`No checkbox for account option "${name}"`);
   fireEvent.click(checkbox);
   // Close the dropdown so subsequent queries don't pick up portal-rendered options
-  fireEvent.click(screen.getByLabelText('Filter by account'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
 }
 async function getAccountOptionLabels(): Promise<string[]> {
   openAccountFilter();
@@ -26,7 +26,7 @@ async function getAccountOptionLabels(): Promise<string[]> {
   const labels = checkboxes
     .map((cb) => cb.closest('label')?.textContent?.trim() ?? '')
     .filter(Boolean);
-  fireEvent.click(screen.getByLabelText('Filter by account'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
   return labels;
 }
 
@@ -1876,7 +1876,7 @@ describe('DividendIncomeReport', () => {
     render(<DividendIncomeReport />);
 
     // Wait for data to load, then select the USD account
-    await screen.findByLabelText('Filter by account');
+    await screen.findByRole('button', { name: 'Filter by account' });
     await toggleAccountByName('USD Account');
 
     await waitFor(() => {
@@ -2213,7 +2213,7 @@ describe('DividendIncomeReport', () => {
 
     render(<DividendIncomeReport />);
 
-    await screen.findByLabelText('Filter by account');
+    await screen.findByRole('button', { name: 'Filter by account' });
     // INVESTMENT_BROKERAGE accounts are filtered out; only INVESTMENT_CASH appears
     await waitFor(async () => {
       const labels = await getAccountOptionLabels();
@@ -2232,7 +2232,7 @@ describe('DividendIncomeReport', () => {
     mockGetCapitalGains.mockResolvedValue([]);
 
     render(<DividendIncomeReport />);
-    await screen.findByLabelText('Filter by account');
+    await screen.findByRole('button', { name: 'Filter by account' });
 
     mockGetTransactions.mockClear();
     mockGetCapitalGains.mockClear();
@@ -2280,7 +2280,7 @@ describe('DividendIncomeReport', () => {
 
     // Wait for initial load, then select the account (its display label has
     // the " - Brokerage" suffix stripped, so we toggle by the cleaned name).
-    await screen.findByLabelText('Filter by account');
+    await screen.findByRole('button', { name: 'Filter by account' });
     await toggleAccountByName('My TFSA');
 
     // The report is told once the reader pauses; wait for that and the reload after it.
