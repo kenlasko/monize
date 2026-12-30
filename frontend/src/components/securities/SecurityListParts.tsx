@@ -5,6 +5,7 @@ import { Security } from '@/types/investment';
 import { DensityLevel } from '@/hooks/useTableDensity';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { withCurrencyCode } from '@/lib/format';
+import { isGicSecurityType } from '@/lib/term-deposit';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
 import { ACTION_LABEL_KEYS } from '@/components/securities/detail/bond-labels';
@@ -305,6 +306,10 @@ export function SecurityProviderBadge({
         {formatPriceSource('bond_engine', t)}
       </span>
     );
+  }
+  // Nor is one asked for a GIC (INV-GIC-003).
+  if (isGicSecurityType(security.securityType)) {
+    return <span className="text-sm text-gray-400 dark:text-gray-500">-</span>;
   }
   const effective = security.quoteProvider ?? defaultQuoteProvider;
   const isOverride = !!security.quoteProvider;

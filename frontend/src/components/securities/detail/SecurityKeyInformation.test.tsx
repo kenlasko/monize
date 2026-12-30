@@ -182,6 +182,19 @@ describe("SecurityKeyInformation", () => {
     expect(screen.queryByText("Yahoo")).not.toBeInTheDocument();
   });
 
+  it("names no provider for a GIC, which none is ever asked for", () => {
+    render(
+      <SecurityKeyInformation
+        security={security({ quoteProvider: "yahoo", securityType: "GIC" })}
+        latestPrice={null}
+        prices={[]}
+      />,
+    );
+
+    expect(screen.queryByText("Provider")).not.toBeInTheDocument();
+    expect(screen.queryByText("Yahoo")).not.toBeInTheDocument();
+  });
+
   it("falls back to Yahoo when the user has no default either", () => {
     preferences.current = null;
     render(

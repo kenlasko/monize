@@ -104,7 +104,9 @@ export class TermDepositsService {
     assertTypeTakesTermDeposit(securityType, input, stored);
 
     if (input === null || !isGicSecurityType(securityType)) {
-      if (before) await repo.delete({ id: before.id, userId });
+      if (!before) return { before, after: null };
+      await this.lockTerms(m, userId);
+      await repo.delete({ id: before.id, userId });
       return { before, after: null };
     }
     if (input === undefined) return { before, after: before };
@@ -123,7 +125,14 @@ export class TermDepositsService {
       if (stored && sameTermDepositTerms(terms, stored)) {
         return { before, after: before };
       }
-      await repo.update({ id: before.id, userId }, terms);
+      // The link is the one column another security's write can move meanwhile:
+      // deleting the term this one renews clears it. Write it only to change it
+      // (CONC-008).
+      const { previousId, ...own } = terms;
+      await repo.update(
+        { id: before.id, userId },
+        previousId === stored?.previousId ? own : terms,
+      );
       return { before, after: { ...before, ...terms } };
     }
     // A form left blank states nothing: no row, rather than an empty one.
@@ -158,14 +167,16 @@ export class TermDepositsService {
     if (target === undefined && isGic) return;
 
     const repo = m.getRepository(TermDeposit);
-    const current = await repo.findOne({ where: { userId, securityId } });
     const wanted = isGic ? target : null;
+    // Before the delete, so every writer takes these locks in one order.
+    await this.lockTerms(m, userId);
+    const current = await repo.findOne({ where: { userId, securityId } });
     if (current && current.id !== wanted?.id) {
       await repo.delete({ id: current.id, userId });
     }
     if (!wanted) return;
 
-    const chain = await this.lockChain(m, userId);
+    const chain = await this.readChain(m, userId);
     const recorded = termDepositTermsOf(wanted);
     const previousId =
       recorded.previousId &&
@@ -223,15 +234,29 @@ export class TermDepositsService {
   }
 
   /**
-   * Every term of the person, locked in id order, then read in a second
-   * statement: two writes linking two terms to each other run one after the
-   * other, and the second sees the first one's link (CONC-011).
+   * Lock every term of the person, in id order. Taken before a write that sets a
+   * link and before one that deletes a term, whose foreign key clears the link of
+   * the term after it: in any other order the two could deadlock. The caller
+   * already holds the security's row lock.
    */
-  private async lockChain(m: EntityManager, userId: string): Promise<Chain> {
+  async lockTerms(m: EntityManager, userId: string): Promise<void> {
     await m.query(
       `SELECT id FROM term_deposits WHERE user_id = $1 ORDER BY id FOR UPDATE`,
       [userId],
     );
+  }
+
+  /**
+   * Every link of the person, read in a second statement after the locks: two
+   * writes linking two terms to each other run one after the other, and the
+   * second sees the first one's link (CONC-011).
+   */
+  private async lockChain(m: EntityManager, userId: string): Promise<Chain> {
+    await this.lockTerms(m, userId);
+    return this.readChain(m, userId);
+  }
+
+  private async readChain(m: EntityManager, userId: string): Promise<Chain> {
     const rows = await m.getRepository(TermDeposit).find({
       select: { id: true, previousId: true },
       where: { userId },

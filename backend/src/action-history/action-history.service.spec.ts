@@ -30,6 +30,7 @@ import { SecuritySplit } from "../securities/entities/security-split.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { LockScope } from "../common/db/locks";
 import { BondPriceService } from "../bonds/bond-price.service";
+import { TermDepositsService } from "../term-deposits/term-deposits.service";
 import { SecurityPriceService } from "../securities/security-price.service";
 import { HoldingsService } from "../securities/holdings.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
@@ -144,6 +145,7 @@ describe("ActionHistoryService", () => {
   let holdings: { rebuildAccountsFromTransactions: jest.Mock };
   let netWorth: { triggerDebouncedRecalc: jest.Mock };
   let securityPrices: { repriceAfterEdit: jest.Mock };
+  let termDeposits: { restore: jest.Mock };
   let bondPrices: {
     clearEnginePrices: jest.Mock;
     publishClearedPrices: jest.Mock;
@@ -278,6 +280,7 @@ describe("ActionHistoryService", () => {
     };
     netWorth = { triggerDebouncedRecalc: jest.fn() };
     securityPrices = { repriceAfterEdit: jest.fn() };
+    termDeposits = { restore: jest.fn().mockResolvedValue(undefined) };
     bondPrices = {
       clearEnginePrices: jest
         .fn()
@@ -294,6 +297,7 @@ describe("ActionHistoryService", () => {
           useValue: mockDataSource,
         },
         { provide: BondPriceService, useValue: bondPrices },
+        { provide: TermDepositsService, useValue: termDeposits },
         { provide: HoldingsService, useValue: holdings },
         { provide: NetWorthService, useValue: netWorth },
         { provide: SecurityPriceService, useValue: securityPrices },
@@ -716,6 +720,13 @@ describe("ActionHistoryService", () => {
         Security,
         "sec-1",
         { securityType: "GIC", assetWeightings, countryWeightings },
+      );
+      // The type moved, so the contract terms are settled with it.
+      expect(termDeposits.restore).toHaveBeenCalledWith(
+        expect.anything(),
+        userId,
+        "sec-1",
+        undefined,
       );
     });
 

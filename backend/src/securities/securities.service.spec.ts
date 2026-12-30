@@ -156,6 +156,7 @@ describe("SecuritiesService", () => {
     mockTermDepositsService = {
       apply: jest.fn().mockResolvedValue({ before: null, after: null }),
       find: jest.fn().mockResolvedValue(null),
+      lockTerms: jest.fn().mockResolvedValue(undefined),
     };
     mockBondSeriesService = {
       fetchProgramOffer: jest.fn().mockResolvedValue({

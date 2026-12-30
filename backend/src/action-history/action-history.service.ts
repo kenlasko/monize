@@ -46,6 +46,7 @@ import {
 import { redoPlanLinks } from "./plan-link-redo";
 import { TermDepositsService } from "../term-deposits/term-deposits.service";
 import { sameTermDepositTerms } from "../term-deposits/term-deposit-rules";
+import { isGicSecurityType } from "../securities/security-enums";
 import {
   clearUnfitBudgetMarks,
   clearUnfitTaxTreatments,
@@ -3371,6 +3372,14 @@ export class ActionHistoryService {
   ): Promise<PriceRepair | null> {
     const { entityId, userId } = action;
     if (action.action !== "update" || !entityId) {
+      // An undone creation and a redone deletion delete the security, and its
+      // terms with it: the locks SecuritiesService.remove takes, in its order.
+      if (action.action === "create" && entityId) {
+        const locked = await lockPricedSecurity(manager, userId, entityId);
+        if (isGicSecurityType(locked?.securityType)) {
+          await this.termDeposits().lockTerms(manager, userId);
+        }
+      }
       await this.undoSimpleEntity(action, manager, Security, "securities");
       await this.restoreTermDeposit(action, manager);
       return null;

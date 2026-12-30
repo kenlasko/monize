@@ -7753,7 +7753,9 @@ Enforcement         TermDepositsService locks every term of the person in id
                     order, reads the links in a second statement (CONC-011) and
                     refuses a predecessor that is missing or leads back. Two
                     edits linking two terms to each other run one after the
-                    other and the second is refused. An undo drops a link whose
+                    other and the second is refused. A delete takes the same
+                    locks first, since its foreign key clears the next term's
+                    link. An undo drops a link whose
                     predecessor is gone or would loop. The CHECK
                     term_deposits_previous_check holds the one-row case.
 Status              enforced

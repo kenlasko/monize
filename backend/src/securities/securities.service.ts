@@ -1713,7 +1713,10 @@ export class SecuritiesService {
       }
 
       const splitHistory = await snapshotSplitHistory(m, userId, id);
-      const termDeposit = isGicSecurityType(locked.securityType)
+      const isGic = isGicSecurityType(locked.securityType);
+      // The cascade below also writes the terms that renew this one.
+      if (isGic) await this.termDepositsService.lockTerms(m, userId);
+      const termDeposit = isGic
         ? await this.termDepositsService.find(m, userId, id)
         : null;
       // Prices, the split history and a GIC's terms cascade-delete via FK

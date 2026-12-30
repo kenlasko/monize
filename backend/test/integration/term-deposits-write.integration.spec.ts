@@ -18,6 +18,7 @@ import {
   createIntegrationModule,
   createTestUserDirect,
 } from "../helpers/integration-setup";
+import { holdLock, waitForLockWaiters } from "../helpers/race";
 
 /**
  * A GIC's contract terms written with its security, undone and redone, against
@@ -358,6 +359,88 @@ describe("Term deposit writes (integration)", () => {
         );
       }
     });
+  });
+
+  describe("beside a write to the GIC it renews", () => {
+    /** `next` renews `first`, and its term sorts before the one it renews. */
+    const renewal = async () => {
+      const first = await create(FULL);
+      const next = await create(FULL);
+      await dataSource.query(
+        `UPDATE term_deposits SET id = '00000000-0000-4000-8000-000000000001'
+          WHERE security_id = $1`,
+        [next.id],
+      );
+      const firstTerm = (await rowOf(first.id)).id;
+      await update(next.id, { termDeposit: { previousId: firstTerm } });
+      return { first, firstTerm, next, nextTerm: (await rowOf(next.id)).id };
+    };
+
+    it("edits a term while the one it renews is deleted, and leaves the link cleared", async () => {
+      const { first, next } = await renewal();
+      const deletion = await holdLock(
+        dataSource,
+        `DELETE FROM securities WHERE id = $1`,
+        [first.id],
+      );
+      const edit = update(next.id, { termDeposit: { annualRate: 4 } });
+      edit.catch(() => undefined);
+      try {
+        await waitForLockWaiters(dataSource, 1, { blockedBy: deletion });
+      } finally {
+        await deletion.release();
+      }
+      await edit;
+      expect(await rowOf(next.id)).toMatchObject({
+        annual_rate: 4,
+        previous_id: null,
+      });
+    });
+
+    it.each([
+      [
+        "a delete",
+        (id: string) => recorded(() => securities.remove(userId, id)),
+      ],
+      ["a type change", (id: string) => update(id, { securityType: "STOCK" })],
+      [
+        "the undo of its creation",
+        async (id: string) => {
+          await dataSource.query(
+            `DELETE FROM action_history WHERE entity_id <> $1`,
+            [id],
+          );
+          return undo();
+        },
+      ],
+    ])(
+      "locks the terms in id order before %s, so it cannot deadlock",
+      async (_name, write) => {
+        const { first, firstTerm, next, nextTerm } = await renewal();
+        const held = await holdLock(
+          dataSource,
+          `SELECT id FROM term_deposits WHERE id = $1 FOR UPDATE`,
+          [nextTerm],
+        );
+        const removal: Promise<unknown> = write(first.id);
+        removal.catch(() => undefined);
+        try {
+          await waitForLockWaiters(dataSource, 1, { blockedBy: held });
+          // Waiting for the first lock, it holds none of the later ones.
+          await expect(
+            dataSource.query(
+              `SELECT id FROM term_deposits WHERE id = $1 FOR UPDATE NOWAIT`,
+              [firstTerm],
+            ),
+          ).resolves.toHaveLength(1);
+        } finally {
+          await held.release();
+        }
+        await removal;
+        expect(await rowOf(first.id)).toBeNull();
+        expect((await rowOf(next.id)).previous_id).toBeNull();
+      },
+    );
   });
 
   describe("undo and redo", () => {
