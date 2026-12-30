@@ -276,4 +276,25 @@ describe("payeeFit", () => {
     ]);
     expect(answer.blocked).toEqual([]);
   });
+
+  it("compares an occurrence only with the rows inside its window", () => {
+    // Every row is a day apart, so a bill can reach 15 of the 2,000. Reading a
+    // row's amount is the first step of comparing it.
+    let compared = 0;
+    const rows = Array.from({ length: 2000 }, (_, i): ScheduledMatchRow => {
+      const date = new Date(Date.UTC(2021, 0, 1 + i));
+      return {
+        ...row(i, date.toISOString().slice(0, 10), 0, "OAKWOOD"),
+        get amount() {
+          compared++;
+          return -1500;
+        },
+      };
+    });
+    expect(pairs(rows, [rent(FEB), rent(MAR)])).toEqual([
+      [1857, FEB, true],
+      [1885, MAR, true],
+    ]);
+    expect(compared).toBeLessThan(200);
+  });
 });

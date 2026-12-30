@@ -1,5 +1,5 @@
 import { MONEY_SCALE, roundMoney } from "../common/round.util";
-import { daysBetweenYMD } from "../common/date-utils";
+import { dayNumber } from "../import-preview/possible-duplicates";
 import { matchesAliasPattern } from "../payees/alias-match.util";
 import {
   normalizePayeeName,
@@ -130,11 +130,15 @@ interface Candidate<O> {
   difference: number;
 }
 
-/** The pair as a candidate, or null when the rule of section 3 refuses it. */
+/**
+ * The pair, `days` apart and inside the occurrence's window, as a candidate;
+ * null when the rest of section 3's rule refuses it.
+ */
 function candidateOf<O extends MatchOccurrence>(
   row: ScheduledMatchRow,
   position: number,
   occurrence: O,
+  days: number,
   aliases: readonly string[],
 ): Candidate<O> | null {
   const { amount } = occurrence;
@@ -147,8 +151,6 @@ function candidateOf<O extends MatchOccurrence>(
   ) {
     return null;
   }
-  const days = Math.abs(daysBetweenYMD(row.date, occurrence.dueDate));
-  if (days > occurrence.windowDays) return null;
   const difference = roundMoney(Math.abs(row.amount - amount), MONEY_SCALE);
   if (
     difference >
@@ -168,6 +170,40 @@ function candidateOf<O extends MatchOccurrence>(
     days,
     difference,
   };
+}
+
+/**
+ * Every pair section 3 allows. Each date is parsed once and an occurrence is
+ * compared only with the rows inside its window: a file can hold thousands of
+ * rows and an account hundreds of occurrences, and this runs in the request.
+ */
+function allCandidates<O extends MatchOccurrence>(
+  rows: readonly ScheduledMatchRow[],
+  occurrences: readonly O[],
+  aliasesByPayee: ReadonlyMap<string, readonly string[]>,
+): Candidate<O>[] {
+  const positionsByDay = new Map<number, number[]>();
+  for (const [position, row] of rows.entries()) {
+    const day = dayNumber(row.date);
+    const positions = positionsByDay.get(day);
+    if (positions === undefined) positionsByDay.set(day, [position]);
+    else positions.push(position);
+  }
+  const candidates: Candidate<O>[] = [];
+  for (const occurrence of occurrences) {
+    const { payeeId, windowDays } = occurrence;
+    const aliases = (payeeId && aliasesByPayee.get(payeeId)) || [];
+    const due = dayNumber(occurrence.dueDate);
+    for (let day = due - windowDays; day <= due + windowDays; day++) {
+      const days = Math.abs(day - due);
+      for (const position of positionsByDay.get(day) ?? []) {
+        const row = rows[position];
+        const candidate = candidateOf(row, position, occurrence, days, aliases);
+        if (candidate) candidates.push(candidate);
+      }
+    }
+  }
+  return candidates;
 }
 
 /** The closer payee first, between pairs as close in date and amount. */
@@ -229,17 +265,7 @@ export function matchScheduledOccurrences<O extends MatchOccurrence>(
     list.push(occurrence);
     bySchedule.set(occurrence.scheduledTransactionId, list);
   }
-  const all = rows.flatMap((row, position) =>
-    occurrences.flatMap((occurrence) => {
-      const candidate = candidateOf(
-        row,
-        position,
-        occurrence,
-        (occurrence.payeeId && aliasesByPayee.get(occurrence.payeeId)) || [],
-      );
-      return candidate ? [candidate] : [];
-    }),
-  );
+  const all = allCandidates(rows, occurrences, aliasesByPayee);
 
   const withdrawn = new Map<number, { taken: Candidate<O>; blockedBy: O }>();
   const gone = new Set<string>();

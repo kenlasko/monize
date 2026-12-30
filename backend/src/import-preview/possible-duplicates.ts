@@ -60,7 +60,8 @@ export interface DuplicateCandidate {
 
 const DAY_MS = 86_400_000;
 
-function dayNumber(ymd: string): number {
+/** The calendar day as a whole number, so two dates compare without parsing. */
+export function dayNumber(ymd: string): number {
   const [y, m, d] = ymd.split("-").map(Number);
   return Date.UTC(y, m - 1, d) / DAY_MS;
 }
