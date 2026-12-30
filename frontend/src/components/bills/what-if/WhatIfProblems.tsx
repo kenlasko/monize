@@ -1,10 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { formatNameList } from '@/lib/helpers/format-name-list';
 import type { WhatIfScenario, WhatIfWithheld } from '@/lib/what-if/scenario';
 import { BelowZeroSentence } from '../BelowZeroNotes';
 
@@ -27,17 +28,18 @@ function Line({ good = false, children }: { good?: boolean; children: ReactNode 
 /** Why there is no scenario line, and what would bring it back. */
 function WithheldNote({ withheld, currencyCode }: { withheld: WhatIfWithheld; currencyCode: string }) {
   const t = useTranslations('bills.whatIf.withheld');
+  const locale = useLocale();
   switch (withheld.reason) {
     case 'baseline':
       return t('baseline');
     case 'loan':
-      return t('loan', { names: withheld.names.join(', ') });
+      return t('loan', { names: formatNameList(locale, withheld.names) });
     case 'missingRates':
-      return t('missingRates', { currencies: withheld.currencies.join(', '), displayCurrency: currencyCode });
+      return t('missingRates', { currencies: formatNameList(locale, withheld.currencies), displayCurrency: currencyCode });
     case 'crossCurrency':
-      return t('crossCurrency', { names: withheld.names.join(', ') });
+      return t('crossCurrency', { names: formatNameList(locale, withheld.names) });
     case 'unknownAmounts':
-      return t('unknownAmounts', { names: withheld.names.join(', ') });
+      return t('unknownAmounts', { names: formatNameList(locale, withheld.names) });
   }
 }
 

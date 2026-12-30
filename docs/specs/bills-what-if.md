@@ -85,6 +85,8 @@ Rules:
   never cut short. The simulation itself looks as far ahead as the forecast does.
 - **A new first date is a new day for the bill**, so it is compared with the bill's
   own day. An edit that moved the next payment alone does not count as that day.
+  From a later payment on, it has to fall after the payment before that one: the
+  earlier ones still come, and an earlier day would draw them twice.
 - **Editing a change keeps the payments it names** until another start, number or
   scope is picked. When none of them is left, the form is on the next payment.
 - **A payment moved from after the period into it is drawn**, in the forecast as in

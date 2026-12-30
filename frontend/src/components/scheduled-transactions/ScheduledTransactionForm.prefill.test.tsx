@@ -3,6 +3,7 @@ import { render, screen, act, fireEvent } from '@/test/render';
 import { ScheduledTransactionForm } from './ScheduledTransactionForm';
 import { accountsApi } from '@/lib/accounts';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
+import { investmentsApi } from '@/lib/investments';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 
 // A bill opened by the What If planner with new figures filled in
@@ -154,6 +155,46 @@ describe('ScheduledTransactionForm opened with new figures', () => {
     });
     expect(vi.mocked(scheduledTransactionsApi.update).mock.calls[0][1]).toMatchObject({
       amount: -80, originalAmount: -100, exchangeRate: 0.8,
+    });
+  });
+
+  it('puts the total back after an account in another currency', async () => {
+    const cad = { ...main, id: '66666666-6666-4666-8666-666666666666', name: 'Dollars', currencyCode: 'CAD' };
+    vi.mocked(accountsApi.getAll).mockResolvedValueOnce([main, cad] as never);
+    await act(async () => {
+      render(
+        <ScheduledTransactionForm
+          scheduledTransaction={{ ...bill, ...dollars } as never}
+          prefill={{ nextDueDate: null, frequency: null, amount: -450 }}
+        />,
+      );
+    });
+    const pick = (id: string) =>
+      act(async () => {
+        fireEvent.change(document.querySelector('select[name="accountId"]') as HTMLSelectElement, { target: { value: id } });
+      });
+    vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValueOnce(1.4);
+    await pick(cad.id);
+    await pick(MAIN);
+    await act(async () => {
+      fireEvent.click(document.querySelector('button[type="submit"]') as HTMLButtonElement);
+    });
+    expect(vi.mocked(scheduledTransactionsApi.update).mock.calls[0][1]).toMatchObject({ accountId: MAIN, amount: -450 });
+    expect(vi.mocked(exchangeRatesApi.getRateForDate).mock.calls.map((c) => c[1])).toEqual(['EUR', 'CAD', 'EUR']);
+  });
+
+  it('keeps the total of a trade that holds shares and no price', async () => {
+    vi.mocked(investmentsApi.getSecurityPrices).mockResolvedValueOnce([{ priceDate: '2030-12-31', closePrice: 100 }] as never);
+    await saveWith(
+      {
+        accountId: BROKERAGE, account: brokerage, isInvestment: true, investmentAction: 'BUY',
+        investmentSecurityId: SECURITY, investmentQuantity: 10, investmentPrice: null, amount: -900,
+        investmentForecastExchangeRate: 1,
+      },
+      { amount: -500 },
+    );
+    expect(vi.mocked(scheduledTransactionsApi.update).mock.calls[0][1]).toMatchObject({
+      amount: -500, investmentQuantity: 5, investmentPrice: 100,
     });
   });
 

@@ -116,6 +116,13 @@ describe('a permanent change', () => {
     expect(simulate(changes, [edited]).outcomes.get(ids.permanent)).toMatchObject({ droppedEdits: 1, keptEdits: 0 });
   });
 
+  it('drops no edit that is past the last payment but on the new pattern', () => {
+    const edited = schedule(ids.rent, { occurrencesRemaining: 3, futureOverrides: [override('2031-03-05', { amount: -10 })] });
+    expect(
+      simulate([permanent('2031-01-05', { frequency: 'DAILY', amount: -5 })], [edited]).outcomes.get(ids.permanent),
+    ).toMatchObject({ droppedEdits: 0, keptEdits: 0 });
+  });
+
   it('looks as far ahead as the last edited or named payment', () => {
     // Twenty weeks of a daily bill are more payments than one change can name.
     const far = '2031-05-25';

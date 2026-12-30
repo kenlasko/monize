@@ -476,13 +476,13 @@ describe('Review and Apply', () => {
     expect(readWhatIfPlan(owner)).toHaveLength(1);
   });
 
-  it('stays open when the plan is refused, with nothing read again', async () => {
+  it('stays open when the plan is refused, and reads what it is judged by again', async () => {
     applyWhatIf.mockRejectedValue({ isAxiosError: true, response: { status: 400, data: {} } });
     await openWith([payments(['2031-01-05'], { amount: -1150 })]);
     await click('Review and Apply');
     await click('Apply 1 Change');
     expect(toast.error).toHaveBeenCalled();
-    expect(onRefresh).not.toHaveBeenCalled();
+    expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(dialog()).toBeInTheDocument();
   });
 

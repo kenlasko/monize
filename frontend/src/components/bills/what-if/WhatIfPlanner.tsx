@@ -300,6 +300,7 @@ export function WhatIfPlanner({
             setIsReviewing(false);
             actions.onRefresh();
           }}
+          onRefused={actions.onRefresh}
           onOpenEditor={openEditor}
         />
       )}

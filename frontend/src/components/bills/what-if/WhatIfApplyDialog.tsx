@@ -32,6 +32,8 @@ interface WhatIfApplyDialogProps {
   onApplied: (changeIds: string[]) => void;
   /** The schedules are not as this page holds them, or may not be: read them again. */
   onStale: () => void;
+  /** Refused for something a person can mend here: read what the rows are judged by again. */
+  onRefused: () => void;
   /** Settles once the editor is open, or could not be. */
   onOpenEditor: (change: WhatIfChange, editor: Extract<WhatIfApplyState, { state: 'editor' }>) => Promise<void>;
 }
@@ -60,6 +62,7 @@ export function WhatIfApplyDialog({
   onClose,
   onApplied,
   onStale,
+  onRefused,
   onOpenEditor,
 }: WhatIfApplyDialogProps) {
   const t = useTranslations('bills.whatIf');
@@ -107,6 +110,7 @@ export function WhatIfApplyDialog({
       toast.error(wasRefused(status) ? getErrorMessage(error, t('apply.failed')) : t('apply.unconfirmed'));
       // A 404 names something that is no longer there, a category or an account say.
       if (status === 409 || status === 404 || !wasRefused(status)) onStale();
+      else onRefused();
     } finally {
       setIsApplying(false);
     }

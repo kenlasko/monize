@@ -187,6 +187,7 @@
       "tooMany": "[XX-One change covers 120 payments at most. Enter a smaller number.-XX]",
       "days": "[XX-A payment can move by 366 days at most.-XX]",
       "datePast": "[XX-Select today or a later date.-XX]",
+      "dateOverlap": "[XX-The payments before this one still come. Select a date after the last of them.-XX]",
       "dateFar": "[XX-A payment can move by 366 days at most.-XX]",
       "daysPast": "[XX-This would put a payment before today. Enter another number of days.-XX]",
       "clash": "[XX-The plan already has a change for this: {when}. Edit that one instead.-XX]",

@@ -188,11 +188,11 @@ function applyPermanent(
   };
   const changed = withPermanentChange(continued, change);
   const movesPattern = change.firstDate !== null || change.frequency !== null;
-  const newSlots = movesPattern
-    ? new Set(
-        pendingOccurrences(changed, accountsById, { through: lastOf(later.map(slotOf)) }).map((p) => p.slotDate),
-      )
-    : null;
+  const slotsOf = (bill: ForecastSchedule) =>
+    new Set(pendingOccurrences(bill, accountsById, { through: lastOf(later.map(slotOf)) }).map((p) => p.slotDate));
+  const newSlots = movesPattern ? slotsOf(changed) : null;
+  // The server removes an edit that is off the new pattern, not one past the bill's end.
+  const onPattern = movesPattern ? slotsOf({ ...changed, endDate: null, occurrencesRemaining: null }) : null;
   return {
     parts: [
       ...(index > 0 ? [{ ...schedule, endDate: ymdPlusDays(from, -1) }] : []),
@@ -210,7 +210,7 @@ function applyPermanent(
         change.stop || change.amount === null
           ? 0
           : index - overrides.filter((o) => slotOf(o) < from && statesAmount(o)).length,
-      droppedEdits: change.stop || !newSlots ? 0 : later.filter((o) => !newSlots.has(slotOf(o))).length,
+      droppedEdits: change.stop || !onPattern ? 0 : later.filter((o) => !onPattern.has(slotOf(o))).length,
     }),
   };
 }

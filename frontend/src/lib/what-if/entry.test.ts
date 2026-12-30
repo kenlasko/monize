@@ -47,6 +47,8 @@ describe('billChangeFrom', () => {
     ['days that put the first of them before today', { scope: 'several', days: -5 }, 'daysPast'],
     ['no number of payments', { scope: 'several', count: undefined, days: 1 }, 'count'],
     ['the day of the bill itself, for good', { scope: 'onwards', date: '2031-01-05' }, 'nothing'],
+    ['a new day among the payments that still come', { scope: 'onwards', slot: '2031-03-05', date: '2031-01-20' }, 'dateOverlap'],
+    ['the day of the payment before', { scope: 'onwards', slot: '2031-03-05', date: '2031-02-05' }, 'dateOverlap'],
     ['a payment that is gone', { slot: '2030-12-05', drop: true }, 'payment'],
   ])('refuses %s', (_name, fields, problem) => {
     expect(build(fields)).toEqual({ change: null, problem });

@@ -393,8 +393,10 @@ export function ScheduledTransactionForm({
     const q = scheduledTransaction?.investmentQuantity;
     const p = scheduledTransaction?.investmentPrice;
     const c = scheduledTransaction?.investmentCommission ?? 0;
+    // Without a stored price the total still stands: the shares follow from it
+    // at the close that fills the price.
+    if (prefillTotal !== null && q != null) return prefillTotal;
     if (q != null && p != null) {
-      if (prefillTotal !== null) return prefillTotal;
       const sign = baseInvestmentAction(scheduledTransaction?.investmentAction as InvestmentAction ?? 'BUY') === 'SELL' ? -1 : 1;
       return totalFromQuantity(Number(q), Number(p), sign, Number(c));
     }
@@ -785,6 +787,8 @@ export function ScheduledTransactionForm({
         setFxRateLoading(false);
         const entered = enteredForeignRef.current;
         if (entered !== undefined || !keepsPlannedTotal) recomputeFx(entered ?? foreignAmount, rate);
+        // An account in another currency has converted over the kept total.
+        else setValue('amount', toAccountPlaces(plannedTotal), { shouldDirty: true, shouldValidate: true });
       })
       .catch(() => {
         if (cancelled) return;

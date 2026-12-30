@@ -78,6 +78,8 @@ export type EntryProblem =
   | 'tooMany'
   | 'days'
   | 'datePast'
+  /** The bill's payments before the change still come on their own days. */
+  | 'dateOverlap'
   | 'dateFar'
   | 'daysPast'
   | 'clash'
@@ -200,6 +202,8 @@ export function billChangeFrom(
   const base = { id, enabled, scheduleId: schedule.id, scheduleName: schedule.name };
   let change: WhatIfOccurrenceChange | WhatIfScheduleChange;
   if (entry.scope === 'onwards') {
+    const before = payments[payments.indexOf(first) - 1];
+    if (!entry.drop && date !== null && before && date <= before.slotDate) return refuse('dateOverlap');
     const frequency = entry.frequency !== null && entry.frequency !== schedule.frequency ? entry.frequency : null;
     change = {
       ...base,
