@@ -228,6 +228,8 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "securitySplits",
     scopeToUser: true,
   },
+  // After the accounts and the securities a term belongs to.
+  { table: "term_deposits", countKey: "termDeposits", scopeToUser: true },
   { table: "holdings", countKey: "holdings", scopeToUser: false },
   { table: "security_tags", countKey: "securityTags", scopeToUser: false },
   { table: "transactions", countKey: "transactions", scopeToUser: true },
@@ -555,6 +557,9 @@ export const DEFERRED_FK_COLUMNS: Readonly<Record<string, readonly string[]>> =
     // Self-referential: an option names its underlying stock, which the
     // export's order can put after it.
     securities: ["underlying_security_id"],
+    // Self-referential: a renewed term names the one before it, which the
+    // export's order can put after it.
+    term_deposits: ["previous_id"],
     // Scheduled transactions/splits are inserted before securities, so their
     // forward reference to securities(id) is deferred to Phase 3.
     scheduled_transactions: ["investment_security_id"],
@@ -613,6 +618,7 @@ export const DEFERRED_FK_REPAIRS: ReadonlyArray<DeferredFkRepair> = [
   { table: "investment_transactions", column: "linked_transaction_id" },
   { table: "payees", column: "default_category_id" },
   { table: "securities", column: "underlying_security_id" },
+  { table: "term_deposits", column: "previous_id" },
   { table: "scheduled_transactions", column: "investment_security_id" },
   {
     table: "scheduled_transaction_splits",

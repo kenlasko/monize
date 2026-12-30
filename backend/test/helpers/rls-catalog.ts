@@ -225,6 +225,8 @@ const REQUIRED_NULLABLE_PARENTS = new Set([
   "kmy_sync_entities.account_id",
   // ck_kmy_sync_transaction_rows_one_target: a key row names one row.
   "kmy_sync_transaction_rows.transaction_id",
+  // term_deposits_source_check: a term belongs to a security or an account.
+  "term_deposits.security_id",
 ]);
 
 /**

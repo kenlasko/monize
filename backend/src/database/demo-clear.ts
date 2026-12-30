@@ -24,6 +24,8 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["investment_transactions", "user_id"],
   ["security_documents", "user_id"],
   ["security_splits", "user_id"],
+  // Cascades from `securities` and `accounts`; listed for its owner column.
+  ["term_deposits", "user_id"],
   ["transactions", "user_id"],
   // After `transactions`: that delete writes a record per row.
   ["deleted_transactions", "user_id"],

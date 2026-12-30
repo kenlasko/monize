@@ -68,6 +68,8 @@ export const SECURITY_REFERENCES = {
   "security_prices.security_id": { policy: "part" },
   // A record of the splits the security had; it goes with the security (SSH-6).
   "security_splits.security_id": { policy: "part" },
+  // The contract terms of a GIC (docs/specs/term-deposits.md section 4).
+  "term_deposits.security_id": { policy: "part" },
   "security_tags.security_id": { policy: "part" },
   // A KMyMoney sync's mapping of its security id (docs/specs/kmymoney-sync.md 4.3).
   "kmy_sync_entities.security_id": { policy: "part" },

@@ -4,10 +4,11 @@ import {
   jsonb,
   keep,
   mask,
+  scale,
 } from "./support-backup-rule-kinds";
 
 /**
- * The `securities` table's de-identification rules, kept apart from
+ * The de-identification rules of `securities` and `term_deposits`, kept apart from
  * `support-backup-rules.ts`, which the option terms of
  * `docs/specs/stock-options.md` section 6.1 would have pushed past the
  * repository's 800-line ceiling. Merged back into the one `RULES` map, so the
@@ -63,6 +64,27 @@ export const SECURITY_RULES: Record<string, TableRules> = {
     contract_size: keep,
     grant_date: keep,
     option_tax_kind: keep,
+    created_at: keep,
+    updated_at: keep,
+  },
+  // A deposit's contract (docs/specs/term-deposits.md section 4): dates, enums
+  // and an offered rate, structure like a loan's terms.
+  term_deposits: {
+    id: keep,
+    user_id: keep,
+    security_id: keep,
+    account_id: keep,
+    previous_id: keep,
+    contract_number: drop, // the institution's number for it identifies the holder
+    principal: scale,
+    closed_on: keep,
+    annual_rate: keep, // like loan_rate_changes.annual_rate
+    issue_date: keep,
+    maturity_date: keep,
+    payment_frequency: keep,
+    payment_day: keep,
+    compounding: keep,
+    day_count: keep,
     created_at: keep,
     updated_at: keep,
   },
