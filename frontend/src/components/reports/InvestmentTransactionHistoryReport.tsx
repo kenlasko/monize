@@ -40,7 +40,7 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import type { ConvertedTotal } from '@/lib/currency-total';
 import { rowBasisAdjustment, signedAmount } from '@/lib/basis-adjustment';
-import { isBasisAdjustment } from '@/lib/investment-actions';
+import { investmentRowTotal, isBasisAdjustment } from '@/lib/investment-actions';
 import { tradeQuantityText } from '@/lib/split-ratio';
 import { priceDecimals, TRADE_PRICE_DISPLAY_DECIMALS } from '@/lib/security-detail';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
@@ -424,7 +424,7 @@ export function InvestmentTransactionHistoryReport() {
         case 'total':
           comparison =
             compareValues(rowAmountCurrency(a), rowAmountCurrency(b)) ||
-            compareValues(Math.abs(a.totalAmount), Math.abs(b.totalAmount));
+            compareValues(Math.abs(investmentRowTotal(a)), Math.abs(investmentRowTotal(b)));
           break;
       }
       return sortDirection === 'asc' ? comparison : -comparison;
@@ -509,9 +509,9 @@ export function InvestmentTransactionHistoryReport() {
       align: 'right',
       csvValue: (tx, formatted) =>
         formatted
-          ? (fmtRowMoney(Math.abs(tx.totalAmount), rowAmountCurrency(tx)) ??
+          ? (fmtRowMoney(Math.abs(investmentRowTotal(tx)), rowAmountCurrency(tx)) ??
             tCommon('unknownAmount.marker'))
-          : Math.abs(tx.totalAmount),
+          : Math.abs(investmentRowTotal(tx)),
     },
   }), [t, tCommon, actionLabels, accountNameMap, fmtRowMoney, fmtRowPrice, quantityText]);
 
@@ -1113,7 +1113,7 @@ export function InvestmentTransactionHistoryReport() {
                       className={`col-start-2 row-start-1 font-medium text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}
                     >
                       <CellLabel className={CAPTION_CLASS}>{columns.total.label}</CellLabel>
-                      {fmtRowMoney(Math.abs(tx.totalAmount), rowAmountCurrency(tx)) ?? (
+                      {fmtRowMoney(Math.abs(investmentRowTotal(tx)), rowAmountCurrency(tx)) ?? (
                         <UnknownAmount reason="unknownCurrency" />
                       )}
                     </td>

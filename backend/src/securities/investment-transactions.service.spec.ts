@@ -12089,6 +12089,51 @@ describe("InvestmentTransactionsService", () => {
         );
       });
 
+      // Issue #3427: Money renews a certificate as 505.05 units at 1 less 0.18
+      // for a total of 489.82, with 15.05 of interest inside the 504.87 paid.
+      // The form sends no total while it keeps the recorded one.
+      it.each([
+        ["a cent more interest", { accruedInterest: 15.06 }, 504.88],
+        ["a cent more in fees", { commission: 0.19 }, 504.86],
+      ])(
+        "moves the cash of a redemption its price does not reproduce by %s only",
+        async (_label, change, cash) => {
+          const renewed = {
+            quantity: 505.05,
+            price: 1,
+            commission: 0.18,
+            totalAmount: 489.82,
+          };
+          investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+            createMockQueryBuilder(storedRedemption(renewed)),
+          );
+          investmentTransactionsRepository.findOne.mockResolvedValue(
+            storedCompanion({ price: 15.05, totalAmount: 15.05 }),
+          );
+          transactionRepository.findOne.mockResolvedValue({
+            id: cashTransactionId,
+            accountId: cashAccountId,
+            amount: 504.87,
+            transactionDate: "2025-06-30",
+            status: TransactionStatus.CLEARED,
+          });
+
+          await service.update(userId, transactionId, {
+            action: InvestmentAction.REDEEM,
+            quantity: 505.05,
+            price: 1,
+            accruedInterest: 15.05,
+            ...change,
+          } as UpdateInvestmentTransactionDto);
+
+          expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+            Transaction,
+            { id: cashTransactionId, userId },
+            expect.objectContaining({ amount: cash }),
+          );
+        },
+      );
+
       it("keeps the stored interest when the edit does not mention it", async () => {
         // The form resends the whole row, so an absent field means unchanged --
         // reading it as zero would silently delete the interest and shrink the

@@ -548,7 +548,9 @@
     "netDeposited": "入金純額",
     "summaryFeesSuffix": "{sign} {amount} 手数料",
     "summaryTaxesSuffix": "{sign} {amount} 税金",
-    "summaryAccruedInterestSuffix": "+ {amount} 経過利息"
+    "summaryAccruedInterestSuffix": "+ {amount} 経過利息",
+    "keptTotalNote": "これはこの取引に記録されている合計金額です。数量、価格、手数料、および経過利息（ある場合）から計算すると {computed} になります。保存しても記録済みの合計金額は維持されるため、この差額は現金の記録に反映されません。数量または価格を変更すると、合計金額が再計算されます。",
+    "keptTotalReplace": "代わりに {computed} を使用"
   },
   "charges": {
     "heading": "手数料と税金",
