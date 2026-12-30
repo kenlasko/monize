@@ -18,9 +18,9 @@
  * which is as close as any decimal can hold it. `value` is the double a caller
  * that needs a number (a sort, a ratio, a chart point) still reads.
  *
- * The decimals are the shortest strings their doubles print as
- * (`toExponential`), which are the stored `NUMERIC` values they were read
- * from: an amount has at most eight places and a stored rate ten.
+ * The decimals are the shortest strings their doubles print as (`decimalOf`),
+ * which are the stored `NUMERIC` values they were read from: an amount has at
+ * most eight places and a stored rate ten.
  */
 import type { FxRateResolution } from "./time-series/fx-rate-resolver";
 
