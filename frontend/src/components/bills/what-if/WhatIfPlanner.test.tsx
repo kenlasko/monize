@@ -342,6 +342,8 @@ describe('the What If planner', () => {
     await openWith([madeUp()], [rent, pay, schedule(ids.madeUp, { name: 'Roof', amount: -500, frequency: 'ONCE' })]);
     expect(bar()).not.toHaveTextContent('1 change');
     expect(scenarioOn('2031-01-05')).toBeNull();
+    // For good: once it is posted its schedule is gone, and the item must not be back.
+    expect(readWhatIfPlan(owner)).toEqual([]);
   });
 });
 

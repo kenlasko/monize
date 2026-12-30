@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { WhatIfChange } from '@/lib/what-if/plan';
 import { buildWhatIfScenario, type WhatIfBaseline, type WhatIfScenario } from '@/lib/what-if/scenario';
 import type { Account } from '@/types/account';
@@ -24,6 +24,8 @@ export interface WhatIf {
   /** `null` while the planner is closed or nothing in it is switched on. */
   scenario: WhatIfScenario | null;
 }
+
+const NONE: WhatIfChange[] = [];
 
 /**
  * The planner's state and the scenario it draws, with the entry being typed in
@@ -53,6 +55,15 @@ export function useWhatIf(
   }, [showForm]);
 
   const changes = useMemo(() => unapplied(plan.changes, schedules), [plan.changes, schedules]);
+  // An item that is a schedule now is done. Off the plan while its schedule is
+  // here to say so: posting a one-time one deletes the schedule, and the item
+  // would be back to be stored again.
+  const { remove } = plan;
+  const applied = plan.changes.length === changes.length ? NONE : plan.changes.filter((c) => !changes.includes(c));
+  const appliedIds = applied.map((change) => change.id).join();
+  useEffect(() => {
+    if (appliedIds) remove(appliedIds.split(','));
+  }, [appliedIds, remove]);
   const { points, chartCurrency, orderedAccountIds, summary, belowZero, project, projectBelowZero } = baseline;
   const scenario = useMemo(() => {
     if (!enabled || !isOpen) return null;

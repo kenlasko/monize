@@ -87,6 +87,8 @@ Rules:
   own day. An edit that moved the next payment alone does not count as that day.
 - **Editing a change keeps the payments it names** until another start, number or
   scope is picked. When none of them is left, the form is on the next payment.
+- **A payment moved from after the period into it is drawn**, in the forecast as in
+  the scenario: slots are walked as far as the last one an edit brings back.
 - **No payment is put before today.** A move by days that would do so to any payment
   it covers is refused as it is typed.
 - **A made-up item is on an account a schedule can be on**: the person's own, open,
@@ -240,8 +242,8 @@ occurrences, changes of schedules, new schedules.
 - **A second send stores nothing twice.** Any stored change moves a pin, so a repeat
   is a 409. A new schedule is created under the id its plan entry was given, and an
   id already in the table is the same 409. The page treats a made-up item whose id is
-  among the loaded schedules as applied and takes it off the plan, so a lost answer
-  leaves nothing counted twice.
+  among the loaded schedules as applied and takes it off the stored plan, so a lost
+  answer leaves nothing counted twice, nor stored again once that schedule is gone.
 - Schedule changes are written before occurrence changes, the order the simulation
   uses. Slots are then checked to be pending on the schedule as written.
 - History entries are recorded after the commit, one per schedule changed or
@@ -256,8 +258,8 @@ occurrences, changes of schedules, new schedules.
   plan also moves has the lines of its new day; a loan's are known for that day only
   while it passes no other payment and the rate and fees on both sides are the same.
 - **No answer is not a refusal.** Without a response, or with a gateway's 5xx in its
-  place, the plan may have been stored. The page says so, reloads the schedules and
-  keeps the plan.
+  place, the plan may have been stored. The page says so, reads the schedules from the
+  server again and keeps the plan.
 - An editor opened for a change belongs to that change only: the next form opened on
   the page starts from its own bill, and removing a payment's old edit is not a save.
 

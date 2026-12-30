@@ -19,6 +19,19 @@ describe('scheduledTransactionsApi', () => {
     expect(result.id).toBe('st-1');
   });
 
+  it.each([['stored', true], ['refused, or unanswered', false]])(
+    'reads the schedules from the server again after a What If plan was %s',
+    async (_name, stored) => {
+      const plan = { seen: [], scheduleChanges: [], occurrenceChanges: [], newSchedules: [] };
+      setCache('scheduled:all', [{ id: 'old' }], 60_000);
+      if (stored) vi.mocked(apiClient.post).mockResolvedValue({ data: { changed: [], created: [] } });
+      else vi.mocked(apiClient.post).mockRejectedValue(new Error('409'));
+      await scheduledTransactionsApi.applyWhatIf(plan).catch(() => undefined);
+      expect(apiClient.post).toHaveBeenCalledWith('/scheduled-transactions/what-if/apply', plan);
+      expect(getCached('scheduled:all')).toBeUndefined();
+    },
+  );
+
   it('getAll fetches /scheduled-transactions', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [{ id: 'st-1' }] });
     const result = await scheduledTransactionsApi.getAll();

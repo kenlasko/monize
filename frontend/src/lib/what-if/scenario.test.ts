@@ -69,6 +69,16 @@ describe('buildWhatIfScenario', () => {
     expect(scenario?.notices.get(ids.payments)).toEqual({ kind: 'noEffect' });
   });
 
+  it('draws a payment brought into the period from after it', () => {
+    const later = schedule(ids.rent, { nextDueDate: '2031-02-05' });
+    const poor = account(ids.chequing, { currentBalance: 500 });
+    const scenario = scenarioOf([payments(['2031-02-05'], { shiftDays: -20 })], {
+      schedules: [later], accounts: [poor, savings], period: 'month',
+    });
+    expect(scenario?.notices.size).toBe(0);
+    expect(scenario?.belowZero.added).toMatchObject([{ accountId: ids.chequing, date: '2031-01-16', lowestBalance: -300 }]);
+  });
+
   it('knows a change that shows only beside another one', () => {
     const plan = [permanent('2031-01-05', { amount: -1000 }), payments(['2031-02-05'], { amount: -800 })];
     expect(scenarioOf(plan)?.notices.size).toBe(0);

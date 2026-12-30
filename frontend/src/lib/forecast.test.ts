@@ -3157,6 +3157,21 @@ describe('buildForecast with payroll deductions', () => {
     expect(projectPayrollOccurrence([paycheque()], 'st-pay', '2026-04-24')).toBeNull();
   });
 
+  it('answers for a payment moved to before its own slot', () => {
+    const moved = { originalDate: '2026-05-08', overrideDate: '2026-05-01', amount: null } as never;
+    const bill = paycheque({ payrollDeductions: [eiRule(100)], futureOverrides: [moved] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '2026-05-01')).toEqual({ 'cat-ei': 36 });
+  });
+
+  it('spends nothing on a paycheque held at 0', () => {
+    const held = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: 0 } as never;
+    const points = forecastPoints(
+      [makeAccount()], [paycheque({ payrollDeductions: [eiRule(64)], futureOverrides: [held] })], 'month', 'all',
+    );
+    // The whole room is still there for the next one, as when it is skipped.
+    expect(paycheques(points)).toEqual([['2026-04-24', 0], ['2026-05-08', 2436]]);
+  });
+
   it('shares one walk between the single and the per-account forecasts', () => {
     const multi = buildMultiAccountForecast(
       [makeAccount()],

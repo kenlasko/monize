@@ -40,9 +40,14 @@ export const scheduledTransactionsApi = {
    * (docs/specs/bills-what-if.md section 8). Schedules only: no balance moves.
    */
   applyWhatIf: async (data: ApplyWhatIfData): Promise<AppliedWhatIf> => {
-    const response = await apiClient.post<AppliedWhatIf>('/scheduled-transactions/what-if/apply', data);
-    invalidateCache('scheduled:');
-    return response.data;
+    try {
+      const response = await apiClient.post<AppliedWhatIf>('/scheduled-transactions/what-if/apply', data);
+      return response.data;
+    } finally {
+      // A refusal says the cached list is out of date, and a lost answer may
+      // follow a plan that was stored: the next read asks the server.
+      invalidateCache('scheduled:');
+    }
   },
 
   // Get all scheduled transactions

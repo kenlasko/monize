@@ -2,7 +2,7 @@ import type { ForecastDataPoint, ForecastTransaction } from '@/lib/forecast';
 import type { BelowZeroAccount, BelowZeroForecast } from '@/lib/forecast-below-zero';
 import { moneyDecimalsForCurrency, sumMoney } from '@/lib/format';
 import type { WhatIfChange } from './plan';
-import type { WhatIfOutcome } from './simulate';
+import { ymdPlusDays, type WhatIfOutcome } from './simulate';
 
 /** One day of both forecasts. */
 export interface WhatIfPoint {
@@ -132,6 +132,18 @@ export function changeNotice(
   if (outcome.gone) return { kind: 'gone', reason: outcome.gone };
   if (outcome.missing > 0) return { kind: 'someGone', count: outcome.missing };
   if (movesChart !== false) return null;
-  const first = change.kind === 'schedule' ? outcome.from : outcome.slots[0];
+  const first = firstDay(change, outcome);
   return first && lastDay && first > lastDay ? { kind: 'laterThanPeriod' } : { kind: 'noEffect' };
+}
+
+/** The first day a change acts on: its first payment's, or the earlier one it is moved to. */
+function firstDay(change: WhatIfChange, outcome: WhatIfOutcome): string | null {
+  const slot = change.kind === 'schedule' ? outcome.from : (outcome.slots[0] ?? null);
+  const moved =
+    change.kind === 'schedule'
+      ? change.firstDate
+      : change.kind === 'occurrences' && change.shiftDays !== null && slot
+        ? ymdPlusDays(slot, change.shiftDays)
+        : null;
+  return slot && moved && moved < slot ? moved : slot;
 }

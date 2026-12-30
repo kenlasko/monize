@@ -492,7 +492,8 @@ function buildDeductionPools(transactions: ScheduledTransaction[]): Map<string, 
  * whose line was zeroed at this year's maximum stays where it is until the
  * reset and drops by the deduction from the first paycheque after it, and a
  * bill whose line still deducts rises by what the room cannot cover. An
- * override that states its amount is projected as stated and still spends.
+ * override that states its amount is projected as stated and still spends,
+ * unless that amount is 0: no paycheque, so nothing is deducted from one.
  * An occurrence on or after the reset date refills the pool to the next
  * period's maximum first, and spends the next period's expected figure
  * (spec section 11); one dated inside a closed period (an overdue paycheque from before
@@ -518,7 +519,8 @@ function spendPayrollDeductions(
     const rules = spendableRules(tx);
     if (rules.length === 0) continue;
     for (const occurrence of occurrencesById.get(tx.id) ?? []) {
-      if (occurrence.spendDate !== undefined) {
+      const held = occurrence.stated === true && occurrence.amount === 0 && !occurrence.unknown;
+      if (occurrence.spendDate !== undefined && !held) {
         walk.push({ occurrence, rules, decimals: moneyDecimalsForCurrency(tx.currencyCode) });
       }
     }
@@ -633,9 +635,9 @@ const PENDING_YEARS = 5;
 
 /**
  * The payments one schedule still has to come, in slot order, for
- * `PENDING_YEARS`: each on the day and at the amount the forecast would draw it at. An overdue
- * one is included on its own day. Payroll add-backs, which depend on every
- * other bill, are not in the amount.
+ * `PENDING_YEARS`: each on the day and at the amount the forecast would draw it
+ * at. An overdue one is included on its own day. Payroll add-backs, which depend
+ * on every other bill, are not in the amount.
  */
 export function pendingOccurrences(
   transaction: ForecastSchedule,
@@ -830,6 +832,14 @@ function generateOccurrences(
     return occurrences;
   }
 
+  // How far the slots are walked: past the window's end when an override moved
+  // a later one back into it, as the backend's expander does (`walkThrough`).
+  let walkEndTime = endTime;
+  for (const [slotKey, { overrideDate }] of overrideMap) {
+    if (!overrideDate || parseLocalDate(overrideDate).getTime() > endTime) continue;
+    walkEndTime = Math.max(walkEndTime, parseLocalDate(slotKey).getTime());
+  }
+
   // Generate occurrences until we pass the end date or run out of occurrences
   let iterations = 0;
 
@@ -837,8 +847,7 @@ function generateOccurrences(
     iterations++;
     const currentDateKey = formatDateKey(currentDate);
 
-    // Check if we've passed the forecast end date
-    if (currentDate.getTime() > endTime) break;
+    if (currentDate.getTime() > walkEndTime) break;
 
     // Check if we've exceeded the transaction's end date
     if (txEndTime && currentDate.getTime() > txEndTime) break;

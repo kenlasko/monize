@@ -89,6 +89,14 @@ describe('changeNotice', () => {
     ['lost some payments', change, outcome({ missing: 2, slots: ['2031-02-05'] }), true, { kind: 'someGone', count: 2 }],
     ['starts after the period', change, outcome({ slots: ['2031-03-05'] }), false, { kind: 'laterThanPeriod' }],
     ['starts for good after it', permanent('2031-03-05'), outcome({ from: '2031-03-05' }), false, { kind: 'laterThanPeriod' }],
+    [
+      'is brought into the period, on accounts not shown', payments(['2031-02-05'], { shiftDays: -20 }),
+      outcome({ slots: ['2031-02-05'] }), false, { kind: 'noEffect' },
+    ],
+    [
+      'starts for good within it, on accounts not shown', permanent('2031-02-05', { firstDate: '2031-01-20' }),
+      outcome({ from: '2031-02-05' }), false, { kind: 'noEffect' },
+    ],
     ['is on accounts not shown', madeUp(), outcome({ slots: ['2031-01-02'] }), false, { kind: 'noEffect' }],
     ['moves the chart', change, outcome({ slots: ['2031-01-05'] }), true, null],
     ['cannot be told', change, outcome({ slots: ['2031-01-05'] }), null, null],
