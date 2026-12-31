@@ -284,7 +284,9 @@ The rules the viewer holds, each with a test:
   `openPdf` passes both directories and
   `lib/attachment-preview/pdf-vendor-assets.test.ts` runs the copy script and
   checks every decoder the installed worker names is there, which is what an
-  upgrade of `pdfjs-dist` has to keep true.
+  upgrade of `pdfjs-dist` has to keep true. `e2e/tests/attachments.spec.ts`
+  previews a fax-coded scan and reads the canvas pixels, because a blank page
+  has a size and shows no alert.
 - **A PDF page is drawn when the reader can see it.** A canvas costs its
   pixels whether or not anyone is looking, and at the dialog's width a full
   page clamps to `MAX_PAGE_PIXELS`, which is 16 MB: drawing all of a 20-page

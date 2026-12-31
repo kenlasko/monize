@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures';
 import { createAccount, createTransaction } from '../helpers/factories';
 import { uniqueId } from '../helpers/api';
 import { syntheticDocumentPng } from '../helpers/document-fixture';
-import { minimalPdf } from '../helpers/pdf-fixture';
+import { minimalPdf, scannedPdf } from '../helpers/pdf-fixture';
 
 /**
  * Attachments, including the document scanner.
@@ -262,5 +262,46 @@ test.describe('Transaction attachments', () => {
     const response = await page.request.get(downloadHref!);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/pdf');
+  });
+
+  test('draws a scanned PDF page, not a blank one', async ({ authedPage: page, api }) => {
+    const account = await createAccount(api);
+    const payeeName = `Attach Scan ${uniqueId()}`;
+    await createTransaction(api, { accountId: account.id, payeeName });
+
+    await page.goto('/transactions');
+    const dialog = await openTransaction(page, payeeName);
+
+    await dialog.getByLabel('Add attachment').setInputFiles({
+      name: 'scan.pdf',
+      mimeType: 'application/pdf',
+      buffer: scannedPdf(),
+    });
+
+    const row = dialog.locator('li', { hasText: 'scan.pdf' });
+    await expect(row).toBeVisible({ timeout: 15000 });
+    await row.getByRole('button', { name: 'Preview scan.pdf' }).click();
+    const preview = page.getByRole('dialog', { name: 'scan.pdf' });
+    await expect(preview).toBeVisible();
+
+    // The pixels, because nothing else tells: when pdf.js cannot load its fax
+    // decoder the canvas still gets its size and no alert is shown (#3466).
+    const firstPage = preview.getByRole('img', { name: 'Page 1 of 1' });
+    await expect(firstPage).toBeVisible({ timeout: 60000 });
+    /** What the page shows at a fraction of its width, halfway down. */
+    const shadeAt = (across: number) =>
+      firstPage.evaluate((el, x) => {
+        const canvas = el as HTMLCanvasElement;
+        if (canvas.width === 0 || canvas.height === 0) return 'undrawn';
+        const [red, , , alpha] = canvas
+          .getContext('2d')!
+          .getImageData(Math.floor(canvas.width * x), Math.floor(canvas.height / 2), 1, 1).data;
+        if (alpha < 255) return 'undrawn';
+        return red < 64 ? 'black' : red > 192 ? 'white' : 'grey';
+      }, across);
+    await expect.poll(() => shadeAt(0.5), { timeout: 60000 }).toBe('black');
+    // Beside the bar, still inside the scan: the image, not a black page.
+    expect(await shadeAt(0.2)).toBe('white');
+    await expect(preview.getByRole('alert')).toHaveCount(0);
   });
 });
