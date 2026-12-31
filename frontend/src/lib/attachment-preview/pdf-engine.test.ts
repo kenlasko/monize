@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MAX_PAGE_PIXELS, PDF_CSS_UNITS } from './page-scale';
 import {
   openPdf,
+  PDFJS_CMAPS_URL,
   PDFJS_STANDARD_FONTS_URL,
+  PDFJS_WASM_URL,
   PDFJS_WORKER_URL,
 } from './pdf-engine';
 
@@ -21,7 +23,12 @@ const loadingTask = {
   promise: Promise.resolve(pdf),
   destroy: vi.fn(() => Promise.resolve()),
 };
-type DocumentParams = { data: Uint8Array; standardFontDataUrl: string };
+type DocumentParams = {
+  data: Uint8Array;
+  standardFontDataUrl: string;
+  wasmUrl: string;
+  cMapUrl: string;
+};
 const getDocument = vi.fn((_params: DocumentParams) => loadingTask);
 
 vi.mock('pdfjs-dist', () => ({
@@ -66,6 +73,18 @@ describe('pdf-engine', () => {
     expect(params.data.buffer).not.toBe(bytes);
     expect(Array.from(params.data)).toEqual([1, 2, 3]);
     expect(params.standardFontDataUrl).toBe(PDFJS_STANDARD_FONTS_URL);
+  });
+
+  // Without these pdf.js draws a scanned page, or text in a font the PDF does
+  // not embed, as a blank page and only logs a warning (issue #3466).
+  it('names the image decoder and character map directories', async () => {
+    await openPdf(new Uint8Array([1]).buffer);
+    const params = getDocument.mock.calls[0][0];
+    expect(params.wasmUrl).toBe(PDFJS_WASM_URL);
+    expect(params.cMapUrl).toBe(PDFJS_CMAPS_URL);
+    // pdf.js appends the file name to each as it stands.
+    expect(params.wasmUrl.endsWith('/')).toBe(true);
+    expect(params.cMapUrl.endsWith('/')).toBe(true);
   });
 
   it('reports the page count and forwards destroy to the loading task', async () => {
