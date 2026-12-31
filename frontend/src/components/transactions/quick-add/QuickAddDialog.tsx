@@ -219,6 +219,7 @@ export function QuickAddDialog({
         onClose={formModal.close}
         {...formModal.modalProps}
         maxWidth="2xl"
+        anchorTopOnPhone
         className="p-6"
         title={t('quickAdd.title')}
         description={t('quickAdd.description')}

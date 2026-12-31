@@ -6,6 +6,8 @@ describe('QuickAddDialogPlaceholder', () => {
   it('opens the Quick Add dialog at its own size and announces loading', () => {
     render(<QuickAddDialogPlaceholder />);
     expect(screen.getByRole('dialog', { name: 'Quick Add' })).toBeInTheDocument();
+    // At the top of a phone, as the dialog is, so it does not jump on load.
+    expect(screen.getByRole('dialog').parentElement).toHaveClass('max-sm:items-start');
     const status = screen.getByRole('status');
     expect(status).toHaveAttribute('aria-busy', 'true');
     expect(status).toHaveTextContent('Loading...');

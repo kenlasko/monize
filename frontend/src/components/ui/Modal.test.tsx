@@ -967,6 +967,39 @@ describe('Modal header, footer and body', () => {
     });
   });
 
+  describe('anchorTopOnPhone', () => {
+    it('moves the card to the top of a phone and leaves it centred elsewhere', () => {
+      render(
+        <Modal isOpen={true} anchorTopOnPhone>
+          Content
+        </Modal>,
+      );
+      const dialog = screen.getByRole('dialog');
+      const backdrop = dialog.parentElement!;
+      expect(backdrop).toHaveClass(
+        'items-center',
+        'p-4',
+        'max-sm:items-start',
+        'max-sm:pt-[max(1rem,env(safe-area-inset-top))]',
+      );
+      expect(dialog).toHaveClass(
+        'max-h-[calc(100dvh-2rem)]',
+        'max-sm:max-h-[calc(100dvh-1rem-max(1rem,env(safe-area-inset-top)))]',
+      );
+    });
+
+    it('is ignored by the drawer variant', () => {
+      render(
+        <Modal isOpen={true} variant="drawer-left" anchorTopOnPhone>
+          Content
+        </Modal>,
+      );
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.className).not.toContain('max-sm:');
+      expect(dialog.parentElement!.className).not.toContain('max-sm:');
+    });
+  });
+
   describe('fullScreenOnPhone', () => {
     it('fills the phone viewport with max-sm variants and leaves the base classes alone', () => {
       render(
