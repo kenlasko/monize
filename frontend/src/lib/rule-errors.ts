@@ -324,6 +324,9 @@ function structuralGaps(actions: readonly EditorAction[], captures: readonly str
     action.parts.forEach((part, j) => {
       const at = `${path}.parts[${j}]`;
       const name = captureOfAmount(part.amount);
+      if ((part.tagIds?.length ?? 0) > MAX_RULE_TAG_IDS) {
+        out.push({ path: `${at}.tagIds`, code: 'ARRAY_TOO_LARGE' });
+      }
       if (part.amount === '') out.push({ path: `${at}.amount`, code: 'VALUE_REQUIRED' });
       else if (isTypedSplitAmount(part.amount)) {
         if (part.amountValue === null || part.amountValue <= 0) {

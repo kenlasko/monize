@@ -37,6 +37,7 @@ export interface RuleSplitPlanPart {
   /** The payee of the counterpart leg of a transfer part. */
   payeeId: string | null;
   memo: string | null;
+  tagIds?: string[];
 }
 
 export interface RuleSplitPlan {

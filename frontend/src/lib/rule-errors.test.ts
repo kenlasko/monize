@@ -268,6 +268,13 @@ describe('the structural actions', () => {
   const part = (over: Partial<ReturnType<typeof createSplitPart>>) => ({ ...createSplitPart('{principal}'), ...over });
   const split = (parts: ReturnType<typeof createSplitPart>[]): EditorAction => ({ ...createAction('split'), parts }) as EditorAction;
 
+  it('flags too many tags on the affected split line', () => {
+    const action = split([part({ tagIds: Array<string>(21).fill(ACCOUNT) }), part({ amount: 'rest' })]);
+    expect(draftGaps(draft([action], principal))).toEqual([
+      { path: 'actions[0].parts[0].tagIds', code: 'ARRAY_TOO_LARGE' },
+    ]);
+  });
+
   it('asks for the other account of a transfer, on the side the direction names', () => {
     expect(draftGaps(draft([createAction('convert_to_transfer')]))).toEqual([
       { path: 'actions[0].toAccountId', code: 'VALUE_REQUIRED' },

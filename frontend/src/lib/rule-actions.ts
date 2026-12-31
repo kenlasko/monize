@@ -78,6 +78,7 @@ export type SplitPartKind = 'category' | 'transfer';
  * fixed amount or a percentage, null while none is.
  */
 export interface EditorSplitPart {
+  readonly tagIds?: readonly string[];
   readonly uid: string;
   readonly amount: string;
   readonly amountValue: number | null;

@@ -106,6 +106,7 @@ describe('the actions in words: the structural actions', () => {
     ...labels,
     accounts: { [ACCOUNT]: 'Loan account' },
     categories: { [CATEGORY]: 'Loans: Interest' },
+    tags: { family: 'Family' },
   };
 
   function actions(list: RuleAction[], withLabels = named) {
@@ -141,11 +142,11 @@ describe('the actions in words: the structural actions', () => {
     actions([
       {
         type: 'split',
-        parts: [{ amount: '120.5', categoryId: CATEGORY }, { amount: '12.5%', transferAccountId: ACCOUNT }, { amount: 'rest' }],
+        parts: [{ amount: '120.5', categoryId: CATEGORY, tagIds: ['family'] }, { amount: '12.5%', transferAccountId: ACCOUNT }, { amount: 'rest' }],
       },
     ]);
     expect(
-      screen.getByText('Split into: 120.50 as Loans: Interest, 12.5% to Loan account, and the rest'),
+      screen.getByText('Split into: 120.50 (Family) as Loans: Interest, 12.5% to Loan account, and the rest'),
     ).toBeInTheDocument();
   });
 

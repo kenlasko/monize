@@ -161,8 +161,12 @@ function harness(
         ),
     );
   }
+  const setSplitTags = jest.fn();
+  const setTransactionTags = jest.fn();
   const service = new TransactionRulesApplierService(
     {
+      setSplitTags,
+      setTransactionTags,
       addTransactionTags: jest.fn(),
       removeTransactionTags: jest.fn(),
     } as unknown as TagsService,
@@ -171,7 +175,15 @@ function harness(
     accounts as never,
     splits as never,
   );
-  return { m: m as never, mock: m, accounts, splits, service };
+  return {
+    m: m as never,
+    mock: m,
+    accounts,
+    splits,
+    service,
+    setSplitTags,
+    setTransactionTags,
+  };
 }
 
 const SPLIT: RuleAction = {
@@ -329,6 +341,43 @@ describe("TransactionRulesApplierService structure writes", () => {
 
   describe("split", () => {
     const split = rule(SPLIT_PATTERN, [SPLIT]);
+
+    it("keeps split tags independent and mirrors only the transfer tags", async () => {
+      const h = harness();
+      const queryRunner = { isTransactionActive: true };
+      Object.assign(h.mock, { queryRunner });
+      h.splits.createSplits.mockResolvedValue([
+        { id: "s1", linkedTransactionId: COUNTERPART },
+        { id: "s2", linkedTransactionId: null },
+      ]);
+      await run(
+        h,
+        rule(SPLIT_PATTERN, [
+          {
+            type: "split",
+            parts: [
+              {
+                amount: "{principal}",
+                transferAccountId: LOAN,
+                tagIds: [uuid(41)],
+              },
+              {
+                amount: "{interest}",
+                categoryId: CAT,
+                tagIds: [uuid(42), uuid(43), uuid(42)],
+              },
+            ],
+          },
+        ]),
+      );
+      expect(h.setSplitTags.mock.calls).toEqual([
+        ["s1", [uuid(41)], USER, queryRunner],
+        ["s2", [uuid(42), uuid(43)], USER, queryRunner],
+      ]);
+      expect(h.setTransactionTags.mock.calls).toEqual([
+        [COUNTERPART, [uuid(41)], USER, queryRunner],
+      ]);
+    });
 
     it("validates and creates the mapped parts, then flags the row", async () => {
       const h = harness();

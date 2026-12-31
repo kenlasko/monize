@@ -107,6 +107,31 @@ describe("convert_to_transfer validation", () => {
 });
 
 describe("split validation", () => {
+  it("validates tags and reports a missing reference on its own split line", () => {
+    const tagged = (tagIds: string[]) => ({
+      ...split,
+      parts: [parts[0], { ...parts[1], tagIds }],
+    });
+    const definition = {
+      condition: CONDITION,
+      actions: [tagged([ACC1, ACC2]) as RuleAction],
+    };
+    expect(check(definition.actions)).toEqual([]);
+    expect(collectReferencedIds(definition).tagIds).toEqual([ACC1, ACC2]);
+    expect(
+      referenceErrors(definition, {
+        accountIds: [],
+        categoryIds: [],
+        payeeIds: [],
+        tagIds: [ACC2],
+      }),
+    ).toEqual([{ path: "actions[0].parts[1]", code: "REFERENCE_NOT_FOUND" }]);
+    expect(check([tagged(["bad"])])).not.toEqual([]);
+    expect(check([tagged(Array<string>(21).fill(ACC1))])).toEqual([
+      { path: "actions[0].parts[1].tagIds", code: "ARRAY_TOO_LARGE" },
+    ]);
+  });
+
   it("accepts captures, rest and every optional key", () => {
     expect(check([split])).toEqual([]);
     expect(
