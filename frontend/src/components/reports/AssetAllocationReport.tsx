@@ -14,11 +14,13 @@ import { resolvePdfColor } from '@/components/reports/resolve-pdf-color';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { SEGMENTED_TOOLBAR_GROUP_CLASS, toolbarSegmentClass } from '@/components/ui/segmented-control';
+import { useAccountPick, type AccountPickOptions } from '@/hooks/useAccountPick';
 import { useAssetClassLabel } from '@/hooks/useAssetClassLabel';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useOnAutoPriceRefresh } from '@/hooks/useOnAutoPriceRefresh';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { useReportData } from '@/hooks/useReportData';
+import type { AccountChoice } from '@/lib/account-choice';
 import { allocationHref, parseAllocationLink, type AllocationLink } from '@/lib/allocation-link';
 import { allocationRows, type AllocationRow } from '@/lib/allocation-rows';
 import { exportToCsv, type CsvValue } from '@/lib/csv-export';
@@ -33,6 +35,7 @@ const logger = createLogger('AssetAllocationReport');
 
 const ACCOUNTS_STORAGE_KEY = 'monize-reports-asset-allocation-accounts';
 const FILENAME = 'asset-allocation';
+const PICK_OPTIONS: AccountPickOptions = { mode: 'portfolio' };
 const VIEWS: readonly AllocationView[] = ['security', 'assetClass', 'country'];
 
 /**
@@ -54,14 +57,24 @@ export function AssetAllocationReport() {
   const { view, slice: openSlice } = link;
 
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [rememberedIds, setRememberedIds] = usePersistedAccountFilter(ACCOUNTS_STORAGE_KEY, accounts);
-  // Accounts from a link apply to this visit and leave the remembered ones be.
-  const accountIds = link.accountIds ?? rememberedIds;
-
   const update = useCallback(
     (change: Partial<AllocationLink>) => setLink((current) => ({ ...current, ...change })),
     [],
   );
+
+  // Accounts from a link apply to this visit and leave the remembered ones be,
+  // until the reader picks others: those are remembered, and the link's are gone.
+  const remembered = usePersistedAccountFilter(ACCOUNTS_STORAGE_KEY, accounts, PICK_OPTIONS);
+  const linkedIds = link.accountIds;
+  const linkedChoice = useMemo<AccountChoice>(() => ({ accountIds: linkedIds ?? [] }), [linkedIds]);
+  const chooseAccounts = (choice: AccountChoice) => {
+    remembered.onChange(choice);
+    update({ accountIds: null });
+  };
+  const linked = useAccountPick({ accounts, choice: linkedChoice, onChange: chooseAccounts, ...PICK_OPTIONS });
+  const accountPick = linkedIds ? linked : remembered;
+  const accountIds = accountPick.ids;
+
   const written = useRef(link);
   useEffect(() => {
     if (written.current === link) return;
@@ -276,16 +289,7 @@ export function AssetAllocationReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={accountIds}
-              onChange={(ids) => {
-                setRememberedIds(ids);
-                update({ accountIds: ids });
-              }}
-              mode="portfolio"
-              className="w-full sm:w-48"
-            />
+            <ReportAccountMultiSelect pick={accountPick} className="w-full sm:w-48" />
           }
           view={
             <div role="group" aria-label={t('assetAllocation.viewLabel')} className={SEGMENTED_TOOLBAR_GROUP_CLASS}>

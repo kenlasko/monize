@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor, within } from '@/test/render';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import type { AllocationBreakdown, AllocationBreakdownItem } from '@/types/investment';
 import { AssetAllocationReport } from './AssetAllocationReport';
 
@@ -246,6 +247,31 @@ describe('AssetAllocationReport', () => {
 
     await renderReport();
     expect(api.getAllocationBreakdown).toHaveBeenLastCalledWith('security', [ID1]);
+  });
+
+  it('remembers accounts picked after a link, and drops the ones in the address', async () => {
+    api.getInvestmentAccounts.mockResolvedValue([
+      { id: ID1, name: 'TFSA', accountType: 'INVESTMENT', accountSubType: null, isClosed: false },
+    ]);
+    await renderReport('view=security&accounts=all');
+
+    await click(screen.getByRole('button', { name: /^Filter by account/ }));
+    await click(screen.getByText('TFSA'));
+
+    await waitFor(() => expect(api.getAllocationBreakdown).toHaveBeenLastCalledWith('security', [ID1]));
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!)).toEqual([ID1]);
+    expect(address()).toBe('/reports/asset-allocation?view=security');
+  });
+
+  it('asks for no account, not every one, when a remembered rule matches none', async () => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }));
+    api.getInvestmentAccounts.mockResolvedValue([
+      { id: ID1, name: 'TFSA', accountType: 'INVESTMENT', accountSubType: null, isClosed: false },
+    ]);
+    await renderReport();
+
+    expect(api.getAllocationBreakdown).toHaveBeenLastCalledWith('security', [NO_ACCOUNT_ID]);
+    expect(screen.getByRole('button', { name: /^Filter by account/ })).toHaveTextContent('No accounts');
   });
 
   it('asks again for another view, and keeps it in the address', async () => {

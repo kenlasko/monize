@@ -363,7 +363,8 @@ These go in their own PR before the report (section 11).
 - `accounts` is always sent, including `all`. Without it the report would open on
   its own remembered filter and could show different accounts from the chart.
 - Accounts from a link apply to that visit and do not replace the remembered
-  filter. Changing the filter in the report does.
+  filter. Accounts then picked in the report are remembered, and the link's
+  leave the address.
 - View and slice stay in the address, so refresh and Back work.
 - A slice that no longer exists opens the view with nothing expanded and says so.
 - Slices are clickable by mouse, touch and keyboard.
