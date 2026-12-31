@@ -88,7 +88,8 @@ export function AccountCriteriaChips({
               aria-controls={openName === name ? valuesId : undefined}
               onClick={() => setOpenName((was) => (was === name ? null : name))}
               className={cn(
-                'inline-flex min-h-8 max-w-full items-center gap-1 rounded-md border px-2 py-1 text-left text-xs font-medium',
+                // Together they fill the line, and so does what wraps below it.
+                'inline-flex min-h-8 max-w-full grow items-center justify-between gap-1 rounded-md border px-2 py-1 text-left text-xs font-medium',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
                 on
                   ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-300'
