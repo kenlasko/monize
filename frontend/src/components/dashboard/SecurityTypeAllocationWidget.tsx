@@ -35,6 +35,7 @@ const TYPE_COLOURS: Record<string, string> = {
   ETF: CHART_SERIES[1],
   MUTUAL_FUND: CHART_SERIES[8],
   BOND: CHART_SERIES[4],
+  GIC: CHART_SERIES[2],
   CASH: chartColors.axis,
 };
 
@@ -81,7 +82,7 @@ export function SecurityTypeAllocationWidget({
   const accountIds = accountPick.ids;
 
   const typeLabel = (type: string): string => {
-    const known = ['STOCK', 'ETF', 'MUTUAL_FUND', 'BOND', 'CASH'];
+    const known = ['STOCK', 'ETF', 'MUTUAL_FUND', 'BOND', 'GIC', 'CASH'];
     return known.includes(type)
       ? t(`securityTypeAllocation.types.${type}` as Parameters<typeof t>[0])
       : type;

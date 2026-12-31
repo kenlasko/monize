@@ -220,6 +220,7 @@
     "activeState": "狀態",
     "activeStateActive": "活躍",
     "activeStateInactive": "非活躍",
+    "deletesTermDeposit": "變更類型會刪除此 GIC 的合約條款（如利率、日期和合約編號）。復原後即可恢復。",
     "updateSecurityTitle": "編輯此證券？",
     "deleteSecurityTitle": "刪除此證券？",
     "updatedSecurity": "證券已更新",

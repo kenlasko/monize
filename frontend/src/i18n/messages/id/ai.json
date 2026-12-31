@@ -220,6 +220,7 @@
     "activeState": "Status",
     "activeStateActive": "Aktif",
     "activeStateInactive": "Tidak Aktif",
+    "deletesTermDeposit": "Mengubah jenis akan menghapus ketentuan kontrak GIC ini (seperti suku bunga, tanggal, dan nomor kontrak). Membatalkan perubahan akan mengembalikannya.",
     "updateSecurityTitle": "Edit sekuritas ini?",
     "deleteSecurityTitle": "Hapus sekuritas ini?",
     "updatedSecurity": "Sekuritas diperbarui",

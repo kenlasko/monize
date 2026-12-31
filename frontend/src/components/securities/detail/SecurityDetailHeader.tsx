@@ -16,6 +16,7 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useNow } from '@/hooks/useNow';
 import { getMarketState } from '@/lib/market-hours';
+import { isGicSecurityType } from '@/lib/term-deposit';
 import { gainLossColor, withCurrencyCode } from '@/lib/format';
 import type { Security } from '@/types/investment';
 import { useSecuritySwitcher } from './SecuritySwitcher';
@@ -185,12 +186,15 @@ export function SecurityDetailHeader({
               {t('header.edit')}
             </Button>
             {/* Scoped to this security, so the quote above updates without a
-                trip back to Investments to refresh the whole catalog. */}
-            <RefreshPricesButton
-              size="sm"
-              onClick={onRefreshPrice}
-              isRefreshing={isRefreshingPrice}
-            />
+                trip back to Investments to refresh the whole catalog. A GIC
+                has no provider to ask (INV-GIC-003), so it has no button. */}
+            {!isGicSecurityType(security.securityType) && (
+              <RefreshPricesButton
+                size="sm"
+                onClick={onRefreshPrice}
+                isRefreshing={isRefreshingPrice}
+              />
+            )}
           </div>
         </div>
 

@@ -220,6 +220,7 @@
     "activeState": "Status",
     "activeStateActive": "Aktywny",
     "activeStateInactive": "Nieaktywny",
+    "deletesTermDeposit": "Zmiana typu usunie warunki umowy tego GIC (takie jak oprocentowanie, daty i numer umowy). Cofnięcie zmiany je przywróci.",
     "updateSecurityTitle": "Edytować ten papier wartościowy?",
     "deleteSecurityTitle": "Usunąć ten papier wartościowy?",
     "updatedSecurity": "Papier wartościowy zaktualizowany",

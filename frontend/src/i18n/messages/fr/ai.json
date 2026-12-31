@@ -230,6 +230,7 @@
     "activeState": "Statut",
     "activeStateActive": "Actif",
     "activeStateInactive": "Inactif",
+    "deletesTermDeposit": "Le changement de type supprime les conditions de ce CPG (comme le taux, les dates et le numéro de contrat). Annuler les rétablit.",
     "updateTransactionTitle": "Modifier cette transaction ?",
     "deleteTransactionTitle": "Supprimer cette transaction ?",
     "unsplitCashLegTitle": "Déventiler cette opération en espèces ?",

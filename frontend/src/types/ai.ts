@@ -626,6 +626,8 @@ export interface PendingActionPreview
   isFavourite?: boolean;
   /** update_security: the active state the edit sets; absent leaves it unchanged. */
   isActive?: boolean;
+  /** update_security: the type change deletes the GIC's contract terms. */
+  deletesTermDeposit?: true;
   /**
    * Per-row previews for the bulk actions (`create_transactions`,
    * `create_investment_transactions`). Every pasted row in order -- both the
@@ -868,6 +870,8 @@ export interface PendingActionPreviewRow
   securityCurrency?: string | null;
   /** update_security: the active state the edit sets; absent leaves it unchanged. */
   isActive?: boolean;
+  /** update_security: the type change deletes the GIC's contract terms. */
+  deletesTermDeposit?: true;
   quantity?: number | null;
   price?: number | null;
   commission?: number;

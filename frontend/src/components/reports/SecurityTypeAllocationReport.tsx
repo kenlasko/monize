@@ -91,7 +91,7 @@ const CELL_PLACEMENT: Record<SecurityTypeSortField, string> = {
 };
 
 // A CHILD holding row needs its own placement, and the reason is its identity
-// rather than its figures: a type label is bounded (five known labels, or an
+// rather than its figures: a type label is bounded (six known labels, or an
 // unknown type's raw enum name) where a holding's is `SYMBOL - Security Name`
 // plus an optional `(N accounts)` marker, unbounded and routinely past 40
 // characters. Sharing the type row's two tracks leaves it 90px at 320px, and
@@ -185,8 +185,8 @@ const CHILD_IDENTITY_CELL =
  * The security types this report knows: their slice colour, and -- because the
  * key set IS the known set -- which types have a translated label.
  *
- * One declaration, not two. A hand-written list of the same five codes beside
- * this record drifts the moment a sixth type is added to one of them, and each
+ * One declaration, not two. A hand-written list of the same six codes beside
+ * this record drifts the moment a seventh type is added to one of them, and each
  * direction of that drift is a defect a reader sees: a colour with no label
  * gives a slice captioned with the raw enum name in every locale, and a label
  * with no colour gives a slice coloured from the fallback ramp. `keyof typeof`
@@ -198,6 +198,7 @@ const TYPE_COLOURS = {
   ETF: CHART_SERIES[1],
   MUTUAL_FUND: CHART_SERIES[8],
   BOND: CHART_SERIES[4],
+  GIC: CHART_SERIES[2],
   CASH: chartColors.axis,
 } as const satisfies Record<string, string>;
 

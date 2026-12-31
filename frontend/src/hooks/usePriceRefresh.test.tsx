@@ -159,6 +159,19 @@ describe('usePriceRefresh', () => {
     expect(investmentsApi.refreshSelectedPrices).toHaveBeenCalledWith(['s-1']);
   });
 
+  it('leaves out a GIC, and says so when there is nothing else to update', async () => {
+    vi.mocked(investmentsApi.getSecurities).mockResolvedValue([
+      sec('s-gic', { securityType: 'GIC' }),
+    ] as any);
+
+    const { result } = renderHook(() => usePriceRefresh());
+    await act(async () => {
+      await result.current.triggerManualRefresh();
+    });
+    expect(investmentsApi.refreshSelectedPrices).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('No securities to update');
+  });
+
   it('excludes a flagged security even with a provider override', async () => {
     // The flag is the user's "disable price updates" switch, and the backend's
     // isRefreshEligible() honours it alone; an override must not bypass it here.

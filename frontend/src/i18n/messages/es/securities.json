@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "No indicado. Se supone: {method}",
       "dayCountHint": "Cómo cuenta los días el contrato para calcular los intereses. Elige uno solo si tu contrato lo indica. De lo contrario, se registra como no indicado.",
-      "assetClassHint": "Si dejas esto en blanco e introduces ambas fechas, un depósito nuevo se cuenta como Efectivo si dura un año o menos, y como Renta fija si dura más. Puedes cambiarlo después."
+      "assetClassHint": "Si dejas esto en blanco e introduces ambas fechas, un depósito nuevo se cuenta como Efectivo si dura un año o menos, y como Renta fija si dura más. Puedes cambiarlo después.",
+      "typeChangeWarning": "Al guardar este tipo se eliminan los datos del contrato del GIC (como el tipo de interés, las fechas y el número de contrato). Con Deshacer los recuperas."
     },
     "quoteProviderUseDefault": "Usar predeterminado ({provider})",
     "symbolPlaceholder": "p. ej., AAPL, XEQT, BTC",

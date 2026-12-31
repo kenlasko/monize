@@ -230,6 +230,7 @@
     "activeState": "Status",
     "activeStateActive": "Actief",
     "activeStateInactive": "Inactief",
+    "deletesTermDeposit": "Door het type te wijzigen worden de contractgegevens van deze GIC verwijderd (zoals rente, datums en contractnummer). Met Ongedaan maken krijg je ze terug.",
     "updateTransactionTitle": "Deze transactie bewerken?",
     "deleteTransactionTitle": "Deze transactie verwijderen?",
     "unsplitCashLegTitle": "Deze geldtransactie ontsplitsen?",

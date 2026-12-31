@@ -220,6 +220,7 @@
     "activeState": "स्थिति",
     "activeStateActive": "सक्रिय",
     "activeStateInactive": "निष्क्रिय",
+    "deletesTermDeposit": "प्रकार बदलने पर इस GIC की अनुबंध शर्तें (जैसे दर, तिथियाँ और अनुबंध संख्या) हट जाएँगी। पूर्ववत करने पर वे वापस आ जाती हैं।",
     "updateSecurityTitle": "यह प्रतिभूति संपादित करें?",
     "deleteSecurityTitle": "यह प्रतिभूति हटाएं?",
     "updatedSecurity": "प्रतिभूति अपडेट की गई",

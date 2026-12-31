@@ -3,6 +3,7 @@ import {
   investmentPreviewRow,
   transactionPreviewRow,
   transferPreviewRow,
+  securityPreviewRow,
 } from "./ai-action-builder.service";
 import { AiActionSigningService } from "./ai-action-signing.service";
 import {
@@ -387,6 +388,32 @@ describe("AiActionBuilderService", () => {
     });
     expect(action.descriptor).not.toHaveProperty("isActive");
     expect(action.preview).not.toHaveProperty("isActive");
+  });
+
+  it("shows that an update_security deletes a GIC's terms, on one card and in a batch", () => {
+    const preview = {
+      securityId: "s9",
+      symbol: "SAMPLE-1",
+      name: "Sample GIC",
+      securityType: "ETF",
+      exchange: null,
+      currencyCode: "CAD",
+      isFavourite: false,
+      countryWeightings: null,
+      assetWeightings: null,
+    };
+    const deleting = { ...preview, deletesTermDeposit: true as const };
+
+    expect(builder.buildUpdateSecurity("u1", deleting).preview).toMatchObject({
+      deletesTermDeposit: true,
+    });
+    expect(securityPreviewRow(deleting).deletesTermDeposit).toBe(true);
+    expect(
+      builder.buildUpdateSecurity("u1", preview).preview,
+    ).not.toHaveProperty("deletesTermDeposit");
+    expect(securityPreviewRow(preview)).not.toHaveProperty(
+      "deletesTermDeposit",
+    );
   });
 
   it("signs and shows the active state an update_security sets", () => {

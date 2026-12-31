@@ -732,6 +732,7 @@
       "ETF": "ETF",
       "MUTUAL_FUND": "共同基金",
       "BOND": "债券",
+      "GIC": "GIC / 定期存款",
       "CASH": "现金"
     },
     "viewType": "证券类型",

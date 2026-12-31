@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Não informado. Presumido: {method}",
       "dayCountHint": "Como o contrato conta os dias para calcular os juros. Escolha uma opção somente se o contrato a informar. Caso contrário, ela é registrada como não informada.",
-      "assetClassHint": "Se você deixar este campo em branco e preencher as duas datas, um novo depósito conta como Numerário em um prazo de um ano ou menos e como Renda fixa em um prazo maior. Você pode alterar isso depois."
+      "assetClassHint": "Se você deixar este campo em branco e preencher as duas datas, um novo depósito conta como Numerário em um prazo de um ano ou menos e como Renda fixa em um prazo maior. Você pode alterar isso depois.",
+      "typeChangeWarning": "Salvar este tipo exclui os dados do contrato do GIC (como a taxa, as datas e o número do contrato). Desfazer os traz de volta."
     },
     "quoteProviderUseDefault": "Usar padrão ({provider})",
     "symbolPlaceholder": "ex: AAPL, XEQT, BTC",

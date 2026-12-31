@@ -423,6 +423,9 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   // made up and can match a real ticker), so neither is looked up or configured.
   const isGic = isGicSecurityType(watchedSecurityType);
   const hideProvider = hideExchange || isGic;
+  // Saving another type deletes the stored terms, so the reader is told first.
+  const losesTerms =
+    !isGic && isGicSecurityType(security?.securityType) && !!security?.termDeposit;
   // The engine prices a listed country's bond, and its program fixes the
   // currency, so the quote provider and currency controls are not offered. The
   // currency stays visible only when a stored link disagrees with it, which the
@@ -884,6 +887,12 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
           />
         )}
       </div>
+
+      {losesTerms && (
+        <p className="-mt-2 text-sm text-amber-700 dark:text-amber-400">
+          {t('form.gic.typeChangeWarning')}
+        </p>
+      )}
 
       {currencyNotReported && !selectedCurrency && (
         <p className="-mt-2 text-sm text-gray-500 dark:text-gray-400">

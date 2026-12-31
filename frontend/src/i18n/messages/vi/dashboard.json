@@ -732,6 +732,7 @@
       "ETF": "ETFs",
       "MUTUAL_FUND": "Quỹ tương hỗ",
       "BOND": "Trái phiếu",
+      "GIC": "GIC / Tiền gửi có kỳ hạn",
       "CASH": "Tiền mặt"
     },
     "viewType": "Loại chứng khoán",

@@ -18,9 +18,9 @@
 |----|------|-----------|--------|
 | S1 | Post the design to issue 3394; settle the open points | -- | [x] approved 2026-12-30 |
 | S2 | `docs/specs/term-deposits.md`; it is the first commit of PR A | S1 | [x] |
-| A1 | `term_deposits`: migration, schema, entity, backup, demo reset | S2 | [ ] |
-| A2 | `TermDepositsService`, DTO, undo, default asset class, no price lookup | A1 | [ ] |
-| A3 | Form section and the terms on the security page | A2 | [ ] |
+| A1 | `term_deposits`: migration, schema, entity, backup, demo reset | S2 | [x] PR 3452 |
+| A2 | `TermDepositsService`, DTO, undo, default asset class, no price lookup | A1 | [x] PR 3452 |
+| A3 | Form section and the terms on the security page | A2 | [x] PR 3452 |
 | B1a | Interest calculator (pure) | S2 | [ ] |
 | B1b | Read model and endpoint for one security | A2, B1a | [ ] |
 | B1c | GIC card on the security page | B1b, A3 | [ ] |

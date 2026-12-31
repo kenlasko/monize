@@ -805,6 +805,23 @@ describe('TransactionConfirmationCard', () => {
     expect(screen.getByText('Inactive')).toBeInTheDocument();
   });
 
+  it.each([
+    [true, 1],
+    [undefined, 0],
+  ] as const)('warns when the edit deletes a GIC\'s terms (%s)', (deletesTermDeposit, shown) => {
+    render(
+      <TransactionConfirmationCard
+        action={makeSecurityAction(
+          { securityType: 'ETF', deletesTermDeposit },
+          { type: 'update_security', descriptor: { type: 'update_security' } },
+        )}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.queryAllByText(/deletes this GIC's terms/)).toHaveLength(shown);
+  });
+
   it('shows no status row for an edit that leaves the active state alone', () => {
     render(
       <TransactionConfirmationCard

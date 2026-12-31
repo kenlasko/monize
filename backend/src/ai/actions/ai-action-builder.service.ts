@@ -255,6 +255,9 @@ export function securityPreviewRow(
     ...("isActive" in preview && preview.isActive !== undefined
       ? { isActive: preview.isActive }
       : {}),
+    ...("deletesTermDeposit" in preview && preview.deletesTermDeposit
+      ? { deletesTermDeposit: true as const }
+      : {}),
   };
 }
 
@@ -752,6 +755,9 @@ export class AiActionBuilderService {
         isFavourite: preview.isFavourite,
         ...(preview.isActive !== undefined
           ? { isActive: preview.isActive }
+          : {}),
+        ...(preview.deletesTermDeposit
+          ? { deletesTermDeposit: true as const }
           : {}),
       },
     };

@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Không nêu rõ. Giả định: {method}",
       "dayCountHint": "Cách hợp đồng đếm ngày để tính lãi. Chỉ chọn khi hợp đồng của bạn nêu rõ. Nếu không, mục này được ghi là không nêu rõ.",
-      "assetClassHint": "Nếu bạn để trống mục này và nhập cả hai ngày, khoản tiền gửi mới được tính là Tiền mặt với kỳ hạn từ một năm trở xuống và là Thu nhập cố định với kỳ hạn dài hơn. Bạn có thể thay đổi sau."
+      "assetClassHint": "Nếu bạn để trống mục này và nhập cả hai ngày, khoản tiền gửi mới được tính là Tiền mặt với kỳ hạn từ một năm trở xuống và là Thu nhập cố định với kỳ hạn dài hơn. Bạn có thể thay đổi sau.",
+      "typeChangeWarning": "Lưu loại này sẽ xóa các điều khoản hợp đồng của GIC (như lãi suất, ngày và số hợp đồng). Hoàn tác sẽ khôi phục chúng."
     },
     "quoteProviderUseDefault": "Sử dụng mặc định ({provider})",
     "symbolPlaceholder": "VD: AAPL, XEQT, BTC",

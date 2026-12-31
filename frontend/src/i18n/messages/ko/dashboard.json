@@ -732,6 +732,7 @@
       "ETF": "ETF",
       "MUTUAL_FUND": "뮤추얼 펀드",
       "BOND": "채권",
+      "GIC": "GIC / 정기예금",
       "CASH": "현금"
     },
     "viewType": "증권 유형",

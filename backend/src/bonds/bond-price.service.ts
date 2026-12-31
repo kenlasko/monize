@@ -12,6 +12,7 @@ import {
 import { NetWorthService } from "../net-worth/net-worth.service";
 import { enumerateDaysYMD } from "../net-worth/series-dates.util";
 import { markHoldingAccountsDirty } from "../securities/holding-accounts-dirty.util";
+import { lockSecuritiesForPriceWrite } from "../securities/price-write-lock.util";
 import { invalidatePortfolioSummary } from "../securities/portfolio-summary-memo";
 import { loadBondLedger } from "./bond-ledger";
 import { BOND_CALENDARS } from "./bond-adapters";
@@ -484,6 +485,7 @@ export class BondPriceService {
     prices: ReadonlyArray<{ date: string; price: string }>,
   ): Promise<number> {
     if (prices.length === 0) return 0;
+    await lockSecuritiesForPriceWrite(m, [securityId]);
     const rows: unknown = await m.query(
       // adjusted_close NULL: coupons are recorded as INTEREST income, so the
       // close is the value and there is nothing to adjust for. A conflicting row

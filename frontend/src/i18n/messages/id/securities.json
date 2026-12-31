@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Tidak disebutkan. Diasumsikan: {method}",
       "dayCountHint": "Cara kontrak menghitung hari untuk menentukan bunga. Pilih hanya jika kontrak Anda menyebutkannya. Jika tidak, dicatat sebagai tidak disebutkan.",
-      "assetClassHint": "Jika Anda mengosongkan bagian ini dan mengisi kedua tanggal, deposito baru dihitung sebagai Tunai untuk jangka waktu satu tahun atau kurang, dan sebagai Pendapatan tetap untuk yang lebih lama. Anda dapat mengubahnya nanti."
+      "assetClassHint": "Jika Anda mengosongkan bagian ini dan mengisi kedua tanggal, deposito baru dihitung sebagai Tunai untuk jangka waktu satu tahun atau kurang, dan sebagai Pendapatan tetap untuk yang lebih lama. Anda dapat mengubahnya nanti.",
+      "typeChangeWarning": "Menyimpan jenis ini akan menghapus ketentuan kontrak GIC (seperti suku bunga, tanggal, dan nomor kontrak). Membatalkan perubahan akan mengembalikannya."
     },
     "quoteProviderUseDefault": "Gunakan default ({provider})",
     "symbolPlaceholder": "mis., AAPL, XEQT, BTC",

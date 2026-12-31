@@ -220,6 +220,7 @@
     "activeState": "상태",
     "activeStateActive": "활성",
     "activeStateInactive": "비활성",
+    "deletesTermDeposit": "유형을 변경하면 이 GIC의 계약 조건(이율, 날짜, 계약 번호 등)이 삭제됩니다. 실행 취소하면 복원됩니다.",
     "updateSecurityTitle": "이 증권을 수정하시겠습니까?",
     "deleteSecurityTitle": "이 증권을 삭제하시겠습니까?",
     "updatedSecurity": "증권이 수정되었습니다",

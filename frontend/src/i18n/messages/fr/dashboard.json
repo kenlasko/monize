@@ -732,6 +732,7 @@
       "ETF": "ETF",
       "MUTUAL_FUND": "Fonds communs de placement",
       "BOND": "Obligations",
+      "GIC": "CPG / Dépôts à terme",
       "CASH": "Liquidités"
     },
     "viewType": "Type de titre",

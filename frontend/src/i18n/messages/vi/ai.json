@@ -220,6 +220,7 @@
     "activeState": "Trạng thái",
     "activeStateActive": "Hoạt động",
     "activeStateInactive": "Không hoạt động",
+    "deletesTermDeposit": "Thay đổi loại sẽ xóa các điều khoản hợp đồng của GIC này (như lãi suất, ngày và số hợp đồng). Hoàn tác sẽ khôi phục chúng.",
     "updateSecurityTitle": "Chỉnh sửa chứng khoán này?",
     "deleteSecurityTitle": "Xóa chứng khoán này?",
     "updatedSecurity": "Đã cập nhật chứng khoán",
