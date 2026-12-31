@@ -15,6 +15,7 @@ import {
 import { EmailService } from "./email.service";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { ScheduledTransactionOverride } from "../scheduled-transactions/entities/scheduled-transaction-override.entity";
+import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-deduction-rule.entity";
 import { User } from "../users/entities/user.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
@@ -89,6 +90,8 @@ describe("BillReminderService", () => {
     const { dataSource } = createScopedDbMocks([
       [ScheduledTransaction, scheduledTransactionsRepo],
       [ScheduledTransactionOverride, overridesRepo],
+      // No payroll rule: every bill is projected as it is stored.
+      [PayrollDeductionRule, { find: jest.fn().mockResolvedValue([]) }],
       [User, usersRepo],
       [UserPreference, preferencesRepo],
     ]);

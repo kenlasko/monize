@@ -10,6 +10,7 @@ import { getDecimalPlacesForCurrency } from '@/lib/format';
 import {
   estimatedOccurrenceOriginalAmount,
   nextOccurrenceDueDate,
+  nextOccurrenceEffectiveAmount,
   occurrenceFollowsEstimate,
   overrideEffectiveAmount,
   scheduleEffectiveAmount,
@@ -459,9 +460,17 @@ function ScheduledAmountValue({
       </div>
     );
   }
+  // A paycheque's yearly deduction maximums change what it pays without anyone
+  // editing it, so that figure stands alone, with nothing struck through.
+  const shownAmount =
+    transaction.nextOccurrenceAmount !== undefined
+      ? nextOccurrenceEffectiveAmount(transaction).amount
+      : followsEstimate && transaction.nextOverride
+        ? overrideAmount
+        : baseAmount;
   return (
     <>
-      {formatAmount(followsEstimate && transaction.nextOverride ? overrideAmount : baseAmount, amountCurrency)}
+      {formatAmount(shownAmount, amountCurrency)}
       {foreignLine}
       {estimatedLine}
     </>

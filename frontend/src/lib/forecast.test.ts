@@ -3076,6 +3076,14 @@ describe('buildForecast with payroll deductions', () => {
     ]);
   });
 
+  it('spends in bill id order on one day, however the bills are listed', () => {
+    const [a, b] = ['st-a', 'st-b'].map(id => paycheque({ id, name: id, frequency: 'ONCE', payrollDeductions: [eiRule(64)] }));
+    const amounts = (bills: ScheduledTransaction[]) =>
+      Object.fromEntries(forecastPoints([makeAccount()], bills, 'month', 'all').flatMap(p => p.transactions.map(tx => [tx.name, tx.amount])));
+    expect(amounts([a, b])).toEqual({ 'st-a': 2436, 'st-b': 2500 });
+    expect(amounts([b, a])).toEqual({ 'st-a': 2436, 'st-b': 2500 });
+  });
+
   it('lets a paycheque on another account draw down the room the shown account relies on', () => {
     const shown = makeAccount();
     const other = makeAccount({ id: 'acc-2', name: 'Joint' });
@@ -3294,6 +3302,29 @@ describe('buildForecast with payroll deductions', () => {
     );
     // The whole room is still there for the next one, as when it is skipped.
     expect(paycheques(points)).toEqual([['2026-04-24', 0], ['2026-05-08', 2436]]);
+  });
+
+  it('deducts nothing from a paycheque that posts without its lines this once', () => {
+    const plainRow = { originalDate: '2026-04-24', overrideDate: '2026-04-24', amount: null, isSplit: false } as never;
+    const bill = paycheque({ splits: [eiLine] as never, isSplit: true, payrollDeductions: [eiRule(20)], futureOverrides: [plainRow] });
+    // The posting books the bill's amount as one row; the 20 left waits for the next one.
+    expect(paycheques(forecastPoints([makeAccount()], [bill], 'month', 'all'))).toEqual([['2026-04-24', 2436], ['2026-05-08', 2480]]);
+  });
+
+  it('keeps a deduction whole beside an investment line, as the posting does', () => {
+    const buy = { id: 'line-buy', categoryId: null, transferAccountId: null, investmentAction: 'BUY', amount: -200 };
+    const run = (splits: unknown[]) =>
+      projectPayrollOccurrence([paycheque({ splits: splits as never, isSplit: true, payrollDeductions: [eiRule(0)] })], 'st-pay', '2026-04-24');
+    expect(run([eiLine])).toEqual({ 'line-ei': 0 });
+    expect(run([eiLine, buy])).toEqual({ 'line-ei': -64 });
+  });
+
+  it('takes no deduction from an estimate, which is what past paycheques paid', () => {
+    const entered = { ...eiRule(1000), expectedSource: 'entered' as const };
+    const amountEstimate = { status: 'estimated', currencyCode: 'USD', paymentCount: 12, latestPaymentDate: '2026-03-27', growthRate: null, historyMonths: 24, missingPair: null,
+      months: { '2026-04': { amount: 2400, basis: 'recent' }, '2026-05': { amount: 2410, basis: 'recent' } } };
+    const bill = paycheque({ amountIsEstimated: true, amountEstimate: amountEstimate as never, payrollDeductions: [entered] });
+    expect(paycheques(forecastPoints([makeAccount()], [bill], 'month', 'all'))).toEqual([['2026-04-24', 2400], ['2026-05-08', 2410]]);
   });
 
   it('spends on a paycheque whose lines come to 0', () => {
