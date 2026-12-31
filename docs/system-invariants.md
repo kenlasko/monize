@@ -7789,15 +7789,14 @@ Limits              A price fetched for a security that was already a GIC
                     reload covers the holding period, or a year with no
                     trade: older deleted prices are loaded by hand from the Price
                     history tab. With price updates switched off nothing is
-                    loaded. A trade with its own exchange rate whose security
-                    changed currency before recorded_price_currency existed has
-                    none recorded (INV-PRICE-001), so its old-currency price can
-                    still be stored as if it were in the new one, by a type or
-                    currency change, by the pass after an investment import
-                    (backfillTransactionPrices), or by a trade saved or a typed
-                    price deleted on that day (upsertTransactionPrice). No
-                    provider's price replaces it on a GIC; a price typed for that
-                    day does.
+                    loaded. A currency changed before trades recorded theirs
+                    (recorded_price_currency, INV-PRICE-001) left a trade with
+                    its own exchange rate read in the new one: the pass after an
+                    investment import (backfillTransactionPrices), or a trade
+                    saved or a typed price deleted on that day
+                    (upsertTransactionPrice), stores its old-currency price as
+                    if it were in the new one. No provider's price replaces it
+                    on a GIC; a price typed for that day does.
 Status              enforced
 ```
 
