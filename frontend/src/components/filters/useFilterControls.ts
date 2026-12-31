@@ -79,8 +79,17 @@ export function useFilterControls<F extends { search?: string; fromSaved?: boole
 
   // What was in force before filters were taken off, for Undo until anything
   // else changes them. `label` names the one taken off, null for all of them.
-  const [removal, setRemoval] = useState<{ before: F; after: F; label: string | null } | null>(null);
+  // `landed` once the page holds the filters that were left: a change after that
+  // ends the offer for good, so coming back to the same filters does not revive it.
+  const [removal, setRemoval] = useState<{
+    before: F;
+    after: F;
+    label: string | null;
+    landed: boolean;
+  } | null>(null);
   const undoable = removal !== null && sameFilters(value, removal.after) ? removal : null;
+  if (undoable !== null && !undoable.landed) setRemoval({ ...undoable, landed: true });
+  else if (undoable === null && removal?.landed) setRemoval(null);
 
   /** Put a whole set in force, the search box included. */
   const replace = (next: F) => {
@@ -110,7 +119,7 @@ export function useFilterControls<F extends { search?: string; fromSaved?: boole
     /** Take one filter off: what the x on its chip does. */
     remove: (patch: Partial<F>, label: string) => {
       const after = edited(patch);
-      setRemoval({ before: value, after, label });
+      setRemoval({ before: value, after, label, landed: false });
       onChange(after);
     },
     /** Apply the filter the typed text named, in place of searching for it. */
@@ -118,7 +127,7 @@ export function useFilterControls<F extends { search?: string; fromSaved?: boole
     replace,
     canClear: active || text !== '',
     clear: () => {
-      setRemoval(active ? { before: value, after: empty, label: null } : null);
+      setRemoval(active ? { before: value, after: empty, label: null, landed: false } : null);
       replace(empty);
     },
     canUndo: undoable !== null,

@@ -333,7 +333,7 @@ test("investments-filters", async () => {
   await panel.getByRole("button", { name: "Dividend", exact: true }).click();
   await panel.getByRole("button", { name: /^Date/ }).click();
   await panel
-    .getByRole("button", { name: "Last 365 Days", exact: true })
+    .getByRole("button", { name: "Last 365 days", exact: true })
     .click();
   await waitForReady(page);
   await scrollUnderHeader(page, button);

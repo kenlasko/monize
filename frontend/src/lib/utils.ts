@@ -23,7 +23,7 @@ export const inputBaseClasses = [
 ].join(' ');
 
 /** Shared error-state classes for inputs */
-export const inputErrorClasses = 'border-red-300 focus:border-red-500 focus:ring-red-500 dark:border-red-500';
+export const inputErrorClasses = 'ui-field-invalid border-red-300 focus:border-red-500 focus:ring-red-500 dark:border-red-500';
 
 /**
  * Get today's date as a YYYY-MM-DD string using local timezone.

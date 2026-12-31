@@ -489,6 +489,12 @@ select:focus {
 .dark .ui-filter-fields :where(.ui-field:not(:focus, :focus-within)) {
   border-color: var(--color-gray-400);
 }
+.ui-filter-fields .ui-field-invalid:where(:not(:focus, :focus-within)) {
+  border-color: var(--color-red-600);
+}
+.dark .ui-filter-fields :where(.ui-field-invalid:not(:focus, :focus-within)) {
+  border-color: var(--color-red-400);
+}
 
 /* Select dropdown arrow for dark mode */
 .dark select {

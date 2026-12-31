@@ -225,9 +225,17 @@ function budgetFloatFromLink(params: ReadParams): BudgetFloatFilter | undefined 
 
 type AmountRange = Pick<TransactionFilterState, 'amountFrom' | 'amountTo' | 'amountDirection'>;
 
-/** An amount as the filter keeps it: plain digits, where `String` writes a very small one as 5e-7. */
-export const amountFilterText = (value: number | undefined): string =>
-  formatNumberForEdit(value, MONEY_SCALE, { group: ',', decimal: '.' }, true);
+/**
+ * An amount as the filter keeps it: the number's own shortest digits. Only one
+ * `String` cannot write plainly (5e-7) goes through a fixed scale, which would
+ * turn 99,999,999.99 into 99999999.98999999 and leave that very amount out.
+ */
+export const amountFilterText = (value: number | undefined): string => {
+  const plain = String(value ?? '');
+  return /^-?\d+(\.\d{1,8})?$/.test(plain)
+    ? plain
+    : formatNumberForEdit(value, MONEY_SCALE, { group: ',', decimal: '.' }, true);
+};
 
 /** Whether the range ends before it starts, so that no amount is in it. */
 export const isReversedAmountRange = ({

@@ -146,9 +146,26 @@ describe('FilterSearch', () => {
       expect(held()).toBe(true);
       type('costc');
       wait();
-      fireEvent.mouseEnter(screen.getByRole('listbox'));
+      fireEvent.mouseEnter(screen.getByRole('listbox'), { clientX: 10, clientY: 10 });
+      fireEvent.mouseMove(screen.getByRole('listbox'), { clientX: 10, clientY: 14 });
       expect(held()).toBe(true);
       fireEvent.mouseLeave(screen.getByRole('listbox'));
+      expect(held()).toBe(false);
+    });
+
+    it('lets go under a pointer that only rests where the list opened', () => {
+      const { type, held } = setup();
+      type('cost');
+      const at = { clientX: 10, clientY: 10 };
+      fireEvent.mouseEnter(screen.getByRole('listbox'), at);
+      fireEvent.mouseMove(screen.getByRole('listbox'), at);
+      wait();
+      expect(held()).toBe(false);
+      // Pointed at, then typed over: the pointer is resting again.
+      fireEvent.mouseMove(screen.getByRole('listbox'), { clientX: 10, clientY: 14 });
+      expect(held()).toBe(true);
+      type('costc');
+      wait();
       expect(held()).toBe(false);
     });
 

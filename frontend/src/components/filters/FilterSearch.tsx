@@ -77,8 +77,11 @@ export function FilterSearch<S extends FilterSuggestion>({
   const optionId = (index: number) => `${listId}-${index}`;
 
   // Reading the list is a moment after the last letter; being on it, with the
-  // arrows or the pointer, lasts as long as it lasts.
+  // arrows or the pointer, lasts as long as it lasts. A list that opens under a
+  // resting pointer is not pointed at: only a move since the last letter counts.
   const [pointed, setPointed] = useState(false);
+  const pointerAt = useRef<{ x: number; y: number } | null>(null);
+  if (pointed && !listOpen) setPointed(false);
   const [readText, setReadText] = useState('');
   const held = listOpen && (highlighted >= 0 || pointed || readText !== text);
   useEffect(() => {
@@ -160,6 +163,7 @@ export function FilterSearch<S extends FilterSuggestion>({
           onChange(event.target.value);
           setOpen(true);
           setActive(-1);
+          setPointed(false);
         }}
         onKeyDown={onKeyDown}
         // Leaving the box closes the list; a press on an option never blurs it.
@@ -199,7 +203,15 @@ export function FilterSearch<S extends FilterSuggestion>({
             aria-label={t('filters.suggestions')}
             // Keep the cursor in the box: a press would blur it before the click.
             onMouseDown={(event) => event.preventDefault()}
-            onMouseEnter={() => setPointed(true)}
+            onMouseEnter={(event) => {
+              pointerAt.current = { x: event.clientX, y: event.clientY };
+            }}
+            onMouseMove={(event) => {
+              const from = pointerAt.current;
+              if (from !== null && from.x === event.clientX && from.y === event.clientY) return;
+              pointerAt.current = { x: event.clientX, y: event.clientY };
+              setPointed(true);
+            }}
             onMouseLeave={() => setPointed(false)}
             className="fixed z-[100] overflow-y-auto overscroll-contain rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
           >

@@ -239,7 +239,7 @@ The transaction list displays your transactions in a table with the following co
 | **Tags** | The transaction's [tags](tags.md) |
 | **Attachments** | How many files are attached; click the paperclip to [preview them](#attachments). On a narrower window the paperclip is beside the payee |
 | **Amount** | Transaction amount (red for expenses, green for income) |
-| **Balance** | Running balance, shown while the list is sorted by date and narrowed to one account or by a filter. With a filter on it is headed **Filtered total** and adds up only the transactions listed; it is left out when they are in several currencies, or when the list has no room for it beside the filter panel |
+| **Balance** | Running balance, shown while the list is sorted by date and narrowed to one account or by a filter. With a filter on it is headed **Filtered total** and adds up only the transactions listed; it is left out when they are in several currencies, or when the list has no room for it beside the filter panel. A line above the list says which it is. |
 | **Status** | Reconciliation status; click to change it |
 | **Actions** | Icons for **Edit** (a pencil), **Copy** (two pages) and **Delete** (a bin); point at one for its name |
 

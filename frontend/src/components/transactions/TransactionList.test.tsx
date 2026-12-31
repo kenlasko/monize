@@ -62,6 +62,19 @@ vi.mock('@/lib/user-settings', () => ({
   },
 }));
 
+// jsdom has no layout, so a register too narrow for its balance is said outright.
+const fit = vi.hoisted(() => ({ balanceSqueezed: false }));
+vi.mock('./useRegisterFit', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./useRegisterFit')>();
+  return {
+    ...actual,
+    useRegisterFit: (...args: Parameters<typeof actual.useRegisterFit>) => {
+      const measured = actual.useRegisterFit(...args);
+      return fit.balanceSqueezed ? { ...measured, squeezed: true, balanceSqueezed: true } : measured;
+    },
+  };
+});
+
 function createTransaction(overrides: Partial<Transaction> = {}): Transaction {
   return {
     id: '123e4567-e89b-12d3-a456-426614174000',
@@ -3554,6 +3567,27 @@ describe('TransactionList sorting', () => {
     });
     expect(screen.queryByText('Balance')).not.toBeInTheDocument();
     expect(screen.queryByText('Sort by date to see the running balance')).not.toBeInTheDocument();
+  });
+
+  it('says there is no room for a balance that gives way, and only where there is one', async () => {
+    fit.balanceSqueezed = true;
+    try {
+      const note = /No room for the Balance column\. Close the filters/;
+      renderSortable({ isSingleAccountView: true, startingBalance: 100 });
+      await waitFor(() => {
+        expect(screen.getByText(note)).toBeInTheDocument();
+      });
+      expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
+
+      cleanup();
+      renderSortable();
+      await waitFor(() => {
+        expect(screen.getByRole('columnheader', { name: /payee/i })).toBeInTheDocument();
+      });
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+    } finally {
+      fit.balanceSqueezed = false;
+    }
   });
 
   it('does not caption the total of the filtered rows as a balance', async () => {

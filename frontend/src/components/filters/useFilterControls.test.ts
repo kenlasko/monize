@@ -76,6 +76,15 @@ describe('useFilterControls', () => {
     expect(now().canUndo).toBe(false);
   });
 
+  it('does not offer an old Undo again when the same filters come back', () => {
+    const { now } = setup({ action: 'BUY', search: 'costco' });
+    act(() => now().remove({ action: '' }, 'Action'));
+    act(() => now().patch({ action: 'SELL' }));
+    act(() => now().patch({ action: '' }));
+    expect(now().value).toEqual({ search: 'costco', action: '' });
+    expect(now().canUndo).toBe(false);
+  });
+
   it('keeps a filter set while the search was waiting', () => {
     const { now } = setup();
     act(() => now().setSearchText('costco'));

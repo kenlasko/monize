@@ -701,7 +701,11 @@ function InvestmentsContent() {
                   pageSize={PAGE_SIZE}
                   onPageChange={data.goToCashPage}
                   startingBalance={data.cashAccountIds.length === 1 ? (data.cashStartingBalance ?? 0) : undefined}
-                  startingBalanceWithheld={data.cashStartingBalanceWithheld}
+                  // Several accounts have no balance here in any currency, so there
+                  // is none to say how to get back.
+                  startingBalanceWithheld={
+                    data.cashAccountIds.length === 1 ? data.cashStartingBalanceWithheld : undefined
+                  }
                   startingBalanceBasis={data.cashStartingBalanceBasis}
                   isSingleAccountView={data.cashAccountIds.length === 1}
                   filteredColumns={filteredRegisterColumns(cashFilterNames(data.cashFilters))}

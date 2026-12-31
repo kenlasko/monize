@@ -1111,8 +1111,15 @@ export function TransactionList({
           // what to do: the Balance column is gone because the register is not
           // in date order, or because its rows are in several currencies, which
           // have no sum. Drawn from the server's own flag, so it appears only
-          // where a balance would otherwise have been shown.
-          note={startingBalanceWithheld && t(BALANCE_WITHHELD_HINTS[startingBalanceWithheld])}
+          // where a balance would otherwise have been shown. A balance the
+          // server did send can still find no room beside the filters.
+          note={
+            startingBalanceWithheld
+              ? t(BALANCE_WITHHELD_HINTS[startingBalanceWithheld])
+              : balanceOffered && balanceSqueezed
+                ? t('list.sort.balanceNoRoomHint')
+                : undefined
+          }
           actions={
             <>
               {onToggleSelectionMode && (
