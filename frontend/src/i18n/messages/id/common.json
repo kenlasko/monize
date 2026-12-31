@@ -136,7 +136,7 @@
   "multiSelect": {
     "search": "Cari...",
     "selectAll": "Pilih Semua",
-    "clear": "Hapus",
+    "clear": "Kosongkan",
     "clearSearch": "Hapus pencarian",
     "noOptions": "Tidak ada opsi ditemukan",
     "selectedCount": "{count} dipilih",
@@ -145,7 +145,8 @@
     "allExcluded": "Tidak ada",
     "tooMany": "Terlalu banyak yang dipilih. Pilih {max} atau kurang.",
     "tooManyUseSelectAll": "Terlalu banyak yang dipilih. Gunakan Pilih Semua, lalu hapus centang yang tidak Anda inginkan.",
-    "tooManyClearSearch": "Terlalu banyak yang dipilih. Hapus pencarian, gunakan Pilih Semua, lalu hapus centang yang tidak Anda inginkan."
+    "tooManyClearSearch": "Terlalu banyak yang dipilih. Hapus pencarian, gunakan Pilih Semua, lalu hapus centang yang tidak Anda inginkan.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Belum Dikategorikan",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Tidak ada akun} other {# akun}}",
     "save": "Simpan sebagai filter akun",
     "nameFilter": "Beri nama filter akun ini",
-    "savedAs": "Disimpan sebagai {name}"
+    "savedAs": "Disimpan sebagai {name}",
+    "everyAccount": "Semua akun, termasuk yang dibuka nanti",
+    "noneTicked": "Tidak ada yang dicentang. Pilihan terakhir tetap berlaku sampai Anda mencentang akun.",
+    "notInFilter": "Tidak dalam filter ini",
+    "noInstitutions": "Tidak satu pun akun ini memiliki institusi",
+    "deleteTitle": "Hapus Filter Akun",
+    "deleteMessage": "Hapus filter akun \"{name}\"? Laporan dan widget yang memakainya tetap mencakup akun yang ada saat terakhir Anda membukanya. Tindakan ini tidak dapat dibatalkan."
   },
   "savedFilters": {
     "title": "Filter tersimpan",

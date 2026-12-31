@@ -44,7 +44,7 @@ const every = (): AccountChoice => ({ accountIds: [] });
 
 const open = async () => {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter by account:/ }));
   });
 };
 
@@ -53,11 +53,11 @@ describe('ReportAccountMultiSelect', () => {
     vi.useRealTimers();
   });
 
-  it('is announced by its label, or by its own text where the page asks for that', () => {
+  it('is announced by its label and what is chosen, or by its own text where the page asks for that', () => {
     const { rerender } = render(
       <Picker accounts={accounts} choice={every()} onChange={() => {}} label="Investment accounts" />,
     );
-    expect(screen.getByRole('button', { name: 'Investment accounts' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Investment accounts: All Accounts' })).toBeInTheDocument();
 
     rerender(<Picker accounts={accounts} choice={every()} onChange={() => {}} ariaLabel={null} />);
     expect(screen.getByRole('button', { name: 'All Accounts' })).toBeInTheDocument();
@@ -65,7 +65,7 @@ describe('ReportAccountMultiSelect', () => {
 
   it('shows the All Accounts placeholder, strips name suffixes, and excludes brokerage by default', async () => {
     render(<Picker accounts={accounts} choice={every()} onChange={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('All Accounts');
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('All Accounts');
 
     await open();
     // Cash sub-accounts are offered with the suffix stripped; the brokerage
@@ -113,7 +113,7 @@ describe('ReportAccountMultiSelect', () => {
 
     // The trigger reflects the selection right away, but the host report is not
     // notified until the debounce window elapses.
-    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('RRSP');
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('RRSP');
     expect(onChange).not.toHaveBeenCalled();
 
     act(() => {
@@ -253,7 +253,7 @@ describe('ReportAccountMultiSelect', () => {
     fireEvent.click(screen.getByText('RRSP'));
     // The page still has every account, so what it is given says nothing new.
     rerender(picker(1));
-    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('All Accounts');
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('All Accounts');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
@@ -264,11 +264,11 @@ describe('ReportAccountMultiSelect', () => {
     const { rerender } = render(
       <Picker accounts={accounts} choice={{ accountIds: ['a3'] }} onChange={() => {}} />,
     );
-    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('RRSP');
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('RRSP');
 
     rerender(<Picker accounts={accounts} choice={every()} onChange={() => {}} />);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent(
+      expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent(
         'All Accounts',
       );
     });

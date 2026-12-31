@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { BookmarkIcon } from '@heroicons/react/24/outline';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SaveCurrentFilters, listIsOutOfDate } from '@/components/filters/SaveCurrentFilters';
 import { getErrorMessage } from '@/lib/errors';
 import { savedFiltersApi, type SavedFilter, type SavedFilterValues } from '@/lib/saved-filters';
@@ -109,6 +110,7 @@ export function SavedAsAccountFilter({
   const remove = useAccountFiltersStore((s) => s.remove);
   const load = useAccountFiltersStore((s) => s.load);
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   // Called when the server answers, on the accounts chosen by then; nothing to
   // do once another choice has taken this line off the screen.
   const whenDeleted = useRef<(() => void) | undefined>(undefined);
@@ -120,6 +122,7 @@ export function SavedAsAccountFilter({
   }, [onDeleted]);
 
   const handleDelete = async () => {
+    setAsking(false);
     setBusy(true);
     try {
       await savedFiltersApi.delete(row.id);
@@ -141,12 +144,22 @@ export function SavedAsAccountFilter({
       </p>
       <button
         type="button"
-        disabled={busy}
-        onClick={() => void handleDelete()}
-        className="shrink-0 rounded font-medium text-red-700 enabled:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 dark:text-red-400"
+        // Not `disabled`, which would drop the keyboard on the page as the question closes.
+        aria-disabled={busy}
+        onClick={() => !busy && setAsking(true)}
+        className="shrink-0 rounded font-medium text-red-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 aria-disabled:no-underline aria-disabled:opacity-50 dark:text-red-400"
       >
         {t('delete')}
       </button>
+      <ConfirmDialog
+        isOpen={asking}
+        overMenu
+        title={t('accountPicker.deleteTitle')}
+        message={t('accountPicker.deleteMessage', { name: row.name })}
+        confirmLabel={t('delete')}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setAsking(false)}
+      />
     </div>
   );
 }

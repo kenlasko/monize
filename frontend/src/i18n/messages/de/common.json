@@ -136,7 +136,7 @@
   "multiSelect": {
     "search": "Suchen...",
     "selectAll": "Alle auswählen",
-    "clear": "Löschen",
+    "clear": "Zurücksetzen",
     "clearSearch": "Suche löschen",
     "noOptions": "Keine Optionen gefunden",
     "selectedCount": "{count} ausgewählt",
@@ -145,7 +145,8 @@
     "allExcluded": "Keine",
     "tooMany": "Zu viele ausgewählt. Wählen Sie höchstens {max}.",
     "tooManyUseSelectAll": "Zu viele ausgewählt. Verwenden Sie „Alle auswählen“ und entfernen Sie dann die Häkchen bei den nicht gewünschten Einträgen.",
-    "tooManyClearSearch": "Zu viele ausgewählt. Leeren Sie die Suche, verwenden Sie „Alle auswählen“ und entfernen Sie dann die Häkchen bei den nicht gewünschten Einträgen."
+    "tooManyClearSearch": "Zu viele ausgewählt. Leeren Sie die Suche, verwenden Sie „Alle auswählen“ und entfernen Sie dann die Häkchen bei den nicht gewünschten Einträgen.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Nicht kategorisiert",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Keine Konten} one {# Konto} other {# Konten}}",
     "save": "Als Kontofilter speichern",
     "nameFilter": "Kontofilter benennen",
-    "savedAs": "Gespeichert als {name}"
+    "savedAs": "Gespeichert als {name}",
+    "everyAccount": "Alle Konten, auch später eröffnete",
+    "noneTicked": "Nichts ist angekreuzt. Die letzte Auswahl gilt, bis Sie ein Konto ankreuzen.",
+    "notInFilter": "Nicht in diesem Filter",
+    "noInstitutions": "Keines dieser Konten hat ein Institut",
+    "deleteTitle": "Kontofilter löschen",
+    "deleteMessage": "Kontofilter „{name}“ löschen? Berichte und Widgets, die ihn verwenden, behalten die Konten, die er beim letzten Öffnen umfasste. Dies kann nicht rückgängig gemacht werden."
   },
   "savedFilters": {
     "title": "Gespeicherte Filter",

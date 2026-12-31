@@ -155,7 +155,7 @@ describe('CurrencyExposureReport', () => {
       render(<CurrencyExposureReport />);
     });
     expect(await screen.findByText(/No investment holdings/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('No accounts');
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('No accounts');
     window.localStorage.removeItem('monize-reports-currency-exposure-accounts');
   });
 
@@ -203,7 +203,7 @@ describe('CurrencyExposureReport', () => {
     // throughout the assertions below.
     mockGetPortfolioSummary.mockReturnValueOnce(new Promise(() => {}));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter by account:/ }));
     await act(async () => {
       fireEvent.click(screen.getByText('TFSA'));
     });
@@ -275,7 +275,7 @@ describe('CurrencyExposureReport', () => {
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     render(<CurrencyExposureReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
 
     fireEvent.click(trigger);
     expect(screen.getByText('TFSA')).toBeInTheDocument();
@@ -286,13 +286,13 @@ describe('CurrencyExposureReport', () => {
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     render(<CurrencyExposureReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
 
     fireEvent.click(trigger);
     await act(async () => { fireEvent.click(screen.getByText('TFSA')); });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('TFSA');
+      expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('TFSA');
     });
   });
 
@@ -327,15 +327,15 @@ describe('CurrencyExposureReport', () => {
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     render(<CurrencyExposureReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     fireEvent.click(trigger);
     await act(async () => { fireEvent.click(screen.getByText('TFSA')); });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('TFSA');
+      expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('TFSA');
     });
     await act(async () => { fireEvent.click(screen.getByText('Clear')); });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('All Accounts');
+      expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('All Accounts');
     });
   });
 
@@ -343,7 +343,7 @@ describe('CurrencyExposureReport', () => {
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     render(<CurrencyExposureReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
 
     fireEvent.click(trigger);
     expect(screen.getByText('TFSA')).toBeInTheDocument();

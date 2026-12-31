@@ -60,7 +60,11 @@ const publish = (ids: string[]) => {
   asked = ids;
 };
 
-function Report({ initial = { accountIds: [] }, all = accounts }: { initial?: AccountChoice; all?: Account[] }) {
+function Report({
+  initial = { accountIds: [] },
+  all = accounts,
+  ...options
+}: { initial?: AccountChoice; all?: Account[] } & AccountPickOptions) {
   const [choice, setChoice] = useState(initial);
   const { current: _current, ...pick } = useAccountPick({
     accounts: all,
@@ -69,6 +73,7 @@ function Report({ initial = { accountIds: [] }, all = accounts }: { initial?: Ac
       chosen = next;
       setChoice(next);
     },
+    ...options,
   });
   useLayoutEffect(() => publish(pick.ids));
   return <ReportAccountMultiSelect pick={pick} />;
@@ -81,7 +86,7 @@ function Form({ all = accounts, ...options }: { all?: Account[] } & AccountPickO
   return <ReportAccountMultiSelect pick={pick} />;
 }
 
-const trigger = () => screen.getByRole('button', { name: 'Filter by account' });
+const trigger = () => screen.getByRole('button', { name: /^Filter by account:/ });
 const open = async () => {
   await act(async () => {
     fireEvent.click(trigger());
@@ -89,6 +94,12 @@ const open = async () => {
 };
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const tick = (name: string) => fireEvent.click(screen.getByRole('checkbox', { name }));
+/** Presses Delete, and answers the question it asks. */
+const deleteFilter = async () => {
+  press('Delete');
+  const dialog = screen.getByRole('dialog', { name: 'Delete Account Filter' });
+  await act(async () => void fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' })));
+};
 /** Past the pause a report waits for before it is told. */
 const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 400))));
 const listed = () =>
@@ -402,13 +413,27 @@ describe('the account picker', () => {
     render(<Report initial={{ accountIds: ['visa', 'mc'], filterId: 'f1' }} />);
     await open();
     await waitFor(() => expect(trigger()).toHaveTextContent('My cards'));
-    press('Delete');
+    await deleteFilter();
     press('Clear');
     tick('Rainy Day');
     await act(async () => answer());
     await settle();
     expect(trigger()).toHaveTextContent('Rainy Day');
     expect(chosen).toEqual({ accountIds: ['sav'] });
+  });
+
+  it('keeps the keyboard on Delete while the filter is being deleted', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
+    api.delete.mockReturnValue(new Promise<void>(() => {}));
+    render(<Report initial={{ accountIds: ['visa', 'mc'], filterId: 'f1' }} />);
+    await open();
+    await waitFor(() => expect(trigger()).toHaveTextContent('My cards'));
+    await deleteFilter();
+    const button = screen.getByRole('button', { name: 'Delete' });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    press('Delete');
+    expect(screen.queryByRole('dialog', { name: 'Delete Account Filter' })).not.toBeInTheDocument();
   });
 
   it('finds a saved filter by the text typed', async () => {
@@ -450,13 +475,182 @@ describe('the account picker', () => {
     expect(screen.getByRole('button', { name: 'Save as account filter' })).toBeInTheDocument();
   });
 
+  it('keeps the filter and the last choice when the last tick goes', async () => {
+    render(<Report />);
+    await byType('Savings');
+    await settle();
+    expect(asked).toEqual(['sav']);
+
+    tick('Rainy Day');
+    await settle();
+    expect(screen.getByRole('checkbox', { name: 'Rainy Day' })).not.toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Nothing is ticked. The last choice stays until you tick an account.',
+    );
+    expect(screen.getByRole('button', { name: 'Type: Savings' })).toBeInTheDocument();
+    expect(trigger()).toHaveTextContent('Savings');
+    expect(asked).toEqual(['sav']);
+    expect(chosen.facets?.accountTypes).toEqual(['SAVINGS']);
+    expect(screen.queryByRole('button', { name: 'Save as account filter' })).not.toBeInTheDocument();
+
+    tick('Rainy Day');
+    expect(screen.getByText('Every match, and new ones as you open them')).toBeInTheDocument();
+  });
+
+  it('moves from one match to another without passing through every account', async () => {
+    render(<Report />);
+    await byType('Credit Card');
+    tick('Visa');
+    tick('Mastercard');
+    await settle();
+    expect(asked).toEqual(['mc']);
+    tick('Visa');
+    await settle();
+    expect(asked).toEqual(['visa']);
+    expect(listed()).toEqual(['Visa', 'Mastercard']);
+  });
+
+  it('keeps the last choice when a saved list of accounts is unticked, and gives the list back when it is pressed', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My two', { accountIds: ['visa', 'mc'] })]);
+    render(<Report />);
+    await open();
+    press(/^My two/);
+    await settle();
+    tick('Visa');
+    tick('Mastercard');
+    await settle();
+    expect(asked).toEqual(['mc']);
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing is ticked.');
+
+    press(/^My two/);
+    await settle();
+    expect([...asked].sort()).toEqual(['mc', 'visa']);
+  });
+
+  it('puts the filter in force back when it is pressed with nothing ticked', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'Rainy money', { accountTypes: ['SAVINGS'] })]);
+    render(<Report />);
+    await open();
+    press(/^Rainy money/);
+    tick('Rainy Day');
+    press(/^Rainy money/);
+    await settle();
+    expect(chosen.filterId).toBe('f1');
+    expect(screen.getByRole('checkbox', { name: 'Rainy Day' })).toBeChecked();
+  });
+
+  it('says that the last choice stands while a search is typed too', async () => {
+    render(<Report />);
+    await byType('Savings');
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'rainy' } });
+    tick('Rainy Day');
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing is ticked.');
+  });
+
+  it('still means every account when the last tick of a plain list goes', async () => {
+    render(<Report initial={{ accountIds: ['visa'] }} />);
+    await open();
+    tick('Visa');
+    await settle();
+    expect(chosen).toEqual({ accountIds: [] });
+    expect(trigger()).toHaveTextContent('All Accounts');
+  });
+
+  it('names no accounts on Select All, so the figures are those of All Accounts', async () => {
+    render(<Report initial={{ accountIds: ['visa'] }} />);
+    await open();
+    press('Select All');
+    for (const { name } of accounts) expect(screen.getByRole('checkbox', { name })).toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent('Every account, and new ones as you open them');
+    expect(trigger()).toHaveAccessibleName('Filter by account: All Accounts');
+    await settle();
+    expect(chosen).toEqual({ accountIds: [] });
+
+    tick('Visa');
+    await settle();
+    expect([...asked].sort()).toEqual(['chq', 'mc', 'sav']);
+
+    tick('Visa');
+    await settle();
+    expect(chosen).toEqual({ accountIds: [] });
+  });
+
+  it('opens with every box ticked again after Select All, and none after Clear', async () => {
+    render(<Report />);
+    await open();
+    press('Select All');
+    await settle();
+    await open();
+    expect(screen.queryByRole('checkbox', { name: 'Visa' })).not.toBeInTheDocument();
+    await open();
+    expect(screen.getByRole('checkbox', { name: 'Visa' })).toBeChecked();
+    press('Clear');
+    expect(screen.getByRole('checkbox', { name: 'Visa' })).not.toBeChecked();
+  });
+
+  it('ticks only what is found when Select All follows a search', async () => {
+    render(<Report />);
+    await open();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'visa' } });
+    press('Select All');
+    await settle();
+    expect(chosen).toEqual({ accountIds: ['visa'] });
+  });
+
+  it('ticks each account on Select All where no choice is only some of them', async () => {
+    render(<Report partialDefault />);
+    await open();
+    press('Select All');
+    await settle();
+    expect([...chosen.accountIds].sort()).toEqual(['chq', 'mc', 'sav', 'visa']);
+  });
+
+  it('finds an account the filter leaves out, and says that it is outside', async () => {
+    render(<Report />);
+    await byType('Credit Card');
+    expect(screen.queryByText('Not in this filter')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'rainy' } });
+    expect(screen.getByText('Not in this filter')).toBeInTheDocument();
+    expect(listed()).toEqual(['Rainy Day']);
+    tick('Rainy Day');
+    await settle();
+    expect([...asked].sort()).toEqual(['mc', 'sav', 'visa']);
+  });
+
+  it('says so when none of the accounts has an institution', async () => {
+    const all = [...accounts, account('car', 'Car', { accountType: 'ASSET', institutionId: null })];
+    render(<Report all={all} />);
+    await byType('Asset');
+    press('Institution');
+    expect(screen.getByText('None of these accounts has an institution')).toBeInTheDocument();
+  });
+
+  it('asks before a saved filter is deleted, and stays open behind the question', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
+    render(<Report initial={{ accountIds: ['visa', 'mc'], filterId: 'f1' }} />);
+    await open();
+    await waitFor(() => expect(trigger()).toHaveTextContent('My cards'));
+    press('Delete');
+    const question = () => screen.queryByRole('dialog', { name: 'Delete Account Filter' });
+    expect(question()).toHaveTextContent('Delete the account filter "My cards"?');
+    expect(api.delete).not.toHaveBeenCalled();
+
+    const cancel = within(question()!).getByRole('button', { name: 'Cancel' });
+    fireEvent.mouseDown(cancel);
+    expect(screen.getByText('Saved as My cards')).toBeInTheDocument();
+    fireEvent.keyDown(cancel, { key: 'Escape' });
+    expect(question()).not.toBeInTheDocument();
+    expect(screen.getByText('Saved as My cards')).toBeInTheDocument();
+    expect(api.delete).not.toHaveBeenCalled();
+  });
+
   it('keeps the same accounts when the filter in force is deleted', async () => {
     api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
     api.delete.mockResolvedValue(undefined);
     render(<Report initial={{ accountIds: ['visa', 'mc'], filterId: 'f1' }} />);
     await open();
     await waitFor(() => expect(trigger()).toHaveTextContent('My cards'));
-    await act(async () => press('Delete'));
+    await deleteFilter();
     expect(api.delete).toHaveBeenCalledWith('f1');
     expect(trigger()).toHaveTextContent('Credit Card');
     await settle();
@@ -471,7 +665,7 @@ describe('the account picker', () => {
     render(<Report initial={{ accountIds: ['gone-1'], filterId: 'f1' }} />);
     await open();
     await waitFor(() => expect(trigger()).toHaveTextContent('Old bank'));
-    await act(async () => press('Delete'));
+    await deleteFilter();
     await settle();
     expect(trigger()).toHaveTextContent('No accounts');
     expect(asked).toEqual([NO_ACCOUNT_ID]);
@@ -547,7 +741,7 @@ describe('the account picker', () => {
       press('Clear');
       fireEvent.click(screen.getByRole('button', { name: /Plastic/ }));
       expect(screen.getByText('Saved as Plastic')).toBeInTheDocument();
-      await act(async () => press('Delete'));
+      await deleteFilter();
       expect(api.delete).toHaveBeenCalledWith('f2');
       expect(asked).toEqual(['visa', 'mc']);
     });

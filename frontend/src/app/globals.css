@@ -436,7 +436,7 @@ select {
 
 /* Placeholder colors */
 ::placeholder {
-  color: var(--color-gray-400);
+  color: var(--color-gray-500);
 }
 
 .dark ::placeholder {
@@ -536,15 +536,22 @@ select {
 
 /* Date input styling - empty date inputs should match placeholder color */
 .date-empty {
-  color: var(--color-gray-400) !important; /* matches placeholder */
+  color: var(--color-gray-500) !important; /* matches placeholder */
+}
+
+.dark .date-empty {
+  color: var(--color-gray-400) !important;
 }
 
 /* Select placeholder color - applied when no option is selected. The selectors
    are scoped tightly enough (class + element) to win against the global
    `.dark select { text-gray-100 }` rule above. */
-select.select-placeholder,
+select.select-placeholder {
+  color: var(--color-gray-500); /* matches MultiSelect placeholder */
+}
+
 .dark select.select-placeholder {
-  color: var(--color-gray-400); /* matches MultiSelect placeholder */
+  color: var(--color-gray-400);
 }
 
 /* Calendar picker indicator for dark mode */

@@ -145,7 +145,8 @@
     "allExcluded": "Nessuno",
     "tooMany": "Troppi elementi selezionati. Scegline al massimo {max}.",
     "tooManyUseSelectAll": "Troppi elementi selezionati. Usa Seleziona tutto, poi deseleziona quelli che non vuoi.",
-    "tooManyClearSearch": "Troppi elementi selezionati. Cancella la ricerca, usa Seleziona tutto, poi deseleziona quelli che non vuoi."
+    "tooManyClearSearch": "Troppi elementi selezionati. Cancella la ricerca, usa Seleziona tutto, poi deseleziona quelli che non vuoi.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Senza categoria",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Nessun conto} one {# conto} other {# conti}}",
     "save": "Salva come filtro dei conti",
     "nameFilter": "Dai un nome a questo filtro dei conti",
-    "savedAs": "Salvato come {name}"
+    "savedAs": "Salvato come {name}",
+    "everyAccount": "Tutti i conti, anche i futuri",
+    "noneTicked": "Niente è spuntato. L’ultima scelta resta finché non spunti un conto.",
+    "notInFilter": "Non in questo filtro",
+    "noInstitutions": "Nessuno di questi conti ha un istituto",
+    "deleteTitle": "Elimina filtro dei conti",
+    "deleteMessage": "Eliminare il filtro dei conti \"{name}\"? I report e i widget che lo usano mantengono i conti che comprendeva l’ultima volta che li hai aperti. Questa azione non può essere annullata."
   },
   "savedFilters": {
     "title": "Filtri salvati",

@@ -858,7 +858,7 @@ describe('PortfolioValueReport', () => {
       { id: 'acc-1', name: 'TFSA - Cash', currencyCode: 'CAD', accountSubType: 'INVESTMENT_CASH' },
     ]);
     render(<PortfolioValueReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => {
       fireEvent.click(screen.getByText('TFSA'));
@@ -873,7 +873,7 @@ describe('PortfolioValueReport', () => {
       { id: 'acc-1', name: 'TFSA - Cash', currencyCode: 'CAD', accountSubType: 'INVESTMENT_CASH' },
     ]);
     render(<PortfolioValueReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => { fireEvent.click(screen.getByText('TFSA')); });
     // The picker debounces before notifying the report.
@@ -1001,7 +1001,7 @@ describe('PortfolioValueReport', () => {
       { id: 'acc-1', name: 'TFSA - Cash', currencyCode: 'CAD', accountSubType: 'INVESTMENT_CASH' },
     ]);
     render(<PortfolioValueReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     fireEvent.click(trigger);
     // The " - Cash" suffix should be stripped in the option label
     expect(screen.getByText('TFSA')).toBeInTheDocument();
@@ -1064,7 +1064,7 @@ describe('PortfolioValueReport', () => {
       { id: 'acc-usd', name: 'USD Account - Cash', currencyCode: 'USD', accountSubType: 'INVESTMENT_CASH' },
     ]);
     render(<PortfolioValueReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => {
       fireEvent.click(screen.getByText('USD Account'));
@@ -2019,7 +2019,7 @@ describe('PortfolioValueReport', () => {
     });
     // Trigger a reload by changing the account — new fetch hangs, but old points are shown
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Filter by account:/ }));
     });
     await act(async () => {
       fireEvent.click(screen.getByText('TFSA'));
@@ -2082,7 +2082,7 @@ describe('PortfolioValueReport', () => {
     ]);
     render(<PortfolioValueReport />);
     // Select the USD account first to activate foreign currency path
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     await act(async () => { fireEvent.click(trigger); });
     // The account name also appears in the breakdown table, so target the
     // option's checkbox inside the dropdown rather than matching by text.

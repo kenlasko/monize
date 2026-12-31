@@ -755,7 +755,7 @@ describe("IncomeVsExpensesReport", () => {
       mockGetAllAccounts.mockResolvedValue(accounts);
       mockGetIncomeVsExpenses.mockResolvedValue(empty);
       render(<IncomeVsExpensesReport />);
-      await screen.findByRole("button", { name: "Filter by account" });
+      await screen.findByRole("button", { name: /^Filter by account:/ });
       await waitFor(() => expect(mockGetIncomeVsExpenses).toHaveBeenCalled());
       expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).not.toHaveProperty("accountIds");
     });
@@ -798,7 +798,7 @@ describe("IncomeVsExpensesReport", () => {
       mockGetAllAccounts.mockResolvedValue(accounts);
       mockGetIncomeVsExpenses.mockResolvedValue(empty);
       render(<IncomeVsExpensesReport />);
-      const trigger = await screen.findByRole("button", { name: "Filter by account" });
+      const trigger = await screen.findByRole("button", { name: /^Filter by account:/ });
       await waitFor(() => expect(mockGetAllAccounts).toHaveBeenCalled());
 
       fireEvent.click(trigger);
@@ -923,7 +923,7 @@ describe("IncomeVsExpensesReport", () => {
       mockGetAllAccounts.mockResolvedValue(accounts);
       mockGetIncomeVsExpenses.mockResolvedValue(withRealized());
       render(<IncomeVsExpensesReport />);
-      const trigger = await screen.findByRole("button", { name: "Filter by account" });
+      const trigger = await screen.findByRole("button", { name: /^Filter by account:/ });
       await waitFor(() => expect(mockGetAllAccounts).toHaveBeenCalled());
       expect(mockGetIncomeVsExpenses.mock.calls[0][0]).toMatchObject({ includeRealizedGains: true });
 
@@ -1643,7 +1643,7 @@ describe("IncomeVsExpensesReport: a reload is not the previous answer", () => {
     it("puts the group controls on the toolbar's second row, below the account and date pickers", async () => {
       render(<IncomeVsExpensesReport />);
       const picker = await screen.findByLabelText("Category groups");
-      const accounts = screen.getByRole("button", { name: "Filter by account" });
+      const accounts = screen.getByRole("button", { name: /^Filter by account:/ });
       const secondRow = picker.closest("[data-report-toolbar-secondary]") as HTMLElement;
       expect(secondRow).not.toBeNull();
       expect(secondRow.contains(accounts)).toBe(false);

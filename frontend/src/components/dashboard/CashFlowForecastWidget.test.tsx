@@ -126,7 +126,7 @@ describe('CashFlowForecastWidget', () => {
     configState.current = { period: 'month', accountIds: ['acc-chq', 'acc-house'] };
     await renderWidget();
     fireEvent.click(screen.getByLabelText('Configure Cash Flow Forecast'));
-    expect(screen.getByLabelText('Accounts to forecast')).toHaveTextContent('Chequing');
+    expect(screen.getByLabelText(/^Accounts to forecast:/)).toHaveTextContent('Chequing');
   });
 
   it('titles the widget and links the title to Bills & Deposits', async () => {
@@ -260,7 +260,7 @@ describe('CashFlowForecastWidget', () => {
   it('offers only forecastable accounts in its settings and saves a new selection', async () => {
     await renderWidget();
     fireEvent.click(screen.getByLabelText('Configure Cash Flow Forecast'));
-    fireEvent.click(screen.getByLabelText('Accounts to forecast'));
+    fireEvent.click(screen.getByLabelText(/^Accounts to forecast:/));
 
     const labels = Array.from(document.querySelectorAll('input[type="checkbox"]')).map(
       (input) => input.closest('label')?.textContent ?? '',

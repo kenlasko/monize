@@ -29,8 +29,8 @@ import type { Account } from '@/types/account';
 // each account.
 const ACCOUNT_DEBOUNCE_MS = 350;
 
-/** Room for the picker's own line of criteria under a narrow trigger. */
-const MENU_MIN_WIDTH = 320;
+/** Room for the picker's own line of criteria, the three tax choices beside each other included. */
+const MENU_MIN_WIDTH = 368;
 
 interface ReportAccountMultiSelectProps {
   /**
@@ -102,6 +102,8 @@ export function ReportAccountMultiSelect({
   // What the host was told last, until it hands that back.
   const [told, setTold] = useState<AccountChoice | null>(null);
   const [replaced, setReplaced] = useState(0);
+  // Select All names no account, so the picker opened again would draw no tick.
+  const [everyTicked, setEveryTicked] = useState(false);
   const [seenReset, setSeenReset] = useState(resetKey);
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; next: AccountChoice } | null>(null);
   const tell = useRef(pick.onChange);
@@ -118,6 +120,7 @@ export function ReportAccountMultiSelect({
     const answered = told !== null && sameAccountChoice(pick.choice, told);
     if (!answered && (draft === synced || !sameAccountRule(pick.choice, synced))) {
       setDraft(pick.choice);
+      setEveryTicked(false);
       setReplaced((n) => n + 1);
     }
   }
@@ -126,6 +129,7 @@ export function ReportAccountMultiSelect({
     setSeenReset(resetKey);
     setTold(null);
     setDraft(pick.choice);
+    setEveryTicked(false);
     setReplaced((n) => n + 1);
   }
 
@@ -151,8 +155,9 @@ export function ReportAccountMultiSelect({
     [],
   );
 
-  const handleChoose = (next: AccountChoice) => {
+  const handleChoose = (next: AccountChoice, every = false) => {
     setDraft(next);
+    setEveryTicked(every);
     // A field of a form: Save may be the next click.
     if (pick.fixed) {
       pick.onChange(next);
@@ -183,6 +188,7 @@ export function ReportAccountMultiSelect({
   // trigger says what is covered and not only how many accounts that is.
   const inForce = followedFilter(choice, saved);
   const matchesNone = ticked.length === 0 && choice.accountIds.length > 0;
+  const allText = placeholder ?? t('reportAccountMultiSelect.placeholder');
   const summary = inForce
     ? {
         text: inForce.name,
@@ -197,7 +203,10 @@ export function ReportAccountMultiSelect({
       ? { text: tc('accountPicker.noAccounts') }
       : isAccountRule(choice) && choice.facets
         ? { text: facetsText(choice.facets) }
-        : undefined;
+        : ticked.length === 0 && !pick.fixed
+          ? // Every account is a choice, not a field left empty.
+            { text: allText }
+          : undefined;
 
   return (
     <div className={variant === 'caret' ? undefined : className}>
@@ -206,7 +215,7 @@ export function ReportAccountMultiSelect({
         ariaLabel={
           ariaLabel === null ? undefined : (ariaLabel ?? label ?? t('reportAccountMultiSelect.ariaLabel'))
         }
-        placeholder={placeholder ?? t('reportAccountMultiSelect.placeholder')}
+        placeholder={allText}
         error={error}
         disabled={disabled}
         variant={variant}
@@ -221,6 +230,7 @@ export function ReportAccountMultiSelect({
             list={list}
             pick={pick}
             choice={choice}
+            everyTicked={everyTicked}
             buildOptions={buildOptions}
             onChoose={handleChoose}
           />

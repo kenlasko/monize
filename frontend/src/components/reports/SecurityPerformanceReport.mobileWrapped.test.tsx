@@ -160,7 +160,7 @@ const TRANSACTIONS = [
   { id: 'd2', transactionDate: '2024-02-01', action: 'DIVIDEND', quantity: null, price: null, totalAmount: 30, securityId: 's-1', security: { symbol: 'AAPL', name: 'Apple Inc.' }, accountId: 'acc-1' },
 ];
 
-const SELECT_PLACEHOLDER = 'Select securities...';
+const SELECT_PLACEHOLDER = /^Select securities\.\.\.:/;
 
 async function selectSecurity(optionLabel: string) {
   await act(async () => {

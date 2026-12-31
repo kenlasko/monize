@@ -59,7 +59,7 @@ Beside the buttons, the selected period is shown between two arrows, for example
 
 ### Account Selection
 
-Reports that can be limited to some of your accounts have an accounts selector. Monize remembers your selection for each report between visits, [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser. In **Spending by Category**, **Income by Source**, **Income vs Expenses** and **Cash Flow**, opening Transactions from the report carries over the selected accounts. Choose **All Accounts** to see transactions across accounts.
+Reports that can be limited to some of your accounts have an accounts selector. Monize remembers your selection for each report between visits, [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser. In **Spending by Category**, **Income by Source**, **Income vs Expenses** and **Cash Flow**, opening Transactions from the report carries over the selected accounts. **All Accounts** covers every account, including any you open later. **Select All** means the same: every box is ticked, and the figures are those of **All Accounts**. The cash flow forecast and the Cash Flow Sankey start from only some of your accounts, so there **Select All** ticks each account in the list; so do the places that [keep a fixed list](#saved-account-filters).
 
 To choose accounts by what they are instead of one by one, open the selector and click **Filter**, between **Select All** and **Clear**. A line of choices opens above the accounts: **Institution**, **Type**, **Tax** and **Status**. Only the ones that tell your accounts apart are listed. Click one to see what it offers: as many institutions or types as you want, and one answer for the tax treatment and the status, each with how many accounts it leaves.
 
@@ -67,6 +67,8 @@ To choose accounts by what they are instead of one by one, open the selector and
 
 - Every account that matches is ticked and the list shortens to them. An account you open later joins by itself if it matches
 - Untick one of them and the report covers only the accounts left ticked; tick it again, before you close the selector, to go back to every match
+- Untick the last one and nothing changes yet: the filter stays and the report keeps its last figures until you tick an account. To cover every account again, click **Clear**
+- The search box looks through every account. One that the filter leaves out is listed under **Not in this filter**, and ticking it drops the choices and keeps the accounts you ticked
 - Only the accounts the selector lists can match. Most reports and widgets list your open accounts, so there an account leaves the filter when you close it. **All Accounts** still counts its history, and [Transactions](transactions.md) and [Investments](investments.md) list closed accounts too
 - **Show the other accounts** brings the rest of the list back. Ticking one of those drops the choices and keeps the accounts you ticked
 - When nothing matches, the selector reads **No accounts** and the report is empty; it never falls back to all of them
@@ -79,7 +81,7 @@ A set of accounts you use often can be kept under a name and used in every accou
 - To save one, choose the accounts, by **Filter** or by ticking at least two, then click **Save as account filter** at the bottom of the selector, type a name and choose **Save**. You can also save one from the **Accounts** section of the filter panel on [Transactions](transactions.md#saved-filters) and [Bills & Deposits](bills-and-deposits.md#filtering)
 - Saved filters are listed at the top of the selector with the number of accounts each covers. Click one to use it, and click it again to take it off
 - To change one, use it, change the accounts, then save again and choose **Replace**. Every report and widget that uses it follows
-- **Delete**, at the bottom of the selector, removes the one in use. Reports and widgets that used it keep the accounts it covered when you last opened them
+- **Delete**, at the bottom of the selector, removes the one in use after asking you to confirm. Reports and widgets that used it keep the accounts it covered when you last opened them
 
 ![The account selector with two saved account filters, one of them in use](images/account-picker-saved.png)
 

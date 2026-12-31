@@ -27,7 +27,7 @@ describe('RuleAccountsPicker', () => {
       />,
     );
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Accounts' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Accounts:/ }));
     });
     expect(screen.getByRole('checkbox', { name: /TFSA - Brokerage/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: /TFSA - Cash/ }));

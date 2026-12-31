@@ -159,7 +159,7 @@ const mockHoldings = [
   },
 ];
 
-const SELECT_PLACEHOLDER = 'Select securities...';
+const SELECT_PLACEHOLDER = /^Select securities\.\.\.:/;
 
 // The security selector is a searchable MultiSelect (trigger button + portal
 // dropdown of checkboxes), not a native <select>. These helpers open it and
@@ -1525,11 +1525,11 @@ describe('SecurityPerformanceReport', () => {
     render(<SecurityPerformanceReport />);
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Add a market index...' }),
+        screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }),
       ).toBeInTheDocument();
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }));
     });
 
     expect(screen.getByText('S&P 500')).toBeInTheDocument();
@@ -1577,11 +1577,11 @@ describe('SecurityPerformanceReport', () => {
     render(<SecurityPerformanceReport />);
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Add a market index...' }),
+        screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }),
       ).toBeInTheDocument();
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }));
     });
 
     expect(screen.getByText('Africa & Middle East')).toBeInTheDocument();
@@ -1604,11 +1604,11 @@ describe('SecurityPerformanceReport', () => {
     render(<SecurityPerformanceReport />);
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Add a market index...' }),
+        screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }),
       ).toBeInTheDocument();
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }));
     });
 
     expect(screen.getByText('S&P 500')).toBeInTheDocument();
@@ -1631,7 +1631,7 @@ describe('SecurityPerformanceReport', () => {
     await waitFor(() => expect(screen.getByText('Price Chart')).toBeInTheDocument());
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }));
     });
     await act(async () => {
       fireEvent.click(screen.getByText('S&P 500'));

@@ -145,7 +145,8 @@
     "allExcluded": "Geen",
     "tooMany": "Te veel geselecteerd. Kies er {max} of minder.",
     "tooManyUseSelectAll": "Te veel geselecteerd. Gebruik Alles selecteren en vink daarna uit wat u niet wilt.",
-    "tooManyClearSearch": "Te veel geselecteerd. Wis de zoekopdracht, gebruik Alles selecteren en vink daarna uit wat u niet wilt."
+    "tooManyClearSearch": "Te veel geselecteerd. Wis de zoekopdracht, gebruik Alles selecteren en vink daarna uit wat u niet wilt.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Niet gecategoriseerd",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Geen rekeningen} one {# rekening} other {# rekeningen}}",
     "save": "Opslaan als rekeningfilter",
     "nameFilter": "Geef dit rekeningfilter een naam",
-    "savedAs": "Opgeslagen als {name}"
+    "savedAs": "Opgeslagen als {name}",
+    "everyAccount": "Alle rekeningen, ook die je later opent",
+    "noneTicked": "Er is niets aangevinkt. De laatste keuze blijft gelden tot je een rekening aanvinkt.",
+    "notInFilter": "Niet in dit filter",
+    "noInstitutions": "Geen van deze rekeningen heeft een instelling",
+    "deleteTitle": "Rekeningfilter verwijderen",
+    "deleteMessage": "Rekeningfilter \"{name}\" verwijderen? Rapporten en widgets die het gebruiken, houden de rekeningen die het omvatte toen je ze voor het laatst opende. Dit kan niet ongedaan worden gemaakt."
   },
   "savedFilters": {
     "title": "Opgeslagen filters",

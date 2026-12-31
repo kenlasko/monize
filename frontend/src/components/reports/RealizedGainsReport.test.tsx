@@ -699,7 +699,7 @@ describe('RealizedGainsReport', () => {
       expect(screen.getByText('No sell transactions found for this period.')).toBeInTheDocument();
     });
     // Open the account filter: cash account appears; brokerage should not
-    fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter by account:/ }));
     expect(screen.getByText('TFSA Cash')).toBeInTheDocument();
     expect(screen.queryByText('TFSA Brokerage')).not.toBeInTheDocument();
   });
@@ -729,7 +729,7 @@ describe('RealizedGainsReport', () => {
     ]);
     mockGetRealizedGains.mockResolvedValue([gainEntry({ accountCurrencyCode: 'USD' })]);
     render(<RealizedGainsReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     // Select the USD account to trigger isForeign = true path
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => {

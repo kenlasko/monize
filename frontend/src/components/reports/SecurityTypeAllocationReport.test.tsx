@@ -136,7 +136,7 @@ describe('SecurityTypeAllocationReport', () => {
       render(<SecurityTypeAllocationReport />);
     });
     expect(await screen.findByText(/No investment holdings/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('No accounts');
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('No accounts');
     window.localStorage.removeItem('monize-reports-security-type-allocation-accounts');
   });
 
@@ -204,7 +204,7 @@ describe('SecurityTypeAllocationReport', () => {
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     render(<SecurityTypeAllocationReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
 
     fireEvent.click(trigger);
     expect(screen.getByText('TFSA')).toBeInTheDocument();
@@ -215,13 +215,13 @@ describe('SecurityTypeAllocationReport', () => {
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     render(<SecurityTypeAllocationReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
 
     fireEvent.click(trigger);
     await act(async () => { fireEvent.click(screen.getByText('TFSA')); });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('TFSA');
+      expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('TFSA');
     });
   });
 

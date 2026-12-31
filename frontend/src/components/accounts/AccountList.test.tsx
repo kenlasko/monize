@@ -552,7 +552,7 @@ describe('AccountList', () => {
 
     // Open the account-type multi-select. Options render as checkboxes ordered
     // by ACCOUNT_TYPE_ORDER, so index 1 is SAVINGS (after CHEQUING).
-    fireEvent.click(screen.getByRole('button', { name: 'Filter by account type' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter by account type:/ }));
     const checkboxes = screen.getAllByRole('checkbox');
     fireEvent.click(checkboxes[1]);
 
@@ -653,7 +653,7 @@ describe('AccountList', () => {
       <AccountList accounts={accounts} onEdit={mockOnEdit} defaultCurrency="CAD" convertToDefault={exchangeMocks.convertToDefault} conversionToDefault={exactly(exchangeMocks.convertToDefault)} onRefresh={mockOnRefresh} />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filter by account type' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter by account type:/ }));
     fireEvent.click(screen.getAllByRole('checkbox')[1]);
     fireEvent.change(screen.getByLabelText('Search accounts by name'), {
       target: { value: 'sav' },
@@ -1564,7 +1564,7 @@ describe('AccountList', () => {
       'Active (2)',
       'Closed (1)',
     ]);
-    const type = screen.getByRole('button', { name: 'Filter by account type' });
+    const type = screen.getByRole('button', { name: /^Filter by account type:/ });
     const search = screen.getByRole('textbox', { name: 'Search accounts by name' });
     expect(group.compareDocumentPosition(type) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(type.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1574,7 +1574,7 @@ describe('AccountList', () => {
     render(
       <AccountList accounts={[createAccount()]} onEdit={mockOnEdit} defaultCurrency="CAD" convertToDefault={exchangeMocks.convertToDefault} conversionToDefault={exactly(exchangeMocks.convertToDefault)} onRefresh={mockOnRefresh} />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Filter by account type' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter by account type:/ }));
     expect(screen.queryByPlaceholderText('Search...')).not.toBeInTheDocument();
   });
 
@@ -3241,7 +3241,7 @@ describe('AccountList', () => {
       // "Crypto Wallet" appears in both group header and type badge
       expect(screen.getAllByText('Crypto Wallet').length).toBeGreaterThanOrEqual(2);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Filter by account type' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Filter by account type:/ }));
       const optionLabels = screen
         .getAllByRole('checkbox')
         .map((box) => box.closest('label')?.textContent?.trim());

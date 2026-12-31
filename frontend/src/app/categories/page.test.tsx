@@ -760,7 +760,7 @@ describe('CategoriesPage', () => {
       await act(async () => { render(<CategoriesPage />); });
       await waitFor(() => expect(screen.getByTestId('category-cat-2')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByRole('button', { name: 'Category group' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Category group:/ }));
       fireEvent.click(await screen.findByText('Household'));
       expect(screen.getByTestId('category-cat-2')).toBeInTheDocument();
       expect(screen.queryByTestId('category-cat-3')).not.toBeInTheDocument();

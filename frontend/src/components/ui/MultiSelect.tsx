@@ -248,6 +248,8 @@ export function MultiSelect({
     return t('multiSelect.selectedCount', { count: value.length });
   }, [excluding, allLabel, allExceptLabel, allExcludedLabel, value, valueSet, flatOptions, placeholder, t]);
 
+  const shownText = summary?.text ?? displayText;
+
   const list: MultiSelectListProps = {
     options,
     value,
@@ -302,7 +304,10 @@ export function MultiSelect({
         type="button"
         onClick={() => !disabled && toggleOpen()}
         disabled={disabled}
-        aria-label={ariaLabel}
+        // A name of its own replaces the button's text, so it has to say the choice too.
+        aria-label={
+          ariaLabel && t('multiSelect.nameWithValue', { name: ariaLabel, value: shownText })
+        }
         {...(isDialog && { 'aria-haspopup': 'dialog', 'aria-expanded': isOpen })}
         className={cn(
           'block w-full rounded-md border border-gray-300 shadow-sm px-3 py-2 text-left',
@@ -320,9 +325,9 @@ export function MultiSelect({
           <span className={cn(
             'truncate',
             summary && 'min-w-0 flex-1',
-            !summary && !excluding && value.length === 0 && 'text-gray-400 dark:text-gray-400'
+            !summary && !excluding && value.length === 0 && 'text-gray-500 dark:text-gray-400'
           )}>
-            {summary?.text ?? displayText}
+            {shownText}
           </span>
           <ChevronDownIcon
             className={cn('h-5 w-5 text-gray-400 transition-transform', isOpen && 'rotate-180')}
@@ -373,7 +378,7 @@ export function MultiSelect({
             'aria-label': ariaLabel ?? label ?? placeholder,
             onKeyDown: handleDialogKey,
           })}
-          className="fixed z-[100] flex flex-col overflow-hidden bg-white focus:outline-none dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 rounded-md ring-1 ring-black ring-opacity-5 dark:ring-gray-600"
+          className="fixed z-[100] flex flex-col overflow-hidden bg-white focus:outline-none dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 rounded-md ring-1 ring-black/10 dark:ring-gray-600"
           style={{
             top: dropdownPos.top,
             transform: dropdownPos.transform,
