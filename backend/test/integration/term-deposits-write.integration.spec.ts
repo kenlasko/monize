@@ -2,11 +2,16 @@ import { randomUUID } from "node:crypto";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { ActionHistoryService } from "@/action-history/action-history.service";
+import { addDaysYMD, formatDateYMD } from "@/common/date-utils";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
-import { SecurityPriceService } from "@/securities/security-price.service";
+import {
+  SecurityPriceService,
+  settlePendingPriceWrites,
+} from "@/securities/security-price.service";
+import { YahooFinanceService } from "@/securities/yahoo-finance.service";
 import {
   TermDepositCompounding,
   TermDepositDayCount,
@@ -19,6 +24,7 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 import { holdLock, waitForLockWaiters } from "../helpers/race";
+import { createTestAccount } from "../helpers/test-factories";
 
 /**
  * A GIC's contract terms written with its security, undone and redone, against
@@ -661,6 +667,152 @@ describe("Term deposit writes (integration)", () => {
       expect(answer.error).toMatch(/no market price/);
     });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  describe("prices fetched under another type (INV-GIC-003)", () => {
+    let bars: jest.SpyInstance;
+    const today = formatDateYMD(new Date());
+    const day = (ago: number) => addDaysYMD(today, -ago);
+    const bar = (date: string, close: number) => ({
+      date: new Date(`${date}T00:00:00.000Z`),
+      open: close,
+      high: close,
+      low: close,
+      close,
+      adjClose: close,
+      volume: 10,
+    });
+
+    beforeEach(() => {
+      bars = jest
+        .spyOn(
+          module.get(YahooFinanceService, { strict: false }),
+          "fetchHistoricalSeries",
+        )
+        .mockResolvedValue({
+          prices: [bar(day(3), 41), bar(day(2), 42)],
+          currencyCode: "USD",
+        } as never);
+    });
+    afterEach(async () => {
+      await settlePendingPriceWrites();
+      bars.mockRestore();
+    });
+
+    const stored = async (id: string): Promise<string[]> =>
+      (
+        await dataSource.query(
+          `SELECT source || ' ' || close_price::float8 AS price
+             FROM security_prices WHERE security_id = $1 ORDER BY price_date`,
+          [id],
+        )
+      ).map((row: { price: string }) => row.price);
+
+    /** Its trade's day was taken by a provider's price. */
+    const pricedAsOther = async (): Promise<string> => {
+      const sec = await create(undefined, {
+        securityType: "OTHER",
+        skipPriceUpdates: true,
+      });
+      await settlePendingPriceWrites();
+      const account = await createTestAccount(dataSource, userId, {
+        name: "Sample brokerage",
+        currencyCode: "USD",
+      });
+      await dataSource.query(
+        `INSERT INTO investment_transactions
+           (user_id, account_id, security_id, action, transaction_date,
+            quantity, price, total_amount, exchange_rate)
+         VALUES ($1, $2, $3, 'BUY', $4, 10, 100, 1000, 1)`,
+        [userId, account.id, sec.id, day(9)],
+      );
+      await dataSource.query(
+        `UPDATE securities SET skip_price_updates = false WHERE id = $1`,
+        [sec.id],
+      );
+      await dataSource.query(
+        `INSERT INTO security_prices (security_id, price_date, close_price, source)
+         VALUES ($1, $2, 40, 'yahoo_finance'), ($1, $3, 101, 'manual'),
+                ($1, $4, 102, 'mny_import'), ($1, $5, 43, 'msn_finance')`,
+        [sec.id, day(9), day(8), day(7), day(6)],
+      );
+      return sec.id;
+    };
+    const OWN = ["buy 100", "manual 101", "mny_import 102"];
+    const FETCHED = ["yahoo_finance 41", "yahoo_finance 42"];
+
+    it("go when it becomes a GIC, by edit and by redo, and are fetched again on undo", async () => {
+      const id = await pricedAsOther();
+
+      await update(id, { securityType: "GIC", termDeposit: FULL });
+      await settlePendingPriceWrites();
+      expect(await stored(id)).toEqual(OWN);
+      expect(bars).not.toHaveBeenCalled();
+
+      await undo();
+      await settlePendingPriceWrites();
+      expect(await typeOf(id)).toBe("OTHER");
+      expect(await stored(id)).toEqual([...OWN, ...FETCHED]);
+
+      bars.mockClear();
+      await redo();
+      await settlePendingPriceWrites();
+      expect(await typeOf(id)).toBe("GIC");
+      expect(await stored(id)).toEqual(OWN);
+      expect(bars).not.toHaveBeenCalled();
+    });
+
+    it("go when a change away from GIC is undone", async () => {
+      const gic = await create(FULL);
+      await update(gic.id, { securityType: "ETF" });
+      await settlePendingPriceWrites();
+      expect(await stored(gic.id)).toEqual(FETCHED);
+
+      await undo();
+      await settlePendingPriceWrites();
+      expect(await stored(gic.id)).toEqual([]);
+      expect((await rowOf(gic.id)).contract_number).toBe("SAMPLE-0001");
+    });
+
+    it("are not fetched on undo while updates are switched off", async () => {
+      const id = await pricedAsOther();
+      await dataSource.query(
+        `UPDATE securities SET skip_price_updates = true WHERE id = $1`,
+        [id],
+      );
+      await update(id, { securityType: "GIC" });
+      await undo();
+      await settlePendingPriceWrites();
+      expect(await stored(id)).toEqual(OWN);
+      expect(bars).not.toHaveBeenCalled();
+    });
+
+    it("change with the type or not at all, trade price included", async () => {
+      const id = await pricedAsOther();
+      const before = await stored(id);
+      // Fails after the prices are cleared and the trade price is written.
+      const failing = jest
+        .spyOn(prices, "rederiveTradePrices")
+        .mockImplementation(async (securityId, currencyChanged) => {
+          failing.mockRestore();
+          await prices.rederiveTradePrices(securityId, currencyChanged);
+          expect(
+            await withScopedDb(dataSource, (m) =>
+              m.query(
+                `SELECT source FROM security_prices
+                  WHERE security_id = $1 AND source = 'buy'`,
+                [securityId],
+              ),
+            ),
+          ).toHaveLength(1);
+          throw new Error("stopped before the commit");
+        });
+      await expect(
+        asUser(() => securities.update(userId, id, { securityType: "GIC" })),
+      ).rejects.toThrow("stopped before the commit");
+      expect(await typeOf(id)).toBe("OTHER");
+      expect(await stored(id)).toEqual(before);
+    });
   });
 
   it("keeps one person's terms out of another's reach", async () => {

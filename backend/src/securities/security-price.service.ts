@@ -2131,7 +2131,8 @@ export class SecurityPriceService {
 
   /**
    * After the commit of an edit, or of its undo or redo, that changed how a
-   * coin's prices are converted: price its trade days from the trades again,
+   * coin's prices are converted or whether a provider prices the security at
+   * all (a GIC, INV-GIC-003): price its trade days from the trades again,
    * load its holding period and whatever was deleted before it, then recompute the accounts holding it
    * (INV-CACHE-001). In the background and best effort, like the backfill of a
    * new security.
@@ -2159,7 +2160,7 @@ export class SecurityPriceService {
       if (cleared) {
         await this.rederiveTradePrices(securityId, cleared.currencyChanged);
       }
-      if (security.skipPriceUpdates) return;
+      if (!isRefreshEligible(security)) return;
       const result = await this.backfillSecurityHoldingPeriod(
         userId,
         securityId,
@@ -2176,8 +2177,12 @@ export class SecurityPriceService {
    * After prices were deleted. When the security's currency changed, only days
    * whose every trade is at rate 1: a trade carrying its own rate was priced in the currency the
    * security had then, and nothing on the row says which that was.
+   *
+   * Joins the caller's transaction when there is one, which is how a security
+   * that becomes a GIC keeps its trade prices in the write that deletes the
+   * fetched ones.
    */
-  private async rederiveTradePrices(
+  async rederiveTradePrices(
     securityId: string,
     currencyChanged: boolean,
   ): Promise<void> {

@@ -70,7 +70,11 @@ import {
   hasQuantitiesThatAreNotBonds,
 } from "./bond-link.util";
 import { priceConversionOf } from "./price-currency.util";
-import { clearPricesAfterEdit, PriceRepair } from "./price-edit-repair.util";
+import {
+  becameGic,
+  clearPricesAfterEdit,
+  PriceRepair,
+} from "./price-edit-repair.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import {
@@ -1525,8 +1529,9 @@ export class SecuritiesService {
         await clearForeignSeries(m, userId, id, security.bondProgramId);
       }
 
-      // A coin whose prices are converted differently from now on loses the
-      // ones the edit makes wrong here, and is priced again after the commit.
+      // A coin whose prices are converted differently from now on, or a security
+      // that becomes a GIC, loses the ones the edit makes wrong here, and is
+      // priced again after the commit.
       priceRepair = await clearPricesAfterEdit(
         m,
         id,
@@ -1543,6 +1548,15 @@ export class SecuritiesService {
       // TypeORM does not try to cascade-write the join table itself.
       const { tags: _tags, ...scalars } = security;
       await m.save(Security, scalars);
+      if (
+        priceRepair?.cleared &&
+        becameGic({ securityType: current.security_type }, security)
+      ) {
+        await this.securityPriceService.rederiveTradePrices(
+          id,
+          priceRepair.cleared.currencyChanged,
+        );
+      }
       if (updateSecurityDto.tagIds !== undefined) {
         await this.setSecurityTags(id, updateSecurityDto.tagIds, userId, m);
       }
@@ -1577,8 +1591,9 @@ export class SecuritiesService {
 
     // Updates were just turned back on: fetch history now, as create does,
     // rather than leave the security unpriced until the next scheduled run.
-    // An edit that changed a coin's price conversion loads its whole holding
-    // period again: nothing stored so far was priced that way.
+    // An edit that changed a coin's price conversion, or a GIC into a type a
+    // provider prices, loads the whole holding period: nothing stored so far
+    // was priced that way.
     if (priceRepair) {
       this.securityPriceService.repriceAfterEdit(userId, priceRepair);
     } else if (
@@ -1591,13 +1606,7 @@ export class SecuritiesService {
         securityId: id,
         cleared: null,
       });
-    } else if (
-      !saved.skipPriceUpdates &&
-      (beforeData.skipPriceUpdates ||
-        // A GIC was never priced (INV-GIC-003), so its new type starts here.
-        (isGicSecurityType(beforeData.securityType) &&
-          !isGicSecurityType(saved.securityType)))
-    ) {
+    } else if (!saved.skipPriceUpdates && beforeData.skipPriceUpdates) {
       this.securityPriceService.backfillSecurity(saved).catch((err) => {
         this.logger.warn(
           `Background price backfill failed for ${saved.symbol}: ${err.message}`,

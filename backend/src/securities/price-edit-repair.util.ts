@@ -7,6 +7,7 @@ import {
   PricedSecurity,
 } from "./price-currency.util";
 import { FETCHED_PRICE_SOURCES } from "./provider-price-source.util";
+import { isGicSecurityType } from "./security-enums";
 
 /** Prices to load again once the edit that made them wrong has committed. */
 export interface PriceRepair {
@@ -36,6 +37,17 @@ export async function lockPricedSecurity(
   return rows[0] ?? null;
 }
 
+/** Whether an edit made the security a GIC, which no provider prices. */
+export function becameGic(
+  before: Pick<PricedSecurity, "securityType">,
+  after: Pick<PricedSecurity, "securityType">,
+): boolean {
+  return (
+    !isGicSecurityType(before.securityType) &&
+    isGicSecurityType(after.securityType)
+  );
+}
+
 /**
  * Called inside the transaction of an edit, or of its undo or redo, that holds
  * the security's row lock. When the edit changes how a coin's prices are
@@ -44,6 +56,12 @@ export async function lockPricedSecurity(
  * Prices derived from trades go with the old currency and are derived again
  * after the commit. A typed or an imported price stays: nothing can supply it
  * again.
+ *
+ * A security that becomes a GIC loses every fetched price: its symbol is made
+ * up, so they may be another instrument's (INV-GIC-003). The caller derives its
+ * trade prices again in the same transaction
+ * (`SecurityPriceService.rederiveTradePrices`), since nothing else prices it.
+ * One that stops being a GIC is loaded from its provider after the commit.
  *
  * It locks no account: an import holds an account while it waits for the
  * security, so the holding accounts are marked after the commit.
@@ -57,9 +75,13 @@ export async function clearPricesAfterEdit(
   before: PricedSecurity,
   after: PricedSecurity,
 ): Promise<PriceRepair | null> {
-  if (!conversionChanged(before, after)) return null;
-  const newCurrency = currencyChanged(before, after);
-  if (!newCurrency && !coinChanged(before, after)) {
+  const toGic = becameGic(before, after);
+  const converted = conversionChanged(before, after);
+  if (!converted && !toGic) {
+    return becameGic(after, before) ? { securityId, cleared: null } : null;
+  }
+  const newCurrency = converted && currencyChanged(before, after);
+  if (!toGic && !newCurrency && !coinChanged(before, after)) {
     return { securityId, cleared: null };
   }
   const [oldest]: Array<{ from: string | null }> = await m.query(

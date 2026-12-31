@@ -7738,8 +7738,21 @@ Enforcement         isPricedByQuoteProvider
                     A fetch in flight while a security becomes a GIC writes
                     nothing: the price upserts require the type the fetch began
                     with (INV-PRICE-002).
-Limits              A provider price stored before this rule, or while the
-                    security had another type, stays until the person deletes it.
+                    A security that becomes a GIC, by an edit, an undo or a redo,
+                    loses its fetched prices (FETCHED_PRICE_SOURCES) in that
+                    write's own transaction (clearPricesAfterEdit), which also
+                    derives its trade prices again (rederiveTradePrices). Typed,
+                    imported and trade prices stay. One that stops being a GIC is
+                    loaded from its provider after the commit (repriceAfterEdit).
+                    On the client, canRefreshPrice
+                    (frontend/src/lib/price-refresh-eligibility.ts) leaves a GIC
+                    out of both refreshes.
+Limits              A price fetched for a security that was already a GIC
+                    before this rule stays until the person deletes it. The
+                    reload covers the holding period, or a year with no
+                    trade: older deleted prices are loaded by hand from the Price
+                    history tab. With price updates switched off nothing is
+                    loaded.
 Status              enforced
 ```
 

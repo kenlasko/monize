@@ -512,7 +512,8 @@ A GIC, term deposit or certificate of deposit held in an investment account is a
 
 The terms appear under **About** on the security's detail page. They are a record of the contract: they do not change the GIC's price, value or cost.
 
-- **No price lookup.** Monize never asks a price provider about a GIC, because a symbol you make up can match a real ticker. The lookup and quote provider fields are hidden. Its price comes from your transactions, or from a price you [enter yourself](#manual-price-management).
+- **No price lookup.** Monize never asks a price provider about a GIC, because a symbol you make up can match a real ticker. The lookup and quote provider fields are hidden. Its price comes from your transactions, or from a price you [enter yourself](#manual-price-management). Its detail page has no **Refresh** button and no **News** tab.
+- **Changing another security to a GIC** deletes the prices that came from a price provider, because they may belong to a different security. Prices you entered, imported prices and prices from your transactions stay. If you undo the change, Monize fetches the provider's prices again, from your first transaction in the security (or for the last year if there is none), unless automatic price updates are disabled for it.
 - **Asset class.** When you create a GIC with both dates and leave **Asset Allocation** blank, it is counted as **Cash** for a term of one year or less and as **Fixed Income** for a longer one. You can change it at any time. A security you already had keeps its allocation when you change its type to GIC.
 - **Changing the type** of a GIC to another type deletes its terms. Undo brings them back.
 

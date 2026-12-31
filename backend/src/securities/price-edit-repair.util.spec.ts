@@ -1,6 +1,7 @@
 import { EntityManager } from "typeorm";
 import { clearPricesAfterEdit } from "./price-edit-repair.util";
 import { PricedSecurity } from "./price-currency.util";
+import { FETCHED_PRICE_SOURCES } from "./provider-price-source.util";
 
 const coin = (symbol: string, currencyCode: string): PricedSecurity => ({
   symbol,
@@ -62,6 +63,43 @@ describe("clearPricesAfterEdit", () => {
       cleared: { from: "2020-01-02", currencyChanged: false },
     });
     expect(query.mock.calls[0][1][2]).toEqual([]);
+  });
+
+  describe("a type change to or from GIC (INV-GIC-003)", () => {
+    const of = (securityType: string | null): PricedSecurity => ({
+      symbol: "SAMPLE-1",
+      securityType,
+      currencyCode: "CAD",
+    });
+
+    it.each(["OTHER", "ETF", null])(
+      "deletes only the fetched prices when %s becomes a GIC",
+      async (type) => {
+        query.mockResolvedValue([{ from: "2025-01-02" }]);
+        await expect(clear(of(type), of("GIC"))).resolves.toEqual({
+          securityId: "sec-1",
+          cleared: { from: "2025-01-02", currencyChanged: false },
+        });
+        const [, [, fetched, trades]] = query.mock.calls[0];
+        expect(fetched).toEqual(FETCHED_PRICE_SOURCES);
+        expect(trades).toEqual([]);
+      },
+    );
+
+    it("deletes nothing and asks for prices when a GIC becomes another type", async () => {
+      await expect(clear(of("GIC"), of("ETF"))).resolves.toEqual({
+        securityId: "sec-1",
+        cleared: null,
+      });
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("does nothing for a GIC that stays one", async () => {
+      await expect(
+        clear(of("GIC"), { ...of("GIC"), symbol: "SAMPLE-2" }),
+      ).resolves.toBeNull();
+      expect(query).not.toHaveBeenCalled();
+    });
   });
 
   it("does nothing for an edit that changes no conversion", async () => {

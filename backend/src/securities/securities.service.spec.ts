@@ -129,6 +129,7 @@ describe("SecuritiesService", () => {
     mockSecurityPriceService = {
       backfillSecurity: jest.fn().mockResolvedValue(undefined),
       repriceAfterEdit: jest.fn(),
+      rederiveTradePrices: jest.fn().mockResolvedValue(undefined),
       lookupSecurityCandidates: jest.fn().mockResolvedValue([]),
       // Default: provider reports no currency, so previewCreateSecurity keeps
       // the lookup's exchange-derived currency. Tests that exercise the
@@ -1871,13 +1872,22 @@ describe("SecuritiesService", () => {
       });
 
       it.each([
-        ["GIC", "ETF", 1],
-        ["GIC", "GIC", 0],
-        ["ETF", "GIC", 0],
-        ["ETF", "STOCK", 0],
+        // [from, to, prices loaded or repaired, trade prices derived again]
+        ["GIC", "ETF", 1, 0],
+        ["GIC", "GIC", 0, 0],
+        ["ETF", "GIC", 1, 1],
+        ["ETF", "STOCK", 0, 0],
       ])(
-        "on a %s saved as %s, backfills prices %i time(s)",
-        async (from, to, times) => {
+        "on a %s saved as %s, reprices %i time(s)",
+        async (from, to, repriced, derived) => {
+          lockedRowOf = async () => [
+            {
+              symbol: mockSecurity.symbol,
+              quote_provider: null,
+              security_type: from,
+              currency_code: mockSecurity.currencyCode,
+            },
+          ];
           securitiesRepository.findOne
             .mockResolvedValueOnce({ ...mockSecurity, securityType: from })
             .mockResolvedValueOnce({ ...mockSecurity, securityType: to });
@@ -1885,8 +1895,14 @@ describe("SecuritiesService", () => {
           await service.update("user-1", "sec-1", { securityType: to });
 
           expect(
+            mockSecurityPriceService.repriceAfterEdit,
+          ).toHaveBeenCalledTimes(repriced);
+          expect(
+            mockSecurityPriceService.rederiveTradePrices,
+          ).toHaveBeenCalledTimes(derived);
+          expect(
             mockSecurityPriceService.backfillSecurity,
-          ).toHaveBeenCalledTimes(times);
+          ).not.toHaveBeenCalled();
         },
       );
 
