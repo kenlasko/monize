@@ -56,6 +56,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
+import type { PayrollOccurrenceLines } from '@/lib/payroll-deduction-lines';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import {
   ScheduledChargeLinesSummary,
@@ -87,11 +88,11 @@ interface OverrideEditorDialogProps {
   /**
    * For a payroll bill with deduction rules, what each ruled category deducts
    * on this occurrence once the yearly room is spent (`projectPayrollOccurrence`),
-   * by category id: the dialog opens on those lines and their sum, never the
+   * by line id: the dialog opens on those lines and their sum, never the
    * template's. An override with lines or an amount of its own keeps them;
    * `prefillAmount` outranks their sum.
    */
-  payrollDeductions?: Record<string, number> | null;
+  payrollDeductions?: PayrollOccurrenceLines | null;
   onClose: () => void;
   onSave: () => void;
   /** The occurrence's edit was removed, and nothing saved in its place. Without it, `onSave` is told. */
@@ -396,11 +397,11 @@ export function OverrideEditorDialog({
         scheduledTransaction.isSplit &&
         scheduledTransaction.splits
       ) {
-        const lines = toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true }).map((row) =>
-          row.categoryId && row.categoryId in payrollDeductions
-            ? { ...row, amount: -payrollDeductions[row.categoryId] }
-            : row,
-        );
+        const { splits } = scheduledTransaction;
+        const lines = toSplitRows(splits, { holdInvestmentAmounts: true }).map((row, index) => ({
+          ...row,
+          amount: payrollDeductions[splits[index].id] ?? row.amount,
+        }));
         const parent = sumMoney(
           lines.map((row) => Number(row.amount)),
           moneyDecimalsForCurrency(scheduledTransaction.currencyCode),

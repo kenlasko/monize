@@ -49,6 +49,7 @@ vi.mock('next/dynamic', () => ({
             data-loan-due={props.loanOccurrence?.occurrence.dueDate ?? ''}
             data-loan-account={props.loanOccurrence?.loanAccountId ?? ''}
             data-deductions={JSON.stringify(props.payrollDeductions)}
+            data-lines={(props.scheduledTransaction.splits ?? []).map((split: any) => split.id).join()}
           >
             {props.existingOverride ? 'existing' : 'none'}
             <button onClick={props.onSave}>save occurrence</button>
@@ -173,6 +174,7 @@ describe('ScheduledOccurrenceActions', () => {
       amount: 2436,
       currencyCode: 'CAD',
       frequency: 'WEEKLY',
+      splits: [{ id: 'line-ei', categoryId: 'cat-ei', transferAccountId: null, amount: -64 }],
       isActive: true,
       occurrencesRemaining: null,
       endDate: null,
@@ -196,17 +198,24 @@ describe('ScheduledOccurrenceActions', () => {
     };
 
     it('opens on what is left to deduct on its own day', async () => {
-      expect(await deductionsOf(paycheque, {})).toEqual({ 'cat-ei': 64 });
+      expect(await deductionsOf(paycheque, {})).toEqual({ 'line-ei': -64 });
     });
 
     it('opens a moved one on what is left on the day it was moved to, after the payments before that day', async () => {
-      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': 36 });
+      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'line-ei': -36 });
     });
 
     it('works them out over the schedules as they are now, not as the page still draws them', async () => {
-      const rules = movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, remaining: 500 }));
+      const rules = movedPaycheque.payrollDeductions?.map((rule) => ({ ...rule, paidToDate: 577.48, remaining: 500 }));
       api.getAll.mockResolvedValue([{ ...movedPaycheque, payrollDeductions: rules }]);
-      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'cat-ei': 64 });
+      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'line-ei': -64 });
+    });
+
+    it('opens on the lines the figures name, when the bill was saved again since the page read it', async () => {
+      const saved = movedPaycheque.splits!.map((split) => ({ ...split, id: 'line-ei-new' }));
+      api.getAll.mockResolvedValue([{ ...movedPaycheque, splits: saved }]);
+      expect(await deductionsOf(movedPaycheque, { occurrenceDate: '2026-12-28' })).toEqual({ 'line-ei-new': -36 });
+      expect(screen.getByTestId('override-editor')).toHaveAttribute('data-lines', 'line-ei-new');
     });
 
     it('hands the open editor the same figures while the page renders and reloads, so what was typed stays', async () => {
@@ -232,7 +241,7 @@ describe('ScheduledOccurrenceActions', () => {
       rerender(view([])); // or that failed
       expect(handedDeductions.length).toBeGreaterThan(3);
       expect(new Set(handedDeductions).size).toBe(1);
-      expect(handedDeductions[0]).toEqual({ 'cat-ei': 36 });
+      expect(handedDeductions[0]).toEqual({ 'line-ei': -36 });
     });
   });
 

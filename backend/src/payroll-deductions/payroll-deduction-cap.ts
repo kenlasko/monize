@@ -1,6 +1,6 @@
 import { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
-import { roundMoney } from "../common/round.util";
+import { roundMoney, sumMoney } from "../common/round.util";
 import { deductionPeriod, DeductionPeriod } from "./payroll-deduction-period";
 import {
   figuresForPeriod,
@@ -191,6 +191,7 @@ export async function loadPooledPeerRules(
                OR EXISTS (SELECT 1 FROM scheduled_transaction_splits sp
                            WHERE sp.scheduled_transaction_id = s.id
                              AND sp.category_id = r.category_id
+                             AND sp.kind = 'category'
                              AND sp.amount < 0))`,
       [userId, [...categoryIds], scheduledTransactionId, currencyCode],
     ),
@@ -236,6 +237,17 @@ function pendingInPeriod(
 }
 
 /**
+ * The order lines take the room in: refunds first, since they give room back,
+ * then the largest deduction. A split stores no position and its rows come
+ * back in any order, which so decides only between lines of equal amounts; the
+ * projection walks the same way (`capDeductionLines` in
+ * `frontend/src/lib/payroll-deduction-lines.ts`).
+ */
+function byCappingOrder(a: number, b: number): number {
+  return Number(b > 0) - Number(a > 0) || a - b;
+}
+
+/**
  * Reduce every category line a rule names to the room left on `postDate`,
  * reading the ledger through the posting transaction's own manager
  * (INV-PAYROLL-002). Lines without a rule, positive lines, transfer and
@@ -256,14 +268,18 @@ export async function applyPayrollDeductionCaps<T extends CappableSplit>(
   const roomByCategory = new Map<string, number>();
   const paidLookup = memoisedPaidLookup(m, userId);
   let changed = false;
-  const result: T[] = [];
-  for (const split of splits) {
+  const result: T[] = [...splits];
+  const walk = splits
+    .map((split, index) => ({ split, index }))
+    .sort((a, b) =>
+      byCappingOrder(Number(a.split.amount), Number(b.split.amount)),
+    );
+  for (const { split, index } of walk) {
     const rule =
       split.categoryId && !split.investment
         ? byCategory.get(split.categoryId)
         : undefined;
     if (!rule || (split.splitKind && split.splitKind !== "category")) {
-      result.push(split);
       continue;
     }
     let room = roomByCategory.get(rule.categoryId);
@@ -287,13 +303,11 @@ export async function applyPayrollDeductionCaps<T extends CappableSplit>(
       }
     }
     const capped = capDeductionLine(Number(split.amount), room);
-    // Two lines of one category share the room, in order.
+    // Two lines of one category share the room.
     roomByCategory.set(rule.categoryId, roundMoney(room + capped));
     if (capped !== roundMoney(Number(split.amount))) {
       changed = true;
-      result.push({ ...split, amount: capped });
-    } else {
-      result.push(split);
+      result[index] = { ...split, amount: capped };
     }
   }
   return { splits: result, changed };
@@ -324,18 +338,35 @@ export interface PayrollDeductionFigures extends DeductionPeriod {
   nextPeriod: PayrollDeductionNextPeriod;
 }
 
+/** A template line, as far as a rule reads it. */
+export interface TemplateDeductionLine {
+  categoryId?: string | null;
+  transferAccountId?: string | null;
+  investmentAction?: string | null;
+  amount: number;
+}
+
 /**
- * The expected amount a rule projects with: the bill's own line for the
- * category when it has one, else the figure the user entered (decision 3).
+ * The expected amount a rule projects with: what the bill's own lines for the
+ * category deduct together when any does, a refund among them taken off, else
+ * the figure the user entered (decision 3). The lines are the ones
+ * `applyPayrollDeductionCaps` caps, so not a transfer or an investment.
  */
 export function resolveExpectedPerPaycheque(
   rule: Pick<DeductionRuleFacts, "categoryId" | "expectedPerPaycheque">,
-  lines: readonly { categoryId?: string | null; amount: number }[],
+  lines: readonly TemplateDeductionLine[],
 ): Pick<PayrollDeductionFigures, "expectedPerPaycheque" | "expectedSource"> {
-  const line = lines.find((l) => l.categoryId === rule.categoryId);
-  if (line && Number(line.amount) < 0) {
+  const amounts = lines
+    .filter(
+      (l) =>
+        l.categoryId === rule.categoryId &&
+        !l.transferAccountId &&
+        !l.investmentAction,
+    )
+    .map((l) => Number(l.amount));
+  if (amounts.some((amount) => amount < 0)) {
     return {
-      expectedPerPaycheque: roundMoney(-Number(line.amount)),
+      expectedPerPaycheque: Math.max(0, -sumMoney(amounts)),
       expectedSource: "line",
     };
   }
@@ -356,7 +387,7 @@ export async function resolvePayrollDeductionFigures(
   m: EntityManager,
   userId: string,
   rule: DeductionRuleFacts,
-  lines: readonly { categoryId?: string | null; amount: number }[],
+  lines: readonly TemplateDeductionLine[],
   currencyCode: string,
   asOf: string,
   paidLookup: PaidLookup = (categoryId, period, currency) =>

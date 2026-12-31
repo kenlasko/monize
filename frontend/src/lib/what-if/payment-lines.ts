@@ -3,6 +3,7 @@ import { projectPayrollOccurrence } from '@/lib/forecast';
 import { isLoanBillCandidate, LOAN_OCCURRENCES_MAX_COUNT } from '@/lib/loan-occurrence';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { parseLocalDate } from '@/lib/utils';
+import type { PayrollOccurrenceLines } from '@/lib/payroll-deduction-lines';
 import type { Account } from '@/types/account';
 import type {
   LoanOccurrence,
@@ -90,7 +91,7 @@ export async function paymentLines(
 ): Promise<{
   existingOverride: ScheduledTransactionOverride | null;
   loanOccurrence: SelectedLoanOccurrence | null;
-  payrollDeductions: Record<string, number> | null;
+  payrollDeductions: PayrollOccurrenceLines | null;
 }> {
   const [existingOverride, loanOccurrence] = await Promise.all([
     scheduledTransactionsApi.getOverrideByDate(schedule.id, slot),

@@ -106,7 +106,7 @@ Click **+ New Rule**. One form creates the rules for several deductions of one p
 | **Reset date** | The day each year the count starts again, usually the first day of the year. A new rule starts on the next 1 January |
 | **Deduction category** | One of the bill's deduction lines. Only the bill's own deduction lines are offered, and not those that already have a rule |
 | **Yearly maximum** | The most this category collects in one year, in the bill's currency |
-| **Expected per paycheque** | Shown only when the bill's line for the category is zero: what a paycheque usually deducts once it does. When the bill has a line, the form shows it instead ("The bill's line deducts ... per paycheque") |
+| **Expected per paycheque** | Shown only when the bill's line for the category is zero: what a paycheque usually deducts once it does. When the bill has a line, the form shows it instead ("The bill's line deducts ... per paycheque"). Two or more lines in the same category are added together |
 
 **+ Add another category** adds a row for the next deduction of the same bill, and the button beside a row removes it. All the rows are saved together or not at all.
 

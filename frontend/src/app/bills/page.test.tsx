@@ -324,9 +324,10 @@ vi.mock('@/components/scheduled-transactions/ScheduledTransactionList', () => ({
 }));
 
 vi.mock('@/components/scheduled-transactions/OverrideEditorDialog', () => ({
-  OverrideEditorDialog: ({ isOpen, onClose, onSave, onDeleted, overrideDate, prefillAmount, prefillDate, existingOverride, loanOccurrence }: any) => isOpen ? (
+  OverrideEditorDialog: ({ isOpen, scheduledTransaction, onClose, onSave, onDeleted, overrideDate, prefillAmount, prefillDate, existingOverride, loanOccurrence }: any) => isOpen ? (
     <div
       data-testid="override-editor"
+      data-lines={(scheduledTransaction?.splits ?? []).map((split: any) => split.id).join()}
       data-opened={JSON.stringify({ overrideDate, prefillAmount, prefillDate, override: existingOverride?.id, loan: loanOccurrence?.occurrence.originalDate })}
     >
       <button data-testid="override-close" onClick={onClose}>Close</button>
@@ -440,6 +441,7 @@ describe('BillsPage', () => {
 
     it("opens a loan's payment on its own interest and principal, or not at all", async () => {
       const loan = { ...mockScheduledTransactions[0], transferAccount: { accountType: 'MORTGAGE' } };
+      mockGetAll.mockResolvedValue([loan]);
       mockGetLoanOccurrences.mockRejectedValueOnce(new Error('down')).mockResolvedValue({
         status: 'priced', loanAccountId: 'l', occurrences: [{ originalDate: '2026-02-15' }, { originalDate: '2026-03-15' }],
       });
@@ -1158,6 +1160,20 @@ describe('BillsPage', () => {
       await waitFor(() => {
         expect(screen.getByTestId('override-editor')).toBeInTheDocument();
       });
+    });
+
+    it('opens the editor on the bill as reloaded since its date picker opened', async () => {
+      const paycheque = (lineId: string) => ({ id: 'st-1', name: 'Paycheque', amount: 2436, currencyCode: 'USD', frequency: 'MONTHLY', nextDueDate: '2026-02-15', isActive: true, isTransfer: false, isSplit: true, splits: [{ id: lineId, categoryId: 'cat-ei', amount: -64 }] });
+      mockGetOverrideByDate.mockResolvedValue(null);
+      mockGetAll.mockResolvedValue([paycheque('old-line')]);
+      render(<BillsPage />);
+      fireEvent.click(await screen.findByTestId('edit-occurrence-st-1'));
+      await screen.findByTestId('date-picker');
+      // Saving a bill gives its lines new ids, which the deductions are named by.
+      mockGetAll.mockResolvedValue([paycheque('new-line')]);
+      await act(async () => notifyAiAction());
+      fireEvent.click(screen.getByTestId('pick-date'));
+      expect(await screen.findByTestId('override-editor')).toHaveAttribute('data-lines', 'new-line');
     });
 
     it('closes date picker when close is clicked', async () => {

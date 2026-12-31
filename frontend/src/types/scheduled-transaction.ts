@@ -284,8 +284,8 @@ export interface ScheduledTransaction {
   settlementAccountId?: string;
   // Read-only, server-resolved: the payroll deduction rules on this bill with
   // their figures as of today (docs/specs/payroll-deductions.md section 5.3).
-  // The forecast spends `remaining` occurrence by occurrence and never
-  // re-derives it. Absent on an older backend; empty for a bill without a rule.
+  // The forecast spends `yearlyMaximum` less `paidToDate`, clamped as the
+  // server's `remaining` is, and re-derives neither. Absent on an older backend; empty for a bill without a rule.
   payrollDeductions?: ScheduledPayrollDeduction[];
   tagIds?: string[];
   splits?: ScheduledTransactionSplit[];

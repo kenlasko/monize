@@ -14,7 +14,7 @@ import { isLoanBillCandidate } from '@/lib/loan-occurrence';
 import { createCategoryFromInput } from '@/lib/category-create';
 import type { CategoryHolder } from '@/lib/category-type';
 import { loadFutureTransactions } from '@/lib/future-transactions';
-import { projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
+import { currentSchedule, projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import {
@@ -22,6 +22,7 @@ import {
   scheduledConfirmConfig,
 } from '@/components/scheduled-transactions/ScheduledTransactionListParts';
 import type { ScheduledRegisterRow } from '@/lib/scheduled-register-rows';
+import type { PayrollOccurrenceLines } from '@/lib/payroll-deduction-lines';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
 import type {
@@ -54,6 +55,12 @@ const PostTransactionDialog = dynamic(
 
 const logger = createLogger('ScheduledOccurrenceActions');
 
+/** A paycheque as just read, with what its own lines deduct: the figures name those lines by id. */
+interface PaychequeRead {
+  schedule: ScheduledTransaction;
+  deductions: PayrollOccurrenceLines | null;
+}
+
 /**
  * What happens to a scheduled occurrence the Transactions register lists as a
  * projected row (issue #3131).
@@ -75,7 +82,7 @@ type Step =
       existingOverride: ScheduledTransactionOverride | null;
       loanOccurrence: SelectedLoanOccurrence | null;
       /** Worked out once: the editor starts over whenever it is handed other figures. */
-      payrollDeductions: Record<string, number> | null;
+      paycheque: PaychequeRead | null;
     }
   | { kind: 'schedule' }
   | { kind: 'post'; futureTransactions: FutureTransaction[] }
@@ -208,9 +215,7 @@ function OccurrenceActions({
   // What a paycheque still has to deduct on the day it falls on, which for a
   // moved one is not its recurrence slot. Read over the current schedules: the
   // page may still be drawing the ones it kept from the last visit.
-  const readPayrollDeductions = async (
-    st: ScheduledTransaction,
-  ): Promise<Record<string, number> | null> => {
+  const readPaycheque = async (st: ScheduledTransaction): Promise<PaychequeRead | null> => {
     if (!st.payrollDeductions?.length) return null;
     let schedules = scheduledTransactions;
     try {
@@ -218,7 +223,10 @@ function OccurrenceActions({
     } catch (error) {
       logger.error('Failed to read the schedules again:', error);
     }
-    return projectPayrollOccurrence(schedules, st.id, occurrence.occurrenceDate, financialToday);
+    return {
+      schedule: currentSchedule(schedules, st),
+      deductions: projectPayrollOccurrence(schedules, st.id, occurrence.occurrenceDate, financialToday),
+    };
   };
 
   const openOccurrence = async () => {
@@ -234,16 +242,16 @@ function OccurrenceActions({
       // As on Bills & Deposits: the editor opens on the template's figures.
       logger.error('Failed to load the occurrence override:', error);
     }
-    const [loan, payrollDeductions] = await Promise.all([
+    const [loan, paycheque] = await Promise.all([
       readLoanOccurrence(schedule),
-      readPayrollDeductions(schedule),
+      readPaycheque(schedule),
     ]);
     setBusy(false);
     if (!loan.ok) {
       toast.error(t('scheduledActions.loadFailed'));
       return;
     }
-    setStep({ kind: 'occurrence', existingOverride, loanOccurrence: loan.value, payrollDeductions });
+    setStep({ kind: 'occurrence', existingOverride, loanOccurrence: loan.value, paycheque });
   };
 
   const retrySchedules = async () => {
@@ -283,14 +291,14 @@ function OccurrenceActions({
     return (
       <OverrideEditorDialog
         isOpen
-        scheduledTransaction={schedule}
+        scheduledTransaction={step.paycheque?.schedule ?? schedule}
         overrideDate={occurrence.originalDate}
         categories={categories}
         accounts={accounts}
         existingOverride={step.existingOverride}
         loanOccurrence={step.loanOccurrence}
         onCreateCategory={createCategory}
-        payrollDeductions={step.payrollDeductions}
+        payrollDeductions={step.paycheque?.deductions ?? null}
         onClose={onClose}
         onSave={onChanged}
       />
