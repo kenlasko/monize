@@ -10,18 +10,51 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useIsBelowDesktop } from '@/hooks/useIsMobile';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
-import { FILTER_BUTTON_ATTR } from './FilterBar';
+import { FILTER_BUTTON_ATTR } from './FiltersButton';
 import { FilterPanelSave } from './FilterPanelSave';
 import { FILTER_SECTION_ATTR } from './FilterSection';
+import type { AccountsToSave } from './usePanelAccountFilters';
 import type { SavedFilters } from './useSavedFilters';
+
+/**
+ * Marks the rows the filters are for, which the sheet's button takes the reader
+ * to: on a phone a chart can stand between the filters and the list.
+ */
+export const FILTER_RESULTS = {
+  'data-filter-results': '',
+  tabIndex: -1,
+} as const;
+
+/** Bring the rows up under the app header, unless they are in view as it is. */
+function showResults(rows: HTMLElement) {
+  rows.focus({ preventScroll: true });
+  const { top } = rows.getBoundingClientRect();
+  if (top < 0 || top > window.innerHeight / 2) rows.scrollIntoView({ block: 'start' });
+}
+
+/**
+ * Scroll the panel, and never the page, until an unfolded section can be used:
+ * as little as shows all of it, and no further than its own header.
+ */
+function reveal(scroller: HTMLElement, header: HTMLElement) {
+  const { top, bottom } = scroller.getBoundingClientRect();
+  const above = header.getBoundingClientRect().top - top;
+  const below = (header.closest('section') ?? header).getBoundingClientRect().bottom - bottom;
+  if (above < 0) scroller.scrollTop += above;
+  else if (below > 0) scroller.scrollTop += Math.min(below, above);
+}
 
 interface FilterPanelProps {
   canClear: boolean;
   onClearAll: () => void;
   /** The sheet's button that closes it: "Show 14 transactions". */
   doneLabel: string;
+  /** How many rows match, in words, for the docked panel; `null` while they are counted. */
+  results: string | null;
   /** The surface's saved filters, the same as its `FilterBar`'s. */
   saved: SavedFilters;
+  /** The accounts chosen, where they can be saved by themselves (`usePanelAccountFilters`). */
+  accounts?: AccountsToSave | null;
   /** The `FilterSection`s, in order. */
   children: ReactNode;
 }
@@ -55,12 +88,21 @@ export function FilterPanel(props: FilterPanelProps) {
   return open ? createPortal(<FilterPanelSheet {...props} />, document.body) : null;
 }
 
-function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: FilterPanelProps) {
+function FilterPanelSheet({
+  canClear,
+  onClearAll,
+  doneLabel,
+  results,
+  saved,
+  accounts,
+  children,
+}: FilterPanelProps) {
   const t = useTranslations('common');
   // The page makes room for the panel from `lg` (`SwipeShell`); narrower, it
   // would stand over the list and the bar that opened it, so it is a sheet.
   const isSheet = useIsBelowDesktop();
-  const section = useFilterPanelStore((s) => s.section);
+  const sections = useFilterPanelStore((s) => s.sections);
+  const asked = useFilterPanelStore((s) => s.asked);
   const { close } = useFilterPanelStore.getState();
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -75,34 +117,55 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: 
   // this effect runs, and keeps it.
   const [opener] = useState(() => document.activeElement as HTMLElement | null);
   const ownCloseRef = useRef(false);
-  useEffect(() => {
-    if (!panelRef.current?.contains(document.activeElement)) {
-      titleRef.current?.focus({ preventScroll: true });
-    }
-    return () => {
+  const doneRef = useRef(false);
+  useEffect(
+    () => () => {
       if (!ownCloseRef.current) return;
+      const rows = doneRef.current
+        ? document.querySelector<HTMLElement>('[data-filter-results]')
+        : null;
+      if (rows) {
+        showResults(rows);
+        return;
+      }
       const target = opener?.isConnected
         ? opener
         : document.querySelector<HTMLElement>(`[${FILTER_BUTTON_ATTR}]`);
       target?.focus();
-    };
-  }, [opener]);
+    },
+    [opener],
+  );
   const closeByReader = () => {
     ownCloseRef.current = true;
     close();
   };
 
-  // A section a chip opened may be below the fold. The panel's own scroller
-  // moves, never `scrollIntoView`, which would move the page as well.
+  // A section just unfolded may have what is in it below the fold.
+  const unfoldedRef = useRef<readonly string[]>([]);
+  useEffect(() => {
+    const added = sections.find((name) => !unfoldedRef.current.includes(name));
+    unfoldedRef.current = sections;
+    const scroller = scrollerRef.current;
+    const header = scroller?.querySelector<HTMLElement>(`[${FILTER_SECTION_ATTR}="${added}"]`);
+    if (scroller && header) reveal(scroller, header);
+  }, [sections]);
+
+  // Asked for from outside, the panel takes the keyboard, also when it is open
+  // already: on the section named, whose own search box may have it by now.
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller || !section) return;
-    const header = scroller.querySelector<HTMLElement>(`[${FILTER_SECTION_ATTR}="${section}"]`);
-    if (!header) return;
-    const headerTop = header.getBoundingClientRect().top;
-    const { top, bottom } = scroller.getBoundingClientRect();
-    if (headerTop < top || headerTop > bottom - 200) scroller.scrollTop += headerTop - top;
-  }, [section]);
+    const header = asked?.section
+      ? scroller?.querySelector<HTMLElement>(`[${FILTER_SECTION_ATTR}="${asked.section}"]`)
+      : null;
+    if (scroller && header) {
+      reveal(scroller, header);
+      if (!header.closest('section')?.contains(document.activeElement)) {
+        header.focus({ preventScroll: true });
+      }
+    } else if (!panelRef.current?.contains(document.activeElement)) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  }, [asked]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -135,13 +198,19 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: 
         }
       >
         <div className="flex h-14 shrink-0 items-center gap-1 border-b border-gray-200 pr-2 pl-4 sm:pr-3 sm:pl-5 dark:border-gray-700">
-          <h2
-            ref={titleRef}
-            tabIndex={-1}
-            className="ui-help-title min-w-0 flex-1 truncate rounded-sm text-base font-semibold text-gray-900 outline-none dark:text-gray-100"
-          >
-            {t('filters.title')}
-          </h2>
+          <div className="min-w-0 flex-1">
+            <h2
+              ref={titleRef}
+              tabIndex={-1}
+              className="ui-help-title truncate rounded-sm text-base leading-5 font-semibold text-gray-900 outline-none dark:text-gray-100"
+            >
+              {t('filters.title')}
+            </h2>
+            {/* The sheet's own button says it. */}
+            {!isSheet && (
+              <p className="min-h-4 truncate text-xs text-gray-600 dark:text-gray-300">{results}</p>
+            )}
+          </div>
           {canClear && (
             <button
               type="button"
@@ -169,11 +238,18 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: 
         </div>
         <FilterPanelSave
           saved={saved}
+          accounts={accounts}
           onSaved={() => titleRef.current?.focus({ preventScroll: true })}
         />
         {isSheet && (
           <div className="shrink-0 border-t border-gray-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-gray-700">
-            <Button className="h-11 w-full" onClick={closeByReader}>
+            <Button
+              className="h-11 w-full"
+              onClick={() => {
+                doneRef.current = true;
+                closeByReader();
+              }}
+            >
               {doneLabel}
             </Button>
           </div>

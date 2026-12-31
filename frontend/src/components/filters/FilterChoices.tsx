@@ -18,7 +18,8 @@ export function FilterChoices<V extends string>({
   onChoose,
 }: FilterChoicesProps<V>) {
   return (
-    <div role="group" aria-label={ariaLabel} className="grid grid-cols-2 gap-2">
+    // In the columns the panel's pairs of fields stand in.
+    <div role="group" aria-label={ariaLabel} className="grid grid-cols-2 gap-x-3 gap-y-2">
       {options.map(({ value, label }) => (
         <button
           key={value}

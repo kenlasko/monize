@@ -67,13 +67,14 @@ function Host({ initial = {}, onApply }: { initial?: SavedFilterValues; onApply?
     </button>
     <FilterBar
       filters={[]}
+      results="14 transactions"
       canClear={false}
       onClearAll={() => {}}
       canUndo={false}
       onUndo={() => {}}
       saved={saved}
     />
-    <FilterPanel saved={saved} canClear={false} onClearAll={() => {}} doneLabel="Show">
+    <FilterPanel saved={saved} canClear={false} onClearAll={() => {}} results="14 transactions" doneLabel="Show">
       {null}
     </FilterPanel>
     </>
@@ -84,7 +85,7 @@ const outside = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }));
   });
 
-const trigger = () => screen.getByRole('button', { name: 'Saved filters' });
+const trigger = () => screen.getByRole('button', { name: /^Saved filters/ });
 const menu = () => within(screen.getByRole('dialog', { name: 'Saved filters' }));
 async function open(props: Parameters<typeof Host>[0] = {}) {
   render(<Host {...props} />);
@@ -109,7 +110,7 @@ describe('SavedFiltersMenu', () => {
     vi.clearAllMocks();
     api.getAll.mockResolvedValue([GROCERIES, TRAVEL]);
     useAuthStore.setState({ actingAsUserId: null });
-    useFilterPanelStore.setState({ open: false, section: null });
+    useFilterPanelStore.setState({ open: false, sections: [] });
   });
 
   it('asks for the list only once it is opened', async () => {
@@ -353,12 +354,56 @@ describe('SavedFiltersMenu', () => {
   });
 });
 
+describe('the saved filter that is on', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getAll.mockResolvedValue([GROCERIES, TRAVEL]);
+    useAuthStore.setState({ actingAsUserId: null });
+    useFilterPanelStore.setState({ open: false, sections: [] });
+  });
+  const show = (props: Parameters<typeof Host>[0]) =>
+    act(async () => {
+      render(<Host {...props} />);
+    });
+
+  it('is named by the closed menu, also where nobody put it on this visit', async () => {
+    await show({ initial: TRAVEL.filters });
+    expect(trigger()).toHaveAccessibleName('Saved filters: Travel');
+    expect(trigger()).toHaveTextContent('Travel');
+    await outside('Clear');
+    expect(trigger()).toHaveAccessibleName('Saved filters');
+  });
+
+  it('says it was changed, until the filters are cleared', async () => {
+    await show({});
+    // Nothing is on, so nobody has asked for the list yet.
+    expect(api.getAll).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(trigger());
+    });
+    await act(async () => {
+      fireEvent.click(menu().getByRole('button', { name: /^Travel/ }));
+    });
+    expect(trigger()).toHaveAccessibleName('Saved filters: Travel');
+    await outside('Edit');
+    expect(trigger()).toHaveAccessibleName('Saved filters: Travel, changed');
+    await outside('Clear');
+    expect(trigger()).toHaveAccessibleName('Saved filters');
+  });
+
+  it('is not asked for by somebody acting for its owner', async () => {
+    useAuthStore.setState({ actingAsUserId: 'owner' });
+    await show({ initial: TRAVEL.filters });
+    expect(api.getAll).not.toHaveBeenCalled();
+  });
+});
+
 describe('saving from the filter panel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getAll.mockResolvedValue([GROCERIES, TRAVEL]);
     useAuthStore.setState({ actingAsUserId: null });
-    useFilterPanelStore.setState({ open: true, section: null });
+    useFilterPanelStore.setState({ open: true, sections: [] });
   });
 
   const show = (props: Parameters<typeof Host>[0]) =>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
@@ -44,6 +44,8 @@ interface SaveCurrentFiltersProps {
   replacement?: (row: SavedFilter) => SavedFilterValues;
   /** The line over the name box; "Save the filters that are on now" without one. */
   heading?: string;
+  /** Under the heading: what is being saved, where the reader has a choice. */
+  scope?: ReactNode;
   /** `stillOpen` is whether this form is still the one on screen. */
   onSaved: (row: SavedFilter, stillOpen: boolean) => void;
   onOutOfDate: () => void;
@@ -68,6 +70,7 @@ export function SaveCurrentFilters({
   changedFrom,
   replacement,
   heading,
+  scope,
   onSaved,
   onOutOfDate,
   onCancel,
@@ -80,6 +83,12 @@ export function SaveCurrentFilters({
   const [name, setName] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Refused by one list says nothing of the other; the name typed stays.
+  const [triedOn, setTriedOn] = useState(surface);
+  if (surface !== triedOn) {
+    setTriedOn(surface);
+    setError(undefined);
+  }
   const trimmed = name.trim();
   const taken = saved.find((row) => row.name.toLowerCase() === trimmed.toLowerCase());
 
@@ -134,6 +143,7 @@ export function SaveCurrentFilters({
           </button>
         )}
       </div>
+      {scope}
       {changedFrom && (
         <Button
           type="button"

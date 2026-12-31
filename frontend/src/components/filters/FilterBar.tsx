@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { FunnelIcon } from '@heroicons/react/24/outline';
-import { Button } from '@/components/ui/Button';
-import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useScrolledPast } from '@/hooks/useScrolledPast';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useAuthStore } from '@/store/authStore';
 import { FilterChip } from './FilterChip';
+import { FILTER_BUTTON_ATTR, FiltersButton } from './FiltersButton';
 import { SavedFiltersMenu } from './SavedFiltersMenu';
 import type { FilterText } from './useFilterText';
 import type { SavedFilters } from './useSavedFilters';
@@ -23,6 +22,8 @@ interface FilterBarProps {
   /** The search box, on a surface that has one. */
   search?: ReactNode;
   filters: readonly AppliedFilter[];
+  /** How many rows they leave, in words ("87 transactions"); `null` while they are counted. */
+  results: string | null;
   /** Whether Clear all has anything to clear (a search counts, and has no chip). */
   canClear: boolean;
   onClearAll: () => void;
@@ -39,9 +40,6 @@ interface FilterBarProps {
   inset?: 'page' | 'card';
 }
 
-/** Marks the button the panel gives the keyboard back to when what opened it is gone. */
-export const FILTER_BUTTON_ATTR = 'data-filter-button';
-
 // On a phone the chips scroll sideways to the very edge of what the bar is in.
 const CHIPS_TO_THE_EDGE = {
   page: '-mx-(--page-gutter) max-w-[calc(100%+2*var(--page-gutter))] px-(--page-gutter)',
@@ -52,6 +50,20 @@ const TEXT_BUTTON =
   'inline-flex h-11 shrink-0 items-center rounded-md px-2 text-sm font-medium text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:h-8 dark:text-blue-300 dark:hover:bg-blue-900/30';
 
 /**
+ * What the filters have just done, for a screen reader: silent about what the
+ * page opened with, and through a count under way, so a change is said once
+ * and with its result.
+ */
+function useSpoken(text: string | null): string {
+  const [{ last, spoken }, setSaid] = useState<{ last: string | null; spoken: string }>({
+    last: null,
+    spoken: '',
+  });
+  if (text !== null && text !== last) setSaid({ last: text, spoken: last === null ? '' : text });
+  return spoken;
+}
+
+/**
  * The one row a filtered surface keeps on screen: the search, the button that
  * opens the panel with how many filters apply, and a chip for each of them.
  * Everything else lives in the panel, so a filter added to a surface costs the
@@ -60,6 +72,7 @@ const TEXT_BUTTON =
 export function FilterBar({
   search,
   filters,
+  results,
   canClear,
   onClearAll,
   canUndo,
@@ -70,9 +83,8 @@ export function FilterBar({
   inset = 'page',
 }: FilterBarProps) {
   const t = useTranslations('common');
-  const { formatNumber } = useNumberFormat();
   const open = useFilterPanelStore((s) => s.open);
-  const { openPanel, close } = useFilterPanelStore.getState();
+  const { openPanel, setAway } = useFilterPanelStore.getState();
   // Saved filters name accounts, so they stay with their owner: nobody acting
   // for them is shown the menu, and the server refuses the request.
   const isActing = useAuthStore((s) => s.actingAsUserId !== null);
@@ -91,34 +103,56 @@ export function FilterBar({
     (undoRef.current ?? buttonRef.current)?.focus({ preventScroll: true });
   });
 
+  // The pinned header says how many filters are on once this row is out of view.
+  const [barRef, scrolledPast] = useScrolledPast<HTMLDivElement>();
+  useEffect(() => {
+    setAway(scrolledPast ? count : null);
+    return () => setAway(null);
+  }, [scrolledPast, count, setAway]);
+
+  const undoText = !canUndo
+    ? null
+    : removedLabel === undefined
+      ? t('filters.cleared')
+      : t('filters.removed', { label: removedLabel });
+  const spoken = useSpoken(
+    results === null
+      ? null
+      : [undoText, count > 0 ? t('filters.applied', { count }) : null, results]
+          .filter((part) => part !== null)
+          .join(t('filters.separator')),
+  );
+
   return (
-    <div className={inset === 'page' ? 'mb-4' : 'px-3 pt-3 sm:px-4'}>
+    <div ref={barRef} className={inset === 'page' ? 'mb-4' : 'px-3 pt-3 sm:px-4'}>
+      <p role="status" className="sr-only">
+        {spoken}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           {/* Gives way where the buttons' words are long and the bar is narrow. */}
           {search && <div className="min-w-0 flex-1 sm:w-72 sm:flex-initial">{search}</div>}
           <div ref={buttonsRef} className="flex shrink-0">
-            <Button
+            <FiltersButton
               ref={buttonRef}
               {...{ [FILTER_BUTTON_ATTR]: '' }}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => (open ? close() : openPanel())}
-              aria-expanded={open}
-              className={`h-11 shrink-0 gap-2 focus-visible:z-10 sm:h-10 ${isActing ? '' : 'rounded-r-none'}`}
-            >
-              <FunnelIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-              {t('filters.title')}
-              {count > 0 && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-semibold text-white">
-                  <span aria-hidden="true">{formatNumber(count, 0)}</span>
-                  <span className="sr-only">{t('filters.applied', { count })}</span>
-                </span>
-              )}
-            </Button>
+              count={count}
+              // Over the line it shares with Saved, which would cut its edge off.
+              className={`${isActing ? '' : 'rounded-r-none'} ${open ? 'z-[1]' : ''}`}
+            />
             {!isActing && <SavedFiltersMenu saved={saved} anchorRef={buttonsRef} />}
           </div>
+          {/* The panel is the last thing in the document, a whole list of rows
+              from the button that opened it. */}
+          {open && (
+            <button
+              type="button"
+              onClick={() => openPanel()}
+              className={`sr-only focus:not-sr-only ${TEXT_BUTTON}`}
+            >
+              {t('filters.goToPanel')}
+            </button>
+          )}
         </div>
         {(count > 0 || canClear || canUndo) && (
           // On a phone the chips are one line that scrolls sideways, so a long
@@ -133,6 +167,7 @@ export function FilterBar({
                     key={filter.name}
                     label={filter.label}
                     value={filter.value}
+                    full={filter.full}
                     onEdit={filter.editable ? () => openPanel(filter.name) : undefined}
                     onRemove={() => {
                       filter.onRemove();
@@ -158,11 +193,7 @@ export function FilterBar({
             )}
             {canUndo && (
               <>
-                <span role="status" className="shrink-0 text-sm text-gray-600 dark:text-gray-300">
-                  {removedLabel === undefined
-                    ? t('filters.cleared')
-                    : t('filters.removed', { label: removedLabel })}
-                </span>
+                <span className="shrink-0 text-sm text-gray-600 dark:text-gray-300">{undoText}</span>
                 <button
                   ref={undoRef}
                   type="button"

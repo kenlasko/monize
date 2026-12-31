@@ -392,7 +392,7 @@ describe('BillsPage', () => {
     // The All / Bills / Deposits choice lives in the filter panel; start with
     // that section open so the type cases can reach it. The closed panel has
     // its own cases below.
-    useFilterPanelStore.setState({ open: true, section: 'type' });
+    useFilterPanelStore.setState({ open: true, sections: ['type'] });
     // The Table / Calendar choice lives in the shared view-mode store, which
     // outlives a render: start every case on the list.
     useViewModeStore.getState().setView('bills', 'table');
@@ -1888,7 +1888,7 @@ describe('BillsPage', () => {
   });
 
   describe('Filter panel', () => {
-    beforeEach(() => useFilterPanelStore.setState({ open: false, section: null }));
+    beforeEach(() => useFilterPanelStore.setState({ open: false, sections: [] }));
 
     it('opens from the Filters button, with the schedule types in it', async () => {
       render(<BillsPage />);

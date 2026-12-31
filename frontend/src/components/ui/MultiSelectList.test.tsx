@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@/test/render';
+import { fireEvent, render, screen, within } from '@/test/render';
 import { MultiSelectList } from './MultiSelectList';
 
 const OPTIONS = ['Alpha', 'Beta', 'Gamma'].map((label) => ({ value: label.toLowerCase(), label }));
@@ -75,5 +75,56 @@ describe('MultiSelectList in the filter panel', () => {
     fireEvent.keyDown(find, { key: 'Escape' });
     expect(outer).toHaveBeenCalledOnce();
     window.removeEventListener('keydown', outer);
+  });
+});
+
+describe('a panel list too long to see whole', () => {
+  const LONG = [
+    ...Array.from({ length: 12 }, (_, i) => ({ value: `p${i}`, label: `Payee ${i}` })),
+    {
+      value: 'food',
+      label: 'Food',
+      children: [{ value: 'groceries', label: 'Groceries', parentId: 'food' }],
+    },
+  ];
+  function Long({ start }: { start: string[] }) {
+    const [value, setValue] = useState(start);
+    return (
+      <>
+        <button onClick={() => setValue(['p3'])}>Saved filter</button>
+        <MultiSelectList
+          variant="panel"
+          options={LONG}
+          value={value}
+          onChange={setValue}
+          ariaLabel="Payee"
+        />
+      </>
+    );
+  }
+  const first = () => {
+    const group = screen.queryByRole('group', { name: 'Chosen' });
+    return group ? within(group).getAllByRole('checkbox').map((box) => box.closest('label')!.textContent) : [];
+  };
+
+  it('starts with what is ticked, a child under the name of its parent', () => {
+    render(<Long start={['p11', 'groceries']} />);
+    expect(first()).toEqual(['Payee 11', 'Food › Groceries']);
+  });
+
+  it('keeps that part still while the reader ticks, and starts again for a set from elsewhere', () => {
+    render(<Long start={['p11']} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Payee 2' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Chosen' })).getByRole('checkbox'));
+    expect(first()).toEqual(['Payee 11']);
+    expect(within(screen.getByRole('group', { name: 'Chosen' })).getByRole('checkbox')).not.toBeChecked();
+    press('Saved filter');
+    expect(first()).toEqual(['Payee 3']);
+  });
+
+  it('is one list where nothing is ticked, or a search has narrowed it', () => {
+    render(<Long start={['p11']} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'payee' } });
+    expect(first()).toEqual([]);
   });
 });

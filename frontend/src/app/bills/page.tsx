@@ -25,6 +25,7 @@ import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { rangeAnchor } from '@/lib/date-range';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { FILTER_RESULTS } from '@/components/filters/FilterPanel';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SummaryCard, SummaryIcons } from '@/components/ui/SummaryCard';
 import { Card, CARD_CLASS } from '@/components/ui/Card';
@@ -943,7 +944,10 @@ function BillsContent() {
                     left, Export and the density toggle on the right, directly
                     over the column headers. The list is drawn whole, so the bar
                     carries no pager. */}
-                <div className={`${CARD_CLASS} overflow-hidden`}>
+                <div
+                  {...FILTER_RESULTS}
+                  className={`${CARD_CLASS} scroll-mt-20 overflow-hidden outline-none`}
+                >
                   <ListTopToolbar
                     densityView="bills"
                     viewToggle={<ViewModeToggle value={viewMode} onChange={setViewMode} />}

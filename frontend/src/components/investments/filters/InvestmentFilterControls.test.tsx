@@ -74,7 +74,7 @@ function Cash({ initial = {}, ...rest }: {
   );
 }
 
-const openSection = (section: string) => useFilterPanelStore.setState({ open: true, section });
+const openSection = (section: string) => useFilterPanelStore.setState({ open: true, sections: [section] });
 const panel = () => within(screen.getByRole('region', { name: 'Filters' }));
 const chips = () => {
   const list = screen.queryByRole('list', { name: /filters? applied/ });
@@ -87,8 +87,9 @@ const typeFilter = (text: string) => {
 };
 
 beforeEach(() => {
-  useFilterPanelStore.setState({ open: false, section: null });
-  vi.mocked(savedFiltersApi.getAll).mockResolvedValue([]);
+  useFilterPanelStore.setState({ open: false, sections: [] });
+  // Read once a filter is on; a test that needs the answer gives one.
+  vi.mocked(savedFiltersApi.getAll).mockReturnValue(new Promise(() => {}));
 });
 
 describe('BrokerageFilterControls', () => {
@@ -184,6 +185,7 @@ describe('BrokerageFilterControls', () => {
   });
 
   it('saves the trades filters apart from the cash ones, a period by its name', async () => {
+    vi.mocked(savedFiltersApi.getAll).mockResolvedValue([]);
     vi.mocked(savedFiltersApi.create).mockImplementation(async (data) => ({
       ...data,
       id: 'n',
@@ -195,7 +197,7 @@ describe('BrokerageFilterControls', () => {
         initial={{ action: 'SELL', timePeriod: 'last_month', startDate: '2026-11-01', endDate: '2026-11-30' }}
       />,
     );
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Saved filters' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Saved filters/ })));
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Sales' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>

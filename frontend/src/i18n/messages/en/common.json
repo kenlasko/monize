@@ -146,7 +146,9 @@
     "tooMany": "Too many selected. Choose {max} or fewer.",
     "tooManyUseSelectAll": "Too many selected. Use Select All, then untick the ones you don't want.",
     "tooManyClearSearch": "Too many selected. Clear the search, use Select All, then untick the ones you don't want.",
-    "nameWithValue": "{name}: {value}"
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Chosen",
+    "leftOut": "Left out"
   },
   "categoryFilter": {
     "uncategorized": "Uncategorized",
@@ -382,7 +384,8 @@
     "suggestions": "Matching filters",
     "suggestionCount": "{count, plural, =0 {No matching filters} one {# matching filter} other {# matching filters}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Go to the open filters"
   },
   "accountPicker": {
     "filter": "Filter",
@@ -433,6 +436,14 @@
     "deleteTitle": "Delete Saved Filter",
     "deleteMessage": "Delete the saved filter \"{name}\"? The filters that are on now stay on. This cannot be undone.",
     "saveFailed": "The filters could not be saved.",
-    "deleteFailed": "The saved filter could not be deleted."
+    "deleteFailed": "The saved filter could not be deleted.",
+    "changed": "{name}, changed",
+    "scope": {
+      "label": "What to save",
+      "page": "All filters",
+      "accounts": "Accounts only",
+      "pageHint": "Brings back every filter that is on now, on this page.",
+      "accountsHint": "Offered in every list of accounts: here, in reports and in widgets."
+    }
   }
 }

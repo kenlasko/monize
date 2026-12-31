@@ -117,6 +117,8 @@ import { AccountFormModal } from '@/components/accounts/AccountFormModal';
 import { AccountInfoWidget } from '@/components/transactions/AccountInfoWidget';
 import { AccountInfoBar } from '@/components/transactions/AccountInfoBar';
 import { FloatingPageBar } from '@/components/layout/FloatingPageBar';
+import { FILTER_RESULTS } from '@/components/filters/FilterPanel';
+import { PinnedFiltersButton } from '@/components/filters/PinnedFiltersButton';
 import { FloatingAddButton } from '@/components/layout/FloatingAddButton';
 import { useHasMobileTabBar, useIsLgUp, useIsMobile, useMediaQuery } from '@/hooks/useIsMobile';
 import { useUiStyle } from '@/hooks/useUiStyle';
@@ -2287,12 +2289,17 @@ function TransactionsContent() {
               />
             ) : null;
 
-          const strip = <CollapsedChartStrip onExpand={expandChart} />;
+          // With no row to total, the chart is a screen of nothing above the way
+          // out. A balance is there to draw whether or not a row matches.
+          const nothingMatches =
+            noMatchState !== undefined && isRegisterNarrowed && view !== 'calendar';
+          const chartFolded = chartCollapsed || nothingMatches;
+          const strip = nothingMatches ? null : <CollapsedChartStrip onExpand={expandChart} />;
           // Payee and category widgets fold with the chart. The account's
           // stays on screen (in full on a phone while it is open, as its bar
           // on a desktop), so a folded chart still draws the band below with
           // the strip in the chart's place.
-          if (chartCollapsed && retainedWidget?.kind !== 'account') return strip;
+          if (chartFolded && retainedWidget?.kind !== 'account') return strip;
           const chartKind =
             isRegisterNarrowed
               ? 'monthlyTotals'
@@ -2415,7 +2422,7 @@ function TransactionsContent() {
             // so a folded chart folds it into its bar as well. The widget
             // stays mounted either way, in the same place in the tree, so no
             // fold remounts it and refetches what it shows.
-            const chartHidesWidget = chartCollapsed && isLgUp;
+            const chartHidesWidget = chartFolded && isLgUp;
             const widgetVisible = activeMatches && !collapsed && !chartHidesWidget;
             const showAccountBar =
               kind === 'account' && activeMatches && (collapsed || chartHidesWidget);
@@ -2474,7 +2481,7 @@ function TransactionsContent() {
                       {showLabel}
                     </button>
                   )}
-                  {chartCollapsed ? strip : chart}
+                  {chartFolded ? strip : chart}
                 </div>
               </div>
               </div>
@@ -2490,7 +2497,12 @@ function TransactionsContent() {
                     switcherPanel={accountSwitcherPanel}
                     onEdit={() => accountModal.openEdit(retainedWidget.account)}
                     onExpand={expandFromFloatingBar}
-                    trailing={<FloatingAddButton />}
+                    trailing={
+                      <>
+                        <PinnedFiltersButton />
+                        <FloatingAddButton />
+                      </>
+                    }
                   />
                 </FloatingPageBar>
               )}
@@ -2581,7 +2593,7 @@ function TransactionsContent() {
 
         {/* Spending broken down by the selected KEY:VALUE tag key. It asks with
             the register's accounts, so it waits for them as the register does. */}
-        {filters.filterTagKey && !loadFailed && !scopeNeedsAccounts && (
+        {filters.filterTagKey && !loadFailed && !scopeNeedsAccounts && !noMatchState && (
           <div className="mb-6">
             <TagKeyBreakdownChart
               tagKey={filters.filterTagKey}
@@ -2681,7 +2693,10 @@ function TransactionsContent() {
             scroll container and the Pebble inspector is `sticky` against the
             window. Standard and Folio keep `hidden`. */}
         <div className={dockForm ? 'ui-money-entry-dock' : 'contents'}>
-        <div className={`${CARD_CLASS} overflow-hidden ui-register-card${dockForm ? ' min-w-0 flex-1' : ''}`}>
+        <div
+          {...FILTER_RESULTS}
+          className={`${CARD_CLASS} scroll-mt-20 overflow-hidden outline-none ui-register-card${dockForm ? ' min-w-0 flex-1' : ''}`}
+        >
           {/* While new rows are on their way the previous ones stay, dimmed; the
               delay keeps a quick answer from flickering. */}
           <div

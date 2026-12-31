@@ -1,72 +1,25 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { SaveAccountFilter, SavedAsAccountFilter } from '@/components/accounts/picker/AccountFilterFoot';
+import { SavedAsAccountFilter } from '@/components/accounts/picker/AccountFilterFoot';
 import { SavedAccountFilterRows } from '@/components/accounts/picker/SavedAccountFilterRows';
-import type { AccountFilterSource } from '@/components/filters/account-filter-source';
-import { useSavedAccountFilters } from '@/hooks/useSavedAccountFilters';
-import {
-  contentOfSaved,
-  matchingAccountIds,
-  replacementFor,
-  savedFilterSaying,
-  savedFromContent,
-  type AccountChoiceContent,
-  type OfferedAccount,
-} from '@/lib/account-choice';
-import { hasAccountFacets } from '@/lib/account-scope';
-import type { SavedFilter } from '@/lib/saved-filters';
+import type { PanelAccounts } from './usePanelAccountFilters';
 
 /**
- * The saved account filters round the panel's account section: the ones to put
- * on above it, and saving what it says now below. They are the account pickers'
- * own, so one saved here is offered by every report and widget.
+ * The panel's account section: the saved account filters to put on above its
+ * controls, and the one they add up to below. Saving another is the panel's
+ * foot (`FilterPanelSave`).
  */
 export function PanelAccountFilters({
-  filters,
-  offered,
+  accounts: { available, saved, failed, offered, inForce, onPress },
   children,
 }: {
-  filters: AccountFilterSource;
-  /** Every account the page can filter by. */
-  offered: readonly OfferedAccount[];
+  accounts: PanelAccounts;
   children: ReactNode;
 }) {
   const t = useTranslations('common');
-  const { saved, failed, available } = useSavedAccountFilters(true);
-  const { filterState, accountFacets, applyAccountFilter, removeAccountFilter, statusIsFilter } =
-    filters;
-  const { accountIds, fromSaved } = filterState;
-
-  // Ticked accounts are the list whatever narrows the ones on offer.
-  const content: AccountChoiceContent =
-    accountIds.length === 0 && hasAccountFacets(accountFacets)
-      ? { accountIds: [], facets: accountFacets }
-      : { accountIds };
-  // The one last put on, whose name "save" offers to replace once it is changed.
-  const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
-  // The reader's own Show Accounts is on without anybody putting a filter on.
-  const chosen =
-    accountIds.length > 0 ||
-    hasAccountFacets(statusIsFilter ? accountFacets : { ...accountFacets, status: '' });
-  const says = savedFilterSaying(content, offered, saved, changedFrom?.id);
-  const inForce =
-    chosen || fromSaved === 'accounts' || says?.id === changedFrom?.id ? says : undefined;
-  // Nothing chosen is a new start: the next set is not a change to that one.
-  if (changedFrom && !chosen && !inForce) setChangedFrom(null);
-
-  const apply = (row: SavedFilter) => {
-    const next = contentOfSaved(row.filters);
-    setChangedFrom(row);
-    applyAccountFilter(next, matchingAccountIds(next, offered));
-  };
-
   if (!available) return children;
-  const worthSaving = content.facets
-    ? matchingAccountIds(content, offered).length > 0
-    : accountIds.length > 1;
-  const values = savedFromContent(content, offered);
   return (
     <div className="space-y-3">
       {failed && (
@@ -75,45 +28,27 @@ export function PanelAccountFilters({
         </p>
       )}
       {saved !== null && saved.length > 0 && (
-        <div className="-mx-3">
-          <SavedAccountFilterRows
-            rows={saved}
-            inForceId={inForce?.id}
-            offered={offered}
-            needsMatch
-            onPress={(row) => {
-              if (row.id !== inForce?.id) {
-                apply(row);
-                return;
-              }
-              setChangedFrom(null);
-              removeAccountFilter();
-            }}
-          />
+        // The rows light up a little past the section's edges, so what is in
+        // them lines up with the rest; the rule stays within them.
+        <div className="border-b border-gray-200 pb-1 dark:border-gray-700">
+          <div className="-mx-3">
+            <SavedAccountFilterRows
+              rows={saved}
+              inForceId={inForce?.id}
+              offered={offered}
+              needsMatch
+              onPress={onPress}
+              className="[&_button]:rounded-md"
+            />
+          </div>
         </div>
       )}
       {children}
-      <div className="-mx-3">
-        {inForce ? (
-          <SavedAsAccountFilter key={inForce.id} row={inForce} />
-        ) : (
-          worthSaving &&
-          (saved !== null || failed) && (
-            <SaveAccountFilter
-              // Other accounts than the ones being named: the form starts again.
-              key={JSON.stringify(values)}
-              className="border-t border-gray-200 dark:border-gray-700"
-              values={values}
-              saved={saved ?? []}
-              changedFrom={changedFrom ?? undefined}
-              replacement={(row) =>
-                row.id === changedFrom?.id ? replacementFor(row, content, offered) : values
-              }
-              onSaved={setChangedFrom}
-            />
-          )
-        )}
-      </div>
+      {inForce && (
+        <div className="border-t border-gray-200 pt-1 dark:border-gray-700">
+          <SavedAsAccountFilter key={inForce.id} row={inForce} className="-mx-3" />
+        </div>
+      )}
     </div>
   );
 }

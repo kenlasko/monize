@@ -17,6 +17,7 @@ import { FilterBar, type AppliedFilter } from '@/components/filters/FilterBar';
 import { AccountFilterFields } from '@/components/filters/AccountFilterFields';
 import { FilterPanel } from '@/components/filters/FilterPanel';
 import { PanelAccountFilters } from '@/components/filters/PanelAccountFilters';
+import { usePanelAccountFilters } from '@/components/filters/usePanelAccountFilters';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterText } from '@/components/filters/useFilterText';
@@ -273,11 +274,12 @@ export function TransactionFilterControls({
     ].slice(0, MAX_FILTER_SUGGESTIONS);
   }, [candidates, searchInput, numberSeparators, formatNumber, amountDirection, calendarView, t]);
 
-  const valueOf = new Map(applied.map((filter) => [filter.name, filter.value]));
+  const appliedOf = new Map<string, AppliedFilter>(applied.map((filter) => [filter.name, filter]));
   const section = (name: TransactionFilterName) => ({
     name,
     label: t(`filter.names.${name}`),
-    value: valueOf.get(name),
+    value: appliedOf.get(name)?.value,
+    full: appliedOf.get(name)?.full,
   });
   const canClear = applied.length > 0 || state.search !== '' || searchInput !== '';
   const describeSaved = (values: SavedFilterValues) => {
@@ -294,6 +296,9 @@ export function TransactionFilterControls({
     },
     replacements: outsideReplacements,
   });
+
+  const results = matching === null ? null : t('list.noMatch.count', { count: matching });
+  const accountFilters = usePanelAccountFilters(filters, offeredAccounts);
 
   return (
     <>
@@ -321,6 +326,7 @@ export function TransactionFilterControls({
           />
         }
         filters={applied}
+        results={results}
         canClear={canClear}
         onClearAll={clearFilters}
         canUndo={canUndoClear}
@@ -332,8 +338,10 @@ export function TransactionFilterControls({
       />
       <FilterPanel
         saved={saved}
+        accounts={accountFilters.toSave}
         canClear={canClear}
         onClearAll={clearFilters}
+        results={results}
         doneLabel={
           matching === null
             ? t('filter.showResultsUnknown')
@@ -341,7 +349,7 @@ export function TransactionFilterControls({
         }
       >
         <FilterSection {...section('accounts')}>
-          <PanelAccountFilters filters={filters} offered={offeredAccounts}>
+          <PanelAccountFilters accounts={accountFilters}>
             <AccountFilterFields
               filters={filters}
               accounts={ledgers}

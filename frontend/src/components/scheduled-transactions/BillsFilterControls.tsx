@@ -16,9 +16,10 @@ import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { PanelAccountFilters } from '@/components/filters/PanelAccountFilters';
+import { usePanelAccountFilters } from '@/components/filters/usePanelAccountFilters';
 import { useAccountFilterText } from '@/components/filters/useAccountFilterText';
 import { useFilterControls } from '@/components/filters/useFilterControls';
-import { useFilterText, type FilterText } from '@/components/filters/useFilterText';
+import { useFilterText, type FilterText, type FilterValue } from '@/components/filters/useFilterText';
 import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
@@ -100,7 +101,7 @@ export function BillsFilterControls({
 }: BillsFilterControlsProps) {
   const t = useTranslations('bills');
   const tTx = useTranslations('transactions');
-  const { brief, summary } = useFilterText();
+  const { named, summary } = useFilterText();
   const categoryTypeLabels = useCategoryFilterLabels();
   const accounts = useMemo(() => billsAccounts(offered), [offered]);
   const accountsText = useAccountFilterText({ accounts, institutions: institutions ?? NONE });
@@ -148,22 +149,22 @@ export function BillsFilterControls({
   const describe = (state: BillsFilterState): FilterText[] => {
     const namesOf = (records: ReadonlyArray<{ id: string; name: string }>, ids: string[]) =>
       ids.map((id) => records.find((r) => r.id === id)?.name).filter((name) => name !== undefined);
-    const valueOf: Record<BillsFilterName, () => string> = {
-      type: () => (state.type === 'all' ? '' : t(TYPE_LABEL_KEYS[state.type])),
+    const valueOf: Record<BillsFilterName, () => FilterValue> = {
+      type: () => ({ value: state.type === 'all' ? '' : t(TYPE_LABEL_KEYS[state.type]) }),
       accounts: () => accountsText(state, state.accountStatus),
       category: () =>
-        brief(
+        named(
           state.categoryIds
             .map((id) => (isSpecialCategoryFilterId(id) ? categoryTypeLabels[id] : categoryLabels.get(id)))
             .filter((name) => name !== undefined),
           state.categoryIds.length,
         ),
-      payee: () => brief(namesOf(payees, state.payeeIds), state.payeeIds.length),
+      payee: () => named(namesOf(payees, state.payeeIds), state.payeeIds.length),
     };
     return billsFilterNames(state).map((name) => ({
       name,
       label: labelOf(name),
-      value: valueOf[name](),
+      ...valueOf[name](),
     }));
   };
   const described = describe(value);
@@ -171,6 +172,7 @@ export function BillsFilterControls({
     name,
     label: labelOf(name),
     value: described.find((filter) => filter.name === name)?.value,
+    full: described.find((filter) => filter.name === name)?.full,
   });
 
   // Everything the typed text can name, less what is already set.
@@ -257,6 +259,9 @@ export function BillsFilterControls({
     onApply: (values) => controls.replace(withOfferedAccounts(billsFiltersFromSaved(values), offered)),
   });
 
+  const results = t('filters.count', { count: matching });
+  const accountFilters = usePanelAccountFilters(accountFilter, offered);
+
   return (
     <>
       <FilterBar
@@ -278,6 +283,7 @@ export function BillsFilterControls({
           onRemove: () =>
             controls.remove(withoutBillsFilter(filter.name as BillsFilterName), filter.label),
         }))}
+        results={results}
         canClear={controls.canClear}
         onClearAll={controls.clear}
         canUndo={controls.canUndo}
@@ -287,8 +293,10 @@ export function BillsFilterControls({
       />
       <FilterPanel
         saved={saved}
+        accounts={accountFilters.toSave}
         canClear={controls.canClear}
         onClearAll={controls.clear}
+        results={results}
         doneLabel={t('filters.showResults', { count: matching })}
       >
         <FilterSection {...section('type')}>
@@ -305,7 +313,7 @@ export function BillsFilterControls({
           />
         </FilterSection>
         <FilterSection {...section('accounts')}>
-          <PanelAccountFilters filters={accountFilter} offered={offered}>
+          <PanelAccountFilters accounts={accountFilters}>
             <AccountFilterFields
               filters={accountFilter}
               accounts={listedAccounts}

@@ -11,6 +11,8 @@ interface FilterSectionProps {
   label: string;
   /** What the filter is set to; "Any" without one. */
   value?: string;
+  /** Every name `value` is short for. */
+  full?: string;
   children: ReactNode;
 }
 
@@ -19,12 +21,12 @@ export const FILTER_SECTION_ATTR = 'data-filter-section';
 
 /**
  * One filter in the panel: a row naming it and its value, which unfolds its
- * controls. One section is open at a time, so every filter stays one row away
- * however many a surface has; its controls mount only while it is open.
+ * controls. The others stay as they are, so the row just pressed stays under
+ * the pointer; its controls mount only while it is open.
  */
-export function FilterSection({ name, label, value, children }: FilterSectionProps) {
+export function FilterSection({ name, label, value, full, children }: FilterSectionProps) {
   const t = useTranslations('common');
-  const open = useFilterPanelStore((s) => s.section === name);
+  const open = useFilterPanelStore((s) => s.sections.includes(name));
   const contentId = useId();
   return (
     <section className="border-b border-gray-200 dark:border-gray-700">
@@ -39,6 +41,7 @@ export function FilterSection({ name, label, value, children }: FilterSectionPro
         >
           <span className="shrink-0 font-medium text-gray-900 dark:text-gray-100">{label}</span>{' '}
           <span
+            title={full ?? value}
             className={`min-w-0 flex-1 truncate text-right ${
               value ? 'text-blue-700 dark:text-blue-300' : 'text-gray-500 dark:text-gray-400'
             }`}

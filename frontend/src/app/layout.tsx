@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import { Inter } from 'next/font/google';
-import { Toaster } from 'react-hot-toast';
+import { AppToaster } from '@/components/ui/AppToaster';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -191,34 +191,7 @@ export default async function RootLayout({
               <WhatsNewHost />
               <TourHost />
             </MessageScopeGuard>
-            {/* Toast colours ride the theme variables so all colour themes
-                in themes.css re-skin them; the chip stays dark in both modes
-                (gray-800 is a surface every theme defines), and the semantic
-                icon tints come from the @theme tokens. */}
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                duration: 4000,
-                style: {
-                  background: 'var(--color-gray-800)',
-                  color: 'var(--color-gray-100)',
-                },
-                success: {
-                  duration: 3000,
-                  iconTheme: {
-                    primary: 'var(--color-success)',
-                    secondary: 'var(--color-gray-100)',
-                  },
-                },
-                error: {
-                  duration: 4000,
-                  iconTheme: {
-                    primary: 'var(--color-danger)',
-                    secondary: 'var(--color-gray-100)',
-                  },
-                },
-              }}
-            />
+            <AppToaster />
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

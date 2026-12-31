@@ -16,7 +16,7 @@ import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterControls } from '@/components/filters/useFilterControls';
-import { useFilterText, type FilterText } from '@/components/filters/useFilterText';
+import { useFilterText, type FilterText, type FilterValue } from '@/components/filters/useFilterText';
 import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { SearchInterpretationLine } from '@/components/transactions/SearchInterpretationLine';
 import { SearchSyntaxHelp } from '@/components/transactions/SearchSyntaxHelp';
@@ -84,17 +84,17 @@ export function CashFilterControls({
   const categoryOptions = useMemo(() => buildCategoryTreeOptions(categories), [categories]);
 
   const describe = (filters: CashFilterValues): FilterText[] => {
-    const brief = (names: ReadonlyMap<string, string>, ids: string[]) =>
-      text.brief(ids.map((id) => names.get(id)).filter((name) => name !== undefined), ids.length);
-    const valueOf: Record<CashFilterName, () => string> = {
-      date: () => text.date(filters),
-      category: () => brief(categoryLabels, filters.categoryIds),
-      payee: () => brief(payeeNames, filters.payeeIds),
+    const named = (names: ReadonlyMap<string, string>, ids: string[]) =>
+      text.named(ids.map((id) => names.get(id)).filter((name) => name !== undefined), ids.length);
+    const valueOf: Record<CashFilterName, () => FilterValue> = {
+      date: () => ({ value: text.date(filters) }),
+      category: () => named(categoryLabels, filters.categoryIds),
+      payee: () => named(payeeNames, filters.payeeIds),
     };
     return cashFilterNames(filters).map((name) => ({
       name,
       label: t(`filter.names.${name}`),
-      value: valueOf[name](),
+      ...valueOf[name](),
     }));
   };
   const described = describe(value);
@@ -102,6 +102,7 @@ export function CashFilterControls({
     name,
     label: t(`filter.names.${name}`),
     value: described.find((filter) => filter.name === name)?.value,
+    full: described.find((filter) => filter.name === name)?.full,
   });
 
   const candidates = useMemo<PatchSuggestion<CashFilterValues>[]>(
@@ -148,6 +149,8 @@ export function CashFilterControls({
     onApply: (values) => controls.replace(cashFiltersFromSaved(values)),
   });
 
+  const results = matching === null ? null : t('list.noMatch.count', { count: matching });
+
   return (
     <>
       <FilterBar
@@ -171,6 +174,7 @@ export function CashFilterControls({
           onRemove: () =>
             controls.remove(WITHOUT_CASH_FILTER[filter.name as CashFilterName], filter.label),
         }))}
+        results={results}
         canClear={controls.canClear}
         onClearAll={controls.clear}
         canUndo={controls.canUndo}
@@ -185,6 +189,7 @@ export function CashFilterControls({
         saved={saved}
         canClear={controls.canClear}
         onClearAll={controls.clear}
+        results={results}
         doneLabel={
           matching === null
             ? t('filter.showResultsUnknown')

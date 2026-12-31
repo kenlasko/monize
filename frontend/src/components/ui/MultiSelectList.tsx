@@ -74,6 +74,17 @@ export function flattenOptions(options: MultiSelectOption[]): {
   return { flatOptions, optionMap };
 }
 
+/**
+ * A panel list with more options than this scrolls, so what is ticked in it is
+ * drawn at its top as well: a chip opened a list of sixty categories at the
+ * first of them, with the one the chip named out of view.
+ */
+const CHOSEN_FIRST_ABOVE = 10;
+
+/** Whether two lists of ids say the same, in the same order. */
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a === b || (a.length === b.length && a.every((id, i) => id === b[i]));
+
 interface MultiSelectListBaseProps {
   options: MultiSelectOption[];
   value: string[];
@@ -208,6 +219,18 @@ export function MultiSelectList({
   const excludable = onSelectionChange !== undefined;
   const excluding = excludable && exclude;
 
+  // What the list was opened on, drawn first. It stays as it is while the
+  // reader ticks, or rows would move under the pointer, and is taken again only
+  // when something outside the list (Clear all, a saved filter) changes it.
+  const [seen, setSeen] = useState(value);
+  const [sent, setSent] = useState<string[] | null>(null);
+  const [first, setFirst] = useState({ ids: value, excluding });
+  if (!sameIds(seen, value)) {
+    setSeen(value);
+    setSent(null);
+    if (sent === null || !sameIds(sent, value)) setFirst({ ids: value, excluding });
+  }
+
   /**
    * Report a change. A list longer than `maxSelected` that grows is refused,
    * in either mode: the request it would become cannot be sent (the
@@ -231,6 +254,7 @@ export function MultiSelectList({
     }
     setLimitHit(null);
     setAllTicked(false);
+    setSent(next);
     if (onSelectionChange) onSelectionChange(next, nextExclude);
     else onChange?.(next);
   };
@@ -435,6 +459,94 @@ export function MultiSelectList({
   }, [autoFocusSearch]);
 
   const inset = isPanel ? "px-0" : "px-3";
+
+  const chosenFirst = useMemo(() => {
+    if (
+      !isPanel ||
+      optionStyle !== "rows" ||
+      searchText !== "" ||
+      flatOptions.length <= CHOSEN_FIRST_ABOVE ||
+      first.excluding !== excluding
+    ) {
+      return [];
+    }
+    const ids = new Set(first.ids);
+    // One ticked with everything under it is one choice.
+    return flatOptions.filter(
+      ({ value: id, parentValue }) =>
+        ids.has(id) && !(parentValue !== undefined && ids.has(parentValue)),
+    );
+  }, [isPanel, optionStyle, searchText, flatOptions, first, excluding]);
+
+  /** `flat` names a child's parent in its label, where the row is out of its place under it. */
+  const drawRow = (option: FlatMultiSelectOption, flat: boolean, ruled: boolean) => {
+    const selectionState = getSelectionState(option.value, option.hasChildren);
+    const isChecked = selectionState === "all";
+    const isIndeterminate = selectionState === "some";
+    const parentLabel = option.parentValue
+      ? optionMap.get(option.parentValue)?.label
+      : null;
+    return (
+      <label
+        key={option.value}
+        className={cn(
+          "flex items-center cursor-pointer",
+          // The box stands at the panel's own edge and the row lights up a
+          // little past it on both sides.
+          isPanel
+            ? "-mx-2 min-h-11 rounded-md px-2 py-1.5 sm:min-h-9"
+            : "px-3 py-2",
+          HOVER_ROW_ON_CARD,
+          option.hasChildren && "font-medium",
+          ruled && "mt-1",
+          ruled &&
+            (isPanel
+              ? "relative before:absolute before:inset-x-2 before:top-0 before:border-t before:border-gray-200 dark:before:border-gray-700"
+              : "border-t border-gray-200 dark:border-gray-700"),
+        )}
+        style={{
+          paddingLeft: `${(flat ? 0 : option.level * 1.25) + (isPanel ? 0.5 : 0.75)}rem`,
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={isChecked}
+          ref={(el) => {
+            if (el) el.indeterminate = isIndeterminate;
+          }}
+          onChange={() => handleToggle(option.value, option.hasChildren)}
+          className={cn(
+            "h-4 w-4 rounded border-gray-300 text-blue-600",
+            "focus-visible:ring-blue-500 focus-visible:ring-offset-0",
+            "dark:border-gray-500 dark:bg-gray-700 dark:focus-visible:ring-blue-400",
+          )}
+        />
+        {option.icon != null && (
+          <span aria-hidden="true" className="ml-2 flex shrink-0">
+            {option.icon}
+          </span>
+        )}
+        <span
+          className={cn(
+            "ml-2 text-sm text-gray-900 dark:text-gray-100",
+            option.hasChildren && "font-medium",
+            nowrap && "whitespace-nowrap",
+          )}
+        >
+          {flat && parentLabel && (
+            <span className="text-gray-500 dark:text-gray-400">
+              {parentLabel} &rsaquo;{" "}
+            </span>
+          )}
+          {option.label}
+        </span>
+      </label>
+    );
+  };
+  const headingClass = cn(
+    "pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400",
+    inset,
+  );
   const search: ListSearch = {
     text: searchText,
     matches: (label) => searchIncludes(label, searchText),
@@ -449,7 +561,7 @@ export function MultiSelectList({
         <div
           className={
             isPanel
-              ? "pb-1"
+              ? "pb-2"
               : "p-2 border-b border-gray-200 dark:border-gray-700"
           }
         >
@@ -490,7 +602,8 @@ export function MultiSelectList({
       {/* Select All / Clear */}
       <div
         className={cn(
-          "flex items-center justify-between py-2 text-sm",
+          "flex items-center justify-between text-sm",
+          isPanel ? "pb-2" : "py-2",
           inset,
           !isPanel && "border-b border-gray-200 dark:border-gray-700",
         )}
@@ -535,19 +648,31 @@ export function MultiSelectList({
         aria-label={ariaLabel}
         className={
           isPanel
-            ? "max-h-[min(26rem,50dvh)] overflow-y-auto overscroll-contain"
+            ? "-mx-2 max-h-[min(26rem,50dvh)] overflow-y-auto overscroll-contain px-2"
             : "flex-1 min-h-0 overflow-auto py-1"
         }
       >
         {above?.(search)}
+        {chosenFirst.length > 0 && (
+          <div
+            role="group"
+            aria-label={t(excluding ? "multiSelect.leftOut" : "multiSelect.chosen")}
+            className="mb-1 border-b border-gray-200 pb-1 dark:border-gray-700"
+          >
+            <p className={cn(headingClass, "pt-0")}>
+              {t(excluding ? "multiSelect.leftOut" : "multiSelect.chosen")}
+            </p>
+            {chosenFirst.map((option) => drawRow(option, true, false))}
+          </div>
+        )}
         {filteredOptions.length === 0 && !onCreateNew ? (
-          <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+          <div className={cn("py-2 text-sm text-gray-500 dark:text-gray-400", inset)}>
             {noOptions}
           </div>
         ) : (
           <>
             {filteredOptions.length === 0 && (
-              <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+              <div className={cn("py-2 text-sm text-gray-500 dark:text-gray-400", inset)}>
                 {noOptions}
               </div>
             )}
@@ -566,18 +691,7 @@ export function MultiSelectList({
                 const opensSection =
                   option.group !== undefined &&
                   filteredOptions[index - 1]?.group !== option.group;
-                const selectionState = getSelectionState(
-                  option.value,
-                  option.hasChildren,
-                );
-                const isChecked = selectionState === "all";
-                const isIndeterminate = selectionState === "some";
-
-                // When searching, show parent name for context (flatten the hierarchy)
                 const isSearching = searchText.length > 0;
-                const parentLabel = option.parentValue
-                  ? optionMap.get(option.parentValue)?.label
-                  : null;
 
                 // The rule belongs to the row below the boundary rather than
                 // to a divider element of its own, so it cannot outlive the
@@ -586,65 +700,14 @@ export function MultiSelectList({
                   !isSearching &&
                   filteredOptions[index - 1]?.separatorAfter === true;
 
-                const row = (
-                  <label
-                    key={option.value}
-                    className={cn(
-                      "flex items-center cursor-pointer",
-                      isPanel
-                        ? "min-h-11 rounded-md px-1 py-1.5 sm:min-h-9"
-                        : "px-3 py-2",
-                      HOVER_ROW_ON_CARD,
-                      option.hasChildren && "font-medium",
-                      startsGroup &&
-                        "mt-1 border-t border-gray-200 dark:border-gray-700",
-                    )}
-                    style={{
-                      paddingLeft: `${(isSearching ? 0 : option.level * 1.25) + (isPanel ? 0.25 : 0.75)}rem`,
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      ref={(el) => {
-                        if (el) el.indeterminate = isIndeterminate;
-                      }}
-                      onChange={() =>
-                        handleToggle(option.value, option.hasChildren)
-                      }
-                      className={cn(
-                        "h-4 w-4 rounded border-gray-300 text-blue-600",
-                        "focus-visible:ring-blue-500 focus-visible:ring-offset-0",
-                        "dark:border-gray-500 dark:bg-gray-700 dark:focus-visible:ring-blue-400",
-                      )}
-                    />
-                    {option.icon != null && (
-                      <span aria-hidden="true" className="ml-2 flex shrink-0">
-                        {option.icon}
-                      </span>
-                    )}
-                    <span
-                      className={cn(
-                        "ml-2 text-sm text-gray-900 dark:text-gray-100",
-                        option.hasChildren && "font-medium",
-                        nowrap && "whitespace-nowrap",
-                      )}
-                    >
-                      {isSearching && parentLabel && (
-                        <span className="text-gray-500 dark:text-gray-400">
-                          {parentLabel} &rsaquo;{" "}
-                        </span>
-                      )}
-                      {option.label}
-                    </span>
-                  </label>
-                );
+                // When searching, the hierarchy is flattened to the matches.
+                const row = drawRow(option, isSearching, startsGroup);
                 if (!opensSection) return row;
                 return (
                   <Fragment key={option.value}>
                     <p
                       className={cn(
-                        "px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400",
+                        headingClass,
                         index > 0 &&
                           "mt-1 border-t border-gray-200 dark:border-gray-700",
                       )}

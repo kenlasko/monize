@@ -56,6 +56,7 @@ import { useAccountSwitcherItems } from '@/hooks/useAccountSwitcherItems';
 import { useHasMobileTabBar } from '@/hooks/useIsMobile';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
 import { FloatingPageBar } from '@/components/layout/FloatingPageBar';
+import { PinnedFiltersButton } from '@/components/filters/PinnedFiltersButton';
 import { FloatingAddButton } from '@/components/layout/FloatingAddButton';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isPortfolioPartial, portfolioPartialTotal } from '@/lib/net-worth-completeness';
@@ -456,6 +457,7 @@ function InvestmentsContent() {
                       </PartialTotal>
                     </span>
                   )}
+                  <PinnedFiltersButton />
                   <FloatingAddButton />
                 </div>
               </div>

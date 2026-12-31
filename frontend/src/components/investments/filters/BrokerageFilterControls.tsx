@@ -17,7 +17,7 @@ import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterControls } from '@/components/filters/useFilterControls';
-import { useFilterText, type FilterText } from '@/components/filters/useFilterText';
+import { useFilterText, type FilterText, type FilterValue } from '@/components/filters/useFilterText';
 import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { SearchInterpretationLine } from '@/components/transactions/SearchInterpretationLine';
 import { SearchSyntaxHelp } from '@/components/transactions/SearchSyntaxHelp';
@@ -136,10 +136,10 @@ export function BrokerageFilterControls({
   const labels = useBrokerageFilterLabels();
   const describe = (filters: BrokerageFilterValues): FilterText[] => {
     const ids = filters.securityIds ?? [];
-    const valueOf: Record<BrokerageFilterName, () => string> = {
-      review: () => t('transactionList.chargeReviewFilter'),
+    const valueOf: Record<BrokerageFilterName, () => FilterValue> = {
+      review: () => ({ value: t('transactionList.chargeReviewFilter') }),
       symbol: () =>
-        text.brief(
+        text.named(
           ids
             .map((id) => securities.find((security) => security.id === id)?.symbol)
             .filter((symbol) => symbol !== undefined),
@@ -147,14 +147,14 @@ export function BrokerageFilterControls({
         ),
       action: () => {
         const known = ACTIONS.find(([action]) => action === filters.action);
-        return known ? t(known[1]) : (filters.action ?? '');
+        return { value: known ? t(known[1]) : (filters.action ?? '') };
       },
-      date: () => text.date(filters),
+      date: () => ({ value: text.date(filters) }),
     };
     return brokerageFilterNames(filters).map((name) => ({
       name,
       label: labels[name],
-      value: valueOf[name](),
+      ...valueOf[name](),
     }));
   };
   const described = describe(value);
@@ -162,6 +162,7 @@ export function BrokerageFilterControls({
     name,
     label: labels[name],
     value: described.find((filter) => filter.name === name)?.value,
+    full: described.find((filter) => filter.name === name)?.full,
   });
 
   const candidates = useMemo<PatchSuggestion<BrokerageFilterValues>[]>(
@@ -202,6 +203,8 @@ export function BrokerageFilterControls({
     onApply: (values) => controls.replace(brokerageFiltersFromSaved(values)),
   });
 
+  const results = matching === null ? null : tTx('list.noMatch.count', { count: matching });
+
   return (
     <>
       <FilterBar
@@ -228,6 +231,7 @@ export function BrokerageFilterControls({
               filter.label,
             ),
         }))}
+        results={results}
         canClear={controls.canClear}
         onClearAll={controls.clear}
         canUndo={controls.canUndo}
@@ -240,6 +244,7 @@ export function BrokerageFilterControls({
         saved={saved}
         canClear={controls.canClear}
         onClearAll={controls.clear}
+        results={results}
         doneLabel={
           matching === null
             ? tTx('filter.showResultsUnknown')

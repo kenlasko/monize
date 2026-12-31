@@ -622,7 +622,7 @@ describe('InvestmentRegisterPanel', () => {
       });
     });
 
-    beforeEach(() => useFilterPanelStore.setState({ open: false, section: null }));
+    beforeEach(() => useFilterPanelStore.setState({ open: false, sections: [] }));
 
     /** Open one filter of whichever register is on screen. */
     const openFilters = async (section: string) => {

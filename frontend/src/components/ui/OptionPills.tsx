@@ -16,7 +16,7 @@ interface OptionPillsProps {
 export function OptionPills({ options, isOn, onToggle }: OptionPillsProps) {
   return (
     // The padding keeps a focus ring clear of the scrolling box around it.
-    <div className="flex flex-wrap gap-2 p-0.5">
+    <div className="-mx-0.5 flex flex-wrap gap-2 p-0.5">
       {options.map(({ value, label, icon }) => (
         <button
           key={value}

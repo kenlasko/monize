@@ -1107,19 +1107,14 @@ export function TransactionList({
           pageSize={pageSize}
           onPageChange={onPageChange}
           itemName={t('list.itemNamePlural')}
+          // Withholding a figure is only honest if the reader learns why and
+          // what to do: the Balance column is gone because the register is not
+          // in date order, or because its rows are in several currencies, which
+          // have no sum. Drawn from the server's own flag, so it appears only
+          // where a balance would otherwise have been shown.
+          note={startingBalanceWithheld && t(BALANCE_WITHHELD_HINTS[startingBalanceWithheld])}
           actions={
             <>
-              {/* Withholding a figure is only honest if the reader learns why
-                  and what to do: the Balance column is gone because the
-                  register is not in date order, or because its rows are in
-                  several currencies, which have no sum. Drawn from the
-                  server's own flag, so it appears only where a balance would
-                  otherwise have been shown. */}
-              {startingBalanceWithheld && (
-                <span className="text-xs text-gray-500 dark:text-gray-400">
-                  {t(BALANCE_WITHHELD_HINTS[startingBalanceWithheld])}
-                </span>
-              )}
               {onToggleSelectionMode && (
                 <button
                   type="button"

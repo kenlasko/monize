@@ -315,13 +315,13 @@ The **Table** and **Calendar** buttons at the left of the bar above the list swi
 
 ## Searching and Filtering
 
-The search box and the **Filters** button sit above the chart. **Filters** opens a panel beside the list (from the bottom of the screen on a phone or tablet), where every filter is one line that shows what it is set to. Click a line to change it; the list and the chart update as you choose. Click **Filters** again, or the **x** in the panel, to close it.
+The search box and the **Filters** button sit above the chart. **Filters** opens a panel beside the list (from the bottom of the screen on a phone or tablet), where every filter is one line that shows what it is set to. Click a line to change it, and click it again to fold it; the list and the chart update as you choose, and the number under the panel's title is how many transactions match. In a long list, what you already chose comes first. Click **Filters** again, or the **x** in the panel, to close it.
 
 ![The filter panel open beside the transactions, with two filters applied](images/transaction-filters.png)
 
-Each filter you apply becomes a chip beside the **Filters** button, and the button shows how many there are. The chips stay when the panel is closed:
+Each filter you apply becomes a chip beside the **Filters** button, and the button shows how many there are. The chips stay when the panel is closed, and when you scroll far enough to lose them, the **Filters** button and its number stay in the header:
 
-- Click a chip to change that filter
+- Click a chip to change that filter. Point at one that ends in a number, such as **Groceries +3**, to read all it stands for
 - Click the **x** on a chip to remove that filter and keep the rest
 - **Clear all** removes every filter and the search; **Undo** puts them back. On Bills & Deposits and Investments, **Undo** also puts back a single filter you removed
 - Your browser's **Back** button undoes the last filter you applied
@@ -357,7 +357,7 @@ Start typing in the search box and Monize offers the filters that match: a payee
 
 If the end of a date or amount range comes before its start, the panel says so and **Swap** turns it round.
 
-When nothing matches, the list says which filter to remove to see transactions again, and how many each would bring back.
+When nothing matches, the Monthly Totals chart is left out and the list says which filter to remove to see transactions again, and how many each would bring back.
 
 #### Accounts by Institution, Type or Tax Treatment
 
@@ -441,7 +441,7 @@ The **Saved** button beside **Filters** (only a bookmark icon on a phone) keeps 
 ![The saved filters menu, with two saved filters and the box to save the ones that are on](images/transactions-saved-filters.png)
 
 - To save, set the filters you want, click **Save these filters** at the bottom of the filter panel, type a name and choose **Save**. The search is saved with them. You can also save from the **Saved** menu, without opening the panel
-- Click a saved filter to put it on. It replaces the filters that are on, and a check marks it while nothing has been changed
+- Click a saved filter to put it on. It replaces the filters that are on, and its name takes the place of **Saved** on the button, followed by **changed** once you change a filter
 - To change one, put it on, change the filters, then choose **Save these filters** and **Update** with its name on it. To keep both, type a new name and choose **Save as new** instead
 - The pencil beside a filter renames it, or deletes it after asking you to confirm
 
@@ -453,7 +453,7 @@ A saved filter never stops you from deleting an account, institution, payee, cat
 
 Saved filters are kept with your account and not in the browser, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). [Bills & Deposits](bills-and-deposits.md#filtering) and each of the two registers on [Investments](investments.md#transactions) have their own. Neither button is shown while you act for another person.
 
-The **Accounts** section of the filter panel also lists your [saved account filters](reports.md#saved-account-filters), the ones every report and widget offers. Click one to use its accounts here; your other filters stay on. **Save as account filter**, at the bottom of the section, keeps the accounts chosen there as one.
+The **Accounts** section of the filter panel also lists your [saved account filters](reports.md#saved-account-filters), the ones every report and widget offers. Click one to use its accounts here; your other filters stay on. To keep the accounts chosen there as one, click **Save these filters** and choose **Accounts only**.
 
 ### Filter Persistence
 

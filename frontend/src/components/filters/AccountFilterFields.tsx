@@ -334,6 +334,8 @@ export function AccountFilterFields({
           </ul>
         </div>
       ) : (
+        // One child of the section, or its own parts would be spaced as such.
+        <div>
         <MultiSelectList
           variant="panel"
           options={accountFilterOptions}
@@ -347,6 +349,7 @@ export function AccountFilterFields({
           searchLabel={t('filter.find.accounts')}
           ariaLabel={t('filter.names.accounts')}
         />
+        </div>
       )}
     </div>
   );

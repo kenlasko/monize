@@ -74,7 +74,9 @@ test.describe('Bills & Deposits filtering', () => {
     await expect(row(rent)).toHaveCount(0);
     await expect(row(phone)).toBeVisible();
 
-    await panel.getByRole('button', { name: 'Save as account filter' }).click();
+    // The one save button asks which: the page's filters, or the accounts for everywhere.
+    await panel.getByRole('button', { name: 'Save these filters' }).click();
+    await panel.getByRole('button', { name: 'Accounts only' }).click();
     await panel.getByRole('textbox', { name: 'Name' }).fill('My cards');
     await panel.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(panel.getByText('Saved as My cards')).toBeVisible();

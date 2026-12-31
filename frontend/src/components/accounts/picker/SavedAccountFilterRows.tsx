@@ -15,6 +15,7 @@ export function SavedAccountFilterRows({
   offered,
   needsMatch,
   onPress,
+  className = 'mb-1 border-b border-gray-200 pb-1 dark:border-gray-700',
 }: {
   rows: readonly SavedFilter[];
   inForceId: string | undefined;
@@ -22,13 +23,15 @@ export function SavedAccountFilterRows({
   /** A filter none of the accounts here match cannot be put on. */
   needsMatch: boolean;
   onPress: (row: SavedFilter) => void;
+  /** The list's edge; a rule under it without one. */
+  className?: string;
 }) {
   const t = useTranslations('common');
   if (rows.length === 0) return null;
   return (
     <ul
       aria-label={t('accountPicker.savedFilters')}
-      className="mb-1 border-b border-gray-200 pb-1 dark:border-gray-700"
+      className={className}
     >
       {rows.map((row) => {
         const on = row.id === inForceId;

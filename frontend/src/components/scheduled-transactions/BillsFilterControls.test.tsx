@@ -78,8 +78,9 @@ const panel = () => within(screen.getByRole('region', { name: 'Filters' }));
 
 describe('BillsFilterControls', () => {
   beforeEach(() => {
-    useFilterPanelStore.setState({ open: false, section: null });
-    vi.mocked(savedFiltersApi.getAll).mockResolvedValue([]);
+    useFilterPanelStore.setState({ open: false, sections: [] });
+    // Read once a filter is on; a test that needs the answer gives one.
+    vi.mocked(savedFiltersApi.getAll).mockReturnValue(new Promise(() => {}));
     useAccountFiltersStore.getState().clear();
     institutions = INSTITUTIONS;
     typeCounts = { all: 6, bills: 3, deposits: 1, transfers: 2 };
@@ -103,7 +104,7 @@ describe('BillsFilterControls', () => {
   });
 
   it('offers each type with how many schedules it has', async () => {
-    useFilterPanelStore.setState({ open: true, section: 'type' });
+    useFilterPanelStore.setState({ open: true, sections: ['type'] });
     show();
     const group = within(panel().getByRole('group', { name: 'Schedule type' }));
     expect(group.getByRole('button', { name: 'All (6)' })).toHaveAttribute('aria-pressed', 'true');
@@ -117,14 +118,14 @@ describe('BillsFilterControls', () => {
 
   it('offers no type without a schedule, unless it is the one set', async () => {
     typeCounts = { all: 1, bills: 1, deposits: 0, transfers: 0 };
-    useFilterPanelStore.setState({ open: true, section: 'type' });
+    useFilterPanelStore.setState({ open: true, sections: ['type'] });
     await act(async () => show({ type: 'deposits' }));
     const group = within(panel().getByRole('group', { name: 'Schedule type' }));
     expect(group.getAllByRole('button').map((b) => b.textContent)).toEqual(['All (1)', 'Bills (1)', 'Deposits (0)']);
   });
 
   it('offers only categories a schedule uses', () => {
-    useFilterPanelStore.setState({ open: true, section: 'category' });
+    useFilterPanelStore.setState({ open: true, sections: ['category'] });
     show();
     expect(panel().getByRole('checkbox', { name: /Power/ })).toBeInTheDocument();
     expect(panel().queryByRole('checkbox', { name: /Hobby/ })).not.toBeInTheDocument();
@@ -134,7 +135,7 @@ describe('BillsFilterControls', () => {
   });
 
   it('keeps a ticked category in the list though no schedule has it any more', async () => {
-    useFilterPanelStore.setState({ open: true, section: 'category' });
+    useFilterPanelStore.setState({ open: true, sections: ['category'] });
     await act(async () => show({ categoryIds: ['hobby'] }));
     expect(panel().getByRole('checkbox', { name: /Hobby/ })).toBeChecked();
   });
@@ -185,7 +186,7 @@ describe('BillsFilterControls', () => {
         fireEvent.click(panel().getByRole('button', { name }));
       });
     const showAccounts = async (initial: Partial<BillsFilterState> = {}) => {
-      useFilterPanelStore.setState({ open: true, section: 'accounts' });
+      useFilterPanelStore.setState({ open: true, sections: ['accounts'] });
       await act(async () => show(initial));
     };
     const offer = (row: Partial<SavedFilter>) =>
@@ -303,10 +304,10 @@ describe('BillsFilterControls', () => {
       { id: 's', surface: 'bills', name: 'My TFSA', filters: { accountIds: ['b'] }, createdAt: '', updatedAt: '' },
     ]);
     show();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Saved filters' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Saved filters/ })));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /^My TFSA/ })));
     expect(filters.accountIds).toEqual(['c']);
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Saved filters' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Saved filters/ })));
     expect(screen.getByRole('button', { name: /^My TFSA/ })).toHaveAttribute('aria-current', 'true');
     expect(screen.queryByRole('button', { name: 'Save these filters' })).not.toBeInTheDocument();
   });
@@ -323,7 +324,7 @@ describe('BillsFilterControls', () => {
       },
     ]);
     show({ payeeIds: ['bell'], search: 'x' });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Saved filters' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Saved filters/ })));
     const saved = screen.getByRole('button', { name: /^Power bills/ });
     expect(saved).toHaveTextContent('Schedule type: Bills; Category: Bills: Power');
     fireEvent.click(saved);

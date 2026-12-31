@@ -153,8 +153,9 @@ const chips = () => {
 describe('TransactionFilterControls', () => {
   beforeEach(() => {
     localStorage.clear();
-    useFilterPanelStore.setState({ open: false, section: null });
-    savedApi.getAll.mockResolvedValue([]);
+    useFilterPanelStore.setState({ open: false, sections: [] });
+    // Read once a filter is on; a test that needs the answer gives one.
+    savedApi.getAll.mockReturnValue(new Promise(() => {}));
     useAccountFiltersStore.getState().clear();
   });
 
@@ -560,6 +561,12 @@ describe('TransactionFilterControls', () => {
         fireEvent.click(panel().getByRole('button', { name }));
       });
 
+    /** The one save button of the panel, answered with the accounts alone. */
+    const saveAccounts = async () => {
+      await press('Save these filters');
+      await press('Accounts only');
+    };
+
     it('puts one on in place of the account filters, keeps the others, and takes it off', async () => {
       offer([savings]);
       await open('payeeId=metro&accountId=everyday');
@@ -608,12 +615,12 @@ describe('TransactionFilterControls', () => {
       await openSection('accounts');
       await press(/All savings/);
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
-      await press('Save as account filter');
+      await saveAccounts();
       expect(panel().getByRole('button', { name: 'Update "All savings"' })).toBeInTheDocument();
 
       act(() => filters.removeFilter('accounts'));
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
-      await press('Save as account filter');
+      await saveAccounts();
       expect(panel().queryByRole('button', { name: /^Update/ })).not.toBeInTheDocument();
     });
 
@@ -626,7 +633,7 @@ describe('TransactionFilterControls', () => {
       await press(/All savings/);
       expect(filters.filterAccountStatus).toBe('active');
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
-      await press('Save as account filter');
+      await saveAccounts();
       expect(panel().queryByRole('button', { name: /^Update/ })).not.toBeInTheDocument();
     });
 
@@ -659,9 +666,12 @@ describe('TransactionFilterControls', () => {
       savedApi.create.mockImplementation(async (row: Omit<SavedFilter, 'id'>) => ({ id: 'new', ...row }));
       await open('payeeId=metro');
       await openSection('accounts');
-      expect(panel().queryByRole('button', { name: 'Save as account filter' })).not.toBeInTheDocument();
+      // No accounts chosen: there is nothing to ask.
+      await press('Save these filters');
+      expect(panel().queryByRole('button', { name: 'Accounts only' })).not.toBeInTheDocument();
+      await press('Cancel');
       act(() => filters.patchFilters({ accountTypes: ['SAVINGS'] }));
-      await press('Save as account filter');
+      await saveAccounts();
       fireEvent.change(panel().getByRole('textbox', { name: 'Name' }), { target: { value: 'All savings' } });
       offer([{ ...savings, id: 'new' }]);
       await press('Save');
