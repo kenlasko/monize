@@ -162,6 +162,8 @@ describe('BillsFilterControls', () => {
 
     it('narrows by institution, type and status, and says so in one chip', async () => {
       await showAccounts();
+      await press(/^Institution/);
+      await press(/^Account type/);
       // Only the institutions some account is with.
       expect(panel().queryByRole('button', { name: 'RBC' })).not.toBeInTheDocument();
       await press('TD');
@@ -214,6 +216,7 @@ describe('BillsFilterControls', () => {
       expect(panel().queryByRole('alert')).not.toBeInTheDocument();
       expect(chips()).toEqual(['Accounts: 2 selected']);
       // The ones that are on come off together: no name tells them apart.
+      await press('Institution 2 selected');
       expect(panel().queryByRole('button', { name: 'Unknown' })).not.toBeInTheDocument();
       await press('2 selected');
       expect(filters).toEqual(EMPTY_BILLS_FILTERS);
@@ -233,18 +236,21 @@ describe('BillsFilterControls', () => {
 
     it('keeps a deleted institution in the list, so it can be unticked', async () => {
       await showAccounts({ institutionIds: ['gone'] });
+      await press(/^Institution/);
       await press('Unknown');
       expect(filters).toEqual(EMPTY_BILLS_FILTERS);
     });
 
     it('takes the deleted institutions off without the one beside them', async () => {
       await showAccounts({ institutionIds: ['td', 'gone', 'gone too'] });
+      await press(/^Institution/);
       await press('Unknown');
       expect(filters.institutionIds).toEqual(['td']);
     });
 
     it('keeps the deleted institutions while another one is taken off', async () => {
       await showAccounts({ institutionIds: ['td', 'gone'] });
+      await press(/^Institution/);
       await press('TD');
       expect(filters.institutionIds).toEqual(['gone']);
     });

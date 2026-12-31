@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import type { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
 import { useInstitutionLogos } from '@/hooks/useInstitutionLogos';
 import type { AccountFacetName, AccountFacets } from '@/lib/account-scope';
 import { formatAccountType } from '@/lib/account-utils';
@@ -15,6 +16,8 @@ export function useAccountFacetText(): {
   valueText: (name: AccountFacetName, value: string) => string | null;
   /** Every criterion on: "TD; Credit Card". */
   facetsText: (facets: AccountFacets) => string;
+  /** The institution a pill draws the logo of, once it is known. */
+  institutionOf: (id: string) => InstitutionLogoData | undefined;
 } {
   const tc = useTranslations('common');
   const t = useTranslations('transactions');
@@ -39,6 +42,7 @@ export function useAccountFacetText(): {
   return useMemo(
     () => ({
       valueText,
+      institutionOf: (id) => institutions.get(id),
       facetsText: (facets) =>
         [
           ...facets.institutionIds.map((id) => ['institutionIds', id] as const),
@@ -49,6 +53,6 @@ export function useAccountFacetText(): {
           .map(([name, value]) => valueText(name, value) ?? tc('accountPicker.criteria.institutionIds'))
           .join(tc('filters.separator')),
     }),
-    [valueText, tc],
+    [valueText, institutions, tc],
   );
 }

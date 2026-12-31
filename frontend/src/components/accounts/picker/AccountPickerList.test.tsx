@@ -97,7 +97,7 @@ const byType = async (type: string) => {
   await open();
   press('Filter');
   press('Type');
-  tick(type);
+  press(type);
 };
 
 describe('the account picker', () => {
@@ -177,7 +177,7 @@ describe('the account picker', () => {
     render(<Report />);
     await byType('Credit Card');
     press('Institution');
-    tick('RBC');
+    press('RBC');
     expect(listed()).toEqual(['Mastercard']);
     expect(trigger()).toHaveTextContent('RBC; Credit Card');
 
@@ -286,12 +286,68 @@ describe('the account picker', () => {
     expect(api.update.mock.calls.at(-1)?.[1].filters.accountIds).not.toContain('far');
   });
 
+  it('takes several types, each a pill that says whether it is on', async () => {
+    render(<Report />);
+    await byType('Credit Card');
+    const types = within(screen.getByRole('group', { name: 'Type' }));
+    expect(types.getAllByRole('button').map((pill) => pill.textContent)).toEqual(['Chequing', 'Credit Card', 'Savings']);
+    press('Savings');
+    expect(types.getByRole('button', { name: 'Credit Card' })).toHaveAttribute('aria-pressed', 'true');
+    expect(types.getByRole('button', { name: 'Savings' })).toHaveAttribute('aria-pressed', 'true');
+    expect(types.getByRole('button', { name: 'Chequing' })).toHaveAttribute('aria-pressed', 'false');
+    expect(listed()).toEqual(['Visa', 'Mastercard', 'Rainy Day']);
+  });
+
+  it('chooses the tax treatment and the status with one press, each with how many accounts it leaves', async () => {
+    const all = [
+      ...accounts.map((a) => (a.id === 'sav' ? { ...a, isTaxAdvantaged: true } : a)),
+      account('old', 'Old card', { accountType: 'CREDIT_CARD', isClosed: true }),
+    ];
+    render(<Report all={all} />);
+    await open();
+    press('Filter');
+    press('Tax');
+    const texts = (name: string) =>
+      within(screen.getByRole('group', { name })).getAllByRole('button').map((choice) => choice.textContent);
+    expect(texts('Tax treatment')).toEqual(['Any (5)', 'Tax-advantaged (1)', 'Taxable (4)']);
+    press('Taxable (4)');
+    expect(listed()).not.toContain('Rainy Day');
+    expect(trigger()).toHaveTextContent('Taxable');
+
+    press('Status');
+    // Counted among the taxable ones, which stays on.
+    expect(texts('Show accounts')).toEqual(['All (4)', 'Active (3)', 'Closed (1)']);
+    press('Closed (1)');
+    expect(screen.getByRole('checkbox', { name: /Old card/ })).toBeChecked();
+    press('All (4)');
+    press(/^Tax/);
+    press('Any (5)');
+    expect(trigger()).toHaveTextContent('All Accounts');
+  });
+
+  it('takes institutions whose names are not known off together, without the one beside them', async () => {
+    render(
+      <Report
+        initial={{
+          accountIds: [],
+          facets: { status: '', institutionIds: ['td', 'gone', 'gone too'], accountTypes: [], taxAdvantaged: '' },
+        }}
+      />,
+    );
+    await open();
+    press('Filter (1)');
+    press(/^Institution/);
+    press('2 selected');
+    await settle();
+    expect(chosen.facets?.institutionIds).toEqual(['td']);
+  });
+
   it('keeps the ticks when the last criterion over them goes', async () => {
     render(<Report />);
     await byType('Credit Card');
     tick('Visa');
     expect(listed()).toEqual(['Visa', 'Mastercard']);
-    tick('Credit Card');
+    press('Credit Card');
     expect(listed()).toHaveLength(4);
     expect(trigger()).toHaveTextContent('Mastercard');
     await settle();
@@ -453,11 +509,11 @@ describe('the account picker', () => {
     it('clears the ticks that stayed when the criteria match no account', async () => {
       render(<Form />);
       await byType('Credit Card');
-      tick('Savings');
+      press('Savings');
       press('Institution');
-      tick('TD');
+      press('TD');
       press(/^Type/);
-      tick('Credit Card');
+      press('Credit Card');
       expect(screen.getByText('No account matches')).toBeInTheDocument();
       expect(asked).toEqual(['visa']);
       press('Clear');
@@ -552,7 +608,7 @@ describe('the account picker', () => {
       await inDialog();
       press('Filter');
       press('Type');
-      tick('Credit Card');
+      press('Credit Card');
       const others = screen.getByRole('button', { name: /^Show the other/ });
       others.focus();
       fireEvent.click(others);

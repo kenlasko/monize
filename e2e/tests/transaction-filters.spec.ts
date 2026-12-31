@@ -213,7 +213,7 @@ test.describe('Transaction filters', () => {
     await caret.click();
     await menu.getByRole('button', { name: 'Filter', exact: true }).click();
     await menu.getByRole('button', { name: 'Type' }).click();
-    await menu.getByRole('checkbox', { name: 'Credit Card' }).check();
+    await menu.getByRole('button', { name: 'Credit Card', exact: true }).click();
     await menu.getByRole('button', { name: 'Show these 2 accounts' }).click();
     await expect(row(visa.id)).toBeVisible();
     await expect(row(master.id)).toBeVisible();

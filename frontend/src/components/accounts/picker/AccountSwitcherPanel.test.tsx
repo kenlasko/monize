@@ -65,7 +65,7 @@ const rows = () => screen.getAllByRole('menuitem').map((row) => row.textContent)
 const pickCards = async () => {
   await press('Filter');
   await press('Type');
-  await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Credit Card' })));
+  await press('Credit Card');
 };
 
 describe('the account switcher with the picker in it', () => {
@@ -108,7 +108,7 @@ describe('the account switcher with the picker in it', () => {
     await pickCards();
     await press('Clear');
     expect(rows()).toEqual(EVERY_OTHER);
-    await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: 'Credit Card' })));
+    await press('Credit Card');
     await press('Switch account');
     await press('Switch account');
     expect(rows()).toEqual(EVERY_OTHER);
