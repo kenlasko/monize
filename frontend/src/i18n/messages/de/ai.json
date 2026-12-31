@@ -230,6 +230,7 @@
     "activeState": "Status",
     "activeStateActive": "Aktiv",
     "activeStateInactive": "Inaktiv",
+    "deletesTermDeposit": "Die Typänderung löscht die Vertragsangaben dieses GIC (etwa Zinssatz, Daten und Vertragsnummer). Mit „Rückgängig“ stellst du sie wieder her.",
     "updateTransactionTitle": "Diese Transaktion bearbeiten?",
     "deleteTransactionTitle": "Diese Transaktion löschen?",
     "unsplitCashLegTitle": "Aufteilung dieser Geldbuchung aufheben?",

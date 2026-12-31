@@ -732,6 +732,7 @@
       "ETF": "ETF",
       "MUTUAL_FUND": "Reksadana",
       "BOND": "Obligasi",
+      "GIC": "GIC / Deposito berjangka",
       "CASH": "Tunai"
     },
     "viewType": "Jenis efek",

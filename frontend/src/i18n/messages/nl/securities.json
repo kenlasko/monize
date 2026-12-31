@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Niet vermeld. Aangenomen: {method}",
       "dayCountHint": "Hoe het contract dagen telt om de rente te berekenen. Kies er alleen een als uw contract die noemt. Anders wordt dit vastgelegd als niet vermeld.",
-      "assetClassHint": "Als u dit leeg laat en beide datums invult, telt een nieuw termijndeposito als Kas bij een looptijd van een jaar of korter en als Vastrentende waarden bij een langere looptijd. U kunt dit later wijzigen."
+      "assetClassHint": "Als u dit leeg laat en beide datums invult, telt een nieuw termijndeposito als Kas bij een looptijd van een jaar of korter en als Vastrentende waarden bij een langere looptijd. U kunt dit later wijzigen.",
+      "typeChangeWarning": "Als je dit type opslaat, worden de contractgegevens van de GIC verwijderd (zoals rente, datums en contractnummer). Met Ongedaan maken krijg je ze terug."
     },
     "quoteProviderUseDefault": "Standaard gebruiken ({provider})",
     "symbolPlaceholder": "bijv. AAPL, XEQT, BTC",

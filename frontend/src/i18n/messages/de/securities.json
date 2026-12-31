@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Nicht angegeben. Angenommen: {method}",
       "dayCountHint": "Wie der Vertrag die Tage für die Zinsberechnung zählt. Wähle nur dann eine Methode, wenn dein Vertrag sie nennt. Andernfalls wird sie als nicht angegeben gespeichert.",
-      "assetClassHint": "Wenn du dieses Feld leer lässt und beide Daten eingibst, zählt ein neues Festgeld bei einer Laufzeit von bis zu einem Jahr als Barmittel und bei einer längeren als Anleihen. Du kannst das später ändern."
+      "assetClassHint": "Wenn du dieses Feld leer lässt und beide Daten eingibst, zählt ein neues Festgeld bei einer Laufzeit von bis zu einem Jahr als Barmittel und bei einer längeren als Anleihen. Du kannst das später ändern.",
+      "typeChangeWarning": "Wenn du diesen Typ speicherst, werden die Vertragsangaben des GIC gelöscht (etwa Zinssatz, Daten und Vertragsnummer). Mit „Rückgängig“ stellst du sie wieder her."
     },
     "quoteProviderUseDefault": "Standard verwenden ({provider})",
     "symbolPlaceholder": "z. B. AAPL, XEQT, BTC",

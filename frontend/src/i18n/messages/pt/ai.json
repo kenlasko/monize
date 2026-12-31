@@ -230,6 +230,7 @@
     "activeState": "Estado",
     "activeStateActive": "Ativo",
     "activeStateInactive": "Inativo",
+    "deletesTermDeposit": "Alterar o tipo elimina os dados do contrato deste GIC (como a taxa, as datas e o número do contrato). Desfazer repõe-nos.",
     "updateTransactionTitle": "Editar esta transação?",
     "deleteTransactionTitle": "Eliminar esta transação?",
     "unsplitCashLegTitle": "Desfazer a divisão desta transação de dinheiro?",

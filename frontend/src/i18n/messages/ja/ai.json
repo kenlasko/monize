@@ -220,6 +220,7 @@
     "activeState": "ステータス",
     "activeStateActive": "有効",
     "activeStateInactive": "無効",
+    "deletesTermDeposit": "種類を変更すると、この GIC の契約条件(利率、日付、契約番号など)が削除されます。「元に戻す」で復元できます。",
     "updateSecurityTitle": "この証券を編集しますか？",
     "deleteSecurityTitle": "この証券を削除しますか？",
     "updatedSecurity": "証券を更新しました",

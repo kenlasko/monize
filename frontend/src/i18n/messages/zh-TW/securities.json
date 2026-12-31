@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "未註明。假定：{method}",
       "dayCountHint": "合約計算利息時的天數計算方式。僅在合約有註明時才選擇，否則會記錄為未註明。",
-      "assetClassHint": "如果此處留空並填寫兩個日期，新的定期存款期限在一年以內（含）時計為現金，超過一年時計為固定收益。之後可以變更。"
+      "assetClassHint": "如果此處留空並填寫兩個日期，新的定期存款期限在一年以內（含）時計為現金，超過一年時計為固定收益。之後可以變更。",
+      "typeChangeWarning": "儲存為此類型會刪除該 GIC 的合約條款（如利率、日期和合約編號）。復原後即可恢復。"
     },
     "quoteProviderUseDefault": "使用預設（{provider}）",
     "symbolPlaceholder": "例如：AAPL、XEQT、BTC",
