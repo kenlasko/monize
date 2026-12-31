@@ -133,10 +133,13 @@ describe("writeSecurityPrices", () => {
     );
 
     expect(written).toBe(1);
-    expect(query.mock.calls[0][0]).toContain(
+    // Locked before the insert, which would lock it only afterwards.
+    expect(query.mock.calls[0][0]).toContain("FOR KEY SHARE");
+    expect(query.mock.calls[0][1]).toEqual([[securityIds.get(1)]]);
+    expect(query.mock.calls[1][0]).toContain(
       "ON CONFLICT (security_id, price_date)",
     );
-    expect(query.mock.calls[0][1]).toEqual([
+    expect(query.mock.calls[1][1]).toEqual([
       securityIds.get(1),
       "2026-01-05",
       10,
@@ -155,7 +158,7 @@ describe("writeSecurityPrices", () => {
       KMY_PRICE_SOURCE,
     );
 
-    expect(query.mock.calls[0][1]).toEqual([
+    expect(query.mock.calls[1][1]).toEqual([
       securityIds.get(1),
       "2026-01-05",
       10,

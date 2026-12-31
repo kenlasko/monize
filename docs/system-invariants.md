@@ -7747,7 +7747,9 @@ Enforcement         isPricedByQuoteProvider
                     from its provider after the commit (repriceAfterEdit). When
                     the same write changes the currency, either way, the trade
                     prices in the old one go too, and only trades at rate 1 are
-                    priced again.
+                    priced again. Outside the demo data, other price inserts lock the
+                    security first (lockSecuritiesForPriceWrite), so it waits for
+                    such a write instead of deadlocking with it.
                     On the client, canRefreshPrice
                     (frontend/src/lib/price-refresh-eligibility.ts) leaves a GIC
                     out of both refreshes.

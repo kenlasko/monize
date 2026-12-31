@@ -924,6 +924,66 @@ describe("Term deposit writes (integration)", () => {
       });
     });
 
+    // An insert locks the security only after its row exists, so without a lock
+    // taken first the two writes for one day would wait on each other.
+    it.each([
+      [
+        "a trade's price",
+        (id: string) => prices.upsertTransactionPrice(id, day(9)),
+        "buy 100",
+      ],
+      [
+        "a typed price",
+        (id: string) =>
+          prices.createManualPrice(
+            id,
+            { priceDate: day(9), closePrice: 99 },
+            userId,
+          ),
+        "manual 99",
+      ],
+    ])(
+      "do not deadlock with %s saved for the same day",
+      async (_name, write, kept) => {
+        const id = await pricedAsOther();
+        // A stored row would park the insert before it holds anything.
+        await dataSource.query(
+          `DELETE FROM security_prices WHERE security_id = $1 AND price_date = $2`,
+          [id, day(9)],
+        );
+        let clearedInEdit!: () => void;
+        const cleared = new Promise<void>((resolve) => {
+          clearedInEdit = resolve;
+        });
+        let goOn!: () => void;
+        const parked = new Promise<void>((resolve) => {
+          goOn = resolve;
+        });
+        const derive = jest
+          .spyOn(prices, "rederiveTradePrices")
+          .mockImplementationOnce(async (securityId, currencyChanged) => {
+            clearedInEdit();
+            await parked;
+            derive.mockRestore();
+            await prices.rederiveTradePrices(securityId, currencyChanged);
+          });
+        const edit = update(id, { securityType: "GIC" });
+        edit.catch(() => undefined);
+        await cleared;
+        const writing = asUser<unknown>(() => write(id));
+        writing.catch(() => undefined);
+        try {
+          await waitForLockWaiters(dataSource, 1);
+        } finally {
+          goOn();
+        }
+        await expect(Promise.all([edit, writing])).resolves.toHaveLength(2);
+        await settlePendingPriceWrites();
+        expect(await typeOf(id)).toBe("GIC");
+        expect(await stored(id)).toEqual([kept, ...OWN.slice(1)]);
+      },
+    );
+
     it("change with the type or not at all, trade price included", async () => {
       const id = await pricedAsOther();
       const before = await stored(id);

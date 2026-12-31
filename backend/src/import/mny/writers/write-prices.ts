@@ -9,6 +9,7 @@ import {
 } from "../../../currencies/canonical-rate.util";
 import { loadCoinLookup } from "../../../currencies/coin-lookup";
 import { returnedRows } from "../../../common/db/query-result";
+import { lockSecuritiesForPriceWrite } from "../../../securities/price-write-lock.util";
 
 /**
  * Bulk writers for `SP` price history and `CRNC_EXCHG` exchange rates.
@@ -126,6 +127,10 @@ export async function writeSecurityPrices(
           `($${index * 4 + 1}::uuid, $${index * 4 + 2}::date, $${index * 4 + 3}::numeric, $${index * 4 + 4})`,
       )
       .join(", ");
+    await lockSecuritiesForPriceWrite(
+      manager,
+      batch.map((row) => row.securityId),
+    );
     await manager.query(
       `INSERT INTO security_prices (security_id, price_date, close_price, source)
             VALUES ${values}

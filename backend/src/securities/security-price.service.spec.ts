@@ -3395,6 +3395,7 @@ describe("SecurityPriceService", () => {
   describe("upsertTransactionPrice", () => {
     it("should create a price row from transaction data", async () => {
       dataSourceMock.query
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([
           { avg_price: "150.500000", latest_action: "BUY" },
         ])
@@ -3402,8 +3403,8 @@ describe("SecurityPriceService", () => {
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      expect(dataSourceMock.query).toHaveBeenCalledTimes(2);
-      const upsertCall = dataSourceMock.query.mock.calls[1];
+      expect(dataSourceMock.query).toHaveBeenCalledTimes(3);
+      const upsertCall = dataSourceMock.query.mock.calls[2];
       expect(upsertCall[0]).toContain("INSERT INTO security_prices");
       expect(upsertCall[1]).toEqual([
         "sec-1",
@@ -3434,19 +3435,20 @@ describe("SecurityPriceService", () => {
     });
 
     it("should delete transaction-sourced price when no transactions remain", async () => {
-      dataSourceMock.query.mockResolvedValueOnce([
-        { avg_price: null, latest_action: null },
-      ]);
+      dataSourceMock.query
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ avg_price: null, latest_action: null }]);
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      expect(dataSourceMock.query).toHaveBeenCalledTimes(2);
-      const deleteCall = dataSourceMock.query.mock.calls[1];
+      expect(dataSourceMock.query).toHaveBeenCalledTimes(3);
+      const deleteCall = dataSourceMock.query.mock.calls[2];
       expect(deleteCall[0]).toContain("DELETE FROM security_prices");
     });
 
     it("should use most recent transaction action as source", async () => {
       dataSourceMock.query
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([
           { avg_price: "160.000000", latest_action: "SELL" },
         ])
@@ -3454,12 +3456,13 @@ describe("SecurityPriceService", () => {
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      const upsertCall = dataSourceMock.query.mock.calls[1];
+      const upsertCall = dataSourceMock.query.mock.calls[2];
       expect(upsertCall[1][3]).toBe("sell");
     });
 
     it("should round price to 6 decimal places", async () => {
       dataSourceMock.query
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([
           { avg_price: "150.1234567", latest_action: "BUY" },
         ])
@@ -3467,7 +3470,7 @@ describe("SecurityPriceService", () => {
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      const upsertCall = dataSourceMock.query.mock.calls[1];
+      const upsertCall = dataSourceMock.query.mock.calls[2];
       expect(upsertCall[1][2]).toBe(150.123457);
     });
 
@@ -3476,12 +3479,13 @@ describe("SecurityPriceService", () => {
     // test/integration/transaction-price-currency.integration.spec.ts runs it.
     it("averages and names its source from rows in the security's currency only", async () => {
       dataSourceMock.query
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ avg_price: null, latest_action: null }])
         .mockResolvedValueOnce(undefined);
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      const [readSql] = dataSourceMock.query.mock.calls[0];
+      const [readSql] = dataSourceMock.query.mock.calls[1];
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it"));
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it2"));
     });
@@ -3999,14 +4003,18 @@ describe("SecurityPriceService", () => {
             latest_action: "SELL",
           },
         ])
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce({ rowCount: 2 });
 
       const result = await service.backfillTransactionPrices();
 
       expect(result.processed).toBe(2);
-      // The read, one insert batch, and the INV-PRICE-001 cleanup.
-      expect(dataSourceMock.query).toHaveBeenCalledTimes(3);
-      const insertCall = dataSourceMock.query.mock.calls[1];
+      // The read, one insert batch behind its lock, and the INV-PRICE-001 cleanup.
+      expect(dataSourceMock.query).toHaveBeenCalledTimes(4);
+      const [lockSql, lockParams] = dataSourceMock.query.mock.calls[1];
+      expect(lockSql).toContain("FOR KEY SHARE");
+      expect(lockParams).toEqual([["sec-1"]]);
+      const insertCall = dataSourceMock.query.mock.calls[2];
       expect(insertCall[0]).toContain("INSERT INTO security_prices");
     });
 
