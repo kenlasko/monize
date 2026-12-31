@@ -1,4 +1,5 @@
 import { EntityManager } from "typeorm";
+import { TRANSACTION_SOURCES } from "./latest-price.util";
 import { clearPricesAfterEdit } from "./price-edit-repair.util";
 import { PricedSecurity } from "./price-currency.util";
 import { FETCHED_PRICE_SOURCES } from "./provider-price-source.util";
@@ -83,6 +84,24 @@ describe("clearPricesAfterEdit", () => {
         const [, [, fetched, trades]] = query.mock.calls[0];
         expect(fetched).toEqual(FETCHED_PRICE_SOURCES);
         expect(trades).toEqual([]);
+      },
+    );
+
+    it.each([
+      ["to", "ETF", "GIC"],
+      ["from", "GIC", "ETF"],
+    ])(
+      "deletes the trades' prices too when a change %s GIC changes the currency",
+      async (_name, was, now) => {
+        await expect(
+          clear({ ...of(was), currencyCode: "USD" }, of(now)),
+        ).resolves.toEqual({
+          securityId: "sec-1",
+          cleared: { from: null, currencyChanged: true },
+        });
+        const [, [, fetched, trades]] = query.mock.calls[0];
+        expect(fetched).toEqual(FETCHED_PRICE_SOURCES);
+        expect(trades).toEqual(TRANSACTION_SOURCES);
       },
     );
 

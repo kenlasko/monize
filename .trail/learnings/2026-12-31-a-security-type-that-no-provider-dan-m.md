@@ -27,6 +27,8 @@ touches:
 - Leaving old prices for the person to delete, as a known gap: undoing a type change reached the same state without anyone noticing.
 
 ## Watch out
+- A row's source does not say everything a provider left on it. A price typed over a fetched one keeps the provider's adjusted close, and one such row makes a performance chart drop every price without one.
+- A type and a currency can change in the same save. Trade prices stored in the old currency are wrong in the new one, on undo and redo as well.
 - A security that already had the type before the rule keeps its old fetched prices, because only a change of type clears them.
 - For a new type, also look for lists of known types with a label and a colour, such as the allocation widget and its report. A missing entry shows the raw code and fails no test.
 

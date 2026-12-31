@@ -7742,8 +7742,12 @@ Enforcement         isPricedByQuoteProvider
                     loses its fetched prices (FETCHED_PRICE_SOURCES) in that
                     write's own transaction (clearPricesAfterEdit), which also
                     derives its trade prices again (rederiveTradePrices). Typed,
-                    imported and trade prices stay. One that stops being a GIC is
-                    loaded from its provider after the commit (repriceAfterEdit).
+                    imported and trade prices stay, without the adjusted close a
+                    provider left on them. One that stops being a GIC is loaded
+                    from its provider after the commit (repriceAfterEdit). When
+                    the same write changes the currency, either way, the trade
+                    prices in the old one go too, and only trades at rate 1 are
+                    priced again.
                     On the client, canRefreshPrice
                     (frontend/src/lib/price-refresh-eligibility.ts) leaves a GIC
                     out of both refreshes.
@@ -7752,7 +7756,10 @@ Limits              A price fetched for a security that was already a GIC
                     reload covers the holding period, or a year with no
                     trade: older deleted prices are loaded by hand from the Price
                     history tab. With price updates switched off nothing is
-                    loaded.
+                    loaded. A trade with its own exchange rate does not say which
+                    currency its price is in, so its stored price does not return
+                    when a type and currency change is undone; a provider's price
+                    for that day does.
 Status              enforced
 ```
 

@@ -5,6 +5,7 @@ import { ActionHistoryService } from "@/action-history/action-history.service";
 import { addDaysYMD, formatDateYMD } from "@/common/date-utils";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
+import { loadPriceSeries } from "@/common/time-series/price-series.util";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
 import {
@@ -785,6 +786,142 @@ describe("Term deposit writes (integration)", () => {
       await settlePendingPriceWrites();
       expect(await stored(id)).toEqual(OWN);
       expect(bars).not.toHaveBeenCalled();
+    });
+
+    it("leave no trade price in the old currency when the currency changes too", async () => {
+      const sec = await create(undefined, {
+        securityType: "ETF",
+        skipPriceUpdates: true,
+      });
+      const trade = async (
+        currencyCode: string,
+        ago: number,
+        price: number,
+        rate: number,
+      ) => {
+        const account = await createTestAccount(dataSource, userId, {
+          name: `Sample ${currencyCode} brokerage ${ago}`,
+          currencyCode,
+        });
+        await dataSource.query(
+          `INSERT INTO investment_transactions
+             (user_id, account_id, security_id, action, transaction_date,
+              quantity, price, total_amount, exchange_rate)
+           VALUES ($1, $2, $3, 'BUY', $4, 10, $5, $6, $7)`,
+          [
+            userId,
+            account.id,
+            sec.id,
+            day(ago),
+            price,
+            price * 10 * rate,
+            rate,
+          ],
+        );
+      };
+      // Priced in USD: one settled in USD, one converted into CAD at its rate.
+      await trade("USD", 9, 100, 1);
+      await trade("CAD", 8, 110, 1.35);
+      await dataSource.query(
+        `INSERT INTO security_prices (security_id, price_date, close_price, source)
+         VALUES ($1, $2, 100, 'buy'), ($1, $3, 109, 'yahoo_finance'),
+                ($1, $4, 101, 'manual')`,
+        [sec.id, day(9), day(8), day(7)],
+      );
+
+      await update(sec.id, { securityType: "GIC", currencyCode: "CAD" });
+      await settlePendingPriceWrites();
+      expect(await stored(sec.id)).toEqual(["manual 101"]);
+
+      // A trade priced in CAD while it is a GIC in CAD.
+      await trade("CAD", 5, 140, 1);
+      await asUser(() => prices.upsertTransactionPrice(sec.id, day(5)));
+      expect(await stored(sec.id)).toEqual(["manual 101", "buy 140"]);
+
+      await undo();
+      await settlePendingPriceWrites();
+      expect(await typeOf(sec.id)).toBe("ETF");
+      expect(await stored(sec.id)).toEqual(["buy 100", "manual 101"]);
+
+      await redo();
+      await settlePendingPriceWrites();
+      expect(await typeOf(sec.id)).toBe("GIC");
+      expect(await stored(sec.id)).toEqual(["manual 101", "buy 140"]);
+    });
+
+    it("leave no adjusted close behind on a price corrected by hand", async () => {
+      const sec = await create(undefined, {
+        securityType: "ETF",
+        skipPriceUpdates: true,
+      });
+      await dataSource.query(
+        `UPDATE securities SET skip_price_updates = false WHERE id = $1`,
+        [sec.id],
+      );
+      await dataSource.query(
+        `INSERT INTO security_prices
+           (security_id, price_date, close_price, adjusted_close, source)
+         VALUES ($1, $2, 40, 38, 'yahoo_finance'),
+                ($1, $3, 42, 39, 'yahoo_finance')`,
+        [sec.id, day(4), day(3)],
+      );
+      // Corrected through the app, on a day the provider answers for too.
+      const typed = (date: string, closePrice: number) =>
+        asUser(() =>
+          prices.createManualPrice(
+            sec.id,
+            { priceDate: date, closePrice },
+            userId,
+          ),
+        );
+      await typed(day(3), 50);
+      const adjusted = async () =>
+        (
+          await dataSource.query(
+            `SELECT adjusted_close::float8 AS adjusted FROM security_prices
+              WHERE security_id = $1 AND price_date = $2`,
+            [sec.id, day(3)],
+          )
+        )[0].adjusted;
+      expect(await adjusted()).toBe(39);
+      const series = async () =>
+        (
+          await asUser(() =>
+            withScopedDb(dataSource, (m) =>
+              loadPriceSeries(m, {
+                table: "security_prices",
+                ids: [sec.id],
+                fromDate: day(30),
+              }),
+            ),
+          )
+        ).get(sec.id);
+
+      for (const change of [
+        () => update(sec.id, { securityType: "GIC" }),
+        redo,
+      ]) {
+        await change();
+        await settlePendingPriceWrites();
+        expect(await stored(sec.id)).toEqual(["manual 50"]);
+        expect(await adjusted()).toBeNull();
+
+        await undo();
+        await settlePendingPriceWrites();
+        expect(await typeOf(sec.id)).toBe("ETF");
+        // The provider's price for the same day does not replace the typed one.
+        expect(await stored(sec.id)).toEqual(["manual 50", "yahoo_finance 42"]);
+      }
+
+      await redo();
+      await typed(day(1), 51);
+      expect(await series()).toEqual({
+        points: [
+          { date: day(3), close: 50 },
+          { date: day(1), close: 51 },
+        ],
+        basis: "RAW",
+      });
     });
 
     it("change with the type or not at all, trade price included", async () => {

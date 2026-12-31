@@ -43,8 +43,10 @@ enum values, rate range and date order; `principal` and `closed_on` only with
   and the AI and MCP confirmation say so before the change is saved.
 - A security that becomes a GIC, by an edit, an undo or a redo, loses the prices
   a provider supplied, in the same transaction: its symbol is made up, so they
-  may be another instrument's. Typed, imported and trade prices stay. One that
-  stops being a GIC has its provider's prices fetched again after the commit.
+  may be another instrument's. Typed, imported and trade prices stay, without
+  the adjusted close a provider left on them. One that stops being a GIC has its
+  provider's prices fetched again after the commit. A currency changed in the
+  same write also deletes the trade prices in the old one.
 - The account is a Chequing, Savings, Cash, Asset or Other account, linked
   explicitly by the person. It is never an investment or debt account: a deposit
   inside an investment account is a security, so nothing can be listed twice.

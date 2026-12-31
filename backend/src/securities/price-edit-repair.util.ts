@@ -61,7 +61,12 @@ export function becameGic(
  * up, so they may be another instrument's (INV-GIC-003). The caller derives its
  * trade prices again in the same transaction
  * (`SecurityPriceService.rederiveTradePrices`), since nothing else prices it.
- * One that stops being a GIC is loaded from its provider after the commit.
+ * The rows that stay lose their adjusted close: only a provider supplies one, a
+ * price typed over a fetched one still carries it, and a single row holding one
+ * takes a series onto that basis and drops every row without
+ * (`loadPriceSeries`). One that stops being a GIC is loaded from its provider
+ * after the commit. Either way, a currency changed in the same write deletes the
+ * prices in the old one, as it does for a coin.
  *
  * It locks no account: an import holds an account while it waits for the
  * security, so the holding accounts are marked after the commit.
@@ -77,13 +82,10 @@ export async function clearPricesAfterEdit(
 ): Promise<PriceRepair | null> {
   const toGic = becameGic(before, after);
   const converted = conversionChanged(before, after);
-  if (!converted && !toGic) {
-    return becameGic(after, before) ? { securityId, cleared: null } : null;
-  }
-  const newCurrency = converted && currencyChanged(before, after);
-  if (!toGic && !newCurrency && !coinChanged(before, after)) {
-    return { securityId, cleared: null };
-  }
+  if (!converted && !toGic && !becameGic(after, before)) return null;
+  const newCurrency = currencyChanged(before, after);
+  const newCoin = converted && coinChanged(before, after);
+  if (!toGic && !newCurrency && !newCoin) return { securityId, cleared: null };
   const [oldest]: Array<{ from: string | null }> = await m.query(
     `WITH gone AS (
        DELETE FROM security_prices
@@ -94,6 +96,13 @@ export async function clearPricesAfterEdit(
        FROM gone WHERE source = ANY($2::VARCHAR[])`,
     [securityId, FETCHED_PRICE_SOURCES, newCurrency ? TRANSACTION_SOURCES : []],
   );
+  if (toGic) {
+    await m.query(
+      `UPDATE security_prices SET adjusted_close = NULL
+        WHERE security_id = $1 AND adjusted_close IS NOT NULL`,
+      [securityId],
+    );
+  }
   return {
     securityId,
     cleared: { from: oldest?.from ?? null, currencyChanged: newCurrency },
