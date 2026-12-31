@@ -1,5 +1,12 @@
 import { EntityManager } from "typeorm";
 import { lockHoldingScope } from "../common/db/locks";
+import { currencyMinorUnitDecimals } from "../common/currency-minor-unit.util";
+import { roundMoney } from "../common/round.util";
+import type { InvestmentAction } from "./entities/investment-transaction.entity";
+import {
+  deriveInvestmentTotal,
+  type EditedInvestmentAmounts,
+} from "./investment-amount.util";
 import { beginClosedLedgerGuard } from "./closed-ledger-guard";
 
 /**
@@ -183,21 +190,38 @@ export function isRecordedPrice(
 
 /**
  * Whether an edit enters a new price, which is in the currency the security has
- * now, so the trade drops the recorded one. A new total alone states a price; one
- * that follows a new quantity or commission does not, though the price is worked
- * out again from it and may differ in its last places. Nor does a new rate: the
- * form asks for one by itself once the security's currency has changed.
+ * now, so the trade drops the recorded one. The price stated with another value
+ * is one, and so is a new total on its own. A new total beside a new quantity or
+ * commission is one unless the old price still comes to it, within one minor
+ * unit of `currency` (the recorded one; at least a cent): then the price is only
+ * worked out again, and differs by rounding. A new rate is none: the form asks
+ * for one by itself once the security's currency has changed.
  */
-export function entersNewPrice(edited: {
-  readonly priceChanged: boolean;
-  readonly totalChanged: boolean;
-  readonly quantityChanged: boolean;
-  readonly commissionChanged: boolean;
-}): boolean {
-  return (
-    edited.priceChanged ||
-    (edited.totalChanged &&
-      !edited.quantityChanged &&
-      !edited.commissionChanged)
+export function entersNewPrice(
+  edited: Pick<
+    EditedInvestmentAmounts,
+    | "priceChanged"
+    | "totalChanged"
+    | "quantityChanged"
+    | "commissionChanged"
+    | "totalAmount"
+  >,
+  kept: {
+    readonly action: InvestmentAction | string;
+    readonly quantity: number | null;
+    readonly commission: number;
+    /** The price before the edit. */
+    readonly price: number | null;
+    readonly currency: string;
+  },
+): boolean {
+  if (edited.priceChanged) return true;
+  if (!edited.totalChanged) return false;
+  if (!edited.quantityChanged && !edited.commissionChanged) return true;
+  const minorUnit =
+    10 ** -Math.min(currencyMinorUnitDecimals(kept.currency), 2);
+  const gap = roundMoney(
+    Math.abs(deriveInvestmentTotal(kept) - edited.totalAmount),
   );
+  return gap > minorUnit;
 }

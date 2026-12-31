@@ -33,6 +33,6 @@ In the code: `recordTradePriceCurrency` in backend/src/securities/trade-price-cu
 - A foreign key to currencies: the code is only compared, and must not block or follow a currency's deletion.
 
 ## Watch out
-- A change that corrects a wrong currency looks the same as a real one, so those trades' prices stay out of the price history until entered again.
+- A change that corrects a wrong currency looks the same as a real one, so those trades' prices stay out of the price history. Saving the same price again does not bring them back: save a different price and then the right one, or delete the trade and record it again.
 - Take the holdings locks before the security's row lock, or a trade being edited deadlocks with the change.
 - A split's lines are deleted and written again on every save; the recorded currency is carried over by price.

@@ -496,6 +496,11 @@ describe("transaction-derived prices are in the security's currency (integration
       await edit({ description: "note", price: 100, exchangeRate: 1.5 });
       expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
 
+      // The same price saved again is no repair.
+      await edit({ price: 100 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
+      expect(await storedPrices(usdSecurityId)).toEqual([]);
+
       // A quantity corrected with its total: the price is only worked out again.
       await edit({ quantity: 3, price: 100, totalAmount: 300.01 });
       expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
@@ -509,8 +514,29 @@ describe("transaction-derived prices are in the security's currency (integration
       await asUser(() => history.undo(userId));
       expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
 
+      // The documented repair: a different price, then the right one.
       await edit({ price: 90 });
       expect(await recorded(CONVERTED)).toEqual([[1.5, null]]);
+      await edit({ price: 100 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, null]]);
+      expect(await storedPrices(usdSecurityId)).toEqual([[CONVERTED, 100]]);
+    });
+
+    it("a new quantity and total at another price enter a new price", async () => {
+      await setCurrency("EUR");
+      const [{ id }] = await dataSource.query(
+        `SELECT id FROM investment_transactions
+          WHERE security_id = $1 AND transaction_date = $2`,
+        [usdSecurityId, CONVERTED],
+      );
+      await asUser(() =>
+        module
+          .get(InvestmentTransactionsService)
+          .update(userId, id, { quantity: 3, totalAmount: 270 } as never),
+      );
+      await settlePendingPriceWrites();
+      await settlePendingHistoryWrites();
+      expect(await recorded(CONVERTED)).toEqual([[1.37, null]]);
       expect(await storedPrices(usdSecurityId)).toEqual([[CONVERTED, 90]]);
     });
   });

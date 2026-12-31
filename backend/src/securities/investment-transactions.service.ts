@@ -7302,7 +7302,17 @@ export class InvestmentTransactionsService {
         }
       }
 
-      if (transaction.securityId !== oldSecurityId || entersNewPrice(edited)) {
+      if (
+        transaction.recordedPriceCurrency &&
+        (transaction.securityId !== oldSecurityId ||
+          entersNewPrice(edited, {
+            action: transaction.action,
+            quantity: transaction.quantity,
+            commission: chargePlan.commission,
+            price: priorPrice,
+            currency: transaction.recordedPriceCurrency,
+          }))
+      ) {
         transaction.recordedPriceCurrency = null;
       }
 

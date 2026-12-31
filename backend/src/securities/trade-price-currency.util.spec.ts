@@ -1,4 +1,5 @@
 import { EntityManager } from "typeorm";
+import { resolveEditedInvestmentAmounts } from "./investment-amount.util";
 import {
   entersNewPrice,
   isRecordedPrice,
@@ -76,29 +77,73 @@ describe("isRecordedPrice", () => {
 });
 
 describe("entersNewPrice", () => {
-  const none = {
-    priceChanged: false,
-    totalChanged: false,
-    quantityChanged: false,
-    commissionChanged: false,
+  const edit = (
+    stated: { quantity?: number; price?: number; totalAmount?: number },
+    commission = 0,
+    currency = "USD",
+    price = 100,
+  ) => {
+    const prior = {
+      action: "BUY",
+      quantity: 2,
+      price,
+      commission: 0,
+      totalAmount: 2 * price,
+    };
+    const next = {
+      action: "BUY",
+      quantity: stated.quantity ?? prior.quantity,
+      price: stated.price ?? price,
+      commission,
+    };
+    return entersNewPrice(
+      resolveEditedInvestmentAmounts({ prior, next, stated }),
+      { ...next, price, currency },
+    );
   };
 
   it.each([
-    ["nothing", {}, false],
-    ["the price", { priceChanged: true }, true],
-    ["the total alone", { totalChanged: true }, true],
-    ["the quantity", { quantityChanged: true }, false],
     [
-      "the quantity and its total",
-      { quantityChanged: true, totalChanged: true },
-      false,
+      "nothing, every field resent",
+      { quantity: 2, price: 100, totalAmount: 200 },
+    ],
+    ["the quantity", { quantity: 3 }],
+    [
+      "the quantity, and a total the price comes to",
+      { quantity: 3, totalAmount: 300 },
     ],
     [
-      "the commission and its total",
-      { commissionChanged: true, totalChanged: true },
-      false,
+      "the quantity, and a total a cent off",
+      { quantity: 3, totalAmount: 300.01 },
     ],
-  ])("after a change of %s", (_name, change, entered) => {
-    expect(entersNewPrice({ ...none, ...change })).toBe(entered);
+  ])("keeps the currency after a change of %s", (_name, stated) => {
+    expect(edit(stated)).toBe(false);
+  });
+
+  it.each([
+    ["the price", { price: 90 }],
+    ["the total alone", { totalAmount: 210 }],
+    [
+      "the quantity, and a total at another price",
+      { quantity: 3, totalAmount: 270 },
+    ],
+    [
+      "the quantity, and a total two cents off",
+      { quantity: 3, totalAmount: 300.02 },
+    ],
+  ])("enters a new price with %s", (_name, stated) => {
+    expect(edit(stated)).toBe(true);
+  });
+
+  it("weighs a new commission the same way", () => {
+    expect(edit({ totalAmount: 205 }, 5)).toBe(false);
+    expect(edit({ totalAmount: 215 }, 5)).toBe(true);
+  });
+
+  it("allows a whole unit in a currency without minor units", () => {
+    // 7 x 33.35 = 233.45, stated as 233 yen.
+    const stated = { quantity: 7, totalAmount: 233 };
+    expect(edit(stated, 0, "JPY", 33.35)).toBe(false);
+    expect(edit(stated, 0, "USD", 33.35)).toBe(true);
   });
 });
