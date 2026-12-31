@@ -295,6 +295,58 @@ describe("Transaction rules manual run (integration)", () => {
     expect(await count("transaction_rule_applications")).toBe(0);
   });
 
+  it("adds a missing split tag even when the parent is tagged, then undoes and redoes just that addition", async () => {
+    const row = await create({
+      tagIds: [foodTagId],
+      splits: [
+        { amount: -20, categoryId: groceriesId, tagIds: [foodTagId] },
+        { amount: -30, categoryId: otherCategoryId, tagIds: [oldTagId] },
+      ],
+    });
+    const lineTags = async () =>
+      db.query(
+        `SELECT s.amount::int AS amount, st.tag_id AS tag
+           FROM transaction_splits s
+           JOIN transaction_split_tags st ON st.transaction_split_id = s.id
+          WHERE s.transaction_id = $1 ORDER BY s.amount, st.tag_id`,
+        [row.id],
+      );
+    const before = [
+      { amount: -30, tag: oldTagId },
+      { amount: -20, tag: foodTagId },
+    ];
+    expect(await lineTags()).toEqual(before);
+    const rule = await asAlice(() =>
+      rules.create(
+        aliceId,
+        groceryRule({
+          actions: [
+            { type: "add_tags", tagIds: [foodTagId], applyToSplits: true },
+          ],
+        } as never),
+      ),
+    );
+    const preview = await asAlice(() => run.previewRun(aliceId, rule.id, {}));
+    expect(preview.matched).toHaveLength(1);
+    expect(await lineTags()).toEqual(before);
+    await asAlice(() =>
+      run.run(aliceId, rule.id, { fingerprint: preview.fingerprint }),
+    );
+    const after = await lineTags();
+    expect(after).toHaveLength(3);
+    expect(after).toEqual(
+      expect.arrayContaining([...before, { amount: -30, tag: foodTagId }]),
+    );
+    expect(
+      (await asAlice(() => run.previewRun(aliceId, rule.id, {}))).matched,
+    ).toHaveLength(0);
+    await asAlice(() => history.undo(aliceId));
+    expect(await lineTags()).toEqual(before);
+    expect(await tagsOf(row.id)).toEqual([foodTagId]);
+    await asAlice(() => history.redo(aliceId));
+    expect(await lineTags()).toEqual(after);
+  });
+
   it("undo restores category, payee, payee name and tags of every changed row; redo replays them", async () => {
     const t1 = await create({ payeeName: "BIEDRONKA 1" });
     const t2 = await create({
