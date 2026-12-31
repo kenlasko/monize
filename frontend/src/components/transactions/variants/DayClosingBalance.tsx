@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { balanceColor } from '@/lib/format';
 import type { SortDirection } from '@/hooks/useSortableTable';
+import type { StartingBalanceBasis } from '@/types/transaction';
 import type { DayClosingBalances } from '../register-style-data';
 
 interface DayClosingBalanceProps {
@@ -14,6 +15,8 @@ interface DayClosingBalanceProps {
   currencyCode: string | undefined;
   /** The register's order, which says which page holds a continued day's close. */
   direction: SortDirection;
+  /** Whether the balance is an account's, or the total of the filtered rows. */
+  basis?: StartingBalanceBasis;
   className?: string;
 }
 
@@ -33,6 +36,7 @@ export function DayClosingBalance({
   closing,
   currencyCode,
   direction,
+  basis,
   className = '',
 }: DayClosingBalanceProps) {
   const t = useTranslations('transactions');
@@ -55,7 +59,7 @@ export function DayClosingBalance({
 
   return (
     <span className={className} data-testid="day-closing-balance">
-      <span className="sr-only">{t('list.dayHeading.closingBalance')}</span>
+      <span className="sr-only">{t(basis === 'filtered' ? 'list.dayHeading.closingFilteredTotal' : 'list.dayHeading.closingBalance')}</span>
       <span data-testid="day-closing-balance-figure">{figure}</span>
     </span>
   );

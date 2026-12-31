@@ -39,7 +39,7 @@ import {
 } from '@/components/investments/InvestmentViewToggle';
 import type { Account } from '@/types/account';
 import type { InvestmentTransaction } from '@/types/investment';
-import type { SearchInterpretation, Transaction } from '@/types/transaction';
+import type { SearchInterpretation, StartingBalanceBasis, Transaction } from '@/types/transaction';
 
 const PAGE_SIZE = 25;
 
@@ -101,6 +101,7 @@ export function InvestmentRegisterPanel({
   // in the same block -- a starting balance from one page against another
   // page's rows is a running balance for transactions nobody is looking at.
   const [cashStartingBalance, setCashStartingBalance] = useState<number | undefined>(undefined);
+  const [cashStartingBalanceBasis, setCashStartingBalanceBasis] = useState<StartingBalanceBasis | undefined>();
   const [reloadKey, setReloadKey] = useState(0);
   // Each register is narrowed by its own kind of question -- a trade by symbol
   // and action, a cash row by payee and category -- so the two filters are
@@ -218,6 +219,7 @@ export function InvestmentRegisterPanel({
         setCashTx(cash.data);
         setCashTotal(cash.pagination?.total ?? cash.data.length);
         setCashStartingBalance(cash.startingBalance);
+        setCashStartingBalanceBasis(cash.startingBalanceBasis);
         setCashSearchInterpretation(cash.searchInterpretation);
       }
       // No cash ledger means no read, not a failed one.
@@ -466,6 +468,7 @@ export function InvestmentRegisterPanel({
                   pageSize={PAGE_SIZE}
                   onPageChange={setCashPage}
                   startingBalance={cashStartingBalance}
+                  startingBalanceBasis={cashStartingBalanceBasis}
                 />
               </>
             )}

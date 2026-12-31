@@ -57,7 +57,7 @@ import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { categoriesApi } from '@/lib/categories';
 import { payeesApi } from '@/lib/payees';
 import { tagsApi } from '@/lib/tags';
-import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, MonthlyTotal, BulkDeleteData, SearchInterpretation } from '@/types/transaction';
+import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, MonthlyTotal, BulkDeleteData, SearchInterpretation, StartingBalanceBasis, StartingBalanceWithheld } from '@/types/transaction';
 import { withRegisterRowFields } from '@/lib/register-row-fields';
 import { shareTransactionHref } from '@/lib/shared-link';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -441,7 +441,8 @@ function TransactionsContent() {
 
   const [pagination, setPagination] = useState<PaginationInfo | null>(null);
   const [startingBalance, setStartingBalance] = useState<number | undefined>();
-  const [startingBalanceWithheld, setStartingBalanceWithheld] = useState<'sort' | undefined>();
+  const [startingBalanceWithheld, setStartingBalanceWithheld] = useState<StartingBalanceWithheld | undefined>();
+  const [startingBalanceBasis, setStartingBalanceBasis] = useState<StartingBalanceBasis | undefined>();
   // How the server read the search, kept with the search string that produced
   // it so a reply for an earlier string is never shown under a newer one.
   const [searchEcho, setSearchEcho] = useState<{
@@ -526,6 +527,7 @@ function TransactionsContent() {
     setPagination(snapshot.pagination);
     setStartingBalance(snapshot.startingBalance);
     setStartingBalanceWithheld(snapshot.startingBalanceWithheld);
+    setStartingBalanceBasis(snapshot.startingBalanceBasis);
     setSearchEcho(snapshot.searchEcho);
     setRowsSort(snapshot.rowsSort);
     setDailyBalances(snapshot.dailyBalances);
@@ -825,6 +827,7 @@ function TransactionsContent() {
         // Adopted with the rows and the balance it belongs to: a reload that
         // keeps the rows has to keep the reason the balance is missing too.
         setStartingBalanceWithheld(transactionsResponse.startingBalanceWithheld);
+        setStartingBalanceBasis(transactionsResponse.startingBalanceBasis);
         setSearchEcho({
           search: requestedSearch,
           interpretation: transactionsResponse.searchInterpretation,
@@ -857,6 +860,7 @@ function TransactionsContent() {
             pagination: transactionsResponse.pagination,
             startingBalance: transactionsResponse.startingBalance,
             startingBalanceWithheld: transactionsResponse.startingBalanceWithheld,
+            startingBalanceBasis: transactionsResponse.startingBalanceBasis,
             searchEcho: { search: requestedSearch, interpretation: transactionsResponse.searchInterpretation },
             rowsSort: effectiveSort,
             dailyBalances: chartsTotals ? [] : (chartResult as DailyAccountBalance[]),
@@ -2737,6 +2741,7 @@ function TransactionsContent() {
               isAllOnPageSelected={selection.isAllOnPageSelected}
               startingBalance={startingBalance}
               startingBalanceWithheld={startingBalanceWithheld}
+              startingBalanceBasis={startingBalanceBasis}
               sort={registerSort}
               rowsSort={rowsSort}
               onSortChange={handleSortChange}

@@ -117,10 +117,12 @@ mirrored from the server's and pinned equal to it by
 do not, and `backend/src/transactions/register-order.ts` says why. A running
 balance is a figure about the row above, so beside rows ordered by payee or
 amount it is arithmetic nobody can read. The server withholds the seed under any other order and says so with
-`startingBalanceWithheld: "sort"`; the register reads that flag -- `=== 'sort'`,
-absent being "nothing to say" rather than "a balance is coming" -- and prints
-one line naming the fix, because withholding a figure is only honest if the
-reader learns why and what to do. The two directions of the date order print
+`startingBalanceWithheld: "sort"`; the register reads that flag -- absent being
+"nothing to say" rather than "a balance is coming" -- and prints one line naming
+the fix, because withholding a figure is only honest if the reader learns why
+and what to do. A filtered register whose rows are in several currencies is
+withheld the same way (`"currencies"`): dollars and coins were once added as
+they stood and printed as coins. The two directions of the date order print
 the SAME figure beside a row: the seed is the balance after the page's newest
 row either way, so `walkRunningBalances` (`lib/running-balance.ts`, the one
 walk) reverses an oldest-first page before walking it. The "today" divider

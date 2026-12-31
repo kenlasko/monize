@@ -128,6 +128,7 @@
       "paidAmount": "[XX-Paid Amount-XX]",
       "feePaid": "[XX-Fee Paid-XX]",
       "balance": "[XX-Balance-XX]",
+      "filteredTotal": "[XX-Filtered total-XX]",
       "attachments": "[XX-Attachments-XX]",
       "status": "[XX-Status-XX]",
       "statusHelp": "[XX-Unreconciled, Cleared or Reconciled are steps toward matching a bank statement. Void cancels a transaction but keeps its record; it no longer moves the account balance.-XX]",
@@ -140,6 +141,7 @@
     },
     "sort": {
       "balanceHiddenHint": "[XX-Sort by date to see the running balance-XX]",
+      "balanceCurrenciesHint": "[XX-Several currencies listed, so no running total. Choose accounts in one currency to see it.-XX]",
       "stripLabel": "[XX-Sort by-XX]"
     },
     "dateDisplay": {
@@ -228,6 +230,7 @@
     "pebble": {
       "inspectorLabel": "[XX-Selected transaction-XX]",
       "balanceAfter": "[XX-Balance after-XX]",
+      "filteredTotalAfter": "[XX-Filtered total after-XX]",
       "splits": "[XX-Splits-XX]",
       "splitTags": "[XX-Split tags-XX]",
       "transactionTags": "[XX-Transaction tags-XX]",
@@ -236,6 +239,7 @@
     },
     "dayHeading": {
       "closingBalance": "[XX-Balance at end of day-XX]",
+      "closingFilteredTotal": "[XX-Filtered total at end of day-XX]",
       "continuedPrevious": "[XX-Continues on the previous page-XX]",
       "continuedNext": "[XX-Continues on the next page-XX]"
     },

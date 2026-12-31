@@ -684,6 +684,7 @@ function InvestmentsContent() {
                   onPageChange={data.goToCashPage}
                   startingBalance={data.cashAccountIds.length === 1 ? (data.cashStartingBalance ?? 0) : undefined}
                   startingBalanceWithheld={data.cashStartingBalanceWithheld}
+                  startingBalanceBasis={data.cashStartingBalanceBasis}
                   isSingleAccountView={data.cashAccountIds.length === 1}
                   sort={data.cashSort}
                   rowsSort={data.cashRowsSort}

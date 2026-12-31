@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import { Transaction, TransactionStatus } from '@/types/transaction';
+import { Transaction, TransactionStatus, type StartingBalanceBasis, type StartingBalanceWithheld } from '@/types/transaction';
 import {
   nextCycleStatus,
   RECONCILED_UNDO_WINDOW_SECONDS,
@@ -52,7 +52,7 @@ import {
   type TransactionSortField,
 } from '@/lib/transaction-sort';
 import { PHONE_HEADER_CLASS } from '@/components/ui/Table';
-import { walkRunningBalances } from '@/lib/running-balance';
+import { balanceLabelKey, walkRunningBalances } from '@/lib/running-balance';
 import {
   balanceColor,
   FIAT_MONEY_DECIMALS,
@@ -97,6 +97,12 @@ import {
   type ScheduledRegisterRow,
 } from '@/lib/scheduled-register-rows';
 import type { AppliedForecastOccurrence } from '@/types/banking-detail';
+
+// Withheld is only honest with the way back beside it.
+const BALANCE_WITHHELD_HINTS = {
+  sort: 'list.sort.balanceHiddenHint',
+  currencies: 'list.sort.balanceCurrenciesHint',
+} as const satisfies Record<StartingBalanceWithheld, string>;
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -171,11 +177,14 @@ interface TransactionListProps {
   /**
    * Why there is no running balance, where there would otherwise have been
    * one. The server sets it; the register turns it into one line of copy, so
-   * a reader who has just sorted by payee is told how to get the column back
-   * rather than left wondering where it went. Absent means there is nothing
-   * to say -- an all-accounts register never had a balance to withhold.
+   * a reader who has just sorted by payee, or whose filter matches several
+   * currencies, is told how to get the column back rather than left wondering
+   * where it went. Absent means there is nothing to say -- an all-accounts
+   * register never had a balance to withhold.
    */
-  startingBalanceWithheld?: 'sort';
+  startingBalanceWithheld?: StartingBalanceWithheld;
+  /** Whether that balance is an account's, or the total of the filtered rows. */
+  startingBalanceBasis?: StartingBalanceBasis;
   /**
    * The column the register is sorted by, where the surface offers sorting.
    * Undefined draws today's plain headers and takes the server's own order,
@@ -312,6 +321,7 @@ export function TransactionList({
   isExporting,
   startingBalance,
   startingBalanceWithheld,
+  startingBalanceBasis,
   sort,
   rowsSort,
   onSortChange,
@@ -1083,12 +1093,13 @@ export function TransactionList({
             <>
               {/* Withholding a figure is only honest if the reader learns why
                   and what to do: the Balance column is gone because the
-                  register is not in date order, and sorting by date brings it
-                  back. Drawn from the server's own flag, so it appears only
-                  where a balance would otherwise have been shown. */}
-              {startingBalanceWithheld === 'sort' && (
+                  register is not in date order, or because its rows are in
+                  several currencies, which have no sum. Drawn from the
+                  server's own flag, so it appears only where a balance would
+                  otherwise have been shown. */}
+              {startingBalanceWithheld && (
                 <span className="text-xs text-gray-500 dark:text-gray-400">
-                  {t('list.sort.balanceHiddenHint')}
+                  {t(BALANCE_WITHHELD_HINTS[startingBalanceWithheld])}
                 </span>
               )}
               {onToggleSelectionMode && (
@@ -1155,6 +1166,7 @@ export function TransactionList({
           locale={locale}
           todayDividerIndex={todayDividerIndex}
           showRunningBalance={showRunningBalance}
+          balanceBasis={startingBalanceBasis}
           runningBalances={runningBalances}
           displayAmounts={displayAmounts}
           dayNet={styleData?.dayNet ?? NO_DAY_NET}
@@ -1279,6 +1291,7 @@ export function TransactionList({
                 showAccount={!isSingleAccountView}
                 hidden={hiddenColumns}
                 showRunningBalance={showRunningBalance}
+                balanceBasis={startingBalanceBasis}
                 sort={sort}
                 onSortChange={onSortChange}
                 headerHandlers={headerHandlers}
@@ -1453,7 +1466,7 @@ export function TransactionList({
                 </>
               )}
               {showRunningBalance && (
-                <th className={`${headerPadding} ${splitAmount ? 'ui-register-money ui-register-balance' : ''} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>{t('list.header.balance')}</th>
+                <th className={`${headerPadding} ${splitAmount ? 'ui-register-money ui-register-balance' : ''} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>{t(balanceLabelKey(startingBalanceBasis))}</th>
               )}
               {isVisible('status') && (
                 <RegisterHeader
@@ -1523,6 +1536,7 @@ export function TransactionList({
                                   closing={styleData.dayBalance}
                                   currencyCode={transaction.currencyCode}
                                   direction={registerDirection}
+                                  basis={startingBalanceBasis}
                                 />
                               );
                             }
@@ -1614,6 +1628,7 @@ export function TransactionList({
                       isSingleAccountView={isSingleAccountView}
                       wrapped={wrapped}
                       showRunningBalance={showRunningBalance}
+                      balanceBasis={startingBalanceBasis}
                       runningBalance={runningBalances.get(transaction.id)}
                       displayAmount={displayAmounts.get(transaction.id)}
                       isDeleting={deletingId === transaction.id}

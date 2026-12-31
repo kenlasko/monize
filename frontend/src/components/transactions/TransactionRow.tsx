@@ -16,7 +16,8 @@ import {
 import { PayeeLogo } from '@/components/payees/PayeeLogo';
 import { DeliveryStatusBadge, rowHasDeliveries } from '@/components/deliveries/DeliveryStatusBadge';
 import { SharedLinkBadge } from '@/components/shared-expenses/SharedLinkBadge';
-import { Transaction, TransactionStatus } from '@/types/transaction';
+import { Transaction, TransactionStatus, type StartingBalanceBasis } from '@/types/transaction';
+import { balanceLabelKey } from '@/lib/running-balance';
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import { CategoryBudgetStatus } from '@/types/budget';
 import { DensityLevel } from '@/hooks/useTableDensity';
@@ -65,6 +66,8 @@ export interface TransactionRowProps {
    */
   wrapped?: boolean;
   showRunningBalance?: boolean;
+  /** Whether that balance is an account's, or the total of the filtered rows. */
+  balanceBasis?: StartingBalanceBasis;
   runningBalance: number | undefined;
   /** When set, a filter has reduced which splits are visible.  Show this
    *  amount instead of the full transaction amount and flag as partial. */
@@ -171,6 +174,7 @@ export const TransactionRow = memo(function TransactionRow({
   isSingleAccountView,
   wrapped = false,
   showRunningBalance = isSingleAccountView,
+  balanceBasis,
   runningBalance,
   displayAmount,
   isDeleting,
@@ -499,7 +503,7 @@ export const TransactionRow = memo(function TransactionRow({
                 {showRunningBalance && (
                   <span className="text-right whitespace-nowrap text-sm font-medium">
                     <span className="block text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500 leading-tight">
-                      {t('list.header.balance')}
+                      {t(balanceLabelKey(balanceBasis))}
                     </span>
                     {runningBalance !== undefined
                       ? formatBalance(runningBalance, transaction.currencyCode)

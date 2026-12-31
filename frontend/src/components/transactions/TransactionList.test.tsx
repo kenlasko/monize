@@ -3544,6 +3544,30 @@ describe('TransactionList sorting', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('names the way back when the rows are in several currencies', async () => {
+    renderSortable({
+      sort: { field: 'date', direction: 'desc' },
+      startingBalanceWithheld: 'currencies',
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/Choose accounts in one currency to see it/)).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Balance')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sort by date to see the running balance')).not.toBeInTheDocument();
+  });
+
+  it('does not caption the total of the filtered rows as a balance', async () => {
+    renderSortable({
+      sort: { field: 'date', direction: 'desc' },
+      startingBalance: -80,
+      startingBalanceBasis: 'filtered',
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('columnheader', { name: 'Filtered total' })).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Balance')).not.toBeInTheDocument();
+  });
+
   it('walks an oldest-first page from the same seed', async () => {
     // The seed is the balance after the page's NEWEST row whichever way the
     // page arrived, so the oldest row on an ascending page is not the one
