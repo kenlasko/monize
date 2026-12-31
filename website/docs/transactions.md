@@ -323,20 +323,20 @@ Each filter you apply becomes a chip beside the **Filters** button, and the butt
 
 - Click a chip to change that filter
 - Click the **x** on a chip to remove that filter and keep the rest
-- **Clear all** removes every filter and the search; **Undo** puts them back
+- **Clear all** removes every filter and the search; **Undo** puts them back. On Bills & Deposits and Investments, **Undo** also puts back a single filter you removed
 - Your browser's **Back** button undoes the last filter you applied
 
 ### Switch Between Favourite Accounts
 
 Your [favourite accounts](accounts.md#favourite-accounts) are a row of buttons above the search box, each with the account's icon, in the order you arranged them. Click one to see only that account; it is filled with your colour theme's accent while the list shows it. Click another to switch to it, or click the same one again to go back to all accounts. Your other filters stay on as you switch. On a phone, swipe the row sideways to reach the rest.
 
-The row shows the favourites that the **Accounts** filter offers, so **Show Accounts**, an institution, or an account type narrows it too. An investment account kept as a [cash and brokerage pair](accounts.md#investment-account-pairs) shows as its cash account, such as **RRSP - Cash**. Without any favourites there is no row.
+Every open favourite stays in the row whatever filters are on. One that your **Accounts** filter leaves out has a dashed outline, and you can still click it. An investment account kept as a [cash and brokerage pair](accounts.md#investment-account-pairs) shows as its cash account, such as **RRSP - Cash**. Without any favourites there is no row.
 
 ![The row of favourite accounts above the search box, with one of them selected](images/transactions-favourites.png)
 
 ### Type a Filter
 
-Start typing in the search box and Monize offers the filters that match: a payee, category, account, tag, status, date period, currency, or an amount. Pick one with the mouse or the arrow keys and **Enter**, and it becomes a chip. The first line, **Rows containing**, keeps what you typed as a text search instead, which is also what happens if you just keep typing.
+Start typing in the search box and Monize offers the filters that match: a payee, category, account, institution, account type, tag, status, date period, a year such as **2026**, a foreign currency, or an amount such as **100**. Pick one with the mouse or the arrow keys and **Enter**, and it becomes a chip. The first line, **Rows containing**, keeps what you typed as a text search instead, which is also what happens if you just keep typing.
 
 ![Typing in the search box, with the matching filters listed below it](images/transactions-type-a-filter.png)
 
@@ -346,14 +346,16 @@ Start typing in the search box and Monize offers the filters that match: a payee
 |--------|-------------|
 | **Accounts** | Tick one or more accounts, or [choose them by what they have in common](#accounts-by-institution-type-or-tax-treatment). Your [favourite accounts](accounts.md#favourite-accounts) are listed first under **Favourites**, in the order you arranged them, then the rest alphabetically under **Other accounts** |
 | **Date** | Quick periods that set the date range for you (All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year), or a **Start Date** and **End Date** of your own. Click the period you picked again to go back to **All Dates**. A period you picked by name moves with the calendar: **Month to Date** saved in June shows July in July |
-| **Amount** | **At least** and **At most**, typed without a minus sign, and **Either**, **Money out**, or **Money in**. 40 to 50 with **Either** finds a payment of 42.50 and a refund of 42.50 |
+| **Amount** | **At least** and **At most**, typed without a minus sign, and **Either**, **Money out**, or **Money in**. 40 to 50 with **Either** finds a payment of 42.50 and a refund of 42.50. Typing a minus sign picks **Money out** |
 | **Category** | One or more categories |
 | **Payee** | One or more payees, or [every payee but a few](#every-payee-but-a-few) |
 | **Tags** | One or more [tags](tags.md), each a button with the tag's icon. A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |
 | **Tag key** | A [key:value tag](tags.md#filtering-transactions-by-tag-key) and a **Condition**: has a value, has no value, value contains, or value does not contain |
 | **Status** | One or more reconciliation statuses (Unreconciled, Cleared, Reconciled, Void). Click a status to choose it, and again to take it off |
 | **Attachments** | **Yes** or **No** to find transactions with or without attachments |
-| **Currency** | Transactions entered in one or more foreign currencies, each shown with its symbol |
+| **Foreign currency** | Transactions paid in a currency other than the account's own, by one or more of those currencies. Only the currencies you have such transactions in are listed |
+
+If the end of a date or amount range comes before its start, the panel says so and **Swap** turns it round.
 
 When nothing matches, the list says which filter to remove to see transactions again, and how many each would bring back.
 
@@ -440,14 +442,14 @@ The **Saved** button beside **Filters** (only a bookmark icon on a phone) keeps 
 
 - To save, set the filters you want, click **Save these filters** at the bottom of the filter panel, type a name and choose **Save**. The search is saved with them. You can also save from the **Saved** menu, without opening the panel
 - Click a saved filter to put it on. It replaces the filters that are on, and a check marks it while nothing has been changed
-- To change one, put it on, change the filters, then save them again the same way and choose **Replace**. Its name is already filled in; type a new one to save a second filter instead
-- The pencil beside a filter renames or deletes it
+- To change one, put it on, change the filters, then choose **Save these filters** and **Update** with its name on it. To keep both, type a new name and choose **Save as new** instead
+- The pencil beside a filter renames it, or deletes it after asking you to confirm
 
 A period such as **Last Month** is saved by its name, so it always means the month before the current one. Dates you typed yourself stay as they are.
 
 A saved **Show Accounts** choice (Active or Closed) applies while the saved filter is on. The choice you normally use is not changed.
 
-A saved filter never stops you from deleting an account, institution, payee, category or tag it names. The filter keeps looking for it and finds nothing; remove its chip, then **Replace** the saved filter. Merging a payee into another moves the saved filters that name it to the payee you kept.
+A saved filter never stops you from deleting an account, institution, payee, category or tag it names. The filter keeps looking for it and finds nothing; remove its chip, then **Update** the saved filter. Merging a payee into another moves the saved filters that name it to the payee you kept.
 
 Saved filters are kept with your account and not in the browser, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). [Bills & Deposits](bills-and-deposits.md#filtering) and each of the two registers on [Investments](investments.md#transactions) have their own. Neither button is shown while you act for another person.
 

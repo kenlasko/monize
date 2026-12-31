@@ -14,11 +14,8 @@ import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { budgetFloatParams } from '@/lib/budget-float-filter';
 import { sankeyFlowFields } from '@/lib/sankey-flow-filter';
 import { TransactionFilterControls } from '@/components/transactions/filters/TransactionFilterControls';
-import {
-  NoMatchingTransactions,
-  RegisterLoadError,
-  type FilterRemoval,
-} from '@/components/transactions/filters/FilteredRegisterStates';
+import { NoMatches, type FilterRemoval } from '@/components/filters/NoMatches';
+import { RegisterLoadError } from '@/components/transactions/filters/FilteredRegisterStates';
 import {
   useAppliedTransactionFilters,
   useTransactionFilterText,
@@ -2153,7 +2150,7 @@ function TransactionsContent() {
   }
   const noMatchState =
     pagination?.total === 0 && rowsAreCurrent && registerKey !== null && removals.length > 0 ? (
-      <NoMatchingTransactions
+      <NoMatches
         removals={removals}
         requestKey={registerKey}
         onClearAll={filters.clearFilters}

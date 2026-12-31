@@ -1,15 +1,20 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { ReversedRange } from '@/components/filters/ReversedRange';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import type { TransactionFilters } from '@/hooks/useTransactionFilters';
-import { entryDecimalPlaces } from '@/lib/format';
-import { formatNumberForEdit } from '@/lib/number-parse';
-import { sizesFromSigned, type AmountDirectionFilter, type TriState } from '@/lib/transaction-filters';
-import type { Account } from '@/types/account';
+import { MONEY_SCALE } from '@/lib/format';
+import {
+  amountFilterText,
+  isReversedAmountRange,
+  sizesFromSigned,
+  type AmountDirectionFilter,
+  type TriState,
+} from '@/lib/transaction-filters';
 import type { TagKeyOp } from '@/types/transaction';
 
 interface FieldsProps {
@@ -20,21 +25,14 @@ const SEGMENTS = `${SEGMENTED_GROUP_CLASS} w-full`;
 const segment = (on: boolean) =>
   `${segmentClass(on)} min-h-9 flex-1 px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
 
-const PLAIN = { group: ',', decimal: '.' };
-
 const DIRECTIONS: ReadonlyArray<Exclude<AmountDirectionFilter, 'signed'>> = ['any', 'out', 'in'];
 
 /** How much, and which way. Amounts are sizes, so nobody types a minus sign. */
-export function AmountFilterFields({ filters, accounts }: FieldsProps & { accounts: Account[] }) {
+export function AmountFilterFields({ filters }: FieldsProps) {
   const t = useTranslations('transactions');
   const { filterState: state, patchFilters } = filters;
   const signed = state.amountDirection === 'signed';
   const toNumber = (value: string) => (value === '' ? undefined : Number(value));
-  // A coin's amount needs more places than cents.
-  const decimalPlaces = Math.max(2, ...accounts.map((a) => entryDecimalPlaces(a.currencyCode)));
-  // Plain digits: `String` writes a very small amount as 5e-7.
-  const toText = (value: number | undefined) =>
-    formatNumberForEdit(value, decimalPlaces, PLAIN).replace(/\.?0+$/, '');
   const setBound = (patch: { amountFrom?: string; amountTo?: string }) => {
     const { amountFrom, amountTo } = { ...state, ...patch };
     // With both bounds gone there is no signed range left to keep.
@@ -61,14 +59,23 @@ export function AmountFilterFields({ filters, accounts }: FieldsProps & { accoun
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div
+        className="grid grid-cols-2 gap-3"
+        // A size has no sign, so the one typed is the direction it stands for.
+        onKeyDown={(event) => {
+          if (event.key !== '-' || signed) return;
+          event.preventDefault();
+          patchFilters({ amountDirection: 'out' });
+        }}
+      >
         <CurrencyInput
           label={t('filter.amount.atLeast')}
           allowCalculator={false}
           allowNegative={signed}
           value={toNumber(state.amountFrom)}
-          onChange={(value) => setBound({ amountFrom: toText(value) })}
-          decimalPlaces={decimalPlaces}
+          onChange={(value) => setBound({ amountFrom: amountFilterText(value) })}
+          decimalPlaces={MONEY_SCALE}
+          minDecimalPlaces={2}
           placeholder={t('filter.amount.noLimit')}
         />
         <CurrencyInput
@@ -76,11 +83,18 @@ export function AmountFilterFields({ filters, accounts }: FieldsProps & { accoun
           allowCalculator={false}
           allowNegative={signed}
           value={toNumber(state.amountTo)}
-          onChange={(value) => setBound({ amountTo: toText(value) })}
-          decimalPlaces={decimalPlaces}
+          onChange={(value) => setBound({ amountTo: amountFilterText(value) })}
+          decimalPlaces={MONEY_SCALE}
+          minDecimalPlaces={2}
           placeholder={t('filter.amount.noLimit')}
         />
       </div>
+      {isReversedAmountRange(state) && (
+        <ReversedRange
+          message={t('filter.amount.reversed')}
+          onSwap={() => patchFilters({ amountFrom: state.amountTo, amountTo: state.amountFrom })}
+        />
+      )}
       <p className="text-xs text-gray-600 dark:text-gray-300">
         {t(signed ? 'filter.amount.signedHint' : 'filter.amount.hint')}
       </p>

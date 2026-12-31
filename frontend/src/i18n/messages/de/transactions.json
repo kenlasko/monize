@@ -387,7 +387,6 @@
       "everyMatch": "Alle passenden",
       "everyMatchHint": "Ein später eröffnetes Konto kommt von selbst hinzu, wenn es passt.",
       "tickedHint": "Die Auswahl oben verkürzt nur die Liste. Enthalten ist, was Sie ankreuzen.",
-      "nothingTicked": "Nichts ist angekreuzt, daher sind alle passenden enthalten.",
       "included": "{count, plural, =0 {Kein Konto passt} one {# Konto enthalten} other {# Konten enthalten}}",
       "outside": "{count, plural, one {# angekreuztes Konto ist nicht in dieser Liste.} other {# angekreuzte Konten sind nicht in dieser Liste.}}",
       "untickOutside": "Abwählen",

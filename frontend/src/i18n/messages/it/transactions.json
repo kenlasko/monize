@@ -387,7 +387,6 @@
       "everyMatch": "Tutti quelli che corrispondono",
       "everyMatchHint": "Un conto aperto più avanti si aggiunge da solo se corrisponde.",
       "tickedHint": "Le scelte qui sopra accorciano solo l’elenco. Ciò che spunti decide cosa è incluso.",
-      "nothingTicked": "Niente è spuntato, quindi sono inclusi tutti quelli che corrispondono.",
       "included": "{count, plural, =0 {Nessun conto corrisponde} one {# conto incluso} other {# conti inclusi}}",
       "outside": "{count, plural, one {# conto spuntato non è in questo elenco.} other {# conti spuntati non sono in questo elenco.}}",
       "untickOutside": "Togli la spunta",

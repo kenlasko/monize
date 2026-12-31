@@ -118,13 +118,15 @@ export function useTransactionFilterText({
       const { amountFrom, amountTo, amountDirection } = state;
       const amount = (value: string) => formatNumber(Number(value), amountDecimals(value));
       const range =
-        amountFrom && amountTo
-          ? t('filter.values.amountBetween', { from: amount(amountFrom), to: amount(amountTo) })
-          : amountFrom
-            ? t('filter.values.amountAtLeast', { amount: amount(amountFrom) })
-            : amountTo
-              ? t('filter.values.amountAtMost', { amount: amount(amountTo) })
-              : '';
+        amountFrom && amountFrom === amountTo
+          ? amount(amountFrom)
+          : amountFrom && amountTo
+            ? t('filter.values.amountBetween', { from: amount(amountFrom), to: amount(amountTo) })
+            : amountFrom
+              ? t('filter.values.amountAtLeast', { amount: amount(amountFrom) })
+              : amountTo
+                ? t('filter.values.amountAtMost', { amount: amount(amountTo) })
+                : '';
       if (amountDirection !== 'in' && amountDirection !== 'out') return range;
       const direction = t(`filter.amount.${amountDirection}`);
       return range ? t('filter.values.amountDirection', { direction, range }) : direction;

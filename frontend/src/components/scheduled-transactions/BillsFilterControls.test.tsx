@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@/test/render';
-import { EMPTY_BILLS_FILTERS, type BillsFilterState } from '@/lib/bills-filters';
+import { EMPTY_BILLS_FILTERS, type BillsFilterState, type BillsTypeFilter } from '@/lib/bills-filters';
 import { savedFiltersApi, type SavedFilter } from '@/lib/saved-filters';
 import { useAccountFiltersStore } from '@/store/accountFiltersStore';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
@@ -36,11 +36,15 @@ const PAYEES = [
 const CATEGORIES = [
   { id: 'bills', name: 'Bills', parentId: null },
   { id: 'power', name: 'Power', parentId: 'bills' },
+  // No schedule has this one.
+  { id: 'hobby', name: 'Hobby', parentId: null },
 ] as unknown as Category[];
 
 let filters: BillsFilterState;
 const OFFERED = offerAccounts(ACCOUNTS, 'schedules', undefined, (name) => name);
 const SCHEDULED = new Set(['everyday', 'card', 'old']);
+const SCHEDULED_CATEGORIES = new Set(['bills', 'power']);
+let typeCounts: Record<BillsTypeFilter, number>;
 let institutions: Institution[] | null | undefined;
 function Host({ initial }: { initial: Partial<BillsFilterState> }) {
   const [value, setValue] = useState({ ...EMPTY_BILLS_FILTERS, ...initial });
@@ -51,9 +55,10 @@ function Host({ initial }: { initial: Partial<BillsFilterState> }) {
         filters = next;
         setValue(next);
       }}
-      typeCounts={{ all: 6, bills: 3, deposits: 1 }}
+      typeCounts={typeCounts}
       offered={OFFERED}
       scheduledAccounts={SCHEDULED}
+      scheduledCategories={SCHEDULED_CATEGORIES}
       institutions={institutions}
       payees={PAYEES}
       categories={CATEGORIES}
@@ -77,6 +82,7 @@ describe('BillsFilterControls', () => {
     vi.mocked(savedFiltersApi.getAll).mockResolvedValue([]);
     useAccountFiltersStore.getState().clear();
     institutions = INSTITUTIONS;
+    typeCounts = { all: 6, bills: 3, deposits: 1, transfers: 2 };
   });
 
   it('says every filter in words, one chip each', () => {
@@ -104,6 +110,33 @@ describe('BillsFilterControls', () => {
     // The panel then asks whether these filters are saved already.
     await act(async () => fireEvent.click(group.getByRole('button', { name: 'Bills (3)' })));
     expect(filters.type).toBe('bills');
+    await act(async () => fireEvent.click(group.getByRole('button', { name: 'Transfers (2)' })));
+    expect(filters.type).toBe('transfers');
+    expect(chips()).toEqual(['Schedule type: Transfers']);
+  });
+
+  it('offers no type without a schedule, unless it is the one set', async () => {
+    typeCounts = { all: 1, bills: 1, deposits: 0, transfers: 0 };
+    useFilterPanelStore.setState({ open: true, section: 'type' });
+    await act(async () => show({ type: 'deposits' }));
+    const group = within(panel().getByRole('group', { name: 'Schedule type' }));
+    expect(group.getAllByRole('button').map((b) => b.textContent)).toEqual(['All (1)', 'Bills (1)', 'Deposits (0)']);
+  });
+
+  it('offers only categories a schedule uses', () => {
+    useFilterPanelStore.setState({ open: true, section: 'category' });
+    show();
+    expect(panel().getByRole('checkbox', { name: /Power/ })).toBeInTheDocument();
+    expect(panel().queryByRole('checkbox', { name: /Hobby/ })).not.toBeInTheDocument();
+    const box = screen.getByRole('combobox', { name: 'Search' });
+    fireEvent.change(box, { target: { value: 'hobby' } });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  });
+
+  it('keeps a ticked category in the list though no schedule has it any more', async () => {
+    useFilterPanelStore.setState({ open: true, section: 'category' });
+    await act(async () => show({ categoryIds: ['hobby'] }));
+    expect(panel().getByRole('checkbox', { name: /Hobby/ })).toBeChecked();
   });
 
   it('suggests an account by its name, not by the word that says it is closed', () => {
@@ -192,10 +225,11 @@ describe('BillsFilterControls', () => {
       expect(filters).toEqual({ ...EMPTY_BILLS_FILTERS, payeeIds: ['bell'] });
     });
 
-    it('offers every account, and names a saved filter only when all of its accounts are ticked', async () => {
+    it('names a saved filter only when all of its accounts are ticked, one no schedule is on included', async () => {
       offer({ name: 'Household', filters: { accountIds: ['everyday', 'card', 'house'] } });
       await showAccounts({ accountIds: ['everyday', 'card'] });
       expect(panel().queryByText('Saved as Household')).not.toBeInTheDocument();
+      expect(panel().queryByRole('checkbox', { name: /House fund/ })).not.toBeInTheDocument();
       expect(panel().getByRole('button', { name: /^Household/ })).toHaveAttribute('aria-pressed', 'false');
 
       await press(/^Household/);

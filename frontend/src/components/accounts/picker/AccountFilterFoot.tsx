@@ -20,7 +20,7 @@ const FOOT = 'shrink-0 border-t border-gray-200 dark:border-gray-700';
 export function SaveAccountFilter({
   values,
   saved,
-  initialName,
+  changedFrom,
   replacement,
   onSaved,
   className,
@@ -28,8 +28,8 @@ export function SaveAccountFilter({
 }: {
   values: SavedFilterValues;
   saved: readonly SavedFilter[];
-  /** The saved filter these accounts were changed from, offered as the one to replace. */
-  initialName: string;
+  /** The saved filter these accounts were changed from, offered as the one to update. */
+  changedFrom?: SavedFilter;
   /** What replaces a saved filter, where that is more than `values`. */
   replacement: (row: SavedFilter) => SavedFilterValues;
   onSaved?: (row: SavedFilter) => void;
@@ -57,7 +57,7 @@ export function SaveAccountFilter({
           heading={t('accountPicker.nameFilter')}
           current={values}
           saved={saved}
-          initialName={initialName}
+          changedFrom={changedFrom}
           replacement={replacement}
           hidden={hidden}
           onSaved={(row, stillOpen) => {

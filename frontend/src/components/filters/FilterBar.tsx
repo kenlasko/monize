@@ -26,8 +26,10 @@ interface FilterBarProps {
   /** Whether Clear all has anything to clear (a search counts, and has no chip). */
   canClear: boolean;
   onClearAll: () => void;
-  /** Whether the last Clear all can still be taken back. */
+  /** Whether the last Clear all, or the last chip taken off, can still be taken back. */
   canUndo: boolean;
+  /** The one filter Undo brings back; all of them without it. */
+  removedLabel?: string;
   onUndo: () => void;
   /** The filters this person named for the surface, and how to save these. */
   saved: SavedFilters;
@@ -61,6 +63,7 @@ export function FilterBar({
   canClear,
   onClearAll,
   canUndo,
+  removedLabel,
   onUndo,
   saved,
   note,
@@ -156,7 +159,9 @@ export function FilterBar({
             {canUndo && (
               <>
                 <span role="status" className="shrink-0 text-sm text-gray-600 dark:text-gray-300">
-                  {t('filters.cleared')}
+                  {removedLabel === undefined
+                    ? t('filters.cleared')
+                    : t('filters.removed', { label: removedLabel })}
                 </span>
                 <button
                   ref={undoRef}

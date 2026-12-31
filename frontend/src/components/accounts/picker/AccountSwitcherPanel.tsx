@@ -178,7 +178,6 @@ function AccountSwitcherPanel({
               className={ruleAbove}
               values={values}
               saved={saved ?? []}
-              initialName=""
               replacement={() => values}
               onSaved={applySaved}
               hidden={query !== ''}

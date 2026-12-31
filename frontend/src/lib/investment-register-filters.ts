@@ -89,9 +89,31 @@ export function cashFilterNames(filters: CashFilterValues): CashFilterName[] {
   return (Object.keys(applies) as CashFilterName[]).filter((name) => applies[name]);
 }
 
+/** What a brokerage register asks the server for, its paging and order aside. */
+export const brokerageFilterQuery = (filters: BrokerageFilterValues) => ({
+  securityIds: filters.securityIds?.length ? filters.securityIds : undefined,
+  action: filters.action,
+  search: filters.search?.trim() ? filters.search : undefined,
+  startDate: filters.startDate,
+  endDate: filters.endDate,
+  needsChargeReview: filters.needsChargeReview || undefined,
+});
+
+/** The same for a cash register. */
+export const cashFilterQuery = (filters: Partial<CashFilterValues>) => ({
+  payeeIds: filters.payeeIds?.length ? filters.payeeIds : undefined,
+  categoryIds: filters.categoryIds?.length ? filters.categoryIds : undefined,
+  startDate: filters.startDate || undefined,
+  endDate: filters.endDate || undefined,
+  search: filters.search?.trim() ? filters.search : undefined,
+});
+
 /** Whether a brokerage register is narrowed at all. A blank search narrows nothing. */
 export const isBrokerageFiltered = (filters: BrokerageFilterValues | undefined): boolean =>
   !!filters && (brokerageFilterNames(filters).length > 0 || !!filters.search?.trim());
+
+export const isCashFiltered = (filters: CashFilterValues): boolean =>
+  cashFilterNames(filters).length > 0 || filters.search.trim() !== '';
 
 /** The dates as they are saved: a named period by its name, so it moves with the calendar. */
 const savedDates = ({ timePeriod, startDate, endDate }: PeriodFilter) =>

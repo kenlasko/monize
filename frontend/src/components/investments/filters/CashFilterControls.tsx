@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import { DateFilterFields } from '@/components/filters/DateFilterFields';
 import {
   matchFilterSuggestions,
+  MAX_FILTER_SUGGESTIONS,
   notChosen,
   periodSuggestions,
+  yearSuggestion,
   type PatchSuggestion,
 } from '@/components/filters/filter-suggestions';
 import { FilterBar } from '@/components/filters/FilterBar';
@@ -19,12 +21,17 @@ import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { SearchInterpretationLine } from '@/components/transactions/SearchInterpretationLine';
 import { SearchSyntaxHelp } from '@/components/transactions/SearchSyntaxHelp';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
-import { buildCategoryLabelMap, buildCategoryTreeOptions } from '@/lib/categoryUtils';
+import {
+  buildCategoryLabelMap,
+  buildCategoryTreeOptions,
+  buildDescendantIdSet,
+} from '@/lib/categoryUtils';
 import {
   EMPTY_CASH_FILTERS,
   WITHOUT_CASH_FILTER,
   cashFilterNames,
   cashFiltersFromSaved,
+  isCashFiltered,
   savedFromCashFilters,
   type CashFilterName,
   type CashFilterValues,
@@ -56,7 +63,7 @@ export function CashFilterControls({
   const t = useTranslations('transactions');
   const text = useFilterText();
   const { payees, categories } = options;
-  const active = cashFilterNames(value).length > 0 || value.search.trim() !== '';
+  const active = isCashFiltered(value);
   const controls = useFilterControls({
     value,
     empty: EMPTY_CASH_FILTERS,
@@ -112,15 +119,24 @@ export function CashFilterControls({
         id: `category-${o.value}`,
         label: o.label,
         kind: t('filter.suggestions.category'),
-        patch: { categoryIds: [...value.categoryIds, o.value] },
+        // With the ones under it, as ticking it in the panel does.
+        patch: {
+          categoryIds: [
+            ...new Set([...value.categoryIds, ...buildDescendantIdSet(categories, o.value)]),
+          ],
+        },
       })),
       ...periodSuggestions(t, value.timePeriod),
     ],
-    [payeeOptions, categoryLabels, value.payeeIds, value.categoryIds, value.timePeriod, t],
+    [payeeOptions, categories, categoryLabels, value.payeeIds, value.categoryIds, value.timePeriod, t],
   );
   const suggestions = useMemo(
-    () => matchFilterSuggestions(candidates, controls.searchText),
-    [candidates, controls.searchText],
+    () =>
+      [
+        ...yearSuggestion(t, controls.searchText),
+        ...matchFilterSuggestions(candidates, controls.searchText),
+      ].slice(0, MAX_FILTER_SUGGESTIONS),
+    [candidates, controls.searchText, t],
   );
   const saved = useSavedFilters({
     surface: 'investmentCash',
@@ -143,6 +159,7 @@ export function CashFilterControls({
             value={controls.searchText}
             onChange={controls.setSearchText}
             onSubmit={controls.submitSearch}
+            onHold={controls.holdSearch}
             suggestions={suggestions}
             onChoose={(suggestion) => controls.applyTyped(suggestion.patch)}
             trailing={<SearchSyntaxHelp onExample={controls.setSearchText} />}
@@ -151,11 +168,13 @@ export function CashFilterControls({
         filters={described.map((filter) => ({
           ...filter,
           editable: true,
-          onRemove: () => controls.patch(WITHOUT_CASH_FILTER[filter.name as CashFilterName]),
+          onRemove: () =>
+            controls.remove(WITHOUT_CASH_FILTER[filter.name as CashFilterName], filter.label),
         }))}
         canClear={controls.canClear}
         onClearAll={controls.clear}
         canUndo={controls.canUndo}
+        removedLabel={controls.removedLabel}
         onUndo={controls.undo}
         saved={saved}
         note={

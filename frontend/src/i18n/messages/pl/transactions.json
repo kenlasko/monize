@@ -387,7 +387,6 @@
       "everyMatch": "Wszystkie pasujące",
       "everyMatchHint": "Konto otwarte później dołączy samo, jeśli pasuje.",
       "tickedHint": "Powyższe opcje tylko skracają listę. O tym, co jest uwzględnione, decydują zaznaczenia.",
-      "nothingTicked": "Nic nie jest zaznaczone, więc uwzględnione są wszystkie pasujące.",
       "included": "{count, plural, =0 {Żadne konto nie pasuje} one {Uwzględniono # konto} few {Uwzględniono # konta} many {Uwzględniono # kont} other {Uwzględniono # konta}}",
       "outside": "{count, plural, one {# zaznaczonego konta nie ma na tej liście.} few {# zaznaczonych kont nie ma na tej liście.} many {# zaznaczonych kont nie ma na tej liście.} other {# zaznaczonych kont nie ma na tej liście.}}",
       "untickOutside": "Odznacz",

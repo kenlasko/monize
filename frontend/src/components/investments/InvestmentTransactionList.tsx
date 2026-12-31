@@ -134,6 +134,8 @@ interface InvestmentTransactionListProps {
   matching?: number | null;
   pageSize?: number;
   onPageChange?: (page: number) => void;
+  /** Drawn once the filters are known to match nothing: which one to take off. */
+  noMatchState?: React.ReactNode;
   /**
    * The column the register is sorted by, where the surface sorts (the
    * Investments page). Absent draws plain headers in the server's own order,
@@ -447,6 +449,7 @@ export function InvestmentTransactionList({
   totalPages,
   totalItems,
   matching = totalItems ?? null,
+  noMatchState,
   pageSize,
   onPageChange,
   sort,
@@ -696,9 +699,10 @@ export function InvestmentTransactionList({
     );
   }
 
-  const emptyText = t(
-    hasActiveFilters ? 'transactionList.noTransactionsFiltered' : 'transactionList.noTransactions',
-  );
+  const emptyText =
+    hasActiveFilters && matching === 0 && noMatchState
+      ? noMatchState
+      : t(hasActiveFilters ? 'transactionList.noTransactionsFiltered' : 'transactionList.noTransactions');
 
   return (
     // `ui-register-card`: Pebble clips this card rather than hiding its

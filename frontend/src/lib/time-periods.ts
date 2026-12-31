@@ -80,8 +80,8 @@ export function resolveTimePeriod(
     }
 
     case 'last_30_days':
-      // Rolling window: the 30 days up to and including today.
-      return { startDate: fmt(subDays(today, 30)), endDate: fmt(today) };
+      // Rolling window: 30 days, today included.
+      return { startDate: fmt(subDays(today, 29)), endDate: fmt(today) };
 
     case 'month_to_date':
       return {
@@ -98,8 +98,8 @@ export function resolveTimePeriod(
     }
 
     case 'last_365_days':
-      // Rolling window: the 365 days up to and including today.
-      return { startDate: fmt(subDays(today, 365)), endDate: fmt(today) };
+      // Rolling window: 365 days, today included.
+      return { startDate: fmt(subDays(today, 364)), endDate: fmt(today) };
 
     case 'year_to_date':
       return {

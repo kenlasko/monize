@@ -387,7 +387,6 @@
       "everyMatch": "Todas as que correspondem",
       "everyMatchHint": "Uma conta que abra mais tarde junta-se sozinha se corresponder.",
       "tickedHint": "As opções acima só encurtam a lista. O que assinala decide o que é incluído.",
-      "nothingTicked": "Nada está assinalado, por isso são incluídas todas as que correspondem.",
       "included": "{count, plural, =0 {Nenhuma conta corresponde} one {# conta incluída} other {# contas incluídas}}",
       "outside": "{count, plural, one {# conta assinalada não está nesta lista.} other {# contas assinaladas não estão nesta lista.}}",
       "untickOutside": "Desmarcar",

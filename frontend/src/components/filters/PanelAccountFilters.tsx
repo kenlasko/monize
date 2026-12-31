@@ -105,7 +105,7 @@ export function PanelAccountFilters({
               className="border-t border-gray-200 dark:border-gray-700"
               values={values}
               saved={saved ?? []}
-              initialName={changedFrom?.name ?? ''}
+              changedFrom={changedFrom ?? undefined}
               replacement={(row) =>
                 row.id === changedFrom?.id ? replacementFor(row, content, offered) : values
               }

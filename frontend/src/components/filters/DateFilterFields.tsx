@@ -5,6 +5,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import type { PeriodFilter } from '@/lib/period-filter';
 import { TIME_PERIOD_OPTIONS } from '@/lib/time-periods';
 import { FilterChoices } from './FilterChoices';
+import { ReversedRange } from './ReversedRange';
 
 // "Select period" and "Custom" say nothing here: no button pressed is a range
 // of the reader's own, and All Dates is no date filter.
@@ -52,6 +53,12 @@ export function DateFilterFields({ value, onChange }: DateFilterFieldsProps) {
           onChange={(e) => setDate('endDate', e.target.value)}
         />
       </div>
+      {startDate !== '' && endDate !== '' && startDate > endDate && (
+        <ReversedRange
+          message={t('filter.datesReversed')}
+          onSwap={() => onChange({ startDate: endDate, endDate: startDate, timePeriod: 'custom' })}
+        />
+      )}
     </div>
   );
 }

@@ -349,7 +349,7 @@ export function AccountPickerList({
                 className="shrink-0 border-t border-gray-200 dark:border-gray-700"
                 values={values}
                 saved={saved ?? NONE_SAVED}
-                initialName={changedFrom?.name ?? ''}
+                changedFrom={changedFrom ?? undefined}
                 replacement={(row) =>
                   row.id === changedFrom?.id ? replacementFor(row, content, offered) : values
                 }

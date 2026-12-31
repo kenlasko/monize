@@ -189,6 +189,13 @@ export function MultiSelectList({
   const t = useTranslations("common");
   const isPanel = variant === "panel";
   const [searchText, setSearchText] = useState("");
+  // In the filter panel nothing ticked already means everything, so Select All
+  // sets no filter: the ticks are shown for the reader to take some off, and
+  // `value` stays empty until they do.
+  const [allTicked, setAllTicked] = useState(false);
+  if (allTicked && value.length > 0) setAllTicked(false);
+  // Ticks taken out since Select All: all of them put back are no filter again.
+  const [fromAll, setFromAll] = useState(false);
   const [limitHit, setLimitHit] = useState<
     null | "tick" | "search" | "exclude"
   >(null);
@@ -200,9 +207,6 @@ export function MultiSelectList({
   };
   const excludable = onSelectionChange !== undefined;
   const excluding = excludable && exclude;
-  // Membership is asked once per drawn row; a Set keeps a list of thousands
-  // from scanning the whole selection for every one of them.
-  const valueSet = useMemo(() => new Set(value), [value]);
 
   /**
    * Report a change. A list longer than `maxSelected` that grows is refused,
@@ -226,6 +230,7 @@ export function MultiSelectList({
       return;
     }
     setLimitHit(null);
+    setAllTicked(false);
     if (onSelectionChange) onSelectionChange(next, nextExclude);
     else onChange?.(next);
   };
@@ -236,6 +241,16 @@ export function MultiSelectList({
     () => flattenOptions(listed),
     [listed],
   );
+  const ticks = useMemo(
+    () =>
+      allTicked && value.length === 0
+        ? flatOptions.map((option) => option.value)
+        : value,
+    [allTicked, value, flatOptions],
+  );
+  // Membership is asked once per drawn row; a Set keeps a list of thousands
+  // from scanning the whole selection for every one of them.
+  const valueSet = useMemo(() => new Set(ticks), [ticks]);
 
   // Get all descendant IDs for a parent option by traversing children arrays
   const getDescendantIds = (parentValue: string): string[] => {
@@ -301,17 +316,17 @@ export function MultiSelectList({
 
       if (currentlySelected) {
         // Uncheck parent and all descendants
-        newValue = value.filter((v) => !allIds.includes(v));
+        newValue = ticks.filter((v) => !allIds.includes(v));
       } else {
         // Check parent and all descendants
-        newValue = [...new Set([...value, ...allIds])];
+        newValue = [...new Set([...ticks, ...allIds])];
       }
     } else {
       // Child option - toggle just this one
       if (currentlySelected) {
-        newValue = value.filter((v) => v !== optionValue);
+        newValue = ticks.filter((v) => v !== optionValue);
       } else {
-        newValue = [...value, optionValue];
+        newValue = [...ticks, optionValue];
       }
 
       // Update parent state based on children
@@ -340,6 +355,13 @@ export function MultiSelectList({
       }
     }
 
+    if (fromAll) {
+      const next = new Set(newValue);
+      if (flatOptions.every((option) => next.has(option.value))) {
+        tickAll();
+        return;
+      }
+    }
     emit(newValue);
   };
 
@@ -353,6 +375,12 @@ export function MultiSelectList({
   // no search typed and the "all except" mode on offer, they switch modes
   // instead: every option ticked is the empty exclude list, none is the empty
   // ticked list.
+  const tickAll = () => {
+    if (value.length > 0) emit([]);
+    setAllTicked(true);
+    setFromAll(true);
+  };
+
   const handleSelectAll = () => {
     if (onSelectAll && !searchText) {
       onSelectAll();
@@ -362,6 +390,10 @@ export function MultiSelectList({
       emit([], true);
       return;
     }
+    if (isPanel && !searchText) {
+      tickAll();
+      return;
+    }
     const visibleValues = filteredOptions.map((o) => o.value);
     if (excluding) {
       const visible = new Set(visibleValues);
@@ -369,10 +401,11 @@ export function MultiSelectList({
       return;
     }
     // Add all visible options to current selection
-    emit([...new Set([...value, ...visibleValues])]);
+    emit([...new Set([...ticks, ...visibleValues])]);
   };
 
   const handleClearAll = () => {
+    if (!searchText) setFromAll(false);
     if (onClear && !searchText) {
       onClear();
       return;
@@ -388,8 +421,12 @@ export function MultiSelectList({
     }
     // Remove only visible options from current selection
     const visible = new Set(visibleValues);
-    emit(value.filter((v) => !visible.has(v)));
+    emit(ticks.filter((v) => !visible.has(v)));
   };
+
+  // Pills are few and in view: ticking every one of them is no filter, and
+  // there is nothing to gain from a button that does it.
+  const offersSelectAll = optionStyle === "rows" || searchText !== "";
 
   // Not on a touch device, where focus would raise the keyboard over the list.
   useEffect(() => {
@@ -422,6 +459,13 @@ export function MultiSelectList({
               type="text"
               value={searchText}
               onChange={(e) => changeSearch(e.target.value)}
+              onKeyDown={(e) => {
+                // One press empties the box, the next one closes the panel.
+                if (!isPanel || e.key !== "Escape" || searchText === "") return;
+                e.preventDefault();
+                e.stopPropagation();
+                changeSearch("");
+              }}
               placeholder={searchLabel ?? t("multiSelect.search")}
               aria-label={searchLabel ?? t("multiSelect.search")}
               className={cn(inputBaseClasses, "pr-8 text-sm dark:bg-gray-700")}
@@ -451,18 +495,20 @@ export function MultiSelectList({
           !isPanel && "border-b border-gray-200 dark:border-gray-700",
         )}
       >
-        <button
-          type="button"
-          onClick={handleSelectAll}
-          className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
-        >
-          {t("multiSelect.selectAll")}
-        </button>
+        {offersSelectAll && (
+          <button
+            type="button"
+            onClick={handleSelectAll}
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+          >
+            {t("multiSelect.selectAll")}
+          </button>
+        )}
         {action}
         <button
           type="button"
           onClick={handleClearAll}
-          className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+          className="ml-auto text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
         >
           {t("multiSelect.clear")}
         </button>

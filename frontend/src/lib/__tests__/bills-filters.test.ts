@@ -7,6 +7,7 @@ import {
   billsFiltersFromSaved,
   savedFromBillsFilters,
   scheduledAccountIds,
+  scheduledCategoryIds,
   withOfferedAccounts,
   withoutBillsFilter,
   EMPTY_BILLS_FILTERS,
@@ -15,6 +16,7 @@ import {
 import { offerAccounts } from '@/lib/account-choice';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
+import { Category } from '@/types/category';
 
 // Minimal scheduled transaction for filtering tests. Only the fields the
 // filter helpers read are meaningful; the rest are filled enough to satisfy
@@ -376,5 +378,53 @@ describe('the accounts the filters work over', () => {
     expect(withOfferedAccounts(filters({ accountIds: ['b', 'c', 'gone'] }), offered(ALL)).accountIds).toEqual(['c', 'gone']);
     const same = filters({ accountIds: ['c', 'q'] });
     expect(withOfferedAccounts(same, offered(ALL))).toBe(same);
+  });
+});
+
+describe('scheduledCategoryIds', () => {
+  const categories = [
+    { id: 'home', name: 'Home', parentId: null },
+    { id: 'power', name: 'Power', parentId: 'home' },
+    { id: 'hobby', name: 'Hobby', parentId: null },
+  ] as Category[];
+
+  it('names what schedules use, split lines included, and what is above it', () => {
+    const used = scheduledCategoryIds(
+      [
+        makeTransaction({ id: 'plain', categoryId: 'power' }),
+        makeTransaction({ id: 'split', isSplit: true, splits: [{ categoryId: 'hobby' }] as never }),
+      ],
+      categories,
+    );
+    expect(['home', 'power', 'hobby'].every((id) => used.has(id))).toBe(true);
+    expect(used.has('uncategorized')).toBe(false);
+  });
+
+  it('names a kind of category only where a schedule is of it', () => {
+    const used = scheduledCategoryIds([makeTransaction({ id: 'none' })], categories);
+    expect([...used]).toEqual(['uncategorized']);
+  });
+});
+
+describe('a scheduled transfer', () => {
+  const transfer = makeTransaction({
+    id: 't',
+    accountId: 'chequing',
+    isTransfer: true,
+    transferAccountId: 'savings',
+  });
+  const accounts = ['chequing', 'savings', 'card'].map(
+    (id) => ({ id, name: id, accountType: 'CHEQUING', isClosed: false }) as Account,
+  );
+
+  it('is found under the account it goes into, as well as the one it comes from', () => {
+    for (const id of ['chequing', 'savings']) {
+      expect(filterSchedules([transfer], filters({ accountIds: [id] }), accounts)).toHaveLength(1);
+    }
+    expect(filterSchedules([transfer], filters({ accountIds: ['card'] }), accounts)).toEqual([]);
+  });
+
+  it('is a type of its own in a saved filter', () => {
+    expect(billsFiltersFromSaved({ type: 'transfers' }).type).toBe('transfers');
   });
 });

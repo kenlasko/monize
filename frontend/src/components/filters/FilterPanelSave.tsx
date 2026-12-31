@@ -82,7 +82,7 @@ function SaveTheseFilters({ saved, onSaved }: FilterPanelSaveProps) {
             surface={surface}
             current={current}
             saved={list}
-            initialName={list.find((row) => row.id === appliedId)?.name ?? ''}
+            changedFrom={list.find((row) => row.id === appliedId)}
             onSaved={(row, stillOpen) => {
               // Kept where the list could not be read as well, or the filters
               // just saved would be offered again.

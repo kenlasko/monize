@@ -53,6 +53,29 @@ describe('useFilterControls', () => {
     expect(changes).toHaveLength(1);
   });
 
+  it('waits while the reader may be picking a filter, then searches', () => {
+    const { now, changes } = setup();
+    act(() => {
+      now().setSearchText('costco');
+      now().holdSearch(true);
+    });
+    rest();
+    expect(changes).toEqual([]);
+    act(() => now().holdSearch(false));
+    rest();
+    expect(changes).toEqual([{ ...EMPTY, search: 'costco' }]);
+  });
+
+  it('puts back one filter taken off, and says which', () => {
+    const { now } = setup({ action: 'BUY', search: 'costco' });
+    act(() => now().remove({ action: '' }, 'Action'));
+    expect(now().value).toEqual({ search: 'costco', action: '' });
+    expect(now()).toMatchObject({ canUndo: true, removedLabel: 'Action' });
+    act(() => now().undo());
+    expect(now().value).toEqual({ search: 'costco', action: 'BUY' });
+    expect(now().canUndo).toBe(false);
+  });
+
   it('keeps a filter set while the search was waiting', () => {
     const { now } = setup();
     act(() => now().setSearchText('costco'));

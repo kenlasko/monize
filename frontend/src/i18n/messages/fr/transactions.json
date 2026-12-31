@@ -387,7 +387,6 @@
       "everyMatch": "Tous ceux qui correspondent",
       "everyMatchHint": "Un compte ouvert plus tard s’ajoute de lui-même s’il correspond.",
       "tickedHint": "Les choix ci-dessus ne font que raccourcir la liste. Vos coches décident de ce qui est inclus.",
-      "nothingTicked": "Rien n’est coché, donc tous ceux qui correspondent sont inclus.",
       "included": "{count, plural, =0 {Aucun compte ne correspond} one {# compte inclus} other {# comptes inclus}}",
       "outside": "{count, plural, one {# compte coché n’est pas dans cette liste.} other {# comptes cochés ne sont pas dans cette liste.}}",
       "untickOutside": "Décocher",

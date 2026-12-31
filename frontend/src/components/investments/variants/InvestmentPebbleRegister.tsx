@@ -71,7 +71,7 @@ export interface InvestmentPebbleRegisterProps {
   /** The register's hidden columns; each is absent from the row too. */
   hidden: ReadonlySet<HideableColumn<'investmentRegister'>>;
   /** Shown in place of the blocks when a filter left no rows. */
-  emptyText: string;
+  emptyText: React.ReactNode;
   /** The register's sort chips, above the blocks, where the surface sorts. */
   sortStrip?: React.ReactNode;
 }
@@ -242,7 +242,7 @@ export function InvestmentPebbleRegister(p: InvestmentPebbleRegisterProps) {
       <>
         {/* A filter that left nothing keeps the strip, so the sort stays reachable. */}
         {p.sortStrip && <div className="ui-pebble-register px-4">{p.sortStrip}</div>}
-        <p className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">{p.emptyText}</p>
+        <div className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">{p.emptyText}</div>
       </>
     );
   }

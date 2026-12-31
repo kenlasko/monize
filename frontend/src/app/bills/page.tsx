@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { DocumentArrowDownIcon, ExclamationTriangleIcon, FunnelIcon } from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { ScheduledTransactionForm } from '@/components/scheduled-transactions/ScheduledTransactionForm';
 import { CashFlowForecastChart } from '@/components/bills/CashFlowForecastChart';
@@ -14,6 +14,7 @@ import { ScheduledCalendarGrid } from '@/components/bills/ScheduledCalendarGrid'
 import { CalendarMonthNav } from '@/components/calendar/CalendarMonthNav';
 import { ScheduledTransactionList } from '@/components/scheduled-transactions/ScheduledTransactionList';
 import { BillsFilterControls } from '@/components/scheduled-transactions/BillsFilterControls';
+import { NoMatchingSchedules } from '@/components/scheduled-transactions/NoMatchingSchedules';
 import { OverrideEditorDialog } from '@/components/scheduled-transactions/OverrideEditorDialog';
 import { OccurrenceDatePicker } from '@/components/scheduled-transactions/OccurrenceDatePicker';
 import { PostTransactionDialog } from '@/components/scheduled-transactions/PostTransactionDialog';
@@ -46,10 +47,13 @@ import { Category } from '@/types/category';
 import { Account } from '@/types/account';
 import { useBillsFilters } from '@/hooks/useBillsFilters';
 import {
+  KIND_OF_BILLS_TYPE,
   filterScheduledTransactions,
   scheduledAccountIds,
+  scheduledCategoryIds,
   withOfferedAccounts,
   derivePayeesFromScheduledTransactions,
+  type BillsFilterState,
 } from '@/lib/bills-filters';
 import { BILLS_CSV_HEADERS, buildBillsCsvRows } from '@/lib/bills-export';
 import { exportToCsv } from '@/lib/csv-export';
@@ -603,21 +607,30 @@ function BillsContent() {
     () => scheduledAccountIds(scheduledTransactions, offeredAccounts),
     [scheduledTransactions, offeredAccounts],
   );
+  const scheduledCategories = useMemo(
+    () => scheduledCategoryIds(scheduledTransactions, categories),
+    [scheduledTransactions, categories],
+  );
   const filters = useMemo(
     () => withOfferedAccounts(storedFilters, offeredAccounts),
     [storedFilters, offeredAccounts],
   );
 
-  // Filter by type and the Name/Payee/Account/Category filters; the order is
-  // the list's sort, below.
+  // By type and the Name/Payee/Account/Category filters; the order is the
+  // list's sort, below.
+  const matchingFilters = useCallback(
+    (state: BillsFilterState) => {
+      const { type } = state;
+      const byType =
+        type === 'all'
+          ? scheduledTransactions
+          : scheduledTransactions.filter((t) => billKind(t) === KIND_OF_BILLS_TYPE[type]);
+      return filterScheduledTransactions(byType, state, offeredAccounts);
+    },
+    [scheduledTransactions, offeredAccounts],
+  );
   const shownTransactions = useMemo(() => {
-    const byType = scheduledTransactions.filter((t) => {
-      if (filters.type === 'bills') return billKind(t) === 'bill';
-      if (filters.type === 'deposits') return billKind(t) === 'deposit';
-      return true;
-    });
-
-    const shown = filterScheduledTransactions(byType, filters, offeredAccounts);
+    const shown = matchingFilters(filters);
     // A link names one row, so the remembered filters must not hide it. Kept
     // while the URL names it, without touching what the reader has saved.
     const linked = shown.some((t) => t.id === linkedBillId)
@@ -625,18 +638,21 @@ function BillsContent() {
       : scheduledTransactions.filter((t) => t.id === linkedBillId);
 
     return [...shown, ...linked];
-  }, [scheduledTransactions, filters, offeredAccounts, linkedBillId]);
+  }, [scheduledTransactions, filters, matchingFilters, linkedBillId]);
 
   // How many schedules each type segment would show, for its label. The same
   // `billKind` the filter above uses, so a count never disagrees with its list.
-  const typeCounts = useMemo(
-    () => ({
-      all: scheduledTransactions.length,
-      bills: scheduledTransactions.filter((st) => billKind(st) === 'bill').length,
-      deposits: scheduledTransactions.filter((st) => billKind(st) === 'deposit').length,
-    }),
-    [scheduledTransactions],
-  );
+  const typeCounts = useMemo(() => {
+    const kinds = scheduledTransactions.map(billKind);
+    const count = (type: keyof typeof KIND_OF_BILLS_TYPE) =>
+      kinds.filter((kind) => kind === KIND_OF_BILLS_TYPE[type]).length;
+    return {
+      all: kinds.length,
+      bills: count('bills'),
+      deposits: count('deposits'),
+      transfers: count('transfers'),
+    };
+  }, [scheduledTransactions]);
 
   const categoryColorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
   const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
@@ -915,6 +931,7 @@ function BillsContent() {
                   typeCounts={typeCounts}
                   offered={offeredAccounts}
                   scheduledAccounts={scheduledAccounts}
+                  scheduledCategories={scheduledCategories}
                   institutions={institutions}
                   categories={categories}
                   payees={payees}
@@ -955,9 +972,10 @@ function BillsContent() {
                   {isLoading ? (
                     <LoadingSpinner text={t('page.loadingText')} />
                   ) : filteredTransactions.length === 0 && scheduledTransactions.length > 0 ? (
-                    <EmptyState
-                      icon={<FunnelIcon />}
-                      title={t('filters.noMatch')}
+                    <NoMatchingSchedules
+                      filters={filters}
+                      onChange={setFilters}
+                      countMatching={(state) => matchingFilters(state).length}
                     />
                   ) : (
                     <ScheduledTransactionList

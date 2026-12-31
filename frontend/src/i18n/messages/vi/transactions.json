@@ -387,7 +387,6 @@
       "everyMatch": "Tất cả mục khớp",
       "everyMatchHint": "Tài khoản bạn mở sau này sẽ tự được thêm nếu khớp.",
       "tickedHint": "Các lựa chọn ở trên chỉ rút ngắn danh sách. Những mục bạn chọn quyết định điều gì được tính.",
-      "nothingTicked": "Chưa chọn mục nào, nên mọi tài khoản khớp đều được tính.",
       "included": "{count, plural, =0 {Không có tài khoản nào khớp} other {Gồm # tài khoản}}",
       "outside": "{count, plural, other {# tài khoản đã chọn không có trong danh sách này.}}",
       "untickOutside": "Bỏ chọn",

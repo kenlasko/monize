@@ -830,7 +830,7 @@ describe('BillsPage', () => {
       expect(classes).toContain('hover:bg-gray-100');
     });
 
-    it('stays visible below sm, and the type segments share their line', async () => {
+    it('stays visible below sm, and the type choices are in view', async () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
 
@@ -844,8 +844,7 @@ describe('BillsPage', () => {
       };
       expect(hiddenAncestor(screen.getByRole('button', { name: 'All (6)' }))).toBeNull();
       expect(hiddenAncestor(screen.getByTitle('Toggle row density'))).toBeNull();
-      expect(screen.getByRole('group', { name: 'Schedule type' }).className.split(/\s+/)).toContain('w-full');
-      expect(screen.getByRole('button', { name: 'Bills (3)' }).className.split(/\s+/)).toContain('flex-1');
+      expect(hiddenAncestor(screen.getByRole('button', { name: 'Bills (3)' }))).toBeNull();
     });
 
     it('is absent in calendar view, which has no rows to tighten', async () => {

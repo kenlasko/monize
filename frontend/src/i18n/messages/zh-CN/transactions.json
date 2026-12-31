@@ -387,7 +387,6 @@
       "everyMatch": "所有匹配的",
       "everyMatchHint": "以后开立的账户如果匹配，会自动加入。",
       "tickedHint": "上面的选项只会缩短列表。包含哪些账户由您的勾选决定。",
-      "nothingTicked": "未勾选任何账户，因此包含所有匹配的账户。",
       "included": "{count, plural, =0 {没有匹配的账户} other {包含 # 个账户}}",
       "outside": "{count, plural, other {有 # 个已勾选的账户不在此列表中。}}",
       "untickOutside": "取消勾选",

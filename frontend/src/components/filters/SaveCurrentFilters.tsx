@@ -38,7 +38,8 @@ interface SaveCurrentFiltersProps {
   surface: SavedFilterSurface;
   current: SavedFilterValues;
   saved: readonly SavedFilter[];
-  initialName: string;
+  /** The saved filter these were changed from: updating it is a button of its own. */
+  changedFrom?: SavedFilter;
   /** What the filter replaced says from now on, where that is not `current`. */
   replacement?: (row: SavedFilter) => SavedFilterValues;
   /** The line over the name box; "Save the filters that are on now" without one. */
@@ -55,12 +56,16 @@ interface SaveCurrentFiltersProps {
   hidden?: boolean;
 }
 
-/** Name the filters on now. A name already taken replaces that one's filters. */
+/**
+ * Name the filters on now. A name already taken replaces that one's filters.
+ * The name box starts empty even where a saved filter was changed: a name put
+ * there for the reader made Enter overwrite it.
+ */
 export function SaveCurrentFilters({
   surface,
   current,
   saved,
-  initialName,
+  changedFrom,
   replacement,
   heading,
   onSaved,
@@ -72,23 +77,21 @@ export function SaveCurrentFilters({
   const onScreen = useOnScreen(hidden);
   // The menu and the panel can each have one open.
   const nameId = useId();
-  const [name, setName] = useState(initialName);
+  const [name, setName] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const trimmed = name.trim();
   const taken = saved.find((row) => row.name.toLowerCase() === trimmed.toLowerCase());
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    // The page around the form has forms of its own.
-    event.stopPropagation();
-    if (trimmed === '' || busy) return;
+  /** Over `replaced`, or as a new one under the name typed. */
+  const save = async (replaced: SavedFilter | undefined) => {
+    if (busy) return;
     setBusy(true);
     try {
-      const row = taken
-        ? await savedFiltersApi.update(taken.id, { filters: replacement?.(taken) ?? current })
+      const row = replaced
+        ? await savedFiltersApi.update(replaced.id, { filters: replacement?.(replaced) ?? current })
         : await savedFiltersApi.create({ surface, name: trimmed, filters: current });
-      toast.success(t(taken ? 'savedFilters.replaced' : 'savedFilters.saved', { name: row.name }));
+      toast.success(t(replaced ? 'savedFilters.replaced' : 'savedFilters.saved', { name: row.name }));
       onSaved(row, onScreen.current);
     } catch (cause) {
       const message = getErrorMessage(cause, t('savedFilters.saveFailed'));
@@ -97,6 +100,12 @@ export function SaveCurrentFilters({
       if (listIsOutOfDate(cause)) onOutOfDate();
       setBusy(false);
     }
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    // The page around the form has forms of its own.
+    event.stopPropagation();
+    if (trimmed !== '') void save(taken);
   };
 
   return (
@@ -125,6 +134,18 @@ export function SaveCurrentFilters({
           </button>
         )}
       </div>
+      {changedFrom && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => void save(changedFrom)}
+          className="h-10 w-full"
+        >
+          <span className="min-w-0 truncate">{t('savedFilters.update', { name: changedFrom.name })}</span>
+        </Button>
+      )}
       <div className="flex items-start gap-2">
         <Input
           id={nameId}
@@ -140,7 +161,7 @@ export function SaveCurrentFilters({
           }}
         />
         <Button type="submit" size="sm" disabled={trimmed === ''} isLoading={busy} className="h-10 shrink-0">
-          {t(taken ? 'savedFilters.replace' : 'save')}
+          {t(taken ? 'savedFilters.replace' : changedFrom ? 'savedFilters.saveAsNew' : 'save')}
         </Button>
       </div>
     </form>

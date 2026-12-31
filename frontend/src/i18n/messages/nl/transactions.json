@@ -387,7 +387,6 @@
       "everyMatch": "Alle passende",
       "everyMatchHint": "Een rekening die je later opent, komt er vanzelf bij als die past.",
       "tickedHint": "De keuzes hierboven maken alleen de lijst korter. Wat je aanvinkt bepaalt wat meetelt.",
-      "nothingTicked": "Er is niets aangevinkt, dus alle passende rekeningen tellen mee.",
       "included": "{count, plural, =0 {Geen rekening past} one {# rekening meegenomen} other {# rekeningen meegenomen}}",
       "outside": "{count, plural, one {# aangevinkte rekening staat niet in deze lijst.} other {# aangevinkte rekeningen staan niet in deze lijst.}}",
       "untickOutside": "Uitvinken",

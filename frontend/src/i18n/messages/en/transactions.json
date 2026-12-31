@@ -384,7 +384,7 @@
       "tagKey": "Tag key",
       "status": "Status",
       "attachments": "Attachments",
-      "currency": "Currency",
+      "currency": "Foreign currency",
       "search": "Search"
     },
     "find": {
@@ -413,7 +413,6 @@
       "everyMatch": "Every match",
       "everyMatchHint": "An account you open later joins by itself if it matches.",
       "tickedHint": "The choices above only shorten the list. Your ticks decide what is included.",
-      "nothingTicked": "Nothing is ticked, so every match is included.",
       "included": "{count, plural, =0 {No account matches} one {# account included} other {# accounts included}}",
       "outside": "{count, plural, one {# ticked account is not in this list.} other {# ticked accounts are not in this list.}}",
       "untickOutside": "Untick"
@@ -426,7 +425,8 @@
       "atLeast": "At least",
       "atMost": "At most",
       "noLimit": "No limit",
-      "hint": "Type amounts without a minus sign.",
+      "hint": "Type amounts without a minus sign. A minus picks Money out.",
+      "reversed": "\"At least\" is more than \"At most\", so nothing matches.",
       "signedHint": "This range came from a link and compares amounts with their sign. Change it to compare by size."
     },
     "values": {
@@ -450,9 +450,11 @@
       "date": "Date",
       "amount": "Amount",
       "attachments": "Attachments",
-      "currency": "Currency"
+      "currency": "Foreign currency"
     },
-    "calendarDates": "The calendar shows one month at a time, so the date filter is not used here."
+    "calendarDates": "The calendar shows one month at a time, so the date filter is not used here.",
+    "currencyHint": "Transactions paid in a currency other than the account's own.",
+    "datesReversed": "The start date is after the end date, so nothing matches."
   },
   "bulk": {
     "review": {

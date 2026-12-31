@@ -33,6 +33,12 @@ vi.mock('@/lib/exchange-rates', () => ({
   },
 }));
 
+vi.mock('@/lib/transactions', () => ({
+  transactionsApi: {
+    getRegisterFilterOptions: vi.fn().mockResolvedValue({ originalCurrencyCodes: ['FRF', 'USD'] }),
+  },
+}));
+
 const savedApi = vi.hoisted(() => ({ getAll: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() }));
 vi.mock('@/lib/saved-filters', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/saved-filters')>()),
@@ -167,7 +173,7 @@ describe('TransactionFilterControls', () => {
       'Tag key: Trip: Value contains "ro"',
       'Status: Cleared +1',
       'Attachments: No attachments',
-      'Currency: USD',
+      'Foreign currency: USD',
     ]);
   });
 
@@ -200,9 +206,10 @@ describe('TransactionFilterControls', () => {
     expect(favourites.queryByRole('button', { name: 'RRSP - Brokerage' })).not.toBeInTheDocument();
   });
 
-  it('offers only the favourites the Accounts filter offers', async () => {
+  it('keeps a favourite the account filters leave out, and says it is outside them', async () => {
     await open('institutionIds=south');
-    expect(screen.queryByRole('group', { name: 'Favourites' })).not.toBeInTheDocument();
+    const favourites = within(screen.getByRole('group', { name: 'Favourites' }));
+    expect(favourites.getByRole('button', { name: 'Rainy day' })).toHaveClass('border-dashed');
   });
 
   it('filters by what is typed, and drops the text', async () => {
@@ -235,7 +242,12 @@ describe('TransactionFilterControls', () => {
     ['money out', 'Money out', 'Amount: Money out'],
     ['month to', 'Month to Date', 'Date: Month to Date'],
     ['uncleared', undefined, undefined],
-    ['usd', 'USD', 'Currency: USD'],
+    ['northern', 'Northern Bank', 'Accounts: Northern Bank'],
+    ['savings', 'Savings', 'Accounts: Savings'],
+    ['closed', 'Closed', 'Accounts: Closed'],
+    ['2026', '2026', expect.stringMatching(/^Date: .*2026/)],
+    ['100', '100', 'Amount: 100.00'],
+    ['usd', 'USD', 'Foreign currency: USD'],
     ['transfers', 'Transfers', 'Category: Transfers'],
   ])('reads "%s" as a filter', async (text, option, chip) => {
     await open();
@@ -285,20 +297,62 @@ describe('TransactionFilterControls', () => {
     expect(filters.filterState).toMatchObject({ amountFrom: '', amountTo: '', amountDirection: 'any' });
   });
 
-  it('takes an amount at the places of a coin account in view', async () => {
-    registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }] as never);
-    ACCOUNTS.push(account('coin', 'Coins', { currencyCode: 'BTC' }));
-    try {
-      await open('accountIds=coin');
-      await openSection('amount');
-      const least = panel().getByLabelText('At least');
+  it('takes the places of a coin, and shows a round amount at two', async () => {
+    await open();
+    await openSection('amount');
+    const least = panel().getByLabelText('At least');
+    const most = panel().getByLabelText('At most');
+    // With a filter on, the panel asks whether these filters are saved already.
+    await act(async () => {
       fireEvent.change(least, { target: { value: '0.0005' } });
       fireEvent.blur(least);
-      expect(filters.filterAmountFrom).toBe('0.0005');
+      fireEvent.change(most, { target: { value: '500' } });
+      fireEvent.blur(most);
+    });
+    expect(filters.filterState).toMatchObject({ amountFrom: '0.0005', amountTo: '500' });
+    expect(least).toHaveValue('0.0005');
+    expect(most).toHaveValue('500.00');
+  });
+
+  it('reads a minus typed before an amount as money out', async () => {
+    await open();
+    await openSection('amount');
+    await act(async () => {
+      fireEvent.keyDown(panel().getByLabelText('At least'), { key: '-' });
+    });
+    expect(filters.filterState.amountDirection).toBe('out');
+  });
+
+  it('says when a range ends before it starts, and swaps its ends', async () => {
+    await open('amountFrom=500&amountTo=20&startDate=2026-05-01&endDate=2026-01-01');
+    await openSection('amount');
+    expect(panel().getByText(/so nothing matches/)).toBeInTheDocument();
+    fireEvent.click(panel().getByRole('button', { name: 'Swap' }));
+    expect(filters.filterState).toMatchObject({ amountFrom: '20', amountTo: '500' });
+    expect(panel().queryByText(/so nothing matches/)).not.toBeInTheDocument();
+
+    await openSection('date');
+    fireEvent.click(panel().getByRole('button', { name: 'Swap' }));
+    expect(filters.filterState).toMatchObject({ startDate: '2026-01-01', endDate: '2026-05-01' });
+  });
+
+  it('ticks what is under a category named by typing, as the panel does', async () => {
+    CATEGORIES.push({ id: 'groceries', name: 'Groceries', categoryType: 'expense', parentId: 'food' } as never);
+    try {
+      await open();
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: 'food' } });
+      fireEvent.click(screen.getByRole('option', { name: /^Food\s*Category/ }));
+      expect(filters.filterCategoryIds).toEqual(['food', 'groceries']);
     } finally {
-      ACCOUNTS.pop();
-      act(() => clearCurrencyDecimals());
+      CATEGORIES.pop();
     }
+  });
+
+  it('shows every box ticked for Select All, which is no filter until one comes off', async () => {
+    await open();
+    await openSection('payee');
+    fireEvent.click(panel().getByRole('button', { name: 'Select All' }));
+    expect(chips()).toEqual([]);
   });
 
   it('narrows the accounts by rules, as a list that keeps itself up to date or as ticks', async () => {
@@ -320,10 +374,8 @@ describe('TransactionFilterControls', () => {
     fireEvent.click(panel().getByRole('button', { name: 'Closed (1)' }));
     expect(panel().getByText('2 ticked accounts are not in this list.')).toBeInTheDocument();
     fireEvent.click(panel().getByRole('button', { name: 'Untick' }));
+    // None of the ticks is in this list, and none left is no choice of accounts.
     expect(filters.filterAccountIds).toEqual([]);
-    expect(panel().getByText('Nothing is ticked, so every match is included.')).toBeInTheDocument();
-
-    fireEvent.click(panel().getByRole('button', { name: 'Every match' }));
     expect(panel().getByText('1 account included')).toBeInTheDocument();
   });
 
@@ -450,8 +502,8 @@ describe('TransactionFilterControls', () => {
       expect(panel().queryByRole('button', { name: 'Plain' })).not.toBeInTheDocument();
 
       await openSection('status');
-      fireEvent.click(panel().getByRole('button', { name: 'Select All' }));
-      expect(filters.filterState.statuses).toHaveLength(4);
+      // Every pill on is the same list as none on: there is nothing to select all for.
+      expect(panel().queryByRole('button', { name: 'Select All' })).not.toBeInTheDocument();
 
       await openSection('currency');
       expect(panel().getByRole('button', { name: 'USD' })).toHaveTextContent('$USD');
@@ -461,6 +513,17 @@ describe('TransactionFilterControls', () => {
     } finally {
       act(() => clearCurrencyDecimals());
     }
+  });
+
+  it('offers the currencies transactions were paid in, one the reader has since switched off included', async () => {
+    await open();
+    await openSection('currency');
+    const pills = within(panel().getByRole('group', { name: 'Foreign currency' }));
+    // CAD is a currency of the accounts here, and no row was paid in it.
+    expect(pills.getAllByRole('button').map((pill) => pill.textContent)).toEqual([
+      expect.stringContaining('FRF'),
+      expect.stringContaining('USD'),
+    ]);
   });
 
   it('sets tags, status, attachments, tag key and currency from their sections', async () => {
@@ -473,7 +536,6 @@ describe('TransactionFilterControls', () => {
     fireEvent.change(panel().getByLabelText('Tag key'), { target: { value: 'trip' } });
     await openSection('currency');
     fireEvent.click(panel().getByRole('button', { name: 'USD' }));
-    expect(panel().queryByRole('button', { name: 'FRF' })).not.toBeInTheDocument();
     expect(filters.filterState).toMatchObject({
       statuses: ['RECONCILED'],
       hasAttachments: 'yes',
@@ -547,12 +609,12 @@ describe('TransactionFilterControls', () => {
       await press(/All savings/);
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
       await press('Save as account filter');
-      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('All savings');
+      expect(panel().getByRole('button', { name: 'Update "All savings"' })).toBeInTheDocument();
 
       act(() => filters.removeFilter('accounts'));
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
       await press('Save as account filter');
-      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+      expect(panel().queryByRole('button', { name: /^Update/ })).not.toBeInTheDocument();
     });
 
     it('forgets the one taken off though the reader\'s own Show Accounts stays on', async () => {
@@ -565,7 +627,7 @@ describe('TransactionFilterControls', () => {
       expect(filters.filterAccountStatus).toBe('active');
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
       await press('Save as account filter');
-      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+      expect(panel().queryByRole('button', { name: /^Update/ })).not.toBeInTheDocument();
     });
 
     it('does not take the reader\'s own Show Accounts for a saved filter that says the same', async () => {

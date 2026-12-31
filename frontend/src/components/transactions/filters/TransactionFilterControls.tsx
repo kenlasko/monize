@@ -1,12 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { DateFilterFields } from '@/components/filters/DateFilterFields';
 import {
+  accountRuleSuggestions,
   matchFilterSuggestions,
+  MAX_FILTER_SUGGESTIONS,
   notChosen,
   periodSuggestions,
+  typedAmount,
+  yearSuggestion,
   type PatchSuggestion,
 } from '@/components/filters/filter-suggestions';
 import { FilterBar, type AppliedFilter } from '@/components/filters/FilterBar';
@@ -22,12 +26,13 @@ import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useOriginalCurrencyCodes } from '@/hooks/useOriginalCurrencyCodes';
 import type { TransactionFilterName } from '@/lib/applied-transaction-filters';
 import { offerAccounts } from '@/lib/account-choice';
-import { registerAccounts } from '@/lib/account-scope';
-import { SPECIAL_CATEGORY_FILTER_IDS } from '@/lib/categoryUtils';
+import { registerAccounts, type AccountStatusFilter } from '@/lib/account-scope';
+import { buildDescendantIdSet, SPECIAL_CATEGORY_FILTER_IDS } from '@/lib/categoryUtils';
 import { currencySymbolFor } from '@/lib/currency-decimals';
-import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { MAX_FILTER_IDS } from '@/lib/payee-selection';
 import {
   savedFromTransactionFilters,
@@ -35,7 +40,7 @@ import {
 } from '@/lib/saved-transaction-filters';
 import type { SavedFilterValues } from '@/lib/saved-filters';
 import { collectTagKeys } from '@/lib/tag-key-value';
-import type { TransactionFilterState } from '@/lib/transaction-filters';
+import { amountFilterText, type TransactionFilterState } from '@/lib/transaction-filters';
 import type { Account } from '@/types/account';
 import type { Institution } from '@/types/institution';
 import { TransactionStatus, type SearchInterpretation } from '@/types/transaction';
@@ -49,25 +54,8 @@ import {
 import { FavouriteAccountsRow } from './FavouriteAccountsRow';
 import { STATUS_LABEL_KEYS, type DescribeTransactionFilters } from './useAppliedTransactionFilters';
 
-/** The currencies the reader works in; empty until known, or when the lookup fails. */
-function useActiveCurrencyCodes(): string[] {
-  const [codes, setCodes] = useState<string[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    exchangeRatesApi
-      .getCurrencies()
-      .then((rows) => {
-        if (!cancelled) setCodes(rows.filter((c) => c.isActive).map((c) => c.code));
-      })
-      .catch(() => {
-        /* the filter then offers only the codes already chosen */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return codes;
-}
+/** What typed text can set here: Show Accounts is kept apart from the other filters. */
+type TypedFilter = TransactionFilterState & { accountStatus: AccountStatusFilter };
 
 /** A currency as an option: its code, with its symbol where that says more than the code. */
 function currencyOption(code: string) {
@@ -125,6 +113,7 @@ export function TransactionFilterControls({
     searchInput,
     handleSearchChange,
     submitSearch,
+    holdSearch,
     applyTypedFilter,
     patchFilters,
     clearFilters,
@@ -133,17 +122,24 @@ export function TransactionFilterControls({
     accountFilterOptions,
     categoryFilterOptions,
     categoryLabelMap,
+    categories,
     payeeFilterOptions,
     tagFilterOptions,
   } = filters;
+  const tc = useTranslations('common');
+  const { formatNumber, numberSeparators } = useNumberFormat();
+  const matchingIds = useMemo(
+    () => new Set(filters.filteredAccounts.map((account) => account.id)),
+    [filters.filteredAccounts],
+  );
   const categoryTypeLabels = useCategoryFilterLabels();
   const { summary } = useFilterText();
   // A coin's symbol comes from the currency registry, which can fill in later.
   useCurrencyDecimalsVersion();
-  const activeCurrencies = useActiveCurrencyCodes();
+  const usedCurrencies = useOriginalCurrencyCodes();
   const currencyCodes = useMemo(
-    () => [...new Set([...activeCurrencies, ...state.originalCurrencyCodes])].sort(),
-    [activeCurrencies, state.originalCurrencyCodes],
+    () => [...new Set([...usedCurrencies, ...state.originalCurrencyCodes])].sort(),
+    [usedCurrencies, state.originalCurrencyCodes],
   );
   // Offered only to someone who has KEY:VALUE tags, or a link that uses one.
   const tagKeys = useMemo(() => {
@@ -152,7 +148,7 @@ export function TransactionFilterControls({
   }, [tagFilterOptions, state.tagKey]);
 
   // Everything the typed text can name, less what is already set.
-  const candidates = useMemo<PatchSuggestion<TransactionFilterState>[]>(() => {
+  const candidates = useMemo<PatchSuggestion<TypedFilter>[]>(() => {
     const kind = (name: string) => t(`filter.suggestions.${name}`);
     const categoryOptions = [
       ...[...categoryLabelMap].map(([value, label]) => ({ value, label })),
@@ -174,7 +170,12 @@ export function TransactionFilterControls({
         id: `category-${o.value}`,
         label: o.label,
         kind: kind('category'),
-        patch: { categoryIds: [...state.categoryIds, o.value] },
+        // With the ones under it, as ticking it in the panel does.
+        patch: {
+          categoryIds: [
+            ...new Set([...state.categoryIds, ...buildDescendantIdSet(categories, o.value)]),
+          ],
+        },
       })),
       ...notChosen(accountFilterOptions, state.accountIds).map((o) => ({
         id: `account-${o.value}`,
@@ -184,6 +185,14 @@ export function TransactionFilterControls({
         kind: kind('account'),
         patch: { accountIds: [...state.accountIds, o.value] },
       })),
+      ...accountRuleSuggestions({
+        accounts: ledgers,
+        institutions: institutions ?? [],
+        state,
+        accountStatus: filterAccountStatus,
+        t,
+        tc,
+      }),
       ...notChosen(tagFilterOptions, state.tagIds).map((o) => ({
         id: `tag-${o.value}`,
         label: o.label,
@@ -229,16 +238,40 @@ export function TransactionFilterControls({
     payeeFilterOptions,
     categoryLabelMap,
     categoryTypeLabels,
+    categories,
     accountFilterOptions,
+    ledgers,
+    institutions,
+    filterAccountStatus,
     tagFilterOptions,
     currencyCodes,
     calendarView,
     t,
+    tc,
   ]);
-  const suggestions = useMemo(
-    () => matchFilterSuggestions(candidates, searchInput),
-    [candidates, searchInput],
-  );
+  const { amountDirection } = state;
+  const suggestions = useMemo<PatchSuggestion<TypedFilter>[]>(() => {
+    const amount = typedAmount(searchInput, numberSeparators);
+    const text = amountFilterText(amount);
+    return [
+      ...(calendarView ? [] : yearSuggestion(t, searchInput)),
+      ...(amount === undefined
+        ? []
+        : [
+            {
+              id: 'amount-typed',
+              label: formatNumber(amount, Math.max(2, (text.split('.')[1] ?? '').length)),
+              kind: t('filter.suggestions.amount'),
+              patch: {
+                amountFrom: text,
+                amountTo: text,
+                ...(amountDirection === 'signed' ? { amountDirection: 'any' as const } : {}),
+              },
+            },
+          ]),
+      ...matchFilterSuggestions(candidates, searchInput),
+    ].slice(0, MAX_FILTER_SUGGESTIONS);
+  }, [candidates, searchInput, numberSeparators, formatNumber, amountDirection, calendarView, t]);
 
   const valueOf = new Map(applied.map((filter) => [filter.name, filter.value]));
   const section = (name: TransactionFilterName) => ({
@@ -265,7 +298,8 @@ export function TransactionFilterControls({
   return (
     <>
       <FavouriteAccountsRow
-        accounts={filters.filteredAccounts}
+        accounts={ledgers}
+        matchingIds={matchingIds}
         selectedIds={state.accountIds}
         onSwitchAccount={onSwitchAccount}
         onShowAll={() => patchFilters({ accountIds: [] })}
@@ -278,8 +312,11 @@ export function TransactionFilterControls({
             value={searchInput}
             onChange={handleSearchChange}
             onSubmit={submitSearch}
+            onHold={holdSearch}
             suggestions={suggestions}
-            onChoose={(suggestion) => applyTypedFilter(suggestion.patch)}
+            onChoose={({ patch: { accountStatus, ...patch } }) =>
+              applyTypedFilter(patch, accountStatus)
+            }
             trailing={<SearchSyntaxHelp onExample={handleSearchChange} />}
           />
         }
@@ -320,10 +357,7 @@ export function TransactionFilterControls({
           )}
         </FilterSection>
         <FilterSection {...section('amount')}>
-          <AmountFilterFields
-            filters={filters}
-            accounts={filters.selectedAccounts.length > 0 ? filters.selectedAccounts : filters.filteredAccounts}
-          />
+          <AmountFilterFields filters={filters} />
         </FilterSection>
         <FilterSection {...section('category')}>
           <MultiSelectList
@@ -385,6 +419,9 @@ export function TransactionFilterControls({
         </FilterSection>
         {currencyCodes.length > 0 && (
           <FilterSection {...section('currency')}>
+            <p className="mb-2 text-xs text-gray-600 dark:text-gray-300">
+              {t('filter.currencyHint')}
+            </p>
             <MultiSelectList
               variant="panel"
               optionStyle="pills"

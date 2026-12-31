@@ -4,6 +4,8 @@ import {
   sankeyFlowParams,
   type SankeyFlowFilter,
 } from '@/lib/sankey-flow-filter';
+import { MONEY_SCALE } from '@/lib/format';
+import { formatNumberForEdit } from '@/lib/number-parse';
 import { payeeSelectionParams } from '@/lib/payee-selection';
 import { readPeriod } from '@/lib/period-filter';
 import { NO_ACCOUNT_ID } from '@/lib/no-account';
@@ -222,6 +224,17 @@ function budgetFloatFromLink(params: ReadParams): BudgetFloatFilter | undefined 
 }
 
 type AmountRange = Pick<TransactionFilterState, 'amountFrom' | 'amountTo' | 'amountDirection'>;
+
+/** An amount as the filter keeps it: plain digits, where `String` writes a very small one as 5e-7. */
+export const amountFilterText = (value: number | undefined): string =>
+  formatNumberForEdit(value, MONEY_SCALE, { group: ',', decimal: '.' }, true);
+
+/** Whether the range ends before it starts, so that no amount is in it. */
+export const isReversedAmountRange = ({
+  amountFrom,
+  amountTo,
+}: Pick<TransactionFilterState, 'amountFrom' | 'amountTo'>): boolean =>
+  amountFrom !== '' && amountTo !== '' && Number(amountFrom) > Number(amountTo);
 
 /**
  * A signed range as an unsigned one with a direction, where one says exactly

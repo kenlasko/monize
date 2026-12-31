@@ -273,7 +273,9 @@ describe('the account picker', () => {
     fireEvent.click(screen.getByRole('button', { name: /Joint/ }));
     tick('Rainy Day');
     press('Save as account filter');
-    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Joint');
+    // Never in the name box, where Enter would overwrite it.
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Update "Joint"' })).toBeInTheDocument();
   });
 
   it('keeps the accounts of a filter it replaces that this place does not list', async () => {
@@ -285,7 +287,7 @@ describe('the account picker', () => {
     fireEvent.click(screen.getByRole('button', { name: /Joint/ }));
     tick('Rainy Day');
     press('Save as account filter');
-    await act(async () => press('Replace'));
+    await act(async () => press('Update "Joint"'));
     expect(api.update).toHaveBeenLastCalledWith('f1', { filters: { accountIds: ['visa', 'sav', 'elsewhere'] } });
 
     // Another one's name is a replacement of all it said.

@@ -387,7 +387,6 @@
       "everyMatch": "일치하는 모든 계좌",
       "everyMatchHint": "나중에 개설한 계좌도 일치하면 자동으로 포함됩니다.",
       "tickedHint": "위의 선택은 목록만 줄입니다. 무엇을 포함할지는 선택한 항목이 결정합니다.",
-      "nothingTicked": "선택한 항목이 없으므로 일치하는 모든 계좌가 포함됩니다.",
       "included": "{count, plural, =0 {일치하는 계좌 없음} other {계좌 #개 포함됨}}",
       "outside": "{count, plural, other {선택한 계좌 #개가 이 목록에 없습니다.}}",
       "untickOutside": "선택 해제",

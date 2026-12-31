@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckIcon } from '@heroicons/react/20/solid';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
@@ -23,6 +23,7 @@ import {
   type AccountStatusFilter,
 } from '@/lib/account-scope';
 import { formatAccountType } from '@/lib/account-utils';
+import { isTouchDevice } from '@/lib/touch-device';
 import type { TriState } from '@/lib/transaction-filters';
 import type { Account } from '@/types/account';
 import type { Institution } from '@/types/institution';
@@ -150,10 +151,21 @@ export function AccountFilterFields({
     patchFilters,
   } = filters;
   const ticked = state.accountIds;
-  // Unticking the last account is on the way to ticking another, so the ticks
-  // stay on screen until the reader leaves them or the section.
-  const [ticking, setTicking] = useState(false);
-  const picking = ticked.length > 0 || ticking;
+  const narrowed = hasAccountFacets(facets);
+  const picking = ticked.length > 0;
+  // Unticking the last account of a narrowed list is on the way to ticking
+  // another: none of them at all would be every match, so the last choice
+  // stands, and says so, until one is ticked. As in the account pickers.
+  const [untickedFrom, setUntickedFrom] = useState<string | null>(null);
+  const showsNone = narrowed && picking && untickedFrom === ticked.join();
+
+  // The keyboard goes to the search box as the section opens, and only then:
+  // the list comes and goes with the choices above it, which keep the focus.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isTouchDevice()) return;
+    rootRef.current?.querySelector<HTMLElement>('input[type="text"]')?.focus({ preventScroll: true });
+  }, []);
 
   const without = (except: AccountFacetName) =>
     accounts.filter((account) => accountMatchesFacets(account, facets, except));
@@ -191,12 +203,16 @@ export function AccountFilterFields({
     .sort((a, b) => a.label.localeCompare(b.label));
   const hasTaxChoice = state.taxAdvantaged !== '' || accounts.some((a) => a.isTaxAdvantaged);
 
-  const narrowed = hasAccountFacets(facets);
   const shown = new Set(filteredAccounts.map((account) => account.id));
   const outside = ticked.filter((id) => !shown.has(id));
+  const changeTicks = (accountIds: string[]) => {
+    setUntickedFrom(null);
+    patchFilters({ accountIds });
+  };
+  const tickEveryMatch = () => changeTicks(filteredAccounts.map((account) => account.id));
 
   return (
-    <div className="space-y-3">
+    <div ref={rootRef} className="space-y-3">
       <AccountStatusSegments
         value={filterAccountStatus}
         onChange={setFilterAccountStatus}
@@ -262,8 +278,7 @@ export function AccountFilterFields({
               type="button"
               aria-pressed={!picking}
               onClick={() => {
-                setTicking(false);
-                if (ticked.length > 0) patchFilters({ accountIds: [] });
+                if (picking) patchFilters({ accountIds: [] });
               }}
               className={accountSegmentClass(!picking)}
             >
@@ -273,9 +288,7 @@ export function AccountFilterFields({
               type="button"
               aria-pressed={picking}
               onClick={() => {
-                if (picking) return;
-                setTicking(true);
-                patchFilters({ accountIds: filteredAccounts.map((account) => account.id) });
+                if (!picking && filteredAccounts.length > 0) tickEveryMatch();
               }}
               className={accountSegmentClass(picking)}
             >
@@ -285,14 +298,14 @@ export function AccountFilterFields({
           <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
             {!picking
               ? t('filter.accountRules.everyMatchHint')
-              : ticked.length > 0
-                ? t('filter.accountRules.tickedHint')
-                : t('filter.accountRules.nothingTicked')}
+              : showsNone
+                ? tc('accountPicker.noneTicked')
+                : t('filter.accountRules.tickedHint')}
           </p>
         </div>
       )}
 
-      {outside.length > 0 && (
+      {outside.length > 0 && !showsNone && (
         <p className="flex items-baseline justify-between gap-2 text-xs text-gray-600 dark:text-gray-300">
           {t('filter.accountRules.outside', { count: outside.length })}
           <button
@@ -324,14 +337,15 @@ export function AccountFilterFields({
         <MultiSelectList
           variant="panel"
           options={accountFilterOptions}
-          value={ticked}
+          value={showsNone ? [] : ticked}
           onChange={(accountIds) => {
-            if (narrowed) setTicking(true);
-            patchFilters({ accountIds });
+            if (narrowed && accountIds.length === 0) setUntickedFrom(ticked.join());
+            else changeTicks(accountIds);
           }}
+          // Ticked here, the matches of now are a list; every match is the button above.
+          onSelectAll={narrowed ? tickEveryMatch : undefined}
           searchLabel={t('filter.find.accounts')}
           ariaLabel={t('filter.names.accounts')}
-          autoFocusSearch
         />
       )}
     </div>

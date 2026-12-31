@@ -29,6 +29,7 @@ import { RefreshPricesButton } from '@/components/investments/RefreshPricesButto
 import { InvestmentTransactionForm } from '@/components/investments/InvestmentTransactionForm';
 import { investmentTransactionModalProps } from '@/components/investments/investment-transaction-modal';
 import { CashFilterControls } from '@/components/investments/filters/CashFilterControls';
+import { NoMatchingCash, NoMatchingTrades } from '@/components/investments/filters/NoMatchingInvestments';
 import { useCashFilterOptions } from '@/hooks/useCashFilterOptions';
 import {
   InvestmentValueChart,
@@ -36,7 +37,7 @@ import {
 } from '@/components/investments/InvestmentValueChart';
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { filteredRegisterColumns } from '@/components/transactions/register-columns';
-import { cashFilterNames } from '@/lib/investment-register-filters';
+import { cashFilterNames, isCashFiltered } from '@/lib/investment-register-filters';
 import { ViewModeToggle } from '@/components/ui/ViewModeToggle';
 import { useViewMode } from '@/store/viewModeStore';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -634,6 +635,13 @@ function InvestmentsContent() {
                   sort={data.brokerageSort}
                   rowsSort={data.transactionsSort}
                   onSortChange={data.handleBrokerageSortChange}
+                  noMatchState={
+                    <NoMatchingTrades
+                      filters={data.transactionFilters}
+                      onChange={data.handleFiltersChange}
+                      accountIds={data.selectedAccountIds}
+                    />
+                  }
                 />
               </div>
               <ListBottomPager
@@ -698,6 +706,15 @@ function InvestmentsContent() {
                   sort={data.cashSort}
                   rowsSort={data.cashRowsSort}
                   onSortChange={data.handleCashSortChange}
+                  emptyState={
+                    data.cashPagination?.total === 0 && isCashFiltered(data.cashFilters) ? (
+                      <NoMatchingCash
+                        filters={data.cashFilters}
+                        onChange={data.setCashFilters}
+                        accountIds={data.cashAccountIds}
+                      />
+                    ) : undefined
+                  }
                 />
               )}
             </div>

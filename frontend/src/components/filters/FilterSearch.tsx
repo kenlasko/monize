@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
@@ -19,11 +19,20 @@ export interface FilterSuggestion {
   icon?: ReactNode;
 }
 
+/** How long the filters just offered are left to be read before the rows are searched under them. */
+export const FILTER_CHOICE_MS = 700;
+
 interface FilterSearchProps<S extends FilterSuggestion> {
   value: string;
   onChange: (value: string) => void;
   /** Search the rows for the text now, without waiting for the reader to stop typing. */
   onSubmit: () => void;
+  /**
+   * Set while the reader may be about to pick a filter: the caller searches
+   * once it is let go. Typed text that names a filter is seldom a search, and
+   * searching for it first flashes a list nobody asked for.
+   */
+  onHold: (held: boolean) => void;
   /** The filters `value` names, best first; empty for none. */
   suggestions: readonly S[];
   /** Apply one. The caller clears the text: it named the filter, not the rows. */
@@ -45,6 +54,7 @@ export function FilterSearch<S extends FilterSuggestion>({
   value,
   onChange,
   onSubmit,
+  onHold,
   suggestions,
   onChoose,
   label,
@@ -66,9 +76,22 @@ export function FilterSearch<S extends FilterSuggestion>({
   useAnchoredList(inputRef, listRef, listOpen, { minWidth: 384, maxListHeight: 384 });
   const optionId = (index: number) => `${listId}-${index}`;
 
+  // Reading the list is a moment after the last letter; being on it, with the
+  // arrows or the pointer, lasts as long as it lasts.
+  const [pointed, setPointed] = useState(false);
+  const [readText, setReadText] = useState('');
+  const held = listOpen && (highlighted >= 0 || pointed || readText !== text);
+  useEffect(() => {
+    if (!listOpen) return;
+    const timer = setTimeout(() => setReadText(text), FILTER_CHOICE_MS);
+    return () => clearTimeout(timer);
+  }, [listOpen, text]);
+  useEffect(() => onHold(held), [held, onHold]);
+
   const dismiss = () => {
     setOpen(false);
     setActive(-1);
+    setPointed(false);
   };
 
   const choose = (index: number) => {
@@ -172,6 +195,8 @@ export function FilterSearch<S extends FilterSuggestion>({
             aria-label={t('filters.suggestions')}
             // Keep the cursor in the box: a press would blur it before the click.
             onMouseDown={(event) => event.preventDefault()}
+            onMouseEnter={() => setPointed(true)}
+            onMouseLeave={() => setPointed(false)}
             className="fixed z-[100] overflow-y-auto overscroll-contain rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
           >
             <li {...option(0)} onClick={() => choose(0)}>

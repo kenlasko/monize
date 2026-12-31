@@ -214,7 +214,7 @@ export function buildCategoryLabelMap(
  * predicates that run over locally-held rows (scheduled transactions, say).
  */
 export function buildDescendantIdSet(
-  categories: Category[],
+  categories: ReadonlyArray<Pick<Category, 'id' | 'parentId'>>,
   categoryId: string,
 ): Set<string> {
   const ids = new Set<string>([categoryId]);

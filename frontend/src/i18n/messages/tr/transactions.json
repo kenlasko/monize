@@ -387,7 +387,6 @@
       "everyMatch": "Eşleşen hepsi",
       "everyMatchHint": "Daha sonra açtığınız bir hesap eşleşirse kendiliğinden eklenir.",
       "tickedHint": "Yukarıdaki seçimler yalnızca listeyi kısaltır. Neyin dahil olduğuna işaretledikleriniz karar verir.",
-      "nothingTicked": "Hiçbir şey işaretli değil, bu yüzden eşleşen her hesap dahil.",
       "included": "{count, plural, =0 {Eşleşen hesap yok} one {# hesap dahil} other {# hesap dahil}}",
       "outside": "{count, plural, one {İşaretli # hesap bu listede değil.} other {İşaretli # hesap bu listede değil.}}",
       "untickOutside": "İşareti kaldır",

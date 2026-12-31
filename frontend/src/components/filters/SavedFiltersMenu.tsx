@@ -9,6 +9,7 @@ import { CheckIcon, ChevronDownIcon, PencilIcon } from '@heroicons/react/20/soli
 import { BookmarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
 import { MENU_ENTER_CLASS, MENU_ORIGIN_LEFT } from '@/components/ui/menu-motion';
 import { useAnchoredList } from '@/hooks/useAnchoredList';
@@ -259,7 +260,7 @@ function SavedFilterList({
           surface={surface}
           current={current}
           saved={saved}
-          initialName={saved.find((row) => row.id === appliedId)?.name ?? ''}
+          changedFrom={saved.find((row) => row.id === appliedId)}
           onSaved={(row, stillOpen) => {
             onChanged();
             // Saved after the menu was closed: the one opened since stays as
@@ -297,6 +298,7 @@ function EditSavedFilter({
   const [name, setName] = useState(row.name);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => inputRef.current?.focus({ preventScroll: true }), []);
   const trimmed = name.trim();
@@ -363,11 +365,30 @@ function EditSavedFilter({
           <Button type="button" variant="outline" size="sm" onClick={onCancel}>
             {t('cancel')}
           </Button>
-          <Button type="button" variant="danger" size="sm" disabled={busy} onClick={remove} className="ml-auto">
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            disabled={busy}
+            onClick={() => setAsking(true)}
+            className="ml-auto"
+          >
             {t('delete')}
           </Button>
         </div>
       </form>
+      <ConfirmDialog
+        isOpen={asking}
+        overMenu
+        title={t('savedFilters.deleteTitle')}
+        message={t('savedFilters.deleteMessage', { name: row.name })}
+        confirmLabel={t('delete')}
+        onConfirm={() => {
+          setAsking(false);
+          remove();
+        }}
+        onCancel={() => setAsking(false)}
+      />
     </li>
   );
 }

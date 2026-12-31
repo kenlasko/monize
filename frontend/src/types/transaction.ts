@@ -656,6 +656,8 @@ export interface StaleUnreconciledSummary {
 export interface RegisterFilterOptions {
   payees: { id: string; name: string }[];
   categories: { id: string; name: string; parentId: string | null }[];
+  /** The currencies these rows were paid in other than their account's. */
+  originalCurrencyCodes?: string[];
 }
 
 export interface BulkReconcileResult {

@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { render } from '@/test/render';
-import { FilterSearch, type FilterSuggestion } from './FilterSearch';
+import { FILTER_CHOICE_MS, FilterSearch, type FilterSuggestion } from './FilterSearch';
 
 const SUGGESTIONS: FilterSuggestion[] = [
   { id: 'payee-1', label: 'Costco', kind: 'Payee' },
@@ -13,6 +13,7 @@ function setup(suggestions = SUGGESTIONS) {
   const onSubmit = vi.fn();
   const onChoose = vi.fn();
   const onChange = vi.fn();
+  const onHold = vi.fn();
   function Host() {
     const [value, setValue] = useState('');
     return (
@@ -25,6 +26,7 @@ function setup(suggestions = SUGGESTIONS) {
           setValue(next);
         }}
         onSubmit={onSubmit}
+        onHold={onHold}
         suggestions={suggestions}
         onChoose={onChoose}
       />
@@ -32,7 +34,8 @@ function setup(suggestions = SUGGESTIONS) {
   }
   render(<Host />);
   const box = screen.getByRole('combobox', { name: 'Search' });
-  return { box, onSubmit, onChoose, onChange, type: (value: string) => fireEvent.change(box, { target: { value } }) };
+  const held = () => onHold.mock.lastCall?.[0];
+  return { box, onSubmit, onChoose, onChange, held, type: (value: string) => fireEvent.change(box, { target: { value } }) };
 }
 
 describe('FilterSearch', () => {
@@ -114,5 +117,52 @@ describe('FilterSearch', () => {
     expect(onChange).toHaveBeenLastCalledWith('');
     expect(box).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+  });
+
+  describe('holding the search back while a filter may be picked', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const wait = () => act(() => vi.advanceTimersByTime(FILTER_CHOICE_MS));
+
+    it('lets go a moment after the last letter', () => {
+      const { type, held } = setup();
+      type('cos');
+      expect(held()).toBe(true);
+      wait();
+      expect(held()).toBe(false);
+      type('cost');
+      expect(held()).toBe(true);
+    });
+
+    it('holds on while an entry is highlighted or the pointer is on the list', () => {
+      const { box, type, held } = setup();
+      type('cost');
+      fireEvent.keyDown(box, { key: 'ArrowDown' });
+      wait();
+      expect(held()).toBe(true);
+      type('costc');
+      wait();
+      fireEvent.mouseEnter(screen.getByRole('listbox'));
+      expect(held()).toBe(true);
+      fireEvent.mouseLeave(screen.getByRole('listbox'));
+      expect(held()).toBe(false);
+    });
+
+    it('lets go once the list is closed', () => {
+      const { box, type, held } = setup();
+      type('cost');
+      fireEvent.keyDown(box, { key: 'Escape' });
+      expect(held()).toBe(false);
+    });
+
+    it('does not hold a search no filter answers to', () => {
+      const { type, held } = setup([]);
+      type('zzz');
+      expect(held()).toBe(false);
+    });
   });
 });

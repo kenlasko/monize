@@ -180,4 +180,11 @@ describe("register rows carry their reporting rate (integration)", () => {
     expect(byPayee.get("Transfer:EUR")).toBe(1);
     expect(byPayee.get("Ramen:JPY")).toBeNull();
   });
+
+  it("offers the currencies rows were paid in, never the accounts' own", async () => {
+    const options = await withUserContext(userId, () =>
+      service.getRegisterFilterOptions(userId, {}),
+    );
+    expect(options.originalCurrencyCodes).toEqual(["EUR"]);
+  });
 });

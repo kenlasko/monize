@@ -126,5 +126,13 @@ test.describe('Bills & Deposits filtering', () => {
     await page.getByRole('button', { name: 'Remove the Payee filter' }).click();
     await expect(row(rent)).toBeVisible();
     await expect(row(pay)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(row(rent)).toHaveCount(0);
+
+    // A dead end names the filter to drop, with what it would bring back.
+    await page.getByRole('combobox', { name: 'Search', exact: true }).fill('nothing says this');
+    await expect(page.getByText('No bills or deposits match')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear the search' }).click();
+    await expect(row(power)).toBeVisible();
   });
 });

@@ -387,7 +387,6 @@
       "everyMatch": "一致するすべて",
       "everyMatchHint": "後で開設した口座も、一致すれば自動的に加わります。",
       "tickedHint": "上の選択は一覧を短くするだけです。何を含めるかはチェックで決まります。",
-      "nothingTicked": "何もチェックされていないため、一致する口座がすべて含まれます。",
       "included": "{count, plural, =0 {一致する口座はありません} other {# 件の口座を含む}}",
       "outside": "{count, plural, other {チェックした口座のうち # 件がこの一覧にありません。}}",
       "untickOutside": "チェックを外す",

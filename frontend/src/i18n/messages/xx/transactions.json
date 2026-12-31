@@ -384,7 +384,7 @@
       "tagKey": "[XX-Tag key-XX]",
       "status": "[XX-Status-XX]",
       "attachments": "[XX-Attachments-XX]",
-      "currency": "[XX-Currency-XX]",
+      "currency": "[XX-Foreign currency-XX]",
       "search": "[XX-Search-XX]"
     },
     "find": {
@@ -413,7 +413,6 @@
       "everyMatch": "[XX-Every match-XX]",
       "everyMatchHint": "[XX-An account you open later joins by itself if it matches.-XX]",
       "tickedHint": "[XX-The choices above only shorten the list. Your ticks decide what is included.-XX]",
-      "nothingTicked": "[XX-Nothing is ticked, so every match is included.-XX]",
       "included": "[XX-{count, plural, =0 {No account matches} one {# account included} other {# accounts included}}-XX]",
       "outside": "[XX-{count, plural, one {# ticked account is not in this list.} other {# ticked accounts are not in this list.}}-XX]",
       "untickOutside": "[XX-Untick-XX]"
@@ -426,7 +425,8 @@
       "atLeast": "[XX-At least-XX]",
       "atMost": "[XX-At most-XX]",
       "noLimit": "[XX-No limit-XX]",
-      "hint": "[XX-Type amounts without a minus sign.-XX]",
+      "hint": "[XX-Type amounts without a minus sign. A minus picks Money out.-XX]",
+      "reversed": "[XX-\"At least\" is more than \"At most\", so nothing matches.-XX]",
       "signedHint": "[XX-This range came from a link and compares amounts with their sign. Change it to compare by size.-XX]"
     },
     "values": {
@@ -450,9 +450,11 @@
       "date": "[XX-Date-XX]",
       "amount": "[XX-Amount-XX]",
       "attachments": "[XX-Attachments-XX]",
-      "currency": "[XX-Currency-XX]"
+      "currency": "[XX-Foreign currency-XX]"
     },
-    "calendarDates": "[XX-The calendar shows one month at a time, so the date filter is not used here.-XX]"
+    "calendarDates": "[XX-The calendar shows one month at a time, so the date filter is not used here.-XX]",
+    "currencyHint": "[XX-Transactions paid in a currency other than the account's own.-XX]",
+    "datesReversed": "[XX-The start date is after the end date, so nothing matches.-XX]"
   },
   "bulk": {
     "review": {

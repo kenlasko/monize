@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import { DateFilterFields } from '@/components/filters/DateFilterFields';
 import {
   matchFilterSuggestions,
+  MAX_FILTER_SUGGESTIONS,
   notChosen,
   periodSuggestions,
+  yearSuggestion,
   type PatchSuggestion,
 } from '@/components/filters/filter-suggestions';
 import { FilterBar } from '@/components/filters/FilterBar';
@@ -32,6 +34,7 @@ import {
 } from '@/lib/investment-register-filters';
 import type { InvestmentRegisterFilterSecurity } from '@/types/investment';
 import type { SearchInterpretation } from '@/types/transaction';
+import { useBrokerageFilterLabels } from './useBrokerageFilterLabels';
 
 /** Every action a trade can have, with the catalog's name for it. */
 const ACTIONS: ReadonlyArray<readonly [action: string, labelKey: string]> = [
@@ -130,12 +133,7 @@ export function BrokerageFilterControls({
     );
   }, [actions, value.action, t]);
 
-  const labels: Record<BrokerageFilterName, string> = {
-    review: t('transactionList.chargesColumn'),
-    symbol: t('transactionList.symbolFilterLabel'),
-    action: t('transactionList.actionFilterLabel'),
-    date: tTx('filter.names.date'),
-  };
+  const labels = useBrokerageFilterLabels();
   const describe = (filters: BrokerageFilterValues): FilterText[] => {
     const ids = filters.securityIds ?? [];
     const valueOf: Record<BrokerageFilterName, () => string> = {
@@ -187,8 +185,12 @@ export function BrokerageFilterControls({
     [securityOptions, securityIds, actionOptions, value.action, value.timePeriod, t, tTx],
   );
   const suggestions = useMemo(
-    () => matchFilterSuggestions(candidates, controls.searchText),
-    [candidates, controls.searchText],
+    () =>
+      [
+        ...yearSuggestion(tTx, controls.searchText),
+        ...matchFilterSuggestions(candidates, controls.searchText),
+      ].slice(0, MAX_FILTER_SUGGESTIONS),
+    [candidates, controls.searchText, tTx],
   );
   const saved = useSavedFilters({
     surface: 'investmentTrades',
@@ -211,6 +213,7 @@ export function BrokerageFilterControls({
             value={controls.searchText}
             onChange={controls.setSearchText}
             onSubmit={controls.submitSearch}
+            onHold={controls.holdSearch}
             suggestions={suggestions}
             onChoose={(suggestion) => controls.applyTyped(suggestion.patch)}
             trailing={<SearchSyntaxHelp onExample={controls.setSearchText} variant="investments" />}
@@ -220,11 +223,15 @@ export function BrokerageFilterControls({
           ...filter,
           editable: filter.name !== 'review',
           onRemove: () =>
-            controls.patch(WITHOUT_BROKERAGE_FILTER[filter.name as BrokerageFilterName]),
+            controls.remove(
+              WITHOUT_BROKERAGE_FILTER[filter.name as BrokerageFilterName],
+              filter.label,
+            ),
         }))}
         canClear={controls.canClear}
         onClearAll={controls.clear}
         canUndo={controls.canUndo}
+        removedLabel={controls.removedLabel}
         onUndo={controls.undo}
         saved={saved}
         note={value.search && <SearchInterpretationLine interpretation={searchInterpretation} />}

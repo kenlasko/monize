@@ -387,7 +387,6 @@
       "everyMatch": "Semua yang cocok",
       "everyMatchHint": "Akun yang Anda buka nanti ikut masuk dengan sendirinya jika cocok.",
       "tickedHint": "Pilihan di atas hanya memendekkan daftar. Yang Anda centang menentukan apa yang disertakan.",
-      "nothingTicked": "Tidak ada yang dicentang, jadi semua yang cocok disertakan.",
       "included": "{count, plural, =0 {Tidak ada akun yang cocok} other {# akun disertakan}}",
       "outside": "{count, plural, other {# akun yang dicentang tidak ada dalam daftar ini.}}",
       "untickOutside": "Hapus centang",

@@ -22,12 +22,16 @@ import { InvestmentTransactionList } from '@/components/investments/InvestmentTr
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { filteredRegisterColumns } from '@/components/transactions/register-columns';
 import { CashFilterControls } from '@/components/investments/filters/CashFilterControls';
+import { NoMatchingCash, NoMatchingTrades } from '@/components/investments/filters/NoMatchingInvestments';
 import { useCashFilterOptions } from '@/hooks/useCashFilterOptions';
 import { useResolvedPeriod } from '@/hooks/useResolvedPeriod';
 import {
   EMPTY_BROKERAGE_FILTERS,
   EMPTY_CASH_FILTERS,
   cashFilterNames,
+  brokerageFilterQuery,
+  cashFilterQuery,
+  isCashFiltered,
   type BrokerageFilterValues,
   type CashFilterValues,
 } from '@/lib/investment-register-filters';
@@ -183,14 +187,7 @@ export function InvestmentRegisterPanel({
             accountIds: holdingsAccountId,
             page: brokeragePage,
             limit: PAGE_SIZE,
-            securityIds: brokerageFilters.securityIds?.length
-              ? brokerageFilters.securityIds
-              : undefined,
-            action: brokerageFilters.action,
-            search: brokerageFilters.search?.trim() ? brokerageFilters.search : undefined,
-            startDate: brokerageFilters.startDate,
-            endDate: brokerageFilters.endDate,
-            needsChargeReview: brokerageFilters.needsChargeReview || undefined,
+            ...brokerageFilterQuery(brokerageFilters),
           })
           .catch(() => null),
         cashAccountId
@@ -199,11 +196,7 @@ export function InvestmentRegisterPanel({
                 accountIds: [cashAccountId],
                 page: cashPage,
                 limit: PAGE_SIZE,
-                payeeIds: cashFilters.payeeIds.length ? cashFilters.payeeIds : undefined,
-                categoryIds: cashFilters.categoryIds.length ? cashFilters.categoryIds : undefined,
-                startDate: cashFilters.startDate || undefined,
-                endDate: cashFilters.endDate || undefined,
-                search: cashFilters.search.trim() ? cashFilters.search : undefined,
+                ...cashFilterQuery(cashFilters),
               })
               .catch(() => null)
           : Promise.resolve(null),
@@ -405,6 +398,13 @@ export function InvestmentRegisterPanel({
                 matching={loadedKey === requestKey && brokerageRead === 'ok' ? brokerageTotal : null}
                 pageSize={PAGE_SIZE}
                 onPageChange={setBrokeragePage}
+                noMatchState={
+                  <NoMatchingTrades
+                    filters={brokerageFilters}
+                    onChange={handleBrokerageFiltersChange}
+                    accountIds={[holdingsAccountId]}
+                  />
+                }
               />
               <ListBottomPager
                 currentPage={brokeragePage}
@@ -472,6 +472,15 @@ export function InvestmentRegisterPanel({
                   onPageChange={setCashPage}
                   startingBalance={cashStartingBalance}
                   startingBalanceBasis={cashStartingBalanceBasis}
+                  emptyState={
+                    cashAccountId && isCashFiltered(cashFilters) && loadedKey === requestKey ? (
+                      <NoMatchingCash
+                        filters={cashFilters}
+                        onChange={handleCashFiltersChange}
+                        accountIds={[cashAccountId]}
+                      />
+                    ) : undefined
+                  }
                 />
               </>
             )}
