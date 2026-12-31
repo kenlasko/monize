@@ -275,6 +275,16 @@ The rules the viewer holds, each with a test:
   same script) and the engine appends `?v=<pdfjs.version>` so a stale copy in
   the HTTP cache cannot answer for a newer API. `public/sw.js` deliberately
   does not cache `.mjs`.
+- **What pdf.js loads at run time is vendored beside the worker, and a missing
+  file is a blank page, not an error.** The decoders for scanned pages (CCITT
+  fax, JBIG2, JPEG 2000) are WebAssembly files under `wasmUrl`, and the
+  character maps for Chinese, Japanese and Korean fonts that are not embedded
+  are under `cMapUrl`. When either cannot be loaded pdf.js logs a warning and
+  resolves the render, so a 28-page scan showed 28 blank pages (issue #3466).
+  `openPdf` passes both directories and
+  `lib/attachment-preview/pdf-vendor-assets.test.ts` runs the copy script and
+  checks every decoder the installed worker names is there, which is what an
+  upgrade of `pdfjs-dist` has to keep true.
 - **A PDF page is drawn when the reader can see it.** A canvas costs its
   pixels whether or not anyone is looking, and at the dialog's width a full
   page clamps to `MAX_PAGE_PIXELS`, which is 16 MB: drawing all of a 20-page
