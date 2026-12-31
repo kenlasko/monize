@@ -8,6 +8,7 @@ import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/plan-storage';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { useAuthStore } from '@/store/authStore';
 import { account, chequing, ids, madeUp, pay, payments, permanent, rent, savings, schedule } from '@/test/what-if/fixtures';
+import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { CashFlowForecastChart } from '../CashFlowForecastChart';
 import type { WhatIfEditorRequest } from './WhatIfPlanner';
@@ -128,6 +129,35 @@ describe('the What If planner', () => {
     expect(screen.queryByTestId('what-if-forecast')).toBeNull();
     expect(screen.getByTestId('area-chart')).toBeInTheDocument();
     expect(readWhatIfPlan(owner)).toHaveLength(1);
+  });
+
+  it('links each loan and mortgage that still owes to its simulator, outside the bar button', () => {
+    const loan = (id: string, name: string, fields: Partial<Account> = {}) =>
+      account(id, { name, accountType: 'LOAN', currentBalance: -5000, ...fields });
+    renderChart(undefined, true, [
+      chequing,
+      loan('m-1', 'Home Mortgage', { accountType: 'MORTGAGE' }),
+      loan('l-1', 'Car Loan'),
+      loan('l-2', 'Paid Off', { currentBalance: 0 }),
+      loan('l-3', 'Overpaid', { currentBalance: 20 }),
+      loan('l-4', 'Closed Loan', { isClosed: true }),
+      loan('l-5', 'Shared Loan', { isJoint: true }),
+      loan('c-1', 'Credit Line', { accountType: 'LINE_OF_CREDIT' }),
+    ]);
+    // Offered while the planner is still closed.
+    expect(bar()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText(/The Overpayment Simulator on its account page/)).toBeInTheDocument();
+    const links = within(screen.getByRole('list', { name: 'Your loans and mortgages' })).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Car Loan', '/accounts/l-1'],
+      ['Home Mortgage', '/accounts/m-1'],
+    ]);
+    expect(within(bar()).queryByRole('link')).toBeNull();
+  });
+
+  it('does not mention the simulator without a loan to use it on', () => {
+    renderChart();
+    expect(screen.queryByText(/Overpayment Simulator/)).toBeNull();
   });
 
   it('draws no line over a filter that matches no account, and still warns of the accounts it empties', async () => {

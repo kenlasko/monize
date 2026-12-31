@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "What If?",
     "description": "Try changes to your bills and deposits and see them on the forecast. Nothing is saved until you apply it.",
+    "loanHint": "Thinking of paying extra on a loan or mortgage? The Overpayment Simulator on its account page shows the time and interest you would save.",
+    "loanLinks": "Your loans and mortgages",
     "changeCount": "{count, plural, one {# change} other {# changes}}",
     "empty": "Change a bill or deposit you have, or add one you are thinking about. The forecast above shows the result as a second line.",
     "delegate": "Only the owner of these bills can apply a plan. You can still edit a bill in the list below where your access allows it.",

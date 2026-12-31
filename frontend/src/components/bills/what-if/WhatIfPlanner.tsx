@@ -23,6 +23,7 @@ import type { WhatIf } from './useWhatIf';
 import { WhatIfApplyDialog } from './WhatIfApplyDialog';
 import { WhatIfBillForm } from './WhatIfBillForm';
 import { WhatIfChangeList } from './WhatIfChangeList';
+import { WhatIfLoanHint } from './WhatIfLoanHint';
 import { WhatIfNewItemForm } from './WhatIfNewItemForm';
 import { WhatIfProblems } from './WhatIfProblems';
 
@@ -180,6 +181,8 @@ export function WhatIfPlanner({
         </span>
         <Chevron className="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
       </button>
+      {/* The subheading's second line, outside the button because it holds links. */}
+      <WhatIfLoanHint accounts={accounts} />
 
       <div id={panelId} hidden={!isOpen}>
         {isOpen && (

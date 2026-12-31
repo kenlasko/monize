@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "Ya Şöyle Olursa?",
     "description": "Faturalarınızda ve mevduatlarınızda değişiklikler deneyin, sonucu tahminde görün. Siz uygulayana kadar hiçbir şey kaydedilmez.",
+    "loanHint": "Bir krediye veya konut kredisine fazladan ödeme yapmayı mı düşünüyorsunuz? Hesap sayfasındaki Erken Ödeme Simülatörü, ne kadar süre ve faiz tasarrufu sağlayacağınızı gösterir.",
+    "loanLinks": "Kredileriniz ve konut kredileriniz",
     "changeCount": "{count, plural, one {# değişiklik} other {# değişiklik}}",
     "empty": "Mevcut bir faturayı veya mevduatı değiştirin ya da aklınızdaki yeni bir kalemi ekleyin. Yukarıdaki tahmin sonucu ikinci bir çizgiyle gösterir.",
     "delegate": "Planı yalnızca bu faturaların sahibi uygulayabilir. Erişiminizin izin verdiği faturaları aşağıdaki listeden yine de düzenleyebilirsiniz.",

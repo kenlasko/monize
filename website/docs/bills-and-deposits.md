@@ -312,6 +312,8 @@ Each change in the plan has a switch, so you can compare the forecast with and w
 
 Click the bar again to close the planner. The forecast goes back to normal, and your plan is kept in this browser until you clear it or switch to an account shared with you. It is still there after you sign out and in again, [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser, and it is not on your other devices.
 
+If you have a loan or mortgage that is not paid off, the bar also links to its account page. To see what extra payments would save you in time and interest, use the [Overpayment Simulator](reports.md#loan-detail-page-tools) there: the What If? planner shows what a payment does to your cash, not to the debt. Loans that somebody else shared with you are not listed.
+
 ### Applying a Plan
 
 When you are happy with a change, click **Review and Apply**. Every change that is switched on is listed. Untick the ones you do not want yet and click **Apply**. The ticked changes are saved together: if one of them cannot be saved, none is. Applying changes your scheduled bills and deposits only. It never posts a transaction.

@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "E se...?",
     "description": "Teste alterações nas suas faturas e depósitos e veja o resultado na previsão. Nada é salvo até você aplicá-las.",
+    "loanHint": "Pensando em pagar a mais em um empréstimo ou financiamento imobiliário? O Simulador de amortização extra na página da conta mostra o tempo e os juros que você economizaria.",
+    "loanLinks": "Seus empréstimos e financiamentos imobiliários",
     "changeCount": "{count, plural, one {# alteração} many {# de alterações} other {# alterações}}",
     "empty": "Altere uma fatura ou um depósito que você já tem, ou adicione um em que esteja pensando. A previsão acima mostra o resultado como uma segunda linha.",
     "delegate": "Somente o proprietário destas faturas pode aplicar um plano. Você ainda pode editar uma fatura na lista abaixo, se o seu acesso permitir.",

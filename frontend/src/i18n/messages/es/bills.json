@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "¿Y si...?",
     "description": "Prueba cambios en tus facturas y depósitos y mira el resultado en el pronóstico. No se guarda nada hasta que los apliques.",
+    "loanHint": "¿Piensas pagar de más en un préstamo o una hipoteca? El Simulador de pagos anticipados de la página de su cuenta muestra el tiempo y los intereses que ahorrarías.",
+    "loanLinks": "Tus préstamos e hipotecas",
     "changeCount": "{count, plural, one {# cambio} many {# de cambios} other {# cambios}}",
     "empty": "Cambia una factura o un depósito que ya tengas, o añade uno que te estés planteando. El pronóstico de arriba muestra el resultado como una segunda línea.",
     "delegate": "Solo el propietario de estas facturas puede aplicar un plan. Aun así, puedes editar una factura en la lista de abajo si tu acceso lo permite.",

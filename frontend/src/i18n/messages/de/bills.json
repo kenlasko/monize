@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "Was wäre, wenn?",
     "description": "Probieren Sie Änderungen an Ihren Rechnungen und Einzahlungen aus und sehen Sie das Ergebnis in der Prognose. Es wird nichts gespeichert, bis Sie die Änderungen anwenden.",
+    "loanHint": "Möchten Sie bei einem Kredit oder einer Hypothek zusätzlich tilgen? Der Sondertilgungs-Simulator auf der Kontoseite zeigt, wie viel Zeit und Zinsen Sie sparen würden.",
+    "loanLinks": "Ihre Kredite und Hypotheken",
     "changeCount": "{count, plural, one {# Änderung} other {# Änderungen}}",
     "empty": "Ändern Sie eine vorhandene Rechnung oder Einzahlung, oder fügen Sie eine hinzu, über die Sie nachdenken. Die Prognose oben zeigt das Ergebnis als zweite Linie.",
     "delegate": "Nur der Eigentümer dieser Rechnungen kann einen Plan anwenden. In der Liste unten können Sie Rechnungen weiterhin bearbeiten, soweit Ihr Zugriff es erlaubt.",

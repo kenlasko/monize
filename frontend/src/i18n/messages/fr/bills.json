@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "Et si ?",
     "description": "Essayez des modifications sur vos factures et dépôts et voyez leur effet sur la prévision. Rien n'est enregistré tant que vous ne les appliquez pas.",
+    "loanHint": "Vous envisagez de rembourser davantage sur un prêt ou une hypothèque ? Le Simulateur de remboursement anticipé, sur la page du compte, montre le temps et les intérêts que vous économiseriez.",
+    "loanLinks": "Vos prêts et hypothèques",
     "changeCount": "{count, plural, one {# modification} many {# de modifications} other {# modifications}}",
     "empty": "Modifiez une facture ou un dépôt existant, ou ajoutez-en un que vous envisagez. La prévision ci-dessus affiche le résultat sous forme d'une deuxième courbe.",
     "delegate": "Seul le propriétaire de ces factures peut appliquer un plan. Vous pouvez toujours modifier une facture dans la liste ci-dessous, si votre accès le permet.",
