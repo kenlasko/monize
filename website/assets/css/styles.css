@@ -107,7 +107,7 @@ code{font-family:var(--mono);font-size:.9em}
    past a 390px phone, and every position:fixed overlay with it. min-width:0 lets
    the track shrink and leaves the scrolling to the scroller. Any new layout
    grid that can hold a scroller needs to be on this list. */
-.grid>*,.hero-grid>*,.looks>*,.match-top>*,.tour>*,.chat>*{min-width:0}
+.grid>*,.hero-grid>*,.looks>*,.tour>*,.chat>*{min-width:0}
 .grid{display:grid;gap:28px}
 .g2{grid-template-columns:repeat(2,1fr)}
 .g4{grid-template-columns:repeat(4,1fr);gap:22px 18px}
@@ -215,26 +215,20 @@ html[data-theme=light] .pad .zoom{background:#f9fafb}
 .looks figcaption{padding:0 22px;margin-top:16px}
 .looks figcaption b{font-size:1.12rem}
 
-/* ---------- one ledger ----------
-   The one section on solid brand teal, the same in both themes: the figures in
-   the picture below, set as the sum they are. The picture hangs off the ground's
-   lower edge by --hang. */
-.match{--hang:min(24vw,320px);padding-bottom:84px}
-.ground{background:#2a7265;color:#fff;padding:92px 0 calc(var(--hang) + 64px)}
+/* ---------- what it covers ----------
+   The one section on solid brand teal, the same in both themes: the main areas
+   of a person's finances, large. What supports them is the quiet .index below. */
+.breadth{padding-bottom:84px}
+.ground{background:#2a7265;color:#fff;padding:92px 0 84px}
 .ground ::selection{background:#0d1a2f}
-.match-top{display:grid;grid-template-columns:1fr 1fr;gap:40px 72px;align-items:end}
-.ground h2{font-size:clamp(2.5rem,5.55vw,5rem);line-height:1.03;letter-spacing:-.035em;margin-bottom:.4em}
-.ground p{color:#e0f0ec;font-size:1.12rem;max-width:46ch;margin:0}
-.sum{margin:0;font-variant-numeric:tabular-nums}
-.sum>div{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:9px 0;font-size:clamp(1.1rem,1.75vw,1.5rem)}
-.sum dt{color:#e0f0ec}
-.sum dd{margin:0;font-weight:600;white-space:nowrap}
-.sum .line{border-top:1px solid #fff}
-.sum .total{margin-top:14px;padding:0 0 10px;border-bottom:9px double #fff}
-.sum .total dt{color:#fff;font-weight:700}
-.sum .total dd{font-size:clamp(4rem,8vw,6rem);font-weight:800;line-height:1.05;letter-spacing:-.04em}
-.match-art{margin-top:calc(var(--hang)*-1)}
-.match-art .zoom{box-shadow:var(--sh)}
+.ground :focus-visible{outline-color:#fff}
+.ground h2{font-size:clamp(2.5rem,5.55vw,5rem);line-height:1.03;letter-spacing:-.035em;margin-bottom:.4em;max-width:13em}
+.ground p{color:#e0f0ec;font-size:1.16rem;max-width:58ch;margin:0}
+.home .ground a{color:inherit}
+.cover{display:grid;grid-template-columns:repeat(3,1fr);gap:44px 48px;margin:60px 0 0}
+.cover>div{border-top:1px solid #fff;padding-top:16px}
+.cover dt{font-size:clamp(1.45rem,2.15vw,1.9rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-bottom:.45em}
+.cover dd{margin:0;color:#e0f0ec;font-size:1.02rem;max-width:44ch}
 
 .index{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;margin:52px 0 0;border-bottom:1px solid var(--line)}
 .index>div{display:grid;grid-template-columns:9.5rem 1fr;gap:4px 18px;padding:16px 0;border-top:1px solid var(--line)}
@@ -322,9 +316,8 @@ html[data-theme=light] .pad .zoom{background:#f9fafb}
 .ways>.way:nth-child(2){grid-column:2;grid-row:1/3}
 .safe .index{grid-template-columns:1fr;margin-top:18px}
 
-/* ---------- who wrote it ---------- */
+/* ---------- how it is made ---------- */
 .said{margin:0 0 14px;padding:0;font-size:clamp(1.2rem,2vw,1.5rem);line-height:1.45;color:var(--txt);max-width:34em}
-.said p{margin:0 0 .6em}
 .cols{grid-template-columns:7fr 5fr;gap:48px;align-items:start}
 
 /* ---------- questions ---------- */
@@ -385,7 +378,8 @@ html:not(.js) .home :is(#burger,#theme){display:none}
   .hero-grid{grid-template-columns:1fr;grid-template-areas:"copyTop" "art" "copyBottom";grid-template-rows:none;gap:28px}
   /* The lede's own bottom margin stacks on top of the row gap. */
   .hero-copy-top>:last-child{margin-bottom:0}
-  .sec-h,.beside,.chat,.cols,.phones,.match-top{grid-template-columns:1fr}
+  .sec-h,.beside,.chat,.cols,.phones{grid-template-columns:1fr}
+  .cover{grid-template-columns:1fr 1fr;gap:36px 32px}
   .looks{grid-template-columns:1fr 1fr;row-gap:28px}
   .looks figure:nth-child(odd) .slice{border-left:0}
   .sec-h{gap:12px;margin-bottom:32px}
@@ -436,8 +430,9 @@ html:not(.js) .home :is(#burger,#theme){display:none}
   .looks figure:nth-child(2) .slice img{left:-101px}
   .looks figure:last-child .slice img{left:max(-712px,100% - 960px)}
   .looks figcaption{padding:0 14px;margin-top:12px}
-  .match{padding-bottom:56px}
-  .ground{padding-top:60px}
+  .breadth{padding-bottom:56px}
+  .ground{padding:60px 0 56px}
+  .cover{grid-template-columns:1fr;gap:28px;margin-top:40px}
   .g2{grid-template-columns:1fr}
   .crop{aspect-ratio:388/353}
   .crop img{width:412.371%;left:-225.773%;top:-171.105%}

@@ -125,27 +125,32 @@ describe('the marketing page says what the source says', () => {
   });
 
   /**
-   * The reconcile section sets a statement as the sum it is, in figures copied
-   * from the picture under it. A page about balances that match has to add up.
+   * The breadth of the program is what the page sells. The first screen names
+   * the areas it covers, and the one loud section has to show each of them.
    */
-  it('reconciles the statement it shows to zero', () => {
-    const figures = Object.fromEntries(
-      Array.from(section('features').matchAll(/<dt>([^<]+)<\/dt><dd>(&minus;)?\$([\d,]+\.\d{2})<\/dd>/g), ([, label, minus, amount]) => [
-        label.replace(/ \(\d+\)$/, ''),
-        Number(amount.replace(/[,.]/g, '')) * (minus ? -1 : 1),
-      ]),
-    );
-    expect(Object.keys(figures)).toEqual(['Reconciled balance', 'Selected', 'Statement balance', 'Difference']);
-    expect(figures['Reconciled balance'] + figures.Selected).toBe(figures['Statement balance']);
-    expect(figures.Difference).toBe(0);
+  it('covers each area the first screen promises', () => {
+    const promised = html.match(/<p class="lede">([^.]*?) in one program/)?.[1].toLowerCase().split(/, | and /) ?? [];
+    expect(promised.length).toBeGreaterThan(0);
+
+    const cover = section('features').match(/<dl class="cover">([\s\S]*?)<\/dl>/)?.[1] ?? '';
+    const areas = Array.from(cover.matchAll(/<dt><a href="\/docs\/[^"]+">([^<]+)<\/a><\/dt>/g), ([, name]) => name.toLowerCase());
+    expect(promised.filter((area) => !areas.some((name) => name.includes(area)))).toEqual([]);
   });
 
-  it('quotes the AI disclosure word for word', () => {
-    const readme = read('README.md').replace(/’/g, "'");
-    const quotes = Array.from(section('candour').matchAll(/“([^”]+)”/g), ([, quote]) => quote.replace(/’/g, "'"));
-    expect(quotes.length).toBeGreaterThan(0);
-    expect(quotes.join(' ')).toContain('100% written by AI');
-    expect(quotes.filter((quote) => !readme.includes(quote))).toEqual([]);
+  it('says that AI wrote it and that it has no warranty', () => {
+    const made = section('made');
+    expect(made).toContain('100% written by AI');
+    expect(read('README.md')).toContain('100% written by AI');
+    expect(made).toMatch(/<a href="[^"]*\/LICENSE"[^>]*>no warranty<\/a>/);
+    expect(read('LICENSE')).toContain('THERE IS NO WARRANTY FOR THE PROGRAM');
+  });
+
+  /** The page says nothing is released before these pass, so a release has to wait for them. */
+  it('holds a release back for the checks it names', () => {
+    const job = read('.github', 'workflows', 'ci.yml').split(/^  prepare-release:$/m)[1] ?? '';
+    const needs = job.match(/^    needs:\s*\[([^\]]*)\]/m)?.[1].split(',').map((name) => name.trim()) ?? [];
+    const named = ['backend-unit-tests', 'backend-integration-tests', 'frontend-unit-tests', 'e2e-tests', 'npm-audit', 'bearer-scan'];
+    expect(named.filter((name) => !needs.includes(name))).toEqual([]);
   });
 
   it('shows pictures that exist, at their real size, in both themes', () => {
