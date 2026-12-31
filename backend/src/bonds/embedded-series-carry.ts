@@ -1,3 +1,7 @@
+import {
+  isRecordedPrice,
+  type RecordedPrice,
+} from "../securities/trade-price-currency.util";
 import { EntityManager } from "typeorm";
 import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
 import type { StoredChargeLine } from "../securities/investment-charges.util";
@@ -53,6 +57,8 @@ export interface EmbeddedSeriesCarry {
   readonly incomeCategoryId: string | null;
   /** The row's charge lines, in line order. */
   readonly charges: readonly StoredChargeLine[];
+  /** What the row's price was entered in, kept while it is not changed. */
+  readonly recordedPrice?: RecordedPrice;
 }
 
 /**
@@ -74,6 +80,8 @@ export async function readEmbeddedSeriesCarry(
     bond_instrument_id: string | null;
     commission: string | null;
     income_category_id: string | null;
+    price: string | null;
+    recorded_price_currency: string | null;
   }> = await m.query(
     // includes VOID: a record read -- a VOID parent's embedded rows are rebuilt
     // VOID with the parent, and keep their series too.
@@ -85,7 +93,9 @@ export async function readEmbeddedSeriesCarry(
             TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS tx_date,
             it.bond_instrument_id,
             it.commission::text AS commission,
-            it.income_category_id
+            it.income_category_id,
+            it.price::text AS price,
+            it.recorded_price_currency
        FROM investment_transactions it
        JOIN transaction_splits ts ON ts.id = it.transaction_split_id
       WHERE ts.transaction_id = $1 AND it.user_id = $2
@@ -142,6 +152,11 @@ export async function readEmbeddedSeriesCarry(
     commission: Number(r.commission ?? 0),
     incomeCategoryId: r.income_category_id ?? null,
     charges: chargesByRow.get(r.id) ?? [],
+    recordedPrice: {
+      securityId: r.security_id,
+      price: r.price,
+      recordedPriceCurrency: r.recorded_price_currency ?? null,
+    },
   }));
 }
 
@@ -198,6 +213,7 @@ export interface IncomingEmbeddedLine {
   readonly securityId?: string | null;
   readonly action: string;
   readonly quantity?: number | null;
+  readonly price?: number | null;
   readonly transactionDate: string;
 }
 
@@ -208,6 +224,12 @@ export interface IncomingEmbeddedLine {
  * for a row in the line's own account before one in another, over all the
  * lines, so a line moved to another brokerage never takes the row of a line
  * that stayed. `carried` is not changed.
+ *
+ * `priceCurrencies` is paired apart, always by the price itself: two lines
+ * alike in all the rest differ in it, and a line keeps the currency its
+ * unchanged price was entered in whatever else about it the edit changed. Of
+ * several at one price it takes its own predecessor, then the row of the same
+ * action and quantity, then any.
  */
 export function matchCarriedRows(
   carried: readonly EmbeddedSeriesCarry[],
@@ -215,6 +237,7 @@ export function matchCarriedRows(
 ): {
   readonly series: (EmbeddedSeriesCarry | null)[];
   readonly charges: (EmbeddedSeriesCarry | null)[];
+  readonly priceCurrencies: (string | null)[];
 } {
   const pool = [...carried];
   const inAccount = (line: IncomingEmbeddedLine) =>
@@ -245,5 +268,36 @@ export function matchCarriedRows(
       : (chargesHere[i] ??
         take([...pool], (rows) => takeCarriedCharges(rows, line))),
   );
-  return { series, charges };
+  const priced = [...carried];
+  const takePriced = (
+    line: IncomingEmbeddedLine,
+    accepts: (row: EmbeddedSeriesCarry) => boolean,
+  ): RecordedPrice | null => {
+    const index = priced.findIndex(
+      (row) =>
+        row.recordedPrice !== undefined &&
+        isRecordedPrice(row.recordedPrice, line) &&
+        accepts(row),
+    );
+    return index < 0 ? null : priced.splice(index, 1)[0].recordedPrice!;
+  };
+  const ownPrice = lines.map((line, i) =>
+    takePriced(line, (row) => row === (series[i] ?? charges[i])),
+  );
+  const alikePrice = lines.map(
+    (line, i) =>
+      ownPrice[i] ??
+      takePriced(
+        line,
+        (row) =>
+          row.action === line.action &&
+          row.quantity === Number(line.quantity ?? 0),
+      ),
+  );
+  const priceCurrencies = lines.map(
+    (line, i) =>
+      (alikePrice[i] ?? takePriced(line, () => true))?.recordedPriceCurrency ??
+      null,
+  );
+  return { series, charges, priceCurrencies };
 }

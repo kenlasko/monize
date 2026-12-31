@@ -206,6 +206,7 @@ import {
   employeeExerciseEditLocked,
   findEmployeeExerciseGroup,
 } from "./employee-option-write";
+import { entersNewPrice } from "./trade-price-currency.util";
 import { beginGrantExerciseGuard } from "./employee-option-over-exercise";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
@@ -4480,6 +4481,11 @@ export class InvestmentTransactionsService {
       readonly incomeCategoryId?: string | null;
       readonly charges?: readonly StoredChargeLine[];
     } | null,
+    /**
+     * The recorded price currency of the replaced row this one's unchanged
+     * price comes from (`matchCarriedRows`, INV-PRICE-001).
+     */
+    carriedPriceCurrency?: string | null,
   ): Promise<InvestmentTransaction> {
     // First database statement this method makes; the rebuild at the end takes
     // the same re-entrant lock. It is *not* the first statement of the caller's
@@ -4690,6 +4696,7 @@ export class InvestmentTransactionsService {
       incomeCategoryId,
       totalAmount,
       exchangeRate,
+      recordedPriceCurrency: carriedPriceCurrency ?? null,
       description: dto.description ?? null,
       status: parentStatus ?? TransactionStatus.UNRECONCILED,
     });
@@ -7293,6 +7300,20 @@ export class InvestmentTransactionsService {
             transaction.transactionDate,
           );
         }
+      }
+
+      if (
+        transaction.recordedPriceCurrency &&
+        (transaction.securityId !== oldSecurityId ||
+          entersNewPrice(edited, {
+            action: transaction.action,
+            quantity: transaction.quantity,
+            commission: chargePlan.commission,
+            price: priorPrice,
+            currency: transaction.recordedPriceCurrency,
+          }))
+      ) {
+        transaction.recordedPriceCurrency = null;
       }
 
       const saved = await manager.save(transaction);

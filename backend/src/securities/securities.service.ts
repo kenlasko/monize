@@ -71,6 +71,10 @@ import {
 } from "./bond-link.util";
 import { priceConversionOf } from "./price-currency.util";
 import {
+  lockTradesForCurrencyChange,
+  recordTradePriceCurrency,
+} from "./trade-price-currency.util";
+import {
   becameGic,
   clearPricesAfterEdit,
   PriceRepair,
@@ -1340,6 +1344,10 @@ export class SecuritiesService {
       if (updateSecurityDto.bondProgramId !== undefined) {
         await acquireAdvisoryLock(m, LockScope.BondPriceRecompute, id);
       }
+      // Before the row lock too: a changed currency is recorded on the trades.
+      if (updateSecurityDto.currencyCode !== undefined) {
+        await lockTradesForCurrencyChange(m, userId, id);
+      }
       // The link is read from the row under a lock, not from the read above: a
       // concurrent link or unlink commits before this one proceeds, so whether
       // the link changes (and whether engine rows must go) is decided on the
@@ -1550,14 +1558,18 @@ export class SecuritiesService {
       // TypeORM does not try to cascade-write the join table itself.
       const { tags: _tags, ...scalars } = security;
       await m.save(Security, scalars);
+      await recordTradePriceCurrency(
+        m,
+        userId,
+        id,
+        { currencyCode: current.currency_code },
+        security,
+      );
       if (
         priceRepair?.cleared &&
         becameGic({ securityType: current.security_type }, security)
       ) {
-        await this.securityPriceService.rederiveTradePrices(
-          id,
-          priceRepair.cleared.currencyChanged,
-        );
+        await this.securityPriceService.rederiveTradePrices(id);
       }
       if (updateSecurityDto.tagIds !== undefined) {
         await this.setSecurityTags(id, updateSecurityDto.tagIds, userId, m);

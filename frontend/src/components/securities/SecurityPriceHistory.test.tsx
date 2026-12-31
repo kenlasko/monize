@@ -655,14 +655,30 @@ describe('SecurityPriceHistory', () => {
     });
   });
 
-  it('offers a GIC no price fetch, which could only fail, and keeps Add Price', async () => {
-    await renderComponent(undefined, { ...mockSecurity, securityType: 'GIC' });
+  it.each([
+    ['a GIC', { securityType: 'GIC' }],
+    ['a bond linked to a bond program', { securityType: 'BOND', bondProgramId: 'program-1' }],
+  ])('offers %s no price fetch, which could only fail, and keeps Add Price', async (_name, overrides) => {
+    await renderComponent(undefined, { ...mockSecurity, ...overrides });
 
     expect(screen.getByRole('button', { name: '+ Add Price' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Force Update Prices' })).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Add Another Year of History' }),
     ).toBeNull();
+  });
+
+  it('keeps both price fetches for a bond that is not linked to a program', async () => {
+    await renderComponent(undefined, {
+      ...mockSecurity,
+      securityType: 'BOND',
+      bondProgramId: null,
+    });
+
+    expect(screen.getByRole('button', { name: 'Force Update Prices' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Add Another Year of History' }),
+    ).toBeInTheDocument();
   });
 
   describe('Force Update Prices', () => {

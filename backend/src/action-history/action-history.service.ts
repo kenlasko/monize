@@ -27,6 +27,10 @@ import {
   lockPricedSecurity,
   type PriceRepair,
 } from "../securities/price-edit-repair.util";
+import {
+  lockTradesForCurrencyChange,
+  recordTradePriceCurrency,
+} from "../securities/trade-price-currency.util";
 import type { SecurityPriceService } from "../securities/security-price.service";
 import { assertNoReferencesBeforeDelete } from "./undo-references";
 import {
@@ -892,6 +896,7 @@ export const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "income_category_id",
     "basis_adjustment",
     "exercise_leg",
+    "recorded_price_currency",
     "description",
     "created_at",
     "updated_at",
@@ -2885,8 +2890,8 @@ export class ActionHistoryService {
       await manager.query(
         `INSERT INTO investment_transactions (id, user_id, account_id, transaction_id, security_id,
         funding_account_id, action, transaction_date, quantity, price, commission, total_amount, exchange_rate, description, created_at,
-        bond_instrument_id, income_category_id, basis_adjustment, exercise_leg)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+        bond_instrument_id, income_category_id, basis_adjustment, exercise_leg, recorded_price_currency)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
        ON CONFLICT (id) DO NOTHING
        RETURNING id`,
         [
@@ -2913,6 +2918,7 @@ export class ActionHistoryService {
           // Whether the row is a stock leg (spec 6.3); its link is restored
           // by the caller once its partner exists, as for a transfer.
           data.exerciseLeg === true,
+          data.recordedPriceCurrency ?? null,
         ],
       ),
     );
@@ -3309,6 +3315,15 @@ export class ActionHistoryService {
         action.entityId,
       );
     }
+    // Before the row lock too: `restoreSecurity` records a changed currency on
+    // the trades. A snapshot without one leaves the currency as it is.
+    if ("currencyCode" in target) {
+      await lockTradesForCurrencyChange(
+        manager,
+        action.userId,
+        action.entityId,
+      );
+    }
     const rows: Array<{
       bond_program_id: string | null;
       security_type: string | null;
@@ -3400,13 +3415,11 @@ export class ActionHistoryService {
     await this.restoreTermDeposit(action, manager);
     const after = await lockPricedSecurity(manager, userId, entityId);
     if (!before || !after) return null;
+    await recordTradePriceCurrency(manager, userId, entityId, before, after);
     const repair = await clearPricesAfterEdit(manager, entityId, before, after);
     // Joins this transaction, as the edit itself does (INV-GIC-003).
     if (repair?.cleared && becameGic(before, after)) {
-      await this.securityPrices().rederiveTradePrices(
-        entityId,
-        repair.cleared.currencyChanged,
-      );
+      await this.securityPrices().rederiveTradePrices(entityId);
     }
     return repair;
   }

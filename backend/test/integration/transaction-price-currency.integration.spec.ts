@@ -6,8 +6,16 @@ import {
   AccountType,
 } from "@/accounts/entities/account.entity";
 import { withUserContext } from "@/common/db/with-context";
+import { lockHoldingScope } from "@/common/db/locks";
+import { withScopedDb } from "@/common/db/scoped-db";
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import { SecuritiesModule } from "@/securities/securities.module";
+import { SecuritiesService } from "@/securities/securities.service";
+import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
+import {
+  ActionHistoryService,
+  settlePendingHistoryWrites,
+} from "@/action-history/action-history.service";
 import {
   SecurityPriceService,
   settlePendingPriceWrites,
@@ -168,7 +176,8 @@ describe("transaction-derived prices are in the security's currency (integration
     ]);
     await dataSource.query(
       `INSERT INTO currencies (code, name, symbol, decimal_places)
-       VALUES ('USD', 'US Dollar', '$', 2), ('CAD', 'Canadian Dollar', 'CA$', 2)
+       VALUES ('USD', 'US Dollar', '$', 2), ('CAD', 'Canadian Dollar', 'CA$', 2),
+              ('EUR', 'Euro', '€', 2)
        ON CONFLICT DO NOTHING`,
     );
     userId = (await createTestUserDirect(dataSource)).id;
@@ -374,5 +383,192 @@ describe("transaction-derived prices are in the security's currency (integration
     expect(
       (txFallback.get(usdSecurityId) ?? []).map((p) => [p.date, p.close]),
     ).toEqual([[MIXED, 102]]);
+  });
+
+  describe("after the security's currency changes (issue #3465)", () => {
+    const asUser = <T>(fn: () => Promise<T>) => withUserContext(userId, fn);
+    const setCurrency = async (currencyCode: string) => {
+      await asUser(() =>
+        module
+          .get(SecuritiesService)
+          .update(userId, usdSecurityId, { currencyCode }),
+      );
+      await settlePendingPriceWrites();
+      await settlePendingHistoryWrites();
+    };
+    const backfilled = async () => {
+      await asUser(() => prices.backfillTransactionPrices());
+      return storedPrices(usdSecurityId);
+    };
+    const fallback = async () => {
+      const { txFallback } = await asUser(() =>
+        module
+          .get(NetWorthService, { strict: false })
+          .loadValuationSeries([usdSecurityId], "2026-02-01", "2026-03-31"),
+      );
+      return (txFallback.get(usdSecurityId) ?? []).map((p) => [
+        p.date,
+        p.close,
+      ]);
+    };
+    const recorded = async (date: string) =>
+      (
+        await dataSource.query(
+          `SELECT exchange_rate::FLOAT AS rate, recorded_price_currency AS code
+             FROM investment_transactions
+            WHERE security_id = $1 AND transaction_date = $2
+            ORDER BY exchange_rate`,
+          [usdSecurityId, date],
+        )
+      ).map((r: { rate: number; code: string | null }) => [r.rate, r.code]);
+
+    /** What is in CAD: the trades nothing converted, never the USD ones. */
+    const IN_CAD: [string, number][] = [
+      [UNCONVERTED, 137],
+      [MIXED, 140],
+      [NO_CASH_UNCONVERTED, 138],
+    ];
+
+    it("a trade with its own rate is not read in the new currency", async () => {
+      await setCurrency("CAD");
+
+      expect(await recorded(CONVERTED)).toEqual([[1.37, "USD"]]);
+      expect(await recorded(MIXED)).toEqual([
+        [1, null],
+        [1.36, "USD"],
+      ]);
+      expect(await backfilled()).toEqual(IN_CAD);
+      expect(await fallback()).toEqual(IN_CAD);
+    });
+
+    it("undo and redo of the change read the trades as before and after it", async () => {
+      await setCurrency("CAD");
+      const history = module.get(ActionHistoryService, { strict: false });
+
+      await asUser(() => history.undo(userId));
+      expect(await backfilled()).toEqual(EXPECTED_USD);
+      expect(await fallback()).toEqual(EXPECTED_USD);
+
+      // Entered in USD again, before the redo.
+      await buy(usdSecurityId, "2026-03-10", 105, 1.4, null);
+      await asUser(() => history.redo(userId));
+      expect(await recorded("2026-03-10")).toEqual([[1.4, "USD"]]);
+      expect(await backfilled()).toEqual(IN_CAD);
+      expect(await fallback()).toEqual(IN_CAD);
+    });
+
+    it("a trade settled in the old currency is recorded too, so a rate given later does not vouch for it", async () => {
+      await setCurrency("CAD");
+      expect(await recorded(SETTLED_IN_USD)).toEqual([[1, "USD"]]);
+      expect(await recorded(UNCONVERTED)).toEqual([[1, null]]);
+
+      await dataSource.query(
+        `UPDATE investment_transactions SET exchange_rate = 0.73
+          WHERE security_id = $1 AND transaction_date = $2`,
+        [usdSecurityId, SETTLED_IN_USD],
+      );
+      expect(await backfilled()).toEqual(IN_CAD);
+      expect(await fallback()).toEqual(IN_CAD);
+    });
+
+    it("waits for a trade being edited instead of deadlocking with it", async () => {
+      let edited!: () => void;
+      const holding = new Promise<void>((resolve) => (edited = resolve));
+      let goOn!: () => void;
+      const parked = new Promise<void>((resolve) => (goOn = resolve));
+      // A trade's edit: the holdings lock, its row, then its security.
+      const trade = asUser(() =>
+        withScopedDb(dataSource, async (m) => {
+          await lockHoldingScope(m, [brokerageId]);
+          await m.query(
+            `SELECT 1 FROM investment_transactions
+              WHERE security_id = $1 AND transaction_date = $2 FOR UPDATE`,
+            [usdSecurityId, CONVERTED],
+          );
+          edited();
+          await parked;
+          await m.query(
+            `SELECT 1 FROM securities WHERE id = $1 FOR KEY SHARE`,
+            [usdSecurityId],
+          );
+        }),
+      );
+      await holding;
+      const change = setCurrency("CAD");
+      change.catch(() => undefined);
+      try {
+        await waitForLockWaiters(dataSource, 1);
+      } finally {
+        goOn();
+      }
+      await Promise.all([trade, change]);
+      expect(await recorded(CONVERTED)).toEqual([[1.37, "USD"]]);
+    });
+
+    it("an edit keeps the recorded currency until the price is entered again", async () => {
+      await setCurrency("EUR");
+      const [{ id }] = await dataSource.query(
+        `SELECT id FROM investment_transactions
+          WHERE security_id = $1 AND transaction_date = $2`,
+        [usdSecurityId, CONVERTED],
+      );
+      const edit = async (dto: object) => {
+        await asUser(() =>
+          module
+            .get(InvestmentTransactionsService)
+            .update(userId, id, dto as never),
+        );
+        await settlePendingPriceWrites();
+        await settlePendingHistoryWrites();
+      };
+
+      // The form resends the price, and by itself asks for a rate from the new
+      // currency, when only the description was edited.
+      await edit({ description: "note", price: 100, exchangeRate: 1.5 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
+
+      // The same price saved again is no repair.
+      await edit({ price: 100 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
+      expect(await storedPrices(usdSecurityId)).toEqual([]);
+
+      // A quantity corrected with its total: the price is only worked out again.
+      await edit({ quantity: 3, price: 100, totalAmount: 300.01 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
+
+      // Deleted and restored, it is still the price entered in USD.
+      const trades = module.get(InvestmentTransactionsService);
+      await asUser(() => trades.remove(userId, id));
+      await settlePendingPriceWrites();
+      await settlePendingHistoryWrites();
+      const history = module.get(ActionHistoryService, { strict: false });
+      await asUser(() => history.undo(userId));
+      expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
+
+      // The documented repair: a different price, then the right one.
+      await edit({ price: 90 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, null]]);
+      await edit({ price: 100 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, null]]);
+      expect(await storedPrices(usdSecurityId)).toEqual([[CONVERTED, 100]]);
+    });
+
+    it("a new quantity and total at another price enter a new price", async () => {
+      await setCurrency("EUR");
+      const [{ id }] = await dataSource.query(
+        `SELECT id FROM investment_transactions
+          WHERE security_id = $1 AND transaction_date = $2`,
+        [usdSecurityId, CONVERTED],
+      );
+      await asUser(() =>
+        module
+          .get(InvestmentTransactionsService)
+          .update(userId, id, { quantity: 3, totalAmount: 270 } as never),
+      );
+      await settlePendingPriceWrites();
+      await settlePendingHistoryWrites();
+      expect(await recorded(CONVERTED)).toEqual([[1.37, null]]);
+      expect(await storedPrices(usdSecurityId)).toEqual([[CONVERTED, 90]]);
+    });
   });
 });
