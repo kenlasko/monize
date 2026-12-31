@@ -85,6 +85,13 @@ describe('SecurityTypeAllocationWidget', () => {
     rateless.currencies = [];
   });
 
+  it('names a GIC as the securities list does, not by its code', async () => {
+    getPortfolioValuation.mockResolvedValue({ holdings: [holding('s1', 'GIC', 100)] });
+    await renderWidget();
+    expect(await screen.findByText('GICs / Term Deposits')).toBeInTheDocument();
+    expect(screen.queryByText('GIC')).toBeNull();
+  });
+
   it('says which holdings the type view left out, as the asset class view does', async () => {
     rateless.currencies = ['EUR'];
     getPortfolioValuation.mockResolvedValue({
