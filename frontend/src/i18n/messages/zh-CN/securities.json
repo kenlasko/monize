@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "未说明。假定：{method}",
       "dayCountHint": "合同计算利息时的天数计算方式。仅当合同中有说明时才选择，否则将记录为未说明。",
-      "assetClassHint": "如果此处留空并填写了两个日期，新的定期存款期限在一年或以内时计为现金，超过一年时计为固定收益。之后可以更改。"
+      "assetClassHint": "如果此处留空并填写了两个日期，新的定期存款期限在一年或以内时计为现金，超过一年时计为固定收益。之后可以更改。",
+      "typeChangeWarning": "保存为此类型会删除该 GIC 的合同条款（如利率、日期和合同编号）。撤销后可恢复。"
     },
     "quoteProviderUseDefault": "使用默认（{provider}）",
     "symbolPlaceholder": "例如：AAPL、XEQT、BTC",

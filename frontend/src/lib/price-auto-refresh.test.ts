@@ -114,6 +114,14 @@ describe('autoRefreshSecurityIds', () => {
     expect(ids).toEqual(['btc']);
   });
 
+  it('leaves out a GIC, which no provider prices', () => {
+    const ids = autoRefreshSecurityIds(
+      [sec('nyse', NYSE_SESSION), sec('gic', { securityType: 'GIC', ...NYSE_SESSION })],
+      thursday('18:00:00'),
+    );
+    expect(ids).toEqual(['nyse']);
+  });
+
   it('leaves out inactive and update-disabled securities', () => {
     const ids = autoRefreshSecurityIds(
       [

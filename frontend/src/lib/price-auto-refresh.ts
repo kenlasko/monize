@@ -1,4 +1,5 @@
 import { getMarketState, type MarketSession } from '@/lib/market-hours';
+import { canRefreshPrice } from '@/lib/price-refresh-eligibility';
 import type { QuoteProviderName, Security } from '@/types/investment';
 
 /**
@@ -63,8 +64,7 @@ export function isTradingNow(security: TradingFields, now: Date): boolean {
 /**
  * The ids an automatic refresh asks for at `now`.
  *
- * Only an active security without "Disable Automatic Updates"
- * (`skipPriceUpdates`, the backend's `isRefreshEligible`), and never one
+ * Only a security a refresh can price (`canRefreshPrice`), and never one
  * linked to a bond program: its refresh fetches the issuer's current offer,
  * which only a person may ask for (INV-BOND-008), and its price is the bond
  * engine's daily recompute, which no market session moves.
@@ -76,8 +76,7 @@ export function autoRefreshSecurityIds(
   return securities
     .filter(
       (s) =>
-        s.isActive &&
-        !s.skipPriceUpdates &&
+        canRefreshPrice(s) &&
         !s.bondProgramId &&
         isTradingNow(s, now),
     )

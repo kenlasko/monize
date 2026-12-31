@@ -512,9 +512,10 @@ A GIC, term deposit or certificate of deposit held in an investment account is a
 
 The terms appear under **About** on the security's detail page. They are a record of the contract: they do not change the GIC's price, value or cost.
 
-- **No price lookup.** Monize never asks a price provider about a GIC, because a symbol you make up can match a real ticker. The lookup and quote provider fields are hidden. Its price comes from your transactions, or from a price you [enter yourself](#manual-price-management).
+- **No price lookup.** Monize never asks a price provider about a GIC, because a symbol you make up can match a real ticker. The lookup and quote provider fields are hidden. Its price comes from your transactions, or from a price you [enter yourself](#manual-price-management). Its detail page has no **Refresh** button and no **News** tab.
+- **Changing another security to a GIC** deletes the prices that came from a price provider, because they may belong to a different security. Prices you entered, imported prices and prices from your transactions stay. If you undo the change, Monize fetches the provider's prices again, from your first transaction in the security (or for the last year if there is none), unless automatic price updates are disabled for it.
 - **Asset class.** When you create a GIC with both dates and leave **Asset Allocation** blank, it is counted as **Cash** for a term of one year or less and as **Fixed Income** for a longer one. You can change it at any time. A security you already had keeps its allocation when you change its type to GIC.
-- **Changing the type** of a GIC to another type deletes its terms. Undo brings them back.
+- **Changing the type** of a GIC to another type deletes its terms. The form warns you before you save, and Undo brings them back.
 
 ### Prices from a table on a web page
 
@@ -607,7 +608,7 @@ The tabs below hold the rest:
 | **Transactions** | Every transaction in this security, with **+ Add transaction** and **Adjust shares** (on a deactivated security, a note saying to activate it first instead). Shares can be adjusted in open accounts only; for a closed account, a note says to reopen it first. Below them, the security's [split history](#split-history) |
 | **Price history** | Every stored price, by year and month, with the tools to manage them (see below) |
 | **Documents** | Links to the security's paperwork: factsheet, KIID, prospectus, annual reports, tax documents, research |
-| **News** | Recent news about the security from the price provider |
+| **News** | Recent news about the security from the price provider (not shown for a GIC) |
 
 ### Split History
 
@@ -659,7 +660,7 @@ Security prices are updated automatically and can also be refreshed manually.
 - **Source:** Each security's quote provider -- Yahoo Finance by default, or MSN, the London Stock Exchange, Deutsche Börse, a table on a web page, or the bond engine
 - **Data:** Daily prices (close, plus open, high, low and volume where the provider supplies them)
 
-A security with **Disable automatic price updates** turned on is never refreshed automatically, and neither is one linked to a bond program: its price comes from the bond engine, and its issuer's offer is fetched only when you ask for it.
+A security with **Disable automatic price updates** turned on is never refreshed automatically, and neither is one linked to a bond program: its price comes from the bond engine, and its issuer's offer is fetched only when you ask for it. A GIC is never refreshed, automatically or by hand, because it has no market price.
 
 ### Manual Refresh
 

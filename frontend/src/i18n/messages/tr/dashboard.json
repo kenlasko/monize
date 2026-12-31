@@ -732,6 +732,7 @@
       "ETF": "ETF'ler",
       "MUTUAL_FUND": "Yatırım Fonları",
       "BOND": "Tahviller",
+      "GIC": "GIC / Vadeli mevduatlar",
       "CASH": "Nakit"
     },
     "viewType": "Menkul kıymet türü",

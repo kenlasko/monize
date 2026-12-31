@@ -732,6 +732,7 @@
       "ETF": "ETF",
       "MUTUAL_FUND": "Fondi comuni",
       "BOND": "Obbligazioni",
+      "GIC": "GIC / Depositi vincolati",
       "CASH": "Contanti"
     },
     "viewType": "Tipo di titolo",

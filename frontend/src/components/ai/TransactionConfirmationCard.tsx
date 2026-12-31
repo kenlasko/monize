@@ -700,6 +700,11 @@ export function TransactionConfirmationCard({
               {t('confirmAction.reconciledWarning')}
             </p>
           )}
+        {preview.deletesTermDeposit && type === 'update_security' && (
+          <p className="text-xs text-amber-700 dark:text-amber-400 pt-1">
+            {t('confirmAction.deletesTermDeposit')}
+          </p>
+        )}
         {preview.splitLine && type === 'delete_transaction' && (
           <p className="text-xs text-amber-700 dark:text-amber-400 pt-1">
             {preview.splitLine.payeeName

@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Nie podano. Przyjęto: {method}",
       "dayCountHint": "Jak umowa liczy dni przy obliczaniu odsetek. Wybierz sposób tylko wtedy, gdy podaje go umowa. W przeciwnym razie zostanie zapisany jako niepodany.",
-      "assetClassHint": "Jeśli zostawisz to pole puste i podasz obie daty, nowa lokata na rok lub krócej zostanie zaliczona do klasy Gotówka, a na dłużej do klasy Instrumenty dłużne. Możesz to później zmienić."
+      "assetClassHint": "Jeśli zostawisz to pole puste i podasz obie daty, nowa lokata na rok lub krócej zostanie zaliczona do klasy Gotówka, a na dłużej do klasy Instrumenty dłużne. Możesz to później zmienić.",
+      "typeChangeWarning": "Zapisanie tego typu usunie warunki umowy GIC (takie jak oprocentowanie, daty i numer umowy). Cofnięcie zmiany je przywróci."
     },
     "quoteProviderUseDefault": "Użyj domyślnego ({provider})",
     "symbolPlaceholder": "np. AAPL, XEQT, BTC",

@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Non précisé. Hypothèse : {method}",
       "dayCountHint": "Façon dont le contrat compte les jours pour calculer les intérêts. N'en choisissez une que si votre contrat l'indique. Sinon, elle est enregistrée comme non précisée.",
-      "assetClassHint": "Si vous laissez ce champ vide et saisissez les deux dates, un nouveau CPG est classé en Trésorerie pour une durée d'un an ou moins, et en Obligations au-delà. Vous pourrez modifier ce choix ensuite."
+      "assetClassHint": "Si vous laissez ce champ vide et saisissez les deux dates, un nouveau CPG est classé en Trésorerie pour une durée d'un an ou moins, et en Obligations au-delà. Vous pourrez modifier ce choix ensuite.",
+      "typeChangeWarning": "L’enregistrement de ce type supprime les conditions du CPG (comme le taux, les dates et le numéro de contrat). Annuler les rétablit."
     },
     "quoteProviderUseDefault": "Utiliser le défaut ({provider})",
     "symbolPlaceholder": "ex. : AAPL, XEQT, BTC",

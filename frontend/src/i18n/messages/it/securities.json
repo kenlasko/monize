@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Non indicato. Ipotesi: {method}",
       "dayCountHint": "Come il contratto conta i giorni per calcolare gli interessi. Scegline uno solo se il contratto lo indica. Altrimenti viene registrato come non indicato.",
-      "assetClassHint": "Se lasci vuoto questo campo e inserisci entrambe le date, un nuovo deposito è classificato come Cassa per una durata di un anno o meno e come Reddito fisso per una durata maggiore. Puoi modificarlo in seguito."
+      "assetClassHint": "Se lasci vuoto questo campo e inserisci entrambe le date, un nuovo deposito è classificato come Cassa per una durata di un anno o meno e come Reddito fisso per una durata maggiore. Puoi modificarlo in seguito.",
+      "typeChangeWarning": "Salvando questo tipo si eliminano i dati contrattuali del GIC (come tasso, date e numero di contratto). Annullando la modifica vengono ripristinati."
     },
     "quoteProviderUseDefault": "Usa predefinito ({provider})",
     "symbolPlaceholder": "es., AAPL, XEQT, BTC",

@@ -22,6 +22,7 @@ import { findBondLinkProblem } from "../securities/bond-link.util";
 import { ActionHistory } from "./entities/action-history.entity";
 import { assertUndoCurrencyKind } from "./undo-currency-kind";
 import {
+  becameGic,
   clearPricesAfterEdit,
   lockPricedSecurity,
   type PriceRepair,
@@ -3363,8 +3364,8 @@ export class ActionHistoryService {
   }
 
   /**
-   * Write a security back from its snapshot. An edit's undo or redo repairs the
-   * coin's prices as the edit itself does (`clearPricesAfterEdit`).
+   * Write a security back from its snapshot. An edit's undo or redo repairs a
+   * coin's or a new GIC's prices as the edit itself does (`clearPricesAfterEdit`).
    */
   private async restoreSecurity(
     action: ActionHistory,
@@ -3399,7 +3400,15 @@ export class ActionHistoryService {
     await this.restoreTermDeposit(action, manager);
     const after = await lockPricedSecurity(manager, userId, entityId);
     if (!before || !after) return null;
-    return clearPricesAfterEdit(manager, entityId, before, after);
+    const repair = await clearPricesAfterEdit(manager, entityId, before, after);
+    // Joins this transaction, as the edit itself does (INV-GIC-003).
+    if (repair?.cleared && becameGic(before, after)) {
+      await this.securityPrices().rederiveTradePrices(
+        entityId,
+        repair.cleared.currencyChanged,
+      );
+    }
+    return repair;
   }
 
   /**

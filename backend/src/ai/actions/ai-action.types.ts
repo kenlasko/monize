@@ -1732,6 +1732,8 @@ export interface AiActionPreview
   isFavourite?: boolean;
   /** update_security: the active state the edit sets; absent leaves it unchanged. */
   isActive?: boolean;
+  /** update_security: the type change deletes the GIC's contract terms. */
+  deletesTermDeposit?: true;
   // create_transfer / update_transfer display fields. The "from" leg reuses
   // accountName/amount/currencyCode; these add the destination leg.
   fromAccountName?: string;
@@ -1826,6 +1828,8 @@ export interface AiActionPreviewRow
   securityCurrency?: string | null;
   /** update_security: the active state the edit sets; absent leaves it unchanged. */
   isActive?: boolean;
+  /** update_security: the type change deletes the GIC's contract terms. */
+  deletesTermDeposit?: true;
   quantity?: number | null;
   price?: number | null;
   commission?: number;

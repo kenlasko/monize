@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Belirtilmemiş. Varsayılan: {method}",
       "dayCountHint": "Sözleşmenin faizi hesaplamak için günleri nasıl saydığı. Yalnızca sözleşmenizde belirtilmişse birini seçin. Aksi halde belirtilmemiş olarak kaydedilir.",
-      "assetClassHint": "Bu alanı boş bırakıp iki tarihi de girerseniz yeni bir vadeli mevduat, vadesi bir yıl veya daha kısaysa Nakit, daha uzunsa Sabit getirili olarak sayılır. Bunu sonradan değiştirebilirsiniz."
+      "assetClassHint": "Bu alanı boş bırakıp iki tarihi de girerseniz yeni bir vadeli mevduat, vadesi bir yıl veya daha kısaysa Nakit, daha uzunsa Sabit getirili olarak sayılır. Bunu sonradan değiştirebilirsiniz.",
+      "typeChangeWarning": "Bu türü kaydetmek GIC'nin sözleşme bilgilerini (faiz oranı, tarihler ve sözleşme numarası gibi) siler. Geri aldığınızda bilgiler geri gelir."
     },
     "quoteProviderUseDefault": "Varsayılanı kullan ({provider})",
     "symbolPlaceholder": "örn., AAPL, XEQT, BTC",

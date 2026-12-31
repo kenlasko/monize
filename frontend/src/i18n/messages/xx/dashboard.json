@@ -732,6 +732,7 @@
       "ETF": "[XX-ETFs-XX]",
       "MUTUAL_FUND": "[XX-Mutual Funds-XX]",
       "BOND": "[XX-Bonds-XX]",
+      "GIC": "[XX-GICs / Term Deposits-XX]",
       "CASH": "[XX-Cash-XX]"
     },
     "viewType": "[XX-Security type-XX]",

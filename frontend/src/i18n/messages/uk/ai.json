@@ -220,6 +220,7 @@
     "activeState": "Статус",
     "activeStateActive": "Активний",
     "activeStateInactive": "Неактивний",
+    "deletesTermDeposit": "Зміна типу видалить умови договору цього GIC (наприклад, ставку, дати й номер договору). Скасування зміни поверне їх.",
     "updateSecurityTitle": "Змінити цей цінний папір?",
     "deleteSecurityTitle": "Видалити цей цінний папір?",
     "updatedSecurity": "Цінний папір оновлено",

@@ -220,6 +220,7 @@
     "activeState": "Durum",
     "activeStateActive": "Aktif",
     "activeStateInactive": "Pasif",
+    "deletesTermDeposit": "Türü değiştirmek bu GIC'nin sözleşme bilgilerini (faiz oranı, tarihler ve sözleşme numarası gibi) siler. Geri aldığınızda bilgiler geri gelir.",
     "updateSecurityTitle": "Bu menkul kıymet düzenlensin mi?",
     "deleteSecurityTitle": "Bu menkul kıymet silinsin mi?",
     "updatedSecurity": "Menkul kıymet güncellendi",

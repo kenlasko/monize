@@ -107,6 +107,26 @@ function activeStateLine(isActive: boolean | undefined): string {
   if (isActive === undefined) return "";
   return `\nStatus: ${isActive ? "Active" : "Inactive"}`;
 }
+
+/** The confirmation line for a type change that deletes a GIC's contract terms. */
+function deletedTermsLine(deletes: true | undefined): string {
+  return deletes
+    ? "\nWarning: this deletes the GIC's contract terms (such as its rate, dates and contract number). Undo in Monize brings them back."
+    : "";
+}
+
+/** The same warning for a batch, naming the GICs that lose their terms. */
+function bulkDeletedTermsLine(
+  previews: readonly { symbol: string; deletesTermDeposit?: true }[],
+): string {
+  const symbols = previews
+    .filter((p) => p.deletesTermDeposit)
+    .map((p) => p.symbol);
+  return symbols.length > 0
+    ? `\nWarning: this deletes the contract terms of these GICs: ${symbols.join(", ")}. Undo in Monize brings them back.`
+    : "";
+}
+
 type ManageSecOperation = "create" | "update" | "delete" | "list";
 
 interface ManageInvItem {
@@ -1598,7 +1618,7 @@ export class McpInvestmentsTools {
         ctx,
         userId,
         action,
-        `Apply this security edit?\nSymbol: ${preview.symbol}\nType: ${preview.securityType ?? "(none)"}\nExchange: ${preview.exchange ?? "(none)"}\nCurrency: ${preview.currencyCode}${activeStateLine(preview.isActive)}`,
+        `Apply this security edit?\nSymbol: ${preview.symbol}\nType: ${preview.securityType ?? "(none)"}\nExchange: ${preview.exchange ?? "(none)"}\nCurrency: ${preview.currencyCode}${activeStateLine(preview.isActive)}${deletedTermsLine(preview.deletesTermDeposit)}`,
       );
       if (outcome === "relay") return toolResult(RELAY_PREVIEW_SHOWN);
       if (outcome === "declined")
@@ -1651,7 +1671,7 @@ export class McpInvestmentsTools {
     const confirmation = await confirmWrite(
       server,
       ctx,
-      `Apply ${prep.okPreviews.length} security edit(s)?${prep.skipped.length ? ` (${prep.skipped.length} skipped)` : ""}`,
+      `Apply ${prep.okPreviews.length} security edit(s)?${prep.skipped.length ? ` (${prep.skipped.length} skipped)` : ""}${bulkDeletedTermsLine(prep.okPreviews)}`,
       action.descriptor,
     );
     if (isAsk(confirmation)) return confirmation.ask;
@@ -1862,7 +1882,7 @@ export class McpInvestmentsTools {
       case "delete_security":
         return `Delete this security?\nSymbol: ${p.symbol}\nName: ${p.securityName}`;
       case "update_security":
-        return `Apply this security edit?\nSymbol: ${p.symbol}\nType: ${p.securityType ?? "(none)"}\nCurrency: ${p.securityCurrency}${activeStateLine(p.isActive)}`;
+        return `Apply this security edit?\nSymbol: ${p.symbol}\nType: ${p.securityType ?? "(none)"}\nCurrency: ${p.securityCurrency}${activeStateLine(p.isActive)}${deletedTermsLine(p.deletesTermDeposit)}`;
       default:
         return `Create this security?\nSymbol: ${p.symbol}\nName: ${p.securityName}\nCurrency: ${p.securityCurrency}`;
     }
