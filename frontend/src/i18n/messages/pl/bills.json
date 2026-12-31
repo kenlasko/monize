@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "Co jeśli?",
     "description": "Wypróbuj zmiany w swoich rachunkach i wpłatach i zobacz ich wpływ na prognozę. Nic nie zostanie zapisane, dopóki ich nie zastosujesz.",
+    "loanHint": "Myślisz o nadpłacie kredytu lub hipoteki? Symulator nadpłat na stronie konta pokazuje, ile czasu i odsetek zaoszczędzisz.",
+    "loanLinks": "Twoje kredyty i hipoteki",
     "changeCount": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
     "empty": "Zmień istniejący rachunek lub wpłatę albo dodaj coś, nad czym się zastanawiasz. Prognoza powyżej pokazuje wynik jako drugą linię.",
     "delegate": "Tylko właściciel tych rachunków może zastosować plan. Nadal możesz edytować rachunek na liście poniżej, jeśli pozwala na to Twój dostęp.",

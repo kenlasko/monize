@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "Nếu… thì sao?",
     "description": "Thử thay đổi các hóa đơn và khoản tiền gửi của bạn rồi xem kết quả trên dự báo. Không có gì được lưu cho đến khi bạn áp dụng.",
+    "loanHint": "Bạn đang nghĩ đến việc trả thêm cho khoản vay hoặc khoản thế chấp? Trình mô phỏng trả nợ trước hạn trên trang tài khoản cho biết thời gian và tiền lãi bạn sẽ tiết kiệm được.",
+    "loanLinks": "Các khoản vay và thế chấp của bạn",
     "changeCount": "{count, plural, one {# thay đổi} other {# thay đổi}}",
     "empty": "Thay đổi một hóa đơn hoặc khoản tiền gửi đang có, hoặc thêm một khoản bạn đang cân nhắc. Dự báo ở trên hiển thị kết quả bằng một đường thứ hai.",
     "delegate": "Chỉ chủ sở hữu của các hóa đơn này mới có thể áp dụng kế hoạch. Bạn vẫn có thể chỉnh sửa hóa đơn trong danh sách bên dưới nếu quyền truy cập của bạn cho phép.",

@@ -8,6 +8,8 @@ import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/plan-storage';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { useAuthStore } from '@/store/authStore';
 import { account, chequing, ids, madeUp, pay, payments, permanent, rent, savings, schedule } from '@/test/what-if/fixtures';
+import type { DelegateSectionGrants } from '@/lib/delegation';
+import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { CashFlowForecastChart } from '../CashFlowForecastChart';
 import type { WhatIfEditorRequest } from './WhatIfPlanner';
@@ -107,7 +109,7 @@ beforeEach(() => {
   localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify([ids.chequing]));
   applyWhatIf.mockResolvedValue({ changed: [], created: [] });
   onOpenEditor.mockResolvedValue(showEditor);
-  useAuthStore.setState({ user: { id: 'u-1' } as never, actingAsUserId: null });
+  useAuthStore.setState({ user: { id: 'u-1' } as never, actingAsUserId: null, delegateSections: null });
 });
 
 describe('the What If planner', () => {
@@ -128,6 +130,45 @@ describe('the What If planner', () => {
     expect(screen.queryByTestId('what-if-forecast')).toBeNull();
     expect(screen.getByTestId('area-chart')).toBeInTheDocument();
     expect(readWhatIfPlan(owner)).toHaveLength(1);
+  });
+
+  it('links each loan and mortgage that still owes to its simulator, outside the bar button', () => {
+    const loan = (id: string, name: string, fields: Partial<Account> = {}) =>
+      account(id, { name, accountType: 'LOAN', currentBalance: -5000, ...fields });
+    renderChart(undefined, true, [
+      chequing,
+      loan('m-1', 'Home Mortgage', { accountType: 'MORTGAGE' }),
+      loan('l-1', 'Car Loan'),
+      loan('l-2', 'Paid Off', { currentBalance: 0 }),
+      loan('l-3', 'Overpaid', { currentBalance: 20 }),
+      loan('l-4', 'Closed Loan', { isClosed: true }),
+      loan('l-5', 'Shared Loan', { isJoint: true }),
+      loan('c-1', 'Credit Line', { accountType: 'LINE_OF_CREDIT' }),
+    ]);
+    // Offered while the planner is still closed.
+    expect(bar()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText(/The Overpayment Simulator on its account page/)).toBeInTheDocument();
+    const links = within(screen.getByRole('list', { name: 'Your loans and mortgages' })).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Car Loan', '/accounts/l-1'],
+      ['Home Mortgage', '/accounts/m-1'],
+    ]);
+    expect(within(bar()).queryByRole('link')).toBeNull();
+  });
+
+  it('offers a person acting for the owner the simulator only with the Reports grant its page needs', () => {
+    const accounts = [chequing, account('l-1', { name: 'Car Loan', accountType: 'LOAN', currentBalance: -5000 })];
+    const sections = { bills: true, reports: false } as DelegateSectionGrants;
+    useAuthStore.setState({ actingAsUserId: 'owner-1', delegateSections: sections });
+    renderChart(undefined, true, accounts);
+    expect(screen.queryByRole('link', { name: 'Car Loan' })).toBeNull();
+    act(() => useAuthStore.setState({ delegateSections: { ...sections, reports: true } }));
+    expect(screen.getByRole('link', { name: 'Car Loan' })).toBeInTheDocument();
+  });
+
+  it('does not mention the simulator without a loan to use it on', () => {
+    renderChart();
+    expect(screen.queryByText(/Overpayment Simulator/)).toBeNull();
   });
 
   it('draws no line over a filter that matches no account, and still warns of the accounts it empties', async () => {

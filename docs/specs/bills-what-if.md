@@ -312,6 +312,10 @@ INV-SHARE-003 (browser storage and identity) and INV-MONEY-001 (precision).
 
 - A bar directly under the chart card: "What If?", one line of explanation, a badge
   with the number of changes, a chevron. It is a button with `aria-expanded`.
+- Under that line, open or closed, a person with a loan or mortgage of their own that is
+  open and still owes is pointed to its Overpayment Simulator, with a link to each one's
+  account page (`WhatIfLoanHint`). The links sit outside the button. A delegate sees them
+  only with the Reports grant, which the loan page's projection needs.
 - Opening it unfolds a hidden chart; hiding the chart closes it.
 - Open, it holds the list of changes, the entry form inline (not a dialog, so the
   chart stays in view), the problems, and **Clear** and **Review and apply**.

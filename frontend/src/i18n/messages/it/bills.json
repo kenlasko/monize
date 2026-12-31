@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "E se...?",
     "description": "Prova delle modifiche alle tue fatture e ai tuoi versamenti e guarda l'effetto sulla previsione. Nulla viene salvato finché non le applichi.",
+    "loanHint": "Stai pensando di versare di più su un prestito o un mutuo? Il Simulatore di rimborso anticipato nella pagina del conto mostra il tempo e gli interessi che risparmieresti.",
+    "loanLinks": "I tuoi prestiti e mutui",
     "changeCount": "{count, plural, one {# modifica} many {# di modifiche} other {# modifiche}}",
     "empty": "Modifica una fattura o un versamento che hai già, oppure aggiungine uno a cui stai pensando. La previsione qui sopra mostra il risultato come seconda linea.",
     "delegate": "Solo il proprietario di queste fatture può applicare un piano. Puoi comunque modificare una fattura nell'elenco qui sotto, dove il tuo accesso lo consente.",

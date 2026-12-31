@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "Wat als?",
     "description": "Probeer wijzigingen in je facturen en stortingen uit en bekijk ze in de prognose. Er wordt niets opgeslagen totdat je ze toepast.",
+    "loanHint": "Denk je erover om extra af te lossen op een lening of hypotheek? De Simulator extra aflossen op de rekeningpagina laat zien hoeveel tijd en rente je zou besparen.",
+    "loanLinks": "Je leningen en hypotheken",
     "changeCount": "{count, plural, one {# wijziging} other {# wijzigingen}}",
     "empty": "Wijzig een factuur of storting die je al hebt, of voeg er een toe waar je over nadenkt. De prognose hierboven toont het resultaat als tweede lijn.",
     "delegate": "Alleen de eigenaar van deze facturen kan een plan toepassen. Je kunt een factuur in de lijst hieronder nog wel bewerken, voor zover je toegang dat toestaat.",

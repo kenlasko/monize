@@ -122,6 +122,8 @@
   "whatIf": {
     "title": "Bagaimana Jika?",
     "description": "Coba ubah tagihan dan setoran Anda, lalu lihat hasilnya pada prakiraan. Tidak ada yang disimpan sampai Anda menerapkannya.",
+    "loanHint": "Ingin membayar lebih untuk pinjaman atau KPR? Simulator Pelunasan Dipercepat di halaman akunnya menunjukkan waktu dan bunga yang akan Anda hemat.",
+    "loanLinks": "Pinjaman dan KPR Anda",
     "changeCount": "{count, plural, other {# perubahan}}",
     "empty": "Ubah tagihan atau setoran yang sudah ada, atau tambahkan yang sedang Anda pertimbangkan. Prakiraan di atas menampilkan hasilnya sebagai garis kedua.",
     "delegate": "Hanya pemilik tagihan ini yang dapat menerapkan rencana. Anda tetap dapat mengedit tagihan di daftar di bawah jika akses Anda mengizinkannya.",
