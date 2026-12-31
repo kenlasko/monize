@@ -6,6 +6,12 @@ import { madeUp, payments, permanent } from '@/test/what-if/fixtures';
 import { WHAT_IF_MAX_CHANGES, WHAT_IF_PLAN_KEY } from './plan';
 import { readWhatIfPlan, writeWhatIfPlan } from './plan-storage';
 
+// The wipe also clears the chat, through an import it does not wait for.
+const clearChat = vi.hoisted(() => vi.fn());
+vi.mock('@/store/aiChatStore', () => ({
+  useAiChatStore: { getState: () => ({ clear: clearChat }) },
+}));
+
 const me = { userId: 'u-1', actingAsUserId: null };
 const plan = [payments(['2031-01-05'], { amount: -5 }), permanent('2031-01-05', { frequency: 'WEEKLY' }), madeUp()];
 
@@ -76,12 +82,14 @@ describe('the stored What If plan', () => {
     expect(readWhatIfPlan(me)).toEqual(plan);
   });
 
-  it('goes with a change of context and a wipe of the data', () => {
+  it('goes with a change of context and a wipe of the data', async () => {
     writeWhatIfPlan(me, plan);
     clearIdentityScopedLocalStorage();
     expect(localStorage.getItem(WHAT_IF_PLAN_KEY)).toBeNull();
     writeWhatIfPlan(me, plan);
     clearDataLocalStorage();
     expect(localStorage.getItem(WHAT_IF_PLAN_KEY)).toBeNull();
+    // Left running, the import outlives the file and fails the whole run.
+    await vi.waitFor(() => expect(clearChat).toHaveBeenCalled());
   });
 });
