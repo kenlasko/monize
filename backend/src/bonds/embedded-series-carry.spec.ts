@@ -44,6 +44,9 @@ describe("readEmbeddedSeriesCarry", () => {
           bond_instrument_id: null,
           commission: "20.30000000",
           income_category_id: null,
+          price: "100.0000000000",
+          exchange_rate: "1.3700000000",
+          recorded_price_currency: "USD",
         },
         {
           id: "it-2",
@@ -55,6 +58,9 @@ describe("readEmbeddedSeriesCarry", () => {
           bond_instrument_id: null,
           commission: null,
           income_category_id: "cat-income",
+          price: null,
+          exchange_rate: "1.0000000000",
+          recorded_price_currency: null,
         },
       ])
       .mockResolvedValueOnce([
@@ -92,6 +98,12 @@ describe("readEmbeddedSeriesCarry", () => {
         bondInstrumentId: null,
         commission: 20.3,
         incomeCategoryId: null,
+        recordedPrice: {
+          securityId: "sec-1",
+          price: "100.0000000000",
+          exchangeRate: "1.3700000000",
+          recordedPriceCurrency: "USD",
+        },
         // The row's lines, in line order, with everything they hold.
         charges: [
           {
@@ -121,6 +133,12 @@ describe("readEmbeddedSeriesCarry", () => {
         bondInstrumentId: null,
         commission: 0,
         incomeCategoryId: "cat-income",
+        recordedPrice: {
+          securityId: "sec-1",
+          price: null,
+          exchangeRate: "1.0000000000",
+          recordedPriceCurrency: null,
+        },
         charges: [],
       },
     ]);

@@ -1,3 +1,6 @@
+import { EntityManager } from "typeorm";
+import { beginClosedLedgerGuard } from "./closed-ledger-guard";
+
 /**
  * Whether an investment row's stored `price` is in its security's currency, as
  * a SQL predicate over the row aliased `alias` (INV-PRICE-001).
@@ -15,7 +18,12 @@
  * that pair: a rate of 1 across two currencies, which is "no rate was found",
  * never "the same currency".
  *
- * So a row's price is the security's when
+ * The security's currency can also change after the trade. The write that
+ * changes it records the old one on each trade with its own rate
+ * (`recordTradePriceCurrency`), and a recorded currency decides alone: the
+ * price is the security's only while the two are the same.
+ *
+ * With none recorded, a row's price is the security's when
  *
  * - its own rate converts it (positive and not 1): the import divided the
  *   account-currency figures by that rate, or the API took the price in the
@@ -47,10 +55,12 @@ export function tradePriceInSecurityCurrencySql(alias: string): string {
   if (!/^[a-z_][a-z0-9_]*$/.test(alias)) {
     throw new Error(`Invalid SQL alias: ${alias}`);
   }
-  return `(
-      (${alias}.exchange_rate > 0 AND ${alias}.exchange_rate <> 1)
-      OR (SELECT tpc_sec.currency_code FROM securities tpc_sec
-           WHERE tpc_sec.id = ${alias}.security_id)
+  const securityCurrency = `(SELECT tpc_sec.currency_code FROM securities tpc_sec
+           WHERE tpc_sec.id = ${alias}.security_id)`;
+  return `(CASE WHEN ${alias}.recorded_price_currency IS NOT NULL
+      THEN ${alias}.recorded_price_currency = ${securityCurrency}
+      ELSE (${alias}.exchange_rate > 0 AND ${alias}.exchange_rate <> 1)
+      OR ${securityCurrency}
          = COALESCE(
              (SELECT tpc_cash.currency_code FROM transactions tpc_cash
                WHERE tpc_cash.id = ${alias}.transaction_id),
@@ -70,5 +80,77 @@ export function tradePriceInSecurityCurrencySql(alias: string): string {
                   ON tpc_linked.id = tpc_own.linked_account_id
                WHERE tpc_own.id = ${alias}.account_id)
            )
-    )`;
+      END)`;
+}
+
+/**
+ * Called by every write that can change a security's currency, inside its
+ * transaction and under the security's row lock: records the currency the
+ * security had on each trade whose own rate would otherwise go on vouching for
+ * the price in the new one. A trade at rate 1 needs none, its settlement
+ * currency still says what its price is in.
+ *
+ * A currency already recorded stays: it is the one the price was entered in,
+ * however often the security's has changed since. So a change undone leaves the
+ * trades priced in the security's currency again.
+ */
+export async function recordTradePriceCurrency(
+  m: EntityManager,
+  userId: string,
+  securityId: string,
+  before: { readonly currencyCode: string | null },
+  after: { readonly currencyCode: string | null },
+): Promise<void> {
+  if (!before.currencyCode || before.currencyCode === after.currencyCode) {
+    return;
+  }
+  const closedLedgers = await beginClosedLedgerGuard(m, userId);
+  await m.query(
+    // includes VOID rows: the currency is a fact about the price, and the row
+    // may become active again.
+    `UPDATE investment_transactions
+        SET recorded_price_currency = $2
+      WHERE security_id = $1 AND user_id = $3
+        AND price IS NOT NULL
+        AND exchange_rate > 0 AND exchange_rate <> 1
+        AND recorded_price_currency IS NULL`,
+    [securityId, before.currencyCode, userId],
+  );
+  await closedLedgers.verify();
+}
+
+/** What a trade's recorded price currency was recorded about. */
+export interface RecordedPrice {
+  readonly securityId: string | null;
+  readonly price: number | string | null;
+  readonly exchangeRate: number | string;
+  readonly recordedPriceCurrency: string | null;
+}
+
+/**
+ * The recorded currency a trade keeps through an edit. A new security, a new
+ * price or a newly stated rate is entered in the currency the security has
+ * now, so it drops the old one. Compared by value: a form resends every field.
+ * A rate the server resolves again says nothing about the price.
+ */
+export function keptPriceCurrency(
+  stored: RecordedPrice,
+  next: {
+    readonly securityId: string | null;
+    readonly price: number | null;
+    readonly statedRate?: number | null;
+  },
+): string | null {
+  const same = (a: unknown, b: unknown) =>
+    (a ?? null) === null || (b ?? null) === null
+      ? (a ?? null) === (b ?? null)
+      : Number(a) === Number(b);
+  const rateRestated =
+    (next.statedRate ?? null) !== null &&
+    !same(next.statedRate, stored.exchangeRate);
+  return next.securityId === stored.securityId &&
+    same(next.price, stored.price) &&
+    !rateRestated
+    ? stored.recordedPriceCurrency
+    : null;
 }

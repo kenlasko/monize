@@ -2159,7 +2159,7 @@ export class SecurityPriceService {
       // Whether or not a provider is asked: a price deleted from a trade day
       // may have stood in the place of the trade's own.
       if (cleared) {
-        await this.rederiveTradePrices(securityId, cleared.currencyChanged);
+        await this.rederiveTradePrices(securityId);
       }
       if (!isRefreshEligible(security)) return;
       const result = await this.backfillSecurityHoldingPeriod(
@@ -2175,18 +2175,14 @@ export class SecurityPriceService {
   }
 
   /**
-   * After prices were deleted. When the security's currency changed, only days
-   * whose every trade is at rate 1: a trade carrying its own rate was priced in the currency the
-   * security had then, and nothing on the row says which that was.
+   * After prices were deleted. A trade priced in a currency the security has
+   * since left is not counted (`tradePriceInSecurityCurrencySql`).
    *
    * Joins the caller's transaction when there is one, which is how a security
    * that becomes a GIC keeps its trade prices in the write that deletes the
    * fetched ones.
    */
-  async rederiveTradePrices(
-    securityId: string,
-    currencyChanged: boolean,
-  ): Promise<void> {
+  async rederiveTradePrices(securityId: string): Promise<void> {
     const days: Array<{ date: string }> = await withScopedDb(
       this.dataSource,
       (m) =>
@@ -2196,9 +2192,8 @@ export class SecurityPriceService {
             WHERE security_id = $1 AND action = ANY($2)
               AND status != 'VOID'
             GROUP BY transaction_date
-           HAVING NOT $3::BOOLEAN OR bool_and(COALESCE(exchange_rate, 1) = 1)
             ORDER BY transaction_date`,
-          [securityId, MARKET_PRICED_TRADE_ACTIONS, currencyChanged],
+          [securityId, MARKET_PRICED_TRADE_ACTIONS],
         ),
     );
     for (const { date } of days) {

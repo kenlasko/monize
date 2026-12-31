@@ -3931,6 +3931,16 @@ Enforcement         securities/price-currency.util.ts decides it once:
                     and backfillTransactionPrices deletes a transaction-sourced
                     row on any day that has trades but none qualifying (a day
                     with no trade at all is left alone).
+                    A security whose currency changes (an edit, its undo or its
+                    redo) first records the old one on every trade that has its
+                    own rate (recordTradePriceCurrency, in that write's
+                    transaction, under the security's row lock), in
+                    investment_transactions.recorded_price_currency. Where one
+                    is recorded it decides alone, so the price counts only
+                    while the security is in that currency. An edit of the
+                    trade keeps it until the price, the stated rate or the
+                    security changes in value (keptPriceCurrency), a split
+                    rebuild carries it over, and undoing a deletion restores it.
                     The Money and KMyMoney imports write a file's prices and
                     trades in the file's currency for the security, so
                     writeSecurities reuses a security the user has only when its
@@ -3959,9 +3969,11 @@ Known gap           **A KMyMoney sync writes to a mapped security whatever its
                     from the database. Closing that is a column on
                     security_prices plus a migration, which this entry does not
                     claim.
-                    **A trade price's currency is inferred, not recorded.** No
-                    column says which currency investment_transactions.price
-                    is in, so the filter reads it off the rate and the
+                    **A trade price's currency is inferred until its security's
+                    changes.** recorded_price_currency is written only by that
+                    change. A change made before the column existed left
+                    nothing to record, so those trades are still read in the
+                    security's currency. Without a recorded one the filter reads it off the rate and the
                     settlement currency and is conservative where they cannot
                     say. A cross-currency row at rate 1 whose price is in
                     fact the security's is left out with the unconverted ones:
@@ -3977,7 +3989,7 @@ Known gap           **A KMyMoney sync writes to a mapped security whatever its
                     in a third currency (applyInvestmentCashSources) stores
                     that row's ratio as its rate, so its account-currency
                     price passes. Telling those apart needs the row to record
-                    the currency its price is in, which no column does.
+                    the currency its price is in when it is imported, which no import does.
 Concurrency scope   security
 Retry semantics     A refusal is deterministic for a given provider answer, so a
                     retry refuses again until the security's currency, symbol or
@@ -4020,7 +4032,10 @@ Required tests      Present: providers/quote-currency.util.spec.ts (the table:
                     day averages only its converted row, both writers delete
                     an old row on an unconverted day (the backfill sparing a
                     day with no trade), and loadValuationSeries' fallback
-                    (window and pre-window boundary) agrees. For the imports,
+                    (window and pre-window boundary) agrees; and after the
+                    security's currency changes, is undone and is redone, that
+                    no writer and no fallback reads a rated trade in the new
+                    currency. For the imports,
                     write-investments.spec.ts, and mny-import and
                     kmy-import-investments under backend/test/integration/: a
                     symbol held in another currency keeps none of the file's
@@ -4057,8 +4072,8 @@ currency is the security's (`tradePriceInSecurityCurrencySql`), and use the pric
 as stored rather than converting it again; the backfill also removes a row it
 stored for such a day before the filter. The entry stays partial for the
 KMyMoney sync onto a mapped security in another currency, for the
-unverifiable-provider gap, for a trade price's currency being inferred rather than
-recorded (the conservative exclusions and the third-currency funding case named
+unverifiable-provider gap, for a trade price's currency being inferred until its
+security's changes (the conservative exclusions and the third-currency funding case named
 under Known gap), and for the owed refused-refresh integration test above.
 
 ### INV-PRICE-002 -- a converted price uses the rate for its own date and says it was converted
@@ -7746,8 +7761,8 @@ Enforcement         isPricedByQuoteProvider
                     provider left on them. One that stops being a GIC is loaded
                     from its provider after the commit (repriceAfterEdit). When
                     the same write changes the currency, either way, the trade
-                    prices in the old one go too, and only trades at rate 1 are
-                    priced again. Outside the demo data, other price inserts lock the
+                    prices in the old one go too, and only trades priced in the new
+                    one are priced again (INV-PRICE-001). Outside the demo data, other price inserts lock the
                     security first (lockSecuritiesForPriceWrite), so it waits for
                     such a write instead of deadlocking with it.
                     On the client, canRefreshPrice

@@ -1,3 +1,4 @@
+import type { RecordedPrice } from "../securities/trade-price-currency.util";
 import { EntityManager } from "typeorm";
 import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
 import type { StoredChargeLine } from "../securities/investment-charges.util";
@@ -53,6 +54,8 @@ export interface EmbeddedSeriesCarry {
   readonly incomeCategoryId: string | null;
   /** The row's charge lines, in line order. */
   readonly charges: readonly StoredChargeLine[];
+  /** What the row's price was entered in, kept while it is not changed. */
+  readonly recordedPrice?: RecordedPrice;
 }
 
 /**
@@ -74,6 +77,9 @@ export async function readEmbeddedSeriesCarry(
     bond_instrument_id: string | null;
     commission: string | null;
     income_category_id: string | null;
+    price: string | null;
+    exchange_rate: string;
+    recorded_price_currency: string | null;
   }> = await m.query(
     // includes VOID: a record read -- a VOID parent's embedded rows are rebuilt
     // VOID with the parent, and keep their series too.
@@ -85,7 +91,10 @@ export async function readEmbeddedSeriesCarry(
             TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS tx_date,
             it.bond_instrument_id,
             it.commission::text AS commission,
-            it.income_category_id
+            it.income_category_id,
+            it.price::text AS price,
+            it.exchange_rate::text AS exchange_rate,
+            it.recorded_price_currency
        FROM investment_transactions it
        JOIN transaction_splits ts ON ts.id = it.transaction_split_id
       WHERE ts.transaction_id = $1 AND it.user_id = $2
@@ -142,6 +151,12 @@ export async function readEmbeddedSeriesCarry(
     commission: Number(r.commission ?? 0),
     incomeCategoryId: r.income_category_id ?? null,
     charges: chargesByRow.get(r.id) ?? [],
+    recordedPrice: {
+      securityId: r.security_id,
+      price: r.price,
+      exchangeRate: r.exchange_rate,
+      recordedPriceCurrency: r.recorded_price_currency ?? null,
+    },
   }));
 }
 

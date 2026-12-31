@@ -2165,11 +2165,15 @@ CREATE TABLE investment_transactions (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     basis_adjustment NUMERIC(24, 8), -- on a stock leg (exercise_leg): the option basis or credit it carries into the cost or proceeds, NULL there meaning unknown; on an employee exercise's BUY the NSO spread (docs/specs/stock-options.md 6.3); on an ADJUST_COST_BASIS: the signed change of the position's cost, in the security's currency (docs/specs/adjust-cost-basis.md)
-    exercise_leg BOOLEAN NOT NULL DEFAULT false -- a leg an option exercise or assignment wrote; decides a stock leg, never the link alone
+    exercise_leg BOOLEAN NOT NULL DEFAULT false, -- a leg an option exercise or assignment wrote; decides a stock leg, never the link alone
+    recorded_price_currency VARCHAR(3) -- the currency price was in before the security moved to another; no foreign key, only compared
 );
 
 COMMENT ON COLUMN investment_transactions.exercise_leg IS
   'A leg an option exercise or assignment wrote: the BUY or SELL of the underlying linked to an EXERCISE, ASSIGNMENT or OPTION_EXERCISE, or the sell-to-cover MISC_EXPENSE linked to an OPTION_EXERCISE. The only source of truth for a stock leg (docs/specs/stock-options.md 6.3).';
+
+COMMENT ON COLUMN investment_transactions.recorded_price_currency IS
+  'The currency price was in before its security moved to another one: written, on a trade carrying its own rate, by the edit, undo or redo that changes the security''s currency. NULL means no such change: the currency is read off the rate and the settlement currency (INV-PRICE-001).';
 
 CREATE INDEX idx_investment_transactions_user ON investment_transactions(user_id);
 CREATE INDEX idx_investment_transactions_income_category ON investment_transactions(income_category_id) WHERE income_category_id IS NOT NULL;
