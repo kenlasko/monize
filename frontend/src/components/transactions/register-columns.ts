@@ -1,3 +1,5 @@
+import type { TransactionFilterName } from '@/lib/applied-transaction-filters';
+
 /**
  * The transaction register's column contract: which columns exist, in what
  * order, and the width each becomes visible at.
@@ -50,6 +52,12 @@
  *   the list spans more than one account (`!isSingleAccountView`); on a single
  *   account's page it is omitted from the DOM entirely, at every width. When
  *   it does render, it takes its tier below like any other column.
+ * - **A filtered column stays, and the balance yields to it.** While the
+ *   filter panel stands beside the register, or a filter is on, a column the
+ *   rows are filtered by is drawn below its tier (`registerColumnClass`'s
+ *   second argument), and where the table is then still wider than the
+ *   register the running balance is left out (`useRegisterFit`) rather than
+ *   scrolled under the sticky Actions with half its figure showing.
  * - **Description is the column that yields.** Its cells carry
  *   `REGISTER_DESCRIPTION_CELL_FLEX`, so it absorbs whatever width the other
  *   columns leave and shrinks -- down to nothing -- before the table can
@@ -57,7 +65,7 @@
  *   itself, never scroll a higher-ranked one out of view.
  * - **Description is on screen whenever it has room, not from a fixed
  *   width.** Its tier (`fits`) only says where it may start (the high tier's
- *   900px); from there `useRegisterDescriptionFit` measures what the rows on
+ *   900px); from there `useRegisterFit` measures what the rows on
  *   the CURRENT page leave it and drops it only while that is under
  *   `REGISTER_DESCRIPTION_MIN_CONTENT_PX`. A fixed 1536px breakpoint dropped
  *   it on a 1500px register while every other column sat padded with ~400px
@@ -118,7 +126,7 @@ export type RegisterColumnId = (typeof REGISTER_COLUMN_ORDER)[number];
  * - `high`, `medium`, `low`: appear as the window widens, in that order.
  * - `fits`: Description -- may appear from the high tier's width, and then
  *   is on screen while the register leaves it room (measured, see
- *   `useRegisterDescriptionFit`) rather than from a fixed width.
+ *   `useRegisterFit`) rather than from a fixed width.
  * - `exceptPhones`: the Actions column -- everywhere but phone widths, where
  *   the long-press action sheet carries the same actions.
  */
@@ -186,14 +194,70 @@ export const PRIORITY_MIN_WIDTH_PX: Record<RegisterColumnPriority, number> = {
   exceptPhones: 480,
 };
 
+/** Where a column the rows are filtered by appears: as soon as Actions does. */
+const FILTERED_VISIBILITY = PRIORITY_VISIBILITY.exceptPhones;
+
 /**
  * The responsive-visibility classes for a register column's `<th>` and `<td>`.
  * Empty string for an always-visible column, so call sites can interpolate it
  * unconditionally.
+ *
+ * `filtered` are the columns the rows are filtered by
+ * (`filteredRegisterColumns`). Such a column is on screen at every width but a
+ * phone's: a reader who filters by category checks the answer in the Category
+ * column, and the filter panel they are using is what took its width. The
+ * running balance gives way for it (`useRegisterFit`).
  */
-export function registerColumnClass(id: RegisterColumnId): string {
-  return PRIORITY_VISIBILITY[REGISTER_COLUMN_PRIORITY[id]];
+export function registerColumnClass(
+  id: RegisterColumnId,
+  filtered?: ReadonlySet<RegisterColumnId>,
+): string {
+  const priority = REGISTER_COLUMN_PRIORITY[id];
+  return priority !== 'always' && filtered?.has(id)
+    ? FILTERED_VISIBILITY
+    : PRIORITY_VISIBILITY[priority];
 }
+
+/**
+ * How the Actions cell is held at the register's right edge. A narrow register
+ * filtered by several columns can still be wider than its room once the balance
+ * is out; there Actions scrolls with the row, since pinned it would cover the
+ * very column that was kept.
+ */
+export function registerActionsPin(filtered?: ReadonlySet<RegisterColumnId>): string {
+  return filtered?.size ? 'sticky right-0 @max-[900px]:static' : 'sticky right-0';
+}
+
+/**
+ * The column that shows what each filter matched. A filter with no entry needs
+ * none: its column is always on screen (payee, date, amount), it stands beside
+ * the payee (attachments), or no column carries it.
+ */
+const FILTERED_COLUMN: Partial<Record<TransactionFilterName, RegisterColumnId>> = {
+  accounts: 'account',
+  category: 'category',
+  tags: 'tags',
+  tagKey: 'tags',
+  status: 'status',
+};
+
+/** One set per combination, since the memoised rows compare it by identity. */
+const filteredColumnSets = new Map<string, ReadonlySet<RegisterColumnId>>();
+
+/** The columns the rows are filtered by: the same set for the same filters. */
+export function filteredRegisterColumns(
+  names: ReadonlyArray<TransactionFilterName>,
+): ReadonlySet<RegisterColumnId> {
+  const matched = new Set(names.map((name) => FILTERED_COLUMN[name]));
+  const columns = REGISTER_COLUMN_ORDER.filter((id) => matched.has(id));
+  const key = columns.join(' ');
+  const known = filteredColumnSets.get(key) ?? new Set(columns);
+  filteredColumnSets.set(key, known);
+  return known;
+}
+
+/** No filter on: the default for a surface that has none. */
+export const NO_FILTERED_COLUMNS = filteredRegisterColumns([]);
 
 /**
  * The visibility class of the paperclip beside the payee, which stands in for
@@ -253,7 +317,7 @@ export const REGISTER_DESCRIPTION_CELL_FLEX = 'w-full max-w-0';
  * The least text width, in px, Description is kept on screen for: about a
  * dozen characters of the cell's `text-sm`, enough to tell one note from
  * another. Under it the column is a sliver of ellipses that costs the row
- * its padding and tells the reader nothing, so `useRegisterDescriptionFit`
+ * its padding and tells the reader nothing, so `useRegisterFit`
  * leaves it out until the register has the room again. It is measured as the
  * cell's content box (its width less its padding), so the same figure holds
  * at every density.
@@ -317,8 +381,11 @@ export const REGISTER_DESCRIPTION_CELL_ATTR = 'data-register-description';
  *
  * The px floor is 200, not more: a filtered register draws a Balance as well,
  * and beside the docked filter panel 240 pushed it under the sticky Actions.
+ * Under 680px of register (a 1024px window beside that panel) it is 140: a
+ * filtered Category and Amount need the rest.
  */
-export const REGISTER_PAYEE_CELL_FLOOR = 'sm:min-w-[max(200px,16cqw)]';
+export const REGISTER_PAYEE_CELL_FLOOR =
+  'sm:min-w-[140px] sm:@min-[680px]:min-w-[max(200px,16cqw)]';
 
 export const REGISTER_PAYEE_NAME_CAP = 'sm:max-w-[max(280px,35cqw)]';
 
@@ -350,7 +417,7 @@ export const REGISTER_PAYEE_NAME_CAP = 'sm:max-w-[max(280px,35cqw)]';
  * so the bound also carries `REGISTER_PAYEE_NAME_CAP`'s 280px minimum: the
  * name beside a Description is never cut shorter than the old fixed cap, nor
  * than its own cell. Where that claim leaves Description no room, the table
- * overflows and `useRegisterDescriptionFit` leaves Description out, and the
+ * overflows and `useRegisterFit` leaves Description out, and the
  * payee goes back to its uncapped grid: Description only ever gets what the
  * payee does not need.
  *

@@ -26,6 +26,7 @@ import {
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { TransactionList } from '@/components/transactions/TransactionList';
+import { filteredRegisterColumns } from '@/components/transactions/register-columns';
 import dynamic from 'next/dynamic';
 import { TransactionFormPlaceholder } from '@/components/transactions/TransactionFormPlaceholder';
 import { QuickAddDialogPlaceholder } from '@/components/transactions/quick-add/QuickAddDialogPlaceholder';
@@ -64,7 +65,12 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
 import { bulkSelectionFilters } from '@/lib/bulk-selection-filters';
 import { accountIdsForFilters, hasAccountFacets, type AccountFacets } from '@/lib/account-scope';
-import { accountFacetsOf, withoutFilter, type TransactionFilterName } from '@/lib/applied-transaction-filters';
+import {
+  accountFacetsOf,
+  appliedFilterNames,
+  withoutFilter,
+  type TransactionFilterName,
+} from '@/lib/applied-transaction-filters';
 import { registerFiltersFromState, rowFilters } from '@/lib/transaction-filters';
 import { useTransactionFilters } from '@/hooks/useTransactionFilters';
 import { useSortableTable } from '@/hooks/useSortableTable';
@@ -2727,6 +2733,9 @@ function TransactionsContent() {
               isExporting={isExporting}
               viewToggle={<ViewModeToggle value={view} onChange={handleViewChange} />}
               isSingleAccountView={filters.filterAccountIds.length === 1}
+              filteredColumns={filteredRegisterColumns(
+                appliedFilterNames(filters.filterState, filters.filterAccountStatus),
+              )}
               selectionMode={bulkSelectMode}
               onToggleSelectionMode={() => {
                 if (bulkSelectMode) selection.clearSelection();

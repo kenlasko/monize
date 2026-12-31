@@ -25,7 +25,10 @@ import type { HideableColumn } from '@/lib/hidden-columns';
 import { TransactionRow } from './TransactionRow';
 import { registerDateColumnPadding } from './register-date-columns';
 import {
+  NO_FILTERED_COLUMNS,
+  registerActionsPin,
   registerColumnClass,
+  type RegisterColumnId,
   REGISTER_NARROW_INSET,
   REGISTER_PAYEE_CELL_FLOOR,
   REGISTER_TABLE_CONTAINER,
@@ -89,8 +92,9 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
 import { FolioDayRow } from './variants/FolioDayRow';
 import { useIsLgUp, useIsMobile } from '@/hooks/useIsMobile';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { toastTransactionsDeleted } from './deleted-toast';
-import { useRegisterDescriptionFit } from './useRegisterDescriptionFit';
+import { useRegisterFit } from './useRegisterFit';
 import {
   mergeScheduledRows,
   projectScheduledBalances,
@@ -203,6 +207,11 @@ interface TransactionListProps {
   rowsSort?: TransactionSort;
   onSortChange?: (field: TransactionSortField) => void;
   isSingleAccountView?: boolean;
+  /**
+   * The columns the rows are filtered by (`filteredRegisterColumns`), which
+   * stay on screen in a narrow register. The rows are memoised on it.
+   */
+  filteredColumns?: ReadonlySet<RegisterColumnId>;
   currentPage?: number;
   totalPages?: number;
   totalItems?: number;
@@ -326,6 +335,7 @@ export function TransactionList({
   rowsSort,
   onSortChange,
   isSingleAccountView = false,
+  filteredColumns = NO_FILTERED_COLUMNS,
   currentPage,
   totalPages,
   totalItems,
@@ -506,7 +516,8 @@ export function TransactionList({
   const moneyAllDetails = moneyShowsAllDetails(density);
   const registerTableRef = useRef<HTMLTableElement>(null);
   const inlineHeadWidths = useHeadColumnWidths(registerTableRef, moneyList && !!inlineEntry);
-  const inspectorVisible = useIsLgUp();
+  const isLgUp = useIsLgUp();
+  const inspectorVisible = isLgUp;
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const handlePebbleRowClick = useCallback(
     (transaction: Transaction) => {
@@ -827,8 +838,25 @@ export function TransactionList({
   // instant a reader clicks Date would draw it over rows that still carry no
   // balance, a strip of dashes under the line promising one.
   const sortedByDate = isSortedByDate(dataSort);
-  const showRunningBalance =
+  const balanceOffered =
     (isSingleAccountView || startingBalance !== undefined) && sortedByDate;
+  // Description is drawn whenever the rows on THIS page leave it room, not
+  // from a fixed register width (issue #2992): the fit measures it after each
+  // commit and on every resize. The key is everything that moves the other
+  // columns' widths, so a new page or a column shown again is measured afresh.
+  const descriptionLayoutKey = useMemo(
+    () => [rows, hiddenColumns, density, isSingleAccountView, filteredColumns, balanceOffered, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
+    [rows, hiddenColumns, density, isSingleAccountView, filteredColumns, balanceOffered, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
+  );
+  // Beside the open filter panel, or with a filtered column kept below its
+  // tier, the running balance is what gives way (`register-columns.ts`).
+  const filtersDocked = useFilterPanelStore((state) => state.open) && isLgUp;
+  const {
+    wrapperRef: registerWrapperRef,
+    squeezed: descriptionSqueezed,
+    balanceSqueezed,
+  } = useRegisterFit(descriptionLayoutKey, filtersDocked || filteredColumns.size > 0);
+  const showRunningBalance = balanceOffered && !balanceSqueezed;
   // Group rows only mean something while the rows run in date order. Money
   // splits the amount but keeps its Date column.
   const groupedByDate = splitAmount && registerGroupsByDate(uiStyle) && sortedByDate;
@@ -856,16 +884,6 @@ export function TransactionList({
   const newInlineEntry =
     moneyList && inlineEntry && !inlineRowOnPage ? renderInlineEntry() : null;
   const newInlineEntryAtBottom = newEntryAtBottom(dataSort);
-  // Description is drawn whenever the rows on THIS page leave it room, not
-  // from a fixed register width (issue #2992): the fit measures it after each
-  // commit and on every resize. The key is everything that moves the other
-  // columns' widths, so a new page or a column shown again is measured afresh.
-  const descriptionLayoutKey = useMemo(
-    () => [rows, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
-    [rows, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
-  );
-  const { wrapperRef: registerWrapperRef, squeezed: descriptionSqueezed } =
-    useRegisterDescriptionFit(descriptionLayoutKey);
   // Folio prints the memo inline after the payee, so its Description column
   // is not drawn; nor is a Description the register has no room for. The
   // chooser still reads the reader's own set.
@@ -1345,7 +1363,7 @@ export function TransactionList({
                   field="account"
                   sort={sort}
                   onSortChange={onSortChange}
-                  className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('account')}`}
+                  className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('account', filteredColumns)}`}
                 >
                   {t('list.header.account')}
                 </RegisterHeader>
@@ -1387,7 +1405,7 @@ export function TransactionList({
                 field="category"
                 sort={sort}
                 onSortChange={onSortChange}
-                className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('category')}`}
+                className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('category', filteredColumns)}`}
               >
                 {t('list.header.category')}
               </RegisterHeader>
@@ -1418,7 +1436,7 @@ export function TransactionList({
                 </RegisterHeader>
               )}
               {isVisible('tags') && (
-                <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('tags')}`} {...headerHandlers('tags')}>{t('list.header.tags')}</th>
+                <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('tags', filteredColumns)}`} {...headerHandlers('tags')}>{t('list.header.tags')}</th>
               )}
               {isVisible('attachments') && (
                 <th
@@ -1474,7 +1492,7 @@ export function TransactionList({
                   sort={sort}
                   onSortChange={onSortChange}
                   align="center"
-                  className={`${headerPadding} text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('status')}`}
+                  className={`${headerPadding} text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('status', filteredColumns)}`}
                   pressHandlers={headerHandlers('status')}
                   controls={
                     <InfoTooltip
@@ -1487,7 +1505,7 @@ export function TransactionList({
                   {t('list.header.status')}
                 </RegisterHeader>
               )}
-              <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('actions')} sticky right-0 bg-gray-50 dark:bg-gray-800`}>{t('list.header.actions')}</th>
+              <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('actions')} ${registerActionsPin(filteredColumns)} bg-gray-50 dark:bg-gray-800`}>{t('list.header.actions')}</th>
             </tr>
             )}
           </thead>
@@ -1513,6 +1531,7 @@ export function TransactionList({
                       label={registerGroupLabel(transaction.transactionDate, locale, today)}
                       selectionMode={selectionMode}
                       isSingleAccountView={isSingleAccountView}
+                      filteredColumns={filteredColumns}
                       showRunningBalance={showRunningBalance}
                       hidden={tableHidden}
                     />
@@ -1626,6 +1645,7 @@ export function TransactionList({
                       density={density}
                       cellPadding={cellPadding}
                       isSingleAccountView={isSingleAccountView}
+                      filteredColumns={filteredColumns}
                       wrapped={wrapped}
                       showRunningBalance={showRunningBalance}
                       balanceBasis={startingBalanceBasis}
@@ -1684,6 +1704,7 @@ export function TransactionList({
               cellPadding={cellPadding}
               selectionMode={selectionMode}
               isSingleAccountView={isSingleAccountView}
+              filteredColumns={filteredColumns}
               showRunningBalance={showRunningBalance}
               hidden={tableHidden}
             />

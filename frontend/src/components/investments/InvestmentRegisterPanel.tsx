@@ -20,12 +20,14 @@ import { transactionModalProps } from '@/components/transactions/transaction-mod
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { InvestmentTransactionList } from '@/components/investments/InvestmentTransactionList';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
+import { filteredRegisterColumns } from '@/components/transactions/register-columns';
 import { CashFilterControls } from '@/components/investments/filters/CashFilterControls';
 import { useCashFilterOptions } from '@/hooks/useCashFilterOptions';
 import { useResolvedPeriod } from '@/hooks/useResolvedPeriod';
 import {
   EMPTY_BROKERAGE_FILTERS,
   EMPTY_CASH_FILTERS,
+  cashFilterNames,
   type BrokerageFilterValues,
   type CashFilterValues,
 } from '@/lib/investment-register-filters';
@@ -462,6 +464,7 @@ export function InvestmentRegisterPanel({
                   onEdit={handleEditCashRow}
                   onRefresh={afterWrite}
                   isSingleAccountView
+                  filteredColumns={filteredRegisterColumns(cashFilterNames(cashFilters))}
                   currentPage={cashPage}
                   totalPages={Math.ceil(cashTotal / PAGE_SIZE) || 1}
                   totalItems={cashTotal}

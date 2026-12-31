@@ -740,7 +740,7 @@ describe('InvestmentRegisterPanel', () => {
     it('names no count on the phone button until the new filter has one', async () => {
       const matchMedia = window.matchMedia;
       window.matchMedia = ((query: string) => ({
-        matches: query.includes('max-width'),
+        matches: query.includes('max-width') || query.includes('width <'),
         media: query,
         addEventListener: () => {},
         removeEventListener: () => {},

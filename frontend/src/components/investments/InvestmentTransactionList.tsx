@@ -58,6 +58,7 @@ import {
   BROKERAGE_ACTIONS_WORDS,
   BROKERAGE_COLUMN_CLASS,
   BROKERAGE_LEGEND,
+  BROKERAGE_NARROW_INSET,
   BROKERAGE_TABLE_CONTAINER,
   InvestmentRegisterHead,
 } from '@/components/investments/InvestmentRegisterHead';
@@ -811,7 +812,7 @@ export function InvestmentTransactionList({
         />
       ) : (
       <div className="overflow-x-auto">
-        <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${ledger ? 'ui-register' : ''}`}>
+        <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${density === 'normal' ? BROKERAGE_NARROW_INSET : ''} ${ledger ? 'ui-register' : ''}`}>
           {/* On a phone the wrapped card labels its own values, so the column
               header goes with the columns; where the register sorts, its
               controls come back as a strip of chips. */}

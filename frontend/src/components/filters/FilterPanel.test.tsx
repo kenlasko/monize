@@ -10,10 +10,10 @@ import { FilterPanel } from './FilterPanel';
 import { FilterSection } from './FilterSection';
 import { useSavedFilters } from './useSavedFilters';
 
-const mockIsMobile = vi.fn(() => false);
+const mockIsSheet = vi.fn(() => false);
 vi.mock('@/hooks/useIsMobile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useIsMobile')>()),
-  useIsMobile: () => mockIsMobile(),
+  useIsBelowDesktop: () => mockIsSheet(),
 }));
 
 /** A surface's saved filters, with nothing on that could be saved. */
@@ -74,7 +74,7 @@ const panel = () => screen.queryByRole('region', { name: 'Filters' });
 
 describe('filter bar and panel', () => {
   beforeEach(() => {
-    mockIsMobile.mockReturnValue(false);
+    mockIsSheet.mockReturnValue(false);
     act(() => {
       useFilterPanelStore.setState({ open: false, section: null });
       useHelpStore.getState().close();
@@ -226,7 +226,7 @@ describe('filter bar and panel', () => {
   });
 
   it('is a dialog over the page on a phone, closed by the button that says what is behind it', () => {
-    mockIsMobile.mockReturnValue(true);
+    mockIsSheet.mockReturnValue(true);
     render(<Surface />);
     fireEvent.click(openButton());
     const sheet = screen.getByRole('dialog', { name: 'Filters' });

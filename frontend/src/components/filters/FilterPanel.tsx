@@ -7,7 +7,7 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
-import { useIsMobile } from '@/hooks/useIsMobile';
+import { useIsBelowDesktop } from '@/hooks/useIsMobile';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
 import { FILTER_BUTTON_ATTR } from './FilterBar';
@@ -18,7 +18,7 @@ import type { SavedFilters } from './useSavedFilters';
 interface FilterPanelProps {
   canClear: boolean;
   onClearAll: () => void;
-  /** The phone sheet's button that closes it: "Show 14 transactions". */
+  /** The sheet's button that closes it: "Show 14 transactions". */
   doneLabel: string;
   /** The surface's saved filters, the same as its `FilterBar`'s. */
   saved: SavedFilters;
@@ -28,7 +28,8 @@ interface FilterPanelProps {
 
 /**
  * A surface's filters, docked at the right edge while the reader works with
- * the list beside them; a bottom sheet over a scrim on a phone.
+ * the list beside them; a bottom sheet over a scrim below `lg`, where the page
+ * has no room to give it.
  *
  * Every change applies at once, so there is nothing to submit. Docked it is a
  * non-modal region: the list stays usable, and Escape is the panel's only
@@ -56,13 +57,15 @@ export function FilterPanel(props: FilterPanelProps) {
 
 function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: FilterPanelProps) {
   const t = useTranslations('common');
-  const isMobile = useIsMobile();
+  // The page makes room for the panel from `lg` (`SwipeShell`); narrower, it
+  // would stand over the list and the bar that opened it, so it is a sheet.
+  const isSheet = useIsBelowDesktop();
   const section = useFilterPanelStore((s) => s.section);
   const { close } = useFilterPanelStore.getState();
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  useFocusTrap(panelRef, isMobile);
+  useFocusTrap(panelRef, isSheet);
 
   // Focus enters the panel as it opens and goes back to what opened it when
   // the reader closes it from inside; a chip taken off meanwhile is gone, and
@@ -105,7 +108,7 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: 
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const active = document.activeElement as HTMLElement | null;
-      if (!isMobile && !panelRef.current?.contains(active)) return;
+      if (!isSheet && !panelRef.current?.contains(active)) return;
       const other = active?.closest('[role="dialog"]');
       if (other && other !== panelRef.current) return;
       ownCloseRef.current = true;
@@ -113,22 +116,22 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close, isMobile]);
+  }, [close, isSheet]);
 
   return (
     <>
-      {isMobile && (
+      {isSheet && (
         <div className="fixed inset-0 z-40 bg-black/40" aria-hidden="true" onClick={closeByReader} />
       )}
       <div
         ref={panelRef}
-        role={isMobile ? 'dialog' : 'region'}
-        aria-modal={isMobile || undefined}
+        role={isSheet ? 'dialog' : 'region'}
+        aria-modal={isSheet || undefined}
         aria-label={t('filters.title')}
         className={
-          isMobile
-            ? 'ui-help-sheet fixed inset-x-0 bottom-0 z-40 flex h-[85dvh] flex-col rounded-t-2xl border-t border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800'
-            : 'ui-help-sheet fixed top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] right-0 bottom-0 max-xl:bottom-[calc(var(--tab-bar-space)+env(safe-area-inset-bottom))] z-30 flex w-94 max-w-full flex-col border-l border-gray-200 bg-white shadow-2xl lg:shadow-none dark:border-gray-700 dark:bg-gray-800'
+          isSheet
+            ? 'ui-help-sheet fixed inset-x-0 bottom-0 z-40 mx-auto flex h-[85dvh] flex-col rounded-t-2xl border-t border-gray-200 bg-white shadow-2xl sm:max-w-2xl sm:border-x dark:border-gray-700 dark:bg-gray-800'
+            : 'ui-help-sheet fixed top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] right-0 bottom-0 max-xl:bottom-[calc(var(--tab-bar-space)+env(safe-area-inset-bottom))] z-30 flex w-94 max-w-full flex-col border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
         }
       >
         <div className="flex h-14 shrink-0 items-center gap-1 border-b border-gray-200 pr-2 pl-4 sm:pr-3 sm:pl-5 dark:border-gray-700">
@@ -168,7 +171,7 @@ function FilterPanelSheet({ canClear, onClearAll, doneLabel, saved, children }: 
           saved={saved}
           onSaved={() => titleRef.current?.focus({ preventScroll: true })}
         />
-        {isMobile && (
+        {isSheet && (
           <div className="shrink-0 border-t border-gray-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-gray-700">
             <Button className="h-11 w-full" onClick={closeByReader}>
               {doneLabel}

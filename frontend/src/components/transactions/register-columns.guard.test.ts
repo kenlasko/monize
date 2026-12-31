@@ -12,6 +12,8 @@ import {
   REGISTER_PAYEE_CELL_FLOOR,
   REGISTER_PAYEE_NAME_CAP,
   REGISTER_PAYEE_PRIORITY_SHARE,
+  filteredRegisterColumns,
+  registerActionsPin,
   registerColumnClass,
   registerPayeeLayout,
   type RegisterColumnId,
@@ -110,7 +112,7 @@ describe('the register column contract', () => {
     // call; the enforced order still holds over the ones that do.
     for (const [path, content] of Object.entries(REGISTER_SOURCES)) {
       const mentioned = [
-        ...withoutComments(content).matchAll(/registerColumnClass\('([a-zA-Z]+)'\)/g),
+        ...withoutComments(content).matchAll(/registerColumnClass\('([a-zA-Z]+)'(?:, filteredColumns)?\)/g),
       ].map(([, id]) => id);
 
       expect(mentioned.length, `${path} uses the shared classes`).toBeGreaterThan(0);
@@ -121,6 +123,22 @@ describe('the register column contract', () => {
         expectedOrder,
       );
     }
+  });
+
+  it('keeps a filtered column on screen from the width Actions appears at', () => {
+    const filtered = filteredRegisterColumns(['category', 'accounts', 'tagKey', 'status']);
+    expect([...filtered]).toEqual(['account', 'category', 'tags', 'status']);
+    for (const id of filtered) {
+      expect(registerColumnClass(id, filtered)).toBe(registerColumnClass('actions'));
+      expect(registerColumnClass(id)).not.toBe(registerColumnClass('actions'));
+    }
+    // One set per combination: the memoised rows compare it by identity.
+    expect(filteredRegisterColumns(['status', 'accounts', 'category', 'tags'])).toBe(filtered);
+    // Filters whose column is always there, or that no column carries.
+    expect(filteredRegisterColumns(['payee', 'date', 'amount', 'attachments', 'currency', 'report']).size).toBe(0);
+    // Pinned, Actions would cover the kept column a narrow register scrolls to.
+    expect(registerActionsPin(filtered)).toContain('static');
+    expect(registerActionsPin()).toBe('sticky right-0');
   });
 
   it('assigns the priorities the spec names', () => {
@@ -243,7 +261,7 @@ describe('the register column contract', () => {
     const list = withoutComments(
       REGISTER_SOURCES['/src/components/transactions/TransactionList.tsx'],
     );
-    expect(list).toMatch(/useRegisterDescriptionFit\(/);
+    expect(list).toMatch(/useRegisterFit\(/);
     expect(list).toMatch(
       /<div ref=\{registerWrapperRef\} className=\{`overflow-x-auto \$\{REGISTER_TABLE_CONTAINER\}`\}>/,
     );
@@ -389,10 +407,11 @@ describe('the register column contract', () => {
     // filtered for while Description rendered a column of "-". A floor on the
     // payee column is what makes Description absorb only the leftover.
     const shape = REGISTER_PAYEE_CELL_FLOOR.match(
-      /^sm:min-w-\[max\((\d+)px,(\d+)cqw\)\]$/,
+      /^sm:min-w-\[(\d+)px\] sm:@min-\[680px\]:min-w-\[max\((\d+)px,(\d+)cqw\)\]$/,
     );
     expect(shape, 'a scaling floor with a px minimum, from `sm` up').toBeTruthy();
-    const [, floorPx, floorShare] = shape!.map(Number);
+    const [, narrowPx, floorPx, floorShare] = shape!.map(Number);
+    expect(narrowPx, 'a narrow register holds the payee to less').toBeLessThan(floorPx);
 
     // `sm:` is not decoration. `min-width` beats `max-width`, so an unscoped
     // floor would override the payee cell's phone caps (max-w-[100px] /

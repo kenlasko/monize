@@ -171,7 +171,7 @@ A **modified** badge counts the upcoming occurrences you have changed (see [Over
 
 ### Filtering
 
-The search box and the **Filters** button sit above the list, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page. **Filters** opens a panel beside the list (from the bottom of the screen on a phone) with four filters: **Schedule type** (all, bills only, or deposits only, each with its count), **Accounts**, **Category** and **Payee**. Each filter you set becomes a chip beside the button: click the chip to change it, or its **x** to remove it. **Clear all** removes everything, and **Undo** puts it back.
+The search box and the **Filters** button sit above the list, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page. **Filters** opens a panel beside the list (from the bottom of the screen on a phone or tablet) with four filters: **Schedule type** (all, bills only, or deposits only, each with its count), **Accounts**, **Category** and **Payee**. Each filter you set becomes a chip beside the button: click the chip to change it, or its **x** to remove it. **Clear all** removes everything, and **Undo** puts it back.
 
 ![Bills & Deposits with the filter panel open and two filters applied](images/bills-filters.png)
 

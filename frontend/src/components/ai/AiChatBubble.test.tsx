@@ -21,6 +21,7 @@ vi.mock('@/store/preferencesStore', () => ({
 
 vi.mock('@/hooks/useIsMobile', () => ({
   useIsMobile: vi.fn(() => false),
+  useIsBelowDesktop: vi.fn(() => false),
 }));
 
 vi.mock('@/hooks/useAiConfigured', () => ({

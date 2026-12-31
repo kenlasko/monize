@@ -585,12 +585,12 @@ describe('InvestmentsPage', () => {
       // performance card is the narrow right-hand column beside the chart.
       const topRow = summary.parentElement!;
       expect(allocation.parentElement).toBe(topRow);
-      expect(topRow.className).toContain('lg:grid-cols-2');
+      expect(topRow.className).toContain('@min-[56rem]:grid-cols-2');
 
       const chartRow = chart.parentElement!;
       expect(performance.parentElement).toBe(chartRow);
       expect(chartRow).not.toBe(topRow);
-      expect(chartRow.className).toContain('lg:grid-cols-[3fr_1fr]');
+      expect(chartRow.className).toContain('@min-[56rem]:grid-cols-[3fr_1fr]');
     });
 
     it('renders investment value chart', async () => {

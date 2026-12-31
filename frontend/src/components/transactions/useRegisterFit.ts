@@ -52,6 +52,43 @@ export function nextDescriptionSqueeze(
 }
 
 /**
+ * What the register has left out for want of room, and the width it did so at:
+ * Description, and the running balance as well once `balance` is set.
+ */
+export interface RegisterSqueeze {
+  at: number;
+  balance: boolean;
+}
+
+/**
+ * The next squeeze from one measurement. Description goes first, by
+ * `nextDescriptionSqueeze`; where the table is still wider than the register
+ * without it and `balanceYields`, the running balance goes too, rather than
+ * standing half under the sticky Actions. Both are tried again together, so
+ * Description never comes back in the room the balance gave up. A phone's
+ * register, which has no Actions column, keeps the balance and scrolls to it.
+ */
+export function nextRegisterSqueeze(
+  current: RegisterSqueeze | null,
+  registerWidth: number,
+  cellContent: number | null,
+  overflowing: boolean,
+  balanceYields: boolean,
+): RegisterSqueeze | null {
+  if (registerWidth <= 0) return current;
+  const at = nextDescriptionSqueeze(current?.at ?? null, registerWidth, cellContent, overflowing);
+  if (current && at === null) return null;
+  const balanceGoes =
+    overflowing && balanceYields && registerWidth >= PRIORITY_MIN_WIDTH_PX.exceptPhones;
+  if (current) {
+    return balanceGoes && !current.balance ? { at: registerWidth, balance: true } : current;
+  }
+  if (at !== null) return { at, balance: false };
+  // No Description at this width to give up first.
+  return balanceGoes && cellContent === null ? { at: registerWidth, balance: true } : null;
+}
+
+/**
  * The register widths above Description's own where a column appears or
  * goes, from the tier table, so the list cannot drift from the tiers.
  */
@@ -69,8 +106,9 @@ function descriptionContentWidth(wrapper: HTMLElement): number | null {
 }
 
 /**
- * Whether the register leaves Description room, measured against the rows
- * actually on screen (issue #2992). The column's tier says only where it may
+ * What the register has room for, measured against the rows actually on screen
+ * (issue #2992): Description, and the running balance where `balanceYields`
+ * (`nextRegisterSqueeze`). The column's tier says only where it may
  * start; from there this keeps it while the other columns leave it at least
  * `REGISTER_DESCRIPTION_MIN_CONTENT_PX` of text without pushing the table past
  * the register's edge, and leaves it out otherwise.
@@ -85,14 +123,19 @@ function descriptionContentWidth(wrapper: HTMLElement): number | null {
  * (text set in a fallback font has other widths).
  *
  * Returns the callback ref for the register's scroll wrapper (the
- * `@container` the tiers measure) and whether Description is squeezed out.
+ * `@container` the tiers measure), whether Description is squeezed out, and
+ * whether the balance is.
  */
-export function useRegisterDescriptionFit(layoutKey: unknown): {
+export function useRegisterFit(
+  layoutKey: unknown,
+  balanceYields = false,
+): {
   wrapperRef: (element: HTMLDivElement | null) => void;
   squeezed: boolean;
+  balanceSqueezed: boolean;
 } {
   const [wrapper, setWrapper] = useState<HTMLDivElement | null>(null);
-  const [squeezedAt, setSqueezedAt] = useState<number | null>(null);
+  const [squeeze, setSqueeze] = useState<RegisterSqueeze | null>(null);
 
   // A new layout forgets the squeeze: what did not fit beside the last page's
   // payees may fit beside this one's. Adjusted during render, not in an
@@ -100,33 +143,37 @@ export function useRegisterDescriptionFit(layoutKey: unknown): {
   // (Wrapped in functions so a key that is itself a function is stored, not
   // called as an initializer or an updater.)
   const [seenKey, setSeenKey] = useState(() => layoutKey);
-  if (!Object.is(seenKey, layoutKey)) {
+  const [seenYields, setSeenYields] = useState(balanceYields);
+  if (!Object.is(seenKey, layoutKey) || seenYields !== balanceYields) {
     setSeenKey(() => layoutKey);
-    setSqueezedAt(null);
+    setSeenYields(balanceYields);
+    setSqueeze(null);
   }
 
-  const squeezedAtRef = useRef(squeezedAt);
+  const squeezeRef = useRef(squeeze);
   const evaluate = useCallback((element: HTMLDivElement) => {
-    const current = squeezedAtRef.current;
-    const next = nextDescriptionSqueeze(
+    const current = squeezeRef.current;
+    const next = nextRegisterSqueeze(
       current,
       element.clientWidth,
       current === null ? descriptionContentWidth(element) : null,
       // A pixel of rounding is not an overflow.
       element.scrollWidth > element.clientWidth + 1,
+      balanceYields,
     );
     if (next !== current) {
-      squeezedAtRef.current = next;
-      setSqueezedAt(next);
+      squeezeRef.current = next;
+      setSqueeze(next);
     }
-  }, []);
+  }, [balanceYields]);
 
-  // After a commit that draws Description on a new layout, measure it before
-  // paint. `layoutKey` is a dependency for what it stands for, not read here.
+  // After a commit that draws a column on a new layout, measure it before
+  // paint; again once Description is out, which may not have been enough.
+  // `layoutKey` is a dependency for what it stands for, not read here.
   useLayoutEffect(() => {
-    squeezedAtRef.current = squeezedAt;
-    if (wrapper && squeezedAt === null) evaluate(wrapper);
-  }, [wrapper, squeezedAt, layoutKey, evaluate]);
+    squeezeRef.current = squeeze;
+    if (wrapper && !squeeze?.balance) evaluate(wrapper);
+  }, [wrapper, squeeze, layoutKey, evaluate]);
 
   // Once the web fonts are in, every width may have moved without the
   // register's own width changing: measure a drawn Description, retry a
@@ -137,11 +184,11 @@ export function useRegisterDescriptionFit(layoutKey: unknown): {
     let live = true;
     void fonts.ready.then(() => {
       if (!live) return;
-      if (squeezedAtRef.current === null) {
+      if (squeezeRef.current === null) {
         evaluate(wrapper);
       } else {
-        squeezedAtRef.current = null;
-        setSqueezedAt(null);
+        squeezeRef.current = null;
+        setSqueeze(null);
       }
     });
     return () => {
@@ -174,10 +221,10 @@ export function useRegisterDescriptionFit(layoutKey: unknown): {
     setWrapper(element);
     if (element && element !== attachedRef.current) {
       attachedRef.current = element;
-      squeezedAtRef.current = null;
-      setSqueezedAt(null);
+      squeezeRef.current = null;
+      setSqueeze(null);
     }
   }, []);
 
-  return { wrapperRef, squeezed: squeezedAt !== null };
+  return { wrapperRef, squeezed: squeeze !== null, balanceSqueezed: squeeze?.balance === true };
 }

@@ -1,13 +1,15 @@
 'use client';
 
 import React from 'react';
-import { registerColumnClass, type RegisterColumnId } from '../register-columns';
+import { registerActionsPin, registerColumnClass, type RegisterColumnId } from '../register-columns';
 import { folioDrawnColumns, type FolioColumnsInput } from './folio-columns';
 
 export interface FolioDayRowProps extends FolioColumnsInput {
   /** The day's label, drawn in the Payee column's cell. */
   label: React.ReactNode;
   selectionMode: boolean | undefined;
+  /** The columns the rows are filtered by, kept on screen below their tier. */
+  filteredColumns?: ReadonlySet<RegisterColumnId>;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface FolioDayRowProps extends FolioColumnsInput {
  * every day (#2948). The label sits in the Payee cell, the one column always
  * on screen, and may run into the empty cells after it.
  */
-export function FolioDayRow({ label, selectionMode, ...columns }: FolioDayRowProps) {
+export function FolioDayRow({ label, selectionMode, filteredColumns, ...columns }: FolioDayRowProps) {
   const cell = (id: RegisterColumnId) => {
     switch (id) {
       case 'payee':
@@ -38,9 +40,9 @@ export function FolioDayRow({ label, selectionMode, ...columns }: FolioDayRowPro
       case 'actions':
         // Pinned like the rows' own Actions cell, so a scrolled register
         // keeps the date row's band under it.
-        return <td key={id} className={`ui-register-group-cell ${registerColumnClass(id)} sticky right-0`} />;
+        return <td key={id} className={`ui-register-group-cell ${registerColumnClass(id)} ${registerActionsPin(filteredColumns)}`} />;
       default:
-        return <td key={id} className={`ui-register-group-cell ${registerColumnClass(id)}`} />;
+        return <td key={id} className={`ui-register-group-cell ${registerColumnClass(id, filteredColumns)}`} />;
     }
   };
 

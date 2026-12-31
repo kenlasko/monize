@@ -29,7 +29,7 @@ export const BROKERAGE_COLUMN_CLASS: Record<InvestmentTransactionSortField, stri
   account: 'hidden @min-[1240px]/brokerage:table-cell',
   action: '',
   symbol: '',
-  shares: 'hidden @min-[600px]/brokerage:table-cell',
+  shares: 'hidden @min-[680px]/brokerage:table-cell',
   price: 'hidden @min-[900px]/brokerage:table-cell',
   charges: 'hidden @min-[1120px]/brokerage:table-cell',
   total: '',
@@ -38,6 +38,14 @@ export const BROKERAGE_COLUMN_CLASS: Record<InvestmentTransactionSortField, stri
 
 /** What the widths above are measured on. */
 export const BROKERAGE_TABLE_CONTAINER = '@container/brokerage';
+
+/**
+ * Normal density's side padding below the widest tier, for the `<table>`: 24px
+ * a side is a third of a register beside the filter panel, and it scrolled the
+ * total under the pinned Actions. Only the blank goes; the row height stays.
+ */
+export const BROKERAGE_NARROW_INSET =
+  'sm:@max-[1240px]/brokerage:[&_:is(th,td)]:px-3 sm:@max-[800px]/brokerage:[&_:is(th,td)]:px-2';
 
 /** The actions as words where they fit, else as icons. */
 export const BROKERAGE_ACTIONS_WORDS = 'hidden @min-[1240px]/brokerage:block';

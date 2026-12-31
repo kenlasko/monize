@@ -239,7 +239,7 @@ The transaction list displays your transactions in a table with the following co
 | **Tags** | The transaction's [tags](tags.md) |
 | **Attachments** | How many files are attached; click the paperclip to [preview them](#attachments). On a narrower window the paperclip is beside the payee |
 | **Amount** | Transaction amount (red for expenses, green for income) |
-| **Balance** | Running balance, shown while the list is sorted by date and narrowed to one account or by a filter |
+| **Balance** | Running balance, shown while the list is sorted by date and narrowed to one account or by a filter. With a filter on it is headed **Filtered total** and adds up only the transactions listed; it is left out when they are in several currencies, or when the list has no room for it beside the filter panel |
 | **Status** | Reconciliation status; click to change it |
 | **Actions** | Icons for **Edit** (a pencil), **Copy** (two pages) and **Delete** (a bin); point at one for its name |
 
@@ -315,7 +315,7 @@ The **Table** and **Calendar** buttons at the left of the bar above the list swi
 
 ## Searching and Filtering
 
-The search box and the **Filters** button sit above the chart. **Filters** opens a panel beside the list (from the bottom of the screen on a phone), where every filter is one line that shows what it is set to. Click a line to change it; the list and the chart update as you choose. Click **Filters** again, or the **x** in the panel, to close it.
+The search box and the **Filters** button sit above the chart. **Filters** opens a panel beside the list (from the bottom of the screen on a phone or tablet), where every filter is one line that shows what it is set to. Click a line to change it; the list and the chart update as you choose. Click **Filters** again, or the **x** in the panel, to close it.
 
 ![The filter panel open beside the transactions, with two filters applied](images/transaction-filters.png)
 
