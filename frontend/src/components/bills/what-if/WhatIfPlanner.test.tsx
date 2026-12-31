@@ -8,6 +8,7 @@ import { readWhatIfPlan, writeWhatIfPlan } from '@/lib/what-if/plan-storage';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { useAuthStore } from '@/store/authStore';
 import { account, chequing, ids, madeUp, pay, payments, permanent, rent, savings, schedule } from '@/test/what-if/fixtures';
+import type { DelegateSectionGrants } from '@/lib/delegation';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { CashFlowForecastChart } from '../CashFlowForecastChart';
@@ -108,7 +109,7 @@ beforeEach(() => {
   localStorage.setItem('cashFlowForecast.accountIds', JSON.stringify([ids.chequing]));
   applyWhatIf.mockResolvedValue({ changed: [], created: [] });
   onOpenEditor.mockResolvedValue(showEditor);
-  useAuthStore.setState({ user: { id: 'u-1' } as never, actingAsUserId: null });
+  useAuthStore.setState({ user: { id: 'u-1' } as never, actingAsUserId: null, delegateSections: null });
 });
 
 describe('the What If planner', () => {
@@ -153,6 +154,16 @@ describe('the What If planner', () => {
       ['Home Mortgage', '/accounts/m-1'],
     ]);
     expect(within(bar()).queryByRole('link')).toBeNull();
+  });
+
+  it('offers a person acting for the owner the simulator only with the Reports grant its page needs', () => {
+    const accounts = [chequing, account('l-1', { name: 'Car Loan', accountType: 'LOAN', currentBalance: -5000 })];
+    const sections = { bills: true, reports: false } as DelegateSectionGrants;
+    useAuthStore.setState({ actingAsUserId: 'owner-1', delegateSections: sections });
+    renderChart(undefined, true, accounts);
+    expect(screen.queryByRole('link', { name: 'Car Loan' })).toBeNull();
+    act(() => useAuthStore.setState({ delegateSections: { ...sections, reports: true } }));
+    expect(screen.getByRole('link', { name: 'Car Loan' })).toBeInTheDocument();
   });
 
   it('does not mention the simulator without a loan to use it on', () => {
