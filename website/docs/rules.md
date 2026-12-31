@@ -142,7 +142,7 @@ A pattern can also keep part of the text for the actions: put a name in braces w
 
 | Action | What it does |
 |--------|--------------|
-| **Add tags** | Adds the chosen tags; the transaction's other tags are kept |
+| **Add tags** | Adds the chosen tags to the transaction. Turn on **Also apply to every split line** to tag existing lines and lines created by the rule, in either action order. Existing tags are kept. The switch is off by default. |
 | **Remove tags** | Removes the chosen tags if the transaction has them |
 | **Set the category** | Sets the category. Not applied to a transfer, which has no category, or to a split transaction, whose categories belong to its lines |
 | **Set the payee** | Sets the payee to one of your payees |

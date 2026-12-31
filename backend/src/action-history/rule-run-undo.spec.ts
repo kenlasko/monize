@@ -149,6 +149,27 @@ describe("undoRuleRun", () => {
     );
   });
 
+  it("undoes and redoes just the additions on an existing split", async () => {
+    const { manager, em } = harness();
+    (lockTransactionRows as jest.Mock).mockResolvedValue(locked("t1"));
+    const lines = [{ id: "s1", tagIds: ["g1"] }];
+    await undoRuleRun(
+      action([{ id: "t1", splitTagRemoves: lines }]),
+      em,
+      balances,
+    );
+    await undoRuleRun(
+      action([{ id: "t1", splitTagAdds: lines }]),
+      em,
+      balances,
+    );
+    const args = [USER, "t1", "s1", ["g1"]];
+    expect(manager.query.mock.calls).toEqual([
+      [expect.stringContaining("DELETE FROM transaction_split_tags"), args],
+      [expect.stringContaining("INSERT INTO transaction_split_tags"), args],
+    ]);
+  });
+
   it("replaces the tag set of every row that recorded one in two statements", async () => {
     const { manager, em } = harness();
     (lockTransactionRows as jest.Mock).mockResolvedValue(

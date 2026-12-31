@@ -109,7 +109,7 @@ export const isShortfallPolicy = (value: unknown): value is LoanSettlementShortf
   typeof value === 'string' && (LOAN_SETTLEMENT_SHORTFALL_POLICIES as readonly string[]).includes(value);
 
 export type EditorAction =
-  | { readonly uid: string; readonly type: 'add_tags' | 'remove_tags'; readonly tagIds: readonly string[] }
+  | { readonly uid: string; readonly type: 'add_tags' | 'remove_tags'; readonly applyToSplits?: boolean; readonly tagIds: readonly string[] }
   | { readonly uid: string; readonly type: 'set_category'; readonly categoryId: string; readonly onlyIfEmpty: boolean }
   | { readonly uid: string; readonly type: 'set_payee'; readonly payeeId: string; readonly onlyIfEmpty: boolean }
   | {

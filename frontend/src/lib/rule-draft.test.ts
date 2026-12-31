@@ -483,3 +483,9 @@ describe('the loan settlement action', () => {
     });
   });
 });
+
+it('round trips the add tags split switch', () => {
+  const action = { type: 'add_tags', tagIds: [UUID], applyToSplits: true };
+  const { draft } = read({ actions: [action] as never });
+  expect(draftToPayload(draft).actions).toEqual([action]);
+});

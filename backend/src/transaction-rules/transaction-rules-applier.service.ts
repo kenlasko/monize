@@ -248,6 +248,7 @@ function storedRowFacts(
  */
 export type PlanRowContext = Pick<
   RulePlanContext,
+  | "existingSplitTags"
   | "crossOwnerTransferLeg"
   | "accounts"
   | "currencyPlaces"
@@ -578,6 +579,7 @@ export class TransactionRulesApplierService {
     const accountIds = new Set<string>();
     const tagIds = new Set<string>([
       ...effects.changes.addTagIds,
+      ...(effects.changes.splitTagAdds ?? []).flatMap((line) => line.tagIds),
       ...effects.changes.removeTagIds,
     ]);
     const structures = [
@@ -590,6 +592,7 @@ export class TransactionRulesApplierService {
       else {
         for (const part of structure.parts) {
           if (part.categoryId) categoryIds.add(part.categoryId);
+          for (const id of part.tagIds ?? []) tagIds.add(id);
           if (part.transferAccountId) accountIds.add(part.transferAccountId);
           if (part.payeeId) payeeIds.add(part.payeeId);
         }
@@ -663,6 +666,15 @@ export class TransactionRulesApplierService {
       await m.find(Transaction, { where: { id: In(ids), userId } }),
     );
     const tagsByRow = await this.loadTagIds(m, ids);
+    const existing = rules.some((r) =>
+      r.actions.some((a) => a.type === "add_tags" && a.applyToSplits),
+    )
+      ? await this.loadSplitTags(
+          m,
+          userId,
+          rows.filter((r) => r.isSplit).map((r) => r.id),
+        )
+      : undefined;
     const chains = await this.chainsFor(
       m,
       userId,
@@ -718,6 +730,7 @@ export class TransactionRulesApplierService {
           chains,
           {
             ...context,
+            existingSplitTags: existing?.get(row.id),
             accounts,
             currencyPlaces,
             ...(options.structuralNotAllowed
@@ -985,6 +998,25 @@ export class TransactionRulesApplierService {
     return loadCategoryChains(m, userId, [...wanted]);
   }
 
+  async loadSplitTags(m: EntityManager, userId: string, ids: string[]) {
+    const result = new Map<string, { id: string; tagIds: string[] }[]>();
+    if (!ids.length) return result;
+    const lines: { parent: string; id: string; tags: string[] }[] =
+      await m.query(
+        `SELECT s.transaction_id AS parent, s.id,
+        ARRAY(SELECT tag_id FROM transaction_split_tags WHERE transaction_split_id=s.id ORDER BY tag_id) AS tags
+       FROM transaction_splits s JOIN transactions t ON t.id=s.transaction_id
+       WHERE t.user_id=$1 AND s.transaction_id=ANY($2::uuid[]) ORDER BY s.id`,
+        [userId, ids],
+      );
+    for (const line of lines) {
+      const group = result.get(line.parent) ?? [];
+      group.push({ id: line.id, tagIds: line.tags });
+      result.set(line.parent, group);
+    }
+    return result;
+  }
+
   async loadTagIds(
     m: EntityManager,
     transactionIds: readonly string[],
@@ -1195,6 +1227,14 @@ export class TransactionRulesApplierService {
           changes.categoryId ?? null,
         )) ?? undefined;
     }
+    for (const line of changes.splitTagAdds ?? []) {
+      await this.tagsService.addSplitTags(
+        m,
+        userId,
+        [line.id],
+        [...line.tagIds],
+      );
+    }
     if (changes.addTagIds.length > 0) {
       await this.tagsService.addTransactionTags(
         m,
@@ -1386,6 +1426,25 @@ export class TransactionRulesApplierService {
           });
     const payeeNames = new Map(payees.map((payee) => [payee.id, payee.name]));
     for (const [i, part] of structure.parts.entries()) {
+      // Mirror manual splits, including the other leg of a transfer.
+      if (part.tagIds?.length) {
+        const saved = created[i];
+        const ids = [...part.tagIds];
+        await this.tagsService.setSplitTags(
+          saved.id,
+          ids,
+          userId,
+          m.queryRunner,
+        );
+        if (saved.linkedTransactionId) {
+          await this.tagsService.setTransactionTags(
+            saved.linkedTransactionId,
+            ids,
+            userId,
+            m.queryRunner,
+          );
+        }
+      }
       if (part.transferAccountId === null) continue;
       const counterpartId = created[i]?.linkedTransactionId;
       if (!counterpartId) continue;

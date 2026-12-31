@@ -80,6 +80,7 @@ export type RuleConditionNode = RuleConditionGroup | RuleConditionLeaf;
 
 export interface AddTagsAction {
   readonly type: 'add_tags';
+  readonly applyToSplits?: boolean;
   readonly tagIds: readonly string[];
 }
 

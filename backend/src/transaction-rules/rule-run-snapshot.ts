@@ -151,6 +151,10 @@ export function buildRunSnapshots(
         was.description = leg.description;
         will.description = changes.description;
       }
+      if (changes.splitTagAdds?.length && leg.id === unit.primary.id) {
+        was.splitTagRemoves = changes.splitTagAdds;
+        will.splitTagAdds = changes.splitTagAdds;
+      }
       if (changes.addTagIds.length + changes.removeTagIds.length > 0) {
         const current = tagsByRow.get(leg.id) ?? [];
         was.tagIds = [...current];

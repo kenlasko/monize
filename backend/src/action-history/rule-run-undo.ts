@@ -34,6 +34,8 @@ interface RuleRunRowSnapshot {
   payeeName?: string | null;
   description?: string | null;
   tagIds?: string[];
+  splitTagRemoves?: { id: string; tagIds: string[] }[];
+  splitTagAdds?: { id: string; tagIds: string[] }[];
   isTransfer?: boolean;
   isSplit?: boolean;
   linkedTransactionId?: string | null;
@@ -231,6 +233,24 @@ export async function undoRuleRun(
     const partner = (row as { categoryPartner?: unknown }).categoryPartner;
     if (isCategoryPartnerRecord(partner)) {
       await undoCategoryPartner(manager, action.userId, partner);
+    }
+    for (const line of row.splitTagAdds ?? []) {
+      await manager.query(
+        `INSERT INTO transaction_split_tags (transaction_split_id, tag_id)
+         SELECT s.id, g.id FROM transaction_splits s
+         JOIN transactions t ON t.id = s.transaction_id AND t.user_id = $1
+         JOIN tags g ON g.user_id = $1 AND g.id = ANY($4::uuid[])
+         WHERE t.id = $2 AND s.id = $3 ON CONFLICT DO NOTHING`,
+        [action.userId, row.id, line.id, line.tagIds],
+      );
+    }
+    for (const line of row.splitTagRemoves ?? []) {
+      await manager.query(
+        `DELETE FROM transaction_split_tags st USING transaction_splits s, transactions t
+         WHERE st.transaction_split_id=s.id AND s.transaction_id=t.id AND t.user_id=$1
+           AND t.id=$2 AND s.id=$3 AND st.tag_id=ANY($4::uuid[])`,
+        [action.userId, row.id, line.id, line.tagIds],
+      );
     }
     if (Array.isArray(row.tagIds)) {
       tagOwners.push(row.id);

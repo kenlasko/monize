@@ -606,6 +606,15 @@ export class TransactionRulesRunService {
             { lock, direction: settles ? "ASC" : "DESC" },
           );
     const legIds = units.flatMap((unit) => unit.legs.map((leg) => leg.id));
+    const existing = rule.actions.some(
+      (a) => a.type === "add_tags" && a.applyToSplits,
+    )
+      ? await this.applier.loadSplitTags(
+          m,
+          userId,
+          units.filter((u) => u.primary.isSplit).map((u) => u.primary.id),
+        )
+      : undefined;
     const tagsByRow =
       legIds.length > 0
         ? await this.applier.loadTagIds(m, legIds)
@@ -667,6 +676,7 @@ export class TransactionRulesRunService {
         [rule],
         chains,
         {
+          existingSplitTags: existing?.get(primary.id),
           crossOwnerTransferLeg: unit.crossOwnerTransferLeg,
           accounts,
           currencyPlaces,

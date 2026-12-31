@@ -51,6 +51,7 @@ export interface TransferStructurePlan {
 
 /** One part of a planned split; `amount` is signed like the row, at most `MONEY_SCALE` decimals. */
 export interface SplitStructurePart {
+  readonly tagIds?: readonly string[];
   readonly amount: number;
   readonly categoryId: string | null;
   readonly transferAccountId: string | null;

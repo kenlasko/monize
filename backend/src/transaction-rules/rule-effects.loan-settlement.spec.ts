@@ -204,6 +204,48 @@ describe("planRuleEffects: settle_loan_installment with the loan's facts", () =>
     );
   });
 
+  it("propagates tags in either order, even when the parent already has them", () => {
+    const tagIds = [INTEREST_CATEGORY];
+    const add = { type: "add_tags" as const, tagIds, applyToSplits: true };
+    for (const actions of [
+      [add, settleAction()],
+      [settleAction(), add],
+    ]) {
+      const effects = planRuleEffects(
+        row({ amount: -1533.33, tagIds }),
+        [rule(actions)],
+        WITH_FACTS,
+      );
+      expect(effects.changes.structure).toMatchObject({
+        parts: [{ tagIds }, { tagIds }, { tagIds }],
+      });
+      expect(effects.trace[0].changes.structure?.after).toBe(
+        effects.changes.structure,
+      );
+    }
+  });
+
+  it("adds only missing tags to existing lines and leaves the switch off by default", () => {
+    const tagIds = [INTEREST_CATEGORY];
+    const add = { type: "add_tags" as const, tagIds };
+    const facts = row({ hasSplits: true, tagIds });
+    const ctx = {
+      existingSplitTags: [
+        { id: "a", tagIds },
+        { id: "b", tagIds: ["other"] },
+      ],
+    };
+    expect(
+      planRuleEffects(facts, [rule([add])], ctx).changes.splitTagAdds,
+    ).toBeUndefined();
+    const effects = planRuleEffects(
+      facts,
+      [rule([{ ...add, applyToSplits: true }])],
+      ctx,
+    );
+    expect(effects.changes.splitTagAdds).toEqual([{ id: "b", tagIds }]);
+  });
+
   it("adds the extra-principal line for a row that paid more (spec 9.1 row L3)", () => {
     const effects = plan({ amount: -1533.33 });
     expect(effects.changes.structure).toMatchObject({

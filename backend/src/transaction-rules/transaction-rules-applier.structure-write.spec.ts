@@ -120,6 +120,7 @@ function harness(
     [Tag, { find: jest.fn().mockResolvedValue([]) }],
   ]);
   const m = {
+    query: jest.fn(),
     getRepository: jest.fn((entity: unknown) => repos.get(entity)),
     find: jest.fn(async (entity: unknown) =>
       entity === Transaction
@@ -161,8 +162,14 @@ function harness(
         ),
     );
   }
+  const addSplitTags = jest.fn();
+  const setSplitTags = jest.fn();
+  const setTransactionTags = jest.fn();
   const service = new TransactionRulesApplierService(
     {
+      addSplitTags,
+      setSplitTags,
+      setTransactionTags,
       addTransactionTags: jest.fn(),
       removeTransactionTags: jest.fn(),
     } as unknown as TagsService,
@@ -171,7 +178,16 @@ function harness(
     accounts as never,
     splits as never,
   );
-  return { m: m as never, mock: m, accounts, splits, service };
+  return {
+    m: m as never,
+    mock: m,
+    accounts,
+    splits,
+    service,
+    addSplitTags,
+    setSplitTags,
+    setTransactionTags,
+  };
 }
 
 const SPLIT: RuleAction = {
@@ -329,6 +345,48 @@ describe("TransactionRulesApplierService structure writes", () => {
 
   describe("split", () => {
     const split = rule(SPLIT_PATTERN, [SPLIT]);
+    it("adds only missing tags on stored lines", async () => {
+      const h = harness({ isSplit: true });
+      h.mock.query.mockResolvedValue([
+        { parent: TX, id: "s1", tags: [uuid(42)] },
+        { parent: TX, id: "s2", tags: ["other"] },
+      ]);
+      await run(
+        h,
+        rule(SPLIT_PATTERN, [
+          { type: "add_tags", tagIds: [uuid(42)], applyToSplits: true },
+        ]),
+      );
+      expect(h.addSplitTags.mock.calls).toEqual([
+        [h.m, USER, ["s2"], [uuid(42)]],
+      ]);
+      expect(h.setSplitTags).not.toHaveBeenCalled();
+    });
+
+    it("tags every created line and its transfer counterpart", async () => {
+      const h = harness();
+      h.splits.createSplits.mockResolvedValue([
+        { id: "s1", linkedTransactionId: COUNTERPART },
+        { id: "s2", linkedTransactionId: null },
+      ]);
+      await run(
+        h,
+        rule(SPLIT_PATTERN, [
+          SPLIT,
+          { type: "add_tags", tagIds: [uuid(42)], applyToSplits: true },
+        ]),
+      );
+      expect(h.setSplitTags.mock.calls).toEqual([
+        ["s1", [uuid(42)], USER, undefined],
+        ["s2", [uuid(42)], USER, undefined],
+      ]);
+      expect(h.setTransactionTags).toHaveBeenCalledWith(
+        COUNTERPART,
+        [uuid(42)],
+        USER,
+        undefined,
+      );
+    });
 
     it("validates and creates the mapped parts, then flags the row", async () => {
       const h = harness();

@@ -139,8 +139,12 @@ export function useRuleWords(labels: RuleWordsLabels) {
     if (!isRuleActionType(action.type)) return t('words.unknownAction');
     switch (action.type) {
       case 'add_tags':
-      case 'remove_tags':
-        return t(`words.action.${action.type}`, { tags: list(action.tagIds.map((id) => named(labels.tags, id))) });
+      case 'remove_tags': {
+        const text = t(`words.action.${action.type}`, { tags: list(action.tagIds.map((id) => named(labels.tags, id))) });
+        return action.type === 'add_tags' && action.applyToSplits
+          ? `${text} (${t('editor.action.applyToSplits')})`
+          : text;
+      }
       case 'set_category':
         return t('words.action.set_category', {
           name: named(labels.categories, action.categoryId),

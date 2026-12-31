@@ -42,6 +42,7 @@ export const SETTLE_LOAN_INSTALLMENT = "settle_loan_installment";
 
 export interface AddTagsAction {
   readonly type: "add_tags";
+  readonly applyToSplits?: boolean;
   readonly tagIds: readonly string[];
 }
 
