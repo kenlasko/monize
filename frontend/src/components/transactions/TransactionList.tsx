@@ -1117,7 +1117,7 @@ export function TransactionList({
             startingBalanceWithheld
               ? t(BALANCE_WITHHELD_HINTS[startingBalanceWithheld])
               : balanceOffered && balanceSqueezed
-                ? t('list.sort.balanceNoRoomHint')
+                ? t(filtersDocked ? 'list.sort.balanceNoRoomFiltersHint' : 'list.sort.balanceNoRoomHint')
                 : undefined
           }
           actions={

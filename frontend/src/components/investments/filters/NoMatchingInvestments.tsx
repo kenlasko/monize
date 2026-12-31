@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { NoMatches, type FilterRemoval } from '@/components/filters/NoMatches';
+import { useFilterWayOut } from '@/components/filters/useFilterWayOut';
 import { investmentsApi } from '@/lib/investments';
 import {
   EMPTY_BROKERAGE_FILTERS,
@@ -30,12 +31,13 @@ interface RegisterProps<F> {
 export function NoMatchingTrades({ filters, onChange, accountIds }: RegisterProps<BrokerageFilterValues>) {
   const t = useTranslations('transactions');
   const labels = useBrokerageFilterLabels();
+  const wayOut = useFilterWayOut(filters, EMPTY_BROKERAGE_FILTERS, onChange);
   const without = (name: string, label: string, patch: Partial<BrokerageFilterValues>): FilterRemoval => {
     const next = { ...filters, ...patch };
     return {
       name,
       label,
-      onRemove: () => onChange(next),
+      onRemove: () => wayOut.remove(patch, label),
       count: () =>
         investmentsApi
           .getTransactions({
@@ -58,7 +60,7 @@ export function NoMatchingTrades({ filters, onChange, accountIds }: RegisterProp
           : []),
       ]}
       requestKey={JSON.stringify([filters, accountIds])}
-      onClearAll={() => onChange(EMPTY_BROKERAGE_FILTERS)}
+      onClearAll={wayOut.clear}
     />
   );
 }
@@ -66,12 +68,14 @@ export function NoMatchingTrades({ filters, onChange, accountIds }: RegisterProp
 /** The same for a cash register. */
 export function NoMatchingCash({ filters, onChange, accountIds }: RegisterProps<CashFilterValues>) {
   const t = useTranslations('transactions');
+  const wayOut = useFilterWayOut(filters, EMPTY_CASH_FILTERS, onChange);
   const without = (name: string, patch: Partial<CashFilterValues>): FilterRemoval => {
+    const label = t(`filter.names.${name}`);
     const next = { ...filters, ...patch };
     return {
       name,
-      label: t(`filter.names.${name}`),
-      onRemove: () => onChange(next),
+      label,
+      onRemove: () => wayOut.remove(patch, label),
       count: () =>
         transactionsApi
           .getAll({ ...cashFilterQuery(next), accountIds, page: 1, limit: 1 })
@@ -85,7 +89,7 @@ export function NoMatchingCash({ filters, onChange, accountIds }: RegisterProps<
         ...(filters.search.trim() ? [without('search', { search: '' })] : []),
       ]}
       requestKey={JSON.stringify([filters, accountIds])}
-      onClearAll={() => onChange(EMPTY_CASH_FILTERS)}
+      onClearAll={wayOut.clear}
     />
   );
 }

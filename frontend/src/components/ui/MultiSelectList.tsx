@@ -475,6 +475,8 @@ export function MultiSelectList({
       return [];
     }
     const ids = new Set(first.ids);
+    // All of them first is the list itself, drawn twice.
+    if (flatOptions.every(({ value: id }) => ids.has(id))) return [];
     // One ticked with everything under it is one choice.
     return flatOptions.filter(
       ({ value: id, parentValue }) =>

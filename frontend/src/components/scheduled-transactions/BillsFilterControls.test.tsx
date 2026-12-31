@@ -36,7 +36,8 @@ const PAYEES = [
 const CATEGORIES = [
   { id: 'bills', name: 'Bills', parentId: null },
   { id: 'power', name: 'Power', parentId: 'bills' },
-  // No schedule has this one.
+  // No schedule has these.
+  { id: 'water', name: 'Water', parentId: 'bills' },
   { id: 'hobby', name: 'Hobby', parentId: null },
 ] as unknown as Category[];
 
@@ -140,6 +141,22 @@ describe('BillsFilterControls', () => {
     expect(panel().getByRole('checkbox', { name: /Hobby/ })).toBeChecked();
   });
 
+  it('brings every category under a ticked parent, though it lists only those in use', async () => {
+    useFilterPanelStore.setState({ open: true, sections: ['category'] });
+    show();
+    const tick = (name: RegExp) =>
+      act(async () => {
+        fireEvent.click(panel().getByRole('checkbox', { name }));
+      });
+    await tick(/^Bills/);
+    // A bill added to Water later is still under a saved Bills filter.
+    expect(filters.categoryIds).toEqual(['bills', 'power', 'water']);
+    expect(panel().queryByRole('checkbox', { name: /Water/ })).not.toBeInTheDocument();
+    expect(chips()).toEqual(['Category: Bills +1']);
+    await tick(/^Bills/);
+    expect(filters.categoryIds).toEqual([]);
+  });
+
   it('suggests an account by its name, not by the word that says it is closed', () => {
     show();
     const box = screen.getByRole('combobox', { name: 'Search' });
@@ -177,7 +194,7 @@ describe('BillsFilterControls', () => {
     fireEvent.change(box, { target: { value: 'bills' } });
     fireEvent.click(screen.getByRole('option', { name: /^Bills\s*Category/ }));
     // This list is filtered here, so the parent alone would hide its children's.
-    expect(filters.categoryIds).toEqual(['bills', 'power']);
+    expect(filters.categoryIds).toEqual(['bills', 'power', 'water']);
   });
 
   describe('the account section', () => {

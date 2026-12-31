@@ -387,6 +387,22 @@ describe('TransactionFilterControls', () => {
     expect(chips()).toEqual(['Accounts: No accounts']);
   });
 
+  it('shows the tick of an account unticked before and chosen again elsewhere', async () => {
+    await open('institutionIds=north&accountIds=everyday');
+    await openSection('accounts');
+    const box = () => panel().getByRole('checkbox', { name: /Everyday/ });
+    await act(async () => {
+      fireEvent.click(box());
+    });
+    expect(box()).not.toBeChecked();
+    await act(async () => {
+      fireEvent.click(panel().getByRole('button', { name: 'Every match' }));
+    });
+    expect(filters.filterState.accountIds).toEqual([]);
+    await act(async () => filters.patchFilters({ accountIds: ['everyday'] }));
+    expect(box()).toBeChecked();
+  });
+
   it('offers only institutions some account is with, and names them on the chip', async () => {
     await open('institutionIds=north,south&accountTypes=SAVINGS');
     expect(chips()).toEqual(['Accounts: Northern Bank or Southern Bank, Savings']);

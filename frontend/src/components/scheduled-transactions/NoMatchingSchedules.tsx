@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { NoMatches, type FilterRemoval } from '@/components/filters/NoMatches';
+import { useFilterWayOut } from '@/components/filters/useFilterWayOut';
 import {
   EMPTY_BILLS_FILTERS,
   billsFilterNames,
@@ -22,12 +23,13 @@ export function NoMatchingSchedules({
 }) {
   const t = useTranslations('bills');
   const tTx = useTranslations('transactions');
+  const wayOut = useFilterWayOut(filters, EMPTY_BILLS_FILTERS, onChange);
   const without = (name: string, label: string, patch: Partial<BillsFilterState>): FilterRemoval => {
     const next = { ...filters, ...patch };
     return {
       name,
       label,
-      onRemove: () => onChange(next),
+      onRemove: () => wayOut.remove(patch, label),
       count: async () => countMatching(next),
     };
   };
@@ -46,7 +48,7 @@ export function NoMatchingSchedules({
           : []),
       ]}
       requestKey={JSON.stringify(filters)}
-      onClearAll={() => onChange(EMPTY_BILLS_FILTERS)}
+      onClearAll={wayOut.clear}
       words={{
         title: t('filters.noMatch'),
         body: t('filters.noMatchBody'),

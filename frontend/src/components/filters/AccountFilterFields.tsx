@@ -160,6 +160,9 @@ export function AccountFilterFields({
   // stands, and says so, until one is ticked. As in the account pickers.
   const [untickedFrom, setUntickedFrom] = useState<string | null>(null);
   const showsNone = narrowed && picking && untickedFrom === ticked.join();
+  // Any other way the accounts change ends it, or the same choice made again
+  // from the search box would stand here unticked.
+  if (untickedFrom !== null && !showsNone) setUntickedFrom(null);
 
   // The keyboard goes to the search box as the section opens, and only then:
   // the list comes and goes with the choices above it, which keep the focus.
@@ -296,7 +299,7 @@ export function AccountFilterFields({
               type="button"
               aria-pressed={!picking}
               onClick={() => {
-                if (picking) patchFilters({ accountIds: [] });
+                if (picking) changeTicks([]);
               }}
               className={accountSegmentClass(!picking)}
             >

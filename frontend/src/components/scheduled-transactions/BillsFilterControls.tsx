@@ -36,6 +36,8 @@ import {
   type BillsFilterState,
   type BillsPayeeOption,
   type BillsTypeFilter,
+  listedCategoryIds,
+  withUnlistedCategories,
 } from '@/lib/bills-filters';
 import {
   SPECIAL_CATEGORY_FILTER_IDS,
@@ -119,24 +121,22 @@ export function BillsFilterControls({
   const { accountFilterOptions } = accountFilter;
   const payeeOptions = useMemo(() => payees.map((p) => ({ value: p.id, label: p.name })), [payees]);
   const categoryLabels = useMemo(() => buildCategoryLabelMap(categories), [categories]);
-  const listedCategories = useMemo(() => {
-    const parentOf = new Map(categories.map(({ id, parentId }) => [id, parentId]));
-    const listed = new Set(scheduledCategories);
-    value.categoryIds.forEach((id) => {
-      let current: string | null | undefined = id;
-      while (current && !listed.has(current)) {
-        listed.add(current);
-        current = parentOf.get(current);
-      }
-    });
-    return { listed, categories: categories.filter(({ id }) => listed.has(id)) };
-  }, [categories, scheduledCategories, value.categoryIds]);
+  const listedCategories = useMemo(
+    () => listedCategoryIds(categories, scheduledCategories, value.categoryIds),
+    [categories, scheduledCategories, value.categoryIds],
+  );
+  // The ones that go with their parent are neither rows nor counted as choices.
+  const ownCategories = (ids: string[]) => {
+    const listed = listedCategoryIds(categories, scheduledCategories, ids);
+    return ids.filter((id) => listed.has(id) || !categoryLabels.has(id));
+  };
   const categoryOptions = useMemo(
     () =>
       withCategoryIcons(
-        buildCategoryFilterOptions(listedCategories.categories, categoryTypeLabels).filter(
-          ({ value: id }) => listedCategories.listed.has(id),
-        ),
+        buildCategoryFilterOptions(
+          categories.filter(({ id }) => listedCategories.has(id)),
+          categoryTypeLabels,
+        ).filter(({ value: id }) => listedCategories.has(id)),
         categories,
       ),
     [categories, listedCategories, categoryTypeLabels],
@@ -152,13 +152,15 @@ export function BillsFilterControls({
     const valueOf: Record<BillsFilterName, () => FilterValue> = {
       type: () => ({ value: state.type === 'all' ? '' : t(TYPE_LABEL_KEYS[state.type]) }),
       accounts: () => accountsText(state, state.accountStatus),
-      category: () =>
-        named(
-          state.categoryIds
+      category: () => {
+        const chosen = ownCategories(state.categoryIds);
+        return named(
+          chosen
             .map((id) => (isSpecialCategoryFilterId(id) ? categoryTypeLabels[id] : categoryLabels.get(id)))
             .filter((name) => name !== undefined),
-          state.categoryIds.length,
-        ),
+          chosen.length,
+        );
+      },
       payee: () => named(namesOf(payees, state.payeeIds), state.payeeIds.length),
     };
     return billsFilterNames(state).map((name) => ({
@@ -199,7 +201,7 @@ export function BillsFilterControls({
         // panel ticks it.
         patch: {
           categoryIds: [
-            ...new Set([...value.categoryIds, ...buildDescendantIdSet(listedCategories.categories, o.value)]),
+            ...new Set([...value.categoryIds, ...buildDescendantIdSet(categories, o.value)]),
           ],
         },
       })),
@@ -231,7 +233,7 @@ export function BillsFilterControls({
     [
       value,
       payeeOptions,
-      listedCategories,
+      categories,
       scheduledCategories,
       categoryLabels,
       categoryTypeLabels,
@@ -326,8 +328,12 @@ export function BillsFilterControls({
           <MultiSelectList
             variant="panel"
             options={categoryOptions}
-            value={value.categoryIds}
-            onChange={(categoryIds) => controls.patch({ categoryIds })}
+            value={ownCategories(value.categoryIds)}
+            onChange={(ticked) =>
+              controls.patch({
+                categoryIds: withUnlistedCategories(categories, listedCategories, ticked),
+              })
+            }
             searchLabel={tTx('filter.find.category')}
             ariaLabel={tTx('filter.names.category')}
             autoFocusSearch

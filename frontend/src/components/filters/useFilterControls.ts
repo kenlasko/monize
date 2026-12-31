@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sharesRecord } from '@/lib/saved-filters';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 
 /** How long typing rests before the search is applied: the Transactions page's. */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -107,6 +108,31 @@ export function useFilterControls<F extends { search?: string; fromSaved?: boole
       : next;
   };
 
+  /** Take one filter off: what the x on its chip does. */
+  const remove = (patch: Partial<F>, label: string) => {
+    const after = edited(patch);
+    setRemoval({ before: value, after, label, landed: false });
+    onChange(after);
+  };
+  const clear = () => {
+    setRemoval(active ? { before: value, after: empty, label: null, landed: false } : null);
+    replace(empty);
+  };
+
+  // An empty result offers the same two, and Undo has to answer for them there.
+  const ways = useRef({ remove, clear });
+  useEffect(() => {
+    ways.current = { remove, clear };
+  });
+  const setRemover = useFilterPanelStore((state) => state.setRemover);
+  useEffect(() => {
+    setRemover({
+      remove: (patch, label) => ways.current.remove(patch as Partial<F>, label),
+      clear: () => ways.current.clear(),
+    });
+    return () => setRemover(null);
+  }, [setRemover]);
+
   return {
     searchText: text,
     setSearchText: setText,
@@ -116,20 +142,12 @@ export function useFilterControls<F extends { search?: string; fromSaved?: boole
       if (text !== sent) send(text);
     },
     patch: (patch: Partial<F>) => onChange(edited(patch)),
-    /** Take one filter off: what the x on its chip does. */
-    remove: (patch: Partial<F>, label: string) => {
-      const after = edited(patch);
-      setRemoval({ before: value, after, label, landed: false });
-      onChange(after);
-    },
+    remove,
     /** Apply the filter the typed text named, in place of searching for it. */
     applyTyped: (patch: Partial<F>) => replace({ ...edited(patch), search: '' }),
     replace,
     canClear: active || text !== '',
-    clear: () => {
-      setRemoval(active ? { before: value, after: empty, label: null, landed: false } : null);
-      replace(empty);
-    },
+    clear,
     canUndo: undoable !== null,
     /** The filter Undo brings back; `undefined` where it is all of them. */
     removedLabel: undoable?.label ?? undefined,

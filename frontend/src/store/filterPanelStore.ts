@@ -10,6 +10,13 @@ import { create } from 'zustand';
  * when it unmounts. Nothing here is saved: a visit always starts with the panel
  * closed.
  */
+/** Taking filters off through the bar, which then offers Undo. */
+export interface FilterRemover {
+  /** Take one filter off, named as Undo names it. */
+  remove: (patch: object, label: string) => void;
+  clear: () => void;
+}
+
 interface FilterPanelState {
   open: boolean;
   sections: readonly string[];
@@ -26,6 +33,8 @@ interface FilterPanelState {
   away: number | null;
   /** Where the sheet has room for the way out of an empty result; `null` without one. */
   noMatchSlot: HTMLElement | null;
+  /** The bar on screen, for a way out drawn elsewhere; `null` without one. */
+  remover: FilterRemover | null;
   /** Open the panel, on one section alone when a chip names it. */
   openPanel: (section?: string) => void;
   /** Unfold a section, or fold it. The others stay as they are. */
@@ -33,6 +42,7 @@ interface FilterPanelState {
   close: () => void;
   setAway: (away: number | null) => void;
   setNoMatchSlot: (slot: HTMLElement | null) => void;
+  setRemover: (remover: FilterRemover | null) => void;
 }
 
 export const useFilterPanelStore = create<FilterPanelState>((set) => ({
@@ -41,6 +51,7 @@ export const useFilterPanelStore = create<FilterPanelState>((set) => ({
   asked: null,
   away: null,
   noMatchSlot: null,
+  remover: null,
   openPanel: (section) =>
     set((state) => ({
       open: true,
@@ -56,4 +67,5 @@ export const useFilterPanelStore = create<FilterPanelState>((set) => ({
   close: () => set((state) => (state.open ? { open: false } : state)),
   setAway: (away) => set((state) => (state.away === away ? state : { away })),
   setNoMatchSlot: (noMatchSlot) => set({ noMatchSlot }),
+  setRemover: (remover) => set({ remover }),
 }));

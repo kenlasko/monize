@@ -127,6 +127,12 @@ describe('a panel list too long to see whole', () => {
     expect(first()).toEqual(['Payee 3']);
   });
 
+  it('is one list where everything is ticked', () => {
+    render(<Long start={[...LONG.map(({ value }) => value), 'groceries']} />);
+    expect(first()).toEqual([]);
+    expect(screen.getAllByRole('checkbox', { name: 'Payee 2' })).toHaveLength(1);
+  });
+
   it('is one list where nothing is ticked, or a search has narrowed it', () => {
     render(<Long start={['p11']} />);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'payee' } });

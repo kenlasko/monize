@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@/test/render';
 import { SEARCH_DEBOUNCE_MS, useFilterControls } from './useFilterControls';
+import { useFilterWayOut } from './useFilterWayOut';
 
 interface Filters {
   search: string;
@@ -22,7 +23,8 @@ function setup(initial: Partial<Filters> = {}) {
         setValue(next);
       },
     });
-    return { value, setValue, ...controls };
+    const wayOut = useFilterWayOut(value, EMPTY, setValue);
+    return { value, setValue, wayOut, ...controls };
   });
   return { ...view, changes, now: () => view.result.current };
 }
@@ -74,6 +76,19 @@ describe('useFilterControls', () => {
     act(() => now().undo());
     expect(now().value).toEqual({ search: 'costco', action: 'BUY' });
     expect(now().canUndo).toBe(false);
+  });
+
+  it('offers Undo for what the empty list took off', () => {
+    const { now } = setup({ action: 'BUY', search: 'costco' });
+    act(() => now().wayOut.remove({ search: '' }, 'Search'));
+    expect(now().value).toEqual({ search: '', action: 'BUY' });
+    expect(now()).toMatchObject({ searchText: '', canUndo: true, removedLabel: 'Search' });
+    act(() => now().undo());
+    act(() => now().wayOut.clear());
+    expect(now().value).toEqual(EMPTY);
+    expect(now()).toMatchObject({ canUndo: true, removedLabel: undefined });
+    act(() => now().undo());
+    expect(now().value).toEqual({ search: 'costco', action: 'BUY' });
   });
 
   it('does not offer an old Undo again when the same filters come back', () => {

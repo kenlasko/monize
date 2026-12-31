@@ -142,7 +142,8 @@
     "sort": {
       "balanceHiddenHint": "[XX-Sort by date to see the running balance-XX]",
       "balanceCurrenciesHint": "[XX-Several currencies listed, so no running total. Choose accounts in one currency to see it.-XX]",
-      "balanceNoRoomHint": "[XX-No room for the Balance column. Close the filters, hide a column or widen the window to see it.-XX]",
+      "balanceNoRoomHint": "[XX-No room for the Balance column. Hide a column or widen the window to see it.-XX]",
+      "balanceNoRoomFiltersHint": "[XX-No room for the Balance column. Close the filters, hide a column or widen the window to see it.-XX]",
       "stripLabel": "[XX-Sort by-XX]"
     },
     "dateDisplay": {

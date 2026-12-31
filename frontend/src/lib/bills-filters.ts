@@ -328,3 +328,55 @@ export function withOfferedAccounts(
     ? state
     : { ...state, accountIds };
 }
+
+type CategoryNode = Pick<Category, 'id' | 'parentId'>;
+
+/**
+ * The categories the filter lists: the ones schedules use, and one that is
+ * chosen though none uses it, under its parents. Where its parent is chosen too
+ * it has no row of its own and goes with the parent.
+ */
+export function listedCategoryIds(
+  categories: readonly CategoryNode[],
+  scheduled: ReadonlySet<string>,
+  chosen: readonly string[],
+): ReadonlySet<string> {
+  const parentOf = new Map(categories.map(({ id, parentId }) => [id, parentId]));
+  const picked = new Set(chosen);
+  const listed = new Set(scheduled);
+  chosen.forEach((id) => {
+    const parent = parentOf.get(id);
+    if (parent && picked.has(parent)) return;
+    let current: string | null | undefined = id;
+    while (current && !listed.has(current)) {
+      listed.add(current);
+      current = parentOf.get(current);
+    }
+  });
+  return listed;
+}
+
+/**
+ * The ticked categories with the unlisted ones under them. The list is matched
+ * by exact id, so a parent has to bring every category under it, or a bill
+ * added later to one of them would be missing from a filter already saved.
+ */
+export function withUnlistedCategories(
+  categories: readonly CategoryNode[],
+  listed: ReadonlySet<string>,
+  ticked: readonly string[],
+): string[] {
+  const parentOf = new Map(categories.map(({ id, parentId }) => [id, parentId]));
+  const picked = new Set(ticked);
+  const goesWithTicked = (id: string) => {
+    let current: string | null | undefined = id;
+    while (current && !listed.has(current)) current = parentOf.get(current);
+    return current != null && picked.has(current);
+  };
+  return [
+    ...ticked,
+    ...categories
+      .filter(({ id }) => !listed.has(id) && !picked.has(id) && goesWithTicked(id))
+      .map(({ id }) => id),
+  ];
+}

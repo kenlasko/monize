@@ -9,6 +9,7 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '@/store/authStore';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: {
@@ -3571,13 +3572,24 @@ describe('TransactionList sorting', () => {
 
   it('says there is no room for a balance that gives way, and only where there is one', async () => {
     fit.balanceSqueezed = true;
+    // A window wide enough for the panel to stand beside the list.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     try {
-      const note = /No room for the Balance column\. Close the filters/;
+      const note = /No room for the Balance column\. Hide a column/;
       renderSortable({ isSingleAccountView: true, startingBalance: 100 });
       await waitFor(() => {
         expect(screen.getByText(note)).toBeInTheDocument();
       });
       expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
+      // Closing the filters is the way back only where they are open.
+      act(() => useFilterPanelStore.setState({ open: true }));
+      expect(screen.getByText(/No room for the Balance column\. Close the filters/)).toBeInTheDocument();
+      act(() => useFilterPanelStore.setState({ open: false }));
 
       cleanup();
       renderSortable();
@@ -3586,6 +3598,7 @@ describe('TransactionList sorting', () => {
       });
       expect(screen.queryByText(note)).not.toBeInTheDocument();
     } finally {
+      vi.unstubAllGlobals();
       fit.balanceSqueezed = false;
     }
   });

@@ -473,7 +473,10 @@ export function InvestmentRegisterPanel({
                   startingBalance={cashStartingBalance}
                   startingBalanceBasis={cashStartingBalanceBasis}
                   emptyState={
-                    cashAccountId && isCashFiltered(cashFilters) && loadedKey === requestKey ? (
+                    cashAccountId &&
+                    cashTotal === 0 &&
+                    isCashFiltered(cashFilters) &&
+                    loadedKey === requestKey ? (
                       <NoMatchingCash
                         filters={cashFilters}
                         onChange={handleCashFiltersChange}
