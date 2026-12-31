@@ -24,6 +24,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ActionIcon } from '@/components/ui/row-actions/ActionIcon';
 import {
   AccountIdentity,
+  type AccountIdentityProps,
   accountWidgetBalance,
   accountWidgetReconcileTargetId,
 } from '@/components/transactions/AccountIdentity';
@@ -54,6 +55,8 @@ interface AccountInfoWidgetProps {
   switchableAccounts?: readonly Account[];
   /** Narrow the list to the chosen account, leaving every other filter as is. */
   onSwitchAccount?: (accountId: string) => void;
+  /** See `AccountIdentity`. */
+  switcherPanel?: AccountIdentityProps['switcherPanel'];
   /** Lands on the account's name (see `AccountIdentity`). */
   nameRef?: Ref<HTMLHeadingElement>;
   /** Open the shared account edit modal for this account. */
@@ -75,6 +78,7 @@ export function AccountInfoWidget({
   refreshKey,
   switchableAccounts,
   onSwitchAccount,
+  switcherPanel,
   nameRef,
   onEdit,
   onCollapse,
@@ -244,6 +248,7 @@ export function AccountInfoWidget({
             institution={institution}
             switchableAccounts={switchableAccounts}
             onSwitchAccount={onSwitchAccount}
+            switcherPanel={switcherPanel}
             nameRef={nameRef}
           />
         </div>

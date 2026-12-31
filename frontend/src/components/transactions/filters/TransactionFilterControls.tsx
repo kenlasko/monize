@@ -10,7 +10,9 @@ import {
   type PatchSuggestion,
 } from '@/components/filters/filter-suggestions';
 import { FilterBar, type AppliedFilter } from '@/components/filters/FilterBar';
+import { AccountFilterFields } from '@/components/filters/AccountFilterFields';
 import { FilterPanel } from '@/components/filters/FilterPanel';
+import { PanelAccountFilters } from '@/components/filters/PanelAccountFilters';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterText } from '@/components/filters/useFilterText';
@@ -18,8 +20,11 @@ import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import type { TransactionFilterName } from '@/lib/applied-transaction-filters';
+import { offerAccounts } from '@/lib/account-choice';
+import { registerAccounts } from '@/lib/account-scope';
 import { SPECIAL_CATEGORY_FILTER_IDS } from '@/lib/categoryUtils';
 import { currencySymbolFor } from '@/lib/currency-decimals';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
@@ -36,14 +41,12 @@ import type { Institution } from '@/types/institution';
 import { TransactionStatus, type SearchInterpretation } from '@/types/transaction';
 import { SearchInterpretationLine } from '../SearchInterpretationLine';
 import { SearchSyntaxHelp } from '../SearchSyntaxHelp';
-import { AccountFilterFields } from './AccountFilterFields';
 import {
   AmountFilterFields,
   AttachmentFilterFields,
   TagKeyFilterFields,
 } from './TransactionFilterFields';
 import { FavouriteAccountsRow } from './FavouriteAccountsRow';
-import { PanelAccountFilters } from './PanelAccountFilters';
 import { STATUS_LABEL_KEYS, type DescribeTransactionFilters } from './useAppliedTransactionFilters';
 
 /** The currencies the reader works in; empty until known, or when the lookup fails. */
@@ -78,7 +81,8 @@ interface TransactionFilterControlsProps {
   applied: AppliedFilter[];
   describe: DescribeTransactionFilters;
   accounts: Account[];
-  institutions: Institution[];
+  /** `undefined` while there is nothing to say of them, `null` when they could not be read. */
+  institutions: Institution[] | null | undefined;
   /** How the server read the search now applied. */
   searchInterpretation: SearchInterpretation | undefined;
   /** The calendar shows one month of its own, so the date filter is not in force. */
@@ -106,6 +110,13 @@ export function TransactionFilterControls({
   onSwitchAccount,
 }: TransactionFilterControlsProps) {
   const t = useTranslations('transactions');
+  const stripName = useMainAccountName();
+  // The register reads the cash ledger of an investment pair.
+  const ledgers = useMemo(() => registerAccounts(accounts), [accounts]);
+  const offeredAccounts = useMemo(
+    () => offerAccounts(accounts, 'transactions', undefined, stripName),
+    [accounts, stripName],
+  );
   const {
     filterState: state,
     filterAccountStatus,
@@ -168,6 +179,7 @@ export function TransactionFilterControls({
       ...notChosen(accountFilterOptions, state.accountIds).map((o) => ({
         id: `account-${o.value}`,
         label: o.label,
+        searchText: o.name,
         icon: o.icon,
         kind: kind('account'),
         patch: { accountIds: [...state.accountIds, o.value] },
@@ -292,8 +304,12 @@ export function TransactionFilterControls({
         }
       >
         <FilterSection {...section('accounts')}>
-          <PanelAccountFilters filters={filters} accounts={accounts}>
-            <AccountFilterFields filters={filters} accounts={accounts} institutions={institutions} />
+          <PanelAccountFilters filters={filters} offered={offeredAccounts}>
+            <AccountFilterFields
+              filters={filters}
+              accounts={ledgers}
+              institutions={institutions}
+            />
           </PanelAccountFilters>
         </FilterSection>
         <FilterSection {...section('date')}>

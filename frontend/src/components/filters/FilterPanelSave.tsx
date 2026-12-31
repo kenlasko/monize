@@ -6,7 +6,6 @@ import { BookmarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import {
   hasFilterValues,
-  sameFilterValues,
   savedFiltersApi,
   type SavedFilter,
 } from '@/lib/saved-filters';
@@ -35,7 +34,7 @@ export function FilterPanelSave(props: FilterPanelSaveProps) {
 
 function SaveTheseFilters({ saved, onSaved }: FilterPanelSaveProps) {
   const t = useTranslations('common');
-  const { surface, current, appliedId, onUsed, version, readAgain, changes } = saved;
+  const { surface, current, isOn, appliedId, onUsed, version, readAgain, changes } = saved;
   const [rows, setRows] = useState<readonly SavedFilter[] | 'failed' | null>(null);
   const [naming, setNaming] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
@@ -64,7 +63,7 @@ function SaveTheseFilters({ saved, onSaved }: FilterPanelSaveProps) {
   // Not offered until it is known whether these are saved already. A list that
   // could not be read does not stop a save: the server refuses a name in use.
   const list = rows === 'failed' ? [] : rows;
-  if (list === null || list.some((row) => sameFilterValues(row.filters, current))) {
+  if (list === null || list.some((row) => isOn(row.filters))) {
     if (naming) setNaming(false);
     return null;
   }

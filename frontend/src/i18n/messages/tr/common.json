@@ -397,6 +397,7 @@
     "noMatch": "Eşleşen hesap yok",
     "noAccounts": "Hesap yok",
     "showOthers": "{count, plural, one {Diğer hesabı göster} other {Diğer # hesabı göster}}",
+    "showMatches": "{count, plural, one {Bu hesabı göster} other {Bu # hesabı göster}}",
     "savedFilters": "Kayıtlı hesap filtreleri",
     "accountCount": "{count, plural, =0 {Hesap yok} one {# hesap} other {# hesap}}",
     "save": "Hesap filtresi olarak kaydet",

@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Tampilkan akun",
       "taxable": "Kena pajak",
+      "withCount": "{label} ({count})",
       "mode": "Akun yang mana",
       "ticked": "Yang saya centang",
       "everyMatch": "Semua yang cocok",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, other {# akun yang dicentang tidak ada dalam daftar ini.}}",
       "untickOutside": "Hapus centang",
       "institution": "Institusi",
-      "anyInstitution": "Semua",
       "type": "Jenis akun",
-      "anyType": "Semua",
       "tax": "Perlakuan pajak",
       "taxAny": "Semua",
       "taxAdvantaged": "Bebas pajak",

@@ -397,6 +397,7 @@
     "noMatch": "没有匹配的账户",
     "noAccounts": "没有账户",
     "showOthers": "{count, plural, other {显示其他 # 个账户}}",
+    "showMatches": "{count, plural, other {显示这 # 个账户}}",
     "savedFilters": "已保存的账户筛选",
     "accountCount": "{count, plural, =0 {没有账户} other {# 个账户}}",
     "save": "保存为账户筛选",

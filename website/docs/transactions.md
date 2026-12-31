@@ -359,7 +359,7 @@ When nothing matches, the list says which filter to remove to see transactions a
 
 #### Accounts by Institution, Type or Tax Treatment
 
-The top of **Accounts** narrows the list of accounts: **All**, **Active** or **Closed**, and by **Institution**, **Account type** and **Tax treatment**. Once you narrow it, choose what is included:
+The top of **Accounts** narrows the list of accounts: **All**, **Active** or **Closed**, and by **Institution**, **Account type** and **Tax treatment**. Click as many institutions and account types as you want, and click one again to take it off; for tax treatment choose **Any**, **Tax-advantaged** or **Taxable**, each with how many accounts it leaves. Once you narrow it, choose what is included:
 
 - **Every match** -- All the accounts that match, such as every credit card at one bank. An account you open later joins by itself if it matches
 - **Ones I tick** -- Only the accounts you tick. The choices above just shorten the list
@@ -418,6 +418,8 @@ When you filter the list to a single **account**, **payee**, or **category**, an
 
 Each panel can be edited from its pencil icon, and collapsed so the chart uses the full width.
 
+The caret's menu also lists your [saved account filters](reports.md#saved-account-filters); click one to show the accounts it covers. **Filter** shortens the menu by institution, type, tax treatment or status. You can then click one account, click **Show these ... accounts** to see every match together, or save the matches with **Save as account filter**.
+
 A collapsed account panel becomes a slim bar above the chart, with the account's name, the caret that switches accounts, and the institution on the left, and its current balance on the right; the chevron at its end opens the panel again. On a desktop the bar also keeps the details, edit and reconcile icons. The account panel stays on screen when you hide the chart: on a desktop it shows as the same bar, and on a phone it stays open until you collapse it with its own chevron.
 
 ![The account panel collapsed into a bar above the balance history](images/transactions-account-bar.png)
@@ -426,7 +428,7 @@ On a desktop, as soon as the account name scrolls out of view, the same bar slid
 
 ![The account bar floating at the top of the register while scrolled down](images/transactions-floating-bar.png)
 
-On a phone or tablet, once you scroll the page title away, the header bar reads **Transactions – *account name*** while the list is narrowed to one account. The chevron beside it opens the same account menu as the panel's caret, with your favourites first and then your other accounts. If the line does not fit, the header shows just the account name.
+On a phone or tablet, once you scroll the page title away, the header bar reads **Transactions – *account name*** while the list is narrowed to one account. The chevron beside it opens the same account menu as the panel's caret, with your saved account filters first, then your favourites and your other accounts. If the line does not fit, the header shows just the account name.
 
 ![The header bar on a phone showing the account, with its account menu open](images/transactions-phone-header.png)
 

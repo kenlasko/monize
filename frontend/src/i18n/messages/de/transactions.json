@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Konten anzeigen",
       "taxable": "Steuerpflichtig",
+      "withCount": "{label} ({count})",
       "mode": "Welche Konten",
       "ticked": "Von mir ausgewählte",
       "everyMatch": "Alle passenden",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, one {# angekreuztes Konto ist nicht in dieser Liste.} other {# angekreuzte Konten sind nicht in dieser Liste.}}",
       "untickOutside": "Abwählen",
       "institution": "Institut",
-      "anyInstitution": "Beliebig",
       "type": "Kontotyp",
-      "anyType": "Beliebig",
       "tax": "Steuerbehandlung",
       "taxAny": "Beliebig",
       "taxAdvantaged": "Steuerbegünstigt",

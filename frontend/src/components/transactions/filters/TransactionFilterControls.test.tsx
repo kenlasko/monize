@@ -336,9 +336,34 @@ describe('TransactionFilterControls', () => {
     await open('institutionIds=north,south&accountTypes=SAVINGS');
     expect(chips()).toEqual(['Accounts: Northern Bank or Southern Bank, Savings']);
     await openSection('accounts');
-    fireEvent.click(panel().getByRole('button', { name: /^Institution/ }));
-    expect(screen.getByText('Northern Bank')).toBeInTheDocument();
-    expect(screen.queryByText('Unused Bank')).not.toBeInTheDocument();
+    const pills = within(panel().getByRole('group', { name: 'Institution' }));
+    expect(pills.getAllByRole('button').map((pill) => pill.textContent)).toEqual([
+      expect.stringContaining('Northern Bank'),
+      expect.stringContaining('Southern Bank'),
+    ]);
+    fireEvent.click(pills.getByRole('button', { name: 'Northern Bank' }));
+    expect(filters.filterState.institutionIds).toEqual(['south']);
+    expect(pills.getByRole('button', { name: 'Northern Bank' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('chooses the tax treatment in one press, each with how many accounts it leaves', async () => {
+    const accounts = ACCOUNTS.map((a) => (a.id === 'rainy' ? { ...a, isTaxAdvantaged: true } : a));
+    await open('accountTypes=SAVINGS', { accounts });
+    await openSection('accounts');
+    const tax = within(panel().getByRole('group', { name: 'Tax treatment' }));
+    expect(tax.getAllByRole('button').map((choice) => choice.textContent)).toEqual([
+      'Any (2)',
+      'Tax-advantaged (1)',
+      'Taxable (1)',
+    ]);
+    expect(tax.getByRole('button', { name: 'Any (2)' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(tax.getByRole('button', { name: 'Tax-advantaged (1)' }));
+    expect(filters.filterState.taxAdvantaged).toBe('yes');
+    // The others still say what choosing them would leave.
+    expect(tax.getByRole('button', { name: 'Taxable (1)' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(tax.getByRole('button', { name: 'Any (2)' }));
+    expect(filters.filterState.taxAdvantaged).toBe('');
   });
 
   it('sets a named period, and a range of the reader\'s own ends it', async () => {

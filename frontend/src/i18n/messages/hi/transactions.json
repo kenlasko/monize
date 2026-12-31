@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "खाते दिखाएं",
       "taxable": "कर योग्य",
+      "withCount": "{label} ({count})",
       "mode": "कौन से खाते",
       "ticked": "जिन्हें मैं चुनूं",
       "everyMatch": "हर मेल खाता",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, one {चुना हुआ # खाता इस सूची में नहीं है।} other {चुने हुए # खाते इस सूची में नहीं हैं।}}",
       "untickOutside": "चयन हटाएं",
       "institution": "संस्थान",
-      "anyInstitution": "कोई भी",
       "type": "खाते का प्रकार",
-      "anyType": "कोई भी",
       "tax": "कर उपचार",
       "taxAny": "कोई भी",
       "taxAdvantaged": "कर-लाभ वाला",

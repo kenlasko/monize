@@ -397,6 +397,7 @@
     "noMatch": "Tidak ada akun yang cocok",
     "noAccounts": "Tidak ada akun",
     "showOthers": "{count, plural, other {Tampilkan # akun lainnya}}",
+    "showMatches": "{count, plural, other {Tampilkan # akun ini}}",
     "savedFilters": "Filter akun tersimpan",
     "accountCount": "{count, plural, =0 {Tidak ada akun} other {# akun}}",
     "save": "Simpan sebagai filter akun",

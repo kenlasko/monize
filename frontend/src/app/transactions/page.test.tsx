@@ -361,8 +361,9 @@ vi.mock('@/lib/accounts', () => ({
   },
 }));
 
+const mockGetAllInstitutions = vi.fn().mockResolvedValue([]);
 vi.mock('@/lib/institutions', () => ({
-  institutionsApi: { getAll: vi.fn().mockResolvedValue([]) },
+  institutionsApi: { getAll: (...args: any[]) => mockGetAllInstitutions(...args) },
   institutionLogoUrl: (id: string) => `/api/v1/institutions/${id}/logo`,
 }));
 
@@ -541,8 +542,9 @@ vi.mock('@/components/transactions/TransactionList', () => ({
 // The filter bar and panel are tested on their own; the page is driven through
 // the one state they change.
 vi.mock('@/components/transactions/filters/TransactionFilterControls', () => ({
-  TransactionFilterControls: ({ filters, applied, matching, onSwitchAccount }: any) => (
+  TransactionFilterControls: ({ filters, applied, matching, onSwitchAccount, institutions }: any) => (
     <div data-testid="filter-panel">
+      <span data-testid="filter-institutions">{institutions === null ? 'failed' : institutions ? 'read' : 'nothing'}</span>
       <button data-testid="switch-favourite" onClick={() => onSwitchAccount('acc-2')}>Switch To A Favourite Account</button>
       <button data-testid="clear-filters" onClick={filters.clearFilters}>Clear Filters</button>
       <button data-testid="set-account-filter" onClick={() => filters.patchFilters({ accountIds: ['acc-1'] })}>Set Account Filter</button>
@@ -988,6 +990,27 @@ describe('TransactionsPage', () => {
         expect(mockGetAllCategories).toHaveBeenCalled();
         expect(mockGetAllPayees).toHaveBeenCalled();
       });
+    });
+
+    it('tells the filter panel when the institutions could not be read, but not somebody refused them', async () => {
+      const shown = () => screen.getByTestId('filter-institutions');
+      mockGetAllInstitutions.mockRejectedValue(new Error('down'));
+      const failed = render(<TransactionsPage />);
+      await waitFor(() => expect(shown()).toHaveTextContent('failed'));
+      failed.unmount();
+
+      mockActing.actingAsUserId = 'owner-1';
+      mockGetAllInstitutions.mockClear();
+      const refused = render(<TransactionsPage />);
+      await waitFor(() => expect(mockGetAllInstitutions).toHaveBeenCalled());
+      await act(async () => {});
+      expect(shown()).toHaveTextContent('nothing');
+      refused.unmount();
+
+      mockActing.actingAsUserId = null;
+      mockGetAllInstitutions.mockResolvedValue([]);
+      render(<TransactionsPage />);
+      await waitFor(() => expect(shown()).toHaveTextContent('read'));
     });
 
     it('loads transactions on mount', async () => {
@@ -2893,6 +2916,20 @@ describe('TransactionsPage', () => {
 
         bandScrolled?.(false);
         expect(floating()).toHaveAttribute('aria-hidden', 'true');
+      });
+
+      it('opens the same menu from every account switcher on the page', async () => {
+        await filterToOneAccount();
+        await waitFor(() => {
+          expect(screen.getByText('Current Balance')).toBeInTheDocument();
+        });
+        bandScrolled?.(true);
+        const carets = screen.getAllByRole('button', { name: 'Switch to another account', hidden: true });
+        expect(carets.length).toBeGreaterThan(1);
+        for (const caret of carets) {
+          // A dialog is the menu with the saved account filters and criteria in it.
+          expect(caret).toHaveAttribute('aria-haspopup', 'dialog');
+        }
       });
 
       it('stays pinned when the account is switched from it part way down the page', async () => {

@@ -397,6 +397,7 @@
     "noMatch": "일치하는 계좌 없음",
     "noAccounts": "계좌 없음",
     "showOthers": "{count, plural, other {다른 계좌 #개 표시}}",
+    "showMatches": "{count, plural, other {이 계좌 #개 표시}}",
     "savedFilters": "저장된 계좌 필터",
     "accountCount": "{count, plural, =0 {계좌 없음} other {계좌 #개}}",
     "save": "계좌 필터로 저장",

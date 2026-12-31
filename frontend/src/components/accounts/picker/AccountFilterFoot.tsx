@@ -23,6 +23,7 @@ export function SaveAccountFilter({
   replacement,
   onSaved,
   className,
+  hidden,
 }: {
   values: SavedFilterValues;
   saved: readonly SavedFilter[];
@@ -32,6 +33,8 @@ export function SaveAccountFilter({
   replacement: (row: SavedFilter) => SavedFilterValues;
   onSaved?: (row: SavedFilter) => void;
   className?: string;
+  /** Set while the caller hides this: a save that ends then changes nothing on screen. */
+  hidden?: boolean;
 }) {
   const t = useTranslations('common');
   const put = useAccountFiltersStore((s) => s.put);
@@ -55,11 +58,11 @@ export function SaveAccountFilter({
           saved={saved}
           initialName={initialName}
           replacement={replacement}
+          hidden={hidden}
           onSaved={(row, stillOpen) => {
             put(row);
-            if (!stillOpen) return;
             setNaming(false);
-            onSaved?.(row);
+            if (stillOpen) onSaved?.(row);
           }}
           onOutOfDate={() => void load()}
           onCancel={() => {
@@ -92,7 +95,16 @@ export function SaveAccountFilter({
 }
 
 /** Which saved filter the picker is on, with the way to delete it. */
-export function SavedAsAccountFilter({ row, onDeleted }: { row: SavedFilter; onDeleted?: () => void }) {
+export function SavedAsAccountFilter({
+  row,
+  onDeleted,
+  className = FOOT,
+}: {
+  row: SavedFilter;
+  onDeleted?: () => void;
+  /** The line's edge; its own rule above it without one. */
+  className?: string;
+}) {
   const t = useTranslations('common');
   const remove = useAccountFiltersStore((s) => s.remove);
   const load = useAccountFiltersStore((s) => s.load);
@@ -123,7 +135,7 @@ export function SavedAsAccountFilter({ row, onDeleted }: { row: SavedFilter; onD
   };
 
   return (
-    <div className={cn(FOOT, 'flex min-h-11 items-center gap-3 px-3 text-sm sm:min-h-10')}>
+    <div className={cn(className, 'flex min-h-11 items-center gap-3 px-3 text-sm sm:min-h-10')}>
       <p className="min-w-0 flex-1 truncate text-gray-600 dark:text-gray-300" title={row.name}>
         {t('accountPicker.savedAs', { name: row.name })}
       </p>

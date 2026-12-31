@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Hiển thị tài khoản",
       "taxable": "Chịu thuế",
+      "withCount": "{label} ({count})",
       "mode": "Những tài khoản nào",
       "ticked": "Những mục tôi chọn",
       "everyMatch": "Tất cả mục khớp",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, other {# tài khoản đã chọn không có trong danh sách này.}}",
       "untickOutside": "Bỏ chọn",
       "institution": "Tổ chức",
-      "anyInstitution": "Bất kỳ",
       "type": "Loại tài khoản",
-      "anyType": "Bất kỳ",
       "tax": "Cách xử lý thuế",
       "taxAny": "Bất kỳ",
       "taxAdvantaged": "Ưu đãi thuế",

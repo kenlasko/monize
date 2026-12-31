@@ -41,6 +41,22 @@ export interface EntitySwitcherItem {
   icon?: ReactNode;
 }
 
+/** The open menu, for a caller that draws more in it than its rows. */
+export interface EntitySwitcherMenu {
+  /** The rows. */
+  list: ReactNode;
+  /** Whether `list` has any row; with none it says so. */
+  hasRows: boolean;
+  /** What is typed in the filter. */
+  query: string;
+  /**
+   * List only these, the current entity too; `null` lists them all again. What
+   * was typed is cleared: these are the rows the reader asked for now.
+   */
+  show: (ids: ReadonlySet<string> | null) => void;
+  close: () => void;
+}
+
 interface EntitySwitcherProps {
   /**
    * The entity currently on screen. It is not offered as a destination unless
@@ -81,6 +97,8 @@ interface EntitySwitcherProps {
    * the point. A short viewport still scrolls the list.
    */
   tall?: boolean;
+  /** Draw the menu under the filter, `menu.list` included, scrolling as it needs. */
+  panel?: (menu: EntitySwitcherMenu) => ReactNode;
 }
 
 /** Beyond this many, scanning the list is slower than typing into the filter. */
@@ -177,9 +195,11 @@ export function EntitySwitcher({
   secondaryAlign = 'end',
   showCurrent = false,
   tall = false,
+  panel,
 }: EntitySwitcherProps) {
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
   const [query, setQuery] = useState('');
+  const [shownIds, setShownIds] = useState<ReadonlySet<string> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -198,12 +218,15 @@ export function EntitySwitcher({
   const close = () => {
     setPlacement(null);
     setQuery('');
+    setShownIds(null);
   };
 
   // The menu lives in a portal, so it is its own "inside" beside the caret.
   useClickOutside([containerRef, menuRef], close, {
     enabled: isOpen,
-    onEscape: () => {
+    onEscape: (event) => {
+      // A part of the menu has taken it: naming a filter, which it cancels.
+      if (event.defaultPrevented) return;
       close();
       triggerRef.current?.focus();
     },
@@ -272,9 +295,10 @@ export function EntitySwitcher({
 
   const matches = useMemo(() => {
     const needle = query.trim();
-    if (!needle) return listed;
-    return listed.filter((item) => searchIncludes(item.searchText ?? item.primary, needle));
-  }, [listed, query]);
+    const rows = shownIds ? items.filter((item) => shownIds.has(item.id)) : listed;
+    if (!needle) return rows;
+    return rows.filter((item) => searchIncludes(item.searchText ?? item.primary, needle));
+  }, [items, listed, shownIds, query]);
 
   /**
    * The matches split into sections, in first-appearance order. Built from the
@@ -346,6 +370,30 @@ export function EntitySwitcher({
     );
   };
 
+  const rows =
+    matches.length === 0 ? (
+      <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{noMatchesLabel}</p>
+    ) : (
+      sections.map((section) =>
+        section.name === '' ? (
+          <Fragment key="ungrouped">{section.items.map(renderItem)}</Fragment>
+        ) : (
+          // `role="group"` carries the section's name for assistive
+          // technology, so the visible heading is decoration and is
+          // hidden from it rather than announced twice.
+          <div key={section.name} role="group" aria-label={section.name}>
+            <p
+              aria-hidden="true"
+              className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500"
+            >
+              {section.name}
+            </p>
+            {section.items.map(renderItem)}
+          </div>
+        ),
+      )
+    );
+
   return (
     <div ref={containerRef} className="relative inline-block">
       <button
@@ -356,7 +404,7 @@ export function EntitySwitcher({
         // showed the previous search instead of the list -- which reads as most
         // of the entries having disappeared.
         onClick={() => (isOpen ? close() : open())}
-        aria-haspopup="menu"
+        aria-haspopup={panel ? 'dialog' : 'menu'}
         aria-expanded={isOpen}
         aria-label={triggerLabel}
         title={triggerLabel}
@@ -375,7 +423,8 @@ export function EntitySwitcher({
         createPortal(
         <div
           ref={menuRef}
-          role="menu"
+          // With more in it than rows it is a dialog, and the rows are its menu.
+          role={panel ? 'dialog' : 'menu'}
           aria-label={triggerLabel}
           style={{
             position: 'fixed',
@@ -385,7 +434,11 @@ export function EntitySwitcher({
             top: placement.top,
             bottom: placement.bottom,
           }}
-          className="z-[100] flex flex-col overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800"
+          // A panel is given no height of its own to fit into: what a short
+          // screen cannot hold scrolls.
+          className={`z-[100] flex flex-col rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800 ${
+            panel ? 'overflow-x-hidden overflow-y-auto' : 'overflow-hidden'
+          }`}
         >
           {showFilter && (
             <div className="shrink-0 border-b border-gray-200 p-2 dark:border-gray-700">
@@ -400,34 +453,26 @@ export function EntitySwitcher({
               />
             </div>
           )}
-          <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto py-1">
-            {matches.length === 0 ? (
-              <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                {noMatchesLabel}
-              </p>
-            ) : (
-              sections.map((section) =>
-                section.name === '' ? (
-                  <Fragment key="ungrouped">
-                    {section.items.map(renderItem)}
-                  </Fragment>
-                ) : (
-                  // `role="group"` carries the section's name for assistive
-                  // technology, so the visible heading is decoration and is
-                  // hidden from it rather than announced twice.
-                  <div key={section.name} role="group" aria-label={section.name}>
-                    <p
-                      aria-hidden="true"
-                      className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500"
-                    >
-                      {section.name}
-                    </p>
-                    {section.items.map(renderItem)}
-                  </div>
-                ),
-              )
-            )}
-          </div>
+          {panel ? (
+            panel({
+              list: (
+                <div role="menu" aria-label={triggerLabel} className="py-1">
+                  {rows}
+                </div>
+              ),
+              hasRows: matches.length > 0,
+              query,
+              show: (ids) => {
+                setQuery('');
+                setShownIds(ids);
+              },
+              close,
+            })
+          ) : (
+            <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto py-1">
+              {rows}
+            </div>
+          )}
         </div>,
         document.body,
       )}

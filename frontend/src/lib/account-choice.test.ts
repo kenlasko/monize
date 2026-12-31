@@ -64,6 +64,14 @@ describe('offerAccounts', () => {
     ]);
   });
 
+  it('offers an orphan brokerage to schedules, which can be on one', () => {
+    const orphan = { ...pair[0], id: 'orphan', linkedAccountId: null } as Account;
+    const ids = (mode: 'schedules' | 'transactions') =>
+      offerAccounts([...pair, orphan], mode, undefined, strip).map((entry) => entry.id).sort();
+    expect(ids('schedules')).toEqual(['orphan', 'tfsa-c']);
+    expect(ids('transactions')).toEqual(['tfsa-c']);
+  });
+
   it('keeps a pair when either half passes the restriction', () => {
     const onlyBrokerage = (a: Account) => a.accountSubType === 'INVESTMENT_BROKERAGE';
     expect(offerAccounts(accounts, 'transactions', onlyBrokerage, strip).map((entry) => entry.id)).toEqual(['tfsa-c']);

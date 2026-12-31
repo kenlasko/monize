@@ -1,24 +1,22 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { SaveAccountFilter, SavedAsAccountFilter } from '@/components/accounts/picker/AccountFilterFoot';
 import { SavedAccountFilterRows } from '@/components/accounts/picker/SavedAccountFilterRows';
-import { useMainAccountName } from '@/hooks/useMainAccountName';
+import type { AccountFilterSource } from '@/components/filters/account-filter-source';
 import { useSavedAccountFilters } from '@/hooks/useSavedAccountFilters';
-import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import {
   contentOfSaved,
   matchingAccountIds,
-  offerAccounts,
   replacementFor,
   savedFilterSaying,
   savedFromContent,
   type AccountChoiceContent,
+  type OfferedAccount,
 } from '@/lib/account-choice';
 import { hasAccountFacets } from '@/lib/account-scope';
 import type { SavedFilter } from '@/lib/saved-filters';
-import type { Account } from '@/types/account';
 
 /**
  * The saved account filters round the panel's account section: the ones to put
@@ -27,23 +25,20 @@ import type { Account } from '@/types/account';
  */
 export function PanelAccountFilters({
   filters,
-  accounts,
+  offered,
   children,
 }: {
-  filters: TransactionFilters;
-  accounts: Account[];
+  filters: AccountFilterSource;
+  /** Every account the page can filter by. */
+  offered: readonly OfferedAccount[];
   children: ReactNode;
 }) {
   const t = useTranslations('common');
-  const stripName = useMainAccountName();
   const { saved, failed, available } = useSavedAccountFilters(true);
-  const { filterState, accountFacets, applyAccountFilter, removeAccountFilter } = filters;
+  const { filterState, accountFacets, applyAccountFilter, removeAccountFilter, statusIsFilter } =
+    filters;
   const { accountIds, fromSaved } = filterState;
 
-  const offered = useMemo(
-    () => offerAccounts(accounts, 'transactions', undefined, stripName),
-    [accounts, stripName],
-  );
   // Ticked accounts are the list whatever narrows the ones on offer.
   const content: AccountChoiceContent =
     accountIds.length === 0 && hasAccountFacets(accountFacets)
@@ -52,7 +47,9 @@ export function PanelAccountFilters({
   // The one last put on, whose name "save" offers to replace once it is changed.
   const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
   // The reader's own Show Accounts is on without anybody putting a filter on.
-  const chosen = accountIds.length > 0 || hasAccountFacets({ ...accountFacets, status: '' });
+  const chosen =
+    accountIds.length > 0 ||
+    hasAccountFacets(statusIsFilter ? accountFacets : { ...accountFacets, status: '' });
   const says = savedFilterSaying(content, offered, saved, changedFrom?.id);
   const inForce =
     chosen || fromSaved === 'accounts' || says?.id === changedFrom?.id ? says : undefined;

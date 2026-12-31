@@ -397,6 +397,7 @@
     "noMatch": "Żadne konto nie pasuje",
     "noAccounts": "Brak kont",
     "showOthers": "{count, plural, one {Pokaż pozostałe # konto} few {Pokaż pozostałe # konta} many {Pokaż pozostałe # kont} other {Pokaż pozostałe # konta}}",
+    "showMatches": "{count, plural, one {Pokaż to # konto} few {Pokaż te # konta} many {Pokaż te # kont} other {Pokaż te # konta}}",
     "savedFilters": "Zapisane filtry kont",
     "accountCount": "{count, plural, =0 {Brak kont} one {# konto} few {# konta} many {# kont} other {# konta}}",
     "save": "Zapisz jako filtr kont",

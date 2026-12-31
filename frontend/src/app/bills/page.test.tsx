@@ -130,6 +130,11 @@ vi.mock('@/lib/accounts', () => ({
   },
 }));
 
+const mockGetAllInstitutions = vi.fn();
+vi.mock('@/lib/institutions', () => ({
+  institutionsApi: { getAll: () => mockGetAllInstitutions() },
+}));
+
 const mockGetAllTransactions = vi.fn();
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: {
@@ -397,6 +402,7 @@ describe('BillsPage', () => {
     mockGetAllCategories.mockResolvedValue([]);
     mockCreateCategory.mockReset();
     mockGetAllAccounts.mockResolvedValue([]);
+    mockGetAllInstitutions.mockResolvedValue([]);
     mockGetAllTransactions.mockResolvedValue({ data: [], total: 0 });
     mockGetOverrides.mockResolvedValue([]);
     mockGetOverrideByDate.mockResolvedValue(null);
@@ -1938,6 +1944,44 @@ describe('BillsPage', () => {
       expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 6 of 6 bills and deposits');
       fireEvent.click(screen.getByRole('button', { name: 'Bills (3)' }));
       expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 3 of 6 bills and deposits');
+    });
+
+    it('leaves the schedules of the accounts that match', async () => {
+      localStorage.setItem('monize-bills-account-types', '["LOAN"]');
+      render(<BillsPage />);
+      expect(await screen.findByText('No bills or deposits match these filters')).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: '1 filter applied' })).toHaveTextContent('Accounts: Loan');
+    });
+
+    it('finds a schedule on a closed account and one on a brokerage account', async () => {
+      const account = (id: string, rest: object) => ({ id, name: id, accountType: 'CHEQUING', isClosed: false, ...rest });
+      // As the server answers: closed accounts only when they are asked for.
+      mockGetAllAccounts.mockImplementation(async (includeInactive?: boolean) =>
+        [
+          account('closed', { isClosed: true }),
+          account('b', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'c' }),
+          account('c', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'b' }),
+        ].filter((a) => includeInactive || !a.isClosed),
+      );
+      const [first, second, ...others] = mockScheduledTransactions;
+      mockGetAll.mockResolvedValue([{ ...first, accountId: 'closed' }, { ...second, accountId: 'b' }, ...others]);
+      localStorage.setItem('monize-bills-account-status', '"closed"');
+      const { unmount } = render(<BillsPage />);
+      await waitFor(() => expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 1 of 6'));
+      expect(screen.getByText(first.name)).toBeInTheDocument();
+      unmount();
+
+      localStorage.setItem('monize-bills-account-status', '""');
+      localStorage.setItem('monize-bills-account-types', '["INVESTMENT"]');
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 1 of 6'));
+      expect(screen.getByText(second.name)).toBeInTheDocument();
+    });
+
+    it('does not wait for the institutions, which only the filters name', async () => {
+      mockGetAllInstitutions.mockReturnValue(new Promise(() => {}));
+      render(<BillsPage />);
+      expect(await screen.findByText('Rent')).toBeInTheDocument();
     });
 
     it('exports the list as drawn to CSV', async () => {

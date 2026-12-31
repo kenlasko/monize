@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Hesapları göster",
       "taxable": "Vergiye tabi",
+      "withCount": "{label} ({count})",
       "mode": "Hangi hesaplar",
       "ticked": "İşaretlediklerim",
       "everyMatch": "Eşleşen hepsi",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, one {İşaretli # hesap bu listede değil.} other {İşaretli # hesap bu listede değil.}}",
       "untickOutside": "İşareti kaldır",
       "institution": "Kurum",
-      "anyInstitution": "Herhangi biri",
       "type": "Hesap türü",
-      "anyType": "Herhangi biri",
       "tax": "Vergi işlemi",
       "taxAny": "Herhangi biri",
       "taxAdvantaged": "Vergi avantajlı",

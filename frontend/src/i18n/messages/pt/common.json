@@ -397,6 +397,7 @@
     "noMatch": "Nenhuma conta corresponde",
     "noAccounts": "Nenhuma conta",
     "showOthers": "{count, plural, one {Mostrar a outra conta} other {Mostrar as outras # contas}}",
+    "showMatches": "{count, plural, one {Mostrar esta conta} other {Mostrar estas # contas}}",
     "savedFilters": "Filtros de contas guardados",
     "accountCount": "{count, plural, =0 {Nenhuma conta} one {# conta} other {# contas}}",
     "save": "Guardar como filtro de contas",

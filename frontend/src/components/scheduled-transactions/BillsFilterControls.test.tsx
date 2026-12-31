@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@/test/render';
 import { EMPTY_BILLS_FILTERS, type BillsFilterState } from '@/lib/bills-filters';
-import { savedFiltersApi } from '@/lib/saved-filters';
+import { savedFiltersApi, type SavedFilter } from '@/lib/saved-filters';
+import { useAccountFiltersStore } from '@/store/accountFiltersStore';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
+import { offerAccounts } from '@/lib/account-choice';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
+import type { Institution } from '@/types/institution';
 import { BillsFilterControls } from './BillsFilterControls';
 
 vi.mock('@/lib/saved-filters', async (importOriginal) => ({
@@ -13,10 +16,19 @@ vi.mock('@/lib/saved-filters', async (importOriginal) => ({
   savedFiltersApi: { getAll: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
 }));
 
+const INSTITUTIONS = [
+  { id: 'td', name: 'TD' },
+  { id: 'rbc', name: 'RBC' },
+] as Institution[];
 const ACCOUNTS = [
-  { id: 'everyday', name: 'Everyday', accountType: 'CHEQUING' },
-  { id: 'card', name: 'Travel card', accountType: 'CREDIT_CARD' },
-] as Account[];
+  { id: 'everyday', name: 'Everyday', accountType: 'CHEQUING', isClosed: false, institutionId: 'td' },
+  { id: 'card', name: 'Travel card', accountType: 'CREDIT_CARD', isClosed: false, institutionId: 'td' },
+  { id: 'b', name: 'TFSA', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'c', isClosed: false },
+  { id: 'c', name: 'TFSA', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'b', isClosed: false },
+  { id: 'old', name: 'Travel card', accountType: 'CREDIT_CARD', isClosed: true },
+  // No schedule is on this one.
+  { id: 'house', name: 'House fund', accountType: 'SAVINGS', isClosed: false, institutionId: null },
+] as unknown as Account[];
 const PAYEES = [
   { id: 'hydro', name: 'Hydro One' },
   { id: 'bell', name: 'Bell' },
@@ -27,6 +39,9 @@ const CATEGORIES = [
 ] as unknown as Category[];
 
 let filters: BillsFilterState;
+const OFFERED = offerAccounts(ACCOUNTS, 'schedules', undefined, (name) => name);
+const SCHEDULED = new Set(['everyday', 'card', 'old']);
+let institutions: Institution[] | null | undefined;
 function Host({ initial }: { initial: Partial<BillsFilterState> }) {
   const [value, setValue] = useState({ ...EMPTY_BILLS_FILTERS, ...initial });
   return (
@@ -37,7 +52,9 @@ function Host({ initial }: { initial: Partial<BillsFilterState> }) {
         setValue(next);
       }}
       typeCounts={{ all: 6, bills: 3, deposits: 1 }}
-      accounts={ACCOUNTS}
+      offered={OFFERED}
+      scheduledAccounts={SCHEDULED}
+      institutions={institutions}
       payees={PAYEES}
       categories={CATEGORIES}
       matching={3}
@@ -58,6 +75,8 @@ describe('BillsFilterControls', () => {
   beforeEach(() => {
     useFilterPanelStore.setState({ open: false, section: null });
     vi.mocked(savedFiltersApi.getAll).mockResolvedValue([]);
+    useAccountFiltersStore.getState().clear();
+    institutions = INSTITUTIONS;
   });
 
   it('says every filter in words, one chip each', () => {
@@ -87,6 +106,26 @@ describe('BillsFilterControls', () => {
     expect(filters.type).toBe('bills');
   });
 
+  it('suggests an account by its name, not by the word that says it is closed', () => {
+    show();
+    const box = screen.getByRole('combobox', { name: 'Search' });
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'closed' } });
+    expect(screen.queryByRole('option', { name: /Travel card/ })).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'travel' } });
+    expect(screen.getByRole('option', { name: /Travel card \(Closed\)/ })).toBeInTheDocument();
+  });
+
+  it('suggests only accounts that a schedule is on', () => {
+    show();
+    const box = screen.getByRole('combobox', { name: 'Search' });
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'house' } });
+    expect(screen.queryByRole('option', { name: /House fund/ })).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'travel' } });
+    expect(screen.getAllByRole('option', { name: /Travel card/ })).toHaveLength(2);
+  });
+
   it('turns typed words into the filter they name, and adds to the ones on', () => {
     show({ payeeIds: ['bell'] });
     const box = screen.getByRole('combobox', { name: 'Search' });
@@ -105,6 +144,131 @@ describe('BillsFilterControls', () => {
     fireEvent.click(screen.getByRole('option', { name: /^Bills\s*Category/ }));
     // This list is filtered here, so the parent alone would hide its children's.
     expect(filters.categoryIds).toEqual(['bills', 'power']);
+  });
+
+  describe('the account section', () => {
+    const press = (name: string | RegExp) =>
+      act(async () => {
+        fireEvent.click(panel().getByRole('button', { name }));
+      });
+    const showAccounts = async (initial: Partial<BillsFilterState> = {}) => {
+      useFilterPanelStore.setState({ open: true, section: 'accounts' });
+      await act(async () => show(initial));
+    };
+    const offer = (row: Partial<SavedFilter>) =>
+      vi.mocked(savedFiltersApi.getAll).mockImplementation(async (surface) =>
+        surface === 'accounts' ? [{ id: 'f1', surface, createdAt: '', updatedAt: '', ...row } as SavedFilter] : [],
+      );
+
+    it('narrows by institution, type and status, and says so in one chip', async () => {
+      await showAccounts();
+      // Only the institutions some account is with.
+      expect(panel().queryByRole('button', { name: 'RBC' })).not.toBeInTheDocument();
+      await press('TD');
+      await press('Credit Card');
+      await press('Active (1)');
+      expect(filters).toEqual({
+        ...EMPTY_BILLS_FILTERS,
+        institutionIds: ['td'],
+        accountTypes: ['CREDIT_CARD'],
+        accountStatus: 'active',
+      });
+      expect(panel().getByText('1 account included')).toBeInTheDocument();
+      expect(chips()).toEqual(['Accounts: Active, TD, Credit Card']);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove the Accounts filter' }));
+      expect(filters).toEqual(EMPTY_BILLS_FILTERS);
+    });
+
+    it('puts a saved account filter on beside the other filters, and takes it off', async () => {
+      offer({ name: 'My cards', filters: { accountTypes: ['CREDIT_CARD'] } });
+      await showAccounts({ payeeIds: ['bell'], accountIds: ['everyday'] });
+      await press(/^My cards/);
+      expect(filters).toEqual({ ...EMPTY_BILLS_FILTERS, payeeIds: ['bell'], accountTypes: ['CREDIT_CARD'] });
+      expect(panel().getByText('Saved as My cards')).toBeInTheDocument();
+      await press(/^My cards/);
+      expect(filters).toEqual({ ...EMPTY_BILLS_FILTERS, payeeIds: ['bell'] });
+    });
+
+    it('offers every account, and names a saved filter only when all of its accounts are ticked', async () => {
+      offer({ name: 'Household', filters: { accountIds: ['everyday', 'card', 'house'] } });
+      await showAccounts({ accountIds: ['everyday', 'card'] });
+      expect(panel().queryByText('Saved as Household')).not.toBeInTheDocument();
+      expect(panel().getByRole('button', { name: /^Household/ })).toHaveAttribute('aria-pressed', 'false');
+
+      await press(/^Household/);
+      // The one without a schedule yet is kept for the day it has one.
+      expect([...filters.accountIds].sort()).toEqual(['card', 'everyday', 'house']);
+      expect(panel().getByText('Saved as Household')).toBeInTheDocument();
+    });
+
+    it('says when the institutions could not be read', async () => {
+      institutions = null;
+      await showAccounts();
+      expect(panel().getByRole('alert')).toHaveTextContent('Failed to load institutions');
+    });
+
+    it('says nothing of institutions that are not read yet, or not for this reader', async () => {
+      institutions = undefined;
+      await showAccounts({ institutionIds: ['td', 'rbc'] });
+      expect(panel().queryByRole('alert')).not.toBeInTheDocument();
+      expect(chips()).toEqual(['Accounts: 2 selected']);
+      // The ones that are on come off together: no name tells them apart.
+      expect(panel().queryByRole('button', { name: 'Unknown' })).not.toBeInTheDocument();
+      await press('2 selected');
+      expect(filters).toEqual(EMPTY_BILLS_FILTERS);
+    });
+
+    it('says in the chip that one of the institutions is gone', async () => {
+      await showAccounts({ institutionIds: ['td', 'gone'] });
+      expect(chips()).toEqual(['Accounts: TD or Unknown']);
+    });
+
+    it('tells a closed account from an open one of the same name', async () => {
+      await showAccounts();
+      const names = panel().getAllByRole('checkbox', { name: /^Travel card/ }).map((box) => box.closest('label')?.textContent);
+      expect(new Set(names).size).toBe(2);
+      expect(names).toContainEqual(expect.stringMatching(/Closed/));
+    });
+
+    it('keeps a deleted institution in the list, so it can be unticked', async () => {
+      await showAccounts({ institutionIds: ['gone'] });
+      await press('Unknown');
+      expect(filters).toEqual(EMPTY_BILLS_FILTERS);
+    });
+
+    it('takes the deleted institutions off without the one beside them', async () => {
+      await showAccounts({ institutionIds: ['td', 'gone', 'gone too'] });
+      await press('Unknown');
+      expect(filters.institutionIds).toEqual(['td']);
+    });
+
+    it('keeps the deleted institutions while another one is taken off', async () => {
+      await showAccounts({ institutionIds: ['td', 'gone'] });
+      await press('TD');
+      expect(filters.institutionIds).toEqual(['gone']);
+    });
+
+    it('takes a status alone for a filter of this page, on and changed', async () => {
+      offer({ name: 'Open ones', filters: { accountStatus: 'active' } });
+      await showAccounts({ accountStatus: 'active' });
+      expect(panel().getByRole('button', { name: /^Open ones/ })).toHaveAttribute('aria-pressed', 'true');
+      await press(/^Open ones/);
+      expect(filters).toEqual(EMPTY_BILLS_FILTERS);
+    });
+  });
+
+  it('knows a saved filter is on though it names the other half of an investment pair', async () => {
+    vi.mocked(savedFiltersApi.getAll).mockResolvedValue([
+      { id: 's', surface: 'bills', name: 'My TFSA', filters: { accountIds: ['b'] }, createdAt: '', updatedAt: '' },
+    ]);
+    show();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Saved filters' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^My TFSA/ })));
+    expect(filters.accountIds).toEqual(['c']);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Saved filters' })));
+    expect(screen.getByRole('button', { name: /^My TFSA/ })).toHaveAttribute('aria-current', 'true');
+    expect(screen.queryByRole('button', { name: 'Save these filters' })).not.toBeInTheDocument();
   });
 
   it('brings a saved filter back in place of the filters on', async () => {

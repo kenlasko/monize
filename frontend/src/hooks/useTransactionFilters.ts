@@ -2,10 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
-import { orderAccountsForPicker } from '@/lib/account-utils';
-import type { MultiSelectOption } from '@/components/ui/MultiSelect';
 import {
   buildCategoryColorMap,
   buildCategoryIconMap,
@@ -55,7 +52,7 @@ import { Institution } from '@/types/institution';
 import { Payee } from '@/types/payee';
 import { Tag } from '@/types/tag';
 import { isUuid } from '@/lib/uuid';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
+import { useAccountFilterOptions } from '@/hooks/useAccountFilterOptions';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
 import { tagOptionIcon } from '@/components/tags/tagOptionIcon';
@@ -430,8 +427,6 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   );
 
   // Memoize filter option arrays
-  const accountIcon = useAccountPickerIcon();
-  const tAccountDetail = useTranslations('accountDetail');
   const categoryFilterOptions = useMemo(
     () => withCategoryIcons(buildCategoryFilterOptions(categories, categoryFilterLabels), categories),
     [categories, categoryFilterLabels],
@@ -441,25 +436,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const categoryIconMap = useMemo(() => buildCategoryIconMap(categories), [categories]);
   const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
 
-  const accountFilterOptions = useMemo(() => {
-    // Favourites first, in the user's own arrangement, then the rest A-Z --
-    // the order and the "Favourites" / "Other accounts" headings of the
-    // account switcher beside this filter. `orderAccountsForPicker` returns
-    // new arrays, so `filteredAccounts` (a memo other consumers read) is
-    // left in its own order. Headings only when both sections have rows.
-    const { favourites, rest } = orderAccountsForPicker(filteredAccounts);
-    const sectioned = favourites.length > 0 && rest.length > 0;
-    const toOption = (account: Account, group: string): MultiSelectOption => ({
-      value: account.id,
-      label: account.name,
-      icon: accountIcon(account),
-      ...(sectioned ? { group } : {}),
-    });
-    return [
-      ...favourites.map(account => toOption(account, tAccountDetail('header.switchFavourites'))),
-      ...rest.map(account => toOption(account, tAccountDetail('header.switchOtherAccounts'))),
-    ];
-  }, [filteredAccounts, accountIcon, tAccountDetail]);
+  const accountFilterOptions = useAccountFilterOptions(filteredAccounts);
 
   // Active payees, plus every payee the filter names, so a payee made
   // inactive after it was picked or hidden can still be unticked or shown

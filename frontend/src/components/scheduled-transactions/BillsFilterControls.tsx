@@ -2,28 +2,33 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
 import {
   matchFilterSuggestions,
   notChosen,
   type PatchSuggestion,
 } from '@/components/filters/filter-suggestions';
+import { AccountFilterFields } from '@/components/filters/AccountFilterFields';
 import { FilterBar } from '@/components/filters/FilterBar';
 import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
+import { PanelAccountFilters } from '@/components/filters/PanelAccountFilters';
+import { useAccountFilterText } from '@/components/filters/useAccountFilterText';
 import { useFilterControls } from '@/components/filters/useFilterControls';
 import { useFilterText, type FilterText } from '@/components/filters/useFilterText';
 import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
+import type { OfferedAccount } from '@/lib/account-choice';
 import {
   EMPTY_BILLS_FILTERS,
+  billsAccounts,
   billsFilterNames,
   billsFiltersFromSaved,
   savedFromBillsFilters,
+  withOfferedAccounts,
   withoutBillsFilter,
   type BillsFilterName,
   type BillsFilterState,
@@ -37,8 +42,11 @@ import {
   buildDescendantIdSet,
   isSpecialCategoryFilterId,
 } from '@/lib/categoryUtils';
-import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
+import type { Institution } from '@/types/institution';
+import { useBillsAccountFilter } from './useBillsAccountFilter';
+
+const NONE: Institution[] = [];
 
 const TYPES = [
   { type: 'all', countKey: 'viewTabs.filterAll' },
@@ -51,8 +59,13 @@ interface BillsFilterControlsProps {
   onChange: (next: BillsFilterState) => void;
   /** How many schedules each type would show. */
   typeCounts: Record<BillsTypeFilter, number>;
-  /** The accounts and payees the schedules name. */
-  accounts: Account[];
+  /** Every account, an investment pair as one. */
+  offered: readonly OfferedAccount[];
+  /** The ones a schedule is on: what typing offers, so no suggestion empties the list. */
+  scheduledAccounts: ReadonlySet<string>;
+  /** `undefined` while there is nothing to say of them, `null` when they could not be read. */
+  institutions: Institution[] | null | undefined;
+  /** The payees the schedules name. */
   payees: BillsPayeeOption[];
   categories: Category[];
   /** How many schedules the filters leave. */
@@ -64,7 +77,9 @@ export function BillsFilterControls({
   value,
   onChange,
   typeCounts,
-  accounts,
+  offered,
+  scheduledAccounts,
+  institutions,
   payees,
   categories,
   matching,
@@ -73,14 +88,13 @@ export function BillsFilterControls({
   const tTx = useTranslations('transactions');
   const { brief, summary } = useFilterText();
   const categoryTypeLabels = useCategoryFilterLabels();
-  const accountIcon = useAccountPickerIcon();
+  const accounts = useMemo(() => billsAccounts(offered), [offered]);
+  const accountsText = useAccountFilterText({ accounts, institutions: institutions ?? NONE });
   const active = billsFilterNames(value).length > 0 || value.search.trim() !== '';
   const controls = useFilterControls({ value, empty: EMPTY_BILLS_FILTERS, active, onChange });
 
-  const accountOptions = useMemo(
-    () => accounts.map((a) => ({ value: a.id, label: a.name, icon: accountIcon(a) })),
-    [accounts, accountIcon],
-  );
+  const accountFilter = useBillsAccountFilter(value, accounts, controls.patch);
+  const { accountFilterOptions } = accountFilter;
   const payeeOptions = useMemo(() => payees.map((p) => ({ value: p.id, label: p.name })), [payees]);
   const categoryLabels = useMemo(() => buildCategoryLabelMap(categories), [categories]);
   const categoryOptions = useMemo(
@@ -97,7 +111,7 @@ export function BillsFilterControls({
       ids.map((id) => records.find((r) => r.id === id)?.name).filter((name) => name !== undefined);
     const valueOf: Record<BillsFilterName, () => string> = {
       type: () => t(state.type === 'bills' ? 'viewTabs.chipBills' : 'viewTabs.chipDeposits'),
-      accounts: () => brief(namesOf(accounts, state.accountIds), state.accountIds.length),
+      accounts: () => accountsText(state, state.accountStatus),
       category: () =>
         brief(
           state.categoryIds
@@ -148,9 +162,13 @@ export function BillsFilterControls({
           ],
         },
       })),
-      ...notChosen(accountOptions, value.accountIds).map((o) => ({
+      ...notChosen(
+        accountFilterOptions.filter((o) => scheduledAccounts.has(o.value)),
+        value.accountIds,
+      ).map((o) => ({
         id: `account-${o.value}`,
         label: o.label,
+        searchText: o.name,
         icon: o.icon,
         kind: tTx('filter.suggestions.account'),
         patch: { accountIds: [...value.accountIds, o.value] },
@@ -164,7 +182,7 @@ export function BillsFilterControls({
           patch: { type },
         })),
     ],
-    [value, payeeOptions, categories, categoryLabels, categoryTypeLabels, accountOptions, t, tTx],
+    [value, payeeOptions, categories, categoryLabels, categoryTypeLabels, accountFilterOptions, scheduledAccounts, t, tTx],
   );
   const suggestions = useMemo(
     () => matchFilterSuggestions(candidates, controls.searchText),
@@ -174,10 +192,11 @@ export function BillsFilterControls({
     surface: 'bills',
     current: savedFromBillsFilters(value),
     describe: (values) => {
-      const state = billsFiltersFromSaved(values);
+      const state = withOfferedAccounts(billsFiltersFromSaved(values), offered);
       return summary(describe(state), state.search);
     },
-    onApply: (values) => controls.replace(billsFiltersFromSaved(values)),
+    held: (values) => savedFromBillsFilters(withOfferedAccounts(billsFiltersFromSaved(values), offered)),
+    onApply: (values) => controls.replace(withOfferedAccounts(billsFiltersFromSaved(values), offered)),
   });
 
   return (
@@ -231,15 +250,13 @@ export function BillsFilterControls({
           </div>
         </FilterSection>
         <FilterSection {...section('accounts')}>
-          <MultiSelectList
-            variant="panel"
-            options={accountOptions}
-            value={value.accountIds}
-            onChange={(accountIds) => controls.patch({ accountIds })}
-            searchLabel={tTx('filter.find.accounts')}
-            ariaLabel={tTx('filter.names.accounts')}
-            autoFocusSearch
-          />
+          <PanelAccountFilters filters={accountFilter} offered={offered}>
+            <AccountFilterFields
+              filters={accountFilter}
+              accounts={accounts}
+              institutions={institutions}
+            />
+          </PanelAccountFilters>
         </FilterSection>
         <FilterSection {...section('category')}>
           <MultiSelectList

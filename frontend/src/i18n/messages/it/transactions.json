@@ -381,6 +381,7 @@
     "accountRules": {
       "status": "Mostra conti",
       "taxable": "Tassabile",
+      "withCount": "{label} ({count})",
       "mode": "Quali conti",
       "ticked": "Quelli che spunto",
       "everyMatch": "Tutti quelli che corrispondono",
@@ -391,9 +392,7 @@
       "outside": "{count, plural, one {# conto spuntato non è in questo elenco.} other {# conti spuntati non sono in questo elenco.}}",
       "untickOutside": "Togli la spunta",
       "institution": "Istituto",
-      "anyInstitution": "Qualsiasi",
       "type": "Tipo di conto",
-      "anyType": "Qualsiasi",
       "tax": "Trattamento fiscale",
       "taxAny": "Qualsiasi",
       "taxAdvantaged": "Fiscalmente agevolato",

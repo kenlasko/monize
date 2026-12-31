@@ -397,6 +397,7 @@
     "noMatch": "一致する口座はありません",
     "noAccounts": "口座なし",
     "showOthers": "{count, plural, other {他の # 件の口座を表示}}",
+    "showMatches": "{count, plural, other {この # 件の口座を表示}}",
     "savedFilters": "保存済みの口座フィルター",
     "accountCount": "{count, plural, =0 {口座なし} other {# 件の口座}}",
     "save": "口座フィルターとして保存",

@@ -1,6 +1,23 @@
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { type CategoryTypeSource, isIncomeCategory } from '@/lib/category-type';
-import { filterValues, savedList, savedText, type SavedFilterValues } from '@/lib/saved-filters';
+import { occurrenceAccountIds } from '@/lib/scheduled-effective-amount';
+import type { OfferedAccount } from '@/lib/account-choice';
+import {
+  accountMatchesFacets,
+  accountStatusFromLink,
+  hasAccountFacets,
+  type AccountFacets,
+  type AccountStatusFilter,
+} from '@/lib/account-scope';
+import { accountFacetsOf } from '@/lib/applied-transaction-filters';
+import {
+  filterValues,
+  savedList,
+  savedParams,
+  savedText,
+  type SavedFilterValues,
+} from '@/lib/saved-filters';
+import { toTriState, type TriState } from '@/lib/transaction-filters';
 import { Payee } from '@/types/payee';
 import { Account } from '@/types/account';
 
@@ -13,14 +30,27 @@ export interface BillsFilterState {
   search: string;
   payeeIds: string[];
   accountIds: string[];
+  /** With no account ticked, every account that matches these is in view. */
+  accountStatus: AccountStatusFilter;
+  institutionIds: string[];
+  accountTypes: string[];
+  taxAdvantaged: TriState;
   categoryIds: string[];
 }
+
+const NO_ACCOUNT_FILTERS = {
+  accountIds: [],
+  accountStatus: '',
+  institutionIds: [],
+  accountTypes: [],
+  taxAdvantaged: '',
+} satisfies Partial<BillsFilterState>;
 
 export const EMPTY_BILLS_FILTERS: BillsFilterState = {
   type: 'all',
   search: '',
   payeeIds: [],
-  accountIds: [],
+  ...NO_ACCOUNT_FILTERS,
   categoryIds: [],
 };
 
@@ -30,7 +60,7 @@ export type BillsFilterName = 'type' | 'accounts' | 'category' | 'payee';
 /** The change that takes each filter off, in the order the panel lists them. */
 const WITHOUT: Record<BillsFilterName, Partial<BillsFilterState>> = {
   type: { type: 'all' },
-  accounts: { accountIds: [] },
+  accounts: NO_ACCOUNT_FILTERS,
   category: { categoryIds: [] },
   payee: { payeeIds: [] },
 };
@@ -38,11 +68,15 @@ const WITHOUT: Record<BillsFilterName, Partial<BillsFilterState>> = {
 export const withoutBillsFilter = (name: BillsFilterName): Partial<BillsFilterState> =>
   WITHOUT[name];
 
+/** What the accounts have to match. */
+export const billsAccountFacets = (state: Omit<BillsFilterState, 'type'>): AccountFacets =>
+  accountFacetsOf(state, state.accountStatus);
+
 /** The filters in force. The search is not one: its text stays in its box. */
 export function billsFilterNames(state: BillsFilterState): BillsFilterName[] {
   const applies: Record<BillsFilterName, boolean> = {
     type: state.type !== 'all',
-    accounts: state.accountIds.length > 0,
+    accounts: state.accountIds.length > 0 || hasAccountFacets(billsAccountFacets(state)),
     category: state.categoryIds.length > 0,
     payee: state.payeeIds.length > 0,
   };
@@ -55,6 +89,10 @@ export function savedFromBillsFilters(state: BillsFilterState): SavedFilterValue
     search: state.search.trim(),
     payeeIds: state.payeeIds,
     accountIds: state.accountIds,
+    accountStatus: state.accountStatus,
+    institutionIds: state.institutionIds,
+    accountTypes: state.accountTypes,
+    taxAdvantaged: state.taxAdvantaged,
     categoryIds: state.categoryIds,
   });
 }
@@ -66,6 +104,10 @@ export function billsFiltersFromSaved(values: SavedFilterValues): BillsFilterSta
     search: savedText(values, 'search'),
     payeeIds: savedList(values, 'payeeIds'),
     accountIds: savedList(values, 'accountIds'),
+    accountStatus: accountStatusFromLink(savedParams(values)) ?? '',
+    institutionIds: savedList(values, 'institutionIds'),
+    accountTypes: savedList(values, 'accountTypes'),
+    taxAdvantaged: toTriState(savedText(values, 'taxAdvantaged')),
     categoryIds: savedList(values, 'categoryIds'),
   };
 }
@@ -142,6 +184,37 @@ function scheduledTransactionMatchesCategories(
 }
 
 /**
+ * The accounts a schedule is found under: its own, and the one that pays for a
+ * scheduled investment, which can be another.
+ */
+function accountsOfSchedule(offered: readonly OfferedAccount[]) {
+  const byId = new Map(
+    offered.flatMap(({ logical }) => logical.memberIds.map((id) => [id, logical.primary] as const)),
+  );
+  return (transaction: ScheduledTransaction): string[] =>
+    occurrenceAccountIds({ transferAccountId: null }, transaction, byId).concat(transaction.accountId);
+}
+
+/**
+ * The accounts in view, by every id a schedule can name them with: the ticked
+ * ones, or every one that matches; `null` for all of them.
+ */
+function accountIdsInView(
+  filters: Omit<BillsFilterState, 'type'>,
+  offered: readonly OfferedAccount[],
+): ReadonlySet<string> | null {
+  const { accountIds } = filters;
+  const facets = billsAccountFacets(filters);
+  if (accountIds.length === 0 && !hasAccountFacets(facets)) return null;
+  const inView = offered.filter(({ logical }) =>
+    accountIds.length > 0
+      ? logical.memberIds.some((id) => accountIds.includes(id))
+      : accountMatchesFacets(logical.primary, facets),
+  );
+  return new Set([...accountIds, ...inView.flatMap(({ logical }) => logical.memberIds)]);
+}
+
+/**
  * Apply the Bills & Deposits filters (name, payee, account, category) to a
  * list of scheduled transactions. Filtering is client-side and immutable. The
  * page applies the type itself: it depends on the occurrence's amount.
@@ -149,20 +222,19 @@ function scheduledTransactionMatchesCategories(
 export function filterScheduledTransactions(
   transactions: ScheduledTransaction[],
   filters: Omit<BillsFilterState, 'type'>,
+  /** Every account, a pair as one. */
+  offered: readonly OfferedAccount[],
 ): ScheduledTransaction[] {
   const name = filters.search.trim().toLowerCase();
+  const accountIds = accountIdsInView(filters, offered);
+  const accountsOf = accountsOfSchedule(offered);
 
   return transactions.filter((t) => {
     if (name && !(t.name || '').toLowerCase().includes(name)) {
       return false;
     }
 
-    if (
-      filters.accountIds.length > 0 &&
-      !filters.accountIds.includes(t.accountId)
-    ) {
-      return false;
-    }
+    if (accountIds && !accountsOf(t).some((id) => accountIds.has(id))) return false;
 
     if (filters.payeeIds.length > 0) {
       if (!t.payeeId || !filters.payeeIds.includes(t.payeeId)) {
@@ -181,17 +253,35 @@ export function filterScheduledTransactions(
   });
 }
 
+/** Each account the filters offer as one row: an investment pair under its own name, by its cash half's id. */
+export const billsAccounts = (offered: readonly OfferedAccount[]): Account[] =>
+  offered.map(({ id, logical }) => ({ ...logical.primary, id, name: logical.displayName }));
+
+/** The accounts on offer that some schedule is on, by the id they are offered under. */
+export function scheduledAccountIds(
+  transactions: readonly ScheduledTransaction[],
+  offered: readonly OfferedAccount[],
+): ReadonlySet<string> {
+  const used = new Set(transactions.flatMap(accountsOfSchedule(offered)));
+  return new Set(
+    offered.filter(({ logical }) => logical.memberIds.some((id) => used.has(id))).map(({ id }) => id),
+  );
+}
+
 /**
- * The subset of accounts that are actually referenced by the given scheduled
- * transactions, sorted alphabetically. Keeps the Accounts filter dropdown
- * scoped to accounts used in Bills & Deposits.
+ * The filters with either half of an investment pair as the one account it is.
+ * An older version of the page, and a saved filter, may name the brokerage half.
  */
-export function deriveAccountsFromScheduledTransactions(
-  transactions: ScheduledTransaction[],
-  accounts: Account[],
-): Account[] {
-  const usedIds = new Set(transactions.map((t) => t.accountId));
-  return accounts
-    .filter((a) => usedIds.has(a.id))
-    .sort((a, b) => a.name.localeCompare(b.name));
+export function withOfferedAccounts(
+  state: BillsFilterState,
+  offered: readonly OfferedAccount[],
+): BillsFilterState {
+  const offeredAs = new Map(
+    offered.flatMap(({ id, logical }) => logical.memberIds.map((member) => [member, id] as const)),
+  );
+  const accountIds = [...new Set(state.accountIds.map((id) => offeredAs.get(id) ?? id))];
+  return accountIds.every((id, i) => id === state.accountIds[i]) &&
+    accountIds.length === state.accountIds.length
+    ? state
+    : { ...state, accountIds };
 }

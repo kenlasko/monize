@@ -397,6 +397,7 @@
     "noMatch": "Geen rekening past",
     "noAccounts": "Geen rekeningen",
     "showOthers": "{count, plural, one {De andere rekening tonen} other {De andere # rekeningen tonen}}",
+    "showMatches": "{count, plural, one {Deze rekening tonen} other {Deze # rekeningen tonen}}",
     "savedFilters": "Opgeslagen rekeningfilters",
     "accountCount": "{count, plural, =0 {Geen rekeningen} one {# rekening} other {# rekeningen}}",
     "save": "Opslaan als rekeningfilter",
