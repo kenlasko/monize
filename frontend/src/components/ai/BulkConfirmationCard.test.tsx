@@ -762,6 +762,7 @@ describe('BulkConfirmationCard', () => {
                 { status: 'ok', symbol: 'OLD', securityName: 'Old Fund', isActive: false },
                 { status: 'ok', symbol: 'NEW', securityName: 'New Fund', isActive: true },
                 { status: 'ok', symbol: 'SAME', securityName: 'Same Fund' },
+                { status: 'ok', symbol: 'GIC1', securityName: 'Sample GIC', deletesTermDeposit: true },
               ],
             },
           })}
@@ -772,6 +773,7 @@ describe('BulkConfirmationCard', () => {
       expect(screen.getByText('Old Fund · Status: Inactive')).toBeInTheDocument();
       expect(screen.getByText('New Fund · Status: Active')).toBeInTheDocument();
       expect(screen.getByText('Same Fund')).toBeInTheDocument();
+      expect(screen.getByText(/^Sample GIC · Changing the type deletes/)).toBeInTheDocument();
     });
 
     it('renders a delete batch with the delete title', () => {

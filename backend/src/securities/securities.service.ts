@@ -217,6 +217,8 @@ export interface UpdateSecurityPreview {
   assetWeightings: { name: string; weight: number }[] | null;
   /** The option terms the edit states, the underlying as an id; absent when none. */
   optionTerms?: StatedOptionTerms;
+  /** True when the type change deletes the GIC's contract terms; else absent. */
+  deletesTermDeposit?: true;
 }
 
 /** Resolved preview of a proposed security deletion. */
@@ -2320,6 +2322,15 @@ export class SecuritiesService {
       currencyCode,
     );
 
+    // Moving a GIC to another type deletes its contract terms (`update`), so
+    // the person is told before they approve it.
+    const deletesTermDeposit =
+      isGicSecurityType(security.securityType) &&
+      !isGicSecurityType(securityType) &&
+      (await withScopedDb(this.dataSource, (m) =>
+        this.termDepositsService.find(m, userId, security.id),
+      )) !== null;
+
     return {
       securityId: security.id,
       symbol: security.symbol,
@@ -2345,6 +2356,7 @@ export class SecuritiesService {
             ? this.normalizeAssetWeightings(input.assetWeightings)
             : (security.assetWeightings ?? null),
       ...(optionTerms ? { optionTerms } : {}),
+      ...(deletesTermDeposit ? { deletesTermDeposit } : {}),
     };
   }
 

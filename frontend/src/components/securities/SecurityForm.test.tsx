@@ -1269,6 +1269,27 @@ describe('SecurityForm', () => {
       expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('countryWeightings');
     });
 
+    it.each([
+      ['with stored terms', { id: 'td-1', annualRate: 3.5 }, 1],
+      ['with none', null, 0],
+    ])('retyping a GIC %s shows the right warning', async (_name, termDeposit, shown) => {
+      const gic = createSecurity({ securityType: 'GIC', termDeposit } as Partial<Security>);
+      render(<SecurityForm security={gic} onSubmit={onSubmit} onCancel={onCancel} />);
+      const warning = () => screen.queryAllByText(/deletes the GIC's terms/);
+      expect(warning()).toHaveLength(0);
+
+      const type = screen.getByLabelText('Type');
+      await act(async () => {
+        fireEvent.change(type, { target: { value: 'ETF' } });
+      });
+      expect(warning()).toHaveLength(shown);
+      // Back on GIC, nothing will be deleted.
+      await act(async () => {
+        fireEvent.change(type, { target: { value: 'GIC' } });
+      });
+      expect(warning()).toHaveLength(0);
+    });
+
     it('refuses an "Other" allocation over 100%', async () => {
       const gic = createSecurity({
         securityType: 'OTHER',

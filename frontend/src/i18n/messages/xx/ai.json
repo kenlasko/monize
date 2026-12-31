@@ -156,6 +156,7 @@
     "activeState": "[XX-Status-XX]",
     "activeStateActive": "[XX-Active-XX]",
     "activeStateInactive": "[XX-Inactive-XX]",
+    "deletesTermDeposit": "[XX-Changing the type deletes this GIC's terms (such as its rate, dates and contract number). Undo brings them back.-XX]",
     "investmentType": "[XX-Type-XX]",
     "security": "[XX-Security-XX]",
     "shares": "[XX-Shares-XX]",

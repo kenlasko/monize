@@ -226,7 +226,8 @@
       },
       "dayCountAssumed": "Not stated. Assumed: {method}",
       "dayCountHint": "How the contract counts days to work out interest. Choose one only if your contract names it. Otherwise it is recorded as not stated.",
-      "assetClassHint": "If you leave this blank and enter both dates, a new GIC is counted as Cash for a term of a year or less, and as Fixed Income for a longer one. You can change it afterwards."
+      "assetClassHint": "If you leave this blank and enter both dates, a new GIC is counted as Cash for a term of a year or less, and as Fixed Income for a longer one. You can change it afterwards.",
+      "typeChangeWarning": "Saving this type deletes the GIC's terms (such as its rate, dates and contract number). Undo brings them back."
     },
     "quoteProviderUseDefault": "Use default ({provider})",
     "symbolPlaceholder": "e.g., AAPL, XEQT, BTC",

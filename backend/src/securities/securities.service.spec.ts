@@ -3372,6 +3372,28 @@ describe("SecuritiesService", () => {
       });
     });
 
+    it.each([
+      ["a GIC with terms made an ETF", "GIC", "ETF", { id: "td-1" }, true],
+      ["a GIC with no terms made an ETF", "GIC", "ETF", null, undefined],
+      ["a GIC that stays one", "GIC", "GIC", { id: "td-1" }, undefined],
+      ["a stock made an ETF", "STOCK", "ETF", null, undefined],
+    ])(
+      "previewUpdateSecurity says whether %s loses its terms",
+      async (_name, from, to, terms, expected) => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({ getOne: { ...sec, securityType: from } }),
+        );
+        mockTermDepositsService.find.mockResolvedValue(terms);
+
+        const preview = await service.previewUpdateSecurity("user-1", {
+          query: "AAPL",
+          securityType: to,
+        });
+
+        expect(preview.deletesTermDeposit).toBe(expected);
+      },
+    );
+
     it("previewUpdateSecurity carries a changed option term the commit would accept", async () => {
       securitiesRepository.createQueryBuilder.mockReturnValueOnce(
         qb({
