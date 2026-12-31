@@ -7782,16 +7782,22 @@ Enforcement         isPricedByQuoteProvider
                     such a write instead of deadlocking with it.
                     On the client, canRefreshPrice
                     (frontend/src/lib/price-refresh-eligibility.ts) leaves a GIC
-                    out of both refreshes.
+                    out of both refreshes, and SecurityPriceHistory offers it no
+                    price fetch.
 Limits              A price fetched for a security that was already a GIC
                     before this rule stays until the person deletes it. The
                     reload covers the holding period, or a year with no
                     trade: older deleted prices are loaded by hand from the Price
                     history tab. With price updates switched off nothing is
-                    loaded. A trade with its own exchange rate does not say which
-                    currency its price is in, so its stored price does not return
-                    when a type and currency change is undone; a provider's price
-                    for that day does.
+                    loaded. A trade with its own exchange rate whose security
+                    changed currency before recorded_price_currency existed has
+                    none recorded (INV-PRICE-001), so its old-currency price can
+                    still be stored as if it were in the new one, by a type or
+                    currency change, by the pass after an investment import
+                    (backfillTransactionPrices), or by a trade saved or a typed
+                    price deleted on that day (upsertTransactionPrice). No
+                    provider's price replaces it on a GIC; a price typed for that
+                    day does.
 Status              enforced
 ```
 
@@ -8001,7 +8007,10 @@ Statement           Every surface that presents or aggregates a scheduled
                     GET per loan schedule, and this service prices a loan bill's
                     occurrences after the next, through one year ahead, by the
                     same projection (spec scheduled-loan-installment-pricing.md
-                    8.7); one due later keeps the template's amount.
+                    8.7); one due later keeps the template's amount. A
+                    paycheque with payroll deduction rules is priced at what
+                    the yearly maximums leave of it on its date
+                    (INV-PAYROLL-003).
 Source of truth     Two files, and only two:
                     common/scheduled-occurrences.ts (expandOccurrenceSlots) owns
                     occurrence IDENTITY -- walking a recurrence over a window and
@@ -8502,7 +8511,14 @@ forecast projects the same reduction.
   `frontend/src/lib/payroll-deduction-lines.ts`), refills on the anchor's anniversary, and
   answers one occurrence's lines to the Edit Occurrence dialog
   (`projectPayrollOccurrence`); `forecast.test.ts` and
-  `OverrideEditorDialog.payroll.test.tsx`. The rows "paid" sums are one SQL
+  `OverrideEditorDialog.payroll.test.tsx`. Every server surface reads the
+  same walk from `ScheduledOccurrenceService.expand`, which applies
+  `projectPayrollDeductions` (`payroll-deduction-projection.ts`) over every
+  active bill on the category, whatever the caller asked for;
+  `payroll-deduction-projection.spec.ts` holds it to the browser's cases, and
+  `payroll-occurrence-projection.integration.spec.ts` to the posting.
+  `findAll` carries the next occurrence's result as `nextOccurrenceAmount`
+  (`withNextPaychequeAmounts`), read by `nextOccurrenceEffectiveAmount`. The rows "paid" sums are one SQL
   fragment, `CATEGORY_DEDUCTION_ROWS_SQL`, which the payroll deductions report
   (`payroll-deduction-report.ts`) reads too, so its columns add up to the
   figure the cap spends; `payroll-deduction-report.spec.ts`.

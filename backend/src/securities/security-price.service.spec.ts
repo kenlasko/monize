@@ -3988,34 +3988,48 @@ describe("SecurityPriceService", () => {
 
   describe("backfillTransactionPrices", () => {
     it("should process all transaction pairs", async () => {
+      const days = [
+        {
+          security_id: "sec-1",
+          transaction_date: "2025-06-01",
+          avg_price: "150.000000",
+          latest_action: "BUY",
+        },
+        {
+          security_id: "sec-1",
+          transaction_date: "2025-06-02",
+          avg_price: "155.000000",
+          latest_action: "SELL",
+        },
+      ];
       dataSourceMock.query
-        .mockResolvedValueOnce([
-          {
-            security_id: "sec-1",
-            transaction_date: "2025-06-01",
-            avg_price: "150.000000",
-            latest_action: "BUY",
-          },
-          {
-            security_id: "sec-1",
-            transaction_date: "2025-06-02",
-            avg_price: "155.000000",
-            latest_action: "SELL",
-          },
-        ])
+        .mockResolvedValueOnce(
+          days.map(({ security_id, transaction_date }) => ({
+            security_id,
+            transaction_date,
+          })),
+        )
         .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(days)
         .mockResolvedValueOnce({ rowCount: 2 });
 
       const result = await service.backfillTransactionPrices();
 
       expect(result.processed).toBe(2);
-      // The read, one insert batch behind its lock, and the INV-PRICE-001 cleanup.
-      expect(dataSourceMock.query).toHaveBeenCalledTimes(4);
+      // The scan, one batch (its lock, its read, its insert), and the
+      // INV-PRICE-001 cleanup.
+      expect(dataSourceMock.query).toHaveBeenCalledTimes(5);
       const [lockSql, lockParams] = dataSourceMock.query.mock.calls[1];
       expect(lockSql).toContain("FOR KEY SHARE");
       expect(lockParams).toEqual([["sec-1"]]);
-      const insertCall = dataSourceMock.query.mock.calls[2];
+      const insertCall = dataSourceMock.query.mock.calls[3];
       expect(insertCall[0]).toContain("INSERT INTO security_prices");
+      expect(insertCall[1].slice(0, 4)).toEqual([
+        "sec-1",
+        "2025-06-01",
+        150,
+        "buy",
+      ]);
     });
 
     it("should return zeros when no transactions exist", async () => {
@@ -4028,11 +4042,18 @@ describe("SecurityPriceService", () => {
     });
 
     it("averages and names its source from rows in the security's currency only", async () => {
-      dataSourceMock.query.mockResolvedValueOnce([]);
+      dataSourceMock.query
+        .mockResolvedValueOnce([
+          { security_id: "sec-1", transaction_date: "2025-06-01" },
+        ])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([]);
 
       await service.backfillTransactionPrices();
 
-      const [readSql] = dataSourceMock.query.mock.calls[0];
+      const [scanSql] = dataSourceMock.query.mock.calls[0];
+      expect(scanSql).toContain(tradePriceInSecurityCurrencySql("it"));
+      const [readSql] = dataSourceMock.query.mock.calls[2];
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it"));
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it2"));
     });

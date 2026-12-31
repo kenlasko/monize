@@ -262,8 +262,12 @@ interface Occurrence {
   spendDate?: string;
   /** An override states the amount: it spends room but takes no add-back. */
   stated?: boolean;
-  /** An override holds it at 0 with no lines: there is no paycheque to deduct from. */
-  heldAtZero?: boolean;
+  /** Held at 0, or posting no lines this once: there is nothing to deduct on. */
+  deductsNothing?: boolean;
+  /** Has an investment line: the posting caps none of its deductions. */
+  uncapped?: boolean;
+  /** What the deduction rules added to the amount, or took from it. */
+  payrollChange?: number;
   /** What each ruled category deducts on this occurrence, once the room is spent. */
   deductions?: PayrollOccurrenceLines;
   /**
@@ -414,15 +418,21 @@ interface DeductionPool {
 const poolRoom = (pool: DeductionPool) => Math.min(pool.maximum, Math.max(0, pool.uncollected));
 
 /**
- * The anniversary of `resetDate`'s month and day in the year after `after`,
+ * The first reset after `date`: the anniversary of `resetDate`'s month and day,
  * the day clamped to the month (`anniversaryInYear`), so a leap-day anchor
- * returns to the 29th in a leap year as the server's does. Without the
- * anchor the previous reset is stepped one year, which keeps a clamped day
- * clamped.
+ * returns to the 29th in a leap year as the server's does. Worked out from the
+ * date itself, never stepped to year by year: a date is the user's to type, and
+ * years are compared as text, where 10000 comes before 9999 and a walk to it
+ * would never end.
  */
-function nextAnniversary(resetDate: string | undefined, after: string): string {
-  return anniversaryInYear(resetDate ?? after, Number(after.slice(0, 4)) + 1);
+function resetAfter(resetDate: string, date: string): string {
+  const year = Number(date.split('-')[0]);
+  const sameYear = anniversaryInYear(resetDate, year);
+  return sameYear > date ? sameYear : anniversaryInYear(resetDate, year + 1);
 }
+
+/** Code-unit order, the same in every locale and on the server. */
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** A positive expected figure, else `null`. */
 const positiveFigure = (value: number | null | undefined) =>
@@ -484,12 +494,12 @@ const isForeignTransfer = (line: TransferLine, rule: ReturnType<typeof spendable
  * it follows the template's, taken from the room before a refund gives any
  * back, since the posting has no line to deduct it on.
  */
-function occurrenceLines(rule: ReturnType<typeof spendableRules>[number], expected: number, room: number): number[] {
+function occurrenceLines(rule: ReturnType<typeof spendableRules>[number], expected: number, room: number, uncapped = false): number[] {
   const template = rule.templateLines.map(line => line.amount);
-  if (rule.fromLines) return capDeductionLines(template, room, rule.decimals);
+  if (rule.fromLines) return uncapped ? template : capDeductionLines(template, room, rule.decimals);
   const [open] = rule.templateLines
     .filter(line => line.amount <= 0)
-    .sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+    .sort((a, b) => compareText(a.id ?? '', b.id ?? ''));
   if (!open) return [...template, ...capDeductionLines([0 - expected], room, rule.decimals)];
   const lines = rule.templateLines.map(line => (line === open ? 0 - expected : line.amount));
   return capDeductionLines(lines, room, rule.decimals);
@@ -547,7 +557,10 @@ function buildDeductionPools(transactions: ScheduledTransaction[]): Map<string, 
  * reset and drops by the deduction from the first paycheque after it, and a
  * bill whose line still deducts rises by what the room cannot cover. An
  * override that states its amount is projected as stated and still spends,
- * unless it holds the payment at 0 with no lines: nothing is deducted then.
+ * unless it holds the payment at 0 with no lines: nothing is deducted then,
+ * nor from one that posts the bill's amount without its lines. An estimated
+ * amount is likewise what is paid, and a split with an investment line keeps
+ * its deductions whole, as the posting does.
  * An occurrence on or after the reset date refills the pool to the next
  * period's maximum first, and spends the next period's expected figure
  * (spec section 11); one dated inside a closed period (an overdue paycheque from before
@@ -562,6 +575,7 @@ function spendPayrollDeductions(
   const pools = buildDeductionPools(transactions);
   if (pools.size === 0) return;
   const walk: {
+    id: string;
     occurrence: Occurrence;
     rules: ReturnType<typeof spendableRules>;
     decimals: number;
@@ -573,13 +587,14 @@ function spendPayrollDeductions(
     const rules = spendableRules(tx);
     if (rules.length === 0) continue;
     for (const occurrence of occurrencesById.get(tx.id) ?? []) {
-      if (occurrence.spendDate !== undefined && !occurrence.heldAtZero) {
-        walk.push({ occurrence, rules, decimals: moneyDecimalsForCurrency(tx.currencyCode) });
+      if (occurrence.spendDate !== undefined && !occurrence.deductsNothing) {
+        walk.push({ id: tx.id, occurrence, rules, decimals: moneyDecimalsForCurrency(tx.currencyCode) });
       }
     }
   }
-  // Stable: two bills on one day spend in the order they were given.
-  walk.sort((a, b) => (a.occurrence.spendDate as string).localeCompare(b.occurrence.spendDate as string));
+  // Two bills on one day spend in id order, whatever order a surface lists them
+  // in: the server's walk does the same.
+  walk.sort((a, b) => compareText(a.occurrence.spendDate as string, b.occurrence.spendDate as string) || compareText(a.id, b.id));
   for (const { occurrence, rules, decimals } of walk) {
     const dateKey = occurrence.spendDate as string;
     let delta = 0;
@@ -594,13 +609,14 @@ function spendPayrollDeductions(
         answer(rule, rule.templateLines.map(line => line.amount));
         continue;
       }
-      while (dateKey >= pool.nextResetOn) {
+      if (dateKey >= pool.nextResetOn) {
         pool.maximum = pool.nextMaximum;
         pool.uncollected = pool.nextMaximum;
-        pool.nextResetOn = nextAnniversary(pool.resetDate, pool.nextResetOn);
+        // Without the anchor (an older read model) the last reset stands in for it.
+        pool.nextResetOn = resetAfter(pool.resetDate ?? pool.nextResetOn, dateKey);
       }
       const expected = dateKey >= rule.nextResetOn ? rule.nextExpected : rule.expected;
-      const lines = occurrenceLines(rule, expected, poolRoom(pool));
+      const lines = occurrenceLines(rule, expected, poolRoom(pool), occurrence.uncapped);
       const booked = sumMoney(lines, rule.decimals);
       // Never capped, but the year-to-date counts them.
       const transfers = (occurrence.transferLines ?? [])
@@ -608,9 +624,11 @@ function spendPayrollDeductions(
         .map(line => line.amount);
       pool.uncollected = sumMoney([pool.uncollected, booked, ...transfers], rule.decimals);
       answer(rule, lines);
-      if (!occurrence.stated) delta = sumMoney([delta, booked, ...rule.templateLines.map(line => 0 - line.amount)], rule.decimals);
+      // An estimate is what past paycheques paid, their deductions taken.
+      if (!occurrence.stated && !occurrence.estimated) delta = sumMoney([delta, booked, ...rule.templateLines.map(line => 0 - line.amount)], rule.decimals);
     }
     occurrence.deductions = deductions;
+    occurrence.payrollChange = roundMoney(delta, decimals);
     occurrence.amount = roundMoney(occurrence.amount + roundMoney(delta, decimals), decimals);
   }
 }
@@ -697,6 +715,26 @@ export function scheduleOccurrenceSlots(
     date: o.date,
     slotDate: o.slotDate as string,
   }));
+}
+
+/**
+ * What the payroll deduction rules add to each occurrence's amount from
+ * `startDate`, or take from it, by schedule id and slot; one they leave alone is
+ * absent. For a surface that prices each occurrence itself.
+ */
+export function payrollChangesBySlot(
+  transactions: ScheduledTransaction[],
+  startDate: Date,
+  endDate: Date,
+): ReadonlyMap<string, ReadonlyMap<string, number>> {
+  if (!transactions.some(t => t.payrollDeductions?.length)) return new Map();
+  const occurrences = generateAllOccurrences(transactions, startDate, endDate, { carryOverdue: true });
+  return new Map(
+    [...occurrences].map(([id, list]) => [
+      id,
+      new Map(list.flatMap(o => (o.payrollChange ? [[o.slotDate as string, o.payrollChange] as const] : []))),
+    ]),
+  );
 }
 
 /** A payment still to come, as the forecast projects it. */
@@ -849,11 +887,15 @@ function generateOccurrences(
   // scalar; a base occurrence uses the base amount.
   const baseIsInvestment = transaction.isInvestment === true;
   const baseLines = transaction.isSplit ? transferLinesOf(transaction.splits) : [];
-  // The template's lines are inherited unless the override says it has none.
-  const holdsAtZero = (override: OverrideLookup | undefined): boolean =>
-    override?.amount != null &&
-    Number(override.amount) === 0 &&
-    (override.isSplit === false || (!override.isSplit && !transaction.isSplit));
+  // The template's lines are inherited unless the override says it has none:
+  // held back at 0, or the bill's own amount posted as one plain row.
+  const deductsNothing = (override: OverrideLookup | undefined): boolean => {
+    if (!override || (override.isSplit ?? transaction.isSplit)) return false;
+    return override.amount == null ? !!transaction.isSplit : Number(override.amount) === 0;
+  };
+  const baseHasInvestmentLine = (transaction.splits ?? []).some(line => !!line.investmentAction);
+  const hasInvestmentLine = (override: OverrideLookup | undefined): boolean =>
+    override?.transferLines != null ? !!override.hasInvestmentSplits : baseHasInvestmentLine;
   const linesFor = (override: OverrideLookup | undefined): TransferLine[] =>
     override?.transferLines ?? baseLines;
   const resolveOccurrence = (
@@ -917,7 +959,8 @@ function generateOccurrences(
         slotDate: slotKey,
         transferLines: linesFor(override),
         ownLines: override?.transferLines != null,
-        heldAtZero: holdsAtZero(override),
+        deductsNothing: deductsNothing(override),
+        uncapped: hasInvestmentLine(override),
       });
     }
     return occurrences;
@@ -965,7 +1008,8 @@ function generateOccurrences(
         slotDate: currentDateKey,
         transferLines: linesFor(override),
         ownLines: override?.transferLines != null,
-        heldAtZero: holdsAtZero(override),
+        deductsNothing: deductsNothing(override),
+        uncapped: hasInvestmentLine(override),
       });
     }
 

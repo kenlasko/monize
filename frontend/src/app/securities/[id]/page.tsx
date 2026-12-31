@@ -613,8 +613,8 @@ function SecurityDetailContent() {
                     onChanged={loadData}
                   />
                 </div>
-                {/* A bond does not split. */}
-                {!isBond && (
+                {/* Neither a bond nor a GIC splits. */}
+                {!isBond && !isGic && (
                   <div className="mt-6">
                     <SecuritySplitHistory security={security} />
                   </div>

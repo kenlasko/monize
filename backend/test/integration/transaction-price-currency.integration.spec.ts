@@ -25,8 +25,8 @@ import {
   createIntegrationModule,
   createTestUserDirect,
 } from "../helpers/integration-setup";
+import { holdLock, waitForLockWaiters } from "../helpers/race";
 import { createTestAccount } from "../helpers/test-factories";
-import { waitForLockWaiters } from "../helpers/race";
 
 /**
  * INV-PRICE-001, the transaction-derived path: a trade price becomes a
@@ -272,6 +272,37 @@ describe("transaction-derived prices are in the security's currency (integration
 
     expect(await storedPrices(usdSecurityId)).toEqual(EXPECTED_USD);
     expect(await storedPrices(cadSecurityId)).toEqual([[CONVERTED, 50]]);
+  });
+
+  it("backfillTransactionPrices averages after its lock, not when it scanned", async () => {
+    // An edit in flight; the trade changes while the backfill waits for it.
+    const edit = await holdLock(
+      dataSource,
+      `SELECT id FROM securities WHERE id = $1 FOR UPDATE`,
+      [usdSecurityId],
+    );
+    const backfill = withUserContext(userId, () =>
+      prices.backfillTransactionPrices(),
+    );
+    backfill.catch(() => undefined);
+    try {
+      await waitForLockWaiters(dataSource, 1, { blockedBy: edit });
+      await dataSource.query(
+        `UPDATE investment_transactions SET price = 105
+          WHERE security_id = $1 AND transaction_date = $2`,
+        [usdSecurityId, SETTLED_IN_USD],
+      );
+    } finally {
+      await edit.release();
+    }
+    await backfill;
+
+    expect(await storedPrices(usdSecurityId)).toEqual(
+      EXPECTED_USD.map(([date, price]) => [
+        date,
+        date === SETTLED_IN_USD ? 105 : price,
+      ]),
+    );
   });
 
   it("upsertTransactionPrice writes the same, and nothing for a day with no qualifying row", async () => {

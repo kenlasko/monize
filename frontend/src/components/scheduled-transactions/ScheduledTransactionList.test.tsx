@@ -293,6 +293,19 @@ describe('ScheduledTransactionList', () => {
     expect(screen.getByText('-$19.99')).toBeInTheDocument();
   });
 
+  it("shows a paycheque's own next amount, its yearly deductions applied, with nothing struck through", () => {
+    const paycheque = { amount: 5000, effectiveAmount: 5000, nextOccurrenceAmount: 4350 };
+    const moved = { amount: null, effectiveAmount: 5000, overrideDate: '2027-01-15' };
+    const { unmount } = render(<ScheduledTransactionList transactions={[createTransaction(paycheque)]} />);
+    expect(screen.getByText('+$4350.00')).toBeInTheDocument();
+    expect(screen.queryByText('+$5000.00')).not.toBeInTheDocument();
+    unmount();
+    // Moved to another day, not re-priced: still nobody's edit of the amount.
+    render(<ScheduledTransactionList transactions={[createTransaction({ ...paycheque, nextOverride: moved })]} />);
+    expect(screen.getByText('+$4350.00')).toBeInTheDocument();
+    expect(screen.queryByText('+$5000.00')).not.toBeInTheDocument();
+  });
+
   // Issue #1247: an investment schedule's amount column is the server's
   // effective amount -- what the occurrence would post today, in the settlement
   // currency -- not the persisted `amount` (the security-currency cash impact)

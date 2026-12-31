@@ -112,6 +112,7 @@ import {
   ScheduledEffectiveAmountService,
   overrideEffectiveKey,
 } from "./scheduled-effective-amount.service";
+import { withNextPaychequeAmounts } from "./payroll-occurrence-amounts";
 import {
   ResolvedScheduledOccurrence,
   ScheduledOccurrenceService,
@@ -412,6 +413,12 @@ export type ScheduledTransactionReadModel = ScheduledTransaction & {
    * occurrence by occurrence. Empty for a bill without a rule.
    */
   payrollDeductions: ScheduledPayrollDeduction[];
+  /**
+   * What the next occurrence of a bill with a payroll deduction rule pays, its
+   * override and the yearly maximums applied (INV-PAYROLL-003); `null` when
+   * unknown, absent for every other bill.
+   */
+  nextOccurrenceAmount?: number | null;
   /**
    * The history estimate of an `amountIsEstimated` schedule, one amount per
    * month over the horizon a client projects (issue #2096); `null` for every
@@ -2621,7 +2628,7 @@ export class ScheduledTransactionsService {
     // only, so it never waits on a provider.
     const estimates = await this.estimatesFor(userId, rows);
 
-    return rows.map((row) => {
+    const listed = rows.map((row) => {
       const resolved = effective.get(row.id)!;
       const estimate = estimates.get(row.id) ?? null;
       // Each override that carries an investment gets its own effective total
@@ -2705,6 +2712,10 @@ export class ScheduledTransactionsService {
           : null,
       };
     });
+    if (!listed.some((row) => row.payrollDeductions.length > 0)) return listed;
+    return withScopedDb(this.dataSource, (m) =>
+      withNextPaychequeAmounts(m, userId, listed),
+    );
   }
 
   /**
