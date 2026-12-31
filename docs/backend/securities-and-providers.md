@@ -104,7 +104,11 @@ fallback that mirrors them average only rows passing
 `tradePriceInSecurityCurrencySql` (`securities/trade-price-currency.util.ts`), and
 any new reader that turns `investment_transactions.price` into a close uses it
 too. A cross-currency row at rate 1 is an import that found no rate; its price is
-in the account's currency. INV-PRICE-001.
+in the account's currency. Any write that can change a security's currency calls
+`lockTradesForCurrencyChange` before it locks the security, and
+`recordTradePriceCurrency` in the same transaction: it stores the old currency in
+`recorded_price_currency` on the trades priced in it, which could otherwise be read
+in the new one (issue #3465). INV-PRICE-001.
 
 ## An exchange is one row in the exchange table
 

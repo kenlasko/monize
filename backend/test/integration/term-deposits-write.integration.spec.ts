@@ -841,7 +841,11 @@ describe("Term deposit writes (integration)", () => {
       await undo();
       await settlePendingPriceWrites();
       expect(await typeOf(sec.id)).toBe("ETF");
-      expect(await stored(sec.id)).toEqual(["buy 100", "manual 101"]);
+      expect(await stored(sec.id)).toEqual([
+        "buy 100",
+        "buy 110",
+        "manual 101",
+      ]);
 
       await redo();
       await settlePendingPriceWrites();
@@ -936,11 +940,11 @@ describe("Term deposit writes (integration)", () => {
       });
       const derive = jest
         .spyOn(prices, "rederiveTradePrices")
-        .mockImplementationOnce(async (securityId, currencyChanged) => {
+        .mockImplementationOnce(async (securityId) => {
           clearedInEdit();
           await parked;
           derive.mockRestore();
-          await prices.rederiveTradePrices(securityId, currencyChanged);
+          await prices.rederiveTradePrices(securityId);
         });
       return { cleared, goOn: () => goOn() };
     };
@@ -1023,9 +1027,9 @@ describe("Term deposit writes (integration)", () => {
       // Fails after the prices are cleared and the trade price is written.
       const failing = jest
         .spyOn(prices, "rederiveTradePrices")
-        .mockImplementation(async (securityId, currencyChanged) => {
+        .mockImplementation(async (securityId) => {
           failing.mockRestore();
-          await prices.rederiveTradePrices(securityId, currencyChanged);
+          await prices.rederiveTradePrices(securityId);
           expect(
             await withScopedDb(dataSource, (m) =>
               m.query(

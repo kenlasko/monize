@@ -16,7 +16,6 @@ export interface PriceRepair {
   readonly cleared: {
     /** The oldest day a provider's price was deleted from, if any. */
     readonly from: string | null;
-    readonly currencyChanged: boolean;
   } | null;
 }
 
@@ -105,6 +104,6 @@ export async function clearPricesAfterEdit(
   }
   return {
     securityId,
-    cleared: { from: oldest?.from ?? null, currencyChanged: newCurrency },
+    cleared: { from: oldest?.from ?? null },
   };
 }

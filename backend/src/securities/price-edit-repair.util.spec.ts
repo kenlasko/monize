@@ -31,7 +31,7 @@ describe("clearPricesAfterEdit", () => {
     async (_name, before, after) => {
       await expect(clear(before, after)).resolves.toEqual({
         securityId: "sec-1",
-        cleared: { from: null, currencyChanged: true },
+        cleared: { from: null },
       });
       const [sql, [id, deleted]] = query.mock.calls[0];
       expect(sql).toContain("DELETE FROM security_prices");
@@ -61,7 +61,7 @@ describe("clearPricesAfterEdit", () => {
       clear(coin("BTC-USD", "ZAR"), coin("ETH-USD", "ZAR")),
     ).resolves.toEqual({
       securityId: "sec-1",
-      cleared: { from: "2020-01-02", currencyChanged: false },
+      cleared: { from: "2020-01-02" },
     });
     expect(query.mock.calls[0][1][2]).toEqual([]);
   });
@@ -79,7 +79,7 @@ describe("clearPricesAfterEdit", () => {
         query.mockResolvedValue([{ from: "2025-01-02" }]);
         await expect(clear(of(type), of("GIC"))).resolves.toEqual({
           securityId: "sec-1",
-          cleared: { from: "2025-01-02", currencyChanged: false },
+          cleared: { from: "2025-01-02" },
         });
         const [, [, fetched, trades]] = query.mock.calls[0];
         expect(fetched).toEqual(FETCHED_PRICE_SOURCES);
@@ -97,7 +97,7 @@ describe("clearPricesAfterEdit", () => {
           clear({ ...of(was), currencyCode: "USD" }, of(now)),
         ).resolves.toEqual({
           securityId: "sec-1",
-          cleared: { from: null, currencyChanged: true },
+          cleared: { from: null },
         });
         const [, [, fetched, trades]] = query.mock.calls[0];
         expect(fetched).toEqual(FETCHED_PRICE_SOURCES);

@@ -4632,14 +4632,14 @@ describe("ActionHistoryService", () => {
       expect(inserts).toHaveLength(3);
       // The stock legs come back marked as such (stock-options 6.3), the
       // exercise row and a snapshot without the field unmarked.
-      expect(
-        inserts.map((call: any[]) => [call[1][0], call[1][call[1].length - 1]]),
-      ).toEqual([
+      expect(inserts.map((call: any[]) => [call[1][0], call[1][18]])).toEqual([
         ["sell", true],
         ["exo", false],
         ["buy", false],
       ]);
-      expect(inserts[0][0]).toContain("basis_adjustment, exercise_leg)");
+      expect(inserts[0][0]).toContain(
+        "basis_adjustment, exercise_leg, recorded_price_currency)",
+      );
       // Each row's link is set once all three exist.
       const relinks = mockQueryRunner.manager.update.mock.calls
         .filter(

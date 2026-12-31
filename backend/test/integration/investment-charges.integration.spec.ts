@@ -14,6 +14,7 @@ import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
 import {
   readEmbeddedSeriesCarry,
+  matchCarriedRows,
   takeCarriedSeries,
 } from "@/bonds/embedded-series-carry";
 import { withScopedDb } from "@/common/db/scoped-db";
@@ -1940,6 +1941,82 @@ describe("Investment charge lines and income categories (integration)", () => {
       expect(await splitsOf(theirOverride)).toEqual(after);
       expect(after[1].investment.commission).toBe(0);
     });
+
+    it.each([
+      ["unchanged", 100, "GBP"],
+      ["changed", 90, null],
+    ])(
+      "a parent edit with the price %s rebuilds an embedded trade with the currency it was entered in (INV-PRICE-001)",
+      async (_name, price, code) => {
+        const [{ id: parentId }] = await dataSource.query(
+          `INSERT INTO transactions
+             (user_id, account_id, transaction_date, amount, currency_code, is_split)
+           VALUES ($1, $2, '2025-06-01', -130, 'USD', true) RETURNING id`,
+          [userId, cashId],
+        );
+        const splitLine = async (m: EntityManager | DataSource) =>
+          (
+            await m.query(
+              `INSERT INTO transaction_splits (transaction_id, kind, amount)
+               VALUES ($1, 'investment', -130) RETURNING id`,
+              [parentId],
+            )
+          )[0].id as string;
+        await dataSource.query(
+          `INSERT INTO investment_transactions
+             (user_id, account_id, security_id, transaction_split_id, action,
+              transaction_date, quantity, price, total_amount, exchange_rate,
+              recorded_price_currency)
+           VALUES ($1, $2, $3, $4, 'BUY', '2025-06-01', 1, 100, 100, 1.3, 'GBP')`,
+          [userId, brokerageId, securityId, await splitLine(dataSource)],
+        );
+
+        const rebuilt = await asUser(() =>
+          withScopedDb(dataSource, async (m) => {
+            const carried = await readEmbeddedSeriesCarry(m, userId, parentId);
+            await m.query(
+              `DELETE FROM transaction_splits WHERE transaction_id = $1`,
+              [parentId],
+            );
+            return service.createEmbeddedForSplit(
+              m,
+              userId,
+              "2025-06-01",
+              await splitLine(m),
+              brokerageId,
+              cashId,
+              {
+                action: InvestmentAction.BUY,
+                securityId,
+                quantity: 1,
+                price,
+                exchangeRate: 1.3,
+              } as never,
+              undefined,
+              undefined,
+              null,
+              null,
+              matchCarriedRows(carried, [
+                {
+                  accountId: brokerageId,
+                  securityId,
+                  action: InvestmentAction.BUY,
+                  quantity: 1,
+                  price,
+                  transactionDate: "2025-06-01",
+                },
+              ]).priceCurrencies[0],
+            );
+          }),
+        );
+        const [row] = await dataSource.query(
+          `SELECT recorded_price_currency AS code
+             FROM investment_transactions WHERE id = $1`,
+          [rebuilt.id],
+        );
+        expect(row.code).toBe(code);
+      },
+    );
 
     it("a parent edit rebuilds an embedded distribution with the line its predecessor held, review marker included (spec 7.2, 11.3)", async () => {
       const parentId = (

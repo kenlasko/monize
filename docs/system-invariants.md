@@ -3931,6 +3931,22 @@ Enforcement         securities/price-currency.util.ts decides it once:
                     and backfillTransactionPrices deletes a transaction-sourced
                     row on any day that has trades but none qualifying (a day
                     with no trade at all is left alone).
+                    A security whose currency changes (an edit, its undo or its
+                    redo) records the old one on every trade priced in it
+                    (recordTradePriceCurrency, in that write's transaction,
+                    under the holdings locks of the accounts that trade it and
+                    the security's row lock), in
+                    investment_transactions.recorded_price_currency. Where one
+                    is recorded it decides alone, so the price counts only
+                    while the security is in that currency. An edit of the
+                    trade keeps it until the price or the security changes in
+                    value (entersNewPrice: a price worked out again from a total
+                    the old one still comes to, within rounding, is not new,
+                    nor is a new rate, which the form asks for by itself),
+                    a split rebuild carries it
+                    over by price (matchCarriedRows), undoing a deletion
+                    restores it, and an edit that read the row before it was
+                    recorded is refused (lockUnchangedInvestmentRow).
                     The Money and KMyMoney imports write a file's prices and
                     trades in the file's currency for the security, so
                     writeSecurities reuses a security the user has only when its
@@ -3959,10 +3975,21 @@ Known gap           **A KMyMoney sync writes to a mapped security whatever its
                     from the database. Closing that is a column on
                     security_prices plus a migration, which this entry does not
                     claim.
-                    **A trade price's currency is inferred, not recorded.** No
-                    column says which currency investment_transactions.price
-                    is in, so the filter reads it off the rate and the
-                    settlement currency and is conservative where they cannot
+                    **A trade price's currency is inferred until its security's
+                    changes.** recorded_price_currency is written only by that
+                    change. A change made before the column existed left
+                    nothing to record, so those trades are still read in the
+                    security's currency, and changing it back records the
+                    currency in between on them, which leaves their prices
+                    out. The same holds for a currency changed to correct a
+                    wrong one: the change cannot be told from a real one, so
+                    trades whose price was right all along are left out too.
+                    Saving the same price again repairs neither, because a
+                    form resends it on every save. To bring such a trade back,
+                    save a different price and then the right one, or delete
+                    the trade and record it again. Without a recorded currency
+                    the filter reads it off the rate and the settlement
+                    currency and is conservative where they cannot
                     say. A cross-currency row at rate 1 whose price is in
                     fact the security's is left out with the unconverted ones:
                     a QIF/OFX trade the importer found no rate for (it posts
@@ -3977,7 +4004,7 @@ Known gap           **A KMyMoney sync writes to a mapped security whatever its
                     in a third currency (applyInvestmentCashSources) stores
                     that row's ratio as its rate, so its account-currency
                     price passes. Telling those apart needs the row to record
-                    the currency its price is in, which no column does.
+                    the currency its price is in when it is imported, which no import does.
 Concurrency scope   security
 Retry semantics     A refusal is deterministic for a given provider answer, so a
                     retry refuses again until the security's currency, symbol or
@@ -4020,7 +4047,10 @@ Required tests      Present: providers/quote-currency.util.spec.ts (the table:
                     day averages only its converted row, both writers delete
                     an old row on an unconverted day (the backfill sparing a
                     day with no trade), and loadValuationSeries' fallback
-                    (window and pre-window boundary) agrees. For the imports,
+                    (window and pre-window boundary) agrees; and after the
+                    security's currency changes, is undone and is redone, that
+                    no writer and no fallback reads a rated trade in the new
+                    currency. For the imports,
                     write-investments.spec.ts, and mny-import and
                     kmy-import-investments under backend/test/integration/: a
                     symbol held in another currency keeps none of the file's
@@ -4057,8 +4087,8 @@ currency is the security's (`tradePriceInSecurityCurrencySql`), and use the pric
 as stored rather than converting it again; the backfill also removes a row it
 stored for such a day before the filter. The entry stays partial for the
 KMyMoney sync onto a mapped security in another currency, for the
-unverifiable-provider gap, for a trade price's currency being inferred rather than
-recorded (the conservative exclusions and the third-currency funding case named
+unverifiable-provider gap, for a trade price's currency being inferred until its
+security's changes (the conservative exclusions and the third-currency funding case named
 under Known gap), and for the owed refused-refresh integration test above.
 
 ### INV-PRICE-002 -- a converted price uses the rate for its own date and says it was converted
@@ -7746,8 +7776,8 @@ Enforcement         isPricedByQuoteProvider
                     provider left on them. One that stops being a GIC is loaded
                     from its provider after the commit (repriceAfterEdit). When
                     the same write changes the currency, either way, the trade
-                    prices in the old one go too, and only trades at rate 1 are
-                    priced again. Outside the demo data, other price inserts lock the
+                    prices in the old one go too, and only trades priced in the new
+                    one are priced again (INV-PRICE-001). Outside the demo data, other price inserts lock the
                     security first (lockSecuritiesForPriceWrite), so it waits for
                     such a write instead of deadlocking with it.
                     On the client, canRefreshPrice
@@ -7759,17 +7789,14 @@ Limits              A price fetched for a security that was already a GIC
                     reload covers the holding period, or a year with no
                     trade: older deleted prices are loaded by hand from the Price
                     history tab. With price updates switched off nothing is
-                    loaded. A trade with its own exchange rate does not say which
-                    currency its price is in, so its stored price does not return
-                    when a type and currency change is undone; a provider's price
-                    for that day does. For the same reason a wrong price can
-                    appear later: tradePriceInSecurityCurrencySql accepts such a
-                    trade, so the pass after an investment import
-                    (backfillTransactionPrices), or a trade saved or a typed
-                    price deleted on that day (upsertTransactionPrice), stores
-                    its old-currency price as if it were in the new one. No
-                    provider's price replaces it on a GIC; a price typed for that
-                    day does.
+                    loaded. A currency changed before trades recorded theirs
+                    (recorded_price_currency, INV-PRICE-001) left a trade with
+                    its own exchange rate read in the new one: the pass after an
+                    investment import (backfillTransactionPrices), or a trade
+                    saved or a typed price deleted on that day
+                    (upsertTransactionPrice), stores its old-currency price as
+                    if it were in the new one. No provider's price replaces it
+                    on a GIC; a price typed for that day does.
 Status              enforced
 ```
 

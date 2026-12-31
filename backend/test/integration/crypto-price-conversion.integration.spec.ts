@@ -278,9 +278,12 @@ describe("a coin's prices are converted from its pair's currency (integration)",
       };
       expect(await stored()).toEqual([bought, ...OWN]);
 
-      // The rand trade is no euro price.
+      // The rand trade is no euro price; the other's was entered in euros.
       await setCurrency("EUR");
-      expect(await stored()).toEqual(OWN);
+      expect(await stored()).toEqual([
+        { date: day(850), close: 50, volume: null, source: "buy" },
+        ...OWN,
+      ]);
     });
 
     it("writes nothing from a job that waited for the edit", async () => {
