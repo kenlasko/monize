@@ -2809,12 +2809,34 @@ export class SecurityPriceService {
   }> {
     this.logger.log("Starting transaction price backfill");
 
-    const pairs: Array<{
-      security_id: string;
-      transaction_date: string;
-      avg_price: string;
-      latest_action: string;
-    }> = await withScopedDb(this.dataSource, (m) =>
+    const pairs: Array<{ security_id: string; transaction_date: string }> =
+      await withScopedDb(this.dataSource, (m) =>
+        m.query(
+          `SELECT DISTINCT it.security_id, it.transaction_date
+             FROM investment_transactions it
+            WHERE it.security_id IS NOT NULL
+              AND it.price IS NOT NULL
+              AND it.action = ANY($1)
+              AND it.status != 'VOID'
+              AND ${tradePriceInSecurityCurrencySql("it")}
+              AND ${notExerciseStockLegSql("it")}`,
+          [MARKET_PRICED_TRADE_ACTIONS],
+        ),
+      );
+
+    // Averaged under the lock its insert is written under, so a type, currency
+    // or trade change that commits after the scan above is the one stored.
+    const readPrices = (
+      m: EntityManager,
+      batch: typeof pairs,
+    ): Promise<
+      Array<{
+        security_id: string;
+        transaction_date: string;
+        avg_price: string;
+        latest_action: string;
+      }>
+    > =>
       m.query(
         `SELECT it.security_id, it.transaction_date,
               AVG(it.price::numeric) as avg_price,
@@ -2828,45 +2850,46 @@ export class SecurityPriceService {
                  AND ${notExerciseStockLegSql("it2")}
                ORDER BY it2.created_at DESC LIMIT 1) as latest_action
        FROM investment_transactions it
-       WHERE it.security_id IS NOT NULL
-         AND it.price IS NOT NULL
+       JOIN unnest($2::UUID[], $3::DATE[]) AS day(security_id, price_date)
+         ON day.security_id = it.security_id
+        AND day.price_date = it.transaction_date
+       WHERE it.price IS NOT NULL
          AND it.action = ANY($1)
          AND it.status != 'VOID'
          AND ${tradePriceInSecurityCurrencySql("it")}
          AND ${notExerciseStockLegSql("it")}
        GROUP BY it.security_id, it.transaction_date`,
-        [MARKET_PRICED_TRADE_ACTIONS],
-      ),
-    );
+        [
+          MARKET_PRICED_TRADE_ACTIONS,
+          batch.map((pair) => pair.security_id),
+          batch.map((pair) => pair.transaction_date),
+        ],
+      );
 
     let created = 0;
     const batchSize = 500;
 
     for (let i = 0; i < pairs.length; i += batchSize) {
       const batch = pairs.slice(i, i + batchSize);
-      const values = batch
-        .map((_, idx) => {
-          const offset = idx * 4;
-          return `($${offset + 1}::UUID, $${offset + 2}::DATE, $${offset + 3}, $${offset + 4})`;
-        })
-        .join(", ");
-
-      const params: any[] = [];
-      for (const pair of batch) {
-        const price = Math.round(Number(pair.avg_price) * 1000000) / 1000000;
-        params.push(
-          pair.security_id,
-          pair.transaction_date,
-          price,
-          pair.latest_action.toLowerCase(),
-        );
-      }
-
       const result = await withScopedDb(this.dataSource, async (m) => {
         await lockSecuritiesForPriceWrite(
           m,
           batch.map((pair) => pair.security_id),
         );
+        const priced = await readPrices(m, batch);
+        if (priced.length === 0) return [];
+        const values = priced
+          .map((_, idx) => {
+            const offset = idx * 4;
+            return `($${offset + 1}::UUID, $${offset + 2}::DATE, $${offset + 3}, $${offset + 4})`;
+          })
+          .join(", ");
+        const params = priced.flatMap((row) => [
+          row.security_id,
+          row.transaction_date,
+          Math.round(Number(row.avg_price) * 1000000) / 1000000,
+          row.latest_action.toLowerCase(),
+        ]);
         return m.query(
           `INSERT INTO security_prices (security_id, price_date, close_price, source)
          VALUES ${values}
@@ -3060,31 +3083,34 @@ export class SecurityPriceService {
     dto: UpdateSecurityPriceDto,
     userId: string,
   ): Promise<SecurityPrice> {
-    const price = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(SecurityPrice).findOne({
-        where: { id: priceId, securityId },
-      }),
-    );
-
-    if (!price) {
-      throw new NotFoundException(
-        tr("errors.securities.priceNotFound", "Security price not found"),
-      );
-    }
-
-    if (dto.closePrice !== undefined) price.closePrice = dto.closePrice;
-    if (dto.openPrice !== undefined) price.openPrice = dto.openPrice;
-    if (dto.highPrice !== undefined) price.highPrice = dto.highPrice;
-    if (dto.lowPrice !== undefined) price.lowPrice = dto.lowPrice;
-    if (dto.volume !== undefined) price.volume = dto.volume;
-    if (dto.priceDate !== undefined) price.priceDate = dto.priceDate;
-    // A manual correction of the engine's row keeps no adjusted close of its own.
-    if (price.source === BOND_ENGINE_PRICE_SOURCE) price.adjustedClose = null;
-    price.source = "manual";
-
     const { saved, accountIds } = await withScopedDb(
       this.dataSource,
       async (m) => {
+        // Locked before the row is read: a change to GIC that commits meanwhile
+        // may have deleted it, and a row read earlier would be saved as it was.
+        await lockSecuritiesForPriceWrite(m, [securityId]);
+        const repo = m.getRepository(SecurityPrice);
+        const price = await repo.findOne({
+          where: { id: priceId, securityId },
+        });
+        if (!price) {
+          throw new NotFoundException(
+            tr("errors.securities.priceNotFound", "Security price not found"),
+          );
+        }
+
+        if (dto.closePrice !== undefined) price.closePrice = dto.closePrice;
+        if (dto.openPrice !== undefined) price.openPrice = dto.openPrice;
+        if (dto.highPrice !== undefined) price.highPrice = dto.highPrice;
+        if (dto.lowPrice !== undefined) price.lowPrice = dto.lowPrice;
+        if (dto.volume !== undefined) price.volume = dto.volume;
+        if (dto.priceDate !== undefined) price.priceDate = dto.priceDate;
+        // A manual correction of the engine's row keeps no adjusted close of its own.
+        if (price.source === BOND_ENGINE_PRICE_SOURCE) {
+          price.adjustedClose = null;
+        }
+        price.source = "manual";
+
         // The values this request sets, refused before the write (INV-BOND-005);
         // a stored value the request leaves alone does not block an unrelated edit.
         await assertManualPriceIsCashPrice(m, userId, securityId, [
@@ -3093,7 +3119,7 @@ export class SecurityPriceService {
           dto.highPrice,
           dto.lowPrice,
         ]);
-        const saved = await m.getRepository(SecurityPrice).save(price);
+        const saved = await repo.save(price);
         // Stale marker in the same transaction as the price write (see markHoldingAccountsDirty).
         const accountIds = await this.markHoldingAccountsDirty(
           m,

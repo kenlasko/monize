@@ -928,6 +928,27 @@ describe("Term deposit writes (integration)", () => {
       });
     });
 
+    /** Stops the change to GIC once it has cleared the prices, before it commits. */
+    const pauseOnceCleared = () => {
+      let clearedInEdit!: () => void;
+      const cleared = new Promise<void>((resolve) => {
+        clearedInEdit = resolve;
+      });
+      let goOn!: () => void;
+      const parked = new Promise<void>((resolve) => {
+        goOn = resolve;
+      });
+      const derive = jest
+        .spyOn(prices, "rederiveTradePrices")
+        .mockImplementationOnce(async (securityId) => {
+          clearedInEdit();
+          await parked;
+          derive.mockRestore();
+          await prices.rederiveTradePrices(securityId);
+        });
+      return { cleared, goOn: () => goOn() };
+    };
+
     // An insert locks the security only after its row exists, so without a lock
     // taken first the two writes for one day would wait on each other.
     it.each([
@@ -955,22 +976,7 @@ describe("Term deposit writes (integration)", () => {
           `DELETE FROM security_prices WHERE security_id = $1 AND price_date = $2`,
           [id, day(9)],
         );
-        let clearedInEdit!: () => void;
-        const cleared = new Promise<void>((resolve) => {
-          clearedInEdit = resolve;
-        });
-        let goOn!: () => void;
-        const parked = new Promise<void>((resolve) => {
-          goOn = resolve;
-        });
-        const derive = jest
-          .spyOn(prices, "rederiveTradePrices")
-          .mockImplementationOnce(async (securityId) => {
-            clearedInEdit();
-            await parked;
-            derive.mockRestore();
-            await prices.rederiveTradePrices(securityId);
-          });
+        const { cleared, goOn } = pauseOnceCleared();
         const edit = update(id, { securityType: "GIC" });
         edit.catch(() => undefined);
         await cleared;
@@ -987,6 +993,33 @@ describe("Term deposit writes (integration)", () => {
         expect(await stored(id)).toEqual([kept, ...OWN.slice(1)]);
       },
     );
+
+    it("do not come back when one is edited while it is being deleted", async () => {
+      const id = await pricedAsOther();
+      const [{ id: priceId }] = await dataSource.query(
+        `SELECT id FROM security_prices
+          WHERE security_id = $1 AND source = 'msn_finance'`,
+        [id],
+      );
+      const { cleared, goOn } = pauseOnceCleared();
+      const edit = update(id, { securityType: "GIC" });
+      edit.catch(() => undefined);
+      await cleared;
+      const correction = asUser(() =>
+        prices.updatePrice(id, Number(priceId), { closePrice: 50 }, userId),
+      );
+      correction.catch(() => undefined);
+      try {
+        await waitForLockWaiters(dataSource, 1);
+      } finally {
+        goOn();
+      }
+      await edit;
+      // Told that the price is gone, rather than that it was saved.
+      await expect(correction).rejects.toThrow(/price not found/);
+      await settlePendingPriceWrites();
+      expect(await stored(id)).toEqual(OWN);
+    });
 
     it("change with the type or not at all, trade price included", async () => {
       const id = await pricedAsOther();

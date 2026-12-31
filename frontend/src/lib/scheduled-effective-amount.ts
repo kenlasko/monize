@@ -220,12 +220,21 @@ export function withoutTransferLines<
 /**
  * The amount the schedule's *next* occurrence would post today -- the one figure
  * a surface listing "what is coming up" should show. Honours the per-occurrence
- * override on that date when the server sent one.
+ * override on that date when the server sent one, and a paycheque's yearly
+ * deduction maximums (INV-PAYROLL-003).
  */
 export function nextOccurrenceEffectiveAmount(
   st: ScheduledTransaction,
 ): EffectiveScheduledAmount {
-  return occurrenceEffectiveAmount(st, st.nextOverride);
+  const effective = occurrenceEffectiveAmount(st, st.nextOverride);
+  const amount = st.nextOccurrenceAmount;
+  if (amount === undefined) return effective;
+  return {
+    ...effective,
+    amount,
+    complete: amount !== null,
+    ...(amount !== null && { directionAmount: amount }),
+  };
 }
 
 /** The amount the occurrence governed by `override` (or by none) would post today. */

@@ -287,6 +287,11 @@ export interface ScheduledTransaction {
   // The forecast spends `yearlyMaximum` less `paidToDate`, clamped as the
   // server's `remaining` is, and re-derives neither. Absent on an older backend; empty for a bill without a rule.
   payrollDeductions?: ScheduledPayrollDeduction[];
+  // Read-only, server-resolved: what the next occurrence of a bill with such a
+  // rule pays, its override and the yearly maximums applied; `null` when unknown.
+  // Read it through `nextOccurrenceEffectiveAmount`. The forecast starts from
+  // `effectiveAmount` and applies the rules itself. Absent for every other bill.
+  nextOccurrenceAmount?: number | null;
   tagIds?: string[];
   splits?: ScheduledTransactionSplit[];
   overrideCount?: number;

@@ -1,12 +1,13 @@
 import { addDays, format } from 'date-fns';
 import type { Account } from '@/types/account';
 import type { ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
-import { canPost, scheduleOccurrenceSlots, type FutureTransaction } from '@/lib/forecast';
+import { canPost, payrollChangesBySlot, scheduleOccurrenceSlots, type FutureTransaction } from '@/lib/forecast';
 import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { parseLocalDate } from '@/lib/utils';
 import {
   estimatedOccurrenceAmount,
   nextOccurrenceDueDate,
+  nextOccurrenceEffectiveAmount,
   occurrenceEffectiveAmount,
   occurrenceFollowsEstimate,
   occurrenceSettlementAccountId,
@@ -40,6 +41,8 @@ interface Projected {
   override: ScheduledTransactionOverride | null | undefined;
   /** The occurrence the list shows for this schedule; only it carries the row's warning. */
   isNext: boolean;
+  /** What payroll deduction rules add to a later occurrence, or take from it. */
+  payrollChange: number;
 }
 
 export interface OverdraftProjection {
@@ -66,7 +69,7 @@ interface Move {
 
 /**
  * What one occurrence of `st` on `date` would post: its own override's amount,
- * else the schedule's. A later occurrence of an estimated schedule follows the
+ * else the schedule's, with a paycheque's yearly deduction maximums applied. A later occurrence of an estimated schedule follows the
  * estimate for its own month (`null`, unknown, when the estimate holds none).
  */
 function occurrencePriced(
@@ -74,9 +77,14 @@ function occurrencePriced(
   override: ScheduledTransactionOverride | null | undefined,
   date: string,
   isNext: boolean,
+  payrollChange: number,
 ) {
+  if (isNext) return nextOccurrenceEffectiveAmount(st);
   const priced = occurrenceEffectiveAmount(st, override);
-  if (isNext || !occurrenceFollowsEstimate(st, override)) return priced;
+  if (!occurrenceFollowsEstimate(st, override)) {
+    if (payrollChange === 0 || priced.amount === null) return priced;
+    return { ...priced, amount: roundMoney(priced.amount + payrollChange, moneyDecimalsForCurrency(priced.currencyCode)) };
+  }
   const estimate = estimatedOccurrenceAmount(st, date);
   return estimate === undefined ? priced : { ...priced, amount: estimate };
 }
@@ -98,9 +106,11 @@ function projectedOccurrences(
   const last = nextOccurrenceDueDate(active[active.length - 1]);
   const end = parseLocalDate(last);
   const start = today <= end ? today : end;
+  // A row without a frequency cannot be stepped, here or below.
+  const payrollChanges = payrollChangesBySlot(active.filter((item) => item.frequency), start, end);
   return active.flatMap((item) => {
     const cursorSlot = String(item.nextDueDate).split('T')[0];
-    // A row without a frequency cannot be stepped; it keeps its one next occurrence.
+    // Without a frequency it keeps its one next occurrence.
     const slots = item.frequency ? scheduleOccurrenceSlots(item, start, end) : [];
     const projected = slots.map(({ date, slotDate }): Projected => {
       const isNext = slotDate === cursorSlot;
@@ -108,6 +118,7 @@ function projectedOccurrences(
         item,
         date,
         isNext,
+        payrollChange: payrollChanges.get(item.id)?.get(slotDate) ?? 0,
         override: isNext
           ? item.nextOverride
           : item.futureOverrides?.find((o) => o.originalDate.split('T')[0] === slotDate),
@@ -116,13 +127,13 @@ function projectedOccurrences(
     // The next occurrence, when the expander left it out because it is
     // overdue: one debit, as the list shows one.
     if (slots.some((o) => o.slotDate === cursorSlot)) return projected;
-    return [...projected, { item, date: nextOccurrenceDueDate(item), isNext: true, override: item.nextOverride }];
+    return [...projected, { item, date: nextOccurrenceDueDate(item), isNext: true, payrollChange: 0, override: item.nextOverride }];
   });
 }
 
 /** The balances one occurrence moves, on the accounts its cash really moves through. */
 function movesOf(
-  { item, date, override, isNext }: Projected,
+  { item, date, override, isNext, payrollChange }: Projected,
   accountMap: ReadonlyMap<string, Account>,
 ): Move[] {
   const moves: Move[] = [];
@@ -132,7 +143,7 @@ function movesOf(
   // is unknown or in another currency is an inflow this widget cannot state:
   // it is skipped, never marks the destination unknown, so the projection
   // stays the lower bound it was before transfers were credited.
-  const priced = occurrencePriced(item, override, date, isNext);
+  const priced = occurrencePriced(item, override, date, isNext, payrollChange);
   for (const credit of occurrenceTransferCredits(item, override, priced)) {
     const destination = accountMap.get(credit.destinationId);
     if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;

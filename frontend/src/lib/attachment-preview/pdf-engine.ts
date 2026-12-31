@@ -30,6 +30,12 @@ import {
 
 export const PDFJS_WORKER_URL = '/vendor/pdfjs/pdf.worker.min.mjs';
 export const PDFJS_STANDARD_FONTS_URL = '/vendor/pdfjs/standard_fonts/';
+/** The image decoders. Without them a page scanned as CCITT fax, JBIG2 or
+ *  JPEG 2000 is drawn blank, and pdf.js reports nothing but a warning. */
+export const PDFJS_WASM_URL = '/vendor/pdfjs/wasm/';
+/** The character maps for Chinese, Japanese and Korean fonts that are named
+ *  but not embedded. Without them that text is missing from the page. */
+export const PDFJS_CMAPS_URL = '/vendor/pdfjs/cmaps/';
 
 export interface PdfPageRender {
   /** Resolves when the page is drawn, or when the render was cancelled. */
@@ -95,6 +101,8 @@ export async function openPdf(bytes: ArrayBuffer): Promise<PdfHandle> {
     // open), so the worker gets a copy.
     data: new Uint8Array(bytes.slice(0)),
     standardFontDataUrl: PDFJS_STANDARD_FONTS_URL,
+    wasmUrl: PDFJS_WASM_URL,
+    cMapUrl: PDFJS_CMAPS_URL,
   });
   const pdf = await loadingTask.promise;
   const firstPage = await pdf.getPage(1);

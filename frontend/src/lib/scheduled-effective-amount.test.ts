@@ -210,6 +210,17 @@ describe('scheduled effective amounts', () => {
         nextOccurrenceEffectiveAmount(plain({ effectiveAmount: -1200 })).amount,
       ).toBe(-1200);
     });
+
+    it("reads a paycheque's own next amount, deductions applied, over the template's", () => {
+      const paycheque = plain({ amount: 5000, effectiveAmount: 5000, effectiveDirectionAmount: 5000 });
+      expect(nextOccurrenceEffectiveAmount({ ...paycheque, nextOccurrenceAmount: 4350 })).toEqual({
+        amount: 4350, currencyCode: 'CAD', complete: true, directionAmount: 4350,
+      });
+      // Unknown stays unknown, and keeps the direction the server gave.
+      expect(nextOccurrenceEffectiveAmount({ ...paycheque, nextOccurrenceAmount: null })).toEqual({
+        amount: null, currencyCode: 'CAD', complete: false, directionAmount: 5000,
+      });
+    });
   });
 
   describe('occurrencePin', () => {
