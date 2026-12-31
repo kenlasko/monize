@@ -5,7 +5,7 @@ Transactions, Bills & Deposits and both Investments registers have the filter si
 ## What is already true
 
 - `FilterBar`, `FilterPanel`, `FilterSection`, `FilterChip` and `FilterSearch` know nothing about transactions. A surface supplies its applied filters, its sections and its suggestions.
-- `useFilterPanelStore` holds which panel is open and its unfolded section. Only one surface is mounted at a time, so the store has one slot.
+- `useFilterPanelStore` holds whether the panel is open and which of its sections are unfolded. Only one surface is mounted at a time, so the store has one slot.
 - Account scope (`frontend/src/lib/account-scope.ts`) already answers "every account at this institution, of this type, with this tax treatment" as a rule and not a fixed list.
 
 ## What is left
