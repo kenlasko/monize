@@ -89,17 +89,23 @@ function PillCriterion({
   label,
   options,
   value,
+  count,
   onChange,
 }: {
   label: string;
-  options: ReadonlyArray<{ value: string; label: string; icon?: ReactNode }>;
+  /** `unread` marks a pill whose label is no name, only how many it stands for. */
+  options: ReadonlyArray<{ value: string; label: string; icon?: ReactNode; unread?: boolean }>;
   value: string[];
+  /** How many are set, where one pill can stand for several. */
+  count: number;
   onChange: (value: string[]) => void;
 }) {
   const { brief } = useFilterText();
-  const on = options.filter((option) => value.includes(option.value));
+  const names = options
+    .filter((option) => value.includes(option.value) && !option.unread)
+    .map((option) => option.label);
   return (
-    <Criterion label={label} value={on.length > 0 ? brief(on.map((option) => option.label)) : undefined}>
+    <Criterion label={label} value={count > 0 ? brief(names, count) : undefined}>
       {(labelId) => (
         <div role="group" aria-labelledby={labelId}>
           <OptionPills
@@ -169,7 +175,15 @@ export function AccountFilterFields({
       .map((i) => ({ value: i.id, label: i.name, icon: <InstitutionLogo institution={i} size={16} /> }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })),
     ...(unnamed.length > 0
-      ? [{ value: UNNAMED, label: institutions ? t('deleted.unknown') : tc('multiSelect.selectedCount', { count: unnamed.length }) }]
+      ? [
+          institutions
+            ? { value: UNNAMED, label: t('deleted.unknown') }
+            : {
+                value: UNNAMED,
+                label: tc('multiSelect.selectedCount', { count: unnamed.length }),
+                unread: true,
+              },
+        ]
       : []),
   ];
   const typeOptions = [...new Set([...accounts.map((a) => a.accountType as string), ...state.accountTypes])]
@@ -195,6 +209,7 @@ export function AccountFilterFields({
             label={t('filter.accountRules.institution')}
             options={institutionOptions}
             value={unnamed.length > 0 ? [...state.institutionIds, UNNAMED] : state.institutionIds}
+            count={state.institutionIds.length}
             onChange={(chosen) =>
               patchFilters({
                 institutionIds: chosen.filter(
@@ -209,6 +224,7 @@ export function AccountFilterFields({
             label={t('filter.accountRules.type')}
             options={typeOptions}
             value={state.accountTypes}
+            count={state.accountTypes.length}
             onChange={(accountTypes) => patchFilters({ accountTypes })}
           />
         )}

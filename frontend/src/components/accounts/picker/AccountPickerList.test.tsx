@@ -325,6 +325,18 @@ describe('the account picker', () => {
     expect(trigger()).toHaveTextContent('All Accounts');
   });
 
+  it('keeps an account unticked by hand when the choice that is on is pressed again', async () => {
+    const all = accounts.map((a) => (a.id === 'mc' ? { ...a, isTaxAdvantaged: true } : a));
+    render(<Report all={all} />);
+    await byType('Credit Card');
+    tick('Visa');
+    press('Tax');
+    press('Any (2)');
+    await settle();
+    expect(chosen).toEqual({ accountIds: ['mc'] });
+    expect(screen.getByRole('checkbox', { name: 'Visa' })).not.toBeChecked();
+  });
+
   it('takes institutions whose names are not known off together, without the one beside them', async () => {
     render(
       <Report
@@ -335,9 +347,9 @@ describe('the account picker', () => {
       />,
     );
     await open();
-    press('Filter (1)');
+    press(/^Filter \(/);
     press(/^Institution/);
-    press('2 selected');
+    press('Unknown');
     await settle();
     expect(chosen.facets?.institutionIds).toEqual(['td']);
   });

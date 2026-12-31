@@ -34,7 +34,7 @@ export function AccountCriteriaChips({
   onChange: (facets: AccountFacets) => void;
 }) {
   const t = useTranslations('common');
-  const { valueText, institutionOf } = useAccountFacetText();
+  const { valueText, unnamedText, institutionOf } = useAccountFacetText();
   const [openName, setOpenName] = useState<AccountFacetName | null>(null);
   const valuesId = useId();
   const open = criteria.find((criterion) => criterion.name === openName);
@@ -58,7 +58,7 @@ export function AccountCriteriaChips({
       <OptionPills
         options={
           unnamed.length > 0
-            ? [...named, { value: UNNAMED, label: t('multiSelect.selectedCount', { count: unnamed.length }) }]
+            ? [...named, { value: UNNAMED, label: unnamedText(unnamed.length) }]
             : named
         }
         isOn={(value) => value === UNNAMED || criterion.inUse.includes(value)}
@@ -113,12 +113,14 @@ export function AccountCriteriaChips({
               value={facets.taxAdvantaged}
               onChange={(taxAdvantaged) => onChange({ ...facets, taxAdvantaged })}
               countOf={open.countOf}
+              wrap
             />
           ) : open.name === 'status' ? (
             <AccountStatusSegments
               value={facets.status}
               onChange={(status) => onChange({ ...facets, status })}
               countOf={open.countOf}
+              wrap
             />
           ) : (
             <div role="group" aria-label={nameText(open.name)}>

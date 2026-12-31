@@ -16,6 +16,8 @@ export function useAccountFacetText(): {
   valueText: (name: AccountFacetName, value: string) => string | null;
   /** Every criterion on: "TD; Credit Card". */
   facetsText: (facets: AccountFacets) => string;
+  /** Institutions in use without a name: gone, or none could be read. */
+  unnamedText: (count: number) => string;
   /** The institution a pill draws the logo of, once it is known. */
   institutionOf: (id: string) => InstitutionLogoData | undefined;
 } {
@@ -42,6 +44,8 @@ export function useAccountFacetText(): {
   return useMemo(
     () => ({
       valueText,
+      unnamedText: (count) =>
+        institutions.size > 0 ? t('deleted.unknown') : tc('multiSelect.selectedCount', { count }),
       institutionOf: (id) => institutions.get(id),
       facetsText: (facets) =>
         [
@@ -53,6 +57,6 @@ export function useAccountFacetText(): {
           .map(([name, value]) => valueText(name, value) ?? tc('accountPicker.criteria.institutionIds'))
           .join(tc('filters.separator')),
     }),
-    [valueText, institutions, tc],
+    [valueText, institutions, t, tc],
   );
 }

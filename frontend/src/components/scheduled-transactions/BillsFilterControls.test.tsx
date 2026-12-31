@@ -243,7 +243,7 @@ describe('BillsFilterControls', () => {
 
     it('takes the deleted institutions off without the one beside them', async () => {
       await showAccounts({ institutionIds: ['td', 'gone', 'gone too'] });
-      await press(/^Institution/);
+      await press('Institution TD +2');
       await press('Unknown');
       expect(filters.institutionIds).toEqual(['td']);
     });

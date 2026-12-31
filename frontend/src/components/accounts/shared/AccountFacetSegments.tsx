@@ -26,11 +26,14 @@ const TAX_CHOICES: ReadonlyArray<{ value: TriState; labelKey: string }> = [
 
 interface FacetSegmentsProps<V extends string> {
   value: V;
+  /** Called for another value only: the one that is on is no change. */
   onChange: (value: V) => void;
   /** How many accounts a choice leaves, the other criteria staying as they are. */
   countOf: (value: V) => number;
   /** The id of the text that names the group, where one is on screen. */
   labelledBy?: string;
+  /** For a narrow menu: a choice that does not fit beside the others takes a line below them. */
+  wrap?: boolean;
 }
 
 /** Open or closed accounts, or both. */
@@ -39,6 +42,7 @@ export function AccountStatusSegments({
   onChange,
   countOf,
   labelledBy,
+  wrap,
 }: FacetSegmentsProps<AccountStatusFilter>) {
   const t = useTranslations('transactions');
   const { formatNumber } = useNumberFormat();
@@ -47,15 +51,17 @@ export function AccountStatusSegments({
       role="group"
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : t('filter.accountRules.status')}
-      className={ACCOUNT_SEGMENTS_CLASS}
+      className={cn(ACCOUNT_SEGMENTS_CLASS, wrap && 'flex-wrap')}
     >
       {STATUS_CHOICES.map((choice) => (
         <button
           key={choice.value || 'all'}
           type="button"
           aria-pressed={value === choice.value}
-          onClick={() => onChange(choice.value)}
-          className={accountSegmentClass(value === choice.value)}
+          onClick={() => {
+            if (value !== choice.value) onChange(choice.value);
+          }}
+          className={cn(accountSegmentClass(value === choice.value), wrap && 'flex-auto!')}
         >
           {t(choice.labelKey, { count: formatNumber(countOf(choice.value), 0) })}
         </button>
@@ -70,6 +76,7 @@ export function AccountTaxSegments({
   onChange,
   countOf,
   labelledBy,
+  wrap,
 }: FacetSegmentsProps<TriState>) {
   const t = useTranslations('transactions');
   const { formatNumber } = useNumberFormat();
@@ -78,14 +85,16 @@ export function AccountTaxSegments({
       role="group"
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : t('filter.accountRules.tax')}
-      className={ACCOUNT_SEGMENTS_CLASS}
+      className={cn(ACCOUNT_SEGMENTS_CLASS, wrap && 'flex-wrap')}
     >
       {TAX_CHOICES.map((choice) => (
         <button
           key={choice.value || 'any'}
           type="button"
           aria-pressed={value === choice.value}
-          onClick={() => onChange(choice.value)}
+          onClick={() => {
+            if (value !== choice.value) onChange(choice.value);
+          }}
           // As wide as its words ask: in equal thirds the long one breaks over three lines.
           className={cn(accountSegmentClass(value === choice.value), 'flex-auto!')}
         >
