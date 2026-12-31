@@ -31,6 +31,7 @@
       "deleteFailed": "Falha ao excluir título",
       "favouriteFailed": "Falha ao atualizar favorito",
       "updateFailed": "Falha ao atualizar título",
+      "editLoadFailed": "Não foi possível carregar os dados do depósito a prazo, então ele não foi aberto para edição. Tente novamente.",
       "createFailed": "Falha ao criar título"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Fundo de Investimento",
     "BOND": "Obrigação",
+    "GIC": "GIC / Depósito a prazo",
     "OPTION": "Opção",
     "CRYPTO": "Cripto",
     "OTHER": "Outro",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "FI",
     "BOND_short": "Obr",
+    "GIC_short": "Depósito",
     "OPTION_short": "Opt",
     "CRYPTO_short": "Cri",
     "OTHER_short": "Out"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Fundo de Investimento",
       "bond": "Obrigação",
+      "gic": "GIC / Depósito a prazo",
       "option": "Opção",
       "employeeOption": "Opção sobre ações de funcionário",
       "crypto": "Criptomoeda",
@@ -182,6 +186,47 @@
       "nso": "Não qualificada (NSO)",
       "iso": "Incentivo (ISO)",
       "taxKindHint": "As NSO, e todas as opções de funcionários canadenses, tomam o preço de mercado como custo de aquisição no exercício; as ISO tomam o preço de exercício."
+    },
+    "gic": {
+      "legend": "Dados do GIC / depósito a prazo",
+      "help": "Copie estes dados do certificado ou do contrato. Todos os campos são opcionais: deixe em branco o que você não souber.",
+      "notStated": "Não informado",
+      "annualRate": "Taxa anual",
+      "contractNumber": "Número do contrato",
+      "issueDate": "Data de emissão",
+      "maturityDate": "Data de vencimento",
+      "paymentFrequency": "Pagamento de juros",
+      "paymentFrequencies": {
+        "MONTHLY": "Mensal",
+        "QUARTERLY": "Trimestral",
+        "SEMI_ANNUAL": "A cada seis meses",
+        "ANNUAL": "Todo ano",
+        "AT_MATURITY": "No vencimento"
+      },
+      "paymentDay": "Dia de pagamento",
+      "paymentDays": {
+        "ISSUE_DAY": "O mesmo dia do mês da data de emissão",
+        "MONTH_END": "Último dia do mês"
+      },
+      "compounding": "Capitalização",
+      "compoundings": {
+        "NONE": "Nenhuma (juros simples)",
+        "MONTHLY": "Mensal",
+        "QUARTERLY": "Trimestral",
+        "SEMI_ANNUAL": "A cada seis meses",
+        "ANNUAL": "Todo ano"
+      },
+      "moreDetails": "Mais dados",
+      "dayCount": "Contagem de dias",
+      "dayCounts": {
+        "ACTUAL_365_366": "Dias corridos, ano de 365 dias (366 em ano bissexto)",
+        "ACTUAL_365": "Dias corridos, sempre um ano de 365 dias",
+        "ACTUAL_360": "Dias corridos, ano de 360 dias",
+        "THIRTY_360": "Meses de 30 dias, ano de 360 dias"
+      },
+      "dayCountAssumed": "Não informado. Presumido: {method}",
+      "dayCountHint": "Como o contrato conta os dias para calcular os juros. Escolha uma opção somente se o contrato a informar. Caso contrário, ela é registrada como não informada.",
+      "assetClassHint": "Se você deixar este campo em branco e preencher as duas datas, um novo depósito conta como Numerário em um prazo de um ano ou menos e como Renda fixa em um prazo maior. Você pode alterar isso depois."
     },
     "quoteProviderUseDefault": "Usar padrão ({provider})",
     "symbolPlaceholder": "ex: AAPL, XEQT, BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "O nome é obrigatório",
     "nameMax": "O nome não pode ter mais de 255 caracteres",
     "isinInvalid": "Digite um ISIN válido de 12 caracteres ou deixe o campo em branco.",
+    "maturityAfterIssue": "A data de vencimento deve ser posterior à data de emissão.",
     "currencyRequired": "A moeda é obrigatória",
     "bondProgramRequired": "O tipo de título é obrigatório",
     "descriptionMax": "A descrição não pode exceder 5000 caracteres",

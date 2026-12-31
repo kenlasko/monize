@@ -54,6 +54,7 @@ import { ActionHistoryModule } from "../action-history/action-history.module";
 import { DelegationModule } from "../delegation/delegation.module";
 import { ProviderHealthModule } from "../provider-health/provider-health.module";
 import { BondsModule } from "../bonds/bonds.module";
+import { TermDepositsModule } from "../term-deposits/term-deposits.module";
 
 @Module({
   imports: [
@@ -83,6 +84,7 @@ import { BondsModule } from "../bonds/bonds.module";
     forwardRef(() => DelegationModule),
     // A bond link recomputes the security's engine prices after its commit.
     forwardRef(() => BondsModule),
+    TermDepositsModule,
   ],
   providers: [
     SecuritiesService,

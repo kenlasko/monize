@@ -131,7 +131,7 @@ describe("SecurityDetailService", () => {
 
   beforeEach(async () => {
     securitiesService = {
-      findOne: jest.fn().mockResolvedValue(security),
+      findOneWithTermDeposit: jest.fn().mockResolvedValue(security),
       getDailyPriceChange: jest.fn().mockResolvedValue(null),
     };
     portfolioService = { getPortfolioSummary: jest.fn() };
@@ -171,7 +171,7 @@ describe("SecurityDetailService", () => {
 
   it("validates ownership through SecuritiesService", async () => {
     await getDetail();
-    expect(securitiesService.findOne).toHaveBeenCalledWith(
+    expect(securitiesService.findOneWithTermDeposit).toHaveBeenCalledWith(
       USER_ID,
       SECURITY_ID,
     );
@@ -196,7 +196,9 @@ describe("SecurityDetailService", () => {
   });
 
   it("propagates a not-found security instead of returning an empty detail", async () => {
-    securitiesService.findOne.mockRejectedValue(new Error("not found"));
+    securitiesService.findOneWithTermDeposit.mockRejectedValue(
+      new Error("not found"),
+    );
     await expect(getDetail()).rejects.toThrow("not found");
   });
 

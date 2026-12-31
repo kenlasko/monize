@@ -183,6 +183,11 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   security_prices: { security_id: "securities" },
   security_documents: { security_id: "securities" },
   security_splits: { security_id: "securities" },
+  term_deposits: {
+    security_id: "securities",
+    account_id: "accounts",
+    previous_id: "term_deposits",
+  },
   holdings: { account_id: "accounts", security_id: "securities" },
   security_tags: { security_id: "securities", tag_id: "tags" },
   transactions: {

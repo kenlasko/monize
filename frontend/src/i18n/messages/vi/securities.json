@@ -31,6 +31,7 @@
       "deleteFailed": "Không thể xóa giấy chứng khoán",
       "favouriteFailed": "Không thể cập nhật yêu thích",
       "updateFailed": "Không thể cập nhật giấy chứng khoán",
+      "editLoadFailed": "Không thể tải thông tin tiền gửi có kỳ hạn nên mục này chưa được mở để chỉnh sửa. Vui lòng thử lại.",
       "createFailed": "Không thể tạo giấy chứng khoán"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Quỹ lẫn nhau",
     "BOND": "Trái phiếu",
+    "GIC": "GIC / Tiền gửi có kỳ hạn",
     "OPTION": "Quyền chọn",
     "CRYPTO": "Tiền điện tử",
     "OTHER": "Khác",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "QLN",
     "BOND_short": "TP",
+    "GIC_short": "Tiền gửi",
     "OPTION_short": "QC",
     "CRYPTO_short": "CKT",
     "OTHER_short": "Khác"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Quỹ lẫn nhau",
       "bond": "Trái phiếu",
+      "gic": "GIC / Tiền gửi có kỳ hạn",
       "option": "Quyền chọn",
       "employeeOption": "Quyền chọn cổ phiếu nhân viên",
       "crypto": "Tiền điện tử",
@@ -182,6 +186,47 @@
       "nso": "Không đủ điều kiện (NSO)",
       "iso": "Khuyến khích (ISO)",
       "taxKindHint": "Không đủ điều kiện (NSO), và mọi quyền chọn nhân viên của Canada, lấy giá thị trường làm cơ sở chi phí khi thực hiện; ISO lấy giá thực hiện."
+    },
+    "gic": {
+      "legend": "Thông tin GIC / tiền gửi có kỳ hạn",
+      "help": "Sao chép các thông tin này từ chứng chỉ hoặc hợp đồng. Mọi trường đều không bắt buộc: hãy để trống những gì bạn không biết.",
+      "notStated": "Không nêu rõ",
+      "annualRate": "Lãi suất năm",
+      "contractNumber": "Số hợp đồng",
+      "issueDate": "Ngày phát hành",
+      "maturityDate": "Ngày đáo hạn",
+      "paymentFrequency": "Trả lãi",
+      "paymentFrequencies": {
+        "MONTHLY": "Hàng tháng",
+        "QUARTERLY": "Hàng quý",
+        "SEMI_ANNUAL": "Mỗi sáu tháng",
+        "ANNUAL": "Mỗi năm",
+        "AT_MATURITY": "Khi đáo hạn"
+      },
+      "paymentDay": "Ngày trả lãi",
+      "paymentDays": {
+        "ISSUE_DAY": "Cùng ngày trong tháng với ngày phát hành",
+        "MONTH_END": "Ngày cuối tháng"
+      },
+      "compounding": "Lãi kép",
+      "compoundings": {
+        "NONE": "Không (lãi đơn)",
+        "MONTHLY": "Hàng tháng",
+        "QUARTERLY": "Hàng quý",
+        "SEMI_ANNUAL": "Mỗi sáu tháng",
+        "ANNUAL": "Mỗi năm"
+      },
+      "moreDetails": "Thông tin khác",
+      "dayCount": "Cách tính ngày",
+      "dayCounts": {
+        "ACTUAL_365_366": "Số ngày thực tế, năm 365 ngày (366 trong năm nhuận)",
+        "ACTUAL_365": "Số ngày thực tế, luôn là năm 365 ngày",
+        "ACTUAL_360": "Số ngày thực tế, năm 360 ngày",
+        "THIRTY_360": "Tháng 30 ngày, năm 360 ngày"
+      },
+      "dayCountAssumed": "Không nêu rõ. Giả định: {method}",
+      "dayCountHint": "Cách hợp đồng đếm ngày để tính lãi. Chỉ chọn khi hợp đồng của bạn nêu rõ. Nếu không, mục này được ghi là không nêu rõ.",
+      "assetClassHint": "Nếu bạn để trống mục này và nhập cả hai ngày, khoản tiền gửi mới được tính là Tiền mặt với kỳ hạn từ một năm trở xuống và là Thu nhập cố định với kỳ hạn dài hơn. Bạn có thể thay đổi sau."
     },
     "quoteProviderUseDefault": "Sử dụng mặc định ({provider})",
     "symbolPlaceholder": "VD: AAPL, XEQT, BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "Tên là bắt buộc",
     "nameMax": "Tên phải có tối đa 255 ký tự",
     "isinInvalid": "Nhập mã ISIN hợp lệ gồm 12 ký tự hoặc để trống.",
+    "maturityAfterIssue": "Ngày đáo hạn phải sau ngày phát hành.",
     "currencyRequired": "Tiền tệ là bắt buộc",
     "bondProgramRequired": "Loại trái phiếu là bắt buộc",
     "descriptionMax": "Mô tả không được vượt quá 5000 ký tự",

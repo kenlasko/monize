@@ -177,6 +177,9 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BONDNOTIFY-003 a bond notification carries the engine's figures | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BONDNOTIFY-004 an unknown bond amount is null and said so | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BONDNOTIFY-005 the bond notification producer names no country | -- | -- | **required** | -- | -- | -- | -- | -- |
+| INV-GIC-001 one term per GIC, of the same person, unknown as null | **required** | -- | **required** | -- | -- | -- | -- | -- |
+| INV-GIC-003 no quote provider prices a GIC | **required** | **required** | required | -- | -- | -- | -- | -- |
+| INV-GIC-007 a renewal link never loops | -- | -- | **required** | **required** | -- | -- | -- | -- |
 | INV-OCCURRENCE-001 one effect | supporting | -- | required | required | **required** | required | -- | required |
 | INV-OCCURRENCE-002 override price | required | -- | -- | -- | -- | -- | -- | required |
 | INV-OCCURRENCE-003 one effective occurrence | **required** | **required** | -- | -- | -- | -- | optional | optional |

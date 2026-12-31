@@ -4830,12 +4830,26 @@ describe("SecurityPriceService", () => {
   // INV-BOND-005: the bond engine is a linked security's only automatic price
   // source. Each path below fetches from a provider for some other security
   // class; none may fetch for this one. provider-priced.guard.spec.ts holds that
-  // every such path consults the predicate; these hold what it does.
-  describe("a bond-linked security is never priced by a quote provider", () => {
+  // every such path consults the predicate; these hold what it does. A GIC has
+  // no market price at all, so the same paths leave it alone (INV-GIC-003).
+  describe.each([
+    [
+      "a bond-linked security",
+      {
+        symbol: "TOS1029",
+        bondProgramId: "11111111-1111-5111-8111-111111111111",
+      },
+      /priced by the bond engine/,
+    ],
+    [
+      "a GIC",
+      { symbol: "GIC-1", securityType: "GIC", bondProgramId: null },
+      /no market price/,
+    ],
+  ])("%s is never priced by a quote provider", (_what, shape, reason) => {
     const linked = {
       ...mockSecurity,
-      symbol: "TOS1029",
-      bondProgramId: "11111111-1111-5111-8111-111111111111",
+      ...shape,
       // The strongest opt-in a user can give a provider: an explicit override.
       quoteProvider: "yahoo",
       skipPriceUpdates: false,
@@ -4896,7 +4910,7 @@ describe("SecurityPriceService", () => {
           range,
         );
         expect(result.success).toBe(false);
-        expect(result.error).toMatch(/priced by the bond engine/);
+        expect(result.error).toMatch(reason);
       }
       expect(global.fetch).not.toHaveBeenCalled();
     });

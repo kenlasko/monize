@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Chỉ có thể đặt điều khoản tiền gửi cho chứng khoán thuộc loại \"GIC / Tiền gửi có kỳ hạn\".",
+    "maturityNotAfterIssue": "Ngày đáo hạn phải sau ngày phát hành.",
+    "paymentDayAtMaturity": "Ngày trả lãi chỉ áp dụng khi lãi được trả trong kỳ hạn. Hãy xóa ngày trả lãi hoặc chọn tần suất trả lãi.",
+    "previousNotFound": "Không tìm thấy khoản tiền gửi được khoản này gia hạn.",
+    "previousLoops": "Một khoản tiền gửi không thể gia hạn chính nó hoặc một khoản có sau nó."
+  },
   "params": {
     "mustBeCalendarDate": "Giá trị của \"{{ param }}\" phải là ngày theo định dạng YYYY-MM-DD",
     "requiredCalendarDate": "Cần có giá trị cho \"{{ param }}\", dưới dạng ngày theo định dạng YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Chứng khoán này là chứng khoán cơ sở của quyền chọn {{ symbol }} nên không thể trở thành quyền chọn.",
     "strikePriceOutOfRange": "Giá thực hiện phải lớn hơn 0 và tối đa là {{ max }}.",
     "exercisedOptionTermsFixed": "Không thể thay đổi {{ field }} trên quyền chọn đã được thực hiện hoặc bị chỉ định, vì các giao dịch cổ phiếu của nó được tạo từ quyền chọn đó. Hãy xóa các lần thực hiện và bị chỉ định, thay đổi quyền chọn, rồi ghi nhận lại.",
+    "gicNotQuoted": "Tiền gửi có kỳ hạn không có giá thị trường nên không nhà cung cấp báo giá nào được hỏi giá. Giá được xác định từ các giao dịch, hoặc bạn có thể tự nhập.",
     "lookupQueryRequired": "Nhập mã chứng khoán hoặc tên chứng khoán để tra cứu.",
     "lookupNotFound": "Không tìm thấy chứng khoán nào khớp với \"{{ query }}\". Kiểm tra mã hoặc tên, hoặc chỉ định một sàn giao dịch.",
     "lookupAmbiguous": "\"{{ query }}\" khớp với nhiều chứng khoán: {{ list }}. Chạy lại và chỉ định một sàn giao dịch.",

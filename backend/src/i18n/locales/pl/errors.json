@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Warunki lokaty można ustawić tylko dla papieru wartościowego typu „GIC / Lokata terminowa”.",
+    "maturityNotAfterIssue": "Data zapadalności musi być późniejsza niż data założenia.",
+    "paymentDayAtMaturity": "Dzień wypłaty dotyczy tylko odsetek wypłacanych w trakcie trwania lokaty. Wyczyść dzień wypłaty albo wybierz, jak często wypłacane są odsetki.",
+    "previousNotFound": "Nie znaleziono lokaty, którą odnawia ta lokata.",
+    "previousLoops": "Lokata nie może odnawiać samej siebie ani lokaty późniejszej od niej."
+  },
   "params": {
     "mustBeCalendarDate": "Wartość \"{{ param }}\" musi być datą w formacie YYYY-MM-DD",
     "requiredCalendarDate": "Wymagana jest wartość \"{{ param }}\" jako data w formacie YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Ten papier wartościowy jest instrumentem bazowym opcji {{ symbol }}, więc sam nie może stać się opcją.",
     "strikePriceOutOfRange": "Cena wykonania musi być większa od 0 i wynosić najwyżej {{ max }}.",
     "exercisedOptionTermsFixed": "Pola {{ field }} nie można zmienić w opcji, która została wykonana lub przypisana, ponieważ jej transakcje na akcjach zostały z niej utworzone. Usuń wykonania i przypisania, zmień opcję i zapisz je ponownie.",
+    "gicNotQuoted": "Lokata nie ma ceny rynkowej, więc nie pyta się o nią żadnego dostawcy notowań. Jej cena wynika z transakcji albo możesz wpisać ją samodzielnie.",
     "lookupQueryRequired": "Podaj symbol giełdowy lub nazwę papieru wartościowego do wyszukania.",
     "lookupNotFound": "Nie znaleziono papieru wartościowego pasującego do \"{{ query }}\". Sprawdź symbol lub nazwę albo określ giełdę.",
     "lookupAmbiguous": "\"{{ query }}\" pasuje do wielu papierów wartościowych: {{ list }}. Uruchom ponownie, podając giełdę.",

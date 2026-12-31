@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Commissioni e imposte sugli investimenti",
         "scheduledInvestmentCharges": "Commissioni e imposte sugli investimenti pianificati",
         "securitySplits": "Voci dello storico dei frazionamenti",
+        "termDeposits": "Condizioni di GIC e depositi vincolati",
         "deletedTransactions": "Transazioni eliminate",
         "kmySyncFiles": "File KMyMoney sincronizzati",
         "kmySyncEntities": "Collegamenti di sincronizzazione KMyMoney",

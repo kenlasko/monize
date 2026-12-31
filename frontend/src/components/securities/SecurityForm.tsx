@@ -29,6 +29,7 @@ import {
 } from './QuoteProviderControls';
 import { QuoteTableUrlField } from './QuoteTableUrlField';
 import { OptionDetailsFields } from './OptionDetailsFields';
+import { GicDetailsFields } from './GicDetailsFields';
 import { TagForm } from '@/components/tags/TagForm';
 import { Security, CreateSecurityData } from '@/types/investment';
 import { Tag } from '@/types/tag';
@@ -40,6 +41,7 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import { normalizeIsin } from '@/lib/isin';
 import { createLogger } from '@/lib/logger';
 import { priceConversionOf } from '@/lib/price-conversion';
+import { isGicSecurityType } from '@/lib/term-deposit';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { FormActions } from '@/components/ui/FormActions';
@@ -51,6 +53,8 @@ import {
   isOptionSecurityType,
   optionFieldsPayload,
   isinPayload,
+  termDepositFormValues,
+  termDepositPayload,
   toAllocationRows,
   toAllocationSlices,
   type SecurityFormData,
@@ -84,6 +88,7 @@ const securityTypeOptions = [
   { value: 'ETF', labelKey: 'form.types.etf' },
   { value: 'MUTUAL_FUND', labelKey: 'form.types.mutualFund' },
   { value: 'BOND', labelKey: 'form.types.bond' },
+  { value: 'GIC', labelKey: 'form.types.gic' },
   { value: 'OPTION', labelKey: 'form.types.option' },
   { value: 'EMPLOYEE_OPTION', labelKey: 'form.types.employeeOption' },
   { value: 'CRYPTO', labelKey: 'form.types.crypto' },
@@ -209,12 +214,12 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   } = useForm<SecurityFormData>({
     // The schema plus what it cannot see: the country is not a form value, so a
     // listed country without a bond kind is refused here, as a required field,
-    // and a listed bond's hidden provider (and so its hidden page address) is
-    // not validated: the engine prices it, and a rule on a field nobody can see
+    // and the hidden provider of a listed bond or a GIC (and so its hidden page
+    // address) is not validated: a rule on a field nobody can see
     // would block the save with no reason on screen.
     resolver: async (values, context, options) => {
       const result = await zodResolver(buildSecuritySchema(t))(
-        valuesToValidate(values, !hideExchange),
+        valuesToValidate(values, !hideProvider),
         context,
         options,
       );
@@ -256,6 +261,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
           : Number(security.contractSize),
       grantDate: security?.grantDate || '',
       optionTaxKind: security?.optionTaxKind || 'NSO',
+      termDeposit: termDepositFormValues(security?.termDeposit),
     },
   });
 
@@ -413,6 +419,10 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   const isOtherBondCountry = isBond && bondCountry === BOND_COUNTRY_OTHER;
   // A bond of a supported country is found by its program, not an exchange.
   const hideExchange = isBond && bondCountry !== BOND_COUNTRY_OTHER;
+  // No provider prices a listed bond (the engine does) or a GIC (its symbol is
+  // made up and can match a real ticker), so neither is looked up or configured.
+  const isGic = isGicSecurityType(watchedSecurityType);
+  const hideProvider = hideExchange || isGic;
   // The engine prices a listed country's bond, and its program fixes the
   // currency, so the quote provider and currency controls are not offered. The
   // currency stays visible only when a stored link disagrees with it, which the
@@ -620,6 +630,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         contractSize: undefined,
         grantDate: '',
         optionTaxKind: 'NSO',
+        termDeposit: termDepositFormValues(null),
       });
       setSelectedTagIds([]);
       setCountryRows([]);
@@ -734,10 +745,10 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       // Send null (not undefined) when the user picks "Use Default" so the
       // backend clears any existing override. Undefined would be stripped by
       // axios and treated as "no change", leaving the previous override in place.
-      // A listed bond hides the provider; a web-page provider left behind from
+      // A listed bond and a GIC hide the provider; a web-page provider left behind from
       // before the type changed has no page to read, so it is cleared.
       quoteProvider:
-        data.quoteProvider === '' || (hideExchange && data.quoteProvider === 'html_table')
+        data.quoteProvider === '' || (hideProvider && data.quoteProvider === 'html_table')
           ? null
           : data.quoteProvider,
       // Empty string rather than undefined, so clearing an address actually
@@ -776,6 +787,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
           ? { bondAutoFetch: false }
           : {}),
       ...optionFieldsPayload(data, security),
+      ...termDepositPayload(data, security?.termDeposit),
       ...isinPayload(data.isin, security?.isin),
       isFavourite: data.isFavourite ?? false,
       priceChartEnabled: data.priceChartEnabled ?? false,
@@ -960,8 +972,9 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
             </p>
           </div>
         </div>
-        {/* A bond of a listed country is filled from its kind, never looked up. */}
-        {!hideExchange && (
+        {/* A bond of a listed country is filled from its kind and a GIC from its
+            contract: neither is looked up. */}
+        {!hideProvider && (
           <div>
             <div className="hidden lg:block">
               <LabelSpacer />
@@ -1014,6 +1027,12 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         }}
       />
 
+      <GicDetailsFields
+        control={control}
+        setValue={setValue}
+        errors={{ maturityDate: errors.termDeposit?.maturityDate?.message }}
+      />
+
       <Input
         label={t('form.nameLabel')}
         {...register('name')}
@@ -1021,7 +1040,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         placeholder={t('form.namePlaceholder')}
       />
 
-      {!hideExchange && (
+      {!hideProvider && (
         <QuoteProviderSelect
           value={watchedQuoteProvider}
           onChange={(value) => setValue('quoteProvider', value, { shouldDirty: true })}
@@ -1031,7 +1050,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         />
       )}
 
-      {!hideExchange && watchedQuoteProvider === 'html_table' && (
+      {!hideProvider && watchedQuoteProvider === 'html_table' && (
         <QuoteTableUrlField
           registration={register('quoteUrl')}
           url={watchedQuoteUrl}
@@ -1039,16 +1058,16 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         />
       )}
 
-      {!hideExchange && watchedQuoteProvider === 'msn' && (
+      {!hideProvider && watchedQuoteProvider === 'msn' && (
         <MsnInstrumentIdInput
           registration={register('msnInstrumentId')}
           error={errors.msnInstrumentId?.message}
         />
       )}
 
-      {/* A bond of a listed country is priced by the engine, never by a quote
-          refresh, so the switch that stops quote refreshes has nothing to stop. */}
-      {!hideExchange && (
+      {/* No quote refresh prices a bond of a listed country or a GIC, so the
+          switch that stops quote refreshes has nothing to stop. */}
+      {!hideProvider && (
         <div>
           <label className="flex items-center gap-2 text-sm cursor-pointer w-fit">
             <ToggleSwitch
@@ -1241,6 +1260,11 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
             {t('form.assetAllocation.help')}
           </p>
+          {isGic && !security && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+              {t('form.gic.assetClassHint')}
+            </p>
+          )}
           <AllocationEditor
             value={assetRows}
             onChange={setAssetRows}

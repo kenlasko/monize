@@ -160,6 +160,9 @@ implied.
 | INV-BONDNOTIFY-003 | Every amount, rate and date in a bond notification is the engine's | enforced |
 | INV-BONDNOTIFY-004 | A bond amount the engine cannot work out is null in a notification and its copy says it is not known and why, never zero | enforced |
 | INV-BONDNOTIFY-005 | The bond notification producer names no country, program, publisher or benchmark | enforced |
+| INV-GIC-001 | A contract term belongs to exactly one GIC security or one deposit account of the same person, and an unknown term is null | enforced |
+| INV-GIC-003 | No quote provider prices a GIC | enforced |
+| INV-GIC-007 | A renewal link names one of the person's own terms, is set explicitly and never loops | enforced |
 | INV-OCCURRENCE-001 | One scheduled occurrence has at most one financial effect | enforced |
 | INV-OCCURRENCE-002 | A stored override price survives reopening | enforced |
 | INV-OCCURRENCE-003 | Every surface reports the effective occurrence: its current amount and currency, its direction, on the date it falls | enforced |
@@ -7686,6 +7689,76 @@ Statement           The producer holds no country, program, publisher or
 Mechanism           Every such value arrives in the valuation or the stored
                     benchmark row.
 Enforcement         backend/src/bonds/country-agnostic.guard.spec.ts
+Status              enforced
+```
+
+## GICs and term deposits
+
+The specification is `docs/specs/term-deposits.md`; its section 7 lists the
+invariants of the work still to come, which are added here as each is built.
+
+### INV-GIC-001 -- whose term it is
+
+```text
+Statement           A row of term_deposits belongs to exactly one security of
+                    type GIC or one deposit account, of the same person, and a
+                    term that is not known is null, never a default.
+Source of truth     term_deposits
+Enforcement         1. term_deposits_source_check (exactly one of security_id
+                       and account_id), uq_term_deposits_security and the
+                       foreign keys (database/schema.sql).
+                    2. TermDepositsService
+                       (backend/src/term-deposits/term-deposits.service.ts), the
+                       only writer besides a backup restore: it runs in the
+                       security write's own transaction, under the security's
+                       row lock, refuses terms on another type and deletes them
+                       when the type changes away from GIC.
+                    3. An undo or redo of a security writes the recorded terms
+                       back through TermDepositsService.restore, under the
+                       row's own id, with the links in both directions.
+Limits              No route writes an account's terms yet, so the account
+                    half is held by the CHECK and the foreign key alone.
+Status              enforced
+```
+
+### INV-GIC-003 -- a GIC has no quoted price
+
+```text
+Statement           No quote provider is asked for the price of a GIC: its
+                    symbol is one the person made up, so an answer would be
+                    another instrument's price.
+Source of truth     securities.security_type
+Enforcement         isPricedByQuoteProvider
+                    (backend/src/securities/provider-priced.util.ts), the one
+                    predicate every path that asks a provider consults
+                    (INV-BOND-005). Its securityType is a required property, so
+                    a caller that did not load the type does not compile.
+                    provider-priced.guard.spec.ts fails a path that does not
+                    ask. SecurityNewsService asks for no headlines on it either.
+                    A fetch in flight while a security becomes a GIC writes
+                    nothing: the price upserts require the type the fetch began
+                    with (INV-PRICE-002).
+Limits              A provider price stored before this rule, or while the
+                    security had another type, stays until the person deletes it.
+Status              enforced
+```
+
+### INV-GIC-007 -- a renewal link never loops
+
+```text
+Statement           previous_id names one of the person's own terms, is set
+                    only by an explicit request, and following it never returns
+                    to the same term.
+Source of truth     term_deposits.previous_id
+Enforcement         TermDepositsService locks every term of the person in id
+                    order, reads the links in a second statement (CONC-011) and
+                    refuses a predecessor that is missing or leads back. Two
+                    edits linking two terms to each other run one after the
+                    other and the second is refused. A delete takes the same
+                    locks first, since its foreign key clears the next term's
+                    link. An undo drops a link whose
+                    predecessor is gone or would loop. The CHECK
+                    term_deposits_previous_check holds the one-row case.
 Status              enforced
 ```
 

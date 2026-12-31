@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Le condizioni di un deposito vincolato si possono impostare solo su un titolo di tipo \"GIC / Deposito vincolato\".",
+    "maturityNotAfterIssue": "La data di scadenza deve essere successiva alla data di emissione.",
+    "paymentDayAtMaturity": "Il giorno di pagamento si applica solo quando gli interessi sono pagati durante la durata del deposito. Cancella il giorno di pagamento o scegli ogni quanto sono pagati gli interessi.",
+    "previousNotFound": "Il deposito rinnovato da questo non è stato trovato.",
+    "previousLoops": "Un deposito non può rinnovare sé stesso né un deposito successivo."
+  },
   "params": {
     "mustBeCalendarDate": "Il valore di \"{{ param }}\" deve essere una data nel formato YYYY-MM-DD",
     "requiredCalendarDate": "È richiesto un valore per \"{{ param }}\", come data nel formato YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Questo titolo è il sottostante dell'opzione {{ symbol }}, quindi non può diventare a sua volta un'opzione.",
     "strikePriceOutOfRange": "Il prezzo di esercizio deve essere maggiore di 0 e al massimo {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} non può cambiare su un'opzione che è stata esercitata o assegnata, perché le sue operazioni sul titolo sono state generate da essa. Elimina gli esercizi e le assegnazioni, modifica l'opzione e registrali di nuovo.",
+    "gicNotQuoted": "Un deposito vincolato non ha un prezzo di mercato, quindi non viene interrogato alcun fornitore di quotazioni. Il prezzo deriva dalle sue transazioni, oppure puoi inserirne uno tu.",
     "lookupQueryRequired": "Inserisci un simbolo ticker o il nome di un titolo da cercare.",
     "lookupNotFound": "Nessun titolo trovato corrispondente a \"{{ query }}\". Controlla il simbolo o il nome, oppure specifica una borsa.",
     "lookupAmbiguous": "\"{{ query }}\" corrisponde a più titoli: {{ list }}. Esegui di nuovo specificando una borsa.",

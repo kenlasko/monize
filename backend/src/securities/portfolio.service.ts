@@ -36,6 +36,7 @@ import {
 import type { IncompleteDataRanges } from "../net-worth/incomplete-data-ranges.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { QuoteProviderRegistry } from "./providers/quote-provider.registry";
+import { isGicSecurityType } from "./security-enums";
 import {
   isPricedByQuoteProvider,
   isRefreshEligible,
@@ -1899,7 +1900,8 @@ export class PortfolioService {
         // A bond linked to the engine is valued by accrual, every calendar day:
         // that is not a market move, and its row dated today would otherwise
         // decide which session the board shows and push every equity off it.
-        isPricedByQuoteProvider(h.security ?? {}),
+        // A GIC has no market to move in.
+        (!h.security || isPricedByQuoteProvider(h.security)),
     );
     if (activeHoldings.length === 0) return [];
 
@@ -2023,8 +2025,9 @@ export class PortfolioService {
         h.security?.isActive !== false &&
         // Exclude securities with no regular price feed (e.g. GICs); their only
         // "prices" are buy/sell transactions, not market moves. Same rationale
-        // as getTopMovers.
-        h.security?.skipPriceUpdates !== true,
+        // as getTopMovers. A GIC may lack the flag: its form does not offer it.
+        h.security?.skipPriceUpdates !== true &&
+        !isGicSecurityType(h.security?.securityType),
     );
     if (activeHoldings.length === 0) return [];
 

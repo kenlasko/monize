@@ -413,9 +413,12 @@ export function formatNumberForEdit(
   value: number | undefined | null,
   decimals: number,
   separators: NumberSeparators,
+  trimZeros = false,
 ): string {
   if (value === undefined || value === null || isNaN(value)) return '';
-  const fixed = value.toFixed(decimals);
+  const padded = value.toFixed(decimals);
+  // 3.3000 -> 3.3 and 5.0000 -> 5; a whole number keeps its own zeros (100).
+  const fixed = trimZeros && padded.includes('.') ? padded.replace(/\.?0+$/, '') : padded;
   return separators.decimal === '.'
     ? fixed
     : fixed.replace('.', separators.decimal);

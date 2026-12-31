@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Anlagegebühren und -steuern",
         "scheduledInvestmentCharges": "Geplante Anlagegebühren und -steuern",
         "securitySplits": "Einträge im Split-Verlauf",
+        "termDeposits": "Konditionen von GIC und Festgeld",
         "deletedTransactions": "Gelöschte Transaktionen",
         "kmySyncFiles": "Synchronisierte KMyMoney-Dateien",
         "kmySyncEntities": "KMyMoney-Synchronisierungszuordnungen",

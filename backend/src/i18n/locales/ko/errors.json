@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "정기예금 조건은 유형이 \"GIC / 정기예금\"인 종목에만 설정할 수 있습니다.",
+    "maturityNotAfterIssue": "만기일은 발행일 이후여야 합니다.",
+    "paymentDayAtMaturity": "지급일은 예치 기간 중에 이자가 지급되는 경우에만 적용됩니다. 지급일을 지우거나 이자 지급 주기를 선택하세요.",
+    "previousNotFound": "이 정기예금이 갱신하는 이전 예금을 찾을 수 없습니다.",
+    "previousLoops": "정기예금은 자기 자신이나 이후의 예금을 갱신할 수 없습니다."
+  },
   "params": {
     "mustBeCalendarDate": "\"{{ param }}\" 값은 YYYY-MM-DD 형식의 날짜여야 합니다",
     "requiredCalendarDate": "\"{{ param }}\" 값은 필수이며 YYYY-MM-DD 형식의 날짜로 지정해야 합니다",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "이 종목은 옵션 {{ symbol }}의 기초 증권이므로 옵션이 될 수 없습니다.",
     "strikePriceOutOfRange": "행사가격은 0보다 크고 {{ max }} 이하여야 합니다.",
     "exercisedOptionTermsFixed": "행사 또는 배정된 옵션은 주식 거래가 해당 옵션에서 작성되었으므로 {{ field }}을(를) 변경할 수 없습니다. 행사와 배정을 삭제하고 옵션을 변경한 후 다시 기록하세요.",
+    "gicNotQuoted": "정기예금에는 시장 가격이 없으므로 시세 제공자에게 가격을 요청하지 않습니다. 가격은 거래에서 정해지며, 직접 입력할 수도 있습니다.",
     "lookupQueryRequired": "조회할 티커 심볼 또는 증권 이름을 입력하세요.",
     "lookupNotFound": "\"{{ query }}\"과(와) 일치하는 증권을 찾을 수 없습니다. 심볼이나 이름을 확인하거나 거래소를 지정하세요.",
     "lookupAmbiguous": "\"{{ query }}\"이(가) 여러 증권과 일치합니다: {{ list }}. 거래소를 지정하여 다시 실행하세요.",

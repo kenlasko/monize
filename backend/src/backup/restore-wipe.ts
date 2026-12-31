@@ -153,6 +153,7 @@ export async function deleteAllUserData(
   await manager.query("DELETE FROM security_splits WHERE user_id = $1", [
     userId,
   ]);
+  await manager.query("DELETE FROM term_deposits WHERE user_id = $1", [userId]);
   // Scheduled transactions and their splits reference securities via
   // investment_security_id. Clear those FKs before deleting securities; the
   // rows themselves are removed in the scheduled-transactions block below.

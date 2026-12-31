@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "投資の手数料と税金",
         "scheduledInvestmentCharges": "予定された投資の手数料と税金",
         "securitySplits": "株式分割の履歴の項目",
+        "termDeposits": "GIC・定期預金の条件",
         "deletedTransactions": "削除済みの取引",
         "kmySyncFiles": "同期済みの KMyMoney ファイル",
         "kmySyncEntities": "KMyMoney 同期の対応付け",

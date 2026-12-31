@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "As condições de um depósito a prazo só podem ser definidas num título do tipo \"GIC / Depósito a prazo\".",
+    "maturityNotAfterIssue": "A data de vencimento tem de ser posterior à data de emissão.",
+    "paymentDayAtMaturity": "O dia de pagamento só se aplica quando os juros são pagos durante o prazo. Limpe o dia de pagamento ou escolha a frequência com que os juros são pagos.",
+    "previousNotFound": "O depósito que este renova não foi encontrado.",
+    "previousLoops": "Um depósito a prazo não se pode renovar a si próprio nem renovar um depósito posterior."
+  },
   "params": {
     "mustBeCalendarDate": "O valor de \"{{ param }}\" tem de ser uma data no formato YYYY-MM-DD",
     "requiredCalendarDate": "É necessário um valor para \"{{ param }}\", como data no formato YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Este título é o subjacente da opção {{ symbol }}, pelo que não pode tornar-se ele próprio uma opção.",
     "strikePriceOutOfRange": "O preço de exercício tem de ser superior a 0 e no máximo {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} não pode ser alterado numa opção que foi exercida ou designada, porque as respetivas operações sobre ações foram criadas a partir dela. Elimine os exercícios e as designações, altere a opção e registe-os novamente.",
+    "gicNotQuoted": "Um depósito a prazo não tem preço de mercado, pelo que nenhum fornecedor de cotações é consultado. O preço resulta das suas transações ou pode introduzir um manualmente.",
     "lookupQueryRequired": "Forneça um símbolo de cotação ou o nome de um título para pesquisar.",
     "lookupNotFound": "Nenhum título encontrado correspondente a \"{{ query }}\". Verifique o símbolo ou o nome, ou especifique uma bolsa.",
     "lookupAmbiguous": "\"{{ query }}\" corresponde a vários títulos: {{ list }}. Execute novamente especificando uma bolsa.",

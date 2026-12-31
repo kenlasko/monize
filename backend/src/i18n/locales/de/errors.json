@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Festgeldkonditionen können nur bei einem Wertpapier vom Typ „GIC / Festgeld“ angegeben werden.",
+    "maturityNotAfterIssue": "Das Fälligkeitsdatum muss nach dem Ausgabedatum liegen.",
+    "paymentDayAtMaturity": "Ein Zahlungstag gilt nur, wenn Zinsen während der Laufzeit gezahlt werden. Entferne den Zahlungstag oder wähle, wie oft Zinsen gezahlt werden.",
+    "previousNotFound": "Die Anlage, die dieses Festgeld verlängert, wurde nicht gefunden.",
+    "previousLoops": "Ein Festgeld kann weder sich selbst noch eine spätere Anlage verlängern."
+  },
   "params": {
     "mustBeCalendarDate": "Der Wert von \"{{ param }}\" muss ein Datum im Format YYYY-MM-DD sein",
     "requiredCalendarDate": "Ein Wert für \"{{ param }}\" ist erforderlich, als Datum im Format YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Dieses Wertpapier ist der Basiswert der Option {{ symbol }} und kann daher nicht selbst zur Option werden.",
     "strikePriceOutOfRange": "Der Ausübungspreis muss größer als 0 und höchstens {{ max }} sein.",
     "exercisedOptionTermsFixed": "{{ field }} kann bei einer Option, die ausgeübt oder angedient wurde, nicht geändert werden, weil ihre Aktiengeschäfte daraus erstellt wurden. Lösche die Ausübungen und Andienungen, ändere die Option und erfasse sie neu.",
+    "gicNotQuoted": "Ein Festgeld hat keinen Marktpreis, daher wird kein Kursanbieter danach gefragt. Der Preis ergibt sich aus den Transaktionen, oder du gibst selbst einen ein.",
     "lookupQueryRequired": "Geben Sie ein Tickersymbol oder einen Wertpapiernamen zum Nachschlagen ein.",
     "lookupNotFound": "Kein Wertpapier gefunden, das auf \"{{ query }}\" passt. Überprüfen Sie das Symbol oder den Namen oder geben Sie eine Börse an.",
     "lookupAmbiguous": "\"{{ query }}\" passt auf mehrere Wertpapiere: {{ list }}. Führen Sie die Suche erneut mit Angabe einer Börse aus.",

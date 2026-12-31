@@ -152,6 +152,9 @@ export const ACCOUNT_REFERENCES = {
   // The bank accounts whose OFX statements go to this account
   // (docs/specs/ofx-statement-accounts.md): the next import asks again.
   "import_source_accounts.account_id": { policy: "part" },
+  // The contract terms of a deposit held as an account
+  // (docs/specs/term-deposits.md section 4): they describe the account.
+  "term_deposits.account_id": { policy: "part" },
   // A KMyMoney sync's mapping of its account id (docs/specs/kmymoney-sync.md 4.3).
   "kmy_sync_entities.account_id": { policy: "part" },
 } as const satisfies Record<

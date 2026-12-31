@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Ketentuan deposito hanya dapat diisi pada sekuritas berjenis \"GIC / Deposito berjangka\".",
+    "maturityNotAfterIssue": "Tanggal jatuh tempo harus setelah tanggal penerbitan.",
+    "paymentDayAtMaturity": "Hari pembayaran hanya berlaku jika bunga dibayarkan selama jangka waktu deposito. Kosongkan hari pembayaran, atau pilih seberapa sering bunga dibayarkan.",
+    "previousNotFound": "Deposito yang diperpanjang oleh deposito ini tidak ditemukan.",
+    "previousLoops": "Deposito tidak dapat memperpanjang dirinya sendiri atau deposito yang datang setelahnya."
+  },
   "params": {
     "mustBeCalendarDate": "Nilai \"{{ param }}\" harus berupa tanggal dengan format YYYY-MM-DD",
     "requiredCalendarDate": "Nilai \"{{ param }}\" wajib diisi, berupa tanggal dengan format YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Sekuritas ini adalah sekuritas dasar dari opsi {{ symbol }}, sehingga tidak dapat menjadi opsi.",
     "strikePriceOutOfRange": "Harga pelaksanaan harus di atas 0 dan paling banyak {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} tidak dapat diubah pada opsi yang telah dilaksanakan atau ditugaskan, karena transaksi sahamnya dibuat dari opsi tersebut. Hapus pelaksanaan dan penugasannya, ubah opsinya, lalu catat ulang.",
+    "gicNotQuoted": "Deposito berjangka tidak memiliki harga pasar, sehingga penyedia kutipan tidak dimintai harganya. Harganya ditentukan oleh transaksinya, atau Anda dapat memasukkannya sendiri.",
     "lookupQueryRequired": "Masukkan simbol ticker atau nama sekuritas untuk dicari.",
     "lookupNotFound": "Tidak ada sekuritas yang cocok dengan \"{{ query }}\". Periksa simbol atau nama, atau tentukan bursa.",
     "lookupAmbiguous": "\"{{ query }}\" cocok dengan beberapa sekuritas: {{ list }}. Jalankan lagi dengan menentukan bursa.",

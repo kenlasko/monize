@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Voorwaarden van een termijndeposito kunnen alleen worden ingesteld op een effect van het type 'GIC / Termijndeposito'.",
+    "maturityNotAfterIssue": "De vervaldatum moet na de uitgiftedatum liggen.",
+    "paymentDayAtMaturity": "Een betaaldag geldt alleen als de rente tijdens de looptijd wordt betaald. Wis de betaaldag of kies hoe vaak de rente wordt betaald.",
+    "previousNotFound": "Het deposito dat hiermee wordt verlengd, is niet gevonden.",
+    "previousLoops": "Een termijndeposito kan niet zichzelf verlengen, en ook geen deposito dat erna kwam."
+  },
   "params": {
     "mustBeCalendarDate": "De waarde van \"{{ param }}\" moet een datum in de notatie YYYY-MM-DD zijn",
     "requiredCalendarDate": "Een waarde voor \"{{ param }}\" is vereist, als datum in de notatie YYYY-MM-DD",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "Dit effect is het onderliggende effect van de optie {{ symbol }} en kan daarom zelf geen optie worden.",
     "strikePriceOutOfRange": "De uitoefenprijs moet groter zijn dan 0 en maximaal {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} kan niet worden gewijzigd bij een optie die is uitgeoefend of toegewezen, omdat de aandelentransacties ervan daaruit zijn aangemaakt. Verwijder de uitoefeningen en toewijzingen, wijzig de optie en leg ze opnieuw vast.",
+    "gicNotQuoted": "Een termijndeposito heeft geen marktprijs, dus er wordt geen koersprovider om gevraagd. De prijs volgt uit de transacties, of u kunt er zelf een invoeren.",
     "lookupQueryRequired": "Geef een tickersymbool of effectnaam op om op te zoeken.",
     "lookupNotFound": "Geen effect gevonden dat overeenkomt met \"{{ query }}\". Controleer het symbool of de naam, of geef een beurs op.",
     "lookupAmbiguous": "\"{{ query }}\" komt overeen met meerdere effecten: {{ list }}. Voer opnieuw uit en geef een beurs op.",

@@ -8,6 +8,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { isHttpsUrl } from "@/lib/bond-offer";
 import { investmentsApi } from "@/lib/investments";
+import { isGicSecurityType } from "@/lib/term-deposit";
 import { usePreferencesStore } from "@/store/preferencesStore";
 import {
   documentHost,
@@ -119,14 +120,17 @@ export function SecurityKeyInformation({
       key: "provider",
       label: t("keyInfo.provider"),
       // A security linked to a bond program is priced by the bond engine from
-      // its issue terms; no quote provider is ever asked for it.
-      value: ts(
-        (security.bondProgramId
-          ? "form.providers.bond_engine"
-          : `form.providers.${security.quoteProvider ?? defaultQuoteProvider}`) as Parameters<
-          typeof ts
-        >[0],
-      ),
+      // its issue terms; no quote provider is ever asked for it, nor for a GIC
+      // (INV-GIC-003), whose row is dropped.
+      value: isGicSecurityType(security.securityType)
+        ? null
+        : ts(
+            (security.bondProgramId
+              ? "form.providers.bond_engine"
+              : `form.providers.${security.quoteProvider ?? defaultQuoteProvider}`) as Parameters<
+              typeof ts
+            >[0],
+          ),
     },
     {
       key: "bondDescription",

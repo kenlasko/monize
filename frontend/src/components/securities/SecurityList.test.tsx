@@ -604,6 +604,17 @@ describe('SecurityList', () => {
     expect(yahooBadge).not.toHaveAttribute('title');
   });
 
+  it('names no provider for a GIC, inherited or its own', () => {
+    const securities = [
+      makeSecurity({ id: 'g1', securityType: 'GIC', quoteProvider: null }),
+      makeSecurity({ id: 'g2', securityType: 'GIC', quoteProvider: 'msn' }),
+    ];
+    useDensityStore.setState({ densities: { securities: 'normal' } });
+    render(<SecurityList securities={securities} onEdit={onEdit} onToggleActive={onToggleActive} onOpen={onOpen} />);
+    expect(screen.getAllByText('GIC / Term Deposit')).toHaveLength(2);
+    expect(screen.queryByText(/Yahoo|MSN/)).not.toBeInTheDocument();
+  });
+
   it('names the bond engine, not the inherited provider, for a bond-linked security', () => {
     const securities = [makeSecurity({ quoteProvider: null, bondProgramId: 'p-edo' })];
     useDensityStore.setState({ densities: { securities: 'normal' } });

@@ -31,6 +31,7 @@
       "deleteFailed": "Failed to delete security",
       "favouriteFailed": "Failed to update favourite",
       "updateFailed": "Failed to update security",
+      "editLoadFailed": "The GIC's details could not be loaded, so it was not opened for editing. Please try again.",
       "createFailed": "Failed to create security"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Mutual Fund",
     "BOND": "Bond",
+    "GIC": "GIC / Term Deposit",
     "OPTION": "Option",
     "CRYPTO": "Crypto",
     "OTHER": "Other",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "MF",
     "BOND_short": "Bnd",
+    "GIC_short": "GIC",
     "OPTION_short": "Opt",
     "CRYPTO_short": "Cry",
     "OTHER_short": "Oth"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Mutual Fund",
       "bond": "Bond",
+      "gic": "GIC / Term Deposit",
       "option": "Option",
       "employeeOption": "Employee stock option",
       "crypto": "Cryptocurrency",
@@ -182,6 +186,47 @@
       "nso": "Non-qualified (NSO)",
       "iso": "Incentive (ISO)",
       "taxKindHint": "Non-qualified (NSO), and every Canadian employee option, take the market price as cost basis on exercise; ISO takes the strike."
+    },
+    "gic": {
+      "legend": "GIC / term deposit details",
+      "help": "Copy these from the certificate or contract. Every field is optional: leave blank what you do not know.",
+      "notStated": "Not stated",
+      "annualRate": "Annual rate",
+      "contractNumber": "Contract number",
+      "issueDate": "Issue date",
+      "maturityDate": "Maturity date",
+      "paymentFrequency": "Interest paid",
+      "paymentFrequencies": {
+        "MONTHLY": "Monthly",
+        "QUARTERLY": "Quarterly",
+        "SEMI_ANNUAL": "Every six months",
+        "ANNUAL": "Every year",
+        "AT_MATURITY": "At maturity"
+      },
+      "paymentDay": "Payment day",
+      "paymentDays": {
+        "ISSUE_DAY": "Same day of the month as the issue date",
+        "MONTH_END": "Last day of the month"
+      },
+      "compounding": "Compounding",
+      "compoundings": {
+        "NONE": "None (simple interest)",
+        "MONTHLY": "Monthly",
+        "QUARTERLY": "Quarterly",
+        "SEMI_ANNUAL": "Every six months",
+        "ANNUAL": "Every year"
+      },
+      "moreDetails": "More details",
+      "dayCount": "Day count",
+      "dayCounts": {
+        "ACTUAL_365_366": "Actual days, 365-day year (366 in a leap year)",
+        "ACTUAL_365": "Actual days, always a 365-day year",
+        "ACTUAL_360": "Actual days, 360-day year",
+        "THIRTY_360": "30-day months, 360-day year"
+      },
+      "dayCountAssumed": "Not stated. Assumed: {method}",
+      "dayCountHint": "How the contract counts days to work out interest. Choose one only if your contract names it. Otherwise it is recorded as not stated.",
+      "assetClassHint": "If you leave this blank and enter both dates, a new GIC is counted as Cash for a term of a year or less, and as Fixed Income for a longer one. You can change it afterwards."
     },
     "quoteProviderUseDefault": "Use default ({provider})",
     "symbolPlaceholder": "e.g., AAPL, XEQT, BTC",
@@ -424,6 +469,7 @@
     "nameRequired": "Name is required",
     "nameMax": "Name must be 255 characters or less",
     "isinInvalid": "Enter a valid 12-character ISIN, or leave it blank.",
+    "maturityAfterIssue": "The maturity date must be after the issue date.",
     "currencyRequired": "Currency is required",
     "bondProgramRequired": "Bond kind is required",
     "descriptionMax": "Description must be 5000 characters or fewer",

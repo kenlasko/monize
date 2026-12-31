@@ -1649,6 +1649,129 @@ describe("Backup export/restore round-trip (integration)", () => {
     ]);
   });
 
+  describe("term deposits (docs/specs/term-deposits.md section 4)", () => {
+    /**
+     * A renewed deposit on a security, and one that is its own account. The
+     * successor is written with the lower id, so an export in id order carries
+     * it before the term it names. Every figure is invented.
+     */
+    const seedTerms = async (userId: string): Promise<void> => {
+      const ids = await seedUserData(userId);
+      const renewedSecurityId = randomUUID();
+      await dataSource.query(
+        `INSERT INTO securities (id, user_id, symbol, name, security_type, currency_code)
+         VALUES ($1, $2, 'GIC-2', 'Sample GIC', 'GIC', 'USD')`,
+        [renewedSecurityId, userId],
+      );
+      const [successor, first] = [randomUUID(), randomUUID()].sort();
+      await dataSource.query(
+        `INSERT INTO term_deposits
+           (id, user_id, security_id, contract_number, annual_rate, issue_date,
+            maturity_date, payment_frequency, payment_day, compounding, day_count)
+         VALUES ($1, $2, $3, 'SAMPLE-001', 3.5, '2025-09-24', '2026-09-24',
+                 'MONTHLY', 'MONTH_END', 'NONE', 'ACTUAL_365')`,
+        [first, userId, ids.securityId],
+      );
+      await dataSource.query(
+        `INSERT INTO term_deposits
+           (id, user_id, security_id, previous_id, maturity_date)
+         VALUES ($1, $2, $3, $4, '2027-09-24')`,
+        [successor, userId, renewedSecurityId, first],
+      );
+      await dataSource.query(
+        `INSERT INTO term_deposits
+           (user_id, account_id, principal, closed_on, maturity_date)
+         VALUES ($1, $2, 10000, '2026-03-01', '2026-03-01')`,
+        [userId, ids.savingsAccountId],
+      );
+    };
+
+    const termsOf = (userId: string) =>
+      dataSource.query(
+        `SELECT s.symbol, a.name AS account, ps.symbol AS renews,
+                t.contract_number, t.principal::text AS principal,
+                t.closed_on::text AS closed_on, t.annual_rate::text AS rate,
+                t.issue_date::text AS issued, t.maturity_date::text AS matures,
+                t.payment_frequency, t.payment_day, t.compounding, t.day_count
+           FROM term_deposits t
+           LEFT JOIN securities s ON s.id = t.security_id AND s.user_id = $1
+           LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = $1
+           LEFT JOIN term_deposits p ON p.id = t.previous_id AND p.user_id = $1
+           LEFT JOIN securities ps ON ps.id = p.security_id AND ps.user_id = $1
+          WHERE t.user_id = $1
+          ORDER BY t.maturity_date`,
+        [userId],
+      );
+
+    it("carries the terms and the renewal link into another user", async () => {
+      const userA = await createTestUserDirect(dataSource);
+      const userB = await createTestUserDirect(dataSource);
+      await seedTerms(userA.id);
+      const before = await termsOf(userA.id);
+      expect(before).toHaveLength(3);
+      expect(before[2]).toMatchObject({ symbol: "GIC-2", renews: "ACME" });
+
+      const { buffer } = await withUserContext(userA.id, () =>
+        service.exportToBuffer(userA.id),
+      );
+      const result = await withUserContext(userB.id, () =>
+        service.restoreData(userB.id, {
+          compressedData: buffer,
+          password: PASSWORD,
+        }),
+      );
+
+      expect(result.restored.termDeposits).toBe(3);
+      expect(await termsOf(userB.id)).toEqual(before);
+      expect(await termsOf(userA.id)).toEqual(before);
+    });
+
+    it("replaces the terms of the account it restores over", async () => {
+      const user = await createTestUserDirect(dataSource);
+      await seedTerms(user.id);
+      const before = await termsOf(user.id);
+      const { buffer } = await withUserContext(user.id, () =>
+        service.exportToBuffer(user.id),
+      );
+      await dataSource.query(
+        `UPDATE term_deposits SET annual_rate = 9, previous_id = NULL WHERE user_id = $1`,
+        [user.id],
+      );
+
+      await withUserContext(user.id, () =>
+        service.restoreData(user.id, {
+          compressedData: buffer,
+          password: PASSWORD,
+        }),
+      );
+
+      expect(await termsOf(user.id)).toEqual(before);
+    });
+
+    it("restores a backup from before the table with no terms", async () => {
+      const userA = await createTestUserDirect(dataSource);
+      const userB = await createTestUserDirect(dataSource);
+      await seedTerms(userA.id);
+      const { buffer } = await withUserContext(userA.id, () =>
+        service.exportToBuffer(userA.id),
+      );
+      const { term_deposits: terms, ...older } = JSON.parse(
+        gunzipSync(buffer).toString("utf-8"),
+      );
+      expect(terms).toHaveLength(3);
+
+      const result = await withUserContext(userB.id, () =>
+        service.restoreData(userB.id, {
+          compressedData: gzipSync(Buffer.from(JSON.stringify(older))),
+          password: PASSWORD,
+        }),
+      );
+
+      expect(result.restored.securities).toBe(2);
+      expect(await termsOf(userB.id)).toEqual([]);
+    });
+  });
+
   it("restores saved filters pointing at the restored records, whichever way their ids were written", async () => {
     const userA = await createTestUserDirect(dataSource);
     const userB = await createTestUserDirect(dataSource);

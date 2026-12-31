@@ -44,6 +44,9 @@ import {
   restorePlanKindCategories,
 } from "../categories/category-moved-rows";
 import { redoPlanLinks } from "./plan-link-redo";
+import { TermDepositsService } from "../term-deposits/term-deposits.service";
+import { sameTermDepositTerms } from "../term-deposits/term-deposit-rules";
+import { isGicSecurityType } from "../securities/security-enums";
 import {
   clearUnfitBudgetMarks,
   clearUnfitTaxTreatments,
@@ -1013,6 +1016,10 @@ export class ActionHistoryService {
     // through the securities module, so a constructor edge would be a cycle.
     private moduleRef: ModuleRef,
   ) {}
+
+  private termDeposits(): TermDepositsService {
+    return this.moduleRef.get(TermDepositsService, { strict: false });
+  }
 
   private bondPrices(): BondPriceService {
     return this.moduleRef.get(BondPriceService, { strict: false });
@@ -3365,7 +3372,16 @@ export class ActionHistoryService {
   ): Promise<PriceRepair | null> {
     const { entityId, userId } = action;
     if (action.action !== "update" || !entityId) {
+      // An undone creation and a redone deletion delete the security, and its
+      // terms with it: the locks SecuritiesService.remove takes, in its order.
+      if (action.action === "create" && entityId) {
+        const locked = await lockPricedSecurity(manager, userId, entityId);
+        if (isGicSecurityType(locked?.securityType)) {
+          await this.termDeposits().lockTerms(manager, userId);
+        }
+      }
       await this.undoSimpleEntity(action, manager, Security, "securities");
+      await this.restoreTermDeposit(action, manager);
       return null;
     }
     const before = await lockPricedSecurity(manager, userId, entityId);
@@ -3380,9 +3396,43 @@ export class ActionHistoryService {
         ),
     };
     await this.undoSimpleEntity(replayed, manager, Security, "securities");
+    await this.restoreTermDeposit(action, manager);
     const after = await lockPricedSecurity(manager, userId, entityId);
     if (!before || !after) return null;
     return clearPricesAfterEdit(manager, entityId, before, after);
+  }
+
+  /**
+   * A GIC's contract terms go back with the security, after it, since they
+   * depend on the type it has then. An entry that changed neither the terms nor
+   * the type leaves them alone.
+   */
+  private async restoreTermDeposit(
+    action: ActionHistory,
+    manager: EntityManager,
+  ): Promise<void> {
+    if (action.action === "create" || !action.entityId) return;
+    const from = action.afterData ?? {};
+    const to = action.beforeData ?? {};
+    if (action.action === "update") {
+      const typeChanged =
+        "securityType" in from &&
+        "securityType" in to &&
+        (from.securityType ?? null) !== (to.securityType ?? null);
+      const termsChanged =
+        !!from.termDeposit !== !!to.termDeposit ||
+        (!!from.termDeposit &&
+          !sameTermDepositTerms(from.termDeposit, to.termDeposit));
+      if (!typeChanged && !termsChanged) return;
+    } else if (!to.termDeposit) {
+      return;
+    }
+    await this.termDeposits().restore(
+      manager,
+      action.userId,
+      action.entityId,
+      to.termDeposit,
+    );
   }
 
   /** After the commit of an undo or redo (INV-CACHE-001): never inside it. */
@@ -3853,10 +3903,13 @@ export class ActionHistoryService {
         break;
       case "delete":
         if (action.beforeData) {
-          const { taxLineIds, splitHistory, ...data } = this.replayableSnapshot(
-            tableName,
-            action.beforeData,
-          );
+          // Rows of other tables, each written back by its own restore.
+          const {
+            taxLineIds,
+            splitHistory,
+            termDeposit: _termDeposit,
+            ...data
+          } = this.replayableSnapshot(tableName, action.beforeData);
           // Ensure userId is set from the action
           data.userId = action.userId;
           await this.reinsertEntity(manager, tableName, data);

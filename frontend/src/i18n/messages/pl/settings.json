@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Opłaty i podatki inwestycyjne",
         "scheduledInvestmentCharges": "Zaplanowane opłaty i podatki inwestycyjne",
         "securitySplits": "Wpisy w historii splitów",
+        "termDeposits": "Warunki GIC i lokat terminowych",
         "deletedTransactions": "Usunięte transakcje",
         "kmySyncFiles": "Zsynchronizowane pliki KMyMoney",
         "kmySyncEntities": "Powiązania synchronizacji KMyMoney",

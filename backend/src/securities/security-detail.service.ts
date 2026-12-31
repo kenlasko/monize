@@ -3,7 +3,6 @@ import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { reportPlacesOf } from "../common/report-figure";
 import { roundMoney, roundToDecimals, sumMoney } from "../common/round.util";
-import { Security } from "./entities/security.entity";
 import { InvestmentAction } from "./entities/investment-transaction.entity";
 import {
   acquisitionCost,
@@ -12,7 +11,10 @@ import {
   investmentIncomeReceived,
 } from "./investment-replay.util";
 import { investmentRowHasEffect } from "./investment-row-effects.util";
-import { SecuritiesService } from "./securities.service";
+import {
+  SecuritiesService,
+  SecurityWithTermDeposit,
+} from "./securities.service";
 import { DailyPriceChange } from "./daily-change.util";
 import { PortfolioService } from "./portfolio.service";
 import {
@@ -127,7 +129,7 @@ export interface SecurityDetailActivity {
 }
 
 export interface SecurityDetail {
-  security: Security;
+  security: SecurityWithTermDeposit;
   position: SecurityDetailPosition;
   accounts: SecurityDetailAccountPosition[];
   activity: SecurityDetailActivity;
@@ -191,7 +193,10 @@ export class SecurityDetailService {
 
   async getDetail(userId: string, securityId: string): Promise<SecurityDetail> {
     // Validates ownership and existence, and works for inactive securities.
-    const security = await this.securitiesService.findOne(userId, securityId);
+    const security = await this.securitiesService.findOneWithTermDeposit(
+      userId,
+      securityId,
+    );
 
     const history =
       await this.investmentTransactionsService.getSecurityTransactionHistory(

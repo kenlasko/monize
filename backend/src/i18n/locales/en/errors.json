@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "GIC terms can only be set on a security of type GIC.",
+    "maturityNotAfterIssue": "The maturity date must be after the issue date.",
+    "paymentDayAtMaturity": "A payment day applies only when interest is paid during the term. Clear the payment day, or choose how often interest is paid.",
+    "previousNotFound": "The term this GIC renews was not found.",
+    "previousLoops": "A GIC cannot renew itself, or a term that came after it."
+  },
   "params": {
     "mustBeCalendarDate": "The value of \"{{ param }}\" must be a date in YYYY-MM-DD format",
     "requiredCalendarDate": "A value for \"{{ param }}\" is required, as a date in YYYY-MM-DD format",
@@ -956,6 +963,7 @@
     "underlyingCannotBecomeOption": "This security is the underlying of the option {{ symbol }}, so it cannot become an option itself.",
     "strikePriceOutOfRange": "The strike price must be above 0 and at most {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} cannot change on an option that has been exercised or assigned, because its stock trades were written from it. Delete the exercises and assignments, change the option, and record them again.",
+    "gicNotQuoted": "A GIC has no market price, so no quote provider is asked for one. Its transactions set its price, or you can enter one yourself.",
     "lookupQueryRequired": "Provide a ticker symbol or security name to look up.",
     "lookupNotFound": "No security found matching \"{{ query }}\". Check the symbol or name, or specify an exchange.",
     "lookupAmbiguous": "\"{{ query }}\" matches multiple securities: {{ list }}. Re-run specifying an exchange.",

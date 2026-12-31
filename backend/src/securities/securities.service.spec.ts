@@ -54,6 +54,7 @@ describe("SecuritiesService", () => {
   let mockYahooFinanceService: Record<string, jest.Mock>;
   let mockBondPriceService: Record<string, jest.Mock>;
   let mockBondSeriesService: { fetchProgramOffer: jest.Mock };
+  let mockTermDepositsService: Record<string, jest.Mock>;
   let mockCurrenciesService: { ensureCurrencyForUser: jest.Mock };
   let queryRunnerManager: Record<string, jest.Mock>;
   let scopedRepository: Record<string, any>;
@@ -152,6 +153,11 @@ describe("SecuritiesService", () => {
     mockCurrenciesService = {
       ensureCurrencyForUser: jest.fn().mockResolvedValue(undefined),
     };
+    mockTermDepositsService = {
+      apply: jest.fn().mockResolvedValue({ before: null, after: null }),
+      find: jest.fn().mockResolvedValue(null),
+      lockTerms: jest.fn().mockResolvedValue(undefined),
+    };
     mockBondSeriesService = {
       fetchProgramOffer: jest.fn().mockResolvedValue({
         listed: 1,
@@ -236,6 +242,7 @@ describe("SecuritiesService", () => {
       mockBondPriceService as never,
       mockBondSeriesService as never,
       mockCurrenciesService as never,
+      mockTermDepositsService as never,
     );
   });
 
@@ -1862,6 +1869,26 @@ describe("SecuritiesService", () => {
           expect.objectContaining({ id: mockSecurity.id }),
         );
       });
+
+      it.each([
+        ["GIC", "ETF", 1],
+        ["GIC", "GIC", 0],
+        ["ETF", "GIC", 0],
+        ["ETF", "STOCK", 0],
+      ])(
+        "on a %s saved as %s, backfills prices %i time(s)",
+        async (from, to, times) => {
+          securitiesRepository.findOne
+            .mockResolvedValueOnce({ ...mockSecurity, securityType: from })
+            .mockResolvedValueOnce({ ...mockSecurity, securityType: to });
+
+          await service.update("user-1", "sec-1", { securityType: to });
+
+          expect(
+            mockSecurityPriceService.backfillSecurity,
+          ).toHaveBeenCalledTimes(times);
+        },
+      );
 
       it("reprices a coin whose symbol becomes a pair in another currency", async () => {
         const coin = {
