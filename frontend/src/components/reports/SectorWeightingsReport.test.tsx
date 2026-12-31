@@ -134,7 +134,7 @@ describe('SectorWeightingsReport', () => {
       render(<SectorWeightingsReport />);
     });
     expect(await screen.findByText(/No investment holdings/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('No accounts');
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('No accounts');
     window.localStorage.removeItem('monize-reports-sector-weightings-accounts');
   });
 
@@ -223,7 +223,7 @@ describe('SectorWeightingsReport', () => {
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     mockGetSecurities.mockResolvedValue(mockSecurities);
     render(<SectorWeightingsReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
 
     fireEvent.click(trigger);
 
@@ -237,7 +237,7 @@ describe('SectorWeightingsReport', () => {
     mockGetInvestmentAccounts.mockResolvedValue([]);
     mockGetSecurities.mockResolvedValue(mockSecurities);
     render(<SectorWeightingsReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by security' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by security:/ });
 
     fireEvent.click(trigger);
 
@@ -251,10 +251,10 @@ describe('SectorWeightingsReport', () => {
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     mockGetSecurities.mockResolvedValue(mockSecurities);
     render(<SectorWeightingsReport />);
-    await screen.findByRole('button', { name: 'Filter by account' });
+    await screen.findByRole('button', { name: /^Filter by account:/ });
 
     // Open account filter and select an account
-    fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter by account:/ }));
     await act(async () => { fireEvent.click(screen.getByText('TFSA')); });
 
     // Selecting a filter triggers reload; wait for it to settle
@@ -296,7 +296,7 @@ describe('SectorWeightingsReport', () => {
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     mockGetSecurities.mockResolvedValue(mockSecurities);
     render(<SectorWeightingsReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     fireEvent.click(trigger);
     await act(async () => { fireEvent.click(screen.getByText('TFSA')); });
     await waitFor(() => {
@@ -310,7 +310,7 @@ describe('SectorWeightingsReport', () => {
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
     mockGetSecurities.mockResolvedValue(mockSecurities);
     render(<SectorWeightingsReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
 
     // Open account filter
     fireEvent.click(trigger);

@@ -325,7 +325,7 @@ describe('TaxFormsManager', () => {
       await showT1();
       fireEvent.click(screen.getByRole('button', { name: 'Edit line Medical expenses' }));
       const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
-      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(within(row).getByRole('button', { name: /^Categories on this line:/ }));
       expect(screen.getByLabelText('Medical')).toBeChecked();
       expect(screen.getByLabelText('Pharmacy')).toBeChecked();
       expect(screen.getByLabelText('Dental')).not.toBeChecked();
@@ -348,7 +348,7 @@ describe('TaxFormsManager', () => {
       api.createLine.mockResolvedValue(line('l9', 'Dental', 0));
       await showT1();
       fireEvent.change(screen.getByLabelText('Line name'), { target: { value: 'Dental' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Medical'));
       fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
       await waitFor(() =>
@@ -365,7 +365,7 @@ describe('TaxFormsManager', () => {
       // Nothing to treat until a category is selected.
       expect(treatment).toBeDisabled();
       fireEvent.change(screen.getByLabelText('Line name'), { target: { value: 'Dental' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Medical'));
       expect(treatment).toBeEnabled();
       expect(screen.queryByLabelText('Claimable percentage')).not.toBeInTheDocument();
@@ -414,7 +414,7 @@ describe('TaxFormsManager', () => {
       const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
       const treatment = within(row).getByLabelText('Tax treatment of the categories on this line');
       expect(treatment).toHaveValue('CREDIT');
-      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(within(row).getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Dental'));
       // The row says what a save does: each category keeps its own.
       expect(treatment).toHaveValue('');
@@ -433,7 +433,7 @@ describe('TaxFormsManager', () => {
       await showT1();
       fireEvent.click(screen.getByRole('button', { name: 'Edit line Medical expenses' }));
       const row = screen.getByLabelText('Line name', { selector: 'input[value="Medical expenses"]' }).closest('form')!;
-      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(within(row).getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Dental'));
       expect(within(row).getByLabelText('Tax treatment of the categories on this line')).toHaveValue('CREDIT');
       expect(within(row).getByLabelText('Claimable percentage')).toHaveValue('15.00');
@@ -449,7 +449,7 @@ describe('TaxFormsManager', () => {
       ]);
       await showT1();
       const treatment = screen.getByLabelText('Tax treatment of the categories on this line');
-      fireEvent.click(screen.getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Medical'));
       fireEvent.change(treatment, { target: { value: 'DEDUCTIBLE' } });
       expect(screen.getByLabelText('Claimable percentage')).toBeInTheDocument();
@@ -481,7 +481,7 @@ describe('TaxFormsManager', () => {
       await showT1();
       fireEvent.click(screen.getByRole('button', { name: 'Edit line Rent' }));
       const row = screen.getByLabelText('Line name', { selector: 'input[value="Rent"]' }).closest('form')!;
-      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(within(row).getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Medical'));
       fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
       expect(await screen.findByRole('alert')).toHaveTextContent(/\(20\): Medical/);
@@ -494,7 +494,7 @@ describe('TaxFormsManager', () => {
       await showT1();
       fireEvent.click(screen.getByRole('button', { name: 'Edit line Rent' }));
       const row = screen.getByLabelText('Line name', { selector: 'input[value="Rent"]' }).closest('form')!;
-      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(within(row).getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Medical'));
       fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
       expect(await screen.findByRole('alert')).toHaveTextContent('Failed to update 1 category');
@@ -513,7 +513,7 @@ describe('TaxFormsManager', () => {
       api.createLine.mockResolvedValue(line('l9', 'Other', 0));
       await showT1();
       editRent();
-      expect(screen.queryByRole('button', { name: 'Categories on this line' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Categories on this line:/ })).not.toBeInTheDocument();
 
       // Another write reloads the page, and the categories load this time.
       const addRow = screen.getByRole('button', { name: 'Add line' }).closest('form')!;
@@ -522,7 +522,7 @@ describe('TaxFormsManager', () => {
       await waitFor(() => expect(categories.getAll).toHaveBeenCalledTimes(2));
 
       const row = screen.getByLabelText('Line name', { selector: 'input[value="Rent"]' }).closest('form')!;
-      fireEvent.click(await within(row).findByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(await within(row).findByRole('button', { name: /^Categories on this line:/ }));
       expect(screen.getByLabelText('Medical')).toBeChecked();
       fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(api.getAll).toHaveBeenCalledTimes(3));
@@ -535,7 +535,7 @@ describe('TaxFormsManager', () => {
       categories.update.mockResolvedValue({});
       await showT1();
       const row = editRent();
-      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(within(row).getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Medical'));
       fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(categories.update).toHaveBeenCalledWith('c1', { taxLines: many.slice(1) }));
@@ -552,7 +552,7 @@ describe('TaxFormsManager', () => {
       categories.update.mockRejectedValue(new Error('boom'));
       await showT1();
       const row = editRent();
-      fireEvent.click(within(row).getByRole('button', { name: 'Categories on this line' }));
+      fireEvent.click(within(row).getByRole('button', { name: /^Categories on this line:/ }));
       fireEvent.click(screen.getByLabelText('Medical'));
       fireEvent.click(screen.getByLabelText('Dental'));
       fireEvent.click(within(row).getByRole('button', { name: 'Save' }));
@@ -567,7 +567,7 @@ describe('TaxFormsManager', () => {
       categories.getAll.mockRejectedValue(new Error('down'));
       await showT1();
       expect(screen.getByRole('alert')).toHaveTextContent(/Failed to load categories/);
-      expect(screen.queryByRole('button', { name: 'Categories on this line' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Categories on this line:/ })).not.toBeInTheDocument();
     });
   });
 
@@ -655,7 +655,7 @@ describe('TaxFormsManager', () => {
         taxLines: [{ ...link('l1', ['t-family']), payeeMode: 'only', payeeIds: ['p-clinic'] }, link(null)],
       });
       await openLine();
-      fireEvent.click(screen.getByRole('button', { name: 'Payees Medical counts on this line' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Payees Medical counts on this line:/ }));
       fireEvent.click(screen.getByRole('checkbox', { name: 'Clinic' }));
       await waitFor(() =>
         expect(categories.update).toHaveBeenCalledWith('c-med', {
@@ -674,7 +674,7 @@ describe('TaxFormsManager', () => {
         taxLines: [{ ...link('l1', ['t-family']), payeeMode: 'except', payeeIds: ['p-gym'] }, link(null)],
       });
       await openLine();
-      fireEvent.click(screen.getByRole('button', { name: 'Payees Medical counts on this line' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Payees Medical counts on this line:/ }));
       fireEvent.click(screen.getByRole('checkbox', { name: 'Clinic' }));
       await waitFor(() => expect(categories.getById).toHaveBeenCalled());
       expect(categories.update).not.toHaveBeenCalled();

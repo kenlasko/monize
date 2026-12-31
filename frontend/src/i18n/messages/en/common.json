@@ -145,7 +145,8 @@
     "allExcluded": "None",
     "tooMany": "Too many selected. Choose {max} or fewer.",
     "tooManyUseSelectAll": "Too many selected. Use Select All, then untick the ones you don't want.",
-    "tooManyClearSearch": "Too many selected. Clear the search, use Select All, then untick the ones you don't want."
+    "tooManyClearSearch": "Too many selected. Clear the search, use Select All, then untick the ones you don't want.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Uncategorized",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {No accounts} one {# account} other {# accounts}}",
     "save": "Save as account filter",
     "nameFilter": "Name this account filter",
-    "savedAs": "Saved as {name}"
+    "savedAs": "Saved as {name}",
+    "everyAccount": "Every account, and new ones as you open them",
+    "noneTicked": "Nothing is ticked. The last choice stays until you tick an account.",
+    "notInFilter": "Not in this filter",
+    "noInstitutions": "None of these accounts has an institution",
+    "deleteTitle": "Delete Account Filter",
+    "deleteMessage": "Delete the account filter \"{name}\"? Reports and widgets that use it keep the accounts it covered when you last opened them. This cannot be undone."
   },
   "savedFilters": {
     "title": "Saved filters",

@@ -364,7 +364,7 @@ describe('IncomeExpensesBarChart', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Configure Income vs Expenses' }));
       // No investment account is offered, so nothing is shown as chosen: the
       // picker reads All Accounts, as the chart does.
-      expect(await screen.findByRole('button', { name: 'Filter by account' })).toHaveTextContent('All Accounts');
+      expect(await screen.findByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('All Accounts');
     });
 
     it('asks for it while they are on', async () => {

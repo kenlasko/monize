@@ -36,6 +36,8 @@ export interface AccountPickOptions {
    * investment accounts of Income vs Expenses, with realized gains off).
    */
   onlyOffered?: boolean;
+  /** No accounts named means some of the ones on offer, which the place picks itself. */
+  partialDefault?: boolean;
 }
 
 /** An account choice with what its picker draws it from. `ReportAccountMultiSelect` takes it whole. */
@@ -50,6 +52,8 @@ export interface AccountPick {
    * and saved filters only tick what matches at that moment.
    */
   fixed: boolean;
+  /** See `AccountPickOptions`: Select All then ticks the accounts rather than name none. */
+  partialDefault?: boolean;
 }
 
 interface AccountPickInput extends AccountPickOptions {
@@ -71,6 +75,7 @@ export function useAccountPick({
   mode = 'transactions',
   offer,
   onlyOffered = false,
+  partialDefault = false,
 }: AccountPickInput): AccountPick & { current: AccountChoice } {
   const stripName = useMainAccountName();
   const { saved } = useSavedAccountFilters(choice.filterId !== undefined);
@@ -95,7 +100,7 @@ export function useAccountPick({
   const key = asked.join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const ids = useMemo(() => asked, [key]);
-  return { offered, choice: shown, ids, onChange, fixed: false, current };
+  return { offered, choice: shown, ids, onChange, fixed: false, partialDefault, current };
 }
 
 /**
@@ -114,7 +119,7 @@ export function useDefaultScopeShown(
         : { accountIds: scopeAccountIds },
     [choice, scopeAccountIds],
   );
-  return { ...pick, choice: shown };
+  return { ...pick, choice: shown, partialDefault: true };
 }
 
 /** The settings have no use for the id nobody has: no accounts beside a rule says the same. */

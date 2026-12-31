@@ -39,7 +39,7 @@ export const SEGMENT_ACTIVE_CLASS =
 
 /** Every segment that is not. */
 export const SEGMENT_INACTIVE_CLASS =
-  'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200';
+  'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100';
 
 /** The classes for one segment, given whether it is the pressed one. */
 export function segmentClass(isActive: boolean): string {

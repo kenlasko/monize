@@ -234,7 +234,7 @@ describe("SpendingByCategoryReport", () => {
     const view = await act(async () => render(<SpendingByCategoryReport />));
     await act(async () => { fireEvent.click(screen.getByTestId('toggle-table')); });
     if (selected.length) {
-      fireEvent.click(await screen.findByRole('button', { name: 'Filter by account' }));
+      fireEvent.click(await screen.findByRole('button', { name: /^Filter by account:/ }));
       for (const id of selected) {
         await act(async () => { fireEvent.click(await screen.findByText(`Account ${id}`)); });
         await waitFor(() => expect(mockGetSpendingByCategory.mock.lastCall?.[0].accountIds).toContain(id));
@@ -1043,7 +1043,7 @@ describe("SpendingByCategoryReport: a reload is not the previous answer", () => 
     it("puts the group controls on the toolbar's second row, below the account and date pickers", async () => {
       render(<SpendingByCategoryReport />);
       const picker = await screen.findByLabelText("Category groups");
-      const accounts = screen.getByRole("button", { name: "Filter by account" });
+      const accounts = screen.getByRole("button", { name: /^Filter by account:/ });
       const secondRow = picker.closest("[data-report-toolbar-secondary]") as HTMLElement;
       expect(secondRow).not.toBeNull();
       expect(secondRow.contains(accounts)).toBe(false);

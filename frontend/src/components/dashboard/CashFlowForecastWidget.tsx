@@ -64,6 +64,8 @@ export function CashFlowForecastWidget({
   const accountPick = useWidgetAccountPick(config, updateConfig, accounts, {
     offer: isForecastAccount,
     onlyOffered: true,
+    // Nothing chosen is the spendable accounts, and more than those are offered.
+    partialDefault: true,
   });
 
   // The current balance excludes posted rows dated after today, so a forecast

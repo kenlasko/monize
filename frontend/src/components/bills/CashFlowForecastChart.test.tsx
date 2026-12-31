@@ -168,7 +168,7 @@ const makeAccount = (overrides: Record<string, any> = {}) => ({
  * only while it is open.
  */
 const openAccountPicker = () => {
-  fireEvent.click(screen.getByLabelText('Accounts to forecast'));
+  fireEvent.click(screen.getByLabelText(/^Accounts to forecast:/));
 };
 
 const accountOptionLabels = () =>
@@ -512,7 +512,7 @@ describe('CashFlowForecastChart', () => {
         isLoading={false}
       />
     );
-    expect(screen.getByRole('button', { name: 'Accounts to forecast' })).toHaveTextContent('Checking');
+    expect(screen.getByRole('button', { name: /^Accounts to forecast:/ })).toHaveTextContent('Checking');
   });
 
   describe('the user day', () => {

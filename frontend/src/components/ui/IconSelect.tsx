@@ -440,7 +440,7 @@ export const IconSelect = forwardRef<HTMLSelectElement, IconSelectProps>(functio
           className={cn(
             inputBaseClasses,
             'flex items-center gap-2 border bg-white py-2 pl-3 pr-8 text-left font-sans focus:outline-none focus-visible:ring-1 dark:bg-gray-800',
-            isPlaceholder ? 'text-gray-400' : 'text-gray-900 dark:text-gray-100',
+            isPlaceholder ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100',
             error && inputErrorClasses,
             className,
           )}

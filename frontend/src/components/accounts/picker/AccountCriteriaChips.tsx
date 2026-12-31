@@ -125,7 +125,14 @@ export function AccountCriteriaChips({
             />
           ) : (
             <div role="group" aria-label={nameText(open.name)}>
-              {pills(open, open.name)}
+              {open.values.length > 0 ? (
+                pills(open, open.name)
+              ) : (
+                // Only an institution can be missing; every account has a type.
+                <p className="text-xs text-gray-600 dark:text-gray-300">
+                  {t('accountPicker.noInstitutions')}
+                </p>
+              )}
             </div>
           )}
         </div>

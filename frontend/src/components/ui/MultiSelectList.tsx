@@ -109,6 +109,10 @@ interface MultiSelectListBaseProps {
   optionStyle?: "rows" | "pills";
   /** What Clear does with nothing typed, where the options shown are not all that is ticked. */
   onClear?: () => void;
+  /** What Select All does with nothing typed, where that is more than ticking the options shown. */
+  onSelectAll?: () => void;
+  /** What a search looks through, where that is more than the options shown. */
+  searchOptions?: MultiSelectOption[];
   /** A control of the caller's own, between Select All and Clear. */
   action?: ReactNode;
   /** The caller's own rows above the options, scrolled with them. */
@@ -174,6 +178,8 @@ export function MultiSelectList({
   variant = "menu",
   optionStyle = "rows",
   onClear,
+  onSelectAll,
+  searchOptions,
   action,
   above,
   below,
@@ -225,9 +231,10 @@ export function MultiSelectList({
   };
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const listed = searchText && searchOptions ? searchOptions : options;
   const { flatOptions, optionMap } = useMemo(
-    () => flattenOptions(options),
-    [options],
+    () => flattenOptions(listed),
+    [listed],
   );
 
   // Get all descendant IDs for a parent option by traversing children arrays
@@ -347,6 +354,10 @@ export function MultiSelectList({
   // instead: every option ticked is the empty exclude list, none is the empty
   // ticked list.
   const handleSelectAll = () => {
+    if (onSelectAll && !searchText) {
+      onSelectAll();
+      return;
+    }
     if (excludable && !searchText) {
       emit([], true);
       return;
@@ -412,7 +423,7 @@ export function MultiSelectList({
               value={searchText}
               onChange={(e) => changeSearch(e.target.value)}
               placeholder={searchLabel ?? t("multiSelect.search")}
-              aria-label={searchLabel}
+              aria-label={searchLabel ?? t("multiSelect.search")}
               className={cn(inputBaseClasses, "pr-8 text-sm dark:bg-gray-700")}
             />
             {searchText && (
@@ -587,7 +598,7 @@ export function MultiSelectList({
                   <Fragment key={option.value}>
                     <p
                       className={cn(
-                        "px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500",
+                        "px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400",
                         index > 0 &&
                           "mt-1 border-t border-gray-200 dark:border-gray-700",
                       )}
