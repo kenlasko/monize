@@ -261,6 +261,7 @@
       "title": "[XX-No transactions match these filters-XX]",
       "body": "[XX-To see transactions again:-XX]",
       "remove": "[XX-Remove {label}-XX]",
+      "several": "[XX-Removing any one filter still leaves nothing. Remove more than one, or clear them all.-XX]",
       "removeSearch": "[XX-Clear the search-XX]",
       "clearAll": "[XX-Clear all filters-XX]",
       "count": "[XX-{count, plural, one {# transaction} other {# transactions}}-XX]"
@@ -394,7 +395,7 @@
       "tags": "[XX-Find a tag-XX]",
       "currency": "[XX-Find a currency-XX]"
     },
-    "searchPlaceholder": "[XX-Search or type a filter-XX]",
+    "searchPlaceholder": "[XX-Search or filter-XX]",
     "showResults": "[XX-Show {count, plural, one {# transaction} other {# transactions}}-XX]",
     "showResultsUnknown": "[XX-Show transactions-XX]",
     "accountRules": {

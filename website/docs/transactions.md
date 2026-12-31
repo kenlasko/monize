@@ -357,7 +357,7 @@ Start typing in the search box and Monize offers the filters that match: a payee
 
 If the end of a date or amount range comes before its start, the panel says so and **Swap** turns it round.
 
-When nothing matches, the Monthly Totals chart is left out and the list says which filter to remove to see transactions again, and how many each would bring back.
+When nothing matches, the Monthly Totals chart is left out and the list says which filter to remove to see transactions again, and how many each would bring back. If removing any one of them still leaves nothing, it says that instead. On a phone the filter panel shows the same above its **Show** button.
 
 #### Accounts by Institution, Type or Tax Treatment
 

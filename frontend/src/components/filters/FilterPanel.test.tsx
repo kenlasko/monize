@@ -252,6 +252,8 @@ describe('filter bar and panel', () => {
     const sheet = screen.getByRole('dialog', { name: 'Filters' });
     expect(sheet).toHaveAttribute('aria-modal', 'true');
 
+    // The covered page does not scroll under the scrim.
+    expect(document.body.style.overflow).toBe('hidden');
     // Tab stays inside while the page behind is covered.
     const done = screen.getByRole('button', { name: 'Show 14 transactions' });
     done.focus();
@@ -263,6 +265,7 @@ describe('filter bar and panel', () => {
     vi.spyOn(rows, 'getBoundingClientRect').mockReturnValue({ top: 2000 } as DOMRect);
     fireEvent.click(done);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
     // On to the rows it named, past whatever stands above them.
     expect(rows).toHaveFocus();
     expect(rows.scrollIntoView).toHaveBeenCalled();

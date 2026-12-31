@@ -125,7 +125,11 @@ export function FilterSearch<S extends FilterSuggestion>({
   const optionClass = (index: number) =>
     cn(
       'flex min-h-11 cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-gray-900 sm:min-h-9 dark:text-gray-100',
-      highlighted === index ? 'bg-gray-100 dark:bg-gray-700' : HOVER_ROW_ON_CARD,
+      // An outline: a tint alone is too faint to follow with the arrow keys, and
+      // Windows' contrast themes leave it out.
+      highlighted === index
+        ? 'bg-blue-50 outline-2 -outline-offset-2 outline-blue-600 dark:bg-blue-900/30 dark:outline-blue-400'
+        : HOVER_ROW_ON_CARD,
     );
   const option = (index: number) => ({
     id: optionId(index),
@@ -165,7 +169,7 @@ export function FilterSearch<S extends FilterSuggestion>({
           // Important: the unlayered `[type='text']` rule in globals.css sets the
           // padding and outranks a plain utility.
           'h-11 truncate pl-10! text-sm sm:h-10',
-          trailing ? 'pr-18!' : 'pr-10!',
+          trailing && value !== '' ? 'pr-18!' : 'pr-10!',
           'placeholder-gray-500 dark:placeholder-gray-400',
         )}
       />
@@ -179,7 +183,7 @@ export function FilterSearch<S extends FilterSuggestion>({
               inputRef.current?.focus();
             }}
             aria-label={t('filters.clearSearch')}
-            className="flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-gray-200"
+            className="flex h-11 w-8 items-center justify-center rounded text-gray-500 sm:h-8 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-gray-200"
           >
             <XMarkIcon className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -211,7 +215,7 @@ export function FilterSearch<S extends FilterSuggestion>({
                   </span>
                 )}
                 <span className="min-w-0 flex-1 truncate">{suggestion.label}</span>
-                <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{suggestion.kind}</span>
+                <span className="shrink-0 text-xs text-gray-600 dark:text-gray-300">{suggestion.kind}</span>
               </li>
             ))}
           </ul>,

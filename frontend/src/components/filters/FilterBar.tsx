@@ -40,10 +40,11 @@ interface FilterBarProps {
   inset?: 'page' | 'card';
 }
 
-// On a phone the chips scroll sideways to the very edge of what the bar is in.
+// On a phone the chips scroll sideways, out over the left edge of what the bar is
+// in and fading out before Clear all, which stays where it is.
 const CHIPS_TO_THE_EDGE = {
-  page: '-mx-(--page-gutter) max-w-[calc(100%+2*var(--page-gutter))] px-(--page-gutter)',
-  card: '-mx-3 max-w-[calc(100%+1.5rem)] px-3',
+  page: '-ml-(--page-gutter) pl-(--page-gutter)',
+  card: '-ml-3 pl-3',
 } as const;
 
 const TEXT_BUTTON =
@@ -124,7 +125,7 @@ export function FilterBar({
   );
 
   return (
-    <div ref={barRef} className={inset === 'page' ? 'mb-4' : 'px-3 pt-3 sm:px-4'}>
+    <div ref={barRef} className={`ui-filter-fields ${inset === 'page' ? 'mb-4' : 'px-3 pt-3 sm:px-4'}`}>
       <p role="status" className="sr-only">
         {spoken}
       </p>
@@ -156,12 +157,14 @@ export function FilterBar({
         </div>
         {(count > 0 || canClear || canUndo) && (
           // On a phone the chips are one line that scrolls sideways, so a long
-          // set of filters never pushes the list off the screen.
-          <div
-            className={`flex min-w-0 items-center gap-2 overflow-x-auto py-0.5 scrollbar-hide sm:mx-0 sm:max-w-full sm:flex-wrap sm:overflow-visible sm:p-0 ${CHIPS_TO_THE_EDGE[inset]}`}
-          >
+          // set of filters never pushes the list off the screen, nor Clear all
+          // out of reach.
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:max-w-full sm:flex-wrap">
             {count > 0 && (
-              <ul className="contents" aria-label={t('filters.applied', { count })}>
+              <ul
+                className={`flex min-w-0 items-center gap-2 overflow-x-auto py-0.5 pr-5 scrollbar-hide max-sm:mask-r-from-[calc(100%-1.25rem)] sm:contents ${CHIPS_TO_THE_EDGE[inset]}`}
+                aria-label={t('filters.applied', { count })}
+              >
                 {filters.map((filter) => (
                   <FilterChip
                     key={filter.name}

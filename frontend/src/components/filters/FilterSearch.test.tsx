@@ -19,7 +19,7 @@ function setup(suggestions = SUGGESTIONS) {
     return (
       <FilterSearch
         label="Search"
-        placeholder="Search or type a filter"
+        placeholder="Search or filter"
         value={value}
         onChange={(next) => {
           onChange(next);

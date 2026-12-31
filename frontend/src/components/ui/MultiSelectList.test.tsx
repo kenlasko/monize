@@ -112,6 +112,11 @@ describe('a panel list too long to see whole', () => {
     expect(first()).toEqual(['Payee 11', 'Food › Groceries']);
   });
 
+  it("names a child's parent to a screen reader where it stands under it", () => {
+    render(<Long start={[]} />);
+    expect(screen.getByRole('checkbox', { name: 'Groceries (Food)' })).toBeInTheDocument();
+  });
+
   it('keeps that part still while the reader ticks, and starts again for a set from elsewhere', () => {
     render(<Long start={['p11']} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Payee 2' }));

@@ -39,14 +39,18 @@ export function DateFilterFields({ value, onChange }: DateFilterFieldsProps) {
           onChange({ timePeriod: none ? '' : period, startDate: '', endDate: '' });
         }}
       />
+      {/* Side by side, the fields are a digit too narrow for a whole date at
+          their usual size. */}
       <div className="grid grid-cols-2 gap-3">
         <DateInput
+          className="pr-9! text-sm!"
           label={t('filter.fields.startDate')}
           value={startDate}
           onDateChange={(date) => setDate('startDate', date)}
           onChange={(e) => setDate('startDate', e.target.value)}
         />
         <DateInput
+          className="pr-9! text-sm!"
           label={t('filter.fields.endDate')}
           value={endDate}
           onDateChange={(date) => setDate('endDate', date)}

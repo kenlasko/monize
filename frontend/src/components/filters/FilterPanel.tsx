@@ -103,11 +103,21 @@ function FilterPanelSheet({
   const isSheet = useIsBelowDesktop();
   const sections = useFilterPanelStore((s) => s.sections);
   const asked = useFilterPanelStore((s) => s.asked);
-  const { close } = useFilterPanelStore.getState();
+  const { close, setNoMatchSlot } = useFilterPanelStore.getState();
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   useFocusTrap(panelRef, isSheet);
+
+  // The page behind the scrim stays where it is.
+  useEffect(() => {
+    if (!isSheet) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isSheet]);
 
   // Focus enters the panel as it opens and goes back to what opened it when
   // the reader closes it from inside; a chip taken off meanwhile is gone, and
@@ -193,8 +203,8 @@ function FilterPanelSheet({
         aria-label={t('filters.title')}
         className={
           isSheet
-            ? 'ui-help-sheet fixed inset-x-0 bottom-0 z-40 mx-auto flex h-[85dvh] flex-col rounded-t-2xl border-t border-gray-200 bg-white shadow-2xl sm:max-w-2xl sm:border-x dark:border-gray-700 dark:bg-gray-800'
-            : 'ui-help-sheet fixed top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] right-0 bottom-0 max-xl:bottom-[calc(var(--tab-bar-space)+env(safe-area-inset-bottom))] z-30 flex w-94 max-w-full flex-col border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
+            ? 'ui-help-sheet ui-filter-fields fixed inset-x-0 bottom-0 z-40 mx-auto flex h-[85dvh] flex-col rounded-t-2xl border-t border-gray-200 bg-white shadow-2xl sm:max-w-2xl sm:border-x dark:border-gray-700 dark:bg-gray-800'
+            : 'ui-help-sheet ui-filter-fields fixed top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] right-0 bottom-0 max-xl:bottom-[calc(var(--tab-bar-space)+env(safe-area-inset-bottom))] z-30 flex w-94 max-w-full flex-col border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
         }
       >
         <div className="flex h-14 shrink-0 items-center gap-1 border-b border-gray-200 pr-2 pl-4 sm:pr-3 sm:pl-5 dark:border-gray-700">
@@ -242,7 +252,9 @@ function FilterPanelSheet({
           onSaved={() => titleRef.current?.focus({ preventScroll: true })}
         />
         {isSheet && (
-          <div className="shrink-0 border-t border-gray-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-gray-700">
+          <div className="shrink-0 border-t border-gray-200 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-gray-700">
+            {/* `NoMatches` says here which filter to take off, over the list it stands in. */}
+            <div ref={setNoMatchSlot} />
             <Button
               className="h-11 w-full"
               onClick={() => {

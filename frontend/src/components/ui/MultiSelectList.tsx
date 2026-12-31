@@ -81,6 +81,10 @@ export function flattenOptions(options: MultiSelectOption[]): {
  */
 const CHOSEN_FIRST_ABOVE = 10;
 
+/** Select All and Clear: words with a target a thumb can hit around them. */
+const LIST_COMMAND =
+  "inline-flex min-h-11 items-center rounded px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:min-h-7";
+
 /** Whether two lists of ids say the same, in the same order. */
 const sameIds = (a: readonly string[], b: readonly string[]) =>
   a === b || (a.length === b.length && a.every((id, i) => id === b[i]));
@@ -539,6 +543,13 @@ export function MultiSelectList({
             </span>
           )}
           {option.label}
+          {/* On screen the parent stands above it. */}
+          {!flat && parentLabel && (
+            <>
+              {" "}
+              <span className="sr-only">({parentLabel})</span>
+            </>
+          )}
         </span>
       </label>
     );
@@ -580,7 +591,7 @@ export function MultiSelectList({
               }}
               placeholder={searchLabel ?? t("multiSelect.search")}
               aria-label={searchLabel ?? t("multiSelect.search")}
-              className={cn(inputBaseClasses, "pr-8 text-sm dark:bg-gray-700")}
+              className={cn(inputBaseClasses, "min-h-11 pr-11! text-sm sm:min-h-0 sm:pr-9! dark:bg-gray-700")}
             />
             {searchText && (
               <button
@@ -590,7 +601,7 @@ export function MultiSelectList({
                   searchInputRef.current?.focus();
                 }}
                 aria-label={t("multiSelect.clearSearch")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:right-1 sm:size-8 dark:text-gray-400 dark:hover:text-gray-200"
               >
                 <XMarkIcon className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -603,7 +614,7 @@ export function MultiSelectList({
       <div
         className={cn(
           "flex items-center justify-between text-sm",
-          isPanel ? "pb-2" : "py-2",
+          isPanel ? "pb-1" : "py-1",
           inset,
           !isPanel && "border-b border-gray-200 dark:border-gray-700",
         )}
@@ -612,7 +623,7 @@ export function MultiSelectList({
           <button
             type="button"
             onClick={handleSelectAll}
-            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+            className={cn(LIST_COMMAND, "-ml-2 text-blue-700 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200")}
           >
             {t("multiSelect.selectAll")}
           </button>
@@ -621,7 +632,7 @@ export function MultiSelectList({
         <button
           type="button"
           onClick={handleClearAll}
-          className="ml-auto text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+          className={cn(LIST_COMMAND, "-mr-2 ml-auto text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100")}
         >
           {t("multiSelect.clear")}
         </button>
@@ -648,7 +659,9 @@ export function MultiSelectList({
         aria-label={ariaLabel}
         className={
           isPanel
-            ? "-mx-2 max-h-[min(26rem,50dvh)] overflow-y-auto overscroll-contain px-2"
+            ? // The phone sheet scrolls as one; a second scroller inside it would
+              // catch the thumb.
+              "-mx-2 px-2 lg:max-h-[min(26rem,50dvh)] lg:overflow-y-auto lg:overscroll-contain"
             : "flex-1 min-h-0 overflow-auto py-1"
         }
       >

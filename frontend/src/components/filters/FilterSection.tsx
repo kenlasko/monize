@@ -30,7 +30,9 @@ export function FilterSection({ name, label, value, full, children }: FilterSect
   const contentId = useId();
   return (
     <section className="border-b border-gray-200 dark:border-gray-700">
-      <h3>
+      {/* In the sheet nothing scrolls but the sheet, so a long list keeps the
+          row that folds it in view. */}
+      <h3 className={open ? 'bg-white max-lg:sticky max-lg:top-0 max-lg:z-10 dark:bg-gray-800' : undefined}>
         <button
           type="button"
           onClick={() => useFilterPanelStore.getState().toggleSection(name)}

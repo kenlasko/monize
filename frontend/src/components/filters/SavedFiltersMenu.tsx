@@ -85,7 +85,7 @@ export function SavedFiltersMenu({
         />
         {/* A phone's bar has room for the icon only, filled while one is on. */}
         <span className="hidden max-w-48 truncate sm:inline">{says ?? t('savedFilters.button')}</span>
-        <ChevronDownIcon className="h-4 w-4 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+        <ChevronDownIcon className="hidden h-4 w-4 text-gray-500 sm:block dark:text-gray-400" aria-hidden="true" />
       </Button>
       {open &&
         createPortal(

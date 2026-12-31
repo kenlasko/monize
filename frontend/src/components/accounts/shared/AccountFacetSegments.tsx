@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 /** The segmented control's look where it narrows accounts, filling its line. */
 export const ACCOUNT_SEGMENTS_CLASS = `${SEGMENTED_GROUP_CLASS} w-full`;
 export const accountSegmentClass = (on: boolean) =>
-  `${segmentClass(on)} min-h-9 flex-1 px-1.5! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
+  `${segmentClass(on)} min-h-11 flex-1 px-1.5! sm:min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
 
 const STATUS_CHOICES: ReadonlyArray<{ value: AccountStatusFilter; labelKey: string }> = [
   { value: '', labelKey: 'filter.accounts.allCount' },

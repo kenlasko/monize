@@ -561,7 +561,7 @@ export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
                 'border px-3 py-2 pr-10 min-h-[42px] flex items-center',
                 'focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500',
                 props.error && inputErrorClasses,
-                !displayValue && 'text-gray-400 dark:text-gray-500',
+                !displayValue && 'text-gray-500 dark:text-gray-400',
               )}
             >
               {displayValue || datePattern}

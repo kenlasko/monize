@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { buttonClassName } from '@/components/ui/Button';
 import { COLOR_THEMES } from '@/lib/color-themes';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -84,7 +85,7 @@ function checksFor(theme: string): Check[] {
       push('body-text-on-page', resolve('--color-gray-100'), page, 4.5);
       push('muted-on-card', resolve('--color-gray-400'), card, 4.5);
       push('link-on-card', resolve('--color-blue-400'), card, 4.5);
-      push('button-text', resolve('--color-white'), resolve('--color-blue-500'), 4.0);
+      push('button-text', resolve('--color-white'), resolve('--color-blue-600'), 4.5);
       push('card-vs-page', card, page, 1.15);
       push('border-vs-card', resolve('--color-gray-700'), card, 1.3);
     }
@@ -127,8 +128,8 @@ const DELIBERATE = new Set<string>([
  * Grouped by cause:
  *  - `light muted-on-card` / light charts: light palettes authored before
  *    this guard existed, several a shade too light on their own paper.
- *  - `dark button-text`: themes whose blue-500 was picked as text-on-white
- *    and is too light to carry white button text (nord's frost especially).
+ *  - `nord button-text`: its frost blue-600 was picked as text-on-white and
+ *    is too light to carry white button text.
  *  - `dark card-vs-page` etc. for themes whose canonical upstream surfaces
  *    are simply this compressed (solarized base02/base03, rosepine surface/
  *    base, tokyonight storm/night, forest stone-800/900) -- retuning them
@@ -217,13 +218,7 @@ const KNOWN_CONTRAST_DEBT = new Set<string>([
   'colorblind light chart-7-on-card',
   // -- accents picked as text-on-white, carrying white button text --
   'nord light button-text',
-  'default dark button-text',
-  'latte dark button-text',
   'nord dark button-text',
-  'solarized dark button-text',
-  'gruvbox dark button-text',
-  'dracula dark button-text',
-  'midnight dark button-text',
 ]);
 
 describe('theme contrast invariants', () => {
@@ -235,6 +230,12 @@ describe('theme contrast invariants', () => {
       .filter((c) => c.ratio < c.min)
       .map((c) => `${c.id}: ${c.ratio.toFixed(2)} < ${c.min}`);
     expect(failures).toEqual([]);
+  });
+
+  it('the primary button wears the blue measured here, in dark mode too', () => {
+    const classes = buttonClassName('primary').split(' ');
+    expect(classes).toContain('bg-blue-600');
+    expect(classes.filter((c) => c.startsWith('dark:') && c.includes('bg-blue'))).toEqual([]);
   });
 
   it('KNOWN_CONTRAST_DEBT is shrink-only: an entry that now passes must be removed', () => {

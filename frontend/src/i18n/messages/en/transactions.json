@@ -261,6 +261,7 @@
       "title": "No transactions match these filters",
       "body": "To see transactions again:",
       "remove": "Remove {label}",
+      "several": "Removing any one filter still leaves nothing. Remove more than one, or clear them all.",
       "removeSearch": "Clear the search",
       "clearAll": "Clear all filters",
       "count": "{count, plural, one {# transaction} other {# transactions}}"
@@ -394,7 +395,7 @@
       "tags": "Find a tag",
       "currency": "Find a currency"
     },
-    "searchPlaceholder": "Search or type a filter",
+    "searchPlaceholder": "Search or filter",
     "showResults": "Show {count, plural, one {# transaction} other {# transactions}}",
     "showResultsUnknown": "Show transactions",
     "accountRules": {

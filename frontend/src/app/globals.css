@@ -480,6 +480,16 @@ select:focus {
   background-color: var(--color-gray-800); /* matches MultiSelect */
 }
 
+/* The filter bar and panel stand on white, where a field's usual edge is under
+   1.5:1 and the field reads as text on the page. The focused edge keeps its own
+   colour, and a UI style that draws its own fields still does. */
+.ui-filter-fields .ui-field:where(:not(:focus, :focus-within)) {
+  border-color: var(--color-gray-500);
+}
+.dark .ui-filter-fields :where(.ui-field:not(:focus, :focus-within)) {
+  border-color: var(--color-gray-400);
+}
+
 /* Select dropdown arrow for dark mode */
 .dark select {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");

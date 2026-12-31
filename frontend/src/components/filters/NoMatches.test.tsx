@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { NoMatches, type FilterRemoval } from './NoMatches';
 
 const removal = (name: string, label: string, count: () => Promise<number>): FilterRemoval => ({
@@ -44,9 +45,28 @@ describe('NoMatches', () => {
     const onClearAll = await show([removal('payee', 'Payee', async () => 0), removal('tags', 'Tags', async () => 0)]);
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.queryByText('To see transactions again:')).not.toBeInTheDocument();
+    expect(screen.getByText(/^Removing any one filter still leaves nothing/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
     expect(onClearAll).toHaveBeenCalledOnce();
   });
+});
+
+it('says it in the phone sheet over the list as well, counted once, and keeps the keyboard there', async () => {
+  const sheet = document.createElement('div');
+  sheet.setAttribute('role', 'dialog');
+  sheet.innerHTML = '<h2 tabindex="-1">Filters</h2><div></div>';
+  document.body.append(sheet);
+  act(() => useFilterPanelStore.getState().setNoMatchSlot(sheet.querySelector('div')));
+  const count = vi.fn(async () => 7);
+  const payee = removal('payee', 'Payee', count);
+  await show([payee]);
+  expect(count).toHaveBeenCalledOnce();
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Remove Payee 7 transactions' }));
+  expect(payee.onRemove).toHaveBeenCalledOnce();
+  expect(within(sheet).getByRole('heading')).toHaveFocus();
+  act(() => useFilterPanelStore.getState().setNoMatchSlot(null));
+  expect(within(sheet).queryByRole('button')).not.toBeInTheDocument();
+  sheet.remove();
 });
 
 it('names the rows of a list that holds something else', async () => {

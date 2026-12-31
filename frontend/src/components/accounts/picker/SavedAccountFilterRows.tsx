@@ -44,7 +44,7 @@ export function SavedAccountFilterRows({
               disabled={needsMatch && count === 0 && !on}
               onClick={() => onPress(row)}
               className={cn(
-                'flex min-h-9 w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-gray-900 dark:text-gray-100',
+                'flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-gray-900 sm:min-h-9 dark:text-gray-100',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 on ? 'bg-blue-50 dark:bg-blue-900/30' : HOVER_ROW_ON_CARD,

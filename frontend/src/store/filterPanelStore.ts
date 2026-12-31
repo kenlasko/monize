@@ -24,12 +24,15 @@ interface FilterPanelState {
    * pinned header to say; `null` while the bar can be seen, or there is none.
    */
   away: number | null;
+  /** Where the sheet has room for the way out of an empty result; `null` without one. */
+  noMatchSlot: HTMLElement | null;
   /** Open the panel, on one section alone when a chip names it. */
   openPanel: (section?: string) => void;
   /** Unfold a section, or fold it. The others stay as they are. */
   toggleSection: (section: string) => void;
   close: () => void;
   setAway: (away: number | null) => void;
+  setNoMatchSlot: (slot: HTMLElement | null) => void;
 }
 
 export const useFilterPanelStore = create<FilterPanelState>((set) => ({
@@ -37,6 +40,7 @@ export const useFilterPanelStore = create<FilterPanelState>((set) => ({
   sections: [],
   asked: null,
   away: null,
+  noMatchSlot: null,
   openPanel: (section) =>
     set((state) => ({
       open: true,
@@ -51,4 +55,5 @@ export const useFilterPanelStore = create<FilterPanelState>((set) => ({
     })),
   close: () => set((state) => (state.open ? { open: false } : state)),
   setAway: (away) => set((state) => (state.away === away ? state : { away })),
+  setNoMatchSlot: (noMatchSlot) => set({ noMatchSlot }),
 }));

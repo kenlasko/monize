@@ -113,7 +113,9 @@ function PillCriterion({
             options={options}
             isOn={(option) => value.includes(option)}
             onToggle={(option) =>
-              onChange(value.includes(option) ? value.filter((v) => v !== option) : [...value, option])
+              onChange(
+                value.includes(option) ? value.filter((v) => v !== option) : [...value, option],
+              )
             }
           />
         </div>
@@ -164,7 +166,9 @@ export function AccountFilterFields({
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (isTouchDevice()) return;
-    rootRef.current?.querySelector<HTMLElement>('input[type="text"]')?.focus({ preventScroll: true });
+    rootRef.current
+      ?.querySelector<HTMLElement>('input[type="text"]')
+      ?.focus({ preventScroll: true });
   }, []);
 
   const without = (except: AccountFacetName) =>
@@ -172,7 +176,9 @@ export function AccountFilterFields({
   const statusCount = (status: AccountStatusFilter) =>
     without('status').filter((a) => status === '' || a.isClosed === (status === 'closed')).length;
   const taxCount = (tax: TriState) =>
-    without('taxAdvantaged').filter((a) => tax === '' || (a.isTaxAdvantaged === true) === (tax === 'yes')).length;
+    without('taxAdvantaged').filter(
+      (a) => tax === '' || (a.isTaxAdvantaged === true) === (tax === 'yes'),
+    ).length;
 
   // Only choices some account has, so none of them is a dead end; one already
   // set stays listed so it can be taken off.
@@ -184,7 +190,11 @@ export function AccountFilterFields({
   const institutionOptions = [
     ...(institutions ?? [])
       .filter((i) => used.has(i.id) || state.institutionIds.includes(i.id))
-      .map((i) => ({ value: i.id, label: i.name, icon: <InstitutionLogo institution={i} size={16} /> }))
+      .map((i) => ({
+        value: i.id,
+        label: i.name,
+        icon: <InstitutionLogo institution={i} size={16} />,
+      }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })),
     ...(unnamed.length > 0
       ? [
@@ -198,7 +208,9 @@ export function AccountFilterFields({
         ]
       : []),
   ];
-  const typeOptions = [...new Set([...accounts.map((a) => a.accountType as string), ...state.accountTypes])]
+  const typeOptions = [
+    ...new Set([...accounts.map((a) => a.accountType as string), ...state.accountTypes]),
+  ]
     .map((type) => ({ value: type, label: formatAccountType(type as Account['accountType'], tc) }))
     .sort((a, b) => a.label.localeCompare(b.label));
   const hasTaxChoice = state.taxAdvantaged !== '' || accounts.some((a) => a.isTaxAdvantaged);
@@ -250,7 +262,9 @@ export function AccountFilterFields({
             value={
               state.taxAdvantaged === ''
                 ? undefined
-                : t(`filter.accountRules.${state.taxAdvantaged === 'yes' ? 'taxAdvantaged' : 'taxable'}`)
+                : t(
+                    `filter.accountRules.${state.taxAdvantaged === 'yes' ? 'taxAdvantaged' : 'taxable'}`,
+                  )
             }
           >
             {(labelId) => (
@@ -273,7 +287,11 @@ export function AccountFilterFields({
 
       {narrowed && (
         <div>
-          <div role="group" aria-label={t('filter.accountRules.mode')} className={ACCOUNT_SEGMENTS_CLASS}>
+          <div
+            role="group"
+            aria-label={t('filter.accountRules.mode')}
+            className={ACCOUNT_SEGMENTS_CLASS}
+          >
             <button
               type="button"
               aria-pressed={!picking}
@@ -323,11 +341,21 @@ export function AccountFilterFields({
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
             {t('filter.accountRules.included', { count: filteredAccounts.length })}
           </p>
-          <ul className="mt-1 max-h-[min(26rem,50dvh)] overflow-y-auto overscroll-contain">
+          <ul className="mt-1 lg:max-h-[min(26rem,50dvh)] lg:overflow-y-auto lg:overscroll-contain">
             {accountFilterOptions.map((option) => (
-              <li key={option.value} className="flex min-h-9 items-center gap-2 text-sm text-gray-900 dark:text-gray-100">
-                <CheckIcon className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                {option.icon != null && <span aria-hidden="true" className="flex shrink-0">{option.icon}</span>}
+              <li
+                key={option.value}
+                className="flex min-h-9 items-center gap-2 text-sm text-gray-900 dark:text-gray-100"
+              >
+                <CheckIcon
+                  className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400"
+                  aria-hidden="true"
+                />
+                {option.icon != null && (
+                  <span aria-hidden="true" className="flex shrink-0">
+                    {option.icon}
+                  </span>
+                )}
                 <span className="min-w-0 truncate">{option.label}</span>
               </li>
             ))}
@@ -336,19 +364,19 @@ export function AccountFilterFields({
       ) : (
         // One child of the section, or its own parts would be spaced as such.
         <div>
-        <MultiSelectList
-          variant="panel"
-          options={accountFilterOptions}
-          value={showsNone ? [] : ticked}
-          onChange={(accountIds) => {
-            if (narrowed && accountIds.length === 0) setUntickedFrom(ticked.join());
-            else changeTicks(accountIds);
-          }}
-          // Ticked here, the matches of now are a list; every match is the button above.
-          onSelectAll={narrowed ? tickEveryMatch : undefined}
-          searchLabel={t('filter.find.accounts')}
-          ariaLabel={t('filter.names.accounts')}
-        />
+          <MultiSelectList
+            variant="panel"
+            options={accountFilterOptions}
+            value={showsNone ? [] : ticked}
+            onChange={(accountIds) => {
+              if (narrowed && accountIds.length === 0) setUntickedFrom(ticked.join());
+              else changeTicks(accountIds);
+            }}
+            // Ticked here, the matches of now are a list; every match is the button above.
+            onSelectAll={narrowed ? tickEveryMatch : undefined}
+            searchLabel={t('filter.find.accounts')}
+            ariaLabel={t('filter.names.accounts')}
+          />
         </div>
       )}
     </div>

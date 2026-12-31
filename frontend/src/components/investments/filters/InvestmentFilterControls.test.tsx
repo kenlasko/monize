@@ -231,7 +231,7 @@ describe('CashFilterControls', () => {
     expect(cash).toEqual({ ...EMPTY_CASH_FILTERS, payeeIds: ['payroll'] });
 
     act(() => openSection('category'));
-    expect(panel().getByRole('checkbox', { name: 'Cell Phone' })).toBeInTheDocument();
+    expect(panel().getByRole('checkbox', { name: 'Cell Phone (Bills)' })).toBeInTheDocument();
   });
 
   it('clears everything at once, and brings it back', () => {
