@@ -7752,7 +7752,8 @@ Enforcement         isPricedByQuoteProvider
                     such a write instead of deadlocking with it.
                     On the client, canRefreshPrice
                     (frontend/src/lib/price-refresh-eligibility.ts) leaves a GIC
-                    out of both refreshes.
+                    out of both refreshes, and SecurityPriceHistory offers it no
+                    price fetch.
 Limits              A price fetched for a security that was already a GIC
                     before this rule stays until the person deletes it. The
                     reload covers the holding period, or a year with no
@@ -7761,7 +7762,14 @@ Limits              A price fetched for a security that was already a GIC
                     loaded. A trade with its own exchange rate does not say which
                     currency its price is in, so its stored price does not return
                     when a type and currency change is undone; a provider's price
-                    for that day does.
+                    for that day does. For the same reason a wrong price can
+                    appear later: tradePriceInSecurityCurrencySql accepts such a
+                    trade, so the pass after an investment import
+                    (backfillTransactionPrices), or a trade saved or a typed
+                    price deleted on that day (upsertTransactionPrice), stores
+                    its old-currency price as if it were in the new one. No
+                    provider's price replaces it on a GIC; a price typed for that
+                    day does.
 Status              enforced
 ```
 
