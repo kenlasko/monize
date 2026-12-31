@@ -248,6 +248,15 @@ test.describe('Transaction attachments', () => {
     // box wider than it was, still with no error.
     const pixels = () => firstPage.evaluate((el) => (el as HTMLCanvasElement).width);
     const shownWidth = async () => (await firstPage.boundingBox())?.width ?? 0;
+    // The first drawing can be as wide as the window, before the window's height
+    // has been measured. Wait for the whole page at Fit to screen, or there is
+    // nothing left for Fit width to enlarge.
+    const windowHeight = await page.evaluate(() => window.innerHeight);
+    await expect
+      .poll(async () => firstPage.evaluate((el) => (el as HTMLCanvasElement).height), {
+        timeout: 30000,
+      })
+      .toBeLessThan(windowHeight);
     const fitted = { pixels: await pixels(), width: await shownWidth() };
     await preview.getByRole('button', { name: 'Fit width' }).click();
     await expect.poll(shownWidth).toBeGreaterThan(fitted.width);
