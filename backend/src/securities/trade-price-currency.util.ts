@@ -182,14 +182,22 @@ export function isRecordedPrice(
 }
 
 /**
- * The recorded currency a trade keeps through an edit. A new security or a new
- * price is entered in the currency the security has now, so it drops the old
- * one. A new rate does not: the form asks for one by itself once the
- * security's currency has changed, whatever the person came to edit.
+ * Whether an edit enters a new price, which is in the currency the security has
+ * now, so the trade drops the recorded one. A new total alone states a price; one
+ * that follows a new quantity or commission does not, though the price is worked
+ * out again from it and may differ in its last places. Nor does a new rate: the
+ * form asks for one by itself once the security's currency has changed.
  */
-export function keptPriceCurrency(
-  stored: RecordedPrice,
-  next: { readonly securityId: string | null; readonly price: number | null },
-): string | null {
-  return isRecordedPrice(stored, next) ? stored.recordedPriceCurrency : null;
+export function entersNewPrice(edited: {
+  readonly priceChanged: boolean;
+  readonly totalChanged: boolean;
+  readonly quantityChanged: boolean;
+  readonly commissionChanged: boolean;
+}): boolean {
+  return (
+    edited.priceChanged ||
+    (edited.totalChanged &&
+      !edited.quantityChanged &&
+      !edited.commissionChanged)
+  );
 }

@@ -225,9 +225,11 @@ export interface IncomingEmbeddedLine {
  * lines, so a line moved to another brokerage never takes the row of a line
  * that stayed. `carried` is not changed.
  *
- * `priceCurrencies` is paired apart, by the price itself: two lines alike in
- * all the rest differ in it, and a line keeps the currency its unchanged price
- * was entered in whatever else about it the edit changed.
+ * `priceCurrencies` is paired apart, always by the price itself: two lines
+ * alike in all the rest differ in it, and a line keeps the currency its
+ * unchanged price was entered in whatever else about it the edit changed. Of
+ * several at one price it takes its own predecessor, then the row of the same
+ * action and quantity, then any.
  */
 export function matchCarriedRows(
   carried: readonly EmbeddedSeriesCarry[],
@@ -266,10 +268,36 @@ export function matchCarriedRows(
       : (chargesHere[i] ??
         take([...pool], (rows) => takeCarriedCharges(rows, line))),
   );
-  const prices = carried.flatMap((row) => row.recordedPrice ?? []);
-  const priceCurrencies = lines.map((line) => {
-    const index = prices.findIndex((stored) => isRecordedPrice(stored, line));
-    return index < 0 ? null : prices.splice(index, 1)[0].recordedPriceCurrency;
-  });
+  const priced = [...carried];
+  const takePriced = (
+    line: IncomingEmbeddedLine,
+    accepts: (row: EmbeddedSeriesCarry) => boolean,
+  ): RecordedPrice | null => {
+    const index = priced.findIndex(
+      (row) =>
+        row.recordedPrice !== undefined &&
+        isRecordedPrice(row.recordedPrice, line) &&
+        accepts(row),
+    );
+    return index < 0 ? null : priced.splice(index, 1)[0].recordedPrice!;
+  };
+  const ownPrice = lines.map((line, i) =>
+    takePriced(line, (row) => row === (series[i] ?? charges[i])),
+  );
+  const alikePrice = lines.map(
+    (line, i) =>
+      ownPrice[i] ??
+      takePriced(
+        line,
+        (row) =>
+          row.action === line.action &&
+          row.quantity === Number(line.quantity ?? 0),
+      ),
+  );
+  const priceCurrencies = lines.map(
+    (line, i) =>
+      (alikePrice[i] ?? takePriced(line, () => true))?.recordedPriceCurrency ??
+      null,
+  );
   return { series, charges, priceCurrencies };
 }

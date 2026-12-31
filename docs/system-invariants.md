@@ -3940,7 +3940,7 @@ Enforcement         securities/price-currency.util.ts decides it once:
                     is recorded it decides alone, so the price counts only
                     while the security is in that currency. An edit of the
                     trade keeps it until the price or the security changes in
-                    value (keptPriceCurrency; a new rate alone does not, the
+                    value (entersNewPrice; a new rate alone does not, the
                     form asks for one by itself), a split rebuild carries it
                     over by price (matchCarriedRows), undoing a deletion
                     restores it, and an edit that read the row before it was
@@ -3979,7 +3979,10 @@ Known gap           **A KMyMoney sync writes to a mapped security whatever its
                     nothing to record, so those trades are still read in the
                     security's currency, and changing it back records the
                     currency in between on them: their prices then stay out
-                    until each is entered again. Without a recorded one the filter reads it off the rate and the
+                    until each is entered again. The same holds for a
+                    currency changed to correct a wrong one: the change
+                    cannot be told from a real one, so trades whose price
+                    was right all along stay out until it is entered again. Without a recorded one the filter reads it off the rate and the
                     settlement currency and is conservative where they cannot
                     say. A cross-currency row at rate 1 whose price is in
                     fact the security's is left out with the unconverted ones:

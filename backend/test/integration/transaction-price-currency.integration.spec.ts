@@ -496,6 +496,10 @@ describe("transaction-derived prices are in the security's currency (integration
       await edit({ description: "note", price: 100, exchangeRate: 1.5 });
       expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
 
+      // A quantity corrected with its total: the price is only worked out again.
+      await edit({ quantity: 3, price: 100, totalAmount: 300.01 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
+
       // Deleted and restored, it is still the price entered in USD.
       const trades = module.get(InvestmentTransactionsService);
       await asUser(() => trades.remove(userId, id));

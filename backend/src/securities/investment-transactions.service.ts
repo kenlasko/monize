@@ -206,7 +206,7 @@ import {
   employeeExerciseEditLocked,
   findEmployeeExerciseGroup,
 } from "./employee-option-write";
-import { keptPriceCurrency } from "./trade-price-currency.util";
+import { entersNewPrice } from "./trade-price-currency.util";
 import { beginGrantExerciseGuard } from "./employee-option-over-exercise";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
@@ -7302,17 +7302,9 @@ export class InvestmentTransactionsService {
         }
       }
 
-      transaction.recordedPriceCurrency = keptPriceCurrency(
-        {
-          securityId: oldSecurityId,
-          price: priorPrice,
-          recordedPriceCurrency: transaction.recordedPriceCurrency,
-        },
-        {
-          securityId: transaction.securityId,
-          price: transaction.price,
-        },
-      );
+      if (transaction.securityId !== oldSecurityId || entersNewPrice(edited)) {
+        transaction.recordedPriceCurrency = null;
+      }
 
       const saved = await manager.save(transaction);
 

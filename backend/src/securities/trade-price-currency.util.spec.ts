@@ -1,6 +1,7 @@
 import { EntityManager } from "typeorm";
 import {
-  keptPriceCurrency,
+  entersNewPrice,
+  isRecordedPrice,
   recordTradePriceCurrency,
   tradePriceInSecurityCurrencySql,
 } from "./trade-price-currency.util";
@@ -61,20 +62,43 @@ describe("recordTradePriceCurrency", () => {
   });
 });
 
-describe("keptPriceCurrency", () => {
-  const stored = {
-    securityId: "sec-1",
-    price: "100.0000000000",
-    recordedPriceCurrency: "USD",
-  };
-  const same = { securityId: "sec-1", price: 100 };
+describe("isRecordedPrice", () => {
+  const stored = { securityId: "sec-1", price: "100.0000000000" };
 
   it.each([
-    ["every field resent unchanged", same, "USD"],
-    ["another price", { ...same, price: 90 }, null],
-    ["the price removed", { ...same, price: null }, null],
-    ["another security", { ...same, securityId: "sec-2" }, null],
-  ])("%s", (_name, next, kept) => {
-    expect(keptPriceCurrency(stored, next)).toBe(kept);
+    ["the price resent", { securityId: "sec-1", price: 100 }, true],
+    ["another price", { securityId: "sec-1", price: 90 }, false],
+    ["no price", { securityId: "sec-1", price: null }, false],
+    ["another security", { securityId: "sec-2", price: 100 }, false],
+  ])("%s", (_name, next, same) => {
+    expect(isRecordedPrice(stored, next)).toBe(same);
+  });
+});
+
+describe("entersNewPrice", () => {
+  const none = {
+    priceChanged: false,
+    totalChanged: false,
+    quantityChanged: false,
+    commissionChanged: false,
+  };
+
+  it.each([
+    ["nothing", {}, false],
+    ["the price", { priceChanged: true }, true],
+    ["the total alone", { totalChanged: true }, true],
+    ["the quantity", { quantityChanged: true }, false],
+    [
+      "the quantity and its total",
+      { quantityChanged: true, totalChanged: true },
+      false,
+    ],
+    [
+      "the commission and its total",
+      { commissionChanged: true, totalChanged: true },
+      false,
+    ],
+  ])("after a change of %s", (_name, change, entered) => {
+    expect(entersNewPrice({ ...none, ...change })).toBe(entered);
   });
 });

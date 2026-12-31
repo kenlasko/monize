@@ -269,7 +269,28 @@ describe("matchCarriedRows", () => {
         line("brk-a", { price: 90 }),
       ],
     );
-    expect(priceCurrencies).toEqual(["USD", null, null]);
+    expect(priceCurrencies).toEqual([null, "USD", null]);
+  });
+
+  it("takes its own row's price currency when two lines share a price", () => {
+    const at = (quantity: number, recordedPriceCurrency: string | null) =>
+      carry({
+        accountId: "brk-a",
+        quantity,
+        recordedPrice: {
+          securityId: "sec-1",
+          price: 100,
+          recordedPriceCurrency,
+        },
+      });
+    const rows = [at(5, "USD"), at(2, null)];
+    const five = line("brk-a", { price: 100, quantity: 5 });
+    const two = line("brk-a", { price: 100, quantity: 2 });
+    expect(matchCarriedRows(rows, [two]).priceCurrencies).toEqual([null]);
+    expect(matchCarriedRows(rows, [two, five]).priceCurrencies).toEqual([
+      null,
+      "USD",
+    ]);
   });
 
   it("lets a line moved to another brokerage continue its row, after the lines that stayed", () => {
