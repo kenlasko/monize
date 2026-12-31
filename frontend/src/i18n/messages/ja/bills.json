@@ -21,8 +21,10 @@
     "filterAll": "すべて ({count})",
     "filterBills": "請求 ({count})",
     "filterDeposits": "入金 ({count})",
+    "filterTransfers": "振替 ({count})",
     "chipBills": "請求",
-    "chipDeposits": "入金"
+    "chipDeposits": "入金",
+    "chipTransfers": "振替"
   },
   "form": {
     "titleNew": "新規スケジュール済み取引",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, other {# 件の請求と入金を表示}}",
-    "noMatch": "これらのフィルターに一致する請求や入金はありません"
+    "noMatch": "これらのフィルターに一致する請求や入金はありません",
+    "noMatchBody": "再び表示するには:",
+    "count": "{count, plural, other {請求と入金 # 件}}"
   },
   "whatIf": {
     "title": "もしもシミュレーション",

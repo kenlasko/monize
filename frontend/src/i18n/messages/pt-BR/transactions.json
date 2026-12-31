@@ -128,6 +128,7 @@
       "paidAmount": "Valor Pago",
       "feePaid": "Taxa Paga",
       "balance": "Saldo",
+      "filteredTotal": "Total filtrado",
       "attachments": "Anexos",
       "status": "Status",
       "statusHelp": "Não reconciliada, Confirmada ou Reconciliada são etapas até corresponder a um extrato bancário. Anulada cancela uma transação, mas mantém seu registro; ela deixa de mover o saldo da conta.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "Ordene por data para ver o saldo corrente",
+      "balanceCurrenciesHint": "Há várias moedas na lista, então não há total acumulado. Escolha contas em uma só moeda para vê-lo.",
+      "balanceNoRoomHint": "Não há espaço para a coluna Saldo. Oculte uma coluna ou alargue a janela para vê-la.",
+      "balanceNoRoomFiltersHint": "Não há espaço para a coluna Saldo. Feche os filtros, oculte uma coluna ou alargue a janela para vê-la.",
       "stripLabel": "Ordenar por"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "Transação selecionada",
       "balanceAfter": "Saldo depois",
+      "filteredTotalAfter": "Total filtrado depois",
       "splits": "Divisões",
       "splitTags": "Tags da divisão",
       "transactionTags": "Tags da transação",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "Saldo no fim do dia",
+      "closingFilteredTotal": "Total filtrado no fim do dia",
       "continuedPrevious": "Continua na página anterior",
       "continuedNext": "Continua na próxima página"
     },
@@ -257,6 +263,7 @@
       "title": "Nenhuma transação corresponde a estes filtros",
       "body": "Para voltar a ver transações:",
       "remove": "Remover {label}",
+      "several": "Remover um único filtro ainda não mostra nada. Remova mais de um ou limpe todos.",
       "removeSearch": "Limpar a pesquisa",
       "clearAll": "Limpar todos os filtros",
       "count": "{count, plural, one {# transação} other {# transações}}"
@@ -311,8 +318,8 @@
       "closedCount": "Fechadas ({count})"
     },
     "fields": {
-      "startDate": "Data de Início",
-      "endDate": "Data de Fim",
+      "startDate": "Data de início",
+      "endDate": "Data de fim",
       "search": "Pesquisar",
       "tagKey": "Chave de tag",
       "tagKeyOp": "Condição",
@@ -323,13 +330,13 @@
       "yes": "Sim",
       "no": "Não"
     },
-    "allPayeesExcept": "Todos os favorecidos exceto {count}",
+    "allPayeesExcept": "Todos exceto {count}",
     "onlyNoPayee": "Apenas transações sem favorecido",
     "placeholders": {
       "search": "Pesquisar, ou tente #10 ou payee:costco",
       "tagKeyValue": "ex.: usa"
     },
-    "tagKeyNone": "Qualquer (sem filtro de chave)",
+    "tagKeyHint": "Para tags escritas como chave e valor, como viagem:Itália.",
     "tagKeyOps": {
       "hasValue": "Tem um valor",
       "noValue": "Não tem valor",
@@ -337,7 +344,7 @@
       "notContains": "O valor não contém"
     },
     "chips": {
-      "notPayee": "Não: {name}",
+      "notPayee": "Todos exceto {name}",
       "hasAttachments": "Com anexos",
       "noAttachments": "Sem anexos"
     },
@@ -351,17 +358,17 @@
     },
     "periods": {
       "select": "Selecionar período...",
-      "allDates": "Todas as Datas",
+      "allDates": "Todas as datas",
       "today": "Hoje",
       "yesterday": "Ontem",
-      "thisWeek": "Esta Semana",
-      "lastWeek": "Semana Passada",
-      "last30Days": "Últimos 30 Dias",
-      "monthToDate": "Mês até Hoje",
-      "lastMonth": "Mês Passado",
-      "last365Days": "Últimos 365 Dias",
-      "yearToDate": "Ano até Hoje",
-      "lastYear": "Ano Passado",
+      "thisWeek": "Esta semana",
+      "lastWeek": "Semana passada",
+      "last30Days": "Últimos 30 dias",
+      "monthToDate": "Mês até hoje",
+      "lastMonth": "Mês passado",
+      "last365Days": "Últimos 365 dias",
+      "yearToDate": "Ano até hoje",
+      "lastYear": "Ano passado",
       "custom": "Personalizado"
     },
     "budgetFloat": {
@@ -376,7 +383,7 @@
       "tags": "Encontrar uma etiqueta",
       "currency": "Encontrar uma moeda"
     },
-    "searchPlaceholder": "Pesquise ou digite um filtro",
+    "searchPlaceholder": "Pesquisar ou filtrar",
     "showResults": "{count, plural, one {Mostrar # transação} other {Mostrar # transações}}",
     "accountRules": {
       "status": "Mostrar contas",
@@ -399,10 +406,10 @@
       "closed": "Fechada"
     },
     "amount": {
-      "any": "Ambos",
       "atLeast": "No mínimo",
       "atMost": "No máximo",
-      "hint": "Digite os valores sem sinal de menos.",
+      "hint": "Digite os valores sem sinal de menos. Um sinal de menos escolhe \"Saída de dinheiro\".",
+      "reversed": "\"No mínimo\" é maior que \"No máximo\", então nada corresponde.",
       "signedHint": "Este intervalo veio de um link e compara os valores com o sinal. Altere-o para comparar pelo tamanho.",
       "direction": "Direção",
       "out": "Saída de dinheiro",
@@ -422,6 +429,8 @@
       "amountBetween": "De {from} a {to}"
     },
     "calendarDates": "O calendário mostra um mês por vez, então o filtro de data não é usado aqui.",
+    "currencyHint": "Transações pagas em uma moeda diferente da moeda da conta.",
+    "datesReversed": "A data de início é posterior à data de término, então nada corresponde.",
     "names": {
       "report": "Relatório",
       "accounts": "Contas",
@@ -433,7 +442,7 @@
       "tagKey": "Chave de tag",
       "status": "Status",
       "attachments": "Anexos",
-      "currency": "Moeda",
+      "currency": "Moeda estrangeira",
       "search": "Pesquisar"
     },
     "showResultsUnknown": "Mostrar transações",
@@ -446,7 +455,7 @@
       "date": "Data",
       "amount": "Valor",
       "attachments": "Anexos",
-      "currency": "Moeda"
+      "currency": "Moeda estrangeira"
     }
   },
   "bulk": {

@@ -264,7 +264,6 @@
     "actionOptionExercise": "Ejercicio (opción de empleado)",
     "actionOptionExpire": "Vencimiento (opción de empleado)",
     "actionAdjustCostBasis": "Ajustar base de costo",
-    "allActions": "Todas las Acciones",
     "feePill": "{count, plural, one {Comisión} other {# comisiones}} {amount}",
     "taxPill": "{count, plural, one {Impuesto} other {# impuestos}} {amount}",
     "grossPill": "Bruto {amount}",

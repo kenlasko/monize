@@ -264,7 +264,6 @@
     "actionOptionExercise": "Pelaksanaan (opsi karyawan)",
     "actionOptionExpire": "Kedaluwarsa (opsi karyawan)",
     "actionAdjustCostBasis": "Sesuaikan Dasar Biaya",
-    "allActions": "Semua Tindakan",
     "feePill": "{count, plural, other {# biaya}} {amount}",
     "taxPill": "{count, plural, other {# pajak}} {amount}",
     "grossPill": "Bruto {amount}",

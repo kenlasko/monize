@@ -264,7 +264,6 @@
     "actionOptionExercise": "Wykonanie (opcja pracownicza)",
     "actionOptionExpire": "Wygaśnięcie (opcja pracownicza)",
     "actionAdjustCostBasis": "Korekta kosztu nabycia",
-    "allActions": "Wszystkie akcje",
     "feePill": "{count, plural, one {Opłata} few {# opłaty} many {# opłat} other {# opłaty}} {amount}",
     "taxPill": "{count, plural, one {Podatek} few {# podatki} many {# podatków} other {# podatku}} {amount}",
     "grossPill": "Brutto {amount}",

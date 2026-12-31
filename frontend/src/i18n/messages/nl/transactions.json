@@ -128,6 +128,7 @@
       "paidAmount": "Betaald bedrag",
       "feePaid": "Betaalde kosten",
       "balance": "Saldo",
+      "filteredTotal": "Gefilterd totaal",
       "attachments": "Bijlagen",
       "status": "Status",
       "statusHelp": "Niet afgestemd, Bevestigd of Afgestemd zijn stappen op weg naar overeenstemming met een bankafschrift. Ongeldig annuleert een transactie maar behoudt de registratie; deze beïnvloedt het rekeningsaldo niet meer.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "Sorteer op datum om het lopende saldo te zien",
+      "balanceCurrenciesHint": "Er staan meerdere valuta’s in de lijst, dus geen lopend totaal. Kies rekeningen in één valuta om het te zien.",
+      "balanceNoRoomHint": "Geen ruimte voor de kolom Saldo. Verberg een kolom of maak het venster breder om die te zien.",
+      "balanceNoRoomFiltersHint": "Geen ruimte voor de kolom Saldo. Sluit de filters, verberg een kolom of maak het venster breder om die te zien.",
       "stripLabel": "Sorteren op"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "Geselecteerde transactie",
       "balanceAfter": "Saldo erna",
+      "filteredTotalAfter": "Gefilterd totaal erna",
       "splits": "Splitsingen",
       "splitTags": "Tags van splitsing",
       "transactionTags": "Transactietags",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "Saldo aan het einde van de dag",
+      "closingFilteredTotal": "Gefilterd totaal aan het einde van de dag",
       "continuedPrevious": "Gaat verder op de vorige pagina",
       "continuedNext": "Gaat verder op de volgende pagina"
     },
@@ -257,6 +263,7 @@
       "title": "Geen transacties voldoen aan deze filters",
       "body": "Om weer transacties te zien:",
       "remove": "{label} verwijderen",
+      "several": "Ook zonder één van deze filters blijft de lijst leeg. Verwijder er meer dan één, of wis ze allemaal.",
       "removeSearch": "Zoekopdracht wissen",
       "clearAll": "Alle filters wissen",
       "count": "{count, plural, one {# transactie} other {# transacties}}"
@@ -323,13 +330,13 @@
       "yes": "Ja",
       "no": "Nee"
     },
-    "allPayeesExcept": "Alle begunstigden behalve {count}",
+    "allPayeesExcept": "Alle behalve {count}",
     "onlyNoPayee": "Alleen transacties zonder begunstigde",
     "placeholders": {
       "search": "Zoeken, of probeer #10 of payee:costco",
       "tagKeyValue": "bijv. usa"
     },
-    "tagKeyNone": "Alle (geen sleutelfilter)",
+    "tagKeyHint": "Voor tags met een sleutel en een waarde, zoals reis:Italië.",
     "tagKeyOps": {
       "hasValue": "Heeft een waarde",
       "noValue": "Heeft geen waarde",
@@ -337,7 +344,7 @@
       "notContains": "Waarde bevat niet"
     },
     "chips": {
-      "notPayee": "Niet: {name}",
+      "notPayee": "Alle behalve {name}",
       "hasAttachments": "Met bijlagen",
       "noAttachments": "Zonder bijlagen"
     },
@@ -376,7 +383,7 @@
       "tags": "Label zoeken",
       "currency": "Valuta zoeken"
     },
-    "searchPlaceholder": "Zoek of typ een filter",
+    "searchPlaceholder": "Zoek of filter",
     "showResults": "{count, plural, one {# transactie tonen} other {# transacties tonen}}",
     "accountRules": {
       "status": "Rekeningen tonen",
@@ -399,10 +406,10 @@
       "closed": "Gesloten"
     },
     "amount": {
-      "any": "Beide",
       "atLeast": "Minstens",
       "atMost": "Hoogstens",
-      "hint": "Typ bedragen zonder minteken.",
+      "hint": "Typ bedragen zonder minteken. Een minteken kiest Geld uit.",
+      "reversed": "\"Minstens\" is meer dan \"Hoogstens\", dus er zijn geen resultaten.",
       "signedHint": "Dit bereik komt uit een link en vergelijkt bedragen met hun teken. Wijzig het om op grootte te vergelijken.",
       "direction": "Richting",
       "out": "Geld uit",
@@ -422,6 +429,8 @@
       "amountBetween": "{from} tot {to}"
     },
     "calendarDates": "De kalender toont één maand tegelijk, dus het datumfilter wordt hier niet gebruikt.",
+    "currencyHint": "Transacties betaald in een andere valuta dan die van de rekening.",
+    "datesReversed": "De begindatum ligt na de einddatum, dus er zijn geen resultaten.",
     "names": {
       "report": "Rapport",
       "accounts": "Rekeningen",
@@ -433,7 +442,7 @@
       "tagKey": "Tagsleutel",
       "status": "Status",
       "attachments": "Bijlagen",
-      "currency": "Valuta",
+      "currency": "Vreemde valuta",
       "search": "Zoeken"
     },
     "showResultsUnknown": "Transacties tonen",
@@ -446,7 +455,7 @@
       "date": "Datum",
       "amount": "Bedrag",
       "attachments": "Bijlagen",
-      "currency": "Valuta"
+      "currency": "Vreemde valuta"
     }
   },
   "bulk": {

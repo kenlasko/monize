@@ -21,8 +21,10 @@
     "filterAll": "सभी ({count})",
     "filterBills": "बिल ({count})",
     "filterDeposits": "जमा ({count})",
+    "filterTransfers": "स्थानांतरण ({count})",
     "chipBills": "बिल",
-    "chipDeposits": "जमा"
+    "chipDeposits": "जमा",
+    "chipTransfers": "स्थानांतरण"
   },
   "form": {
     "titleNew": "नया निर्धारित लेनदेन",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, one {# बिल या जमा दिखाएं} other {# बिल और जमा दिखाएं}}",
-    "noMatch": "कोई बिल या जमा इन फ़िल्टर से मेल नहीं खाता"
+    "noMatch": "कोई बिल या जमा इन फ़िल्टर से मेल नहीं खाता",
+    "noMatchBody": "उन्हें फिर से देखने के लिए:",
+    "count": "{count, plural, one {# बिल या जमा} other {# बिल और जमा}}"
   },
   "whatIf": {
     "title": "अगर ऐसा हो तो?",

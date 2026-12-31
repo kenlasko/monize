@@ -21,8 +21,10 @@
     "filterAll": "Todas ({count})",
     "filterBills": "Faturas ({count})",
     "filterDeposits": "Depósitos ({count})",
+    "filterTransfers": "Transferências ({count})",
     "chipBills": "Faturas",
-    "chipDeposits": "Depósitos"
+    "chipDeposits": "Depósitos",
+    "chipTransfers": "Transferências"
   },
   "form": {
     "titleNew": "Nova transação agendada",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, one {Mostrar # fatura ou depósito} other {Mostrar # faturas e depósitos}}",
-    "noMatch": "Nenhuma fatura ou depósito corresponde a estes filtros"
+    "noMatch": "Nenhuma fatura ou depósito corresponde a estes filtros",
+    "noMatchBody": "Para vê-las novamente:",
+    "count": "{count, plural, one {# fatura ou depósito} other {# faturas e depósitos}}"
   },
   "whatIf": {
     "title": "E se...?",

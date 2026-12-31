@@ -128,6 +128,7 @@
       "paidAmount": "Jumlah Dibayar",
       "feePaid": "Biaya Dibayar",
       "balance": "Saldo",
+      "filteredTotal": "Total terfilter",
       "attachments": "Lampiran",
       "status": "Status",
       "statusHelp": "Belum Direkonsiliasi, Kliring, atau Rekonsiliasi adalah langkah menuju pencocokan dengan laporan bank. Batal membatalkan transaksi tetapi menyimpan catatannya; transaksi tidak lagi memengaruhi saldo akun.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "Urutkan berdasarkan tanggal untuk melihat saldo berjalan",
+      "balanceCurrenciesHint": "Ada beberapa mata uang dalam daftar, jadi tidak ada total berjalan. Pilih akun dalam satu mata uang untuk melihatnya.",
+      "balanceNoRoomHint": "Tidak ada ruang untuk kolom Saldo. Sembunyikan kolom atau lebarkan jendela untuk melihatnya.",
+      "balanceNoRoomFiltersHint": "Tidak ada ruang untuk kolom Saldo. Tutup filter, sembunyikan kolom, atau lebarkan jendela untuk melihatnya.",
       "stripLabel": "Urutkan menurut"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "Transaksi yang dipilih",
       "balanceAfter": "Saldo setelahnya",
+      "filteredTotalAfter": "Total terfilter setelahnya",
       "splits": "Pembagian",
       "splitTags": "Tag pembagian",
       "transactionTags": "Tag transaksi",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "Saldo di akhir hari",
+      "closingFilteredTotal": "Total terfilter di akhir hari",
       "continuedPrevious": "Berlanjut di halaman sebelumnya",
       "continuedNext": "Berlanjut di halaman berikutnya"
     },
@@ -257,6 +263,7 @@
       "title": "Tidak ada transaksi yang cocok dengan filter ini",
       "body": "Untuk melihat transaksi lagi:",
       "remove": "Hapus {label}",
+      "several": "Menghapus satu filter saja tetap tidak menampilkan apa pun. Hapus lebih dari satu, atau hapus semuanya.",
       "removeSearch": "Hapus pencarian",
       "clearAll": "Hapus semua filter",
       "count": "{count, plural, one {# transaksi} other {# transaksi}}"
@@ -311,8 +318,8 @@
       "closedCount": "Ditutup ({count})"
     },
     "fields": {
-      "startDate": "Tanggal Mulai",
-      "endDate": "Tanggal Akhir",
+      "startDate": "Tanggal mulai",
+      "endDate": "Tanggal akhir",
       "search": "Cari",
       "tagKey": "Kunci tag",
       "tagKeyOp": "Kondisi",
@@ -323,13 +330,13 @@
       "yes": "Ya",
       "no": "Tidak"
     },
-    "allPayeesExcept": "Semua penerima kecuali {count}",
+    "allPayeesExcept": "Semua kecuali {count}",
     "onlyNoPayee": "Hanya transaksi tanpa penerima",
     "placeholders": {
       "search": "Cari, atau coba #10 atau payee:costco",
       "tagKeyValue": "mis. usa"
     },
-    "tagKeyNone": "Semua (tanpa filter kunci)",
+    "tagKeyHint": "Untuk tag yang ditulis sebagai kunci dan nilai, misalnya liburan:Italia.",
     "tagKeyOps": {
       "hasValue": "Memiliki nilai",
       "noValue": "Tidak memiliki nilai",
@@ -337,7 +344,7 @@
       "notContains": "Nilai tidak mengandung"
     },
     "chips": {
-      "notPayee": "Bukan: {name}",
+      "notPayee": "Semua kecuali {name}",
       "hasAttachments": "Ada lampiran",
       "noAttachments": "Tanpa lampiran"
     },
@@ -351,17 +358,17 @@
     },
     "periods": {
       "select": "Pilih periode...",
-      "allDates": "Semua Tanggal",
+      "allDates": "Semua tanggal",
       "today": "Hari ini",
       "yesterday": "Kemarin",
-      "thisWeek": "Minggu Ini",
-      "lastWeek": "Minggu Lalu",
-      "last30Days": "30 Hari Terakhir",
-      "monthToDate": "Bulan Berjalan",
-      "lastMonth": "Bulan Lalu",
-      "last365Days": "365 Hari Terakhir",
-      "yearToDate": "Tahun Berjalan",
-      "lastYear": "Tahun Lalu",
+      "thisWeek": "Minggu ini",
+      "lastWeek": "Minggu lalu",
+      "last30Days": "30 hari terakhir",
+      "monthToDate": "Bulan berjalan",
+      "lastMonth": "Bulan lalu",
+      "last365Days": "365 hari terakhir",
+      "yearToDate": "Tahun berjalan",
+      "lastYear": "Tahun lalu",
       "custom": "Kustom"
     },
     "budgetFloat": {
@@ -376,7 +383,7 @@
       "tags": "Cari tag",
       "currency": "Cari mata uang"
     },
-    "searchPlaceholder": "Cari atau ketik filter",
+    "searchPlaceholder": "Cari atau filter",
     "showResults": "{count, plural, other {Tampilkan # transaksi}}",
     "accountRules": {
       "status": "Tampilkan akun",
@@ -399,10 +406,10 @@
       "closed": "Ditutup"
     },
     "amount": {
-      "any": "Keduanya",
       "atLeast": "Minimal",
       "atMost": "Maksimal",
-      "hint": "Ketik jumlah tanpa tanda minus.",
+      "hint": "Ketik jumlah tanpa tanda minus. Tanda minus memilih Uang keluar.",
+      "reversed": "\"Minimal\" lebih besar dari \"Maksimal\", jadi tidak ada yang cocok.",
       "signedHint": "Rentang ini berasal dari tautan dan membandingkan jumlah beserta tandanya. Ubah untuk membandingkan menurut besarnya.",
       "direction": "Arah",
       "out": "Uang keluar",
@@ -422,6 +429,8 @@
       "amountBetween": "{from} sampai {to}"
     },
     "calendarDates": "Kalender menampilkan satu bulan setiap kali, jadi filter tanggal tidak dipakai di sini.",
+    "currencyHint": "Transaksi yang dibayar dalam mata uang selain mata uang akun.",
+    "datesReversed": "Tanggal mulai setelah tanggal selesai, jadi tidak ada yang cocok.",
     "names": {
       "report": "Laporan",
       "accounts": "Akun",
@@ -433,7 +442,7 @@
       "tagKey": "Kunci tag",
       "status": "Status",
       "attachments": "Lampiran",
-      "currency": "Mata uang",
+      "currency": "Mata uang asing",
       "search": "Cari"
     },
     "showResultsUnknown": "Tampilkan transaksi",
@@ -446,7 +455,7 @@
       "date": "Tanggal",
       "amount": "Jumlah",
       "attachments": "Lampiran",
-      "currency": "Mata uang"
+      "currency": "Mata uang asing"
     }
   },
   "bulk": {

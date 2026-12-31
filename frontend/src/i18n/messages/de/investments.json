@@ -264,7 +264,6 @@
     "actionOptionExercise": "Ausübung (Mitarbeiteroption)",
     "actionOptionExpire": "Verfall (Mitarbeiteroption)",
     "actionAdjustCostBasis": "Anschaffungskosten anpassen",
-    "allActions": "Alle Aktionen",
     "feePill": "{count, plural, one {Gebühr} other {# Gebühren}} {amount}",
     "taxPill": "{count, plural, one {Steuer} other {# Steuern}} {amount}",
     "grossPill": "Brutto {amount}",

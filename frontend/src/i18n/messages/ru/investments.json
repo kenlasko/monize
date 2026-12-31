@@ -264,7 +264,6 @@
     "actionOptionExercise": "Исполнение (опцион сотрудника)",
     "actionOptionExpire": "Истечение (опцион сотрудника)",
     "actionAdjustCostBasis": "Корректировка стоимости приобретения",
-    "allActions": "Все операции",
     "feePill": "{count, plural, one {# комиссия} few {# комиссии} many {# комиссий} other {# комиссии}} {amount}",
     "taxPill": "{count, plural, one {# налог} few {# налога} many {# налогов} other {# налога}} {amount}",
     "grossPill": "Брутто {amount}",

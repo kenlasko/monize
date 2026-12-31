@@ -146,7 +146,9 @@
     "tooMany": "Te veel geselecteerd. Kies er {max} of minder.",
     "tooManyUseSelectAll": "Te veel geselecteerd. Gebruik Alles selecteren en vink daarna uit wat u niet wilt.",
     "tooManyClearSearch": "Te veel geselecteerd. Wis de zoekopdracht, gebruik Alles selecteren en vink daarna uit wat u niet wilt.",
-    "nameWithValue": "{name}: {value}"
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Gekozen",
+    "leftOut": "Weggelaten"
   },
   "categoryFilter": {
     "uncategorized": "Niet gecategoriseerd",
@@ -366,8 +368,10 @@
   "filters": {
     "title": "Filters",
     "applied": "{count, plural, one {# filter toegepast} other {# filters toegepast}}",
-    "clearAll": "Alles wissen",
+    "clearAll": "Filters wissen",
     "cleared": "Filters gewist",
+    "removed": "Filter {label} verwijderd",
+    "swap": "Omwisselen",
     "undo": "Ongedaan maken",
     "close": "Filters sluiten",
     "any": "Alle",
@@ -380,7 +384,8 @@
     "suggestions": "Passende filters",
     "suggestionCount": "{count, plural, =0 {Geen passende filters} one {# passend filter} other {# passende filters}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Naar de geopende filters"
   },
   "accountPicker": {
     "filter": "Filteren",
@@ -421,12 +426,24 @@
     "saveCurrent": "De filters van nu opslaan",
     "name": "Naam",
     "replace": "Vervangen",
+    "update": "\"{name}\" bijwerken",
+    "saveAsNew": "Opslaan als nieuw",
     "rename": "Naam wijzigen",
     "change": "Naam van {name} wijzigen of {name} verwijderen",
     "saved": "{name} opgeslagen",
     "replaced": "{name} bijgewerkt naar de filters van nu",
     "deleted": "{name} verwijderd",
+    "deleteTitle": "Opgeslagen filter verwijderen",
+    "deleteMessage": "Het opgeslagen filter \"{name}\" verwijderen? De filters die nu actief zijn, blijven actief. Dit kan niet ongedaan worden gemaakt.",
     "saveFailed": "De filters konden niet worden opgeslagen.",
-    "deleteFailed": "Het opgeslagen filter kon niet worden verwijderd."
+    "deleteFailed": "Het opgeslagen filter kon niet worden verwijderd.",
+    "changed": "{name}, gewijzigd",
+    "scope": {
+      "label": "Wat opslaan",
+      "page": "Alle filters",
+      "accounts": "Alleen rekeningen",
+      "pageHint": "Zet op deze pagina alle filters terug die nu actief zijn.",
+      "accountsHint": "Beschikbaar in elke lijst met rekeningen: hier, in rapporten en in widgets."
+    }
   }
 }

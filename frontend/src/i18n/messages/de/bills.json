@@ -21,8 +21,10 @@
     "filterAll": "Alle ({count})",
     "filterBills": "Rechnungen ({count})",
     "filterDeposits": "Einzahlungen ({count})",
+    "filterTransfers": "Umbuchungen ({count})",
     "chipBills": "Rechnungen",
-    "chipDeposits": "Einzahlungen"
+    "chipDeposits": "Einzahlungen",
+    "chipTransfers": "Umbuchungen"
   },
   "form": {
     "titleNew": "Neue terminierte Buchung",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, one {# Rechnung oder Einzahlung anzeigen} other {# Rechnungen und Einzahlungen anzeigen}}",
-    "noMatch": "Keine Rechnungen oder Einzahlungen entsprechen diesen Filtern"
+    "noMatch": "Keine Rechnungen oder Einzahlungen entsprechen diesen Filtern",
+    "noMatchBody": "So sehen Sie sie wieder:",
+    "count": "{count, plural, one {# Rechnung oder Einzahlung} other {# Rechnungen und Einzahlungen}}"
   },
   "whatIf": {
     "title": "Was wäre, wenn?",

@@ -146,7 +146,9 @@
     "tooMany": "Demasiados seleccionados. Elija {max} o menos.",
     "tooManyUseSelectAll": "Demasiados seleccionados. Use «Seleccionar todo» y luego desmarque los que no quiera.",
     "tooManyClearSearch": "Demasiados seleccionados. Borre la búsqueda, use «Seleccionar todo» y luego desmarque los que no quiera.",
-    "nameWithValue": "{name}: {value}"
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Elegidos",
+    "leftOut": "Excluidos"
   },
   "categoryFilter": {
     "uncategorized": "Sin categorizar",
@@ -366,8 +368,10 @@
   "filters": {
     "title": "Filtros",
     "applied": "{count, plural, one {# filtro aplicado} other {# filtros aplicados}}",
-    "clearAll": "Borrar todo",
-    "cleared": "Filtros borrados",
+    "clearAll": "Quitar filtros",
+    "cleared": "Filtros quitados",
+    "removed": "Filtro {label} quitado",
+    "swap": "Intercambiar",
     "undo": "Deshacer",
     "close": "Cerrar filtros",
     "any": "Cualquiera",
@@ -380,7 +384,8 @@
     "suggestions": "Filtros que coinciden",
     "suggestionCount": "{count, plural, =0 {Ningún filtro coincide} one {# filtro coincide} other {# filtros coinciden}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Ir a los filtros abiertos"
   },
   "accountPicker": {
     "filter": "Filtrar",
@@ -421,12 +426,24 @@
     "saveCurrent": "Guardar los filtros activos ahora",
     "name": "Nombre",
     "replace": "Reemplazar",
+    "update": "Actualizar «{name}»",
+    "saveAsNew": "Guardar como nuevo",
     "rename": "Cambiar nombre",
     "change": "Cambiar el nombre de {name} o eliminarlo",
     "saved": "{name} guardado",
     "replaced": "{name} actualizado con los filtros activos ahora",
     "deleted": "{name} eliminado",
+    "deleteTitle": "Eliminar filtro guardado",
+    "deleteMessage": "¿Eliminar el filtro guardado «{name}»? Los filtros activos ahora se mantienen. Esta acción no se puede deshacer.",
     "saveFailed": "No se pudieron guardar los filtros.",
-    "deleteFailed": "No se pudo eliminar el filtro guardado."
+    "deleteFailed": "No se pudo eliminar el filtro guardado.",
+    "changed": "{name}, modificado",
+    "scope": {
+      "label": "Qué guardar",
+      "page": "Todos los filtros",
+      "accounts": "Solo las cuentas",
+      "pageHint": "Recupera en esta página todos los filtros activos ahora.",
+      "accountsHint": "Disponible en todas las listas de cuentas: aquí, en los informes y en los widgets."
+    }
   }
 }
