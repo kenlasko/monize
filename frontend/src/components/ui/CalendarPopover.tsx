@@ -91,19 +91,19 @@ export function CalendarPopover({ value, onSelect, onClose, anchorRef }: Calenda
     },
   });
 
+  // Year and month are set side by side, never one inside the other's updater:
+  // Strict Mode runs an updater twice, which moved the year twice.
   const prevMonth = useCallback(() => {
-    setViewMonth((m) => {
-      if (m === 0) { setViewYear((y) => y - 1); return 11; }
-      return m - 1;
-    });
-  }, []);
+    const wraps = viewMonth === 0;
+    setViewMonth(wraps ? 11 : viewMonth - 1);
+    if (wraps) setViewYear(viewYear - 1);
+  }, [viewYear, viewMonth]);
 
   const nextMonth = useCallback(() => {
-    setViewMonth((m) => {
-      if (m === 11) { setViewYear((y) => y + 1); return 0; }
-      return m + 1;
-    });
-  }, []);
+    const wraps = viewMonth === 11;
+    setViewMonth(wraps ? 0 : viewMonth + 1);
+    if (wraps) setViewYear(viewYear + 1);
+  }, [viewYear, viewMonth]);
 
   const handleDayClick = useCallback((day: number) => {
     onSelect(toIso(viewYear, viewMonth, day));
