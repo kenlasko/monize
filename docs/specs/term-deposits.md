@@ -39,7 +39,12 @@ enum values, rate range and date order; `principal` and `closed_on` only with
 **Held by the service:**
 
 - The security is of type `GIC`. Changing the type away from it deletes the
-  row, as option terms are cleared, and undo brings it back.
+  row, as option terms are cleared, and undo brings it back. The security form
+  and the AI and MCP confirmation say so before the change is saved.
+- A security that becomes a GIC, by an edit, an undo or a redo, loses the prices
+  a provider supplied, in the same transaction: its symbol is made up, so they
+  may be another instrument's. Typed, imported and trade prices stay. One that
+  stops being a GIC has its provider's prices fetched again after the commit.
 - The account is a Chequing, Savings, Cash, Asset or Other account, linked
   explicitly by the person. It is never an investment or debt account: a deposit
   inside an investment account is a security, so nothing can be listed twice.
@@ -280,7 +285,7 @@ imported or typed in is never written again.
 |---|---|---|
 | INV-GIC-001 | A term belongs to exactly one GIC security or one deposit account of the same user, and an unknown term is null | table CHECKs and foreign keys; `TermDepositsService` |
 | INV-GIC-002 | Accrued and projected interest are in no value, gain or net-worth total | the figures have their own endpoint; a guard test |
-| INV-GIC-003 | No quote provider prices a GIC | `isPricedByQuoteProvider` and its guard |
+| INV-GIC-003 | No quote provider prices a GIC, and a security that becomes one loses its fetched prices | `isPricedByQuoteProvider` and its guard; `clearPricesAfterEdit` |
 | INV-GIC-004 | A payout or renewal is written whole or not at all | one transaction |
 | INV-GIC-005 | Each reminder is raised once per position and maturity date | dedupe key and its unique index |
 | INV-GIC-006 | A deposit appears once in the register, and the register feeds no total | the source CHECK and account-type rule; a guard test |
@@ -307,7 +312,7 @@ INV-DELEGATION-001, INV-DELEGATION-002.
 | Area | Cases |
 |---|---|
 | Table | Each CHECK refuses its bad row; RLS hides another user's rows; backup round trip with links; a backup from before the table |
-| Write rules | Maturity date alone; every single field alone; reversed dates; terms on another type; type changed both ways; undo and redo |
+| Write rules | Maturity date alone; every single field alone; reversed dates; terms on another type; type changed both ways; fetched prices gone and others kept; undo and redo |
 | Interest | Examples A to J to the cent; payments sum to the total for every frequency and day count; issue on the 31st; February 29; the issue day, the day before maturity, maturity, after |
 | Unknowns | Each row of section 5.2 |
 | Isolation | Net worth, portfolio summary and holdings unchanged by adding, editing or removing terms |
