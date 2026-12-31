@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Deposito berjangka",
+    "deposit": "Deposito",
+    "institution": "Lembaga",
+    "allInstitutions": "Semua lembaga",
+    "unknownInstitution": "Lembaga tidak diketahui",
+    "originalPrincipal": "Pokok awal",
+    "remainingPrincipal": "Sisa pokok",
+    "unknown": "Tidak diketahui",
+    "unknownPrincipal": "Pokok tidak dinyatakan",
+    "unknownAcquisition": "Biaya perolehan tidak diketahui",
+    "partialDisposal": "Perolehan baru setelah pelepasan sebagian",
+    "quantityOnly": "Transaksi kuantitas saja",
+    "transferredBasis": "Dasar biaya transfer tidak diketahui",
+    "shortPosition": "Posisi short",
+    "mixedBasis": "Dasar biaya dalam beberapa mata uang",
+    "basisAdjustment": "Penyesuaian dasar biaya tidak dapat digunakan",
+    "exerciseBasis": "Biaya pelaksanaan opsi tidak diketahui",
+    "unknownBasis": "Dasar biaya tidak tersedia",
+    "previous": "Diperpanjang dari:",
+    "next": "Diperpanjang menjadi:",
+    "loadFailed": "Deposito berjangka tidak dapat dimuat.",
+    "retry": "Coba lagi",
+    "empty": "Tidak ada deposito dengan ketentuan dan posisi tercatat",
+    "noMatches": "Tidak ada deposito yang cocok",
+    "positions": "posisi",
+    "count": "{count, plural, one {# posisi} other {# posisi}}",
+    "filter": {
+      "ALL": "Semua",
+      "ACTIVE": "Aktif",
+      "MATURED": "Jatuh tempo"
+    },
+    "status": {
+      "ACTIVE": "Aktif",
+      "MATURED": "Jatuh tempo",
+      "CLOSED": "Ditutup",
+      "UNKNOWN": "Tidak diketahui"
+    }
+  },
   "page": {
     "title": "Investasi",
     "subtitle": "Lacak portofolio investasi Anda",

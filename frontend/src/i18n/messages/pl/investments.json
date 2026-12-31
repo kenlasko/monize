@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Lokaty terminowe",
+    "deposit": "Lokata",
+    "institution": "Instytucja",
+    "allInstitutions": "Wszystkie instytucje",
+    "unknownInstitution": "Nieznana instytucja",
+    "originalPrincipal": "Kapitał początkowy",
+    "remainingPrincipal": "Kapitał pozostały",
+    "unknown": "Nieznane",
+    "unknownPrincipal": "Nie podano kapitału",
+    "unknownAcquisition": "Nieznany koszt nabycia",
+    "partialDisposal": "Nowe nabycie po częściowym zbyciu",
+    "quantityOnly": "Operacja zmieniająca tylko ilość",
+    "transferredBasis": "Nieznany przeniesiony koszt",
+    "shortPosition": "Pozycja krótka",
+    "mixedBasis": "Koszt w wielu walutach",
+    "basisAdjustment": "Nieużyteczna korekta kosztu",
+    "exerciseBasis": "Nieznany koszt wykonania opcji",
+    "unknownBasis": "Koszt nabycia niedostępny",
+    "previous": "Odnowiono z:",
+    "next": "Odnowiono na:",
+    "loadFailed": "Nie udało się wczytać lokat terminowych.",
+    "retry": "Spróbuj ponownie",
+    "empty": "Brak lokat z zapisanymi warunkami i pozycjami",
+    "noMatches": "Brak pasujących lokat",
+    "positions": "pozycje",
+    "count": "{count, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
+    "filter": {
+      "ALL": "Wszystkie",
+      "ACTIVE": "Aktywne",
+      "MATURED": "Po terminie"
+    },
+    "status": {
+      "ACTIVE": "Aktywna",
+      "MATURED": "Po terminie",
+      "CLOSED": "Zamknięta",
+      "UNKNOWN": "Nieznany"
+    }
+  },
   "page": {
     "title": "Inwestycje",
     "subtitle": "Śledź swój portfel inwestycyjny",

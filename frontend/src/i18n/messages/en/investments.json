@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "GICs / term deposits",
+    "deposit": "Deposit",
+    "institution": "Institution",
+    "allInstitutions": "All institutions",
+    "unknownInstitution": "Unknown institution",
+    "originalPrincipal": "Original principal",
+    "remainingPrincipal": "Remaining principal",
+    "unknown": "Unknown",
+    "unknownPrincipal": "Principal not stated",
+    "unknownAcquisition": "Acquisition cost unknown",
+    "partialDisposal": "New acquisition after partial disposal",
+    "quantityOnly": "Quantity-only transaction",
+    "transferredBasis": "Transferred basis unknown",
+    "shortPosition": "Short position",
+    "mixedBasis": "Mixed basis currencies",
+    "basisAdjustment": "Unusable basis adjustment",
+    "exerciseBasis": "Exercise basis unknown",
+    "unknownBasis": "Cost basis unavailable",
+    "previous": "Renewed from:",
+    "next": "Renewed into:",
+    "loadFailed": "Term deposits could not be loaded.",
+    "retry": "Try again",
+    "empty": "No term deposits with recorded terms and positions",
+    "noMatches": "No matching term deposits",
+    "positions": "positions",
+    "count": "{count, plural, one {# position} other {# positions}}",
+    "filter": {
+      "ALL": "All",
+      "ACTIVE": "Active",
+      "MATURED": "Matured"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "MATURED": "Matured",
+      "CLOSED": "Closed",
+      "UNKNOWN": "Unknown"
+    }
+  },
   "page": {
     "title": "Investments",
     "subtitle": "Track your investment portfolio",

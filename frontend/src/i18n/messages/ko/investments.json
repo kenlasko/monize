@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "정기예금",
+    "deposit": "예금",
+    "institution": "금융기관",
+    "allInstitutions": "모든 금융기관",
+    "unknownInstitution": "알 수 없는 금융기관",
+    "originalPrincipal": "최초 원금",
+    "remainingPrincipal": "잔여 원금",
+    "unknown": "알 수 없음",
+    "unknownPrincipal": "원금 미기재",
+    "unknownAcquisition": "취득 원가 알 수 없음",
+    "partialDisposal": "일부 처분 후 신규 취득",
+    "quantityOnly": "수량만 변경하는 거래",
+    "transferredBasis": "이전된 원가 알 수 없음",
+    "shortPosition": "숏 포지션",
+    "mixedBasis": "여러 통화의 원가",
+    "basisAdjustment": "사용할 수 없는 원가 조정",
+    "exerciseBasis": "권리 행사 원가 알 수 없음",
+    "unknownBasis": "원가 정보 없음",
+    "previous": "갱신 이전:",
+    "next": "갱신 이후:",
+    "loadFailed": "정기예금을 불러올 수 없습니다.",
+    "retry": "다시 시도",
+    "empty": "계약 조건과 보유 내역이 등록된 정기예금 없음",
+    "noMatches": "일치하는 정기예금 없음",
+    "positions": "건",
+    "count": "{count, plural, one {#건} other {#건}}",
+    "filter": {
+      "ALL": "전체",
+      "ACTIVE": "운용 중",
+      "MATURED": "만기 도래"
+    },
+    "status": {
+      "ACTIVE": "운용 중",
+      "MATURED": "만기 도래",
+      "CLOSED": "종료",
+      "UNKNOWN": "알 수 없음"
+    }
+  },
   "page": {
     "title": "투자",
     "subtitle": "투자 포트폴리오를 추적하세요",

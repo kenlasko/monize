@@ -3,6 +3,8 @@
 import { CARD_CLASS } from '@/components/ui/Card';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { buttonClassName } from '@/components/ui/Button';
 import dynamic from 'next/dynamic';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -396,7 +398,17 @@ function InvestmentsContent() {
             collapsedSwitcher={collapsedSwitcher}
             // Its own pinned bar below carries the accounts, value and "+".
             floatingBar={false}
-            actions={accountControls}
+            actions={
+              <div className="flex flex-wrap items-center gap-3">
+                {accountControls}
+                <Link
+                  href="/investments/term-deposits"
+                  className={buttonClassName('outline', 'md', 'w-full sm:w-auto')}
+                >
+                  {t('termDeposits.title')}
+                </Link>
+              </div>
+            }
             primaryAction={
               <NewTransactionButton
                 onNewInvestment={handleNewInvestmentTransaction}

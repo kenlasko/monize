@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Depositi vincolati",
+    "deposit": "Deposito",
+    "institution": "Istituto",
+    "allInstitutions": "Tutti gli istituti",
+    "unknownInstitution": "Istituto sconosciuto",
+    "originalPrincipal": "Capitale iniziale",
+    "remainingPrincipal": "Capitale residuo",
+    "unknown": "Sconosciuto",
+    "unknownPrincipal": "Capitale non indicato",
+    "unknownAcquisition": "Costo di acquisizione sconosciuto",
+    "partialDisposal": "Nuovo acquisto dopo un disinvestimento parziale",
+    "quantityOnly": "Operazione di sola quantità",
+    "transferredBasis": "Costo trasferito sconosciuto",
+    "shortPosition": "Posizione corta",
+    "mixedBasis": "Costo in più valute",
+    "basisAdjustment": "Rettifica del costo non utilizzabile",
+    "exerciseBasis": "Costo di esercizio sconosciuto",
+    "unknownBasis": "Costo di carico non disponibile",
+    "previous": "Rinnovato da:",
+    "next": "Rinnovato in:",
+    "loadFailed": "Impossibile caricare i depositi vincolati.",
+    "retry": "Riprova",
+    "empty": "Nessun deposito con condizioni e posizioni registrate",
+    "noMatches": "Nessun deposito corrispondente",
+    "positions": "posizioni",
+    "count": "{count, plural, one {# posizione} other {# posizioni}}",
+    "filter": {
+      "ALL": "Tutti",
+      "ACTIVE": "Attivi",
+      "MATURED": "Scaduti"
+    },
+    "status": {
+      "ACTIVE": "Attivo",
+      "MATURED": "Scaduto",
+      "CLOSED": "Chiuso",
+      "UNKNOWN": "Sconosciuto"
+    }
+  },
   "page": {
     "title": "Investimenti",
     "subtitle": "Monitora il tuo portafoglio",

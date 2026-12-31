@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Depósitos a prazo",
+    "deposit": "Depósito",
+    "institution": "Instituição",
+    "allInstitutions": "Todas as instituições",
+    "unknownInstitution": "Instituição desconhecida",
+    "originalPrincipal": "Principal inicial",
+    "remainingPrincipal": "Principal restante",
+    "unknown": "Desconhecido",
+    "unknownPrincipal": "Principal não informado",
+    "unknownAcquisition": "Custo de aquisição desconhecido",
+    "partialDisposal": "Nova aquisição após resgate parcial",
+    "quantityOnly": "Operação apenas de quantidade",
+    "transferredBasis": "Custo transferido desconhecido",
+    "shortPosition": "Posição vendida",
+    "mixedBasis": "Custo em várias moedas",
+    "basisAdjustment": "Ajuste de custo inutilizável",
+    "exerciseBasis": "Custo de exercício desconhecido",
+    "unknownBasis": "Custo de aquisição indisponível",
+    "previous": "Renovado de:",
+    "next": "Renovado para:",
+    "loadFailed": "Não foi possível carregar os depósitos a prazo.",
+    "retry": "Tentar novamente",
+    "empty": "Nenhum depósito com condições e posições registradas",
+    "noMatches": "Nenhum depósito correspondente",
+    "positions": "posições",
+    "count": "{count, plural, one {# posição} other {# posições}}",
+    "filter": {
+      "ALL": "Todos",
+      "ACTIVE": "Ativos",
+      "MATURED": "Vencidos"
+    },
+    "status": {
+      "ACTIVE": "Ativo",
+      "MATURED": "Vencido",
+      "CLOSED": "Encerrado",
+      "UNKNOWN": "Desconhecido"
+    }
+  },
   "page": {
     "title": "Investimentos",
     "subtitle": "Acompanhe seu portfólio de investimentos",

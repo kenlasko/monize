@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "定期存款",
+    "deposit": "存款",
+    "institution": "金融機構",
+    "allInstitutions": "所有金融機構",
+    "unknownInstitution": "未知金融機構",
+    "originalPrincipal": "初始本金",
+    "remainingPrincipal": "剩餘本金",
+    "unknown": "未知",
+    "unknownPrincipal": "未註明本金",
+    "unknownAcquisition": "購入成本未知",
+    "partialDisposal": "部分處分後再次購入",
+    "quantityOnly": "僅涉及數量的交易",
+    "transferredBasis": "轉入成本基礎未知",
+    "shortPosition": "空頭部位",
+    "mixedBasis": "多幣別成本基礎",
+    "basisAdjustment": "無法使用的成本基礎調整",
+    "exerciseBasis": "行權成本未知",
+    "unknownBasis": "成本基礎無法取得",
+    "previous": "續存自：",
+    "next": "續存至：",
+    "loadFailed": "無法載入定期存款。",
+    "retry": "重試",
+    "empty": "沒有已記錄條款和部位的定期存款",
+    "noMatches": "沒有符合條件的定期存款",
+    "positions": "個部位",
+    "count": "{count, plural, one {# 個部位} other {# 個部位}}",
+    "filter": {
+      "ALL": "全部",
+      "ACTIVE": "存續中",
+      "MATURED": "已到期"
+    },
+    "status": {
+      "ACTIVE": "存續中",
+      "MATURED": "已到期",
+      "CLOSED": "已結清",
+      "UNKNOWN": "未知"
+    }
+  },
   "page": {
     "title": "投資",
     "subtitle": "追蹤您的投資組合",

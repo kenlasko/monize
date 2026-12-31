@@ -20,6 +20,14 @@ At the top of the page:
 
 ---
 
+## GICs and term deposits
+
+Open **GICs / term deposits** from **Investments** to see recorded deposit contracts and their positions in one register. Filter by status or financial institution. The maturity date determines whether an open deposit is active or matured; a redeemed deposit remains in the history as closed. An open deposit without a maturity date is marked unknown.
+
+Each position shows its issue and maturity dates, contractual annual rate, original and remaining principal in its own currency, and links to recorded renewals. Expand **More details** for payment frequency, payment day, compounding and day-count terms. Missing terms or cost basis are explicitly marked unknown rather than treated as zero. The same security held in two accounts has a separate row per account. This register is read-only and does not change balances or portfolio valuation.
+
+---
+
 ## Investment Account Structure
 
 Investment accounts in Monize are composed of two linked accounts:
