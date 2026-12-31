@@ -136,7 +136,7 @@
   "multiSelect": {
     "search": "Tìm kiếm...",
     "selectAll": "Chọn tất cả",
-    "clear": "Xóa",
+    "clear": "Bỏ chọn",
     "clearSearch": "Xóa tìm kiếm",
     "noOptions": "Không tìm thấy tùy chọn",
     "selectedCount": "Đã chọn {count}",
@@ -145,7 +145,8 @@
     "allExcluded": "Không có",
     "tooMany": "Đã chọn quá nhiều. Hãy chọn tối đa {max}.",
     "tooManyUseSelectAll": "Đã chọn quá nhiều. Dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn.",
-    "tooManyClearSearch": "Đã chọn quá nhiều. Xóa nội dung tìm kiếm, dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn."
+    "tooManyClearSearch": "Đã chọn quá nhiều. Xóa nội dung tìm kiếm, dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Chưa phân loại",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Không có tài khoản} other {# tài khoản}}",
     "save": "Lưu thành bộ lọc tài khoản",
     "nameFilter": "Đặt tên cho bộ lọc tài khoản này",
-    "savedAs": "Đã lưu với tên {name}"
+    "savedAs": "Đã lưu với tên {name}",
+    "everyAccount": "Mọi tài khoản, kể cả tài khoản mở sau này",
+    "noneTicked": "Chưa chọn mục nào. Lựa chọn trước vẫn được giữ cho đến khi bạn chọn một tài khoản.",
+    "notInFilter": "Không thuộc bộ lọc này",
+    "noInstitutions": "Không tài khoản nào trong số này có tổ chức",
+    "deleteTitle": "Xóa bộ lọc tài khoản",
+    "deleteMessage": "Xóa bộ lọc tài khoản \"{name}\"? Các báo cáo và tiện ích đang dùng bộ lọc này vẫn giữ những tài khoản có trong đó khi bạn mở chúng lần cuối. Không thể hoàn tác thao tác này."
   },
   "savedFilters": {
     "title": "Bộ lọc đã lưu",

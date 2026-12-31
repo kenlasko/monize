@@ -145,7 +145,8 @@
     "allExcluded": "없음",
     "tooMany": "너무 많이 선택했습니다. {max}개 이하로 선택하세요.",
     "tooManyUseSelectAll": "너무 많이 선택했습니다. 모두 선택을 사용한 다음 원하지 않는 항목의 선택을 해제하세요.",
-    "tooManyClearSearch": "너무 많이 선택했습니다. 검색어를 지우고 모두 선택을 사용한 다음 원하지 않는 항목의 선택을 해제하세요."
+    "tooManyClearSearch": "너무 많이 선택했습니다. 검색어를 지우고 모두 선택을 사용한 다음 원하지 않는 항목의 선택을 해제하세요.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "미분류",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {계좌 없음} other {계좌 #개}}",
     "save": "계좌 필터로 저장",
     "nameFilter": "이 계좌 필터의 이름",
-    "savedAs": "{name}(으)로 저장됨"
+    "savedAs": "{name}(으)로 저장됨",
+    "everyAccount": "모든 계좌(나중에 개설한 계좌 포함)",
+    "noneTicked": "선택한 항목이 없습니다. 계좌를 선택할 때까지 마지막 선택이 유지됩니다.",
+    "notInFilter": "이 필터에 없음",
+    "noInstitutions": "이 계좌들에는 금융기관이 없습니다",
+    "deleteTitle": "계좌 필터 삭제",
+    "deleteMessage": "계좌 필터 \"{name}\"을(를) 삭제하시겠습니까? 이 필터를 사용하는 보고서와 위젯은 마지막으로 열었을 때 포함된 계좌를 유지합니다. 이 작업은 취소할 수 없습니다."
   },
   "savedFilters": {
     "title": "저장된 필터",

@@ -145,7 +145,8 @@
     "allExcluded": "Hiçbiri",
     "tooMany": "Çok fazla seçildi. En fazla {max} seçin.",
     "tooManyUseSelectAll": "Çok fazla seçildi. Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
-    "tooManyClearSearch": "Çok fazla seçildi. Aramayı temizleyin, Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın."
+    "tooManyClearSearch": "Çok fazla seçildi. Aramayı temizleyin, Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Kategorisiz",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Hesap yok} one {# hesap} other {# hesap}}",
     "save": "Hesap filtresi olarak kaydet",
     "nameFilter": "Bu hesap filtresine ad verin",
-    "savedAs": "{name} olarak kaydedildi"
+    "savedAs": "{name} olarak kaydedildi",
+    "everyAccount": "Tüm hesaplar, sonradan açtıklarınız da",
+    "noneTicked": "Hiçbir şey işaretli değil. Bir hesap işaretleyene kadar son seçim geçerli kalır.",
+    "notInFilter": "Bu filtrede değil",
+    "noInstitutions": "Bu hesapların hiçbirinin kurumu yok",
+    "deleteTitle": "Hesap Filtresini Sil",
+    "deleteMessage": "\"{name}\" hesap filtresi silinsin mi? Onu kullanan raporlar ve widget’lar, son açtığınızda kapsadığı hesapları korur. Bu işlem geri alınamaz."
   },
   "savedFilters": {
     "title": "Kayıtlı filtreler",

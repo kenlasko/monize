@@ -145,7 +145,8 @@
     "allExcluded": "無",
     "tooMany": "選擇過多。請選擇不超過 {max} 個。",
     "tooManyUseSelectAll": "選擇過多。請使用「全選」，然後取消勾選不需要的項目。",
-    "tooManyClearSearch": "選擇過多。請清除搜尋，使用「全選」，然後取消勾選不需要的項目。"
+    "tooManyClearSearch": "選擇過多。請清除搜尋，使用「全選」，然後取消勾選不需要的項目。",
+    "nameWithValue": "{name}：{value}"
   },
   "categoryFilter": {
     "uncategorized": "未分類",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {沒有帳戶} other {# 個帳戶}}",
     "save": "儲存為帳戶篩選",
     "nameFilter": "為此帳戶篩選命名",
-    "savedAs": "已儲存為 {name}"
+    "savedAs": "已儲存為 {name}",
+    "everyAccount": "所有帳戶，包括日後開立的",
+    "noneTicked": "未勾選任何帳戶。在您勾選帳戶之前，上次的選擇仍然有效。",
+    "notInFilter": "不在此篩選中",
+    "noInstitutions": "這些帳戶都沒有所屬機構",
+    "deleteTitle": "刪除帳戶篩選",
+    "deleteMessage": "刪除帳戶篩選「{name}」？使用它的報表和小工具會保留您上次開啟時它所包含的帳戶。此操作無法復原。"
   },
   "savedFilters": {
     "title": "已儲存的篩選",

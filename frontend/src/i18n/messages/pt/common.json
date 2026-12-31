@@ -145,7 +145,8 @@
     "allExcluded": "Nenhum",
     "tooMany": "Demasiados selecionados. Escolha {max} ou menos.",
     "tooManyUseSelectAll": "Demasiados selecionados. Use Selecionar tudo e depois desmarque os que não pretende.",
-    "tooManyClearSearch": "Demasiados selecionados. Limpe a pesquisa, use Selecionar tudo e depois desmarque os que não pretende."
+    "tooManyClearSearch": "Demasiados selecionados. Limpe a pesquisa, use Selecionar tudo e depois desmarque os que não pretende.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Não Categorizado",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Nenhuma conta} one {# conta} other {# contas}}",
     "save": "Guardar como filtro de contas",
     "nameFilter": "Dar um nome a este filtro de contas",
-    "savedAs": "Guardado como {name}"
+    "savedAs": "Guardado como {name}",
+    "everyAccount": "Todas as contas, e as que abrir depois",
+    "noneTicked": "Nada está assinalado. A última escolha mantém-se até assinalar uma conta.",
+    "notInFilter": "Fora deste filtro",
+    "noInstitutions": "Nenhuma destas contas tem instituição",
+    "deleteTitle": "Eliminar Filtro de Contas",
+    "deleteMessage": "Eliminar o filtro de contas \"{name}\"? Os relatórios e widgets que o usam mantêm as contas que abrangia quando os abriu pela última vez. Esta ação não pode ser anulada."
   },
   "savedFilters": {
     "title": "Filtros guardados",

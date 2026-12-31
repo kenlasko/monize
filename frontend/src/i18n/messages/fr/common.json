@@ -145,7 +145,8 @@
     "allExcluded": "Aucun",
     "tooMany": "Trop d’éléments sélectionnés. Choisissez-en {max} au maximum.",
     "tooManyUseSelectAll": "Trop d’éléments sélectionnés. Utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas.",
-    "tooManyClearSearch": "Trop d’éléments sélectionnés. Effacez la recherche, utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas."
+    "tooManyClearSearch": "Trop d’éléments sélectionnés. Effacez la recherche, utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas.",
+    "nameWithValue": "{name} : {value}"
   },
   "categoryFilter": {
     "uncategorized": "Non catégorisé",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Aucun compte} one {# compte} other {# comptes}}",
     "save": "Enregistrer comme filtre de comptes",
     "nameFilter": "Nommer ce filtre de comptes",
-    "savedAs": "Enregistré sous {name}"
+    "savedAs": "Enregistré sous {name}",
+    "everyAccount": "Tous les comptes, y compris les prochains",
+    "noneTicked": "Rien n’est coché. Le dernier choix reste en place jusqu’à ce que vous cochiez un compte.",
+    "notInFilter": "Hors de ce filtre",
+    "noInstitutions": "Aucun de ces comptes n’a d’établissement",
+    "deleteTitle": "Supprimer le filtre de comptes",
+    "deleteMessage": "Supprimer le filtre de comptes « {name} » ? Les rapports et widgets qui l’utilisent gardent les comptes qu’il couvrait la dernière fois que vous les avez ouverts. Cette action est irréversible."
   },
   "savedFilters": {
     "title": "Filtres enregistrés",

@@ -145,7 +145,8 @@
     "allExcluded": "无",
     "tooMany": "选择过多。请选择不超过 {max} 个。",
     "tooManyUseSelectAll": "选择过多。请使用“全选”，然后取消勾选不需要的项。",
-    "tooManyClearSearch": "选择过多。请清除搜索，使用“全选”，然后取消勾选不需要的项。"
+    "tooManyClearSearch": "选择过多。请清除搜索，使用“全选”，然后取消勾选不需要的项。",
+    "nameWithValue": "{name}：{value}"
   },
   "categoryFilter": {
     "uncategorized": "未分类",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {没有账户} other {# 个账户}}",
     "save": "保存为账户筛选",
     "nameFilter": "为此账户筛选命名",
-    "savedAs": "已保存为 {name}"
+    "savedAs": "已保存为 {name}",
+    "everyAccount": "所有账户，包括以后开立的",
+    "noneTicked": "未勾选任何账户。在您勾选账户之前，上次的选择仍然有效。",
+    "notInFilter": "不在此筛选中",
+    "noInstitutions": "这些账户都没有所属机构",
+    "deleteTitle": "删除账户筛选",
+    "deleteMessage": "删除账户筛选“{name}”？使用它的报表和小组件会保留您上次打开时它所包含的账户。此操作无法撤销。"
   },
   "savedFilters": {
     "title": "已保存的筛选",

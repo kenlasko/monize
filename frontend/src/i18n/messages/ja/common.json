@@ -145,7 +145,8 @@
     "allExcluded": "なし",
     "tooMany": "選択が多すぎます。{max} 件以下を選んでください。",
     "tooManyUseSelectAll": "選択が多すぎます。「すべて選択」を使ってから、不要なもののチェックを外してください。",
-    "tooManyClearSearch": "選択が多すぎます。検索をクリアし、「すべて選択」を使ってから、不要なもののチェックを外してください。"
+    "tooManyClearSearch": "選択が多すぎます。検索をクリアし、「すべて選択」を使ってから、不要なもののチェックを外してください。",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "未分類",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {口座なし} other {# 件の口座}}",
     "save": "口座フィルターとして保存",
     "nameFilter": "この口座フィルターの名前",
-    "savedAs": "{name} として保存済み"
+    "savedAs": "{name} として保存済み",
+    "everyAccount": "すべての口座 (後で開設した口座も含む)",
+    "noneTicked": "何もチェックされていません。口座をチェックするまで、直前の選択が有効です。",
+    "notInFilter": "このフィルターの対象外",
+    "noInstitutions": "これらの口座には金融機関が設定されていません",
+    "deleteTitle": "口座フィルターを削除",
+    "deleteMessage": "口座フィルター「{name}」を削除しますか？ 使用中のレポートとウィジェットには、最後に開いたときの対象口座が残ります。この操作は元に戻せません。"
   },
   "savedFilters": {
     "title": "保存済みフィルター",

@@ -145,7 +145,8 @@
     "allExcluded": "Brak",
     "tooMany": "Zaznaczono zbyt wiele. Wybierz najwyżej {max}.",
     "tooManyUseSelectAll": "Zaznaczono zbyt wiele. Użyj opcji Zaznacz wszystko, a następnie odznacz niechciane pozycje.",
-    "tooManyClearSearch": "Zaznaczono zbyt wiele. Wyczyść wyszukiwanie, użyj opcji Zaznacz wszystko, a następnie odznacz niechciane pozycje."
+    "tooManyClearSearch": "Zaznaczono zbyt wiele. Wyczyść wyszukiwanie, użyj opcji Zaznacz wszystko, a następnie odznacz niechciane pozycje.",
+    "nameWithValue": "{name}: {value}"
   },
   "categoryFilter": {
     "uncategorized": "Bez kategorii",
@@ -402,7 +403,13 @@
     "accountCount": "{count, plural, =0 {Brak kont} one {# konto} few {# konta} many {# kont} other {# konta}}",
     "save": "Zapisz jako filtr kont",
     "nameFilter": "Nazwij ten filtr kont",
-    "savedAs": "Zapisano jako {name}"
+    "savedAs": "Zapisano jako {name}",
+    "everyAccount": "Wszystkie konta, także otwarte później",
+    "noneTicked": "Nic nie jest zaznaczone. Ostatni wybór obowiązuje, dopóki nie zaznaczysz konta.",
+    "notInFilter": "Poza tym filtrem",
+    "noInstitutions": "Żadne z tych kont nie ma instytucji",
+    "deleteTitle": "Usuń filtr kont",
+    "deleteMessage": "Usunąć filtr kont „{name}”? Raporty i widżety, które go używają, zachowają konta, które obejmował przy ich ostatnim otwarciu. Tej operacji nie można cofnąć."
   },
   "savedFilters": {
     "title": "Zapisane filtry",
