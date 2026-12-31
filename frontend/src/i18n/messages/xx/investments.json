@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "[XX-GICs / term deposits-XX]",
+    "deposit": "[XX-Deposit-XX]",
+    "institution": "[XX-Institution-XX]",
+    "allInstitutions": "[XX-All institutions-XX]",
+    "unknownInstitution": "[XX-Unknown institution-XX]",
+    "originalPrincipal": "[XX-Original principal-XX]",
+    "remainingPrincipal": "[XX-Remaining principal-XX]",
+    "unknown": "[XX-Unknown-XX]",
+    "unknownPrincipal": "[XX-Principal not stated-XX]",
+    "unknownAcquisition": "[XX-Acquisition cost unknown-XX]",
+    "partialDisposal": "[XX-New acquisition after partial disposal-XX]",
+    "quantityOnly": "[XX-Quantity-only transaction-XX]",
+    "transferredBasis": "[XX-Transferred basis unknown-XX]",
+    "shortPosition": "[XX-Short position-XX]",
+    "mixedBasis": "[XX-Mixed basis currencies-XX]",
+    "basisAdjustment": "[XX-Unusable basis adjustment-XX]",
+    "exerciseBasis": "[XX-Exercise basis unknown-XX]",
+    "unknownBasis": "[XX-Cost basis unavailable-XX]",
+    "previous": "[XX-Renewed from:-XX]",
+    "next": "[XX-Renewed into:-XX]",
+    "loadFailed": "[XX-Term deposits could not be loaded.-XX]",
+    "retry": "[XX-Try again-XX]",
+    "empty": "[XX-No term deposits with recorded terms and positions-XX]",
+    "noMatches": "[XX-No matching term deposits-XX]",
+    "positions": "[XX-positions-XX]",
+    "count": "[XX-{count, plural, one {# position} other {# positions}}-XX]",
+    "filter": {
+      "ALL": "[XX-All-XX]",
+      "ACTIVE": "[XX-Active-XX]",
+      "MATURED": "[XX-Matured-XX]"
+    },
+    "status": {
+      "ACTIVE": "[XX-Active-XX]",
+      "MATURED": "[XX-Matured-XX]",
+      "CLOSED": "[XX-Closed-XX]",
+      "UNKNOWN": "[XX-Unknown-XX]"
+    }
+  },
   "page": {
     "title": "[XX-Investments-XX]",
     "subtitle": "[XX-Track your investment portfolio-XX]",

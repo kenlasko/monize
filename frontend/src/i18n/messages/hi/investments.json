@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "सावधि जमा",
+    "deposit": "जमा",
+    "institution": "संस्था",
+    "allInstitutions": "सभी संस्थाएँ",
+    "unknownInstitution": "अज्ञात संस्था",
+    "originalPrincipal": "मूलधन (प्रारंभिक)",
+    "remainingPrincipal": "शेष मूलधन",
+    "unknown": "अज्ञात",
+    "unknownPrincipal": "मूलधन नहीं दिया गया",
+    "unknownAcquisition": "अधिग्रहण लागत अज्ञात",
+    "partialDisposal": "आंशिक निकासी के बाद नया अधिग्रहण",
+    "quantityOnly": "केवल मात्रा का लेन-देन",
+    "transferredBasis": "हस्तांतरित लागत आधार अज्ञात",
+    "shortPosition": "शॉर्ट पोज़िशन",
+    "mixedBasis": "कई मुद्राओं में लागत आधार",
+    "basisAdjustment": "अनुपयोगी लागत आधार समायोजन",
+    "exerciseBasis": "विकल्प प्रयोग की लागत अज्ञात",
+    "unknownBasis": "लागत आधार उपलब्ध नहीं",
+    "previous": "इससे नवीनीकृत:",
+    "next": "इसमें नवीनीकृत:",
+    "loadFailed": "सावधि जमा लोड नहीं हो सकीं।",
+    "retry": "फिर प्रयास करें",
+    "empty": "दर्ज शर्तों और पोज़िशन वाली कोई सावधि जमा नहीं",
+    "noMatches": "कोई मेल खाती सावधि जमा नहीं",
+    "positions": "पोज़िशन",
+    "count": "{count, plural, one {# पोज़िशन} other {# पोज़िशन}}",
+    "filter": {
+      "ALL": "सभी",
+      "ACTIVE": "सक्रिय",
+      "MATURED": "परिपक्व"
+    },
+    "status": {
+      "ACTIVE": "सक्रिय",
+      "MATURED": "परिपक्व",
+      "CLOSED": "बंद",
+      "UNKNOWN": "अज्ञात"
+    }
+  },
   "page": {
     "title": "निवेश",
     "subtitle": "अपना निवेश पोर्टफोलियो ट्रैक करें",

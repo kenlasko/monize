@@ -84,7 +84,7 @@ import { TermDepositsModule } from "../term-deposits/term-deposits.module";
     forwardRef(() => DelegationModule),
     // A bond link recomputes the security's engine prices after its commit.
     forwardRef(() => BondsModule),
-    TermDepositsModule,
+    forwardRef(() => TermDepositsModule),
   ],
   providers: [
     SecuritiesService,

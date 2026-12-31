@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Festgelder",
+    "deposit": "Einlage",
+    "institution": "Institut",
+    "allInstitutions": "Alle Institute",
+    "unknownInstitution": "Unbekanntes Institut",
+    "originalPrincipal": "Anfangskapital",
+    "remainingPrincipal": "Restkapital",
+    "unknown": "Unbekannt",
+    "unknownPrincipal": "Kapital nicht angegeben",
+    "unknownAcquisition": "Anschaffungskosten unbekannt",
+    "partialDisposal": "Neuer Erwerb nach Teilveräußerung",
+    "quantityOnly": "Reine Mengenbuchung",
+    "transferredBasis": "Übertragene Kostenbasis unbekannt",
+    "shortPosition": "Short-Position",
+    "mixedBasis": "Kostenbasis in mehreren Währungen",
+    "basisAdjustment": "Nicht verwendbare Kostenbasisanpassung",
+    "exerciseBasis": "Ausübungskosten unbekannt",
+    "unknownBasis": "Kostenbasis nicht verfügbar",
+    "previous": "Verlängert aus:",
+    "next": "Verlängert in:",
+    "loadFailed": "Festgelder konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "empty": "Keine Festgelder mit erfassten Konditionen und Positionen",
+    "noMatches": "Keine passenden Festgelder",
+    "positions": "Positionen",
+    "count": "{count, plural, one {# Position} other {# Positionen}}",
+    "filter": {
+      "ALL": "Alle",
+      "ACTIVE": "Aktiv",
+      "MATURED": "Fällig"
+    },
+    "status": {
+      "ACTIVE": "Aktiv",
+      "MATURED": "Fällig",
+      "CLOSED": "Geschlossen",
+      "UNKNOWN": "Unbekannt"
+    }
+  },
   "page": {
     "title": "Investitionen",
     "subtitle": "Ihr Investitionsportfolio verfolgen",

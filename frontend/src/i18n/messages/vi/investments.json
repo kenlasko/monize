@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Tiền gửi có kỳ hạn",
+    "deposit": "Khoản tiền gửi",
+    "institution": "Tổ chức",
+    "allInstitutions": "Tất cả tổ chức",
+    "unknownInstitution": "Tổ chức không xác định",
+    "originalPrincipal": "Tiền gốc ban đầu",
+    "remainingPrincipal": "Tiền gốc còn lại",
+    "unknown": "Không rõ",
+    "unknownPrincipal": "Không ghi tiền gốc",
+    "unknownAcquisition": "Không rõ chi phí mua",
+    "partialDisposal": "Mua mới sau khi thanh lý một phần",
+    "quantityOnly": "Giao dịch chỉ thay đổi số lượng",
+    "transferredBasis": "Không rõ giá vốn chuyển đến",
+    "shortPosition": "Vị thế bán khống",
+    "mixedBasis": "Giá vốn bằng nhiều loại tiền",
+    "basisAdjustment": "Điều chỉnh giá vốn không sử dụng được",
+    "exerciseBasis": "Không rõ chi phí thực hiện quyền",
+    "unknownBasis": "Không có giá vốn",
+    "previous": "Gia hạn từ:",
+    "next": "Gia hạn thành:",
+    "loadFailed": "Không thể tải tiền gửi có kỳ hạn.",
+    "retry": "Thử lại",
+    "empty": "Không có tiền gửi với điều khoản và vị thế đã ghi nhận",
+    "noMatches": "Không có tiền gửi phù hợp",
+    "positions": "vị thế",
+    "count": "{count, plural, one {# vị thế} other {# vị thế}}",
+    "filter": {
+      "ALL": "Tất cả",
+      "ACTIVE": "Đang hiệu lực",
+      "MATURED": "Đáo hạn"
+    },
+    "status": {
+      "ACTIVE": "Đang hiệu lực",
+      "MATURED": "Đáo hạn",
+      "CLOSED": "Đã đóng",
+      "UNKNOWN": "Không rõ"
+    }
+  },
   "page": {
     "title": "Đầu tư",
     "subtitle": "Theo dõi danh mục đầu tư của bạn",

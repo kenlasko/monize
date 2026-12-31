@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Vadeli mevduatlar",
+    "deposit": "Mevduat",
+    "institution": "Kurum",
+    "allInstitutions": "Tüm kurumlar",
+    "unknownInstitution": "Bilinmeyen kurum",
+    "originalPrincipal": "İlk anapara",
+    "remainingPrincipal": "Kalan anapara",
+    "unknown": "Bilinmiyor",
+    "unknownPrincipal": "Anapara belirtilmemiş",
+    "unknownAcquisition": "Edinme maliyeti bilinmiyor",
+    "partialDisposal": "Kısmi elden çıkarmadan sonra yeni edinim",
+    "quantityOnly": "Yalnızca miktar işlemi",
+    "transferredBasis": "Devredilen maliyet bilinmiyor",
+    "shortPosition": "Açık satış pozisyonu",
+    "mixedBasis": "Birden fazla para biriminde maliyet",
+    "basisAdjustment": "Kullanılamayan maliyet düzeltmesi",
+    "exerciseBasis": "Opsiyon kullanım maliyeti bilinmiyor",
+    "unknownBasis": "Maliyet bilgisi yok",
+    "previous": "Yenileme kaynağı:",
+    "next": "Yenilenen mevduat:",
+    "loadFailed": "Vadeli mevduatlar yüklenemedi.",
+    "retry": "Tekrar dene",
+    "empty": "Koşulları ve pozisyonları kayıtlı vadeli mevduat yok",
+    "noMatches": "Eşleşen vadeli mevduat yok",
+    "positions": "pozisyon",
+    "count": "{count, plural, one {# pozisyon} other {# pozisyon}}",
+    "filter": {
+      "ALL": "Tümü",
+      "ACTIVE": "Aktif",
+      "MATURED": "Vadesi dolmuş"
+    },
+    "status": {
+      "ACTIVE": "Aktif",
+      "MATURED": "Vadesi dolmuş",
+      "CLOSED": "Kapalı",
+      "UNKNOWN": "Bilinmiyor"
+    }
+  },
   "page": {
     "title": "Yatırımlar",
     "subtitle": "Yatırım portföyünüzü takip edin",

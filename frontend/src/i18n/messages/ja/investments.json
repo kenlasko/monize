@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "定期預金",
+    "deposit": "預金",
+    "institution": "金融機関",
+    "allInstitutions": "すべての金融機関",
+    "unknownInstitution": "不明な金融機関",
+    "originalPrincipal": "当初元本",
+    "remainingPrincipal": "残存元本",
+    "unknown": "不明",
+    "unknownPrincipal": "元本の記載なし",
+    "unknownAcquisition": "取得原価不明",
+    "partialDisposal": "一部処分後の新規取得",
+    "quantityOnly": "数量のみの取引",
+    "transferredBasis": "移管された原価不明",
+    "shortPosition": "ショートポジション",
+    "mixedBasis": "複数通貨の原価",
+    "basisAdjustment": "使用できない原価調整",
+    "exerciseBasis": "権利行使の原価不明",
+    "unknownBasis": "原価を取得できません",
+    "previous": "更新元：",
+    "next": "更新先：",
+    "loadFailed": "定期預金を読み込めませんでした。",
+    "retry": "再試行",
+    "empty": "契約条件と保有ポジションが登録された定期預金はありません",
+    "noMatches": "条件に合う定期預金はありません",
+    "positions": "件",
+    "count": "{count, plural, one {# 件} other {# 件}}",
+    "filter": {
+      "ALL": "すべて",
+      "ACTIVE": "運用中",
+      "MATURED": "満期到来"
+    },
+    "status": {
+      "ACTIVE": "運用中",
+      "MATURED": "満期到来",
+      "CLOSED": "終了",
+      "UNKNOWN": "不明"
+    }
+  },
   "page": {
     "title": "投資",
     "subtitle": "投資ポートフォリオを追跡する",

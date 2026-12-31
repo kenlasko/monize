@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "定期存款",
+    "deposit": "存款",
+    "institution": "金融机构",
+    "allInstitutions": "所有金融机构",
+    "unknownInstitution": "未知金融机构",
+    "originalPrincipal": "初始本金",
+    "remainingPrincipal": "剩余本金",
+    "unknown": "未知",
+    "unknownPrincipal": "未注明本金",
+    "unknownAcquisition": "购入成本未知",
+    "partialDisposal": "部分处置后再次购入",
+    "quantityOnly": "仅涉及数量的交易",
+    "transferredBasis": "转入成本基础未知",
+    "shortPosition": "空头头寸",
+    "mixedBasis": "多币种成本基础",
+    "basisAdjustment": "无法使用的成本基础调整",
+    "exerciseBasis": "行权成本未知",
+    "unknownBasis": "成本基础不可用",
+    "previous": "续存自：",
+    "next": "续存至：",
+    "loadFailed": "无法加载定期存款。",
+    "retry": "重试",
+    "empty": "没有已记录条款和持仓的定期存款",
+    "noMatches": "没有匹配的定期存款",
+    "positions": "个持仓",
+    "count": "{count, plural, one {# 个持仓} other {# 个持仓}}",
+    "filter": {
+      "ALL": "全部",
+      "ACTIVE": "存续中",
+      "MATURED": "已到期"
+    },
+    "status": {
+      "ACTIVE": "存续中",
+      "MATURED": "已到期",
+      "CLOSED": "已结清",
+      "UNKNOWN": "未知"
+    }
+  },
   "page": {
     "title": "投资",
     "subtitle": "追踪您的投资组合",

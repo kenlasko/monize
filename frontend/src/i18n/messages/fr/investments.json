@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "CPG / dépôts à terme",
+    "deposit": "Dépôt",
+    "institution": "Institution",
+    "allInstitutions": "Toutes les institutions",
+    "unknownInstitution": "Institution inconnue",
+    "originalPrincipal": "Capital initial",
+    "remainingPrincipal": "Capital restant",
+    "unknown": "Inconnu",
+    "unknownPrincipal": "Capital non renseigné",
+    "unknownAcquisition": "Coût d’acquisition inconnu",
+    "partialDisposal": "Nouvelle acquisition après un remboursement partiel",
+    "quantityOnly": "Opération portant uniquement sur la quantité",
+    "transferredBasis": "Coût transféré inconnu",
+    "shortPosition": "Position à découvert",
+    "mixedBasis": "Coût dans plusieurs devises",
+    "basisAdjustment": "Ajustement du coût inutilisable",
+    "exerciseBasis": "Coût d’exercice inconnu",
+    "unknownBasis": "Coût de revient indisponible",
+    "previous": "Renouvelé depuis :",
+    "next": "Renouvelé vers :",
+    "loadFailed": "Impossible de charger les dépôts à terme.",
+    "retry": "Réessayer",
+    "empty": "Aucun dépôt à terme avec contrat et position enregistrés",
+    "noMatches": "Aucun dépôt à terme correspondant",
+    "positions": "positions",
+    "count": "{count, plural, one {# position} other {# positions}}",
+    "filter": {
+      "ALL": "Tous",
+      "ACTIVE": "Actifs",
+      "MATURED": "Échus"
+    },
+    "status": {
+      "ACTIVE": "Actif",
+      "MATURED": "Échu",
+      "CLOSED": "Clôturé",
+      "UNKNOWN": "Inconnu"
+    }
+  },
   "page": {
     "title": "Investissements",
     "subtitle": "Suivez votre portefeuille d'investissements",

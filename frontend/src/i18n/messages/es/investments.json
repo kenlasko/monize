@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Depósitos a plazo",
+    "deposit": "Depósito",
+    "institution": "Entidad",
+    "allInstitutions": "Todas las entidades",
+    "unknownInstitution": "Entidad desconocida",
+    "originalPrincipal": "Capital inicial",
+    "remainingPrincipal": "Capital restante",
+    "unknown": "Desconocido",
+    "unknownPrincipal": "Capital no indicado",
+    "unknownAcquisition": "Coste de adquisición desconocido",
+    "partialDisposal": "Nueva adquisición tras una disposición parcial",
+    "quantityOnly": "Operación solo de cantidad",
+    "transferredBasis": "Coste transferido desconocido",
+    "shortPosition": "Posición corta",
+    "mixedBasis": "Coste en varias divisas",
+    "basisAdjustment": "Ajuste de coste no utilizable",
+    "exerciseBasis": "Coste de ejercicio desconocido",
+    "unknownBasis": "Coste de adquisición no disponible",
+    "previous": "Renovado desde:",
+    "next": "Renovado en:",
+    "loadFailed": "No se pudieron cargar los depósitos a plazo.",
+    "retry": "Reintentar",
+    "empty": "No hay depósitos a plazo con condiciones y posiciones registradas",
+    "noMatches": "No hay depósitos a plazo coincidentes",
+    "positions": "posiciones",
+    "count": "{count, plural, one {# posición} other {# posiciones}}",
+    "filter": {
+      "ALL": "Todos",
+      "ACTIVE": "Activos",
+      "MATURED": "Vencidos"
+    },
+    "status": {
+      "ACTIVE": "Activo",
+      "MATURED": "Vencido",
+      "CLOSED": "Cerrado",
+      "UNKNOWN": "Desconocido"
+    }
+  },
   "page": {
     "title": "Inversiones",
     "subtitle": "Sigue tu cartera de inversiones",

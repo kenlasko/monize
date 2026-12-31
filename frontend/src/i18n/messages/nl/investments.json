@@ -1,4 +1,43 @@
 {
+  "termDeposits": {
+    "title": "Termijndeposito’s",
+    "deposit": "Deposito",
+    "institution": "Instelling",
+    "allInstitutions": "Alle instellingen",
+    "unknownInstitution": "Onbekende instelling",
+    "originalPrincipal": "Oorspronkelijke hoofdsom",
+    "remainingPrincipal": "Resterende hoofdsom",
+    "unknown": "Onbekend",
+    "unknownPrincipal": "Hoofdsom niet vermeld",
+    "unknownAcquisition": "Aanschafkosten onbekend",
+    "partialDisposal": "Nieuwe aankoop na gedeeltelijke verkoop",
+    "quantityOnly": "Transactie met alleen hoeveelheid",
+    "transferredBasis": "Overgedragen kostprijs onbekend",
+    "shortPosition": "Shortpositie",
+    "mixedBasis": "Kostprijs in meerdere valuta’s",
+    "basisAdjustment": "Onbruikbare kostprijsaanpassing",
+    "exerciseBasis": "Uitoefeningskosten onbekend",
+    "unknownBasis": "Kostprijs niet beschikbaar",
+    "previous": "Verlengd vanuit:",
+    "next": "Verlengd naar:",
+    "loadFailed": "Termijndeposito’s konden niet worden geladen.",
+    "retry": "Opnieuw proberen",
+    "empty": "Geen deposito’s met vastgelegde voorwaarden en posities",
+    "noMatches": "Geen overeenkomende deposito’s",
+    "positions": "posities",
+    "count": "{count, plural, one {# positie} other {# posities}}",
+    "filter": {
+      "ALL": "Alle",
+      "ACTIVE": "Actief",
+      "MATURED": "Vervallen"
+    },
+    "status": {
+      "ACTIVE": "Actief",
+      "MATURED": "Vervallen",
+      "CLOSED": "Gesloten",
+      "UNKNOWN": "Onbekend"
+    }
+  },
   "page": {
     "title": "Beleggingen",
     "subtitle": "Beleg jouw beleggingsportefeuille",
