@@ -1,7 +1,14 @@
+import { Logger } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
 import express from "express";
 import { ExpressAdapter } from "@nestjs/platform-express";
 import request from "supertest";
-import { buildAllowedOrigins, createCorsDelegate } from "./cors-policy";
+import { GlobalExceptionFilter } from "../filters/http-exception.filter";
+import {
+  ORIGIN_NOT_ALLOWED,
+  buildAllowedOrigins,
+  createCorsDelegate,
+} from "./cors-policy";
 
 // Drives the middleware the Express adapter's enableCors installs, so the
 // assertions are the headers a browser reads, not the options object.
@@ -123,6 +130,42 @@ describe("createCorsDelegate", () => {
   });
 });
 
+// The whole answer, through the filter main.ts installs: the refusal is thrown
+// from middleware, ahead of every Nest route.
+describe("a refused origin (kenlasko/monize#3446)", () => {
+  class EmptyModule {}
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("answers 403 naming PUBLIC_APP_URL, and logs the origin without an error", async () => {
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation();
+    const error = jest.spyOn(Logger.prototype, "error").mockImplementation();
+    const app = await NestFactory.create(
+      { module: EmptyModule },
+      new ExpressAdapter(express()),
+      { logger: false },
+    );
+    try {
+      app.useGlobalFilters(new GlobalExceptionFilter());
+      app.enableCors(createCorsDelegate(["http://localhost:3001"]));
+      await app.init();
+
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .set("Origin", APP_ORIGIN);
+
+      expect(res.status).toBe(403);
+      expect(res.body.errorCode).toBe(ORIGIN_NOT_ALLOWED);
+      expect(res.body.message).toContain("PUBLIC_APP_URL");
+      expect(res.headers["access-control-allow-origin"]).toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(APP_ORIGIN));
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe("buildAllowedOrigins (kenlasko/monize#2645)", () => {
   const prod = { NODE_ENV: "production" };
 
@@ -160,6 +203,30 @@ describe("buildAllowedOrigins (kenlasko/monize#2645)", () => {
       }),
     ).toEqual(["https://money.example.com"]);
   });
+
+  it.each([
+    ["https://money.example.com/", "https://money.example.com"],
+    ["https://money.example.com/login", "https://money.example.com"],
+    ["https://Money.Example.com", "https://money.example.com"],
+    ["https://money.example.com:443", "https://money.example.com"],
+    ["http://192.168.1.20:4001/", "http://192.168.1.20:4001"],
+  ])("reads %s as the origin a browser sends (#3446)", (address, origin) => {
+    expect(buildAllowedOrigins({ ...prod, PUBLIC_APP_URL: address })).toEqual([
+      origin,
+    ]);
+    expect(buildAllowedOrigins({ ...prod, CORS_ORIGIN: address })).toEqual([
+      origin,
+    ]);
+  });
+
+  it.each(["umbrel.local:3663", "money.example.com", "*", "https://"])(
+    "never turns %s, which is not an http(s) URL, into another origin",
+    (address) => {
+      const origins = buildAllowedOrigins({ ...prod, PUBLIC_APP_URL: address });
+      expect(origins).toEqual([address]);
+      expect(origins).not.toContain("null");
+    },
+  );
 
   it("returns nothing in production when neither variable is set", () => {
     expect(buildAllowedOrigins(prod)).toEqual([]);

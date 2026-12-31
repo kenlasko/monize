@@ -132,7 +132,7 @@ meant to be loud.
 - **Swagger:** Enabled at `/api/docs` in non-production only
 - **DATE column parser:** `pg.types.setTypeParser(1082, val => val)` -- returns DATE columns as strings to prevent timezone-related date shifting
 - **Validation pipe:** Global with `whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`
-- **Security:** Helmet (CSP, HSTS, frame-deny), CORS (credentials, configurable origins)
+- **Security:** Helmet (CSP, HSTS, frame-deny), CORS (credentials, `PUBLIC_APP_URL` plus `CORS_ORIGIN`, each reduced to its origin by `buildAllowedOrigins`). An origin outside that list is refused with a 403 carrying `errorCode: "ORIGIN_NOT_ALLOWED"` (`backend/src/common/http/cors-policy.ts`), which the login, registration and forgot-password pages turn into a translated message naming the address and the setting: same-origin GETs carry no `Origin`, so a wrong `PUBLIC_APP_URL` shows up only when something is submitted
 - **Cookie parser:** Required for OIDC state/nonce and auth tokens
 - **Trust proxy:** Level 1 (Docker/nginx real client IP)
 - **Shutdown:** `installGracefulShutdown` (`src/common/http/graceful-shutdown.ts`) handles SIGTERM/SIGINT: it drains the HTTP server (in-flight requests finish, responses carry `Connection: close`, idle keep-alive sockets are closed, the rest are cut at `SHUTDOWN_DRAIN_TIMEOUT_MS`, held below the desktop supervisor's SIGKILL grace), then calls `app.close()`. Repeated signals join the running shutdown. Never `app.enableShutdownHooks()`, whose order tears modules down under requests still running
