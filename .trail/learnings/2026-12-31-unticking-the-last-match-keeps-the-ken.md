@@ -24,4 +24,4 @@ A delete button on every saved filter's line. Ken first said there seemed to be 
 ## Watch out
 The multi-select button is announced as "Filter by account: All Accounts", so a test finds it by a pattern, not the bare name.
 In the code: a confirmation opened from a menu needs `overMenu` on `ConfirmDialog`; without it the dialog draws under the menu and a press in it closes the menu.
-AccountSwitcherPanel.test.tsx fails five tests when run alone and passes in the full run, on the base commit too.
+On a loaded machine WhatIfPlanner, AccountSwitcherPanel and TransactionFilterControls specs fail in bursts (up to 21 of 73), on main as well: alternate runs with main before blaming a change.

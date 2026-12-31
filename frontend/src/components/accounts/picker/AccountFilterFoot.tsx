@@ -144,9 +144,10 @@ export function SavedAsAccountFilter({
       </p>
       <button
         type="button"
-        disabled={busy}
-        onClick={() => setAsking(true)}
-        className="shrink-0 rounded font-medium text-red-700 enabled:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 dark:text-red-400"
+        // Not `disabled`, which would drop the keyboard on the page as the question closes.
+        aria-disabled={busy}
+        onClick={() => !busy && setAsking(true)}
+        className="shrink-0 rounded font-medium text-red-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 aria-disabled:no-underline aria-disabled:opacity-50 dark:text-red-400"
       >
         {t('delete')}
       </button>

@@ -57,6 +57,7 @@ export function AccountPickerList({
   list,
   pick: { offered, fixed, partialDefault = false },
   choice,
+  everyTicked,
   buildOptions,
   onChoose,
 }: {
@@ -65,8 +66,10 @@ export function AccountPickerList({
   pick: AccountPick;
   /** The choice as it stands on screen, brought up to date with its saved filter. */
   choice: AccountChoice;
+  /** Select All was the last thing pressed: every box is drawn ticked while no account is named. */
+  everyTicked: boolean;
   buildOptions: (offered: readonly OfferedAccount[]) => MultiSelectOption[];
-  onChoose: (choice: AccountChoice) => void;
+  onChoose: (choice: AccountChoice, everyTicked?: boolean) => void;
 }) {
   const t = useTranslations('common');
   const { saved, failed, available } = useSavedAccountFilters(true);
@@ -75,16 +78,21 @@ export function AccountPickerList({
   // Criteria that shorten the list while the accounts under them are ticked by hand.
   const [narrowing, setNarrowing] = useState<AccountFacets>(NO_FACETS);
 
+  // The one last put on, whose name "save" offers to replace once it is
+  // changed. Never one the ticks only happen to match on their way elsewhere.
+  const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
   // Ticks on screen that are not the choice: every box while no account is named
   // (which is every account), or none while the last choice still stands.
-  const [override, setOverride] = useState<'every' | 'none' | null>(null);
-  const showsEvery =
-    override === 'every' && !isAccountRule(choice) && choice.accountIds.length === 0;
+  const [unticked, setUnticked] = useState(false);
+  const showsEvery = everyTicked && !isAccountRule(choice) && choice.accountIds.length === 0;
+  // Ticks taken out since Select All; all of them put back mean every account again.
+  const [fromEvery, setFromEvery] = useState(showsEvery);
   const facets = choice.facets ?? narrowing;
   const narrowed = hasAccountFacets(facets);
+  const fromFilter = narrowed || choice.filterId !== undefined || changedFrom !== null;
   const showsNone =
-    override === 'none' &&
-    (narrowed || choice.filterId !== undefined) &&
+    unticked &&
+    fromFilter &&
     (isAccountRule(choice) || choice.accountIds.length > 0);
   const ticked = showsNone ? [] : showsEvery ? offered.map((entry) => entry.id) : list.value;
   const matching = narrowed ? matchingAccountIds({ accountIds: [], facets }, offered) : [];
@@ -98,9 +106,6 @@ export function AccountPickerList({
       ? { accountIds: [], facets }
       : { accountIds: showsEvery ? [] : ticked };
   const values = savedFromContent(content, offered);
-  // The one last put on, whose name "save" offers to replace once it is
-  // changed. Never one the ticks only happen to match on their way elsewhere.
-  const [changedFrom, setChangedFrom] = useState<SavedFilter | null>(null);
   // A plain list does not say which filter it came from, so there it is the one
   // that ticks the same accounts, unless the criteria on screen say otherwise.
   const inForce = !fixed
@@ -123,28 +128,27 @@ export function AccountPickerList({
       : currentAccountChoice(said, offered, null);
   };
 
-  const choose = (next: AccountChoice) => {
-    setOverride(null);
+  const choose = (next: AccountChoice, every = false) => {
+    setUnticked(false);
     setNarrowing(NO_FACETS);
     setShowOthers(false);
-    onChoose(next);
+    onChoose(next, every);
   };
-  const clear = () => {
+  const clear = (every = false) => {
     setChangedFrom(null);
-    choose(EVERY_ACCOUNT);
+    setFromEvery(every);
+    choose(EVERY_ACCOUNT, every);
   };
   // The accounts listed can be fewer than every account (closed ones, investment
   // accounts on some reports), so ticking them all would be a smaller figure
   // under a name that promises the whole.
   const listsAll = !narrowed || showOthers;
-  const selectEvery = () => {
-    clear();
-    setOverride('every');
-  };
+  const selectEvery = () => clear(true);
 
   const changeFacets = (next: AccountFacets, search: ListSearch) => {
     search.clear();
-    setOverride(null);
+    setUnticked(false);
+    setFromEvery(false);
     if (!hasAccountFacets(next)) {
       // Criteria that only shorten the list leave the ticks as they are.
       if (choice.facets) clear();
@@ -165,11 +169,15 @@ export function AccountPickerList({
     if (ids.length === 0) {
       // A filter never turns into every account by its last match being unticked:
       // that is on the way to ticking another, and the last choice stands till then.
-      if (narrowed || choice.filterId !== undefined) setOverride('none');
+      if (fromFilter) setUnticked(true);
       else clear();
       return;
     }
-    setOverride(null);
+    setUnticked(false);
+    if (fromEvery && sameSet(ids, offered.map((entry) => entry.id))) {
+      selectEvery();
+      return;
+    }
     if (!narrowed || !ids.every((id) => matching.includes(id))) {
       choose(choiceOf({ accountIds: ids }));
       return;
@@ -185,6 +193,7 @@ export function AccountPickerList({
   const applySaved = (row: SavedFilter) => {
     const next = currentAccountChoice(following(row), offered, [row]);
     setChangedFrom(row);
+    setFromEvery(false);
     choose(fixed ? { accountIds: next.accountIds } : next);
   };
 
@@ -238,7 +247,7 @@ export function AccountPickerList({
       value={ticked}
       onSelectionChange={undefined}
       onChange={changeTicks}
-      onClear={clear}
+      onClear={() => clear()}
       onSelectAll={!fixed && !partialDefault && listsAll ? selectEvery : undefined}
       options={shown}
       searchOptions={searched}
@@ -286,7 +295,8 @@ export function AccountPickerList({
                   needsMatch={fixed}
                   onPress={(row) => {
                     search.clear();
-                    if (row.id === inForce?.id) clear();
+                    // With nothing ticked, a press on it asks for its accounts back.
+                    if (row.id === inForce?.id && !showsNone) clear();
                     else applySaved(row);
                   }}
                 />
@@ -296,9 +306,9 @@ export function AccountPickerList({
           {/* Always there, so a change of what it says is announced. */}
           <p
             role="status"
-            className={note === null || search.text ? 'sr-only' : 'px-3 pt-2 pb-1 text-xs text-gray-600 dark:text-gray-300'}
+            className={note === null || (search.text && !showsNone) ? 'sr-only' : 'px-3 pt-2 pb-1 text-xs text-gray-600 dark:text-gray-300'}
           >
-            {search.text ? null : note}
+            {search.text && !showsNone ? null : note}
           </p>
         </div>
       )}

@@ -422,6 +422,20 @@ describe('the account picker', () => {
     expect(chosen).toEqual({ accountIds: ['sav'] });
   });
 
+  it('keeps the keyboard on Delete while the filter is being deleted', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] })]);
+    api.delete.mockReturnValue(new Promise<void>(() => {}));
+    render(<Report initial={{ accountIds: ['visa', 'mc'], filterId: 'f1' }} />);
+    await open();
+    await waitFor(() => expect(trigger()).toHaveTextContent('My cards'));
+    await deleteFilter();
+    const button = screen.getByRole('button', { name: 'Delete' });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    press('Delete');
+    expect(screen.queryByRole('dialog', { name: 'Delete Account Filter' })).not.toBeInTheDocument();
+  });
+
   it('finds a saved filter by the text typed', async () => {
     api.getAll.mockResolvedValue([
       saved('f1', 'My cards', { accountTypes: ['CREDIT_CARD'] }),
@@ -496,6 +510,43 @@ describe('the account picker', () => {
     expect(listed()).toEqual(['Visa', 'Mastercard']);
   });
 
+  it('keeps the last choice when a saved list of accounts is unticked, and gives the list back when it is pressed', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'My two', { accountIds: ['visa', 'mc'] })]);
+    render(<Report />);
+    await open();
+    press(/^My two/);
+    await settle();
+    tick('Visa');
+    tick('Mastercard');
+    await settle();
+    expect(asked).toEqual(['mc']);
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing is ticked.');
+
+    press(/^My two/);
+    await settle();
+    expect([...asked].sort()).toEqual(['mc', 'visa']);
+  });
+
+  it('puts the filter in force back when it is pressed with nothing ticked', async () => {
+    api.getAll.mockResolvedValue([saved('f1', 'Rainy money', { accountTypes: ['SAVINGS'] })]);
+    render(<Report />);
+    await open();
+    press(/^Rainy money/);
+    tick('Rainy Day');
+    press(/^Rainy money/);
+    await settle();
+    expect(chosen.filterId).toBe('f1');
+    expect(screen.getByRole('checkbox', { name: 'Rainy Day' })).toBeChecked();
+  });
+
+  it('says that the last choice stands while a search is typed too', async () => {
+    render(<Report />);
+    await byType('Savings');
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'rainy' } });
+    tick('Rainy Day');
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing is ticked.');
+  });
+
   it('still means every account when the last tick of a plain list goes', async () => {
     render(<Report initial={{ accountIds: ['visa'] }} />);
     await open();
@@ -518,6 +569,23 @@ describe('the account picker', () => {
     tick('Visa');
     await settle();
     expect([...asked].sort()).toEqual(['chq', 'mc', 'sav']);
+
+    tick('Visa');
+    await settle();
+    expect(chosen).toEqual({ accountIds: [] });
+  });
+
+  it('opens with every box ticked again after Select All, and none after Clear', async () => {
+    render(<Report />);
+    await open();
+    press('Select All');
+    await settle();
+    await open();
+    expect(screen.queryByRole('checkbox', { name: 'Visa' })).not.toBeInTheDocument();
+    await open();
+    expect(screen.getByRole('checkbox', { name: 'Visa' })).toBeChecked();
+    press('Clear');
+    expect(screen.getByRole('checkbox', { name: 'Visa' })).not.toBeChecked();
   });
 
   it('ticks only what is found when Select All follows a search', async () => {
