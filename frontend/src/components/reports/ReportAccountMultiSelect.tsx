@@ -99,6 +99,8 @@ export function ReportAccountMultiSelect({
   // selection) is only notified after the user pauses.
   const [draft, setDraft] = useState(pick.choice);
   const [synced, setSynced] = useState(pick.choice);
+  // What the host was told last, until it hands that back.
+  const [told, setTold] = useState<AccountChoice | null>(null);
   const [replaced, setReplaced] = useState(0);
   const [seenReset, setSeenReset] = useState(resetKey);
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; next: AccountChoice } | null>(null);
@@ -108,10 +110,13 @@ export function ReportAccountMultiSelect({
   }, [pick.onChange]);
 
   // Adopt external changes (e.g. a reset) without a setState-in-effect. A rule
-  // the host only brought up to date leaves what the reader is changing it to.
+  // the host only brought up to date leaves what the reader is changing it to,
+  // and so does the host's answer to a tick: the next one may be made already.
   if (pick.choice !== synced && !sameAccountChoice(pick.choice, synced)) {
     setSynced(pick.choice);
-    if (draft === synced || !sameAccountRule(pick.choice, synced)) {
+    setTold(null);
+    const answered = told !== null && sameAccountChoice(pick.choice, told);
+    if (!answered && (draft === synced || !sameAccountRule(pick.choice, synced))) {
       setDraft(pick.choice);
       setReplaced((n) => n + 1);
     }
@@ -119,6 +124,7 @@ export function ReportAccountMultiSelect({
 
   if (resetKey !== seenReset) {
     setSeenReset(resetKey);
+    setTold(null);
     setDraft(pick.choice);
     setReplaced((n) => n + 1);
   }
@@ -157,6 +163,7 @@ export function ReportAccountMultiSelect({
       next,
       timer: setTimeout(() => {
         pending.current = null;
+        setTold(next);
         tell.current(next);
       }, ACCOUNT_DEBOUNCE_MS),
     };

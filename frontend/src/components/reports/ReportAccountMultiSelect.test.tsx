@@ -162,6 +162,31 @@ describe('ReportAccountMultiSelect', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('keeps a tick made before the parent hands back the one it was told', async () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const { rerender } = render(<Picker accounts={accounts} choice={every()} onChange={onChange} />);
+    await open();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'TFSA' }));
+    act(() => { vi.advanceTimersByTime(350); });
+    expect(onChange).toHaveBeenLastCalledWith({ accountIds: ['a2'] });
+
+    // The next tick lands while the parent is still on its way with the first.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'RRSP' }));
+    rerender(<Picker accounts={accounts} choice={{ accountIds: ['a2'] }} onChange={onChange} />);
+    expect(screen.getByRole('checkbox', { name: 'RRSP' })).toBeChecked();
+    act(() => { vi.advanceTimersByTime(350); });
+    expect(onChange).toHaveBeenLastCalledWith({ accountIds: ['a2', 'a3'] });
+
+    // Only the answer to a tick is that: the same accounts set by the parent
+    // later on do replace what is ticked here.
+    rerender(<Picker accounts={accounts} choice={{ accountIds: ['a2', 'a3'] }} onChange={onChange} />);
+    rerender(<Picker accounts={accounts} choice={every()} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'RRSP' }));
+    rerender(<Picker accounts={accounts} choice={{ accountIds: ['a2', 'a3'] }} onChange={onChange} />);
+    expect(screen.getByRole('checkbox', { name: 'TFSA' })).toBeChecked();
+  });
+
   it('keeps a pending tick when the parent hands over the same choice in a new object', async () => {
     vi.useFakeTimers();
     const onChange = vi.fn();
