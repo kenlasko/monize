@@ -683,7 +683,7 @@ To manage prices:
 
 Each price shows its **Source** -- the provider, a manual entry, or a transaction. Manual prices take priority over provider prices for the same date. If you delete a manual price and investment transactions exist on that date, Monize backfills the price from the transaction's buy or sell price.
 
-The Price history tab also has **Force Update Prices**, which re-fetches the whole period you have held the security, and **Add Another Year of History**, which fetches one more year of older prices. A GIC has neither button, because no price provider is asked about it: use **+ Add Price** instead.
+The Price history tab also has **Force Update Prices**, which re-fetches the whole period you have held the security, and **Add Another Year of History**, which fetches one more year of older prices. A GIC and a bond linked to a government bond programme have neither button, because no price provider is asked about them: use **+ Add Price** instead. A linked bond's price history is on its **Terms history** tab. When the bond is valued from its terms, **Refresh** on the security's page works its prices out again.
 
 ### Price Backfill from Transactions
 

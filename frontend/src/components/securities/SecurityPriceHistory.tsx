@@ -308,9 +308,11 @@ export function SecurityPriceHistory({
   }, [prices, today, security.id, loadPrices, onPricesChanged, t]);
 
   const isFormOpen = showAddForm || !!editingPrice;
-  // No provider is asked about a GIC, so both fetches could only fail
-  // (INV-GIC-003). A price is still added by hand.
-  const canFetchPrices = !isGicSecurityType(security.securityType);
+  // No provider is asked about a GIC (INV-GIC-003) or a bond linked to a
+  // program (INV-BOND-005), so both fetches could only fail. A price is still
+  // added by hand.
+  const canFetchPrices =
+    !security.bondProgramId && !isGicSecurityType(security.securityType);
   // One decimal count across every price column and every row, so the figures
   // form a column instead of a ragged edge. Taken over the whole series rather
   // than per visible month: expanding a month must not reformat the rest.

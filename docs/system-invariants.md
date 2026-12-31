@@ -6982,6 +6982,8 @@ Enforcement         Three mechanisms.
                        program's current offer and a bounded piece of its
                        history (INV-BOND-008), then recomputes the engine
                        prices instead of reporting 0 updated.
+                       On the client, SecurityPriceHistory offers a linked
+                       security no price fetch.
                     2. BondPriceService.upsertPrices
                        (backend/src/bonds/bond-price.service.ts): one
                        INSERT ... ON CONFLICT (security_id, price_date) DO UPDATE
