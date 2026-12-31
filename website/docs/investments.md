@@ -622,7 +622,7 @@ Under the transactions on the **Transactions** tab, **Split history** lists the 
 > [!IMPORTANT]
 > The split history is a record. Your share counts already include these splits, so adding, editing or deleting one changes no holding, no cost basis and no balance. When the shares you hold in Monize are still the number from before a split, record a **Stock Split** [transaction](#investment-transaction-types) in the account instead: that multiplies them.
 
-A security linked to a government bond has no split history, because a bond does not split.
+A security linked to a government bond has no split history, because a bond does not split. Nor does a GIC.
 
 ### Government Bonds
 
