@@ -61,7 +61,7 @@ Beside the buttons, the selected period is shown between two arrows, for example
 
 Reports that can be limited to some of your accounts have an accounts selector. Monize remembers your selection for each report between visits, [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser. In **Spending by Category**, **Income by Source**, **Income vs Expenses** and **Cash Flow**, opening Transactions from the report carries over the selected accounts. Choose **All Accounts** to see transactions across accounts.
 
-To choose accounts by what they are instead of one by one, open the selector and click **Filter**, between **Select All** and **Clear**. A line of choices opens above the accounts: **Institution**, **Type**, **Tax** and **Status**. Only the ones that tell your accounts apart are listed.
+To choose accounts by what they are instead of one by one, open the selector and click **Filter**, between **Select All** and **Clear**. A line of choices opens above the accounts: **Institution**, **Type**, **Tax** and **Status**. Only the ones that tell your accounts apart are listed. Click one to see what it offers: as many institutions or types as you want, and one answer for the tax treatment and the status, each with how many accounts it leaves.
 
 ![The account selector with its Filter line open and Credit Card chosen](images/account-picker-filter.png)
 

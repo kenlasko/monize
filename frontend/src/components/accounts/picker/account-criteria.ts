@@ -15,6 +15,8 @@ export interface AccountCriterion {
   /** The values on offer: ones some account has with the other criteria on, and the ones in use. */
   values: string[];
   inUse: string[];
+  /** How many accounts a value leaves with the other criteria on; `''` is every value. */
+  countOf: (value: string) => number;
 }
 
 const inUseOf = (facets: AccountFacets, name: AccountFacetName): string[] => {
@@ -34,26 +36,30 @@ export function accountCriteria(
   return CRITERIA.flatMap(({ name, valueOf }) => {
     const inUse = inUseOf(facets, name);
     if (inUse.length === 0 && new Set(accounts.map((a) => valueOf(a) ?? null)).size < 2) return [];
-    const values = accounts
+    const held = accounts
       .filter((account) => accountMatchesFacets(account, facets, name))
-      .map(valueOf)
-      .filter((value): value is string => Boolean(value));
-    return [{ name, values: [...new Set([...values, ...inUse])], inUse }];
+      .map(valueOf);
+    const values = held.filter((value): value is string => Boolean(value));
+    return [
+      {
+        name,
+        values: [...new Set([...values, ...inUse])],
+        inUse,
+        countOf: (value) => (value === '' ? held.length : held.filter((one) => one === value).length),
+      },
+    ];
   });
 }
 
-/**
- * The criteria with one value turned on or off. An institution or a type is one
- * of several; an account has one tax treatment and one status, so the value
- * pressed takes the place of the other.
- */
+/** The criteria with one institution or type turned on or off; an account can have any of several. */
 export function withCriterion(
   facets: AccountFacets,
-  name: AccountFacetName,
+  name: 'institutionIds' | 'accountTypes',
   value: string,
 ): AccountFacets {
-  const inUse = inUseOf(facets, name);
-  const on = inUse.includes(value);
-  if (typeof facets[name] === 'string') return { ...facets, [name]: on ? '' : value };
-  return { ...facets, [name]: on ? inUse.filter((other) => other !== value) : [...inUse, value] };
+  const inUse = facets[name];
+  return {
+    ...facets,
+    [name]: inUse.includes(value) ? inUse.filter((other) => other !== value) : [...inUse, value],
+  };
 }

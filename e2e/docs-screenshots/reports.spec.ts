@@ -96,7 +96,7 @@ test("account-picker-filter", async () => {
   await openAccountSelector();
   await page.getByRole("button", { name: "Filter", exact: true }).click();
   await page.getByRole("button", { name: "Type", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Credit Card" }).check();
+  await page.getByRole("button", { name: "Credit Card", exact: true }).click();
   await expect(
     page.getByText("Every match, and new ones as you open them"),
   ).toBeVisible();

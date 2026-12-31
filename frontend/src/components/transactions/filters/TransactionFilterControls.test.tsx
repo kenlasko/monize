@@ -336,6 +336,7 @@ describe('TransactionFilterControls', () => {
     await open('institutionIds=north,south&accountTypes=SAVINGS');
     expect(chips()).toEqual(['Accounts: Northern Bank or Southern Bank, Savings']);
     await openSection('accounts');
+    fireEvent.click(panel().getByRole('button', { name: /^Institution/ }));
     const pills = within(panel().getByRole('group', { name: 'Institution' }));
     expect(pills.getAllByRole('button').map((pill) => pill.textContent)).toEqual([
       expect.stringContaining('Northern Bank'),
@@ -346,10 +347,31 @@ describe('TransactionFilterControls', () => {
     expect(pills.getByRole('button', { name: 'Northern Bank' })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('folds the criteria until they are asked for, each saying what it is set to', async () => {
+    await open('institutionIds=north,south&accountTypes=SAVINGS');
+    await openSection('accounts');
+    const institution = panel().getByRole('button', { name: 'Institution Northern Bank +1' });
+    expect(institution).toHaveAttribute('aria-expanded', 'false');
+    expect(panel().getByRole('button', { name: 'Account type Savings' })).toHaveAttribute('aria-expanded', 'false');
+    expect(panel().queryByRole('button', { name: 'Northern Bank' })).not.toBeInTheDocument();
+
+    fireEvent.click(institution);
+    fireEvent.click(panel().getByRole('button', { name: 'Account type Savings' }));
+    // Opening one leaves the other open.
+    expect(panel().getByRole('button', { name: 'Northern Bank' })).toBeInTheDocument();
+    fireEvent.click(panel().getByRole('button', { name: 'Savings' }));
+    expect(panel().getByRole('button', { name: 'Account type Any' })).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(institution);
+    expect(panel().queryByRole('button', { name: 'Northern Bank' })).not.toBeInTheDocument();
+    expect(filters.filterState.institutionIds).toEqual(['north', 'south']);
+  });
+
   it('chooses the tax treatment in one press, each with how many accounts it leaves', async () => {
     const accounts = ACCOUNTS.map((a) => (a.id === 'rainy' ? { ...a, isTaxAdvantaged: true } : a));
     await open('accountTypes=SAVINGS', { accounts });
     await openSection('accounts');
+    fireEvent.click(panel().getByRole('button', { name: 'Tax treatment Any' }));
     const tax = within(panel().getByRole('group', { name: 'Tax treatment' }));
     expect(tax.getAllByRole('button').map((choice) => choice.textContent)).toEqual([
       'Any (2)',

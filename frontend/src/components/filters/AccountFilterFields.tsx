@@ -3,12 +3,19 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import {
+  ACCOUNT_SEGMENTS_CLASS,
+  accountSegmentClass,
+  AccountStatusSegments,
+  AccountTaxSegments,
+} from '@/components/accounts/shared/AccountFacetSegments';
 import type { AccountFilterSource } from '@/components/filters/account-filter-source';
 import { InstitutionLogo } from '@/components/institutions/InstitutionLogo';
+import { useFilterText } from '@/components/filters/useFilterText';
+import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { MultiSelectList } from '@/components/ui/MultiSelectList';
 import { OptionPills } from '@/components/ui/OptionPills';
-import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
-import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
   accountMatchesFacets,
   hasAccountFacets,
@@ -20,33 +27,59 @@ import type { TriState } from '@/lib/transaction-filters';
 import type { Account } from '@/types/account';
 import type { Institution } from '@/types/institution';
 
-const STATUS_CHOICES: ReadonlyArray<{ value: AccountStatusFilter; labelKey: string }> = [
-  { value: '', labelKey: 'filter.accounts.allCount' },
-  { value: 'active', labelKey: 'filter.accounts.activeCount' },
-  { value: 'closed', labelKey: 'filter.accounts.closedCount' },
-];
-
 /** The one pill for the institutions that are set and have no name to show. */
 const UNNAMED = 'unnamed';
 
-const TAX_CHOICES: ReadonlyArray<{ value: TriState; labelKey: string }> = [
-  { value: '', labelKey: 'filter.accountRules.taxAny' },
-  { value: 'yes', labelKey: 'filter.accountRules.taxAdvantaged' },
-  { value: 'no', labelKey: 'filter.accountRules.taxable' },
-];
-
-const SEGMENTS = `${SEGMENTED_GROUP_CLASS} w-full`;
-const segment = (on: boolean) => `${segmentClass(on)} min-h-9 flex-1 px-1.5! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
-
-/** One of the choices that narrow the accounts, under its own name. */
-function Criterion({ label, children }: { label: string; children: (labelId: string) => ReactNode }) {
+/**
+ * One of the choices that narrow the accounts: a row naming it and what it is
+ * set to, folded until it is pressed, so a long list of institutions does not
+ * push the accounts away. Several can be open at once.
+ */
+function Criterion({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  /** What it is set to; "Any" without one. */
+  value?: string;
+  children: (labelId: string) => ReactNode;
+}) {
+  const t = useTranslations('common');
+  const [open, setOpen] = useState(false);
   const labelId = useId();
+  const contentId = useId();
   return (
     <div>
-      <p id={labelId} className="mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
-        {label}
-      </p>
-      {children(labelId)}
+      <h4>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? contentId : undefined}
+          onClick={() => setOpen((was) => !was)}
+          className={`flex min-h-11 w-full items-center gap-3 rounded-md text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:min-h-9 ${HOVER_ROW_ON_CARD}`}
+        >
+          <span id={labelId} className="shrink-0 font-medium text-gray-700 dark:text-gray-300">
+            {label}
+          </span>{' '}
+          <span
+            className={`min-w-0 flex-1 truncate text-right ${
+              value ? 'text-blue-700 dark:text-blue-300' : 'text-gray-500 dark:text-gray-400'
+            }`}
+          >
+            {value ?? t('filters.any')}
+          </span>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={`h-4 w-4 shrink-0 text-gray-500 transition-transform motion-reduce:transition-none dark:text-gray-400 ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </h4>
+      {open && (
+        <div id={contentId} className="pt-1 pb-2">
+          {children(labelId)}
+        </div>
+      )}
     </div>
   );
 }
@@ -56,15 +89,23 @@ function PillCriterion({
   label,
   options,
   value,
+  count,
   onChange,
 }: {
   label: string;
-  options: ReadonlyArray<{ value: string; label: string; icon?: ReactNode }>;
+  /** `unread` marks a pill whose label is no name, only how many it stands for. */
+  options: ReadonlyArray<{ value: string; label: string; icon?: ReactNode; unread?: boolean }>;
   value: string[];
+  /** How many are set, where one pill can stand for several. */
+  count: number;
   onChange: (value: string[]) => void;
 }) {
+  const { brief } = useFilterText();
+  const names = options
+    .filter((option) => value.includes(option.value) && !option.unread)
+    .map((option) => option.label);
   return (
-    <Criterion label={label}>
+    <Criterion label={label} value={count > 0 ? brief(names, count) : undefined}>
       {(labelId) => (
         <div role="group" aria-labelledby={labelId}>
           <OptionPills
@@ -99,7 +140,6 @@ export function AccountFilterFields({
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
   const ti = useTranslations('institutions');
-  const { formatNumber } = useNumberFormat();
   const {
     filterState: state,
     accountFacets: facets,
@@ -135,7 +175,15 @@ export function AccountFilterFields({
       .map((i) => ({ value: i.id, label: i.name, icon: <InstitutionLogo institution={i} size={16} /> }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })),
     ...(unnamed.length > 0
-      ? [{ value: UNNAMED, label: institutions ? t('deleted.unknown') : tc('multiSelect.selectedCount', { count: unnamed.length }) }]
+      ? [
+          institutions
+            ? { value: UNNAMED, label: t('deleted.unknown') }
+            : {
+                value: UNNAMED,
+                label: tc('multiSelect.selectedCount', { count: unnamed.length }),
+                unread: true,
+              },
+        ]
       : []),
   ];
   const typeOptions = [...new Set([...accounts.map((a) => a.accountType as string), ...state.accountTypes])]
@@ -149,65 +197,57 @@ export function AccountFilterFields({
 
   return (
     <div className="space-y-3">
-      <div role="group" aria-label={t('filter.accountRules.status')} className={SEGMENTS}>
-        {STATUS_CHOICES.map(({ value, labelKey }) => (
-          <button
-            key={value || 'all'}
-            type="button"
-            aria-pressed={filterAccountStatus === value}
-            onClick={() => setFilterAccountStatus(value)}
-            className={segment(filterAccountStatus === value)}
-          >
-            {t(labelKey, { count: formatNumber(statusCount(value), 0) })}
-          </button>
-        ))}
-      </div>
+      <AccountStatusSegments
+        value={filterAccountStatus}
+        onChange={setFilterAccountStatus}
+        countOf={statusCount}
+      />
 
-      {institutionOptions.length > 0 && (
-        <PillCriterion
-          label={t('filter.accountRules.institution')}
-          options={institutionOptions}
-          value={unnamed.length > 0 ? [...state.institutionIds, UNNAMED] : state.institutionIds}
-          onChange={(chosen) =>
-            patchFilters({
-              institutionIds: chosen.filter(
-                (id) => id !== UNNAMED && (known.has(id) || chosen.includes(UNNAMED)),
-              ),
-            })
-          }
-        />
-      )}
-      {typeOptions.length > 1 && (
-        <PillCriterion
-          label={t('filter.accountRules.type')}
-          options={typeOptions}
-          value={state.accountTypes}
-          onChange={(accountTypes) => patchFilters({ accountTypes })}
-        />
-      )}
-      {hasTaxChoice && (
-        <Criterion label={t('filter.accountRules.tax')}>
-          {(labelId) => (
-            <div role="group" aria-labelledby={labelId} className={SEGMENTS}>
-              {TAX_CHOICES.map(({ value, labelKey }) => (
-                <button
-                  key={value || 'any'}
-                  type="button"
-                  aria-pressed={state.taxAdvantaged === value}
-                  onClick={() => patchFilters({ taxAdvantaged: value })}
-                  // As wide as its words ask: in equal thirds the long one breaks over three lines.
-                  className={`${segment(state.taxAdvantaged === value)} flex-auto!`}
-                >
-                  {t('filter.accountRules.withCount', {
-                    label: t(labelKey),
-                    count: formatNumber(taxCount(value), 0),
-                  })}
-                </button>
-              ))}
-            </div>
-          )}
-        </Criterion>
-      )}
+      <div>
+        {institutionOptions.length > 0 && (
+          <PillCriterion
+            label={t('filter.accountRules.institution')}
+            options={institutionOptions}
+            value={unnamed.length > 0 ? [...state.institutionIds, UNNAMED] : state.institutionIds}
+            count={state.institutionIds.length}
+            onChange={(chosen) =>
+              patchFilters({
+                institutionIds: chosen.filter(
+                  (id) => id !== UNNAMED && (known.has(id) || chosen.includes(UNNAMED)),
+                ),
+              })
+            }
+          />
+        )}
+        {typeOptions.length > 1 && (
+          <PillCriterion
+            label={t('filter.accountRules.type')}
+            options={typeOptions}
+            value={state.accountTypes}
+            count={state.accountTypes.length}
+            onChange={(accountTypes) => patchFilters({ accountTypes })}
+          />
+        )}
+        {hasTaxChoice && (
+          <Criterion
+            label={t('filter.accountRules.tax')}
+            value={
+              state.taxAdvantaged === ''
+                ? undefined
+                : t(`filter.accountRules.${state.taxAdvantaged === 'yes' ? 'taxAdvantaged' : 'taxable'}`)
+            }
+          >
+            {(labelId) => (
+              <AccountTaxSegments
+                value={state.taxAdvantaged}
+                onChange={(taxAdvantaged) => patchFilters({ taxAdvantaged })}
+                countOf={taxCount}
+                labelledBy={labelId}
+              />
+            )}
+          </Criterion>
+        )}
+      </div>
 
       {institutions === null && (
         <p role="alert" className="text-xs text-gray-600 dark:text-gray-300">
@@ -217,7 +257,7 @@ export function AccountFilterFields({
 
       {narrowed && (
         <div>
-          <div role="group" aria-label={t('filter.accountRules.mode')} className={SEGMENTS}>
+          <div role="group" aria-label={t('filter.accountRules.mode')} className={ACCOUNT_SEGMENTS_CLASS}>
             <button
               type="button"
               aria-pressed={!picking}
@@ -225,7 +265,7 @@ export function AccountFilterFields({
                 setTicking(false);
                 if (ticked.length > 0) patchFilters({ accountIds: [] });
               }}
-              className={segment(!picking)}
+              className={accountSegmentClass(!picking)}
             >
               {t('filter.accountRules.everyMatch')}
             </button>
@@ -237,7 +277,7 @@ export function AccountFilterFields({
                 setTicking(true);
                 patchFilters({ accountIds: filteredAccounts.map((account) => account.id) });
               }}
-              className={segment(picking)}
+              className={accountSegmentClass(picking)}
             >
               {t('filter.accountRules.ticked')}
             </button>

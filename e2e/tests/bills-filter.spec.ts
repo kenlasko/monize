@@ -66,6 +66,7 @@ test.describe('Bills & Deposits filtering', () => {
     await page.getByRole('button', { name: /^Filters/ }).click();
     const panel = page.getByRole('region', { name: 'Filters' });
     await panel.getByRole('button', { name: /^Accounts/ }).click();
+    await panel.getByRole('button', { name: /^Account type/ }).click();
     await panel
       .getByRole('group', { name: 'Account type' })
       .getByRole('button', { name: 'Credit Card' })
