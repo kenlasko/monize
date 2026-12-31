@@ -14,7 +14,8 @@ export function cn(...inputs: ClassValue[]) {
 /** Shared base classes for text inputs, selects, and comboboxes */
 export const inputBaseClasses = [
   'ui-field block w-full rounded-(--ui-radius-field) border-gray-300 shadow-sm transition-colors motion-reduce:transition-none',
-  'focus:border-blue-500 focus:ring-blue-500',
+  // The ring is the app's own; the browser's black outline would stand around it.
+  'focus:border-blue-500 focus:ring-blue-500 focus:outline-hidden',
   'disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500',
   'dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-400',
   'dark:focus:border-blue-400 dark:focus:ring-blue-400',
@@ -22,7 +23,7 @@ export const inputBaseClasses = [
 ].join(' ');
 
 /** Shared error-state classes for inputs */
-export const inputErrorClasses = 'border-red-300 focus:border-red-500 focus:ring-red-500 dark:border-red-500';
+export const inputErrorClasses = 'ui-field-invalid border-red-300 focus:border-red-500 focus:ring-red-500 dark:border-red-500';
 
 /**
  * Get today's date as a YYYY-MM-DD string using local timezone.

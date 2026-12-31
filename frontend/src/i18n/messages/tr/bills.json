@@ -21,8 +21,10 @@
     "filterAll": "Tümü ({count})",
     "filterBills": "Faturalar ({count})",
     "filterDeposits": "Mevduatlar ({count})",
+    "filterTransfers": "Transferler ({count})",
     "chipBills": "Faturalar",
-    "chipDeposits": "Mevduatlar"
+    "chipDeposits": "Mevduatlar",
+    "chipTransfers": "Transferler"
   },
   "form": {
     "titleNew": "Yeni Zamanlanmış İşlem",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, one {# fatura veya mevduatı göster} other {# fatura ve mevduatı göster}}",
-    "noMatch": "Bu filtrelerle eşleşen fatura veya mevduat yok"
+    "noMatch": "Bu filtrelerle eşleşen fatura veya mevduat yok",
+    "noMatchBody": "Yeniden görmek için:",
+    "count": "{count, plural, one {# fatura veya mevduat} other {# fatura ve mevduat}}"
   },
   "whatIf": {
     "title": "Ya Şöyle Olursa?",

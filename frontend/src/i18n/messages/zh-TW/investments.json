@@ -264,7 +264,6 @@
     "actionOptionExercise": "行使（員工認股權）",
     "actionOptionExpire": "到期（員工認股權）",
     "actionAdjustCostBasis": "調整成本基礎",
-    "allActions": "所有操作",
     "feePill": "{count, plural, other {# 筆費用}} {amount}",
     "taxPill": "{count, plural, other {# 筆稅款}} {amount}",
     "grossPill": "毛額 {amount}",

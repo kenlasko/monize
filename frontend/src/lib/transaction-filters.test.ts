@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EMPTY_TRANSACTION_FILTERS,
+  amountFilterText,
   amountRangeFromSigned,
   clearTransactionFilterStorage,
   filtersFromParams,
@@ -106,5 +107,18 @@ describe('transaction filters', () => {
       expect(rows).not.toHaveProperty(name);
     }
     expect(rows).toMatchObject({ accountIds: ['a1'], amountDirection: 'out', hasAttachments: true });
+  });
+});
+
+describe('amountFilterText', () => {
+  it.each([
+    [undefined, ''],
+    [50, '50'],
+    [99999999.99, '99999999.99'],
+    [123456789012.34, '123456789012.34'],
+    [0.00000005, '0.00000005'],
+    [0.123456789, '0.12345679'],
+  ])('writes %s as %s', (value, text) => {
+    expect(amountFilterText(value)).toBe(text);
   });
 });

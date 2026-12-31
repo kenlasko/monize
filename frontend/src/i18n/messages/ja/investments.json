@@ -264,7 +264,6 @@
     "actionOptionExercise": "行使（従業員オプション）",
     "actionOptionExpire": "失効（従業員オプション）",
     "actionAdjustCostBasis": "取得原価の調整",
-    "allActions": "すべてのアクション",
     "feePill": "{count, plural, other {手数料 #件}} {amount}",
     "taxPill": "{count, plural, other {税金 #件}} {amount}",
     "grossPill": "総額 {amount}",

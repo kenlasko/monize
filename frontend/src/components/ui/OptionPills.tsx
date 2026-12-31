@@ -16,7 +16,7 @@ interface OptionPillsProps {
 export function OptionPills({ options, isOn, onToggle }: OptionPillsProps) {
   return (
     // The padding keeps a focus ring clear of the scrolling box around it.
-    <div className="flex flex-wrap gap-2 p-0.5">
+    <div className="-mx-0.5 flex flex-wrap gap-2 p-0.5">
       {options.map(({ value, label, icon }) => (
         <button
           key={value}
@@ -26,8 +26,9 @@ export function OptionPills({ options, isOn, onToggle }: OptionPillsProps) {
           onClick={() => onToggle(value)}
           // One weight in both states: a pill that grew when pressed would
           // move the ones after it. A phone has no hover to show a cut name's
-          // `title`, so there a long one wraps.
-          className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-3xl px-3 py-1.5 text-left font-medium sm:min-h-8 sm:rounded-full sm:py-0 ${choiceButtonClass(isOn(value))}`}
+          // `title`, so there a long one wraps, and the corners stop short of
+          // a circle around its two lines.
+          className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-[min(var(--ui-radius-pill),1.5rem)] px-3 py-1.5 text-left font-medium sm:min-h-8 sm:py-0 ${choiceButtonClass(isOn(value))}`}
         >
           {icon != null && (
             <span aria-hidden="true" className="flex shrink-0">

@@ -179,6 +179,8 @@ export interface RegisterFilterOptions {
    * sub-category with an unused parent would simply not be offered.
    */
   categories: { id: string; name: string; parentId: string | null }[];
+  /** The currencies the rows were paid in other than their account's. */
+  originalCurrencyCodes: string[];
 }
 
 export interface TransferAccountSummary {
@@ -552,7 +554,8 @@ export class TransactionAnalyticsService {
   }
 
   /**
-   * The payees and categories actually used by the rows in the given accounts.
+   * The payees, categories and original currencies actually used by the rows
+   * in the given accounts.
    *
    * A split's category lives on the split row, not on its parent (whose
    * `categoryId` is NULL), so both are read -- the register's own category
@@ -610,11 +613,23 @@ export class TransactionAnalyticsService {
         .andWhere("split.categoryId IS NOT NULL")
         .getRawMany<{ id: string }>();
 
+      const currencyRows = await scoped(
+        m
+          .getRepository(Transaction)
+          .createQueryBuilder("transaction")
+          .select("transaction.originalCurrencyCode", "code")
+          .distinct(true),
+      )
+        .andWhere("transaction.originalCurrencyCode IS NOT NULL")
+        .orderBy("transaction.originalCurrencyCode", "ASC")
+        .getRawMany<{ code: string }>();
+      const originalCurrencyCodes = currencyRows.map((r) => r.code);
+
       const usedCategoryIds = new Set(
         [...ownCategoryRows, ...splitCategoryRows].map((r) => r.id),
       );
       if (usedCategoryIds.size === 0) {
-        return { payees: payeeRows, categories: [] };
+        return { payees: payeeRows, categories: [], originalCurrencyCodes };
       }
 
       // The whole tree, so an ancestor can be resolved without a query per
@@ -643,7 +658,7 @@ export class TransactionAnalyticsService {
         .map((c) => ({ id: c.id, name: c.name, parentId: c.parentId ?? null }))
         .sort((a, b) => a.name.localeCompare(b.name));
 
-      return { payees: payeeRows, categories };
+      return { payees: payeeRows, categories, originalCurrencyCodes };
     });
   }
 

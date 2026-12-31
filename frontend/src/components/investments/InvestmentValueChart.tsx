@@ -687,7 +687,9 @@ export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix,
   }
 
   return (
-    <div className={`${CARD_CLASS} p-3 sm:p-6`}>
+    // The figures are laid out for the card's own width: beside the
+    // performance card or the filter panel it is much narrower than the window.
+    <div className={`${CARD_CLASS} @container p-3 sm:p-6`}>
       {/* Header with title and date range buttons */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
         <div>
@@ -765,7 +767,7 @@ export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix,
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
+      <div className="grid grid-cols-2 @min-[28rem]:grid-cols-3 @min-[48rem]:grid-cols-5 gap-4 mb-4">
         <div>
           <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center">
             {t('investmentValueChart.highestValue')}
@@ -803,7 +805,7 @@ export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix,
         {/* The securities line's own change: its last point less its first.
             It includes what was paid into them, which is why it stands beside
             the result rather than under a "Return" caption. */}
-        <div className="max-sm:col-start-1">
+        <div className="@max-[28rem]:col-start-1">
           <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center">
             {t('investmentValueChart.valueChange')}
             <InfoTooltip
@@ -826,7 +828,7 @@ export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix,
         {/* What the holdings earned over the window: the value change beside
             it, less what was paid in, plus what was paid out, both named on
             the secondary lines beneath. */}
-        <div className="max-sm:col-start-2 max-sm:row-span-2">
+        <div className="@max-[28rem]:col-start-2 @max-[28rem]:row-span-2">
           <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center">
             {t('investmentValueChart.investmentResult')}
             <InfoTooltip
@@ -863,7 +865,7 @@ export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix,
             })}
           </div>
         </div>
-        <div className="max-sm:col-start-1">
+        <div className="@max-[28rem]:col-start-1">
           <div className="text-xs text-gray-500 dark:text-gray-400">{t('investmentValueChart.investmentReturn')}</div>
           <div className={`text-lg font-bold ${returnPercent === null ? '' : gainLossColor(returnPercent)}`}>
             {returnPercent === null ? (

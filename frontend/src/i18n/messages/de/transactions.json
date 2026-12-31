@@ -128,6 +128,7 @@
       "paidAmount": "Gezahlter Betrag",
       "feePaid": "Gezahlte Gebühr",
       "balance": "Saldo",
+      "filteredTotal": "Gefilterte Summe",
       "attachments": "Anhänge",
       "status": "Status",
       "statusHelp": "Nicht abgeglichen, Bestätigt oder Abgeglichen sind Schritte zum Abgleich mit einem Kontoauszug. Ungültig storniert eine Buchung, behält aber ihren Datensatz; sie bewegt den Kontostand nicht mehr.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "Nach Datum sortieren, um den laufenden Saldo zu sehen",
+      "balanceCurrenciesHint": "Mehrere Währungen aufgelistet, daher keine laufende Summe. Wählen Sie Konten in einer Währung, um sie zu sehen.",
+      "balanceNoRoomHint": "Kein Platz für die Spalte „Saldo“. Blenden Sie eine Spalte aus oder verbreitern Sie das Fenster, um sie zu sehen.",
+      "balanceNoRoomFiltersHint": "Kein Platz für die Spalte „Saldo“. Schließen Sie die Filter, blenden Sie eine Spalte aus oder verbreitern Sie das Fenster, um sie zu sehen.",
       "stripLabel": "Sortieren nach"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "Ausgewählte Transaktion",
       "balanceAfter": "Saldo danach",
+      "filteredTotalAfter": "Gefilterte Summe danach",
       "splits": "Buchungsteile",
       "splitTags": "Tags des Buchungsteils",
       "transactionTags": "Tags der Transaktion",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "Kontostand am Tagesende",
+      "closingFilteredTotal": "Gefilterte Summe am Tagesende",
       "continuedPrevious": "Wird auf der vorherigen Seite fortgesetzt",
       "continuedNext": "Wird auf der nächsten Seite fortgesetzt"
     },
@@ -257,6 +263,7 @@
       "title": "Keine Buchungen entsprechen diesen Filtern",
       "body": "So sehen Sie wieder Buchungen:",
       "remove": "{label} entfernen",
+      "several": "Auch ohne einen dieser Filter bleibt die Liste leer. Entfernen Sie mehrere oder setzen Sie alle zurück.",
       "removeSearch": "Suche löschen",
       "clearAll": "Alle Filter löschen",
       "count": "{count, plural, one {# Buchung} other {# Buchungen}}"
@@ -323,13 +330,13 @@
       "yes": "Ja",
       "no": "Nein"
     },
-    "allPayeesExcept": "Alle Zahlungsempfänger außer {count}",
+    "allPayeesExcept": "Alle außer {count}",
     "onlyNoPayee": "Nur Buchungen ohne Zahlungsempfänger",
     "placeholders": {
       "search": "Suchen, oder #10 bzw. payee:costco versuchen",
       "tagKeyValue": "z. B. usa"
     },
-    "tagKeyNone": "Beliebig (kein Schlüsselfilter)",
+    "tagKeyHint": "Für Tags aus Schlüssel und Wert, zum Beispiel reise:Italien.",
     "tagKeyOps": {
       "hasValue": "Hat einen Wert",
       "noValue": "Hat keinen Wert",
@@ -337,7 +344,7 @@
       "notContains": "Wert enthält nicht"
     },
     "chips": {
-      "notPayee": "Nicht: {name}",
+      "notPayee": "Alle außer {name}",
       "hasAttachments": "Mit Anhängen",
       "noAttachments": "Ohne Anhänge"
     },
@@ -376,7 +383,7 @@
       "tags": "Tag suchen",
       "currency": "Währung suchen"
     },
-    "searchPlaceholder": "Suchen oder Filter eingeben",
+    "searchPlaceholder": "Suchen oder filtern",
     "showResults": "{count, plural, one {# Buchung anzeigen} other {# Buchungen anzeigen}}",
     "accountRules": {
       "status": "Konten anzeigen",
@@ -387,7 +394,6 @@
       "everyMatch": "Alle passenden",
       "everyMatchHint": "Ein später eröffnetes Konto kommt von selbst hinzu, wenn es passt.",
       "tickedHint": "Die Auswahl oben verkürzt nur die Liste. Enthalten ist, was Sie ankreuzen.",
-      "nothingTicked": "Nichts ist angekreuzt, daher sind alle passenden enthalten.",
       "included": "{count, plural, =0 {Kein Konto passt} one {# Konto enthalten} other {# Konten enthalten}}",
       "outside": "{count, plural, one {# angekreuztes Konto ist nicht in dieser Liste.} other {# angekreuzte Konten sind nicht in dieser Liste.}}",
       "untickOutside": "Abwählen",
@@ -400,10 +406,10 @@
       "closed": "Geschlossen"
     },
     "amount": {
-      "any": "Beides",
       "atLeast": "Mindestens",
       "atMost": "Höchstens",
-      "hint": "Geben Sie Beträge ohne Minuszeichen ein.",
+      "hint": "Geben Sie Beträge ohne Minuszeichen ein. Ein Minus wählt „Geld raus“.",
+      "reversed": "„Mindestens“ ist größer als „Höchstens“, daher passt nichts.",
       "signedHint": "Dieser Bereich stammt aus einem Link und vergleicht Beträge mit Vorzeichen. Ändern Sie ihn, um nach Höhe zu vergleichen.",
       "direction": "Richtung",
       "out": "Geld raus",
@@ -423,6 +429,8 @@
       "amountBetween": "{from} bis {to}"
     },
     "calendarDates": "Der Kalender zeigt jeweils einen Monat, daher wird der Datumsfilter hier nicht verwendet.",
+    "currencyHint": "Buchungen, die in einer anderen Währung als der des Kontos bezahlt wurden.",
+    "datesReversed": "Das Startdatum liegt nach dem Enddatum, daher passt nichts.",
     "names": {
       "report": "Bericht",
       "accounts": "Konten",
@@ -434,7 +442,7 @@
       "tagKey": "Tag-Schlüssel",
       "status": "Status",
       "attachments": "Anhänge",
-      "currency": "Währung",
+      "currency": "Fremdwährung",
       "search": "Suche"
     },
     "showResultsUnknown": "Buchungen anzeigen",
@@ -447,7 +455,7 @@
       "date": "Datum",
       "amount": "Betrag",
       "attachments": "Anhänge",
-      "currency": "Währung"
+      "currency": "Fremdwährung"
     }
   },
   "bulk": {

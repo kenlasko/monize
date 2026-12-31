@@ -1886,6 +1886,12 @@ describe('TransactionsPage', () => {
       window.localStorage.clear();
     });
 
+    /** The rows the monthly totals below are the totals of. */
+    const matchingRows = {
+      data: mockTransactions.slice(0, 1),
+      pagination: { page: 1, totalPages: 1, total: 1 },
+    };
+
     it('renders Account Balances chart when no category/payee/tag filter is active and multiple accounts have transactions', async () => {
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetDailyBalances.mockResolvedValue([
@@ -2208,7 +2214,34 @@ describe('TransactionsPage', () => {
       expect(accountIds).toEqual(['acc-1', 'acc-2', 'acc-3']);
     });
 
+    describe('with a filter that nothing matches', () => {
+      it('leaves the empty totals chart out, so the way back is in view', async () => {
+        mockGetAllAccounts.mockResolvedValue(mockAccounts);
+        mockGetAllCategories.mockResolvedValue(mockCategories);
+        render(<TransactionsPage />);
+        await waitFor(() => expect(screen.getByTestId('filter-panel')).toBeInTheDocument());
+        fireEvent.click(screen.getByTestId('set-category-filter'));
+        await waitFor(() => {
+          expect(screen.queryByTestId('chart-monthly-totals')).not.toBeInTheDocument();
+          expect(screen.queryByTestId('chart-account-balances')).not.toBeInTheDocument();
+        });
+      });
+
+      it('keeps the balance of an account that has no transaction yet', async () => {
+        mockGetAllAccounts.mockResolvedValue(mockAccounts);
+        mockGetDailyBalances.mockResolvedValue([
+          { date: '2026-02-01', balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
+          { date: '2026-02-15', balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
+        ]);
+        render(<TransactionsPage />);
+        await waitFor(() => expect(screen.getByTestId('filter-panel')).toBeInTheDocument());
+        fireEvent.click(screen.getByTestId('set-account-filter'));
+        await waitFor(() => expect(screen.getByTestId('chart-balance-history')).toBeInTheDocument());
+      });
+    });
+
     it('forwards a filter label to Monthly Totals chart built from selected category/payee/tag names', async () => {
+      mockGetAll.mockResolvedValue(matchingRows);
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetAllCategories.mockResolvedValue(mockCategories);
       mockGetAllPayees.mockResolvedValue(mockPayees);
@@ -2233,6 +2266,7 @@ describe('TransactionsPage', () => {
     });
 
     it('collapses multi-selections to "multiple X" when the filename would exceed 100 chars', async () => {
+      mockGetAll.mockResolvedValue(matchingRows);
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetAllCategories.mockResolvedValue(mockLongCategories);
       mockGetAllPayees.mockResolvedValue(mockPayees);
@@ -2264,6 +2298,7 @@ describe('TransactionsPage', () => {
     });
 
     it('keeps single selections alongside "multiple X" fallbacks in the label', async () => {
+      mockGetAll.mockResolvedValue(matchingRows);
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetAllCategories.mockResolvedValue(mockLongCategories);
       mockGetAllPayees.mockResolvedValue(mockLongPayees);

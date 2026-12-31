@@ -1128,8 +1128,9 @@ too.
 ```text
 Statement           A transaction's running balance is the same figure whether
                     the register lists newest first or oldest first, on every
-                    page. Under any order but the date, no running balance is
-                    shown at all, and the response says why.
+                    page. Under any order but the date, and over rows in more
+                    than one currency, no running balance is shown at all, and
+                    the response says why.
 Source of truth     the account's ledger rows in applyRegisterOrder's total
                     order, plus AccountsService.getProjectedBalance (or the
                     matched total, where a content filter makes the balance
@@ -1158,8 +1159,14 @@ Enforcement         The server sends one number per page -- startingBalance,
                     the one walk, and reverses an oldest-first page before
                     walking it. Under a non-date sort findAll computes no
                     balance and sets startingBalanceWithheld: "sort", which the
-                    register reads (=== 'sort') to hide the column and name the
-                    fix; absent means there was no balance to withhold.
+                    register reads to hide the column and name the fix; absent
+                    means there was no balance to withhold. A filtered register
+                    of several accounts whose rows, on any page, are in more than
+                    one currency has no sum: registerMixesCurrencies sets
+                    "currencies" instead, before the sort is asked about.
+                    startingBalanceBasis: "filtered" marks a zero-based seed, and
+                    balanceLabelKey (frontend lib/running-balance.ts) captions it
+                    "Filtered total" rather than "Balance".
                     Guards: register-order.spec.ts holds the service to one
                     applyRegisterOrder call and three restrictToRowsNewerThanPage
                     calls, with no hand-written order or page window beside a
@@ -1176,7 +1183,8 @@ Required tests      PG integration (required): backend/test/integration/register
                     VOID row, a partially filtered split, a future-dated row
                     and a same-created_at credit and debit, and asserts every
                     row's balance agrees and the oldest row anchors to the
-                    opening balance. Unit: register-order.spec.ts (the window
+                    opening balance, and that two currencies withhold it on a
+                    page holding one. Unit: register-order.spec.ts (the window
                     and the order), frontend running-balance.test.ts (the walk,
                     on the same numbers).
 Status              enforced

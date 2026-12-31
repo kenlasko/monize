@@ -264,7 +264,6 @@
     "actionOptionExercise": "Kullanım (Çalışan Opsiyonu)",
     "actionOptionExpire": "Sona Erme (Çalışan Opsiyonu)",
     "actionAdjustCostBasis": "Maliyet Esasını Düzelt",
-    "allActions": "Tüm Eylemler",
     "feePill": "{count, plural, one {Ücret} other {# ücret}} {amount}",
     "taxPill": "{count, plural, one {Vergi} other {# vergi}} {amount}",
     "grossPill": "Brüt {amount}",

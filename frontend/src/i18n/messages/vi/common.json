@@ -146,7 +146,9 @@
     "tooMany": "Đã chọn quá nhiều. Hãy chọn tối đa {max}.",
     "tooManyUseSelectAll": "Đã chọn quá nhiều. Dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn.",
     "tooManyClearSearch": "Đã chọn quá nhiều. Xóa nội dung tìm kiếm, dùng Chọn tất cả, rồi bỏ chọn những mục bạn không muốn.",
-    "nameWithValue": "{name}: {value}"
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Đã chọn",
+    "leftOut": "Đã loại trừ"
   },
   "categoryFilter": {
     "uncategorized": "Chưa phân loại",
@@ -366,8 +368,10 @@
   "filters": {
     "title": "Bộ lọc",
     "applied": "{count, plural, other {Đang áp dụng # bộ lọc}}",
-    "clearAll": "Xóa tất cả",
-    "cleared": "Đã xóa bộ lọc",
+    "clearAll": "Bỏ hết bộ lọc",
+    "cleared": "Đã bỏ hết bộ lọc",
+    "removed": "Đã bỏ bộ lọc {label}",
+    "swap": "Đổi chỗ",
     "undo": "Hoàn tác",
     "close": "Đóng bộ lọc",
     "any": "Bất kỳ",
@@ -380,7 +384,8 @@
     "suggestions": "Bộ lọc phù hợp",
     "suggestionCount": "{count, plural, =0 {Không có bộ lọc phù hợp} other {# bộ lọc phù hợp}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Đến bộ lọc đang mở"
   },
   "accountPicker": {
     "filter": "Lọc",
@@ -421,12 +426,24 @@
     "saveCurrent": "Lưu các bộ lọc đang bật",
     "name": "Tên",
     "replace": "Thay thế",
+    "update": "Cập nhật \"{name}\"",
+    "saveAsNew": "Lưu thành mới",
     "rename": "Đổi tên",
     "change": "Đổi tên hoặc xóa {name}",
     "saved": "Đã lưu {name}",
     "replaced": "Đã cập nhật {name} theo các bộ lọc đang bật",
     "deleted": "Đã xóa {name}",
+    "deleteTitle": "Xóa bộ lọc đã lưu",
+    "deleteMessage": "Xóa bộ lọc đã lưu \"{name}\"? Các bộ lọc đang bật vẫn được giữ. Không thể hoàn tác thao tác này.",
     "saveFailed": "Không thể lưu các bộ lọc.",
-    "deleteFailed": "Không thể xóa bộ lọc đã lưu."
+    "deleteFailed": "Không thể xóa bộ lọc đã lưu.",
+    "changed": "{name}, đã thay đổi",
+    "scope": {
+      "label": "Lưu những gì",
+      "page": "Tất cả bộ lọc",
+      "accounts": "Chỉ tài khoản",
+      "pageHint": "Đưa trở lại mọi bộ lọc đang bật trên trang này.",
+      "accountsHint": "Có trong mọi danh sách tài khoản: ở đây, trong báo cáo và trong tiện ích."
+    }
   }
 }

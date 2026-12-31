@@ -264,7 +264,6 @@
     "actionOptionExercise": "행사(직원 옵션)",
     "actionOptionExpire": "만료(직원 옵션)",
     "actionAdjustCostBasis": "취득원가 조정",
-    "allActions": "모든 작업",
     "feePill": "{count, plural, other {수수료 #건}} {amount}",
     "taxPill": "{count, plural, other {세금 #건}} {amount}",
     "grossPill": "총액 {amount}",

@@ -1286,8 +1286,9 @@ describe('TransactionsCalendarView', () => {
     function viewport(width: number) {
       window.matchMedia = vi.fn().mockImplementation((query: string) => {
         const max = /max-width:\s*(\d+)px/.exec(query);
+        const below = /width < (\d+)rem/.exec(query);
         return {
-          matches: max ? width <= Number(max[1]) : false,
+          matches: below ? width < Number(below[1]) * 16 : max ? width <= Number(max[1]) : false,
           media: query,
           onchange: null,
           addListener: vi.fn(),

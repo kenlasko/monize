@@ -150,7 +150,7 @@ On the [Investments](investments.md#asset-allocation) page, the **Asset Allocati
 
 ### Filtering Transactions by Tag Key
 
-The transactions filters can match on a tag **key** rather than a specific tag. Open **Tag key** in the filter panel and choose the **Tag key** (or **Any (no key filter)**), then a **Condition**:
+The transactions filters can match on a tag **key** rather than a specific tag. Open **Tag key** in the filter panel and choose the **Tag key** (or **Any** for no key filter), then a **Condition**:
 
 | Condition | Matches |
 |-----------|---------|

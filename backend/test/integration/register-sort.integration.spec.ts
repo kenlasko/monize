@@ -686,6 +686,69 @@ describe("register sorting (integration)", () => {
     });
   });
 
+  describe("the balance of rows in several currencies", () => {
+    let euroAccountId: string;
+
+    beforeEach(async () => {
+      const euro = await createTestAccount(dataSource, userId, {
+        name: "EUR Savings",
+        openingBalance: 0,
+        currentBalance: 0,
+        currencyCode: "EUR",
+      });
+      euroAccountId = euro.id;
+      // The oldest row of all, so the first page holds dollars alone.
+      await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: euroAccountId,
+          transactionDate: "2025-12-01",
+          amount: -5,
+          currencyCode: "EUR",
+          categoryId: alphaCategoryId,
+        } as never),
+      );
+      await settlePendingHistoryWrites();
+    });
+
+    it("is withheld on every page, one of a single currency included", async () => {
+      const pages = await allPages({
+        categoryIds: [alphaCategoryId],
+        limit: 1,
+      });
+      expect(pages.length).toBeGreaterThan(1);
+      expect(new Set(pages[0].data.map((row) => row.currencyCode))).toEqual(
+        new Set(["USD"]),
+      );
+      for (const page of pages) {
+        expect(page.startingBalance).toBeUndefined();
+        expect(page.startingBalanceWithheld).toBe("currencies");
+      }
+    });
+
+    it("does not promise it back under another sort", async () => {
+      const result = await list({
+        categoryIds: [alphaCategoryId],
+        sortBy: "amount",
+      });
+      expect(result.startingBalanceWithheld).toBe("currencies");
+    });
+
+    it("is stated, as the filtered rows' total, for accounts of one currency", async () => {
+      const result = await list({
+        accountIds: [accountId, otherAccountId],
+        categoryIds: [alphaCategoryId],
+        limit: 1,
+      });
+      expect(result.startingBalance).toBeDefined();
+      expect(result.startingBalanceWithheld).toBeUndefined();
+      expect(result.startingBalanceBasis).toBe("filtered");
+
+      const account = await list({ accountIds: [accountId] });
+      expect(account.startingBalance).toBeDefined();
+      expect(account.startingBalanceBasis).toBeUndefined();
+    });
+  });
+
   describe("a deep-linked row", () => {
     it("lands on the page it is actually on, every row, both ways", async () => {
       // The page number is counted by comparing the target with the

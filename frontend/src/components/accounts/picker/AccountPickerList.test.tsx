@@ -273,7 +273,9 @@ describe('the account picker', () => {
     fireEvent.click(screen.getByRole('button', { name: /Joint/ }));
     tick('Rainy Day');
     press('Save as account filter');
-    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Joint');
+    // Never in the name box, where Enter would overwrite it.
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Update "Joint"' })).toBeInTheDocument();
   });
 
   it('keeps the accounts of a filter it replaces that this place does not list', async () => {
@@ -285,7 +287,7 @@ describe('the account picker', () => {
     fireEvent.click(screen.getByRole('button', { name: /Joint/ }));
     tick('Rainy Day');
     press('Save as account filter');
-    await act(async () => press('Replace'));
+    await act(async () => press('Update "Joint"'));
     expect(api.update).toHaveBeenLastCalledWith('f1', { filters: { accountIds: ['visa', 'sav', 'elsewhere'] } });
 
     // Another one's name is a replacement of all it said.
@@ -559,7 +561,7 @@ describe('the account picker', () => {
   it('names no accounts on Select All, so the figures are those of All Accounts', async () => {
     render(<Report initial={{ accountIds: ['visa'] }} />);
     await open();
-    press('Select All');
+    press('Select all');
     for (const { name } of accounts) expect(screen.getByRole('checkbox', { name })).toBeChecked();
     expect(screen.getByRole('status')).toHaveTextContent('Every account, and new ones as you open them');
     expect(trigger()).toHaveAccessibleName('Filter by account: All Accounts');
@@ -578,7 +580,7 @@ describe('the account picker', () => {
   it('opens with every box ticked again after Select All, and none after Clear', async () => {
     render(<Report />);
     await open();
-    press('Select All');
+    press('Select all');
     await settle();
     await open();
     expect(screen.queryByRole('checkbox', { name: 'Visa' })).not.toBeInTheDocument();
@@ -592,7 +594,7 @@ describe('the account picker', () => {
     render(<Report />);
     await open();
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'visa' } });
-    press('Select All');
+    press('Select all');
     await settle();
     expect(chosen).toEqual({ accountIds: ['visa'] });
   });
@@ -600,7 +602,7 @@ describe('the account picker', () => {
   it('ticks each account on Select All where no choice is only some of them', async () => {
     render(<Report partialDefault />);
     await open();
-    press('Select All');
+    press('Select all');
     await settle();
     expect([...chosen.accountIds].sort()).toEqual(['chq', 'mc', 'sav', 'visa']);
   });

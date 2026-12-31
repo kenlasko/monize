@@ -14,11 +14,8 @@ import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { budgetFloatParams } from '@/lib/budget-float-filter';
 import { sankeyFlowFields } from '@/lib/sankey-flow-filter';
 import { TransactionFilterControls } from '@/components/transactions/filters/TransactionFilterControls';
-import {
-  NoMatchingTransactions,
-  RegisterLoadError,
-  type FilterRemoval,
-} from '@/components/transactions/filters/FilteredRegisterStates';
+import { NoMatches, type FilterRemoval } from '@/components/filters/NoMatches';
+import { RegisterLoadError } from '@/components/transactions/filters/FilteredRegisterStates';
 import {
   useAppliedTransactionFilters,
   useTransactionFilterText,
@@ -26,6 +23,7 @@ import {
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { TransactionList } from '@/components/transactions/TransactionList';
+import { filteredRegisterColumns } from '@/components/transactions/register-columns';
 import dynamic from 'next/dynamic';
 import { TransactionFormPlaceholder } from '@/components/transactions/TransactionFormPlaceholder';
 import { QuickAddDialogPlaceholder } from '@/components/transactions/quick-add/QuickAddDialogPlaceholder';
@@ -57,14 +55,19 @@ import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { categoriesApi } from '@/lib/categories';
 import { payeesApi } from '@/lib/payees';
 import { tagsApi } from '@/lib/tags';
-import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, MonthlyTotal, BulkDeleteData, SearchInterpretation } from '@/types/transaction';
+import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, MonthlyTotal, BulkDeleteData, SearchInterpretation, StartingBalanceBasis, StartingBalanceWithheld } from '@/types/transaction';
 import { withRegisterRowFields } from '@/lib/register-row-fields';
 import { shareTransactionHref } from '@/lib/shared-link';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
 import { bulkSelectionFilters } from '@/lib/bulk-selection-filters';
 import { accountIdsForFilters, hasAccountFacets, type AccountFacets } from '@/lib/account-scope';
-import { accountFacetsOf, withoutFilter, type TransactionFilterName } from '@/lib/applied-transaction-filters';
+import {
+  accountFacetsOf,
+  appliedFilterNames,
+  withoutFilter,
+  type TransactionFilterName,
+} from '@/lib/applied-transaction-filters';
 import { registerFiltersFromState, rowFilters } from '@/lib/transaction-filters';
 import { useTransactionFilters } from '@/hooks/useTransactionFilters';
 import { useSortableTable } from '@/hooks/useSortableTable';
@@ -114,6 +117,8 @@ import { AccountFormModal } from '@/components/accounts/AccountFormModal';
 import { AccountInfoWidget } from '@/components/transactions/AccountInfoWidget';
 import { AccountInfoBar } from '@/components/transactions/AccountInfoBar';
 import { FloatingPageBar } from '@/components/layout/FloatingPageBar';
+import { FILTER_RESULTS } from '@/components/filters/FilterPanel';
+import { PinnedFiltersButton } from '@/components/filters/PinnedFiltersButton';
 import { FloatingAddButton } from '@/components/layout/FloatingAddButton';
 import { useHasMobileTabBar, useIsLgUp, useIsMobile, useMediaQuery } from '@/hooks/useIsMobile';
 import { useUiStyle } from '@/hooks/useUiStyle';
@@ -441,7 +446,8 @@ function TransactionsContent() {
 
   const [pagination, setPagination] = useState<PaginationInfo | null>(null);
   const [startingBalance, setStartingBalance] = useState<number | undefined>();
-  const [startingBalanceWithheld, setStartingBalanceWithheld] = useState<'sort' | undefined>();
+  const [startingBalanceWithheld, setStartingBalanceWithheld] = useState<StartingBalanceWithheld | undefined>();
+  const [startingBalanceBasis, setStartingBalanceBasis] = useState<StartingBalanceBasis | undefined>();
   // How the server read the search, kept with the search string that produced
   // it so a reply for an earlier string is never shown under a newer one.
   const [searchEcho, setSearchEcho] = useState<{
@@ -526,6 +532,7 @@ function TransactionsContent() {
     setPagination(snapshot.pagination);
     setStartingBalance(snapshot.startingBalance);
     setStartingBalanceWithheld(snapshot.startingBalanceWithheld);
+    setStartingBalanceBasis(snapshot.startingBalanceBasis);
     setSearchEcho(snapshot.searchEcho);
     setRowsSort(snapshot.rowsSort);
     setDailyBalances(snapshot.dailyBalances);
@@ -825,6 +832,7 @@ function TransactionsContent() {
         // Adopted with the rows and the balance it belongs to: a reload that
         // keeps the rows has to keep the reason the balance is missing too.
         setStartingBalanceWithheld(transactionsResponse.startingBalanceWithheld);
+        setStartingBalanceBasis(transactionsResponse.startingBalanceBasis);
         setSearchEcho({
           search: requestedSearch,
           interpretation: transactionsResponse.searchInterpretation,
@@ -857,6 +865,7 @@ function TransactionsContent() {
             pagination: transactionsResponse.pagination,
             startingBalance: transactionsResponse.startingBalance,
             startingBalanceWithheld: transactionsResponse.startingBalanceWithheld,
+            startingBalanceBasis: transactionsResponse.startingBalanceBasis,
             searchEcho: { search: requestedSearch, interpretation: transactionsResponse.searchInterpretation },
             rowsSort: effectiveSort,
             dailyBalances: chartsTotals ? [] : (chartResult as DailyAccountBalance[]),
@@ -2143,7 +2152,7 @@ function TransactionsContent() {
   }
   const noMatchState =
     pagination?.total === 0 && rowsAreCurrent && registerKey !== null && removals.length > 0 ? (
-      <NoMatchingTransactions
+      <NoMatches
         removals={removals}
         requestKey={registerKey}
         onClearAll={filters.clearFilters}
@@ -2280,12 +2289,17 @@ function TransactionsContent() {
               />
             ) : null;
 
-          const strip = <CollapsedChartStrip onExpand={expandChart} />;
+          // With no row to total, the chart is a screen of nothing above the way
+          // out. A balance is there to draw whether or not a row matches.
+          const nothingMatches =
+            noMatchState !== undefined && isRegisterNarrowed && view !== 'calendar';
+          const chartFolded = chartCollapsed || nothingMatches;
+          const strip = nothingMatches ? null : <CollapsedChartStrip onExpand={expandChart} />;
           // Payee and category widgets fold with the chart. The account's
           // stays on screen (in full on a phone while it is open, as its bar
           // on a desktop), so a folded chart still draws the band below with
           // the strip in the chart's place.
-          if (chartCollapsed && retainedWidget?.kind !== 'account') return strip;
+          if (chartFolded && retainedWidget?.kind !== 'account') return strip;
           const chartKind =
             isRegisterNarrowed
               ? 'monthlyTotals'
@@ -2408,7 +2422,7 @@ function TransactionsContent() {
             // so a folded chart folds it into its bar as well. The widget
             // stays mounted either way, in the same place in the tree, so no
             // fold remounts it and refetches what it shows.
-            const chartHidesWidget = chartCollapsed && isLgUp;
+            const chartHidesWidget = chartFolded && isLgUp;
             const widgetVisible = activeMatches && !collapsed && !chartHidesWidget;
             const showAccountBar =
               kind === 'account' && activeMatches && (collapsed || chartHidesWidget);
@@ -2467,7 +2481,7 @@ function TransactionsContent() {
                       {showLabel}
                     </button>
                   )}
-                  {chartCollapsed ? strip : chart}
+                  {chartFolded ? strip : chart}
                 </div>
               </div>
               </div>
@@ -2483,7 +2497,12 @@ function TransactionsContent() {
                     switcherPanel={accountSwitcherPanel}
                     onEdit={() => accountModal.openEdit(retainedWidget.account)}
                     onExpand={expandFromFloatingBar}
-                    trailing={<FloatingAddButton />}
+                    trailing={
+                      <>
+                        <PinnedFiltersButton />
+                        <FloatingAddButton />
+                      </>
+                    }
                   />
                 </FloatingPageBar>
               )}
@@ -2574,7 +2593,7 @@ function TransactionsContent() {
 
         {/* Spending broken down by the selected KEY:VALUE tag key. It asks with
             the register's accounts, so it waits for them as the register does. */}
-        {filters.filterTagKey && !loadFailed && !scopeNeedsAccounts && (
+        {filters.filterTagKey && !loadFailed && !scopeNeedsAccounts && !noMatchState && (
           <div className="mb-6">
             <TagKeyBreakdownChart
               tagKey={filters.filterTagKey}
@@ -2674,7 +2693,10 @@ function TransactionsContent() {
             scroll container and the Pebble inspector is `sticky` against the
             window. Standard and Folio keep `hidden`. */}
         <div className={dockForm ? 'ui-money-entry-dock' : 'contents'}>
-        <div className={`${CARD_CLASS} overflow-hidden ui-register-card${dockForm ? ' min-w-0 flex-1' : ''}`}>
+        <div
+          {...FILTER_RESULTS}
+          className={`${CARD_CLASS} scroll-mt-20 overflow-hidden outline-none ui-register-card${dockForm ? ' min-w-0 flex-1' : ''}`}
+        >
           {/* While new rows are on their way the previous ones stay, dimmed; the
               delay keeps a quick answer from flickering. */}
           <div
@@ -2723,6 +2745,9 @@ function TransactionsContent() {
               isExporting={isExporting}
               viewToggle={<ViewModeToggle value={view} onChange={handleViewChange} />}
               isSingleAccountView={filters.filterAccountIds.length === 1}
+              filteredColumns={filteredRegisterColumns(
+                appliedFilterNames(filters.filterState, filters.filterAccountStatus),
+              )}
               selectionMode={bulkSelectMode}
               onToggleSelectionMode={() => {
                 if (bulkSelectMode) selection.clearSelection();
@@ -2737,6 +2762,7 @@ function TransactionsContent() {
               isAllOnPageSelected={selection.isAllOnPageSelected}
               startingBalance={startingBalance}
               startingBalanceWithheld={startingBalanceWithheld}
+              startingBalanceBasis={startingBalanceBasis}
               sort={registerSort}
               rowsSort={rowsSort}
               onSortChange={handleSortChange}

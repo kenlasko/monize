@@ -218,7 +218,7 @@ describe('CurrencyExposureReport', () => {
     // skeleton (which would close the dropdown).
     expect(screen.getByText('Total Portfolio')).toBeInTheDocument();
     expect(document.querySelector('.animate-pulse')).toBeFalsy();
-    expect(screen.getByText('Select All')).toBeInTheDocument();
+    expect(screen.getByText('Select all')).toBeInTheDocument();
   });
 
   it('shows correct number of currencies', async () => {

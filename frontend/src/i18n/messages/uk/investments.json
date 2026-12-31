@@ -264,7 +264,6 @@
     "actionOptionExercise": "Виконання (опціон співробітника)",
     "actionOptionExpire": "Закінчення строку (опціон співробітника)",
     "actionAdjustCostBasis": "Коригування собівартості",
-    "allActions": "Всі дії",
     "feePill": "{count, plural, one {# комісія} few {# комісії} many {# комісій} other {# комісії}} {amount}",
     "taxPill": "{count, plural, one {# податок} few {# податки} many {# податків} other {# податку}} {amount}",
     "grossPill": "Брутто {amount}",

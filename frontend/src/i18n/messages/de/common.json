@@ -146,7 +146,9 @@
     "tooMany": "Zu viele ausgewählt. Wählen Sie höchstens {max}.",
     "tooManyUseSelectAll": "Zu viele ausgewählt. Verwenden Sie „Alle auswählen“ und entfernen Sie dann die Häkchen bei den nicht gewünschten Einträgen.",
     "tooManyClearSearch": "Zu viele ausgewählt. Leeren Sie die Suche, verwenden Sie „Alle auswählen“ und entfernen Sie dann die Häkchen bei den nicht gewünschten Einträgen.",
-    "nameWithValue": "{name}: {value}"
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Ausgewählt",
+    "leftOut": "Ausgelassen"
   },
   "categoryFilter": {
     "uncategorized": "Nicht kategorisiert",
@@ -366,8 +368,10 @@
   "filters": {
     "title": "Filter",
     "applied": "{count, plural, one {# Filter aktiv} other {# Filter aktiv}}",
-    "clearAll": "Alle löschen",
-    "cleared": "Filter gelöscht",
+    "clearAll": "Filter zurücksetzen",
+    "cleared": "Filter zurückgesetzt",
+    "removed": "Filter „{label}“ entfernt",
+    "swap": "Tauschen",
     "undo": "Rückgängig",
     "close": "Filter schließen",
     "any": "Beliebig",
@@ -380,7 +384,8 @@
     "suggestions": "Passende Filter",
     "suggestionCount": "{count, plural, =0 {Keine passenden Filter} one {# passender Filter} other {# passende Filter}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Zu den geöffneten Filtern"
   },
   "accountPicker": {
     "filter": "Filtern",
@@ -421,12 +426,24 @@
     "saveCurrent": "Die aktuell aktiven Filter speichern",
     "name": "Name",
     "replace": "Ersetzen",
+    "update": "„{name}“ aktualisieren",
+    "saveAsNew": "Als neu speichern",
     "rename": "Umbenennen",
     "change": "{name} umbenennen oder löschen",
     "saved": "{name} gespeichert",
     "replaced": "{name} auf die aktuell aktiven Filter aktualisiert",
     "deleted": "{name} gelöscht",
+    "deleteTitle": "Gespeicherten Filter löschen",
+    "deleteMessage": "Den gespeicherten Filter „{name}“ löschen? Die gerade aktiven Filter bleiben aktiv. Dies kann nicht rückgängig gemacht werden.",
     "saveFailed": "Die Filter konnten nicht gespeichert werden.",
-    "deleteFailed": "Der gespeicherte Filter konnte nicht gelöscht werden."
+    "deleteFailed": "Der gespeicherte Filter konnte nicht gelöscht werden.",
+    "changed": "{name}, geändert",
+    "scope": {
+      "label": "Was gespeichert wird",
+      "page": "Alle Filter",
+      "accounts": "Nur Konten",
+      "pageHint": "Stellt auf dieser Seite alle Filter wieder her, die jetzt aktiv sind.",
+      "accountsHint": "Wird in jeder Kontenliste angeboten: hier, in Berichten und in Widgets."
+    }
   }
 }

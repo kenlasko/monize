@@ -61,6 +61,8 @@ interface ListTopToolbarProps {
    * the switch at the left-hand end, the buttons flush right.
    */
   summary?: React.ReactNode;
+  /** A sentence about the list as it is drawn, on a line of its own under the rest. */
+  note?: React.ReactNode;
 }
 
 /**
@@ -87,6 +89,7 @@ export function ListTopToolbar({
   actions,
   viewToggle,
   summary,
+  note,
 }: ListTopToolbarProps) {
   const buttons = (
     <div className="flex items-center gap-1 flex-shrink-0">
@@ -103,7 +106,7 @@ export function ListTopToolbar({
     onPageChange !== undefined;
 
   return (
-    <div className="ui-list-toolbar flex items-center justify-end p-2 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+    <div className="ui-list-toolbar flex flex-wrap items-center justify-end p-2 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
       {showPagination ? (
         <div className="flex-1">
           <Pagination
@@ -133,6 +136,9 @@ export function ListTopToolbar({
         </div>
       ) : (
         buttons
+      )}
+      {note && (
+        <p className="w-full px-1 pt-1.5 text-xs text-gray-600 dark:text-gray-300">{note}</p>
       )}
     </div>
   );

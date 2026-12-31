@@ -1619,7 +1619,11 @@ describe("TransactionsController", () => {
 
       const result = await controller.getFilterOptions(actingReq);
 
-      expect(result).toEqual({ payees: [], categories: [] });
+      expect(result).toEqual({
+        payees: [],
+        categories: [],
+        originalCurrencyCodes: [],
+      });
       expect(mockService.getRegisterFilterOptions).not.toHaveBeenCalled();
     });
   });

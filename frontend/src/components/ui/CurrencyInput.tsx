@@ -31,6 +31,12 @@ interface CurrencyInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
    * an amount in an account's currency passes `entryDecimalPlaces(code)`.
    */
   decimalPlaces?: number;
+  /**
+   * The fewest decimals shown, where an amount is in no one currency: 500 reads
+   * "500.00" while 0.00012 keeps all it was typed with. `decimalPlaces` of them
+   * always without it.
+   */
+  minDecimalPlaces?: number;
   label?: string;
   error?: string;
   prefix?: string;
@@ -59,6 +65,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
     {
       label,
       decimalPlaces = 2,
+      minDecimalPlaces = decimalPlaces,
       error,
       prefix,
       value,
@@ -102,11 +109,14 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
     // Grouped, `decimalPlaces` display in the user's number locale -- the same
     // helper the read-only surfaces use, so the field and its labels agree.
     const formatDisplay = useCallback(
-      (v: number | undefined | null): string =>
+      (v: number | undefined | null): string => {
+        let places = Math.min(minDecimalPlaces, decimalPlaces);
+        const kept = v == null ? 0 : roundToDecimals(v, decimalPlaces);
+        while (places < decimalPlaces && roundToDecimals(kept, places) !== kept) places += 1;
         // Latin digits: an editable field shows exactly the text it parses back.
-        formatAmountLocalized(v,
-          decimalPlaces, numberSeparators, numberLocale, { latnDigits: true },),
-      [numberSeparators, numberLocale, decimalPlaces],
+        return formatAmountLocalized(v, places, numberSeparators, numberLocale, { latnDigits: true });
+      },
+      [numberSeparators, numberLocale, decimalPlaces, minDecimalPlaces],
     );
 
     // Filter a raw string while typing, and parse it, in the user's convention.
@@ -285,7 +295,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
     const handleFocus = (e: FocusEvent<HTMLInputElement>) => {
       setIsFocused(true);
       // Strip the grouping separator for easier editing, and clear if zero.
-      const zero = formatNumberForEdit(0, decimalPlaces, numberSeparators);
+      const zero = formatNumberForEdit(0, Math.min(minDecimalPlaces, decimalPlaces), numberSeparators);
       setDisplayValue(prev => {
         const stripped = stripGroupSeparator(prev, numberSeparators);
         return stripped === zero || stripped === '0' ? '' : stripped;
@@ -381,7 +391,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
             id={inputId}
             type="text"
             inputMode="decimal"
-            placeholder={formatNumberForEdit(0, decimalPlaces, numberSeparators)}
+            placeholder={formatNumberForEdit(0, Math.min(minDecimalPlaces, decimalPlaces), numberSeparators)}
             value={displayValue}
             onChange={handleChange}
             onBlur={handleBlur}

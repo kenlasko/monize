@@ -21,8 +21,10 @@
     "filterAll": "Tous ({count})",
     "filterBills": "Factures ({count})",
     "filterDeposits": "Dépôts ({count})",
+    "filterTransfers": "Virements ({count})",
     "chipBills": "Factures",
-    "chipDeposits": "Dépôts"
+    "chipDeposits": "Dépôts",
+    "chipTransfers": "Virements"
   },
   "form": {
     "titleNew": "Nouvelle transaction récurrente",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, one {Afficher # facture ou dépôt} other {Afficher # factures et dépôts}}",
-    "noMatch": "Aucune facture ni aucun dépôt ne correspond à ces filtres"
+    "noMatch": "Aucune facture ni aucun dépôt ne correspond à ces filtres",
+    "noMatchBody": "Pour les revoir :",
+    "count": "{count, plural, one {# facture ou dépôt} other {# factures et dépôts}}"
   },
   "whatIf": {
     "title": "Et si ?",

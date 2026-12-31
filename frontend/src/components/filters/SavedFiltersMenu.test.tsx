@@ -67,13 +67,14 @@ function Host({ initial = {}, onApply }: { initial?: SavedFilterValues; onApply?
     </button>
     <FilterBar
       filters={[]}
+      results="14 transactions"
       canClear={false}
       onClearAll={() => {}}
       canUndo={false}
       onUndo={() => {}}
       saved={saved}
     />
-    <FilterPanel saved={saved} canClear={false} onClearAll={() => {}} doneLabel="Show">
+    <FilterPanel saved={saved} canClear={false} onClearAll={() => {}} results="14 transactions" doneLabel="Show">
       {null}
     </FilterPanel>
     </>
@@ -84,7 +85,7 @@ const outside = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }));
   });
 
-const trigger = () => screen.getByRole('button', { name: 'Saved filters' });
+const trigger = () => screen.getByRole('button', { name: /^Saved filters/ });
 const menu = () => within(screen.getByRole('dialog', { name: 'Saved filters' }));
 async function open(props: Parameters<typeof Host>[0] = {}) {
   render(<Host {...props} />);
@@ -94,6 +95,13 @@ const click = (name: string | RegExp) =>
   act(async () => {
     fireEvent.click(menu().getByRole('button', { name }));
   });
+/** The question asked before a saved filter goes, in a dialog of its own. */
+const confirmDelete = () =>
+  act(async () => {
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Delete Saved Filter' })).getByRole('button', { name: 'Delete' }),
+    );
+  });
 const type = (value: string) =>
   fireEvent.change(menu().getByRole('textbox', { name: 'Name' }), { target: { value } });
 
@@ -102,7 +110,7 @@ describe('SavedFiltersMenu', () => {
     vi.clearAllMocks();
     api.getAll.mockResolvedValue([GROCERIES, TRAVEL]);
     useAuthStore.setState({ actingAsUserId: null });
-    useFilterPanelStore.setState({ open: false, section: null });
+    useFilterPanelStore.setState({ open: false, sections: [] });
   });
 
   it('asks for the list only once it is opened', async () => {
@@ -183,6 +191,8 @@ describe('SavedFiltersMenu', () => {
     await open();
     await click('Rename or delete Travel');
     await click('Delete');
+    expect(api.delete).not.toHaveBeenCalled();
+    await confirmDelete();
     expect(api.delete).toHaveBeenCalledWith('t');
     expect(menu().queryByText('Travel')).not.toBeInTheDocument();
     expect(menu().getByRole('button', { name: /^Groceries/ })).toBeInTheDocument();
@@ -193,12 +203,13 @@ describe('SavedFiltersMenu', () => {
     await click(/^Travel/);
     await outside('Edit');
     await act(async () => fireEvent.click(trigger()));
-    expect(menu().getByRole('textbox', { name: 'Name' })).toHaveValue('Travel');
+    expect(menu().getByRole('button', { name: 'Update "Travel"' })).toBeInTheDocument();
+    expect(menu().getByRole('textbox', { name: 'Name' })).toHaveValue('');
 
     await outside('Link');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await act(async () => fireEvent.click(trigger()));
-    expect(menu().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    expect(menu().queryByRole('button', { name: /^Update/ })).not.toBeInTheDocument();
   });
 
   it('keeps two changes made at once, and the editor of the row still open', async () => {
@@ -212,6 +223,7 @@ describe('SavedFiltersMenu', () => {
     await click('Rename');
     await click('Rename or delete Groceries');
     await click('Delete');
+    await confirmDelete();
 
     await act(async () => renamed.resolve({ ...TRAVEL, name: 'Rome' }));
     // Groceries is still being edited; the other row's reply leaves it open.
@@ -268,6 +280,7 @@ describe('SavedFiltersMenu', () => {
     api.getAll.mockReturnValueOnce(older.promise);
     await click('Rename or delete Groceries');
     await click('Delete');
+    await confirmDelete();
 
     const ROME = { ...TRAVEL, name: 'Rome' };
     api.getAll.mockResolvedValue([ROME]);
@@ -341,12 +354,56 @@ describe('SavedFiltersMenu', () => {
   });
 });
 
+describe('the saved filter that is on', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getAll.mockResolvedValue([GROCERIES, TRAVEL]);
+    useAuthStore.setState({ actingAsUserId: null });
+    useFilterPanelStore.setState({ open: false, sections: [] });
+  });
+  const show = (props: Parameters<typeof Host>[0]) =>
+    act(async () => {
+      render(<Host {...props} />);
+    });
+
+  it('is named by the closed menu, also where nobody put it on this visit', async () => {
+    await show({ initial: TRAVEL.filters });
+    expect(trigger()).toHaveAccessibleName('Saved filters: Travel');
+    expect(trigger()).toHaveTextContent('Travel');
+    await outside('Clear');
+    expect(trigger()).toHaveAccessibleName('Saved filters');
+  });
+
+  it('says it was changed, until the filters are cleared', async () => {
+    await show({});
+    // Nothing is on, so nobody has asked for the list yet.
+    expect(api.getAll).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(trigger());
+    });
+    await act(async () => {
+      fireEvent.click(menu().getByRole('button', { name: /^Travel/ }));
+    });
+    expect(trigger()).toHaveAccessibleName('Saved filters: Travel');
+    await outside('Edit');
+    expect(trigger()).toHaveAccessibleName('Saved filters: Travel, changed');
+    await outside('Clear');
+    expect(trigger()).toHaveAccessibleName('Saved filters');
+  });
+
+  it('is not asked for by somebody acting for its owner', async () => {
+    useAuthStore.setState({ actingAsUserId: 'owner' });
+    await show({ initial: TRAVEL.filters });
+    expect(api.getAll).not.toHaveBeenCalled();
+  });
+});
+
 describe('saving from the filter panel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getAll.mockResolvedValue([GROCERIES, TRAVEL]);
     useAuthStore.setState({ actingAsUserId: null });
-    useFilterPanelStore.setState({ open: true, section: null });
+    useFilterPanelStore.setState({ open: true, sections: [] });
   });
 
   const show = (props: Parameters<typeof Host>[0]) =>
@@ -391,7 +448,8 @@ describe('saving from the filter panel', () => {
     await press('Save');
     await outside('Edit');
     await press('Save these filters');
-    expect(nameBox()).toHaveValue('Fuel');
+    expect(nameBox()).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Update "Fuel"' })).toBeInTheDocument();
   });
 
   it('cannot be left by Cancel or Escape while a save is under way', async () => {
@@ -469,8 +527,7 @@ describe('saving from the filter panel', () => {
     expect(saveThese()).not.toBeInTheDocument();
     await outside('Edit');
     await press('Save these filters');
-    expect(nameBox()).toHaveValue('Travel');
-    await press('Replace');
+    await press('Update "Travel"');
     expect(api.update).toHaveBeenCalledWith('t', { filters: { tagIds: ['rome'], search: 'rent' } });
   });
 
@@ -492,6 +549,7 @@ describe('saving from the filter panel', () => {
     await click('Rename or delete Travel');
     api.getAll.mockResolvedValue([GROCERIES]);
     await click('Delete');
+    await confirmDelete();
     expect(saveThese()).toBeInTheDocument();
   });
 

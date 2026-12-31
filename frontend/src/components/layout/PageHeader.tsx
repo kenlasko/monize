@@ -16,6 +16,7 @@ import { useHasMobileTabBar } from '@/hooks/useIsMobile';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
 import { FloatingPageBar } from '@/components/layout/FloatingPageBar';
 import { FloatingAddButton } from '@/components/layout/FloatingAddButton';
+import { PinnedFiltersButton } from '@/components/filters/PinnedFiltersButton';
 
 interface PageHeaderProps {
   /** Page title */
@@ -175,7 +176,10 @@ export function PageHeader({ title, subtitle, eyebrow, actions, primaryAction, h
         <p className="min-w-0 truncate text-base font-semibold text-gray-900 dark:text-gray-100">
           {title}
         </p>
-        <FloatingAddButton />
+        <div className="flex shrink-0 items-center gap-3">
+          <PinnedFiltersButton />
+          <FloatingAddButton />
+        </div>
       </div>
     </FloatingPageBar>
   );

@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useAiConfigured } from '@/hooks/useAiConfigured';
-import { useIsMobile } from '@/hooks/useIsMobile';
+import { useIsBelowDesktop, useIsMobile } from '@/hooks/useIsMobile';
 import { DragHandle } from '@/components/ui/DragHandle';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { AI_ENTITY_LINK_EVENT } from '@/lib/ai-entity-links';
@@ -129,6 +129,7 @@ export function AiChatBubble() {
   const pathname = usePathname();
   const enabled = usePreferencesStore((s) => s.preferences?.aiBubbleEnabled);
   const isMobile = useIsMobile();
+  const isBelowDesktop = useIsBelowDesktop();
   const [view, setView] = useState<View>('closed');
 
   /**
@@ -244,7 +245,7 @@ export function AiChatBubble() {
             ? // The panel publishes its width as a variable; until it has mounted
               // the default stands in, so the launcher never loses its offset.
               { right: `calc(var(${HELP_PANEL_WIDTH_VAR}, ${HELP_PANEL_DEFAULT_WIDTH}px) + 16px)` }
-            : filtersOpen && !isMobile
+            : filtersOpen && !isBelowDesktop
               ? // `FilterPanel`'s own width, `w-94`.
                 { right: 'calc(23.5rem + 16px)' }
               : undefined

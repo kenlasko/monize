@@ -8,6 +8,8 @@ import type {
   MonthlyTotal,
   PaginationInfo,
   SearchInterpretation,
+  StartingBalanceBasis,
+  StartingBalanceWithheld,
   Transaction,
 } from '@/types/transaction';
 import type { TransactionSort } from '@/lib/transaction-sort';
@@ -38,7 +40,8 @@ export interface TransactionsRegisterSnapshot {
   transactions: Transaction[];
   pagination: PaginationInfo | null;
   startingBalance: number | undefined;
-  startingBalanceWithheld: 'sort' | undefined;
+  startingBalanceWithheld: StartingBalanceWithheld | undefined;
+  startingBalanceBasis: StartingBalanceBasis | undefined;
   searchEcho: { search: string; interpretation: SearchInterpretation | undefined } | null;
   rowsSort: TransactionSort;
   dailyBalances: DailyAccountBalance[];

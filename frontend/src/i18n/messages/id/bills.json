@@ -21,8 +21,10 @@
     "filterAll": "Semua ({count})",
     "filterBills": "Tagihan ({count})",
     "filterDeposits": "Setoran ({count})",
+    "filterTransfers": "Transfer ({count})",
     "chipBills": "Tagihan",
-    "chipDeposits": "Setoran"
+    "chipDeposits": "Setoran",
+    "chipTransfers": "Transfer"
   },
   "form": {
     "titleNew": "Transaksi Terjadwal Baru",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, other {Tampilkan # tagihan dan setoran}}",
-    "noMatch": "Tidak ada tagihan atau setoran yang cocok dengan filter ini"
+    "noMatch": "Tidak ada tagihan atau setoran yang cocok dengan filter ini",
+    "noMatchBody": "Untuk melihatnya lagi:",
+    "count": "{count, plural, other {# tagihan dan setoran}}"
   },
   "whatIf": {
     "title": "Bagaimana Jika?",

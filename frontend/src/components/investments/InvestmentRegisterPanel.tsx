@@ -20,12 +20,18 @@ import { transactionModalProps } from '@/components/transactions/transaction-mod
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { InvestmentTransactionList } from '@/components/investments/InvestmentTransactionList';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
+import { filteredRegisterColumns } from '@/components/transactions/register-columns';
 import { CashFilterControls } from '@/components/investments/filters/CashFilterControls';
+import { NoMatchingCash, NoMatchingTrades } from '@/components/investments/filters/NoMatchingInvestments';
 import { useCashFilterOptions } from '@/hooks/useCashFilterOptions';
 import { useResolvedPeriod } from '@/hooks/useResolvedPeriod';
 import {
   EMPTY_BROKERAGE_FILTERS,
   EMPTY_CASH_FILTERS,
+  cashFilterNames,
+  brokerageFilterQuery,
+  cashFilterQuery,
+  isCashFiltered,
   type BrokerageFilterValues,
   type CashFilterValues,
 } from '@/lib/investment-register-filters';
@@ -39,7 +45,7 @@ import {
 } from '@/components/investments/InvestmentViewToggle';
 import type { Account } from '@/types/account';
 import type { InvestmentTransaction } from '@/types/investment';
-import type { SearchInterpretation, Transaction } from '@/types/transaction';
+import type { SearchInterpretation, StartingBalanceBasis, Transaction } from '@/types/transaction';
 
 const PAGE_SIZE = 25;
 
@@ -101,6 +107,7 @@ export function InvestmentRegisterPanel({
   // in the same block -- a starting balance from one page against another
   // page's rows is a running balance for transactions nobody is looking at.
   const [cashStartingBalance, setCashStartingBalance] = useState<number | undefined>(undefined);
+  const [cashStartingBalanceBasis, setCashStartingBalanceBasis] = useState<StartingBalanceBasis | undefined>();
   const [reloadKey, setReloadKey] = useState(0);
   // Each register is narrowed by its own kind of question -- a trade by symbol
   // and action, a cash row by payee and category -- so the two filters are
@@ -180,14 +187,7 @@ export function InvestmentRegisterPanel({
             accountIds: holdingsAccountId,
             page: brokeragePage,
             limit: PAGE_SIZE,
-            securityIds: brokerageFilters.securityIds?.length
-              ? brokerageFilters.securityIds
-              : undefined,
-            action: brokerageFilters.action,
-            search: brokerageFilters.search?.trim() ? brokerageFilters.search : undefined,
-            startDate: brokerageFilters.startDate,
-            endDate: brokerageFilters.endDate,
-            needsChargeReview: brokerageFilters.needsChargeReview || undefined,
+            ...brokerageFilterQuery(brokerageFilters),
           })
           .catch(() => null),
         cashAccountId
@@ -196,11 +196,7 @@ export function InvestmentRegisterPanel({
                 accountIds: [cashAccountId],
                 page: cashPage,
                 limit: PAGE_SIZE,
-                payeeIds: cashFilters.payeeIds.length ? cashFilters.payeeIds : undefined,
-                categoryIds: cashFilters.categoryIds.length ? cashFilters.categoryIds : undefined,
-                startDate: cashFilters.startDate || undefined,
-                endDate: cashFilters.endDate || undefined,
-                search: cashFilters.search.trim() ? cashFilters.search : undefined,
+                ...cashFilterQuery(cashFilters),
               })
               .catch(() => null)
           : Promise.resolve(null),
@@ -218,6 +214,7 @@ export function InvestmentRegisterPanel({
         setCashTx(cash.data);
         setCashTotal(cash.pagination?.total ?? cash.data.length);
         setCashStartingBalance(cash.startingBalance);
+        setCashStartingBalanceBasis(cash.startingBalanceBasis);
         setCashSearchInterpretation(cash.searchInterpretation);
       }
       // No cash ledger means no read, not a failed one.
@@ -401,6 +398,13 @@ export function InvestmentRegisterPanel({
                 matching={loadedKey === requestKey && brokerageRead === 'ok' ? brokerageTotal : null}
                 pageSize={PAGE_SIZE}
                 onPageChange={setBrokeragePage}
+                noMatchState={
+                  <NoMatchingTrades
+                    filters={brokerageFilters}
+                    onChange={handleBrokerageFiltersChange}
+                    accountIds={[holdingsAccountId]}
+                  />
+                }
               />
               <ListBottomPager
                 currentPage={brokeragePage}
@@ -460,12 +464,26 @@ export function InvestmentRegisterPanel({
                   onEdit={handleEditCashRow}
                   onRefresh={afterWrite}
                   isSingleAccountView
+                  filteredColumns={filteredRegisterColumns(cashFilterNames(cashFilters))}
                   currentPage={cashPage}
                   totalPages={Math.ceil(cashTotal / PAGE_SIZE) || 1}
                   totalItems={cashTotal}
                   pageSize={PAGE_SIZE}
                   onPageChange={setCashPage}
                   startingBalance={cashStartingBalance}
+                  startingBalanceBasis={cashStartingBalanceBasis}
+                  emptyState={
+                    cashAccountId &&
+                    cashTotal === 0 &&
+                    isCashFiltered(cashFilters) &&
+                    loadedKey === requestKey ? (
+                      <NoMatchingCash
+                        filters={cashFilters}
+                        onChange={handleCashFiltersChange}
+                        accountIds={[cashAccountId]}
+                      />
+                    ) : undefined
+                  }
                 />
               </>
             )}

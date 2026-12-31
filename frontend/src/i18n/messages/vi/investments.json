@@ -264,7 +264,6 @@
     "actionOptionExercise": "Thực hiện (quyền chọn nhân viên)",
     "actionOptionExpire": "Hết hạn (quyền chọn nhân viên)",
     "actionAdjustCostBasis": "Điều chỉnh cơ sở chi phí",
-    "allActions": "Tất cả hành động",
     "feePill": "{count, plural, other {# phí}} {amount}",
     "taxPill": "{count, plural, other {# thuế}} {amount}",
     "grossPill": "Gộp {amount}",

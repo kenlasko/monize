@@ -264,7 +264,6 @@
     "actionOptionExercise": "Esercizio (opzione per dipendenti)",
     "actionOptionExpire": "Scadenza (opzione per dipendenti)",
     "actionAdjustCostBasis": "Rettifica costo di acquisto",
-    "allActions": "Tutte le azioni",
     "feePill": "{count, plural, one {Commissione} other {# commissioni}} {amount}",
     "taxPill": "{count, plural, one {Imposta} other {# imposte}} {amount}",
     "grossPill": "Lordo {amount}",

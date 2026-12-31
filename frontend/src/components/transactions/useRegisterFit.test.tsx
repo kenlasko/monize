@@ -5,7 +5,7 @@ import {
   REGISTER_DESCRIPTION_MIN_CONTENT_PX,
   REGISTER_DESCRIPTION_RETRY_STEP_PX,
 } from './register-columns';
-import { nextDescriptionSqueeze, useRegisterDescriptionFit } from './useRegisterDescriptionFit';
+import { nextDescriptionSqueeze, nextRegisterSqueeze, useRegisterFit } from './useRegisterFit';
 
 /**
  * Issue #2992: Description used to appear only on a register at least 1536px
@@ -59,6 +59,30 @@ describe('nextDescriptionSqueeze', () => {
   });
 });
 
+describe('nextRegisterSqueeze', () => {
+  it('gives up Description first and the balance only if that was not enough', () => {
+    const first = nextRegisterSqueeze(null, 1000, 40, true, true);
+    expect(first).toEqual({ at: 1000, balance: false });
+    expect(nextRegisterSqueeze(first, 1000, null, false, true)).toBe(first);
+    expect(nextRegisterSqueeze(first, 1000, null, true, true)).toEqual({ at: 1000, balance: true });
+  });
+
+  it('gives up the balance at once where no Description is drawn', () => {
+    expect(nextRegisterSqueeze(null, 620, null, true, true)).toEqual({ at: 620, balance: true });
+  });
+
+  it('keeps the balance where nothing asks it to yield, and on a phone', () => {
+    expect(nextRegisterSqueeze(null, 620, null, true, false)).toBeNull();
+    expect(nextRegisterSqueeze(null, 380, null, true, true)).toBeNull();
+  });
+
+  it('tries both again once the register is wide enough to be worth it', () => {
+    const out = { at: 620, balance: true };
+    expect(nextRegisterSqueeze(out, 630, null, false, true)).toBe(out);
+    expect(nextRegisterSqueeze(out, 700, null, false, true)).toBeNull();
+  });
+});
+
 // --- the hook against stubbed geometry ------------------------------------
 
 type Geometry = { width: number; overflow: number; cell: number | null };
@@ -83,7 +107,7 @@ function Probe({
   drawn?: boolean;
   wrapperKey?: string;
 }) {
-  const { wrapperRef, squeezed } = useRegisterDescriptionFit(layoutKey);
+  const { wrapperRef, squeezed } = useRegisterFit(layoutKey);
   const stubWrapper = (element: HTMLDivElement | null) => {
     if (element) {
       Object.defineProperty(element, 'clientWidth', { configurable: true, get: () => geometry.width });
@@ -115,7 +139,7 @@ function Probe({
   );
 }
 
-describe('useRegisterDescriptionFit', () => {
+describe('useRegisterFit', () => {
   const original = globalThis.ResizeObserver;
 
   afterEach(() => {

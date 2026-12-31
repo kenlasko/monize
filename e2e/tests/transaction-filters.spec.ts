@@ -63,6 +63,9 @@ test.describe('Transaction filters', () => {
     await expect(landlord).toHaveCount(0);
     await expect(register.locator('tr', { hasText: `Corner Shop ${tag}` })).toBeVisible();
 
+    // The router adds the history entry after the rows have changed, and there is
+    // nothing to go back over until it has.
+    await expect(page).toHaveURL(/categoryIds=/);
     await page.goBack();
     await expect(chip).toHaveCount(0);
     await expect(landlord).toBeVisible();

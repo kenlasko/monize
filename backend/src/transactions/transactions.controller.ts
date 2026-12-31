@@ -1943,7 +1943,7 @@ export class TransactionsController {
   @Get("filter-options")
   @ApiOperation({
     summary:
-      "Payees and categories used by the rows in the given accounts, for a register's filter pickers",
+      "Payees, categories and original currencies used by the rows in the given accounts, for a register's filter pickers",
   })
   @ApiQuery({
     name: "accountIds",
@@ -1971,7 +1971,7 @@ export class TransactionsController {
           ? requested.filter((id) => readableSet.has(id))
           : readable;
       if (scopedIds.length === 0) {
-        return { payees: [], categories: [] };
+        return { payees: [], categories: [], originalCurrencyCodes: [] };
       }
       return this.transactionsService.getRegisterFilterOptions(req.user.id, {
         accountIds: scopedIds,

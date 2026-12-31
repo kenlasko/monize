@@ -146,7 +146,9 @@
     "tooMany": "選択が多すぎます。{max} 件以下を選んでください。",
     "tooManyUseSelectAll": "選択が多すぎます。「すべて選択」を使ってから、不要なもののチェックを外してください。",
     "tooManyClearSearch": "選択が多すぎます。検索をクリアし、「すべて選択」を使ってから、不要なもののチェックを外してください。",
-    "nameWithValue": "{name}: {value}"
+    "nameWithValue": "{name}: {value}",
+    "chosen": "選択済み",
+    "leftOut": "除外"
   },
   "categoryFilter": {
     "uncategorized": "未分類",
@@ -368,6 +370,8 @@
     "applied": "{count, plural, other {# 件のフィルターを適用中}}",
     "clearAll": "すべてクリア",
     "cleared": "フィルターをクリアしました",
+    "removed": "{label}フィルターを外しました",
+    "swap": "入れ替える",
     "undo": "元に戻す",
     "close": "フィルターを閉じる",
     "any": "すべて",
@@ -380,7 +384,8 @@
     "suggestions": "一致するフィルター",
     "suggestionCount": "{count, plural, =0 {一致するフィルターはありません} other {一致するフィルター # 件}}",
     "labelled": "{label}: {value}",
-    "separator": "；"
+    "separator": "；",
+    "goToPanel": "開いているフィルターへ移動"
   },
   "accountPicker": {
     "filter": "絞り込み",
@@ -421,12 +426,24 @@
     "saveCurrent": "現在のフィルターを保存",
     "name": "名前",
     "replace": "置き換える",
+    "update": "「{name}」を更新",
+    "saveAsNew": "新規として保存",
     "rename": "名前を変更",
     "change": "{name}の名前を変更または削除",
     "saved": "{name}を保存しました",
     "replaced": "{name}を現在のフィルターに更新しました",
     "deleted": "{name}を削除しました",
+    "deleteTitle": "保存済みフィルターを削除",
+    "deleteMessage": "保存済みフィルター「{name}」を削除しますか？現在適用中のフィルターはそのまま残ります。この操作は元に戻せません。",
     "saveFailed": "フィルターを保存できませんでした。",
-    "deleteFailed": "保存済みフィルターを削除できませんでした。"
+    "deleteFailed": "保存済みフィルターを削除できませんでした。",
+    "changed": "{name}（変更あり）",
+    "scope": {
+      "label": "保存する内容",
+      "page": "すべてのフィルター",
+      "accounts": "口座のみ",
+      "pageHint": "このページで現在適用中のフィルターをすべて元に戻します。",
+      "accountsHint": "ここ、レポート、ウィジェットなど、すべての口座リストで使えます。"
+    }
   }
 }

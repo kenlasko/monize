@@ -58,6 +58,7 @@ import {
   BROKERAGE_ACTIONS_WORDS,
   BROKERAGE_COLUMN_CLASS,
   BROKERAGE_LEGEND,
+  BROKERAGE_NARROW_INSET,
   BROKERAGE_TABLE_CONTAINER,
   InvestmentRegisterHead,
 } from '@/components/investments/InvestmentRegisterHead';
@@ -133,6 +134,8 @@ interface InvestmentTransactionListProps {
   matching?: number | null;
   pageSize?: number;
   onPageChange?: (page: number) => void;
+  /** Drawn once the filters are known to match nothing: which one to take off. */
+  noMatchState?: React.ReactNode;
   /**
    * The column the register is sorted by, where the surface sorts (the
    * Investments page). Absent draws plain headers in the server's own order,
@@ -446,6 +449,7 @@ export function InvestmentTransactionList({
   totalPages,
   totalItems,
   matching = totalItems ?? null,
+  noMatchState,
   pageSize,
   onPageChange,
   sort,
@@ -695,9 +699,10 @@ export function InvestmentTransactionList({
     );
   }
 
-  const emptyText = t(
-    hasActiveFilters ? 'transactionList.noTransactionsFiltered' : 'transactionList.noTransactions',
-  );
+  const emptyText =
+    hasActiveFilters && matching === 0 && noMatchState
+      ? noMatchState
+      : t(hasActiveFilters ? 'transactionList.noTransactionsFiltered' : 'transactionList.noTransactions');
 
   return (
     // `ui-register-card`: Pebble clips this card rather than hiding its
@@ -811,7 +816,7 @@ export function InvestmentTransactionList({
         />
       ) : (
       <div className="overflow-x-auto">
-        <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${ledger ? 'ui-register' : ''}`}>
+        <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${density === 'normal' ? BROKERAGE_NARROW_INSET : ''} ${ledger ? 'ui-register' : ''}`}>
           {/* On a phone the wrapped card labels its own values, so the column
               header goes with the columns; where the register sorts, its
               controls come back as a strip of chips. */}

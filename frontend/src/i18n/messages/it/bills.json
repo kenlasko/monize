@@ -21,8 +21,10 @@
     "filterAll": "Tutte ({count})",
     "filterBills": "Fatture ({count})",
     "filterDeposits": "Versamenti ({count})",
+    "filterTransfers": "Trasferimenti ({count})",
     "chipBills": "Fatture",
-    "chipDeposits": "Versamenti"
+    "chipDeposits": "Versamenti",
+    "chipTransfers": "Trasferimenti"
   },
   "form": {
     "titleNew": "Nuova transazione pianificata",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, one {Mostra # fattura o versamento} other {Mostra # fatture e versamenti}}",
-    "noMatch": "Nessuna fattura o versamento corrisponde a questi filtri"
+    "noMatch": "Nessuna fattura o versamento corrisponde a questi filtri",
+    "noMatchBody": "Per rivederli:",
+    "count": "{count, plural, one {# fattura o versamento} other {# fatture e versamenti}}"
   },
   "whatIf": {
     "title": "E se...?",

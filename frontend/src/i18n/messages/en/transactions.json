@@ -128,6 +128,7 @@
       "paidAmount": "Paid Amount",
       "feePaid": "Fee Paid",
       "balance": "Balance",
+      "filteredTotal": "Filtered total",
       "attachments": "Attachments",
       "status": "Status",
       "statusHelp": "Unreconciled, Cleared or Reconciled are steps toward matching a bank statement. Void cancels a transaction but keeps its record; it no longer moves the account balance.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "Sort by date to see the running balance",
+      "balanceCurrenciesHint": "Several currencies listed, so no running total. Choose accounts in one currency to see it.",
+      "balanceNoRoomHint": "No room for the Balance column. Hide a column or widen the window to see it.",
+      "balanceNoRoomFiltersHint": "No room for the Balance column. Close the filters, hide a column or widen the window to see it.",
       "stripLabel": "Sort by"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "Selected transaction",
       "balanceAfter": "Balance after",
+      "filteredTotalAfter": "Filtered total after",
       "splits": "Splits",
       "splitTags": "Split tags",
       "transactionTags": "Transaction tags",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "Balance at end of day",
+      "closingFilteredTotal": "Filtered total at end of day",
       "continuedPrevious": "Continues on the previous page",
       "continuedNext": "Continues on the next page"
     },
@@ -257,6 +263,7 @@
       "title": "No transactions match these filters",
       "body": "To see transactions again:",
       "remove": "Remove {label}",
+      "several": "Removing any one filter still leaves nothing. Remove more than one, or clear them all.",
       "removeSearch": "Clear the search",
       "clearAll": "Clear all filters",
       "count": "{count, plural, one {# transaction} other {# transactions}}"
@@ -311,8 +318,8 @@
       "closedCount": "Closed ({count})"
     },
     "fields": {
-      "startDate": "Start Date",
-      "endDate": "End Date",
+      "startDate": "Start date",
+      "endDate": "End date",
       "search": "Search",
       "tagKey": "Tag key",
       "tagKeyOp": "Condition",
@@ -323,13 +330,13 @@
       "yes": "Yes",
       "no": "No"
     },
-    "allPayeesExcept": "All payees except {count}",
+    "allPayeesExcept": "All except {count}",
     "onlyNoPayee": "Only transactions with no payee",
     "placeholders": {
       "search": "Search, or try #10 or payee:costco",
       "tagKeyValue": "e.g. usa"
     },
-    "tagKeyNone": "Any (no key filter)",
+    "tagKeyHint": "For tags written as a key and a value, such as trip:Italy.",
     "tagKeyOps": {
       "hasValue": "Has a value",
       "noValue": "Has no value",
@@ -337,7 +344,7 @@
       "notContains": "Value does not contain"
     },
     "chips": {
-      "notPayee": "Not: {name}",
+      "notPayee": "All except {name}",
       "hasAttachments": "Has attachments",
       "noAttachments": "No attachments"
     },
@@ -351,17 +358,17 @@
     },
     "periods": {
       "select": "Select period...",
-      "allDates": "All Dates",
+      "allDates": "All dates",
       "today": "Today",
       "yesterday": "Yesterday",
-      "thisWeek": "This Week",
-      "lastWeek": "Last Week",
-      "last30Days": "Last 30 Days",
-      "monthToDate": "Month to Date",
-      "lastMonth": "Last Month",
-      "last365Days": "Last 365 Days",
-      "yearToDate": "Year to Date",
-      "lastYear": "Last Year",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "last30Days": "Last 30 days",
+      "monthToDate": "Month to date",
+      "lastMonth": "Last month",
+      "last365Days": "Last 365 days",
+      "yearToDate": "Year to date",
+      "lastYear": "Last year",
       "custom": "Custom"
     },
     "budgetFloat": {
@@ -380,7 +387,7 @@
       "tagKey": "Tag key",
       "status": "Status",
       "attachments": "Attachments",
-      "currency": "Currency",
+      "currency": "Foreign currency",
       "search": "Search"
     },
     "find": {
@@ -390,7 +397,7 @@
       "tags": "Find a tag",
       "currency": "Find a currency"
     },
-    "searchPlaceholder": "Search or type a filter",
+    "searchPlaceholder": "Search or filter",
     "showResults": "Show {count, plural, one {# transaction} other {# transactions}}",
     "showResultsUnknown": "Show transactions",
     "accountRules": {
@@ -409,20 +416,19 @@
       "everyMatch": "Every match",
       "everyMatchHint": "An account you open later joins by itself if it matches.",
       "tickedHint": "The choices above only shorten the list. Your ticks decide what is included.",
-      "nothingTicked": "Nothing is ticked, so every match is included.",
       "included": "{count, plural, =0 {No account matches} one {# account included} other {# accounts included}}",
       "outside": "{count, plural, one {# ticked account is not in this list.} other {# ticked accounts are not in this list.}}",
       "untickOutside": "Untick"
     },
     "amount": {
       "direction": "Direction",
-      "any": "Either",
       "out": "Money out",
       "in": "Money in",
       "atLeast": "At least",
       "atMost": "At most",
       "noLimit": "No limit",
-      "hint": "Type amounts without a minus sign.",
+      "hint": "Type amounts without a minus sign. A minus picks Money out.",
+      "reversed": "\"At least\" is more than \"At most\", so nothing matches.",
       "signedHint": "This range came from a link and compares amounts with their sign. Change it to compare by size."
     },
     "values": {
@@ -446,9 +452,11 @@
       "date": "Date",
       "amount": "Amount",
       "attachments": "Attachments",
-      "currency": "Currency"
+      "currency": "Foreign currency"
     },
-    "calendarDates": "The calendar shows one month at a time, so the date filter is not used here."
+    "calendarDates": "The calendar shows one month at a time, so the date filter is not used here.",
+    "currencyHint": "Transactions paid in a currency other than the account's own.",
+    "datesReversed": "The start date is after the end date, so nothing matches."
   },
   "bulk": {
     "review": {

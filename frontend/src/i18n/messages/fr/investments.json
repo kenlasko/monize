@@ -264,7 +264,6 @@
     "actionOptionExercise": "Exercice (option d'employé)",
     "actionOptionExpire": "Expiration (option d'employé)",
     "actionAdjustCostBasis": "Ajustement du prix de revient",
-    "allActions": "Toutes les actions",
     "feePill": "{count, plural, one {Frais} other {# frais}} {amount}",
     "taxPill": "{count, plural, one {Impôt} other {# impôts}} {amount}",
     "grossPill": "Brut {amount}",

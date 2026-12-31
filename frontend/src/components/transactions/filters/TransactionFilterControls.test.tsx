@@ -33,6 +33,12 @@ vi.mock('@/lib/exchange-rates', () => ({
   },
 }));
 
+vi.mock('@/lib/transactions', () => ({
+  transactionsApi: {
+    getRegisterFilterOptions: vi.fn().mockResolvedValue({ originalCurrencyCodes: ['FRF', 'USD'] }),
+  },
+}));
+
 const savedApi = vi.hoisted(() => ({ getAll: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() }));
 vi.mock('@/lib/saved-filters', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/saved-filters')>()),
@@ -147,8 +153,9 @@ const chips = () => {
 describe('TransactionFilterControls', () => {
   beforeEach(() => {
     localStorage.clear();
-    useFilterPanelStore.setState({ open: false, section: null });
-    savedApi.getAll.mockResolvedValue([]);
+    useFilterPanelStore.setState({ open: false, sections: [] });
+    // Read once a filter is on; a test that needs the answer gives one.
+    savedApi.getAll.mockReturnValue(new Promise(() => {}));
     useAccountFiltersStore.getState().clear();
   });
 
@@ -163,11 +170,11 @@ describe('TransactionFilterControls', () => {
       expect.stringMatching(/^Date: .*2026.* to .*2026/),
       'Amount: Money out, 20.00 to 30.00',
       'Category: Food',
-      'Payee: Not: Costco',
+      'Payee: All except Costco',
       'Tag key: Trip: Value contains "ro"',
       'Status: Cleared +1',
       'Attachments: No attachments',
-      'Currency: USD',
+      'Foreign currency: USD',
     ]);
   });
 
@@ -200,9 +207,10 @@ describe('TransactionFilterControls', () => {
     expect(favourites.queryByRole('button', { name: 'RRSP - Brokerage' })).not.toBeInTheDocument();
   });
 
-  it('offers only the favourites the Accounts filter offers', async () => {
+  it('keeps a favourite the account filters leave out, and says it is outside them', async () => {
     await open('institutionIds=south');
-    expect(screen.queryByRole('group', { name: 'Favourites' })).not.toBeInTheDocument();
+    const favourites = within(screen.getByRole('group', { name: 'Favourites' }));
+    expect(favourites.getByRole('button', { name: 'Rainy day' })).toHaveClass('border-dashed');
   });
 
   it('filters by what is typed, and drops the text', async () => {
@@ -233,9 +241,16 @@ describe('TransactionFilterControls', () => {
 
   it.each([
     ['money out', 'Money out', 'Amount: Money out'],
-    ['month to', 'Month to Date', 'Date: Month to Date'],
+    // The register's word for it.
+    ['pending', 'Unreconciled', 'Status: Unreconciled'],
+    ['month to', 'Month to date', 'Date: Month to date'],
     ['uncleared', undefined, undefined],
-    ['usd', 'USD', 'Currency: USD'],
+    ['northern', 'Northern Bank', 'Accounts: Northern Bank'],
+    ['savings', 'Savings', 'Accounts: Savings'],
+    ['closed', 'Closed', 'Accounts: Closed'],
+    ['2026', '2026', expect.stringMatching(/^Date: .*2026/)],
+    ['100', '100', 'Amount: 100.00'],
+    ['usd', 'USD', 'Foreign currency: USD'],
     ['transfers', 'Transfers', 'Category: Transfers'],
   ])('reads "%s" as a filter', async (text, option, chip) => {
     await open();
@@ -264,7 +279,7 @@ describe('TransactionFilterControls', () => {
     expect(chips()).toEqual(['Amount: -50.00 to 50.00']);
     await openSection('amount');
     expect(panel().getByText(/came from a link/)).toBeInTheDocument();
-    fireEvent.click(panel().getByRole('button', { name: 'Either' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Any' }));
     expect(filters.filterState).toMatchObject({ amountFrom: '', amountTo: '50', amountDirection: 'any' });
   });
 
@@ -285,20 +300,62 @@ describe('TransactionFilterControls', () => {
     expect(filters.filterState).toMatchObject({ amountFrom: '', amountTo: '', amountDirection: 'any' });
   });
 
-  it('takes an amount at the places of a coin account in view', async () => {
-    registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }] as never);
-    ACCOUNTS.push(account('coin', 'Coins', { currencyCode: 'BTC' }));
-    try {
-      await open('accountIds=coin');
-      await openSection('amount');
-      const least = panel().getByLabelText('At least');
+  it('takes the places of a coin, and shows a round amount at two', async () => {
+    await open();
+    await openSection('amount');
+    const least = panel().getByLabelText('At least');
+    const most = panel().getByLabelText('At most');
+    // With a filter on, the panel asks whether these filters are saved already.
+    await act(async () => {
       fireEvent.change(least, { target: { value: '0.0005' } });
       fireEvent.blur(least);
-      expect(filters.filterAmountFrom).toBe('0.0005');
+      fireEvent.change(most, { target: { value: '500' } });
+      fireEvent.blur(most);
+    });
+    expect(filters.filterState).toMatchObject({ amountFrom: '0.0005', amountTo: '500' });
+    expect(least).toHaveValue('0.0005');
+    expect(most).toHaveValue('500.00');
+  });
+
+  it('reads a minus typed before an amount as money out', async () => {
+    await open();
+    await openSection('amount');
+    await act(async () => {
+      fireEvent.keyDown(panel().getByLabelText('At least'), { key: '-' });
+    });
+    expect(filters.filterState.amountDirection).toBe('out');
+  });
+
+  it('says when a range ends before it starts, and swaps its ends', async () => {
+    await open('amountFrom=500&amountTo=20&startDate=2026-05-01&endDate=2026-01-01');
+    await openSection('amount');
+    expect(panel().getByText(/so nothing matches/)).toBeInTheDocument();
+    fireEvent.click(panel().getByRole('button', { name: 'Swap' }));
+    expect(filters.filterState).toMatchObject({ amountFrom: '20', amountTo: '500' });
+    expect(panel().queryByText(/so nothing matches/)).not.toBeInTheDocument();
+
+    await openSection('date');
+    fireEvent.click(panel().getByRole('button', { name: 'Swap' }));
+    expect(filters.filterState).toMatchObject({ startDate: '2026-01-01', endDate: '2026-05-01' });
+  });
+
+  it('ticks what is under a category named by typing, as the panel does', async () => {
+    CATEGORIES.push({ id: 'groceries', name: 'Groceries', categoryType: 'expense', parentId: 'food' } as never);
+    try {
+      await open();
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: 'food' } });
+      fireEvent.click(screen.getByRole('option', { name: /^Food\s*Category/ }));
+      expect(filters.filterCategoryIds).toEqual(['food', 'groceries']);
     } finally {
-      ACCOUNTS.pop();
-      act(() => clearCurrencyDecimals());
+      CATEGORIES.pop();
     }
+  });
+
+  it('shows every box ticked for Select All, which is no filter until one comes off', async () => {
+    await open();
+    await openSection('payee');
+    fireEvent.click(panel().getByRole('button', { name: 'Select all' }));
+    expect(chips()).toEqual([]);
   });
 
   it('narrows the accounts by rules, as a list that keeps itself up to date or as ticks', async () => {
@@ -320,16 +377,30 @@ describe('TransactionFilterControls', () => {
     fireEvent.click(panel().getByRole('button', { name: 'Closed (1)' }));
     expect(panel().getByText('2 ticked accounts are not in this list.')).toBeInTheDocument();
     fireEvent.click(panel().getByRole('button', { name: 'Untick' }));
+    // None of the ticks is in this list, and none left is no choice of accounts.
     expect(filters.filterAccountIds).toEqual([]);
-    expect(panel().getByText('Nothing is ticked, so every match is included.')).toBeInTheDocument();
-
-    fireEvent.click(panel().getByRole('button', { name: 'Every match' }));
     expect(panel().getByText('1 account included')).toBeInTheDocument();
   });
 
   it('says "No accounts" for the accounts of a report that match nothing', async () => {
     await open(`accountIds=${NO_ACCOUNT_ID}`);
     expect(chips()).toEqual(['Accounts: No accounts']);
+  });
+
+  it('shows the tick of an account unticked before and chosen again elsewhere', async () => {
+    await open('institutionIds=north&accountIds=everyday');
+    await openSection('accounts');
+    const box = () => panel().getByRole('checkbox', { name: /Everyday/ });
+    await act(async () => {
+      fireEvent.click(box());
+    });
+    expect(box()).not.toBeChecked();
+    await act(async () => {
+      fireEvent.click(panel().getByRole('button', { name: 'Every match' }));
+    });
+    expect(filters.filterState.accountIds).toEqual([]);
+    await act(async () => filters.patchFilters({ accountIds: ['everyday'] }));
+    expect(box()).toBeChecked();
   });
 
   it('offers only institutions some account is with, and names them on the chip', async () => {
@@ -391,29 +462,31 @@ describe('TransactionFilterControls', () => {
   it('sets a named period, and a range of the reader\'s own ends it', async () => {
     await open();
     await openSection('date');
-    fireEvent.click(panel().getByRole('button', { name: 'Last Month' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Last month' }));
     expect(filters.filterTimePeriod).toBe('last_month');
     expect(filters.filterStartDate).toMatch(/^\d{4}-\d{2}-01$/);
-    expect(chips()).toEqual(['Date: Last Month']);
-    fireEvent.click(panel().getByRole('button', { name: 'All Dates' }));
+    expect(chips()).toEqual(['Date: Last month']);
+    fireEvent.click(panel().getByRole('button', { name: 'Any' }));
     expect(chips()).toEqual([]);
   });
 
   it('takes a period off when it is pressed again, back to All Dates', async () => {
     await open('payeeIds=costco');
     await openSection('date');
-    const lastMonth = panel().getByRole('button', { name: 'Last Month' });
+    const lastMonth = panel().getByRole('button', { name: 'Last month' });
     fireEvent.click(lastMonth);
     expect(lastMonth).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(lastMonth);
     expect(lastMonth).toHaveAttribute('aria-pressed', 'false');
-    expect(panel().getByRole('button', { name: 'All Dates' })).toHaveAttribute('aria-pressed', 'true');
+    expect(panel().getByRole('button', { name: 'Any' })).toHaveAttribute('aria-pressed', 'true');
+    // Grey: the accent means a filter is on.
+    expect(panel().getByRole('button', { name: 'Any' })).not.toHaveClass('border-blue-600');
     expect(filters.filterState).toMatchObject({ timePeriod: '', startDate: '', endDate: '' });
     expect(chips()).toEqual(['Payee: Costco']);
     // Another period replaces the one that is on; only the same one goes.
     fireEvent.click(lastMonth);
-    fireEvent.click(panel().getByRole('button', { name: 'Year to Date' }));
-    expect(chips()).toEqual(['Date: Year to Date', 'Payee: Costco']);
+    fireEvent.click(panel().getByRole('button', { name: 'Year to date' }));
+    expect(chips()).toEqual(['Date: Year to date', 'Payee: Costco']);
   });
 
   it('says the calendar does not use the date filter instead of offering it', async () => {
@@ -421,7 +494,7 @@ describe('TransactionFilterControls', () => {
     expect(chips()).toEqual([]);
     await openSection('date');
     expect(panel().getByText(/calendar shows one month at a time/)).toBeInTheDocument();
-    expect(panel().queryByRole('button', { name: 'Last Month' })).not.toBeInTheDocument();
+    expect(panel().queryByRole('button', { name: 'Last month' })).not.toBeInTheDocument();
   });
 
   it('draws tags, statuses and currencies as pills, with the icon or symbol of each', async () => {
@@ -450,8 +523,8 @@ describe('TransactionFilterControls', () => {
       expect(panel().queryByRole('button', { name: 'Plain' })).not.toBeInTheDocument();
 
       await openSection('status');
-      fireEvent.click(panel().getByRole('button', { name: 'Select All' }));
-      expect(filters.filterState.statuses).toHaveLength(4);
+      // Every pill on is the same list as none on: there is nothing to select all for.
+      expect(panel().queryByRole('button', { name: 'Select all' })).not.toBeInTheDocument();
 
       await openSection('currency');
       expect(panel().getByRole('button', { name: 'USD' })).toHaveTextContent('$USD');
@@ -461,6 +534,17 @@ describe('TransactionFilterControls', () => {
     } finally {
       act(() => clearCurrencyDecimals());
     }
+  });
+
+  it('offers the currencies transactions were paid in, one the reader has since switched off included', async () => {
+    await open();
+    await openSection('currency');
+    const pills = within(panel().getByRole('group', { name: 'Foreign currency' }));
+    // CAD is a currency of the accounts here, and no row was paid in it.
+    expect(pills.getAllByRole('button').map((pill) => pill.textContent)).toEqual([
+      expect.stringContaining('FRF'),
+      expect.stringContaining('USD'),
+    ]);
   });
 
   it('sets tags, status, attachments, tag key and currency from their sections', async () => {
@@ -473,7 +557,6 @@ describe('TransactionFilterControls', () => {
     fireEvent.change(panel().getByLabelText('Tag key'), { target: { value: 'trip' } });
     await openSection('currency');
     fireEvent.click(panel().getByRole('button', { name: 'USD' }));
-    expect(panel().queryByRole('button', { name: 'FRF' })).not.toBeInTheDocument();
     expect(filters.filterState).toMatchObject({
       statuses: ['RECONCILED'],
       hasAttachments: 'yes',
@@ -497,6 +580,12 @@ describe('TransactionFilterControls', () => {
       act(async () => {
         fireEvent.click(panel().getByRole('button', { name }));
       });
+
+    /** The one save button of the panel, answered with the accounts alone. */
+    const saveAccounts = async () => {
+      await press('Save these filters');
+      await press('Accounts only');
+    };
 
     it('puts one on in place of the account filters, keeps the others, and takes it off', async () => {
       offer([savings]);
@@ -546,13 +635,13 @@ describe('TransactionFilterControls', () => {
       await openSection('accounts');
       await press(/All savings/);
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
-      await press('Save as account filter');
-      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('All savings');
+      await saveAccounts();
+      expect(panel().getByRole('button', { name: 'Update "All savings"' })).toBeInTheDocument();
 
       act(() => filters.removeFilter('accounts'));
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
-      await press('Save as account filter');
-      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+      await saveAccounts();
+      expect(panel().queryByRole('button', { name: /^Update/ })).not.toBeInTheDocument();
     });
 
     it('forgets the one taken off though the reader\'s own Show Accounts stays on', async () => {
@@ -564,8 +653,8 @@ describe('TransactionFilterControls', () => {
       await press(/All savings/);
       expect(filters.filterAccountStatus).toBe('active');
       act(() => filters.patchFilters({ institutionIds: ['north'] }));
-      await press('Save as account filter');
-      expect(panel().getByRole('textbox', { name: 'Name' })).toHaveValue('');
+      await saveAccounts();
+      expect(panel().queryByRole('button', { name: /^Update/ })).not.toBeInTheDocument();
     });
 
     it('does not take the reader\'s own Show Accounts for a saved filter that says the same', async () => {
@@ -597,9 +686,12 @@ describe('TransactionFilterControls', () => {
       savedApi.create.mockImplementation(async (row: Omit<SavedFilter, 'id'>) => ({ id: 'new', ...row }));
       await open('payeeId=metro');
       await openSection('accounts');
-      expect(panel().queryByRole('button', { name: 'Save as account filter' })).not.toBeInTheDocument();
+      // No accounts chosen: there is nothing to ask.
+      await press('Save these filters');
+      expect(panel().queryByRole('button', { name: 'Accounts only' })).not.toBeInTheDocument();
+      await press('Cancel');
       act(() => filters.patchFilters({ accountTypes: ['SAVINGS'] }));
-      await press('Save as account filter');
+      await saveAccounts();
       fireEvent.change(panel().getByRole('textbox', { name: 'Name' }), { target: { value: 'All savings' } });
       offer([{ ...savings, id: 'new' }]);
       await press('Save');

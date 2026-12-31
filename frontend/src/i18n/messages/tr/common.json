@@ -135,7 +135,7 @@
   },
   "multiSelect": {
     "search": "Ara...",
-    "selectAll": "Tümünü Seç",
+    "selectAll": "Tümünü seç",
     "clear": "Temizle",
     "clearSearch": "Aramayı temizle",
     "noOptions": "Seçenek bulunamadı",
@@ -144,9 +144,11 @@
     "allExcept": "{count} hariç tümü",
     "allExcluded": "Hiçbiri",
     "tooMany": "Çok fazla seçildi. En fazla {max} seçin.",
-    "tooManyUseSelectAll": "Çok fazla seçildi. Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
-    "tooManyClearSearch": "Çok fazla seçildi. Aramayı temizleyin, Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
-    "nameWithValue": "{name}: {value}"
+    "tooManyUseSelectAll": "Çok fazla seçildi. Tümünü seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
+    "tooManyClearSearch": "Çok fazla seçildi. Aramayı temizleyin, Tümünü seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Seçilenler",
+    "leftOut": "Hariç tutulanlar"
   },
   "categoryFilter": {
     "uncategorized": "Kategorisiz",
@@ -368,6 +370,8 @@
     "applied": "{count, plural, one {# filtre uygulandı} other {# filtre uygulandı}}",
     "clearAll": "Tümünü temizle",
     "cleared": "Filtreler temizlendi",
+    "removed": "{label} filtresi kaldırıldı",
+    "swap": "Yer değiştir",
     "undo": "Geri Al",
     "close": "Filtreleri kapat",
     "any": "Herhangi biri",
@@ -380,7 +384,8 @@
     "suggestions": "Eşleşen filtreler",
     "suggestionCount": "{count, plural, =0 {Eşleşen filtre yok} one {# eşleşen filtre} other {# eşleşen filtre}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Açık filtrelere git"
   },
   "accountPicker": {
     "filter": "Filtrele",
@@ -421,12 +426,24 @@
     "saveCurrent": "Şu anda açık olan filtreleri kaydet",
     "name": "Ad",
     "replace": "Değiştir",
+    "update": "\"{name}\" filtresini güncelle",
+    "saveAsNew": "Yeni olarak kaydet",
     "rename": "Yeniden adlandır",
     "change": "{name} filtresini yeniden adlandır veya sil",
     "saved": "{name} kaydedildi",
     "replaced": "{name}, şu anda açık olan filtrelerle güncellendi",
     "deleted": "{name} silindi",
+    "deleteTitle": "Kayıtlı Filtreyi Sil",
+    "deleteMessage": "\"{name}\" kayıtlı filtresi silinsin mi? Şu anda açık olan filtreler açık kalır. Bu işlem geri alınamaz.",
     "saveFailed": "Filtreler kaydedilemedi.",
-    "deleteFailed": "Kayıtlı filtre silinemedi."
+    "deleteFailed": "Kayıtlı filtre silinemedi.",
+    "changed": "{name}, değiştirildi",
+    "scope": {
+      "label": "Ne kaydedilsin",
+      "page": "Tüm filtreler",
+      "accounts": "Yalnızca hesaplar",
+      "pageHint": "Bu sayfada şu anda açık olan tüm filtreleri geri getirir.",
+      "accountsHint": "Her hesap listesinde sunulur: burada, raporlarda ve widget’larda."
+    }
   }
 }

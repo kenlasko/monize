@@ -264,7 +264,6 @@
     "actionOptionExercise": "行权（员工期权）",
     "actionOptionExpire": "到期（员工期权）",
     "actionAdjustCostBasis": "调整成本基础",
-    "allActions": "所有操作",
     "feePill": "{count, plural, other {# 笔费用}} {amount}",
     "taxPill": "{count, plural, other {# 笔税款}} {amount}",
     "grossPill": "毛额 {amount}",

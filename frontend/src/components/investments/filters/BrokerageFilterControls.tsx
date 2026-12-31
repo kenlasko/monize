@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import { DateFilterFields } from '@/components/filters/DateFilterFields';
 import {
   matchFilterSuggestions,
+  MAX_FILTER_SUGGESTIONS,
   notChosen,
   periodSuggestions,
+  yearSuggestion,
   type PatchSuggestion,
 } from '@/components/filters/filter-suggestions';
 import { FilterBar } from '@/components/filters/FilterBar';
@@ -15,7 +17,7 @@ import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterSearch } from '@/components/filters/FilterSearch';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { useFilterControls } from '@/components/filters/useFilterControls';
-import { useFilterText, type FilterText } from '@/components/filters/useFilterText';
+import { useFilterText, type FilterText, type FilterValue } from '@/components/filters/useFilterText';
 import { useSavedFilters } from '@/components/filters/useSavedFilters';
 import { SearchInterpretationLine } from '@/components/transactions/SearchInterpretationLine';
 import { SearchSyntaxHelp } from '@/components/transactions/SearchSyntaxHelp';
@@ -32,6 +34,7 @@ import {
 } from '@/lib/investment-register-filters';
 import type { InvestmentRegisterFilterSecurity } from '@/types/investment';
 import type { SearchInterpretation } from '@/types/transaction';
+import { useBrokerageFilterLabels } from './useBrokerageFilterLabels';
 
 /** Every action a trade can have, with the catalog's name for it. */
 const ACTIONS: ReadonlyArray<readonly [action: string, labelKey: string]> = [
@@ -101,6 +104,7 @@ export function BrokerageFilterControls({
 }: BrokerageFilterControlsProps) {
   const t = useTranslations('investments');
   const tTx = useTranslations('transactions');
+  const tc = useTranslations('common');
   const text = useFilterText();
   const controls = useFilterControls({
     value,
@@ -130,18 +134,13 @@ export function BrokerageFilterControls({
     );
   }, [actions, value.action, t]);
 
-  const labels: Record<BrokerageFilterName, string> = {
-    review: t('transactionList.chargesColumn'),
-    symbol: t('transactionList.symbolFilterLabel'),
-    action: t('transactionList.actionFilterLabel'),
-    date: tTx('filter.names.date'),
-  };
+  const labels = useBrokerageFilterLabels();
   const describe = (filters: BrokerageFilterValues): FilterText[] => {
     const ids = filters.securityIds ?? [];
-    const valueOf: Record<BrokerageFilterName, () => string> = {
-      review: () => t('transactionList.chargeReviewFilter'),
+    const valueOf: Record<BrokerageFilterName, () => FilterValue> = {
+      review: () => ({ value: t('transactionList.chargeReviewFilter') }),
       symbol: () =>
-        text.brief(
+        text.named(
           ids
             .map((id) => securities.find((security) => security.id === id)?.symbol)
             .filter((symbol) => symbol !== undefined),
@@ -149,14 +148,14 @@ export function BrokerageFilterControls({
         ),
       action: () => {
         const known = ACTIONS.find(([action]) => action === filters.action);
-        return known ? t(known[1]) : (filters.action ?? '');
+        return { value: known ? t(known[1]) : (filters.action ?? '') };
       },
-      date: () => text.date(filters),
+      date: () => ({ value: text.date(filters) }),
     };
     return brokerageFilterNames(filters).map((name) => ({
       name,
       label: labels[name],
-      value: valueOf[name](),
+      ...valueOf[name](),
     }));
   };
   const described = describe(value);
@@ -164,6 +163,7 @@ export function BrokerageFilterControls({
     name,
     label: labels[name],
     value: described.find((filter) => filter.name === name)?.value,
+    full: described.find((filter) => filter.name === name)?.full,
   });
 
   const candidates = useMemo<PatchSuggestion<BrokerageFilterValues>[]>(
@@ -187,8 +187,12 @@ export function BrokerageFilterControls({
     [securityOptions, securityIds, actionOptions, value.action, value.timePeriod, t, tTx],
   );
   const suggestions = useMemo(
-    () => matchFilterSuggestions(candidates, controls.searchText),
-    [candidates, controls.searchText],
+    () =>
+      [
+        ...yearSuggestion(tTx, controls.searchText),
+        ...matchFilterSuggestions(candidates, controls.searchText),
+      ].slice(0, MAX_FILTER_SUGGESTIONS),
+    [candidates, controls.searchText, tTx],
   );
   const saved = useSavedFilters({
     surface: 'investmentTrades',
@@ -199,6 +203,8 @@ export function BrokerageFilterControls({
     },
     onApply: (values) => controls.replace(brokerageFiltersFromSaved(values)),
   });
+
+  const results = matching === null ? null : tTx('list.noMatch.count', { count: matching });
 
   return (
     <>
@@ -211,6 +217,7 @@ export function BrokerageFilterControls({
             value={controls.searchText}
             onChange={controls.setSearchText}
             onSubmit={controls.submitSearch}
+            onHold={controls.holdSearch}
             suggestions={suggestions}
             onChoose={(suggestion) => controls.applyTyped(suggestion.patch)}
             trailing={<SearchSyntaxHelp onExample={controls.setSearchText} variant="investments" />}
@@ -220,11 +227,16 @@ export function BrokerageFilterControls({
           ...filter,
           editable: filter.name !== 'review',
           onRemove: () =>
-            controls.patch(WITHOUT_BROKERAGE_FILTER[filter.name as BrokerageFilterName]),
+            controls.remove(
+              WITHOUT_BROKERAGE_FILTER[filter.name as BrokerageFilterName],
+              filter.label,
+            ),
         }))}
+        results={results}
         canClear={controls.canClear}
         onClearAll={controls.clear}
         canUndo={controls.canUndo}
+        removedLabel={controls.removedLabel}
         onUndo={controls.undo}
         saved={saved}
         note={value.search && <SearchInterpretationLine interpretation={searchInterpretation} />}
@@ -233,6 +245,7 @@ export function BrokerageFilterControls({
         saved={saved}
         canClear={controls.canClear}
         onClearAll={controls.clear}
+        results={results}
         doneLabel={
           matching === null
             ? tTx('filter.showResultsUnknown')
@@ -253,7 +266,8 @@ export function BrokerageFilterControls({
         <FilterSection {...section('action')}>
           <FilterChoices
             ariaLabel={labels.action}
-            options={[{ value: '', label: t('transactionList.allActions') }, ...actionOptions]}
+            options={[{ value: '', label: tc('filters.any') }, ...actionOptions]}
+            neutral=""
             isPressed={(action) => (value.action ?? '') === action}
             onChoose={(action) => controls.patch({ action: action || undefined })}
           />

@@ -146,7 +146,9 @@
     "tooMany": "너무 많이 선택했습니다. {max}개 이하로 선택하세요.",
     "tooManyUseSelectAll": "너무 많이 선택했습니다. 모두 선택을 사용한 다음 원하지 않는 항목의 선택을 해제하세요.",
     "tooManyClearSearch": "너무 많이 선택했습니다. 검색어를 지우고 모두 선택을 사용한 다음 원하지 않는 항목의 선택을 해제하세요.",
-    "nameWithValue": "{name}: {value}"
+    "nameWithValue": "{name}: {value}",
+    "chosen": "선택됨",
+    "leftOut": "제외됨"
   },
   "categoryFilter": {
     "uncategorized": "미분류",
@@ -368,6 +370,8 @@
     "applied": "{count, plural, other {필터 #개 적용됨}}",
     "clearAll": "모두 지우기",
     "cleared": "필터를 지웠습니다",
+    "removed": "{label} 필터를 제거했습니다",
+    "swap": "서로 바꾸기",
     "undo": "실행 취소",
     "close": "필터 닫기",
     "any": "전체",
@@ -380,7 +384,8 @@
     "suggestions": "일치하는 필터",
     "suggestionCount": "{count, plural, =0 {일치하는 필터 없음} other {일치하는 필터 #개}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "열린 필터로 이동"
   },
   "accountPicker": {
     "filter": "필터",
@@ -421,12 +426,24 @@
     "saveCurrent": "현재 적용된 필터 저장",
     "name": "이름",
     "replace": "바꾸기",
+    "update": "\"{name}\" 업데이트",
+    "saveAsNew": "새로 저장",
     "rename": "이름 변경",
     "change": "{name} 이름 변경 또는 삭제",
     "saved": "{name} 저장됨",
     "replaced": "{name}을(를) 현재 적용된 필터로 업데이트했습니다",
     "deleted": "{name} 삭제됨",
+    "deleteTitle": "저장된 필터 삭제",
+    "deleteMessage": "저장된 필터 \"{name}\"을(를) 삭제할까요? 지금 적용된 필터는 그대로 유지됩니다. 이 작업은 되돌릴 수 없습니다.",
     "saveFailed": "필터를 저장할 수 없습니다.",
-    "deleteFailed": "저장된 필터를 삭제할 수 없습니다."
+    "deleteFailed": "저장된 필터를 삭제할 수 없습니다.",
+    "changed": "{name}, 변경됨",
+    "scope": {
+      "label": "저장할 항목",
+      "page": "모든 필터",
+      "accounts": "계좌만",
+      "pageHint": "이 페이지에 지금 적용된 모든 필터를 다시 불러옵니다.",
+      "accountsHint": "여기, 보고서, 위젯 등 모든 계좌 목록에서 사용할 수 있습니다."
+    }
   }
 }

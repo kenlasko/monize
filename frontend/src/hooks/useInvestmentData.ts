@@ -48,7 +48,7 @@ import {
   InvestmentTransaction,
   InvestmentTransactionPaginationInfo,
 } from '@/types/investment';
-import { Transaction, type SearchInterpretation } from '@/types/transaction';
+import { Transaction, type SearchInterpretation, type StartingBalanceBasis, type StartingBalanceWithheld } from '@/types/transaction';
 import { Category } from '@/types/category';
 import { Payee } from '@/types/payee';
 import { usePriceRefresh } from '@/hooks/usePriceRefresh';
@@ -58,6 +58,8 @@ import { createLogger } from '@/lib/logger';
 import { PAGE_SIZE } from '@/lib/constants';
 import {
   EMPTY_CASH_FILTERS,
+  brokerageFilterQuery,
+  cashFilterQuery,
   type BrokerageFilterValues,
   type CashFilterValues,
 } from '@/lib/investment-register-filters';
@@ -187,7 +189,8 @@ export function useInvestmentData() {
   const [cashCurrentPage, setCashCurrentPage] = useState(1);
   const [cashTransactionsLoading, setCashTransactionsLoading] = useState(false);
   const [cashStartingBalance, setCashStartingBalance] = useState<number | undefined>();
-  const [cashStartingBalanceWithheld, setCashStartingBalanceWithheld] = useState<'sort' | undefined>();
+  const [cashStartingBalanceWithheld, setCashStartingBalanceWithheld] = useState<StartingBalanceWithheld | undefined>();
+  const [cashStartingBalanceBasis, setCashStartingBalanceBasis] = useState<StartingBalanceBasis | undefined>();
   // The order the cash rows on screen were fetched in (`TransactionList`'s
   // `rowsSort`): the running balance and today divider read it, not the
   // header's sort, while a reload is in flight.
@@ -348,12 +351,7 @@ export function useInvestmentData() {
           accountIds: ids ? ids.join(',') : undefined,
           page,
           limit: PAGE_SIZE,
-          securityIds: filters.securityIds?.length ? filters.securityIds : undefined,
-          action: filters.action,
-          search: filters.search?.trim() ? filters.search : undefined,
-          startDate: filters.startDate,
-          endDate: filters.endDate,
-          needsChargeReview: filters.needsChargeReview || undefined,
+          ...brokerageFilterQuery(filters),
           sortBy: sort.field,
           sortDirection: sort.direction,
         }),
@@ -458,12 +456,7 @@ export function useInvestmentData() {
           accountIds: ids ? ids.join(',') : undefined,
           page,
           limit: PAGE_SIZE,
-          securityIds: filters.securityIds?.length ? filters.securityIds : undefined,
-          action: filters.action,
-          search: filters.search?.trim() ? filters.search : undefined,
-          startDate: filters.startDate,
-          endDate: filters.endDate,
-          needsChargeReview: filters.needsChargeReview || undefined,
+          ...brokerageFilterQuery(filters),
           sortBy: sort.field,
           sortDirection: sort.direction,
         });
@@ -536,11 +529,7 @@ export function useInvestmentData() {
         accountIds,
         page,
         limit: PAGE_SIZE,
-        payeeIds: filters.payeeIds?.length ? filters.payeeIds : undefined,
-        categoryIds: filters.categoryIds?.length ? filters.categoryIds : undefined,
-        startDate: filters.startDate || undefined,
-        endDate: filters.endDate || undefined,
-        search: filters.search?.trim() ? filters.search : undefined,
+        ...cashFilterQuery(filters),
         sortBy: sort?.field,
         sortDirection: sort?.direction,
       });
@@ -550,6 +539,7 @@ export function useInvestmentData() {
       setCashSearchInterpretation(response.searchInterpretation);
       setCashStartingBalance(response.startingBalance);
       setCashStartingBalanceWithheld(response.startingBalanceWithheld);
+      setCashStartingBalanceBasis(response.startingBalanceBasis);
       setCashRowsSort(sort && adoptSort(sort));
       setCashPagination(response.pagination ? {
         page: response.pagination.page,
@@ -864,7 +854,7 @@ export function useInvestmentData() {
     // Cash transactions
     cashAccountIds, cashTransactions, cashPagination, cashCurrentPage,
     cashTransactionsLoading, cashStartingBalance, cashPayees, cashCategories,
-    cashSort, cashRowsSort, cashStartingBalanceWithheld, handleCashSortChange,
+    cashSort, cashRowsSort, cashStartingBalanceWithheld, cashStartingBalanceBasis, handleCashSortChange,
     cashFilters, setCashFilters,
     handleEditCashTransaction, handleCashTransactionUpdate, handleCashFormSuccess,
     handleCashFormCreateAndNew,

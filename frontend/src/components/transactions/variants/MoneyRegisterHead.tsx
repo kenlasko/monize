@@ -3,7 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import type { LongPressRowHandlers } from '@/hooks/useLongPress';
+import { balanceLabelKey } from '@/lib/running-balance';
 import type { TransactionSort, TransactionSortField } from '@/lib/transaction-sort';
+import type { StartingBalanceBasis } from '@/types/transaction';
 import { CompactDatesToggle, RegisterHeader } from '../register-header';
 import { registerColumnClass } from '../register-columns';
 import { MONEY_REGISTER_HEAD_CELL } from './money-register';
@@ -24,6 +26,7 @@ export function MoneyRegisterHead({
   showAccount,
   hidden,
   showRunningBalance,
+  balanceBasis,
   sort,
   onSortChange,
   headerHandlers,
@@ -38,6 +41,7 @@ export function MoneyRegisterHead({
   showAccount: boolean;
   hidden: ReadonlySet<string>;
   showRunningBalance: boolean;
+  balanceBasis?: StartingBalanceBasis;
   sort?: TransactionSort;
   onSortChange?: (field: TransactionSortField) => void;
   headerHandlers: (id: string) => LongPressRowHandlers | undefined;
@@ -127,7 +131,7 @@ export function MoneyRegisterHead({
         </RegisterHeader>
       ))}
       {showRunningBalance && (
-        <th className={`${HEAD} ui-register-money ui-register-balance text-right`}>{t('list.header.balance')}</th>
+        <th className={`${HEAD} ui-register-money ui-register-balance text-right`}>{t(balanceLabelKey(balanceBasis))}</th>
       )}
       <th className={`${HEAD} text-right ${registerColumnClass('actions')} sticky right-0`}>{t('list.header.actions')}</th>
     </tr>

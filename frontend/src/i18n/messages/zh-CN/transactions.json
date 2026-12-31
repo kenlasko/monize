@@ -128,6 +128,7 @@
       "paidAmount": "支付金额",
       "feePaid": "已付手续费",
       "balance": "余额",
+      "filteredTotal": "筛选合计",
       "attachments": "附件",
       "status": "状态",
       "statusHelp": "未对账、已结算或已对账是与银行对账单匹配的几个阶段。作废会取消一笔交易，但保留其记录；它不再影响账户余额。",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "按日期排序即可查看余额",
+      "balanceCurrenciesHint": "列表中有多种货币，因此没有累计合计。请选择同一货币的账户以查看。",
+      "balanceNoRoomHint": "空间不足，无法显示“余额”列。请隐藏某一列或加宽窗口以查看。",
+      "balanceNoRoomFiltersHint": "空间不足，无法显示“余额”列。请关闭筛选、隐藏某一列或加宽窗口以查看。",
       "stripLabel": "排序方式"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "所选交易",
       "balanceAfter": "交易后余额",
+      "filteredTotalAfter": "交易后筛选合计",
       "splits": "拆分明细",
       "splitTags": "拆分标签",
       "transactionTags": "交易标签",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "日终余额",
+      "closingFilteredTotal": "日终筛选合计",
       "continuedPrevious": "接上一页",
       "continuedNext": "接下一页"
     },
@@ -257,6 +263,7 @@
       "title": "没有符合这些筛选条件的交易",
       "body": "要重新看到交易：",
       "remove": "移除{label}",
+      "several": "只移除任何一个筛选仍没有结果。请移除多个，或全部清除。",
       "removeSearch": "清除搜索",
       "clearAll": "清除所有筛选",
       "count": "{count, plural, one {# 笔交易} other {# 笔交易}}"
@@ -323,13 +330,13 @@
       "yes": "是",
       "no": "否"
     },
-    "allPayeesExcept": "除 {count} 个外的所有收款人",
+    "allPayeesExcept": "除 {count} 个外的全部",
     "onlyNoPayee": "仅无收款人的交易",
     "placeholders": {
       "search": "搜索，或试试 #10 或 payee:costco",
       "tagKeyValue": "例如 usa"
     },
-    "tagKeyNone": "任意（无键筛选）",
+    "tagKeyHint": "用于以键和值书写的标签，例如 旅行:意大利。",
     "tagKeyOps": {
       "hasValue": "有值",
       "noValue": "无值",
@@ -337,7 +344,7 @@
       "notContains": "值不包含"
     },
     "chips": {
-      "notPayee": "排除：{name}",
+      "notPayee": "除{name}外的全部",
       "hasAttachments": "有附件",
       "noAttachments": "无附件"
     },
@@ -376,7 +383,7 @@
       "tags": "查找标签",
       "currency": "查找币种"
     },
-    "searchPlaceholder": "搜索或输入筛选条件",
+    "searchPlaceholder": "搜索或筛选",
     "showResults": "{count, plural, other {显示 # 笔交易}}",
     "accountRules": {
       "status": "显示账户",
@@ -387,7 +394,6 @@
       "everyMatch": "所有匹配的",
       "everyMatchHint": "以后开立的账户如果匹配，会自动加入。",
       "tickedHint": "上面的选项只会缩短列表。包含哪些账户由您的勾选决定。",
-      "nothingTicked": "未勾选任何账户，因此包含所有匹配的账户。",
       "included": "{count, plural, =0 {没有匹配的账户} other {包含 # 个账户}}",
       "outside": "{count, plural, other {有 # 个已勾选的账户不在此列表中。}}",
       "untickOutside": "取消勾选",
@@ -400,10 +406,10 @@
       "closed": "已关闭"
     },
     "amount": {
-      "any": "两者",
       "atLeast": "至少",
       "atMost": "至多",
-      "hint": "输入金额时不要带负号。",
+      "hint": "输入金额时不要带负号。输入负号会选择“资金流出”。",
+      "reversed": "“至少”大于“至多”，因此没有匹配项。",
       "signedHint": "此范围来自链接，按带符号的金额比较。更改后将按大小比较。",
       "direction": "方向",
       "out": "资金流出",
@@ -423,6 +429,8 @@
       "amountBetween": "{from}至{to}"
     },
     "calendarDates": "日历每次显示一个月，因此此处不使用日期筛选。",
+    "currencyHint": "以账户货币以外的货币支付的交易。",
+    "datesReversed": "开始日期晚于结束日期，因此没有匹配项。",
     "names": {
       "report": "报表",
       "accounts": "账户",
@@ -434,7 +442,7 @@
       "tagKey": "标签键",
       "status": "状态",
       "attachments": "附件",
-      "currency": "币种",
+      "currency": "外币",
       "search": "搜索"
     },
     "showResultsUnknown": "显示交易",
@@ -447,7 +455,7 @@
       "date": "日期",
       "amount": "金额",
       "attachments": "附件",
-      "currency": "币种"
+      "currency": "外币"
     }
   },
   "bulk": {

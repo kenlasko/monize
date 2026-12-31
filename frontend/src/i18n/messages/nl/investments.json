@@ -264,7 +264,6 @@
     "actionOptionExercise": "Uitoefening (werknemersoptie)",
     "actionOptionExpire": "Verval (werknemersoptie)",
     "actionAdjustCostBasis": "Kostprijs aanpassen",
-    "allActions": "Alle acties",
     "feePill": "{count, plural, one {Kosten} other {# kostenposten}} {amount}",
     "taxPill": "{count, plural, one {Belasting} other {# belastingen}} {amount}",
     "grossPill": "Bruto {amount}",

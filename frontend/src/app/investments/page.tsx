@@ -29,12 +29,15 @@ import { RefreshPricesButton } from '@/components/investments/RefreshPricesButto
 import { InvestmentTransactionForm } from '@/components/investments/InvestmentTransactionForm';
 import { investmentTransactionModalProps } from '@/components/investments/investment-transaction-modal';
 import { CashFilterControls } from '@/components/investments/filters/CashFilterControls';
+import { NoMatchingCash, NoMatchingTrades } from '@/components/investments/filters/NoMatchingInvestments';
 import { useCashFilterOptions } from '@/hooks/useCashFilterOptions';
 import {
   InvestmentValueChart,
   INVESTMENT_CHART_REFRESH_EVENT,
 } from '@/components/investments/InvestmentValueChart';
 import { TransactionList } from '@/components/transactions/TransactionList';
+import { filteredRegisterColumns } from '@/components/transactions/register-columns';
+import { cashFilterNames, isCashFiltered } from '@/lib/investment-register-filters';
 import { ViewModeToggle } from '@/components/ui/ViewModeToggle';
 import { useViewMode } from '@/store/viewModeStore';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -53,6 +56,7 @@ import { useAccountSwitcherItems } from '@/hooks/useAccountSwitcherItems';
 import { useHasMobileTabBar } from '@/hooks/useIsMobile';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
 import { FloatingPageBar } from '@/components/layout/FloatingPageBar';
+import { PinnedFiltersButton } from '@/components/filters/PinnedFiltersButton';
 import { FloatingAddButton } from '@/components/layout/FloatingAddButton';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isPortfolioPartial, portfolioPartialTotal } from '@/lib/net-worth-completeness';
@@ -453,15 +457,21 @@ function InvestmentsContent() {
                       </PartialTotal>
                     </span>
                   )}
+                  <PinnedFiltersButton />
                   <FloatingAddButton />
                 </div>
               </div>
             </FloatingPageBar>
           )}
 
+          {/* Measured on the page, not the window: the docked filter panel
+              takes 376px of it, and two cards laid out for the window then
+              printed their figures over each other. */}
+          <div className="@container">
           {/* Summary and allocation, in one row: what the portfolio is worth
-              beside how it is spread. Below `lg` the two stack in that order. */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              beside how it is spread. On a narrow page the two stack in that
+              order. */}
+          <div className="grid grid-cols-1 @min-[56rem]:grid-cols-2 gap-6 mb-6">
             <PortfolioSummaryCard
               summary={data.portfolioSummary}
               isLoading={data.isSummaryLoading}
@@ -503,8 +513,8 @@ function InvestmentsContent() {
               row: the reader sees the shape of the portfolio's value beside
               the trailing returns that shape produced. The right column is the
               narrow one -- six label/figure rows need far less width than a
-              chart -- and below `lg` the two stack in that same order. */}
-          <div className="grid grid-cols-1 lg:grid-cols-[3fr_1fr] gap-6 mb-6">
+              chart -- and on a narrow page the two stack in that same order. */}
+          <div className="grid grid-cols-1 @min-[56rem]:grid-cols-[3fr_1fr] gap-6 mb-6">
             <InvestmentValueChart
               accountIds={data.selectedAccountIds}
               refreshKey={data.writeRefreshKey}
@@ -520,6 +530,7 @@ function InvestmentsContent() {
               displayCurrency={singleAccountCurrency}
               periodResults={periodResults}
             />
+          </div>
           </div>
 
           {/* A transfer entered twice, once per account, and never paired: the
@@ -626,6 +637,13 @@ function InvestmentsContent() {
                   sort={data.brokerageSort}
                   rowsSort={data.transactionsSort}
                   onSortChange={data.handleBrokerageSortChange}
+                  noMatchState={
+                    <NoMatchingTrades
+                      filters={data.transactionFilters}
+                      onChange={data.handleFiltersChange}
+                      accountIds={data.selectedAccountIds}
+                    />
+                  }
                 />
               </div>
               <ListBottomPager
@@ -683,11 +701,26 @@ function InvestmentsContent() {
                   pageSize={PAGE_SIZE}
                   onPageChange={data.goToCashPage}
                   startingBalance={data.cashAccountIds.length === 1 ? (data.cashStartingBalance ?? 0) : undefined}
-                  startingBalanceWithheld={data.cashStartingBalanceWithheld}
+                  // Several accounts have no balance here in any currency, so there
+                  // is none to say how to get back.
+                  startingBalanceWithheld={
+                    data.cashAccountIds.length === 1 ? data.cashStartingBalanceWithheld : undefined
+                  }
+                  startingBalanceBasis={data.cashStartingBalanceBasis}
                   isSingleAccountView={data.cashAccountIds.length === 1}
+                  filteredColumns={filteredRegisterColumns(cashFilterNames(data.cashFilters))}
                   sort={data.cashSort}
                   rowsSort={data.cashRowsSort}
                   onSortChange={data.handleCashSortChange}
+                  emptyState={
+                    data.cashPagination?.total === 0 && isCashFiltered(data.cashFilters) ? (
+                      <NoMatchingCash
+                        filters={data.cashFilters}
+                        onChange={data.setCashFilters}
+                        accountIds={data.cashAccountIds}
+                      />
+                    ) : undefined
+                  }
                 />
               )}
             </div>

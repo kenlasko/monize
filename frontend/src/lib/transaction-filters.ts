@@ -4,6 +4,8 @@ import {
   sankeyFlowParams,
   type SankeyFlowFilter,
 } from '@/lib/sankey-flow-filter';
+import { MONEY_SCALE } from '@/lib/format';
+import { formatNumberForEdit } from '@/lib/number-parse';
 import { payeeSelectionParams } from '@/lib/payee-selection';
 import { readPeriod } from '@/lib/period-filter';
 import { NO_ACCOUNT_ID } from '@/lib/no-account';
@@ -222,6 +224,25 @@ function budgetFloatFromLink(params: ReadParams): BudgetFloatFilter | undefined 
 }
 
 type AmountRange = Pick<TransactionFilterState, 'amountFrom' | 'amountTo' | 'amountDirection'>;
+
+/**
+ * An amount as the filter keeps it: the number's own shortest digits. Only one
+ * `String` cannot write plainly (5e-7) goes through a fixed scale, which would
+ * turn 99,999,999.99 into 99999999.98999999 and leave that very amount out.
+ */
+export const amountFilterText = (value: number | undefined): string => {
+  const plain = String(value ?? '');
+  return /^-?\d+(\.\d{1,8})?$/.test(plain)
+    ? plain
+    : formatNumberForEdit(value, MONEY_SCALE, { group: ',', decimal: '.' }, true);
+};
+
+/** Whether the range ends before it starts, so that no amount is in it. */
+export const isReversedAmountRange = ({
+  amountFrom,
+  amountTo,
+}: Pick<TransactionFilterState, 'amountFrom' | 'amountTo'>): boolean =>
+  amountFrom !== '' && amountTo !== '' && Number(amountFrom) > Number(amountTo);
 
 /**
  * A signed range as an unsigned one with a direction, where one says exactly

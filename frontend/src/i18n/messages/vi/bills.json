@@ -21,8 +21,10 @@
     "filterAll": "Tất cả ({count})",
     "filterBills": "Hóa đơn ({count})",
     "filterDeposits": "Tiền gửi ({count})",
+    "filterTransfers": "Chuyển khoản ({count})",
     "chipBills": "Hóa đơn",
-    "chipDeposits": "Tiền gửi"
+    "chipDeposits": "Tiền gửi",
+    "chipTransfers": "Chuyển khoản"
   },
   "form": {
     "titleNew": "Giao dịch theo lịch mới",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, other {Hiển thị # hóa đơn và khoản tiền gửi}}",
-    "noMatch": "Không có hóa đơn hay khoản tiền gửi nào khớp với các bộ lọc này"
+    "noMatch": "Không có hóa đơn hay khoản tiền gửi nào khớp với các bộ lọc này",
+    "noMatchBody": "Để xem lại:",
+    "count": "{count, plural, other {# hóa đơn và khoản tiền gửi}}"
   },
   "whatIf": {
     "title": "Nếu… thì sao?",

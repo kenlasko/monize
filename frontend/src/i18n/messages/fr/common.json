@@ -146,7 +146,9 @@
     "tooMany": "Trop d’éléments sélectionnés. Choisissez-en {max} au maximum.",
     "tooManyUseSelectAll": "Trop d’éléments sélectionnés. Utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas.",
     "tooManyClearSearch": "Trop d’éléments sélectionnés. Effacez la recherche, utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas.",
-    "nameWithValue": "{name} : {value}"
+    "nameWithValue": "{name} : {value}",
+    "chosen": "Choisis",
+    "leftOut": "Exclus"
   },
   "categoryFilter": {
     "uncategorized": "Non catégorisé",
@@ -366,8 +368,10 @@
   "filters": {
     "title": "Filtres",
     "applied": "{count, plural, one {# filtre appliqué} other {# filtres appliqués}}",
-    "clearAll": "Tout effacer",
+    "clearAll": "Effacer les filtres",
     "cleared": "Filtres effacés",
+    "removed": "Filtre {label} retiré",
+    "swap": "Inverser",
     "undo": "Annuler",
     "close": "Fermer les filtres",
     "any": "Tous",
@@ -380,7 +384,8 @@
     "suggestions": "Filtres correspondants",
     "suggestionCount": "{count, plural, =0 {Aucun filtre correspondant} one {# filtre correspondant} other {# filtres correspondants}}",
     "labelled": "{label} : {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Aller aux filtres ouverts"
   },
   "accountPicker": {
     "filter": "Filtrer",
@@ -421,12 +426,24 @@
     "saveCurrent": "Enregistrer les filtres actuels",
     "name": "Nom",
     "replace": "Remplacer",
+    "update": "Mettre à jour « {name} »",
+    "saveAsNew": "Enregistrer comme nouveau",
     "rename": "Renommer",
     "change": "Renommer ou supprimer {name}",
     "saved": "{name} enregistré",
     "replaced": "{name} mis à jour avec les filtres actuels",
     "deleted": "{name} supprimé",
+    "deleteTitle": "Supprimer le filtre enregistré",
+    "deleteMessage": "Supprimer le filtre enregistré « {name} » ? Les filtres actifs restent en place. Cette action est irréversible.",
     "saveFailed": "Les filtres n’ont pas pu être enregistrés.",
-    "deleteFailed": "Le filtre enregistré n’a pas pu être supprimé."
+    "deleteFailed": "Le filtre enregistré n’a pas pu être supprimé.",
+    "changed": "{name}, modifié",
+    "scope": {
+      "label": "Que faut-il enregistrer",
+      "page": "Tous les filtres",
+      "accounts": "Comptes seulement",
+      "pageHint": "Rétablit sur cette page tous les filtres actifs en ce moment.",
+      "accountsHint": "Proposé dans chaque liste de comptes : ici, dans les rapports et dans les widgets."
+    }
   }
 }

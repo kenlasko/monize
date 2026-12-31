@@ -264,7 +264,6 @@
     "actionOptionExercise": "प्रयोग (कर्मचारी ऑप्शन)",
     "actionOptionExpire": "समाप्ति (कर्मचारी ऑप्शन)",
     "actionAdjustCostBasis": "लागत आधार समायोजित करें",
-    "allActions": "सभी क्रियाएं",
     "feePill": "{count, plural, one {शुल्क} other {# शुल्क}} {amount}",
     "taxPill": "{count, plural, one {कर} other {# कर}} {amount}",
     "grossPill": "सकल {amount}",

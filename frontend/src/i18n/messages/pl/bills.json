@@ -21,8 +21,10 @@
     "filterAll": "Wszystkie ({count})",
     "filterBills": "Rachunki ({count})",
     "filterDeposits": "Wpłaty ({count})",
+    "filterTransfers": "Przelewy ({count})",
     "chipBills": "Rachunki",
-    "chipDeposits": "Wpłaty"
+    "chipDeposits": "Wpłaty",
+    "chipTransfers": "Przelewy"
   },
   "form": {
     "titleNew": "Nowa zaplanowana transakcja",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "{count, plural, one {Pokaż # rachunek lub wpłatę} few {Pokaż # rachunki i wpłaty} many {Pokaż # rachunków i wpłat} other {Pokaż # rachunku i wpłaty}}",
-    "noMatch": "Żadne rachunki ani wpłaty nie pasują do tych filtrów"
+    "noMatch": "Żadne rachunki ani wpłaty nie pasują do tych filtrów",
+    "noMatchBody": "Aby znów je zobaczyć:",
+    "count": "{count, plural, one {# rachunek lub wpłata} few {# rachunki i wpłaty} many {# rachunków i wpłat} other {# rachunku i wpłaty}}"
   },
   "whatIf": {
     "title": "Co jeśli?",

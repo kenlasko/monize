@@ -6,14 +6,18 @@ import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useHelpStore } from '@/store/helpStore';
 import { DateInput } from '@/components/ui/DateInput';
 import { FilterBar, type AppliedFilter } from './FilterBar';
-import { FilterPanel } from './FilterPanel';
+import { FILTER_RESULTS, FilterPanel } from './FilterPanel';
 import { FilterSection } from './FilterSection';
+import { PinnedFiltersButton } from './PinnedFiltersButton';
 import { useSavedFilters } from './useSavedFilters';
 
-const mockIsMobile = vi.fn(() => false);
+const mockScrolledPast = vi.fn(() => false);
+vi.mock('@/hooks/useScrolledPast', () => ({ useScrolledPast: () => [() => {}, mockScrolledPast()] }));
+
+const mockIsSheet = vi.fn(() => false);
 vi.mock('@/hooks/useIsMobile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useIsMobile')>()),
-  useIsMobile: () => mockIsMobile(),
+  useIsBelowDesktop: () => mockIsSheet(),
 }));
 
 /** A surface's saved filters, with nothing on that could be saved. */
@@ -21,7 +25,13 @@ const useNothingToSave = () =>
   useSavedFilters({ surface: 'transactions', current: {}, describe: () => '', onApply: () => {} });
 
 /** A surface with two filters, one of them its report's and so not editable. */
-function Surface({ onRemove }: { onRemove?: (name: string) => void }) {
+function Surface({
+  onRemove,
+  results = '14 transactions',
+}: {
+  onRemove?: (name: string) => void;
+  results?: string | null;
+}) {
   const saved = useNothingToSave();
   const [names, setNames] = useState(['payee', 'report']);
   const [cleared, setCleared] = useState(false);
@@ -43,6 +53,7 @@ function Surface({ onRemove }: { onRemove?: (name: string) => void }) {
     <>
       <FilterBar
         filters={applied}
+        results={results}
         canClear={names.length > 0}
         onClearAll={clear}
         canUndo={cleared}
@@ -56,6 +67,7 @@ function Surface({ onRemove }: { onRemove?: (name: string) => void }) {
         saved={saved}
         canClear={names.length > 0}
         onClearAll={clear}
+        results={results}
         doneLabel="Show 14 transactions"
       >
         <FilterSection name="payee" label="Payee" value={applied[0]?.value}>
@@ -64,7 +76,12 @@ function Surface({ onRemove }: { onRemove?: (name: string) => void }) {
         <FilterSection name="tags" label="Tags">
           <input aria-label="Find a tag" />
         </FilterSection>
+        <FilterSection name="amount" label="Amount">
+          <button type="button">Money out</button>
+        </FilterSection>
       </FilterPanel>
+      <div {...FILTER_RESULTS} data-testid="rows" />
+      <PinnedFiltersButton />
     </>
   );
 }
@@ -74,9 +91,10 @@ const panel = () => screen.queryByRole('region', { name: 'Filters' });
 
 describe('filter bar and panel', () => {
   beforeEach(() => {
-    mockIsMobile.mockReturnValue(false);
+    mockIsSheet.mockReturnValue(false);
+    mockScrolledPast.mockReturnValue(false);
     act(() => {
-      useFilterPanelStore.setState({ open: false, section: null });
+      useFilterPanelStore.setState({ open: false, sections: [] });
       useHelpStore.getState().close();
     });
   });
@@ -86,10 +104,10 @@ describe('filter bar and panel', () => {
     expect(openButton()).toHaveTextContent('2 filters applied');
     expect(screen.getByRole('list', { name: '2 filters applied' }).children).toHaveLength(2);
     // A filter only a link can set has nothing to open.
-    expect(screen.queryByTitle('Change the Report filter')).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/^Change the Report filter/)).not.toBeInTheDocument();
   });
 
-  it('opens beside the page with every filter one row away, and one unfolded at a time', () => {
+  it('opens beside the page with every filter one row away, and unfolds the ones pressed', () => {
     render(<Surface />);
     fireEvent.click(openButton());
     expect(openButton()).toHaveAttribute('aria-expanded', 'true');
@@ -98,15 +116,16 @@ describe('filter bar and panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tags Any' }));
     expect(screen.getByLabelText('Find a tag')).toBeInTheDocument();
+    // The one above stays, so the row pressed does not move away.
     fireEvent.click(screen.getByRole('button', { name: 'Payee Costco' }));
-    expect(screen.queryByLabelText('Find a tag')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Find a tag')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Payee Costco' }));
     expect(screen.queryByLabelText('Find a payee')).not.toBeInTheDocument();
   });
 
   it('opens on the filter whose chip is clicked', () => {
     render(<Surface />);
-    fireEvent.click(screen.getByTitle('Change the Payee filter'));
+    fireEvent.click(screen.getByTitle('Change the Payee filter: Costco'));
     expect(screen.getByLabelText('Find a payee')).toBeInTheDocument();
   });
 
@@ -126,7 +145,7 @@ describe('filter bar and panel', () => {
 
   it('gives the keyboard to the Filters button when the chip that opened it is gone', () => {
     render(<Surface />);
-    const chip = screen.getByTitle('Change the Payee filter');
+    const chip = screen.getByTitle('Change the Payee filter: Costco');
     chip.focus();
     fireEvent.click(chip);
     fireEvent.click(screen.getByRole('button', { name: 'Remove the Payee filter' }));
@@ -184,6 +203,7 @@ describe('filter bar and panel', () => {
           <button onClick={() => setCleared(true)}>Clear in the panel</button>
           <FilterBar
             filters={[]}
+            results={null}
             canClear={typed}
             onClearAll={() => setTyped(false)}
             canUndo={cleared}
@@ -207,7 +227,7 @@ describe('filter bar and panel', () => {
   it('closes one layer for each Escape: the calendar in it, then the panel', () => {
     function OneDate() {
       return (
-        <FilterPanel saved={useNothingToSave()} canClear={false} onClearAll={() => {}} doneLabel="Show">
+        <FilterPanel saved={useNothingToSave()} canClear={false} onClearAll={() => {}} results={null} doneLabel="Show">
           <DateInput label="From" value="2026-01-05" onDateChange={() => {}} />
         </FilterPanel>
       );
@@ -226,19 +246,85 @@ describe('filter bar and panel', () => {
   });
 
   it('is a dialog over the page on a phone, closed by the button that says what is behind it', () => {
-    mockIsMobile.mockReturnValue(true);
+    mockIsSheet.mockReturnValue(true);
     render(<Surface />);
     fireEvent.click(openButton());
     const sheet = screen.getByRole('dialog', { name: 'Filters' });
     expect(sheet).toHaveAttribute('aria-modal', 'true');
 
+    // The covered page does not scroll under the scrim.
+    expect(document.body.style.overflow).toBe('hidden');
     // Tab stays inside while the page behind is covered.
     const done = screen.getByRole('button', { name: 'Show 14 transactions' });
     done.focus();
     fireEvent.keyDown(done, { key: 'Tab' });
     expect(sheet).toContainElement(document.activeElement as HTMLElement);
 
+    const rows = screen.getByTestId('rows');
+    rows.scrollIntoView = vi.fn();
+    vi.spyOn(rows, 'getBoundingClientRect').mockReturnValue({ top: 2000 } as DOMRect);
     fireEvent.click(done);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+    // On to the rows it named, past whatever stands above them.
+    expect(rows).toHaveFocus();
+    expect(rows.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('says how many rows match while it is docked beside them', () => {
+    const { rerender } = render(<Surface />);
+    fireEvent.click(openButton());
+    expect(within(panel()!).getByText('14 transactions')).toBeInTheDocument();
+    rerender(<Surface results={null} />);
+    expect(within(panel()!).queryByText('14 transactions')).not.toBeInTheDocument();
+  });
+
+  it('brings the keyboard to the filter a chip names, open already or not', () => {
+    act(() => useFilterPanelStore.setState({ open: true, sections: ['amount'] }));
+    render(<Surface />);
+    const chip = screen.getByTitle('Change the Payee filter: Costco');
+    chip.focus();
+    fireEvent.click(chip);
+    expect(screen.getByRole('button', { name: 'Payee Costco' })).toHaveFocus();
+    // Pressing the same chip again is the same request.
+    act(() => chip.focus());
+    fireEvent.click(chip);
+    expect(screen.getByRole('button', { name: 'Payee Costco' })).toHaveFocus();
+  });
+
+  it('has a way to the open panel right after the button that opened it', () => {
+    render(<Surface />);
+    expect(screen.queryByRole('button', { name: 'Go to the open filters' })).not.toBeInTheDocument();
+    fireEvent.click(openButton());
+    const skip = screen.getByRole('button', { name: 'Go to the open filters' });
+    act(() => skip.focus());
+    fireEvent.click(skip);
+    expect(screen.getByRole('heading', { name: 'Filters' })).toHaveFocus();
+  });
+
+  it('announces a change with its result, once, and not what the page opened with', () => {
+    const { rerender } = render(<Surface results={null} />);
+    rerender(<Surface results="14 transactions" />);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the Payee filter' }));
+    rerender(<Surface results={null} />);
+    rerender(<Surface results="80 transactions" />);
+    expect(status).toHaveTextContent('1 filter applied; 80 transactions');
+  });
+
+  it('keeps a Filters button in the header that stays once the bar has scrolled away', () => {
+    mockScrolledPast.mockReturnValue(true);
+    render(<Surface />);
+    const buttons = screen.getAllByRole('button', { name: /^Filters/ });
+    expect(buttons).toHaveLength(2);
+    expect(buttons[1]).toHaveTextContent('2 filters applied');
+    fireEvent.click(buttons[1]);
+    expect(panel()).toBeInTheDocument();
+  });
+
+  it('leaves the header alone while the bar can be seen', () => {
+    render(<Surface />);
+    expect(screen.getAllByRole('button', { name: /^Filters/ })).toHaveLength(1);
   });
 });

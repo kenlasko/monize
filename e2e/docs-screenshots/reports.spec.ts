@@ -88,7 +88,7 @@ async function openAccountSelector(): Promise<void> {
   await top();
   await page.getByRole("button", { name: "Filter by account" }).click();
   await expect(
-    page.getByRole("button", { name: "Select All" }),
+    page.getByRole("button", { name: "Select all" }),
   ).toBeVisible();
 }
 

@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import { Transaction, TransactionStatus } from '@/types/transaction';
+import { Transaction, TransactionStatus, type StartingBalanceBasis, type StartingBalanceWithheld } from '@/types/transaction';
 import {
   nextCycleStatus,
   RECONCILED_UNDO_WINDOW_SECONDS,
@@ -25,7 +25,10 @@ import type { HideableColumn } from '@/lib/hidden-columns';
 import { TransactionRow } from './TransactionRow';
 import { registerDateColumnPadding } from './register-date-columns';
 import {
+  NO_FILTERED_COLUMNS,
+  registerActionsPin,
   registerColumnClass,
+  type RegisterColumnId,
   REGISTER_NARROW_INSET,
   REGISTER_PAYEE_CELL_FLOOR,
   REGISTER_TABLE_CONTAINER,
@@ -52,7 +55,7 @@ import {
   type TransactionSortField,
 } from '@/lib/transaction-sort';
 import { PHONE_HEADER_CLASS } from '@/components/ui/Table';
-import { walkRunningBalances } from '@/lib/running-balance';
+import { balanceLabelKey, walkRunningBalances } from '@/lib/running-balance';
 import {
   balanceColor,
   FIAT_MONEY_DECIMALS,
@@ -89,14 +92,21 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
 import { FolioDayRow } from './variants/FolioDayRow';
 import { useIsLgUp, useIsMobile } from '@/hooks/useIsMobile';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { toastTransactionsDeleted } from './deleted-toast';
-import { useRegisterDescriptionFit } from './useRegisterDescriptionFit';
+import { useRegisterFit } from './useRegisterFit';
 import {
   mergeScheduledRows,
   projectScheduledBalances,
   type ScheduledRegisterRow,
 } from '@/lib/scheduled-register-rows';
 import type { AppliedForecastOccurrence } from '@/types/banking-detail';
+
+// Withheld is only honest with the way back beside it.
+const BALANCE_WITHHELD_HINTS = {
+  sort: 'list.sort.balanceHiddenHint',
+  currencies: 'list.sort.balanceCurrenciesHint',
+} as const satisfies Record<StartingBalanceWithheld, string>;
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -171,11 +181,14 @@ interface TransactionListProps {
   /**
    * Why there is no running balance, where there would otherwise have been
    * one. The server sets it; the register turns it into one line of copy, so
-   * a reader who has just sorted by payee is told how to get the column back
-   * rather than left wondering where it went. Absent means there is nothing
-   * to say -- an all-accounts register never had a balance to withhold.
+   * a reader who has just sorted by payee, or whose filter matches several
+   * currencies, is told how to get the column back rather than left wondering
+   * where it went. Absent means there is nothing to say -- an all-accounts
+   * register never had a balance to withhold.
    */
-  startingBalanceWithheld?: 'sort';
+  startingBalanceWithheld?: StartingBalanceWithheld;
+  /** Whether that balance is an account's, or the total of the filtered rows. */
+  startingBalanceBasis?: StartingBalanceBasis;
   /**
    * The column the register is sorted by, where the surface offers sorting.
    * Undefined draws today's plain headers and takes the server's own order,
@@ -194,6 +207,11 @@ interface TransactionListProps {
   rowsSort?: TransactionSort;
   onSortChange?: (field: TransactionSortField) => void;
   isSingleAccountView?: boolean;
+  /**
+   * The columns the rows are filtered by (`filteredRegisterColumns`), which
+   * stay on screen in a narrow register. The rows are memoised on it.
+   */
+  filteredColumns?: ReadonlySet<RegisterColumnId>;
   currentPage?: number;
   totalPages?: number;
   totalItems?: number;
@@ -312,10 +330,12 @@ export function TransactionList({
   isExporting,
   startingBalance,
   startingBalanceWithheld,
+  startingBalanceBasis,
   sort,
   rowsSort,
   onSortChange,
   isSingleAccountView = false,
+  filteredColumns = NO_FILTERED_COLUMNS,
   currentPage,
   totalPages,
   totalItems,
@@ -496,7 +516,8 @@ export function TransactionList({
   const moneyAllDetails = moneyShowsAllDetails(density);
   const registerTableRef = useRef<HTMLTableElement>(null);
   const inlineHeadWidths = useHeadColumnWidths(registerTableRef, moneyList && !!inlineEntry);
-  const inspectorVisible = useIsLgUp();
+  const isLgUp = useIsLgUp();
+  const inspectorVisible = isLgUp;
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const handlePebbleRowClick = useCallback(
     (transaction: Transaction) => {
@@ -817,8 +838,25 @@ export function TransactionList({
   // instant a reader clicks Date would draw it over rows that still carry no
   // balance, a strip of dashes under the line promising one.
   const sortedByDate = isSortedByDate(dataSort);
-  const showRunningBalance =
+  const balanceOffered =
     (isSingleAccountView || startingBalance !== undefined) && sortedByDate;
+  // Description is drawn whenever the rows on THIS page leave it room, not
+  // from a fixed register width (issue #2992): the fit measures it after each
+  // commit and on every resize. The key is everything that moves the other
+  // columns' widths, so a new page or a column shown again is measured afresh.
+  const descriptionLayoutKey = useMemo(
+    () => [rows, hiddenColumns, density, isSingleAccountView, filteredColumns, balanceOffered, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
+    [rows, hiddenColumns, density, isSingleAccountView, filteredColumns, balanceOffered, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
+  );
+  // Beside the open filter panel, or with a filtered column kept below its
+  // tier, the running balance is what gives way (`register-columns.ts`).
+  const filtersDocked = useFilterPanelStore((state) => state.open) && isLgUp;
+  const {
+    wrapperRef: registerWrapperRef,
+    squeezed: descriptionSqueezed,
+    balanceSqueezed,
+  } = useRegisterFit(descriptionLayoutKey, filtersDocked || filteredColumns.size > 0);
+  const showRunningBalance = balanceOffered && !balanceSqueezed;
   // Group rows only mean something while the rows run in date order. Money
   // splits the amount but keeps its Date column.
   const groupedByDate = splitAmount && registerGroupsByDate(uiStyle) && sortedByDate;
@@ -846,16 +884,6 @@ export function TransactionList({
   const newInlineEntry =
     moneyList && inlineEntry && !inlineRowOnPage ? renderInlineEntry() : null;
   const newInlineEntryAtBottom = newEntryAtBottom(dataSort);
-  // Description is drawn whenever the rows on THIS page leave it room, not
-  // from a fixed register width (issue #2992): the fit measures it after each
-  // commit and on every resize. The key is everything that moves the other
-  // columns' widths, so a new page or a column shown again is measured afresh.
-  const descriptionLayoutKey = useMemo(
-    () => [rows, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
-    [rows, hiddenColumns, density, isSingleAccountView, showRunningBalance, showFxColumns, selectionMode, uiStyle, categoryLabelMap, categoryIconMap],
-  );
-  const { wrapperRef: registerWrapperRef, squeezed: descriptionSqueezed } =
-    useRegisterDescriptionFit(descriptionLayoutKey);
   // Folio prints the memo inline after the payee, so its Description column
   // is not drawn; nor is a Description the register has no room for. The
   // chooser still reads the reader's own set.
@@ -1079,18 +1107,21 @@ export function TransactionList({
           pageSize={pageSize}
           onPageChange={onPageChange}
           itemName={t('list.itemNamePlural')}
+          // Withholding a figure is only honest if the reader learns why and
+          // what to do: the Balance column is gone because the register is not
+          // in date order, or because its rows are in several currencies, which
+          // have no sum. Drawn from the server's own flag, so it appears only
+          // where a balance would otherwise have been shown. A balance the
+          // server did send can still find no room beside the filters.
+          note={
+            startingBalanceWithheld
+              ? t(BALANCE_WITHHELD_HINTS[startingBalanceWithheld])
+              : balanceOffered && balanceSqueezed
+                ? t(filtersDocked ? 'list.sort.balanceNoRoomFiltersHint' : 'list.sort.balanceNoRoomHint')
+                : undefined
+          }
           actions={
             <>
-              {/* Withholding a figure is only honest if the reader learns why
-                  and what to do: the Balance column is gone because the
-                  register is not in date order, and sorting by date brings it
-                  back. Drawn from the server's own flag, so it appears only
-                  where a balance would otherwise have been shown. */}
-              {startingBalanceWithheld === 'sort' && (
-                <span className="text-xs text-gray-500 dark:text-gray-400">
-                  {t('list.sort.balanceHiddenHint')}
-                </span>
-              )}
               {onToggleSelectionMode && (
                 <button
                   type="button"
@@ -1155,6 +1186,7 @@ export function TransactionList({
           locale={locale}
           todayDividerIndex={todayDividerIndex}
           showRunningBalance={showRunningBalance}
+          balanceBasis={startingBalanceBasis}
           runningBalances={runningBalances}
           displayAmounts={displayAmounts}
           dayNet={styleData?.dayNet ?? NO_DAY_NET}
@@ -1279,6 +1311,7 @@ export function TransactionList({
                 showAccount={!isSingleAccountView}
                 hidden={hiddenColumns}
                 showRunningBalance={showRunningBalance}
+                balanceBasis={startingBalanceBasis}
                 sort={sort}
                 onSortChange={onSortChange}
                 headerHandlers={headerHandlers}
@@ -1332,7 +1365,7 @@ export function TransactionList({
                   field="account"
                   sort={sort}
                   onSortChange={onSortChange}
-                  className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('account')}`}
+                  className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('account', filteredColumns)}`}
                 >
                   {t('list.header.account')}
                 </RegisterHeader>
@@ -1374,7 +1407,7 @@ export function TransactionList({
                 field="category"
                 sort={sort}
                 onSortChange={onSortChange}
-                className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('category')}`}
+                className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('category', filteredColumns)}`}
               >
                 {t('list.header.category')}
               </RegisterHeader>
@@ -1405,7 +1438,7 @@ export function TransactionList({
                 </RegisterHeader>
               )}
               {isVisible('tags') && (
-                <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('tags')}`} {...headerHandlers('tags')}>{t('list.header.tags')}</th>
+                <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('tags', filteredColumns)}`} {...headerHandlers('tags')}>{t('list.header.tags')}</th>
               )}
               {isVisible('attachments') && (
                 <th
@@ -1453,7 +1486,7 @@ export function TransactionList({
                 </>
               )}
               {showRunningBalance && (
-                <th className={`${headerPadding} ${splitAmount ? 'ui-register-money ui-register-balance' : ''} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>{t('list.header.balance')}</th>
+                <th className={`${headerPadding} ${splitAmount ? 'ui-register-money ui-register-balance' : ''} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>{t(balanceLabelKey(startingBalanceBasis))}</th>
               )}
               {isVisible('status') && (
                 <RegisterHeader
@@ -1461,7 +1494,7 @@ export function TransactionList({
                   sort={sort}
                   onSortChange={onSortChange}
                   align="center"
-                  className={`${headerPadding} text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('status')}`}
+                  className={`${headerPadding} text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('status', filteredColumns)}`}
                   pressHandlers={headerHandlers('status')}
                   controls={
                     <InfoTooltip
@@ -1474,7 +1507,7 @@ export function TransactionList({
                   {t('list.header.status')}
                 </RegisterHeader>
               )}
-              <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('actions')} sticky right-0 bg-gray-50 dark:bg-gray-800`}>{t('list.header.actions')}</th>
+              <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider ${registerColumnClass('actions')} ${registerActionsPin(filteredColumns)} bg-gray-50 dark:bg-gray-800`}>{t('list.header.actions')}</th>
             </tr>
             )}
           </thead>
@@ -1500,6 +1533,7 @@ export function TransactionList({
                       label={registerGroupLabel(transaction.transactionDate, locale, today)}
                       selectionMode={selectionMode}
                       isSingleAccountView={isSingleAccountView}
+                      filteredColumns={filteredColumns}
                       showRunningBalance={showRunningBalance}
                       hidden={tableHidden}
                     />
@@ -1523,6 +1557,7 @@ export function TransactionList({
                                   closing={styleData.dayBalance}
                                   currencyCode={transaction.currencyCode}
                                   direction={registerDirection}
+                                  basis={startingBalanceBasis}
                                 />
                               );
                             }
@@ -1612,8 +1647,10 @@ export function TransactionList({
                       density={density}
                       cellPadding={cellPadding}
                       isSingleAccountView={isSingleAccountView}
+                      filteredColumns={filteredColumns}
                       wrapped={wrapped}
                       showRunningBalance={showRunningBalance}
+                      balanceBasis={startingBalanceBasis}
                       runningBalance={runningBalances.get(transaction.id)}
                       displayAmount={displayAmounts.get(transaction.id)}
                       isDeleting={deletingId === transaction.id}
@@ -1669,6 +1706,7 @@ export function TransactionList({
               cellPadding={cellPadding}
               selectionMode={selectionMode}
               isSingleAccountView={isSingleAccountView}
+              filteredColumns={filteredColumns}
               showRunningBalance={showRunningBalance}
               hidden={tableHidden}
             />

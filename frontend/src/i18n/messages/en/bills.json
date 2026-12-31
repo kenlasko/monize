@@ -21,8 +21,10 @@
     "filterAll": "All ({count})",
     "filterBills": "Bills ({count})",
     "filterDeposits": "Deposits ({count})",
+    "filterTransfers": "Transfers ({count})",
     "chipBills": "Bills",
-    "chipDeposits": "Deposits"
+    "chipDeposits": "Deposits",
+    "chipTransfers": "Transfers"
   },
   "form": {
     "titleNew": "New Scheduled Transaction",
@@ -113,7 +115,9 @@
   },
   "filters": {
     "showResults": "Show {count, plural, one {# bill or deposit} other {# bills and deposits}}",
-    "noMatch": "No bills or deposits match these filters"
+    "noMatch": "No bills or deposits match these filters",
+    "noMatchBody": "To see them again:",
+    "count": "{count, plural, one {# bill or deposit} other {# bills and deposits}}"
   },
   "whatIf": {
     "title": "What If?",

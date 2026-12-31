@@ -155,7 +155,7 @@ The **Transactions** section at the bottom of the page is the investment registe
 - **Brokerage** / **Cash** -- the security transactions, or the transactions in the investment accounts' cash
 - **Table** / **Calendar** -- a list, or a month calendar (see below)
 
-In the table, the search box and the **Filters** button above the list narrow it, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page: each filter you set becomes a chip you can click to change or remove, and typing in the search box offers the filters that match, such as a symbol, an action or a period.
+In the table, the search box and the **Filters** button above the list narrow it, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page: each filter you set becomes a chip you can click to change or remove, and typing in the search box offers the filters that match, such as a symbol, an action or a period. When nothing matches, the list says which filter to remove, and how many transactions each would bring back.
 
 ![The brokerage register with the filter panel open and two filters applied](images/investments-filters.png)
 

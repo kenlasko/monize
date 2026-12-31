@@ -171,13 +171,15 @@ A **modified** badge counts the upcoming occurrences you have changed (see [Over
 
 ### Filtering
 
-The search box and the **Filters** button sit above the list, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page. **Filters** opens a panel beside the list (from the bottom of the screen on a phone) with four filters: **Schedule type** (all, bills only, or deposits only, each with its count), **Accounts**, **Category** and **Payee**. Each filter you set becomes a chip beside the button: click the chip to change it, or its **x** to remove it. **Clear all** removes everything, and **Undo** puts it back.
+The search box and the **Filters** button sit above the list, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page. **Filters** opens a panel beside the list (from the bottom of the screen on a phone or tablet) with four filters: **Schedule type** (all, bills, deposits, or transfers, each with its count), **Accounts**, **Category** and **Payee**. Each filter you set becomes a chip beside the button: click the chip to change it, or its **x** to remove it. **Clear all** removes everything, and **Undo** puts it back.
 
 ![Bills & Deposits with the filter panel open and two filters applied](images/bills-filters.png)
 
-Under **Accounts** you can tick accounts or choose them by what they have in common: open or closed, institution, account type and tax treatment. With **Every match**, a schedule on an account you open later is included if the account matches; with **Ones I tick**, only the accounts you tick are. An investment account covers both its bills and its scheduled investments, which are also found under the account that pays for them. Closed accounts are listed too. Your [saved account filters](reports.md#saved-account-filters) are listed there too, and **Save as account filter** keeps the accounts you chose for every report and widget.
+Under **Accounts** you can tick accounts or choose them by what they have in common: open or closed, institution, account type and tax treatment. With **Every match**, a schedule on an account you open later is included if the account matches; with **Ones I tick**, only the accounts you tick are. An investment account covers both its bills and its scheduled investments, which are also found under the account that pays for them, and a scheduled transfer is found under both of its accounts. Closed accounts are listed too. Only the accounts, categories and payees your schedules use are listed. Your [saved account filters](reports.md#saved-account-filters) are listed there too, and **Save as account filter** keeps the accounts you chose for every report and widget.
 
-The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip.
+Under **Category** you see the categories your schedules use. Ticking a parent category includes everything under it, also a category you start using later.
+
+The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip. When nothing matches, the list says which filter to remove, and how many schedules each would bring back.
 
 The filters stay on in this browser until you change them, and are [kept separately for each user](settings-and-security.md#sharing-a-browser). Switching to another person's finances, or back to your own, clears them. To keep a set you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**.
 

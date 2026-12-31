@@ -23,6 +23,7 @@ import { HelpMenu } from '@/components/layout/HelpMenu';
 import { MobileNavDrawer } from '@/components/layout/MobileNavDrawer';
 import { CollapsedHeaderTitleView } from '@/components/layout/CollapsedHeaderTitleView';
 import { HEADER_SURFACE_CLASS } from '@/components/layout/FloatingPageBar';
+import { PinnedFiltersButton } from '@/components/filters/PinnedFiltersButton';
 import { useFilterPanelStore } from '@/store/filterPanelStore';
 import { useMobileChromeStore } from '@/store/mobileChromeStore';
 import { useHelpMenuEntries } from '@/hooks/useHelpMenuEntries';
@@ -272,7 +273,12 @@ export function AppHeader() {
         <div className="flex justify-between h-16">
           <div className="flex items-center max-xl:min-w-0 max-xl:flex-1 max-xl:pr-2">
             {collapsedTitle ? (
-              <CollapsedHeaderTitleView content={collapsedTitle} />
+              <>
+                <CollapsedHeaderTitleView content={collapsedTitle} />
+                <div className="ml-2 shrink-0 xl:hidden">
+                  <PinnedFiltersButton compact />
+                </div>
+              </>
             ) : (
               <button
                 type="button"

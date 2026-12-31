@@ -146,7 +146,9 @@
     "tooMany": "選擇過多。請選擇不超過 {max} 個。",
     "tooManyUseSelectAll": "選擇過多。請使用「全選」，然後取消勾選不需要的項目。",
     "tooManyClearSearch": "選擇過多。請清除搜尋，使用「全選」，然後取消勾選不需要的項目。",
-    "nameWithValue": "{name}：{value}"
+    "nameWithValue": "{name}：{value}",
+    "chosen": "已選",
+    "leftOut": "已排除"
   },
   "categoryFilter": {
     "uncategorized": "未分類",
@@ -368,6 +370,8 @@
     "applied": "{count, plural, other {已套用 # 個篩選條件}}",
     "clearAll": "全部清除",
     "cleared": "篩選已清除",
+    "removed": "已移除{label}篩選",
+    "swap": "互換",
     "undo": "復原",
     "close": "關閉篩選",
     "any": "任何",
@@ -380,7 +384,8 @@
     "suggestions": "相符的篩選條件",
     "suggestionCount": "{count, plural, =0 {沒有相符的篩選條件} other {# 個相符的篩選條件}}",
     "labelled": "{label}：{value}",
-    "separator": "；"
+    "separator": "；",
+    "goToPanel": "前往已開啟的篩選"
   },
   "accountPicker": {
     "filter": "篩選",
@@ -421,12 +426,24 @@
     "saveCurrent": "儲存目前的篩選條件",
     "name": "名稱",
     "replace": "取代",
+    "update": "更新「{name}」",
+    "saveAsNew": "另存為新篩選",
     "rename": "重新命名",
     "change": "重新命名或刪除「{name}」",
     "saved": "已儲存「{name}」",
     "replaced": "已將「{name}」更新為目前的篩選條件",
     "deleted": "已刪除「{name}」",
+    "deleteTitle": "刪除已儲存的篩選",
+    "deleteMessage": "要刪除已儲存的篩選「{name}」嗎？目前啟用的篩選會保留。此操作無法復原。",
     "saveFailed": "無法儲存篩選條件。",
-    "deleteFailed": "無法刪除已儲存的篩選。"
+    "deleteFailed": "無法刪除已儲存的篩選。",
+    "changed": "{name}，已變更",
+    "scope": {
+      "label": "儲存內容",
+      "page": "全部篩選",
+      "accounts": "僅帳戶",
+      "pageHint": "在此頁面還原目前啟用的全部篩選。",
+      "accountsHint": "可在每個帳戶清單中使用：此處、報表和小工具。"
+    }
   }
 }

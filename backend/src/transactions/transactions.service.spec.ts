@@ -6787,6 +6787,7 @@ describe("TransactionsService", () => {
         );
 
         expect(result.startingBalance).toBe(-800);
+        expect(result.startingBalanceBasis).toBe("filtered");
         // Should filter by multiple account IDs
         expect(idsQb.andWhere).toHaveBeenCalledWith(
           "bf.accountId IN (:...bfAccountIds)",
@@ -6830,6 +6831,68 @@ describe("TransactionsService", () => {
           "bf.accountId IN (:...bfAccountIds)",
           expect.anything(),
         );
+      });
+
+      it("sums nothing where the page holds two currencies, and says so", async () => {
+        const mockQb = createMockQueryBuilder();
+        mockQb.getManyAndCount.mockResolvedValue([
+          [
+            { ...mockTx, currencyCode: "CAD" },
+            { ...mockTx, id: "tx-2", currencyCode: "BTC" },
+          ],
+          2,
+        ]);
+        transactionsRepository.createQueryBuilder.mockReturnValueOnce(mockQb);
+        investmentTxRepository.find.mockResolvedValue([]);
+
+        const result = await service.findAll(
+          "user-1",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          ["payee-1"],
+        );
+
+        // Dollars and coins have no sum, so none is asked for.
+        expect(transactionsRepository.createQueryBuilder).toHaveBeenCalledTimes(
+          1,
+        );
+        expect(result.startingBalance).toBeUndefined();
+        expect(result.startingBalanceWithheld).toBe("currencies");
+        expect(result.startingBalanceBasis).toBeUndefined();
+      });
+
+      it("asks about the rows on the other pages before summing them", async () => {
+        const mockQb = createMockQueryBuilder();
+        mockQb.getManyAndCount.mockResolvedValue([
+          [{ ...mockTx, currencyCode: "CAD" }],
+          2,
+        ]);
+        const idsQb = createMockQueryBuilder();
+        const currenciesQb = createMockQueryBuilder({
+          setParameters: jest.fn().mockReturnThis(),
+        });
+        currenciesQb.getRawOne.mockResolvedValue({ currencies: "2" });
+        transactionsRepository.createQueryBuilder
+          .mockReturnValueOnce(mockQb)
+          .mockReturnValueOnce(idsQb)
+          .mockReturnValueOnce(currenciesQb);
+        investmentTxRepository.find.mockResolvedValue([]);
+
+        const result = await service.findAll(
+          "user-1",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          ["payee-1"],
+          1,
+          1,
+        );
+
+        expect(result.startingBalance).toBeUndefined();
+        expect(result.startingBalanceWithheld).toBe("currencies");
       });
 
       it("does not compute balance for multiple accounts without content filters", async () => {

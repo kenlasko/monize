@@ -135,18 +135,20 @@
   },
   "multiSelect": {
     "search": "[XX-Search...-XX]",
-    "selectAll": "[XX-Select All-XX]",
+    "selectAll": "[XX-Select all-XX]",
     "clear": "[XX-Clear-XX]",
-    "clearSearch": "[XX-Clear Search-XX]",
+    "clearSearch": "[XX-Clear search-XX]",
     "noOptions": "[XX-No options found-XX]",
     "selectedCount": "[XX-{count} selected-XX]",
     "all": "[XX-All-XX]",
     "allExcept": "[XX-All except {count}-XX]",
     "allExcluded": "[XX-None-XX]",
     "tooMany": "[XX-Too many selected. Choose {max} or fewer.-XX]",
-    "tooManyUseSelectAll": "[XX-Too many selected. Use Select All, then untick the ones you don't want.-XX]",
-    "tooManyClearSearch": "[XX-Too many selected. Clear the search, use Select All, then untick the ones you don't want.-XX]",
-    "nameWithValue": "[XX-{name}: {value}-XX]"
+    "tooManyUseSelectAll": "[XX-Too many selected. Use Select all, then untick the ones you don't want.-XX]",
+    "tooManyClearSearch": "[XX-Too many selected. Clear the search, use Select all, then untick the ones you don't want.-XX]",
+    "nameWithValue": "[XX-{name}: {value}-XX]",
+    "chosen": "[XX-Chosen-XX]",
+    "leftOut": "[XX-Left out-XX]"
   },
   "categoryFilter": {
     "uncategorized": "[XX-Uncategorized-XX]",
@@ -368,6 +370,8 @@
     "applied": "[XX-{count, plural, one {# filter applied} other {# filters applied}}-XX]",
     "clearAll": "[XX-Clear all-XX]",
     "cleared": "[XX-Filters cleared-XX]",
+    "removed": "[XX-{label} filter removed-XX]",
+    "swap": "[XX-Swap-XX]",
     "undo": "[XX-Undo-XX]",
     "close": "[XX-Close filters-XX]",
     "any": "[XX-Any-XX]",
@@ -380,7 +384,8 @@
     "suggestions": "[XX-Matching filters-XX]",
     "suggestionCount": "[XX-{count, plural, =0 {No matching filters} one {# matching filter} other {# matching filters}}-XX]",
     "labelled": "[XX-{label}: {value}-XX]",
-    "separator": "[XX-; -XX]"
+    "separator": "[XX-; -XX]",
+    "goToPanel": "[XX-Go to the open filters-XX]"
   },
   "accountPicker": {
     "filter": "[XX-Filter-XX]",
@@ -421,12 +426,24 @@
     "saveCurrent": "[XX-Save the filters that are on now-XX]",
     "name": "[XX-Name-XX]",
     "replace": "[XX-Replace-XX]",
+    "update": "[XX-Update \"{name}\"-XX]",
+    "saveAsNew": "[XX-Save as new-XX]",
     "rename": "[XX-Rename-XX]",
     "change": "[XX-Rename or delete {name}-XX]",
     "saved": "[XX-{name} saved-XX]",
     "replaced": "[XX-{name} updated to the filters that are on now-XX]",
     "deleted": "[XX-{name} deleted-XX]",
+    "deleteTitle": "[XX-Delete Saved Filter-XX]",
+    "deleteMessage": "[XX-Delete the saved filter \"{name}\"? The filters that are on now stay on. This cannot be undone.-XX]",
     "saveFailed": "[XX-The filters could not be saved.-XX]",
-    "deleteFailed": "[XX-The saved filter could not be deleted.-XX]"
+    "deleteFailed": "[XX-The saved filter could not be deleted.-XX]",
+    "changed": "[XX-{name}, changed-XX]",
+    "scope": {
+      "label": "[XX-What to save-XX]",
+      "page": "[XX-All filters-XX]",
+      "accounts": "[XX-Accounts only-XX]",
+      "pageHint": "[XX-Brings back every filter that is on now, on this page.-XX]",
+      "accountsHint": "[XX-Offered in every list of accounts: here, in reports and in widgets.-XX]"
+    }
   }
 }

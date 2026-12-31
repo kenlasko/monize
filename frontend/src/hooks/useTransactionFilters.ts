@@ -616,11 +616,15 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
 
   // Debounced search handler
   const { setFilterSearch } = setters;
+  const searchHeldRef = useRef(false);
   const handleSearchChange = useCallback((value: string) => {
     setSearchInput(value);
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     searchDebounceRef.current = setTimeout(() => {
       searchDebounceRef.current = null;
+      // The reader is choosing a filter for the text; `holdSearch` starts the
+      // pause again once they are not.
+      if (searchHeldRef.current) return;
       // Back to the search in force is no change, and nothing would reload to
       // take the mark off: the next page click would then go to page 1.
       if (value === storedFilters.search) return;
@@ -628,6 +632,12 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
       setFilterSearch(value);
     }, 300);
   }, [setFilterSearch, storedFilters.search]);
+
+  /** Keep typed text from being searched while a filter may be picked for it. */
+  const holdSearch = useCallback((held: boolean) => {
+    searchHeldRef.current = held;
+    if (!held && searchInput !== storedFilters.search) handleSearchChange(searchInput);
+  }, [handleSearchChange, searchInput, storedFilters.search]);
 
   // Cleanup debounce timers on unmount
   useEffect(() => {
@@ -796,21 +806,25 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
 
   /** Search the rows now rather than when the debounce runs out. */
   const submitSearch = useCallback(() => {
-    if (!searchDebounceRef.current) return;
-    clearTimeout(searchDebounceRef.current);
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     searchDebounceRef.current = null;
-    patchFilters({ search: searchInput });
-  }, [patchFilters, searchInput]);
+    if (searchInput !== storedFilters.search) patchFilters({ search: searchInput });
+  }, [patchFilters, searchInput, storedFilters.search]);
 
   /** Apply the filter the typed text turned out to name, in place of searching for it. */
-  const applyTypedFilter = useCallback((patch: Partial<TransactionFilterState>) => {
+  const applyTypedFilter = useCallback((
+    patch: Partial<TransactionFilterState>,
+    /** Show Accounts, where the text named it: the reader's own choice, as in the panel. */
+    accountStatus?: AccountStatusFilter,
+  ) => {
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current);
       searchDebounceRef.current = null;
     }
     setSearchInput('');
     patchFilters({ ...patch, search: '' });
-  }, [patchFilters]);
+    if (accountStatus !== undefined) setFilterAccountStatus(accountStatus);
+  }, [patchFilters, setFilterAccountStatus]);
 
   const goToPage = useCallback((page: number) => {
     setCurrentPage(page);
@@ -859,6 +873,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     selectedTags,
 
     // Filter options
+    categories,
     accountFilterOptions,
     categoryFilterOptions,
     payeeFilterOptions,
@@ -871,6 +886,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     patchFilters,
     removeFilter,
     submitSearch,
+    holdSearch,
     applyTypedFilter,
     handleArrayFilterChange,
     handleFilterChange,
