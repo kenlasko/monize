@@ -883,6 +883,20 @@ describe('SecurityDetailPage', () => {
       expect(mockGetSecurityNews).not.toHaveBeenCalled();
     });
 
+    it('has no News tab for a GIC, and shows Overview for a link to it', async () => {
+      searchParams.current = new URLSearchParams('tab=news');
+      mockGetSecurityDetail.mockResolvedValue(
+        detailFixture({ security: { ...security, securityType: 'GIC' } }),
+      );
+      await renderPage();
+      expect(screen.queryByRole('tab', { name: 'News' })).toBeNull();
+      expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(mockGetSecurityNews).not.toHaveBeenCalled();
+    });
+
     it('loads the news when that tab is opened', async () => {
       await renderPage();
       await act(async () => {
