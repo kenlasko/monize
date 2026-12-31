@@ -248,6 +248,27 @@ function byCappingOrder(a: number, b: number): number {
 }
 
 /**
+ * One category's lines as `room` lets them post, each in its own place: the
+ * walk `applyPayrollDeductionCaps` makes, for a projection that holds the room
+ * itself.
+ */
+export function capDeductionLines(
+  amounts: readonly number[],
+  room: number,
+): number[] {
+  const capped = [...amounts];
+  let left = room;
+  const walk = amounts
+    .map((amount, index) => ({ amount, index }))
+    .sort((a, b) => byCappingOrder(a.amount, b.amount));
+  for (const { amount, index } of walk) {
+    capped[index] = capDeductionLine(amount, left);
+    left = roundMoney(left + capped[index]);
+  }
+  return capped;
+}
+
+/**
  * Reduce every category line a rule names to the room left on `postDate`,
  * reading the ledger through the posting transaction's own manager
  * (INV-PAYROLL-002). Lines without a rule, positive lines, transfer and

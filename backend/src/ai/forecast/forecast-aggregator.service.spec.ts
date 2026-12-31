@@ -8,6 +8,7 @@ import { ScheduledOccurrenceService } from "../../scheduled-transactions/schedul
 import { ScheduledAmountEstimateService } from "../../scheduled-transactions/scheduled-amount-estimate.service";
 import { ScheduledTransactionLoanService } from "../../scheduled-transactions/scheduled-transaction-loan.service";
 import { ScheduledTransactionOverride } from "../../scheduled-transactions/entities/scheduled-transaction-override.entity";
+import { PayrollDeductionRule } from "../../payroll-deductions/entities/payroll-deduction-rule.entity";
 import {
   createInvestmentFxMock,
   InvestmentFxMock,
@@ -97,6 +98,8 @@ describe("ForecastAggregatorService", () => {
       [Currency, currencyPlacesRepoMock({ BTC: 8 })],
       [ScheduledTransaction, mockScheduledTransactionRepo],
       [ScheduledTransactionOverride, mockOverridesRepo],
+      // No payroll rule: every bill is projected as it is stored.
+      [PayrollDeductionRule, { find: jest.fn().mockResolvedValue([]) }],
     ]);
     // The user's timezone lookup behind "today": no row, so UTC.
     scoped.manager.query.mockResolvedValue([]);

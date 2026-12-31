@@ -41,6 +41,7 @@ import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { ScheduledTransactionOverride } from "../scheduled-transactions/entities/scheduled-transaction-override.entity";
+import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-deduction-rule.entity";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import * as dateUtils from "./budget-date.utils";
 import { ActionHistoryService } from "../action-history/action-history.service";
@@ -307,6 +308,8 @@ describe("BudgetsService", () => {
           } as never,
         ],
         [ScheduledTransactionOverride, overridesRepository as never],
+        // No payroll rule: every bill is projected as it is stored.
+        [PayrollDeductionRule, { find: jest.fn().mockResolvedValue([]) }],
       ]));
     // bulkUpdateCategories saves each category through the transaction's
     // EntityManager directly (it used to be queryRunner.manager.save).

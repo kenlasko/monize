@@ -137,7 +137,11 @@ A rule never changes a transaction that is already posted: it only shapes the ne
 The same reduction shows wherever Monize looks ahead:
 
 - The [Cash Flow Forecast](bills-and-deposits.md#cash-flow-forecast) on the Bills & Deposits page and the dashboard projects each future paycheque with the reduced deduction, the larger net pay that follows, and the full deduction again after the reset date.
+- The bills list and the dashboard show the next paycheque's amount with the same reductions, and the projected balance and 90-day forecast on an account's page, the calendar, budgets and bill reminders use them too.
 - Editing one occurrence of the paycheque (see [Overriding Individual Occurrences](bills-and-deposits.md#overriding-individual-occurrences)) opens it with the lines as the posting will cap them.
+
+> [!TIP]
+> If you set a deduction line to zero when its maximum was reached, set it back to the new amount before the first paycheque after the reset. The forecast already expects the deduction, but posting never raises a line, so the paycheque would post without it.
 
 ### Year to Date and Previous Periods
 
