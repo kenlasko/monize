@@ -108,7 +108,7 @@ describe('BrokerageFilterControls', () => {
       'Fees/Taxes: To review',
       'Symbol: AAPL +1',
       'Action: Sell',
-      'Date: Last Month',
+      'Date: Last month',
     ]);
   });
 
@@ -131,10 +131,10 @@ describe('BrokerageFilterControls', () => {
   it('offers only the actions in use, and one is chosen at a time', () => {
     openSection('action');
     render(<Trades />);
-    expect(actionsOffered()).toEqual(['All Actions', 'Buy', 'Sell']);
+    expect(actionsOffered()).toEqual(['Any', 'Buy', 'Sell']);
     fireEvent.click(panel().getByRole('button', { name: 'Sell' }));
     expect(trades.action).toBe('SELL');
-    fireEvent.click(panel().getByRole('button', { name: 'All Actions' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Any' }));
     expect(trades.action).toBeUndefined();
   });
 
@@ -216,7 +216,7 @@ describe('CashFilterControls', () => {
       <Cash initial={{ categoryIds: ['cell'], payeeIds: ['payroll'], timePeriod: 'last_month' }} />,
     );
     expect(chips()).toEqual([
-      'Date: Last Month',
+      'Date: Last month',
       'Category: Bills: Cell Phone',
       'Payee: Payroll',
     ]);

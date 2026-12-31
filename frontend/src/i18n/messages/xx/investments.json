@@ -264,7 +264,6 @@
     "actionOptionExercise": "[XX-Exercise (Employee Option)-XX]",
     "actionOptionExpire": "[XX-Expire (Employee Option)-XX]",
     "actionAdjustCostBasis": "[XX-Adjust Cost Basis-XX]",
-    "allActions": "[XX-All Actions-XX]",
     "feePill": "[XX-{count, plural, one {Fee} other {# fees}} {amount}-XX]",
     "taxPill": "[XX-{count, plural, one {Tax} other {# taxes}} {amount}-XX]",
     "grossPill": "[XX-Gross {amount}-XX]",

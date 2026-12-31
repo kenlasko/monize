@@ -134,7 +134,7 @@ describe('ReportAccountMultiSelect', () => {
 
     // The portal dropdown is still mounted (options remain queryable) between
     // checkbox clicks, so the user can keep selecting without re-opening it.
-    expect(screen.getByText('Select All')).toBeInTheDocument();
+    expect(screen.getByText('Select all')).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
 
     act(() => {

@@ -104,6 +104,7 @@ export function BrokerageFilterControls({
 }: BrokerageFilterControlsProps) {
   const t = useTranslations('investments');
   const tTx = useTranslations('transactions');
+  const tc = useTranslations('common');
   const text = useFilterText();
   const controls = useFilterControls({
     value,
@@ -265,7 +266,8 @@ export function BrokerageFilterControls({
         <FilterSection {...section('action')}>
           <FilterChoices
             ariaLabel={labels.action}
-            options={[{ value: '', label: t('transactionList.allActions') }, ...actionOptions]}
+            options={[{ value: '', label: tc('filters.any') }, ...actionOptions]}
+            neutral=""
             isPressed={(action) => (value.action ?? '') === action}
             onChoose={(action) => controls.patch({ action: action || undefined })}
           />

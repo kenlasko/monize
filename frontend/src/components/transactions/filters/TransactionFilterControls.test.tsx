@@ -170,7 +170,7 @@ describe('TransactionFilterControls', () => {
       expect.stringMatching(/^Date: .*2026.* to .*2026/),
       'Amount: Money out, 20.00 to 30.00',
       'Category: Food',
-      'Payee: Not: Costco',
+      'Payee: All except Costco',
       'Tag key: Trip: Value contains "ro"',
       'Status: Cleared +1',
       'Attachments: No attachments',
@@ -241,7 +241,9 @@ describe('TransactionFilterControls', () => {
 
   it.each([
     ['money out', 'Money out', 'Amount: Money out'],
-    ['month to', 'Month to Date', 'Date: Month to Date'],
+    // The register's word for it.
+    ['pending', 'Unreconciled', 'Status: Unreconciled'],
+    ['month to', 'Month to date', 'Date: Month to date'],
     ['uncleared', undefined, undefined],
     ['northern', 'Northern Bank', 'Accounts: Northern Bank'],
     ['savings', 'Savings', 'Accounts: Savings'],
@@ -277,7 +279,7 @@ describe('TransactionFilterControls', () => {
     expect(chips()).toEqual(['Amount: -50.00 to 50.00']);
     await openSection('amount');
     expect(panel().getByText(/came from a link/)).toBeInTheDocument();
-    fireEvent.click(panel().getByRole('button', { name: 'Either' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Any' }));
     expect(filters.filterState).toMatchObject({ amountFrom: '', amountTo: '50', amountDirection: 'any' });
   });
 
@@ -352,7 +354,7 @@ describe('TransactionFilterControls', () => {
   it('shows every box ticked for Select All, which is no filter until one comes off', async () => {
     await open();
     await openSection('payee');
-    fireEvent.click(panel().getByRole('button', { name: 'Select All' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Select all' }));
     expect(chips()).toEqual([]);
   });
 
@@ -444,29 +446,31 @@ describe('TransactionFilterControls', () => {
   it('sets a named period, and a range of the reader\'s own ends it', async () => {
     await open();
     await openSection('date');
-    fireEvent.click(panel().getByRole('button', { name: 'Last Month' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Last month' }));
     expect(filters.filterTimePeriod).toBe('last_month');
     expect(filters.filterStartDate).toMatch(/^\d{4}-\d{2}-01$/);
-    expect(chips()).toEqual(['Date: Last Month']);
-    fireEvent.click(panel().getByRole('button', { name: 'All Dates' }));
+    expect(chips()).toEqual(['Date: Last month']);
+    fireEvent.click(panel().getByRole('button', { name: 'Any' }));
     expect(chips()).toEqual([]);
   });
 
   it('takes a period off when it is pressed again, back to All Dates', async () => {
     await open('payeeIds=costco');
     await openSection('date');
-    const lastMonth = panel().getByRole('button', { name: 'Last Month' });
+    const lastMonth = panel().getByRole('button', { name: 'Last month' });
     fireEvent.click(lastMonth);
     expect(lastMonth).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(lastMonth);
     expect(lastMonth).toHaveAttribute('aria-pressed', 'false');
-    expect(panel().getByRole('button', { name: 'All Dates' })).toHaveAttribute('aria-pressed', 'true');
+    expect(panel().getByRole('button', { name: 'Any' })).toHaveAttribute('aria-pressed', 'true');
+    // Grey: the accent means a filter is on.
+    expect(panel().getByRole('button', { name: 'Any' })).not.toHaveClass('border-blue-600');
     expect(filters.filterState).toMatchObject({ timePeriod: '', startDate: '', endDate: '' });
     expect(chips()).toEqual(['Payee: Costco']);
     // Another period replaces the one that is on; only the same one goes.
     fireEvent.click(lastMonth);
-    fireEvent.click(panel().getByRole('button', { name: 'Year to Date' }));
-    expect(chips()).toEqual(['Date: Year to Date', 'Payee: Costco']);
+    fireEvent.click(panel().getByRole('button', { name: 'Year to date' }));
+    expect(chips()).toEqual(['Date: Year to date', 'Payee: Costco']);
   });
 
   it('says the calendar does not use the date filter instead of offering it', async () => {
@@ -474,7 +478,7 @@ describe('TransactionFilterControls', () => {
     expect(chips()).toEqual([]);
     await openSection('date');
     expect(panel().getByText(/calendar shows one month at a time/)).toBeInTheDocument();
-    expect(panel().queryByRole('button', { name: 'Last Month' })).not.toBeInTheDocument();
+    expect(panel().queryByRole('button', { name: 'Last month' })).not.toBeInTheDocument();
   });
 
   it('draws tags, statuses and currencies as pills, with the icon or symbol of each', async () => {
@@ -504,7 +508,7 @@ describe('TransactionFilterControls', () => {
 
       await openSection('status');
       // Every pill on is the same list as none on: there is nothing to select all for.
-      expect(panel().queryByRole('button', { name: 'Select All' })).not.toBeInTheDocument();
+      expect(panel().queryByRole('button', { name: 'Select all' })).not.toBeInTheDocument();
 
       await openSection('currency');
       expect(panel().getByRole('button', { name: 'USD' })).toHaveTextContent('$USD');

@@ -8,7 +8,7 @@ import { FilterChoices } from './FilterChoices';
 import { ReversedRange } from './ReversedRange';
 
 // "Select period" and "Custom" say nothing here: no button pressed is a range
-// of the reader's own, and All Dates is no date filter.
+// of the reader's own, and All Dates is no date filter, which is "Any" here.
 const PERIODS = TIME_PERIOD_OPTIONS.filter((o) => o.value !== '' && o.value !== 'custom');
 
 interface DateFilterFieldsProps {
@@ -18,10 +18,11 @@ interface DateFilterFieldsProps {
 
 /**
  * A named period, or a range of the reader's own. A period follows the calendar;
- * pressing the one that is on takes it off, which is All Dates.
+ * pressing the one that is on takes it off.
  */
 export function DateFilterFields({ value, onChange }: DateFilterFieldsProps) {
   const t = useTranslations('transactions');
+  const tc = useTranslations('common');
   const startDate = value.startDate ?? '';
   const endDate = value.endDate ?? '';
   const setDate = (name: 'startDate' | 'endDate', date: string) =>
@@ -30,7 +31,11 @@ export function DateFilterFields({ value, onChange }: DateFilterFieldsProps) {
     <div className="space-y-4">
       <FilterChoices
         ariaLabel={t('filter.names.date')}
-        options={PERIODS.map(({ value: period, labelKey }) => ({ value: period, label: t(labelKey) }))}
+        options={PERIODS.map(({ value: period, labelKey }) => ({
+          value: period,
+          label: period === 'all_dates' ? tc('filters.any') : t(labelKey),
+        }))}
+        neutral="all_dates"
         isPressed={(period) =>
           period === 'all_dates' ? !startDate && !endDate : value.timePeriod === period
         }

@@ -205,6 +205,10 @@ export function TransactionFilterControls({
         .map((status) => ({
           id: `status-${status}`,
           label: t(STATUS_LABEL_KEYS[status]),
+          // The register's own word for it.
+          ...(status === TransactionStatus.UNRECONCILED
+            ? { searchText: `${t(STATUS_LABEL_KEYS[status])} ${t('list.status.pending')}` }
+            : {}),
           kind: kind('status'),
           patch: { statuses: [...state.statuses, status] },
         })),

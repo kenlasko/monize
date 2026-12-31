@@ -316,8 +316,8 @@
       "closedCount": "[XX-Closed ({count})-XX]"
     },
     "fields": {
-      "startDate": "[XX-Start Date-XX]",
-      "endDate": "[XX-End Date-XX]",
+      "startDate": "[XX-Start date-XX]",
+      "endDate": "[XX-End date-XX]",
       "search": "[XX-Search-XX]",
       "tagKey": "[XX-Tag key-XX]",
       "tagKeyOp": "[XX-Condition-XX]",
@@ -328,13 +328,13 @@
       "yes": "[XX-Yes-XX]",
       "no": "[XX-No-XX]"
     },
-    "allPayeesExcept": "[XX-All payees except {count}-XX]",
+    "allPayeesExcept": "[XX-All except {count}-XX]",
     "onlyNoPayee": "[XX-Only transactions with no payee-XX]",
     "placeholders": {
       "search": "[XX-Search, or try #10 or payee:costco-XX]",
       "tagKeyValue": "[XX-e.g. usa-XX]"
     },
-    "tagKeyNone": "[XX-Any (no key filter)-XX]",
+    "tagKeyHint": "[XX-For tags written as a key and a value, such as trip:Italy.-XX]",
     "tagKeyOps": {
       "hasValue": "[XX-Has a value-XX]",
       "noValue": "[XX-Has no value-XX]",
@@ -342,7 +342,7 @@
       "notContains": "[XX-Value does not contain-XX]"
     },
     "chips": {
-      "notPayee": "[XX-Not: {name}-XX]",
+      "notPayee": "[XX-All except {name}-XX]",
       "hasAttachments": "[XX-Has attachments-XX]",
       "noAttachments": "[XX-No attachments-XX]"
     },
@@ -356,17 +356,17 @@
     },
     "periods": {
       "select": "[XX-Select period...-XX]",
-      "allDates": "[XX-All Dates-XX]",
+      "allDates": "[XX-All dates-XX]",
       "today": "[XX-Today-XX]",
       "yesterday": "[XX-Yesterday-XX]",
-      "thisWeek": "[XX-This Week-XX]",
-      "lastWeek": "[XX-Last Week-XX]",
-      "last30Days": "[XX-Last 30 Days-XX]",
-      "monthToDate": "[XX-Month to Date-XX]",
-      "lastMonth": "[XX-Last Month-XX]",
-      "last365Days": "[XX-Last 365 Days-XX]",
-      "yearToDate": "[XX-Year to Date-XX]",
-      "lastYear": "[XX-Last Year-XX]",
+      "thisWeek": "[XX-This week-XX]",
+      "lastWeek": "[XX-Last week-XX]",
+      "last30Days": "[XX-Last 30 days-XX]",
+      "monthToDate": "[XX-Month to date-XX]",
+      "lastMonth": "[XX-Last month-XX]",
+      "last365Days": "[XX-Last 365 days-XX]",
+      "yearToDate": "[XX-Year to date-XX]",
+      "lastYear": "[XX-Last year-XX]",
       "custom": "[XX-Custom-XX]"
     },
     "budgetFloat": {
@@ -420,7 +420,6 @@
     },
     "amount": {
       "direction": "[XX-Direction-XX]",
-      "any": "[XX-Either-XX]",
       "out": "[XX-Money out-XX]",
       "in": "[XX-Money in-XX]",
       "atLeast": "[XX-At least-XX]",

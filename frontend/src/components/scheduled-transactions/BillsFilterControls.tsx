@@ -308,6 +308,7 @@ export function BillsFilterControls({
               value: type,
               label: t(countKey, { count: typeCounts[type] }),
             }))}
+            neutral="all"
             isPressed={(type) => value.type === type}
             onChoose={(type) => controls.patch({ type })}
           />

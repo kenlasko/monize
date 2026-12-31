@@ -32,7 +32,7 @@ const boxes = () => screen.getAllByRole<HTMLInputElement>('checkbox').map((box) 
 describe('MultiSelectList in the filter panel', () => {
   it('ticks every box for Select All without setting a filter, so some can be taken off', () => {
     show();
-    press('Select All');
+    press('Select all');
     expect(boxes()).toEqual([true, true, true]);
     expect(chosen).toEqual([]);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Beta' }));
@@ -54,13 +54,13 @@ describe('MultiSelectList in the filter panel', () => {
   it('adds only the matches of a search', () => {
     show();
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'bet' } });
-    press('Select All');
+    press('Select all');
     expect(chosen).toEqual(['beta']);
   });
 
   it('offers no Select All over pills, which are few and in view', () => {
     show({ optionStyle: 'pills' });
-    expect(screen.queryByRole('button', { name: 'Select All' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Select all' })).not.toBeInTheDocument();
   });
 
   it('empties the find box on Escape before the panel hears of it', () => {

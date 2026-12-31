@@ -316,8 +316,8 @@
       "closedCount": "Closed ({count})"
     },
     "fields": {
-      "startDate": "Start Date",
-      "endDate": "End Date",
+      "startDate": "Start date",
+      "endDate": "End date",
       "search": "Search",
       "tagKey": "Tag key",
       "tagKeyOp": "Condition",
@@ -328,13 +328,13 @@
       "yes": "Yes",
       "no": "No"
     },
-    "allPayeesExcept": "All payees except {count}",
+    "allPayeesExcept": "All except {count}",
     "onlyNoPayee": "Only transactions with no payee",
     "placeholders": {
       "search": "Search, or try #10 or payee:costco",
       "tagKeyValue": "e.g. usa"
     },
-    "tagKeyNone": "Any (no key filter)",
+    "tagKeyHint": "For tags written as a key and a value, such as trip:Italy.",
     "tagKeyOps": {
       "hasValue": "Has a value",
       "noValue": "Has no value",
@@ -342,7 +342,7 @@
       "notContains": "Value does not contain"
     },
     "chips": {
-      "notPayee": "Not: {name}",
+      "notPayee": "All except {name}",
       "hasAttachments": "Has attachments",
       "noAttachments": "No attachments"
     },
@@ -356,17 +356,17 @@
     },
     "periods": {
       "select": "Select period...",
-      "allDates": "All Dates",
+      "allDates": "All dates",
       "today": "Today",
       "yesterday": "Yesterday",
-      "thisWeek": "This Week",
-      "lastWeek": "Last Week",
-      "last30Days": "Last 30 Days",
-      "monthToDate": "Month to Date",
-      "lastMonth": "Last Month",
-      "last365Days": "Last 365 Days",
-      "yearToDate": "Year to Date",
-      "lastYear": "Last Year",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "last30Days": "Last 30 days",
+      "monthToDate": "Month to date",
+      "lastMonth": "Last month",
+      "last365Days": "Last 365 days",
+      "yearToDate": "Year to date",
+      "lastYear": "Last year",
       "custom": "Custom"
     },
     "budgetFloat": {
@@ -420,7 +420,6 @@
     },
     "amount": {
       "direction": "Direction",
-      "any": "Either",
       "out": "Money out",
       "in": "Money in",
       "atLeast": "At least",

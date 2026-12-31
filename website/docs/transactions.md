@@ -345,8 +345,8 @@ Start typing in the search box and Monize offers the filters that match: a payee
 | Filter | Description |
 |--------|-------------|
 | **Accounts** | Tick one or more accounts, or [choose them by what they have in common](#accounts-by-institution-type-or-tax-treatment). Your [favourite accounts](accounts.md#favourite-accounts) are listed first under **Favourites**, in the order you arranged them, then the rest alphabetically under **Other accounts** |
-| **Date** | Quick periods that set the date range for you (All Dates, Today, Yesterday, This Week, Last Week, Last 30 Days, Month to Date, Last Month, Last 365 Days, Year to Date, Last Year), or a **Start Date** and **End Date** of your own. Click the period you picked again to go back to **All Dates**. A period you picked by name moves with the calendar: **Month to Date** saved in June shows July in July |
-| **Amount** | **At least** and **At most**, typed without a minus sign, and **Either**, **Money out**, or **Money in**. 40 to 50 with **Either** finds a payment of 42.50 and a refund of 42.50. Typing a minus sign picks **Money out** |
+| **Date** | Quick periods that set the date range for you (Today, Yesterday, This week, Last week, Last 30 days, Month to date, Last month, Last 365 days, Year to date, Last year), or a **Start date** and **End date** of your own. Click the period you picked again to go back to **Any**. A period you picked by name moves with the calendar: **Month to date** saved in June shows July in July |
+| **Amount** | **At least** and **At most**, typed without a minus sign, and **Any**, **Money out**, or **Money in**. 40 to 50 with **Any** finds a payment of 42.50 and a refund of 42.50. Typing a minus sign picks **Money out** |
 | **Category** | One or more categories |
 | **Payee** | One or more payees, or [every payee but a few](#every-payee-but-a-few) |
 | **Tags** | One or more [tags](tags.md), each a button with the tag's icon. A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |
@@ -368,9 +368,9 @@ The top of **Accounts** narrows the list of accounts: **All**, **Active** or **C
 
 #### Every payee but a few
 
-To see every payee except a few, open **Payee** in the filter panel, click **Select All** with the search box empty, then untick the payees you want to hide. In this mode the list also offers inactive payees, so you can hide them too; otherwise their transactions show. The filter then reads **Not:** and the payee's name, or **All payees except** and the number you unticked. Tick a payee to show it again, or remove the chip to start over. Transactions with no payee still show; untick every payee and the filter reads **Only transactions with no payee**. Bulk edits made with **Select all matching** leave the hidden payees out too.
+To see every payee except a few, open **Payee** in the filter panel, click **Select all** with the search box empty, then untick the payees you want to hide. In this mode the list also offers inactive payees, so you can hide them too; otherwise their transactions show. The filter then reads **All except** and the payee's name, or the number you unticked. Tick a payee to show it again, or remove the chip to start over. Transactions with no payee still show; untick every payee and the filter reads **Only transactions with no payee**. Bulk edits made with **Select all matching** leave the hidden payees out too.
 
-With a search typed, **Select All** and **Clear** affect only the payees that match it. The filter can name up to 315 payees, ticked or hidden: for more ticked, clear the search, use **Select All** and untick the ones you don't want.
+With a search typed, **Select all** and **Clear** affect only the payees that match it. The filter can name up to 315 payees, ticked or hidden: for more ticked, clear the search, use **Select all** and untick the ones you don't want.
 
 Choosing **Transfers** in the category filter, or searching `is:transfer`, lists every transfer, including a split's transfer line: the split shows only that line and its amount, as a split filtered by category shows only its matching lines. A bulk edit through either view reaches such a split, but changing the category there leaves the split's category lines as they are; filter by their category to change them.
 
@@ -445,7 +445,7 @@ The **Saved** button beside **Filters** (only a bookmark icon on a phone) keeps 
 - To change one, put it on, change the filters, then choose **Save these filters** and **Update** with its name on it. To keep both, type a new name and choose **Save as new** instead
 - The pencil beside a filter renames it, or deletes it after asking you to confirm
 
-A period such as **Last Month** is saved by its name, so it always means the month before the current one. Dates you typed yourself stay as they are.
+A period such as **Last month** is saved by its name, so it always means the month before the current one. Dates you typed yourself stay as they are.
 
 A saved **Show Accounts** choice (Active or Closed) applies while the saved filter is on. The choice you normally use is not changed.
 

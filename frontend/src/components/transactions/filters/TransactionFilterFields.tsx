@@ -5,7 +5,7 @@ import { ReversedRange } from '@/components/filters/ReversedRange';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
+import { ACCOUNT_SEGMENTS_CLASS, accountSegmentClass } from '@/components/accounts/shared/AccountFacetSegments';
 import type { TransactionFilters } from '@/hooks/useTransactionFilters';
 import { MONEY_SCALE } from '@/lib/format';
 import {
@@ -21,15 +21,12 @@ interface FieldsProps {
   filters: TransactionFilters;
 }
 
-const SEGMENTS = `${SEGMENTED_GROUP_CLASS} w-full`;
-const segment = (on: boolean) =>
-  `${segmentClass(on)} min-h-9 flex-1 px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`;
-
 const DIRECTIONS: ReadonlyArray<Exclude<AmountDirectionFilter, 'signed'>> = ['any', 'out', 'in'];
 
 /** How much, and which way. Amounts are sizes, so nobody types a minus sign. */
 export function AmountFilterFields({ filters }: FieldsProps) {
   const t = useTranslations('transactions');
+  const tc = useTranslations('common');
   const { filterState: state, patchFilters } = filters;
   const signed = state.amountDirection === 'signed';
   const toNumber = (value: string) => (value === '' ? undefined : Number(value));
@@ -41,7 +38,7 @@ export function AmountFilterFields({ filters }: FieldsProps) {
   };
   return (
     <div className="space-y-3">
-      <div role="group" aria-label={t('filter.amount.direction')} className={SEGMENTS}>
+      <div role="group" aria-label={t('filter.amount.direction')} className={ACCOUNT_SEGMENTS_CLASS}>
         {DIRECTIONS.map((direction) => (
           <button
             key={direction}
@@ -53,9 +50,9 @@ export function AmountFilterFields({ filters }: FieldsProps) {
                 ...(signed ? sizesFromSigned(state.amountFrom, state.amountTo, direction) : {}),
               })
             }
-            className={segment(state.amountDirection === direction)}
+            className={accountSegmentClass(state.amountDirection === direction)}
           >
-            {t(`filter.amount.${direction}`)}
+            {direction === 'any' ? tc('filters.any') : t(`filter.amount.${direction}`)}
           </button>
         ))}
       </div>
@@ -107,16 +104,18 @@ const TAG_KEY_OPS: readonly TagKeyOp[] = ['hasValue', 'noValue', 'contains', 'no
 /** A KEY:VALUE tag's key, a condition on its value, and the term it looks for. */
 export function TagKeyFilterFields({ filters, tagKeys }: FieldsProps & { tagKeys: string[] }) {
   const t = useTranslations('transactions');
+  const tc = useTranslations('common');
   const { filterState: state, patchFilters } = filters;
   const needsTerm = state.tagKeyOp === 'contains' || state.tagKeyOp === 'notContains';
   return (
     <div className="space-y-3">
+      <p className="text-xs text-gray-600 dark:text-gray-300">{t('filter.tagKeyHint')}</p>
       <Select
         label={t('filter.fields.tagKey')}
         value={state.tagKey}
         onChange={(e) => patchFilters({ tagKey: e.target.value })}
         options={[
-          { value: '', label: t('filter.tagKeyNone') },
+          { value: '', label: tc('filters.any') },
           ...tagKeys.map((key) => ({ value: key, label: key })),
         ]}
       />
@@ -150,14 +149,14 @@ export function AttachmentFilterFields({ filters }: FieldsProps) {
   const t = useTranslations('transactions');
   const { filterState: state, patchFilters } = filters;
   return (
-    <div role="group" aria-label={t('filter.names.attachments')} className={SEGMENTS}>
+    <div role="group" aria-label={t('filter.names.attachments')} className={ACCOUNT_SEGMENTS_CLASS}>
       {ATTACHMENT_CHOICES.map(({ value, labelKey }) => (
         <button
           key={value || 'any'}
           type="button"
           aria-pressed={state.hasAttachments === value}
           onClick={() => patchFilters({ hasAttachments: value })}
-          className={segment(state.hasAttachments === value)}
+          className={accountSegmentClass(state.hasAttachments === value)}
         >
           {t(labelKey)}
         </button>
