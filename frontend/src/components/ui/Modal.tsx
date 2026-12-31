@@ -155,6 +155,13 @@ interface ModalProps {
    *  panel starts 4dvh down; a caller that scrolls its own content caps it at
    *  `96dvh - 1rem`. Centre variant only. */
   anchorTop?: boolean;
+  /** Sit at the top of a phone's screen, and stay the centred card everywhere
+   *  else. For a short dialog that opens with its text field focused: the
+   *  on-screen keyboard covers the lower half of a phone without changing the
+   *  layout viewport, so a centred card ends up partly behind it. Clears the
+   *  notch, and caps the panel so it still ends inside the viewport. Centre
+   *  variant only. */
+  anchorTopOnPhone?: boolean;
 }
 
 const maxWidthClasses = {
@@ -190,6 +197,7 @@ export function Modal({
   fullScreenOnPhone = false,
   fixedHeight = false,
   anchorTop = false,
+  anchorTopOnPhone = false,
 }: ModalProps) {
   const generatedId = useId();
   const titleId = `${generatedId}-title`;
@@ -417,6 +425,7 @@ export function Modal({
 
   const isDrawer = variant === 'drawer-left';
   const fillPhone = fullScreenOnPhone && !isDrawer;
+  const anchorPhone = anchorTopOnPhone && !isDrawer;
   const fixed = fixedHeight !== false && !isDrawer;
   // `'viewport'` is the viewport less the backdrop's insets, which `anchorTop`
   // changes at the top.
@@ -437,7 +446,9 @@ export function Modal({
       : anchorTop
         ? 'items-start justify-center p-4 pt-[4dvh]'
         : 'items-center justify-center p-4'
-  }${fillPhone ? ' max-sm:p-0' : ''}`;
+  }${fillPhone ? ' max-sm:p-0' : ''}${
+    anchorPhone ? ' max-sm:items-start max-sm:pt-[max(1rem,env(safe-area-inset-top))]' : ''
+  }`;
 
   // Panel shape. The drawer is a full-height left sheet that slides in from
   // off-screen via the CSS @starting-style (`starting:`) variant -- no extra
@@ -460,7 +471,11 @@ export function Modal({
         fixed
           ? `${fixedHeightClass} flex flex-col ${allowOverflow ? 'overflow-visible' : 'overflow-hidden'}`
           : `max-h-[calc(100dvh-2rem)] ${overflowClass}`
-      } outline-none transition duration-200 ease-out opacity-100 scale-100 starting:opacity-0 starting:scale-95 motion-reduce:transition-none${fillPhone ? ' max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none' : ''} ${className}`;
+      } outline-none transition duration-200 ease-out opacity-100 scale-100 starting:opacity-0 starting:scale-95 motion-reduce:transition-none${fillPhone ? ' max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none' : ''}${
+        anchorPhone
+          ? ' max-sm:max-h-[calc(100dvh-1rem-max(1rem,env(safe-area-inset-top)))]'
+          : ''
+      } ${className}`;
 
   // The title and the button row follow the New Transaction dialog: a large
   // bold heading and a right-aligned row, separated from the body by space

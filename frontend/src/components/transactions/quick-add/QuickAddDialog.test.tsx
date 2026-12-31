@@ -976,6 +976,13 @@ describe('QuickAddDialog', () => {
     expect(screen.getByLabelText('Entry')).toHaveValue('84.37 loblaws');
   });
 
+  it('opens at the top of a phone, clear of the on-screen keyboard', async () => {
+    await renderDialog();
+    expect(screen.getByRole('dialog', { name: 'Quick Add' }).parentElement).toHaveClass(
+      'max-sm:items-start',
+    );
+  });
+
   it('reports the line as unsaved work', async () => {
     const { input, formModal } = await renderDialog();
     await typeLine(input, '84.37 loblaws', qaPaymentReading());
