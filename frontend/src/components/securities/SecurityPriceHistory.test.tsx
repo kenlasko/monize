@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@/test/render';
 import { SecurityPriceHistory } from './SecurityPriceHistory';
+import type { Security } from '@/types/investment';
 
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
@@ -161,12 +162,15 @@ describe('SecurityPriceHistory', () => {
     window.removeEventListener('unhandledrejection', swallowExpected);
   });
 
-  async function renderComponent(onPricesChanged?: () => void) {
+  async function renderComponent(
+    onPricesChanged?: () => void,
+    security: Security = mockSecurity,
+  ) {
     let result: ReturnType<typeof render>;
     await act(async () => {
       result = render(
         <SecurityPriceHistory
-          security={mockSecurity}
+          security={security}
           onPricesChanged={onPricesChanged}
         />,
       );
@@ -649,6 +653,16 @@ describe('SecurityPriceHistory', () => {
 
       expect(investmentsApi.deleteSecurityPrice).toHaveBeenCalledWith('sec-1', 1);
     });
+  });
+
+  it('offers a GIC no price fetch, which could only fail, and keeps Add Price', async () => {
+    await renderComponent(undefined, { ...mockSecurity, securityType: 'GIC' });
+
+    expect(screen.getByRole('button', { name: '+ Add Price' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Force Update Prices' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Add Another Year of History' }),
+    ).toBeNull();
   });
 
   describe('Force Update Prices', () => {

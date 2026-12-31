@@ -512,7 +512,7 @@ A GIC, term deposit or certificate of deposit held in an investment account is a
 
 The terms appear under **About** on the security's detail page. They are a record of the contract: they do not change the GIC's price, value or cost.
 
-- **No price lookup.** Monize never asks a price provider about a GIC, because a symbol you make up can match a real ticker. The lookup and quote provider fields are hidden. Its price comes from your transactions, or from a price you [enter yourself](#manual-price-management). Its detail page has no **Refresh** button and no **News** tab.
+- **No price lookup.** Monize never asks a price provider about a GIC, because a symbol you make up can match a real ticker. The lookup and quote provider fields are hidden. Its price comes from your transactions, or from a price you [enter yourself](#manual-price-management). Its detail page has no **Refresh** button and no **News** tab, and its **Price history** tab has no buttons to fetch prices.
 - **Changing another security to a GIC** deletes the prices that came from a price provider, because they may belong to a different security. Prices you entered, imported prices and prices from your transactions stay. If you undo the change, Monize fetches the provider's prices again, from your first transaction in the security (or for the last year if there is none), unless automatic price updates are disabled for it.
 - **Asset class.** When you create a GIC with both dates and leave **Asset Allocation** blank, it is counted as **Cash** for a term of one year or less and as **Fixed Income** for a longer one. You can change it at any time. A security you already had keeps its allocation when you change its type to GIC.
 - **Changing the type** of a GIC to another type deletes its terms. The form warns you before you save, and Undo brings them back.
@@ -622,7 +622,7 @@ Under the transactions on the **Transactions** tab, **Split history** lists the 
 > [!IMPORTANT]
 > The split history is a record. Your share counts already include these splits, so adding, editing or deleting one changes no holding, no cost basis and no balance. When the shares you hold in Monize are still the number from before a split, record a **Stock Split** [transaction](#investment-transaction-types) in the account instead: that multiplies them.
 
-A security linked to a government bond has no split history, because a bond does not split.
+A security linked to a government bond has no split history, because a bond does not split. Nor does a GIC.
 
 ### Government Bonds
 
@@ -683,7 +683,7 @@ To manage prices:
 
 Each price shows its **Source** -- the provider, a manual entry, or a transaction. Manual prices take priority over provider prices for the same date. If you delete a manual price and investment transactions exist on that date, Monize backfills the price from the transaction's buy or sell price.
 
-The Price history tab also has **Force Update Prices**, which re-fetches the whole period you have held the security, and **Add Another Year of History**, which fetches one more year of older prices.
+The Price history tab also has **Force Update Prices**, which re-fetches the whole period you have held the security, and **Add Another Year of History**, which fetches one more year of older prices. A GIC has neither button, because no price provider is asked about it: use **+ Add Price** instead.
 
 ### Price Backfill from Transactions
 

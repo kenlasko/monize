@@ -918,6 +918,19 @@ describe('SecurityDetailPage', () => {
       expect(mockGetSecuritySplits).toHaveBeenCalledWith('sec-1');
     });
 
+    it('has no split history for a GIC: it does not split', async () => {
+      mockGetSecurityDetail.mockResolvedValue(
+        detailFixture({ security: { ...security, securityType: 'GIC' } }),
+      );
+      await renderPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('tab', { name: 'Transactions' }));
+      });
+      await waitFor(() => expect(mockGetSecurityTransactionHistory).toHaveBeenCalled());
+      expect(screen.queryByRole('heading', { name: 'Split history' })).not.toBeInTheDocument();
+      expect(mockGetSecuritySplits).not.toHaveBeenCalled();
+    });
+
     it('loads the documents when that tab is opened', async () => {
       await renderPage();
       await act(async () => {
