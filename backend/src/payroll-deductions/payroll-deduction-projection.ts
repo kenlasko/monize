@@ -168,19 +168,26 @@ function poolRules(
   return pools;
 }
 
-/** The pool as it stands on `date`: refilled at every reset up to it. */
+/**
+ * The first reset after `date`. Worked out from the date itself, never stepped
+ * to year by year: a date is the user's to type, and years are compared as text,
+ * where 10000 comes before 9999 and a walk to it would never end.
+ */
+function resetAfter(resetDate: string, date: string): string {
+  const year = Number(date.split("-")[0]);
+  const sameYear = anniversaryInYear(resetDate, year);
+  return sameYear > date ? sameYear : anniversaryInYear(resetDate, year + 1);
+}
+
+/** The pool as it stands on `date`: full again once a reset has passed. */
 function poolOn(pool: DeductionPool, date: string): DeductionPool {
-  let current = pool;
-  while (date >= current.nextResetOn) {
-    const year = Number(current.nextResetOn.slice(0, 4)) + 1;
-    current = {
-      ...current,
-      maximum: current.nextMaximum,
-      uncollected: current.nextMaximum,
-      nextResetOn: anniversaryInYear(current.resetDate, year),
-    };
-  }
-  return current;
+  if (date < pool.nextResetOn) return pool;
+  return {
+    ...pool,
+    maximum: pool.nextMaximum,
+    uncollected: pool.nextMaximum,
+    nextResetOn: resetAfter(pool.resetDate, date),
+  };
 }
 
 /**

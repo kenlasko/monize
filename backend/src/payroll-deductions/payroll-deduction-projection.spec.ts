@@ -262,6 +262,15 @@ describe("projectPayrollDeductions", () => {
     ).toEqual([64, 0, 0]);
   });
 
+  it("answers for the last day a date can hold, whose next reset is year 10000", () => {
+    expect(
+      changes(
+        [bill([rule(0)])],
+        [pay("2026-12-18"), pay("9998-06-01"), pay("9999-12-31")],
+      ),
+    ).toEqual([64, 0, 0]);
+  });
+
   describe("two lines in one category", () => {
     const two = (room: number, amounts: number[], over = {}) =>
       bill([rule(room, { expectedPerPaycheque: 74, ...over })], amounts);

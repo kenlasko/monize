@@ -418,14 +418,17 @@ interface DeductionPool {
 const poolRoom = (pool: DeductionPool) => Math.min(pool.maximum, Math.max(0, pool.uncollected));
 
 /**
- * The anniversary of `resetDate`'s month and day in the year after `after`,
+ * The first reset after `date`: the anniversary of `resetDate`'s month and day,
  * the day clamped to the month (`anniversaryInYear`), so a leap-day anchor
- * returns to the 29th in a leap year as the server's does. Without the
- * anchor the previous reset is stepped one year, which keeps a clamped day
- * clamped.
+ * returns to the 29th in a leap year as the server's does. Worked out from the
+ * date itself, never stepped to year by year: a date is the user's to type, and
+ * years are compared as text, where 10000 comes before 9999 and a walk to it
+ * would never end.
  */
-function nextAnniversary(resetDate: string | undefined, after: string): string {
-  return anniversaryInYear(resetDate ?? after, Number(after.slice(0, 4)) + 1);
+function resetAfter(resetDate: string, date: string): string {
+  const year = Number(date.split('-')[0]);
+  const sameYear = anniversaryInYear(resetDate, year);
+  return sameYear > date ? sameYear : anniversaryInYear(resetDate, year + 1);
 }
 
 /** Code-unit order, the same in every locale and on the server. */
@@ -606,10 +609,11 @@ function spendPayrollDeductions(
         answer(rule, rule.templateLines.map(line => line.amount));
         continue;
       }
-      while (dateKey >= pool.nextResetOn) {
+      if (dateKey >= pool.nextResetOn) {
         pool.maximum = pool.nextMaximum;
         pool.uncollected = pool.nextMaximum;
-        pool.nextResetOn = nextAnniversary(pool.resetDate, pool.nextResetOn);
+        // Without the anchor (an older read model) the last reset stands in for it.
+        pool.nextResetOn = resetAfter(pool.resetDate ?? pool.nextResetOn, dateKey);
       }
       const expected = dateKey >= rule.nextResetOn ? rule.nextExpected : rule.expected;
       const lines = occurrenceLines(rule, expected, poolRoom(pool), occurrence.uncapped);

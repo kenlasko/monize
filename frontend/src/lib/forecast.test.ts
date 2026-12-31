@@ -3276,6 +3276,12 @@ describe('buildForecast with payroll deductions', () => {
     });
   });
 
+  it('answers for a payment moved to the last day a date can hold', () => {
+    const moved = { originalDate: '2026-04-24', overrideDate: '9999-12-31', amount: null } as never;
+    const bill = paycheque({ frequency: 'ONCE', splits: [eiLine] as never, payrollDeductions: [eiRule(0)], futureOverrides: [moved] });
+    expect(projectPayrollOccurrence([bill], 'st-pay', '9999-12-31')).toEqual({ 'line-ei': -64 });
+  });
+
   it('answers for an overdue payment, on what is left', () => {
     const bill = paycheque({ splits: [eiLine] as never, nextDueDate: '2026-04-03', payrollDeductions: [eiRule(50)] });
     expect(projectPayrollOccurrence([bill], 'st-pay', '2026-04-03')).toEqual({ 'line-ei': -50 });
