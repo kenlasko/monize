@@ -3932,15 +3932,19 @@ Enforcement         securities/price-currency.util.ts decides it once:
                     row on any day that has trades but none qualifying (a day
                     with no trade at all is left alone).
                     A security whose currency changes (an edit, its undo or its
-                    redo) first records the old one on every trade that has its
-                    own rate (recordTradePriceCurrency, in that write's
-                    transaction, under the security's row lock), in
+                    redo) records the old one on every trade priced in it
+                    (recordTradePriceCurrency, in that write's transaction,
+                    under the holdings locks of the accounts that trade it and
+                    the security's row lock), in
                     investment_transactions.recorded_price_currency. Where one
                     is recorded it decides alone, so the price counts only
                     while the security is in that currency. An edit of the
-                    trade keeps it until the price, the stated rate or the
-                    security changes in value (keptPriceCurrency), a split
-                    rebuild carries it over, and undoing a deletion restores it.
+                    trade keeps it until the price or the security changes in
+                    value (keptPriceCurrency; a new rate alone does not, the
+                    form asks for one by itself), a split rebuild carries it
+                    over by price (matchCarriedRows), undoing a deletion
+                    restores it, and an edit that read the row before it was
+                    recorded is refused (lockUnchangedInvestmentRow).
                     The Money and KMyMoney imports write a file's prices and
                     trades in the file's currency for the security, so
                     writeSecurities reuses a security the user has only when its
@@ -3973,7 +3977,9 @@ Known gap           **A KMyMoney sync writes to a mapped security whatever its
                     changes.** recorded_price_currency is written only by that
                     change. A change made before the column existed left
                     nothing to record, so those trades are still read in the
-                    security's currency. Without a recorded one the filter reads it off the rate and the
+                    security's currency, and changing it back records the
+                    currency in between on them: their prices then stay out
+                    until each is entered again. Without a recorded one the filter reads it off the rate and the
                     settlement currency and is conservative where they cannot
                     say. A cross-currency row at rate 1 whose price is in
                     fact the security's is left out with the unconverted ones:

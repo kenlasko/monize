@@ -14,6 +14,7 @@ import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
 import {
   readEmbeddedSeriesCarry,
+  matchCarriedRows,
   takeCarriedSeries,
 } from "@/bonds/embedded-series-carry";
 import { withScopedDb } from "@/common/db/scoped-db";
@@ -1993,12 +1994,18 @@ describe("Investment charge lines and income categories (integration)", () => {
               } as never,
               undefined,
               undefined,
-              takeCarriedSeries(carried, {
-                securityId,
-                action: InvestmentAction.BUY,
-                quantity: 1,
-                transactionDate: "2025-06-01",
-              }),
+              null,
+              null,
+              matchCarriedRows(carried, [
+                {
+                  accountId: brokerageId,
+                  securityId,
+                  action: InvestmentAction.BUY,
+                  quantity: 1,
+                  price,
+                  transactionDate: "2025-06-01",
+                },
+              ]).priceCurrencies[0],
             );
           }),
         );

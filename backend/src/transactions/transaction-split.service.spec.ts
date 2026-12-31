@@ -4177,6 +4177,7 @@ describe("TransactionSplitService", () => {
           undefined,
           null,
           null,
+          null,
         );
       });
     });
@@ -4378,7 +4379,6 @@ describe("TransactionSplitService", () => {
                   tx_date: "2026-03-20",
                   bond_instrument_id: null,
                   price: "10.0000000000",
-                  exchange_rate: "1.3700000000",
                   recorded_price_currency: "USD",
                 },
               ]
@@ -4414,7 +4414,6 @@ describe("TransactionSplitService", () => {
             recordedPrice: {
               securityId: "sec-1",
               price: "10.0000000000",
-              exchangeRate: "1.3700000000",
               recordedPriceCurrency: "USD",
             },
           },

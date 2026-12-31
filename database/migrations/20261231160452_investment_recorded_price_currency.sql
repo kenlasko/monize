@@ -20,4 +20,4 @@ ALTER TABLE investment_transactions
   ADD COLUMN IF NOT EXISTS recorded_price_currency VARCHAR(3);
 
 COMMENT ON COLUMN investment_transactions.recorded_price_currency IS
-  'The currency price was in before its security moved to another one: written, on a trade carrying its own rate, by the edit, undo or redo that changes the security''s currency. NULL means no such change: the currency is read off the rate and the settlement currency (INV-PRICE-001).';
+  'The currency price was in before its security moved to another one: written on the trades priced in it by the edit, undo or redo that changes the security''s currency. NULL means no such change: the currency is read off the rate and the settlement currency (INV-PRICE-001).';

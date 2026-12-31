@@ -31,7 +31,10 @@ type InvestmentRowSnapshot = Pick<
 > &
   // The income category a write saves back from the same snapshot. Optional
   // for a caller that builds a snapshot of a row that takes none.
-  Partial<Pick<InvestmentTransaction, "incomeCategoryId">>;
+  // Likewise its recorded price currency, which a security's edit writes.
+  Partial<
+    Pick<InvestmentTransaction, "incomeCategoryId" | "recordedPriceCurrency">
+  >;
 
 const sameNumber = (
   a: number | string | null | undefined,
@@ -75,7 +78,9 @@ export function investmentRowChangedSince(
     // `update()` resolves the income category from the snapshot and saves it
     // back, and a delete records it for undo: a concurrent edit that changed
     // only this column must not be overwritten, or snapshotted stale.
-    sameId(snapshot.incomeCategoryId, locked.incomeCategoryId)
+    sameId(snapshot.incomeCategoryId, locked.incomeCategoryId) &&
+    // Same reason: a change of the security's currency writes only this.
+    sameId(snapshot.recordedPriceCurrency, locked.recordedPriceCurrency)
   );
 }
 

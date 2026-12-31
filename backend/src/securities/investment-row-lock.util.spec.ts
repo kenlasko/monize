@@ -32,6 +32,7 @@ const locked = (
   exchangeRate: 1,
   status: "UNRECONCILED",
   incomeCategoryId: null,
+  recordedPriceCurrency: null,
   ...overrides,
 });
 
@@ -61,6 +62,8 @@ describe("investmentRowChangedSince", () => {
     // `update()` saves the income category back from its snapshot, so an edit
     // that changed only this column would otherwise be overwritten unseen.
     ["the income category was set", { incomeCategoryId: "cat-income" }],
+    // Written alone, by a change of the security's currency.
+    ["the price currency was recorded", { recordedPriceCurrency: "USD" }],
   ])("is true when %s", (_label, change) => {
     expect(investmentRowChangedSince(snapshot(), locked(change as never))).toBe(
       true,

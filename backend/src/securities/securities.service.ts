@@ -70,7 +70,10 @@ import {
   hasQuantitiesThatAreNotBonds,
 } from "./bond-link.util";
 import { priceConversionOf } from "./price-currency.util";
-import { recordTradePriceCurrency } from "./trade-price-currency.util";
+import {
+  lockTradesForCurrencyChange,
+  recordTradePriceCurrency,
+} from "./trade-price-currency.util";
 import {
   becameGic,
   clearPricesAfterEdit,
@@ -1340,6 +1343,10 @@ export class SecuritiesService {
       // writer uses (`common/db/locks.ts`); it is re-entrant for the cleanup.
       if (updateSecurityDto.bondProgramId !== undefined) {
         await acquireAdvisoryLock(m, LockScope.BondPriceRecompute, id);
+      }
+      // Before the row lock too: a changed currency is recorded on the trades.
+      if (updateSecurityDto.currencyCode !== undefined) {
+        await lockTradesForCurrencyChange(m, userId, id);
       }
       // The link is read from the row under a lock, not from the read above: a
       // concurrent link or unlink commits before this one proceeds, so whether

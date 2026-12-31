@@ -45,7 +45,6 @@ describe("readEmbeddedSeriesCarry", () => {
           commission: "20.30000000",
           income_category_id: null,
           price: "100.0000000000",
-          exchange_rate: "1.3700000000",
           recorded_price_currency: "USD",
         },
         {
@@ -59,7 +58,6 @@ describe("readEmbeddedSeriesCarry", () => {
           commission: null,
           income_category_id: "cat-income",
           price: null,
-          exchange_rate: "1.0000000000",
           recorded_price_currency: null,
         },
       ])
@@ -101,7 +99,6 @@ describe("readEmbeddedSeriesCarry", () => {
         recordedPrice: {
           securityId: "sec-1",
           price: "100.0000000000",
-          exchangeRate: "1.3700000000",
           recordedPriceCurrency: "USD",
         },
         // The row's lines, in line order, with everything they hold.
@@ -136,7 +133,6 @@ describe("readEmbeddedSeriesCarry", () => {
         recordedPrice: {
           securityId: "sec-1",
           price: null,
-          exchangeRate: "1.0000000000",
           recordedPriceCurrency: null,
         },
         charges: [],
@@ -257,6 +253,23 @@ describe("matchCarriedRows", () => {
       [line("brk-b"), line("brk-a")],
     );
     expect(series).toEqual([inB, inA]);
+  });
+
+  it("pairs a recorded price currency by the price, so a removed line does not take it", () => {
+    const at = (price: string, recordedPriceCurrency: string | null) =>
+      carry({
+        accountId: "brk-a",
+        recordedPrice: { securityId: "sec-1", price, recordedPriceCurrency },
+      });
+    const { priceCurrencies } = matchCarriedRows(
+      [at("100.0000000000", "USD"), at("101.0000000000", "USD")],
+      [
+        line("brk-a", { price: 101, quantity: 3 }),
+        line("brk-a", { price: 101 }),
+        line("brk-a", { price: 90 }),
+      ],
+    );
+    expect(priceCurrencies).toEqual(["USD", null, null]);
   });
 
   it("lets a line moved to another brokerage continue its row, after the lines that stayed", () => {

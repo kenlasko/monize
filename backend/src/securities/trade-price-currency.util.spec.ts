@@ -33,7 +33,7 @@ describe("recordTradePriceCurrency", () => {
   const m = { query } as unknown as EntityManager;
   beforeEach(() => query.mockClear());
 
-  it("records the old currency on rated trades that have none recorded", async () => {
+  it("records the old currency on the trades priced in it that have none recorded", async () => {
     await recordTradePriceCurrency(
       m,
       "user-1",
@@ -65,17 +65,14 @@ describe("keptPriceCurrency", () => {
   const stored = {
     securityId: "sec-1",
     price: "100.0000000000",
-    exchangeRate: "1.3700000000",
     recordedPriceCurrency: "USD",
   };
-  const same = { securityId: "sec-1", price: 100, statedRate: 1.37 };
+  const same = { securityId: "sec-1", price: 100 };
 
   it.each([
     ["every field resent unchanged", same, "USD"],
-    ["no rate stated", { ...same, statedRate: undefined }, "USD"],
     ["another price", { ...same, price: 90 }, null],
     ["the price removed", { ...same, price: null }, null],
-    ["another rate stated", { ...same, statedRate: 1.5 }, null],
     ["another security", { ...same, securityId: "sec-2" }, null],
   ])("%s", (_name, next, kept) => {
     expect(keptPriceCurrency(stored, next)).toBe(kept);

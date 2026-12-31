@@ -6,6 +6,8 @@ import {
   AccountType,
 } from "@/accounts/entities/account.entity";
 import { withUserContext } from "@/common/db/with-context";
+import { lockHoldingScope } from "@/common/db/locks";
+import { withScopedDb } from "@/common/db/scoped-db";
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
@@ -24,6 +26,7 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 import { createTestAccount } from "../helpers/test-factories";
+import { waitForLockWaiters } from "../helpers/race";
 
 /**
  * INV-PRICE-001, the transaction-derived path: a trade price becomes a
@@ -423,6 +426,54 @@ describe("transaction-derived prices are in the security's currency (integration
       expect(await fallback()).toEqual(IN_CAD);
     });
 
+    it("a trade settled in the old currency is recorded too, so a rate given later does not vouch for it", async () => {
+      await setCurrency("CAD");
+      expect(await recorded(SETTLED_IN_USD)).toEqual([[1, "USD"]]);
+      expect(await recorded(UNCONVERTED)).toEqual([[1, null]]);
+
+      await dataSource.query(
+        `UPDATE investment_transactions SET exchange_rate = 0.73
+          WHERE security_id = $1 AND transaction_date = $2`,
+        [usdSecurityId, SETTLED_IN_USD],
+      );
+      expect(await backfilled()).toEqual(IN_CAD);
+      expect(await fallback()).toEqual(IN_CAD);
+    });
+
+    it("waits for a trade being edited instead of deadlocking with it", async () => {
+      let edited!: () => void;
+      const holding = new Promise<void>((resolve) => (edited = resolve));
+      let goOn!: () => void;
+      const parked = new Promise<void>((resolve) => (goOn = resolve));
+      // A trade's edit: the holdings lock, its row, then its security.
+      const trade = asUser(() =>
+        withScopedDb(dataSource, async (m) => {
+          await lockHoldingScope(m, [brokerageId]);
+          await m.query(
+            `SELECT 1 FROM investment_transactions
+              WHERE security_id = $1 AND transaction_date = $2 FOR UPDATE`,
+            [usdSecurityId, CONVERTED],
+          );
+          edited();
+          await parked;
+          await m.query(
+            `SELECT 1 FROM securities WHERE id = $1 FOR KEY SHARE`,
+            [usdSecurityId],
+          );
+        }),
+      );
+      await holding;
+      const change = setCurrency("CAD");
+      change.catch(() => undefined);
+      try {
+        await waitForLockWaiters(dataSource, 1);
+      } finally {
+        goOn();
+      }
+      await Promise.all([trade, change]);
+      expect(await recorded(CONVERTED)).toEqual([[1.37, "USD"]]);
+    });
+
     it("an edit keeps the recorded currency until the price is entered again", async () => {
       await setCurrency("EUR");
       const [{ id }] = await dataSource.query(
@@ -440,9 +491,10 @@ describe("transaction-derived prices are in the security's currency (integration
         await settlePendingHistoryWrites();
       };
 
-      // The form resends the price and the rate with a new description.
-      await edit({ description: "note", price: 100, exchangeRate: 1.37 });
-      expect(await recorded(CONVERTED)).toEqual([[1.37, "USD"]]);
+      // The form resends the price, and by itself asks for a rate from the new
+      // currency, when only the description was edited.
+      await edit({ description: "note", price: 100, exchangeRate: 1.5 });
+      expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
 
       // Deleted and restored, it is still the price entered in USD.
       const trades = module.get(InvestmentTransactionsService);
@@ -451,10 +503,10 @@ describe("transaction-derived prices are in the security's currency (integration
       await settlePendingHistoryWrites();
       const history = module.get(ActionHistoryService, { strict: false });
       await asUser(() => history.undo(userId));
-      expect(await recorded(CONVERTED)).toEqual([[1.37, "USD"]]);
+      expect(await recorded(CONVERTED)).toEqual([[1.5, "USD"]]);
 
       await edit({ price: 90 });
-      expect(await recorded(CONVERTED)).toEqual([[1.37, null]]);
+      expect(await recorded(CONVERTED)).toEqual([[1.5, null]]);
       expect(await storedPrices(usdSecurityId)).toEqual([[CONVERTED, 90]]);
     });
   });

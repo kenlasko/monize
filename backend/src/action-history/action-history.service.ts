@@ -27,7 +27,10 @@ import {
   lockPricedSecurity,
   type PriceRepair,
 } from "../securities/price-edit-repair.util";
-import { recordTradePriceCurrency } from "../securities/trade-price-currency.util";
+import {
+  lockTradesForCurrencyChange,
+  recordTradePriceCurrency,
+} from "../securities/trade-price-currency.util";
 import type { SecurityPriceService } from "../securities/security-price.service";
 import { assertNoReferencesBeforeDelete } from "./undo-references";
 import {
@@ -3309,6 +3312,15 @@ export class ActionHistoryService {
       await acquireAdvisoryLock(
         manager,
         LockScope.BondPriceRecompute,
+        action.entityId,
+      );
+    }
+    // Before the row lock too: `restoreSecurity` records a changed currency on
+    // the trades. A snapshot without one leaves the currency as it is.
+    if ("currencyCode" in target) {
+      await lockTradesForCurrencyChange(
+        manager,
+        action.userId,
         action.entityId,
       );
     }

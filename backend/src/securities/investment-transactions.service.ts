@@ -206,7 +206,7 @@ import {
   employeeExerciseEditLocked,
   findEmployeeExerciseGroup,
 } from "./employee-option-write";
-import { keptPriceCurrency, RecordedPrice } from "./trade-price-currency.util";
+import { keptPriceCurrency } from "./trade-price-currency.util";
 import { beginGrantExerciseGuard } from "./employee-option-over-exercise";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
@@ -4469,8 +4469,6 @@ export class InvestmentTransactionsService {
       readonly commission?: number;
       readonly incomeCategoryId?: string | null;
       readonly charges?: readonly StoredChargeLine[];
-      /** What the predecessor's price was entered in (`keptPriceCurrency`). */
-      readonly recordedPrice?: RecordedPrice;
     } | null,
     /**
      * The row this one takes its charge lines and income category from when
@@ -4482,9 +4480,12 @@ export class InvestmentTransactionsService {
       readonly commission?: number;
       readonly incomeCategoryId?: string | null;
       readonly charges?: readonly StoredChargeLine[];
-      /** What the predecessor's price was entered in (`keptPriceCurrency`). */
-      readonly recordedPrice?: RecordedPrice;
     } | null,
+    /**
+     * The recorded price currency of the replaced row this one's unchanged
+     * price comes from (`matchCarriedRows`, INV-PRICE-001).
+     */
+    carriedPriceCurrency?: string | null,
   ): Promise<InvestmentTransaction> {
     // First database statement this method makes; the rebuild at the end takes
     // the same re-entrant lock. It is *not* the first statement of the caller's
@@ -4677,8 +4678,6 @@ export class InvestmentTransactionsService {
       keepStored: carried !== null,
     });
 
-    const embeddedPrice =
-      storedShareAdditionPrice(dto.action, dto.price) ?? null;
     const investmentTransaction = manager.create(InvestmentTransaction, {
       userId,
       accountId: brokerageAccountId,
@@ -4692,18 +4691,12 @@ export class InvestmentTransactionsService {
       quantity: dto.quantity ?? 0,
       // Null, not zero -- the same distinction `create` keeps. An action with
       // no price has an unknown cost, and stored as zero it is a free one.
-      price: embeddedPrice,
+      price: storedShareAdditionPrice(dto.action, dto.price) ?? null,
       commission,
       incomeCategoryId,
       totalAmount,
       exchangeRate,
-      recordedPriceCurrency: predecessor?.recordedPrice
-        ? keptPriceCurrency(predecessor.recordedPrice, {
-            securityId: dto.securityId ?? null,
-            price: embeddedPrice,
-            statedRate: dto.exchangeRate,
-          })
-        : null,
+      recordedPriceCurrency: carriedPriceCurrency ?? null,
       description: dto.description ?? null,
       status: parentStatus ?? TransactionStatus.UNRECONCILED,
     });
@@ -6739,7 +6732,6 @@ export class InvestmentTransactionsService {
     // the DTO happened to carry; see the guard's own comment.
     const priorAction = transaction.action;
     const priorPrice = transaction.price;
-    const priorRate = transaction.exchangeRate;
     // Read here for the same reason: what re-derives the stored total is a
     // value difference in the fields the total is made of, never the mere
     // presence of a field the form resends on every save.
@@ -7314,13 +7306,11 @@ export class InvestmentTransactionsService {
         {
           securityId: oldSecurityId,
           price: priorPrice,
-          exchangeRate: priorRate,
           recordedPriceCurrency: transaction.recordedPriceCurrency,
         },
         {
           securityId: transaction.securityId,
           price: transaction.price,
-          statedRate,
         },
       );
 

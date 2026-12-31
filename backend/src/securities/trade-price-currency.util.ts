@@ -1,4 +1,5 @@
 import { EntityManager } from "typeorm";
+import { lockHoldingScope } from "../common/db/locks";
 import { beginClosedLedgerGuard } from "./closed-ledger-guard";
 
 /**
@@ -19,7 +20,7 @@ import { beginClosedLedgerGuard } from "./closed-ledger-guard";
  * never "the same currency".
  *
  * The security's currency can also change after the trade. The write that
- * changes it records the old one on each trade with its own rate
+ * changes it records the old one on each trade priced in it
  * (`recordTradePriceCurrency`), and a recorded currency decides alone: the
  * price is the security's only while the two are the same.
  *
@@ -59,8 +60,17 @@ export function tradePriceInSecurityCurrencySql(alias: string): string {
            WHERE tpc_sec.id = ${alias}.security_id)`;
   return `(CASE WHEN ${alias}.recorded_price_currency IS NOT NULL
       THEN ${alias}.recorded_price_currency = ${securityCurrency}
-      ELSE (${alias}.exchange_rate > 0 AND ${alias}.exchange_rate <> 1)
-      OR ${securityCurrency}
+      ELSE ${inferredPriceCurrencySql(alias, securityCurrency)}
+      END)`;
+}
+
+/**
+ * Whether a row with no recorded currency is priced in `currency`, the one its
+ * security has (a SQL expression): the two rules above.
+ */
+function inferredPriceCurrencySql(alias: string, currency: string): string {
+  return `((${alias}.exchange_rate > 0 AND ${alias}.exchange_rate <> 1)
+      OR ${currency}
          = COALESCE(
              (SELECT tpc_cash.currency_code FROM transactions tpc_cash
                WHERE tpc_cash.id = ${alias}.transaction_id),
@@ -79,16 +89,39 @@ export function tradePriceInSecurityCurrencySql(alias: string): string {
                 LEFT JOIN accounts tpc_linked
                   ON tpc_linked.id = tpc_own.linked_account_id
                WHERE tpc_own.id = ${alias}.account_id)
-           )
-      END)`;
+           ))`;
+}
+
+/**
+ * Opens a write that may change a security's currency: the holdings lock of
+ * every account that trades it, before the security's row lock. A trade's edit
+ * takes them in that order and then its row, which `recordTradePriceCurrency`
+ * writes, so without this the two could deadlock (`common/db/locks.ts`).
+ */
+export async function lockTradesForCurrencyChange(
+  m: EntityManager,
+  userId: string,
+  securityId: string,
+): Promise<void> {
+  const rows: Array<{ account_id: string }> = await m.query(
+    // includes VOID rows: their recorded currency is written too.
+    `SELECT DISTINCT account_id FROM investment_transactions
+      WHERE security_id = $1 AND user_id = $2`,
+    [securityId, userId],
+  );
+  await lockHoldingScope(
+    m,
+    rows.map((row) => row.account_id),
+  );
 }
 
 /**
  * Called by every write that can change a security's currency, inside its
- * transaction and under the security's row lock: records the currency the
- * security had on each trade whose own rate would otherwise go on vouching for
- * the price in the new one. A trade at rate 1 needs none, its settlement
- * currency still says what its price is in.
+ * transaction, under the locks `lockTradesForCurrencyChange` takes and the
+ * security's row lock: records the currency the security had on each trade
+ * priced in it. A trade at rate 1 is recorded too, because a later edit can
+ * give it a rate, which would then vouch for the price in the new currency. An
+ * import's unconverted trade is not: its price was never in the old one.
  *
  * A currency already recorded stays: it is the one the price was entered in,
  * however often the security's has changed since. So a change undone leaves the
@@ -108,49 +141,55 @@ export async function recordTradePriceCurrency(
   await m.query(
     // includes VOID rows: the currency is a fact about the price, and the row
     // may become active again.
-    `UPDATE investment_transactions
-        SET recorded_price_currency = $2
-      WHERE security_id = $1 AND user_id = $3
-        AND price IS NOT NULL
-        AND exchange_rate > 0 AND exchange_rate <> 1
-        AND recorded_price_currency IS NULL`,
+    `UPDATE investment_transactions it
+        SET recorded_price_currency = $2::varchar
+      WHERE it.security_id = $1 AND it.user_id = $3
+        AND it.price IS NOT NULL
+        AND it.recorded_price_currency IS NULL
+        AND ${inferredPriceCurrencySql("it", "$2::varchar")}`,
     [securityId, before.currencyCode, userId],
   );
   await closedLedgers.verify();
 }
 
-/** What a trade's recorded price currency was recorded about. */
+/** The price a trade's currency was recorded about. */
 export interface RecordedPrice {
   readonly securityId: string | null;
   readonly price: number | string | null;
-  readonly exchangeRate: number | string;
   readonly recordedPriceCurrency: string | null;
 }
 
+const samePrice = (
+  a: number | string | null | undefined,
+  b: number | string | null | undefined,
+): boolean =>
+  (a ?? null) === null || (b ?? null) === null
+    ? (a ?? null) === (b ?? null)
+    : Number(a) === Number(b);
+
+/** Whether a price is still the stored one, by value: a form resends it. */
+export function isRecordedPrice(
+  stored: Pick<RecordedPrice, "securityId" | "price">,
+  next: {
+    readonly securityId?: string | null;
+    readonly price?: number | string | null;
+  },
+): boolean {
+  return (
+    (next.securityId ?? null) === (stored.securityId ?? null) &&
+    samePrice(next.price, stored.price)
+  );
+}
+
 /**
- * The recorded currency a trade keeps through an edit. A new security, a new
- * price or a newly stated rate is entered in the currency the security has
- * now, so it drops the old one. Compared by value: a form resends every field.
- * A rate the server resolves again says nothing about the price.
+ * The recorded currency a trade keeps through an edit. A new security or a new
+ * price is entered in the currency the security has now, so it drops the old
+ * one. A new rate does not: the form asks for one by itself once the
+ * security's currency has changed, whatever the person came to edit.
  */
 export function keptPriceCurrency(
   stored: RecordedPrice,
-  next: {
-    readonly securityId: string | null;
-    readonly price: number | null;
-    readonly statedRate?: number | null;
-  },
+  next: { readonly securityId: string | null; readonly price: number | null },
 ): string | null {
-  const same = (a: unknown, b: unknown) =>
-    (a ?? null) === null || (b ?? null) === null
-      ? (a ?? null) === (b ?? null)
-      : Number(a) === Number(b);
-  const rateRestated =
-    (next.statedRate ?? null) !== null &&
-    !same(next.statedRate, stored.exchangeRate);
-  return next.securityId === stored.securityId &&
-    same(next.price, stored.price) &&
-    !rateRestated
-    ? stored.recordedPriceCurrency
-    : null;
+  return isRecordedPrice(stored, next) ? stored.recordedPriceCurrency : null;
 }
