@@ -95,7 +95,6 @@ describe("windowIncluding", () => {
       dateFrom: "2026-09-19",
       dateTo: "2026-11-14",
     });
-    expect(including("2026-10-01").dateFrom).toBe("2026-09-30");
   });
 
   it("goes back neither past the cut-off nor further than banks serve", () => {
@@ -103,7 +102,7 @@ describe("windowIncluding", () => {
     expect(including("2026-09-02").dateFrom).toBe("2026-09-02");
   });
 
-  it.each([null, "2026-10-02", "2026-12-01"])(
+  it.each([null, "2026-10-01", "2026-12-01"])(
     "leaves the window alone when the oldest waiting row is %s",
     (waitingFrom) => {
       expect(including(waitingFrom)).toEqual(batch);
@@ -1349,6 +1348,7 @@ describe("BankSyncService", () => {
           ["Shop"],
           [null],
           ["R1"],
+          true,
         ]);
         expect(statements("SET waiting_row_count")).toHaveLength(1);
       });
@@ -1357,6 +1357,25 @@ describe("BankSyncService", () => {
         holding("ref:new", "ref:held");
         await preview();
         expect((stored()[0][1] as unknown[])[3]).toEqual(["ref:new"]);
+      });
+
+      it("are not kept from the margin day of a widened read, so the confirmation reads the same dates", async () => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({
+            lastSuccessAt: new Date("2026-09-25T12:00:00.000Z"),
+            waitingRowCount: 1,
+          }),
+        );
+        manager.query.mockImplementation(async (sql: unknown) =>
+          String(sql).includes("MIN(booking_date)")
+            ? [{ oldest: "2026-09-11" }]
+            : [],
+        );
+        await preview();
+        expect(provider.fetchTransactions.mock.lastCall?.[2]).toMatchObject({
+          dateFrom: "2026-09-10",
+        });
+        expect(stored()).toHaveLength(0);
       });
 
       it("are not kept for an account that does not need its preview: looking stops no daily sync", async () => {

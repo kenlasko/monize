@@ -285,7 +285,7 @@ describe("BankRowProposalsService", () => {
       });
     beforeEach(() => {
       answers.push([
-        "JOIN accounts a ON a.id = w.account_id",
+        "JOIN accounts a ON a.id = b.account_id AND a.user_id = $1",
         [{ id: ACCOUNT, name: "Checking", is_closed: false }],
       ]);
     });

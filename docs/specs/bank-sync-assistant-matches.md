@@ -60,7 +60,8 @@ under the bank account's row lock:
 
 A row that stays keeps its id, so a proposal about it stands. When a row stops
 waiting, or stops being listed by the bank (`unlisted_at`), the open proposal
-about it is closed. Linking, unlinking or changing the cut-off date clears the
+about it is closed and no longer names it, so a row that is listed again does
+not read as one the person dismissed. Linking, unlinking or changing the cut-off date clears the
 bank account's rows, and deleting the bank account cascades.
 
 **The pair is not stored.** Which transaction a waiting row looks like is
@@ -171,29 +172,34 @@ after the merge moved its date (its other legs carry that date). Any decision is
 it (the exception was taken back in the preview), when the account is closed,
 or when it was undone already.
 
-**The bank row waits again.** It is stored as a waiting row, and the account
-needs its preview. Since the row was decided, `last_success_at` may have moved
-past it, so every read starts a day before the oldest row that waits
+**The bank row waits again**, in the bank account linked to that Monize account
+now: the ledger key that was released belongs to the Monize account, so a bank
+connected again since would find it free. Since the row was decided,
+`last_success_at` may have moved past it, so a read whose usual window starts
+after the oldest waiting row starts a day before that row instead
 (`windowIncluding`; the day is for a reader in another time zone, who dates the
 row a day earlier), never before the cut-off date, and the next preview offers
 it. `last_success_at` and the SimpleFIN cursor `backfill_through` do not move for
 it: once the row is decided, the account reads as it did before. The bounds a
-SimpleFIN preview states and its fingerprint covers stay the batch's own, so a
-row decided between a preview and its confirmation changes the plan only through
-its own row.
+SimpleFIN preview states and its fingerprint covers stay the batch's own, and a
+preview stores no new row from the extra day, so its confirmation reads the
+dates it read.
 
 Banks commonly serve about 90 days and refuse more, so no read goes back further
 than 89 days for a waiting row. One that gets older while it waits is let go
-with the next confirmed preview. A row already older than 89 days, before the
-cut-off date, or of a bank account no longer linked to that account is not made
-to wait: the decision is undone all the same, and the answer says the bank row
-will not be offered again (`waitsAgain: false`).
+with the next confirmed preview. One already older when it is undone is stored
+without holding the account (`unlisted_at` set), so a bank that lists it after
+all does not get it imported unasked. For that row, for one before the cut-off
+date and for an account no bank account is linked to, the decision is undone all
+the same, and the answer says the bank row will not be offered again
+(`waitsAgain: false`).
 
 **A sync that was reading the bank meanwhile does not overwrite it.** Its write
 counts the rows that wait under the same lock. A released row outside the dates
 it read is not missing, was not asked for, and stays; so does one that began to
-wait after the stored SimpleFIN download it used was fetched. A preview never
-ends a wait.
+wait after the stored SimpleFIN download it used was fetched. One dated after
+the SimpleFIN batch that was read stays too, and does not stop the cursor: only
+later batches reach it. A preview never ends a wait.
 
 ## 8. Invariant
 
@@ -225,7 +231,8 @@ same log and undo.
 | Two approvals of one row at once write once | integration |
 | Undo each decision; refusals for reconciled, changed, deleted, twice | integration |
 | After an undo the next read starts at the row, and after a new decision at the usual day again; too old does not wait | unit, integration |
-| The SimpleFIN review bounds do not include the widening | unit |
+| The SimpleFIN review bounds do not include the widening; a row after the batch does not stop the cursor | unit |
+| An undo after the bank was connected again: the row waits in the new bank account | integration |
 | Another user sees and decides nothing | integration |
 | The tool on both surfaces, scopes, schema, byte budget | unit |
 | Inbox card, log card, undo and its refusal | frontend unit |

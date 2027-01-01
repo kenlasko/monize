@@ -64,7 +64,6 @@ const card = (
 
 const logRow = (over: Record<string, unknown> = {}) => ({
   id: LOG,
-  bank_account_id: BANK,
   account_id: ACCOUNT,
   account_name: "Checking",
   external_key: "ref:1",
@@ -131,7 +130,7 @@ describe("BankRowDecisionsService", () => {
       ["AS date", entryNow()],
       ["FROM bank_sync_decision_log l", [logRow()]],
       ["DELETE FROM bank_sync_imported_transactions", [{ id: "ledger" }]],
-      ["held_duplicate_count + 1", [{ id: BANK }]],
+      ["held_duplicate_count + $4", [{ id: BANK }]],
     ];
     manager.query.mockImplementation(
       async (sql: string) =>
@@ -159,7 +158,6 @@ describe("BankRowDecisionsService", () => {
       )!;
       expect(log[1]).toEqual([
         USER,
-        BANK,
         ACCOUNT,
         "ref:1",
         "merge",
@@ -341,19 +339,25 @@ describe("BankRowDecisionsService", () => {
       });
     });
 
-    it("does not make a row wait that no sync would read", async () => {
-      answer("FROM bank_sync_decision_log l", [
-        logRow({ bank_date: addDaysYMD(todayYMD(), -90) }),
-      ]);
-      expect((await service.undo(USER, LOG)).waitsAgain).toBe(false);
+    it.each([
+      [89, true],
+      [90, false],
+    ])(
+      "a row %i days old is kept, and holds the account: %s",
+      async (days, waits) => {
+        answer("FROM bank_sync_decision_log l", [
+          logRow({ bank_date: addDaysYMD(todayYMD(), -days) }),
+        ]);
+        expect((await service.undo(USER, LOG)).waitsAgain).toBe(waits);
+        const [, stored] = manager.query.mock.calls.find(([sql]) =>
+          String(sql).includes("INTO bank_sync_waiting_rows"),
+        )!;
+        expect([stored![1], stored![9]]).toEqual([BANK, waits]);
+      },
+    );
 
-      answer("FROM bank_sync_decision_log l", [
-        logRow({ bank_account_id: null }),
-      ]);
-      expect((await service.undo(USER, LOG)).waitsAgain).toBe(false);
-
-      answer("FROM bank_sync_decision_log l", [logRow()]);
-      answer("held_duplicate_count + 1", []);
+    it("does not make a row wait when no bank account would read it", async () => {
+      answer("held_duplicate_count + $4", []);
       expect((await service.undo(USER, LOG)).waitsAgain).toBe(false);
       expect(
         writes().some((sql) => sql.includes("INTO bank_sync_waiting_rows")),

@@ -1956,36 +1956,34 @@ describe("BankSyncWriterService", () => {
         ["Shop"],
         ["Card"],
         ["R1"],
+        true,
       ]);
     });
 
     it.each([
       // An undo released it while the bank was being read.
-      ["before the dates read", "2026-07-31", {}, 1],
-      [
-        "on the first day read, which may be the day before",
-        "2026-08-01",
-        {},
-        1,
-      ],
-      ["on the next day", "2026-08-02", {}, 0],
-      ["after the dates read", "2026-10-01", {}, 1],
-      ["older than any read goes back", "2026-01-01", {}, 0],
+      ["before the dates read", "2026-07-31", {}, 1, false],
+      ["on the first day read", "2026-08-01", {}, 0, true],
+      // It must not keep the history from being read on towards it.
+      ["after the dates read", "2026-10-01", {}, 1, true],
+      ["older than any read goes back", "2026-01-01", {}, 0, true],
       [
         "newer than the stored download",
         "2026-09-10",
         { fetchedAt: "2026-09-10T23:00:00.000Z" },
         1,
+        false,
       ],
       [
         "older than the stored download",
         "2026-09-10",
         { fetchedAt: "2026-09-11T01:00:00.000Z" },
         0,
+        true,
       ],
     ])(
-      "a confirmed preview without a waiting row %s (%s) leaves %j waiting: %i",
-      async (_label, booking_date, over, waiting) => {
+      "a confirmed preview without a waiting row %s (%s, %j): %i left waiting, window moves: %s",
+      async (_label, booking_date, over, waiting, moved) => {
         jest
           .useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] })
           .setSystemTime(new Date("2026-09-30T12:00:00.000Z"));
@@ -1998,12 +1996,11 @@ describe("BankSyncWriterService", () => {
             window: {
               dateFrom: "2026-08-01",
               dateTo: "2026-09-30",
-              missingFrom: "2026-08-02",
               ...over,
             },
           });
           expect(unlisted()).toHaveLength(waiting === 0 ? 1 : 0);
-          expect(outcome()).toEqual({ moved: waiting === 0, waiting });
+          expect(outcome()).toEqual({ moved, waiting });
         } finally {
           jest.useRealTimers();
         }

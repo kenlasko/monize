@@ -62,12 +62,6 @@ export interface WaitingRowsWindow {
   dateFrom: string;
   dateTo: string;
   /**
-   * The first date a missing row says something about; `dateFrom` when absent.
-   * A row of the first day read may have moved to the day before it, in another
-   * time zone, unless nothing before that day is wanted (the cut-off).
-   */
-  missingFrom?: string;
-  /**
    * When the bank was asked, where a stored download answered: a row that began
    * to wait after that is not missing from the read, it was not there yet.
    */
@@ -110,7 +104,8 @@ export async function loadWaitingRows(
 }
 
 /**
- * Store rows as waiting. One that waited before keeps its id, so a proposal
+ * Store rows as waiting, or with `listed` false as rows that no longer hold the
+ * account but are still not imported unasked. One that waited before keeps its id, so a proposal
  * about it stands, and its `created_at`, and takes what the bank says now: a
  * SimpleFIN key has no date in it, so the bank can move the date of a row under
  * the same key.
@@ -119,20 +114,22 @@ export async function upsertWaitingRows(
   m: EntityManager,
   owner: WaitingRowsOwner,
   rows: readonly WaitingBankRow[],
+  listed = true,
 ): Promise<void> {
   if (rows.length === 0) return;
   await m.query(
     `INSERT INTO bank_sync_waiting_rows
        (user_id, bank_account_id, currency_code, external_key, booking_date,
-        amount, payee_text, description, reference_number)
+        amount, payee_text, description, reference_number, unlisted_at)
      SELECT $1, $2, $3, t.external_key, t.booking_date, t.amount, t.payee_text,
-            t.description, t.reference_number
+            t.description, t.reference_number,
+            CASE WHEN $10::boolean THEN NULL ELSE CURRENT_TIMESTAMP END
        FROM unnest($4::varchar[], $5::date[], $6::numeric[], $7::text[],
                    $8::text[], $9::varchar[])
          AS t(external_key, booking_date, amount, payee_text, description,
               reference_number)
      ON CONFLICT (bank_account_id, external_key)
-     DO UPDATE SET unlisted_at = NULL,
+     DO UPDATE SET unlisted_at = EXCLUDED.unlisted_at,
                    booking_date = EXCLUDED.booking_date,
                    amount = EXCLUDED.amount,
                    currency_code = EXCLUDED.currency_code,
@@ -149,6 +146,7 @@ export async function upsertWaitingRows(
       rows.map((row) => row.payeeText),
       rows.map((row) => row.description),
       rows.map((row) => row.referenceNumber),
+      listed,
     ],
   );
 }
@@ -201,22 +199,32 @@ function isGone(row: WaitingRow, window: WaitingRowsWindow): boolean {
     return bookingDate < oldestRereadDate(todayYMD());
   }
   return (
-    bookingDate >= (window.missingFrom ?? window.dateFrom) &&
     bookingDate <= window.dateTo &&
     (window.fetchedAt === undefined ||
       row.createdAt <= new Date(window.fetchedAt))
   );
 }
 
+export interface WaitingRowsLeft {
+  /** How many rows hold the account: its `waiting_row_count`. */
+  count: number;
+  /**
+   * Whether one of them keeps the window where it is. One dated after the dates
+   * read does not: an undo released it while an older part of the history was
+   * being read, and only a window that moves forward reaches it.
+   */
+  holdsWindow: boolean;
+}
+
 /**
  * Store the rows still undecided after a write, forget the decided ones
- * (imported, merged, kept, replaced or added to the exceptions), and answer how
- * many hold the account.
+ * (imported, merged, kept, replaced or added to the exceptions), and answer
+ * what is left waiting.
  */
 export async function updateWaitingRows(
   m: EntityManager,
   update: WaitingRowsUpdate,
-): Promise<number> {
+): Promise<WaitingRowsLeft> {
   const { userId, bankAccountId, before, undecided, confirmed } = update;
   const planned = new Set(update.planned.map((row) => row.externalKey));
   const waiting = new Set(undecided.map((row) => row.externalKey));
@@ -232,9 +240,9 @@ export async function updateWaitingRows(
   const missing = [...before]
     .filter(([key, row]) => row.listed && !planned.has(key))
     .map(([, row]) => row);
-  const gone = confirmed
-    ? missing.filter((row) => isGone(row, update.window)).map(({ id }) => id)
-    : [];
+  const isLeft = (row: WaitingRow) => !confirmed || !isGone(row, update.window);
+  const left = missing.filter(isLeft);
+  const gone = missing.filter((row) => !isLeft(row)).map(({ id }) => id);
   if (gone.length > 0) {
     // There is nothing on screen to decide, so nothing to propose about either.
     await closeBankMatchRequests(m, userId, gone);
@@ -249,7 +257,12 @@ export async function updateWaitingRows(
   }
 
   await upsertWaitingRows(m, update, undecided);
-  return waiting.size + missing.length - gone.length;
+  return {
+    count: waiting.size + left.length,
+    holdsWindow:
+      waiting.size > 0 ||
+      left.some((row) => row.bookingDate <= update.window.dateTo),
+  };
 }
 
 /**

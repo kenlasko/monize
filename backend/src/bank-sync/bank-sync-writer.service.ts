@@ -80,6 +80,7 @@ import { findBankRowDuplicates } from "./bank-sync-duplicates";
 import {
   loadWaitingRows,
   updateWaitingRows,
+  type WaitingRowsLeft,
   type WaitingRowsWindow,
 } from "./bank-sync-waiting-rows";
 import type {
@@ -687,9 +688,9 @@ export class BankSyncWriterService {
       }
 
       // 8. The rows still waiting, then the outcome, on the row this
-      //    transaction holds locked. While any row waits nothing moves forward,
-      //    and the account needs its preview.
-      const waitingRowCount = await updateWaitingRows(m, {
+      //    transaction holds locked. While a row that was read waits nothing
+      //    moves forward, and while any waits the account needs its preview.
+      const left = await updateWaitingRows(m, {
         userId,
         bankAccountId,
         currencyCode,
@@ -704,7 +705,7 @@ export class BankSyncWriterService {
         input,
         created.length,
         skipped,
-        waitingRowCount,
+        left,
         heldDuplicates,
       );
 
@@ -933,7 +934,7 @@ export class BankSyncWriterService {
     input: BankSyncWriteInput,
     imported: number,
     skipped: number,
-    waitingRowCount: number,
+    left: WaitingRowsLeft,
     heldDuplicates: number,
   ): Promise<void> {
     const refused = Object.values(input.plan.refused).reduce(
@@ -961,11 +962,11 @@ export class BankSyncWriterService {
         imported,
         skipped,
         refused,
-        waitingRowCount === 0,
+        !left.holdsWindow,
         input.plan.review?.remaining ? input.plan.review.dateTo : null,
         input.plan.review?.remaining ?? false,
         heldDuplicates,
-        waitingRowCount,
+        left.count,
       ],
     );
     // A balance the bank did not report leaves the stored one as it was: null is

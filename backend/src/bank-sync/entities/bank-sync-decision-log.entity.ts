@@ -11,7 +11,6 @@ import { User } from "../../users/entities/user.entity";
 import { Account } from "../../accounts/entities/account.entity";
 import { Transaction } from "../../transactions/entities/transaction.entity";
 import type { BankRowDecision } from "../bank-row-decisions.types";
-import { BankSyncAccount } from "./bank-sync-account.entity";
 
 /**
  * One decision a person approved from an assistant's proposal, with the
@@ -33,14 +32,6 @@ export class BankSyncDecisionLog {
   @ManyToOne(() => User, { onDelete: "CASCADE" })
   @JoinColumn({ name: "user_id" })
   user?: User;
-
-  /** Null after the bank connection was removed. */
-  @Column({ type: "uuid", name: "bank_account_id", nullable: true })
-  bankAccountId: string | null;
-
-  @ManyToOne(() => BankSyncAccount, { onDelete: "SET NULL", nullable: true })
-  @JoinColumn({ name: "bank_account_id" })
-  bankAccount?: BankSyncAccount | null;
 
   @Column({ type: "uuid", name: "account_id" })
   accountId: string;

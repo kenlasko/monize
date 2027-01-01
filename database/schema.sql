@@ -3877,11 +3877,10 @@ ALTER TABLE ai_review_requests
 
 -- Every decision a person approved from an assistant's proposal, with the
 -- transaction's date, reference and status before and after, so it can be
--- undone. It outlives the bank account and the transaction.
+-- undone. It outlives the bank connection and the transaction.
 CREATE TABLE bank_sync_decision_log (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    bank_account_id UUID REFERENCES bank_sync_accounts(id) ON DELETE SET NULL,
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     external_key VARCHAR(255) NOT NULL,
     decision VARCHAR(10) NOT NULL DEFAULT 'keep',

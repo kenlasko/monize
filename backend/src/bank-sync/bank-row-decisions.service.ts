@@ -52,7 +52,6 @@ import { oldestRereadDate } from "./bank-sync-window";
 
 interface DecisionLogRow {
   id: string;
-  bank_account_id: string | null;
   account_id: string;
   account_name: string;
   external_key: string;
@@ -76,7 +75,7 @@ interface DecisionLogRow {
 }
 
 const LOG_COLUMNS = `
-  l.id, l.bank_account_id, l.account_id, a.name AS account_name,
+  l.id, l.account_id, a.name AS account_name,
   l.external_key, l.decision, l.assistant_name, l.transaction_id,
   TO_CHAR(l.bank_date, 'YYYY-MM-DD') AS bank_date,
   l.bank_amount::text AS bank_amount, l.currency_code, l.bank_payee_text,
@@ -254,13 +253,14 @@ export class BankRowDecisionsService {
   async undo(userId: string, id: string): Promise<BankRowUndoView> {
     const undone = await withScopedDb(this.dataSource, async (m) => {
       const first = await this.readLog(m, userId, id);
-      if (first.bank_account_id !== null) {
-        await m.query(
-          `SELECT id FROM bank_sync_accounts
-            WHERE id = $1 AND user_id = $2 FOR UPDATE`,
-          [first.bank_account_id, userId],
-        );
-      }
+      // The bank account that feeds this account now: the ledger is the Monize
+      // account's, so the key released below is free for a bank connected again
+      // since.
+      await m.query(
+        `SELECT id FROM bank_sync_accounts
+          WHERE account_id = $1 AND user_id = $2 FOR UPDATE`,
+        [first.account_id, userId],
+      );
       await lockAccountsForBalanceWrite(m, [first.account_id], userId);
       await this.assertAccountOpen(m, userId, first.account_id);
       if (first.transaction_id !== null) {
@@ -386,16 +386,15 @@ export class BankRowDecisionsService {
     if (after === null) throw bankRowChanged();
     await m.query(
       `INSERT INTO bank_sync_decision_log
-         (user_id, bank_account_id, account_id, external_key, decision,
+         (user_id, account_id, external_key, decision,
           assistant_name, transaction_id, bank_date, bank_amount, currency_code,
           bank_payee_text, bank_description, bank_reference,
           before_date, before_reference, before_status,
           after_date, after_reference, after_status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-               $15, $16, $17, $18, $19)`,
+               $15, $16, $17, $18)`,
       [
         userId,
-        row.bankAccountId,
         row.accountId,
         row.externalKey,
         decision,
@@ -566,41 +565,35 @@ export class BankRowDecisionsService {
   }
 
   /**
-   * Store the bank row as waiting again, which is what makes the next read go
-   * back to it (`windowIncluding`): how far the history was read does not
-   * change, so once the row is decided the account syncs as before. False when no
-   * sync would read the row: the bank account is gone or linked elsewhere, the
-   * row is before the cut-off, or older than banks serve.
+   * Store the bank row as waiting again, in the bank account linked to this
+   * Monize account now, which is what makes the next read go back to it
+   * (`windowIncluding`): how far the history was read does not change, so once
+   * the row is decided the account syncs as before. False when no read would
+   * offer the row: no bank account is linked, the row is before its cut-off, or
+   * it is older than a read goes back to. The last is stored too, without
+   * holding the account: a bank that lists it after all does not get it
+   * imported unasked (INV-BANKSYNC-005).
    */
   private async waitAgain(
     m: EntityManager,
     userId: string,
     entry: DecisionLogRow,
   ): Promise<boolean> {
-    if (
-      entry.bank_account_id === null ||
-      entry.bank_date < oldestRereadDate(todayYMD())
-    ) {
-      return false;
-    }
-    const moved = returnedRows<{ id: string }>(
+    const waits = entry.bank_date >= oldestRereadDate(todayYMD());
+    const [linked] = returnedRows<{ id: string }>(
       await m.query(
         `UPDATE bank_sync_accounts
-            SET held_duplicate_count = held_duplicate_count + 1
-          WHERE id = $1 AND user_id = $2 AND account_id = $3
-            AND sync_from_date <= $4::date
+            SET held_duplicate_count = held_duplicate_count + $4::int
+          WHERE account_id = $1 AND user_id = $2
+            AND sync_from_date <= $3::date
       RETURNING id`,
-        [entry.bank_account_id, userId, entry.account_id, entry.bank_date],
+        [entry.account_id, userId, entry.bank_date, waits ? 1 : 0],
       ),
     );
-    if (moved.length === 0) return false;
+    if (linked === undefined) return false;
     await upsertWaitingRows(
       m,
-      {
-        userId,
-        bankAccountId: entry.bank_account_id,
-        currencyCode: entry.currency_code,
-      },
+      { userId, bankAccountId: linked.id, currencyCode: entry.currency_code },
       [
         {
           externalKey: entry.external_key,
@@ -611,9 +604,10 @@ export class BankRowDecisionsService {
           referenceNumber: entry.bank_reference,
         },
       ],
+      waits,
     );
-    await recountWaitingRows(m, userId, entry.bank_account_id);
-    return true;
+    await recountWaitingRows(m, userId, linked.id);
+    return waits;
   }
 
   /** After the commit: what depends on the date or the status of the transaction (INV-CACHE-001). */

@@ -371,6 +371,13 @@ describe("Bank sync assistant matches (integration)", () => {
       expect((await openRequest()).status).toBe("rejected");
       expect((await list()).rows).toEqual([]);
       await expect(approve(card)).rejects.toMatchObject({ status: 409 });
+
+      // Listed again, it waits under its id, and nobody turned it down.
+      bankReturns([bankRow()]);
+      await sync();
+      expect((await list()).rows).toMatchObject([
+        { rowId: row.rowId, proposal: "none" },
+      ]);
     });
 
     it("names an account whose rows were stored before their content was, until a preview fills it in", async () => {
@@ -743,6 +750,40 @@ describe("Bank sync assistant matches (integration)", () => {
       expect((await undo(log.id)).waitsAgain).toBe(false);
       expect(await waiting()).toEqual([]);
       expect(await entry()).toMatchObject({ status: "UNRECONCILED" });
+
+      // A bank that lists it after all does not get it imported unasked.
+      await query(`DELETE FROM transactions`);
+      await query(`UPDATE bank_sync_accounts SET last_success_at = NULL`);
+      expect((await sync()).imported).toBe(0);
+      expect(await waiting()).toHaveLength(1);
+    });
+
+    it("after the bank was connected again makes the row wait in the bank account linked now", async () => {
+      await sync();
+      const log = await approved("except");
+      await query(`DELETE FROM bank_sync_connections`);
+      await query(`DELETE FROM transactions`);
+      const [{ id: connectionId }] = await query<{ id: string }>(
+        `INSERT INTO bank_sync_connections
+           (user_id, provider, institution_name, institution_country, psu_type,
+            status, external_session_id, valid_until)
+         VALUES ($1, 'enable_banking', 'Test Bank', 'PL', 'personal', 'active',
+                 'session-2', CURRENT_TIMESTAMP + interval '30 days')
+         RETURNING id`,
+        [aliceId],
+      );
+      [{ id: bankAccountId }] = await query<{ id: string }>(
+        `INSERT INTO bank_sync_accounts
+           (user_id, connection_id, external_account_id, identification_hash,
+            display_name, currency_code, account_id, sync_from_date,
+            last_success_at)
+         VALUES ($1, $2, 'ext-2', 'hash-1', 'Main account', 'PLN', $3, $4, now())
+         RETURNING id`,
+        [aliceId, connectionId, accountId, daysAgo(30)],
+      );
+      expect((await undo(log.id)).waitsAgain).toBe(true);
+      expect(await waiting()).toHaveLength(1);
+      expect((await sync()).imported).toBe(0);
     });
 
     it("of keep and except releases the bank row and leaves the entry", async () => {
