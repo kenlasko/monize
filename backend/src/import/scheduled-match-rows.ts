@@ -2,8 +2,10 @@ import type { EntityManager } from "typeorm";
 import type { AccountType } from "../accounts/entities/account.entity";
 import { returnedRows } from "../common/db/query-result";
 import {
+  dayNumber,
   loadDuplicateCandidates,
   matchPossibleDuplicates,
+  type DuplicateCandidate,
 } from "../import-preview/possible-duplicates";
 import type { AccountMappingDto, CategoryMappingDto } from "./dto/import.dto";
 import { fileDuplicateIncoming, loanCategoryNames } from "./import-duplicates";
@@ -138,7 +140,15 @@ async function notInAccount(
     { excludeBankSynced: false },
     RECORDED_TRANSFER_WINDOW_DAYS,
   );
-  const taken = new Set(pairedIds.values());
+  // A transaction another row pairs with is that row's only this close: a
+  // possible duplicate farther off leaves the leg to the transfer it records.
+  const pairedRows = new Map([...pairedIds].map(([row, id]) => [id, row]));
+  const taken = ({ id, transactionDate }: DuplicateCandidate) => {
+    const row = pairedRows.get(id);
+    if (row === undefined) return false;
+    const apart = dayNumber(transactionDate) - dayNumber(rows[row].date);
+    return Math.abs(apart) <= RECORDED_TRANSFER_WINDOW_DAYS;
+  };
   // A transaction that is a row imported before is that row, no other.
   const heldKeys = new Set(
     rows
@@ -148,8 +158,9 @@ async function notInAccount(
   const recorded = matchPossibleDuplicates(
     incoming,
     candidates.filter(
-      ({ id, externalId }) =>
-        !taken.has(id) && (externalId === null || !heldKeys.has(externalId)),
+      (candidate) =>
+        !taken(candidate) &&
+        (candidate.externalId === null || !heldKeys.has(candidate.externalId)),
     ),
     accountType,
     RECORDED_TRANSFER_WINDOW_DAYS,

@@ -120,6 +120,15 @@ describe("scheduledMatchCandidates (docs/specs/import-scheduled-match.md section
     },
   );
 
+  it("leaves a recorded transfer to its row when another row pairs with it a week off", async () => {
+    existing = [recorded()];
+    await expect(
+      candidates([transfer("Savings"), fileRow({ date: "2026-02-08" })], {
+        pairedIds: new Map([[1, "tx-1"]]),
+      }),
+    ).resolves.toEqual([]);
+  });
+
   it("does not take a card's previous fortnightly payment for this one", async () => {
     // Money into a card pairs 14 days apart as a possible duplicate; a
     // recorded transfer is held to half a week there too.
