@@ -117,6 +117,14 @@ export function BankSyncAccountRow({
   const linkedAccount = bankAccount.accountId
     ? accounts.find((account) => account.id === bankAccount.accountId)
     : undefined;
+  // What waits for the person here. A blocked account says so first: nothing
+  // syncs until its preview is confirmed. Rows to review stop nothing else.
+  const heldDuplicates = bankAccount.heldDuplicateCount ?? 0;
+  const waitingNote = bankAccount.needsPreview
+    ? t("firstSyncPreview")
+    : heldDuplicates > 0
+      ? t("heldDuplicates", { count: heldDuplicates })
+      : null;
 
   const isEligible = (account: Account): boolean => {
     if (account.id === bankAccount.accountId) return true;
@@ -433,15 +441,11 @@ export function BankSyncAccountRow({
           {t("syncFrom", { date: formatDate(bankAccount.syncFromDate) })}
         </p>
       )}
-      {bankAccount.accountId &&
-        bankAccount.needsPreview &&
-        connectionActive && (
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {(bankAccount.heldDuplicateCount ?? 0) > 0
-              ? t("heldDuplicates", { count: bankAccount.heldDuplicateCount ?? 0 })
-              : t("firstSyncPreview")}
-          </p>
-        )}
+      {bankAccount.accountId && connectionActive && waitingNote !== null && (
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {waitingNote}
+        </p>
+      )}
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
         {bankAccount.lastSyncedAt ? (

@@ -120,9 +120,8 @@ export interface BankSyncAccount {
   lastSkippedCount: number | null;
   lastRefusedCount: number | null;
   /**
-   * Possible duplicates the last sync held back for the person to decide; above
-   * zero, the account needs its preview. Absent from a server older than this
-   * client.
+   * Possible duplicates the last sync held back for the person to decide.
+   * Absent from a server older than this client.
    */
   heldDuplicateCount?: number;
   /** What the bank reported (decimal string), or null when it reported none. */
@@ -131,12 +130,19 @@ export interface BankSyncAccount {
   bankBalanceDate: string | null;
   bankBalanceAt?: string | null;
   /**
-   * True while the account is linked and no sync has succeeded since the link
-   * (or since its account or start date changed): the first import is confirmed
-   * from the preview (spec section 7a). Also true while possible duplicates
-   * wait for a decision (`heldDuplicateCount`).
+   * True while the account is blocked: linked, and its first import (or a
+   * SimpleFIN history batch) still to confirm from the preview (spec section
+   * 7a). "Sync now" opens the preview, and no sync of several accounts reads it.
    */
   needsPreview: boolean;
+  /**
+   * True while rows of the account wait for a decision (spec section 7b). Apart
+   * from `needsPreview`: the account keeps syncing its other rows. Absent from a
+   * server older than this client.
+   */
+  needsReview?: boolean;
+  /** How many rows wait. Absent from a server older than this client. */
+  waitingRowCount?: number;
 }
 
 export interface BankSyncConnection {

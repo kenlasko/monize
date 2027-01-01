@@ -1839,12 +1839,32 @@ describe('BankSyncConnectionCard', () => {
       expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
     });
 
-    it('says when the preview is needed because possible duplicates wait for a decision', () => {
-      renderCard(linked({ needsPreview: true, heldDuplicateCount: 1 }));
+    it('keeps syncing while possible duplicates wait: Sync now syncs, Sync all stays on, and Preview opens the decision', async () => {
+      mockSyncAccount.mockResolvedValue(result({ imported: 1 }));
+      mockPreviewAccount.mockResolvedValue(preview());
+      renderCard(
+        linked({ needsPreview: false, needsReview: true, waitingRowCount: 1, heldDuplicateCount: 1 }),
+      );
       expect(
         screen.getByText('1 possible duplicate is waiting for your decision in the preview.'),
       ).toBeInTheDocument();
       expect(screen.queryByText(/first import is confirmed from a preview/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sync all' })).toBeEnabled();
+
+      await click('Sync now');
+      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1');
+      expect(mockPreviewAccount).not.toHaveBeenCalled();
+
+      await click('Preview');
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
+    });
+
+    it('names the first import, not the rows that wait, while both hold: confirming it comes first', () => {
+      renderCard(
+        linked({ needsPreview: true, needsReview: true, waitingRowCount: 1, heldDuplicateCount: 1 }),
+      );
+      expect(screen.getByText(/first import is confirmed from a preview/)).toBeInTheDocument();
+      expect(screen.queryByText(/possible duplicate is waiting/)).not.toBeInTheDocument();
     });
 
     it('offers no second Preview button while Sync now is the preview, and explains why', () => {
