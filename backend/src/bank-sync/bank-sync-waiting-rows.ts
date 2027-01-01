@@ -127,13 +127,20 @@ export async function insertWaitingRow(
  * was not found again. A row outside the window is not evidence of anything and
  * stays. `rows` whose key the ledger holds are skipped, so a preview that
  * raced a sync cannot bring a decided row back.
+ *
+ * `decidedKeys` are the rows the read found already decided, when that was
+ * judged before this transaction (a preview): one that waits by now was undone
+ * meanwhile, and the read is no evidence against it.
+ *
+ * Answers how many rows of the bank account wait afterwards.
  */
 export async function storeWaitingRows(
   m: EntityManager,
   owner: WaitingRowsOwner,
   window: WaitingRowsWindow,
   rows: readonly WaitingBankRow[],
-): Promise<void> {
+  decidedKeys: readonly string[] = [],
+): Promise<number> {
   const claimed = new Set(
     rows.length === 0
       ? []
@@ -163,7 +170,7 @@ export async function storeWaitingRows(
         owner.bankAccountId,
         window.dateFrom,
         window.dateTo,
-        waiting.map((row) => row.externalKey),
+        [...waiting.map((row) => row.externalKey), ...decidedKeys],
       ],
     ),
   );
@@ -173,6 +180,14 @@ export async function storeWaitingRows(
     gone.map((row) => row.id),
   );
   for (const row of waiting) await insertWaitingRow(m, owner, row);
+  const [left] = returnedRows<{ waiting: number }>(
+    await m.query(
+      `SELECT COUNT(*)::int AS waiting FROM bank_sync_waiting_rows
+        WHERE user_id = $1 AND bank_account_id = $2`,
+      [owner.userId, owner.bankAccountId],
+    ),
+  );
+  return Number(left?.waiting ?? 0);
 }
 
 /** The waiting rows of these Monize accounts (every account of the user without `accountIds`), by date. */

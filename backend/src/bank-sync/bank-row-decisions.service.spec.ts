@@ -111,6 +111,8 @@ describe("BankRowDecisionsService", () => {
       .filter((sql) => /^(INSERT|UPDATE|DELETE)/.test(sql));
   const entryNow = (over: Record<string, unknown> = {}) => [
     {
+      account_id: ACCOUNT,
+      has_other_legs: false,
       date: "2026-12-10",
       reference_number: "BANK-1",
       status: "CLEARED",
@@ -120,7 +122,7 @@ describe("BankRowDecisionsService", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    load = jest.spyOn(pairs, "loadWaitingPairs").mockResolvedValue([WAITING]);
+    load = jest.spyOn(pairs, "loadProposedPair").mockResolvedValue(WAITING);
     answers = [
       ["SELECT b.id, b.account_id", [{ id: BANK, account_id: ACCOUNT }]],
       ["SELECT is_closed", [{ is_closed: false }]],
@@ -215,16 +217,22 @@ describe("BankRowDecisionsService", () => {
         "the account is closed",
         () => answer("SELECT is_closed", [{ is_closed: true }]),
       ],
-      ["the row pairs with nothing", () => load.mockResolvedValue([])],
+      ["the row pairs with nothing", () => load.mockResolvedValue(null)],
       [
         "the entry changed",
         () =>
-          load.mockResolvedValue([
-            {
-              ...WAITING,
-              existing: { ...WAITING.existing, referenceNumber: "X" },
-            },
-          ]),
+          load.mockResolvedValue({
+            ...WAITING,
+            existing: { ...WAITING.existing, referenceNumber: "X" },
+          }),
+      ],
+      [
+        "the entry became a transfer, which a merge would not move",
+        () =>
+          load.mockResolvedValue({
+            ...WAITING,
+            existing: { ...WAITING.existing, isTransfer: true },
+          }),
       ],
       [
         "the request is no longer proposed",
@@ -248,7 +256,7 @@ describe("BankRowDecisionsService", () => {
           status: TransactionStatus.RECONCILED,
         },
       };
-      load.mockResolvedValue([reconciled]);
+      load.mockResolvedValue(reconciled);
       await expect(
         service.apply(
           USER,
@@ -323,6 +331,16 @@ describe("BankRowDecisionsService", () => {
       },
     );
 
+    it("of a merge into a transfer, which never moved its date, goes through", async () => {
+      answer("FROM bank_sync_decision_log l", [
+        logRow({ before_date: "2026-12-10" }),
+      ]);
+      answer("AS date", entryNow({ has_other_legs: true }));
+      await expect(service.undo(USER, LOG)).resolves.toMatchObject({
+        waitsAgain: true,
+      });
+    });
+
     it("does not make a row wait that no sync would read", async () => {
       answer("FROM bank_sync_decision_log l", [
         logRow({ bank_date: addDaysYMD(todayYMD(), -90) }),
@@ -378,6 +396,16 @@ describe("BankRowDecisionsService", () => {
         "merged a transaction edited since",
         409,
         () => answer("AS date", entryNow({ date: "2026-12-11" })),
+      ],
+      [
+        "merged a transaction moved to another account since",
+        409,
+        () => answer("AS date", entryNow({ account_id: "elsewhere" })),
+      ],
+      [
+        "moved the date of a transaction that has other legs by now",
+        409,
+        () => answer("AS date", entryNow({ has_other_legs: true })),
       ],
       [
         "no longer holds its key",

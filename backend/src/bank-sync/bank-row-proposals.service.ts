@@ -25,6 +25,7 @@ import {
   bankRowEntryView,
   bankRowView,
   expectationOf,
+  loadProposedPair,
   loadWaitingPairs,
   meetsExpectation,
   type WaitingPair,
@@ -251,8 +252,8 @@ export class BankRowProposalsService {
 
   /**
    * The card to approve for a stored proposal, built against the register as it
-   * is now. Refused when the row no longer waits, when it looks like another
-   * transaction, or when anything the proposal saw has changed: a person
+   * is now. Refused when the row no longer waits, when the two no longer fit
+   * each other, or when anything the proposal saw has changed: a person
    * approves what the assistant judged, or nothing.
    */
   async buildCard(
@@ -278,11 +279,17 @@ export class BankRowProposalsService {
         ),
       );
       if (!account) throw bankRowNotWaiting();
-      const pair = await this.pairOf(m, userId, account.id, waitingRowId);
-      if (
-        pair.existing.id !== request.transactionId ||
-        !meetsExpectation(pair, expected)
-      ) {
+      const pair =
+        request.transactionId === null
+          ? null
+          : await loadProposedPair(
+              m,
+              userId,
+              account.id,
+              waitingRowId,
+              request.transactionId,
+            );
+      if (pair === null || !meetsExpectation(pair, expected)) {
         throw bankRowChanged();
       }
       this.assertAllowed(pair, decision);

@@ -98,9 +98,14 @@ bank row and the register entry **as they were when it was proposed**, and the
 name of the assistant.
 
 The inbox rebuilds the card on every read, and an approval rebuilds it again.
-It is refused, with the reason, when the row no longer waits, when it looks
-like another transaction now, or when the register entry's date, amount,
-reference or status is not what the proposal saw.
+It is refused, with the reason, when the row no longer waits, when the two no
+longer fit each other (the amount, the dates, or the entry is linked to a bank
+row by now), or when the register entry's date, amount, reference or status is
+not what the proposal saw, or it became a transfer or a split since (a merge
+would not move its date any more). The pair is the one the proposal named: the
+matcher is not asked to choose again, because deciding one of two identical
+rows can change its choice for the other although nothing about that pair has
+changed.
 
 ## 5. The write
 
@@ -110,9 +115,9 @@ reference or status is not what the proposal saw.
 1. lock the bank account row, then the Monize account
    (`lockAccountsForBalanceWrite`), then the transaction: the order a sync's
    write takes;
-2. refuse when the link, the waiting row or the pair changed, when the
-   register entry's date, amount, reference or status differs from the signed
-   ones, when the account is closed, or when the decision is not allowed now;
+2. refuse when the link or the waiting row changed, when the two no longer fit
+   each other, when the register entry's date, amount, reference, status or
+   kind differs from the signed ones, when the account is closed, or when the decision is not allowed now;
 3. mark the request applied (`proposed` and unexpired, else 409);
 4. claim the ledger key (`ON CONFLICT DO NOTHING`; a key a sync claimed first
    is a 409 and nothing is written), then merge through `mergeIntoExisting`.
@@ -153,8 +158,9 @@ access token is refused. In one transaction, under the same locks:
 | Add to the exceptions | the exception is removed |
 
 An undone merge is refused, and writes nothing, when the entry was deleted,
-was reconciled since, or has another date, reference or status than the merge
-gave it. Any decision is refused when the ledger no longer holds its key for
+was reconciled since, was moved to another account, has another date,
+reference or status than the merge gave it, or became a transfer or a split
+after the merge moved its date (its other legs carry that date). Any decision is refused when the ledger no longer holds its key for
 it (the exception was taken back in the preview), when the account is closed,
 or when it was undone already.
 
@@ -166,6 +172,11 @@ row). Banks commonly serve about 90 days, so a row older than 89 days, before
 the cut-off date, or of a bank account no longer linked to that account is not
 made to wait: the decision is undone all the same, and the answer says the
 bank row will not be offered again (`waitsAgain: false`).
+
+**A sync or a preview that was reading the bank meanwhile does not overwrite
+it.** A sync's write counts the rows that wait after it, so a released row
+outside the dates it read stays counted and `last_success_at` stays where the
+undo put it. A preview never drops a waiting row it had found already decided.
 
 ## 8. Invariant
 

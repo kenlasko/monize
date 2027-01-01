@@ -506,6 +506,12 @@ export class BankSyncService {
                 ]
               : [],
           ),
+          view.rows.flatMap((row) =>
+            (row.outcome === "duplicate" || row.outcome === "excluded") &&
+            row.externalKey !== null
+              ? [row.externalKey]
+              : [],
+          ),
         );
       });
     } catch (error) {

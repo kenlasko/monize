@@ -1,6 +1,8 @@
 import type { EntityManager } from "typeorm";
 import {
   allowedDuplicateActions,
+  loadDuplicateCandidates,
+  mergeMovesDate,
   type DuplicateCandidate,
 } from "../import-preview/possible-duplicates";
 import { MONEY_SCALE, roundMoney } from "../common/round.util";
@@ -47,6 +49,35 @@ export async function loadWaitingPairs(
   });
 }
 
+/**
+ * The pair a proposal named, if the two still fit: the row waits, and the
+ * transaction has its amount, is dated within the window and is not linked to
+ * a bank row. It does not ask the matcher to choose again: with two identical
+ * rows, deciding one frees its entry, and the matcher may then give that entry
+ * to the other row although nothing about the proposed pair has changed.
+ */
+export async function loadProposedPair(
+  m: EntityManager,
+  userId: string,
+  accountId: string,
+  waitingRowId: string,
+  transactionId: string,
+): Promise<WaitingPair | null> {
+  const row = (await loadWaitingRows(m, userId, [accountId])).find(
+    ({ id }) => id === waitingRowId,
+  );
+  if (row === undefined) return null;
+  const candidates = await loadDuplicateCandidates(
+    m,
+    userId,
+    accountId,
+    [{ date: row.transactionDate, amount: row.amount }],
+    { excludeBankSynced: true },
+  );
+  const existing = candidates.find(({ id }) => id === transactionId);
+  return existing === undefined ? null : { row, existing };
+}
+
 /** What may be decided about a pair without importing or deleting anything. */
 export function allowedBankRowDecisions(
   existing: DuplicateCandidate,
@@ -70,6 +101,7 @@ export function expectationOf({
     entryAmount: moneyKey(existing.amount),
     entryReference: existing.referenceNumber,
     entryStatus: existing.status,
+    movesDate: mergeMovesDate(existing),
   };
 }
 
@@ -81,6 +113,7 @@ const EXPECTED_FIELDS = [
   "entryAmount",
   "entryReference",
   "entryStatus",
+  "movesDate",
 ] as const satisfies readonly (keyof BankRowExpectation)[];
 
 /** Whether the pair is still exactly what a card or a proposal saw. */

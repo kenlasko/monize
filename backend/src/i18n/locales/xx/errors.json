@@ -1338,7 +1338,7 @@
     "decisionUndone": "[XX-This decision was already undone.-XX]",
     "undoTransactionDeleted": "[XX-The transaction was deleted, so this merge cannot be undone.-XX]",
     "undoTransactionReconciled": "[XX-The transaction was reconciled since, so this merge cannot be undone. Unreconcile it first.-XX]",
-    "undoTransactionChanged": "[XX-The transaction's date, reference or status was changed since, so this merge cannot be undone.-XX]",
+    "undoTransactionChanged": "[XX-The transaction was changed since: its date, reference, status or account, or it became a split or a transfer. This merge cannot be undone.-XX]",
     "undoKeyReleased": "[XX-This decision no longer stands: the bank transaction was offered again since. There is nothing to undo.-XX]",
     "simplefinCredentialsMissing": "[XX-Connect SimpleFIN before syncing accounts.-XX]",
     "simplefinAccessInvalid": "[XX-SimpleFIN returned an invalid access URL. Generate a new setup token in SimpleFIN Bridge.-XX]",

@@ -674,25 +674,28 @@ export class BankSyncWriterService {
         await this.accountsService.recalculateCurrentBalance(userId, accountId);
       }
 
-      // 8. The outcome, on the row this transaction holds locked. A new row the
+      // 8. What was held waits for the person, or for an assistant to propose
+      //    about it (docs/specs/bank-sync-assistant-matches.md section 2).
+      const waiting = await storeWaitingRows(
+        m,
+        { userId, bankAccountId, accountId, currencyCode },
+        input.window,
+        heldRows,
+      );
+
+      // 9. The outcome, on the row this transaction holds locked. A new row the
       //    person neither imported nor excepted moves nothing forward, and a
       //    possible duplicate held back is recorded so the account needs its
-      //    preview.
+      //    preview. A row that waits outside this read's window was released by
+      //    an undo while the bank was answering: this read says nothing about
+      //    it, so it is still counted and the window the undo widened stays.
       await this.recordOutcome(
         m,
         input,
         created.length,
         skipped,
-        leftForLater === 0,
-        heldRows.length,
-      );
-      // 9. What was held waits for the person, or for an assistant to propose
-      //    about it (docs/specs/bank-sync-assistant-matches.md section 2).
-      await storeWaitingRows(
-        m,
-        { userId, bankAccountId, accountId, currencyCode },
-        input.window,
-        heldRows,
+        leftForLater === 0 && waiting <= heldRows.length,
+        Math.max(heldRows.length, waiting),
       );
 
       return {

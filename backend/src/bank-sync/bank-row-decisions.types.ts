@@ -27,6 +27,8 @@ export interface BankRowExpectation {
   entryAmount: string;
   entryReference: string | null;
   entryStatus: TransactionStatus;
+  /** Whether a merge moves the entry's date: a row turned into a transfer or a split since is another card. */
+  movesDate: boolean;
 }
 
 /** The bank's row, as a person or an assistant sees it: never its key. */

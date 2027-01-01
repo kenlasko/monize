@@ -34,7 +34,7 @@ import {
 } from "./bank-row-decisions.types";
 import {
   allowedBankRowDecisions,
-  loadWaitingPairs,
+  loadProposedPair,
   meetsExpectation,
   type WaitingPair,
 } from "./bank-row-pairs";
@@ -170,14 +170,14 @@ export class BankRowDecisionsService {
         waitingRowId,
       );
       await lockTransactionRows(m, [transactionId], userId);
-      const pair = (await loadWaitingPairs(m, userId, accountId)).find(
-        ({ row }) => row.id === waitingRowId,
+      const pair = await loadProposedPair(
+        m,
+        userId,
+        accountId,
+        waitingRowId,
+        transactionId,
       );
-      if (
-        pair === undefined ||
-        pair.existing.id !== transactionId ||
-        !meetsExpectation(pair, card.expected)
-      ) {
+      if (pair === null || !meetsExpectation(pair, card.expected)) {
         throw bankRowChanged();
       }
       if (!allowedBankRowDecisions(pair.existing).includes(decision)) {
@@ -430,14 +430,19 @@ export class BankRowDecisionsService {
     m: EntityManager,
     userId: string,
     transactionId: string,
-  ): Promise<BankRowEntryState | null> {
+  ): Promise<
+    (BankRowEntryState & { accountId: string; hasOtherLegs: boolean }) | null
+  > {
     const [row] = returnedRows<{
+      account_id: string;
+      has_other_legs: boolean;
       date: string;
       reference_number: string | null;
       status: TransactionStatus | null;
     }>(
       await m.query(
-        `SELECT TO_CHAR(transaction_date, 'YYYY-MM-DD') AS date,
+        `SELECT account_id, (is_transfer OR is_split) AS has_other_legs,
+                TO_CHAR(transaction_date, 'YYYY-MM-DD') AS date,
                 reference_number, status
            FROM transactions WHERE id = $1 AND user_id = $2`,
         [transactionId, userId],
@@ -445,6 +450,8 @@ export class BankRowDecisionsService {
     );
     return row
       ? {
+          accountId: row.account_id,
+          hasOtherLegs: row.has_other_legs === true,
           date: row.date,
           reference: row.reference_number,
           status: row.status ?? TransactionStatus.UNRECONCILED,
@@ -478,7 +485,12 @@ export class BankRowDecisionsService {
     return row;
   }
 
-  /** Refuse to undo a merge whose transaction is gone, reconciled or edited since. */
+  /**
+   * Refuse to undo a merge whose transaction is gone, reconciled, moved to
+   * another account (which this transaction has not locked and would leave
+   * with a stale balance) or edited since. One that became a transfer or a
+   * split keeps the date the merge gave it: its other legs carry it too.
+   */
   private async assertMergeUntouched(
     m: EntityManager,
     userId: string,
@@ -505,6 +517,8 @@ export class BankRowDecisionsService {
       );
     }
     if (
+      now.accountId !== entry.account_id ||
+      (now.hasOtherLegs && entry.before_date !== entry.after_date) ||
       now.date !== entry.after_date ||
       now.reference !== entry.after_reference ||
       now.status !== entry.after_status
@@ -512,7 +526,7 @@ export class BankRowDecisionsService {
       throw new ConflictException(
         tr(
           "errors.bankSync.undoTransactionChanged",
-          "The transaction's date, reference or status was changed since, so this merge cannot be undone.",
+          "The transaction was changed since: its date, reference, status or account, or it became a split or a transfer. This merge cannot be undone.",
         ),
       );
     }

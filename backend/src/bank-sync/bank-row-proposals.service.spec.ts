@@ -68,11 +68,15 @@ describe("BankRowProposalsService", () => {
     new AiActionBuilderService(signing),
   );
   let load: jest.SpyInstance;
+  let loadProposed: jest.SpyInstance;
   let answers: [string, unknown[]][];
 
   beforeEach(() => {
     jest.clearAllMocks();
     load = jest.spyOn(pairs, "loadWaitingPairs").mockResolvedValue([pair()]);
+    loadProposed = jest
+      .spyOn(pairs, "loadProposedPair")
+      .mockResolvedValue(pair());
     answers = [];
     manager.query.mockImplementation(
       async (sql: string) =>
@@ -81,7 +85,10 @@ describe("BankRowProposalsService", () => {
     requests.enqueueBankMatch.mockResolvedValue({ id: REQUEST });
   });
 
-  afterEach(() => load.mockRestore());
+  afterEach(() => {
+    load.mockRestore();
+    loadProposed.mockRestore();
+  });
 
   describe("list", () => {
     const accounts = (rows: unknown[]) =>
@@ -191,6 +198,7 @@ describe("BankRowProposalsService", () => {
             entryAmount: "-50.00000000",
             entryReference: null,
             entryStatus: "UNRECONCILED",
+            movesDate: true,
           },
         }),
       });
@@ -304,15 +312,29 @@ describe("BankRowProposalsService", () => {
     });
 
     it.each<[string, Partial<WaitingPair["existing"]>]>([
-      ["another entry", { id: "other" }],
       ["a new date", { transactionDate: "2026-12-09" }],
       ["a new reference", { referenceNumber: "X" }],
       ["a new status", { status: TransactionStatus.CLEARED }],
-    ])("refuses once the row pairs with %s", async (_name, existing) => {
-      load.mockResolvedValue([pair(ROW, existing)]);
+      ["other legs: it became a transfer", { isTransfer: true }],
+    ])("refuses once the entry has %s", async (_name, existing) => {
+      loadProposed.mockResolvedValue(pair(ROW, existing));
       await expect(service.buildCard(USER, request())).rejects.toMatchObject({
         status: 409,
       });
+    });
+
+    it("asks for the pair the proposal named, and refuses when it no longer fits", async () => {
+      loadProposed.mockResolvedValue(null);
+      await expect(service.buildCard(USER, request())).rejects.toMatchObject({
+        status: 409,
+      });
+      expect(loadProposed).toHaveBeenCalledWith(
+        manager,
+        USER,
+        ACCOUNT,
+        ROW,
+        TX,
+      );
     });
 
     it("refuses when the row no longer waits", async () => {

@@ -37,6 +37,9 @@ import {
   createTestCategory,
 } from "../helpers/test-factories";
 
+/** The dates the writes called directly say their read covered: every fixture row. */
+const READ_WINDOW = { dateFrom: "2000-01-01", dateTo: "2099-12-31" };
+
 /**
  * Bank sync against a real PostgreSQL enforcing RLS, with the provider stubbed
  * (no network): INV-BANKSYNC-001 (a bank transaction is imported at most once),
@@ -734,6 +737,7 @@ describe("Bank sync (integration)", () => {
             accountId,
             plannedSyncFromDate: daysAgo(30),
             plannedCurrencyCode: "PLN",
+            window: READ_WINDOW,
             plan,
             balance: null,
             tagOperationType: true,
@@ -781,6 +785,7 @@ describe("Bank sync (integration)", () => {
             accountId,
             plannedSyncFromDate: daysAgo(30),
             plannedCurrencyCode: "PLN",
+            window: READ_WINDOW,
             plan,
             balance: null,
             tagOperationType: false,
@@ -940,6 +945,7 @@ describe("Bank sync (integration)", () => {
             accountId,
             plannedSyncFromDate: daysAgo(30),
             plannedCurrencyCode: "PLN",
+            window: READ_WINDOW,
             plan,
             balance: null,
             tagOperationType: true,
@@ -976,6 +982,7 @@ describe("Bank sync (integration)", () => {
             accountId,
             plannedSyncFromDate: daysAgo(30),
             plannedCurrencyCode: "PLN",
+            window: READ_WINDOW,
             plan,
             balance: null,
             tagOperationType: true,
@@ -2910,6 +2917,7 @@ describe("Bank sync (integration)", () => {
               accountId: account,
               plannedSyncFromDate: daysAgo(30),
               plannedCurrencyCode: "PLN",
+              window: READ_WINDOW,
               plan: plan(rows),
               balance: null,
               tagOperationType: true,

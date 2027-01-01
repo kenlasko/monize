@@ -7,6 +7,7 @@ import { BankRowProposalsService } from "@/bank-sync/bank-row-proposals.service"
 import type { BankRowDecision } from "@/bank-sync/bank-row-decisions.types";
 import { BankSyncConnectionsService } from "@/bank-sync/bank-sync-connections.service";
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
+import { BankSyncPreviewService } from "@/bank-sync/bank-sync-preview.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
 import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.interface";
@@ -481,6 +482,36 @@ describe("Bank sync assistant matches (integration)", () => {
       expect((await list()).rows[0].proposal).toBe("dismissed");
     });
 
+    it("of two identical rows each keeps the entry its proposal named", async () => {
+      const second = await enter();
+      bankReturns([bankRow(), bankRow({ entryReference: "r2" })]);
+      await sync();
+      const [one, two] = (await list()).rows;
+      expect(
+        [one, two].map((row) => row.registerEntry.transactionId).sort(),
+      ).toEqual([entryId, second].sort());
+      await propose(one.rowId, "except");
+      const except = await cardOf((await openRequest()).id);
+      await propose(two.rowId, "merge");
+      const merge = await cardOf((await openRequest()).id);
+      await approve(except);
+      await approve(merge);
+      expect(await entry(two.registerEntry.transactionId)).toMatchObject({
+        status: "CLEARED",
+      });
+      expect(await entry(one.registerEntry.transactionId)).toMatchObject({
+        status: "UNRECONCILED",
+      });
+    });
+
+    it("refuses a merge card whose entry became a split since: its date would not move", async () => {
+      await sync();
+      const card = await proposedCard("merge");
+      await query(`UPDATE transactions SET is_split = true`);
+      await expect(approve(card)).rejects.toMatchObject({ status: 409 });
+      expect(await ledger()).toEqual([]);
+    });
+
     it("two approvals of one card at once write once", async () => {
       await sync();
       const card = await proposedCard("merge");
@@ -572,9 +603,19 @@ describe("Bank sync assistant matches (integration)", () => {
       ["reconciled", `UPDATE transactions SET status = 'RECONCILED'`],
       ["edited", `UPDATE transactions SET reference_number = 'X'`],
       ["deleted", `DELETE FROM transactions`],
+      ["split", `UPDATE transactions SET is_split = true`],
+      [
+        "moved to another account",
+        `UPDATE transactions SET account_id =
+           (SELECT id FROM accounts WHERE name = 'Other')`,
+      ],
     ])(
       "of a merge whose entry was %s since is refused and writes nothing",
       async (_name, change) => {
+        await createTestAccount(db, aliceId, {
+          name: "Other",
+          currencyCode: "PLN",
+        });
         await sync();
         const log = await approved("merge");
         await query(change);
@@ -585,6 +626,48 @@ describe("Bank sync assistant matches (integration)", () => {
         expect(await waiting()).toEqual([]);
       },
     );
+
+    it("made while a sync reads the bank is not overwritten by that sync", async () => {
+      await query(`DELETE FROM transactions`);
+      entryId = await enter({ date: daysAgo(21) });
+      bankReturns([bankRow({ bookingDate: daysAgo(20) })]);
+      await sync();
+      const log = await approved("merge");
+      bankReturns([]);
+      await sync();
+      jest
+        .spyOn(provider, "fetchTransactions")
+        .mockImplementationOnce(async () => {
+          expect((await undo(log.id)).waitsAgain).toBe(true);
+          return [];
+        });
+      await sync();
+      expect(await waiting()).toHaveLength(1);
+      const { held, last_success_at } = await bankAccount();
+      expect(held).toBe(1);
+      expect(last_success_at!.toISOString()).toBe(
+        `${daysAgo(14)}T12:00:00.000Z`,
+      );
+    });
+
+    it("made while a preview is built is not dropped by what the preview stores", async () => {
+      await sync();
+      const log = await approved("merge");
+      const previewer = harness.module.get(BankSyncPreviewService, {
+        strict: false,
+      });
+      const build = previewer.build.bind(previewer);
+      jest.spyOn(previewer, "build").mockImplementationOnce(async (input) => {
+        const view = await build(input);
+        await undo(log.id);
+        return view;
+      });
+      await asAlice(() =>
+        bankSync.previewAccount(aliceId, bankAccountId, null),
+      );
+      expect(await waiting()).toHaveLength(1);
+      expect((await bankAccount()).held).toBe(1);
+    });
 
     it("happens once, also when asked twice at the same time", async () => {
       await sync();
