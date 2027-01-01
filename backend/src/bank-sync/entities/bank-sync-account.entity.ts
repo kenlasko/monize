@@ -195,6 +195,15 @@ export class BankSyncAccount {
   @Column({ type: "integer", name: "held_duplicate_count", default: 0 })
   heldDuplicateCount: number;
 
+  /**
+   * How many rows of this account wait in `bank_sync_waiting_rows` for the
+   * person to decide (spec section 7b; `unlisted_at` NULL), set in the
+   * transaction that writes them. Above zero, the account needs its preview
+   * (`bankAccountNeedsPreview`).
+   */
+  @Column({ type: "integer", name: "waiting_row_count", default: 0 })
+  waitingRowCount: number;
+
   /** Null means the bank did not report one; never 0. */
   @Column({
     type: "decimal",

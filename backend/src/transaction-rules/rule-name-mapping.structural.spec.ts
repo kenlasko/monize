@@ -13,9 +13,14 @@ const REPAYMENT = "b0000000-0000-4000-8000-000000000001";
 const OVERPAYMENT = "b0000000-0000-4000-8000-000000000002";
 const INTEREST = "c0000000-0000-4000-8000-000000000001";
 
+const FAMILY = "d0000000-0000-4000-8000-000000000001";
+const HOME = "d0000000-0000-4000-8000-000000000002";
+
 const IDS: Record<string, string> = {
   "Loan account": LOAN,
   Savings: SAVINGS,
+  Family: FAMILY,
+  Home: HOME,
   "Loan repayment": REPAYMENT,
   "Loan overpayment": OVERPAYMENT,
   "Loans: Interest": INTEREST,
@@ -27,7 +32,7 @@ const LABELS: RuleDefinitionLabels = {
   accounts: { [LOAN]: "Loan account", [SAVINGS]: "Savings" },
   payees: { [REPAYMENT]: "Loan repayment", [OVERPAYMENT]: "Loan overpayment" },
   categories: { [INTEREST]: "Loans: Interest" },
-  tags: {},
+  tags: { [FAMILY]: "Family", [HOME]: "Home" },
 };
 
 const namedConvert = {
@@ -55,6 +60,7 @@ const namedSplit = {
       amount: "{interest}",
       categoryName: "Loans: Interest",
       description: "interest",
+      tagNames: ["Family", "Home"],
     },
     { amount: "rest" },
   ],
@@ -64,7 +70,12 @@ const storedSplit = {
   payeeId: REPAYMENT,
   parts: [
     { amount: "{principal}", transferAccountId: LOAN, payeeId: OVERPAYMENT },
-    { amount: "{interest}", categoryId: INTEREST, description: "interest" },
+    {
+      amount: "{interest}",
+      categoryId: INTEREST,
+      description: "interest",
+      tagIds: [FAMILY, HOME],
+    },
     { amount: "rest" },
   ],
 };
@@ -103,7 +114,7 @@ describe("structural actions in the name form", () => {
       accounts: ["Loan account", "Savings"],
       payees: ["Loan repayment", "Loan overpayment"],
       categories: ["Loans: Interest"],
-      tags: [],
+      tags: ["Family", "Home"],
     });
   });
 

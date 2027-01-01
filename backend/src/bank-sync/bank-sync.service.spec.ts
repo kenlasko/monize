@@ -538,7 +538,15 @@ describe("BankSyncService", () => {
           lastImportedCount: 5,
           lastSkippedCount: 2,
           lastRefusedCount: 1,
+          waitingRowCount: 2,
         });
+      /** The bank accounts whose waiting rows were cleared. */
+      const clearedWaitingRows = () =>
+        manager.query.mock.calls
+          .filter((call) =>
+            String(call[0]).includes("DELETE FROM bank_sync_waiting_rows"),
+          )
+          .map((call) => call[1]);
 
       it("forgets the last success when the Monize account changes, so the window starts at the cut-off", async () => {
         const row = synced();
@@ -553,7 +561,9 @@ describe("BankSyncService", () => {
           lastSyncedAt: null,
           lastSyncStatus: null,
           lastImportedCount: 0,
+          waitingRowCount: 0,
         });
+        expect(clearedWaitingRows()).toEqual([[BANK_ACCOUNT_ID, USER_ID]]);
       });
 
       it("forgets it when the cut-off moves, so an earlier date is read", async () => {
@@ -562,6 +572,8 @@ describe("BankSyncService", () => {
         await link({ accountId: ACCOUNT_ID, syncFromDate: "2026-01-01" });
         expect(row.syncFromDate).toBe("2026-01-01");
         expect(row.lastSuccessAt).toBeNull();
+        expect(row.waitingRowCount).toBe(0);
+        expect(clearedWaitingRows()).toHaveLength(1);
       });
 
       it("keeps everything when the same account and the same date are sent again", async () => {
@@ -569,6 +581,8 @@ describe("BankSyncService", () => {
         linkRepo.findOne.mockResolvedValue(row);
         await link({ accountId: ACCOUNT_ID, syncFromDate: row.syncFromDate });
         await link({ accountId: ACCOUNT_ID });
+        expect(row.waitingRowCount).toBe(2);
+        expect(clearedWaitingRows()).toEqual([]);
         expect(row.lastSuccessAt).toEqual(new Date("2026-09-20T00:00:00.000Z"));
         expect(row.lastImportedCount).toBe(5);
         expect(row.syncFromDate).toBe("2026-08-01");
@@ -1152,7 +1166,7 @@ describe("BankSyncService", () => {
           new BankSyncProviderError("unavailable", "down"),
         );
         manager.query.mockImplementation(async (sql: unknown) => {
-          if (String(sql).includes("MIN(transaction_date)")) return [];
+          if (String(sql).includes("MIN(booking_date)")) return [];
           throw new Error("db gone");
         });
         await expect(sync()).rejects.toBeInstanceOf(HttpException);
@@ -1291,12 +1305,36 @@ describe("BankSyncService", () => {
             description: null,
             referenceNumber: "R1",
           },
-          { outcome: "new", externalKey: "ref:new" },
+          {
+            outcome: "new",
+            externalKey: "ref:new",
+            transactionDate: "2026-09-11",
+            amount: "-5.0000",
+            payeeText: null,
+            description: null,
+            referenceNumber: null,
+          },
         ],
       } as never;
       const stored = () => statements("INSERT INTO bank_sync_waiting_rows");
+      /** The database, with one of the rows waiting and one in the ledger. */
+      const holding = (waitingKey: string | null, claimedKey: string | null) =>
+        manager.query.mockImplementation(async (sql: unknown) => {
+          const text = String(sql);
+          if (text.includes("SELECT w.external_key"))
+            return waitingKey === null ? [] : [{ external_key: waitingKey }];
+          if (text.includes("SELECT external_key"))
+            return claimedKey === null ? [] : [{ external_key: claimedKey }];
+          return [];
+        });
 
-      beforeEach(() => previewer.build.mockResolvedValue(view));
+      beforeEach(() => {
+        previewer.build.mockResolvedValue(view);
+        holding(null, null);
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({ lastSuccessAt: null }),
+        );
+      });
 
       it("are kept as waiting rows, and nothing else is", async () => {
         await expect(preview()).resolves.toBe(view);
@@ -1304,15 +1342,34 @@ describe("BankSyncService", () => {
         expect(stored()[0][1]).toEqual([
           USER_ID,
           BANK_ACCOUNT_ID,
-          ACCOUNT_ID,
-          "ref:held",
-          "2026-09-10",
-          -12.34,
           "PLN",
-          "Shop",
-          null,
-          "R1",
+          ["ref:held"],
+          ["2026-09-10"],
+          [-12.34],
+          ["Shop"],
+          [null],
+          ["R1"],
         ]);
+        expect(statements("SET waiting_row_count")).toHaveLength(1);
+      });
+
+      it("refresh a skipped row that waits already, and leave out one the ledger holds by now", async () => {
+        holding("ref:new", "ref:held");
+        await preview();
+        expect((stored()[0][1] as unknown[])[3]).toEqual(["ref:new"]);
+      });
+
+      it("are not kept for an account that does not need its preview: looking stops no daily sync", async () => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({
+            lastSuccessAt: new Date("2026-09-29T00:00:00.000Z"),
+            heldDuplicateCount: 0,
+            waitingRowCount: 0,
+            backfillThrough: null,
+          }),
+        );
+        await expect(preview()).resolves.toBe(view);
+        expect(stored()).toHaveLength(0);
       });
 
       it("are not kept when the link changed while the preview was built", async () => {
@@ -1328,11 +1385,40 @@ describe("BankSyncService", () => {
 
       it("failing to be kept never fails the preview", async () => {
         manager.query.mockImplementation(async (sql: unknown) => {
-          if (String(sql).includes("MIN(transaction_date)")) return [];
+          if (String(sql).includes("MIN(booking_date)")) return [];
           throw new Error("disk full");
         });
         await expect(preview()).resolves.toBe(view);
       });
+    });
+
+    it("reads back to a row that waits, and states the SimpleFIN batch's own bounds", async () => {
+      connectionRepo.findOne.mockResolvedValue(
+        connectionRow({ provider: "simplefin" }),
+      );
+      linkRepo.findOne.mockResolvedValue(
+        bankAccountRow({ lastSuccessAt: new Date("2026-09-25T12:00:00.000Z") }),
+      );
+      const asked = () => provider.fetchTransactions.mock.lastCall?.[2];
+      const bounds = () =>
+        previewer.build.mock.lastCall?.[0].explained.plan.review;
+
+      await preview();
+      const usual = bounds();
+      expect(usual).toMatchObject({
+        dateFrom: "2026-09-18",
+        dateTo: "2026-09-30",
+      });
+      expect(asked()).toMatchObject({ dateFrom: "2026-09-18" });
+
+      manager.query.mockImplementation(async (sql: unknown) =>
+        String(sql).includes("MIN(booking_date)")
+          ? [{ oldest: "2026-09-05" }]
+          : [],
+      );
+      await preview();
+      expect(asked()).toEqual({ dateFrom: "2026-09-04", dateTo: "2026-09-30" });
+      expect(bounds()).toEqual(usual);
     });
 
     it("is a user-present read of the same window as a sync", async () => {

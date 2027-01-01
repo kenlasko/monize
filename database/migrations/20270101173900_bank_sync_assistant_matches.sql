@@ -1,11 +1,11 @@
 -- An AI assistant proposes what to do with the possible duplicates bank sync
 -- holds back (issue #3486, docs/specs/bank-sync-assistant-matches.md).
 --
--- bank_sync_waiting_rows: the bank rows that wait for a decision, one per
--- (Monize account, ledger key). Written by a sync that held them and by a
--- preview that found them; the stored SimpleFIN download expires after 24
--- hours and Enable Banking keeps none. Which transaction a row looks like is
--- computed when asked for, never stored.
+-- bank_sync_waiting_rows (20270101164104) gains what the bank said about the
+-- row, so an assistant can be asked about it without a download: the stored
+-- SimpleFIN download expires after 24 hours and Enable Banking keeps none. NULL
+-- on the rows already there, until the next preview or sync fills them in.
+-- Which transaction a row looks like is computed when asked for, never stored.
 --
 -- bank_sync_decision_log: one row per decision a person approved from an
 -- assistant's proposal, with the transaction's date, reference and status
@@ -16,39 +16,20 @@
 -- bank_sync_waiting_row_id is SET NULL when the row stops waiting; at most one
 -- proposal is open per row.
 --
--- Direct RLS bucket (user_id, owner only): the uniform policies and each
--- table's own enable ship here, and both join direct_tables in
--- database/schema.sql. Both are excluded from every backup, as the other bank
--- sync tables are.
+-- bank_sync_decision_log is in the direct RLS bucket (user_id, owner only): the
+-- uniform policy and the table's own enable ship here, and the table joins
+-- direct_tables in database/schema.sql. It is excluded from every backup, as
+-- the other bank sync tables are.
 --
--- Expand only: new tables, a nullable column and a wider CHECK. Idempotent:
+-- Expand only: a new table, nullable columns and a wider CHECK. Idempotent:
 -- safe to run repeatedly.
 
-CREATE TABLE IF NOT EXISTS bank_sync_waiting_rows (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    bank_account_id UUID NOT NULL REFERENCES bank_sync_accounts(id) ON DELETE CASCADE,
-    account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-    external_key VARCHAR(255) NOT NULL,
-    transaction_date DATE NOT NULL,
-    amount NUMERIC(24,8) NOT NULL,
-    currency_code VARCHAR(3) NOT NULL,
-    payee_text TEXT,
-    description TEXT,
-    reference_number VARCHAR(100),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_bank_sync_waiting_rows_key UNIQUE (account_id, external_key)
-);
-CREATE INDEX IF NOT EXISTS idx_bank_sync_waiting_rows_user
-    ON bank_sync_waiting_rows(user_id);
-CREATE INDEX IF NOT EXISTS idx_bank_sync_waiting_rows_bank_account
-    ON bank_sync_waiting_rows(bank_account_id);
-
-DROP POLICY IF EXISTS bank_sync_waiting_rows_isolation ON bank_sync_waiting_rows;
-CREATE POLICY bank_sync_waiting_rows_isolation ON bank_sync_waiting_rows
-    USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()))
-    WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
-ALTER TABLE bank_sync_waiting_rows ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bank_sync_waiting_rows
+    ADD COLUMN IF NOT EXISTS amount NUMERIC(24,8),
+    ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3),
+    ADD COLUMN IF NOT EXISTS payee_text TEXT,
+    ADD COLUMN IF NOT EXISTS description TEXT,
+    ADD COLUMN IF NOT EXISTS reference_number VARCHAR(100);
 
 CREATE TABLE IF NOT EXISTS bank_sync_decision_log (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

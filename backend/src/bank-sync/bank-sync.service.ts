@@ -65,9 +65,8 @@ import {
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";
 import {
   clearWaitingRows,
-  needsWaitingRow,
   oldestWaitingDate,
-  storeWaitingRows,
+  storePreviewedRows,
   type WaitingRowsWindow,
 } from "./bank-sync-waiting-rows";
 import type {
@@ -221,7 +220,8 @@ export class BankSyncService {
    * (capped at today), or today minus DEFAULT_CUTOFF_LOOKBACK_DAYS for an empty one. Changing the
    * account or the cut-off forgets the last success: the window would otherwise
    * start after the old mapping's last read and skip history the new one is
-   * owed. The ledger makes the re-read free.
+   * owed. The ledger makes the re-read free. The rows waiting for a decision go
+   * with it: the new link's preview asks about every row afresh.
    */
   async linkAccount(
     userId: string,
@@ -238,6 +238,7 @@ export class BankSyncService {
 
       if (dto.accountId === null) {
         await clearWaitingRows(m, userId, [row.id]);
+        row.waitingRowCount = 0;
         row.accountId = null;
         return toBankSyncAccountView(await repo.save(row));
       }
@@ -315,6 +316,7 @@ export class BankSyncService {
         row.lastSkippedCount = 0;
         row.lastRefusedCount = 0;
         row.heldDuplicateCount = 0;
+        row.waitingRowCount = 0;
         await clearWaitingRows(m, userId, [row.id]);
       }
       row.accountId = account.id;
@@ -420,8 +422,9 @@ export class BankSyncService {
    * `BankSyncPreviewService`. It takes the same lease as a sync, so a preview
    * during a sync is a 409, and it is a user-present read (`psu`). Nothing is
    * imported or changed by it; the possible duplicates it found are kept as
-   * waiting rows (docs/specs/bank-sync-assistant-matches.md section 2), and a failure is not recorded on the bank
-   * account: a preview that wrote a "last sync failed" would not be one.
+   * waiting rows (docs/specs/bank-sync-assistant-matches.md section 2), and a
+   * failure is not recorded on the bank account: a preview that wrote a "last
+   * sync failed" would not be one.
    */
   async previewAccount(
     userId: string,
@@ -454,7 +457,7 @@ export class BankSyncService {
             tagOperationType: ctx.connection.tagOperationType,
             profile: resolveConnectionProfile(ctx.connection),
           });
-          await this.storePreviewedDuplicates(ctx, fetched.window, view);
+          await this.keepPreviewedRows(ctx, view);
           return view;
         },
       );
@@ -467,12 +470,14 @@ export class BankSyncService {
    * Keep the possible duplicates a preview found, so an assistant can be asked
    * about them without another download. In a transaction of its own, after the
    * preview was built, under the bank account's row lock and only while the
-   * link is the one the preview read for. The preview is already the answer, so
-   * a failure here is logged and never fails it.
+   * link is the one the preview read for. Only for an account that needs its
+   * preview anyway: on any other, a row stored here would stop the daily sync
+   * because someone looked, and the next sync holds the same rows itself. The
+   * preview is already the answer, so a failure here is logged and never fails
+   * it.
    */
-  private async storePreviewedDuplicates(
+  private async keepPreviewedRows(
     ctx: SyncContext,
-    window: WaitingRowsWindow,
     view: BankSyncPreviewView,
   ): Promise<void> {
     const { link, account } = ctx;
@@ -484,11 +489,12 @@ export class BankSyncService {
         });
         if (
           current?.accountId !== account.id ||
-          current.syncFromDate !== link.syncFromDate
+          current.syncFromDate !== link.syncFromDate ||
+          !bankAccountNeedsPreview(current)
         ) {
           return;
         }
-        await storeWaitingRows(
+        await storePreviewedRows(
           m,
           {
             userId: link.userId,
@@ -496,14 +502,11 @@ export class BankSyncService {
             accountId: account.id,
             currencyCode: view.currencyCode,
           },
-          window,
           view.rows.flatMap((row) =>
             row.externalKey !== null &&
             row.transactionDate !== null &&
             row.amount !== null &&
-            (row.outcome === "possible_duplicate" ||
-              (row.outcome === "new" &&
-                needsWaitingRow(window, row.transactionDate)))
+            (row.outcome === "possible_duplicate" || row.outcome === "new")
               ? [
                   {
                     externalKey: row.externalKey,
@@ -512,18 +515,16 @@ export class BankSyncService {
                     payeeText: row.payeeText,
                     description: row.description,
                     referenceNumber: row.referenceNumber,
+                    possibleDuplicate: row.outcome === "possible_duplicate",
                   },
                 ]
               : [],
-          ),
-          view.rows.flatMap((row) =>
-            row.externalKey === null ? [] : [row.externalKey],
           ),
         );
       });
     } catch (error) {
       this.logger.warn(
-        `Could not store the possible duplicates of bank account ${link.id}: ${describeSyncFailure(error)}`,
+        `Could not store the waiting rows of bank account ${link.id}: ${describeSyncFailure(error)}`,
       );
     }
   }
@@ -846,7 +847,6 @@ export class BankSyncService {
           window.dateFrom > cutoff
             ? addDaysYMD(window.dateFrom, 1)
             : window.dateFrom,
-        ...(window.dateFrom < usual.dateFrom && { usualFrom: usual.dateFrom }),
         ...(download?.reused && { fetchedAt: download.fetchedAt }),
       },
       download,

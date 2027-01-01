@@ -298,8 +298,9 @@ warning never outlives its cause (issue #3388):
   that could explain its absence; beside such an error it is incomplete data.
 
 A historical import is reviewed in complete calendar batches of at most 45 days
-(a batch also reaches back to the oldest possible duplicate that still waits for a
-decision, `docs/specs/bank-sync-assistant-matches.md` section 7).
+(a read also goes back to the oldest row that waits for a decision, when an undo
+released one from before the batch: `docs/specs/bank-sync-assistant-matches.md`
+section 7; the bounds under review stay the batch's own).
 Each preview states its bounds and remaining history; confirmation fingerprints the
 bounds, refusal counts and new ledger rows. A cursor advances only with the ledger
 commit, and incomplete history continues to require preview (including in daily jobs).

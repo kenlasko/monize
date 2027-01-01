@@ -611,6 +611,7 @@ describe("BankSyncWriterService", () => {
         null,
         false,
         0,
+        0,
       ]);
     });
 
@@ -1800,6 +1801,268 @@ describe("BankSyncWriterService", () => {
     });
   });
 
+  describe("rows waiting for a decision (INV-BANKSYNC-005)", () => {
+    const rows = () => [
+      row({ externalKey: "ref:1", amount: -12.34 }),
+      row({ externalKey: "ref:2", amount: 50 }),
+    ];
+    const selecting = (
+      planned: PlannedBankRow[],
+      lists: Partial<NonNullable<BankSyncWriteInput["selection"]>>,
+    ) =>
+      input(planned, {
+        expectedFingerprint: planFingerprint(planned),
+        selection: {
+          importKeys: [],
+          excludeKeys: [],
+          mergeKeys: [],
+          keepKeys: [],
+          replaceKeys: [],
+          ...lists,
+        },
+      });
+
+    /** What `loadWaitingRows` answers; the ledger holds nothing. */
+    function undecidedBefore(
+      before: {
+        external_key: string;
+        listed: boolean;
+        booking_date: string;
+        created_at?: Date;
+      }[],
+    ) {
+      ledger();
+      const answer = manager.query.getMockImplementation()!;
+      manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) =>
+          String(sql).includes("SELECT w.external_key")
+            ? before.map((stored) => ({
+                id: `row-${stored.external_key}`,
+                created_at: new Date("2026-09-11T00:00:00.000Z"),
+                ...stored,
+              }))
+            : answer(sql, params),
+      );
+    }
+    const alreadyWaiting = (...keys: string[]) =>
+      undecidedBefore(
+        keys.map((external_key) => ({
+          external_key,
+          listed: true,
+          booking_date: "2026-09-10",
+        })),
+      );
+
+    /** The keys stored as waiting, with the date of each. */
+    const added = () =>
+      statements("INSERT INTO bank_sync_waiting_rows").map((call) => {
+        const params = call[1] as unknown[][];
+        return [params[3], params[4]];
+      });
+    /** The proposals closed, by the waiting row they were about. */
+    const closed = () =>
+      statements("UPDATE ai_review_requests").map((call) => call[1]);
+    const unlisted = () =>
+      statements("SET unlisted_at = CURRENT_TIMESTAMP").map((call) => call[1]);
+    const settled = () =>
+      statements("DELETE FROM bank_sync_waiting_rows").map((call) => call[1]);
+    const imported = () =>
+      statements("INSERT INTO bank_sync_imported_transactions").map(
+        (call) => (call[1] as unknown[])[2],
+      );
+    /** Whether the window moved, and the count stored on the account. */
+    const outcome = () => {
+      const params = statements(
+        "last_sync_status = 'succeeded'",
+      )[0][1] as unknown[];
+      return { moved: params[5], waiting: params[9] };
+    };
+
+    it("stores a skipped row by its key, and the window does not move", async () => {
+      alreadyWaiting();
+      await service.write(selecting(rows(), { importKeys: ["ref:1"] }));
+      expect(added()).toEqual([[["ref:2"], ["2026-09-10"]]]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("without a selection imports the clear row and leaves the waiting one", async () => {
+      alreadyWaiting("ref:2");
+      await service.write(input(rows()));
+      expect(imported()).toEqual(["ref:1"]);
+      // Stored again with what the bank says now; it keeps its id.
+      expect(added()).toEqual([[["ref:2"], ["2026-09-10"]]]);
+      expect(settled()).toEqual([]);
+      expect(closed()).toEqual([]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("does not take a fingerprint without a selection for a decision", async () => {
+      alreadyWaiting("ref:2");
+      await service.write(
+        input(rows(), { expectedFingerprint: planFingerprint(rows()) }),
+      );
+      expect(imported()).toEqual(["ref:1"]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it.each([["importKeys"], ["excludeKeys"]] as const)(
+      "stops the wait of a row named in %s, and the window moves",
+      async (list) => {
+        alreadyWaiting("ref:1", "ref:2");
+        await service.write(selecting(rows(), { [list]: ["ref:1", "ref:2"] }));
+        expect(settled()).toEqual([[USER_ID, ["row-ref:1", "row-ref:2"]]]);
+        expect(closed()).toEqual(settled());
+        expect(outcome()).toEqual({ moved: true, waiting: 0 });
+      },
+    );
+
+    it("lets go of the account, but keeps the row, when a confirmed preview did not list it", async () => {
+      alreadyWaiting("ref:gone");
+      await service.write(
+        selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
+      );
+      expect(unlisted()).toEqual([
+        [BANK_ACCOUNT_ID, USER_ID, ["row-ref:gone"]],
+      ]);
+      expect(closed()).toEqual([[USER_ID, ["row-ref:gone"]]]);
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: true, waiting: 0 });
+    });
+
+    it("stores what the bank said about a row it leaves undecided", async () => {
+      alreadyWaiting();
+      await service.write(
+        selecting(
+          [
+            row({
+              externalKey: "ref:1",
+              amount: -12.34,
+              payeeText: "Shop",
+              description: "Card",
+              referenceNumber: "R1",
+            }),
+          ],
+          {},
+        ),
+      );
+      const [[, params]] = statements("INSERT INTO bank_sync_waiting_rows");
+      expect(params).toEqual([
+        USER_ID,
+        BANK_ACCOUNT_ID,
+        "PLN",
+        ["ref:1"],
+        ["2026-09-10"],
+        [-12.34],
+        ["Shop"],
+        ["Card"],
+        ["R1"],
+      ]);
+    });
+
+    it.each([
+      // An undo released it while the bank was being read.
+      ["before the dates read", "2026-07-31", {}, 1],
+      [
+        "on the first day read, which may be the day before",
+        "2026-08-01",
+        {},
+        1,
+      ],
+      ["on the next day", "2026-08-02", {}, 0],
+      ["after the dates read", "2026-10-01", {}, 1],
+      ["older than any read goes back", "2026-01-01", {}, 0],
+      [
+        "newer than the stored download",
+        "2026-09-10",
+        { fetchedAt: "2026-09-10T23:00:00.000Z" },
+        1,
+      ],
+      [
+        "older than the stored download",
+        "2026-09-10",
+        { fetchedAt: "2026-09-11T01:00:00.000Z" },
+        0,
+      ],
+    ])(
+      "a confirmed preview without a waiting row %s (%s) leaves %j waiting: %i",
+      async (_label, booking_date, over, waiting) => {
+        jest
+          .useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] })
+          .setSystemTime(new Date("2026-09-30T12:00:00.000Z"));
+        try {
+          undecidedBefore([
+            { external_key: "ref:gone", listed: true, booking_date },
+          ]);
+          await service.write({
+            ...selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
+            window: {
+              dateFrom: "2026-08-01",
+              dateTo: "2026-09-30",
+              missingFrom: "2026-08-02",
+              ...over,
+            },
+          });
+          expect(unlisted()).toHaveLength(waiting === 0 ? 1 : 0);
+          expect(outcome()).toEqual({ moved: waiting === 0, waiting });
+        } finally {
+          jest.useRealTimers();
+        }
+      },
+    );
+
+    it("does not import an unlisted row the bank lists again: it waits once more", async () => {
+      undecidedBefore([
+        { external_key: "ref:2", listed: false, booking_date: "2026-09-10" },
+      ]);
+      await service.write(input(rows()));
+      expect(imported()).toEqual(["ref:1"]);
+      expect(added()).toEqual([[["ref:2"], ["2026-09-10"]]]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it.each([
+      ["a row still waiting", true],
+      ["an unlisted row that is back", false],
+    ])("takes the bank's new date for %s", async (_label, listed) => {
+      undecidedBefore([
+        { external_key: "ref:2", listed, booking_date: "2026-09-08" },
+      ]);
+      await service.write(input(rows()));
+      expect(added()).toEqual([[["ref:2"], ["2026-09-10"]]]);
+      expect(
+        String(statements("INSERT INTO bank_sync_waiting_rows")[0][0]),
+      ).toContain("booking_date = EXCLUDED.booking_date");
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("an unlisted row the bank still leaves out holds nothing", async () => {
+      undecidedBefore([
+        { external_key: "ref:gone", listed: false, booking_date: "2026-09-10" },
+      ]);
+      await service.write(input(rows()));
+      expect(unlisted()).toEqual([]);
+      expect(outcome()).toEqual({ moved: true, waiting: 0 });
+    });
+
+    it("keeps it in a write nobody confirmed, and the window does not move past it", async () => {
+      alreadyWaiting("ref:gone");
+      await service.write(input(rows()));
+      expect(imported()).toEqual(["ref:1", "ref:2"]);
+      expect(settled()).toEqual([]);
+      expect(unlisted()).toEqual([]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("writes no waiting row when every row was decided", async () => {
+      alreadyWaiting();
+      await service.write(input(rows()));
+      expect(added()).toEqual([]);
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: true, waiting: 0 });
+    });
+  });
+
   describe("possible duplicates (docs/specs/import-duplicate-review.md section 4)", () => {
     const rows = () => [
       row({ externalKey: "ref:1", amount: -12.34, referenceNumber: "REF-1" }),
@@ -1901,28 +2164,6 @@ describe("BankSyncWriterService", () => {
       );
       expect(outcomeParams()[5]).toBe(true);
       expect(outcomeParams()[8]).toBe(0);
-    });
-
-    it("moves the window past a row that waits outside it, and keeps counting that row", async () => {
-      accountHolding();
-      const answered = manager.query.getMockImplementation()!;
-      manager.query.mockImplementation(async (sql: string, params?: unknown) =>
-        String(sql).includes("AS waiting")
-          ? [{ waiting: 1 }]
-          : answered(sql, params),
-      );
-      await service.write(
-        input(rows(), {
-          expectedFingerprint: planFingerprint(rows(), undefined, PAIRS),
-          selection: {
-            ...NO_LISTS,
-            importKeys: ["ref:2", "ref:3"],
-            keepKeys: ["ref:1"],
-          },
-        }),
-      );
-      expect(outcomeParams()[5]).toBe(true);
-      expect(outcomeParams()[8]).toBe(1);
     });
 
     it("merges: claims the key for the existing transaction and gives it the bank's date, reference and Cleared", async () => {

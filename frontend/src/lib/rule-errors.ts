@@ -151,7 +151,7 @@ export interface StructuralFieldErrors {
 }
 
 const FIELD_PATH =
-  /^(?:toAccountId|fromAccountId|payeeId|parts|parts\[\d+\](?:\.(?:amount|categoryId|transferAccountId|payeeId|description))?|loanAccountId|interestCategoryId|dueDateWindow(?:\.(?:daysBefore|daysAfter))?|excess|shortfall)$/;
+  /^(?:toAccountId|fromAccountId|payeeId|parts|parts\[\d+\](?:\.(?:amount|categoryId|transferAccountId|payeeId|description|tagIds))?|loanAccountId|interestCategoryId|dueDateWindow(?:\.(?:daysBefore|daysAfter))?|excess|shortfall)$/;
 
 /** The entries under `actions[index]`, split into the card's own list and its fields. */
 export function structuralFieldErrors(placed: PlacedErrors, index: number): StructuralFieldErrors {
@@ -164,7 +164,7 @@ export function structuralFieldErrors(placed: PlacedErrors, index: number): Stru
   for (const [path, codes] of Object.entries(placed.byPath)) {
     if (path === own) addTo(shell, codes);
     else if (path.startsWith(`${own}.`) || path.startsWith(`${own}[`)) {
-      const rest = path.slice(own.length).replace(/^\./, '');
+      const rest = path.slice(own.length).replace(/^\./, '').replace(/(\.tagIds)\[\d+\]$/, '$1');
       if (FIELD_PATH.test(rest)) addTo((fields[rest] ??= []), codes);
       else addTo(shell, codes);
     }
@@ -324,6 +324,9 @@ function structuralGaps(actions: readonly EditorAction[], captures: readonly str
     action.parts.forEach((part, j) => {
       const at = `${path}.parts[${j}]`;
       const name = captureOfAmount(part.amount);
+      if ((part.tagIds?.length ?? 0) > MAX_RULE_TAG_IDS) {
+        out.push({ path: `${at}.tagIds`, code: 'ARRAY_TOO_LARGE' });
+      }
       if (part.amount === '') out.push({ path: `${at}.amount`, code: 'VALUE_REQUIRED' });
       else if (isTypedSplitAmount(part.amount)) {
         if (part.amountValue === null || part.amountValue <= 0) {

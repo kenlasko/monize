@@ -1,18 +1,18 @@
 {
   "page": {
-    "title": "Caixa de revisão de IA",
-    "subtitle": "Transações que uma regra pediu a uma IA para revisar, perfis que um assistente foi solicitado a rascunhar, e as edições que um assistente propôs para você aprovar.",
+    "title": "Solicitações de revisão por IA",
+    "subtitle": "Transações que as regras encaminharam à IA para revisão, perfis que o assistente preparou a pedido e alterações propostas pelo assistente para sua aprovação.",
     "eyebrow": "Aguardando sua revisão"
   },
   "filter": {
     "label": "Filtrar por status",
-    "open": "Abertos",
+    "open": "Abertas",
     "pending": "Pendente",
     "claimed": "Em revisão",
-    "proposed": "Proposto",
-    "applied": "Aplicado",
-    "rejected": "Rejeitado",
-    "expired": "Expirado"
+    "proposed": "Proposta",
+    "applied": "Aplicada",
+    "rejected": "Rejeitada",
+    "expired": "Expirada"
   },
   "kindFilter": {
     "label": "Filtrar por tipo",
@@ -25,10 +25,10 @@
   "status": {
     "pending": "Pendente",
     "claimed": "Em revisão",
-    "proposed": "Proposto",
-    "applied": "Aplicado",
-    "rejected": "Rejeitado",
-    "expired": "Expirado"
+    "proposed": "Proposta",
+    "applied": "Aplicada",
+    "rejected": "Rejeitada",
+    "expired": "Expirada"
   },
   "columns": {
     "date": "Data",
@@ -37,38 +37,38 @@
     "status": "Status"
   },
   "row": {
-    "noPayee": "Sem beneficiário",
+    "noPayee": "Sem contraparte",
     "transactionMissing": "Esta transação não existe mais",
     "rule": "Regra: {name}",
     "manualRequest": "Solicitado manualmente",
-    "trade": "{action, select, BUY {Compra de {quantity} cotas de {symbol}} SELL {Venda de {quantity} cotas de {symbol}} DIVIDEND {Dividendo de {symbol}} REINVEST {Reinvestimento de um dividendo em {quantity} cotas de {symbol}} other {Negociação de {symbol}}}",
+    "trade": "{action, select, BUY {Compra de {quantity} unidades de {symbol}} SELL {Venda de {quantity} unidades de {symbol}} DIVIDEND {Dividendo de {symbol}} REINVEST {Reinvestimento de um dividendo em {quantity} unidades de {symbol}} other {Negociação de {symbol}}}",
     "receiptInstruction": {
-      "automatic": "Complete esta transação a partir do e-mail do pedido anexado: divida-a por item com uma categoria cada, ou defina a descrição.",
-      "chat": "Você pediu o reconhecimento do e-mail do pedido anexado: divida esta transação por produto com uma categoria cada, ou defina a descrição.",
-      "categorize": "Atribua uma categoria a cada item do e-mail do pedido anexado que nenhuma regra categorizou e, depois, proponha a divisão desta transação ou defina a descrição.",
-      "parsed": "Um analisador salvo leu o e-mail do pedido e propõe estas linhas de categoria e esta descrição para a transação.",
-      "trade": "Um e-mail de confirmação de negociação lido por um analisador salvo propõe esta transação de investimento. Antes de aprovar, confira a conta, o ativo, as cotas e o total na sua corretora.",
-      "tradeChat": "Você pediu para reconhecer a confirmação de negociação anexada: proponha a transação de investimento que ela informa, uma compra, uma venda, um dividendo em dinheiro ou um dividendo reinvestido."
+      "automatic": "Complete esta transação com os dados do e-mail de pedido anexado: separe-a em itens, atribuindo uma categoria a cada um, ou defina a descrição.",
+      "chat": "Você solicitou o reconhecimento do e-mail de pedido anexado: separe esta transação por produto, atribuindo uma categoria a cada um, ou defina a descrição.",
+      "categorize": "Atribua uma categoria a cada item do e-mail de confirmação do pedido que nenhuma regra categorizou. Em seguida, proponha os itens da transação ou defina a descrição.",
+      "parsed": "Um perfil salvo interpretou o e-mail do pedido e propõe estes itens por categoria e esta descrição para a transação.",
+      "trade": "Um perfil de leitura salvo gerou esta proposta de transação de investimento com base em um e-mail de confirmação da operação. Antes de aprovar, confira a conta, o ativo, a quantidade e o total com os dados da corretora.",
+      "tradeChat": "Você pediu para reconhecer a confirmação de negociação anexada: proponha a transação de investimento que ela informa, uma compra, uma venda, um dividendo pago em caixa ou um dividendo reinvestido."
     },
     "emailReceipt": "Recibo por e-mail: {subject} de {sender}",
     "emailReceiptForwarded": "Recibo por e-mail: {subject} de {sender}, encaminhado por {forwarder}",
     "emailReceiptAutoForwarded": "Recibo por e-mail: {subject} de {sender}, encaminhado automaticamente por {forwarder}",
     "emailReceiptMissing": "Recibo por e-mail (o e-mail foi excluído)",
-    "parserDraft": "Rascunho de perfil de {count, plural, one {# e-mail} other {# e-mails}} ({domain})",
+    "parserDraft": "Rascunho de perfil de {count, plural, one {# e-mail} other {# e-mails} =0 {# e-mails}} ({domain})",
     "viewEmailReceipts": "Ver recibos por e-mail",
     "agentNote": "Nota do assistente: {reason}",
-    "dates": "Criado em {created}, expira em {expires}",
+    "dates": "Criada em {created}, expira em {expires}",
     "viewTransaction": "Ver transação",
     "waitingForAgent": "Aguardando um agente de IA. <link>Conecte um provedor de IA em Configurações</link> ou deixe um cliente MCP assumi-la.",
     "parserDraftReady": "Rascunho de perfil pronto. <link>Teste e aprove-o nas configurações de perfis</link>.",
-    "tradePending": "Uma operação de um e-mail, ainda não lida",
+    "tradePending": "Uma operação informada por e-mail, ainda não interpretada",
     "tradeEmail": "E-mail de confirmação de negociação",
     "parserDraftIds": "IDs dos rascunhos de perfil: {ids}",
     "bankMatch": "Sincronização bancária: {decision}. Proposto por {assistant}.",
     "bankMatchMonize": "Sincronização bancária: {decision}. Proposto pelo assistente de IA do Monize."
   },
   "actions": {
-    "dismiss": "Dispensar"
+    "dismiss": "Descartar"
   },
   "proposal": {
     "errorTitle": "Esta proposta não pode mais ser aplicada"
@@ -78,30 +78,30 @@
     "selectAll": "Selecionar todas as solicitações exibidas que podem ser aprovadas ou enviadas",
     "approveSelected": "Aprovar as selecionadas ({count})",
     "approveAllShown": "Aprovar todas as exibidas ({count})",
-    "summary": "{approved, plural, one {# proposta aplicada} other {# propostas aplicadas}}, {failed, plural, one {# não aplicada} other {# não aplicadas}}.",
+    "summary": "{approved, plural, one {# proposta aplicada} other {# propostas aplicadas} =0 {# propostas aplicadas}}, {failed, plural, one {# não aplicada} other {# não aplicadas} =0 {# não aplicadas}}.",
     "closeSummary": "Fechar",
     "failure": "{name}: {reason}",
     "noReason": "Nenhum motivo foi informado",
     "unknownRequest": "Uma solicitação",
     "failed": "Não foi possível aplicar as propostas",
     "dialog": {
-      "title": "{count, plural, one {Aplicar # proposta?} other {Aplicar # propostas?}}",
+      "title": "{count, plural, one {Aplicar # proposta?} other {Aplicar # propostas?} =0 {Aplicar # propostas?}}",
       "message": "Cada proposta é verificada com a transação como ela está agora e aplicada separadamente. Uma que não se encaixa mais é ignorada e informada, e as demais são aplicadas mesmo assim. Revise as propostas antes de aprová-las.",
-      "confirm": "{count, plural, one {Aplicar # proposta} other {Aplicar # propostas}}"
+      "confirm": "{count, plural, one {Aplicar # proposta} other {Aplicar # propostas} =0 {Aplicar # propostas}}"
     }
   },
   "sendToAssistant": {
-    "button": "Enviar {count, plural, one {# solicitação pendente} other {# solicitações pendentes}} ao assistente de IA",
-    "buttonSelected": "Enviar {count, plural, one {# solicitação selecionada} other {# solicitações selecionadas}} ao assistente de IA",
+    "button": "Enviar {count, plural, one {# solicitação pendente} other {# solicitações pendentes} =0 {# solicitações pendentes}} ao assistente de IA",
+    "buttonSelected": "Enviar {count, plural, one {# solicitação selecionada} other {# solicitações selecionadas} =0 {# solicitações selecionadas}} ao assistente de IA",
     "prompt": "Processe minhas solicitações de revisão por IA pendentes com a ferramenta ai_review_requests: liste-as, assuma cada uma, siga a instrução e envie uma proposta. Para uma solicitação de rascunho de perfil, crie o perfil com a ferramenta email_receipt_parsers. Nada é alterado até eu aprovar as propostas na caixa de revisão por IA.",
-    "promptSelected": "Processe {count, plural, one {esta solicitação de revisão por IA} other {estas # solicitações de revisão por IA}} com a ferramenta ai_review_requests: {ids}. Assuma cada uma pelo id, siga a instrução e envie uma proposta. Para uma solicitação de rascunho de perfil, crie o perfil com a ferramenta email_receipt_parsers. Não mexa nas outras solicitações. Nada é alterado até eu aprovar as propostas na caixa de revisão por IA.",
-    "opened": "O chat foi aberto com uma mensagem preparada. Leia e toque em Enviar.",
+    "promptSelected": "Processe {count, plural, one {esta solicitação de revisão por IA} other {estas # solicitações de revisão por IA} =0 {estas # solicitações de revisão por IA}} com a ferramenta ai_review_requests: {ids}. Assuma cada uma pelo id, siga a instrução e envie uma proposta. Para uma solicitação de rascunho de perfil, crie o perfil com a ferramenta email_receipt_parsers. Não mexa nas outras solicitações. Nada é alterado até eu aprovar as propostas na caixa de revisão por IA.",
+    "opened": "O chat foi aberto com uma mensagem pronta. Leia-a e selecione Enviar.",
     "unavailable": "O assistente de IA não pode responder agora. Conecte um provedor de IA nas Configurações ou conecte seu cliente MCP. As solicitações continuam aguardando aqui."
   },
   "dismissDialog": {
-    "title": "Dispensar esta solicitação?",
-    "message": "Ninguém será solicitado novamente a trabalhar nesta solicitação. Nada do que ela envolvia é alterado.",
-    "confirm": "Dispensar solicitação"
+    "title": "Descartar esta solicitação?",
+    "message": "Ninguém receberá outra solicitação para revisar este item. Os dados envolvidos não serão alterados.",
+    "confirm": "Descartar solicitação"
   },
   "loading": "Carregando as solicitações de revisão...",
   "error": {
@@ -117,8 +117,8 @@
   },
   "toasts": {
     "approved": "Proposta aplicada",
-    "dismissed": "Solicitação dispensada",
-    "dismissFailed": "Não foi possível dispensar a solicitação",
+    "dismissed": "Solicitação descartada",
+    "dismissFailed": "Não foi possível descartar a solicitação",
     "approveFailed": "Não foi possível aplicar a proposta",
     "changed": "Esta solicitação mudou nesse meio tempo. A lista foi recarregada."
   }

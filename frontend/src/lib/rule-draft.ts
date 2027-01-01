@@ -262,9 +262,11 @@ function readSplitPart(input: unknown, repairs: Repairs): EditorSplitPart {
   // A payee belongs to the counterpart leg of a transfer part, so it means nothing on a category line.
   if (payeeId !== '' && kind !== 'transfer') repairs.note();
   if (input.description !== undefined && typeof input.description !== 'string') repairs.note();
+  if (input.tagIds !== undefined && !isStringList(input.tagIds)) repairs.note();
   if (typeof input.amount !== 'string') repairs.note();
   return {
     ...blank,
+    ...(isStringList(input.tagIds) ? { tagIds: input.tagIds } : {}),
     ...splitAmountFromApi(typeof input.amount === 'string' ? input.amount : ''),
     kind,
     categoryId: kind === 'category' ? categoryId : '',
@@ -326,6 +328,7 @@ function partToApi(part: EditorSplitPart): SplitActionPart {
     ...(part.kind === 'category' && part.categoryId !== '' ? { categoryId: part.categoryId } : {}),
     ...(part.kind === 'transfer' && part.transferAccountId !== '' ? { transferAccountId: part.transferAccountId } : {}),
     ...(part.kind === 'transfer' && part.transferAccountId !== '' && part.payeeId !== '' ? { payeeId: part.payeeId } : {}),
+    ...(part.tagIds?.length ? { tagIds: part.tagIds } : {}),
     // Kept as typed; a whitespace-only text is the server's to refuse (VALUE_EMPTY).
     ...(part.description !== '' ? { description: part.description } : {}),
   };

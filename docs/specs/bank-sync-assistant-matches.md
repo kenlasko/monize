@@ -9,7 +9,8 @@ tool, the approval in the inbox, and the log with undo. The standing order
 Owner: bank sync. Related: `docs/specs/import-duplicate-review.md` (what a
 possible duplicate is and what each decision does), `docs/specs/bank-sync.md`,
 `docs/specs/ai-review-notifications.md` (the notices of a proposal),
-INV-BANKSYNC-001, INV-BANKSYNC-005 (this spec), INV-IMPORT-004,
+INV-BANKSYNC-001, INV-BANKSYNC-005 (what waits), INV-BANKSYNC-006 (this spec),
+INV-IMPORT-004,
 INV-BALANCE-001, INV-CACHE-001.
 
 ---
@@ -34,43 +35,44 @@ import", "Import anyway", changing a connection, starting a sync, undoing.
 
 ## 2. The waiting rows
 
-`bank_sync_waiting_rows` holds one row per possible duplicate that waits:
-the bank account, the Monize account, the ledger key (never shown), the
-booking date, the amount and currency, the payee text, the description and the
-reference.
+`bank_sync_waiting_rows` holds every bank row the person has not decided about:
+left with "Skip now", or a possible duplicate left for later. Its rules are
+`bank-sync.md` section 7b and INV-BANKSYNC-005: such a row is imported only by a
+decision that names it, and while one waits the account needs its preview. This
+work adds **what the bank said about the row** (the amount and currency, the
+payee text, the description and the reference) beside its key and booking date.
 
-**Why a table.** The stored SimpleFIN download lives 24 hours and Enable
-Banking stores none, while the daily sync leaves out an account that has rows
-waiting, so nothing would download them again.
+**Why the content is stored.** The stored SimpleFIN download lives 24 hours and
+Enable Banking stores none, while the daily sync leaves out an account that has
+rows waiting, so nothing would download them again.
 
-**Who writes it.** `storeWaitingRows`
-(`backend/src/bank-sync/bank-sync-waiting-rows.ts`), from two places:
+**Who writes it.** Only `backend/src/bank-sync/bank-sync-waiting-rows.ts`, always
+under the bank account's row lock:
 
-- a sync's write, in its transaction, with the pairs it held;
-- a preview, after it was built, in a transaction of its own, with every pair
-  it found. The preview still writes nothing to the register or to the bank
-  account, and a failure to store is logged and never fails the preview.
+- a sync's write (`updateWaitingRows`), in its transaction;
+- a preview (`storePreviewedRows`), after it was built, in a transaction of its
+  own: the possible duplicates it found, and fresh content for the rows that
+  wait already. Only for a bank account that needs its preview anyway, such as
+  one just linked: on any other account, looking would stop the daily sync, and
+  the next sync holds the same rows itself. A preview never ends a wait, and a
+  failure to store is logged and never fails it;
+- an approval and an undo (sections 5 and 7).
 
-Both drop the waiting rows **inside the window they read** that the bank no
-longer returned, and the ones the ledger holds by now. A row the bank still
-returned goes on waiting, also when it looks like nothing any more and is
-offered as new: the waiting row is what keeps it inside the next read (section
-7). A stored SimpleFIN download says nothing about a row that began to wait
-after it was fetched. Likewise, a row outside the window is not evidence of
-anything and stays, unless it is older than any later read goes back (89 days,
-section 7): no preview could offer it again. A row that stays keeps its id, so
-a proposal about it stands. Linking, unlinking or changing the cut-off date
-clears the bank account's rows, and deleting the bank account cascades.
+A row that stays keeps its id, so a proposal about it stands. When a row stops
+waiting, or stops being listed by the bank (`unlisted_at`), the open proposal
+about it is closed. Linking, unlinking or changing the cut-off date clears the
+bank account's rows, and deleting the bank account cascades.
 
 **The pair is not stored.** Which transaction a waiting row looks like is
 computed when it is asked for, by the matcher every other path uses
 (`findBankRowDuplicates`), against the register as it is then. A waiting row
-that looks like nothing any more is not listed: the next preview offers it as
-a new row.
+that looks like nothing, a skipped one for instance, is not listed to the
+assistant: it can neither import it nor match it.
 
-An account whose held rows were counted before this table existed has none
-stored. The list names such accounts (`openPreviewFor`) so the assistant can
-say what to do: open the preview once.
+A row stored before its content was kept, and an account whose held rows were
+counted before they were stored, have nothing to show. The list names such
+accounts (`openPreviewFor`) so the assistant can say what to do: open the
+preview once.
 
 ## 3. The tool
 
@@ -127,16 +129,16 @@ changed.
 4. claim the ledger key (`ON CONFLICT DO NOTHING`; a key a sync claimed first
    is a 409 and nothing is written), then merge through `mergeIntoExisting`.
    These are the functions a sync's write uses (`bank-row-claims.ts`);
-5. write the log entry, delete the waiting row, lower
-   `held_duplicate_count` to what still waits;
+5. write the log entry, delete the waiting row, count again what waits
+   (`waiting_row_count`) and take the row off `held_duplicate_count`;
 6. recalculate the balance when it merged.
 
 After the commit: the net worth recompute and the delivery rematch, for a
 merge (INV-CACHE-001).
 
-When the last held row is decided, `held_duplicate_count` is 0 and the daily
-sync takes the account again. `last_success_at` did not move while rows were
-held, so that sync reads the same window.
+When the last waiting row is decided, both counts are 0 and the daily sync takes
+the account again. `last_success_at` did not move while rows waited, so that
+sync reads the same window.
 
 ## 6. The log
 
@@ -169,25 +171,33 @@ after the merge moved its date (its other legs carry that date). Any decision is
 it (the exception was taken back in the preview), when the account is closed,
 or when it was undone already.
 
-**The bank row waits again.** It is stored as a waiting row, the account needs
-its preview, and every read starts no later than the oldest row that waits
-(`windowIncluding`), so the next preview offers it. `last_success_at` and the
-SimpleFIN cursor `backfill_through` do not move: once the row is decided, the
-account reads as it did before. Banks commonly serve about 90 days and refuse
-more, so no read goes back further than 89 days for a waiting row, and one that
-gets older than that is dropped. A row already older than 89 days, before
-the cut-off date, or of a bank account no longer linked to that account is not
-made to wait: the decision is undone all the same, and the answer says the
-bank row will not be offered again (`waitsAgain: false`).
+**The bank row waits again.** It is stored as a waiting row, and the account
+needs its preview. Since the row was decided, `last_success_at` may have moved
+past it, so every read starts a day before the oldest row that waits
+(`windowIncluding`; the day is for a reader in another time zone, who dates the
+row a day earlier), never before the cut-off date, and the next preview offers
+it. `last_success_at` and the SimpleFIN cursor `backfill_through` do not move for
+it: once the row is decided, the account reads as it did before. The bounds a
+SimpleFIN preview states and its fingerprint covers stay the batch's own, so a
+row decided between a preview and its confirmation changes the plan only through
+its own row.
 
-**A sync or a preview that was reading the bank meanwhile does not overwrite
-it.** A sync's write counts the rows that wait after it, so a released row
-outside the dates it read stays counted, and the next read goes back to it.
-A preview never drops a waiting row that its read found.
+Banks commonly serve about 90 days and refuse more, so no read goes back further
+than 89 days for a waiting row. One that gets older while it waits is let go
+with the next confirmed preview. A row already older than 89 days, before the
+cut-off date, or of a bank account no longer linked to that account is not made
+to wait: the decision is undone all the same, and the answer says the bank row
+will not be offered again (`waitsAgain: false`).
+
+**A sync that was reading the bank meanwhile does not overwrite it.** Its write
+counts the rows that wait under the same lock. A released row outside the dates
+it read is not missing, was not asked for, and stays; so does one that began to
+wait after the stored SimpleFIN download it used was fetched. A preview never
+ends a wait.
 
 ## 8. Invariant
 
-**INV-BANKSYNC-005, an assistant never decides a bank row.** A proposal
+**INV-BANKSYNC-006, an assistant never decides a bank row.** A proposal
 changes nothing; the decision is written only by the approval of a card built
 against the register as it is, and only when the row, its pair and the entry
 are the ones the card showed.
@@ -206,8 +216,8 @@ same log and undo.
 
 | Case | Kind |
 |---|---|
-| A sync stores what it held and drops what the ledger holds; a row outside the window stays; a kept row keeps its id | unit, integration |
-| A preview stores its pairs; a failure to store does not fail it | unit |
+| A sync stores what it held, with its content; a row outside the dates read, or newer than the download, stays when a preview is confirmed without it; a kept row keeps its id | unit, integration |
+| A preview of an account that needs one stores its pairs, of any other nothing; a failure to store does not fail it | unit, integration |
 | List: the live pair, no key and no identifier, the proposal state, accounts to preview | unit, integration |
 | Propose: unknown row, no pair, a decision not allowed, a second proposal | unit, integration |
 | Approve merge, keep, except: register, ledger, log, waiting row, held count, balance | integration |
@@ -215,7 +225,7 @@ same log and undo.
 | Two approvals of one row at once write once | integration |
 | Undo each decision; refusals for reconciled, changed, deleted, twice | integration |
 | After an undo the next read starts at the row, and after a new decision at the usual day again; too old does not wait | unit, integration |
-| A sync moves the window past a row waiting outside it | unit |
+| The SimpleFIN review bounds do not include the widening | unit |
 | Another user sees and decides nothing | integration |
 | The tool on both surfaces, scopes, schema, byte budget | unit |
 | Inbox card, log card, undo and its refusal | frontend unit |

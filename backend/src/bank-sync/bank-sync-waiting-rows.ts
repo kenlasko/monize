@@ -3,43 +3,57 @@ import { closeBankMatchRequests } from "../ai-review/bank-match-requests";
 import { todayYMD } from "../common/date-utils";
 import { returnedRows } from "../common/db/query-result";
 import { oldestRereadDate } from "./bank-sync-window";
+import type { PlannedBankRow } from "./bank-transaction-planner";
 
 /**
- * The bank rows that wait for a decision
- * (docs/specs/bank-sync-assistant-matches.md section 2), kept so an assistant
- * can be asked about them without a download. Every function takes the caller's
- * manager and is called under the bank account's row lock, which is what
- * serializes the writers: a sync's write, a preview's store, a link change, a
- * decision and an undo.
+ * The rows of a bank account waiting for the person to decide
+ * (docs/specs/bank-sync.md section 7b, INV-BANKSYNC-005): the one place that
+ * reads and writes `bank_sync_waiting_rows`. Every function that writes runs in
+ * the caller's transaction, which holds the `bank_sync_accounts` row lock, so
+ * the rows and `bank_sync_accounts.waiting_row_count` cannot drift apart.
+ *
+ * A row also keeps what the bank said about it, so an assistant can be asked
+ * about the rows that wait without a download
+ * (docs/specs/bank-sync-assistant-matches.md section 2).
  */
-
-/** A bank row as it is stored while it waits. */
-export interface WaitingBankRow {
-  externalKey: string;
-  /** `YYYY-MM-DD`. */
-  transactionDate: string;
-  /** Signed, in the account's currency. */
-  amount: number;
-  payeeText: string | null;
-  description: string | null;
-  referenceNumber: string | null;
+export interface WaitingRow {
+  id: string;
+  /**
+   * False once the person confirmed a preview the bank did not list the row in
+   * (`unlisted_at`). It no longer holds the account, but it is still not
+   * imported unasked if the bank lists it again.
+   */
+  listed: boolean;
+  /** The stored booking date, `YYYY-MM-DD`. */
+  bookingDate: string;
+  /** When it first waited. */
+  createdAt: Date;
 }
 
-/** A stored waiting row, as the decisions read it. */
+/** What is stored about a bank row while it waits. */
+export type WaitingBankRow = Pick<
+  PlannedBankRow,
+  | "externalKey"
+  | "transactionDate"
+  | "amount"
+  | "payeeText"
+  | "description"
+  | "referenceNumber"
+>;
+
+/** A waiting row with its content, as the assistant's proposals and decisions read it. */
 export interface StoredWaitingRow extends WaitingBankRow {
   id: string;
   bankAccountId: string;
+  /** The Monize account the bank account is linked to. */
   accountId: string;
   currencyCode: string;
 }
 
-/** Which bank account's rows, and the account they belong to. */
 export interface WaitingRowsOwner {
   userId: string;
   bankAccountId: string;
-  /** The Monize account the bank account is linked to. */
-  accountId: string;
-  /** The account's own currency, which every planned row is in. */
+  /** The linked account's currency, which every planned row is in. */
   currencyCode: string;
 }
 
@@ -54,31 +68,95 @@ export interface WaitingRowsWindow {
    */
   missingFrom?: string;
   /**
-   * Where the read would have started had no row been waiting; absent when it
-   * did start there. Once no row waits, no read covers a date before this one.
-   */
-  usualFrom?: string;
-  /**
-   * When the bank was asked, where a stored download answered: a row stored
-   * after that is not missing from the read, it was not there yet.
+   * When the bank was asked, where a stored download answered: a row that began
+   * to wait after that is not missing from the read, it was not there yet.
    */
   fetchedAt?: string;
 }
 
-/**
- * Whether a row nobody decided has to be stored although it looks like nothing:
- * only the rows that wait bring its date into the next read.
- */
-export function needsWaitingRow(
-  window: WaitingRowsWindow,
-  transactionDate: string,
-): boolean {
-  return window.usualFrom !== undefined && transactionDate < window.usualFrom;
+/** The account's undecided rows, by external key. */
+export async function loadWaitingRows(
+  m: EntityManager,
+  userId: string,
+  bankAccountId: string,
+): Promise<Map<string, WaitingRow>> {
+  const rows = returnedRows<{
+    id: string;
+    external_key: string;
+    listed: boolean;
+    booking_date: string;
+    created_at: Date;
+  }>(
+    await m.query(
+      `SELECT w.external_key, w.id, (w.unlisted_at IS NULL) AS listed,
+              TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date,
+              w.created_at
+         FROM bank_sync_waiting_rows w
+        WHERE w.bank_account_id = $1 AND w.user_id = $2`,
+      [bankAccountId, userId],
+    ),
+  );
+  return new Map(
+    rows.map((row) => [
+      row.external_key,
+      {
+        id: row.id,
+        listed: row.listed,
+        bookingDate: row.booking_date,
+        createdAt: row.created_at,
+      },
+    ]),
+  );
 }
 
 /**
- * Delete waiting rows, closing the open proposals about them first (the delete
- * clears a proposal's reference, so afterwards they could not be found).
+ * Store rows as waiting. One that waited before keeps its id, so a proposal
+ * about it stands, and its `created_at`, and takes what the bank says now: a
+ * SimpleFIN key has no date in it, so the bank can move the date of a row under
+ * the same key.
+ */
+export async function upsertWaitingRows(
+  m: EntityManager,
+  owner: WaitingRowsOwner,
+  rows: readonly WaitingBankRow[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  await m.query(
+    `INSERT INTO bank_sync_waiting_rows
+       (user_id, bank_account_id, currency_code, external_key, booking_date,
+        amount, payee_text, description, reference_number)
+     SELECT $1, $2, $3, t.external_key, t.booking_date, t.amount, t.payee_text,
+            t.description, t.reference_number
+       FROM unnest($4::varchar[], $5::date[], $6::numeric[], $7::text[],
+                   $8::text[], $9::varchar[])
+         AS t(external_key, booking_date, amount, payee_text, description,
+              reference_number)
+     ON CONFLICT (bank_account_id, external_key)
+     DO UPDATE SET unlisted_at = NULL,
+                   booking_date = EXCLUDED.booking_date,
+                   amount = EXCLUDED.amount,
+                   currency_code = EXCLUDED.currency_code,
+                   payee_text = EXCLUDED.payee_text,
+                   description = EXCLUDED.description,
+                   reference_number = EXCLUDED.reference_number`,
+    [
+      owner.userId,
+      owner.bankAccountId,
+      owner.currencyCode,
+      rows.map((row) => row.externalKey),
+      rows.map((row) => row.transactionDate),
+      rows.map((row) => row.amount),
+      rows.map((row) => row.payeeText),
+      rows.map((row) => row.description),
+      rows.map((row) => row.referenceNumber),
+    ],
+  );
+}
+
+/**
+ * Forget rows that were decided. The open proposals about them are closed
+ * first: the delete clears a proposal's reference, so afterwards they could not
+ * be found.
  */
 export async function removeWaitingRows(
   m: EntityManager,
@@ -94,140 +172,163 @@ export async function removeWaitingRows(
   );
 }
 
-/** Delete every waiting row of these bank accounts: their link changed, or they are about to be deleted. */
+export interface WaitingRowsUpdate extends WaitingRowsOwner {
+  /** What waited before this write (`loadWaitingRows`, under the same lock). */
+  before: ReadonlyMap<string, WaitingRow>;
+  /** Every row the write planned. */
+  planned: readonly PlannedBankRow[];
+  /** The planned rows this write left without a decision. */
+  undecided: readonly PlannedBankRow[];
+  /** The dates the bank was asked for. */
+  window: WaitingRowsWindow;
+  /**
+   * Whether the person confirmed this write's rows from a preview. A waiting
+   * row that preview did not list stops holding the account, which would
+   * otherwise wait for ever with nothing to decide.
+   */
+  confirmed: boolean;
+}
+
+/**
+ * Whether a read that did not find this row says the bank no longer lists it.
+ * A row outside the dates read was not asked for: it was released by an undo
+ * while the bank was being read, and the next read goes back to it
+ * (`windowIncluding`). One older than any read goes back is never found again.
+ */
+function isGone(row: WaitingRow, window: WaitingRowsWindow): boolean {
+  const { bookingDate } = row;
+  if (bookingDate < window.dateFrom) {
+    return bookingDate < oldestRereadDate(todayYMD());
+  }
+  return (
+    bookingDate >= (window.missingFrom ?? window.dateFrom) &&
+    bookingDate <= window.dateTo &&
+    (window.fetchedAt === undefined ||
+      row.createdAt <= new Date(window.fetchedAt))
+  );
+}
+
+/**
+ * Store the rows still undecided after a write, forget the decided ones
+ * (imported, merged, kept, replaced or added to the exceptions), and answer how
+ * many hold the account.
+ */
+export async function updateWaitingRows(
+  m: EntityManager,
+  update: WaitingRowsUpdate,
+): Promise<number> {
+  const { userId, bankAccountId, before, undecided, confirmed } = update;
+  const planned = new Set(update.planned.map((row) => row.externalKey));
+  const waiting = new Set(undecided.map((row) => row.externalKey));
+
+  await removeWaitingRows(
+    m,
+    userId,
+    [...before]
+      .filter(([key]) => planned.has(key) && !waiting.has(key))
+      .map(([, row]) => row.id),
+  );
+
+  const missing = [...before]
+    .filter(([key, row]) => row.listed && !planned.has(key))
+    .map(([, row]) => row);
+  const gone = confirmed
+    ? missing.filter((row) => isGone(row, update.window)).map(({ id }) => id)
+    : [];
+  if (gone.length > 0) {
+    // There is nothing on screen to decide, so nothing to propose about either.
+    await closeBankMatchRequests(m, userId, gone);
+    await m.query(
+      `UPDATE bank_sync_waiting_rows
+          SET unlisted_at = CURRENT_TIMESTAMP
+        WHERE bank_account_id = $1
+          AND user_id = $2
+          AND id = ANY($3::uuid[])`,
+      [bankAccountId, userId, gone],
+    );
+  }
+
+  await upsertWaitingRows(m, update, undecided);
+  return waiting.size + missing.length - gone.length;
+}
+
+/**
+ * Keep what a preview found about rows that wait, and the possible duplicates
+ * it found, which no sync imports unasked either. Nothing is forgotten here:
+ * only a confirmed preview or a decision ends a wait. A row whose key the
+ * ledger holds by now is skipped, so a preview that raced a sync or an approval
+ * cannot bring a decided row back.
+ */
+export async function storePreviewedRows(
+  m: EntityManager,
+  owner: WaitingRowsOwner & { accountId: string },
+  rows: readonly (WaitingBankRow & { possibleDuplicate: boolean })[],
+): Promise<void> {
+  const { userId, bankAccountId, accountId } = owner;
+  const before = await loadWaitingRows(m, userId, bankAccountId);
+  const found = rows.filter(
+    (row) => row.possibleDuplicate || before.has(row.externalKey),
+  );
+  if (found.length === 0) return;
+  const claimed = new Set(
+    returnedRows<{ external_key: string }>(
+      await m.query(
+        `SELECT external_key FROM bank_sync_imported_transactions
+          WHERE user_id = $1 AND account_id = $2
+            AND external_key = ANY($3::varchar[])`,
+        [userId, accountId, found.map((row) => row.externalKey)],
+      ),
+    ).map((row) => row.external_key),
+  );
+  await upsertWaitingRows(
+    m,
+    owner,
+    found.filter((row) => !claimed.has(row.externalKey)),
+  );
+  await recountWaitingRows(m, userId, bankAccountId);
+}
+
+/** Set `waiting_row_count` to the rows that hold the account now. */
+export async function recountWaitingRows(
+  m: EntityManager,
+  userId: string,
+  bankAccountId: string,
+): Promise<void> {
+  await m.query(
+    `UPDATE bank_sync_accounts b
+        SET waiting_row_count =
+              (SELECT COUNT(*)::int FROM bank_sync_waiting_rows w
+                WHERE w.bank_account_id = b.id AND w.unlisted_at IS NULL)
+      WHERE b.id = $1 AND b.user_id = $2`,
+    [bankAccountId, userId],
+  );
+}
+
+/**
+ * Forget every undecided row of these bank accounts, and close the proposals
+ * about them: they were linked anew (`linkAccount`) or are about to be deleted.
+ */
 export async function clearWaitingRows(
   m: EntityManager,
   userId: string,
   bankAccountIds: readonly string[],
 ): Promise<void> {
-  if (bankAccountIds.length === 0) return;
-  const rows = returnedRows<{ id: string }>(
+  for (const bankAccountId of bankAccountIds) {
+    const rows = await loadWaitingRows(m, userId, bankAccountId);
+    await closeBankMatchRequests(
+      m,
+      userId,
+      [...rows.values()].map(({ id }) => id),
+    );
     await m.query(
-      `SELECT id FROM bank_sync_waiting_rows
-        WHERE user_id = $1 AND bank_account_id = ANY($2::uuid[])`,
-      [userId, [...bankAccountIds]],
-    ),
-  );
-  await removeWaitingRows(
-    m,
-    userId,
-    rows.map((row) => row.id),
-  );
+      `DELETE FROM bank_sync_waiting_rows
+        WHERE bank_account_id = $1 AND user_id = $2`,
+      [bankAccountId, userId],
+    );
+  }
 }
 
-/** Store one waiting row, or refresh the one that already waits under its key (it keeps its id). */
-export async function insertWaitingRow(
-  m: EntityManager,
-  owner: WaitingRowsOwner,
-  row: WaitingBankRow,
-): Promise<void> {
-  await m.query(
-    `INSERT INTO bank_sync_waiting_rows
-       (user_id, bank_account_id, account_id, external_key, transaction_date,
-        amount, currency_code, payee_text, description, reference_number)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-     ON CONFLICT (account_id, external_key) DO UPDATE
-        SET bank_account_id = EXCLUDED.bank_account_id,
-            transaction_date = EXCLUDED.transaction_date,
-            amount = EXCLUDED.amount,
-            currency_code = EXCLUDED.currency_code,
-            payee_text = EXCLUDED.payee_text,
-            description = EXCLUDED.description,
-            reference_number = EXCLUDED.reference_number`,
-    [
-      owner.userId,
-      owner.bankAccountId,
-      owner.accountId,
-      row.externalKey,
-      row.transactionDate,
-      row.amount,
-      owner.currencyCode,
-      row.payeeText,
-      row.description,
-      row.referenceNumber,
-    ],
-  );
-}
-
-/**
- * Make the waiting rows of a bank account what one read of the bank found: the
- * undecided `rows` wait (possible duplicates, and the new ones of
- * `needsWaitingRow`), and a stored row goes when the ledger
- * holds its key by now, or when it lies inside the window the read covered and
- * was not found again. A row outside the window is not evidence of anything and
- * stays, unless it is older than any later read goes back (`oldestRereadDate`):
- * no preview could offer it, and it would hold the account back for ever. `rows` whose key the ledger holds are skipped, so a preview that
- * raced a sync cannot bring a decided row back.
- *
- * `foundKeys` are every row the read found, whatever it made of them. One that
- * waits by now goes on waiting: it was undone while the read was judged, or it
- * looks like nothing any more and is offered as new, and only the waiting row
- * keeps it inside the next read.
- *
- * Answers how many rows of the bank account wait afterwards.
- */
-export async function storeWaitingRows(
-  m: EntityManager,
-  owner: WaitingRowsOwner,
-  window: WaitingRowsWindow,
-  rows: readonly WaitingBankRow[],
-  foundKeys: readonly string[],
-): Promise<number> {
-  const claimed = new Set(
-    rows.length === 0
-      ? []
-      : returnedRows<{ external_key: string }>(
-          await m.query(
-            `SELECT external_key FROM bank_sync_imported_transactions
-              WHERE user_id = $1 AND account_id = $2
-                AND external_key = ANY($3::varchar[])`,
-            [owner.userId, owner.accountId, rows.map((row) => row.externalKey)],
-          ),
-        ).map((row) => row.external_key),
-  );
-  const waiting = rows.filter((row) => !claimed.has(row.externalKey));
-  const gone = returnedRows<{ id: string }>(
-    await m.query(
-      `SELECT w.id
-         FROM bank_sync_waiting_rows w
-        WHERE w.user_id = $1
-          AND w.bank_account_id = $2
-          AND (EXISTS (SELECT 1 FROM bank_sync_imported_transactions b
-                        WHERE b.account_id = w.account_id
-                          AND b.external_key = w.external_key)
-               OR w.transaction_date < LEAST($8::date, $6::date)
-               OR (w.transaction_date BETWEEN $3::date AND $4::date
-                   AND w.external_key <> ALL($5::varchar[])
-                   AND ($7::timestamptz IS NULL OR w.created_at <= $7)))`,
-      [
-        owner.userId,
-        owner.bankAccountId,
-        window.missingFrom ?? window.dateFrom,
-        window.dateTo,
-        [...waiting.map((row) => row.externalKey), ...foundKeys],
-        oldestRereadDate(todayYMD()),
-        window.fetchedAt ?? null,
-        window.dateFrom,
-      ],
-    ),
-  );
-  await removeWaitingRows(
-    m,
-    owner.userId,
-    gone.map((row) => row.id),
-  );
-  for (const row of waiting) await insertWaitingRow(m, owner, row);
-  const [left] = returnedRows<{ waiting: number }>(
-    await m.query(
-      `SELECT COUNT(*)::int AS waiting FROM bank_sync_waiting_rows
-        WHERE user_id = $1 AND bank_account_id = $2`,
-      [owner.userId, owner.bankAccountId],
-    ),
-  );
-  return Number(left?.waiting ?? 0);
-}
-
-/** The date of the oldest row of a bank account that waits and that a read can still go back to. */
+/** The date of the oldest row that holds a bank account and that a read can still go back to. */
 export async function oldestWaitingDate(
   m: EntityManager,
   userId: string,
@@ -235,28 +336,33 @@ export async function oldestWaitingDate(
 ): Promise<string | null> {
   const [row] = returnedRows<{ oldest: string | null }>(
     await m.query(
-      `SELECT TO_CHAR(MIN(transaction_date), 'YYYY-MM-DD') AS oldest
+      `SELECT TO_CHAR(MIN(booking_date), 'YYYY-MM-DD') AS oldest
          FROM bank_sync_waiting_rows
         WHERE user_id = $1 AND bank_account_id = $2
-          AND transaction_date >= $3::date`,
+          AND unlisted_at IS NULL
+          AND booking_date >= $3::date`,
       [userId, bankAccountId, oldestRereadDate(todayYMD())],
     ),
   );
   return row?.oldest ?? null;
 }
 
-/** The waiting rows of these Monize accounts (every account of the user without `accountIds`), by date. */
-export async function loadWaitingRows(
+/**
+ * The rows waiting for a decision in the bank account linked to this Monize
+ * account, by date. One stored before its content was kept is left out until
+ * the next preview fills it in.
+ */
+export async function loadStoredWaitingRows(
   m: EntityManager,
   userId: string,
-  accountIds?: readonly string[],
+  accountId: string,
 ): Promise<StoredWaitingRow[]> {
   const rows = returnedRows<{
     id: string;
     bank_account_id: string;
     account_id: string;
     external_key: string;
-    transaction_date: string;
+    booking_date: string;
     amount: string;
     currency_code: string;
     payee_text: string | null;
@@ -264,15 +370,19 @@ export async function loadWaitingRows(
     reference_number: string | null;
   }>(
     await m.query(
-      `SELECT id, bank_account_id, account_id, external_key,
-              TO_CHAR(transaction_date, 'YYYY-MM-DD') AS transaction_date,
-              amount::text AS amount, currency_code, payee_text, description,
-              reference_number
-         FROM bank_sync_waiting_rows
-        WHERE user_id = $1
-          AND ($2::uuid[] IS NULL OR account_id = ANY($2::uuid[]))
-        ORDER BY transaction_date, external_key`,
-      [userId, accountIds === undefined ? null : [...accountIds]],
+      `SELECT w.id, w.bank_account_id, b.account_id, w.external_key,
+              TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date,
+              w.amount::text AS amount, w.currency_code, w.payee_text,
+              w.description, w.reference_number
+         FROM bank_sync_waiting_rows w
+         JOIN bank_sync_accounts b ON b.id = w.bank_account_id
+        WHERE w.user_id = $1
+          AND b.user_id = $1
+          AND b.account_id = $2
+          AND w.unlisted_at IS NULL
+          AND w.amount IS NOT NULL
+        ORDER BY w.booking_date, w.external_key`,
+      [userId, accountId],
     ),
   );
   return rows.map((row) => ({
@@ -280,7 +390,7 @@ export async function loadWaitingRows(
     bankAccountId: row.bank_account_id,
     accountId: row.account_id,
     externalKey: row.external_key,
-    transactionDate: row.transaction_date,
+    transactionDate: row.booking_date,
     amount: Number(row.amount),
     currencyCode: row.currency_code,
     payeeText: row.payee_text,

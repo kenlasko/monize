@@ -6,32 +6,32 @@
     "body": "Este é um e-mail de teste do Monize. Se você o recebeu, suas notificações por e-mail estão funcionando corretamente."
   },
   "billReminder": {
-    "subjectOne": "Monize: 1 fatura próxima precisa de atenção",
-    "subjectMany": "Monize: {{ count }} faturas próximas precisam de atenção",
-    "heading": "Lembrete de fatura próxima",
+    "subjectOne": "Monize: 1 pagamento próximo precisa de atenção",
+    "subjectMany": "Monize: {{ count }} pagamentos próximos precisam de atenção",
+    "heading": "Lembrete de próximo agendamento",
     "greeting": "Olá {{ name }},",
-    "introOne": "Você tem 1 fatura próxima que precisa de atenção:",
-    "introMany": "Você tem {{ count }} faturas próximas que precisam de atenção:",
-    "colPayee": "Beneficiário",
+    "introOne": "Você tem 1 pagamento próximo que precisa de atenção:",
+    "introMany": "Você tem {{ count }} pagamentos próximos que precisam de atenção:",
+    "colPayee": "Contraparte",
     "colDueDate": "Data de vencimento",
     "colType": "Tipo",
     "colAmount": "Valor",
     "typeIncome": "Receita",
     "typeExpense": "Despesa",
-    "typeUnknown": "Sentido desconhecido",
+    "typeUnknown": "Entrada ou saída não identificada",
     "amountUnavailable": "Valor não disponível",
     "estimated": "Estimado",
-    "estimateUnknown": "Estimativa desconhecida: informe o valor ao lançar",
-    "button": "Ver Faturas &amp; Depósitos"
+    "estimateUnknown": "Valor estimado desconhecido: informe o valor ao lançar",
+    "button": "Ver Agendamentos"
   },
   "mortgageReminder": {
-    "subject": "Monize: 1 prazo de taxa de hipoteca termina em breve",
-    "subjectPlural": "Monize: {{ count }} prazos de taxa de hipoteca terminam em breve",
-    "heading": "Lembrete de fim do prazo de taxa da hipoteca",
+    "subject": "Monize: o período de vigência da taxa de 1 financiamento imobiliário termina em breve",
+    "subjectPlural": "Monize: os períodos de vigência das taxas de {{ count }} financiamentos imobiliários terminam em breve",
+    "heading": "Lembrete de fim da vigência da taxa do financiamento imobiliário",
     "greeting": "Olá {{ name }},",
-    "introOne": "Você tem 1 hipoteca cujo prazo de taxa atual termina em breve. Entre em contato com seu banco antes do fim para combinar a próxima taxa ou a renovação:",
-    "introMany": "Você tem {{ count }} hipotecas cujo prazo de taxa atual termina em breve. Entre em contato com seu banco antes do fim de cada uma para combinar a próxima taxa ou a renovação:",
-    "colMortgage": "Hipoteca",
+    "introOne": "Você tem 1 financiamento imobiliário cujo período de vigência da taxa termina em breve. Entre em contato com o credor antes do fim para combinar a próxima taxa ou renovação:",
+    "introMany": "Você tem {{ count }} financiamentos imobiliários cujo período de vigência da taxa termina em breve. Entre em contato com o credor antes do fim de cada período para combinar a próxima taxa ou renovação:",
+    "colMortgage": "Financiamento imobiliário",
     "colTermEndDate": "Data de fim do prazo",
     "colTimeRemaining": "Tempo restante",
     "daysRemainingOne": "1 dia",
@@ -81,7 +81,7 @@
     "intro": "Aqui está o seu resumo mensal de orçamento para o período que acabou de encerrar:",
     "overBudget": "Acima do orçamento",
     "healthScore": "Pontuação de saúde:",
-    "labelBudgeted": "Orçamentado",
+    "labelBudgeted": "Orçado",
     "labelSpent": "Gasto",
     "labelRemaining": "Restante",
     "percentUsed": "{{ percent }} utilizado",
@@ -112,7 +112,7 @@
     "disclaimer": "Este link expira em 1 hora. Se você não solicitou uma redefinição de senha, pode ignorar este e-mail com segurança."
   },
   "emailVerification": {
-    "subject": "Verifique o seu e-mail do Monize",
+    "subject": "Verifique seu e-mail de acesso ao Monize",
     "heading": "Verifique o seu endereço de e-mail",
     "greeting": "Olá {{ name }},",
     "intro": "Obrigado por se cadastrar no Monize. Confirme o seu endereço de e-mail para ativar a sua conta e fazer login:",
@@ -120,7 +120,7 @@
     "disclaimer": "Este link expira em 24 horas. Se você não criou uma conta Monize, pode ignorar este e-mail com segurança."
   },
   "emailChangeConfirm": {
-    "subject": "Confirme o seu novo e-mail do Monize",
+    "subject": "Confirme seu novo e-mail de acesso ao Monize",
     "heading": "Confirme o seu novo endereço de e-mail",
     "greeting": "Olá {{ name }},",
     "intro": "Foi feita uma solicitação para usar este endereço em uma conta Monize. Seu e-mail não será alterado até que você confirme clicando no botão abaixo:",
@@ -146,13 +146,13 @@
     "subject": "Você foi convidado para o Monize",
     "heading": "Você foi convidado para o Monize",
     "greeting": "Olá {{ name }},",
-    "intro": "{{ owner }} convidou você para acessar a sua conta Monize como delegado. Clique no botão abaixo para definir a sua senha e começar:",
+    "intro": "{{ owner }} convidou você para compartilhar o acesso à conta no Monize. Clique no botão abaixo para definir sua senha e começar:",
     "button": "Definir a sua senha",
     "disclaimer": "Este link expira em 24 horas. Se você não estava esperando este convite, pode ignorar este e-mail com segurança."
   },
   "emergencyAccessReminder": {
-    "subjectOne": "Monize: a sua conta esteve inativa durante 1 dia",
-    "subjectMany": "Monize: a sua conta esteve inativa durante {{ daysSinceLogin }} dias",
+    "subjectOne": "Monize: sua conta está sem atividade há 1 dia",
+    "subjectMany": "Monize: sua conta está sem atividade há {{ daysSinceLogin }} dias",
     "heading": "Lembrete de acesso de emergência do Monize",
     "greeting": "Olá {{ name }},",
     "grantPhraseToday": "hoje",
@@ -165,19 +165,19 @@
     "footer": "Fazer login reinicia o temporizador. Se você não quiser mais esta funcionalidade ativada, pode desativá-la em Configurações → Acesso de emergência."
   },
   "emergencyAccessGrant": {
-    "subject": "Foi concedido acesso de emergência à conta Monize de {{ owner }}",
+    "subject": "Você recebeu acesso de emergência à conta Monize de {{ owner }}",
     "heading": "Acesso de emergência concedido",
     "greeting": "Olá {{ name }},",
-    "body": "<strong>{{ owner }}</strong> designou você anteriormente como contato de emergência na sua conta Monize. Uma vez que não fez login durante um período prolongado, está sendo concedido acesso total para assumir a conta.",
-    "claimIntro": "Para reivindicar o acesso, clique no link abaixo e defina uma nova senha. Você será conectado como titular da conta.",
-    "button": "Reivindicar acesso de emergência",
-    "expiry": "Este link é válido até <strong>{{ expiry }}</strong> e só pode ser utilizado uma vez. Se vários contatos receberam este e-mail, o primeiro a reivindicar assumirá a conta."
+    "body": "<strong>{{ owner }}</strong> designou você como contato de emergência da conta Monize. Como essa pessoa não acessa a conta há um período prolongado, você está recebendo acesso total para assumi-la.",
+    "claimIntro": "Para ativar o acesso, clique no link abaixo e defina uma nova senha. Você entrará como titular da conta.",
+    "button": "Ativar acesso de emergência",
+    "expiry": "Este link é válido até <strong>{{ expiry }}</strong> e pode ser usado uma única vez. Se vários contatos receberam este e-mail, o primeiro a aceitar o acesso assumirá a conta."
   },
   "emergencyAccessGrantRevoked": {
     "subject": "Monize: o acesso de emergência foi concedido enquanto você esteve ausente",
     "heading": "O acesso de emergência foi concedido enquanto você esteve ausente",
     "greeting": "Olá {{ name }},",
-    "body1": "Como a sua conta esteve inativa, os seus contatos de emergência designados receberam links para assumir a sua conta. Você fez login novamente, portanto <strong>esses links foram revogados</strong> e a salvaguarda foi rearmada.",
+    "body1": "Como sua conta ficou inativa, seus contatos de emergência receberam links para assumi-la. Você fez login novamente; portanto, <strong>esses links foram revogados</strong> e a proteção foi reativada.",
     "body2": "Se era esperado, nenhuma ação é necessária. Se não era esperado, revise a sua atividade de login e as suas configurações de acesso de emergência.",
     "button": "Revisar acesso de emergência"
   },
@@ -202,7 +202,7 @@
     "heading": "O provedor de dados de mercado voltou a responder",
     "greeting": "Olá {{ name }},",
     "intro": "<strong>{{ provider }}</strong> voltou a responder às {{ restoredAt }}. A interrupção durou {{ duration }}.",
-    "backfill": "Cotações e histórico de índices perdidos durante a interrupção são recuperados na próxima atualização agendada; nenhuma ação é necessária."
+    "backfill": "As cotações e o histórico de índices que deixaram de ser importados durante a interrupção serão recuperados na próxima atualização agendada. Nenhuma ação é necessária."
   },
   "systemAlert": {
     "subject": "Monize: {{ title }}",
@@ -215,7 +215,7 @@
     "subject": "Você tem uma nova notificação do Monize",
     "eyebrow": "Notificação do Monize",
     "button": "Abrir no Monize",
-    "footer": "Você recebeu isto porque o e-mail imediato está ativado para este tipo de notificação. Altere em Configurações, Notificações."
+    "footer": "Você recebeu esta mensagem porque o envio imediato por e-mail está ativado para este tipo de notificação. Altere em Configurações, Notificações."
   },
   "notificationCopy": {
     "billDue": {
@@ -235,24 +235,24 @@
       "riskOff": "risk-off",
       "roles": {
         "US_EQUITY": "S&P 500",
-        "EX_US_EQUITY": "Mercados desenvolvidos ex-EUA",
+        "EX_US_EQUITY": "Mercados desenvolvidos, exceto EUA",
         "EM_EQUITY": "Mercados emergentes",
-        "SAFE": "Ativo seguro",
+        "SAFE": "Ativo defensivo",
         "RISK_FREE": "Referência sem risco"
       },
       "allocationMessageUnknown": "Sua estratégia GEM “{{ strategy }}” mudou de alvo. Abra para revisar a recomendação."
     },
     "portfolioMovement": {
       "titleUp": "Investimentos em alta de {{ percent }}%",
-      "titleDown": "Investimentos em baixa de {{ percent }}%",
-      "messageUp": "Seus investimentos subiram {{ percent }}% de {{ from }} a {{ to }}, excluindo depósitos e saques. Abra para revisar.",
-      "messageDown": "Seus investimentos caíram {{ percent }}% de {{ from }} a {{ to }}, excluindo depósitos e saques. Abra para revisar."
+      "titleDown": "Investimentos em queda de {{ percent }}%",
+      "messageUp": "Seus investimentos subiram {{ percent }}% de {{ from }} a {{ to }}, excluindo entradas e saídas de recursos. Abra para revisar.",
+      "messageDown": "Seus investimentos caíram {{ percent }}% de {{ from }} a {{ to }}, excluindo entradas e saídas de recursos. Abra para revisar."
     },
     "balanceThreshold": {
       "titleLow": "{{ account }} está abaixo do seu limite",
       "titleHigh": "{{ account }} está acima do seu limite",
-      "messageLow": "{{ account }} caiu para {{ balance }}, abaixo do seu limite de {{ threshold }}.",
-      "messageHigh": "{{ account }} subiu para {{ balance }}, acima do seu limite de {{ threshold }}."
+      "messageLow": "O saldo de {{ account }} caiu para {{ balance }}, abaixo do seu limite de {{ threshold }}.",
+      "messageHigh": "O saldo de {{ account }} subiu para {{ balance }}, acima do seu limite de {{ threshold }}."
     },
     "system": {
       "backupFailed": {
@@ -267,19 +267,19 @@
       },
       "encryptionKeyMissing": {
         "title": "Chave de criptografia não configurada",
-        "message": "A ENCRYPTION_KEY não está definida, então os backups são gravados sem criptografia e segredos não podem ser armazenados. Uma versão futura não iniciará sem ela."
+        "message": "ENCRYPTION_KEY não está configurada. Por isso, os backups são gravados sem criptografia e as informações sigilosas não podem ser armazenadas. Uma versão futura não iniciará sem essa configuração."
       },
       "jwtSecretWeak": {
         "title": "O JWT_SECRET é fraco",
-        "message": "O JWT_SECRET é um valor de exemplo publicado ou previsível demais, então tokens de sessão podem ser falsificados. Gere um valor forte (openssl rand -base64 32). Alterá-lo faz os códigos dos aplicativos autenticadores pararem de funcionar e esquece os dispositivos confiáveis: os usuários entram com um código de recuperação e configuram o 2FA de novo, e você redefine o 2FA em Gerenciamento de Usuários para quem não tiver um. Leia antes docs/backend/modules-and-runtime.md (Changing JWT_SECRET)."
+        "message": "O JWT_SECRET é um exemplo de configuração publicado ou um valor previsível demais, permitindo a falsificação de tokens de sessão. Gere um valor seguro (openssl rand -base64 32). Alterá-lo invalida os códigos dos aplicativos autenticadores e remove os dispositivos confiáveis: os usuários devem entrar com um código de recuperação e configurar novamente a autenticação de dois fatores (2FA). Para quem não tiver um código de recuperação, redefina a 2FA em Gerenciamento de Usuários. Leia antes docs/backend/modules-and-runtime.md (Changing JWT_SECRET)."
       },
       "smtpFailure": {
-        "title": "O envio de email está falhando",
-        "message": "O Monize não conseguiu enviar email: {{ error }}. Notificações e lembretes não estão sendo entregues."
+        "title": "Falha no envio de e-mails",
+        "message": "O Monize não conseguiu enviar e-mail: {{ error }}. Notificações e lembretes não estão sendo entregues."
       },
       "providerOutage": {
         "title": "{{ provider }} não está respondendo",
-        "message": "Os dados de mercado de {{ provider }} estão indisponíveis. Preços e dados de índices podem ficar desatualizados até que ele volte a responder."
+        "message": "Os dados de mercado de {{ provider }} estão indisponíveis. Cotações e dados de índices podem ficar desatualizados até que o provedor volte a responder."
       },
       "providerRecovered": {
         "title": "{{ provider }} está respondendo novamente",
@@ -287,41 +287,41 @@
       },
       "scheduledPostFailed": {
         "title": "Não foi possível lançar {{ name }}",
-        "message": "Sua transação agendada com vencimento em {{ date }} não foi lançada automaticamente: {{ error }}. Você pode lançá-la manualmente em Faturas e depósitos."
+        "message": "Sua transação agendada com vencimento em {{ date }} não foi lançada automaticamente: {{ error }}. Você pode lançá-la manualmente em Agendamentos."
       }
     },
     "budget": {
       "overTitle": "{{ category }} ultrapassou o orçamento",
       "overMessage": "Você gastou {{ amount }} do orçamento de {{ limit }} para {{ category }} ({{ percent }}%).",
-      "criticalTitle": "{{ category }} está se aproximando do limite",
+      "criticalTitle": "{{ category }} está perto do limite",
       "warningTitle": "{{ category }} está atingindo o limite do orçamento",
       "thresholdMessage": "Você utilizou {{ percent }}% do orçamento de {{ category }} ({{ amount }} de {{ limit }}).",
       "projectedTitle": "A previsão é que {{ category }} ultrapasse o orçamento",
       "projectedMessage": "No ritmo atual, a previsão é que os gastos de {{ category }} atinjam {{ projected }} até o fim do período (orçamento: {{ budgeted }}).",
       "flexTitle": "Grupo flexível “{{ group }}” em {{ percent }}%",
       "flexMessage": "O grupo flexível “{{ group }}” utilizou {{ spent }} do orçamento combinado de {{ budgeted }} ({{ percent }}%).",
-      "incomeTitle": "Renda abaixo do esperado",
-      "incomeMessage": "Sua renda real ({{ actual }}) corresponde a {{ ratio }}% da renda esperada ({{ expected }}) neste ponto do período.",
+      "incomeTitle": "Receita abaixo do esperado",
+      "incomeMessage": "Os recursos totais do orçamento ({{ actual }}) correspondem a {{ ratio }}% da receita prevista ({{ expected }}) até este ponto do período.",
       "netActivityTitle": "Atividade do orçamento",
       "netSpendingMessage": "Despesa líquida: {{ spent }}. Orçamento: {{ budgeted }}.",
-      "netIncomeMessage": "Receita líquida: {{ actual }}. Receita prevista até hoje: {{ expected }}.",
+      "netIncomeMessage": "Recursos líquidos do orçamento: {{ actual }}. Receita prevista até hoje: {{ expected }}.",
       "milestoneTitle": "Orçamento dentro do planejado",
       "milestoneMessage": "Já passou {{ progress }}% do período e você utilizou apenas {{ percent }}% do orçamento total. Continue assim!",
       "seasonalTitle": "Aumento sazonal esperado em {{ category }}",
-      "seasonalMessage": "No último mês de {{ month }}, você gastou {{ increase }} vezes o habitual em {{ category }}. Considere ajustar seu orçamento.",
+      "seasonalMessage": "Em {{ month }} do ano anterior, você gastou {{ increase }} vezes o habitual em {{ category }}. Considere ajustar seu orçamento.",
       "floatLineName": "Fundo flexível"
     },
     "priceMovement": {
-      "title": "Alerta de variação do preço: {{ symbol }} ({{ percent }}%)",
-      "message": "{{ symbol }}: {{ percent }}% em relação à sessão anterior disponível."
+      "title": "Alerta de variação da cotação: {{ symbol }} ({{ percent }}%)",
+      "message": "{{ symbol }}: {{ percent }}% em relação à sessão de negociação anterior disponível."
     },
     "bankSync": {
       "expiringTitleToday": "{{ institution }}: o acesso bancário termina hoje",
       "expiringTitleOneDay": "{{ institution }}: o acesso bancário termina em até 1 dia",
       "expiringTitleDays": "{{ institution }}: o acesso bancário termina em até {{ days }} dias",
-      "expiringMessage": "Seu consentimento para o Monize ler {{ institution }} termina em {{ date }}. Renove a conexão no Monize para continuar sincronizando.",
+      "expiringMessage": "Sua autorização para o Monize consultar os dados de {{ institution }} expira em {{ date }}. Renove a conexão no Monize para continuar sincronizando.",
       "expiredTitle": "{{ institution }}: o acesso bancário terminou",
-      "expiredMessage": "Seu consentimento para o Monize ler {{ institution }} terminou. Renove a conexão no Monize para retomar a sincronização.",
+      "expiredMessage": "Sua autorização para o Monize consultar os dados de {{ institution }} expirou. Renove a conexão no Monize para retomar a sincronização.",
       "failedTitle": "{{ institution }}: falha na sincronização",
       "failedMessage": "A sincronização diária de {{ institution }} falhou para: {{ accounts }}. Abra as configurações da sincronização bancária para ver o motivo.",
       "failedCredentialsMessage": "A sincronização diária de {{ institution }} não pôde começar porque as credenciais da sincronização bancária estão ausentes ou foram rejeitadas. Verifique-as nas configurações da sincronização bancária.",
@@ -331,18 +331,18 @@
       "importedNoneTitle": "{{ institution }}: nenhuma transação nova",
       "importedNoneMessage": "A sincronização diária de {{ institution }} não encontrou transações novas.",
       "duplicatesHeldTitle": "{{ institution }}: possíveis duplicatas para revisar",
-      "duplicatesHeldMessage": "A sincronização diária de {{ institution }} reteve transações que parecem outras que já estão nas suas contas: {{ held }}. Abra as configurações de sincronização bancária para decidir o que fazer com elas."
+      "duplicatesHeldMessage": "A sincronização diária de {{ institution }} reteve transações semelhantes a outras já existentes nas suas contas: {{ held }}. Abra as configurações de sincronização bancária para decidir o que fazer com elas."
     },
     "bond": {
       "maturitySoonTitle": "{{ series }} vence em {{ date }}",
       "maturitySoonMessage": "{{ quantity }} × {{ series }} vencem em {{ date }}. {{ payout }}",
       "interestTitle": "{{ series }}: pagamento de juros em {{ date }}",
-      "interestMessage": "{{ quantity }} × {{ series }} pagam {{ amount }} de juros em {{ date }}. Registre na página do título se ainda não estiver na sua conta.",
+      "interestMessage": "Juros em {{ date }} sobre {{ quantity }} × {{ series }}: {{ amount }}. Se ainda não constarem na conta, registre os juros na página do ativo.",
       "interestMessageUnknown": "{{ quantity }} × {{ series }} pagam juros em {{ date }}. O valor ainda não é conhecido: uma taxa da qual ele depende não foi publicada.",
       "rateResetTitle": "{{ series }}: novo período de juros",
       "rateResetMessage": "{{ series }} entrou no período {{ period }} em {{ date }} com taxa de {{ rate }} ao ano.",
       "unbookedTitle": "{{ series }}: vencida, resgate não registrado",
-      "unbookedMessage": "{{ quantity }} × {{ series }} venceram em {{ date }} e nenhum resgate está registrado. {{ payout }} Registre o resgate na página do título.",
+      "unbookedMessage": "Vencimento em {{ date }} de {{ quantity }} × {{ series }} sem registro de resgate. {{ payout }} Registre o resgate na página do ativo.",
       "payoutKnown": "O valor a receber é {{ payout }}.",
       "payoutUnknown": "O valor a receber ainda não é conhecido: {{ reason }}.",
       "reason": {
@@ -355,20 +355,20 @@
       "benchmarkTitle": "{{ benchmark }}: nova observação {{ observation }}",
       "benchmarkMessage": "{{ publisher }} publicou {{ benchmark }} para {{ observation }}: {{ value }}. É usado por {{ series }}.",
       "benchmarkMessageMore": "{{ publisher }} publicou {{ benchmark }} para {{ observation }}: {{ value }}. É usado por {{ series }} e mais {{ more }}.",
-      "missingTitle": "Valores das obrigações ainda não conhecidos",
-      "missingMessage": "Alguns valores das obrigações não podem ser calculados: {{ causes }}.",
+      "missingTitle": "Valores dos títulos ainda indisponíveis",
+      "missingMessage": "Alguns valores dos títulos não podem ser calculados: {{ causes }}.",
       "benchmarks": {
-        "PL_CPI_GUS_YOY": "IPCA, 12 meses (GUS)",
+        "PL_CPI_GUS_YOY": "IPC, 12 meses (GUS)",
         "PL_NBP_REFERENCE": "Taxa de referência do NBP"
       },
       "cause": {
-        "observation": "a observação {{ observation }} de {{ benchmark }} ({{ publisher }}) não está armazenada: ainda não foi publicada ou o feed não foi obtido desde então; atualize na página da obrigação",
-        "observationNoPublisher": "a observação {{ observation }} de {{ benchmark }} não está armazenada: ainda não foi publicada ou o feed não foi obtido desde então; atualize na página da obrigação",
-        "terms": "as condições de {{ series }} estão incompletas; atualize a série na página da obrigação",
+        "observation": "o dado de {{ observation }} do índice de referência {{ benchmark }} ({{ publisher }}) não está armazenado: ainda não foi publicado ou a fonte não foi consultada desde a publicação; atualize na página do título",
+        "observationNoPublisher": "a observação {{ observation }} de {{ benchmark }} não está armazenada: ainda não foi publicada ou os dados não foram atualizados desde a publicação; atualize na página do título",
+        "terms": "as condições de {{ series }} estão incompletas; atualize a série na página do título",
         "purchase": "uma compra de {{ series }} em {{ date }} está fora do período de venda ({{ from }} a {{ to }}); corrija a data da compra",
-        "purchaseAfterMaturity": "uma compra de {{ series }} em {{ date }} é igual ou posterior ao seu vencimento ({{ maturity }}); corrija a data de compra",
-        "lots": "não é possível derivar os lotes do livro-razão ({{ code }}); corrija o livro-razão",
-        "lotsRow": "{{ action }} de {{ date }}: não é possível derivar os lotes ({{ code }}); corrija a transação",
+        "purchaseAfterMaturity": "uma compra de {{ series }} está datada de {{ date }}, no vencimento ou após o vencimento da série ({{ maturity }}); corrija a data da compra",
+        "lots": "não é possível determinar os lotes a partir dos lançamentos ({{ code }}); corrija os lançamentos",
+        "lotsRow": "{{ action }} de {{ date }}: não é possível determinar os lotes ({{ code }}); corrija a transação",
         "lotsRowSeries": "{{ action }} de {{ date }}: sem série atribuída ({{ code }}); escolha a série nessa transação",
         "lotsRowRemoval": "{{ action }} de {{ date }}: retira mais do que a conta possui dessa série ({{ code }}); corrija a transação"
       },
@@ -376,29 +376,29 @@
         "BUY": "compra",
         "SELL": "venda",
         "REINVEST": "reinvestimento",
-        "ADD_SHARES": "adição de cotas",
-        "REMOVE_SHARES": "remoção de cotas",
-        "SPLIT": "split",
-        "TRANSFER_IN": "transferência de entrada",
-        "TRANSFER_OUT": "transferência de saída",
+        "ADD_SHARES": "adição de títulos",
+        "REMOVE_SHARES": "remoção de títulos",
+        "SPLIT": "desdobramento",
+        "TRANSFER_IN": "transferência recebida",
+        "TRANSFER_OUT": "transferência enviada",
         "other": "transação"
       }
     },
     "emailReceiptsAttention": {
-      "title": "Recibos de e-mail precisam de atenção",
-      "message": "Sua caixa de entrada de recibos contém {{ noParser }} sem perfil e {{ parseFailed }} que seu perfil não reconheceu. Abra para revisar."
+      "title": "Recibos por e-mail precisam de atenção",
+      "message": "Sua caixa de entrada de recibos contém {{ noParser }} sem perfil e {{ parseFailed }} não reconhecidos pelo perfil correspondente. Abra para revisar."
     },
     "aiReview": {
-      "readyTitle": "Propostas de revisão de IA aguardam você",
+      "readyTitle": "Propostas de revisão por IA aguardam sua decisão",
       "readyMessage": "Propostas aguardando sua decisão: {{ count }}. Novas desde o último aviso: {{ added }}. Abra para revisar.",
       "expiringTitle": "Propostas de revisão de IA expiram em breve",
-      "expiringMessage": "Propostas que expiram em 3 dias: {{ count }}. A primeira expira em {{ date }}. Abra para revisar."
+      "expiringMessage": "Propostas que expiram em até 3 dias: {{ count }}. A primeira expira em {{ date }}. Abra para revisar."
     },
     "warranty": {
       "expiringTitle": "{{ name }}: a garantia expira em breve",
-      "expiringMessage": "A garantia de {{ name }} expira em {{ date }}. Abra a garantia para revisar os documentos ou registrar uma reclamação.",
+      "expiringMessage": "A garantia de {{ name }} expira em {{ date }}. Abra a garantia para revisar os documentos ou registrar um acionamento.",
       "todayTitle": "{{ name }}: a garantia expira hoje",
-      "todayMessage": "A garantia de {{ name }} expira hoje, {{ date }}. Abra a garantia para revisar os documentos ou registrar uma reclamação."
+      "todayMessage": "A garantia de {{ name }} expira hoje, {{ date }}. Abra a garantia para revisar os documentos ou registrar um acionamento."
     },
     "security": {
       "oauthTitle": "Novo aplicativo conectado: {{ clientName }}",
@@ -409,8 +409,8 @@
       "relayMessage": "Uma conexão que nunca tinha respondido ao seu chat de IA do Monize acabou de buscar um prompt. Se você não conectou este assistente, altere sua senha."
     },
     "payrollDeduction": {
-      "resetTitle": "{{ category }}: confirme o máximo do próximo ano",
-      "resetMessage": "A dedução {{ category }} em {{ bill }} é reiniciada em {{ date }}. Atualize o máximo anual se mudar; caso contrário, {{ amount }} aplica-se de novo."
+      "resetTitle": "{{ category }}: confirme o limite do próximo ano",
+      "resetMessage": "O desconto de {{ category }} no salário agendado {{ bill }} será reiniciado em {{ date }}. Atualize o limite anual se houver alteração; caso contrário, {{ amount }} voltará a valer."
     },
     "shared": {
       "title": "Despesas compartilhadas",
@@ -423,11 +423,11 @@
     "copyIntro": "Este é o backup automático {{ tier }} da sua conta Monize de {{ date }}. O arquivo está anexado a este e-mail.",
     "copyEncrypted": "O anexo está criptografado com a sua senha de backup do Monize. Ele não pode ser aberto sem essa senha, e o Monize não consegue recuperá-la para você -- guarde a senha em um lugar diferente desta caixa de entrada.",
     "copyRestore": "Para restaurá-lo, abra o Monize, vá em Configurações, Backup e Restauração, envie este arquivo e informe a sua senha de backup.",
-    "copyVerify": "O SHA-256 acima é dos bytes anexados, assim você pode conferir mais tarde se a cópia que guardou é a que este e-mail entregou.",
+    "copyVerify": "O SHA-256 acima corresponde ao arquivo anexado. Assim, você pode conferir posteriormente se a cópia armazenada é idêntica à enviada neste e-mail.",
     "tooLargeSubject": "O backup do Monize {{ filename }} era grande demais para ser enviado por e-mail",
     "tooLargeHeading": "O seu backup do Monize não foi enviado por e-mail",
-    "tooLargeIntro": "O backup de hoje tem {{ size }}, acima dos {{ limit }} que esta instalação permite para um backup enviado por e-mail (BACKUP_EMAIL_MAX_BYTES).",
-    "tooLargeNoBytes": "Nada foi anexado a este e-mail e nenhum link de download é oferecido -- um link exigiria uma credencial capaz de ler os seus backups de volta do armazenamento, e este recurso não a possui.",
+    "tooLargeIntro": "O backup de hoje tem {{ size }}, ultrapassando o limite de {{ limit }} permitido nesta instalação para envio por e-mail (BACKUP_EMAIL_MAX_BYTES).",
+    "tooLargeNoBytes": "Nenhum arquivo foi anexado a este e-mail e nenhum link para download foi disponibilizado: o link exigiria uma credencial com permissão de leitura dos backups no armazenamento, e este recurso não dispõe dessa credencial.",
     "tooLargeUnaffected": "O backup em si foi gravado normalmente. A cópia neste servidor não foi afetada, assim como a cópia no seu destino S3, se você tiver um habilitado.",
     "tooLargeWhatToDo": "Para manter fora desta máquina uma cópia de um backup deste tamanho, baixe-o em Configurações, Backup e Restauração, habilite o destino S3 ou peça ao seu administrador para aumentar o limite de e-mail.",
     "labelFile": "Arquivo",

@@ -78,7 +78,7 @@ export function bankRowDecisionNotAllowed(): BadRequestException {
  * assistant's tool, and the builder of the card a person approves. It reads
  * what Monize stored: it holds no provider and no credential, so it cannot
  * start a download. A proposal writes `ai_review_requests` and nothing else
- * (INV-BANKSYNC-005).
+ * (INV-BANKSYNC-006).
  */
 @Injectable()
 export class BankRowProposalsService {
@@ -97,14 +97,19 @@ export class BankRowProposalsService {
         name: string;
         held: number;
         stored: number;
+        unfilled: number;
       }>(
         await m.query(
           `SELECT a.id AS account_id, a.name,
                   b.held_duplicate_count AS held,
-                  (SELECT COUNT(*)::int FROM bank_sync_waiting_rows w
-                    WHERE w.bank_account_id = b.id) AS stored
+                  w.stored, w.unfilled
              FROM bank_sync_accounts b
              JOIN accounts a ON a.id = b.account_id
+             CROSS JOIN LATERAL (
+               SELECT COUNT(r.amount)::int AS stored,
+                      (COUNT(*) - COUNT(r.amount))::int AS unfilled
+                 FROM bank_sync_waiting_rows r
+                WHERE r.bank_account_id = b.id AND r.unlisted_at IS NULL) w
             WHERE b.user_id = $1
               AND a.user_id = $1
               AND a.is_closed = false
@@ -146,7 +151,11 @@ export class BankRowProposalsService {
         totalCount: ordered.length,
         truncated: ordered.length > MAX_BANK_ROWS_LISTED,
         openPreviewFor: accounts
-          .filter((account) => Number(account.held) > Number(account.stored))
+          .filter(
+            (account) =>
+              Number(account.held) > Number(account.stored) ||
+              Number(account.unfilled) > 0,
+          )
           .map((account) => account.name),
       };
     });
@@ -196,7 +205,8 @@ export class BankRowProposalsService {
             WHERE b.user_id = $1
               AND b.id = (SELECT w.bank_account_id
                             FROM bank_sync_waiting_rows w
-                           WHERE w.id = $2 AND w.user_id = $1)
+                           WHERE w.id = $2 AND w.user_id = $1
+                             AND w.unlisted_at IS NULL)
               FOR UPDATE OF b`,
           [userId, item.rowId],
         ),
@@ -273,8 +283,11 @@ export class BankRowProposalsService {
         await m.query(
           `SELECT a.id, a.name, a.is_closed
              FROM bank_sync_waiting_rows w
-             JOIN accounts a ON a.id = w.account_id AND a.user_id = $1
-            WHERE w.id = $2 AND w.user_id = $1`,
+             JOIN bank_sync_accounts b
+               ON b.id = w.bank_account_id AND b.user_id = $1
+             JOIN accounts a ON a.id = b.account_id AND a.user_id = $1
+            WHERE w.id = $2 AND w.user_id = $1
+              AND w.unlisted_at IS NULL`,
           [userId, waitingRowId],
         ),
       );

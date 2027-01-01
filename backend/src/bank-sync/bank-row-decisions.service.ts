@@ -43,7 +43,11 @@ import {
   bankRowDecisionNotAllowed,
   bankRowNotWaiting,
 } from "./bank-row-proposals.service";
-import { insertWaitingRow, removeWaitingRows } from "./bank-sync-waiting-rows";
+import {
+  recountWaitingRows,
+  removeWaitingRows,
+  upsertWaitingRows,
+} from "./bank-sync-waiting-rows";
 import { oldestRereadDate } from "./bank-sync-window";
 
 interface DecisionLogRow {
@@ -120,7 +124,7 @@ function toView(row: DecisionLogRow): BankRowDecisionView {
  * The write of an approved proposal about a waiting bank row, its log, and its
  * undo (docs/specs/bank-sync-assistant-matches.md sections 5 to 7).
  *
- * **Nothing here decides** (INV-BANKSYNC-005). `apply` is called with the
+ * **Nothing here decides** (INV-BANKSYNC-006). `apply` is called with the
  * signed card a person approved and writes only while the row, the transaction
  * it looks like and that transaction's date, amount, reference and status are
  * the ones the card showed, all read again under the locks.
@@ -200,13 +204,14 @@ export class BankRowDecisionsService {
         typeof name === "string" ? name : null,
       );
       await removeWaitingRows(m, userId, [waitingRowId]);
+      await recountWaitingRows(m, userId, pair.row.bankAccountId);
+      // Skipped rows wait beside the held ones, so the held count goes down by
+      // the one that was decided, and to 0 with the last row that waits.
       await m.query(
-        `UPDATE bank_sync_accounts b
-            SET held_duplicate_count = LEAST(
-                  b.held_duplicate_count,
-                  (SELECT COUNT(*)::int FROM bank_sync_waiting_rows w
-                    WHERE w.bank_account_id = b.id))
-          WHERE b.id = $1 AND b.user_id = $2`,
+        `UPDATE bank_sync_accounts
+            SET held_duplicate_count =
+                  GREATEST(LEAST(held_duplicate_count - 1, waiting_row_count), 0)
+          WHERE id = $1 AND user_id = $2`,
         [pair.row.bankAccountId, userId],
       );
       if (decision === "merge") {
@@ -340,8 +345,8 @@ export class BankRowDecisionsService {
       await m.query(
         `SELECT id FROM bank_sync_waiting_rows
           WHERE id = $1 AND user_id = $2 AND bank_account_id = $3
-            AND account_id = $4`,
-        [waitingRowId, userId, link.id, link.account_id],
+            AND unlisted_at IS NULL`,
+        [waitingRowId, userId, link.id],
       ),
     );
     if (waiting.length === 0) throw bankRowNotWaiting();
@@ -589,23 +594,25 @@ export class BankRowDecisionsService {
       ),
     );
     if (moved.length === 0) return false;
-    await insertWaitingRow(
+    await upsertWaitingRows(
       m,
       {
         userId,
         bankAccountId: entry.bank_account_id,
-        accountId: entry.account_id,
         currencyCode: entry.currency_code,
       },
-      {
-        externalKey: entry.external_key,
-        transactionDate: entry.bank_date,
-        amount: Number(entry.bank_amount),
-        payeeText: entry.bank_payee_text,
-        description: entry.bank_description,
-        referenceNumber: entry.bank_reference,
-      },
+      [
+        {
+          externalKey: entry.external_key,
+          transactionDate: entry.bank_date,
+          amount: Number(entry.bank_amount),
+          payeeText: entry.bank_payee_text,
+          description: entry.bank_description,
+          referenceNumber: entry.bank_reference,
+        },
+      ],
     );
+    await recountWaitingRows(m, userId, entry.bank_account_id);
     return true;
   }
 

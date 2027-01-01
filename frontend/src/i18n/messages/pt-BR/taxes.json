@@ -1,131 +1,131 @@
 {
   "landing": {
     "title": "Impostos",
-    "subtitle": "Ferramentas para as deduções e impostos que moldam o seu salário",
+    "subtitle": "Ferramentas para gerenciar os descontos e impostos sobre o salário",
     "tools": {
       "payrollDeductions": {
-        "title": "Deduções salariais",
-        "description": "Defina máximos anuais para deduções como pensão e seguro de desemprego, e deixe o salário parar de as cobrar quando o máximo for atingido."
+        "title": "Descontos em folha",
+        "description": "Defina limites anuais para descontos como contribuições previdenciárias e seguro-desemprego. Os descontos no salário cessam quando o limite é atingido."
       },
       "taxForms": {
         "title": "Formulários e linhas fiscais",
-        "description": "Defina os formulários fiscais que você declara e as respectivas linhas, e veja quantas categorias usam cada um. Sugira quais categorias incluir nos relatórios fiscais."
+        "description": "Defina os formulários fiscais usados na declaração e suas respectivas linhas, e veja quantas categorias usam cada um. Receba sugestões de categorias a incluir nos relatórios fiscais."
       },
       "retirementAccounts": {
         "title": "Contas de aposentadoria",
-        "description": "Acompanhe as contribuições para um RRSP, TFSA, 401(k) ou outro plano face ao limite de cada ano, até ao prazo próprio desse plano."
+        "description": "Acompanhe as contribuições a um RRSP, TFSA, 401(k) ou outro plano em relação ao limite anual, respeitando o prazo do próprio plano."
       }
     },
     "switcher": {
       "switchTool": "Mudar para outra ferramenta de impostos",
       "switchPlaceholder": "Filtrar ferramentas de impostos...",
-      "switchNoMatches": "Nenhuma ferramenta de impostos corresponde"
+      "switchNoMatches": "Nenhuma ferramenta fiscal encontrada"
     }
   },
   "payroll": {
-    "title": "Deduções salariais",
-    "subtitle": "Máximos anuais nas linhas de dedução da sua fatura de salário",
+    "title": "Descontos em folha",
+    "subtitle": "Limites anuais dos descontos do salário agendado",
     "backToTaxes": "Voltar para Impostos",
     "newButton": "+ Nova regra",
-    "loading": "Carregando deduções salariais...",
+    "loading": "Carregando descontos em folha...",
     "emptyState": {
-      "title": "Ainda sem regras de dedução",
-      "body": "Escolha a transação agendada que é o seu salário, as categorias de dedução dela e um máximo anual para cada uma. A transação para de cobrar uma dedução quando o máximo é atingido e recomeça na data de reinício.",
+      "title": "Ainda não há regras de desconto",
+      "body": "Selecione o agendamento do seu salário, escolha as categorias de desconto e defina um limite anual para cada uma. Ao atingir o limite, o desconto é suspenso até a data de reinício.",
       "createButton": "Criar a sua primeira regra"
     },
     "yearToDate": {
       "show": "Mostrar acumulado do ano",
       "hide": "Ocultar acumulado do ano",
-      "title": "Pago neste período",
-      "help": "O que a categoria cobrou no período que contém hoje, em todas as contas, na moeda da fatura.",
-      "foreignRows": "{count, plural, one {# linha} other {# linhas}} em outra moeda não contadas"
+      "title": "Descontado neste período",
+      "help": "Total descontado nesta categoria no período atual, considerando todas as contas, na moeda do agendamento.",
+      "foreignRows": "{count, plural, one {# linha} other {# linhas} =0 {# linhas}} em outra moeda, fora do cálculo"
     },
     "previousPeriods": {
       "show": "Mostrar períodos anteriores",
       "hide": "Ocultar períodos anteriores",
       "title": "Períodos anteriores",
-      "help": "O que cada categoria cobrou nos períodos passados, em todas as contas, na moeda da transação. O período atual está na tabela do ano até a data.",
+      "help": "Total descontado em cada categoria nos períodos anteriores, considerando todas as contas, na moeda do agendamento. O período atual aparece na tabela de acumulados do ano.",
       "loading": "Carregando períodos anteriores...",
-      "empty": "Nada foi cobrado em um período anterior ainda.",
+      "empty": "Ainda não houve descontos em períodos anteriores.",
       "loadFailed": "Falha ao carregar os períodos anteriores"
     },
     "list": {
-      "bill": "Fatura",
+      "bill": "Salário agendado",
       "category": "Categoria",
-      "yearlyMaximum": "Máximo anual",
+      "yearlyMaximum": "Limite anual",
       "nextMaximum": "A partir de {date}: {amount}",
       "resetsOn": "Reinicia em",
       "perPaycheque": "Por salário",
       "period": "Período",
-      "paid": "Pago",
+      "paid": "Descontado",
       "remaining": "Restante",
       "actions": "Ações",
-      "fromLine": "Da linha da fatura",
+      "fromLine": "Conforme o item do agendamento",
       "entered": "Informado",
-      "expectedMissing": "Montante previsto necessário",
+      "expectedMissing": "Informe o valor previsto",
       "periodRange": "{start} a {end}"
     },
     "modal": {
-      "newTitle": "Nova regra de dedução",
-      "editTitle": "Editar regra de dedução"
+      "newTitle": "Nova regra de desconto em folha",
+      "editTitle": "Editar regra de desconto em folha"
     },
     "form": {
-      "billLabel": "Fatura de salário agendada",
-      "billPlaceholder": "Selecione a fatura que é o seu salário",
-      "billHelp": "O depósito agendado cujas linhas trazem as deduções. Só são oferecidas transações que depositam mais do que retiram, e só as linhas de dedução delas podem ser limitadas.",
-      "categoryLabel": "Categoria de dedução {index}",
-      "categoryPlaceholder": "Selecione uma linha de dedução",
-      "yearlyMaximumLabel": "Máximo anual",
-      "yearlyMaximumHelp": "O máximo que esta categoria cobra em um período, na moeda da fatura. A linha é reduzida à margem restante, até zero.",
-      "yearlyMaximumSuggested": "Estimado a partir do que esta categoria já cobrou.",
+      "billLabel": "Salário agendado",
+      "billPlaceholder": "Selecione o agendamento do seu salário",
+      "billHelp": "Selecione o recebimento agendado que inclui os descontos em folha. Só aparecem agendamentos com valor líquido positivo. Só é possível definir limites para os itens de desconto.",
+      "categoryLabel": "Categoria de desconto {index}",
+      "categoryPlaceholder": "Selecione um item de desconto em folha",
+      "yearlyMaximumLabel": "Limite anual",
+      "yearlyMaximumHelp": "Valor máximo que pode ser descontado nesta categoria por período, na moeda do agendamento. O desconto fica limitado ao valor restante e pode chegar a zero.",
+      "yearlyMaximumSuggested": "Estimado a partir dos descontos já realizados nesta categoria.",
       "resetPeriodLabel": "Reinicia",
       "resetDateLabel": "Data de reinício",
       "resetDateHelp": "A contagem recomeça neste dia todos os anos. Normalmente o primeiro dia do ano.",
       "expectedLabel": "Previsto por salário",
-      "expectedHelp": "A linha da transação para esta categoria é zero, então a previsão precisa do valor que cada salário costuma deduzir.",
-      "expectedFromLine": "A linha da fatura deduz {amount} por salário.",
+      "expectedHelp": "O desconto desta categoria está zerado no agendamento. Informe o valor habitual por pagamento de salário para calcular a previsão.",
+      "expectedFromLine": "O desconto previsto por pagamento de salário é de {amount}.",
       "expectedSuggested": "Sugerido a partir do valor que suas transações nesta categoria mostram com mais frequência no último ano.",
       "thisPeriod": "Este período, {start} a {end}",
       "nextPeriod": "Próximo período, a partir de {date}",
       "setNextPeriod": "Definir os valores do próximo período, a partir de {date}",
       "nextYearlyMaximumLabel": "Máximo do próximo período",
-      "nextYearlyMaximumHelp": "O máximo a partir da próxima redefinição. Deixe vazio para manter o máximo deste período. A margem e a porcentagem deste período não mudam.",
+      "nextYearlyMaximumHelp": "O limite a partir do próximo reinício. Deixe em branco para manter o limite deste período. O limite disponível e o percentual deste período não mudam.",
       "nextExpectedLabel": "Previsto por salário no próximo período",
-      "nextExpectedHelp": "O valor que cada salário desconta a partir da próxima redefinição. Deixe vazio para manter o valor deste período.",
+      "nextExpectedHelp": "O desconto em cada pagamento de salário a partir do próximo reinício. Deixe em branco para manter o valor deste período.",
       "sameAsThisPeriod": "Igual a este período",
       "periods": {
         "YEARLY": "Anual"
       },
       "validation": {
-        "billRequired": "Escolha a fatura de salário",
+        "billRequired": "Selecione o salário agendado",
         "categoryRequired": "Escolha uma categoria",
-        "yearlyMaximumRequired": "Informe o máximo anual",
+        "yearlyMaximumRequired": "Informe o limite anual",
         "resetDateRequired": "Informe a data de reinício",
-        "expectedRequired": "Informe o montante previsto por salário",
+        "expectedRequired": "Informe o valor previsto por pagamento de salário",
         "categoryDuplicate": "Esta categoria já está na lista"
       },
-      "categoriesLegend": "Categorias de dedução",
+      "categoriesLegend": "Categorias de desconto",
       "addCategory": "+ Adicionar outra categoria",
       "removeCategory": "Remover a categoria {index}",
-      "noDeductionLines": "Esta transação não tem linhas de dedução. Adicione primeiro as deduções como linhas divididas negativas na transação."
+      "noDeductionLines": "Este agendamento não tem descontos. Primeiro, adicione os descontos como itens de valor negativo na transação agendada."
     },
     "delete": {
-      "title": "Eliminar regra de dedução",
-      "message": "Eliminar a regra {category} em {bill}? As transações registradas não mudam; o próximo salário registra a sua linha completa."
+      "title": "Excluir regra de desconto",
+      "message": "Excluir a regra de {category} em {bill}? Os lançamentos anteriores serão mantidos. O próximo salário terá o desconto integral."
     },
     "toasts": {
-      "created": "{count, plural, one {Regra de dedução criada} other {# regras de dedução criadas}}",
-      "updated": "Regra de dedução atualizada",
-      "deleted": "Regra de dedução eliminada",
-      "loadFailed": "Não foi possível carregar as deduções salariais",
-      "createFailed": "Não foi possível criar a regra de dedução",
-      "updateFailed": "Não foi possível atualizar a regra de dedução",
-      "deleteFailed": "Não foi possível eliminar a regra de dedução"
+      "created": "{count, plural, one {Regra de desconto em folha criada} other {# regras de desconto em folha criadas} =0 {# regras de desconto em folha criadas}}",
+      "updated": "Regra de desconto em folha atualizada",
+      "deleted": "Regra de desconto em folha excluída",
+      "loadFailed": "Não foi possível carregar os descontos em folha",
+      "createFailed": "Não foi possível criar a regra de desconto em folha",
+      "updateFailed": "Não foi possível atualizar a regra de desconto em folha",
+      "deleteFailed": "Não foi possível excluir a regra de desconto"
     }
   },
   "forms": {
     "title": "Formulários e linhas fiscais",
-    "subtitle": "Os formulários que declara e as respectivas linhas. As categorias apontam para um formulário e uma linha.",
+    "subtitle": "Os formulários usados na declaração e suas respectivas linhas. As categorias são vinculadas a um formulário e uma linha.",
     "backToTaxes": "Voltar para Impostos",
     "taxSummaryLink": "Ver o relatório de resumo fiscal",
     "loading": "Carregando formulários fiscais...",
@@ -146,26 +146,26 @@
     "editAria": "Editar a linha {name}",
     "delete": "Excluir",
     "close": "Fechar",
-    "categoryCount": "{count, plural, one {# categoria} other {# categorias}}",
+    "categoryCount": "{count, plural, one {# categoria} other {# categorias} =0 {# categorias}}",
     "lineCategories": {
       "heading": "Categorias nesta linha",
-      "toggleAria": "Mostrar as categorias em {name} e as tags que elas exigem",
+      "toggleAria": "Mostrar as categorias em {name} e as etiquetas que elas exigem",
       "formOnly": "No formulário, sem linha",
       "none": "Nenhuma categoria está nesta linha.",
       "anyTransaction": "Qualquer transação",
       "nameWithCopy": "{name} (cópia {copy})",
-      "saved": "Salvo o que {name} conta nesta linha",
-      "saveFailed": "Não foi possível salvar o que esta categoria conta na linha",
+      "saved": "Critérios de inclusão de {name} nesta linha salvos",
+      "saveFailed": "Não foi possível salvar os critérios de inclusão da categoria nesta linha",
       "gone": "{name} não está mais nesta linha; a lista foi atualizada.",
-      "changed": "As tags ou favorecidos que {name} conta aqui foram alterados em outro lugar; a lista foi atualizada. Faça a alteração novamente.",
-      "tooManyTags": "Uma linha de formulário fiscal pode exigir no máximo {max} tags; nada foi salvo.",
-      "tooManyPayees": "Uma linha de formulário fiscal pode indicar no máximo {max} favorecidos; nada foi salvo.",
-      "tagsAria": "Tags que {name} exige nesta linha",
-      "payeesAria": "Favorecidos que {name} conta nesta linha",
-      "anyPayee": "Qualquer favorecido",
-      "allPayeesExcept": "{count, plural, one {Todos os favorecidos exceto #} other {Todos os favorecidos exceto #}}",
-      "noPayee": "Apenas transações sem favorecido",
-      "loadFailed": "Não foi possível carregar as categorias, tags e favorecidos"
+      "changed": "As etiquetas ou contrapartes consideradas por {name} foram alteradas em outro local. A lista foi atualizada. Faça a alteração novamente.",
+      "tooManyTags": "Uma linha de formulário fiscal pode exigir no máximo {max} etiquetas; nada foi salvo.",
+      "tooManyPayees": "Uma linha de formulário fiscal pode indicar no máximo {max} contrapartes; nada foi salvo.",
+      "tagsAria": "Etiquetas exigidas por {name} nesta linha",
+      "payeesAria": "Contrapartes que {name} conta nesta linha",
+      "anyPayee": "Qualquer contraparte",
+      "allPayeesExcept": "{count, plural, one {Todas as contrapartes exceto #} other {Todas as contrapartes exceto #} =0 {Todas as contrapartes exceto #}}",
+      "noPayee": "Apenas transações sem contraparte",
+      "loadFailed": "Não foi possível carregar as categorias, etiquetas e contrapartes"
     },
     "lineNumberLabel": "Número da linha",
     "lineNameLabel": "Nome da linha",
@@ -175,11 +175,11 @@
     "lineTaxTreatmentLabel": "Tratamento fiscal das categorias desta linha",
     "lineTaxTreatmentKeep": "Manter o tratamento de cada categoria nesta linha",
     "lineTaxTreatmentNone": "Igual ao tratamento próprio de cada categoria",
-    "lineTaxPercentageLabel": "Porcentagem dedutível",
+    "lineTaxPercentageLabel": "Percentual aproveitável",
     "lineTaxPercentagePlaceholder": "Porcentagem",
     "categoriesLoadFailed": "Falha ao carregar as categorias, então não é possível atribuir categorias às linhas aqui",
-    "categoriesTooManyLines": "Não atribuídas à linha, porque já estão no máximo de linhas de formulário fiscal de uma categoria ({max}): {names}. Remova outra linha delas primeiro.",
-    "categoriesAssignFailed": "Falha ao atualizar {count, plural, one {# categoria} other {# categorias}}: {reason}",
+    "categoriesTooManyLines": "Não atribuídas à linha por já atingirem o limite de linhas de formulário fiscal por categoria ({max}): {names}. Remova primeiro outra linha de cada uma.",
+    "categoriesAssignFailed": "Falha ao atualizar {count, plural, one {# categoria} other {# categorias} =0 {# categorias}}: {reason}",
     "categoriesAssignFailedFallback": "o servidor não salvou a alteração",
     "lineNumberPlaceholder": "Número (opcional)",
     "nameRequired": "O nome é obrigatório",
@@ -189,7 +189,7 @@
       "formRenamed": "Formulário renomeado",
       "formDeleted": "Formulário excluído",
       "formCreateFailed": "Falha ao adicionar o formulário",
-      "formRenameFailed": "Falha ao renomear do formulário",
+      "formRenameFailed": "Falha ao renomear o formulário",
       "formDeleteFailed": "Falha ao excluir o formulário",
       "lineCreated": "Linha adicionada",
       "lineUpdated": "Linha atualizada",
@@ -201,17 +201,17 @@
     "deleteForm": {
       "title": "Excluir o formulário \"{name}\"?",
       "message": "Isto também exclui as respectivas linhas.",
-      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam}} este formulário ou suas linhas. Excluí-lo remove o formulário e suas linhas {count, plural, one {dessa categoria} other {dessas categorias}}; elas mantêm os outros formulários e linhas e todo o resto.",
-      "inUseWithRetirementKindsMessage": "Usado por {count, plural, one {# categoria} other {# categorias}} e {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria}}, neste formulário ou em suas linhas. Excluí-lo remove o formulário e suas linhas de todos eles. As categorias mantêm os outros formulários e linhas e todo o resto; os tipos de contribuição mantêm seu tratamento fiscal e aparecem em “Sem atribuição” no Resumo Fiscal.",
-      "retirementKindsOnlyMessage": "Usado por {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria}}, neste formulário ou em suas linhas. Excluí-lo remove o formulário e suas linhas {kinds, plural, one {desse tipo} other {desses tipos}}; {kinds, plural, one {ele mantém seu tratamento fiscal e aparece} other {eles mantêm seu tratamento fiscal e aparecem}} em “Sem atribuição” no Resumo Fiscal.",
+      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam} =0 {# categorias usam}} este formulário ou suas linhas. Excluí-lo remove o formulário e suas linhas {count, plural, one {dessa categoria} other {dessas categorias} =0 {dessas categorias}}; elas mantêm os outros formulários e linhas e todo o resto.",
+      "inUseWithRetirementKindsMessage": "Usado por {count, plural, one {# categoria} other {# categorias} =0 {# categorias}} e {kinds, plural, one {# tipo de contribuição a plano de aposentadoria} other {# tipos de contribuição a planos de aposentadoria} =0 {# tipos de contribuição a planos de aposentadoria}}, neste formulário ou em suas linhas. Excluí-lo remove o formulário e suas linhas de todos eles. As categorias mantêm os demais formulários, linhas e dados; os tipos de contribuição mantêm seu tratamento fiscal e aparecem em “Sem atribuição” no Resumo fiscal.",
+      "retirementKindsOnlyMessage": "Usado por {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria} =0 {# tipos de contribuição de planos de aposentadoria}}, neste formulário ou em suas linhas. Excluí-lo remove o formulário e suas linhas {kinds, plural, one {desse tipo} other {desses tipos} =0 {desses tipos}}; {kinds, plural, one {ele mantém seu tratamento fiscal e aparece} other {eles mantêm seu tratamento fiscal e aparecem} =0 {eles mantêm seu tratamento fiscal e aparecem}} em “Sem atribuição” no Resumo Fiscal.",
       "confirm": "Excluir formulário"
     },
     "deleteLine": {
       "title": "Excluir a linha \"{name}\"?",
       "message": "A linha será removida do formulário.",
-      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam}} esta linha. Excluí-la remove a linha {count, plural, one {dessa categoria} other {dessas categorias}}; uma categoria que só estava neste formulário por esta linha deixa de estar nele. Elas mantêm os outros formulários e linhas e todo o resto.",
-      "inUseWithRetirementKindsMessage": "Usada por {count, plural, one {# categoria} other {# categorias}} e {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria}}. Excluí-la remove a linha de todos eles. Uma categoria que só estava neste formulário por esta linha deixa de estar nele e mantém os outros formulários e linhas e todo o resto; os tipos de contribuição continuam neste formulário com seu tratamento fiscal.",
-      "retirementKindsOnlyMessage": "Usada por {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria}}. Excluí-la remove a linha {kinds, plural, one {desse tipo} other {desses tipos}}; {kinds, plural, one {ele continua} other {eles continuam}} neste formulário com seu tratamento fiscal.",
+      "inUseMessage": "{count, plural, one {# categoria usa} other {# categorias usam} =0 {# categorias usam}} esta linha. Excluí-la remove a linha {count, plural, one {dessa categoria} other {dessas categorias} =0 {dessas categorias}}; uma categoria que só estava neste formulário por esta linha deixa de estar nele. Elas mantêm os outros formulários e linhas e todo o resto.",
+      "inUseWithRetirementKindsMessage": "Usada por {count, plural, one {# categoria} other {# categorias} =0 {# categorias}} e {kinds, plural, one {# tipo de contribuição a plano de aposentadoria} other {# tipos de contribuição a planos de aposentadoria} =0 {# tipos de contribuição a planos de aposentadoria}}. Excluí-la remove a linha de todos eles. Uma categoria vinculada ao formulário apenas por esta linha deixa de constar nele, mantendo os demais formulários, linhas e dados; os tipos de contribuição permanecem neste formulário com seu tratamento fiscal.",
+      "retirementKindsOnlyMessage": "Usada por {kinds, plural, one {# tipo de contribuição de plano de aposentadoria} other {# tipos de contribuição de planos de aposentadoria} =0 {# tipos de contribuição de planos de aposentadoria}}. Ao excluir a linha, {kinds, plural, one {esse tipo de contribuição perde o vínculo com ela, mas permanece no formulário e mantém seu tratamento fiscal} other {esses tipos de contribuição perdem o vínculo com ela, mas permanecem no formulário e mantêm seus tratamentos fiscais} =0 {esses tipos de contribuição perdem o vínculo com ela, mas permanecem no formulário e mantêm seus tratamentos fiscais}}.",
       "confirm": "Excluir linha"
     },
     "suggest": {
@@ -221,25 +221,25 @@
       "empty": "Nenhuma outra categoria parece relacionada com impostos.",
       "loadFailed": "Falha ao carregar as categorias",
       "apply": "Incluir selecionadas",
-      "applyCount": "Incluir {count, plural, one {# categoria} other {# categorias}}",
+      "applyCount": "Incluir {count, plural, one {# categoria} other {# categorias} =0 {# categorias}}",
       "selectRowAria": "Incluir {name} nos relatórios fiscais",
-      "applied": "{count, plural, one {# categoria incluída} other {# categorias incluídas}} nos relatórios fiscais",
-      "applyFailed": "Falha ao incluir {count, plural, one {# categoria} other {# categorias}}",
+      "applied": "{count, plural, one {# categoria incluída} other {# categorias incluídas} =0 {# categorias incluídas}} nos relatórios fiscais",
+      "applyFailed": "Falha ao incluir {count, plural, one {# categoria} other {# categorias} =0 {# categorias}}",
       "loading": "Procurando categorias..."
     }
   },
   "retirement": {
     "title": "Contas de aposentadoria",
-    "subtitle": "Contribuições face ao limite anual de cada plano, contadas no período próprio do plano",
+    "subtitle": "Contribuições em relação ao limite anual de cada plano, contabilizadas no período próprio do plano",
     "backToTaxes": "Voltar para Impostos",
     "newButton": "+ Novo plano",
     "loading": "Carregando os planos de aposentadoria...",
     "loadFailed": "Não foi possível carregar os planos de aposentadoria. Nada foi alterado.",
-    "refreshFailed": "Não foi possível atualizar a página, por isso os planos abaixo podem estar desatualizados. O que salvou foi mantido.",
+    "refreshFailed": "Não foi possível atualizar a página, por isso os planos abaixo podem estar desatualizados. Os dados que você salvou foram mantidos.",
     "retry": "Tentar novamente",
     "emptyState": {
       "title": "Ainda não há planos de aposentadoria",
-      "body": "Um plano indica as contas em que entram as contribuições de uma pessoa, o limite de cada ano e o que conta como contribuição. O Monize mostra depois o que foi contribuído em cada ano do plano, até ao prazo próprio do plano, e quanta margem resta.",
+      "body": "Um plano identifica as contas que recebem contribuições, o limite anual e o que conta como contribuição. O Monize mostra o total contribuído em cada ano do plano, até seu prazo próprio, e o limite disponível para contribuições.",
       "createButton": "Criar o seu primeiro plano"
     },
     "toasts": {
@@ -272,8 +272,8 @@
       "warningOpen": "O ano do plano {year} tem um aviso. Os detalhes estão abaixo.",
       "window": "{start} a {end}",
       "endsToday": "Último dia do período",
-      "endsIn": "Termina em {days, plural, one {# dia} other {# dias}}",
-      "noAccounts": "Este plano não tem nenhuma conta definida, por isso nada é contado. Edite o plano para escolher as contas em que entram as suas contribuições.",
+      "endsIn": "Termina em {days, plural, one {# dia} other {# dias} =0 {# dias}}",
+      "noAccounts": "Este plano não tem conta definida, por isso nenhuma contribuição é contabilizada. Edite o plano para escolher as contas que recebem as contribuições.",
       "editPlan": "Editar plano",
       "enterFigures": "Inserir valores de {year}",
       "showOtherYears": "Mostrar outros anos",
@@ -282,15 +282,15 @@
       "showOthersAria": "Mostrar os outros anos de {plan}",
       "hideOthersAria": "Ocultar os outros anos de {plan}",
       "earlierYear": "Ano anterior do plano",
-      "earlierYearHelp": "Insira a margem de um ano anterior à sua primeira contribuição."
+      "earlierYearHelp": "Informe o limite de contribuição disponível de um ano anterior à sua primeira contribuição."
     },
     "limit": {
-      "totalCaption": "O valor é toda a margem do ano do plano",
-      "cumulativeCaption": "A margem inclui anos anteriores, e o usado conta os mesmos anos",
+      "totalCaption": "O valor representa o limite total disponível no ano do plano",
+      "cumulativeCaption": "O limite disponível inclui anos anteriores, e o valor utilizado considera os mesmos anos.",
       "barLabel": "{limit}, ano do plano {year}",
       "notEntered": "Não inserido",
-      "noFigure": "Não foi inserido nenhum valor para este ano do plano, por isso não há margem para mostrar.",
-      "gap": "Não é possível calcular a margem: não foi inserido nenhum valor para {years}.",
+      "noFigure": "Nenhum valor foi informado para este ano do plano, portanto não é possível exibir o limite de contribuição ainda disponível.",
+      "gap": "Não é possível calcular o limite disponível: não foi informado nenhum valor para {years}.",
       "usedOnly": "<used></used> usado",
       "enterFigure": "Inserir o valor de {year} para {limit}",
       "usedOf": "<used></used> usado de {room}",
@@ -306,10 +306,10 @@
     "kinds": {
       "heading": "Contribuições por tipo",
       "notTracked": "Sem acompanhamento",
-      "notTrackedHelp": "Este tipo não tem categoria, beneficiário nem regra de transferência, por isso nada lhe é atribuído e o seu zero não significa que não haja contribuições. Edite o plano para lhe dar uma.",
+      "notTrackedHelp": "Este tipo não tem categoria, contraparte nem regra de transferência, por isso nada lhe é atribuído e o seu zero não significa que não haja contribuições. Edite o plano para lhe dar uma.",
       "editPlan": "Editar plano",
       "limitLabel": "Limite",
-      "noLimit": "Não usa nenhum limite",
+      "noLimit": "Sem limite aplicável",
       "taxLineLabel": "Linha fiscal",
       "noTaxLine": "Nenhuma",
       "treatment": {
@@ -320,23 +320,23 @@
       "unknownForm": "Um formulário que já não existe",
       "lineNumbered": "Linha {line}, {name}",
       "copy": "Cópia {copy}",
-      "countLabel": "Contado",
-      "transactions": "{count, plural, one {# transação} other {# transações}}",
-      "viewRegister": "Ver {kind} no registro",
+      "countLabel": "Considerado",
+      "transactions": "{count, plural, one {# transação} other {# transações} =0 {# transações}}",
+      "viewRegister": "Ver {kind} nos lançamentos",
       "scheduledLabel": "Agendado",
       "scheduledPlus": "+<amount></amount> agendado"
     },
     "partial": {
       "label": "parcial",
-      "explanation": "Valor parcial: algumas linhas estão numa moeda sem taxa de câmbio para {currency} ({currencies}), por isso só é mostrada a parte que pôde ser convertida.",
+      "explanation": "Valor parcial: algumas linhas estão em moeda sem taxa de câmbio para {currency} ({currencies}), por isso só é exibida a parte que pôde ser convertida.",
       "missingRates": "Não há taxa de câmbio para {currency} em {currencies}, por isso este valor é parcial. Adicione a taxa na página Moedas e o valor fica completo.",
       "currenciesLink": "Abrir Moedas"
     },
     "unmatched": {
-      "heading": "Transferências recebidas não contadas",
-      "summary": "{count, plural, one {# transferência recebida} other {# transferências recebidas}} de <amount></amount> não {count, plural, one {corresponde} other {correspondem}} a nenhum tipo de contribuição, por isso não {count, plural, one {consta} other {constam}} em nenhum total.",
-      "help": "Para as contar, edite o plano: adicione um tipo que corresponda à sua categoria ou beneficiário, ou um tipo que corresponda a todas as transferências recebidas.",
-      "viewRegister": "Ver as transferências recebidas no registro"
+      "heading": "Transferências recebidas não consideradas",
+      "summary": "{count, plural, one {# transferência recebida} other {# transferências recebidas} =0 {# transferências recebidas}} de <amount></amount> não {count, plural, one {corresponde} other {correspondem} =0 {correspondem}} a nenhum tipo de contribuição, por isso não {count, plural, one {consta} other {constam} =0 {constam}} em nenhum total.",
+      "help": "Para as contar, edite o plano: adicione um tipo que corresponda à sua categoria ou contraparte, ou um tipo que corresponda a todas as transferências recebidas.",
+      "viewRegister": "Ver as transferências recebidas nos lançamentos"
     },
     "yearForm": {
       "saveFailed": "Não foi possível salvar o ano do plano",
@@ -347,14 +347,14 @@
       "useSuggestion": "Usar segunda-feira, {date}",
       "window": "As contribuições contam de {start} a {end}.",
       "amount": "{limit} ({currency})",
-      "totalHelp": "Toda a margem deste ano, incluindo o que ficou por usar de anos anteriores. Deixe vazio se não for conhecida.",
-      "cumulativeHelp": "Apenas a margem nova deste ano. A margem não usada de anos anteriores é transportada, por isso insira todos os anos. Deixe vazio se não for conhecida."
+      "totalHelp": "Limite total disponível neste ano, incluindo o saldo não utilizado de anos anteriores. Deixe em branco se não souber.",
+      "cumulativeHelp": "Informe apenas o novo limite disponível deste ano. O saldo não utilizado de anos anteriores é transferido, por isso informe cada ano. Deixe em branco se não souber."
     },
     "projection": {
       "usedBy": "<used></used> usado até {date} com o que está agendado",
-      "left": "Restariam {amount}",
+      "left": "Limite disponível após a projeção: {amount}",
       "over": "O limite seria excedido em {amount}",
-      "unknownAmount": "Ainda não é possível calcular um valor agendado, por isso este valor é desconhecido. Abra o agendamento em Faturas e depósitos para ver o motivo."
+      "unknownAmount": "Ainda não é possível calcular um valor agendado, por isso este valor é desconhecido. Abra o agendamento em Agendamentos para ver o motivo."
     },
     "scheduled": {
       "heading": "Contribuições agendadas",
@@ -364,7 +364,7 @@
       "into": "Para {to}",
       "outOf": "Saída de {from}",
       "between": "{first} e {second}",
-      "unknownAccount": "Uma conta que você não pode ver",
+      "unknownAccount": "Uma conta à qual você não tem acesso",
       "edit": "Editar",
       "editAria": "Editar o agendamento {name}",
       "editTitle": "Editar transação agendada",
@@ -374,25 +374,25 @@
       "next": "{amount} em {date}",
       "nextUnknown": "<amount></amount> em {date}",
       "remainingLabel": "Resta neste ano",
-      "remaining": "{count, plural, one {# ocorrência} other {# ocorrências}}, <total></total>",
+      "remaining": "{count, plural, one {# ocorrência} other {# ocorrências} =0 {# ocorrências}}, <total></total>",
       "kindLabel": "Conta como",
       "kindOnLimit": "{kind}, em {limit}",
       "notCounted": "Não contado",
       "useSuggestion": "Usar {amount} por ocorrência",
-      "suggestionHelp": "{count, plural, one {A # ocorrência restante} other {As # ocorrências restantes}} com este valor {count, plural, one {usaria} other {usariam}} o resto da margem de {limit} até {date}.",
-      "alreadyFills": "Este valor já usa o resto da margem de {limit}.",
+      "suggestionHelp": "{count, plural, one {Com esse valor, a única ocorrência restante consumiria} other {Com esse valor, as # ocorrências restantes consumiriam} =0 {Com esse valor, as # ocorrências restantes consumiriam}} todo o limite disponível de {limit} até {date}.",
+      "alreadyFills": "Este valor já utiliza o restante do limite disponível de {limit}.",
       "applied": "{name} agora é {amount} por ocorrência.",
       "applyFailed": "Não foi possível atualizar o agendamento.",
       "loadFailed": "Não foi possível carregar o agendamento.",
       "reason": {
-        "NOT_COUNTED": "Nenhum tipo de contribuição deste plano o conta, por isso não acrescenta nada. Edite o plano para dar a um tipo a sua categoria, beneficiário ou regra de transferência.",
-        "NOT_EDITABLE": "Não é possível definir este agendamento com um único valor (uma divisão, um valor em moeda estrangeira ou estimado, ou uma moeda diferente da do plano), por isso nenhum valor é sugerido. Edite-o para alterá-lo.",
-        "TAKES_OUT": "Este agendamento retira dinheiro do plano, por isso nenhum valor é sugerido para preencher a margem.",
-        "NO_LIMIT": "O seu tipo de contribuição não usa nenhum limite, por isso não há margem a preencher.",
-        "ROOM_UNKNOWN": "Não é possível calcular a margem restante até que o valor do ano seja inserido e cada contribuição tenha uma taxa de câmbio.",
+        "NOT_COUNTED": "Nenhum tipo de contribuição deste plano contabiliza esse valor, por isso ele não compõe o total. Edite o plano para atribuir a um tipo de contribuição sua categoria, contraparte ou regra de transferência.",
+        "NOT_EDITABLE": "Não é possível definir este agendamento com um único valor (uma transação dividida, um valor em moeda estrangeira ou estimado, ou uma moeda diferente da do plano), por isso nenhum valor é sugerido. Edite-o para alterá-lo.",
+        "TAKES_OUT": "Este agendamento retira recursos do plano, por isso não há sugestão de valor para completar o limite disponível.",
+        "NO_LIMIT": "O tipo de contribuição não está sujeito a limite, por isso não há saldo de limite a completar.",
+        "ROOM_UNKNOWN": "Não é possível calcular o limite restante até que o valor do ano seja informado e haja taxa de câmbio para cada contribuição.",
         "PROJECTION_UNKNOWN": "Ainda não é possível calcular outro valor agendado neste limite, por isso nenhum valor é sugerido.",
         "ALL_OVERRIDDEN": "Cada ocorrência restante tem o seu próprio valor, por isso um novo valor no agendamento não alteraria nenhuma delas.",
-        "NO_ROOM": "Não resta nada na margem para este agendamento depois de contadas as outras contribuições."
+        "NO_ROOM": "Não resta limite disponível para este agendamento após considerar as demais contribuições."
       }
     }
   },
@@ -400,9 +400,9 @@
     "name": "Nome do plano",
     "namePlaceholder": "p. ex., Plano da empresa",
     "holder": "Titular (opcional)",
-    "holderHelp": "De quem é esta margem de contribuição. A margem pertence a uma pessoa, por isso duas pessoas precisam de dois planos.",
+    "holderHelp": "A quem pertence este limite de contribuição. O limite é individual; duas pessoas precisam de dois planos.",
     "currency": "Moeda",
-    "currencyHelp": "A moeda dos limites e de todos os valores do plano. As contribuições para uma conta noutra moeda são convertidas.",
+    "currencyHelp": "A moeda dos limites e de todos os valores do plano. As contribuições para uma conta em outra moeda são convertidas.",
     "currencyLocked": "A moeda não pode ser alterada porque um limite já tem valores anuais nela.",
     "currencyOption": "{code} - {name}",
     "saveChanges": "Salvar alterações",
@@ -413,7 +413,7 @@
       "account": "Conta",
       "placeholder": "Selecionar uma conta",
       "unknown": "Uma conta que não está na sua lista",
-      "notTaxAdvantaged": "Esta conta não está marcada como tendo vantagem fiscal. O plano conta mesmo assim as suas contribuições, mas o relatório Resumo Fiscal deixa de fora as transferências dedutíveis e com crédito fiscal para ela. A exceção são as transferências contadas por um tipo de contribuição com tratamento fiscal. Você pode marcá-la nas configurações da própria conta.",
+      "notTaxAdvantaged": "Esta conta não está marcada como beneficiária de incentivo fiscal. O plano ainda considera suas contribuições, mas o Resumo fiscal exclui transferências para ela que seriam dedutíveis ou gerariam créditos fiscais, salvo se consideradas por um tipo de contribuição com tratamento fiscal definido. Você pode alterar essa classificação nas configurações da conta.",
       "dates": "Datas no plano (opcional)",
       "datesHelp": "As contribuições fora destas datas não são contadas. Deixe uma data vazia quando não houver início ou não houver fim.",
       "validFrom": "Primeiro dia no plano",
@@ -434,9 +434,9 @@
       "day": "Dia",
       "offset": "Cai em",
       "offsetSame": "O próprio ano fiscal",
-      "offsetNext": "O ano a seguir ao ano fiscal",
+      "offsetNext": "O ano seguinte ao ano fiscal",
       "window": "Para o ano do plano {year}, as contribuições contam de {start} a {end}.",
-      "ownDeadlines": "Um prazo inserido para um único ano é usado em vez deste, e estas datas incluem-no."
+      "ownDeadlines": "Um prazo informado para um ano específico substitui este prazo e é considerado nestas datas."
     },
     "limits": {
       "title": "Limites",
@@ -444,14 +444,14 @@
       "defaultName": "Limite de contribuição",
       "row": "Limite {index}",
       "name": "Nome do limite",
-      "roomMode": "Como a margem é contada",
+      "roomMode": "Como calcular o limite disponível",
       "roomModes": {
-        "TOTAL": "O valor de cada ano é toda a margem",
-        "CUMULATIVE": "A margem não usada é transportada"
+        "TOTAL": "O valor anual é o limite total disponível",
+        "CUMULATIVE": "Saldo de limite não utilizado é transferido"
       },
       "roomModeHelp": {
-        "TOTAL": "Você insere toda a margem do ano, incluindo o que sobrou de anos anteriores.",
-        "CUMULATIVE": "Você insere apenas a margem nova de cada ano, e o Monize soma o que os anos anteriores deixaram por usar."
+        "TOTAL": "Informe o limite total disponível no ano, incluindo o saldo de anos anteriores.",
+        "CUMULATIVE": "Informe apenas o novo limite de cada ano, e o Monize soma os saldos não utilizados dos anos anteriores."
       },
       "add": "Adicionar outro limite",
       "moveUp": "Subir o limite {index}",
@@ -460,31 +460,31 @@
       "max": "Um plano tem no máximo {max} limites.",
       "confirmRemove": {
         "title": "Remover limite",
-        "message": "Remover {name}? Os seus valores anuais são excluídos quando salvar o plano, e os tipos de contribuição que o usam passam a não usar nenhum limite.",
+        "message": "Remover {name}? Seus valores anuais serão excluídos ao salvar o plano, e os tipos de contribuição que usam esse limite deixarão de ter limite aplicável.",
         "confirm": "Remover limite"
       }
     },
     "kinds": {
       "title": "Tipos de contribuição",
-      "help": "Que transações contam como contribuições. A maioria dos planos precisa de um. Adicione outro para manter separadas, por exemplo, as contribuições de um empregador das suas.",
-      "orderNote": "Uma transação conta no primeiro tipo com que corresponde, a partir do topo.",
+      "help": "Quais transações são consideradas contribuições. A maioria dos planos precisa de um tipo. Adicione outro para separar, por exemplo, as contribuições do empregador das suas.",
+      "orderNote": "Uma transação é considerada no primeiro tipo correspondente, na ordem da lista.",
       "defaultName": "Contribuição",
       "row": "Tipo de contribuição {index}",
       "name": "Nome do tipo",
-      "limit": "Conta para",
+      "limit": "Limite aplicável",
       "noLimit": "Sem limite",
       "unnamedLimit": "Limite {index}",
-      "match": "O que conta",
-      "matchNote": "Use um beneficiário, uma categoria, as transferências para o plano ou qualquer combinação deles. É necessário pelo menos um. Uma transação só conta quando corresponde a tudo o que você definir.",
-      "payee": "Beneficiário",
-      "payeeHelp": "As transações com este beneficiário contam como este tipo.",
-      "payeePlaceholder": "Buscar beneficiários...",
+      "match": "Critério de inclusão",
+      "matchNote": "Use uma contraparte, uma categoria, as transferências para o plano ou qualquer combinação deles. É necessário pelo menos um. Uma transação só conta quando corresponde a tudo o que você definir.",
+      "payee": "Contraparte",
+      "payeeHelp": "As transações com esta contraparte contam como este tipo.",
+      "payeePlaceholder": "Pesquisar contrapartes...",
       "category": "Categoria",
       "categoryHelp": "As transações nesta categoria, ou em qualquer categoria abaixo dela, contam como este tipo.",
       "categoryPlaceholder": "Buscar categorias...",
       "transfersIn": "Apenas transferências para o plano",
-      "transfersInHelp": "Ativado: só contam as transferências que chegam de fora do plano e, sem categoria nem beneficiário, todas elas contam. Desativado: o dinheiro que sai do plano com este beneficiário ou esta categoria reduz o total.",
-      "untracked": "Sem acompanhamento: este tipo não tem categoria, beneficiário nem regra de transferência, por isso não conta nada. Pode salvar o plano como está, ou escolher o que deve contar.",
+      "transfersInHelp": "Ativado: só contam as transferências que chegam de fora do plano e, sem categoria nem contraparte, todas elas contam. Desativado: o dinheiro que sai do plano com esta contraparte ou esta categoria reduz o total.",
+      "untracked": "Sem acompanhamento: este tipo não tem categoria, contraparte nem regra de transferência, por isso não conta nada. Pode salvar o plano como está, ou escolher o que deve contar.",
       "add": "Adicionar outro tipo",
       "moveUp": "Subir o tipo de contribuição {index}",
       "moveDown": "Descer o tipo de contribuição {index}",
@@ -510,7 +510,7 @@
       "datesInverted": "O último dia é anterior ao primeiro dia",
       "limitNameDuplicate": "Outro limite já tem este nome",
       "kindNameDuplicate": "Outro tipo de contribuição já tem este nome",
-      "nothingToMatch": "Defina pelo menos um: um beneficiário, uma categoria ou as transferências para o plano"
+      "nothingToMatch": "Defina pelo menos um: uma contraparte, uma categoria ou as transferências para o plano"
     }
   }
 }

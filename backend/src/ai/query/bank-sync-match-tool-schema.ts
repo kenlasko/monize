@@ -12,7 +12,7 @@ export const BANK_SYNC_MATCH_OPERATIONS = ["list", "propose"] as const;
 /**
  * One proposal. It names a row and a decision and nothing else: there is no
  * field for a date, an amount, a transaction to delete or a row to import, so
- * an assistant cannot ask for one (INV-BANKSYNC-005).
+ * an assistant cannot ask for one (INV-BANKSYNC-006).
  */
 export const bankRowProposalItem = z.object({
   rowId: z.string().uuid(),

@@ -10,7 +10,7 @@ requester. The plan and the task list are
 [`docs/future-plans/bank-sync-tasks.md`](../future-plans/bank-sync-tasks.md).
 
 Owner: bank-sync. Related: INV-BANKSYNC-001, INV-BANKSYNC-002,
-INV-BANKSYNC-003 (this spec), INV-BALANCE-001, INV-CACHE-001,
+INV-BANKSYNC-003, INV-BANKSYNC-005 (this spec), INV-BALANCE-001, INV-CACHE-001,
 `docs/external-side-effects.md` section 6, `docs/cron-jobs.md`,
 `docs/future-plans/csv-source-profiles.md` (P2 and P4, the duplicate key and
 the cut-off date this spec implements for its own source),
@@ -55,6 +55,7 @@ in [`bank-sync-notifications.md`](./bank-sync-notifications.md).
 INV-BANKSYNC-001  A bank transaction is imported into a Monize account at most once.
 INV-BANKSYNC-002  A provider private key never leaves the server.
 INV-BANKSYNC-003  A synced row is written in the Monize account's currency or not at all.
+INV-BANKSYNC-005  A bank row left undecided is imported only by a decision that names it.
 ```
 
 Full entries are in `docs/system-invariants.md`. The mechanisms:
@@ -81,11 +82,13 @@ Full entries are in `docs/system-invariants.md`. The mechanisms:
   differs from the account's is refused and counted (`currency_mismatch`), never
   converted and never written in the account's currency with the foreign
   amount.
+- **005**: section 7b, "Rows waiting for a decision".
 
 ## 4. Data model
 
-One migration creates four user-owned tables. Each has `user_id` and the
-direct RLS policy, enabled in the same file.
+One migration creates the first four user-owned tables, a later one
+`bank_sync_waiting_rows`. Each has `user_id` and the direct RLS policy, enabled
+in the file that creates it.
 
 | Table | Key columns | Notes |
 |---|---|---|
@@ -93,6 +96,7 @@ direct RLS policy, enabled in the same file.
 | `bank_sync_connections` | `id`, `user_id`, `provider`, `institution_name`, `institution_country`, `psu_type`, `status`, `auth_state_hash`, `auth_started_at`, `external_session_id`, `valid_until`, `auto_sync`, `notify_success`, `tag_operation_type`, `last_error` | `status IN ('pending','active','expired','revoked','failed')`. Partial unique index on `auth_state_hash`. |
 | `bank_sync_accounts` | `id`, `user_id`, `connection_id`, `external_account_id`, `identification_hash`, `display_name`, `identifier_masked`, `account_identifier`, `cash_account_type`, `currency_code`, `account_id`, `sync_from_date`, `last_synced_at`, `last_success_at`, `last_sync_status`, `last_sync_error`, `last_imported_count`, `last_skipped_count`, `last_refused_count`, `bank_balance`, `bank_balance_currency`, `bank_balance_date` | `UNIQUE (connection_id, external_account_id)`; partial unique index on `account_id`; `CHECK (account_id IS NULL OR sync_from_date IS NOT NULL)`; `account_id` is `ON DELETE SET NULL`. |
 | `bank_sync_imported_transactions` | `id`, `user_id`, `account_id`, `external_key`, `transaction_id`, `booking_date`, `excluded_at`, `created_at` | `UNIQUE (account_id, external_key)`; `account_id` is `ON DELETE CASCADE`; `transaction_id` is `ON DELETE SET NULL`. |
+| `bank_sync_waiting_rows` | `id`, `user_id`, `bank_account_id`, `external_key`, `booking_date`, `amount`, `currency_code`, `payee_text`, `description`, `reference_number`, `unlisted_at`, `created_at` | `UNIQUE (bank_account_id, external_key)`; `bank_account_id` is `ON DELETE CASCADE`. The rows the person has not decided about (section 7b), with what the bank said about them (NULL on a row stored before the content was kept); those with `unlisted_at` NULL are counted in `bank_sync_accounts.waiting_row_count`. |
 
 A deleted Monize transaction keeps its ledger row (with `transaction_id`
 NULL). A deleted row therefore stays deleted: the next sync does not bring it
@@ -104,9 +108,11 @@ fiat accounts only, so every figure is written at four places
 reported, shown beside the Monize balance for reconciliation. It never writes
 `current_balance`.
 
-**Backup.** All four tables are in `INTENTIONALLY_EXCLUDED_TABLES`:
+**Backup.** All five tables are in `INTENTIONALLY_EXCLUDED_TABLES`:
 credentials and connections are secrets and sessions under this instance's
-key; bank accounts are re-created by a new connection. The ledger is excluded
+key; bank accounts are re-created by a new connection, and their waiting rows
+go with them: the new connection's first preview asks about every row. The
+ledger is excluded
 in the first release (task BS11 exports it). The consequence, and its guard: after a
 restore into a fresh instance the ledger is empty, so the link form defaults
 the cut-off date to the day after the newest transaction in the Monize
@@ -299,9 +305,11 @@ For a planned row:
 Window: `date_from = max(sync_from_date, last_success_at::date - 7 days)`
 (`sync_from_date` alone before the first success), `date_to = today`. The
 overlap re-reads a week so a row the bank booked late is not missed; the
-ledger makes the re-read free. While a possible duplicate waits for a decision,
-`date_from` is no later than the oldest one, as far as 89 days back
-(`docs/specs/bank-sync-assistant-matches.md` section 7). `date_from` is sent as at most today in UTC:
+ledger makes the re-read free. While a row waits for a decision,
+`date_from` is at least a day before the oldest one, as far as 89 days back and
+never before the cut-off date (`windowIncluding`;
+`docs/specs/bank-sync-assistant-matches.md` section 7). `date_from` is sent as
+at most today in UTC:
 the provider reads dates in UTC and refuses a later `date_from` with
 `DATE_FROM_IN_FUTURE`.
 
@@ -366,7 +374,8 @@ Steps:
      `AccountsService.recalculateCurrentBalance`, which joins this
      transaction under the lock already held (INV-BALANCE-001; the writer never
      writes `current_balance` itself);
-   - write the sync outcome on the `bank_sync_accounts` row.
+   - store the rows left undecided and forget those decided (section 7b), then
+     write the sync outcome on the `bank_sync_accounts` row.
 6. **After the commit**: `triggerDebouncedRecalc` for the account when
    anything was created (INV-CACHE-001), release the lease.
 7. **On failure** at any step after 2: write `last_sync_status = 'failed'` and
@@ -391,8 +400,8 @@ result is not known yet: the server may have committed.
 
 `POST /bank-sync/accounts/:id/preview` runs steps 1 to 4 of section 7 and the
 read-only half of step 5, through the same functions, and writes nothing to
-the register, the ledger or the bank account's state. It stores the possible
-duplicates it found as waiting rows
+the register or the ledger. For a bank account that needs its preview it stores
+the possible duplicates it found as waiting rows
 ([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md)
 section 2); a failure to store them is logged and does not fail the preview. It
 answers one row per provider row:
@@ -417,16 +426,23 @@ the preview; preview again"), so what is written is exactly what was shown.
 
 **When the preview is shown.** A bank account needs its preview while it is
 linked and `last_success_at` is NULL: after it is linked, or after its Monize
-account or cut-off date changed (the link clears `last_success_at`); and while
+account or cut-off date changed (the link clears `last_success_at`); while
 `held_duplicate_count` is above zero: the last write held possible duplicates
 back for a decision ([`import-duplicate-review.md`](./import-duplicate-review.md)
-section 4). The view
-carries this as `needsPreview`. Then "Sync now" opens the preview, and the
-import runs only when the user confirms it. **Nothing imports a bank account
-that needs its preview without that confirmation:** the daily sync skips it,
-and `POST /bank-sync/connections/:id/sync` and `POST /bank-sync/sync` skip it
-and report it as `needs_preview`. Later, "Sync now" imports directly and offers the preview as
-a second button; the daily sync never previews.
+section 4); and while `waiting_row_count` is above zero: a row waits for a
+decision (section 7b). The view carries this as `needsPreview`. Then "Sync now"
+on the page opens the preview, and the import runs when the user confirms it.
+**No sync of several accounts imports one that needs its preview
+(INV-BANKSYNC-004):** the daily sync skips it, and
+`POST /bank-sync/connections/:id/sync` and `POST /bank-sync/sync` skip it and
+report it as `needs_preview`. Later, "Sync now" imports directly and offers the
+preview as a second button; the daily sync never previews.
+
+A direct `POST /bank-sync/accounts/:id/sync` without a `planFingerprint` (an API
+client, or a page loaded before a row was skipped) is refused with 409 for a
+SimpleFIN account that needs its preview. For Enable Banking it imports the clear
+rows, which before the first confirmed import is every new row, and never a
+waiting row or a possible duplicate (INV-BANKSYNC-005, INV-IMPORT-004).
 
 The fingerprint is the SHA-256 of `JSON([[key, amount to 4 decimals], ...])`
 over the planned rows the ledger does not hold yet, sorted by key. A preview
@@ -491,8 +507,8 @@ folded by default, on the connection card (`profile` of the connection view).
 "select all" and "select none" for the visible tab. A row that is not
 checked is either:
 
-- **skipped now** (the default): nothing is written; the next sync shows it
-  again;
+- **skipped now** (the default): no transaction and no ledger row is written;
+  the row waits for a decision (below) and the next preview shows it again;
 - **added to the exceptions**: a ledger row is written with `excluded_at`
   set and no transaction, so no later sync imports it. The preview lists
   exceptions in their own tab (`excluded`, apart from `duplicate`) with
@@ -534,10 +550,33 @@ last four characters, the session id to its last four characters, and never
 the JWT or a header; a line is bounded to 64 KB. Turn it on to diagnose,
 then off: the log then holds counterparty names, remittance text and amounts.
 
-**The window after a partial import.** When new rows were skipped (not
-imported and not excepted), `last_success_at` does not move and the account
-still needs its preview, so the skipped rows stay inside the window and the
-next preview shows them again.
+**Rows waiting for a decision (INV-BANKSYNC-005).** A planned row a write
+leaves undecided, skipped or held as a possible duplicate, is stored in
+`bank_sync_waiting_rows` by its external key
+(`backend/src/bank-sync/bank-sync-waiting-rows.ts`). It is not a ledger row: it
+claims no key, so the preview still lists it as `new` or `possible_duplicate`.
+
+- **Nothing imports it unasked.** A sync without a selection imports every
+  other new row and leaves the waiting ones, a sync that carries only the
+  fingerprint included. The writer checks this under the bank account's row
+  lock, because the daily sync chooses its accounts before it reads the banks
+  and a row can be skipped in between.
+- **It stops waiting** when it is imported, merged, kept, replaced or added to
+  the exceptions, in the preview or by approving an assistant's proposal
+  (INV-BANKSYNC-006). An undo of such an approval makes it wait again. A new link or cut-off date forgets every waiting row with
+  `last_success_at`.
+- **A row the bank no longer lists** stops holding the account when the person
+  confirms a preview without it (`unlisted_at` is set), if the read covered its
+  date or no read goes back that far any more; otherwise it would hold the
+  account for ever with nothing to decide. The row is kept: if the bank
+  lists it again, it is not imported but waits once more. A sync nobody
+  confirmed changes nothing about a row it was not given.
+- `waiting_row_count`, the rows with `unlisted_at` NULL, is set with the rows in
+  the same transaction. The daily sync reads it again just before each account.
+
+**The window after a partial import.** While any row waits, `last_success_at`
+does not move and the account still needs its preview, so the waiting rows stay
+inside the window and the next preview shows them again.
 
 **Source-neutral parts.** The payee-resolution report, the rule-trace mapping
 and the selection state live in `backend/src/import-preview/` and
@@ -670,6 +709,7 @@ currency.
 | Key never in a response (INV-BANKSYNC-002) | unit, response type and serializer spec |
 | Balance moved once by the created sum (INV-BALANCE-001) | integration |
 | Matcher: IBAN vs NRB, separators, several matches, currency, closed and linked accounts | unit, `bank-account-matcher.spec.ts` |
+| A skipped row is imported by neither the daily sync, Sync all nor Sync now; deciding the last one lets the daily sync run; a new link leaves none (INV-BANKSYNC-005) | integration, real PostgreSQL, `bank-sync-waiting-rows.integration.spec.ts`; unit, writer, views, cron and service specs |
 | Preview writes nothing; preview then sync imports exactly the new rows; a changed provider answer refuses the sync | unit and integration |
 | Newest occurrence: chosen and built-in time, zones, clock changes, never in the future | unit, `daily-sync-schedule.spec.ts` |
 | A missed sync is caught up once; an account synced since is not read; a changed time starts with its next occurrence | unit, `bank-sync-cron.service.spec.ts`; integration, `bank-sync-notifications.integration.spec.ts` |

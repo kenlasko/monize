@@ -9,19 +9,18 @@ import {
   Unique,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
-import { Account } from "../../accounts/entities/account.entity";
 import { BankSyncAccount } from "./bank-sync-account.entity";
 
 /**
- * A bank row that waits for a decision: a possible duplicate a sync held back
- * or a preview found (docs/specs/bank-sync-assistant-matches.md section 2).
- * Written by `storeWaitingRows`, with raw SQL. Which transaction the row looks
- * like is computed when asked for, never stored.
+ * A bank row the person has not decided about yet (docs/specs/bank-sync.md
+ * section 7b, INV-BANKSYNC-005): left with "Skip now", or a possible duplicate
+ * left for later. It is not a ledger row: it claims no key, and the preview
+ * still lists the row as new. Read and written through
+ * `bank-sync-waiting-rows.ts`.
  */
 @Entity("bank_sync_waiting_rows")
-@Unique("uq_bank_sync_waiting_rows_key", ["accountId", "externalKey"])
+@Unique("uq_bank_sync_waiting_rows_key", ["bankAccountId", "externalKey"])
 @Index("idx_bank_sync_waiting_rows_user", ["userId"])
-@Index("idx_bank_sync_waiting_rows_bank_account", ["bankAccountId"])
 export class BankSyncWaitingRow {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -40,25 +39,29 @@ export class BankSyncWaitingRow {
   @JoinColumn({ name: "bank_account_id" })
   bankAccount?: BankSyncAccount;
 
-  @Column({ type: "uuid", name: "account_id" })
-  accountId: string;
-
-  @ManyToOne(() => Account, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "account_id" })
-  account?: Account;
-
-  /** The ledger key (docs/specs/bank-sync.md section 6). Never sent to an assistant. */
+  /** The planned row's `externalKey` (spec section 6), as the ledger keys it. */
   @Column({ type: "varchar", name: "external_key", length: 255 })
   externalKey: string;
 
-  @Column({ type: "date", name: "transaction_date" })
-  transactionDate: string;
+  @Column({ type: "date", name: "booking_date" })
+  bookingDate: string;
 
-  @Column({ type: "numeric", precision: 24, scale: 8 })
-  amount: string;
+  /**
+   * What the bank said about the row, so an assistant can be asked about it
+   * without a download (docs/specs/bank-sync-assistant-matches.md section 2).
+   * Null on a row stored before the content was kept, until the next preview or
+   * sync fills it in.
+   */
+  @Column({ type: "numeric", precision: 24, scale: 8, nullable: true })
+  amount: string | null;
 
-  @Column({ type: "varchar", name: "currency_code", length: 3 })
-  currencyCode: string;
+  @Column({
+    type: "varchar",
+    name: "currency_code",
+    length: 3,
+    nullable: true,
+  })
+  currencyCode: string | null;
 
   @Column({ type: "text", name: "payee_text", nullable: true })
   payeeText: string | null;
@@ -76,4 +79,12 @@ export class BankSyncWaitingRow {
 
   @CreateDateColumn({ type: "timestamptz", name: "created_at" })
   createdAt: Date;
+
+  /**
+   * Set when the person confirmed a preview the bank did not list the row in:
+   * it stops holding the account, and is still not imported unasked if the bank
+   * lists it again (which clears this).
+   */
+  @Column({ type: "timestamptz", name: "unlisted_at", nullable: true })
+  unlistedAt: Date | null;
 }

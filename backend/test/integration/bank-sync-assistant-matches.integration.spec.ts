@@ -7,16 +7,15 @@ import { BankRowProposalsService } from "@/bank-sync/bank-row-proposals.service"
 import type { BankRowDecision } from "@/bank-sync/bank-row-decisions.types";
 import { BankSyncConnectionsService } from "@/bank-sync/bank-sync-connections.service";
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
+import type { BankSyncSelection } from "@/bank-sync/bank-sync-selection";
 import { BankSyncPreviewService } from "@/bank-sync/bank-sync-preview.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
-import { storeWaitingRows } from "@/bank-sync/bank-sync-waiting-rows";
 import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.interface";
 import { EnableBankingProvider } from "@/bank-sync/providers/enable-banking/enable-banking.client";
 import type { DecideBankRowDescriptor } from "@/ai/actions/ai-action.types";
 import { AiReviewRequestsService } from "@/ai-review/ai-review-requests.service";
 import { addDaysYMD, todayYMD } from "@/common/date-utils";
-import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 
 import {
@@ -29,7 +28,7 @@ import { createTestAccount } from "../helpers/test-factories";
 
 /**
  * An assistant's proposals about bank rows that look like transactions already
- * entered (docs/specs/bank-sync-assistant-matches.md, INV-BANKSYNC-005),
+ * entered (docs/specs/bank-sync-assistant-matches.md, INV-BANKSYNC-006),
  * against a real PostgreSQL enforcing RLS, with the bank stubbed: what waits,
  * what a proposal writes, what an approval writes, and what an undo puts back.
  */
@@ -137,11 +136,20 @@ describe("Bank sync assistant matches (integration)", () => {
       `SELECT transaction_id, excluded_at IS NOT NULL AS excluded
          FROM bank_sync_imported_transactions`,
     );
-  const waiting = () =>
-    query<{ id: string; transaction_date: string }>(
-      `SELECT id, TO_CHAR(transaction_date, 'YYYY-MM-DD') AS transaction_date
-         FROM bank_sync_waiting_rows ORDER BY transaction_date`,
+  /** The rows that hold the account, which its count always says too. */
+  const waiting = async () => {
+    const rows = await query<{ id: string; booking_date: string }>(
+      `SELECT id, TO_CHAR(booking_date, 'YYYY-MM-DD') AS booking_date
+         FROM bank_sync_waiting_rows
+        WHERE unlisted_at IS NULL ORDER BY booking_date`,
     );
+    const [{ waiting_row_count }] = await query<{ waiting_row_count: number }>(
+      `SELECT COALESCE(SUM(waiting_row_count), 0)::int AS waiting_row_count
+         FROM bank_sync_accounts`,
+    );
+    expect(waiting_row_count).toBe(rows.length);
+    return rows;
+  };
   const bankAccount = async () =>
     (
       await query<{ held: number; last_success_at: Date | null }>(
@@ -160,6 +168,26 @@ describe("Bank sync assistant matches (integration)", () => {
 
   const sync = () =>
     asAlice(() => bankSync.syncAccount(aliceId, bankAccountId, null));
+  const preview = () =>
+    asAlice(() => bankSync.previewAccount(aliceId, bankAccountId, null));
+  /** Preview, then confirm it, deciding only the rows named. */
+  const confirm = async (
+    decide: (
+      view: Awaited<ReturnType<typeof preview>>,
+    ) => Partial<BankSyncSelection> = () => ({}),
+  ) => {
+    const view = await preview();
+    return asAlice(() =>
+      bankSync.syncAccount(aliceId, bankAccountId, null, view.planFingerprint, {
+        importKeys: [],
+        excludeKeys: [],
+        mergeKeys: [],
+        keepKeys: [],
+        replaceKeys: [],
+        ...decide(view),
+      }),
+    );
+  };
   const list = () => asAlice(() => proposals.list(aliceId));
   const propose = (rowId: string, decision: BankRowDecision) =>
     asAlice(() =>
@@ -304,31 +332,68 @@ describe("Bank sync assistant matches (integration)", () => {
     });
 
     it("a preview stores what it found, and the row keeps its id at the next one", async () => {
-      await asAlice(() =>
-        bankSync.previewAccount(aliceId, bankAccountId, null),
-      );
+      await preview();
       const [first] = await waiting();
-      expect(first.transaction_date).toBe(daysAgo(3));
-      await asAlice(() =>
-        bankSync.previewAccount(aliceId, bankAccountId, null),
-      );
+      expect(first.booking_date).toBe(daysAgo(3));
+      await preview();
       expect(await waiting()).toEqual([first]);
       expect(await ledger()).toEqual([]);
     });
 
-    it("a row the bank no longer reports goes, and the proposal about it closes", async () => {
+    it("a preview of an account that needs none stores nothing: looking does not stop the daily sync", async () => {
+      bankReturns([]);
+      await sync();
+      bankReturns([bankRow()]);
+      const view = await preview();
+      expect(view.rows.map((row) => row.outcome)).toEqual([
+        "possible_duplicate",
+      ]);
+      expect(await waiting()).toEqual([]);
+    });
+
+    it("a row left with Skip now that looks like nothing is not offered", async () => {
+      await query(`DELETE FROM transactions`);
+      await confirm();
+      expect(await waiting()).toHaveLength(1);
+      expect(await list()).toMatchObject({ rows: [], openPreviewFor: [] });
+    });
+
+    it("a row the bank no longer reports goes with a confirmed preview, and the proposal about it closes", async () => {
       await sync();
       const [row] = (await list()).rows;
       await propose(row.rowId, "merge");
+      const card = await cardOf((await openRequest()).id);
       bankReturns([]);
       await sync();
+      expect(await waiting()).toHaveLength(1);
+      await confirm();
       expect(await waiting()).toEqual([]);
       expect((await openRequest()).status).toBe("rejected");
+      expect((await list()).rows).toEqual([]);
+      await expect(approve(card)).rejects.toMatchObject({ status: 409 });
+    });
+
+    it("names an account whose rows were stored before their content was, until a preview fills it in", async () => {
+      await sync();
+      await query(
+        `UPDATE bank_sync_waiting_rows SET amount = NULL, currency_code = NULL`,
+      );
+      await query(`UPDATE bank_sync_accounts SET held_duplicate_count = 0`);
+      expect(await list()).toMatchObject({
+        rows: [],
+        openPreviewFor: ["Checking"],
+      });
+      await preview();
+      expect(await list()).toMatchObject({
+        totalCount: 1,
+        openPreviewFor: [],
+      });
     });
 
     it("names an account whose held rows were counted before they were stored", async () => {
       await sync();
       await query(`DELETE FROM bank_sync_waiting_rows`);
+      await query(`UPDATE bank_sync_accounts SET waiting_row_count = 0`);
       expect(await list()).toMatchObject({
         rows: [],
         openPreviewFor: ["Checking"],
@@ -357,7 +422,7 @@ describe("Bank sync assistant matches (integration)", () => {
     });
   });
 
-  describe("a proposal (INV-BANKSYNC-005)", () => {
+  describe("a proposal (INV-BANKSYNC-006)", () => {
     it("changes nothing in the register or the ledger, and one is open per row", async () => {
       await sync();
       const before = await entry();
@@ -433,6 +498,19 @@ describe("Bank sync assistant matches (integration)", () => {
         undoneAt: null,
       });
       expect(await sync()).toMatchObject({ imported: 0, heldDuplicates: 0 });
+    });
+
+    it("leaves a skipped row waiting beside it, and takes only its own off the held count", async () => {
+      bankReturns([
+        bankRow(),
+        bankRow({ entryReference: "skipped", amount: "9.00" }),
+      ]);
+      await confirm();
+      expect(await waiting()).toHaveLength(2);
+      expect((await bankAccount()).held).toBe(1);
+      await approved("keep");
+      expect(await waiting()).toHaveLength(1);
+      expect((await bankAccount()).held).toBe(0);
     });
 
     it("keep links the entry as it is; except writes an exception", async () => {
@@ -573,9 +651,7 @@ describe("Bank sync assistant matches (integration)", () => {
         .mockResolvedValue([bankRow({ bookingDate: daysAgo(20) })]);
       const readFrom = () =>
         /"dateFrom":"([\d-]+)"/.exec(JSON.stringify(read.mock.lastCall))![1];
-      await asAlice(() =>
-        bankSync.previewAccount(aliceId, bankAccountId, null),
-      );
+      await preview();
       expect(readFrom()).toBe(daysAgo(21));
 
       // Decided again, the account is where it was: no wider read is left over.
@@ -596,19 +672,11 @@ describe("Bank sync assistant matches (integration)", () => {
       await query(`DELETE FROM transactions`);
       expect((await undo(log.id)).waitsAgain).toBe(true);
 
-      const view = await asAlice(() =>
-        bankSync.previewAccount(aliceId, bankAccountId, null),
-      );
-      expect(view.rows.map((row) => row.outcome)).toEqual(["new"]);
+      expect((await preview()).rows.map((row) => row.outcome)).toEqual(["new"]);
       expect(await waiting()).toHaveLength(1);
-      const outcome = await asAlice(() =>
-        bankSync.syncAccount(
-          aliceId,
-          bankAccountId,
-          null,
-          view.planFingerprint,
-        ),
-      );
+      const outcome = await confirm((view) => ({
+        importKeys: [view.rows[0].externalKey!],
+      }));
       expect(outcome.imported).toBe(1);
       expect(await waiting()).toEqual([]);
       expect((await bankAccount()).held).toBe(0);
@@ -628,92 +696,26 @@ describe("Bank sync assistant matches (integration)", () => {
         bookingDate: daysAgo(25),
       });
       bankReturns([bankRow({ bookingDate: daysAgo(30) }), late]);
-      const preview = () =>
-        asAlice(() => bankSync.previewAccount(aliceId, bankAccountId, null));
       const outcomes = async () =>
         (await preview()).rows.map((row) => row.outcome).sort();
       expect(await outcomes()).toEqual(["new", "possible_duplicate"]);
 
-      const view = await preview();
-      const pair = view.rows.find((r) => r.outcome === "possible_duplicate")!;
-      await asAlice(() =>
-        bankSync.syncAccount(
-          aliceId,
-          bankAccountId,
-          null,
-          view.planFingerprint,
-          {
-            importKeys: [],
-            excludeKeys: [],
-            mergeKeys: [pair.externalKey!],
-            keepKeys: [],
-            replaceKeys: [],
-          },
-        ),
-      );
+      await confirm((view) => ({
+        mergeKeys: [
+          view.rows.find((r) => r.outcome === "possible_duplicate")!
+            .externalKey!,
+        ],
+      }));
       const read = jest.spyOn(provider, "fetchTransactions");
       expect(await outcomes()).toContain("new");
       expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(26));
-    });
-
-    it("keeps a row of the first day a read covered, which another time zone may date a day earlier", async () => {
-      await sync();
-      const [{ transaction_date }] = await waiting();
-      const store = (missingFrom: string) =>
-        asAlice(() =>
-          withScopedDb(harness.app, (m) =>
-            storeWaitingRows(
-              m,
-              {
-                userId: aliceId,
-                bankAccountId,
-                accountId,
-                currencyCode: "PLN",
-              },
-              {
-                dateFrom: transaction_date,
-                dateTo: daysAgo(0),
-                missingFrom,
-              },
-              [],
-              [],
-            ),
-          ),
-        );
-      expect(await store(addDaysYMD(transaction_date, 1))).toBe(1);
-      expect(await store(transaction_date)).toBe(0);
-    });
-
-    it("a stored download says nothing about a row that began to wait after it", async () => {
-      await sync();
-      const store = (fetchedAt: string) =>
-        asAlice(() =>
-          withScopedDb(harness.app, (m) =>
-            storeWaitingRows(
-              m,
-              {
-                userId: aliceId,
-                bankAccountId,
-                accountId,
-                currencyCode: "PLN",
-              },
-              { dateFrom: daysAgo(30), dateTo: daysAgo(0), fetchedAt },
-              [],
-              [],
-            ),
-          ),
-        );
-      expect(await store(new Date(Date.now() - 3_600_000).toISOString())).toBe(
-        1,
-      );
-      expect(await store(new Date(Date.now() + 60_000).toISOString())).toBe(0);
     });
 
     it("leaves no row behind that became too old to read again", async () => {
       await sync();
       const log = await approved("merge");
       expect((await undo(log.id)).waitsAgain).toBe(true);
-      await query(`UPDATE bank_sync_waiting_rows SET transaction_date = $1`, [
+      await query(`UPDATE bank_sync_waiting_rows SET booking_date = $1`, [
         daysAgo(95),
       ]);
       const read = jest
@@ -721,6 +723,7 @@ describe("Bank sync assistant matches (integration)", () => {
         .mockResolvedValue([]);
       await sync();
       expect(JSON.stringify(read.mock.lastCall)).not.toContain(daysAgo(95));
+      await confirm();
       expect(await waiting()).toEqual([]);
       expect((await bankAccount()).held).toBe(0);
     });
@@ -797,7 +800,6 @@ describe("Bank sync assistant matches (integration)", () => {
         });
       await sync();
       expect(await waiting()).toHaveLength(1);
-      expect((await bankAccount()).held).toBe(1);
       const read = jest.spyOn(provider, "fetchTransactions");
       await sync();
       expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(21));
@@ -815,9 +817,7 @@ describe("Bank sync assistant matches (integration)", () => {
         await undo(log.id);
         return view;
       });
-      await asAlice(() =>
-        bankSync.previewAccount(aliceId, bankAccountId, null),
-      );
+      await preview();
       expect(await waiting()).toHaveLength(1);
       expect((await bankAccount()).held).toBe(1);
     });

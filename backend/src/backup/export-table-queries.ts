@@ -178,10 +178,11 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "bank_sync_connections",
   "bank_sync_accounts",
   "bank_sync_imported_transactions",
-  // Rows of a bank account that is not in the backup either, and the log whose
-  // undo releases keys of the ledger above
-  // (docs/specs/bank-sync-assistant-matches.md).
+  // Undecided rows of a bank account, which the backup leaves out too: a new
+  // connection starts with its preview, where every row is decided afresh.
   "bank_sync_waiting_rows",
+  // The log of decisions whose undo releases keys of the ledger above
+  // (docs/specs/bank-sync-assistant-matches.md).
   "bank_sync_decision_log",
   // Hashed under THIS instance's JWT_SECRET: elsewhere it matches no statement.
   "import_source_accounts",

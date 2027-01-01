@@ -4,7 +4,10 @@ import { ExchangeRateHistoryService } from "@/currencies/exchange-rate-history.s
 import { ExchangeRateService } from "@/currencies/exchange-rate.service";
 import { FxProviderChain } from "@/currencies/providers/fx-provider-chain";
 import { ImportPostProcessingService } from "@/import/import-post-processing.service";
-import { RateHistoryCatchUpService } from "@/currencies/rate-history-catch-up.service";
+import {
+  RateHistoryCatchUpService,
+  settlePendingRateHistoryFills,
+} from "@/currencies/rate-history-catch-up.service";
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import { SecuritiesService } from "@/securities/securities.service";
 import { SecurityPriceService } from "@/securities/security-price.service";
@@ -113,8 +116,9 @@ describe("post-import rate history fill (integration)", () => {
 
   /**
    * The post-import step with the real gap fill, and every round it starts
-   * collected, so the test can wait for the background work to finish rather
-   * than for a guessed delay.
+   * collected. `run` registers the background work before it returns, so
+   * `settlePendingRateHistoryFills` waits for all of it, however slow the
+   * runner is; a guessed delay missed a fill that had not started yet.
    */
   const harness = () => {
     const history = new ExchangeRateHistoryService(
@@ -141,24 +145,16 @@ describe("post-import rate history fill (integration)", () => {
       {} as SecuritiesService,
       new RateHistoryCatchUpService(dataSource, history),
     );
-    const settled = async () => {
-      // A round starts only after the previous one answered.
-      for (let seen = -1; seen !== fills.length;) {
-        seen = fills.length;
-        await Promise.allSettled(fills);
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-    };
-    return { service, fills, settled };
+    return { service, fills };
   };
 
   it("asks the provider for the years the imported rows reach back to, without anyone pressing a button", async () => {
-    const { service, fills, settled } = harness();
+    const { service, fills } = harness();
 
     await withUserContext(userId, () =>
       service.run(userId, false, new Set([accountId])),
     );
-    await settled();
+    await settlePendingRateHistoryFills();
 
     expect(fills.length).toBeGreaterThan(0);
     expect(windows.length).toBeGreaterThan(0);
@@ -174,12 +170,12 @@ describe("post-import rate history fill (integration)", () => {
       `UPDATE accounts SET currency_code = 'CAD' WHERE id = $1`,
       [accountId],
     );
-    const { service, fills, settled } = harness();
+    const { service, fills } = harness();
 
     await withUserContext(userId, () =>
       service.run(userId, false, new Set([accountId])),
     );
-    await settled();
+    await settlePendingRateHistoryFills();
 
     expect(fills).toHaveLength(0);
     expect(windows).toHaveLength(0);

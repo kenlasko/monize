@@ -15,7 +15,7 @@ import {
   type BankRowView,
 } from "./bank-row-decisions.types";
 import {
-  loadWaitingRows,
+  loadStoredWaitingRows,
   type StoredWaitingRow,
   type WaitingBankRow,
 } from "./bank-sync-waiting-rows";
@@ -41,7 +41,7 @@ export async function loadWaitingPairs(
   userId: string,
   accountId: string,
 ): Promise<WaitingPair[]> {
-  const rows = await loadWaitingRows(m, userId, [accountId]);
+  const rows = await loadStoredWaitingRows(m, userId, accountId);
   const pairs = await findBankRowDuplicates(m, userId, accountId, rows);
   return rows.flatMap((row) => {
     const existing = pairs.get(row.externalKey);
@@ -63,7 +63,7 @@ export async function loadProposedPair(
   waitingRowId: string,
   transactionId: string,
 ): Promise<WaitingPair | null> {
-  const row = (await loadWaitingRows(m, userId, [accountId])).find(
+  const row = (await loadStoredWaitingRows(m, userId, accountId)).find(
     ({ id }) => id === waitingRowId,
   );
   if (row === undefined) return null;
