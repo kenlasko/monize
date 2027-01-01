@@ -82,6 +82,10 @@ its neighbours too. The closest date wins:
 - A single new week whose previous entry is in the account pairs with it. A
   bank sync holds it; a file keeps it unless the person chooses otherwise, so
   the step says that a row left on "Keep mine" is not imported.
+- In a file, a row that matches a scheduled occurrence dated nearer than the
+  transaction it pairs with, more than 3 days off, is no possible duplicate:
+  it is listed as a scheduled match instead
+  (`docs/specs/import-scheduled-match.md` section 3).
 
 **Which incoming rows are compared.**
 

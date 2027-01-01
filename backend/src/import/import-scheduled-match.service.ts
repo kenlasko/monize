@@ -5,6 +5,7 @@ import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { withScopedDb } from "../common/db/scoped-db";
 import { roundMoney, sumMoney } from "../common/round.util";
 import { tr } from "../i18n/translate";
+import { daysApart } from "../import-preview/possible-duplicates";
 import { PayeeAlias } from "../payees/entities/payee-alias.entity";
 import {
   NO_IMPORT_OCCURRENCES,
@@ -69,11 +70,17 @@ export interface ScheduledPostPlan {
 export interface ScheduledPostPlans {
   byRow: ReadonlyMap<number, ScheduledPostPlan>;
   fingerprints: ReadonlyMap<string, string>;
+  /**
+   * The possible duplicates that match an occurrence dated nearer than their
+   * transaction, confirmed or not: by row, the days to that occurrence.
+   */
+  takenFromDuplicates: ReadonlyMap<number, number>;
 }
 
 export const NO_SCHEDULED_POSTS: ScheduledPostPlans = {
   byRow: new Map(),
   fingerprints: new Map(),
+  takenFromDuplicates: new Map(),
 };
 
 export function newPostAfterCommit(): PostAfterCommit {
@@ -135,8 +142,9 @@ export class ImportScheduledMatchService {
   ) {}
 
   /**
-   * What the review shows. `comparable` are the rows not in the account yet
-   * (`scheduledMatchCandidates`).
+   * What the review shows. `comparable` are the rows that may pay an
+   * occurrence (`scheduledMatchCandidates`); a possible duplicate among them
+   * that is listed as a match is no longer one.
    */
   async review(
     userId: string,
@@ -205,7 +213,10 @@ export class ImportScheduledMatchService {
     comparable: readonly ScheduledMatchCandidate[],
     posts: readonly ImportScheduledPostDto[],
   ): Promise<ScheduledPostPlans> {
-    if (posts.length === 0) return NO_SCHEDULED_POSTS;
+    const paired = possibleDuplicateRows(comparable);
+    // With nothing confirmed, only which possible duplicates a schedule takes
+    // is left to answer.
+    if (posts.length === 0 && paired.size === 0) return NO_SCHEDULED_POSTS;
     const { found, listed } = await this.match(
       userId,
       account,
@@ -274,6 +285,14 @@ export class ImportScheduledMatchService {
       byRow: prepared,
       fingerprints: new Map(
         [...listed.fingerprints].filter(([id]) => scheduleIds.has(id)),
+      ),
+      takenFromDuplicates: new Map(
+        found.matches
+          .filter(({ row }) => paired.has(row))
+          .map(({ row, occurrence }) => [
+            row,
+            daysApart(rows[row].date, occurrence.dueDate),
+          ]),
       ),
     };
   }
@@ -370,12 +389,13 @@ export class ImportScheduledMatchService {
     rows: readonly QifTransaction[],
     comparable: readonly ScheduledMatchCandidate[],
   ): Promise<{ found: ScheduledMatches; listed: ImportOccurrences }> {
-    const candidates = comparable.map(({ row, paysInto }) => ({
+    const candidates = comparable.map(({ row, paysInto, closerThanDays }) => ({
       row,
       date: rows[row].date,
       amount: rows[row].amount,
       payee: rows[row].payee || null,
       paysInto,
+      closerThanDays,
     }));
     if (candidates.length === 0) {
       return {
@@ -427,7 +447,11 @@ export class ImportScheduledMatchService {
       });
     }
     matches.sort((a, b) => a.row - b.row);
-    return { found: { ...found, matches }, listed };
+    // A possible duplicate whose occurrence cannot post yet stays one: it is
+    // asked about there rather than imported as usual.
+    const paired = possibleDuplicateRows(comparable);
+    const blocked = found.blocked.filter(({ row }) => !paired.has(row));
+    return { found: { matches, blocked }, listed };
   }
 
   private async loansSettledByImportRules(
@@ -464,6 +488,17 @@ export class ImportScheduledMatchService {
     }
     return byPayee;
   }
+}
+
+/** The rows offered to the schedules although they are possible duplicates. */
+function possibleDuplicateRows(
+  comparable: readonly ScheduledMatchCandidate[],
+): ReadonlySet<number> {
+  return new Set(
+    comparable
+      .filter(({ closerThanDays }) => closerThanDays !== undefined)
+      .map(({ row }) => row),
+  );
 }
 
 function rowView(row: QifTransaction, position: number) {

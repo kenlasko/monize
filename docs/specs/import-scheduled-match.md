@@ -56,8 +56,11 @@ it is not listed and blocks nothing.
 Only rows the account does not hold yet are considered
 (`scheduledMatchCandidates`, `backend/src/import/scheduled-match-rows.ts`):
 
-- the rows the duplicate check compares, less those it paired with an existing
+- the rows the duplicate check compares that it paired with no existing
   transaction;
+- a row it paired with a transaction dated more than 3 days from it, but only
+  with an occurrence dated nearer to the row than that transaction (see
+  "Possible duplicates" below);
 - the transfers and loan payments, which that check leaves out, when the
   account has no transaction of the same amount dated within 3 days of it.
   That is under half a week, narrower than the duplicate window
@@ -68,6 +71,25 @@ Only rows the account does not hold yet are considered
   account the import has yet to create matches nothing;
 - of rows repeating one bank id, date and amount, the first: the import skips
   the others.
+
+**Possible duplicates.** The duplicate window reaches 10 days
+(`docs/specs/import-duplicate-review.md` section 2), so last week's posting of a
+weekly bill pairs with this week's row. Between that transaction and a due
+occurrence the closer date wins:
+
+- The occurrence is dated nearer to the row than the transaction, and matches
+  it: the row is listed only as a scheduled match, never as a possible
+  duplicate. Left unconfirmed, it is imported as usual.
+- The occurrence is as near as the transaction, or farther: the row stays a
+  possible duplicate and is not listed here.
+- The nearer occurrence is blocked (section 4): it cannot post, so the row
+  stays a possible duplicate and is not listed as blocked.
+- The transaction is dated within 3 days of the row: the row stays a possible
+  duplicate whatever is due. A payment entered by hand a little before its due
+  date is then not posted a second time.
+
+Only the row that loses its pair changes; no other row is paired with the
+transaction it leaves.
 
 A row and an occurrence are a **match**
 when all of these hold, on the occurrence's date (an override may have moved
@@ -158,9 +180,9 @@ field posts nothing.
 2. Inside the transaction, before the first write, the schedules are locked in
    id order, with their payroll deduction categories after them, ahead of the
    account rows as `ScheduledTransactionsService.post` takes them, and compared
-   with what step 1 read. A schedule, override or line that changed, or a row
-   that is a possible duplicate or already imported by now, refuses the import
-   (409). Nothing was written.
+   with what step 1 read. A schedule, override or line that changed, or a
+   confirmed row that is a possible duplicate or already imported by now,
+   refuses the import (409). Nothing was written.
 3. Each confirmed row posts its occurrence through
    `ScheduledTransactionsService.post`, in the row's savepoint, pinned to the
    occurrence (`occurrencePin`). The posted row gets status Cleared, and the
@@ -210,6 +232,7 @@ picks principal (-610.00).
 |---|---|
 | Section 6's tables, one to one, order, gaps | unit, `match-scheduled-occurrences.spec.ts` |
 | Which rows: transfers, loan payments, repeated bank ids | unit, `scheduled-match-rows.spec.ts` |
+| A possible duplicate and a nearer occurrence: nearer, as near, blocked, within 3 days | unit, `scheduled-match-rows.spec.ts`, `match-scheduled-occurrences.spec.ts`, `import-scheduled-match.service.spec.ts`, `import-duplicates.spec.ts`; integration, `import-scheduled-match.integration.spec.ts` |
 | Which schedules, lines, loans, unknown amounts, the fingerprint | unit, `scheduled-import-occurrences.service.spec.ts` |
 | Decisions refused before any write | unit, `import-scheduled-match.service.spec.ts` |
 | Posting in the import's transaction: splits, transfer, balance, two occurrences, undo entry, recognition of a second download, rollback of a failed row | integration, `import-scheduled-match.integration.spec.ts` |

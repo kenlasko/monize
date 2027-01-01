@@ -512,7 +512,10 @@ Statement           An incoming bank sync, CSV, QIF or OFX row that pairs with a
                     only by a decision about that pair: import anyway or delete
                     the existing one and import. Without one it is held (bank
                     sync) or kept (file), and a decision about a pair other than
-                    the one shown writes nothing. A held row waits
+                    the one shown writes nothing. A file row that matches a
+                    scheduled occurrence dated nearer than its transaction,
+                    more than 3 days off, is no pair (INV-IMPORT-010). A held
+                    row waits
                     (INV-BANKSYNC-005) while the rows beside it are imported, and
                     still waits when the transaction it paired with is gone.
 Source of truth     transactions, bank_sync_imported_transactions,
@@ -736,7 +739,8 @@ caught by the server only once the first is remembered there.
 
 ```text
 Statement           A CSV, QIF or OFX row that looks like a due scheduled
-                    occurrence is imported as usual unless the person confirmed
+                    occurrence, possible duplicate of nothing (INV-IMPORT-004),
+                    is imported as usual unless the person confirmed
                     that match. A confirmed row is written once, as the
                     occurrence's posting at the bank's date and amount, with the
                     lines that were reviewed; the row itself is not. The claim,

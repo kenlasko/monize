@@ -1485,7 +1485,7 @@ export class ImportService {
           heldExternalIds: held,
           accountMappings: accountMappings ?? [],
           categoryMappings,
-          pairedIds: new Map([...pairs].map(([row, { id }]) => [row, id])),
+          pairs,
         }),
       };
     });
@@ -1497,17 +1497,21 @@ export class ImportService {
       result.transactions,
       comparable,
     );
+    // A possible duplicate listed as a scheduled match is listed only there
+    // (docs/specs/import-scheduled-match.md section 3).
+    const matched = new Set(scheduled.scheduledMatches.map(({ row }) => row));
     return {
       accountId,
       currencyCode: account.currencyCode,
-      rows,
+      rows: rows.filter(({ row }) => !matched.has(row)),
       ...scheduled,
     };
   }
 
   /**
    * The confirmed scheduled transactions of an import, held to the matches a
-   * check would list now (docs/specs/import-scheduled-match.md section 5).
+   * check would list now (docs/specs/import-scheduled-match.md section 5), and
+   * which possible duplicates those matches take.
    * Before the import's transaction: see `ImportScheduledMatchService.plan`.
    */
   private async planScheduledPosts(
@@ -1517,7 +1521,6 @@ export class ImportService {
     mappings: Pick<ScheduledMatchFile, "accountMappings" | "categoryMappings">,
     posts: readonly ImportScheduledPostDto[],
   ): Promise<ScheduledPostPlans> {
-    if (posts.length === 0) return NO_SCHEDULED_POSTS;
     const comparable = await withScopedDb(this.dataSource, async (manager) => {
       const held = await loadHeldExternalIds(manager, account.id, rows);
       const pairs = await pairFileRows(
@@ -1528,15 +1531,19 @@ export class ImportService {
         held,
         loanCategoryNames(mappings.categoryMappings),
       );
+      // With nothing confirmed and no possible duplicate, no schedule can
+      // change what the import does.
+      if (posts.length === 0 && pairs.size === 0) return null;
       return scheduledMatchCandidates(manager, userId, {
         ...mappings,
         accountId: account.id,
         accountType: account.accountType,
         rows,
         heldExternalIds: held,
-        pairedIds: new Map([...pairs].map(([row, { id }]) => [row, id])),
+        pairs,
       });
     });
+    if (comparable === null) return NO_SCHEDULED_POSTS;
     return this.scheduledMatches.plan(
       userId,
       { id: account.id, currencyCode: account.currencyCode, moneyDecimals },
@@ -1863,13 +1870,16 @@ export class ImportService {
       securityMap,
     );
 
-    const scheduledPlans = await this.planScheduledPosts(
-      userId,
-      firstRead,
-      result.transactions,
-      { accountMappings: accountMappings ?? [], categoryMappings },
-      isInvestment ? [] : scheduledPosts,
-    );
+    // An investment file's rows are neither compared nor matched.
+    const scheduledPlans = isInvestment
+      ? NO_SCHEDULED_POSTS
+      : await this.planScheduledPosts(
+          userId,
+          firstRead,
+          result.transactions,
+          { accountMappings: accountMappings ?? [], categoryMappings },
+          scheduledPosts,
+        );
     const postedAfterCommit = newPostAfterCommit();
 
     const affectedAccountIds = new Set<string>();
@@ -2010,6 +2020,7 @@ export class ImportService {
               ctx.heldExternalIds,
               duplicateDecisions,
               loanCategoryNames(categoryMappings),
+              scheduledPlans.takenFromDuplicates,
             );
         if (scheduledPlans.byRow.size > 0) {
           const candidates = await scheduledMatchCandidates(manager, userId, {
@@ -2019,12 +2030,17 @@ export class ImportService {
             heldExternalIds: ctx.heldExternalIds,
             accountMappings: accountMappings ?? [],
             categoryMappings,
-            pairedIds: new Map(
-              [...duplicatePlans].map(([row, plan]) => [row, plan.existing.id]),
+            pairs: new Map(
+              [...duplicatePlans].map(([row, plan]) => [row, plan.existing]),
             ),
           });
           const free = new Set(candidates.map(({ row }) => row));
-          if ([...scheduledPlans.byRow.keys()].some((row) => !free.has(row))) {
+          // A confirmed row that is a possible duplicate now is not posted.
+          if (
+            [...scheduledPlans.byRow.keys()].some(
+              (row) => !free.has(row) || duplicatePlans.has(row),
+            )
+          ) {
             throw scheduledMatchesChanged();
           }
         }

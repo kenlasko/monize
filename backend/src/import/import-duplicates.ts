@@ -6,6 +6,7 @@ import {
 } from "../common/db/locks";
 import {
   allowedDuplicateActions,
+  daysApart,
   loadDuplicateCandidates,
   matchPossibleDuplicates,
   mergeIntoExisting,
@@ -166,6 +167,10 @@ export function fileDuplicateRows(
  * the transaction it names refuses the whole import (409); one the pair does
  * not allow, or a second one about the same row, is a 400. A pair without a
  * decision is planned with `action: null`.
+ *
+ * `takenBySchedule` are the rows a scheduled occurrence matched, with the days
+ * to it (`ScheduledPostPlans.takenFromDuplicates`): such a row is no pair while
+ * the occurrence is still dated nearer than the transaction it pairs with.
  */
 export async function planFileDuplicates(
   m: EntityManager,
@@ -175,6 +180,7 @@ export async function planFileDuplicates(
   heldExternalIds: ReadonlyMap<string, HeldBankRow>,
   decisions: readonly ImportDuplicateDecisionDto[],
   loanCategories: ReadonlySet<string> = new Set(),
+  takenBySchedule: ReadonlyMap<number, number> = new Map(),
 ): Promise<Map<number, FileDuplicatePlan>> {
   const byRow = new Map<number, ImportDuplicateDecisionDto>();
   for (const decision of decisions) {
@@ -210,6 +216,13 @@ export async function planFileDuplicates(
 
   const plans = new Map<number, FileDuplicatePlan>();
   for (const [index, existing] of pairs) {
+    const occurrenceDays = takenBySchedule.get(index);
+    if (
+      occurrenceDays !== undefined &&
+      occurrenceDays < daysApart(rows[index].date, existing.transactionDate)
+    ) {
+      continue;
+    }
     plans.set(index, { existing, action: null });
   }
   for (const [index, decision] of byRow) {

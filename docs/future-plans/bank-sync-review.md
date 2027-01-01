@@ -94,6 +94,9 @@ section 2):
 11. The scheduled match takes a transfer or a loan payment as already recorded
     only within 3 days, so a weekly or fortnightly one is not taken for the
     previous one.
+12. In a file import, a possible duplicate more than 3 days off gives way to a
+    matching scheduled occurrence dated nearer than it: the row is listed only
+    as a scheduled match (`docs/specs/import-scheduled-match.md` section 3).
 
 ## 4. What the later tasks must keep
 

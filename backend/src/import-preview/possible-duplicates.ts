@@ -94,6 +94,11 @@ export function dayNumber(ymd: string): number {
   return Date.UTC(y, m - 1, d) / DAY_MS;
 }
 
+/** How many calendar days lie between two `YYYY-MM-DD` dates, either way round. */
+export function daysApart(a: string, b: string): number {
+  return Math.abs(dayNumber(a) - dayNumber(b));
+}
+
 /** The amount as the matcher compares it: at the column's storage scale. */
 function amountKey(amount: number): number {
   return roundMoney(amount, MONEY_SCALE);

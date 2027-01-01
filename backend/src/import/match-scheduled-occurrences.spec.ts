@@ -68,6 +68,15 @@ describe("matchScheduledOccurrences (docs/specs/import-scheduled-match.md)", () 
     });
   });
 
+  it("gives a possible duplicate only an occurrence dated nearer than its transaction", () => {
+    const paired = (closerThanDays: number) => [
+      { ...row(0, "2026-02-03", -1500, "OAKWOOD"), closerThanDays },
+    ];
+    expect(pairs(paired(3), [rent(FEB)])).toEqual([[0, FEB, false]]);
+    expect(pairs(paired(2), [rent(FEB)])).toEqual([]);
+    expect(pairs(paired(1), [rent(FEB)])).toEqual([]);
+  });
+
   it("holds a short cycle to its own window", () => {
     const weekly = rent(FEB, { windowDays: 3 });
     expect(pairs([row(0, "2026-02-04", -1500, "OAKWOOD")], [weekly])).toEqual([

@@ -9,6 +9,7 @@ import {
   loanCategoryNames,
   mergeFileRow,
   pairFileRows,
+  planFileDuplicates,
 } from "./import-duplicates";
 import type { HeldBankRow } from "./ofx-external-id";
 import type { QifTransaction } from "./qif-parser";
@@ -194,6 +195,47 @@ describe("pairFileRows", () => {
       new Map([["ofx:A", { transactionDate: "2026-11-10", amount: -42.5 }]]),
     );
     expect(pairs.size).toBe(0);
+  });
+});
+
+describe("planFileDuplicates with rows a schedule took", () => {
+  // One row, and a transaction of its amount dated a week before it.
+  const manager = () =>
+    ({
+      query: jest.fn().mockResolvedValue([
+        {
+          id: "tx-1",
+          transaction_date: "2026-11-03",
+          amount: "-42.50000000",
+          status: "CLEARED",
+          is_transfer: false,
+          is_split: false,
+          external_id: null,
+        },
+      ]),
+    }) as unknown as EntityManager;
+  const plan = (takenBySchedule: Map<number, number>) =>
+    planFileDuplicates(
+      manager(),
+      "user-1",
+      CHEQUING,
+      [fileRow()],
+      new Map(),
+      [],
+      new Set(),
+      takenBySchedule,
+    );
+
+  it("is no pair when the occurrence is dated nearer than the transaction", async () => {
+    expect((await plan(new Map([[0, 0]]))).size).toBe(0);
+  });
+
+  it.each([
+    ["no schedule took it", new Map<number, number>()],
+    ["the transaction is as near as the occurrence", new Map([[0, 7]])],
+    ["a nearer transaction has appeared since", new Map([[0, 8]])],
+  ])("stays a pair when %s", async (_label, taken) => {
+    expect((await plan(taken)).get(0)?.existing.id).toBe("tx-1");
   });
 });
 

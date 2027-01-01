@@ -361,6 +361,67 @@ describe("file import matched with scheduled transactions (integration)", () => 
     expect(await nextDue(id)).toBe(MAR);
   });
 
+  describe("a row that is also a possible duplicate (spec section 3)", () => {
+    // A transaction of the account with the rent's amount, entered by hand.
+    const entered = (date: string) =>
+      db.query(
+        `INSERT INTO transactions
+           (user_id, account_id, transaction_date, amount, currency_code)
+         VALUES ($1, $2, $3, -1500, 'USD')`,
+        [userId, checkingId, date],
+      );
+    const WEEK_2 = "2026-02-09";
+    const row2 = row("wk-2", WEEK_2, "-1500.00", "OAKWOOD 4471");
+    const weekly = (nextDueDate: string) =>
+      makeSchedule({ frequency: "WEEKLY", nextDueDate, startDate: FEB });
+
+    it("is offered the bill that is nearer than last week's entry, and imported when not confirmed", async () => {
+      const id = await weekly(WEEK_2);
+      await entered(FEB);
+      const answer = await check(ofx(row2));
+      expect(answer.rows).toEqual([]);
+      expect(answer.scheduledMatches).toEqual([
+        expect.objectContaining({ row: 0, exact: true }),
+      ]);
+
+      const result = await run(ofx(row2));
+      expect(result).toMatchObject({ imported: 1, errors: 0 });
+      expect(await stored()).toHaveLength(2);
+      expect(await nextDue(id)).toBe(WEEK_2);
+    });
+
+    it("posts that bill when confirmed", async () => {
+      const id = await weekly(WEEK_2);
+      await entered(FEB);
+      const { scheduledMatches } = await check(ofx(row2));
+      const result = await run(ofx(row2), [confirm(scheduledMatches[0])]);
+      expect(result).toMatchObject({ scheduledPosted: 1, errors: 0 });
+      expect(await stored()).toHaveLength(2);
+      expect(await nextDue(id)).toBe("2026-02-16");
+    });
+
+    it("stays a possible duplicate when the bill is as near as the entry", async () => {
+      await makeRent();
+      await entered(FEB);
+      // Booked five days late; the February rent is still due on its day.
+      const late = ofx(row("late", "2026-02-06", "-1500.00", "OAKWOOD 4471"));
+      const answer = await check(late);
+      expect(answer.rows).toEqual([expect.objectContaining({ row: 0 })]);
+      expect(answer.scheduledMatches).toEqual([]);
+      expect((await run(late)).imported).toBe(0);
+    });
+
+    it("stays a possible duplicate when the nearer bill waits for an earlier one", async () => {
+      await weekly(FEB);
+      await entered(FEB);
+      const answer = await check(ofx(row2));
+      expect(answer.rows).toEqual([expect.objectContaining({ row: 0 })]);
+      expect(answer.scheduledMatches).toEqual([]);
+      expect(answer.scheduledBlocked).toEqual([]);
+      expect((await run(ofx(row2))).imported).toBe(0);
+    });
+  });
+
   it("posts two occurrences of one bill from one file, in order", async () => {
     const id = await makeRent();
     const content = ofx(MAR_ROW, FEB_ROW);
