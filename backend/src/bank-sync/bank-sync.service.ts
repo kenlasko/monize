@@ -1,5 +1,9 @@
 import { SimplefinProvider } from "./providers/simplefin/simplefin.provider";
-import { syncWindow, simplefinBatchWindow } from "./bank-sync-window";
+import {
+  syncWindow,
+  simplefinBatchWindow,
+  windowIncluding,
+} from "./bank-sync-window";
 import {
   BadRequestException,
   ConflictException,
@@ -61,6 +65,7 @@ import {
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";
 import {
   clearWaitingRows,
+  oldestWaitingDate,
   storeWaitingRows,
   type WaitingRowsWindow,
 } from "./bank-sync-waiting-rows";
@@ -148,6 +153,8 @@ interface SyncContext {
   connection: BankSyncConnection;
   account: Account;
   usable: "ok" | "inactive" | "expired";
+  /** The oldest row waiting for a decision, which the read must include. */
+  waitingFrom: string | null;
 }
 
 /**
@@ -775,10 +782,12 @@ export class BankSyncService {
   }> {
     const { link, connection, account } = ctx;
     const today = todayYMD();
-    const window =
+    const window = windowIncluding(
       connection.provider === "simplefin"
         ? simplefinBatchWindow(link, today)
-        : syncWindow(link, today);
+        : syncWindow(link, today),
+      ctx.waitingFrom,
+    );
     const read = await this.registry
       .getReadProvider(connection.provider)
       .readAccount(
@@ -971,7 +980,8 @@ export class BankSyncService {
       if (!connection) throw this.bankAccountNotFound(bankAccountId);
 
       const usable = await this.connectionUsability(m, userId, connection);
-      return { link, connection, account, usable };
+      const waitingFrom = await oldestWaitingDate(m, userId, bankAccountId);
+      return { link, connection, account, usable, waitingFrom };
     });
   }
 

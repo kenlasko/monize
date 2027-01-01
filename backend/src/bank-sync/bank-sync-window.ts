@@ -23,6 +23,32 @@ export function syncWindow(
   return { dateFrom, dateTo: today };
 }
 
+/**
+ * How old a bank row may be for a read to go back to it. Banks commonly serve
+ * about 90 days of history and refuse a longer period outright, which would
+ * fail every later read of the account.
+ */
+const MAX_REREAD_AGE_DAYS = 89;
+
+/** The oldest date a read goes back to for a row that waits for a decision. */
+export function oldestRereadDate(today: string): string {
+  return addDaysYMD(today, -MAX_REREAD_AGE_DAYS);
+}
+
+/**
+ * A read's window, widened to the oldest row that still waits for a decision
+ * (`null` when none does): the last success may be past it, after an undo
+ * released it, and only a read that includes it can offer it again.
+ */
+export function windowIncluding<W extends { dateFrom: string }>(
+  window: W,
+  waitingFrom: string | null,
+): W {
+  return waitingFrom !== null && waitingFrom < window.dateFrom
+    ? { ...window, dateFrom: waitingFrom }
+    : window;
+}
+
 /** Each historical batch is separately reviewed; its cursor advances with the ledger. */
 export function simplefinBatchWindow(
   link: Pick<

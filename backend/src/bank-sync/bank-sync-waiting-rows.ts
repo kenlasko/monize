@@ -1,6 +1,8 @@
 import type { EntityManager } from "typeorm";
 import { closeBankMatchRequests } from "../ai-review/bank-match-requests";
+import { todayYMD } from "../common/date-utils";
 import { returnedRows } from "../common/db/query-result";
+import { oldestRereadDate } from "./bank-sync-window";
 
 /**
  * The bank rows that wait for a decision
@@ -125,7 +127,8 @@ export async function insertWaitingRow(
  * possible duplicates in `rows` wait, and a stored row goes when the ledger
  * holds its key by now, or when it lies inside the window the read covered and
  * was not found again. A row outside the window is not evidence of anything and
- * stays. `rows` whose key the ledger holds are skipped, so a preview that
+ * stays, unless it is older than any later read goes back (`oldestRereadDate`):
+ * no preview could offer it, and it would hold the account back for ever. `rows` whose key the ledger holds are skipped, so a preview that
  * raced a sync cannot bring a decided row back.
  *
  * `decidedKeys` are the rows the read found already decided, when that was
@@ -163,6 +166,7 @@ export async function storeWaitingRows(
           AND (EXISTS (SELECT 1 FROM bank_sync_imported_transactions b
                         WHERE b.account_id = w.account_id
                           AND b.external_key = w.external_key)
+               OR w.transaction_date < LEAST($3::date, $6::date)
                OR (w.transaction_date BETWEEN $3::date AND $4::date
                    AND w.external_key <> ALL($5::varchar[])))`,
       [
@@ -171,6 +175,7 @@ export async function storeWaitingRows(
         window.dateFrom,
         window.dateTo,
         [...waiting.map((row) => row.externalKey), ...decidedKeys],
+        oldestRereadDate(todayYMD()),
       ],
     ),
   );
@@ -188,6 +193,24 @@ export async function storeWaitingRows(
     ),
   );
   return Number(left?.waiting ?? 0);
+}
+
+/** The date of the oldest row of a bank account that waits and that a read can still go back to. */
+export async function oldestWaitingDate(
+  m: EntityManager,
+  userId: string,
+  bankAccountId: string,
+): Promise<string | null> {
+  const [row] = returnedRows<{ oldest: string | null }>(
+    await m.query(
+      `SELECT TO_CHAR(MIN(transaction_date), 'YYYY-MM-DD') AS oldest
+         FROM bank_sync_waiting_rows
+        WHERE user_id = $1 AND bank_account_id = $2
+          AND transaction_date >= $3::date`,
+      [userId, bankAccountId, oldestRereadDate(todayYMD())],
+    ),
+  );
+  return row?.oldest ?? null;
 }
 
 /** The waiting rows of these Monize accounts (every account of the user without `accountIds`), by date. */

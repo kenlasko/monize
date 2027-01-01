@@ -11,7 +11,7 @@ import { DataSource, EntityManager } from "typeorm";
 import { AccountsService } from "../accounts/accounts.service";
 import type { DecideBankRowDescriptor } from "../ai/actions/ai-action.types";
 import { AiReviewRequestsService } from "../ai-review/ai-review-requests.service";
-import { addDaysYMD, todayYMD } from "../common/date-utils";
+import { todayYMD } from "../common/date-utils";
 import {
   lockAccountsForBalanceWrite,
   lockTransactionRows,
@@ -44,20 +44,7 @@ import {
   bankRowNotWaiting,
 } from "./bank-row-proposals.service";
 import { insertWaitingRow, removeWaitingRows } from "./bank-sync-waiting-rows";
-
-/**
- * How far back an undone row is asked for again. Banks commonly serve about 90
- * days of history and refuse a longer period outright, which would fail every
- * later sync of the account.
- */
-export const MAX_REOFFER_AGE_DAYS = 89;
-
-/**
- * `last_success_at` is the day a sync starts its overlap from
- * (`syncWindow`, SYNC_OVERLAP_DAYS = 7). Noon UTC six days after the row puts
- * the start on the row's date or the day before it in every time zone.
- */
-const REOFFER_SUCCESS_OFFSET_DAYS = 6;
+import { oldestRereadDate } from "./bank-sync-window";
 
 interface DecisionLogRow {
   id: string;
@@ -574,9 +561,9 @@ export class BankRowDecisionsService {
   }
 
   /**
-   * Store the bank row as waiting again and make the next read include it:
-   * `last_success_at` says through which day the history is complete, and it no
-   * longer is past this row, so it moves back when it is later. False when no
+   * Store the bank row as waiting again, which is what makes the next read go
+   * back to it (`windowIncluding`): how far the history was read does not
+   * change, so once the row is decided the account syncs as before. False when no
    * sync would read the row: the bank account is gone or linked elsewhere, the
    * row is before the cut-off, or older than banks serve.
    */
@@ -587,32 +574,18 @@ export class BankRowDecisionsService {
   ): Promise<boolean> {
     if (
       entry.bank_account_id === null ||
-      entry.bank_date < addDaysYMD(todayYMD(), -MAX_REOFFER_AGE_DAYS)
+      entry.bank_date < oldestRereadDate(todayYMD())
     ) {
       return false;
     }
     const moved = returnedRows<{ id: string }>(
       await m.query(
         `UPDATE bank_sync_accounts
-            SET held_duplicate_count = held_duplicate_count + 1,
-                last_success_at = CASE
-                  WHEN last_success_at IS NULL THEN NULL
-                  ELSE LEAST(last_success_at,
-                             ($4::date + $5::int + TIME '12:00') AT TIME ZONE 'UTC')
-                END,
-                backfill_through = CASE
-                  WHEN backfill_through IS NULL THEN NULL
-                  ELSE LEAST(backfill_through, $4::date - 1) END
+            SET held_duplicate_count = held_duplicate_count + 1
           WHERE id = $1 AND user_id = $2 AND account_id = $3
             AND sync_from_date <= $4::date
       RETURNING id`,
-        [
-          entry.bank_account_id,
-          userId,
-          entry.account_id,
-          entry.bank_date,
-          REOFFER_SUCCESS_OFFSET_DAYS,
-        ],
+        [entry.bank_account_id, userId, entry.account_id, entry.bank_date],
       ),
     );
     if (moved.length === 0) return false;

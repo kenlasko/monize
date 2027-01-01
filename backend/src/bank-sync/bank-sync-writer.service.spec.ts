@@ -1903,6 +1903,28 @@ describe("BankSyncWriterService", () => {
       expect(outcomeParams()[8]).toBe(0);
     });
 
+    it("moves the window past a row that waits outside it, and keeps counting that row", async () => {
+      accountHolding();
+      const answered = manager.query.getMockImplementation()!;
+      manager.query.mockImplementation(async (sql: string, params?: unknown) =>
+        String(sql).includes("AS waiting")
+          ? [{ waiting: 1 }]
+          : answered(sql, params),
+      );
+      await service.write(
+        input(rows(), {
+          expectedFingerprint: planFingerprint(rows(), undefined, PAIRS),
+          selection: {
+            ...NO_LISTS,
+            importKeys: ["ref:2", "ref:3"],
+            keepKeys: ["ref:1"],
+          },
+        }),
+      );
+      expect(outcomeParams()[5]).toBe(true);
+      expect(outcomeParams()[8]).toBe(1);
+    });
+
     it("merges: claims the key for the existing transaction and gives it the bank's date, reference and Cleared", async () => {
       accountHolding();
       const outcome = await service.write(

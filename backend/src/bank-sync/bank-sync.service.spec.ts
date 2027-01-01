@@ -30,6 +30,7 @@ import {
   normalizeBankBalance,
   syncWindow,
 } from "./bank-sync.service";
+import { windowIncluding } from "./bank-sync-window";
 import { BankSyncPreviewService } from "./bank-sync-preview.service";
 import { SimplefinProvider } from "./providers/simplefin/simplefin.provider";
 import {
@@ -83,6 +84,24 @@ function pinClock() {
     ],
   });
 }
+
+describe("windowIncluding", () => {
+  const batch = { dateFrom: "2026-10-01", dateTo: "2026-11-14" };
+
+  it("goes back to a row that waits before the window, and keeps its end", () => {
+    expect(windowIncluding(batch, "2026-09-20")).toEqual({
+      dateFrom: "2026-09-20",
+      dateTo: "2026-11-14",
+    });
+  });
+
+  it.each([null, "2026-10-01", "2026-12-01"])(
+    "leaves the window alone when the oldest waiting row is %s",
+    (waitingFrom) => {
+      expect(windowIncluding(batch, waitingFrom)).toEqual(batch);
+    },
+  );
+});
 
 describe("syncWindow", () => {
   const today = "2026-09-30";
@@ -1124,7 +1143,10 @@ describe("BankSyncService", () => {
         provider.fetchTransactions.mockRejectedValue(
           new BankSyncProviderError("unavailable", "down"),
         );
-        manager.query.mockRejectedValue(new Error("db gone"));
+        manager.query.mockImplementation(async (sql: unknown) => {
+          if (String(sql).includes("MIN(transaction_date)")) return [];
+          throw new Error("db gone");
+        });
         await expect(sync()).rejects.toBeInstanceOf(HttpException);
       });
     });
@@ -1297,7 +1319,10 @@ describe("BankSyncService", () => {
       });
 
       it("failing to be kept never fails the preview", async () => {
-        manager.query.mockRejectedValue(new Error("disk full"));
+        manager.query.mockImplementation(async (sql: unknown) => {
+          if (String(sql).includes("MIN(transaction_date)")) return [];
+          throw new Error("disk full");
+        });
         await expect(preview()).resolves.toBe(view);
       });
     });

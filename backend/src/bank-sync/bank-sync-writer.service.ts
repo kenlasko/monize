@@ -686,15 +686,14 @@ export class BankSyncWriterService {
       // 9. The outcome, on the row this transaction holds locked. A new row the
       //    person neither imported nor excepted moves nothing forward, and a
       //    possible duplicate held back is recorded so the account needs its
-      //    preview. A row that waits outside this read's window was released by
-      //    an undo while the bank was answering: this read says nothing about
-      //    it, so it is still counted and the window the undo widened stays.
+      //    preview. A row that waits outside this read's window is still
+      //    counted, and the next read goes back to it (`windowIncluding`).
       await this.recordOutcome(
         m,
         input,
         created.length,
         skipped,
-        leftForLater === 0 && waiting <= heldRows.length,
+        leftForLater === 0,
         Math.max(heldRows.length, waiting),
       );
 

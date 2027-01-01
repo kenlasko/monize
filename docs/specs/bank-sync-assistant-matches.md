@@ -53,7 +53,8 @@ waiting, so nothing would download them again.
 
 Both replace the waiting rows **inside the window they read** and the ones the
 ledger holds by now; a row outside the window is not evidence of anything and
-stays. A row that stays keeps its id, so a proposal about it stands. Linking,
+stays, unless it is older than any later read goes back (89 days, section 7):
+no preview could offer it again. A row that stays keeps its id, so a proposal about it stands. Linking,
 unlinking or changing the cut-off date clears the bank account's rows, and
 deleting the bank account cascades.
 
@@ -165,18 +166,20 @@ it (the exception was taken back in the preview), when the account is closed,
 or when it was undone already.
 
 **The bank row waits again.** It is stored as a waiting row, the account needs
-its preview, and the next read must include it, so `last_success_at` is moved
-back to the row's date when it is later than that (`last_success_at` is the
-day the history is complete through, and it is no longer complete past that
-row). Banks commonly serve about 90 days, so a row older than 89 days, before
+its preview, and every read starts no later than the oldest row that waits
+(`windowIncluding`), so the next preview offers it. `last_success_at` and the
+SimpleFIN cursor `backfill_through` do not move: once the row is decided, the
+account reads as it did before. Banks commonly serve about 90 days and refuse
+more, so no read goes back further than 89 days for a waiting row, and one that
+gets older than that is dropped. A row already older than 89 days, before
 the cut-off date, or of a bank account no longer linked to that account is not
 made to wait: the decision is undone all the same, and the answer says the
 bank row will not be offered again (`waitsAgain: false`).
 
 **A sync or a preview that was reading the bank meanwhile does not overwrite
 it.** A sync's write counts the rows that wait after it, so a released row
-outside the dates it read stays counted and `last_success_at` stays where the
-undo put it. A preview never drops a waiting row it had found already decided.
+outside the dates it read stays counted, and the next read goes back to it.
+A preview never drops a waiting row it had found already decided.
 
 ## 8. Invariant
 
@@ -207,7 +210,8 @@ same log and undo.
 | Approve after the entry changed, the row went, the request was dismissed: nothing written | integration |
 | Two approvals of one row at once write once | integration |
 | Undo each decision; refusals for reconciled, changed, deleted, twice | integration |
-| Undo moves `last_success_at` so the window reads the row; too old does not | unit, integration |
+| After an undo the next read starts at the row, and after a new decision at the usual day again; too old does not wait | unit, integration |
+| A sync moves the window past a row waiting outside it | unit |
 | Another user sees and decides nothing | integration |
 | The tool on both surfaces, scopes, schema, byte budget | unit |
 | Inbox card, log card, undo and its refusal | frontend unit |

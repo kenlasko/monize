@@ -564,11 +564,40 @@ describe("Bank sync assistant matches (integration)", () => {
       const log = await approved("merge");
       bankReturns([]);
       await sync();
+      const success = (await bankAccount()).last_success_at;
       expect((await undo(log.id)).waitsAgain).toBe(true);
-      const { last_success_at } = await bankAccount();
-      expect(last_success_at!.toISOString()).toBe(
-        `${daysAgo(14)}T12:00:00.000Z`,
+      const read = jest
+        .spyOn(provider, "fetchTransactions")
+        .mockResolvedValue([bankRow({ bookingDate: daysAgo(20) })]);
+      const readFrom = () =>
+        /"dateFrom":"([\d-]+)"/.exec(JSON.stringify(read.mock.lastCall))![1];
+      await asAlice(() =>
+        bankSync.previewAccount(aliceId, bankAccountId, null),
       );
+      expect(readFrom()).toBe(daysAgo(20));
+
+      // Decided again, the account is where it was: no wider read is left over.
+      expect((await bankAccount()).last_success_at).toEqual(success);
+      await approved("merge");
+      expect((await bankAccount()).held).toBe(0);
+      await sync();
+      expect(readFrom() > daysAgo(20)).toBe(true);
+    });
+
+    it("leaves no row behind that became too old to read again", async () => {
+      await sync();
+      const log = await approved("merge");
+      expect((await undo(log.id)).waitsAgain).toBe(true);
+      await query(`UPDATE bank_sync_waiting_rows SET transaction_date = $1`, [
+        daysAgo(95),
+      ]);
+      const read = jest
+        .spyOn(provider, "fetchTransactions")
+        .mockResolvedValue([]);
+      await sync();
+      expect(JSON.stringify(read.mock.lastCall)).not.toContain(daysAgo(95));
+      expect(await waiting()).toEqual([]);
+      expect((await bankAccount()).held).toBe(0);
     });
 
     it("of a row older than banks serve is undone, and does not wait", async () => {
@@ -643,11 +672,10 @@ describe("Bank sync assistant matches (integration)", () => {
         });
       await sync();
       expect(await waiting()).toHaveLength(1);
-      const { held, last_success_at } = await bankAccount();
-      expect(held).toBe(1);
-      expect(last_success_at!.toISOString()).toBe(
-        `${daysAgo(14)}T12:00:00.000Z`,
-      );
+      expect((await bankAccount()).held).toBe(1);
+      const read = jest.spyOn(provider, "fetchTransactions");
+      await sync();
+      expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(20));
     });
 
     it("made while a preview is built is not dropped by what the preview stores", async () => {

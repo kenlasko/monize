@@ -299,7 +299,9 @@ For a planned row:
 Window: `date_from = max(sync_from_date, last_success_at::date - 7 days)`
 (`sync_from_date` alone before the first success), `date_to = today`. The
 overlap re-reads a week so a row the bank booked late is not missed; the
-ledger makes the re-read free. `date_from` is sent as at most today in UTC:
+ledger makes the re-read free. While a possible duplicate waits for a decision,
+`date_from` is no later than the oldest one, as far as 89 days back
+(`docs/specs/bank-sync-assistant-matches.md` section 7). `date_from` is sent as at most today in UTC:
 the provider reads dates in UTC and refuses a later `date_from` with
 `DATE_FROM_IN_FUTURE`.
 
