@@ -52,13 +52,28 @@ describe("findTradeInLedger", () => {
       "BUY",
       "2026-10-15",
       "75.9878",
-      "X_NS",
-      "X\\_NS.%",
+      ["x_ns"],
+      ["x\\_ns.%"],
       "r-1",
       null,
       true,
       "2000",
     ]);
+  });
+
+  it("reads a printed dot as a dash too, for the trade and for its payout twin", async () => {
+    const m = manager();
+    await findTradeInLedger(
+      m as never,
+      USER,
+      { ...trade, action: "DIVIDEND", quantity: null, symbol: "ETHX.B" },
+      "r-1",
+    );
+    const symbols = ["ethx.b", "ethx-b"];
+    const suffixed = ["ethx.b.%", "ethx-b.%"];
+    const [own, twin] = m.query.mock.calls as [string, unknown[]][];
+    expect(own[1].slice(5, 7)).toEqual([symbols, suffixed]);
+    expect(twin[1].slice(4, 6)).toEqual([symbols, suffixed]);
   });
 
   it("matches the exact security when given one (the confirm, after resolution)", async () => {

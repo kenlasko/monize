@@ -2,7 +2,10 @@ import type { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
 import { todayInTimezone } from "../common/date-utils";
 import { getEffectiveTimezoneOfUser } from "../common/users-by-timezone.util";
-import { escapeLikePattern } from "../transactions/transaction-search.util";
+import {
+  tradeSymbolMatchSql,
+  tradeTickerPatterns,
+} from "../securities/trade-listings";
 import type { AiReviewTradeInput } from "./ai-review-work.types";
 import {
   tradeInvestmentAction,
@@ -46,9 +49,10 @@ const PAYOUT_COUNTERPART: Partial<Record<TradeAction, TradeAction>> = {
 /**
  * The investment transactions with this trade's account, action, day and
  * share count (a cash dividend's amount, as it moves no shares) whose security
- * is the given one, or the ticker or one of its listings (`XCNS`, `XCNS.TO`),
- * a VOID one excepted -- and which of them no email other than `receiptId`
- * accounts for (`email_receipts.investment_transaction_id`).
+ * is the given one, or the ticker or one of its listings (`XCNS`, `XCNS.TO`;
+ * `ETHX-B` for a printed `ETHX.B`), a VOID one excepted -- and which of them no
+ * email other than `receiptId` accounts for
+ * (`email_receipts.investment_transaction_id`).
  *
  * One function for every surface that asks "is this trade already booked": the
  * pipeline before it proposes, the card before it is shown or approved, the
@@ -65,6 +69,7 @@ export async function findTradeInLedger(
   receiptId: string | null,
 ): Promise<TradeLedgerMatch> {
   const bySecurity = "securityId" in trade;
+  const ticker = bySecurity ? null : tradeTickerPatterns(trade.symbol);
   const byQuantity = tradeMatchesOnQuantity(trade.action);
   const rows = returnedRows<{ id: string; claimed: boolean }>(
     await m.query(
@@ -87,8 +92,7 @@ export async function findTradeInLedger(
                     ELSE it.total_amount = $11::numeric END)
           AND (it.security_id = $9::uuid
                OR ($9::uuid IS NULL
-                   AND (LOWER(s.symbol) = LOWER($6::text)
-                        OR LOWER(s.symbol) LIKE LOWER($7::text))))
+                   AND ${tradeSymbolMatchSql("s.symbol", "$6", "$7")}))
         ORDER BY it.created_at, it.id
         LIMIT 20`,
       [
@@ -97,8 +101,8 @@ export async function findTradeInLedger(
         tradeInvestmentAction(trade.action),
         trade.date,
         byQuantity && trade.quantity !== null ? String(trade.quantity) : null,
-        bySecurity ? null : trade.symbol,
-        bySecurity ? null : `${escapeLikePattern(trade.symbol)}.%`,
+        ticker?.symbols ?? null,
+        ticker?.suffixed ?? null,
         receiptId,
         bySecurity ? trade.securityId : null,
         byQuantity,
@@ -121,16 +125,15 @@ export async function findTradeInLedger(
                 AND it.status != 'VOID'
                 AND (it.security_id = $7::uuid
                      OR ($7::uuid IS NULL
-                         AND (LOWER(s.symbol) = LOWER($5::text)
-                              OR LOWER(s.symbol) LIKE LOWER($6::text))))
+                         AND ${tradeSymbolMatchSql("s.symbol", "$5", "$6")}))
               LIMIT 1`,
             [
               userId,
               trade.accountId,
               tradeInvestmentAction(counterpart),
               trade.date,
-              bySecurity ? null : trade.symbol,
-              bySecurity ? null : `${escapeLikePattern(trade.symbol)}.%`,
+              ticker?.symbols ?? null,
+              ticker?.suffixed ?? null,
               bySecurity ? trade.securityId : null,
             ],
           ),

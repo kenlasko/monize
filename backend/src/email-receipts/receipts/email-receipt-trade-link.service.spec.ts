@@ -266,6 +266,27 @@ describe("EmailReceiptTradeLinkService.candidates", () => {
     expect(params[8]).toBe(RECEIPT);
   });
 
+  it("looks for a printed ETHX.B under ETHX-B too", async () => {
+    const { service, manager } = setup();
+    manager.query.mockResolvedValue([]);
+    await service.candidates(
+      manager as never,
+      USER,
+      {
+        accountId: "acc-1",
+        symbol: "ETHX.B",
+        action: "DIVIDEND",
+        date: "2026-10-15",
+      },
+      "2026-10-16T00:00:00.000Z",
+      RECEIPT,
+    );
+    expect(manager.query.mock.calls[0][1].slice(5, 7)).toEqual([
+      ["ethx.b", "ethx-b"],
+      ["ethx.b.%", "ethx-b.%"],
+    ]);
+  });
+
   it("dates the search by the email when the reading has no date, and offers nothing for a reading without an account", async () => {
     const { service, manager } = setup();
     manager.query.mockResolvedValue([]);

@@ -19,7 +19,10 @@ import { returnedRows } from "../../common/db/query-result";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { tr } from "../../i18n/translate";
 import { ScheduledTransactionsService } from "../../scheduled-transactions/scheduled-transactions.service";
-import { escapeLikePattern } from "../../transactions/transaction-search.util";
+import {
+  tradeSymbolMatchSql,
+  tradeTickerPatterns,
+} from "../../securities/trade-listings";
 import { EmailReceipt } from "../entities/email-receipt.entity";
 import { RECEIPT_TRADE_EXISTS_REASON } from "../pipeline/email-receipt-trade.service";
 import {
@@ -88,6 +91,7 @@ export class EmailReceiptTradeLinkService {
       typeof trade.date === "string"
         ? trade.date
         : await emailDayOfUser(m, userId, new Date(effectiveDate));
+    const ticker = tradeTickerPatterns(symbol);
     // investment_transactions read as records for a pick list; VOID rows are left out (status != 'VOID').
     const rows = returnedRows<{
       id: string;
@@ -109,7 +113,7 @@ export class EmailReceiptTradeLinkService {
             AND it.action = $3
             AND it.status != 'VOID'
             AND it.transaction_date BETWEEN ($4::date - $5::int) AND ($4::date + $5::int)
-            AND (LOWER(s.symbol) = LOWER($6) OR LOWER(s.symbol) LIKE LOWER($7))
+            AND ${tradeSymbolMatchSql("s.symbol", "$6", "$7")}
             AND NOT EXISTS (
                   SELECT 1
                     FROM email_receipts r
@@ -124,8 +128,8 @@ export class EmailReceiptTradeLinkService {
           tradeInvestmentAction(action),
           day,
           CANDIDATE_WINDOW_DAYS,
-          symbol,
-          `${escapeLikePattern(symbol)}.%`,
+          ticker.symbols,
+          ticker.suffixed,
           MAX_CANDIDATES,
           receiptId,
         ],
