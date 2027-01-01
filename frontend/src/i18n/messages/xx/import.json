@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "[XX-{count, plural, one {# possible duplicate} other {# possible duplicates}}-XX]",
-    "intro": "[XX-These rows of the file look like transactions already in the account. Each one is kept as it is unless you choose otherwise; nothing is imported until you press Import.-XX]",
+    "intro": "[XX-These rows of the file look like transactions already in the account. A row left on Keep mine is not imported. Compare the dates: a repeated payment of the same amount can look like an earlier one. Nothing is imported until you press Import.-XX]",
     "fileHeading": "[XX-{file} into {account}-XX]",
     "fromFile": "[XX-In the file on {date}:-XX]",
     "noPayee": "[XX-No payee-XX]",
