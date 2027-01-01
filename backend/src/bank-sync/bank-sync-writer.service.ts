@@ -257,9 +257,9 @@ export interface BankSyncWriteOutcome {
  * locks this write holds) is written only by a decision: imported beside it,
  * merged into it, linked to it as it is, imported after it is deleted, or
  * added to the exceptions. Without one it is held and counted in
- * `held_duplicate_count` (docs/specs/import-duplicate-review.md section 4). A merge, keep or replace
- * needs the preview's fingerprint, which covers the pairs, so a decision is
- * never applied to a pair other than the one shown.
+ * `held_duplicate_count` (docs/specs/import-duplicate-review.md section 4). A
+ * merge, keep or replace needs the preview's fingerprint, which covers the
+ * pairs, so a decision is never applied to a pair other than the one shown.
  *
  * **A rejected sync has not already written.** The link and the account are
  * locked and re-checked before the first insert: a re-link, a new cut-off

@@ -315,17 +315,15 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     });
     /** The bank holds `rows` on the checking account, and answers by date. */
     const bankHolds = (...rows: ReturnType<typeof posted>[]) =>
-      jest
-        .mocked(client.accounts)
-        .mockImplementation(async (_url, range) => {
-          const data = payload();
-          data.accounts[0].transactions = rows.filter(
-            (row) =>
-              range === undefined ||
-              (row.posted >= range.startDate && row.posted < range.endDate),
-          );
-          return data;
-        });
+      jest.mocked(client.accounts).mockImplementation(async (_url, range) => {
+        const data = payload();
+        data.accounts[0].transactions = rows.filter(
+          (row) =>
+            range === undefined ||
+            (row.posted >= range.startDate && row.posted < range.endDate),
+        );
+        return data;
+      });
     /** Confirm the preview, importing the rows posted on the named days alone. */
     const confirmOnly = async (...daysBack: number[]) => {
       const preview = await scope(() =>
