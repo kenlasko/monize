@@ -1,7 +1,7 @@
 {
   "page": {
-    "title": "Análise de gastos",
-    "subtitle": "Análise dos seus padrões de gastos e anomalias com recurso à IA"
+    "title": "Análise de despesas",
+    "subtitle": "Análise dos padrões e das anomalias dos seus gastos com IA"
   },
   "list": {
     "refreshButton": "Atualizar análise",
@@ -20,22 +20,22 @@
       "warning": "Avisos ({count})",
       "info": "Informação ({count})"
     },
-    "showDismissed": "Mostrar dispensadas",
+    "showDismissed": "Mostrar descartadas",
     "emptyNoInsights": "Ainda não foram geradas análises. Clique em \"Atualizar análise\" para analisar seus padrões de gastos.",
     "emptyFiltered": "Nenhuma análise corresponde aos filtros atuais.",
     "generateButton": "Gerar análise",
     "errorLoadFailed": "Falha ao carregar análises. Tente novamente.",
     "errorGenerateFailed": "Falha ao gerar análises. Certifique-se de que você tem um provedor de IA configurado.",
-    "errorDismissFailed": "Falha ao dispensar a análise. Tente novamente.",
+    "errorDismissFailed": "Não foi possível descartar a análise. Tente novamente.",
     "errorTimeout": "A geração de análises está demorando mais do que o esperado. Aguarde ou recarregue a página."
   },
   "card": {
-    "dismiss": "Dispensar",
+    "dismiss": "Descartar",
     "dismissing": "Dispensando..."
   },
   "notConfigured": {
     "heading": "IA não configurada",
-    "message": "Não há nenhum provedor de IA configurado. Para utilizar a Análise de gastos, {link} nas configurações."
+    "message": "Não há nenhum provedor de IA configurado. Para utilizar a Análise de despesas, {link} nas configurações."
   },
   "insightTypes": {
     "anomaly": "Anomalia",

@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Moedas",
-    "subtitle": "Gerenciar as moedas utilizadas nas suas contas e títulos",
+    "subtitle": "Gerenciar as moedas utilizadas nas suas contas e ativos",
     "refreshRates": "Atualizar taxas",
     "refreshing": "Atualizando...",
     "statusFilterLabel": "Status",
@@ -13,7 +13,7 @@
     "modalTitleEdit": "Editar moeda",
     "modalTitleNew": "Nova moeda",
     "loading": "Carregando moedas...",
-    "count": "{count, plural, one {# moeda} other {# moedas}}",
+    "count": "{count, plural, one {# moeda} other {# moedas} =0 {# moedas}}",
     "providers": {
       "line": "Taxas de {providers}",
       "separator": ", depois ",
@@ -21,7 +21,7 @@
         "euro_fixed": "Taxas de conversão do euro (fixas)",
         "frankfurter_v2": "Frankfurter (taxas de bancos centrais)",
         "yahoo": "Yahoo Finance",
-        "crypto": "Pares de cripto (Yahoo)"
+        "crypto": "Pares de criptomoedas (Yahoo)"
       }
     },
     "toasts": {
@@ -34,7 +34,7 @@
       "activated": "Moeda ativada",
       "statusFailed": "Falha ao atualizar o status da moeda",
       "ratesRefreshed": "Taxas de câmbio atualizadas: {updated} pares atualizados",
-      "ratesRefreshedWithFailed": "Taxas de câmbio atualizadas: {updated} atualizadas, {failed} com falha",
+      "ratesRefreshedWithFailed": "Taxas de câmbio: {updated} pares atualizados, {failed} com falha",
       "ratesAllFailed": "Não foi possível obter nenhuma taxa de câmbio; o provedor não respondeu",
       "ratesFailed": "Falha ao atualizar as taxas de câmbio"
     },
@@ -49,7 +49,7 @@
       "code": "Código",
       "name": "Nome",
       "symbol": "Símbolo",
-      "decimals": "Decimais",
+      "decimals": "Casas decimais",
       "usage": "Uso",
       "rate": "Taxa ({currency})",
       "status": "Status",
@@ -57,12 +57,12 @@
     },
     "defaultBadge": "Padrão",
     "cryptoBadge": "Cripto",
-    "noPriceSymbol": "Sem símbolo de preço",
+    "noPriceSymbol": "Sem símbolo de cotação",
     "statusBadge": {
       "active": "Ativa",
-      "activeShort": "Ativ",
+      "activeShort": "Ativ.",
       "inactive": "Inativa",
-      "inactiveShort": "Inat"
+      "inactiveShort": "Inat."
     },
     "actions": {
       "edit": "Editar",
@@ -76,17 +76,17 @@
       "activate": "Ativar",
       "deleteCurrency": "Excluir moeda"
     },
-    "usageAccounts": "{count, plural, one {# conta} other {# contas}}",
-    "usageSecurities": "{count, plural, one {# título} other {# títulos}}",
+    "usageAccounts": "{count, plural, one {# conta} other {# contas} =0 {# contas}}",
+    "usageSecurities": "{count, plural, one {# ativo} other {# ativos} =0 {# ativos}}",
     "rateHelp": "Quanto vale uma unidade de cada moeda em {currency}.",
-    "rateMissing": "Nenhuma taxa de câmbio armazenada para {from} a {to}.",
+    "rateMissing": "Nenhuma taxa de câmbio armazenada de {from} para {to}.",
     "empty": {
       "title": "Sem moedas",
       "subtitle": "Comece adicionando uma moeda."
     },
     "deleteConfirm": {
       "title": "Excluir \"{code}\"?",
-      "message": "Esta moeda será excluída permanentemente. Só é possível se a moeda não estiver sendo utilizada por nenhuma conta ou título.",
+      "message": "Esta moeda será excluída permanentemente. Só é possível se a moeda não estiver sendo utilizada por nenhuma conta ou ativo.",
       "confirmLabel": "Excluir",
       "cancelLabel": "Cancelar"
     },
@@ -110,13 +110,13 @@
       "crypto": "Criptomoeda"
     },
     "kindLocked": "{code} está em uso, por isso o seu tipo não pode ser alterado.",
-    "quoteSymbolLabel": "Símbolo de preço (opcional)",
+    "quoteSymbolLabel": "Símbolo de cotação (opcional)",
     "quoteSymbolPlaceholder": "ex.: BTC-EUR",
-    "quoteSymbolHelp": "O símbolo do Yahoo Finance a partir do qual o preço da moeda é obtido: o ticker dela, um hífen e a moeda em que é cotada, como BTC-EUR. As taxas de câmbio da moeda são obtidas por meio dele.",
+    "quoteSymbolHelp": "Símbolo do Yahoo Finance usado para obter a cotação da criptomoeda: seu ticker, um hífen e a moeda de cotação, como BTC-EUR. As taxas de câmbio da criptomoeda são obtidas por esse símbolo.",
     "verifyButton": "Verificar",
     "quoteSymbolPricedIn": "Cotada em {currency}",
-    "quoteSymbolMissing": "Sem um símbolo de preço, a moeda não tem taxa de câmbio.",
-    "quoteSymbolNotCrypto": "{symbol} não é uma criptomoeda. Informe o par de uma moeda, como BTC-EUR.",
+    "quoteSymbolMissing": "Sem um símbolo de cotação, a moeda não tem taxa de câmbio.",
+    "quoteSymbolNotCrypto": "{symbol} não identifica uma criptomoeda. Informe um par de moedas, como BTC-EUR.",
     "quoteSymbolNotFound": "Nenhuma criptomoeda encontrada para {symbol}",
     "lookupButton": "Pesquisar",
     "lookingUp": "Pesquisando...",
@@ -130,13 +130,13 @@
       "notFound": "Nenhuma moeda encontrada para \"{query}\"",
       "lookupFailed": "Pesquisa falhou - tente novamente",
       "reactivateFailed": "Falha ao reativar a moeda",
-      "verifyEmpty": "Informe um símbolo de preço, como BTC-EUR, para verificar",
-      "verifyFailed": "Falha ao verificar o símbolo de preço"
+      "verifyEmpty": "Informe um símbolo de cotação, como BTC-EUR, para verificar",
+      "verifyFailed": "Falha ao verificar o símbolo de cotação"
     },
     "inactiveNotice": "{code} já está na sua lista, mas está inativa.",
     "nonIsoNotice": "{code} não é um código de moeda padrão. Se for uma criptomoeda, defina o tipo dela como Criptomoeda. <guide>Leia sobre criptomoedas no guia do usuário</guide>.",
     "switchToCrypto": "Usar criptomoeda",
-    "cryptoPrecisionNotice": "Os valores em uma criptomoeda são mantidos com até oito casas decimais, a precisão com que são armazenados, então não é possível inserir uma taxa menor que {smallest}. <guide>Veja como registrar as taxas da carteira</guide>.",
+    "cryptoPrecisionNotice": "Os valores em criptomoedas são armazenados com precisão de até oito casas decimais. Por isso, não é possível registrar uma tarifa inferior a {smallest}. <guide>Veja como registrar as tarifas da carteira</guide>.",
     "reactivateButton": "Reativar {code}",
     "reactivating": "Reativando..."
   },
@@ -146,9 +146,9 @@
     "nameMax": "O nome deve ter no máximo 100 caracteres",
     "symbolRequired": "O símbolo é obrigatório",
     "symbolMax": "O símbolo deve ter no máximo 10 caracteres",
-    "quoteSymbolMax": "O símbolo de preço deve ter no máximo 20 caracteres",
-    "quoteSymbolRequiresCrypto": "Somente uma criptomoeda tem símbolo de preço",
-    "quoteSymbolNotAPair": "Informe um par como BTC-EUR: a moeda, um hífen e um código de moeda de três letras"
+    "quoteSymbolMax": "O símbolo de cotação deve ter no máximo 20 caracteres",
+    "quoteSymbolRequiresCrypto": "Somente uma criptomoeda tem símbolo de cotação",
+    "quoteSymbolNotAPair": "Informe um par como BTC-EUR: o código da criptomoeda, um hífen e um código de moeda de três letras"
   },
   "rateHistory": {
     "title": "Histórico de taxas",
@@ -156,14 +156,14 @@
     "none": "Nenhum histórico armazenado para {pair}",
     "loading": "Verificando o histórico de taxas armazenado...",
     "loadFailed": "Não foi possível ler o histórico de taxas armazenado",
-    "fillGaps": "Preencher lacunas do histórico",
+    "fillGaps": "Preencher lacunas no histórico de taxas de câmbio",
     "filling": "Buscando as taxas que faltam...",
     "fillGapsTitle": "Busca as taxas diárias que faltam nos seus relatórios, da primeira data em que seus dados usam {code} até hoje.",
     "hint": "Relatórios com data anterior à primeira taxa armazenada não conseguem converter {pair}.",
     "toasts": {
       "filled": "Foram adicionadas {count} taxas; o histórico agora começa em {start}",
-      "partial": "{count} taxas armazenadas; o histórico agora começa em {start}. Faltam {windows} lacunas para buscar, pressione novamente para continuar.",
-      "moreToFetch": "Desta vez nenhuma taxa foi armazenada; faltam {windows} lacunas para buscar, pressione novamente para continuar.",
+      "partial": "{count} taxas armazenadas; o histórico agora começa em {start}. Faltam {windows} intervalos a consultar. Selecione novamente para continuar.",
+      "moreToFetch": "Desta vez, nenhuma taxa foi armazenada; ainda faltam {windows} intervalos a consultar. Selecione novamente para continuar.",
       "noGaps": "{pair} já tem uma taxa diária para todas as datas de que seus relatórios precisam",
       "noNewRates": "Nenhuma taxa nova foi armazenada para {pair}",
       "unused": "Nenhuma das suas contas, posições ou transações usa {code}, então não há taxas a buscar",

@@ -24,8 +24,8 @@
     "totalInCurrencyUnknown": "Uma transação paga em {currency} não tem valor registrado nessa moeda",
     "convertedPartIn": "Parte convertida em {currency}",
     "convertedNote": "Cada transação à sua própria taxa, ou à taxa da sua data",
-    "missingRates": "{count, plural, one {# transação fica de fora} other {# transações ficam de fora}}: não há taxa {pairs} para a data. Use Preencher lacunas do histórico abaixo para obtê-la.",
-    "missingRatesElsewhere": "{count, plural, one {# transação fica de fora} other {# transações ficam de fora}}: não há taxa {pairs} para a data. Use Preencher lacunas do histórico na página de detalhes de cada moeda indicada.",
+    "missingRates": "{count, plural, one {# transação fica de fora} other {# transações ficam de fora} =0 {# transações ficam de fora}}: não há taxa {pairs} para a data. Use Preencher lacunas do histórico abaixo para obtê-la.",
+    "missingRatesElsewhere": "{count, plural, one {# transação fica de fora} other {# transações ficam de fora} =0 {# transações ficam de fora}}: não há taxa {pairs} para a data. Use Preencher lacunas do histórico na página de detalhes de cada moeda indicada.",
     "latestRate": "Taxa mais recente",
     "rateValue": "1 {code} = {rate} {currency}",
     "rateAsOf": "{date}, {source}",
@@ -36,7 +36,7 @@
   },
   "sources": {
     "yahooFinance": "Yahoo Finance",
-    "yahooCrypto": "Pares de cripto (Yahoo)",
+    "yahooCrypto": "Pares de criptomoedas (Yahoo)",
     "frankfurter": "Frankfurter (BCE)",
     "frankfurterV2": "Frankfurter (bancos centrais)",
     "euroFixed": "Taxa fixa do euro",
@@ -50,7 +50,7 @@
     "direction": "{currency} por 1 {code}",
     "filename": "{code}-{currency}-exchange-rate",
     "noData": "Não há taxas de câmbio neste período",
-    "transactionPoint": "Sua transação a {rate}: {description}",
+    "transactionPoint": "Sua transação à taxa {rate}: {description}",
     "legend": {
       "provider": "Provedor de taxas",
       "transaction": "Suas transações ({count})"
@@ -59,8 +59,8 @@
       "1m": "1M",
       "3m": "3M",
       "ytd": "YTD",
-      "1y": "1Y",
-      "5y": "5Y",
+      "1y": "1A",
+      "5y": "5A",
       "all": "Tudo"
     }
   },
@@ -68,16 +68,16 @@
     "rates": "Taxas no período",
     "ratesSpan": "{start} a {end}",
     "noRates": "Não há taxas neste período",
-    "averageSpread": "Diferença média",
-    "spreadNote": "Quanto {count, plural, one {sua # transação se afastou} other {suas # transações se afastaram}} da taxa armazenada para a mesma data, para cima ou para baixo",
-    "spreadNoteUnmeasured": "Quanto {measured, plural, one {sua # transação se afastou} other {suas # transações se afastaram}} da taxa armazenada para a mesma data. {unmeasured, plural, one {Mais # não tem} other {Mais # não têm}} taxa {pair} armazenada nos 45 dias anteriores à data, a mais antiga em {date}; Preencher lacunas do histórico, acima, obtém o que o provedor tiver.",
-    "spreadNoneMeasured": "{count, plural, one {# transação não tem} other {# transações não têm}} taxa {pair} armazenada nos 45 dias anteriores à data com que comparar, a mais antiga em {date}. Preencher lacunas do histórico, acima, obtém o que o provedor tiver.",
+    "averageSpread": "Spread médio",
+    "spreadNote": "Diferença, positiva ou negativa, entre a taxa armazenada para a data e a taxa de {count, plural, one {# transação sua} other {# transações suas} =0 {# transações suas}}",
+    "spreadNoteUnmeasured": "Diferença entre {measured, plural, one {a taxa da sua # transação e a} other {as taxas das suas # transações e a} =0 {as taxas das suas # transações e a}} taxa armazenada para a mesma data. {unmeasured, plural, one {Mais # transação não tem} other {Mais # transações não têm} =0 {Mais # transações não têm}} taxa {pair} armazenada nos 45 dias anteriores à data; a mais antiga é de {date}. A opção Preencher lacunas do histórico, acima, obtém os dados disponíveis no provedor.",
+    "spreadNoneMeasured": "{count, plural, one {# transação não tem} other {# transações não têm} =0 {# transações não têm}} taxa {pair} armazenada nos 45 dias anteriores à data com que comparar, a mais antiga em {date}. Preencher lacunas do histórico, acima, obtém o que o provedor tiver.",
     "noTransactions": "Não há transações com taxa de câmbio neste período"
   },
   "table": {
     "title": "Histórico de taxas",
     "loading": "Carregando taxas de câmbio...",
-    "itemName": "taxas",
+    "itemName": "taxas de câmbio",
     "filterAriaLabel": "Filtrar por origem",
     "filters": {
       "all": "Todas ({count})",
@@ -101,14 +101,14 @@
       "transfer": "Transferência"
     },
     "detail": "{kind} em {account}",
-    "detailWithPayee": "{kind} para {payee} em {account}",
+    "detailWithPayee": "{kind} · Contraparte: {payee} · Conta: {account}",
     "empty": {
       "title": "Ainda não há taxas de câmbio",
       "filteredTitle": "Não há taxas desta origem",
       "description": "As taxas de {code} em relação a {currency} aparecem aqui assim que o provedor salvar alguma, ou assim que você registrar uma transação entre as duas.",
       "periodTitle": "Não há taxas de câmbio neste período"
     },
-    "totalLabel": "{count, plural, one {# taxa} other {# taxas}}",
+    "totalLabel": "{count, plural, one {# taxa} other {# taxas} =0 {# taxas}}",
     "storedTruncated": "São mostradas as {count} taxas salvas mais recentes; as mais antigas não são listadas.",
     "transactionsTruncated": "São mostradas as taxas das suas {count} transações mais recentes; as mais antigas não são listadas."
   }

@@ -10,7 +10,7 @@
     "versionLabel": "Versão {version}",
     "expandAll": "Expandir tudo",
     "collapseAll": "Recolher tudo",
-    "changeCount": "{count, plural, one {# alteração} other {# alterações}}",
+    "changeCount": "{count, plural, one {# alteração} other {# alterações} =0 {# alterações}}",
     "otherSections": "Correções e detalhes",
     "viewFullNotes": "Ver as notas de versão completas",
     "dontShowAgain": "Não mostrar novamente",
@@ -43,7 +43,7 @@
   },
   "columns": {
     "button": "Colunas",
-    "buttonWithHidden": "Colunas, ocultas: {count}",
+    "buttonWithHidden": "Colunas: {count} ocultas",
     "menuLabel": "Mostrar ou ocultar colunas",
     "showAll": "Mostrar todas",
     "hideColumn": "Ocultar coluna",
@@ -79,14 +79,14 @@
   },
   "dateRange": {
     "custom": "Personalizado",
-    "startDate": "Data de início",
-    "endDate": "Data de fim",
+    "startDate": "Data inicial",
+    "endDate": "Data final",
     "previousPeriod": "Período anterior",
     "nextPeriod": "Próximo período",
     "choosePeriod": "Período: {period}. Escolher outro",
     "periods": "Períodos",
-    "startYear": "Ano de início",
-    "endYear": "Ano de fim"
+    "startYear": "Ano inicial",
+    "endYear": "Ano final"
   },
   "colorPicker": {
     "custom": "Personalizado:",
@@ -143,7 +143,7 @@
     "all": "Todos",
     "allExcept": "Todos exceto {count}",
     "allExcluded": "Nenhum",
-    "tooMany": "Muitos selecionados. Escolha {max} ou menos.",
+    "tooMany": "Muitos itens selecionados. Escolha até {max}.",
     "tooManyUseSelectAll": "Muitos selecionados. Use Selecionar tudo e depois desmarque os que você não quer.",
     "tooManyClearSearch": "Muitos selecionados. Limpe a busca, use Selecionar tudo e depois desmarque os que você não quer.",
     "nameWithValue": "{name}: {value}",
@@ -151,7 +151,7 @@
     "leftOut": "Excluídos"
   },
   "categoryFilter": {
-    "uncategorized": "Não Categorizado",
+    "uncategorized": "Sem categoria",
     "transfers": "Transferências",
     "allIncome": "Todas as categorias de receitas",
     "allExpenses": "Todas as categorias de despesas"
@@ -173,7 +173,7 @@
     "common": "Comuns",
     "loading": "Carregando ícones...",
     "searchHint": "Digite para pesquisar entre os {count, number} ícones.",
-    "results": "{count, plural, one {# ícone} other {# ícones}}",
+    "results": "{count, plural, one {# ícone} other {# ícones} =0 {# ícones}}",
     "resultsTruncated": "Mostrando {shown, number} de {count, number} ícones. Continue digitando para restringir a lista.",
     "noResults": "Nenhum ícone corresponde a “{query}”."
   },
@@ -213,8 +213,8 @@
     "CREDIT_CARD": "Cartão de crédito",
     "INVESTMENT": "Investimento",
     "LOAN": "Empréstimo",
-    "MORTGAGE": "Hipoteca",
-    "CASH": "Dinheiro",
+    "MORTGAGE": "Financiamento imobiliário",
+    "CASH": "Caixa",
     "LINE_OF_CREDIT": "Linha de crédito",
     "ASSET": "Ativo",
     "CRYPTO": "Carteira cripto",
@@ -279,7 +279,7 @@
     "S"
   ],
   "dateFormat": {
-    "browserAuto": "Usar locale do navegador (detectado automaticamente como {sample})",
+    "browserAuto": "Usar a configuração regional do navegador (detectada como {sample})",
     "custom": "Personalizado..."
   },
   "emailInvalid": "Insira um endereço de e-mail válido",
@@ -294,63 +294,63 @@
   },
   "partialTotal": {
     "srSuffix": "(total parcial)",
-    "explanation": "Total parcial: não foi possível incluir {count, plural, one {# valor} other {# valores}}, portanto o número exibido os exclui. Não há taxa para {displayCurrency} disponível para {currencies}.",
-    "explanationExcluded": "Total parcial: não foi possível calcular {count, plural, one {# valor} other {# valores}}, portanto o número exibido os exclui."
+    "explanation": "Total parcial. Não foi possível incluir {count, plural, one {# valor} other {# valores} =0 {# valores}} por falta de taxa de câmbio de {currencies} para {displayCurrency}.",
+    "explanationExcluded": "Total parcial. O cálculo exclui {count, plural, one {# valor que não pôde ser determinado} other {# valores que não puderam ser determinados} =0 {# valores que não puderam ser determinados}}."
   },
   "provisionalTotal": {
     "srSuffix": "(inclui valores estimados)",
-    "explanation": "Inclui valores estimados: {count, plural, one {# valor neste número é uma estimativa} other {# valores neste número são estimativas}} feitas pelo Monize à taxa de câmbio histórica para o outro lado de uma transferência entre moedas. Cada um continua sendo uma estimativa até que o arquivo dessa conta seja importado ou o valor seja confirmado. Pesquise is:provisional nas transações para listá-los."
+    "explanation": "O Monize estimou {count, plural, one {# valor deste total} other {# valores deste total} =0 {# valores deste total}} usando a taxa de câmbio histórica da outra ponta de uma transferência entre moedas. A estimativa permanece até a importação do arquivo da própria conta ou a confirmação do valor. Pesquise is:provisional nas transações para listar as estimativas."
   },
   "unknownAmount": {
     "marker": "—",
     "srLabel": "Valor não disponível",
     "scheduledFx": "Não é possível determinar o valor atual: não há taxa de câmbio disponível para o par de moedas de liquidação deste item agendado. O valor salvo foi calculado com uma taxa anterior, por isso não é exibido.",
     "displayFx": "Este valor não pode ser exibido aqui: o montante é conhecido, mas não há taxa de câmbio disponível para convertê-lo na moeda deste total. Atualize as taxas na página Moedas.",
-    "noCashBalance": "Este valor não pode ser calculado: uma conta de caixa nesta visão não informou saldo para este dia, então o que ela continha é desconhecido, não zero. Recarregue o relatório; se persistir, os saldos do dia não puderam ser calculados e vale a pena relatar.",
-    "noPrice": "Este valor não pode ser calculado: as ações mantidas são conhecidas, mas o ativo não tem preço para avaliá-las. Atualize os preços ou adicione um manualmente no histórico de preços do ativo.",
+    "noCashBalance": "Não é possível calcular este valor: uma conta caixa desta seleção não informou saldo para este dia. O saldo é desconhecido, não zero. Recarregue o relatório; se o problema persistir, não foi possível calcular os saldos do dia e convém reportar a falha.",
+    "noPrice": "Não é possível calcular este valor: a quantidade de unidades em carteira é conhecida, mas não há cotação do ativo. Atualize as cotações ou adicione uma manualmente no histórico de cotações do ativo.",
     "noBaseline": "Este valor não pode ser calculado: é uma comparação e não existe um valor anterior para comparar. Não falta nada, então não há nada a acrescentar.",
     "staleQuote": "A variação do dia não pode ser calculada: o preço mais recente do ativo é anterior ao último pregão, portanto qualquer variação a partir dele seria a de um dia anterior. Atualize as cotações ou verifique o provedor de cotações do ativo.",
-    "unknownCurrency": "Este valor não pode ser exibido: o registro não indica nenhum título, então a moeda do número é desconhecida. Abra a transação e atribua a ela um título para que seus valores possam ser rotulados."
+    "unknownCurrency": "Este valor não pode ser exibido: o registro não identifica o ativo, portanto sua moeda é desconhecida. Abra a transação e atribua um ativo a ela para que os valores sejam identificados com a respectiva moeda."
   },
   "density": {
     "title": "Alternar densidade das linhas",
     "normal": "Normal",
     "compact": "Compacto",
-    "dense": "Denso"
+    "dense": "Mais compacto"
   },
   "scheduledOverdue": {
-    "included": "Inclui {count, plural, one {# transação agendada em atraso} other {# transações agendadas em atraso}}"
+    "included": "Inclui {count, plural, one {# transação agendada em atraso} other {# transações agendadas em atraso} =0 {# transações agendadas em atraso}}"
   },
   "recordInUse": {
     "intro": "Não pode ser excluído enquanto estes itens o usarem. Abra um para vê-lo:",
     "kinds": {
-      "transactions": "{count, plural, one {# transação} other {# transações}}",
-      "scheduledTransactions": "{count, plural, one {# transação agendada} other {# transações agendadas}}",
-      "warranties": "{count, plural, one {# garantia} other {# garantias}}",
-      "emailReceiptParsers": "{count, plural, one {# perfil de recibos por e-mail} other {# perfis de recibos por e-mail}}",
-      "aiReviewProposals": "{count, plural, one {# proposta de revisão de IA pendente} other {# propostas de revisão de IA pendentes}}",
-      "loanOverpaymentPayee": "{count, plural, one {# conta de empréstimo (beneficiário de pagamentos extras)} other {# contas de empréstimo (beneficiário de pagamentos extras)}}",
-      "sharedPeople": "{count, plural, one {# pessoa de despesas compartilhadas} other {# pessoas de despesas compartilhadas}}",
-      "sharedPostings": "{count, plural, one {# lançamento de despesas compartilhadas} other {# lançamentos de despesas compartilhadas}}",
-      "categoryTaxLines": "{count, plural, one {# linha de formulário fiscal de uma categoria (que conta ou exclui este favorecido)} other {# linhas de formulário fiscal de categorias (que contam ou excluem este favorecido)}}",
-      "rules": "{count, plural, one {# regra} other {# regras}}",
-      "subcategories": "{count, plural, one {# subcategoria} other {# subcategorias}}",
-      "budgetLines": "{count, plural, one {# linha de orçamento} other {# linhas de orçamento}}",
-      "budgetPeriods": "{count, plural, one {# período orçamentário} other {# períodos orçamentários}}",
-      "payrollDeductionRules": "{count, plural, one {# regra de desconto em folha} other {# regras de desconto em folha}}",
-      "loanFees": "{count, plural, one {# tarifa de empréstimo} other {# tarifas de empréstimo}}",
-      "loanAccounts": "{count, plural, one {# conta de empréstimo} other {# contas de empréstimo}}",
-      "customReports": "{count, plural, one {# relatório personalizado} other {# relatórios personalizados}}",
-      "monteCarloScenarios": "{count, plural, one {# cenário de Monte Carlo} other {# cenários de Monte Carlo}}",
-      "investmentReports": "{count, plural, one {# relatório de investimento} other {# relatórios de investimento}}",
-      "holdings": "{count, plural, one {# posição} other {# posições}}",
-      "investmentTransactions": "{count, plural, one {# transação de investimento} other {# transações de investimento}}",
-      "gemStrategies": "{count, plural, one {# estratégia GEM} other {# estratégias GEM}}",
-      "securityDocuments": "{count, plural, one {# documento de valor mobiliário} other {# documentos de valor mobiliário}}",
-      "bankSyncLinks": "{count, plural, one {# vínculo de sincronização bancária} other {# vínculos de sincronização bancária}}",
-      "sharedIntegrations": "{count, plural, one {# integração de despesas compartilhadas} other {# integrações de despesas compartilhadas}}",
-      "linkedAccounts": "{count, plural, one {# conta vinculada} other {# contas vinculadas}}",
-      "securities": "{count, plural, one {# valor mobiliário} other {# valores mobiliários}}"
+      "transactions": "{count, plural, one {# transação} other {# transações} =0 {# transações}}",
+      "scheduledTransactions": "{count, plural, one {# transação agendada} other {# transações agendadas} =0 {# transações agendadas}}",
+      "warranties": "{count, plural, one {# garantia} other {# garantias} =0 {# garantias}}",
+      "emailReceiptParsers": "{count, plural, one {# perfil de recibos por e-mail} other {# perfis de recibos por e-mail} =0 {# perfis de recibos por e-mail}}",
+      "aiReviewProposals": "{count, plural, one {# proposta de revisão de IA pendente} other {# propostas de revisão de IA pendentes} =0 {# propostas de revisão de IA pendentes}}",
+      "loanOverpaymentPayee": "{count, plural, one {# conta de empréstimo (contraparte de pagamentos adicionais)} other {# contas de empréstimo (contraparte de pagamentos adicionais)} =0 {# contas de empréstimo (contraparte de pagamentos adicionais)}}",
+      "sharedPeople": "{count, plural, one {# pessoa de despesas compartilhadas} other {# pessoas de despesas compartilhadas} =0 {# pessoas de despesas compartilhadas}}",
+      "sharedPostings": "{count, plural, one {# lançamento de despesas compartilhadas} other {# lançamentos de despesas compartilhadas} =0 {# lançamentos de despesas compartilhadas}}",
+      "categoryTaxLines": "{count, plural, one {# linha de formulário fiscal de categoria (que inclui ou exclui esta contraparte)} other {# linhas de formulário fiscal de categorias (que incluem ou excluem esta contraparte)} =0 {# linhas de formulário fiscal de categorias (que incluem ou excluem esta contraparte)}}",
+      "rules": "{count, plural, one {# regra} other {# regras} =0 {# regras}}",
+      "subcategories": "{count, plural, one {# subcategoria} other {# subcategorias} =0 {# subcategorias}}",
+      "budgetLines": "{count, plural, one {# linha de orçamento} other {# linhas de orçamento} =0 {# linhas de orçamento}}",
+      "budgetPeriods": "{count, plural, one {# período orçamentário} other {# períodos orçamentários} =0 {# períodos orçamentários}}",
+      "payrollDeductionRules": "{count, plural, one {# regra de desconto em folha} other {# regras de desconto em folha} =0 {# regras de desconto em folha}}",
+      "loanFees": "{count, plural, one {# tarifa de empréstimo} other {# tarifas de empréstimo} =0 {# tarifas de empréstimo}}",
+      "loanAccounts": "{count, plural, one {# conta de empréstimo} other {# contas de empréstimo} =0 {# contas de empréstimo}}",
+      "customReports": "{count, plural, one {# relatório personalizado} other {# relatórios personalizados} =0 {# relatórios personalizados}}",
+      "monteCarloScenarios": "{count, plural, one {# cenário de Monte Carlo} other {# cenários de Monte Carlo} =0 {# cenários de Monte Carlo}}",
+      "investmentReports": "{count, plural, one {# relatório de investimento} other {# relatórios de investimento} =0 {# relatórios de investimento}}",
+      "holdings": "{count, plural, one {# posição} other {# posições} =0 {# posições}}",
+      "investmentTransactions": "{count, plural, one {# transação de investimento} other {# transações de investimento} =0 {# transações de investimento}}",
+      "gemStrategies": "{count, plural, one {# estratégia GEM} other {# estratégias GEM} =0 {# estratégias GEM}}",
+      "securityDocuments": "{count, plural, one {# documento de ativo} other {# documentos de ativos} =0 {# documentos de ativos}}",
+      "bankSyncLinks": "{count, plural, one {# vínculo de sincronização bancária} other {# vínculos de sincronização bancária} =0 {# vínculos de sincronização bancária}}",
+      "sharedIntegrations": "{count, plural, one {# integração de despesas compartilhadas} other {# integrações de despesas compartilhadas} =0 {# integrações de despesas compartilhadas}}",
+      "linkedAccounts": "{count, plural, one {# conta vinculada} other {# contas vinculadas} =0 {# contas vinculadas}}",
+      "securities": "{count, plural, one {# ativo} other {# ativos} =0 {# ativos}}"
     },
     "title": "Não é possível excluir \"{name}\"",
     "close": "Fechar"
@@ -367,7 +367,7 @@
   },
   "filters": {
     "title": "Filtros",
-    "applied": "{count, plural, one {# filtro aplicado} other {# filtros aplicados}}",
+    "applied": "{count, plural, one {# filtro aplicado} other {# filtros aplicados} =0 {# filtros aplicados}}",
     "clearAll": "Limpar filtros",
     "cleared": "Filtros limpos",
     "removed": "Filtro {label} removido",
@@ -385,7 +385,7 @@
     "suggestionCount": "{count, plural, =0 {Nenhum filtro correspondente} one {# filtro correspondente} other {# filtros correspondentes}}",
     "labelled": "{label}: {value}",
     "separator": "; ",
-    "goToPanel": "Ir para os filtros abertos"
+    "goToPanel": "Ir para o painel de filtros"
   },
   "accountPicker": {
     "filter": "Filtrar",
@@ -397,23 +397,23 @@
       "status": "Status"
     },
     "inUse": "{name}: {value}",
-    "everyMatch": "Todas as que correspondem, e as que você abrir depois",
+    "everyMatch": "Todas as contas que atendem aos critérios, inclusive as abertas posteriormente",
     "onlyTicked": "Só as contas que você marcou",
-    "matchesNow": "As que correspondem agora. Uma conta que você abrir depois não é adicionada.",
+    "matchesNow": "As contas que atendem aos critérios agora. Contas abertas depois não são incluídas.",
     "noMatch": "Nenhuma conta corresponde",
     "noAccounts": "Nenhuma conta",
-    "showOthers": "{count, plural, one {Mostrar a outra conta} other {Mostrar as outras # contas}}",
-    "showMatches": "{count, plural, one {Mostrar esta conta} other {Mostrar estas # contas}}",
+    "showOthers": "{count, plural, =0 {Mostrar 0 outras contas} one {Mostrar a outra conta} other {Mostrar as outras # contas}}",
+    "showMatches": "{count, plural, =0 {Mostrar 0 contas} one {Mostrar esta conta} other {Mostrar estas # contas}}",
     "savedFilters": "Filtros de contas salvos",
     "accountCount": "{count, plural, =0 {Nenhuma conta} one {# conta} other {# contas}}",
     "save": "Salvar como filtro de contas",
-    "nameFilter": "Dar um nome a este filtro de contas",
+    "nameFilter": "Nome do filtro de contas",
     "savedAs": "Salvo como {name}",
-    "everyAccount": "Todas as contas, e as que você abrir depois",
+    "everyAccount": "Todas as contas, inclusive as abertas posteriormente",
     "noneTicked": "Nada está marcado. A última escolha continua valendo até você marcar uma conta.",
     "notInFilter": "Fora deste filtro",
     "noInstitutions": "Nenhuma destas contas tem instituição",
-    "deleteTitle": "Excluir Filtro de Contas",
+    "deleteTitle": "Excluir filtro de contas",
     "deleteMessage": "Excluir o filtro de contas \"{name}\"? Os relatórios e widgets que o usam mantêm as contas que ele incluía quando você os abriu pela última vez. Esta ação não pode ser desfeita."
   },
   "savedFilters": {

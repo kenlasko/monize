@@ -11,11 +11,11 @@
   "messageHeading": "Mensagem de {name}",
   "newPasswordLabel": "Nova senha",
   "confirmPasswordLabel": "Confirmar senha",
-  "submit": "Reivindicar acesso de emergência",
+  "submit": "Solicitar acesso de emergência",
   "continueToDashboard": "Continuar para o painel",
   "toasts": {
     "success": "Você agora tem acesso à conta de {name}.",
-    "failed": "Falha ao concluir a reivindicação de acesso de emergência. O link pode ter expirado ou já ter sido utilizado."
+    "failed": "Não foi possível concluir a solicitação de acesso de emergência. O link pode ter expirado ou já ter sido utilizado."
   },
   "passwordsNoMatch": "As senhas não coincidem"
 }

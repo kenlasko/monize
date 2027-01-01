@@ -21,30 +21,30 @@
     "scheduled": "Agendado"
   },
   "chip": {
-    "noPayee": "Sem favorecido",
+    "noPayee": "Sem contraparte",
     "overdue": "Atrasado",
     "scheduled": "Agendado",
     "noSymbol": "Sem símbolo"
   },
   "day": {
-    "itemCount": "{count, plural, one {# item} other {# itens}}",
-    "moreChips": "+{count} mais",
+    "itemCount": "{count, plural, one {# item} other {# itens} =0 {# itens}}",
+    "moreChips": "Mais {count}",
     "newTransaction": "Nova transação neste dia",
     "noItems": "Nada neste dia.",
-    "scheduledHint": "Agendado. Abra Contas e depósitos para alterar.",
+    "scheduledHint": "Agendado. Abra Agendamentos para alterar.",
     "newInvestmentTransaction": "Nova transação de investimento neste dia"
   },
   "banner": {
     "title": "Alguns valores não são exibidos",
     "rowCap": "Este mês contém {count} transações, mais do que as {limit} que um calendário pode exibir. Restrinja os filtros para vê-las.",
-    "scheduledUnavailable": "Nao foi possivel carregar os itens agendados deste mes. As linhas mostradas estao completas; faltam as agendadas.",
-    "scheduledTruncated": "Alguns itens agendados nao sao mostrados tao a frente. Aproxime-se de hoje para ver todos.",
-    "balancesScopeEmpty": "Não há contas no escopo, então não há saldo para mostrar. Escolha uma conta nos filtros.",
+    "scheduledUnavailable": "Não foi possível carregar os agendamentos deste mês. As linhas exibidas estão completas. Faltam as linhas dos agendamentos.",
+    "scheduledTruncated": "Alguns agendamentos não aparecem com tanta antecedência. Selecione uma data mais próxima de hoje para ver todos.",
+    "balancesScopeEmpty": "Nenhuma conta selecionada; não há saldo a exibir. Escolha uma conta nos filtros.",
     "balancesMissingRates": "Não há taxa de câmbio disponível para {pairs} em alguns dias deste mês, então esses totais não são mostrados. Abra Moedas e atualize as taxas.",
-    "balancesForecastGaps": "O saldo projetado está retido porque estes itens agendados ainda não podem ser precificados: {schedules}.",
-    "balancesForecastWithheld": "O saldo projetado está retido: pelo menos um item agendado ainda não pode ser precificado, e o motivo não foi informado.",
-    "balancesUnforecastable": "{count, plural, one {# conta do escopo não tem projeção própria, então os totais projetados ficam retidos.} other {# contas do escopo não têm projeção própria, então os totais projetados ficam retidos.}}",
-    "valuesUnpriced": "Não há preço disponível para {securities} em alguns dias deste mês, então esses valores não são mostrados. Adicione um preço no histórico de preços do ativo ou atualize os preços.",
+    "balancesForecastGaps": "O saldo projetado não é exibido porque ainda não foi possível calcular o valor destes agendamentos: {schedules}.",
+    "balancesForecastWithheld": "O saldo projetado não é exibido: ainda não foi possível calcular o valor de pelo menos um agendamento e o motivo não foi informado.",
+    "balancesUnforecastable": "{count, plural, one {# conta selecionada não tem projeção própria, por isso os totais projetados não são exibidos.} other {# contas selecionadas não têm projeção própria, por isso os totais projetados não são exibidos.} =0 {# contas selecionadas não têm projeção própria, por isso os totais projetados não são exibidos.}}",
+    "valuesUnpriced": "Não há cotação disponível para {securities} em alguns dias deste mês, por isso esses valores não são exibidos. Adicione uma cotação no histórico de cotações do ativo ou atualize as cotações.",
     "valuesMissingRates": "Não há taxa de câmbio disponível para {pairs} em alguns dias deste mês, então esses valores não são mostrados. Abra Moedas e atualize as taxas.",
     "notesUnavailable": "Suas notas não puderam ser carregadas para este mês. Qualquer nota que você escreveu continua salva."
   },
@@ -61,31 +61,31 @@
     "projected": "Projetado",
     "projectedHint": "Projetado a partir do saldo no fim de hoje e de todos os itens agendados com vencimento até este dia.",
     "projectedFromItems": "Projetado a partir do saldo no fim de hoje e de todos os itens agendados com vencimento até este dia, incluindo os listados abaixo.",
-    "partial": "Parcial: foi possível apurar {amount} do escopo; o restante não, então nenhum total é mostrado.",
+    "partial": "Parcial: foi possível apurar {amount} das contas selecionadas, mas não o restante; por isso, o total não é exibido.",
     "missingRates": "Não há taxa de câmbio para {pairs} no dia a que este valor se refere. Abra Moedas e atualize as taxas.",
-    "unforecastable": "{count, plural, one {# conta do escopo não tem projeção própria, então o total projetado fica retido.} other {# contas do escopo não têm projeção própria, então o total projetado fica retido.}}"
+    "unforecastable": "{count, plural, one {# conta selecionada não tem projeção própria, por isso o total projetado não é exibido.} other {# contas selecionadas não têm projeção própria, por isso o total projetado não é exibido.} =0 {# contas selecionadas não têm projeção própria, por isso o total projetado não é exibido.}}"
   },
   "value": {
     "title": "Valor da carteira",
-    "unpriced": "Não há preço disponível para {securities} neste dia, então o valor não é mostrado. Adicione um preço no histórico de preços do ativo ou atualize os preços.",
+    "unpriced": "Não há cotação disponível para {securities} neste dia, por isso o valor não é exibido. Adicione uma cotação no histórico de cotações do ativo ou atualize as cotações.",
     "missingRates": "Não há taxa de câmbio para {pairs} neste dia, então o valor não é mostrado. Abra Moedas e atualize as taxas."
   },
   "change": {
-    "openDetail": "Ver o que se moveu neste dia",
-    "detailTitle": "O que se moveu em {date}",
+    "openDetail": "Ver as variações deste dia",
+    "detailTitle": "Variações em {date}",
     "headline": "Movimento de mercado",
     "headlineValue": "{amount} ({percent})",
     "gains": "Ganhos",
     "losses": "Perdas",
-    "unchanged": "{count, plural, one {# ativo fechou sem alteração.} other {# ativos fecharam sem alteração.}}",
+    "unchanged": "{count, plural, one {# ativo fechou sem alteração.} other {# ativos fecharam sem alteração.} =0 {# ativos fecharam sem alteração.}}",
     "remainder": "Caixa, distribuições e operações",
-    "row": "{quantity} cotas, de {from} para {to} {currency}",
+    "row": "{quantity} un., de {from} para {to} {currency}",
     "reasons": {
-      "notTradingDay": "Nenhum ativo em carteira teve preço neste dia, então não houve pregão a informar.",
-      "unpricedHolding": "Uma posição não teve preço neste dia nem no anterior, então a variação é desconhecida.",
+      "notTradingDay": "Nenhum ativo da carteira teve cotação neste dia, por isso não há pregão a informar.",
+      "unpricedHolding": "Uma posição não teve cotação neste dia ou no anterior, por isso a variação é desconhecida.",
       "missingRate": "Faltava uma taxa de câmbio, então a variação não pôde ser convertida.",
-      "flowIncomplete": "Um depósito ou saque deste dia não pôde ser convertido, então a variação não pode ser separada dele.",
-      "cashIncomplete": "Uma conta de caixa não reportou saldo para este dia, então o valor do dia está incompleto e a variação é desconhecida.",
+      "flowIncomplete": "Não foi possível converter uma entrada ou saída de recursos deste dia. Por isso, não é possível isolar seu efeito na variação.",
+      "cashIncomplete": "Uma conta caixa não reportou saldo para este dia, então o valor do dia está incompleto e a variação é desconhecida.",
       "noPriorValue": "Não há um valor anterior para comparar com este dia.",
       "zeroBaseline": "A carteira estava vazia no dia anterior, então não há percentual a calcular."
     }
@@ -96,24 +96,24 @@
     "saveFailed": "Não foi possível salvar a nota. Tente novamente.",
     "deleteFailed": "Não foi possível excluir a nota. Tente novamente.",
     "deleteTitle": "Excluir esta nota?",
-    "deleteMessage": "A nota deste dia é removida. Isso não pode ser desfeito.",
+    "deleteMessage": "A nota deste dia será excluída. Isso não pode ser desfeito.",
     "discardTitle": "Descartar esta nota?",
     "discardMessage": "A nota que você está escrevendo não foi salva. Sair deste dia a descarta.",
     "discardConfirm": "Descartar",
     "startDate": "Primeiro dia",
     "endDate": "Último dia",
     "spanRange": "{start} a {end}",
-    "spanCount": "{count, plural, one {# dia} other {# dias}}",
+    "spanCount": "{count, plural, one {# dia} other {# dias} =0 {# dias}}",
     "spanBackwards": "O último dia não pode ser anterior ao primeiro.",
     "spanTooLong": "Uma nota pode abranger no máximo {days} dias.",
     "spanMissesDay": "Os dias escolhidos não incluem o dia em que você está escrevendo esta nota.",
-    "deleteSpanMessage": "{count, plural, one {A nota deste dia será removida. Isso não pode ser desfeito.} other {Esta nota abrange # dias e todos serão apagados. Isso não pode ser desfeito.}}"
+    "deleteSpanMessage": "{count, plural, one {A nota deste dia será removida. Isso não pode ser desfeito.} other {Esta nota abrange # dias e todos serão apagados. Isso não pode ser desfeito.} =0 {Esta nota abrange # dias e todos serão apagados. Isso não pode ser desfeito.}}"
   },
   "monthPicker": {
     "title": "Ir para outro mês",
     "typeLabel": "Digite um mês ou um ano",
     "placeholder": "ex. mar 1998, 1998-03, 3/1998",
-    "unreadable": "Não conseguimos ler isso como um mês. Tente um ano, o nome de um mês ou 1998-03.",
+    "unreadable": "Mês não reconhecido. Tente informar um ano, o nome de um mês ou 1998-03.",
     "previousYear": "Ano anterior",
     "nextYear": "Próximo ano"
   }

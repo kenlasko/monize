@@ -1,19 +1,19 @@
 {
-  "title": "Reconciliar conta",
+  "title": "Conciliar conta",
   "eyebrow": "Folha de conciliação",
   "subtitle": "Confira seus registros com o extrato bancário",
-  "subtitleActive": "Reconciliando: {name}",
+  "subtitleActive": "Conciliando: {name}",
   "setup": {
-    "title": "Iniciar reconciliação",
-    "intro": "Reconcilie sua conta com um extrato bancário para garantir que seus registros coincidem.",
+    "title": "Iniciar conciliação",
+    "intro": "Concilie sua conta com um extrato bancário para verificar se os registros correspondem.",
     "accountLabel": "Conta",
     "accountPlaceholder": "Selecionar conta...",
     "statementDateLabel": "Data do extrato",
     "statementBalanceLabel": "Saldo final do extrato",
-    "start": "Iniciar reconciliação"
+    "start": "Iniciar conciliação"
   },
   "previousStatement": {
-    "balance": "O extrato anterior ({date}) terminou em {amount}. Este extrato deve abrir com esse saldo.",
+    "balance": "O extrato anterior ({date}) encerrou com saldo de {amount}. Este extrato deve iniciar com esse saldo.",
     "balanceShort": "Anterior: {amount} em {date}",
     "noBalance": "O extrato anterior ({date}) foi registrado sem saldo final.",
     "noBalanceShort": "Anterior ({date}): nenhum saldo registrado",
@@ -23,46 +23,46 @@
   },
   "summary": {
     "statementBalance": "Saldo do extrato",
-    "reconciledBalance": "Saldo reconciliado",
+    "reconciledBalance": "Saldo conciliado",
     "selected": "Selecionadas ({count})",
     "difference": "Diferença"
   },
   "list": {
-    "heading": "Transações não reconciliadas ({count})",
+    "heading": "Transações não conciliadas ({count})",
     "selectAll": "Selecionar todas",
     "selectNone": "Desmarcar todas",
-    "empty": "Não foram encontradas transações não reconciliadas neste período.",
+    "empty": "Não foram encontradas transações não conciliadas neste período.",
     "colSelect": "Selecionar",
     "colDate": "Data",
-    "colPayee": "Beneficiário",
+    "colPayee": "Contraparte",
     "colCategory": "Categoria",
     "colAmount": "Valor",
     "colStatus": "Status",
-    "finish": "Concluir reconciliação",
+    "finish": "Concluir conciliação",
     "colActions": "Ações",
     "selectRow": "Selecionar a transação de {payee}",
     "groupByFlow": "Agrupar por entradas e saídas",
     "groupCredits": "Entradas ({count})",
     "groupDebits": "Saídas ({count})",
     "groupSubtotal": "Subtotal do grupo {amount}",
-    "addTransaction": "Adicionar Transação",
+    "addTransaction": "Adicionar transação",
     "lockedRow": "Bloqueada"
   },
   "status": {
-    "cleared": "Confirmada",
-    "unreconciled": "Não reconciliada",
-    "void": "Anulada",
-    "reconciled": "Reconciliada"
+    "cleared": "Conferida",
+    "unreconciled": "Pendente",
+    "void": "Cancelada",
+    "reconciled": "Conciliada"
   },
   "complete": {
-    "title": "Reconciliação concluída",
-    "message": "Sua conta foi reconciliada com sucesso em {date}.",
-    "existingPayment": "Esta conta tem um pagamento agendado, <b>{name}</b>. Deseja atualizar a próxima ocorrência para o saldo reconciliado de <b>{amount}</b>?",
+    "title": "Conciliação concluída",
+    "message": "Sua conta foi conciliada com sucesso em {date}.",
+    "existingPayment": "Esta conta tem um pagamento agendado, <b>{name}</b>. Deseja atualizar a próxima ocorrência para o saldo conciliado de <b>{amount}</b>?",
     "updatePayment": "Atualizar próximo pagamento",
-    "noPayment": "Não foi encontrado nenhum pagamento agendado para esta conta. Deseja criar um para o saldo reconciliado de <b>{amount}</b>?",
+    "noPayment": "Não foi encontrado nenhum pagamento agendado para esta conta. Deseja criar um para o saldo conciliado de <b>{amount}</b>?",
     "createPayment": "Criar pagamento agendado",
     "backToAccounts": "Voltar às contas",
-    "reconcileAnother": "Reconciliar outra conta",
+    "reconcileAnother": "Conciliar outra conta",
     "viewStatements": "Ver os extratos desta conta"
   },
   "statementFiles": {
@@ -73,41 +73,41 @@
   "toasts": {
     "loadAccountsFailed": "Falha ao carregar contas",
     "fillAllFields": "Preencha todos os campos",
-    "loadDataFailed": "Falha ao carregar dados de reconciliação",
-    "differenceRequired": "A diferença deve ser {amount} para concluir a reconciliação",
-    "noneSelected": "Nenhuma transação selecionada para reconciliação",
-    "success": "{count, plural, one {# transação reconciliada com sucesso} other {# transações reconciliadas com sucesso}}",
-    "reconcileFailed": "Falha ao reconciliar transações",
+    "loadDataFailed": "Falha ao carregar dados de conciliação",
+    "differenceRequired": "A diferença deve ser {amount} para concluir a conciliação",
+    "noneSelected": "Nenhuma transação selecionada para conciliação",
+    "success": "{count, plural, one {# transação conciliada com sucesso} other {# transações conciliadas com sucesso} =0 {# transações conciliadas com sucesso}}",
+    "reconcileFailed": "Falha ao conciliar transações",
     "deleted": "Transação excluída",
     "transferDeleted": "Transferência excluída",
     "deleteFailed": "Falha ao excluir a transação",
-    "voidStatus": "Uma transação anulada só pode ser alterada no formulário da transação",
+    "voidStatus": "Uma transação cancelada só pode ser alterada no formulário da transação",
     "statusFailed": "Falha ao alterar o status"
   },
   "form": {
-    "newTitle": "Nova Transação",
-    "editTitle": "Editar Transação"
+    "newTitle": "Nova transação",
+    "editTitle": "Editar transação"
   },
   "delete": {
-    "title": "Excluir Transação",
-    "message": "Excluir esta transação? Ela será removida da conta e desta reconciliação.",
-    "transferTitle": "Excluir Transferência",
-    "splitLegTitle": "Remover transferência da divisão",
-    "splitLegMessage": "Esta transferência é uma linha de uma transação dividida {hasPayee, select, true {com {payee} } other {}}de {date}. Excluí-la remove apenas esta linha e recalcula o total da divisão. A divisão e as outras linhas dela permanecem. Também é removida desta conciliação.",
+    "title": "Excluir transação",
+    "message": "Excluir esta transação? Ela será removida da conta e desta conciliação.",
+    "transferTitle": "Excluir transferência",
+    "splitLegTitle": "Remover transferência da transação dividida",
+    "splitLegMessage": "Esta transferência é uma linha de uma transação dividida {hasPayee, select, true {com {payee} } other {}}de {date}. Excluí-la remove apenas essa linha e recalcula o total da transação. A transação e suas demais linhas são mantidas. A transferência também é removida desta conciliação.",
     "transferMessage": "Excluir esta transferência? Os dois lados são removidos, nesta conta e na outra."
   },
   "stale": {
-    "missedChip": "Omitida",
-    "missedTooltip": "Esta transação tem data igual ou anterior ao último extrato reconciliado, então esse extrato foi reconciliado sem ela.",
+    "missedChip": "Não incluída",
+    "missedTooltip": "Esta transação tem data igual ou anterior ao último extrato conciliado, então esse extrato foi conciliado sem ela.",
     "overdueChip": "Em atraso",
-    "overdueTooltip": "Esta transação está aguardando reconciliação há mais de um ciclo de extrato."
+    "overdueTooltip": "Esta transação está aguardando conciliação há mais de um ciclo de extrato."
   },
   "reminder": {
-    "title": "Reconciliação",
-    "badgeLabel": "{count, plural, one {# transação aguardando reconciliação} other {# transações aguardando reconciliação}}",
-    "accountLine": "{count, plural, one {# transação} other {# transações}}, a mais antiga {date}",
-    "missedLine": "{count, plural, one {# omitida de um extrato reconciliado} other {# omitidas de extratos reconciliados}}",
-    "overdueLine": "{count, plural, one {# com mais de {days} dias} other {# com mais de {days} dias}}",
+    "title": "Conciliação",
+    "badgeLabel": "{count, plural, one {# transação aguardando conciliação} other {# transações aguardando conciliação} =0 {# transações aguardando conciliação}}",
+    "accountLine": "{count, plural, one {# transação} other {# transações} =0 {# transações}}, a mais antiga {date}",
+    "missedLine": "{count, plural, one {# não incluída em extrato conciliado} other {# não incluídas em extratos conciliados} =0 {# não incluídas em extratos conciliados}}",
+    "overdueLine": "{count, plural, one {# com mais de {days} dias} other {# com mais de {days} dias} =0 {# com mais de {days} dias}}",
     "reconcileAction": "Conciliar"
   }
 }

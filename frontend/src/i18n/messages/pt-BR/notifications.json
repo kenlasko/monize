@@ -1,20 +1,20 @@
 {
   "title": "Notificações",
-  "unread": "{count} não lidos",
-  "markAllRead": "Marcar todos como lidos",
+  "unread": "{count} não lidas",
+  "markAllRead": "Marcar todas como lidas",
   "loading": "Carregando notificações...",
   "empty": "Sem notificações",
   "undo": "Desfazer",
   "buttonTitle": "Notificações",
   "buttonAriaLabel": "Notificações",
-  "dismissAriaLabel": "Dispensar notificação",
+  "dismissAriaLabel": "Descartar notificação",
   "closeAriaLabel": "Fechar notificações",
   "emptyFiltered": "Nenhuma notificação corresponde ao filtro atual",
   "deleteAll": "Excluir todos",
   "deleteAllConfirmTitle": "Excluir notificações",
   "deleteAllConfirmMessageAll": "Excluir todas as notificações? Isso não pode ser desfeito.",
   "deleteAllConfirmMessageFiltered": "Excluir todas as notificações que correspondem ao filtro atual, incluindo as não exibidas? Isso não pode ser desfeito.",
-  "deleted": "{count, plural, one {# notificação excluída} other {# notificações excluídas}}",
+  "deleted": "{count, plural, one {# notificação excluída} other {# notificações excluídas} =0 {# notificações excluídas}}",
   "deleteFailed": "Não foi possível excluir as notificações",
   "filter": {
     "financial": "Financeiros",
@@ -23,25 +23,25 @@
   "severity": {
     "critical": "Crítico",
     "warning": "Aviso",
-    "success": "Boas Notícias",
+    "success": "Boas notícias",
     "info": "Informação"
   },
   "reminder": {
-    "remindAriaLabel": "Lembrar-me disto",
+    "remindAriaLabel": "Lembrar sobre esta notificação",
     "stopAriaLabel": "Parar este lembrete",
     "stopped": "Lembrete interrompido",
     "stopFailed": "Não foi possível interromper o lembrete",
     "created": "Lembrete definido",
     "createFailed": "Não foi possível definir o lembrete",
-    "dialogTitle": "Lembrar-me",
+    "dialogTitle": "Lembrar depois",
     "dialogDescription": "Receba esta notificação novamente mais tarde até você agir.",
     "modeLabel": "Frequência",
     "modeRepeat": "Repetir até eu parar",
     "modeOnce": "Apenas mais uma vez",
-    "intervalLabelRepeat": "Lembrar-me a cada",
-    "intervalLabelOnce": "Lembrar-me depois de",
-    "durationMinutes": "{minutes, plural, one {# minuto} other {# minutos}}",
-    "durationHours": "{hours, plural, one {# hora} other {# horas}}",
+    "intervalLabelRepeat": "Lembrar a cada",
+    "intervalLabelOnce": "Lembrar após",
+    "durationMinutes": "{minutes, plural, one {# minuto} other {# minutos} =0 {# minutos}}",
+    "durationHours": "{hours, plural, one {# hora} other {# horas} =0 {# horas}}",
     "cancel": "Cancelar",
     "confirm": "Definir lembrete",
     "pageTitle": "Lembretes ativos",
@@ -73,12 +73,12 @@
     "maturitySoonTitle": "{series} vence em {date}",
     "maturitySoonMessage": "{quantity} × {series} vencem em {date}. {payout}",
     "interestTitle": "{series}: pagamento de juros em {date}",
-    "interestMessage": "{quantity} × {series} pagam {amount} de juros em {date}. Registre na página do título se ainda não estiver na sua conta.",
+    "interestMessage": "Juros em {date} sobre {quantity} × {series}: {amount}. Se ainda não constarem na conta, registre os juros na página do ativo.",
     "interestMessageUnknown": "{quantity} × {series} pagam juros em {date}. O valor ainda não é conhecido: uma taxa da qual ele depende não foi publicada.",
     "rateResetTitle": "{series}: novo período de juros",
     "rateResetMessage": "{series} entrou no período {period} em {date} com taxa de {rate} ao ano.",
     "unbookedTitle": "{series}: vencida, resgate não registrado",
-    "unbookedMessage": "{quantity} × {series} venceram em {date} e nenhum resgate está registrado. {payout} Registre o resgate na página do título.",
+    "unbookedMessage": "Vencimento em {date} de {quantity} × {series} sem registro de resgate. {payout} Registre o resgate na página do ativo.",
     "payoutKnown": "O valor a receber é {payout}.",
     "payoutUnknown": "O valor a receber ainda não é conhecido: {reason}.",
     "reason": {
@@ -94,16 +94,16 @@
     "benchmarkSeriesProjected": "{series}: período a partir de {date} com taxa projetada de {rate} ao ano.",
     "benchmarkSeriesUnknown": "{series}: período a partir de {date}, a taxa ainda não é conhecida.",
     "benchmarkMore": "E mais {more}.",
-    "missingTitle": "Valores das obrigações ainda não conhecidos",
-    "missingMessage": "Alguns valores das obrigações não podem ser calculados. {causes}",
+    "missingTitle": "Valores dos títulos ainda indisponíveis",
+    "missingMessage": "Alguns valores dos títulos de dívida não podem ser calculados. {causes}",
     "cause": {
-      "observation": "A observação {observation} de {benchmark} ({publisher}) não está armazenada: ainda não foi publicada ou o feed não foi obtido desde então. Atualize na página da obrigação.",
-      "observationNoPublisher": "A observação {observation} de {benchmark} não está armazenada: ainda não foi publicada ou o feed não foi obtido desde então. Atualize na página da obrigação.",
-      "terms": "As condições de {series} estão incompletas. Atualize a série na página da obrigação.",
+      "observation": "O dado de {observation} do índice de referência {benchmark} ({publisher}) não está armazenado: ainda não foi publicado ou a fonte não foi consultada desde a publicação. Atualize na página do título.",
+      "observationNoPublisher": "O dado de {observation} de {benchmark} não está armazenado: ainda não foi publicado ou a fonte não foi consultada desde então. Atualize na página do título.",
+      "terms": "As condições de {series} estão incompletas. Atualize a série na página do título.",
       "purchase": "Uma compra de {series} em {date} está fora do período de venda ({from} a {to}). Corrija a data da compra.",
-      "purchaseAfterMaturity": "Uma compra de {series} em {date} é igual ou posterior ao seu vencimento ({maturity}). Corrija a data de compra.",
-      "lots": "Não é possível derivar os lotes do livro-razão ({code}). Corrija o livro-razão.",
-      "lotsRow": "{action} de {date}: não é possível derivar os lotes ({code}). Corrija a transação.",
+      "purchaseAfterMaturity": "Compra de {series} em {date}, na data de vencimento ou depois ({maturity}). Corrija a data da compra.",
+      "lots": "Não é possível identificar os lotes a partir dos lançamentos ({code}). Corrija os lançamentos.",
+      "lotsRow": "{action} em {date}: não é possível identificar os lotes ({code}). Corrija a transação.",
       "lotsRowSeries": "{action} de {date}: sem série atribuída ({code}). Escolha a série nessa transação.",
       "lotsRowRemoval": "{action} de {date}: retira mais do que a conta possui dessa série ({code}). Corrija a transação."
     },
@@ -111,26 +111,26 @@
       "BUY": "Compra",
       "SELL": "Venda",
       "REINVEST": "Reinvestimento",
-      "ADD_SHARES": "Adição de cotas",
-      "REMOVE_SHARES": "Remoção de cotas",
-      "SPLIT": "Split",
-      "TRANSFER_IN": "Transferência de entrada",
-      "TRANSFER_OUT": "Transferência de saída",
+      "ADD_SHARES": "Adição de títulos",
+      "REMOVE_SHARES": "Remoção de títulos",
+      "SPLIT": "Desdobramento",
+      "TRANSFER_IN": "Transferência recebida",
+      "TRANSFER_OUT": "Transferência enviada",
       "other": "Transação"
     },
     "benchmarks": {
-      "PL_CPI_GUS_YOY": "IPCA, 12 meses (GUS)",
+      "PL_CPI_GUS_YOY": "IPC, 12 meses (GUS)",
       "PL_NBP_REFERENCE": "Taxa de referência do NBP",
       "US_CPI_U_NSA": "CPI-U, todos os itens, sem ajuste sazonal (BLS)",
-      "US_TBILL_13W_MMY": "Rendimento dos títulos do Tesouro de 13 semanas",
+      "US_TBILL_13W_MMY": "Taxa de rendimento das Letras do Tesouro dos EUA de 13 semanas",
       "US_I_BOND_INFLATION": "Taxa de inflação semestral da Série I (Tesouro)"
     }
   },
   "portfolioMovement": {
     "titleUp": "Investimentos em alta de {percent}%",
     "titleDown": "Investimentos em baixa de {percent}%",
-    "messageUp": "Seus investimentos subiram {percent}% de {from} a {to}, excluindo depósitos e saques. Abra para revisar.",
-    "messageDown": "Seus investimentos caíram {percent}% de {from} a {to}, excluindo depósitos e saques. Abra para revisar."
+    "messageUp": "Seus investimentos subiram {percent}% de {from} a {to}, excluindo entradas e saídas de recursos. Abra para revisar.",
+    "messageDown": "Seus investimentos caíram {percent}% de {from} a {to}, excluindo entradas e saídas de recursos. Abra para revisar."
   },
   "balanceThreshold": {
     "titleLow": "{account} está abaixo do seu limite",
@@ -151,19 +151,19 @@
     },
     "encryptionKeyMissing": {
       "title": "Chave de criptografia não configurada",
-      "message": "A ENCRYPTION_KEY não está definida, então os backups são gravados sem criptografia e segredos não podem ser armazenados. Uma versão futura não iniciará sem ela."
+      "message": "ENCRYPTION_KEY não está definida, por isso os backups são gravados sem criptografia e credenciais não podem ser armazenadas. Uma versão futura não será iniciada sem essa chave."
     },
     "jwtSecretWeak": {
-      "title": "O JWT_SECRET é fraco",
+      "title": "O valor de JWT_SECRET é fraco",
       "message": "O JWT_SECRET é um valor de exemplo publicado ou previsível demais, então tokens de sessão podem ser falsificados. Gere um valor forte (openssl rand -base64 32). Alterá-lo faz os códigos dos aplicativos autenticadores pararem de funcionar e esquece os dispositivos confiáveis: os usuários entram com um código de recuperação e configuram o 2FA de novo, e você redefine o 2FA em Gerenciamento de Usuários para quem não tiver um. Leia antes docs/backend/modules-and-runtime.md (Changing JWT_SECRET)."
     },
     "smtpFailure": {
-      "title": "O envio de email está falhando",
-      "message": "O Monize não conseguiu enviar email: {error}. Notificações e lembretes não estão sendo entregues."
+      "title": "Falha no envio de e-mail",
+      "message": "O Monize não conseguiu enviar e-mail: {error}. Notificações e lembretes não estão sendo entregues."
     },
     "providerOutage": {
       "title": "{provider} não está respondendo",
-      "message": "Os dados de mercado de {provider} estão indisponíveis. Preços e dados de índices podem ficar desatualizados até que ele volte a responder."
+      "message": "Os dados de mercado de {provider} estão indisponíveis. Cotações e dados de índices podem ficar desatualizados até que ele volte a responder."
     },
     "providerRecovered": {
       "title": "{provider} está respondendo novamente",
@@ -171,20 +171,20 @@
     },
     "scheduledPostFailed": {
       "title": "Não foi possível lançar {name}",
-      "message": "Sua transação agendada com vencimento em {date} não foi lançada automaticamente: {error}. Você pode lançá-la manualmente em Faturas e depósitos."
+      "message": "Sua transação agendada com vencimento em {date} não foi lançada automaticamente: {error}. Você pode lançá-la manualmente em Agendamentos."
     }
   },
   "priceMovement": {
-    "title": "Alerta de variação do preço: {symbol} ({percent}%)",
-    "message": "{symbol}: {percent}% em relação à sessão anterior disponível."
+    "title": "Alerta de variação da cotação: {symbol} ({percent}%)",
+    "message": "{symbol}: {percent}% em relação ao pregão anterior disponível."
   },
   "bankSync": {
     "expiringTitleToday": "{institution}: o acesso bancário termina hoje",
     "expiringTitleOneDay": "{institution}: o acesso bancário termina em até 1 dia",
     "expiringTitleDays": "{institution}: o acesso bancário termina em até {days} dias",
-    "expiringMessage": "Seu consentimento para o Monize ler {institution} termina em {date}. Renove a conexão no Monize para continuar sincronizando.",
+    "expiringMessage": "Sua autorização para o Monize consultar dados de {institution} expira em {date}. Renove a conexão no Monize para manter a sincronização.",
     "expiredTitle": "{institution}: o acesso bancário terminou",
-    "expiredMessage": "Seu consentimento para o Monize ler {institution} terminou. Renove a conexão no Monize para retomar a sincronização.",
+    "expiredMessage": "Sua autorização para o Monize consultar dados de {institution} expirou. Renove a conexão no Monize para retomar a sincronização.",
     "failedTitle": "{institution}: falha na sincronização",
     "failedMessage": "A sincronização diária de {institution} falhou para: {accounts}. Abra as configurações da sincronização bancária para ver o motivo.",
     "failedCredentialsMessage": "A sincronização diária de {institution} não pôde começar porque as credenciais da sincronização bancária estão ausentes ou foram rejeitadas. Verifique-as nas configurações da sincronização bancária.",
@@ -193,24 +193,24 @@
     "importedMessage": "Transações importadas de {institution} pela sincronização diária: {imported}.",
     "importedNoneTitle": "{institution}: nenhuma transação nova",
     "importedNoneMessage": "A sincronização diária de {institution} não encontrou transações novas.",
-    "duplicatesHeldTitle": "{institution}: possíveis duplicatas para revisar",
-    "duplicatesHeldMessage": "A sincronização diária de {institution} reteve transações que parecem outras que já estão nas suas contas: {held}. Abra as configurações de sincronização bancária para decidir o que fazer com elas."
+    "duplicatesHeldTitle": "{institution}: possíveis transações duplicadas para revisar",
+    "duplicatesHeldMessage": "A sincronização diária de {institution} reteve transações semelhantes a outras já existentes nas suas contas: {held}. Abra as configurações de sincronização bancária para decidir o que fazer com elas."
   },
   "emailReceiptsAttention": {
-    "title": "Recibos de e-mail precisam de atenção",
-    "message": "Sua caixa de entrada de recibos contém {noParser} sem perfil e {parseFailed} que seu perfil não reconheceu. Abra para revisar."
+    "title": "Recibos por e-mail precisam de atenção",
+    "message": "Seus recibos por e-mail incluem {noParser} sem perfil e {parseFailed} não reconhecidos pelo perfil. Abra para revisar."
   },
   "aiReview": {
     "readyTitle": "Propostas de IA aguardam sua aprovação",
-    "readyMessage": "{count, plural, one {# proposta de IA aguarda} other {# propostas de IA aguardam}} sua aprovação, {added} delas novas. Abra a caixa de revisão de IA para aprovar ou dispensar.",
+    "readyMessage": "{count, plural, one {# proposta de IA aguarda} other {# propostas de IA aguardam} =0 {# propostas de IA aguardam}} sua aprovação ({added} novas). Abra as solicitações de revisão por IA para aprovar ou descartar.",
     "expiringTitle": "Propostas de IA expiram em breve",
-    "expiringMessage": "{count, plural, one {# proposta de IA expira} other {# propostas de IA expiram}} em breve. A primeira expira em {date}. Abra a caixa de revisão de IA para aprovar ou dispensar."
+    "expiringMessage": "{count, plural, one {# proposta de IA expira} other {# propostas de IA expiram} =0 {# propostas de IA expiram}} em breve. A primeira expira em {date}. Abra a caixa de revisão de IA para aprovar ou dispensar."
   },
   "warranty": {
-    "expiringTitle": "{name}: a garantia expira dentro de {days, plural, one {# dia} other {# dias}}",
-    "expiringMessage": "A garantia de {name} expira em {date}. Abra a garantia para revisar os documentos ou registrar uma reclamação.",
-    "todayTitle": "{name}: a garantia expira hoje",
-    "todayMessage": "A garantia de {name} expira hoje, {date}. Abra a garantia para revisar os documentos ou registrar uma reclamação."
+    "expiringTitle": "{name}: a garantia expira dentro de {days, plural, one {# dia} other {# dias} =0 {# dias}}",
+    "expiringMessage": "A garantia de {name} vence em {date}. Abra a garantia para revisar os documentos ou registrar um acionamento.",
+    "todayTitle": "{name}: a garantia vence hoje",
+    "todayMessage": "A garantia de {name} vence hoje, {date}. Abra a garantia para revisar os documentos ou registrar um acionamento."
   },
   "security": {
     "oauthTitle": "Novo aplicativo conectado: {clientName}",
@@ -221,8 +221,8 @@
     "relayMessage": "Uma conexão que nunca tinha respondido ao seu chat de IA do Monize acabou de buscar um prompt. Se você não conectou este assistente, altere sua senha."
   },
   "payrollDeduction": {
-    "resetTitle": "{category}: confirme o máximo do próximo ano",
-    "resetMessage": "A dedução {category} em {bill} é reiniciada em {date}. Atualize o máximo anual se mudar; caso contrário, {amount} aplica-se de novo."
+    "resetTitle": "{category}: confirme o limite do próximo ano",
+    "resetMessage": "O limite do desconto em folha {category} em {bill} é reiniciado em {date}. Atualize o limite anual se ele mudar; caso contrário, {amount} volta a valer."
   },
   "shared": {
     "title": "Despesas compartilhadas",
@@ -231,7 +231,7 @@
   "native": {
     "payments": {
       "title": "Lembrete de pagamento",
-      "body": "Uma conta ou um pagamento agendado precisa da sua atenção. Abra o Monize para ver os detalhes."
+      "body": "Um pagamento ou uma transação agendada precisa da sua atenção. Abra o Monize para ver os detalhes."
     },
     "budgets": {
       "title": "Alerta de orçamento",
@@ -246,8 +246,8 @@
       "body": "O saldo de uma conta ultrapassou um limite que você definiu. Abra o Monize para ver os detalhes."
     },
     "investments": {
-      "title": "Movimento de investimentos",
-      "body": "Seus investimentos se movimentaram hoje. Abra o Monize para ver os detalhes."
+      "title": "Variação dos investimentos",
+      "body": "Seus investimentos variaram hoje. Abra o Monize para ver os detalhes."
     },
     "strategies": {
       "title": "Sinal de estratégia",
@@ -262,12 +262,12 @@
       "body": "Sua sincronização bancária tem novidades. Abra o Monize para ver os detalhes."
     },
     "email_receipts": {
-      "title": "Recibos de e-mail precisam de atenção",
+      "title": "Recibos por e-mail precisam de atenção",
       "body": "Alguns e-mails na sua caixa de entrada de recibos precisam de um perfil ou uma correção. Abra o Monize para obter os detalhes."
     },
     "bonds": {
-      "title": "Aviso de obrigações",
-      "body": "Uma das suas obrigações tem novidades. Abra o Monize para ver os detalhes."
+      "title": "Aviso sobre títulos de dívida",
+      "body": "Há novidades sobre um dos seus títulos de dívida. Abra o Monize para ver os detalhes."
     },
     "ai_review": {
       "title": "Propostas de revisão de IA",
