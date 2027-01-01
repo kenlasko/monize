@@ -140,8 +140,8 @@ Stored:
 - `description` (1..200 characters) becomes the split line's memo, and the
   counterpart's description for a transfer part.
 
-Name form: `categoryName`, `transferTo` (an account name), `payeeName` on a
-part; `payeeName` on the action.
+The name form uses `categoryName`, `transferTo` (an account name), `payeeName`
+and `tagNames` (a list of tag names) on a part. The action accepts `payeeName`.
 
 ### 3.5 Amount parsing (Polish format)
 

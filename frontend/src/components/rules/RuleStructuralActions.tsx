@@ -272,7 +272,7 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
           />
         )}
       </div>
-      <div className={part.kind === 'transfer' ? 'grid grid-cols-1 gap-2 sm:grid-cols-2' : undefined}>
+      <div className={part.kind === 'transfer' ? 'grid grid-cols-1 gap-2 sm:grid-cols-2' : 'space-y-2'}>
         {part.kind === 'transfer' && (
           <Combobox
             label={t('partPayee')}

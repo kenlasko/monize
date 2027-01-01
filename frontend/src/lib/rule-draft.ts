@@ -328,8 +328,8 @@ function partToApi(part: EditorSplitPart): SplitActionPart {
     ...(part.kind === 'category' && part.categoryId !== '' ? { categoryId: part.categoryId } : {}),
     ...(part.kind === 'transfer' && part.transferAccountId !== '' ? { transferAccountId: part.transferAccountId } : {}),
     ...(part.kind === 'transfer' && part.transferAccountId !== '' && part.payeeId !== '' ? { payeeId: part.payeeId } : {}),
-    // Kept as typed; a whitespace-only text is the server's to refuse (VALUE_EMPTY).
     ...(part.tagIds?.length ? { tagIds: part.tagIds } : {}),
+    // Kept as typed; a whitespace-only text is the server's to refuse (VALUE_EMPTY).
     ...(part.description !== '' ? { description: part.description } : {}),
   };
 }

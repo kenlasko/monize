@@ -364,6 +364,17 @@ describe('the structural actions', () => {
 });
 
 describe('structuralFieldErrors', () => {
+  it('routes both list and individual tag errors to the split line picker', () => {
+    const placed = placeErrors([
+      { path: 'actions[0].parts[0].tagIds', code: 'ARRAY_TOO_LARGE' },
+      { path: 'actions[0].parts[0].tagIds[1]', code: 'VALUE_TYPE' },
+    ]);
+    expect(structuralFieldErrors(placed, 0)).toEqual({
+      shell: [],
+      fields: { 'parts[0].tagIds': ['ARRAY_TOO_LARGE', 'VALUE_TYPE'] },
+    });
+  });
+
   it('puts each entry at the field its path names and the rest on the card', () => {
     const placed = placeErrors([
       { path: 'actions[0]', code: 'CONFLICTING_ACTIONS' },

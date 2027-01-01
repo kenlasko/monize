@@ -350,7 +350,7 @@ describe("TransactionRulesApplierService structure writes", () => {
         { id: "s1", linkedTransactionId: COUNTERPART },
         { id: "s2", linkedTransactionId: null },
       ]);
-      await run(
+      const { applied } = await run(
         h,
         rule(SPLIT_PATTERN, [
           {
@@ -370,6 +370,11 @@ describe("TransactionRulesApplierService structure writes", () => {
           },
         ]),
       );
+      h.mock.find.mockImplementation(async (entity: unknown) =>
+        entity === Tag ? [{ id: uuid(42), name: "Family" }] : [],
+      );
+      const labels = await h.service.labelsFor(h.m, USER, applied.effects, []);
+      expect(labels.tags).toEqual({ [uuid(42)]: "Family" });
       expect(h.setSplitTags.mock.calls).toEqual([
         ["s1", [uuid(41)], USER, queryRunner],
         ["s2", [uuid(42), uuid(43)], USER, queryRunner],
