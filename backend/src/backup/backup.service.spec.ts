@@ -745,7 +745,7 @@ describe("BackupService", () => {
         BackupExportService,
         {
           provide: BudgetPeriodRecalcService,
-          useValue: { settle: jest.fn().mockResolvedValue(false) },
+          useValue: { settle: jest.fn(), hasPending: jest.fn() },
         },
         BackupRestoreService,
         BackupAttachmentTransferService,

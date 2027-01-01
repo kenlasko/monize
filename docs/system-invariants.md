@@ -14959,7 +14959,9 @@ Crash semantics     the marks' deletion and the figures commit together; a
                     next read
 Failure response    settle logs the error, rolls back and returns false; the
                     reader gets the recorded figures and the next read tries
-                    again. Inside a caller's transaction it does nothing.
+                    again. Inside a caller's transaction it does nothing. A
+                    backup whose snapshot still holds a mark after three
+                    settles exports the recorded figures.
 Required tests      Present:
                     backend/test/integration/budget-closed-period-recalc.integration.spec.ts
                     on real PostgreSQL with RLS enforced: the issue's example

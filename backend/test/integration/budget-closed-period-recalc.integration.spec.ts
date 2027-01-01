@@ -30,7 +30,7 @@ import {
   createTestAccount,
   createTestCategory,
 } from "../helpers/test-factories";
-import { waitForLockWaiters } from "../helpers/race";
+import { holdLock, waitForLockWaiters } from "../helpers/race";
 
 /**
  * A closed budget period follows its month's transactions (issue #3499,
@@ -574,6 +574,22 @@ describe("recalculating a closed budget period (integration)", () => {
       expect(await marks()).toEqual(["2026-01", "2026-02"]);
     });
 
+    it("marks the month of a split parent's transfer leg", async () => {
+      const parent = await post(null, "2026-01-31", -100, { isSplit: true });
+      // The leg names its parent; the parent names no leg.
+      await post(null, "2026-02-01", 100, {
+        isTransfer: true,
+        accountId: cardId,
+        linkedTransactionId: parent.id,
+      });
+      await clearMarks();
+      await db.query("UPDATE transactions SET account_id = $2 WHERE id = $1", [
+        parent.id,
+        cardId,
+      ]);
+      expect(await marks()).toEqual(["2026-01", "2026-02"]);
+    });
+
     it("marks a split's month on insert, update and delete", async () => {
       const parent = await post(null, "2026-01-20", -40, { isSplit: true });
       await clearMarks();
@@ -657,6 +673,34 @@ describe("recalculating a closed budget period (integration)", () => {
         [580, 0, 600, 20],
         [0, 20, 620, 0],
       ]);
+    });
+
+    it("saves the settings a close counted with, not those read before it", async () => {
+      const budget = await seedBudget();
+      const line = await seedLine(budget.id, groceriesId, 600);
+      await openJanuary(budget.id);
+      await post(groceriesId, "2026-01-10", -550);
+      await post(groceriesId, "2026-01-11", -10, { accountId: cardId });
+      await settle();
+
+      const held = await holdLock(
+        db,
+        "SELECT id FROM budget_periods WHERE budget_id = $1 FOR UPDATE",
+        [budget.id],
+      );
+      const closing = close(budget.id);
+      await waitForLockWaiters(db, 1, { blockedBy: held });
+      await db.manager.update(Budget, budget.id, {
+        config: { excludedAccountIds: [cardId] },
+      });
+      await db.manager.update(BudgetCategory, line.id, { rolloverCap: 30 });
+      await held.release();
+      await closing;
+      expect((await lineRows(line.id))[0]).toEqual([550, 0, 600, 30]);
+
+      await post(groceriesId, "2026-01-30", -25);
+      await settle();
+      expect((await lineRows(line.id))[0]).toEqual([575, 0, 600, 25]);
     });
 
     it("waits for a close in progress and recalculates what it wrote", async () => {

@@ -498,16 +498,6 @@ export class BudgetsService {
     private periodRecalc: BudgetPeriodRecalcService,
   ) {}
 
-  /**
-   * Settles the closed periods a changed month marked, before a budget is read.
-   * The cached actuals hold the open period's carry, so they go with it.
-   */
-  private async settleClosedPeriods(userId: string): Promise<void> {
-    if (await this.periodRecalc.settle(userId)) {
-      this.categoryActualsCache.clear();
-    }
-  }
-
   async create(
     userId: string,
     createBudgetDto: CreateBudgetDto,
@@ -583,7 +573,7 @@ export class BudgetsService {
   }
 
   async findOne(userId: string, id: string): Promise<Budget> {
-    await this.settleClosedPeriods(userId);
+    await this.periodRecalc.settle(userId);
     const budget = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Budget).findOne({
         where: { id, userId },
@@ -1988,7 +1978,7 @@ export class BudgetsService {
    * not every active budget with its lines.
    */
   private async findNewestActiveBudget(userId: string): Promise<Budget | null> {
-    await this.settleClosedPeriods(userId);
+    await this.periodRecalc.settle(userId);
     return withScopedDb(this.dataSource, (m) =>
       m.getRepository(Budget).findOne({
         where: { userId, isActive: true },
@@ -2022,7 +2012,8 @@ export class BudgetsService {
     periodEnd: string,
     paceThrough?: string,
   ) {
-    const key = `${budget.id}:${periodStart}:${periodEnd}:${paceThrough ?? ""}`;
+    // The figures hold the open period's carry, which a recalculation moves.
+    const key = `${budget.id}:${periodStart}:${periodEnd}:${paceThrough ?? ""}:${this.periodRecalc.version}`;
     const cached = this.categoryActualsCache.get(key);
     const now = Date.now();
 

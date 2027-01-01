@@ -181,29 +181,6 @@ function allocates(
 }
 
 /**
- * Whether carrying alone is not enough for a period nothing marked: a line of
- * an income-linked budget that had no carry recorded its percentage, and needs
- * the period's income to have an allocation to add one to.
- */
-export function carryNeedsActuals(
-  settings: ClosedPeriodSettings,
-  period: Pick<BudgetPeriod, "periodCategories">,
-  carries: CarryChanges,
-): boolean {
-  const lineById = new Map(settings.lines.map((line) => [line.id, line]));
-  return period.periodCategories.some((row) => {
-    const line = lineById.get(row.budgetCategoryId);
-    const carriedIn = carries.lines.get(row.budgetCategoryId);
-    return (
-      line !== undefined &&
-      carriedIn !== undefined &&
-      allocates(settings, line, carriedIn) &&
-      !allocates(settings, line, Number(row.rolloverIn))
-    );
-  });
-}
-
-/**
  * The period's figures after a change. `actuals` is the month read again, or
  * `null` for a period only a carry reaches, which keeps its recorded actuals.
  */
@@ -219,6 +196,13 @@ export function restateClosedPeriod(input: {
   const totals = actuals && restateTotals(period, settings, actuals);
   const incomeMoved =
     totals !== null && !same(totals.actualIncome, Number(period.actualIncome));
+  // What a percentage line is allocated from. Read again only with the saved
+  // settings, which name every income line of the close; otherwise the total,
+  // which still holds the income of a line removed since.
+  const linkedIncome =
+    settings.saved && actuals
+      ? actuals.linkedIncome
+      : Math.max(0, totals?.actualIncome ?? Number(period.actualIncome));
 
   const lineById = new Map(settings.lines.map((line) => [line.id, line]));
   const lines: Restated<RestatedLine>[] = [];
@@ -234,7 +218,6 @@ export function restateClosedPeriod(input: {
     const actual = actuals ? (actuals.lines.get(line.id) ?? 0) : before.actual;
     const rolloverIn = carries.lines.get(line.id) ?? before.rolloverIn;
     const allocateAgain =
-      actuals !== null &&
       allocates(settings, line, rolloverIn) &&
       (incomeMoved || !allocates(settings, line, before.rolloverIn));
     const budgeted = allocateAgain
@@ -242,7 +225,7 @@ export function restateClosedPeriod(input: {
           line,
           // Only the income-linked branch is reached: a percentage of income.
           { incomeLinked: true, budgetType: BudgetType.MONTHLY },
-          actuals.linkedIncome,
+          linkedIncome,
           period.periodStart,
         )
       : before.budgeted;
@@ -302,7 +285,11 @@ export function restateClosedPeriod(input: {
       carryOver: bucket.carryOver,
       carryCap: bucket.carryCap,
       ...(actuals && settings.incomeLinked && incomeMoved
-        ? { actualIncome: bucketIncome(settings, actuals, decimals) }
+        ? {
+            actualIncome: settings.saved
+              ? bucketIncome(settings, actuals, decimals)
+              : linkedIncome,
+          }
         : {}),
       decimals,
     });
@@ -349,6 +336,18 @@ export function restateClosedPeriod(input: {
 const numberOrNull = (value: number | string | null | undefined) =>
   value == null ? null : Number(value);
 
+/** The period's rows of the lines `of` keeps. */
+function rowsOf(
+  period: Pick<BudgetPeriod, "periodCategories">,
+  settings: ClosedPeriodSettings,
+  of: (line: BudgetCategory) => boolean,
+) {
+  const kept = idsOf(settings.lines.filter(of));
+  return period.periodCategories.filter((row) =>
+    kept.has(row.budgetCategoryId),
+  );
+}
+
 /** Each row's actual now less the one recorded, for the lines `of` keeps. */
 function movedBy(
   period: Pick<BudgetPeriod, "periodCategories">,
@@ -356,72 +355,100 @@ function movedBy(
   actuals: PeriodActuals,
   of: (line: BudgetCategory) => boolean,
 ): number[] {
-  const kept = idsOf(settings.lines.filter(of));
-  return period.periodCategories
-    .filter((row) => kept.has(row.budgetCategoryId))
-    .map((row) =>
-      roundMoney(
-        (actuals.lines.get(row.budgetCategoryId) ?? 0) -
-          Number(row.actualAmount),
-        MONEY_SCALE,
-      ),
-    );
+  return rowsOf(period, settings, of).map((row) =>
+    roundMoney(
+      (actuals.lines.get(row.budgetCategoryId) ?? 0) - Number(row.actualAmount),
+      MONEY_SCALE,
+    ),
+  );
 }
 
-/**
- * The period's totals. With saved settings every line of the close is known, so
- * each total is one reading of its lines' exact sum (INV-REPORT-005), as the
- * close read it. Without them a line removed since is known only as a part of
- * the recorded total, which therefore moves by the change of the rows that are
- * left. Two parts are read whole even then: a float counts whatever no line
- * counts, a removed line's spending included, and the transfers-in figure is in
- * no row at all.
- */
+/** The period's totals: every line of the close read again, or what moved. */
 function restateTotals(
   period: BudgetPeriod,
   settings: ClosedPeriodSettings,
   actuals: PeriodActuals,
 ): RestatedTotals {
+  return settings.saved
+    ? totalsOfLines(period, settings, actuals)
+    : movedTotals(period, settings, actuals);
+}
+
+/**
+ * With saved settings every line of the close is known, so each total is one
+ * reading of its lines' exact sum (INV-REPORT-005), as the close read it.
+ */
+function totalsOfLines(
+  period: BudgetPeriod,
+  settings: ClosedPeriodSettings,
+  actuals: PeriodActuals,
+): RestatedTotals {
   const total = (
-    recorded: number,
-    readWhole: boolean,
     of: (line: BudgetCategory) => boolean,
     outside: FxAggregate[] = [],
   ): number =>
-    settings.saved || readWhole
-      ? FxAggregate.sum([
-          ...settings.lines
-            .filter((line) => settings.countedLineIds.has(line.id) && of(line))
-            .flatMap((line) => actuals.lineAggregates.get(line.id) ?? []),
-          ...outside,
-        ]).knownSubtotal
-      : sumMoney(
-          [recorded, ...movedBy(period, settings, actuals, of)],
-          MONEY_SCALE,
-        );
+    FxAggregate.sum([
+      ...settings.lines
+        .filter((line) => settings.countedLineIds.has(line.id) && of(line))
+        .flatMap((line) => actuals.lineAggregates.get(line.id) ?? []),
+      ...outside,
+    ]).knownSubtotal;
   const outside = [actuals.outsideTransferIncomeAggregate];
   return {
-    actualIncome: total(
-      Number(period.actualIncome),
-      settings.transfersInAsIncome,
-      (line) => line.isIncome,
-      outside,
-    ),
+    actualIncome: total((line) => line.isIncome, outside),
     // Unknown stays unknown: the split was never recorded.
     transferFunding:
       period.transferFunding == null
         ? null
-        : total(
-            Number(period.transferFunding),
-            settings.transfersInAsIncome,
-            (line) => line.isIncome && settings.fundingLineIds.has(line.id),
-            outside,
-          ),
-    actualExpenses: total(
-      Number(period.actualExpenses),
-      settings.lines.some((line) => line.isFloat),
-      (line) => !line.isIncome,
-    ),
+        : total((line) => settings.fundingLineIds.has(line.id), outside),
+    actualExpenses: total((line) => !line.isIncome),
+  };
+}
+
+/**
+ * Without saved settings a line removed since is known only as a part of the
+ * recorded total, which therefore moves by the change of the rows that are left.
+ * A float is the exception: it counts whatever no line counts, a removed line's
+ * spending included, so its budget's expenses are the sum of the lines.
+ */
+function movedTotals(
+  period: BudgetPeriod,
+  settings: ClosedPeriodSettings,
+  actuals: PeriodActuals,
+): RestatedTotals {
+  const isFunding = (line: BudgetCategory) =>
+    line.isIncome && settings.fundingLineIds.has(line.id);
+  const recordedRows = (of: (line: BudgetCategory) => boolean): number =>
+    sumMoney(
+      rowsOf(period, settings, of).map((row) => Number(row.actualAmount)),
+      MONEY_SCALE,
+    );
+  const income = Number(period.actualIncome);
+  const funding = numberOrNull(period.transferFunding);
+  // The transfers-in figure is in no row: what was recorded beside the rows.
+  const outsideThen =
+    funding === null
+      ? income - recordedRows((line) => line.isIncome)
+      : funding - recordedRows(isFunding);
+  const outsideMoved = settings.transfersInAsIncome
+    ? roundMoney(actuals.outsideTransferIncome - outsideThen, MONEY_SCALE)
+    : 0;
+  const moved = (
+    recorded: number,
+    of: (line: BudgetCategory) => boolean,
+    outside = 0,
+  ): number =>
+    sumMoney(
+      [recorded, ...movedBy(period, settings, actuals, of), outside],
+      MONEY_SCALE,
+    );
+  return {
+    actualIncome: moved(income, (line) => line.isIncome, outsideMoved),
+    transferFunding:
+      funding === null ? null : moved(funding, isFunding, outsideMoved),
+    actualExpenses: settings.lines.some((line) => line.isFloat)
+      ? totalsOfLines(period, settings, actuals).actualExpenses
+      : moved(Number(period.actualExpenses), (line) => !line.isIncome),
   };
 }
 

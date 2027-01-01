@@ -2,7 +2,6 @@ import { FxAggregate } from "../common/fx-aggregate";
 import { closeSettingsOf } from "./budget-close-settings";
 import type { PeriodActuals } from "./budget-period-actuals";
 import {
-  carryNeedsActuals,
   closedPeriodSettings,
   NO_CARRY_CHANGES,
   restateClosedPeriod,
@@ -278,7 +277,7 @@ describe("restateClosedPeriod", () => {
     });
   });
 
-  it("reads transfers-in income whole and keeps unrecorded funding unknown", () => {
+  it("moves transfers-in income and keeps unrecorded funding unknown", () => {
     const income = line("pay", {
       isIncome: true,
       rolloverType: RolloverType.NONE,
@@ -298,7 +297,10 @@ describe("restateClosedPeriod", () => {
         settings: closedPeriodSettings(budget, january, null),
         actuals: actuals(
           { pay: 4000 },
-          { outsideTransferIncomeAggregate: aggregate(450) },
+          {
+            outsideTransferIncome: 450,
+            outsideTransferIncomeAggregate: aggregate(450),
+          },
         ),
       });
       expect(restated.totals).toEqual({
@@ -343,27 +345,101 @@ describe("restateClosedPeriod", () => {
     });
   });
 
-  it("asks for the income when a first carry reaches a percentage line", () => {
+  it("allocates a percentage line a first carry reaches", () => {
     const budget = budgetOf(
       [line("food", { amount: 10, rolloverType: RolloverType.NONE })],
       { incomeLinked: true },
     );
-    const closed = period([["food", 10, 0, 350, 0]]);
-    const settings = closedPeriodSettings(budget, closed, null);
-    const first = { lines: new Map([["food", 20]]), buckets: new Map() };
-    expect(carryNeedsActuals(settings, closed, first)).toBe(true);
-    expect(carryNeedsActuals(settings, closed, NO_CARRY_CHANGES)).toBe(false);
-
+    // Nothing carried, so the close left its percentage in the row.
+    const closed = period([["food", 10, 0, 350, 0]], { actualIncome: 4000 });
     const restated = restateClosedPeriod({
       ...base,
       period: closed,
-      settings,
-      actuals: actuals({ food: 350 }, { linkedIncome: 4000 }),
-      carries: first,
+      settings: closedPeriodSettings(budget, closed, savedFor(budget)),
+      actuals: null,
+      carries: { lines: new Map([["food", 20]]), buckets: new Map() },
     });
     expect(restated.lines[0].values).toMatchObject({
+      actualAmount: 350,
       budgetedAmount: 400,
       effectiveBudget: 420,
+    });
+  });
+
+  it("keeps a removed income line's receipts without saved settings", () => {
+    // Salary 4000, a removed line's 1000 and 300 of transfers in.
+    const budget = budgetOf(
+      [
+        line("pay", { isIncome: true, rolloverType: RolloverType.NONE }),
+        line("food", { amount: 30, bucketId: "pot" }),
+      ],
+      {
+        incomeLinked: true,
+        config: { transfersInAsIncome: true },
+        buckets: [{ id: "pot", carryOver: true, carryCap: null }],
+      } as unknown as Partial<Budget>,
+    );
+    const january = period(
+      [
+        ["pay", 4000, 0, 4000, 0],
+        ["food", 1590, 0, 500, 1090],
+      ],
+      {
+        actualIncome: 5300,
+        actualExpenses: 500,
+        transferFunding: 300,
+        periodBuckets: [
+          {
+            id: "pot-row",
+            bucketId: "pot",
+            targetType: BudgetBucketTargetType.PERCENT,
+            targetValue: 30,
+            incomeBasis: 5300,
+            allocatedAmount: 1590,
+            carryIn: 0,
+            actualAmount: 500,
+            carryOut: 1090,
+          },
+        ],
+      } as unknown as Partial<BudgetPeriod>,
+    );
+    const restate = (pay: number, food: number, outside: number) =>
+      restateClosedPeriod({
+        ...base,
+        period: january,
+        settings: closedPeriodSettings(budget, january, null),
+        actuals: actuals(
+          { pay, food },
+          {
+            linkedIncome: pay + outside,
+            outsideTransferIncome: outside,
+            outsideTransferIncomeAggregate: aggregate(outside),
+          },
+        ),
+      });
+
+    // Only the spending changed, so the income and the allocation stay.
+    const spent = restate(4000, 520, 300);
+    expect(spent.totals).toEqual({
+      actualIncome: 5300,
+      transferFunding: 300,
+      actualExpenses: 520,
+    });
+    expect(spent.lines[0].values.budgetedAmount).toBe(1590);
+
+    // 100 more salary and 50 more transferred in: 30% of 5450.
+    const paid = restate(4100, 500, 350);
+    expect(paid.totals).toEqual({
+      actualIncome: 5450,
+      transferFunding: 350,
+      actualExpenses: 500,
+    });
+    expect(
+      paid.lines.find((row) => row.id === "row-food")?.values.budgetedAmount,
+    ).toBe(1635);
+    expect(paid.buckets[0].values).toMatchObject({
+      incomeBasis: 5450,
+      allocatedAmount: 1635,
     });
   });
 

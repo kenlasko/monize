@@ -34,6 +34,7 @@ jest.mock("../common/db/scoped-db", () =>
  * serialising, and produced one `JSON.stringify` per table.
  */
 describe("export streaming", () => {
+  const budgetRecalc = { settle: jest.fn(), hasPending: jest.fn() };
   const userId = "user-1";
   let service: BackupExportService;
   let statements: string[];
@@ -109,7 +110,7 @@ describe("export streaming", () => {
         BackupExportService,
         {
           provide: BudgetPeriodRecalcService,
-          useValue: { settle: jest.fn().mockResolvedValue(false) },
+          useValue: budgetRecalc,
         },
         { provide: DataSource, useValue: scoped.dataSource },
         { provide: ATTACHMENT_STORAGE_PROVIDER, useValue: storage },
@@ -300,6 +301,30 @@ describe("export streaming", () => {
    * been carried forward through five audits under four different labels, each
    * time by code that looked reasonable in isolation.
    */
+  describe("closed budget periods (INV-BUDGET-009)", () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    it("settles again when a change lands before the snapshot", async () => {
+      budgetRecalc.hasPending
+        .mockResolvedValueOnce(true)
+        .mockResolvedValueOnce(false);
+
+      await service.collectRawExport(userId);
+
+      expect(budgetRecalc.settle).toHaveBeenCalledTimes(2);
+    });
+
+    it("exports the recorded figures when settling keeps failing", async () => {
+      budgetRecalc.hasPending.mockResolvedValue(true);
+
+      const raw = await service.collectRawExport(userId);
+
+      expect(raw.tables).toBeDefined();
+      expect(budgetRecalc.settle).toHaveBeenCalledTimes(3);
+      budgetRecalc.hasPending.mockReset();
+    });
+  });
+
   describe("source guards", () => {
     /**
      * Comments stripped: these files explain at length what they no longer do,

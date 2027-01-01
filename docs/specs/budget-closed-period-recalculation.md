@@ -27,7 +27,8 @@ months its rows are in, once per transaction, when the person has a budget
 period over that month.
 
 - A move of date marks both months. A transfer leg marks its linked leg's
-  month too, since each leg is read through the other.
+  month too, since each leg is read through the other, and a split parent the
+  months of the legs that name it.
 - An update marks only when a column a budget actual reads changed value. A
   new description, or a status other than to or from VOID, marks nothing.
 - The mark is an insert with no unique index, so a writer never waits for
@@ -60,7 +61,7 @@ For each budget, from the earliest marked month to the open period:
 | Period | Actuals | Carry in | Allocation |
 |---|---|---|---|
 | closed, marked | read again | the previous period's new carry out | as recorded; an income-linked budget's from the new income |
-| closed, not marked | as recorded | the previous period's new carry out | as recorded |
+| closed, not marked | as recorded | the previous period's new carry out | as recorded; a percentage line its first carry reaches is allocated from the recorded income |
 | open | live | the previous period's new carry out | as recorded |
 
 - **Only what moved is written.** A line whose actual, allocation and carry in
@@ -72,10 +73,16 @@ For each budget, from the earliest marked month to the open period:
 - **A line removed from the budget later** has lost its row. Its spending stays
   in the period's totals: read again from the saved settings, or, for a period
   without them, left in the total as recorded, which then moves by the change
-  of the remaining lines. Two cases cannot be told apart without saved
-  settings. A float counts what no line counts, so it takes over the removed
-  line's spending and the total is the sum of the lines. The same happens with
-  the `transfersInAsIncome` figure, which is read again when the switch is on.
+  of the remaining lines. An income-linked budget then allocates from that
+  total, which still holds a removed line's income. One case cannot be told
+  apart without saved settings: a float counts what no line counts, so it takes
+  over the removed line's spending and the total is the sum of the lines.
+- **The `transfersInAsIncome` figure** is in no row, so without saved settings
+  its recorded part is the recorded Transfer Funding less the funding rows, and
+  the totals move by its change too.
+- **A deleted category's transactions** moved to another category (or to none),
+  which is a change to each of them: a month closed with a line for it no longer
+  counts them, as it would not after the same edit by hand.
 - **A deleted bucket's row** (`bucket_id` NULL) is left as it is.
 - Transfer Funding that was never recorded (`NULL`) stays unknown.
 
@@ -120,8 +127,9 @@ If February has closed as well with 640 spent: its carry out goes from 10 to
 ## 6. Storage
 
 - `budget_ledger_changes`: user-owned, with its policy. In no backup; the
-  export settles first, and a restore clears what its own writes marked, so
-  restored periods keep the figures they were saved with.
+  export settles first, and again (three times at most) while its snapshot still
+  holds a mark. A restore clears what its own writes marked, so restored periods
+  keep the figures they were saved with.
 - `budget_periods.close_settings` (JSONB, nullable): the excluded accounts, the
   transfers-in switch, whether the budget was income-linked, every line (its
   category or account, direction, amount, subcategory switch, rollover type and

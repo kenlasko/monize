@@ -72,7 +72,8 @@ REVOKE ALL ON FUNCTION mark_budget_ledger_changes(uuid[], date[]) FROM PUBLIC;
 
 -- transactions. An update marks only when a column a budget actual reads
 -- changed. A transfer leg is read through its partner (account and amount), so
--- a changed leg marks the partner's month as well.
+-- a changed leg marks the partner's month as well: the row it links to, and the
+-- rows that link to it (a split parent's legs name it, and it names none).
 CREATE OR REPLACE FUNCTION mark_budget_months_of_transactions() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
@@ -89,7 +90,7 @@ BEGIN
                   FROM old_rows o) x;
     ELSE
         WITH changed AS (
-            SELECT o.user_id AS old_user, n.user_id AS new_user,
+            SELECT n.id, o.user_id AS old_user, n.user_id AS new_user,
                    o.transaction_date AS old_date, n.transaction_date AS new_date,
                    o.linked_transaction_id AS old_link, n.linked_transaction_id AS new_link
               FROM old_rows o
@@ -110,7 +111,10 @@ BEGIN
                 SELECT c.new_user, date_trunc('month', c.new_date)::date FROM changed c
                 UNION
                 SELECT l.user_id, date_trunc('month', l.transaction_date)::date
-                  FROM changed c JOIN transactions l ON l.id IN (c.old_link, c.new_link)) x;
+                  FROM changed c JOIN transactions l ON l.id IN (c.old_link, c.new_link)
+                UNION
+                SELECT l.user_id, date_trunc('month', l.transaction_date)::date
+                  FROM changed c JOIN transactions l ON l.linked_transaction_id = c.id) x;
     END IF;
     IF v_users IS NOT NULL THEN
         PERFORM mark_budget_ledger_changes(v_users, v_months);

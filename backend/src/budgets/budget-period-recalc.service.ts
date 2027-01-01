@@ -10,7 +10,6 @@ import { parseCloseSettings } from "./budget-close-settings";
 import { getFollowingMonthPeriodDates } from "./budget-date.utils";
 import { readPeriodActuals } from "./budget-period-actuals";
 import {
-  carryNeedsActuals,
   CarryChanges,
   closedPeriodSettings,
   hasCarryChanges,
@@ -39,7 +38,29 @@ import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 export class BudgetPeriodRecalcService {
   private readonly logger = new Logger(BudgetPeriodRecalcService.name);
 
+  /**
+   * Counts the recalculations this process has committed. A cache of figures
+   * that hold a carry keys on it, whoever ran the recalculation.
+   */
+  private completed = 0;
+
   constructor(private readonly dataSource: DataSource) {}
+
+  get version(): number {
+    return this.completed;
+  }
+
+  /** Whether the person has a changed month left, in the caller's snapshot. */
+  async hasPending(m: EntityManager, userId: string): Promise<boolean> {
+    return (
+      returnedRows(
+        await m.query(
+          "SELECT 1 FROM budget_ledger_changes WHERE user_id = $1 LIMIT 1",
+          [userId],
+        ),
+      ).length > 0
+    );
+  }
 
   /**
    * Brings the person's closed periods up to date with their ledger, and says
@@ -55,14 +76,12 @@ export class BudgetPeriodRecalcService {
   async settle(userId: string): Promise<boolean> {
     if (getActiveScopedManager()) return false;
     try {
-      const marked = await withScopedDb(this.dataSource, (m) =>
-        m.query(
-          "SELECT 1 FROM budget_ledger_changes WHERE user_id = $1 LIMIT 1",
-          [userId],
-        ),
+      const pending = await withScopedDb(this.dataSource, (m) =>
+        this.hasPending(m, userId),
       );
-      if (returnedRows(marked).length === 0) return false;
+      if (!pending) return false;
       await withScopedDb(this.dataSource, (m) => this.recalculate(m, userId));
+      this.completed += 1;
       return true;
     } catch (error) {
       this.logger.error(
@@ -204,17 +223,16 @@ export class BudgetPeriodRecalcService {
         period,
         parseCloseSettings(period.closeSettings),
       );
-      const actuals =
-        marked || carryNeedsActuals(settings, period, received)
-          ? await readPeriodActuals(m, {
-              userId,
-              budgetId,
-              lines: settings.lines,
-              periodStart: period.periodStart,
-              periodEnd: period.periodEnd,
-              basis: settings.basis,
-            })
-          : null;
+      const actuals = marked
+        ? await readPeriodActuals(m, {
+            userId,
+            budgetId,
+            lines: settings.lines,
+            periodStart: period.periodStart,
+            periodEnd: period.periodEnd,
+            basis: settings.basis,
+          })
+        : null;
       const restated = restateClosedPeriod({
         period,
         settings,

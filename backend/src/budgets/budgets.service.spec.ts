@@ -91,7 +91,10 @@ describe("BudgetsService", () => {
   let scopedManager: ManagerMock;
   let scopedDataSource: DataSourceMock;
   let service: BudgetsService;
-  const periodRecalc = { settle: jest.fn().mockResolvedValue(false) };
+  const periodRecalc = {
+    settle: jest.fn().mockResolvedValue(false),
+    version: 0,
+  };
   let budgetsRepository: Record<string, jest.Mock>;
   let budgetCategoriesRepository: Record<string, jest.Mock>;
   let monthAmountsRepository: Record<string, jest.Mock>;
@@ -515,15 +518,32 @@ describe("BudgetsService", () => {
         order.push("read");
         return mockBudget;
       });
-      const cached = service["categoryActualsCache"];
-      cached.set("budget-1:x", { data: Promise.resolve() } as never);
-
       await service.findOne("user-1", "budget-1");
 
       expect(periodRecalc.settle).toHaveBeenCalledWith("user-1");
       expect(order).toEqual(["settle", "read"]);
-      // The cached actuals held the carry that was just corrected.
-      expect(cached.size).toBe(0);
+    });
+
+    it("does not reuse actuals cached before a recalculation", async () => {
+      const compute = jest
+        .spyOn(service as any, "computeCategoryActuals")
+        .mockResolvedValue({});
+      const read = () =>
+        (service as any).getCachedCategoryActuals(
+          "user-1",
+          mockBudget,
+          "2026-02-01",
+          "2026-02-28",
+        );
+      await read();
+      await read();
+      expect(compute).toHaveBeenCalledTimes(1);
+
+      // Another caller, such as the post-commit seam, ran the recalculation.
+      periodRecalc.version += 1;
+      await read();
+      expect(compute).toHaveBeenCalledTimes(2);
+      compute.mockRestore();
     });
 
     it("returns budget when found and belongs to user", async () => {

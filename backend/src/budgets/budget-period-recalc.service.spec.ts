@@ -47,7 +47,9 @@ describe("BudgetPeriodRecalcService", () => {
       sql.startsWith("SELECT 1") ? [{}] : [],
     );
 
+    expect(service.version).toBe(0);
     expect(await service.settle("user-1")).toBe(true);
+    expect(service.version).toBe(1);
 
     expect(statements()[1]).toMatch(/FROM budgets .* FOR NO KEY UPDATE$/);
     expect(statements()[2]).toMatch(/^DELETE FROM budget_ledger_changes/);
@@ -63,6 +65,7 @@ describe("BudgetPeriodRecalcService", () => {
 
     expect(await service.settle("user-1")).toBe(false);
 
+    expect(service.version).toBe(0);
     expect(logged).toHaveBeenCalledWith(
       expect.stringContaining("user-1"),
       expect.stringContaining("deadlock detected"),

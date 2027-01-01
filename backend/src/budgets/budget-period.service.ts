@@ -194,18 +194,25 @@ export class BudgetPeriodService {
         throw new NoOpenPeriodError();
       }
 
-      // The lines' plan for this month as committed now, after the lock: the
-      // budget was read before it, and a plan saved in between is what the
-      // bucket snapshot and the carries must freeze (INV-BUDGET-007).
+      // The budget as committed now, after the lock: `budget` was read before
+      // it, and an edit saved in between is what the close must count with, and
+      // save for a later recalculation (INV-BUDGET-009). The lines' plan for
+      // this month is part of it (INV-BUDGET-007).
+      const stored = await manager.getRepository(Budget).findOne({
+        where: { id: budget.id },
+        relations: ["categories", "categories.category"],
+      });
+      if (!stored) throw new NoOpenPeriodError();
       const current: Budget = Object.assign(
-        Object.create(Object.getPrototypeOf(budget)),
-        budget,
+        Object.create(Object.getPrototypeOf(stored)),
+        stored,
         {
           categories: await withCurrentMonthAmounts(
             manager,
-            budget.categories ?? [],
+            stored.categories ?? [],
             openPeriod.periodStart,
           ),
+          buckets: await this.lockBuckets(manager, budget.id),
         },
       );
 
@@ -215,6 +222,8 @@ export class BudgetPeriodService {
         lines: current.categories ?? [],
         periodStart: openPeriod.periodStart,
         periodEnd: openPeriod.periodEnd,
+        // The one read above, so what is counted is what `closeSettings` says.
+        basis: { config: current.config, lines: current.categories ?? [] },
       });
 
       // `config.transfersInAsIncome` is income no line carries (issue #2141).
@@ -543,6 +552,23 @@ export class BudgetPeriodService {
   }
 
   /**
+   * The budget's buckets as they are now, FOR SHARE: a bucket deleted after the
+   * close read it would be inserted by `freezePeriodBuckets` against a vanished
+   * key and fail the whole close, so the lock holds a delete back until the
+   * close commits.
+   */
+  private lockBuckets(
+    manager: EntityManager,
+    budgetId: string,
+  ): Promise<BudgetBucket[]> {
+    return manager.getRepository(BudgetBucket).find({
+      where: { budgetId },
+      order: { sortOrder: "ASC", name: "ASC" },
+      lock: { mode: "pessimistic_read" },
+    });
+  }
+
+  /**
    * Freezes one `budget_period_buckets` row per bucket the budget has now
    * (design 6.3) from the close's own line actuals, and returns each bucket's
    * nonzero `carryOut` for the next period's creation (INV-BUDGET-003).
@@ -556,7 +582,7 @@ export class BudgetPeriodService {
    * waits on it and then finds no OPEN period), or the creation of the period,
    * which committed before the period could be locked here. A row whose
    * bucket was deleted (`bucket_id` NULL) is left as it is. A budget without
-   * buckets reads and writes nothing.
+   * buckets writes nothing.
    */
   private async freezePeriodBuckets(
     manager: EntityManager,
@@ -566,17 +592,7 @@ export class BudgetPeriodService {
     actuals: PeriodActuals,
   ): Promise<Map<string, number>> {
     const carry = new Map<string, number>();
-    if ((budget.buckets ?? []).length === 0) return carry;
-
-    // The buckets as they are now, read inside the close's transaction with
-    // FOR SHARE: `budget` was read before it, so a bucket deleted in between
-    // would otherwise be inserted here against a vanished key and fail the whole
-    // close; the lock keeps a delete from landing before the writes below.
-    const buckets = await manager.getRepository(BudgetBucket).find({
-      where: { budgetId: budget.id },
-      order: { sortOrder: "ASC", name: "ASC" },
-      lock: { mode: "pessimistic_read" },
-    });
+    const buckets = budget.buckets ?? [];
     if (buckets.length === 0) return carry;
 
     // A writer's read of the places (FOR KEY SHARE): the amounts below are
