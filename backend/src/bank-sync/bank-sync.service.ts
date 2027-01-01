@@ -59,6 +59,11 @@ import {
   BankSyncWriterService,
 } from "./bank-sync-writer.service";
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";
+import {
+  clearWaitingRows,
+  storeWaitingRows,
+  type WaitingRowsWindow,
+} from "./bank-sync-waiting-rows";
 import type {
   BankSyncAccountView,
   BankSyncConnectionSyncEntry,
@@ -224,6 +229,7 @@ export class BankSyncService {
       if (!row) throw this.bankAccountNotFound(bankAccountId);
 
       if (dto.accountId === null) {
+        await clearWaitingRows(m, userId, [row.id]);
         row.accountId = null;
         return toBankSyncAccountView(await repo.save(row));
       }
@@ -301,6 +307,7 @@ export class BankSyncService {
         row.lastSkippedCount = 0;
         row.lastRefusedCount = 0;
         row.heldDuplicateCount = 0;
+        await clearWaitingRows(m, userId, [row.id]);
       }
       row.accountId = account.id;
       row.syncFromDate = cutoff;
@@ -403,8 +410,9 @@ export class BankSyncService {
    * What a sync of this bank account would do now, and nothing else (spec
    * section 7a): steps 1 to 4 of a sync, then the read-only half of step 5 in
    * `BankSyncPreviewService`. It takes the same lease as a sync, so a preview
-   * during a sync is a 409, and it is a user-present read (`psu`). Nothing it
-   * reads or lists is written, and a failure is not recorded on the bank
+   * during a sync is a 409, and it is a user-present read (`psu`). Nothing is
+   * imported or changed by it; the possible duplicates it found are kept as
+   * waiting rows (docs/specs/bank-sync-assistant-matches.md section 2), and a failure is not recorded on the bank
    * account: a preview that wrote a "last sync failed" would not be one.
    */
   async previewAccount(
@@ -426,7 +434,7 @@ export class BankSyncService {
             : await this.withStoredReads(() =>
                 this.fetchAndPlan(ctx, credentials, psu),
               );
-          return this.previewer.build({
+          const view = await this.previewer.build({
             userId,
             bankAccountId,
             accountId: ctx.account.id,
@@ -438,10 +446,72 @@ export class BankSyncService {
             tagOperationType: ctx.connection.tagOperationType,
             profile: resolveConnectionProfile(ctx.connection),
           });
+          await this.storePreviewedDuplicates(ctx, fetched.window, view);
+          return view;
         },
       );
     } catch (error) {
       throw toBankSyncException(error);
+    }
+  }
+
+  /**
+   * Keep the possible duplicates a preview found, so an assistant can be asked
+   * about them without another download. In a transaction of its own, after the
+   * preview was built, under the bank account's row lock and only while the
+   * link is the one the preview read for. The preview is already the answer, so
+   * a failure here is logged and never fails it.
+   */
+  private async storePreviewedDuplicates(
+    ctx: SyncContext,
+    window: WaitingRowsWindow,
+    view: BankSyncPreviewView,
+  ): Promise<void> {
+    const { link, account } = ctx;
+    try {
+      await withScopedDb(this.dataSource, async (m) => {
+        const current = await m.getRepository(BankSyncAccount).findOne({
+          where: { id: link.id, userId: link.userId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (
+          current?.accountId !== account.id ||
+          current.syncFromDate !== link.syncFromDate
+        ) {
+          return;
+        }
+        await storeWaitingRows(
+          m,
+          {
+            userId: link.userId,
+            bankAccountId: link.id,
+            accountId: account.id,
+            currencyCode: view.currencyCode,
+          },
+          window,
+          view.rows.flatMap((row) =>
+            row.outcome === "possible_duplicate" &&
+            row.externalKey !== null &&
+            row.transactionDate !== null &&
+            row.amount !== null
+              ? [
+                  {
+                    externalKey: row.externalKey,
+                    transactionDate: row.transactionDate,
+                    amount: Number(row.amount),
+                    payeeText: row.payeeText,
+                    description: row.description,
+                    referenceNumber: row.referenceNumber,
+                  },
+                ]
+              : [],
+          ),
+        );
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not store the possible duplicates of bank account ${link.id}: ${describeSyncFailure(error)}`,
+      );
     }
   }
 
@@ -521,7 +591,7 @@ export class BankSyncService {
           );
         // The confirmation of a preview's plan reads what the preview read
         // (a stored download, issue #3134); a sync without one downloads.
-        const { explained, balance } = expectedFingerprint
+        const { explained, balance, window } = expectedFingerprint
           ? await this.withStoredReads(() =>
               this.fetchAndPlan(ctx, credentials, psu),
             )
@@ -536,6 +606,7 @@ export class BankSyncService {
           plannedSyncFromDate: link.syncFromDate,
           plannedCurrencyCode: account.currencyCode,
           plan,
+          window,
           balance,
           expectedFingerprint,
           tagOperationType: connection.tagOperationType,
@@ -693,6 +764,7 @@ export class BankSyncService {
   ): Promise<{
     explained: ExplainedBankImport;
     balance: NormalizedBankBalance | null;
+    window: WaitingRowsWindow;
     download: { fetchedAt: string; reused: boolean } | null;
   }> {
     const { link, connection, account } = ctx;
@@ -747,7 +819,7 @@ export class BankSyncService {
         remaining: window.dateTo < today,
         refused: explained.plan.refused,
       };
-    return { explained, balance, download: read.download ?? null };
+    return { explained, balance, window, download: read.download ?? null };
   }
 
   /**

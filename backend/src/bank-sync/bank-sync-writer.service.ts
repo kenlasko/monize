@@ -39,7 +39,6 @@ import { TagsService } from "../tags/tags.service";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
 import {
   allowedDuplicateActions,
-  mergeIntoExisting,
   type DuplicateAction,
   type DuplicateCandidate,
 } from "../import-preview/possible-duplicates";
@@ -76,7 +75,12 @@ import {
   namesExistingTransactions,
   type BankSyncSelection,
 } from "./bank-sync-selection";
+import { claimException, claimForExisting } from "./bank-row-claims";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
+import {
+  storeWaitingRows,
+  type WaitingRowsWindow,
+} from "./bank-sync-waiting-rows";
 import type {
   BankImportPlan,
   PlannedBankRow,
@@ -120,6 +124,8 @@ export interface BankSyncWriteInput {
   /** The account currency the plan was made against; the write refuses when it moved. */
   plannedCurrencyCode: string;
   plan: BankImportPlan;
+  /** The dates the bank was asked for: the stored waiting rows inside them are replaced. */
+  window: WaitingRowsWindow;
   /** Null when the bank reported none: the stored balance is left alone. */
   balance: NormalizedBankBalance | null;
   /**
@@ -449,17 +455,7 @@ export class BankSyncWriterService {
       if (excludeKeys !== null) {
         for (const row of plan.planned) {
           if (!excludeKeys.has(row.externalKey)) continue;
-          const claimedException = returnedRows<{ id: string }>(
-            await m.query(
-              `INSERT INTO bank_sync_imported_transactions
-                 (user_id, account_id, external_key, booking_date, excluded_at)
-               VALUES ($1, $2, $3, $4, now())
-               ON CONFLICT (account_id, external_key) DO NOTHING
-               RETURNING id`,
-              [userId, accountId, row.externalKey, row.transactionDate],
-            ),
-          );
-          excluded += claimedException.length;
+          if (await claimException(m, userId, accountId, row)) excluded += 1;
         }
       }
 
@@ -482,7 +478,7 @@ export class BankSyncWriterService {
         accountIds: new Set<string>(),
         securityIds: new Set<string>(),
       };
-      let heldDuplicates = 0;
+      const heldRows: PlannedBankRow[] = [];
       let leftForLater = 0;
       const mergedDates = new Set<string>();
       for (const row of plan.planned) {
@@ -503,7 +499,7 @@ export class BankSyncWriterService {
           // Nobody decided: a plain new row left for the next sync, or a
           // possible duplicate held back for the person.
           leftForLater += 1;
-          if (pair !== undefined) heldDuplicates += 1;
+          if (pair !== undefined) heldRows.push(row);
           continue;
         }
         if (decision === "except") continue;
@@ -512,7 +508,7 @@ export class BankSyncWriterService {
           (decision === "merge" || decision === "keep")
         ) {
           if (
-            await this.linkToExisting(m, userId, accountId, row, pair, decision)
+            await claimForExisting(m, userId, accountId, row, pair, decision)
           ) {
             if (decision === "merge") {
               merged += 1;
@@ -688,7 +684,15 @@ export class BankSyncWriterService {
         created.length,
         skipped,
         leftForLater === 0,
-        heldDuplicates,
+        heldRows.length,
+      );
+      // 9. What was held waits for the person, or for an assistant to propose
+      //    about it (docs/specs/bank-sync-assistant-matches.md section 2).
+      await storeWaitingRows(
+        m,
+        { userId, bankAccountId, accountId, currencyCode },
+        input.window,
+        heldRows,
       );
 
       return {
@@ -698,7 +702,7 @@ export class BankSyncWriterService {
         merged,
         kept,
         replaced,
-        heldDuplicates,
+        heldDuplicates: heldRows.length,
         touchedSecurityIds: [...deferred.securityIds],
         affectedAccountIds: [...affectedAccountIds],
         settledScheduleIds: [...settledScheduleIds],
@@ -786,44 +790,6 @@ export class BankSyncWriterService {
         );
       }
     }
-  }
-
-  /**
-   * Merge or keep: the bank row's key is claimed for the existing transaction
-   * (`ON CONFLICT DO NOTHING`, as for an import), so no later sync brings the
-   * row back. A merge then gives the existing transaction the bank's date
-   * (not for a transfer leg or a split parent), its reference when it has one,
-   * and status Cleared; its payee, category, splits, tags and memo stay. False
-   * when a concurrent sync claimed the key first: nothing else is written.
-   */
-  private async linkToExisting(
-    m: EntityManager,
-    userId: string,
-    accountId: string,
-    row: PlannedBankRow,
-    existing: DuplicateCandidate,
-    decision: "merge" | "keep",
-  ): Promise<boolean> {
-    const claimed = returnedRows<{ id: string }>(
-      await m.query(
-        `INSERT INTO bank_sync_imported_transactions
-           (user_id, account_id, external_key, booking_date, transaction_id)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (account_id, external_key) DO NOTHING
-         RETURNING id`,
-        [userId, accountId, row.externalKey, row.transactionDate, existing.id],
-      ),
-    );
-    if (claimed.length === 0) return false;
-    if (decision === "merge") {
-      // A bank row has no FITID of its own: the ledger row is its key.
-      await mergeIntoExisting(m, userId, existing, {
-        date: row.transactionDate,
-        referenceNumber: row.referenceNumber,
-        externalId: null,
-      });
-    }
-    return true;
   }
 
   /**

@@ -160,6 +160,7 @@ describe("BankSyncWriterService", () => {
     plannedSyncFromDate: "2026-08-01",
     plannedCurrencyCode: "PLN",
     plan: plan(planned),
+    window: { dateFrom: "2026-08-01", dateTo: "2026-09-30" },
     balance: null,
     tagOperationType: true,
     profile: PKO_BP,

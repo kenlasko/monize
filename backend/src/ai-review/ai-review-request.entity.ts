@@ -12,6 +12,7 @@ import { User } from "../users/entities/user.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionRule } from "../transaction-rules/transaction-rule.entity";
 import { EmailReceipt } from "../email-receipts/entities/email-receipt.entity";
+import { BankSyncWaitingRow } from "../bank-sync/entities/bank-sync-waiting-row.entity";
 
 /**
  * What a request asks for. `transaction_review` is a rule's (or a person's)
@@ -22,11 +23,18 @@ import { EmailReceipt } from "../email-receipts/entities/email-receipt.entity";
  * `emailReceiptIds` and `parserDomain` instead; `email_trade` is the proposal
  * to CREATE the investment transaction a brokerage's trade-confirmation email
  * reports: it has NO transaction either (there is none yet) and carries
- * `emailReceiptId`. Mirrors the schema's
+ * `emailReceiptId`; `bank_sync_match` is an assistant's proposal about one bank
+ * row that looks like a transaction already entered: `transactionId` is that
+ * transaction and `bankSyncWaitingRowId` the row
+ * (docs/specs/bank-sync-assistant-matches.md). Mirrors the schema's
  * `ck_ai_review_requests_kind`.
  */
 export type AiReviewRequestKind =
-  "transaction_review" | "email_receipt" | "email_parser_draft" | "email_trade";
+  | "transaction_review"
+  | "email_receipt"
+  | "email_parser_draft"
+  | "email_trade"
+  | "bank_sync_match";
 
 /** Most emails of one sender domain a parser-draft request names. */
 export const MAX_PARSER_DRAFT_EMAILS_PER_DOMAIN = 5;
@@ -76,6 +84,16 @@ export const AI_REVIEW_REQUEST_LIFETIME_DAYS = 30;
   where:
     "kind = 'email_trade' AND status IN ('pending', 'claimed', 'proposed')",
 })
+@Index("uq_ai_review_requests_bank_match_open", ["bankSyncWaitingRowId"], {
+  unique: true,
+  where:
+    "kind = 'bank_sync_match' AND status IN ('pending', 'claimed', 'proposed')",
+})
+@Index(
+  "idx_ai_review_requests_bank_sync_waiting_row",
+  ["bankSyncWaitingRowId"],
+  { where: "bank_sync_waiting_row_id IS NOT NULL" },
+)
 @Index("idx_ai_review_requests_claim", ["userId", "status", "createdAt"])
 export class AiReviewRequest {
   @PrimaryGeneratedColumn("uuid")
@@ -172,4 +190,20 @@ export class AiReviewRequest {
     nullable: true,
   })
   parserDomain: string | null;
+
+  /**
+   * The bank row a request of kind `bank_sync_match` is about; null for every
+   * other kind, and once the row stopped waiting (ON DELETE SET NULL: the
+   * answered request outlives the row).
+   */
+  @Column({
+    type: "uuid",
+    name: "bank_sync_waiting_row_id",
+    nullable: true,
+  })
+  bankSyncWaitingRowId: string | null;
+
+  @ManyToOne(() => BankSyncWaitingRow, { onDelete: "SET NULL", nullable: true })
+  @JoinColumn({ name: "bank_sync_waiting_row_id" })
+  bankSyncWaitingRow?: BankSyncWaitingRow | null;
 }

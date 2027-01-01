@@ -1248,6 +1248,60 @@ describe("BankSyncService", () => {
       ]);
     });
 
+    describe("the possible duplicates it found (issue #3486)", () => {
+      const view = {
+        currencyCode: "PLN",
+        rows: [
+          {
+            outcome: "possible_duplicate",
+            externalKey: "ref:held",
+            transactionDate: "2026-09-10",
+            amount: "-12.3400",
+            payeeText: "Shop",
+            description: null,
+            referenceNumber: "R1",
+          },
+          { outcome: "new", externalKey: "ref:new" },
+        ],
+      } as never;
+      const stored = () => statements("INSERT INTO bank_sync_waiting_rows");
+
+      beforeEach(() => previewer.build.mockResolvedValue(view));
+
+      it("are kept as waiting rows, and nothing else is", async () => {
+        await expect(preview()).resolves.toBe(view);
+        expect(stored()).toHaveLength(1);
+        expect(stored()[0][1]).toEqual([
+          USER_ID,
+          BANK_ACCOUNT_ID,
+          ACCOUNT_ID,
+          "ref:held",
+          "2026-09-10",
+          -12.34,
+          "PLN",
+          "Shop",
+          null,
+          "R1",
+        ]);
+      });
+
+      it("are not kept when the link changed while the preview was built", async () => {
+        previewer.build.mockImplementation(async () => {
+          linkRepo.findOne.mockResolvedValue(
+            bankAccountRow({ syncFromDate: "2026-09-01" }),
+          );
+          return view;
+        });
+        await expect(preview()).resolves.toBe(view);
+        expect(stored()).toHaveLength(0);
+      });
+
+      it("failing to be kept never fails the preview", async () => {
+        manager.query.mockRejectedValue(new Error("disk full"));
+        await expect(preview()).resolves.toBe(view);
+      });
+    });
+
     it("is a user-present read of the same window as a sync", async () => {
       const psu = { ipAddress: "203.0.113.4", userAgent: "Mozilla/5.0" };
       await preview(psu);
