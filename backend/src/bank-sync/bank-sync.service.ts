@@ -55,7 +55,10 @@ import {
   bankAccountRowsToReview,
   toBankSyncAccountView,
 } from "./bank-sync-views";
-import { clearWaitingRows, oldestWaitingDate } from "./bank-sync-waiting-rows";
+import {
+  clearWaitingRows,
+  waitingBookingDates,
+} from "./bank-sync-waiting-rows";
 import {
   BankSyncPlanChangedException,
   BankSyncSelectionRefusedException,
@@ -146,8 +149,8 @@ interface SyncContext {
   connection: BankSyncConnection;
   account: Account;
   usable: "ok" | "inactive" | "expired";
-  /** The booking date of the oldest row waiting for a decision; null when none does. */
-  waitingSince: string | null;
+  /** The booking dates of the rows waiting for a decision, oldest first. */
+  waitingDates: string[];
 }
 
 /** A provider read, planned (steps 3 and 4 of a sync). */
@@ -710,7 +713,7 @@ export class BankSyncService {
    * Steps 3 and 4 of a sync: read the bank outside any transaction, then plan.
    * A sync and a preview both come through here, so the preview lists exactly
    * the plan its confirmation writes. `deciding` is set for those two: they read
-   * back to the oldest waiting row (`bankReadFor`).
+   * back to the rows that wait (`bankReadFor`).
    */
   private async fetchAndPlan(
     ctx: SyncContext,
@@ -725,11 +728,11 @@ export class BankSyncService {
       link,
       blocked: bankAccountNeedsPreview(link),
       hasRowsToReview: bankAccountRowsToReview(link) > 0,
-      reviewFrom: deciding ? ctx.waitingSince : null,
+      waitingDates: deciding ? ctx.waitingDates : [],
       today,
     });
-    // What is asked for, not the narrower range a bank may serve instead: a
-    // waiting row it refuses to list cannot be decided.
+    // What is asked for, not the narrower range a bank may serve instead: every
+    // waiting row older than that range is one the bank refuses to list.
     const [window] = wanted.windows;
     const read = await this.readBank(ctx, credentials, psu, wanted);
     if (
@@ -779,8 +782,10 @@ export class BankSyncService {
   }
 
   /**
-   * Ask the bank for the widest range, and for a narrower one only when it does
-   * not serve that period. The last refusal is the caller's.
+   * Ask the bank for the widest range; when it does not serve that period, for
+   * the widest it does serve, found by halving (a bank that serves one start
+   * serves every later one), so many waiting rows cost few requests. A refusal
+   * of the narrowest is the caller's.
    */
   private async readBank(
     { link, connection }: SyncContext,
@@ -797,7 +802,8 @@ export class BankSyncService {
         window,
         psu,
       );
-    for (const window of windows.slice(0, -1)) {
+    type Read = Awaited<ReturnType<typeof read>>;
+    const readIfServed = async (window: DateWindow): Promise<Read | null> => {
       try {
         return await read(window);
       } catch (error) {
@@ -809,9 +815,24 @@ export class BankSyncService {
         this.logger.log(
           `Bank account ${link.id}: the bank does not serve transactions from ${window.dateFrom}; asking for a later start`,
         );
+        return null;
       }
+    };
+    let served: Read | null = null;
+    let first = 0;
+    let last = windows.length - 1;
+    // The widest is tried first: it is refused only for an old waiting row.
+    let next = 0;
+    while (first < last) {
+      const answer = await readIfServed(windows[next]);
+      if (answer === null) first = next + 1;
+      else {
+        served = answer;
+        last = next;
+      }
+      next = Math.floor((first + last) / 2);
     }
-    return read(windows[windows.length - 1]);
+    return served ?? read(windows[last]);
   }
 
   /**
@@ -957,11 +978,11 @@ export class BankSyncService {
       if (!connection) throw this.bankAccountNotFound(bankAccountId);
 
       const usable = await this.connectionUsability(m, userId, connection);
-      const waitingSince =
+      const waitingDates =
         link.waitingRowCount > 0
-          ? await oldestWaitingDate(m, userId, link.id)
-          : null;
-      return { link, connection, account, usable, waitingSince };
+          ? await waitingBookingDates(m, userId, link.id)
+          : [];
+      return { link, connection, account, usable, waitingDates };
     });
   }
 
@@ -1065,9 +1086,16 @@ export class BankSyncService {
     }
     try {
       await withScopedDb(this.dataSource, async (m) => {
+        // While a release before issue #3488 left held rows nobody stored, the
+        // day of that write is what tells them from new ones
+        // (`unrecordedRowsThrough`), and a failed sync must not move it.
         await m.query(
           `UPDATE bank_sync_accounts
-              SET last_synced_at = CURRENT_TIMESTAMP,
+              SET last_synced_at = CASE
+                    WHEN held_duplicate_count > waiting_row_count
+                      THEN COALESCE(last_synced_at, CURRENT_TIMESTAMP)
+                    ELSE CURRENT_TIMESTAMP
+                  END,
                   last_sync_status = 'failed',
                   last_sync_error = $3
             WHERE id = $1 AND user_id = $2`,

@@ -931,8 +931,8 @@ Enforcement         BankSyncWriterService.write reads the waiting keys
                     also sets waiting_row_count. The check is by key, so the
                     daily sync, sync all and sync now run while rows wait and
                     last_success_at moves; a preview and its confirmation read
-                    back to the oldest waiting booking_date (bankReadFor), so the
-                    row can still be decided. A row here claims no ledger key
+                    back to the waiting booking_dates (bankReadFor), so the row
+                    can still be decided. A row here claims no ledger key
                     (INV-BANKSYNC-001). linkAccount deletes the rows with the
                     last success. A row dated inside a preview the person
                     confirmed, and missing from it, stops counting as waiting

@@ -538,6 +538,26 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
       expect(await registered()).toEqual([-50, -20]);
       expect(await waiting()).toEqual([daysAgo(1)]);
     });
+
+    it("held by such a release, is told from a newer row though a sync failed in between", async () => {
+      await cron.handleDailySync();
+      await db.query(`DELETE FROM bank_sync_waiting_rows`);
+      await db.query(
+        `UPDATE bank_sync_accounts
+            SET waiting_row_count = 0, last_synced_at = $1::timestamptz`,
+        [`${daysAgo(1)}T12:00:00Z`],
+      );
+      await db.query(`DELETE FROM transactions WHERE payee_name = 'By hand'`);
+      jest
+        .spyOn(provider, "fetchTransactions")
+        .mockRejectedValue(new BankSyncProviderError("unavailable", "down"));
+      await theNextDaily();
+
+      bankReturns([CONFIRMED, SKIPPED, LATER, OTHER]);
+      await theNextDaily();
+      expect(await registered()).toEqual([-50, -20, -9]);
+      expect(await waiting()).toEqual([daysAgo(1)]);
+    });
   });
 
   describe("a row that has waited 60 days", () => {
@@ -564,6 +584,26 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
       await confirm((keyOn) => ({ importKeys: [keyOn(daysAgo(60))] }));
       expect(await registered()).toEqual([-50, -30, -3]);
       expect(await answers()).toEqual(NOTHING_TO_DO);
+    });
+
+    it("does not cost the review a newer waiting row the bank still serves", async () => {
+      const MIDDLE = row("r8", "8.00", daysAgo(20));
+      bankReturns([OLD, MIDDLE, CONFIRMED]);
+      await confirm(() => ({}));
+      expect(await waiting()).toEqual([daysAgo(60), daysAgo(20)]);
+      // The bank now serves 30 days.
+      jest
+        .mocked(provider.fetchTransactions)
+        .mockImplementation(async (_credentials, _account, window) => {
+          if (window.dateFrom < daysAgo(30))
+            throw new BankSyncProviderError("period_unavailable", "too old");
+          return [MIDDLE, CONFIRMED].filter(
+            ({ bookingDate }) => bookingDate! >= window.dateFrom,
+          );
+        });
+      await confirm((keyOn) => ({ importKeys: [keyOn(daysAgo(20))] }));
+      expect(await registered()).toEqual([-50, -8]);
+      expect(await waiting()).toEqual([]);
     });
 
     it("can be let go of when the bank no longer serves that far back, and does not keep newer rows from the review", async () => {

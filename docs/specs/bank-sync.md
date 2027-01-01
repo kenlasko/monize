@@ -584,27 +584,32 @@ claims no key, so the preview still lists it as `new` or `possible_duplicate`.
   (`held_duplicate_count`) but not stored. The first write after the upgrade that
   carries no selection cannot tell them from clear rows, so it leaves every new
   row dated up to the day of that earlier sync waiting, stores them, and imports
-  the later ones (`unrecordedRowsThrough`).
+  the later ones (`unrecordedRowsThrough`). A failed sync in between does not move
+  that day.
 
 **The window of a review.** A sync that decides nothing reads its own window
 (section 7) however long a row has waited: the row is known by its key, so it
 need not be read to be left alone. A preview, and a sync that carries a
-fingerprint or a selection, reads back to seven days before the oldest waiting
+fingerprint or a selection, reads the same window while every waiting row is
+inside it. For an older one it reads back to seven days before the oldest waiting
 `booking_date`, never before the cut-off date, so a row that left the sync's
 window can still be decided.
 
 - **Enable Banking.** Many banks serve about 90 days and refuse an older
-  `date_from` (`period_unavailable`). The review then asks again from 89 days ago,
-  and last for the sync's own window. The plan still answers for the whole range
-  that was asked for, so confirming it ends the wait of a row the bank no longer
-  serves, as for any row it no longer lists.
-- **SimpleFIN.** An account with rows to review is read whole, at most 88 days
-  (`SIMPLEFIN_REVIEW_DAYS`: two of the 45-day requests), and not as a history
-  batch. When the oldest waiting row is further back than that reaches from
-  today, the review covers the 88 days from it, says that more remains, and moves
-  neither `last_success_at` nor the cursor; once its rows are decided, the next
-  preview goes on from the next waiting row. Meanwhile the daily sync imports the
-  new rows from its own window. An account last synced longer ago than the 88
+  `date_from` (`period_unavailable`). The review then asks from the waiting rows'
+  own dates, and last for the sync's window, and keeps the widest range the bank
+  serves; it finds that by halving, so many waiting rows cost few requests. The
+  plan still answers for the whole range that was asked for: a row older than the
+  one served is one whose own date the bank refused, so confirming ends its wait,
+  as for any row the bank no longer lists.
+- **SimpleFIN.** An account with rows to review is read up to today, at most 88
+  days (`SIMPLEFIN_REVIEW_DAYS`: two of the 45-day requests), and not as a history
+  batch. The newest waiting rows come first, so a row skipped long ago cannot keep
+  what the daily sync has just held out of the review. Rows older than those 88
+  days wait until none is left inside them; a review then covers up to 88 days
+  that end a week after the newest of the older ones, says that more remains, and
+  moves neither `last_success_at` nor the cursor. Meanwhile the daily sync imports
+  the new rows from its own window. An account last synced longer ago than the 88
   days reach goes on in history batches, as one without waiting rows does.
 
 A history batch of a first SimpleFIN import moves its cursor when it is confirmed
@@ -748,7 +753,8 @@ currency.
 | A waiting row, held or skipped, is imported by neither the daily sync, Sync all nor Sync now, and each of them imports the clear rows beside it; a new link leaves none (INV-BANKSYNC-005) | integration, real PostgreSQL, `bank-sync-waiting-rows.integration.spec.ts`; unit, writer, views, cron and service specs |
 | An unconfirmed first import, a re-link, a new cut-off and an unfinished SimpleFIN history are skipped by the daily sync and Sync all, and refused or previewed by Sync now (INV-BANKSYNC-004) | integration, same file and `simplefin-import.integration.spec.ts`; unit, views, cron and service specs |
 | A row waiting 60 days stops no new row, on Enable Banking and SimpleFIN, and a preview still offers it | integration, same files; unit, `bank-sync-window.spec.ts` |
-| The range of each read: sync, review, period refused, history batch, a review longer than 88 days | unit, `bank-sync-window.spec.ts` and `bank-sync.service.spec.ts` |
+| The range of each read: sync, review, period refused, history batch, a review of rows more than 88 days old | unit, `bank-sync-window.spec.ts` and `bank-sync.service.spec.ts` |
+| A review does not reuse a download older than the daily sync's | integration, `simplefin-read-store.integration.spec.ts` and `simplefin-import.integration.spec.ts` |
 | Preview writes nothing; preview then sync imports exactly the new rows; a changed provider answer refuses the sync | unit and integration |
 | Newest occurrence: chosen and built-in time, zones, clock changes, never in the future | unit, `daily-sync-schedule.spec.ts` |
 | A missed sync is caught up once; an account synced since is not read; a changed time starts with its next occurrence | unit, `bank-sync-cron.service.spec.ts`; integration, `bank-sync-notifications.integration.spec.ts` |

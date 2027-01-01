@@ -84,7 +84,9 @@ export class SimplefinReadStoreService {
 
   /**
    * The newest unexpired read of this credential and access URL covering the
-   * range, or null. A read that cannot be looked up or decrypted is null too:
+   * range, or null. One beside a newer read this reader could use of some of
+   * those days does not answer: a daily sync reads a few days and a review many
+   * more, and the older, wider read lacks what the sync found since. A read that cannot be looked up or decrypted is null too:
    * the caller downloads instead.
    */
   async find(
@@ -98,14 +100,23 @@ export class SimplefinReadStoreService {
         this.dataSource,
         (m) =>
           m.query(
-            `SELECT id, payload_enc, fetched_at
-               FROM bank_sync_simplefin_reads
-              WHERE user_id = $1 AND credential_id = $2 AND access_url_hash = $3
-                AND fetched_at > clock_timestamp() - make_interval(hours => $6)
-                AND date_from <= $4::date
-                AND (date_to >= $5::date OR reaches_present)
-                AND (padded OR NOT $7::boolean)
-              ORDER BY fetched_at DESC
+            `SELECT r.id, r.payload_enc, r.fetched_at
+               FROM bank_sync_simplefin_reads r
+              WHERE r.user_id = $1 AND r.credential_id = $2 AND r.access_url_hash = $3
+                AND r.fetched_at > clock_timestamp() - make_interval(hours => $6)
+                AND r.date_from <= $4::date
+                AND (r.date_to >= $5::date OR r.reaches_present)
+                AND (r.padded OR NOT $7::boolean)
+                AND NOT EXISTS (
+                  SELECT 1 FROM bank_sync_simplefin_reads n
+                   WHERE n.user_id = r.user_id
+                     AND n.credential_id = r.credential_id
+                     AND n.access_url_hash = r.access_url_hash
+                     AND n.fetched_at > r.fetched_at
+                     AND (n.padded OR NOT $7::boolean)
+                     AND n.date_from <= $5::date
+                     AND (n.date_to >= $4::date OR n.reaches_present))
+              ORDER BY r.fetched_at DESC
               LIMIT 1`,
             [
               key.userId,

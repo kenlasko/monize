@@ -72,15 +72,18 @@ Made in #3489 (the full text is in `docs/specs/bank-sync.md` sections 7, 7a, 7b)
 
 5. `last_success_at` moves with each read that reached today, whether or not rows
    wait. A sync that decides nothing reads only its own window; a preview and its
-   confirmation read back to the oldest waiting `booking_date`.
-6. A review on SimpleFIN reads at most 88 days, two requests, and is not a history
-   batch. Enable Banking falls back to 89 days, then to the sync's own window, when
-   the bank refuses the period.
+   confirmation read back to the waiting `booking_date`s.
+6. A review on SimpleFIN reads at most 88 days, two requests, newest rows first,
+   and is not a history batch. On Enable Banking, when the bank refuses the period,
+   it falls back to the waiting rows' own dates, then to the sync's window.
 7. Only a waiting row dated inside the confirmed range can be marked unlisted. When
-   the bank refused the older part of the range, confirming still ends the wait of
-   a row in it: nobody can decide a row the bank no longer serves.
+   the bank refused a row's own date, confirming still ends its wait: nobody can
+   decide a row the bank no longer serves.
 8. The held-duplicates notification counts only the rows newly held, so the daily
    sync does not repeat it for the same rows.
+9. A stored SimpleFIN download does not answer for days a newer one covers, because
+   the daily sync's is now shorter than the review's. 4/10 keeps this when it
+   stores downloads for longer.
 
 ## 4. What the later tasks must keep
 

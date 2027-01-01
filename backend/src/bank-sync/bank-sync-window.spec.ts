@@ -28,7 +28,7 @@ const readFor = (over: Partial<BankReadInput> = {}) =>
       },
       blocked: false,
       hasRowsToReview: true,
-      reviewFrom: null,
+      waitingDates: [],
       today: TODAY,
       ...over,
     }),
@@ -45,16 +45,16 @@ describe("bankReadFor (docs/specs/bank-sync.md section 7)", () => {
     it("a review reads back to the oldest waiting row, a week of overlap included", () => {
       const { windows, historyBatch } = readFor({
         provider,
-        reviewFrom: daysAgo(60),
+        waitingDates: [daysAgo(60), daysAgo(30)],
       });
       expect(windows[0]).toEqual({ dateFrom: daysAgo(67), dateTo: TODAY });
       expect(historyBatch).toBe(false);
     });
 
-    it("a review of a row still inside the sync's window reads no more than the sync", () => {
-      expect(readFor({ provider, reviewFrom: daysAgo(1) }).windows).toEqual([
-        { dateFrom: daysAgo(8), dateTo: TODAY },
-      ]);
+    it("a review of rows still inside the sync's window reads no more than the sync, so its download will do", () => {
+      expect(
+        readFor({ provider, waitingDates: [daysAgo(8), daysAgo(1)] }).windows,
+      ).toEqual([{ dateFrom: daysAgo(8), dateTo: TODAY }]);
     });
 
     it("a review never reads before the cut-off", () => {
@@ -65,24 +65,23 @@ describe("bankReadFor (docs/specs/bank-sync.md section 7)", () => {
           lastSuccessAt: successDaysAgo(1),
           backfillThrough: null,
         },
-        reviewFrom: daysAgo(38),
+        waitingDates: [daysAgo(38)],
       });
       expect(windows[0].dateFrom).toBe(daysAgo(40));
     });
   });
 
-  describe("Enable Banking, whose banks may refuse older dates", () => {
-    it("has the range most banks serve, then the sync's own, to fall back to", () => {
-      expect(
-        readFor({ reviewFrom: daysAgo(120) }).windows.map((w) => w.dateFrom),
-      ).toEqual([daysAgo(127), daysAgo(89), daysAgo(8)]);
-    });
-
-    it("skips the middle step when the row is newer than that range", () => {
-      expect(
-        readFor({ reviewFrom: daysAgo(60) }).windows.map((w) => w.dateFrom),
-      ).toEqual([daysAgo(67), daysAgo(8)]);
-    });
+  it("Enable Banking, whose banks may refuse older dates, has each waiting row's own date to fall back to, then the sync's window", () => {
+    expect(
+      readFor({
+        waitingDates: [daysAgo(120), daysAgo(60), daysAgo(20), daysAgo(3)],
+      }).windows,
+    ).toEqual(
+      [127, 120, 60, 20, 8].map((days) => ({
+        dateFrom: daysAgo(days),
+        dateTo: TODAY,
+      })),
+    );
   });
 
   describe("SimpleFIN, which is read in requests of 45 days", () => {
@@ -115,7 +114,7 @@ describe("bankReadFor (docs/specs/bank-sync.md section 7)", () => {
             backfillThrough: daysAgo(56),
           },
           blocked: true,
-          reviewFrom: daysAgo(90),
+          waitingDates: [daysAgo(90)],
         }),
       ).toEqual({
         windows: [{ dateFrom: daysAgo(55), dateTo: daysAgo(11) }],
@@ -154,24 +153,37 @@ describe("bankReadFor (docs/specs/bank-sync.md section 7)", () => {
       });
     });
 
-    it("a review of a very old row ends before today and moves no cursor", () => {
-      expect(simplefin({ reviewFrom: daysAgo(200) })).toEqual({
-        windows: [
-          {
-            dateFrom: daysAgo(207),
-            dateTo: daysAgo(207 - SIMPLEFIN_REVIEW_DAYS + 1),
-          },
-        ],
-        historyBatch: false,
-      });
+    /** The days ago a review of these rows starts and ends. */
+    const review = (...waited: number[]) =>
+      simplefin({ waitingDates: waited.map(daysAgo) });
+    const window = (from: number, to: number) => ({
+      windows: [{ dateFrom: daysAgo(from), dateTo: daysAgo(to) }],
+      historyBatch: false,
+    });
+
+    it("a review takes the newest rows first, so an old skipped row cannot hide a new one", () => {
+      expect(review(200, 60, 3)).toEqual(window(67, 0));
+      expect(review(200, 3)).toEqual(window(8, 0));
+    });
+
+    it("a review of older rows alone ends a week after the newest of them, and moves no cursor", () => {
+      expect(review(200)).toEqual(window(207, 193));
+      expect(review(200, 130)).toEqual(window(207, 123));
+      expect(review(230, 130)).toEqual(window(137, 123));
+    });
+
+    it("a review is never longer than its limit, overlap included", () => {
+      const reach = SIMPLEFIN_REVIEW_DAYS - 1;
+      expect(review(reach)).toEqual(window(reach, 0));
+      expect(review(123 + reach, 130)).toEqual(window(123 + reach, 123));
     });
 
     it.each(["UTC", "America/Toronto"])(
       "the longest review costs two requests in %s",
       (timezone) => {
-        const [{ dateFrom, dateTo }] = simplefin({
-          reviewFrom: daysAgo(200),
-        }).windows;
+        const [{ dateFrom, dateTo }] = review(
+          SIMPLEFIN_REVIEW_DAYS - 1,
+        ).windows;
         expect(
           requestContextStorage.run({ timezone } as never, () =>
             simplefinWindows(dateFrom, dateTo),

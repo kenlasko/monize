@@ -1365,10 +1365,10 @@ describe("BankSyncService", () => {
           waitingRowCount: 1,
         }),
       );
-      // The oldest waiting row was booked 110 days ago.
+      // Rows that wait were booked 110 and 20 days ago.
       manager.query.mockImplementation(async (sql: string) =>
-        String(sql).includes("MIN(w.booking_date)")
-          ? [{ oldest: "2026-06-12" }]
+        String(sql).includes("SELECT DISTINCT TO_CHAR(w.booking_date")
+          ? [{ booking_date: "2026-06-12" }, { booking_date: "2026-09-10" }]
           : [],
       );
     });
@@ -1387,18 +1387,38 @@ describe("BankSyncService", () => {
       expect(writer.write.mock.calls[0][0].window).toEqual(review);
     });
 
-    it("asks a bank that refuses that period for what it does serve, and still answers for the whole of it", async () => {
-      provider.fetchTransactions
-        .mockRejectedValueOnce(REFUSED)
-        .mockRejectedValueOnce(REFUSED);
+    it("asks a bank that refuses that period for the widest it serves, and still answers for the whole of it", async () => {
+      // This bank serves 30 days: the row of 20 days ago is still listed.
+      provider.fetchTransactions.mockImplementation(
+        async (_credentials, _account, { dateFrom }) => {
+          if (dateFrom < "2026-08-31") throw REFUSED;
+          return [];
+        },
+      );
       await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, "a".repeat(64));
       expect(asked().map(({ dateFrom }) => dateFrom)).toEqual([
         "2026-06-05",
-        "2026-07-03",
-        "2026-09-22",
+        "2026-09-10",
+        "2026-06-12",
       ]);
-      // The refused days hold nothing the person could decide about.
+      // The bank refused the older row's own date, so nobody can decide it.
       expect(writer.write.mock.calls[0][0].window.dateFrom).toBe("2026-06-05");
+    });
+
+    it("plans the widest range the bank served, not the last one asked for", async () => {
+      provider.fetchTransactions.mockImplementation(
+        async (_credentials, _account, { dateFrom }) => {
+          if (dateFrom < "2026-08-31") throw REFUSED;
+          return [
+            bankTransaction({
+              entryReference: "r20",
+              bookingDate: "2026-09-10",
+            }),
+          ];
+        },
+      );
+      await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, "a".repeat(64));
+      expect(writer.write.mock.calls[0][0].plan.planned).toHaveLength(1);
     });
 
     it("gives up on any other failure, and on a refusal of the sync's own window", async () => {

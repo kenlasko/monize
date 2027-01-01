@@ -51,25 +51,26 @@ export async function loadWaitingRows(
 }
 
 /**
- * The booking date of the account's oldest row that waits, which a preview and
- * its confirmation read back to (`bankReadFor`); null when none does. A row the
- * bank stopped listing (`unlisted_at`) is not looked for.
+ * The booking dates of the account's rows that wait, oldest first, which a
+ * preview and its confirmation read back to (`bankReadFor`). A row the bank
+ * stopped listing (`unlisted_at`) is not looked for.
  */
-export async function oldestWaitingDate(
+export async function waitingBookingDates(
   m: EntityManager,
   userId: string,
   bankAccountId: string,
-): Promise<string | null> {
-  const rows = returnedRows<{ oldest: string | null }>(
+): Promise<string[]> {
+  const rows = returnedRows<{ booking_date: string }>(
     await m.query(
-      `SELECT TO_CHAR(MIN(w.booking_date), 'YYYY-MM-DD') AS oldest
+      `SELECT DISTINCT TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date
          FROM bank_sync_waiting_rows w
         WHERE w.bank_account_id = $1 AND w.user_id = $2
-          AND w.unlisted_at IS NULL`,
+          AND w.unlisted_at IS NULL
+        ORDER BY booking_date`,
       [bankAccountId, userId],
     ),
   );
-  return rows[0]?.oldest ?? null;
+  return rows.map((row) => row.booking_date);
 }
 
 /**
@@ -80,7 +81,9 @@ export async function oldestWaitingDate(
  * until they were decided. Every write since stores each row it holds, so a held
  * count above the waiting count is that state, and the first write after the
  * upgrade ends it. What that earlier write could see and did not import is still
- * undecided, so a row up to its day waits instead of being imported unasked.
+ * undecided, so a row up to its day waits instead of being imported unasked. A
+ * failed sync read nothing, so it leaves that day alone (`recordFailure` in
+ * `bank-sync.service.ts`).
  */
 export function unrecordedRowsThrough(
   link: Pick<

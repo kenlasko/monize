@@ -408,6 +408,40 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       expect((await state()).waiting_row_count).toBe(0);
     });
 
+    it("a review does not reuse a longer download that lacks what the daily sync found since", async () => {
+      await linkFrom(30);
+      bankHolds(posted("old", 20, "-30.00"));
+      await confirmOnly();
+      // Opening the review stores a download that reaches back to the old row.
+      await scope(() => sync.previewAccount(userId, bankId, null));
+
+      await dayPasses();
+      await harness.owner.query(
+        `INSERT INTO transactions
+           (user_id, account_id, transaction_date, amount, currency_code,
+            payee_name, status)
+         VALUES ($1, $2, $3, -3, 'USD', 'By hand', 'UNRECONCILED')`,
+        [userId, localId, today],
+      );
+      bankHolds(posted("old", 20, "-30.00"), posted("held", 0, "-3.00"));
+      await daily();
+      expect((await state()).waiting_row_count).toBe(2);
+
+      const preview = await scope(() =>
+        sync.previewAccount(userId, bankId, null),
+      );
+      expect(preview.download).toMatchObject({ reused: false });
+      expect(preview.rows.map(({ outcome }) => outcome).sort()).toEqual([
+        "new",
+        "possible_duplicate",
+      ]);
+      // Opened again, it reads that one.
+      const reopened = await scope(() =>
+        sync.previewAccount(userId, bankId, null),
+      );
+      expect(reopened.download).toMatchObject({ reused: true });
+    });
+
     it("an account held back for 50 days by an earlier release syncs up to today, and does not become a history batch", async () => {
       bankHolds(posted("held", 25, "-30.00"));
       await linkFrom(60);

@@ -122,6 +122,33 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
       );
   });
 
+  it("does not answer for days a newer, shorter read downloaded again", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, true, [PAYLOAD]));
+    const lastWeek = {
+      dateFrom: "2026-10-24",
+      dateTo: "2026-10-31",
+      padded: true,
+    };
+    await scoped(alice, () => store.save(key, lastWeek, true, [PAYLOAD]));
+    // A review of the whole month would miss what the newer read found.
+    await expect(scoped(alice, () => store.find(key, OCTOBER))).resolves.toBe(
+      null,
+    );
+    await expect(
+      scoped(alice, () => store.find(key, lastWeek)),
+    ).resolves.not.toBeNull();
+    // The days before it have no newer answer than the older read's.
+    await expect(
+      scoped(alice, () =>
+        store.find(key, {
+          dateFrom: "2026-10-01",
+          dateTo: "2026-10-23",
+          padded: true,
+        }),
+      ),
+    ).resolves.not.toBeNull();
+  });
+
   it("answers a later end date from a read that reached the day it was fetched", async () => {
     await scoped(alice, () => store.save(key, OCTOBER, true, [PAYLOAD]));
     await expect(

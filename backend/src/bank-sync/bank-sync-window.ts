@@ -1,9 +1,6 @@
 import { getRequestTimezone } from "../common/request-context";
 import { addDaysYMD, todayInTimezone } from "../common/date-utils";
-import {
-  DEFAULT_CUTOFF_LOOKBACK_DAYS,
-  SYNC_OVERLAP_DAYS,
-} from "./bank-sync.constants";
+import { SYNC_OVERLAP_DAYS } from "./bank-sync.constants";
 import type { BankSyncProviderName } from "./bank-sync.constants";
 import type { BankSyncAccount } from "./entities/bank-sync-account.entity";
 import { SIMPLEFIN_MAX_WINDOW_DAYS } from "./providers/simplefin/simplefin.windows";
@@ -75,8 +72,8 @@ export function simplefinBatchWindow(
 /** What one sync, preview or confirmation asks the bank for. */
 export interface BankRead {
   /**
-   * The ranges to ask for, widest first. A later one is asked for only when the
-   * bank says it does not serve the one before (`period_unavailable`).
+   * The ranges that would do, widest first. A narrower one is asked for only
+   * when the bank says it does not serve a wider one (`period_unavailable`).
    */
   windows: readonly [DateWindow, ...DateWindow[]];
   /**
@@ -98,65 +95,106 @@ export interface BankReadInput {
   /** Whether any row of it waits (`bankAccountRowsToReview`). */
   hasRowsToReview: boolean;
   /**
-   * The booking date of the oldest row that waits, for a preview or a write
-   * that carries the person's decisions; null for a sync that decides nothing,
-   * and when no row waits.
+   * The booking dates of the rows that wait, oldest first, for a preview or a
+   * write that carries the person's decisions; empty for a sync that decides
+   * nothing.
    */
-  reviewFrom: string | null;
+  waitingDates: readonly string[];
   today: string;
 }
 
+const later = (a: string, b: string): string => (a > b ? a : b);
+
 /**
- * The range a read covers (docs/specs/bank-sync.md section 7).
+ * The range a read covers (docs/specs/bank-sync.md sections 7 and 7b).
  *
  * A sync nobody decided anything in reads from a week before the last success,
  * however long a row has waited: the waiting row is known by its key
  * (INV-BANKSYNC-005), so it need not be read to be left alone. A preview, and
- * the write that confirms it, reach back to the oldest waiting row (with the
- * same week of overlap, since a bank can move a row's date), so a row that left
- * the sync's window can still be decided.
+ * the write that confirms it, reach back to the waiting rows older than that
+ * (with the same week of overlap, since a bank can move a row's date), so a row
+ * that left the sync's window can still be decided.
  */
 export function bankReadFor(input: BankReadInput): BankRead {
-  const { provider, link, blocked, hasRowsToReview, reviewFrom, today } = input;
+  return input.provider === "simplefin"
+    ? simplefinRead(input)
+    : enableBankingRead(input);
+}
+
+/** Where a read starts that reaches back to a row of this date. */
+function reachBackTo(
+  bookingDate: string,
+  link: Pick<BankSyncAccount, "syncFromDate">,
+  today: string,
+): string {
+  return later(
+    link.syncFromDate ?? today,
+    addDaysYMD(bookingDate, -SYNC_OVERLAP_DAYS),
+  );
+}
+
+/**
+ * Many banks serve about 90 days once a consent is an hour old, and refuse an
+ * older start. Each waiting row's own date is then a start to try: a row older
+ * than the range the bank answers for is one it refuses to list, so the person
+ * cannot decide it, and no row it would list is passed over.
+ */
+function enableBankingRead({
+  link,
+  waitingDates,
+  today,
+}: BankReadInput): BankRead {
   const sync = syncWindow(link, today);
-  let dateFrom = sync.dateFrom;
-  if (reviewFrom !== null) {
-    const cutoff = link.syncFromDate ?? today;
-    const overlapStart = addDaysYMD(reviewFrom, -SYNC_OVERLAP_DAYS);
-    const reviewStart = overlapStart > cutoff ? overlapStart : cutoff;
-    if (reviewStart < dateFrom) dateFrom = reviewStart;
-  }
-  const reachesBack = dateFrom < sync.dateFrom;
-
-  if (provider === "simplefin") {
-    const whole = boundedWindow(dateFrom, SIMPLEFIN_REVIEW_DAYS, today);
-    // The history of a new link is confirmed batch by batch, and an account
-    // that fell far behind resumes the same way. One with rows to review is
-    // read whole while it can be: a batch that ended before today would block
-    // it again.
-    if (blocked || !hasRowsToReview || (!reachesBack && whole.dateTo !== today))
-      return {
-        windows: [simplefinBatchWindow(link, today)],
-        historyBatch: true,
-      };
-    // Waiting rows older than this covers up to today are decided first, and
-    // the next preview goes on from there.
-    return { windows: [whole], historyBatch: false };
-  }
-
-  if (!reachesBack) return { windows: [sync], historyBatch: false };
-  // Many banks serve about 90 days once a consent is an hour old. What such a
-  // bank refuses is asked for again in a range it serves, so an old waiting row
-  // cannot keep the newer ones from being reviewed.
-  const served = addDaysYMD(today, -DEFAULT_CUTOFF_LOOKBACK_DAYS);
+  const older = waitingDates.filter((date) => date < sync.dateFrom);
+  if (older.length === 0) return { windows: [sync], historyBatch: false };
+  const widest = reachBackTo(older[0], link, today);
   return {
     windows: [
-      { dateFrom, dateTo: today },
-      ...(served > dateFrom && served < sync.dateFrom
-        ? [{ dateFrom: served, dateTo: today }]
-        : []),
+      { dateFrom: widest, dateTo: today },
+      ...older
+        .filter((date) => date > widest)
+        .map((dateFrom) => ({ dateFrom, dateTo: today })),
       sync,
     ],
     historyBatch: false,
   };
+}
+
+/**
+ * The history of a new link is confirmed batch by batch, and an account that
+ * fell far behind resumes the same way. One with rows to review is read up to
+ * today while that fits a review (`SIMPLEFIN_REVIEW_DAYS`): a batch that ended
+ * before today would block it again.
+ *
+ * The newest waiting rows come first. What a daily sync just held is therefore
+ * always in the next review, however old a row is that was skipped before it;
+ * the older rows follow once none is left in the review's reach of today.
+ */
+function simplefinRead({
+  link,
+  blocked,
+  hasRowsToReview,
+  waitingDates,
+  today,
+}: BankReadInput): BankRead {
+  const sync = syncWindow(link, today);
+  const reachFrom = (dateTo: string) =>
+    addDaysYMD(dateTo, 1 - SIMPLEFIN_REVIEW_DAYS);
+  if (blocked || !hasRowsToReview || sync.dateFrom < reachFrom(today))
+    return {
+      windows: [simplefinBatchWindow(link, today)],
+      historyBatch: true,
+    };
+  const newest = waitingDates[waitingDates.length - 1];
+  const dateTo =
+    newest !== undefined && newest < reachFrom(today)
+      ? addDaysYMD(newest, SYNC_OVERLAP_DAYS)
+      : today;
+  const reach = reachFrom(dateTo);
+  const oldest = waitingDates.find((date) => date >= reach);
+  const dateFrom =
+    oldest === undefined || oldest >= sync.dateFrom
+      ? sync.dateFrom
+      : later(reachBackTo(oldest, link, today), reach);
+  return { windows: [{ dateFrom, dateTo }], historyBatch: false };
 }
