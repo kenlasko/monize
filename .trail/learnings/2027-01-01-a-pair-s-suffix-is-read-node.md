@@ -27,4 +27,4 @@ Storing the base name in its own column: it needs a migration and a backfill tha
 
 ## Watch out
 Never remove a word from the list, even when no catalog uses it any more.
-The QIF full import still looks for an existing pair by the English "name - Cash" only, so a pair stored in another language is not found and a second pair is created. Left alone because it changes which account receives imported money.
+Importing a QIF file finds an existing pair by its base name too, on the server and in the import wizard. Both must know every cash word, or the import creates a second pair and books the money there. When several pairs share a base, the English one wins.

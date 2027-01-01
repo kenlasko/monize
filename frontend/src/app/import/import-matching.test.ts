@@ -424,6 +424,32 @@ describe('buildAccountMappings', () => {
     expect(result[0].accountId).toBe('cash-1');
   });
 
+  it('matches a pair whose cash suffix was stored in another language', () => {
+    const cash = makeAccount({
+      id: 'cash-1',
+      name: 'TFSA - Dinheiro',
+      accountSubType: 'INVESTMENT_CASH',
+    });
+    const result = buildAccountMappings(new Set(['TFSA']), [cash], 'USD');
+    expect(result).toEqual([{ originalName: 'TFSA', accountId: 'cash-1' }]);
+  });
+
+  it('prefers the English pair when several share the base name', () => {
+    const half = (id: string, name: string) =>
+      makeAccount({ id, name, accountSubType: 'INVESTMENT_CASH' });
+    const result = buildAccountMappings(
+      new Set(['TFSA']),
+      [half('pt', 'TFSA - Dinheiro'), half('en', 'TFSA - Cash')],
+      'USD',
+    );
+    expect(result[0].accountId).toBe('en');
+  });
+
+  it('does not match an account that is no pair half by a suffix word', () => {
+    const plain = makeAccount({ id: 'p-1', name: 'TFSA - Dinheiro' });
+    expect(buildAccountMappings(new Set(['TFSA']), [plain], 'USD')[0].accountId).toBeUndefined();
+  });
+
   it('proposes createNew with suggested type for unmatched accounts', () => {
     const result = buildAccountMappings(new Set(['New Savings']), [], 'CAD');
     expect(result[0].createNew).toBe('New Savings');

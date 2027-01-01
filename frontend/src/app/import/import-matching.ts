@@ -6,6 +6,7 @@ import { Account } from '@/types/account';
 import { Category } from '@/types/category';
 import { Security } from '@/types/investment';
 import { CategoryMapping, AccountMapping, SecurityMapping } from '@/lib/import';
+import { PAIR_SUFFIX_WORDS } from '@/lib/pair-suffix-words';
 import {
   MatchConfidence,
   suggestAccountType,
@@ -229,6 +230,30 @@ export function buildCategoryMappings(
   });
 }
 
+/**
+ * The account a file names, or undefined when there is none. An investment pair
+ * answers with its cash half, found by the base name whichever language or
+ * wording the suffix was stored in; English wins when several pairs match, as
+ * on the server (`backend/src/import/find-pair-cash-half.ts`).
+ */
+export function matchAccountByName(name: string, accounts: readonly Account[]): string | undefined {
+  const lower = name.toLowerCase();
+  const bases = [lower, lower.replace(/-/g, '/')];
+  const existing = accounts.find((a) => bases.includes(a.name.toLowerCase()));
+  if (existing) {
+    return existing.accountSubType === 'INVESTMENT_BROKERAGE' && existing.linkedAccountId
+      ? existing.linkedAccountId
+      : existing.id;
+  }
+  const cashHalves = accounts.filter((a) => a.accountSubType === 'INVESTMENT_CASH');
+  for (const word of PAIR_SUFFIX_WORDS.cash) {
+    const stored = bases.map((base) => `${base} - ${word.toLowerCase()}`);
+    const half = cashHalves.find((a) => stored.includes(a.name.toLowerCase()));
+    if (half) return half.id;
+  }
+  return undefined;
+}
+
 /** Build account mappings from QIF transfer accounts */
 export function buildAccountMappings(
   allTransferAccounts: Set<string>,
@@ -236,26 +261,8 @@ export function buildAccountMappings(
   defaultCurrency: string,
 ): AccountMapping[] {
   return Array.from(allTransferAccounts).map((acc) => {
-    const accLower = acc.toLowerCase();
-    const accWithSlash = accLower.replace(/-/g, '/');
-    const existingAcc = accounts.find((a) => {
-      const aName = a.name.toLowerCase();
-      return aName === accLower || aName === accWithSlash;
-    });
-    if (existingAcc) {
-      const targetId = existingAcc.accountSubType === 'INVESTMENT_BROKERAGE' && existingAcc.linkedAccountId
-        ? existingAcc.linkedAccountId
-        : existingAcc.id;
-      return { originalName: acc, accountId: targetId };
-    }
-    const investmentCashAcc = accounts.find((a) => {
-      const aName = a.name.toLowerCase();
-      return (aName === `${accLower} - cash` || aName === `${accWithSlash} - cash`)
-        && a.accountSubType === 'INVESTMENT_CASH';
-    });
-    if (investmentCashAcc) {
-      return { originalName: acc, accountId: investmentCashAcc.id };
-    }
+    const accountId = matchAccountByName(acc, accounts);
+    if (accountId) return { originalName: acc, accountId };
     return {
       originalName: acc,
       createNew: acc,

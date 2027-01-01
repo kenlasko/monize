@@ -59,6 +59,7 @@ describe("ImportEntityCreatorService", () => {
         throw new Error("unexpected repository");
       }),
       findOne: jest.fn(),
+      find: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockImplementation((_entity, data) => ({
         ...data,
       })),
@@ -800,36 +801,67 @@ describe("ImportEntityCreatorService", () => {
       );
     });
 
-    it("should try name + ' - Cash' for investment accounts not found by name", async () => {
-      // First findOne (by name) returns null, second (by name + " - Cash") returns match
-      manager.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({
-        id: "cash-acc-found",
-        name: "Invest - Cash",
+    describe("an investment account the file names by its base", () => {
+      const cashHalf = (id: string, name: string) => ({
+        id,
+        name,
         accountSubType: AccountSubType.INVESTMENT_CASH,
       });
+      const importInvest = async () => {
+        manager.findOne.mockResolvedValue(null);
+        const accountMap = new Map<string, string | null>();
+        await service.createAccounts(
+          manager as any,
+          userId,
+          [
+            {
+              originalName: "Invest",
+              createNew: "Invest",
+              accountType: AccountType.INVESTMENT,
+            },
+          ],
+          accountMap,
+          account,
+          importResult,
+        );
+        return accountMap.get("Invest");
+      };
 
-      const accountMap = new Map<string, string | null>();
-      const accountsToCreate = [
-        {
-          originalName: "Invest",
-          createNew: "Invest",
-          accountType: AccountType.INVESTMENT,
+      it.each(["Invest - Cash", "Invest - Dinheiro", "Invest - Bargeld"])(
+        "is imported into the pair stored as %s",
+        async (name) => {
+          manager.find.mockResolvedValue([cashHalf("cash-found", name)]);
+
+          expect(await importInvest()).toBe("cash-found");
+          expect(manager.create).not.toHaveBeenCalled();
+          expect(importResult.accountsCreated).toBe(0);
         },
-      ];
-
-      await service.createAccounts(
-        manager as any,
-        userId,
-        accountsToCreate,
-        accountMap,
-        account,
-        importResult,
       );
 
-      expect(manager.findOne).toHaveBeenCalledWith(Account, {
-        where: { userId, name: "Invest - Cash" },
+      it("looks only at the user's own cash halves", async () => {
+        manager.find.mockResolvedValue([
+          cashHalf("cash-found", "Invest - Cash"),
+        ]);
+        await importInvest();
+
+        const [entity, options] = manager.find.mock.calls[0];
+        expect(entity).toBe(Account);
+        expect(options.where).toMatchObject({
+          userId,
+          accountSubType: AccountSubType.INVESTMENT_CASH,
+        });
+        expect(options.where.name.value).toEqual(
+          expect.arrayContaining(["Invest - Cash", "Invest - Dinheiro"]),
+        );
       });
-      expect(accountMap.get("Invest")).toBe("cash-acc-found");
+
+      it("prefers the English pair when several share the base", async () => {
+        manager.find.mockResolvedValue([
+          cashHalf("older-pt", "Invest - Dinheiro"),
+          cashHalf("en", "Invest - Cash"),
+        ]);
+        expect(await importInvest()).toBe("en");
+      });
     });
   });
 

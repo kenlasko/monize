@@ -84,6 +84,16 @@ export function pairHalfName(
   return `${baseName} - ${suffix}`;
 }
 
+/**
+ * Every name the cash half of a pair called `baseName` can be stored under:
+ * English first, then the current locale's word, then every other word ever
+ * shipped. The order is the preference when more than one account matches.
+ */
+export function pairCashHalfNames(baseName: string): string[] {
+  const words = new Set(["Cash", cashSuffix(), ...PAIR_SUFFIX_WORDS.cash]);
+  return [...words].map((word) => `${baseName} - ${word}`);
+}
+
 function stripSuffixes(name: string, words: string[]): string {
   const suffixes = [...new Set(words)].filter(Boolean).map(escapeRegExp);
   return name.replace(new RegExp(` - (${suffixes.join("|")})$`), "");
