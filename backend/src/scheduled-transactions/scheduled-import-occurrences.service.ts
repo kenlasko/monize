@@ -5,6 +5,7 @@ import { Category } from "../categories/entities/category.entity";
 import { acquireAdvisoryLocks, LockScope } from "../common/db/locks";
 import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
+import { distinctIds } from "../common/helpers/distinct-ids";
 
 import { ensureYMD } from "../common/recurrence";
 import { sumMoney } from "../common/round.util";
@@ -511,11 +512,11 @@ export class ScheduledImportOccurrencesService {
     raw: ReadonlyMap<ImportOccurrence, RawLine[]>,
   ): Promise<ImportOccurrence[]> {
     const lines = [...raw.values()].flat();
-    const categoryIds = unique([
+    const categoryIds = distinctIds([
       ...occurrences.map((occurrence) => occurrence.categoryId),
       ...lines.map((line) => line.categoryId),
     ]);
-    const accountIds = unique(lines.map((line) => line.transferAccountId));
+    const accountIds = distinctIds(lines.map((line) => line.transferAccountId));
     if (categoryIds.length + accountIds.length === 0 && lines.length === 0) {
       return occurrences;
     }
@@ -561,10 +562,6 @@ export class ScheduledImportOccurrencesService {
 const slotKey = (
   o: Pick<ImportOccurrence, "scheduledTransactionId" | "occurrenceDate">,
 ) => `${o.scheduledTransactionId}|${o.occurrenceDate}`;
-
-function unique(ids: readonly (string | null)[]): string[] {
-  return [...new Set(ids.filter((id): id is string => id !== null))];
-}
 
 /**
  * How far to expand so that no occurrence ahead of a listed one is missing. An

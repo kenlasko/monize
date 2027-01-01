@@ -151,7 +151,7 @@ Four cards at the top provide an at-a-glance overview:
 | **Remaining** | Budget remaining, with the number of days left in the period (or **Period ended**) |
 | **Savings** | Income received so far minus spending, marked **On track** or **Over budget** |
 
-Purchases add to **Spent** and refunds in the same expense category reduce it. For a budget of 100, a purchase of 100 and a refund of 150 show **Spent −50** and **Remaining 150**. An ordinary income line likewise shows negative income if reversals exceed receipts. Open periods use these signed figures, and closing a period records them. Previously closed periods keep their saved figures.
+Purchases add to **Spent** and refunds in the same expense category reduce it. For a budget of 100, a purchase of 100 and a refund of 150 show **Spent −50** and **Remaining 150**. An ordinary income line likewise shows negative income if reversals exceed receipts. Open periods use these signed figures, and closing a period records them. Changing a transaction in a closed month [recalculates that month](#changes-to-a-closed-month).
 
 If a transaction is in a currency with no exchange rate to the budget currency, Monize cannot work out the figures that depend on it. **Spent**, **Remaining**, **Savings**, the percentage, the health score, the safe daily spend and the category lines that include it show an unknown marker instead of a number. Point at the marker to see the missing currency pair. The dashboard widget lists those categories apart and does not rank them. On an income-linked budget the same applies when the income has no rate: **Total Budget** and the percentage lines are unknown, because they are a share of that income. Add the rate on the Currencies page to see the figures again.
 
@@ -370,7 +370,7 @@ A transaction counts on one line only:
 
 So the budget's totals never count a transaction twice. A line that includes its subcategories carries an **Incl. subcategories** badge on the budget and on the edit page, and the category panel on the **Transactions** page shows a subcategory's budget as **counted in** the parent's line.
 
-Turning the switch on or off changes the current period and the periods after it; a closed period keeps the figures it was closed with.
+Turning the switch on or off changes the current period and the periods after it; a closed period keeps the setting it was closed with.
 
 ## The Float
 
@@ -486,7 +486,20 @@ Once a budget has more than one period, a **Period:** selector appears at the to
 - **Overall Budget Usage** shows the share spent when effective funding is positive. If funding is zero or negative, the period and category still show their monetary amounts and remaining balance.
 - The final actual amount for every category, under **Expense Categories** and **Income Categories**
 
-Select a linked expense or income category to open **Transactions** for that category and the dates of the closed period. The list includes all subcategories and transactions from closed accounts and accounts excluded from the budget. It also reflects edits made since the period closed. For these reasons, the list total can differ from the actual amount recorded when the period closed.
+Select a linked expense or income category to open **Transactions** for that category and the dates of the closed period. The list includes all subcategories and transactions from closed accounts and accounts excluded from the budget. For these reasons, the list total can differ from the actual amount shown for the period.
+
+### Changes to a Closed Month
+
+If you add, edit or delete a transaction dated in a closed month, Monize recalculates that month's budget, and the amounts carried into every later month up to the current one. There is nothing to turn on or click.
+
+For example, Groceries has 600 a month and rolls over monthly. January closes with 550 spent, so 50 carries into February. On February 3 you enter a 30 receipt dated January 30. January now shows 580 spent, and February's carry becomes 20.
+
+- **Changing the date** of a transaction recalculates the month it left and the month it moved to.
+- **The budget's settings stay as they were when the month closed**: its rollover rules, buckets, excluded accounts and planned amounts. On an income-linked budget, the amounts that depend on income follow the month's new income. A month closed before your Monize had this feature has no saved settings, so it uses the budget's settings of today.
+- **A category you added to the budget later** is not added to an old month.
+- **No email or alert is sent again** for a closed month. Alerts for the current month use the corrected carry.
+
+Upgrading Monize does not change any closed month by itself. A month that was already out of date is corrected the next time one of its transactions changes.
 
 ---
 

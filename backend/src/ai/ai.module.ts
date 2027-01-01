@@ -17,6 +17,7 @@ import { InsightsAggregatorService } from "./insights/insights-aggregator.servic
 import { DashboardTriviaService } from "./trivia/dashboard-trivia.service";
 import { TriviaLedgerLoader } from "./trivia/trivia-ledger.loader";
 import { TriviaPoolBuilder } from "./trivia/trivia-pool.builder";
+import { BudgetPeriodRecalcModule } from "../budgets/budget-period-recalc.module";
 import { TriviaDailyLoader } from "./trivia/trivia-daily.loader";
 import { TriviaCalendarLoader } from "./trivia/trivia-calendar.loader";
 import { DashboardTriviaController } from "./trivia/dashboard-trivia.controller";
@@ -105,6 +106,8 @@ import { TaxFormsModule } from "../tax-forms/tax-forms.module";
     // `manage_tax_forms`: TaxFormToolPrepService, and the services an
     // approved tax form card commits through.
     TaxFormsModule,
+    // The trivia's budget facts read a settled carry. A leaf module.
+    BudgetPeriodRecalcModule,
   ],
   providers: [
     AiService,

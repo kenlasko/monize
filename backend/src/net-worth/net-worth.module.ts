@@ -16,6 +16,7 @@ import { NetWorthController } from "./net-worth.controller";
 import { DelegationModule } from "../delegation/delegation.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { CurrenciesModule } from "../currencies/currencies.module";
+import { BudgetPeriodRecalcModule } from "../budgets/budget-period-recalc.module";
 import { RateHistoryUpgradeSweepService } from "../currencies/rate-history-upgrade-sweep.service";
 
 @Module({
@@ -40,6 +41,9 @@ import { RateHistoryUpgradeSweepService } from "../currencies/rate-history-upgra
     // from the provider (`series-rate-fill.ts`). CurrenciesModule reaches back
     // here through SecuritiesModule, so forwardRef.
     forwardRef(() => CurrenciesModule),
+    // For BudgetPeriodRecalcService: the same debounced timer recalculates the
+    // closed budget periods the write's month belongs to (INV-BUDGET-009).
+    forwardRef(() => BudgetPeriodRecalcModule),
   ],
   providers: [
     NetWorthService,

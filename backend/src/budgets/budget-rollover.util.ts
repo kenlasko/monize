@@ -1,5 +1,5 @@
 import { EntityManager, In, Not } from "typeorm";
-import { MONEY_SCALE, sumMoney } from "../common/round.util";
+import { MONEY_SCALE, roundMoney, sumMoney } from "../common/round.util";
 import { Budget } from "./entities/budget.entity";
 import { BudgetPlanBasis, linePlanForMonth } from "./budget-month-plan.util";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
@@ -85,4 +85,35 @@ export function rolloverExpiresAtCloseOf(
     default:
       return false;
   }
+}
+
+/**
+ * The carry a line's period passes to the next month: what is left of its
+ * effective budget, a shortfall included, held to the line's cap. MONTHLY
+ * carries every month; QUARTERLY carries within a calendar quarter and expires
+ * at its last month (March, June, September, December); ANNUAL carries within a
+ * calendar year and expires at December's (issue #2710, M-14: before, both
+ * carried every month as MONTHLY did).
+ */
+export function lineCarryOut(
+  // income-flag-ok: budget_categories.is_income, the line's own direction.
+  line: Pick<BudgetCategory, "isIncome" | "rolloverType" | "rolloverCap">,
+  effectiveBudget: number,
+  actualAmount: number,
+  periodStart: string,
+): number {
+  if (
+    line.rolloverType === RolloverType.NONE ||
+    rolloverExpiresAtCloseOf(line.rolloverType, periodStart)
+  ) {
+    return 0;
+  }
+  const remaining = effectiveBudget - actualAmount;
+  // Income lines retain their existing carry rule when receipts exceed the target.
+  const carry = line.isIncome ? Math.max(0, remaining) : remaining;
+  return roundMoney(
+    line.rolloverCap == null
+      ? carry
+      : Math.min(carry, Number(line.rolloverCap)),
+  );
 }
