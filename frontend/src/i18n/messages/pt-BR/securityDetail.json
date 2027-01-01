@@ -104,7 +104,7 @@
       "call": "Opção de compra (call)",
       "put": "Opção de venda (put)",
       "strike": "Preço de exercício",
-      "expiration": "Data de vencimento",
+      "expiration": "Data de expiração",
       "contractSize": "Quantidade por contrato",
       "grantDate": "Data de outorga",
       "taxKind": "Tratamento fiscal",

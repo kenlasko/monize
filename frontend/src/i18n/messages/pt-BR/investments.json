@@ -172,7 +172,7 @@
     "confirmMessage": "Isso encerra toda a posição na data de {date}. Uma posição titular em opções reconhece o custo como perda; uma posição lançadora reconhece o prêmio como ganho.",
     "toastExpired": "{symbol} expirou",
     "toastFailed": "Não foi possível registrar a expiração.",
-    "priceReason": "Opção vencida ainda em aberto: registre a expiração, o exercício (titular) ou o exercício (lançador)."
+    "priceReason": "Opção expirada ainda em aberto: registre a expiração, o exercício (titular) ou o exercício (lançador)."
   },
   "investmentValueChart": {
     "title": "Evolução do valor da carteira",
@@ -695,7 +695,7 @@
         "strike": "Insira um preço de exercício superior a zero.",
         "expiration": "Insira a data de expiração.",
         "expirationAfterGrant": "A data de expiração tem de ser posterior à data de outorga.",
-        "vestAfterExpiry": "A aquisição de direitos de {date} é posterior ao vencimento em {expiration}. Encurte o cronograma ou adie o vencimento.",
+        "vestAfterExpiry": "A aquisição de direitos de {date} é posterior à data de expiração, {expiration}. Encurte o cronograma ou adie a expiração.",
         "tooManyTranches": "Este cronograma tem muitas etapas de aquisição de direitos.",
         "vestingInvalid": "Verifique os parâmetros de aquisição de direitos: percentual de 1 a 100 e período de 1 a 120 meses."
       },

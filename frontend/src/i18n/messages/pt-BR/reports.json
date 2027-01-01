@@ -104,7 +104,7 @@
       "portfolio-value": "Visualize o valor total da sua carteira de investimentos com tendências históricas e rentabilidades por período.",
       "investment-transactions": "Histórico completo das transações de investimento, com filtros por tipo de operação, conta e data.",
       "asset-allocation": "Veja a composição de cada parcela da carteira por ativo, classe de ativos ou país, considerando apenas a parte correspondente de cada fundo.",
-      "security-type-allocation": "Veja a alocação da carteira por tipo de ativo (ações, ETFs, fundos de investimento, obrigações) com detalhe das posições.",
+      "security-type-allocation": "Veja a alocação da carteira por tipo de ativo (ações, ETFs, fundos de investimento, títulos de dívida) com detalhe das posições.",
       "geographic-allocation": "Analise a exposição geográfica da carteira por bolsa e região para obter informações sobre diversificação.",
       "dividend-yield-growth": "Acompanhe o dividend yield da carteira e de cada ativo, o crescimento anual e a frequência dos pagamentos.",
       "security-performance": "Analise o histórico de cotações, as operações e os retornos de um ativo ou compare vários ativos e índices de mercado em um único gráfico.",
@@ -1586,7 +1586,7 @@
     "categoryUncategorized": "Sem categoria",
     "frequency": {
       "WEEKLY": "Semanal",
-      "BIWEEKLY": "Quinzenal",
+      "BIWEEKLY": "A cada 2 semanas",
       "MONTHLY": "Mensal",
       "OCCASIONAL": "Ocasional",
       "IRREGULAR": "Irregular"
