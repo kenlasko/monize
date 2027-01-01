@@ -298,6 +298,30 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
       expect(await needsPreview()).toBe(true);
     });
 
+    it.each([
+      ["still waiting", "NULL"],
+      ["unlisted until now", "CURRENT_TIMESTAMP"],
+    ])(
+      "takes the date the bank gives it now and keeps when it first waited (%s)",
+      async (_label, unlistedAt) => {
+        const [before] = await query<{ created_at: Date }>(
+          `UPDATE bank_sync_waiting_rows
+              SET booking_date = $1, unlisted_at = ${unlistedAt},
+                  created_at = created_at - INTERVAL '2 days'
+           RETURNING created_at`,
+          [daysAgo(5)],
+        ).then((result) => result.flat() as { created_at: Date }[]);
+
+        await asAlice(() => bankSync.syncAccount(aliceId, bankAccountId, null));
+
+        expect(await waiting()).toEqual([daysAgo(3)]);
+        const [after] = await query<{ created_at: Date }>(
+          `SELECT created_at FROM bank_sync_waiting_rows`,
+        );
+        expect(after.created_at).toEqual(before.created_at);
+      },
+    );
+
     it("waits on when the next preview is confirmed without it, beside a row skipped then", async () => {
       await confirm(() => ({}));
       expect(await waiting()).toEqual([daysAgo(3), daysAgo(1)]);

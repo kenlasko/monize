@@ -1823,7 +1823,11 @@ describe("BankSyncWriterService", () => {
 
     /** What `loadWaitingRows` answers; the ledger holds nothing. */
     function undecidedBefore(
-      before: { external_key: string; listed: boolean }[],
+      before: {
+        external_key: string;
+        listed: boolean;
+        booking_date: string;
+      }[],
     ) {
       ledger();
       const answer = manager.query.getMockImplementation()!;
@@ -1836,7 +1840,11 @@ describe("BankSyncWriterService", () => {
     }
     const alreadyWaiting = (...keys: string[]) =>
       undecidedBefore(
-        keys.map((external_key) => ({ external_key, listed: true })),
+        keys.map((external_key) => ({
+          external_key,
+          listed: true,
+          booking_date: "2026-09-10",
+        })),
       );
 
     const added = () =>
@@ -1907,7 +1915,9 @@ describe("BankSyncWriterService", () => {
     });
 
     it("does not import an unlisted row the bank lists again: it waits once more", async () => {
-      undecidedBefore([{ external_key: "ref:2", listed: false }]);
+      undecidedBefore([
+        { external_key: "ref:2", listed: false, booking_date: "2026-09-10" },
+      ]);
       await service.write(input(rows()));
       expect(imported()).toEqual(["ref:1"]);
       expect(added()).toEqual([
@@ -1916,8 +1926,28 @@ describe("BankSyncWriterService", () => {
       expect(outcome()).toEqual({ moved: false, waiting: 1 });
     });
 
+    it.each([
+      ["a row still waiting", true],
+      ["an unlisted row that is back", false],
+    ])("takes the bank's new date for %s", async (_label, listed) => {
+      undecidedBefore([
+        { external_key: "ref:2", listed, booking_date: "2026-09-08" },
+      ]);
+      await service.write(input(rows()));
+      expect(added()).toEqual([
+        [USER_ID, BANK_ACCOUNT_ID, ["ref:2"], ["2026-09-10"]],
+      ]);
+      expect(
+        String(statements("INSERT INTO bank_sync_waiting_rows")[0][0]),
+      ).toContain("booking_date = EXCLUDED.booking_date");
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
     it("an unlisted row the bank still leaves out holds nothing", async () => {
-      undecidedBefore([{ external_key: "ref:gone", listed: false }]);
+      undecidedBefore([
+        { external_key: "ref:gone", listed: false, booking_date: "2026-09-10" },
+      ]);
       await service.write(input(rows()));
       expect(unlisted()).toEqual([]);
       expect(outcome()).toEqual({ moved: true, waiting: 0 });

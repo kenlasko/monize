@@ -16,6 +16,8 @@ export interface WaitingRow {
    * imported unasked if the bank lists it again.
    */
   listed: boolean;
+  /** The stored booking date, `YYYY-MM-DD`. */
+  bookingDate: string;
 }
 
 /** The account's undecided rows, by external key. */
@@ -24,15 +26,25 @@ export async function loadWaitingRows(
   userId: string,
   bankAccountId: string,
 ): Promise<Map<string, WaitingRow>> {
-  const rows = returnedRows<{ external_key: string; listed: boolean }>(
+  const rows = returnedRows<{
+    external_key: string;
+    listed: boolean;
+    booking_date: string;
+  }>(
     await m.query(
-      `SELECT w.external_key, (w.unlisted_at IS NULL) AS listed
+      `SELECT w.external_key, (w.unlisted_at IS NULL) AS listed,
+              TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date
          FROM bank_sync_waiting_rows w
         WHERE w.bank_account_id = $1 AND w.user_id = $2`,
       [bankAccountId, userId],
     ),
   );
-  return new Map(rows.map((row) => [row.external_key, { listed: row.listed }]));
+  return new Map(
+    rows.map((row) => [
+      row.external_key,
+      { listed: row.listed, bookingDate: row.booking_date },
+    ]),
+  );
 }
 
 export interface WaitingRowsUpdate {
@@ -55,7 +67,9 @@ export interface WaitingRowsUpdate {
 /**
  * Store the rows still undecided after a write, forget the decided ones
  * (imported, merged, kept, replaced or added to the exceptions), and answer how
- * many hold the account. A row that waited before keeps its `created_at`.
+ * many hold the account. A row that waited before keeps its `created_at` and
+ * takes the date the bank gives it now: a SimpleFIN key has no date in it, so
+ * the bank can move the date of a row under the same key.
  */
 export async function updateWaitingRows(
   m: EntityManager,
@@ -92,22 +106,27 @@ export async function updateWaitingRows(
     );
   }
 
-  const added = undecided.filter(
-    (row) => before.get(row.externalKey)?.listed !== true,
-  );
-  if (added.length > 0) {
+  const changed = undecided.filter((row) => {
+    const stored = before.get(row.externalKey);
+    return (
+      stored === undefined ||
+      !stored.listed ||
+      stored.bookingDate !== row.transactionDate
+    );
+  });
+  if (changed.length > 0) {
     await m.query(
       `INSERT INTO bank_sync_waiting_rows
          (user_id, bank_account_id, external_key, booking_date)
        SELECT $1, $2, t.external_key, t.booking_date
          FROM unnest($3::varchar[], $4::date[]) AS t(external_key, booking_date)
        ON CONFLICT (bank_account_id, external_key)
-       DO UPDATE SET unlisted_at = NULL`,
+       DO UPDATE SET unlisted_at = NULL, booking_date = EXCLUDED.booking_date`,
       [
         userId,
         bankAccountId,
-        added.map((row) => row.externalKey),
-        added.map((row) => row.transactionDate),
+        changed.map((row) => row.externalKey),
+        changed.map((row) => row.transactionDate),
       ],
     );
   }
