@@ -1,6 +1,7 @@
 import { escapeRegExp } from "../common/escape-regexp.util";
 import { tr } from "../i18n/translate";
 import { AccountSubType } from "./entities/account.entity";
+import { PAIR_SUFFIX_WORDS } from "./pair-suffix-words";
 
 /**
  * Localized suffix words appended to the two halves of a linked investment
@@ -18,31 +19,48 @@ export function brokerageSuffix(): string {
 
 /**
  * Strip a trailing " - <Brokerage>" suffix from a brokerage account name to
- * recover the main account name. Removes both the current locale's translated
- * word and the English original, so accounts created in any language (or before
- * localization) resolve correctly.
+ * recover the main account name.
+ *
+ * The suffix was stored in the language and the release that wrote it, so an
+ * account known to be half of a pair (`subType` set) is matched against every
+ * word ever shipped (`PAIR_SUFFIX_WORDS`), not only today's translation.
+ * Without that evidence only the English word and the current locale's are
+ * removed: "Comdirect - Depot" on a standalone account is the user's own name.
  */
-export function stripBrokerageSuffix(name: string): string {
-  return stripSuffixes(name, ["Brokerage", brokerageSuffix()]);
+export function stripBrokerageSuffix(
+  name: string,
+  subType?: AccountSubType | null,
+): string {
+  return stripSuffixes(name, [
+    "Brokerage",
+    brokerageSuffix(),
+    ...(subType ? PAIR_SUFFIX_WORDS.brokerage : []),
+  ]);
 }
 
 /**
- * Strip either half's trailing suffix to recover the name the user thinks of
- * the account by, so a client that sends back the stored name rather than the
- * base does not stack a second suffix onto it.
+ * Strip either half's trailing suffix from a name submitted for a pair, so a
+ * client that sends back the stored name rather than the base does not stack a
+ * second suffix onto it.
  *
- * Recognises the current request locale's words and the English originals --
- * the same pair the client strips with. A name stored under some *third*
- * locale is not recognised and stays part of the base, which is why the
- * server, not the client, owns suffix generation: the round trip through this
- * function is what keeps the two halves agreeing.
+ * `storedNames` are the pair's names before the rename. Whatever suffix they
+ * carry is recognised in any language or wording ever shipped, beside the
+ * English words and the current locale's. Another language's word that the pair
+ * does not carry stays: a pair stored as "Comdirect - Depot - Brokerage" has
+ * the base "Comdirect - Depot", which the edit form resends on every save.
  */
-export function stripPairSuffix(name: string): string {
+export function stripPairSuffix(
+  name: string,
+  storedNames: readonly string[],
+): string {
   return stripSuffixes(name, [
     "Brokerage",
     "Cash",
     brokerageSuffix(),
     cashSuffix(),
+    ...[...PAIR_SUFFIX_WORDS.brokerage, ...PAIR_SUFFIX_WORDS.cash].filter(
+      (word) => storedNames.some((stored) => stored.endsWith(` - ${word}`)),
+    ),
   ]);
 }
 

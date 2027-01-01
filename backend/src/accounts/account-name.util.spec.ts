@@ -1,9 +1,14 @@
+import { existsSync, readdirSync, readFileSync } from "fs";
+import { join } from "path";
 import { I18nContext } from "nestjs-i18n";
 import {
   brokerageSuffix,
   cashSuffix,
   stripBrokerageSuffix,
+  stripPairSuffix,
 } from "./account-name.util";
+import { AccountSubType } from "./entities/account.entity";
+import { PAIR_SUFFIX_WORDS } from "./pair-suffix-words";
 
 describe("account-name.util", () => {
   afterEach(() => {
@@ -55,6 +60,72 @@ describe("account-name.util", () => {
       expect(stripBrokerageSuffix("Brokerage - Reserve")).toBe(
         "Brokerage - Reserve",
       );
+    });
+
+    // #3501: pt-BR reworded "Corretagem", and the stored names kept it.
+    it("strips an earlier translation and another language's word off a brokerage half", () => {
+      mockLocale({ "common.accountSuffix.brokerage": "Conta de investimento" });
+      const half = AccountSubType.INVESTMENT_BROKERAGE;
+      expect(stripBrokerageSuffix("TFSA - Corretagem", half)).toBe("TFSA");
+      expect(stripBrokerageSuffix("TFSA - Depot", half)).toBe("TFSA");
+      expect(stripBrokerageSuffix("TFSA - Conta de investimento", half)).toBe(
+        "TFSA",
+      );
+    });
+
+    it("keeps another language's word on an account that is no pair half", () => {
+      jest.spyOn(I18nContext, "current").mockReturnValue(undefined as never);
+      expect(stripBrokerageSuffix("Comdirect - Depot", null)).toBe(
+        "Comdirect - Depot",
+      );
+      expect(stripBrokerageSuffix("Comdirect - Depot")).toBe(
+        "Comdirect - Depot",
+      );
+    });
+  });
+
+  describe("stripPairSuffix", () => {
+    beforeEach(() => {
+      jest.spyOn(I18nContext, "current").mockReturnValue(undefined as never);
+    });
+
+    it("strips the word the stored pair carries, whichever language wrote it", () => {
+      const stored = ["TFSA - Corretagem", "TFSA - Dinheiro"];
+      expect(stripPairSuffix("TFSA - Corretagem", stored)).toBe("TFSA");
+      expect(stripPairSuffix("RRSP - Dinheiro", stored)).toBe("RRSP");
+    });
+
+    it("keeps another language's word the stored pair does not carry", () => {
+      expect(
+        stripPairSuffix("Comdirect - Depot", [
+          "Comdirect - Depot - Brokerage",
+          "Comdirect - Depot - Cash",
+        ]),
+      ).toBe("Comdirect - Depot");
+    });
+  });
+
+  // A catalog may reword its suffix freely, provided the new word joins the
+  // append-only list: accounts are stored under it from that release on.
+  describe("the accountSuffix words of every catalog", () => {
+    const localesDir = join(__dirname, "..", "i18n", "locales");
+    // `xx` is the generated pseudo-locale; it never ships in production.
+    const catalogs = readdirSync(localesDir)
+      .filter((locale) => locale !== "xx")
+      .map((locale) => [locale, join(localesDir, locale, "common.json")])
+      .filter(([, file]) => existsSync(file));
+
+    it.each(catalogs)("%s: are on the append-only list", (_locale, file) => {
+      const { accountSuffix } = JSON.parse(readFileSync(file, "utf8")) as {
+        accountSuffix?: { cash?: string; brokerage?: string };
+      };
+      for (const half of ["cash", "brokerage"] as const) {
+        const word = accountSuffix?.[half];
+        // A regional variant inherits the word from its base.
+        if (word !== undefined) {
+          expect(PAIR_SUFFIX_WORDS[half]).toContain(word);
+        }
+      }
     });
   });
 });

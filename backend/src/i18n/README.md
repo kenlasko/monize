@@ -17,7 +17,9 @@ the `NEXT_LOCALE` cookie, or the `Accept-Language` header.
 4. Mirror the same change on the frontend: create
    `frontend/src/i18n/messages/es/` and add `es` to
    `frontend/src/i18n/config.ts`.
-5. Open a PR. No other code changes are needed.
+5. Add the language's `accountSuffix` words to the two lists below
+   ("Rewording the investment pair suffixes").
+6. Open a PR. No other code changes are needed.
 
 ## Regional variants (lean overrides)
 
@@ -33,6 +35,16 @@ ship no folder at all.
 3. The parity test checks variants as a subset of `en` (keys must exist in `en`,
    values must differ, placeholders must match). Mirror the matching variant
    under `frontend/src/i18n/`.
+
+## Rewording the investment pair suffixes
+
+`accountSuffix.cash` / `accountSuffix.brokerage` in `common.json` is stored
+inside account names ("TFSA - Cash"), so a name keeps the word of the language
+and release that wrote it. When you change one, or add a language, append the
+new word to `backend/src/accounts/pair-suffix-words.ts` and
+`frontend/src/lib/pair-suffix-words.ts`, and never remove the old one: accounts
+already stored under it would show the suffix and stop matching by name. A test
+in each layer names a catalog word that is missing.
 
 ## Namespaces
 
