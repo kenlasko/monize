@@ -1,3 +1,4 @@
+import { distinctIds } from "../common/helpers/distinct-ids";
 import type { EntityManager } from "typeorm";
 import { categoryTypeIs } from "../categories/category-type.util";
 import type { BudgetCategory } from "./entities/budget-category.entity";
@@ -62,7 +63,7 @@ export async function readBudgetActualsRow(
     );
   }
 
-  const lined = distinct(basis.lines.map((line) => line.categoryId));
+  const lined = distinctIds(basis.lines.map((line) => line.categoryId));
   const rows: Pick<
     BudgetActualsRow,
     "currency_code" | "transfer_category_ids"
@@ -78,20 +79,16 @@ export async function readBudgetActualsRow(
   return rows.map((row) => ({
     ...row,
     config: basis.config,
-    transfer_account_ids: distinct(
+    transfer_account_ids: distinctIds(
       basis.lines
         .filter((line) => line.isTransfer)
         .map((line) => line.transferAccountId),
     ),
     lined_category_ids: lined,
-    rollup_category_ids: distinct(
+    rollup_category_ids: distinctIds(
       basis.lines
         .filter((line) => line.includeSubcategories)
         .map((line) => line.categoryId),
     ),
   }));
-}
-
-function distinct(ids: readonly (string | null)[]): string[] {
-  return [...new Set(ids.filter((id): id is string => id !== null))];
 }

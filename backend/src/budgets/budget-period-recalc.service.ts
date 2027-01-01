@@ -5,7 +5,7 @@ import {
   moneyDecimalsForCode,
 } from "../common/currency-places.util";
 import { returnedRows } from "../common/db/query-result";
-import { withScopedDb } from "../common/db/scoped-db";
+import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
 import { parseCloseSettings } from "./budget-close-settings";
 import { getFollowingMonthPeriodDates } from "./budget-date.utils";
 import { readPeriodActuals } from "./budget-period-actuals";
@@ -47,8 +47,13 @@ export class BudgetPeriodRecalcService {
    * must be the person's. Never throws: a failure is logged and rolls back,
    * marks included, so the next read or write tries again, and the reader gets
    * the recorded figures rather than no budget at all.
+   *
+   * Does nothing inside a caller's transaction: it may hold one budget's lock
+   * already, which breaks the lock order `recalculate` relies on, and a failure
+   * caught here would leave that transaction aborted. The next read settles.
    */
   async settle(userId: string): Promise<boolean> {
+    if (getActiveScopedManager()) return false;
     try {
       const marked = await withScopedDb(this.dataSource, (m) =>
         m.query(

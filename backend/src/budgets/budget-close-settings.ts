@@ -1,3 +1,4 @@
+import { isRecord } from "../common/helpers/is-record";
 import { UUID_REGEX } from "../common/query-param-utils";
 import { isTransferFundingLine } from "./budget-funding.util";
 import {
@@ -6,9 +7,7 @@ import {
 } from "./budget-spending.util";
 import type { Budget } from "./entities/budget.entity";
 import type { BudgetBucket } from "./entities/budget-bucket.entity";
-import {
-  RolloverType,
-} from "./entities/budget-category.entity";
+import { RolloverType } from "./entities/budget-category.entity";
 
 /**
  * The budget's settings as a period was closed with them, stored in
@@ -85,8 +84,6 @@ export function closeSettingsOf(
   };
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
 const isId = (value: unknown): value is string =>
   typeof value === "string" && UUID_REGEX.test(value);
 const isIdOrNull = (value: unknown): value is string | null =>
@@ -102,7 +99,7 @@ const ROLLOVER_TYPES: ReadonlySet<unknown> = new Set(
 
 function isLine(value: unknown): value is CloseSettingsLine {
   return (
-    isObject(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     isIdOrNull(value.categoryId) &&
     isIdOrNull(value.transferAccountId) &&
@@ -121,7 +118,7 @@ function isLine(value: unknown): value is CloseSettingsLine {
 
 function isBucket(value: unknown): value is CloseSettingsBucket {
   return (
-    isObject(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     isFlag(value.carryOver) &&
     isNumberOrNull(value.carryCap)
@@ -137,7 +134,7 @@ function isBucket(value: unknown): value is CloseSettingsBucket {
 export function parseCloseSettings(
   stored: unknown,
 ): BudgetCloseSettings | null {
-  if (!isObject(stored)) return null;
+  if (!isRecord(stored)) return null;
   const { excludedAccountIds, lines, buckets } = stored;
   if (
     !isFlag(stored.incomeLinked) ||

@@ -24,6 +24,7 @@ import {
   createScopedDbMocks,
   DataSourceMock,
 } from "../test-helpers/scoped-db-testing";
+import { getRequestContext } from "../common/request-context";
 import { lockAccountsForBalanceWrite } from "../common/db/locks";
 
 import {
@@ -1517,6 +1518,33 @@ describe("NetWorthService", () => {
       // Nothing is left to fire when the window would have passed.
       jest.advanceTimersByTime(2000);
       expect(spy).toHaveBeenCalledTimes(1);
+      spy.mockRestore();
+    });
+
+    it("settles the owner's closed budget periods on the same seam", async () => {
+      const identities: (string | undefined)[] = [];
+      const settle = jest.fn(async () => {
+        identities.push(getRequestContext()?.userId);
+        return true;
+      });
+      const withBudgets = new NetWorthService(
+        dataSource as never,
+        undefined,
+        undefined,
+        { settle } as never,
+      );
+      const spy = jest
+        .spyOn(withBudgets, "recalculateAccount")
+        .mockResolvedValue(undefined);
+
+      withBudgets.triggerDebouncedRecalc(
+        "acc-1",
+        "11111111-1111-4111-8111-111111111111",
+      );
+      await settlePendingAccountRecalcs();
+
+      expect(settle).toHaveBeenCalledTimes(1);
+      expect(identities).toEqual(["11111111-1111-4111-8111-111111111111"]);
       spy.mockRestore();
     });
 

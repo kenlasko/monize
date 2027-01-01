@@ -147,11 +147,11 @@ export class BudgetPeriodService {
     // The open period, the ledger the actuals come from, and the write that
     // freezes them used to be three separate transactions: a transaction
     // committing into the period's date range between the second and the third
-    // was left out of the closing figures. Such a transaction now also marks its
-    // month for a recalculation (INV-BUDGET-009), but the close still reads what
-    // has committed by its own lock. The period row is locked first so a second close cannot
-    // interleave -- the monthly cron fires on every replica, and both replicas
-    // find the same OPEN period.
+    // was left out of the closing figures. Such a transaction now also marks
+    // its month for a recalculation (INV-BUDGET-009), but the close still reads
+    // what has committed by its own lock. The period row is locked first so a
+    // second close cannot interleave -- the monthly cron fires on every replica,
+    // and both replicas find the same OPEN period.
     const closed = await withScopedDb(this.dataSource, async (manager) => {
       const periods = manager.getRepository(BudgetPeriod);
       // Two queries, not one, and deliberately so: TypeORM turns `relations`

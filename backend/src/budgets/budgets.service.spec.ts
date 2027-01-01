@@ -91,6 +91,7 @@ describe("BudgetsService", () => {
   let scopedManager: ManagerMock;
   let scopedDataSource: DataSourceMock;
   let service: BudgetsService;
+  const periodRecalc = { settle: jest.fn().mockResolvedValue(false) };
   let budgetsRepository: Record<string, jest.Mock>;
   let budgetCategoriesRepository: Record<string, jest.Mock>;
   let monthAmountsRepository: Record<string, jest.Mock>;
@@ -333,7 +334,7 @@ describe("BudgetsService", () => {
         BudgetsService,
         {
           provide: BudgetPeriodRecalcService,
-          useValue: { settle: jest.fn().mockResolvedValue(false) },
+          useValue: periodRecalc,
         },
         // The real effective-amount resolver over a mocked
         // InvestmentTransactionsService (issue #1247): the budget's upcoming-bill
@@ -504,6 +505,27 @@ describe("BudgetsService", () => {
   });
 
   describe("findOne", () => {
+    it("settles the closed periods first (INV-BUDGET-009)", async () => {
+      const order: string[] = [];
+      periodRecalc.settle.mockImplementationOnce(async () => {
+        order.push("settle");
+        return true;
+      });
+      budgetsRepository.findOne.mockImplementationOnce(async () => {
+        order.push("read");
+        return mockBudget;
+      });
+      const cached = service["categoryActualsCache"];
+      cached.set("budget-1:x", { data: Promise.resolve() } as never);
+
+      await service.findOne("user-1", "budget-1");
+
+      expect(periodRecalc.settle).toHaveBeenCalledWith("user-1");
+      expect(order).toEqual(["settle", "read"]);
+      // The cached actuals held the carry that was just corrected.
+      expect(cached.size).toBe(0);
+    });
+
     it("returns budget when found and belongs to user", async () => {
       budgetsRepository.findOne.mockResolvedValue(mockBudget);
 

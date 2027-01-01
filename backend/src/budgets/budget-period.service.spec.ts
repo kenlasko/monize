@@ -453,6 +453,16 @@ describe("BudgetPeriodService", () => {
       expect(budgetsService.invalidateCategoryActuals).toHaveBeenCalledWith(
         "budget-1",
       );
+      // What a later recalculation reads is saved, and not sent to the client
+      // (INV-BUDGET-009).
+      expect(openPeriod).toHaveProperty(
+        "closeSettings",
+        expect.objectContaining({
+          excludedAccountIds: [],
+          lines: [expect.objectContaining({ id: "bc-1", counted: true })],
+        }),
+      );
+      expect(result).not.toHaveProperty("closeSettings");
       // The closed month's plan is re-read after the period lock (for the
       // bucket snapshot and the carries), then the next month's for its opening.
       expect(
