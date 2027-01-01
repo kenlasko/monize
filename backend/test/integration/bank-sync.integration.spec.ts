@@ -734,6 +734,8 @@ describe("Bank sync (integration)", () => {
             accountId,
             plannedSyncFromDate: daysAgo(30),
             plannedCurrencyCode: "PLN",
+            window: { dateFrom: daysAgo(30), dateTo: daysAgo(0) },
+            historyBatch: false,
             plan,
             balance: null,
             tagOperationType: true,
@@ -781,6 +783,8 @@ describe("Bank sync (integration)", () => {
             accountId,
             plannedSyncFromDate: daysAgo(30),
             plannedCurrencyCode: "PLN",
+            window: { dateFrom: daysAgo(30), dateTo: daysAgo(0) },
+            historyBatch: false,
             plan,
             balance: null,
             tagOperationType: false,
@@ -940,6 +944,8 @@ describe("Bank sync (integration)", () => {
             accountId,
             plannedSyncFromDate: daysAgo(30),
             plannedCurrencyCode: "PLN",
+            window: { dateFrom: daysAgo(30), dateTo: daysAgo(0) },
+            historyBatch: false,
             plan,
             balance: null,
             tagOperationType: true,
@@ -976,6 +982,8 @@ describe("Bank sync (integration)", () => {
             accountId,
             plannedSyncFromDate: daysAgo(30),
             plannedCurrencyCode: "PLN",
+            window: { dateFrom: daysAgo(30), dateTo: daysAgo(0) },
+            historyBatch: false,
             plan,
             balance: null,
             tagOperationType: true,
@@ -2221,9 +2229,9 @@ describe("Bank sync (integration)", () => {
           `SELECT payee_name FROM transactions ORDER BY payee_name`,
         )
       ).map((t) => t.payee_name);
-    const needsPreview = async () =>
-      (await asAlice(() => connections.list(aliceId)))[0].accounts[0]
-        .needsPreview;
+    const accountView = async () =>
+      (await asAlice(() => connections.list(aliceId)))[0].accounts[0];
+    const needsPreview = async () => (await accountView()).needsPreview;
     const KEYS = [KEY.r1, KEY.r2, KEY.r3, KEY.r4];
 
     describe("selection and exceptions", () => {
@@ -2523,7 +2531,7 @@ describe("Bank sync (integration)", () => {
         expect(await storedBalance()).toBe(OPENING);
       });
 
-      it("rows skipped for now stay in the window of the next sync: last_success_at does not move, so they are shown again", async () => {
+      it("rows skipped for now wait: the first import is confirmed, and the next preview shows them again", async () => {
         expect(await needsPreview()).toBe(true);
         const view = await preview();
 
@@ -2535,12 +2543,16 @@ describe("Bank sync (integration)", () => {
           replaceKeys: [],
         });
 
-        // Still unconfirmed: three rows are neither imported nor excepted.
-        expect(await needsPreview()).toBe(true);
+        // Confirmed, with three rows neither imported nor excepted.
+        expect(await accountView()).toMatchObject({
+          needsPreview: false,
+          needsReview: true,
+          waitingRowCount: 3,
+        });
         const next = await preview();
         expect(next.summary).toMatchObject({ new: 3, duplicate: 1 });
 
-        // Resolving every row (here: excepting the rest) confirms the account.
+        // Resolving every row (here: excepting the rest) leaves none to review.
         await syncWith(next.planFingerprint, {
           importKeys: [],
           excludeKeys: [KEY.r2, KEY.r3, KEY.r4],
@@ -2548,7 +2560,11 @@ describe("Bank sync (integration)", () => {
           keepKeys: [],
           replaceKeys: [],
         });
-        expect(await needsPreview()).toBe(false);
+        expect(await accountView()).toMatchObject({
+          needsPreview: false,
+          needsReview: false,
+          waitingRowCount: 0,
+        });
       });
 
       it("removing an exception is the owner's alone and needs a linked bank account", async () => {
@@ -2910,6 +2926,8 @@ describe("Bank sync (integration)", () => {
               accountId: account,
               plannedSyncFromDate: daysAgo(30),
               plannedCurrencyCode: "PLN",
+              window: { dateFrom: daysAgo(30), dateTo: daysAgo(0) },
+              historyBatch: false,
               plan: plan(rows),
               balance: null,
               tagOperationType: true,
@@ -3200,7 +3218,7 @@ describe("Bank sync (integration)", () => {
         )
       )[0];
 
-    it("an unattended sync holds the pair back, imports the rest, and the account then needs its preview", async () => {
+    it("a sync nobody confirmed holds the pair back and imports the rest, and the first import is still to confirm", async () => {
       const result = await sync();
 
       expect(result).toMatchObject({ imported: 3, heldDuplicates: 1 });

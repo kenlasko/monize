@@ -306,6 +306,144 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     expect(client.accounts).toHaveBeenCalledTimes(1);
   });
 
+  describe("rows waiting for a decision (issue #3489)", () => {
+    const posted = (id: string, daysBack: number, amount: string) => ({
+      id,
+      posted: Date.parse(addDaysYMD(today, -daysBack) + "T12:00:00Z") / 1000,
+      amount,
+      description: id,
+    });
+    /** The bank holds `rows` on the checking account, and answers by date. */
+    const bankHolds = (...rows: ReturnType<typeof posted>[]) =>
+      jest
+        .mocked(client.accounts)
+        .mockImplementation(async (_url, { startDate, endDate }) => {
+          const data = payload();
+          data.accounts[0].transactions = rows.filter(
+            (row) => row.posted >= startDate && row.posted < endDate,
+          );
+          return data;
+        });
+    /** Confirm the preview, importing the rows posted on the named days alone. */
+    const confirmOnly = async (...daysBack: number[]) => {
+      const preview = await scope(() =>
+        sync.previewAccount(userId, bankId, null, true),
+      );
+      const days = daysBack.map((n) => addDaysYMD(today, -n));
+      await scope(() =>
+        sync.syncAccount(userId, bankId, null, preview.planFingerprint, {
+          importKeys: preview.rows
+            .filter((row) => days.includes(row.transactionDate!))
+            .map((row) => row.externalKey!),
+          excludeKeys: [],
+          mergeKeys: [],
+          keepKeys: [],
+          replaceKeys: [],
+        }),
+      );
+      return preview;
+    };
+    const daily = () =>
+      harness.module.get(BankSyncCronService).handleDailySync();
+    const state = async () => {
+      const [bank] = await harness.owner.query(
+        "SELECT backfill_through::text, waiting_row_count, last_success_at > now() - INTERVAL '5 minutes' AS current FROM bank_sync_accounts WHERE id=$1",
+        [bankId],
+      );
+      return bank;
+    };
+    const amounts = async () =>
+      (
+        await harness.owner.query(
+          "SELECT amount FROM transactions ORDER BY transaction_date, amount",
+        )
+      ).map((row: { amount: string }) => Number(row.amount));
+    const linkFrom = (daysBack: number) =>
+      scope(() =>
+        sync.linkAccount(userId, bankId, {
+          accountId: localId,
+          syncFromDate: addDaysYMD(today, -daysBack),
+        }),
+      );
+
+    beforeEach(() =>
+      harness.owner.query(
+        "UPDATE bank_sync_connections SET auto_sync=true WHERE id=$1",
+        [connectionId],
+      ),
+    );
+
+    it("a row that has waited 60 days stops no new row, and is still offered by the review", async () => {
+      await linkFrom(70);
+      bankHolds(posted("old", 60, "-30.00"), posted("recent", 20, "-50.00"));
+      // Two history batches, the old row left in the first.
+      expect((await confirmOnly()).history?.remaining).toBe(true);
+      expect(await state()).toMatchObject({
+        backfill_through: addDaysYMD(today, -26),
+        waiting_row_count: 1,
+      });
+      await confirmOnly(20);
+      expect(await state()).toEqual({
+        backfill_through: null,
+        waiting_row_count: 1,
+        current: true,
+      });
+
+      await dayPasses();
+      bankHolds(
+        posted("old", 60, "-30.00"),
+        posted("recent", 20, "-50.00"),
+        posted("new", 0, "-3.00"),
+      );
+      await daily();
+      expect(await amounts()).toEqual([-50, -3]);
+      expect(await state()).toEqual({
+        backfill_through: null,
+        waiting_row_count: 1,
+        current: true,
+      });
+
+      await confirmOnly(60);
+      expect(await amounts()).toEqual([-30, -50, -3]);
+      expect((await state()).waiting_row_count).toBe(0);
+    });
+
+    it("an account held back for 50 days by an earlier release syncs up to today, and does not become a history batch", async () => {
+      bankHolds(posted("held", 25, "-30.00"));
+      await linkFrom(60);
+      await confirmOnly();
+      await confirmOnly();
+      await harness.owner.query(
+        "UPDATE bank_sync_accounts SET last_success_at = now() - INTERVAL '50 days' WHERE id=$1",
+        [bankId],
+      );
+      bankHolds(posted("held", 25, "-30.00"), posted("new", 0, "-3.00"));
+      await daily();
+      expect(await amounts()).toEqual([-3]);
+      expect(await state()).toEqual({
+        backfill_through: null,
+        waiting_row_count: 1,
+        current: true,
+      });
+    });
+
+    it("a history batch still to confirm keeps the daily sync away, whatever waits", async () => {
+      await linkFrom(70);
+      bankHolds(posted("old", 60, "-30.00"), posted("recent", 20, "-50.00"));
+      await confirmOnly();
+      jest.mocked(client.accounts).mockClear();
+      await daily();
+      await expect(
+        scope(() => sync.syncAll(userId, null)),
+      ).resolves.toMatchObject([{ error: { code: "needs_preview" } }]);
+      await expect(
+        scope(() => sync.syncAccount(userId, bankId, null)),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(client.accounts).not.toHaveBeenCalled();
+      expect(await amounts()).toEqual([]);
+    });
+  });
+
   it("does not import any partial backfill or advance success when a later window fails", async () => {
     const localScope = <T>(run: () => Promise<T>) =>
       scope(() =>

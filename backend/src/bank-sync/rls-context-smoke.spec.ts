@@ -36,6 +36,7 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
     kept: 0,
     replaced: 0,
     heldDuplicates: 0,
+    newlyHeldDuplicates: 0,
     refused: {
       missing_identity: 0,
       missing_date: 0,

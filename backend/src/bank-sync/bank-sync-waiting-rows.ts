@@ -1,6 +1,9 @@
 import type { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
+import type { DateWindow } from "./bank-sync-window";
+import { readerDay } from "./bank-sync-window";
 import type { PlannedBankRow } from "./bank-transaction-planner";
+import type { BankSyncAccount } from "./entities/bank-sync-account.entity";
 
 /**
  * The rows of a bank account waiting for the person to decide
@@ -12,7 +15,7 @@ import type { PlannedBankRow } from "./bank-transaction-planner";
 export interface WaitingRow {
   /**
    * False once the person confirmed a preview the bank did not list the row in
-   * (`unlisted_at`). It no longer holds the account, but it is still not
+   * (`unlisted_at`). It no longer counts as waiting, but it is still not
    * imported unasked if the bank lists it again.
    */
   listed: boolean;
@@ -47,6 +50,50 @@ export async function loadWaitingRows(
   );
 }
 
+/**
+ * The booking date of the account's oldest row that waits, which a preview and
+ * its confirmation read back to (`bankReadFor`); null when none does. A row the
+ * bank stopped listing (`unlisted_at`) is not looked for.
+ */
+export async function oldestWaitingDate(
+  m: EntityManager,
+  userId: string,
+  bankAccountId: string,
+): Promise<string | null> {
+  const rows = returnedRows<{ oldest: string | null }>(
+    await m.query(
+      `SELECT TO_CHAR(MIN(w.booking_date), 'YYYY-MM-DD') AS oldest
+         FROM bank_sync_waiting_rows w
+        WHERE w.bank_account_id = $1 AND w.user_id = $2
+          AND w.unlisted_at IS NULL`,
+      [bankAccountId, userId],
+    ),
+  );
+  return rows[0]?.oldest ?? null;
+}
+
+/**
+ * The last day a new row may be one an earlier write left undecided without
+ * storing it, or null when every undecided row is stored. A release before
+ * issue #3488 counted the possible duplicates it held and kept no record of
+ * them, nor of the rows skipped beside them; the account was not synced again
+ * until they were decided. Every write since stores each row it holds, so a held
+ * count above the waiting count is that state, and the first write after the
+ * upgrade ends it. What that earlier write could see and did not import is still
+ * undecided, so a row up to its day waits instead of being imported unasked.
+ */
+export function unrecordedRowsThrough(
+  link: Pick<
+    BankSyncAccount,
+    "heldDuplicateCount" | "waitingRowCount" | "lastSyncedAt"
+  >,
+): string | null {
+  return link.heldDuplicateCount > link.waitingRowCount &&
+    link.lastSyncedAt !== null
+    ? readerDay(link.lastSyncedAt)
+    : null;
+}
+
 export interface WaitingRowsUpdate {
   userId: string;
   bankAccountId: string;
@@ -57,17 +104,18 @@ export interface WaitingRowsUpdate {
   /** The planned rows this write left without a decision. */
   undecided: readonly PlannedBankRow[];
   /**
-   * Whether the person confirmed this write's rows from a preview. A waiting
-   * row that preview did not list stops holding the account, which would
-   * otherwise wait for ever with nothing to decide.
+   * The dates the person confirmed a preview of; null for a write nobody
+   * confirmed. A waiting row dated inside them that the preview did not list
+   * stops waiting, which it would otherwise do for ever with nothing to decide.
+   * One dated outside them was not asked about, so it waits on.
    */
-  confirmed: boolean;
+  confirmedWindow: DateWindow | null;
 }
 
 /**
  * Store the rows still undecided after a write, forget the decided ones
  * (imported, merged, kept, replaced or added to the exceptions), and answer how
- * many hold the account. A row that waited before keeps its `created_at` and
+ * many wait now. A row that waited before keeps its `created_at` and
  * takes the date the bank gives it now: a SimpleFIN key has no date in it, so
  * the bank can move the date of a row under the same key.
  */
@@ -75,7 +123,7 @@ export async function updateWaitingRows(
   m: EntityManager,
   update: WaitingRowsUpdate,
 ): Promise<number> {
-  const { userId, bankAccountId, before, undecided, confirmed } = update;
+  const { userId, bankAccountId, before, undecided, confirmedWindow } = update;
   const planned = new Set(update.planned.map((row) => row.externalKey));
   const waiting = new Set(undecided.map((row) => row.externalKey));
 
@@ -92,17 +140,27 @@ export async function updateWaitingRows(
     );
   }
 
-  const missing = [...before]
-    .filter(([key, row]) => row.listed && !planned.has(key))
-    .map(([key]) => key);
-  if (confirmed && missing.length > 0) {
+  const missing = [...before].filter(
+    ([key, row]) => row.listed && !planned.has(key),
+  );
+  const unlisted =
+    confirmedWindow === null
+      ? []
+      : missing
+          .filter(
+            ([, { bookingDate }]) =>
+              bookingDate >= confirmedWindow.dateFrom &&
+              bookingDate <= confirmedWindow.dateTo,
+          )
+          .map(([key]) => key);
+  if (unlisted.length > 0) {
     await m.query(
       `UPDATE bank_sync_waiting_rows
           SET unlisted_at = CURRENT_TIMESTAMP
         WHERE bank_account_id = $1
           AND user_id = $2
           AND external_key = ANY($3::varchar[])`,
-      [bankAccountId, userId, missing],
+      [bankAccountId, userId, unlisted],
     );
   }
 
@@ -130,7 +188,7 @@ export async function updateWaitingRows(
       ],
     );
   }
-  return waiting.size + (confirmed ? 0 : missing.length);
+  return waiting.size + missing.length - unlisted.length;
 }
 
 /** Forget every undecided row: the account was linked anew (`linkAccount`). */

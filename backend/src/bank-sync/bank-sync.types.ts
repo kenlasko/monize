@@ -102,8 +102,8 @@ export interface BankSyncAccountView {
   lastRefusedCount: number;
   /**
    * Possible duplicates the last write held back for the person to decide
-   * (docs/specs/import-duplicate-review.md section 4); above zero, the account
-   * needs its preview.
+   * (docs/specs/import-duplicate-review.md section 4). `waitingRowCount` is how
+   * many rows wait in all.
    */
   heldDuplicateCount: number;
   /** What the bank reported (decimal string); null means "not reported", never 0. */
@@ -112,13 +112,19 @@ export interface BankSyncAccountView {
   bankBalanceDate: string | null;
   bankBalanceAt?: string | null;
   /**
-   * True while the bank account is linked and its link has no successful sync
-   * yet: the first sync after a link, or after its account or cut-off date
-   * changed, is confirmed from the preview (spec section 7a). Also true while
-   * possible duplicates (`heldDuplicateCount`) or rows left with "Skip now"
-   * wait for the person's decision.
+   * True while the bank account is blocked: linked, and its first import (or a
+   * SimpleFIN history batch) still to confirm from the preview, after a link or
+   * a change of its account or cut-off date (spec section 7a). No sync of
+   * several accounts reads it.
    */
   needsPreview: boolean;
+  /**
+   * True while rows of the account wait for the person's decision (spec section
+   * 7b). Apart from `needsPreview`: the account keeps syncing its other rows.
+   */
+  needsReview: boolean;
+  /** How many rows wait: left with "Skip now", or possible duplicates. */
+  waitingRowCount: number;
 }
 
 export interface BankSyncConnectionView {
@@ -165,6 +171,11 @@ export interface BankSyncResult {
   replaced: number;
   /** Possible duplicates held back because nobody decided about them. */
   heldDuplicates: number;
+  /**
+   * Of `heldDuplicates`, those that did not wait before this sync: what the
+   * daily sync notifies about, so the same row is not reported every day.
+   */
+  newlyHeldDuplicates: number;
   refused: Record<RefusalReason, number>;
   /** Rows the bank has not booked yet; counted, not an error. */
   pending: number;
