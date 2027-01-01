@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@/test/render';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { TaxSummaryReport } from './TaxSummaryReport';
@@ -143,7 +143,14 @@ async function renderReport() {
 const planRow = () => screen.getByText(/Ken's RRSP: Contribution/).closest('tr') as HTMLElement;
 
 describe('TaxSummaryReport: retirement plan rows', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    // The report fixtures cover the 2026 tax year.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-11T12:00:00Z'));
     vi.clearAllMocks();
     usePreferencesStore.setState({ preferences: null });
     mockListPlans.mockResolvedValue([retirementPlan]);
