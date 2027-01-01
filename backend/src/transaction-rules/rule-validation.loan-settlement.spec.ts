@@ -192,6 +192,15 @@ describe("referenceErrors: settle_loan_installment", () => {
   });
   const none = { accountIds: [], payeeIds: [], categoryIds: [], tagIds: [] };
 
+  it("allows the boolean split switch only on add_tags", () => {
+    const add = { type: "add_tags", tagIds: [OTHER], applyToSplits: true };
+    expect(check(settle(), add)).toEqual([]);
+    expect(check({ ...add, applyToSplits: "yes" })).toEqual([
+      { path: "actions[0].applyToSplits", code: "VALUE_TYPE" },
+    ]);
+    expect(check({ ...add, type: "remove_tags" })).toHaveLength(1);
+  });
+
   it("points at the action when the loan account or the interest category is not the owner's", () => {
     expect(
       referenceErrors(definition(), { ...none, accountIds: [LOAN] }),

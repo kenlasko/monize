@@ -27,6 +27,26 @@ describe("planFingerprint", () => {
     expect(planFingerprint(1, [a, b])).toBe(planFingerprint(1, [a, reordered]));
   });
 
+  it("invalidates the preview if a different split needs the tag", () => {
+    const line = (id: string) =>
+      change("a", { splitTagAdds: [{ id, tagIds: ["g"] }] });
+    expect(planFingerprint(1, [line("s1")])).not.toBe(
+      planFingerprint(1, [line("s2")]),
+    );
+  });
+
+  it("changes when only the counterpart needs a different tag", () => {
+    const plan = (tag: string) =>
+      planFingerprint(1, [
+        change("a", {
+          splitTagAdds: [
+            { id: "s", tagIds: [], leg: { id: "l", tagIds: [tag] } },
+          ],
+        }),
+      ]);
+    expect(plan("first")).not.toBe(plan("second"));
+  });
+
   it("changes with the rule revision", () => {
     expect(planFingerprint(1, [a, b])).not.toBe(planFingerprint(2, [a, b]));
   });

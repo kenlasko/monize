@@ -204,6 +204,9 @@ describe('RuleEditor: a new rule', () => {
     fireEvent.click(within(group).getByRole('button', { name: '+ Add condition' }));
     fireEvent.change(within(group).getByLabelText('Operator'), { target: { value: 'isEmpty' } });
     addTagAction(0, 'Work');
+    const toggle = screen.getByRole('switch', { name: 'Also apply to every split line' });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
 
     await save();
 
@@ -212,7 +215,7 @@ describe('RuleEditor: a new rule', () => {
       enabled: false,
       triggers: ['import'],
       condition: { all: [{ any: [{ field: 'payeeText', op: 'isEmpty' }], not: true }] },
-      actions: [{ type: 'add_tags', tagIds: [TAG_WORK_ID] }],
+      actions: [{ type: 'add_tags', tagIds: [TAG_WORK_ID], applyToSplits: true }],
       stopProcessing: true,
     });
   });

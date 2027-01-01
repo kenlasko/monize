@@ -21,6 +21,7 @@ export function RuleEffectsLines({
   const t = useTranslations('ai.confirmAction.ruleEffects');
   const tr = useTranslations('rules.run.change');
   const tw = useTranslations('rules.words');
+  const editor = useTranslations('rules.editor.action');
   const format = useFormatter();
   const changeText = useRuleChangeText();
   if (!effects) return null;
@@ -56,6 +57,9 @@ export function RuleEffectsLines({
     lines.push(tr('descriptionSet', { value: tw('text', { value: changes.description }) }));
   }
   if (changes.addTagIds.length > 0) lines.push(tr('tagsAdded', { tags: tagNames(changes.addTagIds) }));
+  if (changes.plannedSplitTagIds?.length) {
+    lines.push(editor('applyToSplits') + ' · ' + tagNames(changes.plannedSplitTagIds));
+  }
   if (changes.removeTagIds.length > 0) lines.push(tr('tagsRemoved', { tags: tagNames(changes.removeTagIds) }));
   if (effects.aiReviewRequests.length > 0) {
     lines.push(t('aiReview', { count: effects.aiReviewRequests.length }));

@@ -232,6 +232,7 @@
       "directionTo": "Uscita: il denaro va a un altro conto",
       "directionFrom": "Entrata: il denaro arriva da un altro conto",
       "clearCategory": "Rimuovi la categoria",
+      "applyToSplits": "Applica anche a ogni riga della suddivisione",
       "clearPayee": "Rimuovi il beneficiario",
       "clearPayeeHelp": "Rimuove il beneficiario da entrambi i movimenti del trasferimento e mantiene la descrizione.",
       "clearCategoryHelp": "Un trasferimento non ha categoria. Disattiva per mantenere la categoria che la transazione ha già.",

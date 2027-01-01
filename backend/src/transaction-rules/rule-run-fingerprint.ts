@@ -23,6 +23,7 @@ type CanonicalSettlement = RuleFieldChange<Pick<
  * `PREVIEW_CHANGED`. The claim the write adds to a stored trace is not.
  */
 export function canonicalChanges(changes: RuleTraceChanges): {
+  splitTagAdds?: RuleTraceChanges["splitTagAdds"];
   categoryId: RuleTraceChanges["categoryId"] | null;
   payeeId: RuleTraceChanges["payeeId"] | null;
   tagIds: RuleTraceChanges["tagIds"] | null;
@@ -44,6 +45,7 @@ export function canonicalChanges(changes: RuleTraceChanges): {
   return {
     categoryId: changes.categoryId ?? null,
     payeeId: changes.payeeId ?? null,
+    ...(changes.splitTagAdds ? { splitTagAdds: changes.splitTagAdds } : {}),
     tagIds: sortedSet(changes.tagIds),
     // The text actions' fields join the digest only when a rule changed them,
     // after the original three keys, so a plan without them hashes as before.

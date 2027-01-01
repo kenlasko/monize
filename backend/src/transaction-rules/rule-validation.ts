@@ -476,7 +476,17 @@ function validateAction(
   const uuid = (v: unknown, p: string): boolean =>
     validateScalar(v, "tagIds", [], p, push);
   if (type === "add_tags" || type === "remove_tags") {
-    checkKeys(action, ["type", "tagIds"], path, push);
+    const keys = ["type", "tagIds"];
+    if (type === "add_tags") {
+      keys.push("applyToSplits");
+      if (
+        hasKey(action, "applyToSplits") &&
+        typeof action.applyToSplits !== "boolean"
+      ) {
+        push(path + ".applyToSplits", "VALUE_TYPE");
+      }
+    }
+    checkKeys(action, keys, path, push);
     validateList(
       action.tagIds,
       `${path}.tagIds`,

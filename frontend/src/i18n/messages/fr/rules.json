@@ -232,6 +232,7 @@
       "directionTo": "Dépense : l'argent va vers un autre compte",
       "directionFrom": "Revenu : l'argent vient d'un autre compte",
       "clearCategory": "Retirer la catégorie",
+      "applyToSplits": "Appliquer aussi à chaque ligne de la ventilation",
       "clearPayee": "Effacer le tiers",
       "clearPayeeHelp": "Retire le tiers des deux écritures du virement et conserve la description.",
       "clearCategoryHelp": "Un virement n'a pas de catégorie. Désactivez pour conserver la catégorie déjà présente sur la transaction.",
