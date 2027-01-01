@@ -576,7 +576,7 @@ describe("Bank sync assistant matches (integration)", () => {
       await asAlice(() =>
         bankSync.previewAccount(aliceId, bankAccountId, null),
       );
-      expect(readFrom()).toBe(daysAgo(20));
+      expect(readFrom()).toBe(daysAgo(21));
 
       // Decided again, the account is where it was: no wider read is left over.
       expect((await bankAccount()).last_success_at).toEqual(success);
@@ -612,6 +612,76 @@ describe("Bank sync assistant matches (integration)", () => {
       expect(outcome.imported).toBe(1);
       expect(await waiting()).toEqual([]);
       expect((await bankAccount()).held).toBe(0);
+    });
+
+    it("keeps what else the wider read found within reach, once the row is decided", async () => {
+      await query(`DELETE FROM transactions`);
+      entryId = await enter({ date: daysAgo(31) });
+      bankReturns([bankRow({ bookingDate: daysAgo(30) })]);
+      await sync();
+      const log = await approved("merge");
+      await sync();
+      expect((await undo(log.id)).waitsAgain).toBe(true);
+      const late = bankRow({
+        entryReference: "late",
+        amount: "7.00",
+        bookingDate: daysAgo(25),
+      });
+      bankReturns([bankRow({ bookingDate: daysAgo(30) }), late]);
+      const preview = () =>
+        asAlice(() => bankSync.previewAccount(aliceId, bankAccountId, null));
+      const outcomes = async () =>
+        (await preview()).rows.map((row) => row.outcome).sort();
+      expect(await outcomes()).toEqual(["new", "possible_duplicate"]);
+
+      const view = await preview();
+      const pair = view.rows.find((r) => r.outcome === "possible_duplicate")!;
+      await asAlice(() =>
+        bankSync.syncAccount(
+          aliceId,
+          bankAccountId,
+          null,
+          view.planFingerprint,
+          {
+            importKeys: [],
+            excludeKeys: [],
+            mergeKeys: [pair.externalKey!],
+            keepKeys: [],
+            replaceKeys: [],
+          },
+        ),
+      );
+      const read = jest.spyOn(provider, "fetchTransactions");
+      expect(await outcomes()).toContain("new");
+      expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(26));
+    });
+
+    it("keeps a row of the first day a read covered, which another time zone may date a day earlier", async () => {
+      await sync();
+      const [{ transaction_date }] = await waiting();
+      const store = (missingFrom: string) =>
+        asAlice(() =>
+          withScopedDb(harness.app, (m) =>
+            storeWaitingRows(
+              m,
+              {
+                userId: aliceId,
+                bankAccountId,
+                accountId,
+                currencyCode: "PLN",
+              },
+              {
+                dateFrom: transaction_date,
+                dateTo: daysAgo(0),
+                missingFrom,
+              },
+              [],
+              [],
+            ),
+          ),
+        );
+      expect(await store(addDaysYMD(transaction_date, 1))).toBe(1);
+      expect(await store(transaction_date)).toBe(0);
     });
 
     it("a stored download says nothing about a row that began to wait after it", async () => {
@@ -730,7 +800,7 @@ describe("Bank sync assistant matches (integration)", () => {
       expect((await bankAccount()).held).toBe(1);
       const read = jest.spyOn(provider, "fetchTransactions");
       await sync();
-      expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(20));
+      expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(21));
     });
 
     it("made while a preview is built is not dropped by what the preview stores", async () => {

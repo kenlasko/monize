@@ -87,18 +87,26 @@ function pinClock() {
 
 describe("windowIncluding", () => {
   const batch = { dateFrom: "2026-10-01", dateTo: "2026-11-14" };
+  const including = (waitingFrom: string | null, cutoff = "2026-01-01") =>
+    windowIncluding(batch, waitingFrom, cutoff, "2026-11-30");
 
-  it("goes back to a row that waits before the window, and keeps its end", () => {
-    expect(windowIncluding(batch, "2026-09-20")).toEqual({
-      dateFrom: "2026-09-20",
+  it("goes back to the day before a row that waits, and keeps its end", () => {
+    expect(including("2026-09-20")).toEqual({
+      dateFrom: "2026-09-19",
       dateTo: "2026-11-14",
     });
+    expect(including("2026-10-01").dateFrom).toBe("2026-09-30");
   });
 
-  it.each([null, "2026-10-01", "2026-12-01"])(
+  it("goes back neither past the cut-off nor further than banks serve", () => {
+    expect(including("2026-09-20", "2026-09-20").dateFrom).toBe("2026-09-20");
+    expect(including("2026-09-02").dateFrom).toBe("2026-09-02");
+  });
+
+  it.each([null, "2026-10-02", "2026-12-01"])(
     "leaves the window alone when the oldest waiting row is %s",
     (waitingFrom) => {
-      expect(windowIncluding(batch, waitingFrom)).toEqual(batch);
+      expect(including(waitingFrom)).toEqual(batch);
     },
   );
 });

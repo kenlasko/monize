@@ -48,10 +48,32 @@ export interface WaitingRowsWindow {
   dateFrom: string;
   dateTo: string;
   /**
+   * The first date a missing row says something about; `dateFrom` when absent.
+   * A row of the first day read may have moved to the day before it, in another
+   * time zone, unless nothing before that day is wanted (the cut-off).
+   */
+  missingFrom?: string;
+  /**
+   * Where the read would have started had no row been waiting; absent when it
+   * did start there. Once no row waits, no read covers a date before this one.
+   */
+  usualFrom?: string;
+  /**
    * When the bank was asked, where a stored download answered: a row stored
    * after that is not missing from the read, it was not there yet.
    */
   fetchedAt?: string;
+}
+
+/**
+ * Whether a row nobody decided has to be stored although it looks like nothing:
+ * only the rows that wait bring its date into the next read.
+ */
+export function needsWaitingRow(
+  window: WaitingRowsWindow,
+  transactionDate: string,
+): boolean {
+  return window.usualFrom !== undefined && transactionDate < window.usualFrom;
 }
 
 /**
@@ -129,7 +151,8 @@ export async function insertWaitingRow(
 
 /**
  * Make the waiting rows of a bank account what one read of the bank found: the
- * possible duplicates in `rows` wait, and a stored row goes when the ledger
+ * undecided `rows` wait (possible duplicates, and the new ones of
+ * `needsWaitingRow`), and a stored row goes when the ledger
  * holds its key by now, or when it lies inside the window the read covered and
  * was not found again. A row outside the window is not evidence of anything and
  * stays, unless it is older than any later read goes back (`oldestRereadDate`):
@@ -172,18 +195,19 @@ export async function storeWaitingRows(
           AND (EXISTS (SELECT 1 FROM bank_sync_imported_transactions b
                         WHERE b.account_id = w.account_id
                           AND b.external_key = w.external_key)
-               OR w.transaction_date < LEAST($3::date, $6::date)
+               OR w.transaction_date < LEAST($8::date, $6::date)
                OR (w.transaction_date BETWEEN $3::date AND $4::date
                    AND w.external_key <> ALL($5::varchar[])
                    AND ($7::timestamptz IS NULL OR w.created_at <= $7)))`,
       [
         owner.userId,
         owner.bankAccountId,
-        window.dateFrom,
+        window.missingFrom ?? window.dateFrom,
         window.dateTo,
         [...waiting.map((row) => row.externalKey), ...foundKeys],
         oldestRereadDate(todayYMD()),
         window.fetchedAt ?? null,
+        window.dateFrom,
       ],
     ),
   );

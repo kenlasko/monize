@@ -78,6 +78,7 @@ import {
 import { claimException, claimForExisting } from "./bank-row-claims";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
 import {
+  needsWaitingRow,
   storeWaitingRows,
   type WaitingRowsWindow,
 } from "./bank-sync-waiting-rows";
@@ -479,6 +480,7 @@ export class BankSyncWriterService {
         securityIds: new Set<string>(),
       };
       const heldRows: PlannedBankRow[] = [];
+      const leftBehind: PlannedBankRow[] = [];
       let leftForLater = 0;
       const mergedDates = new Set<string>();
       for (const row of plan.planned) {
@@ -500,6 +502,8 @@ export class BankSyncWriterService {
           // possible duplicate held back for the person.
           leftForLater += 1;
           if (pair !== undefined) heldRows.push(row);
+          else if (needsWaitingRow(input.window, row.transactionDate))
+            leftBehind.push(row);
           continue;
         }
         if (decision === "except") continue;
@@ -680,7 +684,7 @@ export class BankSyncWriterService {
         m,
         { userId, bankAccountId, accountId, currencyCode },
         input.window,
-        heldRows,
+        [...heldRows, ...leftBehind],
         plan.planned.map((row) => row.externalKey),
       );
 

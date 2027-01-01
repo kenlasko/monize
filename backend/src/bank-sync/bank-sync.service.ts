@@ -19,7 +19,7 @@ import {
   AccountSubType,
   AccountType,
 } from "../accounts/entities/account.entity";
-import { todayYMD } from "../common/date-utils";
+import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -65,6 +65,7 @@ import {
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";
 import {
   clearWaitingRows,
+  needsWaitingRow,
   oldestWaitingDate,
   storeWaitingRows,
   type WaitingRowsWindow,
@@ -497,10 +498,12 @@ export class BankSyncService {
           },
           window,
           view.rows.flatMap((row) =>
-            row.outcome === "possible_duplicate" &&
             row.externalKey !== null &&
             row.transactionDate !== null &&
-            row.amount !== null
+            row.amount !== null &&
+            (row.outcome === "possible_duplicate" ||
+              (row.outcome === "new" &&
+                needsWaitingRow(window, row.transactionDate)))
               ? [
                   {
                     externalKey: row.externalKey,
@@ -779,12 +782,12 @@ export class BankSyncService {
   }> {
     const { link, connection, account } = ctx;
     const today = todayYMD();
-    const window = windowIncluding(
+    const usual =
       connection.provider === "simplefin"
         ? simplefinBatchWindow(link, today)
-        : syncWindow(link, today),
-      ctx.waitingFrom,
-    );
+        : syncWindow(link, today);
+    const cutoff = link.syncFromDate ?? today;
+    const window = windowIncluding(usual, ctx.waitingFrom, cutoff, today);
     const read = await this.registry
       .getReadProvider(connection.provider)
       .readAccount(
@@ -824,9 +827,11 @@ export class BankSyncService {
       today,
     });
     explained.plan.pending += pending;
+    // The batch under review, without the older rows that wait: whether one
+    // still does can change between a preview and its confirmation.
     if (connection.provider === "simplefin")
       explained.plan.review = {
-        ...window,
+        ...usual,
         cursor: link.backfillThrough ?? null,
         remaining: window.dateTo < today,
         refused: explained.plan.refused,
@@ -835,9 +840,15 @@ export class BankSyncService {
     return {
       explained,
       balance,
-      window: download?.reused
-        ? { ...window, fetchedAt: download.fetchedAt }
-        : window,
+      window: {
+        ...window,
+        missingFrom:
+          window.dateFrom > cutoff
+            ? addDaysYMD(window.dateFrom, 1)
+            : window.dateFrom,
+        ...(window.dateFrom < usual.dateFrom && { usualFrom: usual.dateFrom }),
+        ...(download?.reused && { fetchedAt: download.fetchedAt }),
+      },
       download,
     };
   }

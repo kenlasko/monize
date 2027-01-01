@@ -38,15 +38,23 @@ export function oldestRereadDate(today: string): string {
 /**
  * A read's window, widened to the oldest row that still waits for a decision
  * (`null` when none does): the last success may be past it, after an undo
- * released it, and only a read that includes it can offer it again.
+ * released it, and only a read that includes it can offer it again. It starts a
+ * day before the row, which has another date for a reader in another time zone,
+ * but never before the cut-off or further back than banks serve.
  */
-export function windowIncluding<W extends { dateFrom: string }>(
-  window: W,
+export function windowIncluding(
+  window: { dateFrom: string; dateTo: string },
   waitingFrom: string | null,
-): W {
-  return waitingFrom !== null && waitingFrom < window.dateFrom
-    ? { ...window, dateFrom: waitingFrom }
-    : window;
+  cutoff: string,
+  today: string,
+): { dateFrom: string; dateTo: string } {
+  if (waitingFrom === null) return window;
+  const dateFrom = [
+    addDaysYMD(waitingFrom, -1),
+    cutoff,
+    oldestRereadDate(today),
+  ].reduce((latest, date) => (date > latest ? date : latest));
+  return dateFrom < window.dateFrom ? { ...window, dateFrom } : window;
 }
 
 /** Each historical batch is separately reviewed; its cursor advances with the ledger. */
