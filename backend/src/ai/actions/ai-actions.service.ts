@@ -48,6 +48,7 @@ import { UpdateTagDto } from "../../tags/dto/update-tag.dto";
 import { TaxFormsService } from "../../tax-forms/tax-forms.service";
 import { TaxFormLinesService } from "../../tax-forms/tax-form-lines.service";
 import { CategoriesService } from "../../categories/categories.service";
+import { BankRowDecisionsService } from "../../bank-sync/bank-row-decisions.service";
 import { UpdateCategoryDto } from "../../categories/dto/update-category.dto";
 import { commitTaxFormRow, taxFormWrites } from "./tax-form-commit";
 import { commitCategoryRow } from "../../categories/category-tool-commit";
@@ -186,6 +187,9 @@ export class AiActionsService {
     // approved category card commits through it.
     @Inject(forwardRef(() => CategoriesService))
     private readonly categoriesService: CategoriesService,
+    // An approved proposal about a waiting bank row (issue #3486).
+    @Inject(forwardRef(() => BankRowDecisionsService))
+    private readonly bankRowDecisions: BankRowDecisionsService,
   ) {}
 
   async confirm(
@@ -529,6 +533,11 @@ export class AiActionsService {
         };
       case "update_category_tax_lines":
         return this.executeUpdateCategoryTaxLines(userId, descriptor);
+      case "decide_bank_row":
+        return {
+          type: descriptor.type,
+          id: await this.bankRowDecisions.apply(userId, descriptor),
+        };
     }
   }
 

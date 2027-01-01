@@ -62,6 +62,7 @@ describe("AiActionsService category actions", () => {
       {} as never,
       {} as never,
       categories as never,
+      {} as never,
     );
   });
 

@@ -1,0 +1,124 @@
+import type { EntityManager } from "typeorm";
+import {
+  allowedDuplicateActions,
+  type DuplicateCandidate,
+} from "../import-preview/possible-duplicates";
+import { MONEY_SCALE, roundMoney } from "../common/round.util";
+import { findBankRowDuplicates } from "./bank-sync-duplicates";
+import {
+  BANK_ROW_DECISIONS,
+  type BankRowDecision,
+  type BankRowEntryView,
+  type BankRowExpectation,
+  type BankRowView,
+} from "./bank-row-decisions.types";
+import {
+  loadWaitingRows,
+  type StoredWaitingRow,
+  type WaitingBankRow,
+} from "./bank-sync-waiting-rows";
+
+/** A waiting row with the register entry it looks like now. */
+export interface WaitingPair {
+  row: StoredWaitingRow;
+  existing: DuplicateCandidate;
+}
+
+/** Money as the comparisons and the log write it: at the column's scale. */
+export function moneyKey(amount: number): string {
+  return roundMoney(amount, MONEY_SCALE).toFixed(MONEY_SCALE);
+}
+
+/**
+ * The waiting rows of one account paired with the register as it is now. Every
+ * row that waits is offered to the matcher at once, as a preview does, so each
+ * entry pairs with one row; a row that looks like nothing any more is absent.
+ */
+export async function loadWaitingPairs(
+  m: EntityManager,
+  userId: string,
+  accountId: string,
+): Promise<WaitingPair[]> {
+  const rows = await loadWaitingRows(m, userId, [accountId]);
+  const pairs = await findBankRowDuplicates(m, userId, accountId, rows);
+  return rows.flatMap((row) => {
+    const existing = pairs.get(row.externalKey);
+    return existing === undefined ? [] : [{ row, existing }];
+  });
+}
+
+/** What may be decided about a pair without importing or deleting anything. */
+export function allowedBankRowDecisions(
+  existing: DuplicateCandidate,
+): BankRowDecision[] {
+  const actions = allowedDuplicateActions(existing);
+  return BANK_ROW_DECISIONS.filter(
+    (decision) => decision === "except" || actions.includes(decision),
+  );
+}
+
+/** What a card states about a pair, and the write compares. */
+export function expectationOf({
+  row,
+  existing,
+}: WaitingPair): BankRowExpectation {
+  return {
+    bankDate: row.transactionDate,
+    bankAmount: moneyKey(row.amount),
+    bankReference: row.referenceNumber,
+    entryDate: existing.transactionDate,
+    entryAmount: moneyKey(existing.amount),
+    entryReference: existing.referenceNumber,
+    entryStatus: existing.status,
+  };
+}
+
+const EXPECTED_FIELDS = [
+  "bankDate",
+  "bankAmount",
+  "bankReference",
+  "entryDate",
+  "entryAmount",
+  "entryReference",
+  "entryStatus",
+] as const satisfies readonly (keyof BankRowExpectation)[];
+
+/** Whether the pair is still exactly what a card or a proposal saw. */
+export function meetsExpectation(
+  pair: WaitingPair,
+  expected: BankRowExpectation,
+): boolean {
+  const now = expectationOf(pair);
+  return EXPECTED_FIELDS.every((field) => now[field] === expected[field]);
+}
+
+export function bankRowView(
+  row: WaitingBankRow & { currencyCode: string },
+  decimals: number,
+): BankRowView {
+  return {
+    date: row.transactionDate,
+    amount: roundMoney(row.amount, decimals).toFixed(decimals),
+    currencyCode: row.currencyCode,
+    payee: row.payeeText,
+    description: row.description,
+    reference: row.referenceNumber,
+  };
+}
+
+export function bankRowEntryView(
+  existing: DuplicateCandidate,
+): BankRowEntryView {
+  return {
+    transactionId: existing.id,
+    date: existing.transactionDate,
+    payee: existing.payeeName,
+    category: existing.categoryName,
+    description: existing.description,
+    reference: existing.referenceNumber,
+    status: existing.status,
+    isTransfer: existing.isTransfer,
+    isSplit: existing.isSplit,
+    transferAccount: existing.transferAccountName,
+  };
+}

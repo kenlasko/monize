@@ -1141,3 +1141,77 @@ describe("AiReviewRequestsService trade requests (email_trade)", () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 });
+
+describe("AiReviewRequestsService bank sync matches (issue #3486)", () => {
+  const ROW = "60000000-0000-4000-8000-000000000001";
+  const REQUEST = "50000000-0000-4000-8000-000000000001";
+  const input = {
+    waitingRowId: ROW,
+    transactionId: TX_1,
+    instruction: " Same shop ",
+    claimedBy: "pat:1",
+    proposal: { decision: "merge" },
+  };
+
+  it("stores one born proposed, closing one whose life ran out first", async () => {
+    const { service, manager } = setup();
+    manager.query.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      {
+        id: REQUEST,
+        user_id: USER,
+        transaction_id: TX_1,
+        kind: "bank_sync_match",
+        status: "proposed",
+        bank_sync_waiting_row_id: ROW,
+      },
+    ]);
+    const created = await service.enqueueBankMatch(
+      manager as never,
+      USER,
+      input,
+    );
+    expect(created).toMatchObject({
+      kind: "bank_sync_match",
+      status: "proposed",
+      bankSyncWaitingRowId: ROW,
+    });
+    expect(String(manager.query.mock.calls[0][0])).toMatch(
+      /SET status = 'expired'[\s\S]*expires_at <= CURRENT_TIMESTAMP/,
+    );
+    const [sql, params] = manager.query.mock.calls[1];
+    expect(sql).toMatch(
+      /ON CONFLICT \(bank_sync_waiting_row_id\)\s+WHERE kind = 'bank_sync_match' AND status IN \('pending', 'claimed', 'proposed'\)\s+DO NOTHING/,
+    );
+    expect(params).toEqual([
+      USER,
+      TX_1,
+      "Same shop",
+      "pat:1",
+      JSON.stringify({ decision: "merge" }),
+      ROW,
+    ]);
+  });
+
+  it("answers null while another is open for the row", async () => {
+    const { service, manager } = setup();
+    manager.query.mockResolvedValue([]);
+    await expect(
+      service.enqueueBankMatch(manager as never, USER, input),
+    ).resolves.toBeNull();
+  });
+
+  it("marks it applied only while it is proposed for that row and transaction", async () => {
+    const { service, manager } = setup();
+    manager.query.mockResolvedValueOnce([[{ proposal: { a: 1 } }], 1]);
+    await expect(
+      service.markBankMatchApplied(manager as never, USER, REQUEST, ROW, TX_1),
+    ).resolves.toEqual({ a: 1 });
+    expect(String(manager.query.mock.calls[0][0])).toMatch(
+      /kind = 'bank_sync_match'\s+AND bank_sync_waiting_row_id = \$3\s+AND transaction_id = \$4\s+AND status = 'proposed'\s+AND expires_at > CURRENT_TIMESTAMP/,
+    );
+    manager.query.mockResolvedValueOnce([[], 0]);
+    await expect(
+      service.markBankMatchApplied(manager as never, USER, REQUEST, ROW, TX_1),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+});

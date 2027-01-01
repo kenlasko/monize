@@ -103,6 +103,7 @@ function setup() {
   const scheduled = {
     findInvestmentOccurrenceForTrade: jest.fn().mockResolvedValue(null),
   };
+  const bankRows = { buildCard: jest.fn().mockResolvedValue(card()) };
   const service = new AiReviewWorkService(
     dataSource as unknown as DataSource,
     requests as never,
@@ -113,9 +114,11 @@ function setup() {
     securities as never,
     scheduled as never,
     accounts as never,
+    bankRows as never,
   );
   return {
     service,
+    bankRows,
     requests,
     transactions,
     prep,
@@ -2009,5 +2012,56 @@ describe("AiReviewWorkService trade requests (email_trade)", () => {
     expect(await h.service.buildApprovalCard(USER, REQ)).toEqual({
       error: expect.stringMatching(/no proposal to approve/),
     });
+  });
+});
+
+describe("AiReviewWorkService bank sync matches (bank_sync_match)", () => {
+  const bank = { date: "2026-12-10", amount: "-50.0000" };
+  const proposed = (over: Partial<AiReviewRequest> = {}) =>
+    request({
+      status: "proposed",
+      kind: "bank_sync_match",
+      ruleId: null,
+      proposal: { decision: "merge", bank, assistantName: "Claude Desktop" },
+      ...over,
+    });
+
+  it("shows the decision, the bank row, who proposed it and the card built now", async () => {
+    const { service, requests, bankRows } = setup();
+    requests.listForUser.mockResolvedValue([proposed()]);
+    const [item] = await service.listInbox(USER);
+    expect(item.bankMatch).toEqual({
+      decision: "merge",
+      bank,
+      assistantName: "Claude Desktop",
+    });
+    expect(item.proposal).toEqual({ action: card() });
+    expect(bankRows.buildCard).toHaveBeenCalledWith(
+      USER,
+      expect.objectContaining({ id: REQ }),
+    );
+  });
+
+  it("shows why it can no longer be approved, and lets our own failure through", async () => {
+    const { service, requests, bankRows } = setup();
+    requests.getForUser.mockResolvedValue(proposed());
+    bankRows.buildCard.mockRejectedValueOnce(new ConflictException("changed"));
+    await expect(service.buildApprovalCard(USER, REQ)).resolves.toEqual({
+      error: "changed",
+    });
+    bankRows.buildCard.mockRejectedValueOnce(new Error("db down"));
+    await expect(service.buildApprovalCard(USER, REQ)).rejects.toThrow(
+      "db down",
+    );
+  });
+
+  it("is null for other kinds and for a proposal without its parts", async () => {
+    const { service, requests } = setup();
+    requests.listForUser.mockResolvedValue([
+      request(),
+      proposed({ status: "expired", proposal: null }),
+    ]);
+    const items = await service.listInbox(USER);
+    expect(items.map((item) => item.bankMatch)).toEqual([null, null]);
   });
 });

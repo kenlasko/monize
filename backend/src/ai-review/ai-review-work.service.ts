@@ -29,6 +29,8 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionRule } from "../transaction-rules/transaction-rule.entity";
 import { EmailReceipt } from "../email-receipts/entities/email-receipt.entity";
 import { receiptInstructionKey } from "../email-receipts/pipeline/receipt-instructions";
+import { BankRowProposalsService } from "../bank-sync/bank-row-proposals.service";
+import type { StoredBankRowProposal } from "../bank-sync/bank-row-decisions.types";
 import { AiReviewRequest } from "./ai-review-request.entity";
 import { AiReviewRequestsService } from "./ai-review-requests.service";
 import { tradeCardAmounts, tradeInvestmentAction } from "./trade-action";
@@ -113,6 +115,21 @@ function tradeOf(request: AiReviewRequest): AiReviewTradeInput | undefined {
   return stored?.trade;
 }
 
+/** What the inbox says about a proposal for a bank row; null for every other kind. */
+function inboxBankMatch(
+  request: AiReviewRequest,
+): AiReviewInboxItem["bankMatch"] {
+  if (request.kind !== "bank_sync_match") return null;
+  const stored = request.proposal as Partial<StoredBankRowProposal> | null;
+  return stored?.decision && stored.bank
+    ? {
+        decision: stored.decision,
+        bank: stored.bank,
+        assistantName: stored.assistantName ?? null,
+      }
+    : null;
+}
+
 /** The inbox's view of a stored email: who, what, when -- never its text. */
 function inboxEmail(
   receipt: EmailReceipt | undefined,
@@ -157,6 +174,8 @@ export class AiReviewWorkService {
     private readonly scheduledTransactionsService: ScheduledTransactionsService,
     @Inject(forwardRef(() => AccountsService))
     private readonly accountsService: AccountsService,
+    @Inject(forwardRef(() => BankRowProposalsService))
+    private readonly bankRowProposals: BankRowProposalsService,
   ) {}
 
   private toLlm(request: AiReviewRequest, caller: string): LlmAiReviewRequest {
@@ -956,6 +975,7 @@ export class AiReviewWorkService {
         ),
         parserDraft: inboxParserDraft(request),
         trade: trade ?? null,
+        bankMatch: inboxBankMatch(request),
         createdAt: request.createdAt.toISOString(),
         expiresAt: request.expiresAt.toISOString(),
         transaction: t
@@ -980,6 +1000,9 @@ export class AiReviewWorkService {
         request.kind === "email_trade" &&
         trade !== undefined
           ? { proposal: await this.rebuiltTradeCard(userId, request, trade) }
+          : {}),
+        ...(request.status === "proposed" && request.kind === "bank_sync_match"
+          ? { proposal: await this.rebuiltBankRowCard(userId, request) }
           : {}),
       });
     }
@@ -1031,6 +1054,9 @@ export class AiReviewWorkService {
             ),
           }
         : this.rebuiltTradeCard(userId, request, trade);
+    }
+    if (request.kind === "bank_sync_match") {
+      return this.rebuiltBankRowCard(userId, request);
     }
     if (request.kind === "email_parser_draft" || !stored?.input) {
       return {
@@ -1086,13 +1112,29 @@ export class AiReviewWorkService {
     }
   }
 
-  private async rebuiltCard(
+  private rebuiltCard(
     userId: string,
     request: AiReviewRequest,
     input: AiReviewProposalInput,
   ): Promise<{ action: PendingAiAction } | { error: string }> {
+    return this.cardOrReason(() => this.buildCard(userId, request, input));
+  }
+
+  /** The card of a proposal about a bank row, or why it can no longer be approved. */
+  private rebuiltBankRowCard(
+    userId: string,
+    request: AiReviewRequest,
+  ): Promise<{ action: PendingAiAction } | { error: string }> {
+    return this.cardOrReason(() =>
+      this.bankRowProposals.buildCard(userId, request),
+    );
+  }
+
+  private async cardOrReason(
+    build: () => Promise<PendingAiAction>,
+  ): Promise<{ action: PendingAiAction } | { error: string }> {
     try {
-      return { action: await this.buildCard(userId, request, input) };
+      return { action: await build() };
     } catch (err) {
       // A refusal (the transaction changed and the lines no longer add up, a
       // category was deleted) is the reason to show. Anything else is ours and

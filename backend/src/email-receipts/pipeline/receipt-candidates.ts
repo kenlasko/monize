@@ -113,6 +113,7 @@ export async function loadReceiptCandidates(
                WHERE open_request.transaction_id = t.id
                  AND open_request.user_id = $1
                  AND open_request.rule_id IS NULL
+                 AND open_request.kind <> 'bank_sync_match'
                  AND open_request.status IN ('pending', 'claimed', 'proposed')
                  AND open_request.expires_at > CURRENT_TIMESTAMP
                  AND open_request.email_receipt_id IS DISTINCT FROM $4::uuid)
