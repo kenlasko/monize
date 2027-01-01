@@ -103,7 +103,9 @@ foreign key and count on no line.
 
 A period's actuals are frozen at its close. Turning the switch on or off
 changes the open period from the next read and every later period; closed
-periods keep what was recorded.
+periods keep what was recorded. A transaction changed in a closed month does
+recalculate that month, with the switch as it was at the close
+(`docs/specs/budget-closed-period-recalculation.md`, INV-BUDGET-009).
 
 ## 7. Surfaces that create or edit the switch
 

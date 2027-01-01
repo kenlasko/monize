@@ -310,6 +310,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BUDGET-006 one float line, shaped as a float | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BUDGET-007 a line plans its month amount in that month | required | **required** | **required** | **required** | -- | -- | -- | -- |
 | INV-BUDGET-008 one wizard draft creates one budget | **required** | -- | **required** | **required** | -- | -- | -- | supporting |
+| INV-BUDGET-009 a closed period follows its month's transactions | **required** | -- | **required** | **required** | -- | -- | -- | -- |
 | INV-PAYROLL-001 a deduction rule never writes the ledger | -- | **required** | -- | -- | -- | -- | -- | -- |
 | INV-PAYROLL-002 a post caps a ruled line and re-sums | **required** | -- | required | required | -- | -- | -- | -- |
 | INV-PAYROLL-003 posting and projection cap alike | **required** | -- | required (not yet met) | -- | -- | -- | -- | optional |
