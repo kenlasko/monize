@@ -244,7 +244,15 @@ function rowNamed(name: string): HTMLElement {
 describe('TaxSummaryReport', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The report opens on the current tax year and shows only a response for
+    // that year, so the clock stays inside the year of the fixtures.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-06-15T12:00:00Z'));
     usePreferencesStore.setState({ preferences: null });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('shows loading state initially', () => {
