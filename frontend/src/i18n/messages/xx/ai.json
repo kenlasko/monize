@@ -505,10 +505,10 @@
         "except": "[XX-Added to the exceptions-XX]"
       },
       "effects": {
-        "merge": "[XX-Your transaction keeps its payee, category and memo, and takes this one's date, reference and Cleared status.-XX]",
-        "mergeKeepsDate": "[XX-Your transaction keeps its date, payee, category and memo, and takes this one's reference and Cleared status.-XX]",
-        "keep": "[XX-Your transaction stays as it is, and this one is not imported.-XX]",
-        "except": "[XX-Never imported, until you take it out of the exceptions.-XX]"
+        "merge": "[XX-Your transaction keeps its payee, category and memo, and takes the bank's date, reference and Cleared status.-XX]",
+        "mergeKeepsDate": "[XX-Your transaction keeps its date, payee, category and memo, and takes the bank's reference and Cleared status.-XX]",
+        "keep": "[XX-Your transaction stays as it is, and the bank transaction is not imported.-XX]",
+        "except": "[XX-The bank transaction is never imported, until you take it out of the exceptions.-XX]"
       },
       "transfer": "[XX-Transfer-XX]",
       "transferWith": "[XX-Transfer with {account}-XX]",

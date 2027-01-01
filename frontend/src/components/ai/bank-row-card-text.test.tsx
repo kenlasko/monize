@@ -33,7 +33,7 @@ describe('the decide_bank_row card', () => {
     expect(valueOf('From the bank')).toContain('REF-9');
     expect(valueOf('Your transaction')).toContain('Groceries');
     expect(valueOf('Your transaction')).toContain('Unreconciled');
-    expect(valueOf('What happens')).toContain("takes this one's date, reference and Cleared status");
+    expect(valueOf('What happens')).toContain("takes the bank's date, reference and Cleared status");
     expect(valueOf('Proposed by')).toBe('Claude Desktop');
   });
 
@@ -58,7 +58,7 @@ describe('the decide_bank_row card', () => {
   it('names the other decisions, and the assistant inside Monize', () => {
     show({ decision: 'except', assistantName: null });
     expect(screen.getByText('Add the bank transaction to the exceptions')).toBeInTheDocument();
-    expect(valueOf('What happens')).toContain('Never imported');
+    expect(valueOf('What happens')).toContain('never imported');
     expect(valueOf('Proposed by')).toBe('The AI assistant in Monize');
   });
 
