@@ -113,6 +113,22 @@ export class BudgetPeriod {
   })
   status: PeriodStatus;
 
+  /**
+   * The budget's settings as this period was closed with them
+   * (`BudgetCloseSettings`), which a recalculation reads
+   * (docs/specs/budget-closed-period-recalculation.md). `null` while open and
+   * for a period closed before they were saved. Read only through
+   * `parseCloseSettings`: a restored backup can hold anything here. Not
+   * selected by default, so no period read carries it to a client.
+   */
+  @Column({
+    type: "jsonb",
+    name: "close_settings",
+    nullable: true,
+    select: false,
+  })
+  closeSettings?: unknown;
+
   @OneToMany(() => BudgetPeriodCategory, (bpc) => bpc.budgetPeriod)
   periodCategories: BudgetPeriodCategory[];
 

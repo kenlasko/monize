@@ -317,12 +317,13 @@ implied.
 | INV-STATEMENT-001 | An account has at most one statement per statement date, and finishing a reconciliation records it in the same transaction as the status writes | enforced |
 | INV-BUDGET-001 | Every bucket figure is produced by one pure function | enforced |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
-| INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
+| INV-BUDGET-003 | A closed period's bucket figures are frozen until its month's transactions change, and the next period's carry_in equals the closed period's carry_out | enforced |
 | INV-BUDGET-004 | A row counts on at most one line of a budget: its own category's, else the nearest ancestor's that includes subcategories | enforced |
 | INV-BUDGET-005 | The float line counts exactly the spending no other line of its budget counts | enforced |
 | INV-BUDGET-006 | A budget has at most one float line, and it has no category, no transfer account and is not income | enforced |
 | INV-BUDGET-007 | A line's plan for a month is its month amount when one is stored, else its amount, on every surface that reads it | enforced |
 | INV-BUDGET-008 | A wizard draft creates at most one budget, and a refused request keeps the draft | enforced |
+| INV-BUDGET-009 | A change to a transaction marks its month in the same transaction, and the closed budget period of that month and every carry after it are recalculated before a budget is next read | enforced |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -14673,8 +14674,11 @@ Statement           When a budget period closes, one budget_period_buckets row
                     frozen at the close (bucket_name, target_type,
                     target_value, income_basis, allocated_amount,
                     actual_amount, carry_out), and the next period's carry_in
-                    for that bucket equals that carry_out. Nothing rewrites
-                    the frozen columns of a CLOSED period's rows; deleting a
+                    for that bucket equals that carry_out. Only the
+                    recalculation of INV-BUDGET-009 rewrites the frozen
+                    figures of a CLOSED period's rows, never the name or the
+                    target, and it moves the next period's carry_in with
+                    them; an edit to the budget never does, and deleting a
                     bucket only nulls bucket_id on them.
 Source of truth     budget_period_buckets, budget_periods.status
 Enforcement         BudgetPeriodService.closePeriod writes both inside its one
@@ -14691,8 +14695,11 @@ Enforcement         BudgetPeriodService.closePeriod writes both inside its one
                     are distinct. Each nonzero carry_out is handed to
                     createPeriodForBudget, which inserts the next period's
                     carry_in rows only in the branch that won the
-                    ON CONFLICT claim on budget_periods. Outside the close and
-                    that creation, only the whole-account paths (backup
+                    ON CONFLICT claim on budget_periods. Outside the close,
+                    that creation and BudgetPeriodRecalcService (which
+                    updates the moved columns by row id, closed row and next
+                    carry_in in one transaction), only the whole-account
+                    paths (backup
                     restore, account deletion) write the table, and they
                     replace or remove rows, never edit them.
                     BudgetBucketsService never writes budget_period_buckets,
@@ -14917,6 +14924,91 @@ Required tests      budget-generator.service.spec.ts (a refusal writes nothing);
                     once, a retry, a refused budget)
 Status              enforced
 ```
+
+### INV-BUDGET-009 -- a closed period follows its month's transactions
+
+```text
+Statement           When a transaction, split line, investment posting or
+                    charge line is added, changed in a column a budget actual
+                    reads, or deleted, its month (both months of a moved
+                    date, and the linked leg's) is marked in the same
+                    database transaction. Before a budget is next read, each
+                    marked CLOSED period holds the actuals its month has now,
+                    worked out with the settings it was closed with, and
+                    every later period's carry-in equals the carry-out before
+                    it, up to the open period. A figure no change reaches
+                    keeps what the close recorded.
+Source of truth     the ledger; budget_ledger_changes (the marks);
+                    budget_periods.close_settings (the settings)
+Enforcement         Marks: an AFTER ... FOR EACH STATEMENT trigger per event
+                    on transactions, transaction_splits,
+                    investment_transactions and
+                    investment_transaction_charges
+                    (trg_<table>_budget_months_<event>) inserts through
+                    mark_budget_ledger_changes, so no write path can omit it.
+                    Recalculation: BudgetPeriodRecalcService.settle deletes
+                    the marks and writes the figures in one withScopedDb
+                    transaction. It runs on the post-commit seam
+                    (NetWorthService.triggerDebouncedRecalc) and first in
+                    BudgetsService.findOne and findNewestActiveBudget, the
+                    budget alerts, the trivia budget question and the backup
+                    export, always as the budget's owner (withUserContext).
+                    The arithmetic is restateClosedPeriod, over the
+                    functions the close uses (readPeriodActuals,
+                    lineCarryOut, resolveBudgetLineBudgeted).
+                    closePeriod saves close_settings; parseCloseSettings
+                    reads anything but the whole shape as none, and such a
+                    period, like one closed before the column existed, uses
+                    the budget's settings of today.
+Concurrency scope   the person's budgets, FOR NO KEY UPDATE by id, then the
+                    marks, then the budgets' periods FOR NO KEY UPDATE oldest
+                    first, then the ledger read (READ COMMITTED). A write
+                    whose mark was deleted had committed, so the read sees
+                    it; one still uncommitted keeps its mark. A close that
+                    read the ledger before the write committed holds the
+                    period lock, which settle waits for. A mark has no unique
+                    index, so a writer never waits for another or for settle.
+Retry semantics     settle with no mark is one indexed read; running it twice
+                    writes the same figures
+Crash semantics     the marks' deletion and the figures commit together; a
+                    process that stops before settle leaves the marks for the
+                    next read
+Failure response    settle logs the error, rolls back and returns false; the
+                    reader gets the recorded figures and the next read tries
+                    again. Inside a caller's transaction it does nothing. A
+                    backup whose snapshot still holds a mark after three
+                    settles exports the recorded figures.
+Required tests      Present:
+                    backend/test/integration/budget-closed-period-recalc.integration.spec.ts
+                    on real PostgreSQL with RLS enforced: the issue's example
+                    (580 and a carry of 20), a delete, a moved date, an
+                    edited amount and category, a VOID, two closed periods, a
+                    cap, settings changed after the close, a period without
+                    saved settings, and an income-linked bucket budget equal
+                    to one whose closes had seen the change; the marks of
+                    every table and event, and what does not mark; a write
+                    uncommitted during a close, and a settle waiting for a
+                    close, each on two connections.
+                    backend/test/integration/backup-restore.integration.spec.ts
+                    (a restored closed month keeps its figures, its saved
+                    settings name the restored rows, and a later backdated
+                    transaction moves it and the next carry).
+                    budget-alert.service.spec.ts and
+                    trivia-daily.loader.spec.ts (settle before the carry is
+                    read).
+                    budget-period-restate.util.spec.ts,
+                    budget-close-settings.spec.ts and
+                    budget-period-recalc.service.spec.ts (the arithmetic, the
+                    stored shape, the lock order, the failure path).
+Status              enforced
+```
+
+An exchange rate stored later, a category moved under another parent and an
+edit to the budget are not changes to a transaction, so they mark nothing. A
+month recalculated while a rate was missing keeps its mark with the number of
+rates stored for it (`rates_seen`), and is due again once that number changes.
+`docs/specs/budget-closed-period-recalculation.md` has the decisions, and what
+a period without saved settings can and cannot tell apart.
 
 ## Shared expenses
 

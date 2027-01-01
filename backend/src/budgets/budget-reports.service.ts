@@ -330,7 +330,7 @@ export interface LlmBudgetStatusError {
   availableBudgets?: string[];
 }
 
-/** Closed periods preserve the amounts used at close but never stored FX coverage. */
+/** A closed period holds amounts recorded at its close or by a later recalculation (INV-BUDGET-009), and never stored FX coverage. */
 function recordedBudgetStatus(budget: Budget, period: BudgetPeriod) {
   return {
     budgetName: budget.name,

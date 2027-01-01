@@ -208,7 +208,8 @@ describe("BudgetPeriodService", () => {
 
     monthAmountsRepository = { find: jest.fn().mockResolvedValue([]) };
     budgetRowRepository = {
-      findOne: jest.fn().mockResolvedValue({ id: "budget-1" }),
+      // The close reads the budget again under its lock.
+      findOne: jest.fn(async () => budgetsService.findOne()),
     };
 
     ({ manager: scopedManager, dataSource: scopedDataSource } =
@@ -453,6 +454,16 @@ describe("BudgetPeriodService", () => {
       expect(budgetsService.invalidateCategoryActuals).toHaveBeenCalledWith(
         "budget-1",
       );
+      // What a later recalculation reads is saved, and not sent to the client
+      // (INV-BUDGET-009).
+      expect(openPeriod).toHaveProperty(
+        "closeSettings",
+        expect.objectContaining({
+          excludedAccountIds: [],
+          lines: [expect.objectContaining({ id: "bc-1", counted: true })],
+        }),
+      );
+      expect(result).not.toHaveProperty("closeSettings");
       // The closed month's plan is re-read after the period lock (for the
       // bucket snapshot and the carries), then the next month's for its opening.
       expect(
@@ -707,6 +718,10 @@ describe("BudgetPeriodService", () => {
       };
       budgetsService.findOne.mockResolvedValue({
         ...mockBudget,
+        config: {
+          excludedAccountIds: ["hisa", "rrsp"],
+          transfersInAsIncome: true,
+        },
         categories: [incomeLine],
       });
       periodsRepository.findOne.mockResolvedValue({
@@ -721,20 +736,6 @@ describe("BudgetPeriodService", () => {
         ],
       });
       periodsRepository.save.mockImplementation((data) => data);
-      const baseQuery = scopedManager.query.getMockImplementation()!;
-      scopedManager.query.mockImplementation(async (sql: string, p: unknown) =>
-        typeof sql === "string" && sql.includes("FROM budgets")
-          ? [
-              {
-                currency_code: "USD",
-                config: {
-                  excludedAccountIds: ["hisa", "rrsp"],
-                  transfersInAsIncome: true,
-                },
-              },
-            ]
-          : baseQuery(sql, p),
-      );
       transactionsRepository.createQueryBuilder.mockReturnValue(
         createMockQueryBuilder({
           getRawMany: jest
@@ -773,6 +774,7 @@ describe("BudgetPeriodService", () => {
     it("freezes the toggle's income on a budget with no line (issue #2141)", async () => {
       budgetsService.findOne.mockResolvedValue({
         ...mockBudget,
+        config: { excludedAccountIds: ["hisa"], transfersInAsIncome: true },
         categories: [],
       });
       periodsRepository.findOne.mockResolvedValue({
@@ -781,20 +783,6 @@ describe("BudgetPeriodService", () => {
         periodCategories: [],
       });
       periodsRepository.save.mockImplementation((data) => data);
-      const baseQuery = scopedManager.query.getMockImplementation()!;
-      scopedManager.query.mockImplementation(async (sql: string, p: unknown) =>
-        typeof sql === "string" && sql.includes("FROM budgets")
-          ? [
-              {
-                currency_code: "USD",
-                config: {
-                  excludedAccountIds: ["hisa"],
-                  transfersInAsIncome: true,
-                },
-              },
-            ]
-          : baseQuery(sql, p),
-      );
       transactionsRepository.createQueryBuilder.mockReturnValue(
         createMockQueryBuilder({
           getRawMany: jest.fn().mockResolvedValue([spendingRow("hisa", "400")]),

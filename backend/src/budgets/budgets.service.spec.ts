@@ -1,3 +1,4 @@
+import { BudgetPeriodRecalcService } from "./budget-period-recalc.service";
 import { FxAggregate } from "../common/fx-aggregate";
 import { requestContextStorage } from "../common/request-context";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -90,6 +91,10 @@ describe("BudgetsService", () => {
   let scopedManager: ManagerMock;
   let scopedDataSource: DataSourceMock;
   let service: BudgetsService;
+  const periodRecalc = {
+    settle: jest.fn().mockResolvedValue(false),
+    version: 0,
+  };
   let budgetsRepository: Record<string, jest.Mock>;
   let budgetCategoriesRepository: Record<string, jest.Mock>;
   let monthAmountsRepository: Record<string, jest.Mock>;
@@ -330,6 +335,10 @@ describe("BudgetsService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BudgetsService,
+        {
+          provide: BudgetPeriodRecalcService,
+          useValue: periodRecalc,
+        },
         // The real effective-amount resolver over a mocked
         // InvestmentTransactionsService (issue #1247): the budget's upcoming-bill
         // figures ARE its output, so a double would test nothing. The default
@@ -499,6 +508,44 @@ describe("BudgetsService", () => {
   });
 
   describe("findOne", () => {
+    it("settles the closed periods first (INV-BUDGET-009)", async () => {
+      const order: string[] = [];
+      periodRecalc.settle.mockImplementationOnce(async () => {
+        order.push("settle");
+        return true;
+      });
+      budgetsRepository.findOne.mockImplementationOnce(async () => {
+        order.push("read");
+        return mockBudget;
+      });
+      await service.findOne("user-1", "budget-1");
+
+      expect(periodRecalc.settle).toHaveBeenCalledWith("user-1");
+      expect(order).toEqual(["settle", "read"]);
+    });
+
+    it("does not reuse actuals cached before a recalculation", async () => {
+      const compute = jest
+        .spyOn(service as any, "computeCategoryActuals")
+        .mockResolvedValue({});
+      const read = () =>
+        (service as any).getCachedCategoryActuals(
+          "user-1",
+          mockBudget,
+          "2026-02-01",
+          "2026-02-28",
+        );
+      await read();
+      await read();
+      expect(compute).toHaveBeenCalledTimes(1);
+
+      // Another caller, such as the post-commit seam, ran the recalculation.
+      periodRecalc.version += 1;
+      await read();
+      expect(compute).toHaveBeenCalledTimes(2);
+      compute.mockRestore();
+    });
+
     it("returns budget when found and belongs to user", async () => {
       budgetsRepository.findOne.mockResolvedValue(mockBudget);
 
