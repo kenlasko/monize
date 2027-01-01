@@ -164,4 +164,6 @@ If February has closed as well with 640 spent: its carry out goes from 10 to
 | A write uncommitted during a close is counted after both commit | integration, two connections |
 | Settings changed after the close do not move the period | integration and unit |
 | A period without saved settings moves by its lines' change | unit |
+| A restore leaves no mark and keeps the figures; the saved settings follow the restored ids | integration, PostgreSQL |
+| Alerts and the trivia question settle before reading the carry | unit |
 | An untouched line keeps its carry | unit |

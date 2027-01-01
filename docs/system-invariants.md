@@ -14974,6 +14974,13 @@ Required tests      Present:
                     every table and event, and what does not mark; a write
                     uncommitted during a close, and a settle waiting for a
                     close, each on two connections.
+                    backend/test/integration/backup-restore.integration.spec.ts
+                    (a restored closed month keeps its figures, its saved
+                    settings name the restored rows, and a later backdated
+                    transaction moves it and the next carry).
+                    budget-alert.service.spec.ts and
+                    trivia-daily.loader.spec.ts (settle before the carry is
+                    read).
                     budget-period-restate.util.spec.ts,
                     budget-close-settings.spec.ts and
                     budget-period-recalc.service.spec.ts (the arithmetic, the
