@@ -568,7 +568,9 @@ export class BankSyncService {
           plan,
           window: fetched.window,
           historyBatch: fetched.historyBatch,
-          fetchedAt: fetched.download?.fetchedAt ?? null,
+          fetchedAt: fetched.download?.reused
+            ? fetched.download.fetchedAt
+            : null,
           balance,
           expectedFingerprint,
           tagOperationType: connection.tagOperationType,

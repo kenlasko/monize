@@ -145,7 +145,9 @@ finds it after the daily sync's window has moved past it.
 "Sync now" import the other rows and leave this one. The count goes back to 0
 with the next write that holds nothing, which is also the case once the held row
 is older than the window that write read; the row still waits and is still
-counted in `waiting_row_count`.
+counted in `waiting_row_count`. A review confirmed from a download older than the
+sync that held the row does not lower it: the row is missing from that data, not
+decided.
 
 **The result** of a sync adds `merged`, `kept`, `replaced`, `heldDuplicates` (the
 possible duplicates this write held) and `newlyHeldDuplicates` (those of them

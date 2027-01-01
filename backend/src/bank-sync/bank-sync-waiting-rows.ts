@@ -21,7 +21,7 @@ export interface WaitingRow {
   listed: boolean;
   /** The stored booking date, `YYYY-MM-DD`. */
   bookingDate: string;
-  /** When it was first left undecided. */
+  /** When its wait began: when it was left undecided, or listed again since. */
   since: Date;
 }
 
@@ -122,24 +122,36 @@ export interface WaitingRowsUpdate {
    */
   confirmedWindow: DateWindow | null;
   /**
-   * When the preview's data was downloaded, for a provider whose downloads are
-   * stored; null for one read just now. A row that began to wait after that is
-   * not in the data because the data is older, so it waits on.
+   * When the preview's data was downloaded, for a stored download; null for data
+   * read just now. A row that began to wait after that is not in the data
+   * because the data is older, so it waits on.
    */
   fetchedAt: Date | null;
+}
+
+export interface WaitingRowsOutcome {
+  /** How many rows wait now (`bank_sync_accounts.waiting_row_count`). */
+  waiting: number;
+  /**
+   * Of those, the ones that began to wait after the plan's data was downloaded
+   * and are missing from it. The write knows nothing about them.
+   */
+  waitingSinceDownload: number;
 }
 
 /**
  * Store the rows still undecided after a write, forget the decided ones
  * (imported, merged, kept, replaced or added to the exceptions), and answer how
- * many wait now. A row that waited before keeps its `created_at` and
- * takes the date the bank gives it now: a SimpleFIN key has no date in it, so
- * the bank can move the date of a row under the same key.
+ * many wait now. A row that waited before keeps its `created_at`, except that the
+ * wait of a row the bank lists again (`unlisted_at`) begins anew: data downloaded
+ * while it was unlisted cannot end it. Either takes the date the bank gives it
+ * now: a SimpleFIN key has no date in it, so the bank can move the date of a row
+ * under the same key.
  */
 export async function updateWaitingRows(
   m: EntityManager,
   update: WaitingRowsUpdate,
-): Promise<number> {
+): Promise<WaitingRowsOutcome> {
   const { userId, bankAccountId, before, undecided } = update;
   const { confirmedWindow, fetchedAt } = update;
   const planned = new Set(update.planned.map((row) => row.externalKey));
@@ -161,15 +173,17 @@ export async function updateWaitingRows(
   const missing = [...before].filter(
     ([key, row]) => row.listed && !planned.has(key),
   );
+  const askedAbout = missing.filter(
+    ([, { since }]) => fetchedAt === null || since <= fetchedAt,
+  );
   const unlisted =
     confirmedWindow === null
       ? []
-      : missing
+      : askedAbout
           .filter(
-            ([, { bookingDate, since }]) =>
+            ([, { bookingDate }]) =>
               bookingDate >= confirmedWindow.dateFrom &&
-              bookingDate <= confirmedWindow.dateTo &&
-              (fetchedAt === null || since <= fetchedAt),
+              bookingDate <= confirmedWindow.dateTo,
           )
           .map(([key]) => key);
   if (unlisted.length > 0) {
@@ -198,7 +212,13 @@ export async function updateWaitingRows(
        SELECT $1, $2, t.external_key, t.booking_date
          FROM unnest($3::varchar[], $4::date[]) AS t(external_key, booking_date)
        ON CONFLICT (bank_account_id, external_key)
-       DO UPDATE SET unlisted_at = NULL, booking_date = EXCLUDED.booking_date`,
+       DO UPDATE SET booking_date = EXCLUDED.booking_date,
+                     created_at = CASE
+                       WHEN bank_sync_waiting_rows.unlisted_at IS NULL
+                         THEN bank_sync_waiting_rows.created_at
+                       ELSE CURRENT_TIMESTAMP
+                     END,
+                     unlisted_at = NULL`,
       [
         userId,
         bankAccountId,
@@ -207,7 +227,10 @@ export async function updateWaitingRows(
       ],
     );
   }
-  return waiting.size + missing.length - unlisted.length;
+  return {
+    waiting: waiting.size + missing.length - unlisted.length,
+    waitingSinceDownload: missing.length - askedAbout.length,
+  };
 }
 
 /** Forget every undecided row: the account was linked anew (`linkAccount`). */

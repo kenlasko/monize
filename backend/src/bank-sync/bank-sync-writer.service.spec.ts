@@ -644,6 +644,66 @@ describe("BankSyncWriterService", () => {
       ]);
     });
 
+    describe("a balance from a stored download (a confirmed review)", () => {
+      const DOWNLOADED = "2026-09-29T20:00:00.000Z";
+      const BEFORE = "2026-09-29T09:00:00.000Z";
+      const AFTER = "2026-09-30T05:00:00.000Z";
+      const NOON = "2026-09-29T12:00:00.000Z";
+
+      it.each([
+        // label, bank's time of it, of the stored one, last success, written
+        ["the bank dates earlier", BEFORE, NOON, BEFORE, false],
+        ["the bank dates later", NOON, BEFORE, AFTER, true],
+        ["of the same time, and no sync since", NOON, NOON, BEFORE, true],
+        ["of the same time, and a sync since", NOON, NOON, AFTER, false],
+        ["of no known time, and a sync since", null, NOON, AFTER, false],
+        ["beside one of no known time", NOON, null, BEFORE, true],
+        ["before any sync succeeded", NOON, NOON, null, true],
+      ])(
+        "%s is stored only when it is no older",
+        async (_label, reportedAt, storedAt, lastSuccessAt, written) => {
+          linkRepo.findOne.mockResolvedValue(
+            bankAccountRow({
+              bankBalance: 1197.5,
+              bankBalanceAt: storedAt === null ? null : new Date(storedAt),
+              lastSuccessAt:
+                lastSuccessAt === null ? null : new Date(lastSuccessAt),
+            }),
+          );
+          const balance = {
+            amount: 1200.5,
+            currencyCode: "PLN",
+            referenceDate: "2026-09-29",
+            reportedAt,
+          };
+          await service.write(input([], { balance, fetchedAt: DOWNLOADED }));
+          expect(statements("SET bank_balance")).toHaveLength(written ? 2 : 0);
+
+          // Data read just now always is.
+          manager.query.mockClear();
+          await service.write(input([], { balance, fetchedAt: null }));
+          expect(statements("SET bank_balance")).toHaveLength(2);
+        },
+      );
+
+      it("is stored when the account has none", async () => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({ lastSuccessAt: new Date(AFTER) }),
+        );
+        await service.write(
+          input([], {
+            balance: {
+              amount: 1200.5,
+              currencyCode: "PLN",
+              referenceDate: "2026-09-29",
+            },
+            fetchedAt: DOWNLOADED,
+          }),
+        );
+        expect(statements("SET bank_balance")).toHaveLength(1);
+      });
+    });
+
     it("never writes current_balance itself", async () => {
       await service.write(input([row()]));
       expect(
@@ -2009,6 +2069,44 @@ describe("BankSyncWriterService", () => {
       expect(unlisted()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
       expect(outcome()).toEqual({ moved: true, waiting: 1 });
     });
+
+    it.each([
+      ["keeps the count of the rows held since the download", 1, 2, 1],
+      ["counts no more of them than wait since the download", 3, 2, 2],
+      ["counts no skipped row listed again since as held", 0, 2, 0],
+      ["forgets the count when every row it held was asked about", 1, 0, 0],
+    ])(
+      "a confirmed preview of an older download %s",
+      async (_label, storedHeld, since, held) => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({
+            heldDuplicateCount: storedHeld,
+            waitingRowCount: 3,
+          }),
+        );
+        undecidedBefore(
+          ["ref:a", "ref:b", "ref:c"].map((external_key, index) => ({
+            external_key,
+            listed: true,
+            booking_date: "2026-09-10",
+            created_at: new Date(
+              index < since
+                ? "2026-09-21T05:00:00.000Z"
+                : "2026-09-20T10:00:00.000Z",
+            ),
+          })),
+        );
+        await service.write({
+          ...selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
+          fetchedAt: "2026-09-20T12:00:00.000Z",
+        });
+        const params = statements(
+          "last_sync_status = 'succeeded'",
+        )[0][1] as unknown[];
+        expect(params[8]).toBe(held);
+        expect(params[9]).toBe(since);
+      },
+    );
 
     describe("the history cursor and the first import (INV-BANKSYNC-004)", () => {
       const params = () =>

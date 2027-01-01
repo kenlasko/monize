@@ -108,7 +108,9 @@ back. This is the intended behaviour, and the UI says so.
 fiat accounts only, so every figure is written at four places
 (`BANK_SYNC_MONEY_DECIMALS`, `backend/src/bank-sync/bank-sync.constants.ts`). It is what the bank
 reported, shown beside the Monize balance for reconciliation. It never writes
-`current_balance`.
+`current_balance`. A review confirmed from a stored download does not replace a
+newer one: the time the bank gives each balance decides, and where that is the same
+or unknown, whether the account was synced since the download.
 
 **Backup.** All five tables are in `INTENTIONALLY_EXCLUDED_TABLES`:
 credentials and connections are secrets and sessions under this instance's
@@ -575,10 +577,10 @@ claims no key, so the preview still lists it as `new` or `possible_duplicate`.
   confirms a preview that covered its booking date and did not list it
   (`unlisted_at` is set); otherwise it would wait for ever with nothing to
   decide. The row is kept: if the bank lists it again, it is not imported but
-  waits once more. A row dated outside the confirmed window was not asked about
-  and waits on, as does one that began to wait after the preview's stored download
-  was fetched, and a sync nobody confirmed changes nothing about a row it was not
-  given.
+  waits once more, and its wait begins anew. A row dated outside the confirmed
+  window was not asked about and waits on, as does one that began to wait after the
+  preview's stored download was fetched, and a sync nobody confirmed changes nothing
+  about a row it was not given.
 - `waiting_row_count`, the rows with `unlisted_at` NULL, is set with the rows in
   the same transaction.
 - **Rows held by a release before issue #3488** were counted

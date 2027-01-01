@@ -46,6 +46,10 @@ export class BankSyncWaitingRow {
   @Column({ type: "date", name: "booking_date" })
   bookingDate: string;
 
+  /**
+   * When its wait began. It begins anew when the bank lists an unlisted row
+   * again (`updateWaitingRows`).
+   */
   @CreateDateColumn({ type: "timestamptz", name: "created_at" })
   createdAt: Date;
 

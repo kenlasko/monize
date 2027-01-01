@@ -383,11 +383,15 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
     });
 
     it.each([
-      ["still waiting", "NULL"],
-      ["unlisted until now", "CURRENT_TIMESTAMP"],
+      ["keeps when its wait began", "NULL", false],
+      [
+        "begins to wait anew when unlisted until now",
+        "CURRENT_TIMESTAMP",
+        true,
+      ],
     ])(
-      "takes the date the bank gives it now and keeps when it first waited (%s)",
-      async (_label, unlistedAt) => {
+      "takes the date the bank gives it now and %s",
+      async (_label, unlistedAt, anew) => {
         const [before] = await query<{ created_at: Date }>(
           `UPDATE bank_sync_waiting_rows
               SET booking_date = $1, unlisted_at = ${unlistedAt},
@@ -402,7 +406,12 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
         const [after] = await query<{ created_at: Date }>(
           `SELECT created_at FROM bank_sync_waiting_rows`,
         );
-        expect(after.created_at).toEqual(before.created_at);
+        // Data downloaded while it was unlisted cannot end the wait.
+        if (anew)
+          expect(after.created_at.getTime()).toBeGreaterThan(
+            before.created_at.getTime(),
+          );
+        else expect(after.created_at).toEqual(before.created_at);
       },
     );
 

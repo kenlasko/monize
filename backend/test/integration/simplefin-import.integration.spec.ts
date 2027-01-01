@@ -313,10 +313,19 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       amount,
       description: id,
     });
+    /** The balance the bank reports for the checking account, and since when. */
+    let balance: { amount: string; daysBack: number };
+    beforeEach(() => {
+      balance = { amount: "1200.5000", daysBack: 0 };
+    });
     /** The bank holds `rows` on the checking account, and answers by date. */
     const bankHolds = (...rows: ReturnType<typeof posted>[]) =>
       jest.mocked(client.accounts).mockImplementation(async (_url, range) => {
         const data = payload();
+        data.accounts[0].balance = balance.amount;
+        data.accounts[0]["balance-date"] =
+          Date.parse(addDaysYMD(today, -balance.daysBack) + "T12:00:00Z") /
+          1000;
         data.accounts[0].transactions = rows.filter(
           (row) =>
             range === undefined ||
@@ -408,8 +417,18 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       expect((await state()).waiting_row_count).toBe(0);
     });
 
+    /** What the account card shows of the last sync. */
+    const card = async () => {
+      const [bank] = await harness.owner.query(
+        "SELECT bank_balance::float8, bank_balance_at, held_duplicate_count, waiting_row_count FROM bank_sync_accounts WHERE id=$1",
+        [bankId],
+      );
+      return bank;
+    };
+
     it("a review does not reuse a longer download that lacks what the daily sync found since", async () => {
       await linkFrom(30);
+      balance = { amount: "1200.5000", daysBack: 1 };
       bankHolds(posted("old", 20, "-30.00"));
       await confirmOnly();
       // Opening the review stores a download that reaches back to the old row.
@@ -425,17 +444,25 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
          VALUES ($1, $2, $3, -3, 'USD', 'By hand', 'UNRECONCILED')`,
         [userId, localId, today],
       );
+      balance = { amount: "1197.5000", daysBack: 0 };
       bankHolds(posted("old", 20, "-30.00"), posted("held", 0, "-3.00"));
       await daily();
-      expect((await state()).waiting_row_count).toBe(2);
+      const synced = await card();
+      expect(synced).toEqual({
+        bank_balance: 1197.5,
+        bank_balance_at: new Date(today + "T12:00:00Z"),
+        held_duplicate_count: 1,
+        waiting_row_count: 2,
+      });
 
-      // The review still open confirms what it showed, and ends no other wait.
+      // The review still open confirms what it showed, ends no other wait, and
+      // leaves what the newer download said.
       jest.mocked(client.accounts).mockClear();
       await scope(() =>
         sync.syncAccount(userId, bankId, null, before.planFingerprint),
       );
       expect(client.accounts).not.toHaveBeenCalled();
-      expect((await state()).waiting_row_count).toBe(2);
+      expect(await card()).toEqual(synced);
 
       const preview = await scope(() =>
         sync.previewAccount(userId, bankId, null),
@@ -450,6 +477,33 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
         sync.previewAccount(userId, bankId, null),
       );
       expect(reopened.download).toMatchObject({ reused: true });
+    });
+
+    it("a review opened while the bank left a row out does not end its wait once the daily sync listed it again", async () => {
+      const old = posted("old", 20, "-30.00");
+      const gone = posted("gone", 3, "-4.00");
+      await linkFrom(30);
+      bankHolds(old, gone);
+      await confirmOnly();
+      expect((await state()).waiting_row_count).toBe(2);
+      bankHolds(old);
+      await confirmOnly();
+      expect((await state()).waiting_row_count).toBe(1);
+      const open = await scope(() => sync.previewAccount(userId, bankId, null));
+
+      await dayPasses();
+      bankHolds(old, gone);
+      await daily();
+      expect((await state()).waiting_row_count).toBe(2);
+
+      await scope(() =>
+        sync.syncAccount(userId, bankId, null, open.planFingerprint),
+      );
+      expect((await state()).waiting_row_count).toBe(2);
+      // A read made since may find it missing again.
+      bankHolds(old);
+      await confirmOnly();
+      expect((await state()).waiting_row_count).toBe(1);
     });
 
     it("an account held back for 50 days by an earlier release syncs up to today, and does not become a history batch", async () => {

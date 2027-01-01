@@ -32,7 +32,7 @@ changed since):
 ## 2. How a waiting row is stored (settled by #3488)
 
 `bank_sync_waiting_rows`: one row per bank account and external key, with the
-booking date, when it first waited, and `unlisted_at` (decision 3).
+booking date, when its wait began, and `unlisted_at` (decision 3).
 
 | Choice | Why |
 |---|---|

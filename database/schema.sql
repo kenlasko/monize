@@ -3845,9 +3845,10 @@ CREATE TABLE bank_sync_waiting_rows (
     bank_account_id UUID NOT NULL REFERENCES bank_sync_accounts(id) ON DELETE CASCADE,
     external_key VARCHAR(255) NOT NULL,
     booking_date DATE NOT NULL,
+    -- When its wait began; it begins anew when the bank lists an unlisted row again.
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    -- Set when a confirmed preview no longer listed the row: it stops holding the
-    -- account, and is still not imported unasked if the bank lists it again.
+    -- Set when a confirmed preview no longer listed the row: it no longer counts as
+    -- waiting, and is still not imported unasked if the bank lists it again.
     unlisted_at TIMESTAMPTZ,
     CONSTRAINT uq_bank_sync_waiting_rows_key
       UNIQUE (bank_account_id, external_key)

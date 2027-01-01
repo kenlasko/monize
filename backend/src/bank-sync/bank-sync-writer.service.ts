@@ -133,7 +133,10 @@ export interface BankSyncWriteInput {
   window: DateWindow;
   /** Whether the read was a SimpleFIN history batch (`BankRead.historyBatch`). */
   historyBatch: boolean;
-  /** When the plan's data was downloaded (ISO), for a stored download; else null. */
+  /**
+   * When the plan's data was downloaded (ISO), for a stored download, which can
+   * be older than what a sync recorded since; null for data read just now.
+   */
   fetchedAt: string | null;
   /** Null when the bank reported none: the stored balance is left alone. */
   balance: NormalizedBankBalance | null;
@@ -274,6 +277,31 @@ interface CreatedOperation {
   operation: BankOperation;
   /** The planned row's direction, which a bare `TRANSFER` is read by. */
   direction: OperationDirection;
+}
+
+/**
+ * Whether the balance a write carries is older than the one the account shows: a
+ * confirmed review can be answered by a download from before the last daily sync
+ * or refresh. The time the bank gives each balance decides; where that does not
+ * tell them apart, whether the account was synced since the download. Data read
+ * just now is never older.
+ */
+function isOlderBalance(
+  { balance, fetchedAt }: Pick<BankSyncWriteInput, "balance" | "fetchedAt">,
+  stored: Pick<
+    BankSyncAccount,
+    "bankBalance" | "bankBalanceAt" | "lastSuccessAt"
+  >,
+): boolean {
+  if (fetchedAt === null || stored.bankBalance === null) return false;
+  if (balance?.reportedAt && stored.bankBalanceAt) {
+    const later =
+      new Date(balance.reportedAt).getTime() - stored.bankBalanceAt.getTime();
+    if (later !== 0) return later < 0;
+  }
+  return (
+    stored.lastSuccessAt !== null && new Date(fetchedAt) < stored.lastSuccessAt
+  );
 }
 
 @Injectable()
@@ -720,7 +748,7 @@ export class BankSyncWriterService {
       // 8. The rows still waiting, then the outcome, on the row this
       //    transaction holds locked.
       const confirmed = input.expectedFingerprint !== undefined;
-      const waitingRowCount = await updateWaitingRows(m, {
+      const waitingRows = await updateWaitingRows(m, {
         userId,
         bankAccountId,
         before: waiting,
@@ -729,15 +757,19 @@ export class BankSyncWriterService {
         confirmedWindow: confirmed ? input.window : null,
         fetchedAt: input.fetchedAt === null ? null : new Date(input.fetchedAt),
       });
-      await this.recordOutcome(m, input, {
+      await this.recordOutcome(m, input, link, {
         imported: created.length,
         skipped,
-        waitingRowCount,
-        heldDuplicates,
+        waitingRowCount: waitingRows.waiting,
+        // A newer sync's held rows are missing from an older download, not
+        // decided, so the count that sync recorded for them stands.
+        heldDuplicates:
+          heldDuplicates +
+          Math.min(link.heldDuplicateCount, waitingRows.waitingSinceDownload),
         // The first import of a link is confirmed by a person. A write nobody
         // confirmed that left a row waiting does not stand in for that, so the
         // account stays blocked (INV-BANKSYNC-004).
-        completesFirstImport: confirmed || waitingRowCount === 0,
+        completesFirstImport: confirmed || waitingRows.waiting === 0,
       });
 
       return {
@@ -1002,6 +1034,7 @@ export class BankSyncWriterService {
   private async recordOutcome(
     m: EntityManager,
     input: BankSyncWriteInput,
+    link: BankSyncAccount,
     outcome: {
       imported: number;
       skipped: number;
@@ -1047,8 +1080,9 @@ export class BankSyncWriterService {
       ],
     );
     // A balance the bank did not report leaves the stored one as it was: null is
-    // "not reported", never a reason to blank what an earlier sync learned.
-    if (input.balance !== null) {
+    // "not reported", never a reason to blank what an earlier sync learned. So
+    // does one a stored download holds from before the stored balance.
+    if (input.balance !== null && !isOlderBalance(input, link)) {
       await m.query(
         `UPDATE bank_sync_accounts
             SET bank_balance = $3,
