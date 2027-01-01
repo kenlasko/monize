@@ -200,7 +200,11 @@ export class BudgetPeriodService {
       // this month is part of it (INV-BUDGET-007).
       const stored = await manager.getRepository(Budget).findOne({
         where: { id: budget.id },
-        relations: ["categories", "categories.category"],
+        relations: [
+          "categories",
+          "categories.monthAmounts",
+          "categories.category",
+        ],
       });
       if (!stored) throw new NoOpenPeriodError();
       const lines = await withCurrentMonthAmounts(
