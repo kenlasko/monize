@@ -3777,6 +3777,10 @@ CREATE TABLE bank_sync_accounts (
     -- (docs/specs/import-duplicate-review.md section 4); above zero, the
     -- account needs its preview.
     held_duplicate_count INTEGER NOT NULL DEFAULT 0,
+    -- The account's rows in bank_sync_waiting_rows with unlisted_at NULL, set in
+    -- the transaction that writes them; above zero, the account needs its preview
+    -- (docs/specs/bank-sync.md section 7b).
+    waiting_row_count INTEGER NOT NULL DEFAULT 0,
     bank_balance NUMERIC(24,8),
     bank_balance_currency VARCHAR(3),
     bank_balance_date DATE,
@@ -3791,6 +3795,8 @@ CREATE TABLE bank_sync_accounts (
       CHECK (last_imported_count >= 0 AND last_skipped_count >= 0 AND last_refused_count >= 0),
     CONSTRAINT ck_bank_sync_accounts_held_duplicate_count
       CHECK (held_duplicate_count >= 0),
+    CONSTRAINT ck_bank_sync_accounts_waiting_row_count
+      CHECK (waiting_row_count >= 0),
     CONSTRAINT uq_bank_sync_accounts_connection_external
       UNIQUE (connection_id, external_account_id)
 );
@@ -3829,6 +3835,27 @@ CREATE INDEX idx_bank_sync_imported_transactions_user
 CREATE INDEX idx_bank_sync_imported_transactions_transaction
     ON bank_sync_imported_transactions(transaction_id)
     WHERE transaction_id IS NOT NULL;
+
+-- The bank rows the person has not decided about yet (docs/specs/bank-sync.md
+-- section 7b): left with "Skip now", or a possible duplicate left for later. A
+-- row here claims nothing, unlike a ledger row above; no sync imports it
+-- without a decision that names it.
+CREATE TABLE bank_sync_waiting_rows (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    bank_account_id UUID NOT NULL REFERENCES bank_sync_accounts(id) ON DELETE CASCADE,
+    external_key VARCHAR(255) NOT NULL,
+    booking_date DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- Set when a confirmed preview no longer listed the row: it stops holding the
+    -- account, and is still not imported unasked if the bank lists it again.
+    unlisted_at TIMESTAMPTZ,
+    CONSTRAINT uq_bank_sync_waiting_rows_key
+      UNIQUE (bank_account_id, external_key)
+);
+
+CREATE INDEX idx_bank_sync_waiting_rows_user
+    ON bank_sync_waiting_rows(user_id);
 
 -- KMyMoney sync keys (20261211020105_kmy_sync_keys.sql,
 -- docs/specs/kmymoney-sync.md section 4.3): which Monize rows each KMyMoney id
@@ -6022,6 +6049,7 @@ DECLARE
         'bank_sync_provider_requests',
         'bank_sync_simplefin_reads',
         'bank_sync_imported_transactions',
+        'bank_sync_waiting_rows',
         'budgets',
         'calendar_day_notes',
         'custom_reports',
@@ -7011,6 +7039,7 @@ END $$;
 ALTER TABLE bank_sync_provider_requests ENABLE ROW LEVEL SECURITY;
 -- Stored SimpleFIN downloads are direct user-owned instance state.
 ALTER TABLE bank_sync_simplefin_reads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bank_sync_waiting_rows ENABLE ROW LEVEL SECURITY;
 
 -- Shared expense journal and private financial projections.
 -- Shared expenses: independent group journal, authenticated memberships and

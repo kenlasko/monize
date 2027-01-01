@@ -610,6 +610,7 @@ describe("BankSyncWriterService", () => {
         null,
         false,
         0,
+        0,
       ]);
     });
 
@@ -1796,6 +1797,177 @@ describe("BankSyncWriterService", () => {
           ),
         ).rejects.not.toBeInstanceOf(BankSyncSelectionRefusedException);
       });
+    });
+  });
+
+  describe("rows waiting for a decision (INV-BANKSYNC-005)", () => {
+    const rows = () => [
+      row({ externalKey: "ref:1", amount: -12.34 }),
+      row({ externalKey: "ref:2", amount: 50 }),
+    ];
+    const selecting = (
+      planned: PlannedBankRow[],
+      lists: Partial<NonNullable<BankSyncWriteInput["selection"]>>,
+    ) =>
+      input(planned, {
+        expectedFingerprint: planFingerprint(planned),
+        selection: {
+          importKeys: [],
+          excludeKeys: [],
+          mergeKeys: [],
+          keepKeys: [],
+          replaceKeys: [],
+          ...lists,
+        },
+      });
+
+    /** What `loadWaitingRows` answers; the ledger holds nothing. */
+    function undecidedBefore(
+      before: {
+        external_key: string;
+        listed: boolean;
+        booking_date: string;
+      }[],
+    ) {
+      ledger();
+      const answer = manager.query.getMockImplementation()!;
+      manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) =>
+          String(sql).includes("SELECT w.external_key")
+            ? before
+            : answer(sql, params),
+      );
+    }
+    const alreadyWaiting = (...keys: string[]) =>
+      undecidedBefore(
+        keys.map((external_key) => ({
+          external_key,
+          listed: true,
+          booking_date: "2026-09-10",
+        })),
+      );
+
+    const added = () =>
+      statements("INSERT INTO bank_sync_waiting_rows").map((call) => call[1]);
+    const unlisted = () =>
+      statements("SET unlisted_at = CURRENT_TIMESTAMP").map((call) => call[1]);
+    const settled = () =>
+      statements("DELETE FROM bank_sync_waiting_rows").map((call) => call[1]);
+    const imported = () =>
+      statements("INSERT INTO bank_sync_imported_transactions").map(
+        (call) => (call[1] as unknown[])[2],
+      );
+    /** Whether the window moved, and the count stored on the account. */
+    const outcome = () => {
+      const params = statements(
+        "last_sync_status = 'succeeded'",
+      )[0][1] as unknown[];
+      return { moved: params[5], waiting: params[9] };
+    };
+
+    it("stores a skipped row by its key, and the window does not move", async () => {
+      alreadyWaiting();
+      await service.write(selecting(rows(), { importKeys: ["ref:1"] }));
+      expect(added()).toEqual([
+        [USER_ID, BANK_ACCOUNT_ID, ["ref:2"], ["2026-09-10"]],
+      ]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("without a selection imports the clear row and leaves the waiting one", async () => {
+      alreadyWaiting("ref:2");
+      await service.write(input(rows()));
+      expect(imported()).toEqual(["ref:1"]);
+      expect(added()).toEqual([]);
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("does not take a fingerprint without a selection for a decision", async () => {
+      alreadyWaiting("ref:2");
+      await service.write(
+        input(rows(), { expectedFingerprint: planFingerprint(rows()) }),
+      );
+      expect(imported()).toEqual(["ref:1"]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it.each([["importKeys"], ["excludeKeys"]] as const)(
+      "stops the wait of a row named in %s, and the window moves",
+      async (list) => {
+        alreadyWaiting("ref:1", "ref:2");
+        await service.write(selecting(rows(), { [list]: ["ref:1", "ref:2"] }));
+        expect(settled()).toEqual([
+          [BANK_ACCOUNT_ID, USER_ID, ["ref:1", "ref:2"]],
+        ]);
+        expect(outcome()).toEqual({ moved: true, waiting: 0 });
+      },
+    );
+
+    it("lets go of the account, but keeps the row, when a confirmed preview did not list it", async () => {
+      alreadyWaiting("ref:gone");
+      await service.write(
+        selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
+      );
+      expect(unlisted()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: true, waiting: 0 });
+    });
+
+    it("does not import an unlisted row the bank lists again: it waits once more", async () => {
+      undecidedBefore([
+        { external_key: "ref:2", listed: false, booking_date: "2026-09-10" },
+      ]);
+      await service.write(input(rows()));
+      expect(imported()).toEqual(["ref:1"]);
+      expect(added()).toEqual([
+        [USER_ID, BANK_ACCOUNT_ID, ["ref:2"], ["2026-09-10"]],
+      ]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it.each([
+      ["a row still waiting", true],
+      ["an unlisted row that is back", false],
+    ])("takes the bank's new date for %s", async (_label, listed) => {
+      undecidedBefore([
+        { external_key: "ref:2", listed, booking_date: "2026-09-08" },
+      ]);
+      await service.write(input(rows()));
+      expect(added()).toEqual([
+        [USER_ID, BANK_ACCOUNT_ID, ["ref:2"], ["2026-09-10"]],
+      ]);
+      expect(
+        String(statements("INSERT INTO bank_sync_waiting_rows")[0][0]),
+      ).toContain("booking_date = EXCLUDED.booking_date");
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("an unlisted row the bank still leaves out holds nothing", async () => {
+      undecidedBefore([
+        { external_key: "ref:gone", listed: false, booking_date: "2026-09-10" },
+      ]);
+      await service.write(input(rows()));
+      expect(unlisted()).toEqual([]);
+      expect(outcome()).toEqual({ moved: true, waiting: 0 });
+    });
+
+    it("keeps it in a write nobody confirmed, and the window does not move past it", async () => {
+      alreadyWaiting("ref:gone");
+      await service.write(input(rows()));
+      expect(imported()).toEqual(["ref:1", "ref:2"]);
+      expect(settled()).toEqual([]);
+      expect(unlisted()).toEqual([]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("writes no waiting row when every row was decided", async () => {
+      alreadyWaiting();
+      await service.write(input(rows()));
+      expect(added()).toEqual([]);
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: true, waiting: 0 });
     });
   });
 

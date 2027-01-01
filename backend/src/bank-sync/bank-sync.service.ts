@@ -53,6 +53,7 @@ import {
   bankAccountNeedsPreview,
   toBankSyncAccountView,
 } from "./bank-sync-views";
+import { clearWaitingRows } from "./bank-sync-waiting-rows";
 import {
   BankSyncPlanChangedException,
   BankSyncSelectionRefusedException,
@@ -208,7 +209,8 @@ export class BankSyncService {
    * (capped at today), or today minus DEFAULT_CUTOFF_LOOKBACK_DAYS for an empty one. Changing the
    * account or the cut-off forgets the last success: the window would otherwise
    * start after the old mapping's last read and skip history the new one is
-   * owed. The ledger makes the re-read free.
+   * owed. The ledger makes the re-read free. The rows waiting for a decision go
+   * with it: the new link's preview asks about every row afresh.
    */
   async linkAccount(
     userId: string,
@@ -301,6 +303,8 @@ export class BankSyncService {
         row.lastSkippedCount = 0;
         row.lastRefusedCount = 0;
         row.heldDuplicateCount = 0;
+        row.waitingRowCount = 0;
+        await clearWaitingRows(m, userId, row.id);
       }
       row.accountId = account.id;
       row.syncFromDate = cutoff;

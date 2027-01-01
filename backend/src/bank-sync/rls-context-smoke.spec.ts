@@ -82,7 +82,15 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
       }
       if (text.includes("INSERT INTO job_claims")) return [{ id: "c1" }];
       if (text.includes("SELECT last_success_at")) {
-        return [{ last_success_at: new Date("2026-09-20T05:00:00.000Z") }];
+        return [
+          {
+            last_success_at: new Date("2026-09-20T05:00:00.000Z"),
+            account_id: "m1",
+            backfill_through: null,
+            held_duplicate_count: 0,
+            waiting_row_count: 0,
+          },
+        ];
       }
       if (text.includes("SELECT a.id, a.connection_id")) {
         return [

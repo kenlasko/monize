@@ -8,7 +8,7 @@ rule, the four actions, holding back on an unattended sync and the scope
 (bank sync, then CSV, QIF and OFX, in one PR) on the issue.
 
 Owner: import. Related: INV-IMPORT-004 (this spec), INV-BANKSYNC-001,
-INV-BANKSYNC-004, INV-BALANCE-001, INV-CACHE-001, `docs/specs/bank-sync.md`
+INV-BANKSYNC-004, INV-BANKSYNC-005, INV-BALANCE-001, INV-CACHE-001, `docs/specs/bank-sync.md`
 sections 7a and 7b, `docs/specs/bank-sync-notifications.md` section 5,
 `docs/future-plans/unified-import-preview.md` (this is the first piece of its
 "duplicate" outcome that is not a key match).
@@ -136,12 +136,16 @@ allowed actions (400). Every check runs before the first write.
 held: not written, and `bank_sync_accounts.held_duplicate_count` records how
 many were held by this write (0 when none). `last_success_at` does not move
 when anything is held, so the rows stay inside the next window (7b, "the
-window after a partial import").
+window after a partial import"). The row also waits in
+`bank_sync_waiting_rows` like a skipped one (7b, "Rows waiting for a
+decision"), so it is not imported as new when the transaction it looked like is
+edited or deleted before the person decides.
 
 **Needs its preview.** `bankAccountNeedsPreview` is also true while
 `held_duplicate_count > 0`: "Sync now" opens the preview, and the daily sync
 and the sync-all route skip the account (INV-BANKSYNC-004's predicate, one
-definition). The count goes back to 0 with the next write that holds nothing.
+definition). The count goes back to 0 with the next write that holds nothing;
+the account still needs its preview while the row waits.
 
 **The result** of a sync adds `merged`, `kept`, `replaced` and
 `heldDuplicates`.

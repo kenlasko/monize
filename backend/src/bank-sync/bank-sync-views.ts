@@ -33,22 +33,30 @@ const iso = (value: Date | null): string | null =>
  * the account or the cut-off, clears `last_success_at`
  * (`BankSyncService.linkAccount`), so "no success yet" is "not confirmed". The
  * one definition: the view, the daily sync and "sync every account" all ask it,
- * so nothing imports an account the user has not confirmed.
+ * so neither of those syncs imports an account the user has not confirmed
+ * (INV-BANKSYNC-004, which also says what a direct single-account sync does).
  *
  * It also needs it while the last write held possible duplicates back for the
- * person to decide (docs/specs/import-duplicate-review.md section 4).
+ * person to decide (docs/specs/import-duplicate-review.md section 4), and while
+ * any row waits for a decision: one left with "Skip now" is not imported until
+ * the person says so (spec section 7b, INV-BANKSYNC-005).
  */
 export function bankAccountNeedsPreview(
   row: Pick<
     BankSyncAccount,
-    "accountId" | "lastSuccessAt" | "backfillThrough" | "heldDuplicateCount"
+    | "accountId"
+    | "lastSuccessAt"
+    | "backfillThrough"
+    | "heldDuplicateCount"
+    | "waitingRowCount"
   >,
 ): boolean {
   return (
     row.accountId !== null &&
     (row.lastSuccessAt === null ||
       !!row.backfillThrough ||
-      row.heldDuplicateCount > 0)
+      row.heldDuplicateCount > 0 ||
+      row.waitingRowCount > 0)
   );
 }
 
