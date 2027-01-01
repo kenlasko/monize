@@ -70,6 +70,7 @@ implied.
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
 | INV-BANKSYNC-004 | Nothing imports a bank account awaiting its first preview except the confirmed single-account sync | enforced |
+| INV-BANKSYNC-005 | An assistant never decides a bank row: a proposal changes nothing until the user approves it | enforced |
 | INV-API-001 | An API create carrying an `externalId` produces at most one row per account and key | partial |
 | INV-BALANCE-001 | `current_balance` equals opening balance plus included ledger rows | enforced |
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
@@ -532,7 +533,10 @@ Status              enforced
 ```
 
 The specification is `docs/specs/import-duplicate-review.md`. Not covered: the
-Microsoft Money and multi-account QIF imports, and investment rows.
+Microsoft Money and multi-account QIF imports, and investment rows. A bank row
+can also be decided by approving an assistant's proposal (INV-BANKSYNC-005);
+the approval is the person's decision, and it can merge, keep or except but
+never import or delete.
 
 ### INV-IMPORT-005 -- a KMyMoney transaction is written at most once per sync file
 
@@ -895,6 +899,52 @@ Required tests      Unit (predicate, sync-all) and integration (the cron does no
                     import a needs-preview account).
 Status              enforced
 ```
+
+### INV-BANKSYNC-005 -- an assistant never decides a bank row
+
+```text
+Statement           An AI assistant can read the bank rows that wait for a
+                    decision and propose merge, keep or except. A proposal
+                    changes no transaction, ledger row or bank account. The
+                    decision is written only when the user approves a card
+                    built against the register as it is, and only when the
+                    waiting row, the entry it pairs with and that entry's date,
+                    amount, reference and status are the ones the card showed.
+                    Every approved decision is logged, and only the user can
+                    undo it.
+Source of truth     bank_sync_waiting_rows, ai_review_requests.proposal (kind
+                    bank_sync_match), bank_sync_decision_log
+Enforcement         bank_sync_matches (MCP and the built-in assistant) reaches
+                    only BankRowProposalsService, which writes
+                    ai_review_requests and holds no provider and no credential;
+                    its input has no field for an import, a deletion or an
+                    undo. BankRowDecisionsService.apply runs on the signed
+                    decide_bank_row card: it takes the bank account, the Monize
+                    account and the transaction locks, pairs the rows again
+                    (loadWaitingPairs), compares the expectation
+                    (meetsExpectation) and refuses before its first write. The
+                    write, the ledger row, the log entry, the removal of the
+                    waiting row and the request's status are one withScopedDb
+                    transaction. uq_bank_sync_waiting_rows_key keeps one row
+                    per Monize account and key. Undo is a REST route under
+                    AuthGuard with no tool.
+Concurrency scope   bank account
+Retry semantics     A second approval finds the row gone and writes nothing
+                    (409). A second undo is refused (409).
+Crash semantics     Before commit: nothing written. The recompute after the
+                    commit follows INV-CACHE-001.
+Failure response    409 (no longer waiting, changed, already proposed), 400
+                    (a decision the entry does not allow), 404
+Required tests      Unit: bank-row-proposals and bank-row-decisions specs, the
+                    tool specs of both surfaces. Integration on two
+                    connections: two approvals and two undos of one row write
+                    once; a changed entry refuses with nothing written; another
+                    user decides nothing
+                    (bank-sync-assistant-matches.integration.spec.ts).
+Status              enforced
+```
+
+The specification is `docs/specs/bank-sync-assistant-matches.md`.
 
 ## API writes
 

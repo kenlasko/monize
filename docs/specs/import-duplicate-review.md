@@ -143,6 +143,11 @@ window after a partial import").
 and the sync-all route skip the account (INV-BANKSYNC-004's predicate, one
 definition). The count goes back to 0 with the next write that holds nothing.
 
+**The held rows are also stored**, by the write and by a preview, as waiting
+rows, so an AI assistant can propose what to do with them without a download
+([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md)). The
+proposals never include "Import anyway" or "Delete mine and import".
+
 **The result** of a sync adds `merged`, `kept`, `replaced` and
 `heldDuplicates`.
 

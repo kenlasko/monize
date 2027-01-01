@@ -388,7 +388,11 @@ result is not known yet: the server may have committed.
 ## 7a. Preview before import
 
 `POST /bank-sync/accounts/:id/preview` runs steps 1 to 4 of section 7 and the
-read-only half of step 5, through the same functions, and writes nothing. It
+read-only half of step 5, through the same functions, and writes nothing to
+the register, the ledger or the bank account's state. It stores the possible
+duplicates it found as waiting rows
+([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md)
+section 2); a failure to store them is logged and does not fail the preview. It
 answers one row per provider row:
 
 | Field | Meaning |
@@ -625,6 +629,8 @@ fields.
 | `POST /bank-sync/accounts/:id/preview` | | the preview (section 7a) |
 | `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4) |
 | `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | the bank account; deletes only excepted ledger rows |
+| `GET /bank-sync/decisions` | | the newest decisions an assistant proposed and the user approved ([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md) section 6) |
+| `POST /bank-sync/decisions/:id/undo` | | `{ entry, waitsAgain }`; 409 when the transaction was deleted, reconciled or changed since, or the decision is already undone |
 | `GET /bank-sync/schedule` | | `{ time, timezone }`: when the daily sync runs, on the user's clock (section 8) |
 | `PUT /bank-sync/schedule` | `{ time }` (`HH:MM`, 24-hour) | the same |
 | `POST /bank-sync/sync` | | "Sync all banks": one entry per linked account of every `active` connection, whichever the provider, as the row below answers for one. One SimpleFIN read serves every account whose window it covers. A connection that cannot be read fails its own accounts only |

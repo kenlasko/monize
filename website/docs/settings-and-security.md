@@ -545,6 +545,16 @@ A **Reconciled** transaction can only be kept or imported beside, and a transfer
 
 **Sync now** without the preview, and the daily sync, never import a possible duplicate: they import the other rows, hold the possible duplicates back, and the account then needs its preview again (its card says how many are waiting). The daily sync also sends a **Possible duplicates to review** notification (in the **Bank connections** category).
 
+#### Let an Assistant Propose Matches
+
+An AI assistant, connected through [MCP](ai.md#mcp-server) or the one inside Monize, can go through the possible duplicates that wait for you and propose what to do with each: **Merge**, **Keep mine** or **Add to exceptions**. Ask it, for example, "look at my bank sync matches and propose what to do". It reads what Monize stored when a sync or a preview found them, so it never downloads anything from your bank and never sees your bank credentials. If a bank account already held possible duplicates before you updated Monize, open its preview once so they are stored.
+
+A proposal changes nothing. It waits in the [AI review inbox](email-receipts.md#reviewing-and-approving-proposals) (**AI > AI Review Inbox**, the **Bank sync** filter) with the bank's transaction, yours, and the assistant's reason. Approve them one by one, or select several and approve them together. If your transaction changed after the proposal was made, or the bank transaction was decided some other way, the approval is refused and nothing is written.
+
+An assistant cannot delete a transaction, choose **Delete mine and import** or **Import anyway**, change your bank connections or start a sync.
+
+**Decisions an assistant proposed**, at the bottom of **Settings > Bank Sync**, lists the newest 50 you approved: the bank transaction, which assistant proposed the decision, when you approved it, and the date, reference and status your transaction had before. **Undo** gives your transaction those back, and the bank transaction waits for a decision again. A merge cannot be undone once the transaction was reconciled, deleted, or edited in one of those fields. Only you can undo; an assistant cannot. An undone bank transaction is not offered again when it is older than about 89 days, dated before the account's start date, or its bank account is no longer linked; Monize tells you when that is the case.
+
 ### Consent and Disconnecting
 
 Open Banking access expires after the period the bank allows, which the connect dialog states. The connection shows **Access valid until** and **Expires soon**, and Monize notifies you 30, 14, 7, 3, 2, 1 and 0 days before it ends and once after (the **Bank connections** notification category). **Renew consent** sends you back to the bank; the accounts you linked are kept.
