@@ -21,6 +21,8 @@ export interface WaitingRow {
   listed: boolean;
   /** The stored booking date, `YYYY-MM-DD`. */
   bookingDate: string;
+  /** When it was first left undecided. */
+  since: Date;
 }
 
 /** The account's undecided rows, by external key. */
@@ -33,10 +35,12 @@ export async function loadWaitingRows(
     external_key: string;
     listed: boolean;
     booking_date: string;
+    created_at: Date;
   }>(
     await m.query(
       `SELECT w.external_key, (w.unlisted_at IS NULL) AS listed,
-              TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date
+              TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date,
+              w.created_at
          FROM bank_sync_waiting_rows w
         WHERE w.bank_account_id = $1 AND w.user_id = $2`,
       [bankAccountId, userId],
@@ -45,7 +49,11 @@ export async function loadWaitingRows(
   return new Map(
     rows.map((row) => [
       row.external_key,
-      { listed: row.listed, bookingDate: row.booking_date },
+      {
+        listed: row.listed,
+        bookingDate: row.booking_date,
+        since: row.created_at,
+      },
     ]),
   );
 }
@@ -113,6 +121,12 @@ export interface WaitingRowsUpdate {
    * One dated outside them was not asked about, so it waits on.
    */
   confirmedWindow: DateWindow | null;
+  /**
+   * When the preview's data was downloaded, for a provider whose downloads are
+   * stored; null for one read just now. A row that began to wait after that is
+   * not in the data because the data is older, so it waits on.
+   */
+  fetchedAt: Date | null;
 }
 
 /**
@@ -126,7 +140,8 @@ export async function updateWaitingRows(
   m: EntityManager,
   update: WaitingRowsUpdate,
 ): Promise<number> {
-  const { userId, bankAccountId, before, undecided, confirmedWindow } = update;
+  const { userId, bankAccountId, before, undecided } = update;
+  const { confirmedWindow, fetchedAt } = update;
   const planned = new Set(update.planned.map((row) => row.externalKey));
   const waiting = new Set(undecided.map((row) => row.externalKey));
 
@@ -151,9 +166,10 @@ export async function updateWaitingRows(
       ? []
       : missing
           .filter(
-            ([, { bookingDate }]) =>
+            ([, { bookingDate, since }]) =>
               bookingDate >= confirmedWindow.dateFrom &&
-              bookingDate <= confirmedWindow.dateTo,
+              bookingDate <= confirmedWindow.dateTo &&
+              (fetchedAt === null || since <= fetchedAt),
           )
           .map(([key]) => key);
   if (unlisted.length > 0) {

@@ -133,6 +133,8 @@ export interface BankSyncWriteInput {
   window: DateWindow;
   /** Whether the read was a SimpleFIN history batch (`BankRead.historyBatch`). */
   historyBatch: boolean;
+  /** When the plan's data was downloaded (ISO), for a stored download; else null. */
+  fetchedAt: string | null;
   /** Null when the bank reported none: the stored balance is left alone. */
   balance: NormalizedBankBalance | null;
   /**
@@ -725,6 +727,7 @@ export class BankSyncWriterService {
         planned: plan.planned,
         undecided,
         confirmedWindow: confirmed ? input.window : null,
+        fetchedAt: input.fetchedAt === null ? null : new Date(input.fetchedAt),
       });
       await this.recordOutcome(m, input, {
         imported: created.length,

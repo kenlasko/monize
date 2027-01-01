@@ -546,11 +546,12 @@ export class BankSyncService {
         // own window.
         const decides =
           expectedFingerprint !== undefined || selection !== undefined;
-        const { explained, balance, window, historyBatch } = expectedFingerprint
+        const fetched = expectedFingerprint
           ? await this.withStoredReads(() =>
               this.fetchAndPlan(ctx, credentials, psu, decides),
             )
           : await this.fetchAndPlan(ctx, credentials, psu, decides);
+        const { explained, balance } = fetched;
         const { plan } = explained;
 
         // Step 5: the one write transaction.
@@ -561,8 +562,9 @@ export class BankSyncService {
           plannedSyncFromDate: link.syncFromDate,
           plannedCurrencyCode: account.currencyCode,
           plan,
-          window,
-          historyBatch,
+          window: fetched.window,
+          historyBatch: fetched.historyBatch,
+          fetchedAt: fetched.download?.fetchedAt ?? null,
           balance,
           expectedFingerprint,
           tagOperationType: connection.tagOperationType,

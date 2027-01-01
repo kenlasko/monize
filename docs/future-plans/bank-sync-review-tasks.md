@@ -80,6 +80,9 @@ sync run. Re-linking leaves no waiting row.
 - Review (N) lists only the rows that need a decision. Downloaded transactions
   is read-only, makes no request and writes nothing; each row's outcome comes
   from the ledger and the waiting rows.
+- Since 2/10 a review can hold fewer rows than N: on SimpleFIN, rows more than 88
+  days old follow once the newer ones are decided, and a bank can refuse to list a
+  row that old. The review says so; until then nothing does.
 
 ### 7/10 The notification opens the account
 

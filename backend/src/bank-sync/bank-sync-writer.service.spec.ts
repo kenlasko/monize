@@ -163,6 +163,7 @@ describe("BankSyncWriterService", () => {
     plan: plan(planned),
     window: { dateFrom: "2026-08-01", dateTo: "2026-09-30" },
     historyBatch: false,
+    fetchedAt: null,
     balance: null,
     tagOperationType: true,
     profile: PKO_BP,
@@ -1836,6 +1837,7 @@ describe("BankSyncWriterService", () => {
         external_key: string;
         listed: boolean;
         booking_date: string;
+        created_at?: Date;
       }[],
     ) {
       ledger();
@@ -1843,7 +1845,10 @@ describe("BankSyncWriterService", () => {
       manager.query.mockImplementation(
         async (sql: string, params?: unknown[]) =>
           String(sql).includes("SELECT w.external_key")
-            ? before
+            ? before.map((waiting) => ({
+                created_at: new Date("2026-09-11T05:00:00.000Z"),
+                ...waiting,
+              }))
             : answer(sql, params),
       );
     }
@@ -1979,6 +1984,28 @@ describe("BankSyncWriterService", () => {
       await service.write(
         selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
       );
+      expect(unlisted()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
+      expect(outcome()).toEqual({ moved: true, waiting: 1 });
+    });
+
+    it("a confirmed preview of an older download says nothing about a row that began to wait since", async () => {
+      const row = { listed: true, booking_date: "2026-09-10" };
+      undecidedBefore([
+        {
+          ...row,
+          external_key: "ref:gone",
+          created_at: new Date("2026-09-20T10:00:00.000Z"),
+        },
+        {
+          ...row,
+          external_key: "ref:since",
+          created_at: new Date("2026-09-21T05:00:00.000Z"),
+        },
+      ]);
+      await service.write({
+        ...selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
+        fetchedAt: "2026-09-20T12:00:00.000Z",
+      });
       expect(unlisted()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
       expect(outcome()).toEqual({ moved: true, waiting: 1 });
     });

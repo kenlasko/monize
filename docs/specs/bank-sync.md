@@ -576,8 +576,9 @@ claims no key, so the preview still lists it as `new` or `possible_duplicate`.
   (`unlisted_at` is set); otherwise it would wait for ever with nothing to
   decide. The row is kept: if the bank lists it again, it is not imported but
   waits once more. A row dated outside the confirmed window was not asked about
-  and waits on, and a sync nobody confirmed changes nothing about a row it was
-  not given.
+  and waits on, as does one that began to wait after the preview's stored download
+  was fetched, and a sync nobody confirmed changes nothing about a row it was not
+  given.
 - `waiting_row_count`, the rows with `unlisted_at` NULL, is set with the rows in
   the same transaction.
 - **Rows held by a release before issue #3488** were counted
