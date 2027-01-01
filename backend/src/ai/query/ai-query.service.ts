@@ -92,6 +92,7 @@ export const DELEGATE_ALLOWED_AI_TOOLS: readonly string[] = [
  * - `manage_*`: prepare a confirm card for a write.
  * - `email_receipt_parsers`, `ai_review_requests`: write, and read owner-only
  *   email content.
+ * - `bank_sync_matches`: stores proposals; bank sync is the owner's alone.
  * - `fetch_bond_series`: writes the bond catalog.
  * - `list_transaction_rules`: the rules controller is owner-only.
  * - `lookup_securities`: `GET /securities/lookup` is not `@AllowDelegate`, and
@@ -111,6 +112,7 @@ export const DELEGATE_DENIED_AI_TOOLS: readonly string[] = [
   "list_transaction_rules",
   "email_receipt_parsers",
   "ai_review_requests",
+  "bank_sync_matches",
   "fetch_bond_series",
   "lookup_securities",
 ];

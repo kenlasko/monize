@@ -30,6 +30,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 
 import { McpServerService } from "./mcp-server.service";
 import { McpHttpController } from "./mcp-http.controller";
+import { McpCallerNameService } from "./mcp-caller-name.service";
 import { McpWriteLimiter } from "./mcp-write-limiter";
 import { McpRequestStateCodec } from "./mcp-request-state";
 
@@ -45,6 +46,7 @@ import { McpBudgetsTools } from "./tools/budgets.tool";
 import { McpRelayTools } from "./tools/relay.tool";
 import { McpRulesTools } from "./tools/rules.tool";
 import { McpAiReviewTools } from "./tools/ai-review.tool";
+import { McpBankSyncMatchesTools } from "./tools/bank-sync-matches.tool";
 import { McpEmailReceiptParserTools } from "./tools/email-receipt-parsers.tool";
 import { McpBondSeriesTools } from "./tools/bond-series.tool";
 import { McpWarrantiesTools } from "./tools/warranties.tool";
@@ -116,6 +118,7 @@ import { McpSpendingAnalysisPrompt } from "./prompts/spending-analysis.prompt";
   ],
   providers: [
     McpServerService,
+    McpCallerNameService,
     McpWriteLimiter,
     McpRequestStateCodec,
     McpRelayTools,
@@ -130,6 +133,7 @@ import { McpSpendingAnalysisPrompt } from "./prompts/spending-analysis.prompt";
     McpBudgetsTools,
     McpRulesTools,
     McpAiReviewTools,
+    McpBankSyncMatchesTools,
     McpEmailReceiptParserTools,
     McpBondSeriesTools,
     McpWarrantiesTools,

@@ -53,6 +53,7 @@ import {
   LLM_TAGS_MAX_LIMIT,
 } from "../../tags/tag-llm-shape";
 import { MAX_RULE_ACTIONS } from "../../transaction-rules/rule-validation";
+import { bankSyncMatchesSchema } from "./bank-sync-match-tool-schema";
 import { manageTaxFormsSchema } from "./tax-form-tool-schema";
 import { manageCategoriesSchema } from "./category-tool-schema";
 import { manageCategoryTaxLinesSchema } from "./category-tax-line-tool-schema";
@@ -1394,6 +1395,7 @@ export const toolInputSchemas: Record<string, z.ZodSchema> = {
   list_transaction_rules: listTransactionRulesSchema,
   manage_transaction_rules: manageTransactionRulesSchema,
   ai_review_requests: aiReviewRequestsSchema,
+  bank_sync_matches: bankSyncMatchesSchema,
   email_receipt_parsers: emailReceiptParsersSchema,
   fetch_bond_series: fetchBondSeriesSchema,
   list_warranties: listWarrantiesSchema,

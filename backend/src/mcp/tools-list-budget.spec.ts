@@ -167,6 +167,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   get_budget_status: 2550,
   manage_transaction_rules: 4910,
   ai_review_requests: 3050,
+  bank_sync_matches: 1495,
   email_receipt_parsers: 3030,
   fetch_bond_series: 1000,
   enter_bond_series_manually: 1690,
@@ -318,7 +319,13 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // description) or a server instruction (names resolve internally). list 2,981
 // -> 2,947 bytes measured, cap 2,987 -> 2,953; manage 5,237 -> 5,232, cap
 // 5,245 -> 5,240. Total 82,240 -> 82,200 (82,184 measured).
-const TOTAL_BYTE_BUDGET = 82_200;
+//
+// Added by the measured bytes, as for manage_tax_forms (issue #3486, the owner
+// approved one new tool and raising this budget by exactly its size on the
+// issue): `bank_sync_matches` (1,495 bytes: list the bank rows that wait for a
+// decision, or propose a decision per row). Total 82,200 -> 83,695 (83,679
+// measured, the margin kept); no existing cap moved.
+const TOTAL_BYTE_BUDGET = 83_695;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**
@@ -348,6 +355,7 @@ const EXPECTED_TOOL_ORDER = [
   "get_budget_status",
   "manage_transaction_rules",
   "ai_review_requests",
+  "bank_sync_matches",
   "email_receipt_parsers",
   "fetch_bond_series",
   "enter_bond_series_manually",
@@ -585,6 +593,7 @@ describe("tools/list payload budget", () => {
       noopProvider,
       noopProvider,
       {} as any,
+      noopProvider,
       noopProvider,
       noopProvider,
       noopProvider,
