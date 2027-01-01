@@ -556,8 +556,14 @@ describe("currency global liveness", () => {
     // definer function must be added here deliberately, not noticed later.
     // Counted over function definitions only -- COMMENT ON bodies are string
     // literals that survive comment stripping and mention the attribute in prose.
+    // Up to the body's opening quote, whatever its tag: stopping only at `$$` runs
+    // a `$fn$` function into the next one, which then hides behind its name.
     const definitions =
-      uncommented.match(/CREATE (?:OR REPLACE )?FUNCTION[\s\S]*?\$\$/g) ?? [];
+      uncommented.match(/CREATE (?:OR REPLACE )?FUNCTION[\s\S]*?\$\w*\$/g) ??
+      [];
+    expect(definitions).toHaveLength(
+      (uncommented.match(/CREATE (?:OR REPLACE )?FUNCTION/g) ?? []).length,
+    );
     const definers = definitions.filter((d) => /SECURITY DEFINER/.test(d));
     const names = definers.map((d) => /FUNCTION\s+(\w+)/.exec(d)?.[1]).sort();
     expect(names).toEqual([
@@ -621,6 +627,21 @@ describe("currency global liveness", () => {
       // under RLS (the accounts policy reads the grants -- a policy cycle). One
       // boolean about two ids the caller supplies (A26-M06).
       "delegation_grant_account_is_owners",
+      // The closed budget months to recalculate (INV-BUDGET-009): inserts one mark
+      // per (owner, month) a ledger change touched, only where that owner has a
+      // budget period. The owner is not always the caller (a cross-owner
+      // transfer), so neither the period read nor the insert may run under the
+      // caller's scope. Ids and months in, nothing out, EXECUTE revoked from
+      // PUBLIC: only the four trigger functions below call it.
+      "mark_budget_ledger_changes",
+      // Its statement triggers, one per ledger table: each works out the owners
+      // and months from the changed rows (and a line's parent or a transfer's
+      // linked leg, which the caller's scope could hide) and calls the function
+      // above. They write nothing else.
+      "mark_budget_months_of_charges",
+      "mark_budget_months_of_investments",
+      "mark_budget_months_of_splits",
+      "mark_budget_months_of_transactions",
       // The audit's AFTER INSERT sibling: marks the newest unrestored record of
       // the re-inserted row's own id and owner restored (an undo); it updates
       // only restored_at, scoped by NEW.user_id.
