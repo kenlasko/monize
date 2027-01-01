@@ -89,19 +89,28 @@ describe("account-name.util", () => {
       jest.spyOn(I18nContext, "current").mockReturnValue(undefined as never);
     });
 
-    it("strips the word the stored pair carries, whichever language wrote it", () => {
+    it("reduces a stored name sent back, whichever language wrote it", () => {
       const stored = ["TFSA - Corretagem", "TFSA - Dinheiro"];
       expect(stripPairSuffix("TFSA - Corretagem", stored)).toBe("TFSA");
-      expect(stripPairSuffix("RRSP - Dinheiro", stored)).toBe("RRSP");
+      expect(stripPairSuffix("TFSA - Dinheiro", stored)).toBe("TFSA");
     });
 
-    it("keeps another language's word the stored pair does not carry", () => {
-      expect(
-        stripPairSuffix("Comdirect - Depot", [
-          "Comdirect - Depot - Brokerage",
-          "Comdirect - Depot - Cash",
-        ]),
-      ).toBe("Comdirect - Depot");
+    // The edit form resends the base on every save, so an unrelated edit must
+    // not shorten a name the user ended in a suffix word.
+    it.each([
+      ["Comdirect - Depot", "Comdirect - Depot - Brokerage"],
+      ["Comdirect - Depot", "Comdirect - Depot - Depot"],
+      ["Vacation - Cash", "Vacation - Cash - Cash"],
+    ])("keeps the base %s of the stored %s", (base, stored) => {
+      expect(stripPairSuffix(base, [stored])).toBe(base);
+    });
+
+    it("removes the English words from a new name, and no other language's", () => {
+      const stored = ["TFSA - Depot", "TFSA - Bargeld"];
+      expect(stripPairSuffix("RRSP - Brokerage", stored)).toBe("RRSP");
+      expect(stripPairSuffix("Comdirect - Depot", stored)).toBe(
+        "Comdirect - Depot",
+      );
     });
   });
 

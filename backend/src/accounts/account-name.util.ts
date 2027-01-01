@@ -39,29 +39,33 @@ export function stripBrokerageSuffix(
 }
 
 /**
- * Strip either half's trailing suffix from a name submitted for a pair, so a
- * client that sends back the stored name rather than the base does not stack a
- * second suffix onto it.
+ * The base name of a pair, from the name submitted for it.
  *
- * `storedNames` are the pair's names before the rename. Whatever suffix they
- * carry is recognised in any language or wording ever shipped, beside the
- * English words and the current locale's. Another language's word that the pair
- * does not carry stays: a pair stored as "Comdirect - Depot - Brokerage" has
- * the base "Comdirect - Depot", which the edit form resends on every save.
+ * `storedNames` are the two halves' names before the rename, and they decide
+ * first: a base one of them already has is the edit form resending it, and is
+ * kept whole even where the user's own name ends in a suffix word ("Comdirect -
+ * Depot", stored as "Comdirect - Depot - Depot"); a full stored name sent back
+ * is reduced to its base, in whatever language or wording it was written.
+ *
+ * Anything else is a new name. A client may have suffixed it, so the English
+ * words and the current locale's are removed rather than stacked.
  */
 export function stripPairSuffix(
   name: string,
   storedNames: readonly string[],
 ): string {
-  return stripSuffixes(name, [
-    "Brokerage",
-    "Cash",
-    brokerageSuffix(),
-    cashSuffix(),
-    ...[...PAIR_SUFFIX_WORDS.brokerage, ...PAIR_SUFFIX_WORDS.cash].filter(
-      (word) => storedNames.some((stored) => stored.endsWith(` - ${word}`)),
-    ),
-  ]);
+  const current = ["Brokerage", "Cash", brokerageSuffix(), cashSuffix()];
+  const everShipped = [
+    ...current,
+    ...PAIR_SUFFIX_WORDS.brokerage,
+    ...PAIR_SUFFIX_WORDS.cash,
+  ];
+  const storedBases = storedNames.map((n) => stripSuffixes(n, everShipped));
+  if (storedBases.includes(name)) return name;
+  return stripSuffixes(
+    name,
+    storedNames.includes(name) ? everShipped : current,
+  );
 }
 
 /**

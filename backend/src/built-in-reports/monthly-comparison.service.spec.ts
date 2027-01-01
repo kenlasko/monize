@@ -1206,6 +1206,24 @@ describe("MonthlyComparisonService", () => {
         ).toBe(false);
       });
 
+      it("keeps the whole name of a standalone account, which has no suffix", async () => {
+        mockAccountsRepo.find.mockResolvedValue([
+          { ...brokerage("acc-1", "RRSP - Brokerage"), accountSubType: null },
+        ]);
+        mockPeriodResultService.getPeriodResult.mockResolvedValue(
+          periodResult({ investedValueStart: 500, investedValueEnd: 600 }),
+        );
+
+        const result = await service.getMonthlyComparison(
+          mockUserId,
+          "2026-01",
+        );
+
+        expect(result.investments.accountPerformance[0].accountName).toBe(
+          "RRSP - Brokerage",
+        );
+      });
+
       it("never measures past today when the report month is still running", async () => {
         const today = todayYMD();
         const nextYear = Number(today.slice(0, 4)) + 1;
