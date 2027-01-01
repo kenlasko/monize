@@ -66,7 +66,7 @@ export function HoldingStatsTable({
           className="border border-gray-200 dark:border-gray-700 rounded-md overflow-hidden"
         >
           <div className="bg-gray-50 dark:bg-gray-900/50 px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-            {mainAccountName(acct.accountName)}{' '}
+            {mainAccountName(acct.accountName, acct.accountSubType)}{' '}
             <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
               ({acct.currencyCode})
             </span>

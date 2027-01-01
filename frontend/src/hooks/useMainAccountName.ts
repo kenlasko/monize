@@ -2,20 +2,21 @@
 
 import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { getMainAccountName } from '@/lib/account-utils';
+import { getMainAccountName, type StripAccountName } from '@/lib/account-utils';
 import { formatAccountOptionLabel } from '@/lib/logical-accounts';
 import { labelWithForeignCurrency, preferredCurrency } from '@/lib/default-currency';
 import { usePreferencesStore } from '@/store/preferencesStore';
-import { Account } from '@/types/account';
+import { Account, type AccountSubType } from '@/types/account';
 
 /**
  * Returns a stable function that strips the " - Brokerage"/" - Cash" suffix
- * from a linked investment account name. Investment pair names are generated
- * server-side with a localized suffix, so the stripper uses the current
- * locale's translated words; the English originals are always stripped too so
- * accounts created in English (or before localization) still resolve.
+ * from a linked investment account name. The suffix was stored in whatever
+ * language the pair was created or renamed in, so pass the account's
+ * `accountSubType`: a pair half is then recognised in every language and
+ * wording ever shipped, where a bare name matches only English and the current
+ * locale.
  */
-export function useMainAccountName(): (name: string) => string {
+export function useMainAccountName(): StripAccountName {
   const t = useTranslations('accounts');
   // Keyed on the resolved words rather than on `t`, whose identity is not
   // stable across renders: a stripper that changes every render invalidates
@@ -23,7 +24,8 @@ export function useMainAccountName(): (name: string) => string {
   const brokerageSuffix = t('nameSuffix.brokerage');
   const cashSuffix = t('nameSuffix.cash');
   return useCallback(
-    (name: string) => getMainAccountName(name, [brokerageSuffix, cashSuffix]),
+    (name: string, subType?: AccountSubType) =>
+      getMainAccountName(name, [brokerageSuffix, cashSuffix], subType),
     [brokerageSuffix, cashSuffix],
   );
 }

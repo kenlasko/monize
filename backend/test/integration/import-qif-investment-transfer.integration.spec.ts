@@ -732,6 +732,33 @@ describe("QIF investment transfers across currencies (integration)", () => {
     });
   });
 
+  // #3501: the suffix is stored in the language that wrote it, and a pair that
+  // is not recognised is created a second time with the file's rows in it.
+  it("books to the open pair whose suffix is in another language, and creates none", async () => {
+    await storeRate();
+    await db.query(
+      `UPDATE accounts SET name = replace(replace(name, 'Cash', 'Dinheiro'), 'Brokerage', 'Corretagem')`,
+    );
+    // Neither a closed pair nor a half left without its partner is the account.
+    await db.query(
+      `INSERT INTO accounts (user_id, account_type, account_sub_type, name,
+                             currency_code, is_closed, linked_account_id)
+       VALUES ($1, 'INVESTMENT', 'INVESTMENT_CASH', 'Example CAD - Cash', 'CAD', true, $2),
+              ($1, 'INVESTMENT', 'INVESTMENT_CASH', 'Example USD - Bargeld', 'USD', false, NULL)`,
+      [userId, brokerage.CAD],
+    );
+
+    const result = await importBoth(["CAD", [100]], ["USD", [75]]);
+
+    expect([result.errors, result.accountsCreated]).toEqual([0, 0]);
+    const booked: { id: string }[] = await db.query(
+      `SELECT DISTINCT account_id AS id FROM transactions`,
+    );
+    expect(booked.map((row) => row.id).sort()).toEqual(
+      [cash.CAD, cash.USD].sort(),
+    );
+  });
+
   it("leaves transfers in one currency as they were: one pair, the second row a duplicate", async () => {
     await db.query(
       `UPDATE accounts SET currency_code = 'CAD' WHERE currency_code = 'USD'`,

@@ -1,5 +1,5 @@
 import apiClient from './api';
-import type { Account } from '@/types/account';
+import type { Account, AccountSubType } from '@/types/account';
 
 export type CashFlowType = 'ONE_TIME' | 'RECURRING';
 
@@ -186,7 +186,9 @@ export interface HoldingStat {
 
 export interface AccountHoldingStats {
   accountId: string;
+  /** As stored, so it is stripped with the sub-type beside it. */
   accountName: string;
+  accountSubType?: AccountSubType;
   currencyCode: string;
   holdings: HoldingStat[];
 }

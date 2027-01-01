@@ -71,7 +71,7 @@ export function AccountDetailShell({
   const tc = useTranslations('common');
   // An investment pair's stored name carries the ledger suffix; the page is
   // about the account, so the title drops it.
-  const displayName = useMainAccountName()(account.name);
+  const displayName = useMainAccountName()(account.name, account.accountSubType);
   const [isExporting, setIsExporting] = useState(false);
   // Guards the async export's setState against an unmount mid-generation.
   const mountedRef = useRef(true);
