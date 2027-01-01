@@ -10,11 +10,13 @@ import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.se
 import { BankSyncPreviewService } from "@/bank-sync/bank-sync-preview.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
+import { storeWaitingRows } from "@/bank-sync/bank-sync-waiting-rows";
 import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.interface";
 import { EnableBankingProvider } from "@/bank-sync/providers/enable-banking/enable-banking.client";
 import type { DecideBankRowDescriptor } from "@/ai/actions/ai-action.types";
 import { AiReviewRequestsService } from "@/ai-review/ai-review-requests.service";
 import { addDaysYMD, todayYMD } from "@/common/date-utils";
+import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 
 import {
@@ -582,6 +584,59 @@ describe("Bank sync assistant matches (integration)", () => {
       expect((await bankAccount()).held).toBe(0);
       await sync();
       expect(readFrom() > daysAgo(20)).toBe(true);
+    });
+
+    it("of a row whose transaction is gone by now offers it as new until it is imported", async () => {
+      await query(`DELETE FROM transactions`);
+      entryId = await enter({ date: daysAgo(21) });
+      bankReturns([bankRow({ bookingDate: daysAgo(20) })]);
+      await sync();
+      const log = await approved("keep");
+      await sync();
+      await query(`DELETE FROM transactions`);
+      expect((await undo(log.id)).waitsAgain).toBe(true);
+
+      const view = await asAlice(() =>
+        bankSync.previewAccount(aliceId, bankAccountId, null),
+      );
+      expect(view.rows.map((row) => row.outcome)).toEqual(["new"]);
+      expect(await waiting()).toHaveLength(1);
+      const outcome = await asAlice(() =>
+        bankSync.syncAccount(
+          aliceId,
+          bankAccountId,
+          null,
+          view.planFingerprint,
+        ),
+      );
+      expect(outcome.imported).toBe(1);
+      expect(await waiting()).toEqual([]);
+      expect((await bankAccount()).held).toBe(0);
+    });
+
+    it("a stored download says nothing about a row that began to wait after it", async () => {
+      await sync();
+      const store = (fetchedAt: string) =>
+        asAlice(() =>
+          withScopedDb(harness.app, (m) =>
+            storeWaitingRows(
+              m,
+              {
+                userId: aliceId,
+                bankAccountId,
+                accountId,
+                currencyCode: "PLN",
+              },
+              { dateFrom: daysAgo(30), dateTo: daysAgo(0), fetchedAt },
+              [],
+              [],
+            ),
+          ),
+        );
+      expect(await store(new Date(Date.now() - 3_600_000).toISOString())).toBe(
+        1,
+      );
+      expect(await store(new Date(Date.now() + 60_000).toISOString())).toBe(0);
     });
 
     it("leaves no row behind that became too old to read again", async () => {

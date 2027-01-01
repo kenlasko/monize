@@ -51,12 +51,16 @@ waiting, so nothing would download them again.
   it found. The preview still writes nothing to the register or to the bank
   account, and a failure to store is logged and never fails the preview.
 
-Both replace the waiting rows **inside the window they read** and the ones the
-ledger holds by now; a row outside the window is not evidence of anything and
-stays, unless it is older than any later read goes back (89 days, section 7):
-no preview could offer it again. A row that stays keeps its id, so a proposal about it stands. Linking,
-unlinking or changing the cut-off date clears the bank account's rows, and
-deleting the bank account cascades.
+Both drop the waiting rows **inside the window they read** that the bank no
+longer returned, and the ones the ledger holds by now. A row the bank still
+returned goes on waiting, also when it looks like nothing any more and is
+offered as new: the waiting row is what keeps it inside the next read (section
+7). A stored SimpleFIN download says nothing about a row that began to wait
+after it was fetched. Likewise, a row outside the window is not evidence of
+anything and stays, unless it is older than any later read goes back (89 days,
+section 7): no preview could offer it again. A row that stays keeps its id, so
+a proposal about it stands. Linking, unlinking or changing the cut-off date
+clears the bank account's rows, and deleting the bank account cascades.
 
 **The pair is not stored.** Which transaction a waiting row looks like is
 computed when it is asked for, by the matcher every other path uses
@@ -179,7 +183,7 @@ bank row will not be offered again (`waitsAgain: false`).
 **A sync or a preview that was reading the bank meanwhile does not overwrite
 it.** A sync's write counts the rows that wait after it, so a released row
 outside the dates it read stays counted, and the next read goes back to it.
-A preview never drops a waiting row it had found already decided.
+A preview never drops a waiting row that its read found.
 
 ## 8. Invariant
 

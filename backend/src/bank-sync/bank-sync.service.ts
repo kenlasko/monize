@@ -514,10 +514,7 @@ export class BankSyncService {
               : [],
           ),
           view.rows.flatMap((row) =>
-            (row.outcome === "duplicate" || row.outcome === "excluded") &&
-            row.externalKey !== null
-              ? [row.externalKey]
-              : [],
+            row.externalKey === null ? [] : [row.externalKey],
           ),
         );
       });
@@ -834,7 +831,15 @@ export class BankSyncService {
         remaining: window.dateTo < today,
         refused: explained.plan.refused,
       };
-    return { explained, balance, window, download: read.download ?? null };
+    const download = read.download ?? null;
+    return {
+      explained,
+      balance,
+      window: download?.reused
+        ? { ...window, fetchedAt: download.fetchedAt }
+        : window,
+      download,
+    };
   }
 
   /**

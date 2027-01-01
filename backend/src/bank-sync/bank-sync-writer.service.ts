@@ -681,6 +681,7 @@ export class BankSyncWriterService {
         { userId, bankAccountId, accountId, currencyCode },
         input.window,
         heldRows,
+        plan.planned.map((row) => row.externalKey),
       );
 
       // 9. The outcome, on the row this transaction holds locked. A new row the

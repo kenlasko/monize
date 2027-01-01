@@ -43,10 +43,15 @@ export interface WaitingRowsOwner {
   currencyCode: string;
 }
 
-/** The dates a read of the bank covered, both ends included. */
+/** What a read of the bank covered: the dates, both ends included. */
 export interface WaitingRowsWindow {
   dateFrom: string;
   dateTo: string;
+  /**
+   * When the bank was asked, where a stored download answered: a row stored
+   * after that is not missing from the read, it was not there yet.
+   */
+  fetchedAt?: string;
 }
 
 /**
@@ -131,9 +136,10 @@ export async function insertWaitingRow(
  * no preview could offer it, and it would hold the account back for ever. `rows` whose key the ledger holds are skipped, so a preview that
  * raced a sync cannot bring a decided row back.
  *
- * `decidedKeys` are the rows the read found already decided, when that was
- * judged before this transaction (a preview): one that waits by now was undone
- * meanwhile, and the read is no evidence against it.
+ * `foundKeys` are every row the read found, whatever it made of them. One that
+ * waits by now goes on waiting: it was undone while the read was judged, or it
+ * looks like nothing any more and is offered as new, and only the waiting row
+ * keeps it inside the next read.
  *
  * Answers how many rows of the bank account wait afterwards.
  */
@@ -142,7 +148,7 @@ export async function storeWaitingRows(
   owner: WaitingRowsOwner,
   window: WaitingRowsWindow,
   rows: readonly WaitingBankRow[],
-  decidedKeys: readonly string[] = [],
+  foundKeys: readonly string[],
 ): Promise<number> {
   const claimed = new Set(
     rows.length === 0
@@ -168,14 +174,16 @@ export async function storeWaitingRows(
                           AND b.external_key = w.external_key)
                OR w.transaction_date < LEAST($3::date, $6::date)
                OR (w.transaction_date BETWEEN $3::date AND $4::date
-                   AND w.external_key <> ALL($5::varchar[])))`,
+                   AND w.external_key <> ALL($5::varchar[])
+                   AND ($7::timestamptz IS NULL OR w.created_at <= $7)))`,
       [
         owner.userId,
         owner.bankAccountId,
         window.dateFrom,
         window.dateTo,
-        [...waiting.map((row) => row.externalKey), ...decidedKeys],
+        [...waiting.map((row) => row.externalKey), ...foundKeys],
         oldestRereadDate(todayYMD()),
+        window.fetchedAt ?? null,
       ],
     ),
   );
