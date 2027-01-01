@@ -19,7 +19,8 @@
     "all": "सभी",
     "email_receipt": "ईमेल रसीदें",
     "transaction_review": "नियम",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "बैंक सिंक"
   },
   "status": {
     "pending": "लंबित",
@@ -62,7 +63,9 @@
     "parserDraftReady": "पार्सर का ड्राफ़्ट तैयार है। <link>पार्सर सेटिंग में इसे आज़माएँ और मंज़ूर करें</link>।",
     "tradePending": "ईमेल से एक ट्रेड, अभी पढ़ा नहीं गया",
     "tradeEmail": "ट्रेड पुष्टि ईमेल",
-    "parserDraftIds": "प्रोफाइल ड्राफ़्ट की आईडी: {ids}"
+    "parserDraftIds": "प्रोफाइल ड्राफ़्ट की आईडी: {ids}",
+    "bankMatch": "बैंक सिंक: {decision}। {assistant} का प्रस्ताव।",
+    "bankMatchMonize": "बैंक सिंक: {decision}। Monize के AI सहायक का प्रस्ताव।"
   },
   "actions": {
     "dismiss": "ख़ारिज करें"

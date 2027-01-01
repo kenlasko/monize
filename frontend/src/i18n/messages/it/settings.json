@@ -2090,6 +2090,39 @@
       },
       "resume": "Riprendi sincronizzazione",
       "lastKnownConnected": "SimpleFIN era connesso all’ultima verifica riuscita."
+    },
+    "decisions": {
+      "title": "Decisioni proposte da un assistente",
+      "description": "Ciò che un assistente IA ha proposto per possibili duplicati e tu hai approvato, dal più recente. Annulla ridà alla tua transazione la data, il riferimento e lo stato di prima, e la transazione della banca attende di nuovo una decisione.",
+      "empty": "Ancora niente. Un assistente IA può proporre che cosa fare dei possibili duplicati; le sue proposte attendono nella posta di revisione IA finché non le approvi.",
+      "openInbox": "Apri la posta di revisione IA",
+      "loading": "Caricamento delle decisioni...",
+      "loadFailed": "Impossibile caricare le decisioni",
+      "retry": "Riprova",
+      "noPayee": "Nessun beneficiario",
+      "bankRow": "{account}, data della banca {date}",
+      "by": "Approvato {time}, proposto da {assistant}",
+      "byMonize": "Approvato {time}, proposto dall'assistente IA di Monize",
+      "changed": {
+        "date": "Data: {before} → {after}",
+        "reference": "Riferimento: {before} → {after}",
+        "status": "Stato: {before} → {after}"
+      },
+      "noReference": "nessuna",
+      "undoneAt": "Annullato {time}",
+      "transactionDeleted": "La transazione è stata eliminata",
+      "viewTransaction": "Visualizza transazione",
+      "undo": "Annulla",
+      "undoNamed": "Annulla la decisione su {payee}",
+      "undoDialog": {
+        "title": "Annullare questa decisione?",
+        "merge": "La tua transazione riottiene la data, il riferimento e lo stato di prima, e la transazione della banca attende di nuovo una decisione.",
+        "other": "La tua transazione non cambia. La transazione della banca attende di nuovo una decisione.",
+        "confirm": "Annulla la decisione"
+      },
+      "undone": "La decisione è stata annullata. La transazione della banca attende di nuovo una decisione.",
+      "undoneNotOffered": "La decisione è stata annullata. La transazione della banca non verrà più proposta: è troppo vecchia, precede la data di inizio, o il suo conto bancario non è più collegato.",
+      "undoFailed": "Impossibile annullare la decisione"
     }
   },
   "documents": {

@@ -2090,6 +2090,39 @@
       },
       "resume": "Synchronisierung fortsetzen",
       "lastKnownConnected": "Bei der letzten erfolgreichen Prüfung war SimpleFIN verbunden."
+    },
+    "decisions": {
+      "title": "Von einem Assistenten vorgeschlagene Entscheidungen",
+      "description": "Was ein KI-Assistent für mögliche Duplikate vorgeschlagen hat und Sie genehmigt haben, das Neueste zuerst. Rückgängig gibt Ihrer Buchung Datum, Referenz und Status von vorher zurück, und die Bankbuchung wartet wieder auf eine Entscheidung.",
+      "empty": "Noch nichts. Ein KI-Assistent kann vorschlagen, was mit möglichen Duplikaten geschehen soll; seine Vorschläge warten im KI-Prüfungseingang, bis Sie sie genehmigen.",
+      "openInbox": "KI-Prüfungseingang öffnen",
+      "loading": "Entscheidungen werden geladen...",
+      "loadFailed": "Die Entscheidungen konnten nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "noPayee": "Kein Zahlungsempfänger",
+      "bankRow": "{account}, Bankdatum {date}",
+      "by": "Genehmigt {time}, vorgeschlagen von {assistant}",
+      "byMonize": "Genehmigt {time}, vorgeschlagen vom KI-Assistenten in Monize",
+      "changed": {
+        "date": "Datum: {before} → {after}",
+        "reference": "Referenz: {before} → {after}",
+        "status": "Status: {before} → {after}"
+      },
+      "noReference": "keine",
+      "undoneAt": "Rückgängig gemacht {time}",
+      "transactionDeleted": "Die Buchung wurde gelöscht",
+      "viewTransaction": "Transaktion anzeigen",
+      "undo": "Rückgängig",
+      "undoNamed": "Entscheidung zu {payee} rückgängig machen",
+      "undoDialog": {
+        "title": "Diese Entscheidung rückgängig machen?",
+        "merge": "Ihre Buchung erhält Datum, Referenz und Status von vorher zurück, und die Bankbuchung wartet wieder auf eine Entscheidung.",
+        "other": "Ihre Buchung ändert sich nicht. Die Bankbuchung wartet wieder auf eine Entscheidung.",
+        "confirm": "Entscheidung rückgängig machen"
+      },
+      "undone": "Die Entscheidung wurde rückgängig gemacht. Die Bankbuchung wartet wieder auf eine Entscheidung.",
+      "undoneNotOffered": "Die Entscheidung wurde rückgängig gemacht. Die Bankbuchung wird nicht wieder angeboten: Sie ist zu alt, liegt vor dem Startdatum, oder ihr Bankkonto ist nicht mehr verknüpft.",
+      "undoFailed": "Die Entscheidung konnte nicht rückgängig gemacht werden"
     }
   },
   "documents": {

@@ -2090,6 +2090,39 @@
       },
       "resume": "Synchronisatie hervatten",
       "lastKnownConnected": "SimpleFIN was verbonden bij de laatste geslaagde controle."
+    },
+    "decisions": {
+      "title": "Beslissingen die een assistent voorstelde",
+      "description": "Wat een AI-assistent voorstelde voor mogelijke duplicaten en jij goedkeurde, nieuwste eerst. Ongedaan maken geeft je transactie haar oude datum, referentie en status terug, en de banktransactie wacht weer op een beslissing.",
+      "empty": "Nog niets. Een AI-assistent kan voorstellen wat er met mogelijke duplicaten moet gebeuren; de voorstellen wachten in het AI-controlepostvak totdat je ze goedkeurt.",
+      "openInbox": "Het AI-controlepostvak openen",
+      "loading": "Beslissingen laden...",
+      "loadFailed": "Kan de beslissingen niet laden",
+      "retry": "Opnieuw proberen",
+      "noPayee": "Geen begunstigde",
+      "bankRow": "{account}, bankdatum {date}",
+      "by": "Goedgekeurd {time}, voorgesteld door {assistant}",
+      "byMonize": "Goedgekeurd {time}, voorgesteld door de AI-assistent in Monize",
+      "changed": {
+        "date": "Datum: {before} → {after}",
+        "reference": "Referentie: {before} → {after}",
+        "status": "Status: {before} → {after}"
+      },
+      "noReference": "geen",
+      "undoneAt": "Ongedaan gemaakt {time}",
+      "transactionDeleted": "De transactie is verwijderd",
+      "viewTransaction": "Transactie bekijken",
+      "undo": "Ongedaan maken",
+      "undoNamed": "De beslissing over {payee} ongedaan maken",
+      "undoDialog": {
+        "title": "Deze beslissing ongedaan maken?",
+        "merge": "Je transactie krijgt haar oude datum, referentie en status terug, en de banktransactie wacht weer op een beslissing.",
+        "other": "Je transactie verandert niet. De banktransactie wacht weer op een beslissing.",
+        "confirm": "Beslissing ongedaan maken"
+      },
+      "undone": "De beslissing is ongedaan gemaakt. De banktransactie wacht weer op een beslissing.",
+      "undoneNotOffered": "De beslissing is ongedaan gemaakt. De banktransactie wordt niet opnieuw aangeboden: hij is te oud, ligt voor de startdatum, of de bankrekening is niet meer gekoppeld.",
+      "undoFailed": "Kan de beslissing niet ongedaan maken"
     }
   },
   "documents": {

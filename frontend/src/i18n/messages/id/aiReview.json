@@ -19,7 +19,8 @@
     "all": "Semua",
     "email_receipt": "Struk surel",
     "transaction_review": "Aturan",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Sinkronisasi bank"
   },
   "status": {
     "pending": "Menunggu",
@@ -62,7 +63,9 @@
     "parserDraftReady": "Draf profil siap. <link>Uji dan setujui di pengaturan profil</link>.",
     "tradePending": "Transaksi dari email, belum dibaca",
     "tradeEmail": "Surel konfirmasi perdagangan",
-    "parserDraftIds": "ID draf profil: {ids}"
+    "parserDraftIds": "ID draf profil: {ids}",
+    "bankMatch": "Sinkronisasi bank: {decision}. Diusulkan oleh {assistant}.",
+    "bankMatchMonize": "Sinkronisasi bank: {decision}. Diusulkan oleh asisten AI di Monize."
   },
   "actions": {
     "dismiss": "Abaikan"

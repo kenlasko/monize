@@ -2090,6 +2090,39 @@
       },
       "resume": "Lanjutkan sinkronisasi",
       "lastKnownConnected": "SimpleFIN terhubung saat pemeriksaan terakhir yang berhasil."
+    },
+    "decisions": {
+      "title": "Keputusan yang diusulkan asisten",
+      "description": "Usulan asisten AI untuk kemungkinan duplikat yang Anda setujui, terbaru lebih dulu. Batalkan mengembalikan tanggal, referensi, dan status lama transaksi Anda, dan transaksi bank kembali menunggu keputusan.",
+      "empty": "Belum ada. Asisten AI dapat mengusulkan apa yang dilakukan dengan kemungkinan duplikat; usulannya menunggu di kotak masuk peninjauan AI sampai Anda menyetujuinya.",
+      "openInbox": "Buka kotak masuk peninjauan AI",
+      "loading": "Memuat keputusan...",
+      "loadFailed": "Keputusan tidak dapat dimuat",
+      "retry": "Coba lagi",
+      "noPayee": "Tanpa penerima",
+      "bankRow": "{account}, tanggal bank {date}",
+      "by": "Disetujui {time}, diusulkan oleh {assistant}",
+      "byMonize": "Disetujui {time}, diusulkan oleh asisten AI di Monize",
+      "changed": {
+        "date": "Tanggal: {before} → {after}",
+        "reference": "Referensi: {before} → {after}",
+        "status": "Status: {before} → {after}"
+      },
+      "noReference": "tidak ada",
+      "undoneAt": "Dibatalkan {time}",
+      "transactionDeleted": "Transaksi telah dihapus",
+      "viewTransaction": "Lihat transaksi",
+      "undo": "Batalkan",
+      "undoNamed": "Batalkan keputusan tentang {payee}",
+      "undoDialog": {
+        "title": "Batalkan keputusan ini?",
+        "merge": "Transaksi Anda mendapatkan kembali tanggal, referensi, dan status lamanya, dan transaksi bank kembali menunggu keputusan.",
+        "other": "Transaksi Anda tidak berubah. Transaksi bank kembali menunggu keputusan.",
+        "confirm": "Batalkan keputusan"
+      },
+      "undone": "Keputusan dibatalkan. Transaksi bank kembali menunggu keputusan.",
+      "undoneNotOffered": "Keputusan dibatalkan. Transaksi bank tidak akan ditawarkan lagi: terlalu lama, bertanggal sebelum tanggal mulai, atau rekening banknya tidak lagi ditautkan.",
+      "undoFailed": "Keputusan tidak dapat dibatalkan"
     }
   },
   "documents": {

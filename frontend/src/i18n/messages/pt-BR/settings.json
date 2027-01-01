@@ -2090,6 +2090,39 @@
       },
       "resume": "Retomar sincronização",
       "lastKnownConnected": "O SimpleFIN estava conectado na última verificação bem-sucedida."
+    },
+    "decisions": {
+      "title": "Decisões propostas por um assistente",
+      "description": "O que um assistente de IA propôs para possíveis duplicatas e você aprovou, do mais recente para o mais antigo. Desfazer devolve à sua transação a data, a referência e o status anteriores, e a transação do banco volta a aguardar uma decisão.",
+      "empty": "Nada ainda. Um assistente de IA pode propor o que fazer com possíveis duplicatas; as propostas aguardam na caixa de revisão de IA até você aprová-las.",
+      "openInbox": "Abrir a caixa de revisão de IA",
+      "loading": "Carregando as decisões...",
+      "loadFailed": "Não foi possível carregar as decisões",
+      "retry": "Tentar de novo",
+      "noPayee": "Sem beneficiário",
+      "bankRow": "{account}, data do banco {date}",
+      "by": "Aprovado {time}, proposto por {assistant}",
+      "byMonize": "Aprovado {time}, proposto pelo assistente de IA do Monize",
+      "changed": {
+        "date": "Data: {before} → {after}",
+        "reference": "Referência: {before} → {after}",
+        "status": "Status: {before} → {after}"
+      },
+      "noReference": "nenhuma",
+      "undoneAt": "Desfeito {time}",
+      "transactionDeleted": "A transação foi excluída",
+      "viewTransaction": "Ver transação",
+      "undo": "Desfazer",
+      "undoNamed": "Desfazer a decisão sobre {payee}",
+      "undoDialog": {
+        "title": "Desfazer esta decisão?",
+        "merge": "Sua transação recupera a data, a referência e o status anteriores, e a transação do banco volta a aguardar uma decisão.",
+        "other": "Sua transação não muda. A transação do banco volta a aguardar uma decisão.",
+        "confirm": "Desfazer a decisão"
+      },
+      "undone": "A decisão foi desfeita. A transação do banco volta a aguardar uma decisão.",
+      "undoneNotOffered": "A decisão foi desfeita. A transação do banco não será oferecida novamente: é antiga demais, é anterior à data de início ou a conta bancária não está mais vinculada.",
+      "undoFailed": "Não foi possível desfazer a decisão"
     }
   },
   "documents": {

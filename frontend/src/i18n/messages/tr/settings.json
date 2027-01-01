@@ -2090,6 +2090,39 @@
       },
       "resume": "Eşitlemeyi sürdür",
       "lastKnownConnected": "Son başarılı kontrolde SimpleFIN bağlıydı."
+    },
+    "decisions": {
+      "title": "Bir asistanın önerdiği kararlar",
+      "description": "Bir yapay zeka asistanının olası mükerrerler için önerdiği ve sizin onayladığınız kararlar, en yeniden eskiye. Geri Al, işleminizin eski tarihini, referansını ve durumunu geri verir; banka işlemi yeniden karar bekler.",
+      "empty": "Henüz bir şey yok. Bir yapay zeka asistanı olası mükerrerlerle ne yapılacağını önerebilir; önerileri siz onaylayana kadar yapay zekâ inceleme kutusunda bekler.",
+      "openInbox": "Yapay zekâ inceleme kutusunu aç",
+      "loading": "Kararlar yükleniyor...",
+      "loadFailed": "Kararlar yüklenemedi",
+      "retry": "Tekrar dene",
+      "noPayee": "Alacaklı yok",
+      "bankRow": "{account}, banka tarihi {date}",
+      "by": "Onaylandı: {time}, öneren: {assistant}",
+      "byMonize": "Onaylandı: {time}, Monize'deki yapay zeka asistanı önerdi",
+      "changed": {
+        "date": "Tarih: {before} → {after}",
+        "reference": "Referans: {before} → {after}",
+        "status": "Durum: {before} → {after}"
+      },
+      "noReference": "yok",
+      "undoneAt": "Geri alındı: {time}",
+      "transactionDeleted": "İşlem silindi",
+      "viewTransaction": "İşlemi görüntüle",
+      "undo": "Geri Al",
+      "undoNamed": "{payee} hakkındaki kararı geri al",
+      "undoDialog": {
+        "title": "Bu karar geri alınsın mı?",
+        "merge": "İşleminiz eski tarihini, referansını ve durumunu geri alır; banka işlemi yeniden karar bekler.",
+        "other": "İşleminiz değişmez. Banka işlemi yeniden karar bekler.",
+        "confirm": "Kararı geri al"
+      },
+      "undone": "Karar geri alındı. Banka işlemi yeniden karar bekliyor.",
+      "undoneNotOffered": "Karar geri alındı. Banka işlemi yeniden sunulmayacak: çok eski, başlangıç tarihinden önce veya banka hesabı artık bağlı değil.",
+      "undoFailed": "Karar geri alınamadı"
     }
   },
   "documents": {

@@ -19,7 +19,8 @@
     "all": "Wszystkie",
     "email_receipt": "Paragony z e-maili",
     "transaction_review": "Reguły",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Synchronizacja bankowa"
   },
   "status": {
     "pending": "Oczekuje",
@@ -62,7 +63,9 @@
     "parserDraftReady": "Szkic profilu gotowy. <link>Przetestuj i zatwierdź go w ustawieniach profili</link>.",
     "tradePending": "Transakcja z e-maila, jeszcze nieodczytana",
     "tradeEmail": "Wiadomość z potwierdzeniem transakcji",
-    "parserDraftIds": "Identyfikatory szkiców profili: {ids}"
+    "parserDraftIds": "Identyfikatory szkiców profili: {ids}",
+    "bankMatch": "Synchronizacja bankowa: {decision}. Propozycja: {assistant}.",
+    "bankMatchMonize": "Synchronizacja bankowa: {decision}. Propozycja asystenta AI w Monize."
   },
   "actions": {
     "dismiss": "Odrzuć"

@@ -83,7 +83,8 @@
       "categorize_transaction": "Phân loại giao dịch",
       "manage_payees": "Quản lý người nhận",
       "manage_securities": "Quản lý chứng khoán",
-      "lookup_securities": "Tra cứu chứng khoán"
+      "lookup_securities": "Tra cứu chứng khoán",
+      "bank_sync_matches": "Giao dịch khớp khi đồng bộ ngân hàng"
     }
   },
   "confirmAction": {
@@ -486,7 +487,33 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "thêm thẻ: {tags}",
     "bulkTagsRemoved": "gỡ thẻ: {tags}",
-    "marksPaidDue": "{name} (đến hạn {date})"
+    "marksPaidDue": "{name} (đến hạn {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Gộp với giao dịch của ngân hàng",
+        "keep": "Giữ giao dịch của bạn",
+        "except": "Thêm giao dịch của ngân hàng vào ngoại lệ"
+      },
+      "bank": "Từ ngân hàng",
+      "entry": "Giao dịch của bạn",
+      "effect": "Điều sẽ xảy ra",
+      "proposedBy": "Người đề xuất",
+      "monizeAssistant": "Trợ lý AI trong Monize",
+      "done": {
+        "merge": "Đã gộp giao dịch",
+        "keep": "Đã giữ giao dịch của bạn",
+        "except": "Đã thêm vào ngoại lệ"
+      },
+      "effects": {
+        "merge": "Giao dịch của bạn giữ người nhận, danh mục và ghi chú, và lấy ngày, tham chiếu cùng trạng thái Đã xong từ ngân hàng.",
+        "mergeKeepsDate": "Giao dịch của bạn giữ ngày, người nhận, danh mục và ghi chú, và lấy tham chiếu cùng trạng thái Đã xong từ ngân hàng.",
+        "keep": "Giao dịch của bạn giữ nguyên và giao dịch của ngân hàng không được nhập.",
+        "except": "Giao dịch của ngân hàng không bao giờ được nhập, cho đến khi bạn đưa nó ra khỏi danh sách ngoại lệ."
+      },
+      "transfer": "Chuyển khoản",
+      "transferWith": "Chuyển khoản với {account}",
+      "split": "Phần chia"
+    }
   },
   "table": {
     "downloadTitle": "Tải bảng dưới dạng CSV",

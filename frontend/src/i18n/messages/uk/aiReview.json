@@ -19,7 +19,8 @@
     "all": "Усі",
     "email_receipt": "Чеки з електронної пошти",
     "transaction_review": "Правила",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Банківська синхронізація"
   },
   "status": {
     "pending": "Очікує",
@@ -62,7 +63,9 @@
     "parserDraftReady": "Чернетка профілю готова. <link>Протестуйте та затвердіть її в параметрах профілів</link>.",
     "tradePending": "Угода з листа, ще не прочитана",
     "tradeEmail": "Лист із підтвердженням угоди",
-    "parserDraftIds": "ID чернеток профілів: {ids}"
+    "parserDraftIds": "ID чернеток профілів: {ids}",
+    "bankMatch": "Банківська синхронізація: {decision}. Пропозиція від {assistant}.",
+    "bankMatchMonize": "Банківська синхронізація: {decision}. Пропозиція ШІ-асистента в Monize."
   },
   "actions": {
     "dismiss": "Відхилити"

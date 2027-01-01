@@ -19,7 +19,8 @@
     "all": "Alle",
     "email_receipt": "E-Mail-Belege",
     "transaction_review": "Regeln",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Bank-Synchronisierung"
   },
   "status": {
     "pending": "Ausstehend",
@@ -62,7 +63,9 @@
     "parserDraftReady": "Profil-Entwurf bereit. <link>Teste und gib ihn in den Profil-Einstellungen frei</link>.",
     "tradePending": "Ein Trade aus einer E-Mail, noch nicht gelesen",
     "tradeEmail": "E-Mail mit Handelsbestätigung",
-    "parserDraftIds": "IDs der Profil-Entwürfe: {ids}"
+    "parserDraftIds": "IDs der Profil-Entwürfe: {ids}",
+    "bankMatch": "Bank-Synchronisierung: {decision}. Vorgeschlagen von {assistant}.",
+    "bankMatchMonize": "Bank-Synchronisierung: {decision}. Vorgeschlagen vom KI-Assistenten in Monize."
   },
   "actions": {
     "dismiss": "Verwerfen"

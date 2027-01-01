@@ -19,7 +19,8 @@
     "all": "全部",
     "email_receipt": "郵件收據",
     "transaction_review": "規則",
-    "option": "{label}（{count}）"
+    "option": "{label}（{count}）",
+    "bank_sync_match": "銀行同步"
   },
   "status": {
     "pending": "待處理",
@@ -62,7 +63,9 @@
     "parserDraftReady": "設定檔草稿已準備好。<link>在設定檔設定中測試並核准它</link>。",
     "tradePending": "來自郵件的交易，尚未讀取",
     "tradeEmail": "交易確認郵件",
-    "parserDraftIds": "設定檔草稿 ID：{ids}"
+    "parserDraftIds": "設定檔草稿 ID：{ids}",
+    "bankMatch": "銀行同步：{decision}。由 {assistant} 提議。",
+    "bankMatchMonize": "銀行同步：{decision}。由 Monize 中的 AI 助理提議。"
   },
   "actions": {
     "dismiss": "忽略"

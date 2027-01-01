@@ -19,7 +19,8 @@
     "all": "すべて",
     "email_receipt": "メールレシート",
     "transaction_review": "ルール",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "銀行同期"
   },
   "status": {
     "pending": "保留中",
@@ -62,7 +63,9 @@
     "parserDraftReady": "プロフィールの下書きができました。<link>プロフィールの設定でテストして承認する</link>。",
     "tradePending": "メールの取引（未読み取り）",
     "tradeEmail": "取引確認メール",
-    "parserDraftIds": "プロフィール下書きのID: {ids}"
+    "parserDraftIds": "プロフィール下書きのID: {ids}",
+    "bankMatch": "銀行同期: {decision}。提案者: {assistant}。",
+    "bankMatchMonize": "銀行同期: {decision}。MonizeのAIアシスタントによる提案。"
   },
   "actions": {
     "dismiss": "却下する"

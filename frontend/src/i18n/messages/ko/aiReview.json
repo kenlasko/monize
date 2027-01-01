@@ -19,7 +19,8 @@
     "all": "전체",
     "email_receipt": "이메일 영수증",
     "transaction_review": "규칙",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "은행 동기화"
   },
   "status": {
     "pending": "대기 중",
@@ -62,7 +63,9 @@
     "parserDraftReady": "프로필 초안이 준비되었습니다. <link>프로필 설정에서 테스트하고 승인하세요</link>.",
     "tradePending": "이메일의 거래, 아직 읽지 않음",
     "tradeEmail": "거래 확인 메일",
-    "parserDraftIds": "프로필 초안 ID: {ids}"
+    "parserDraftIds": "프로필 초안 ID: {ids}",
+    "bankMatch": "은행 동기화: {decision}. 제안자: {assistant}.",
+    "bankMatchMonize": "은행 동기화: {decision}. Monize의 AI 어시스턴트가 제안했습니다."
   },
   "actions": {
     "dismiss": "무시"

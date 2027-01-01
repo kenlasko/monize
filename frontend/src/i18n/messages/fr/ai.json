@@ -83,7 +83,8 @@
       "categorize_transaction": "Catégoriser la transaction",
       "manage_payees": "Gérer les bénéficiaires",
       "manage_securities": "Gérer les titres",
-      "lookup_securities": "Rechercher des titres"
+      "lookup_securities": "Rechercher des titres",
+      "bank_sync_matches": "Correspondances de synchronisation bancaire"
     }
   },
   "confirmAction": {
@@ -486,7 +487,33 @@
     "splitLineTagChangeBoth": "{added} ; {removed}",
     "bulkTagsAdded": "ajoute les étiquettes : {tags}",
     "bulkTagsRemoved": "retire les étiquettes : {tags}",
-    "marksPaidDue": "{name} (échéance le {date})"
+    "marksPaidDue": "{name} (échéance le {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Fusionner avec la transaction de la banque",
+        "keep": "Garder votre transaction",
+        "except": "Ajouter la transaction de la banque aux exceptions"
+      },
+      "bank": "De la banque",
+      "entry": "Votre transaction",
+      "effect": "Ce qui se passe",
+      "proposedBy": "Proposé par",
+      "monizeAssistant": "L'assistant IA de Monize",
+      "done": {
+        "merge": "Transaction fusionnée",
+        "keep": "Votre transaction a été gardée",
+        "except": "Ajoutée aux exceptions"
+      },
+      "effects": {
+        "merge": "Votre transaction garde son bénéficiaire, sa catégorie et sa note, et reprend la date, la référence et le statut Encaissé de la banque.",
+        "mergeKeepsDate": "Votre transaction garde sa date, son bénéficiaire, sa catégorie et sa note, et reprend la référence et le statut Encaissé de la banque.",
+        "keep": "Votre transaction reste telle quelle, et la transaction de la banque n'est pas importée.",
+        "except": "La transaction de la banque n'est jamais importée, jusqu'à ce que vous la retiriez des exceptions."
+      },
+      "transfer": "Virement",
+      "transferWith": "Virement avec {account}",
+      "split": "Répartition"
+    }
   },
   "table": {
     "downloadTitle": "Télécharger le tableau en CSV",

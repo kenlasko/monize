@@ -83,7 +83,8 @@
       "categorize_transaction": "Categorizza transazione",
       "manage_payees": "Gestisci beneficiari",
       "manage_securities": "Gestisci titoli",
-      "lookup_securities": "Cerca titoli"
+      "lookup_securities": "Cerca titoli",
+      "bank_sync_matches": "Corrispondenze della sincronizzazione bancaria"
     }
   },
   "confirmAction": {
@@ -486,7 +487,33 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "aggiunge i tag: {tags}",
     "bulkTagsRemoved": "rimuove i tag: {tags}",
-    "marksPaidDue": "{name} (scadenza {date})"
+    "marksPaidDue": "{name} (scadenza {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Unisci alla transazione della banca",
+        "keep": "Mantieni la tua transazione",
+        "except": "Aggiungi la transazione della banca alle eccezioni"
+      },
+      "bank": "Dalla banca",
+      "entry": "La tua transazione",
+      "effect": "Che cosa succede",
+      "proposedBy": "Proposto da",
+      "monizeAssistant": "L'assistente IA di Monize",
+      "done": {
+        "merge": "Transazione unita",
+        "keep": "La tua transazione è stata mantenuta",
+        "except": "Aggiunta alle eccezioni"
+      },
+      "effects": {
+        "merge": "La tua transazione mantiene beneficiario, categoria e memo, e prende la data, il riferimento e lo stato Compensata dalla banca.",
+        "mergeKeepsDate": "La tua transazione mantiene data, beneficiario, categoria e memo, e prende il riferimento e lo stato Compensata dalla banca.",
+        "keep": "La tua transazione resta com'è, e la transazione della banca non viene importata.",
+        "except": "La transazione della banca non viene mai importata, finché non la rimuovi dalle eccezioni."
+      },
+      "transfer": "Trasferimento",
+      "transferWith": "Trasferimento con {account}",
+      "split": "Suddivisione"
+    }
   },
   "table": {
     "downloadTitle": "Scarica tabella come CSV",

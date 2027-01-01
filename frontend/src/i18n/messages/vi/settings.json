@@ -2090,6 +2090,39 @@
       },
       "resume": "Tiếp tục đồng bộ",
       "lastKnownConnected": "SimpleFIN đã kết nối ở lần kiểm tra thành công gần nhất."
+    },
+    "decisions": {
+      "title": "Các quyết định do trợ lý đề xuất",
+      "description": "Những gì trợ lý AI đề xuất cho các giao dịch có thể trùng lặp và bạn đã phê duyệt, mới nhất trước. Hoàn tác trả lại ngày, tham chiếu và trạng thái cũ cho giao dịch của bạn, và giao dịch của ngân hàng lại chờ quyết định.",
+      "empty": "Chưa có gì. Trợ lý AI có thể đề xuất cách xử lý các giao dịch có thể trùng lặp; các đề xuất chờ trong hộp thư xem xét của AI cho đến khi bạn phê duyệt.",
+      "openInbox": "Mở hộp thư xem xét của AI",
+      "loading": "Đang tải các quyết định...",
+      "loadFailed": "Không thể tải các quyết định",
+      "retry": "Thử lại",
+      "noPayee": "Không có người nhận",
+      "bankRow": "{account}, ngày của ngân hàng {date}",
+      "by": "Phê duyệt {time}, do {assistant} đề xuất",
+      "byMonize": "Phê duyệt {time}, do trợ lý AI trong Monize đề xuất",
+      "changed": {
+        "date": "Ngày: {before} → {after}",
+        "reference": "Tham chiếu: {before} → {after}",
+        "status": "Trạng thái: {before} → {after}"
+      },
+      "noReference": "không có",
+      "undoneAt": "Đã hoàn tác {time}",
+      "transactionDeleted": "Giao dịch đã bị xóa",
+      "viewTransaction": "Xem giao dịch",
+      "undo": "Hoàn tác",
+      "undoNamed": "Hoàn tác quyết định về {payee}",
+      "undoDialog": {
+        "title": "Hoàn tác quyết định này?",
+        "merge": "Giao dịch của bạn lấy lại ngày, tham chiếu và trạng thái cũ, và giao dịch của ngân hàng lại chờ quyết định.",
+        "other": "Giao dịch của bạn không thay đổi. Giao dịch của ngân hàng lại chờ quyết định.",
+        "confirm": "Hoàn tác quyết định"
+      },
+      "undone": "Đã hoàn tác quyết định. Giao dịch của ngân hàng lại chờ quyết định.",
+      "undoneNotOffered": "Đã hoàn tác quyết định. Giao dịch của ngân hàng sẽ không được đưa ra lại: nó quá cũ, có ngày trước ngày bắt đầu, hoặc tài khoản ngân hàng của nó không còn được liên kết.",
+      "undoFailed": "Không thể hoàn tác quyết định"
     }
   },
   "documents": {

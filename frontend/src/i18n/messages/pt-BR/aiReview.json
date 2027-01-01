@@ -19,7 +19,8 @@
     "all": "Todos",
     "email_receipt": "Recibos por e-mail",
     "transaction_review": "Regras",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Sincronização bancária"
   },
   "status": {
     "pending": "Pendente",
@@ -62,7 +63,9 @@
     "parserDraftReady": "Rascunho de perfil pronto. <link>Teste e aprove-o nas configurações de perfis</link>.",
     "tradePending": "Uma operação de um e-mail, ainda não lida",
     "tradeEmail": "E-mail de confirmação de negociação",
-    "parserDraftIds": "IDs dos rascunhos de perfil: {ids}"
+    "parserDraftIds": "IDs dos rascunhos de perfil: {ids}",
+    "bankMatch": "Sincronização bancária: {decision}. Proposto por {assistant}.",
+    "bankMatchMonize": "Sincronização bancária: {decision}. Proposto pelo assistente de IA do Monize."
   },
   "actions": {
     "dismiss": "Dispensar"

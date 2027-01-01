@@ -2090,6 +2090,39 @@
       },
       "resume": "恢復同步",
       "lastKnownConnected": "上次成功檢查時 SimpleFIN 已連線。"
+    },
+    "decisions": {
+      "title": "助理提議的決定",
+      "description": "AI 助理針對可能重複項目提議並經您核准的決定，最新的在前。復原會還原您的交易原本的日期、參考號碼與狀態，銀行交易將重新等待決定。",
+      "empty": "尚無內容。AI 助理可以提議如何處理可能重複項目；其提議會在 AI 審核收件匣中等待您核准。",
+      "openInbox": "開啟 AI 審核收件匣",
+      "loading": "正在載入決定...",
+      "loadFailed": "無法載入決定",
+      "retry": "重試",
+      "noPayee": "無收款人",
+      "bankRow": "{account}，銀行日期 {date}",
+      "by": "{time} 核准，由 {assistant} 提議",
+      "byMonize": "{time} 核准，由 Monize 中的 AI 助理提議",
+      "changed": {
+        "date": "日期：{before} → {after}",
+        "reference": "參考號碼：{before} → {after}",
+        "status": "狀態：{before} → {after}"
+      },
+      "noReference": "無",
+      "undoneAt": "{time} 已復原",
+      "transactionDeleted": "該交易已被刪除",
+      "viewTransaction": "檢視交易",
+      "undo": "復原",
+      "undoNamed": "復原關於 {payee} 的決定",
+      "undoDialog": {
+        "title": "要復原此決定嗎？",
+        "merge": "您的交易將還原原本的日期、參考號碼與狀態，銀行交易將重新等待決定。",
+        "other": "您的交易不會改變。銀行交易將重新等待決定。",
+        "confirm": "復原決定"
+      },
+      "undone": "決定已復原。銀行交易正在重新等待決定。",
+      "undoneNotOffered": "決定已復原。該銀行交易不會再次顯示：它過於久遠、早於開始日期，或其銀行科目已不再關聯。",
+      "undoFailed": "無法復原該決定"
     }
   },
   "documents": {

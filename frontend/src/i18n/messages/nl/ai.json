@@ -83,7 +83,8 @@
       "categorize_transaction": "Transactie categoriseren",
       "manage_payees": "Begunstigden beheren",
       "manage_securities": "Waardepapieren beheren",
-      "lookup_securities": "Waardepapieren opzoeken"
+      "lookup_securities": "Waardepapieren opzoeken",
+      "bank_sync_matches": "Overeenkomsten banksynchronisatie"
     }
   },
   "confirmAction": {
@@ -486,7 +487,33 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "voegt tags toe: {tags}",
     "bulkTagsRemoved": "verwijdert tags: {tags}",
-    "marksPaidDue": "{name} (vervalt op {date})"
+    "marksPaidDue": "{name} (vervalt op {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Samenvoegen met de banktransactie",
+        "keep": "Je eigen transactie houden",
+        "except": "De banktransactie toevoegen aan de uitzonderingen"
+      },
+      "bank": "Van de bank",
+      "entry": "Je transactie",
+      "effect": "Wat er gebeurt",
+      "proposedBy": "Voorgesteld door",
+      "monizeAssistant": "De AI-assistent in Monize",
+      "done": {
+        "merge": "Transactie samengevoegd",
+        "keep": "Je transactie is gehouden",
+        "except": "Toegevoegd aan de uitzonderingen"
+      },
+      "effects": {
+        "merge": "Je transactie behoudt haar begunstigde, categorie en memo, en neemt de datum, referentie en de status Bevestigd van de bank over.",
+        "mergeKeepsDate": "Je transactie behoudt haar datum, begunstigde, categorie en memo, en neemt de referentie en de status Bevestigd van de bank over.",
+        "keep": "Je transactie blijft zoals hij is, en de banktransactie wordt niet geïmporteerd.",
+        "except": "De banktransactie wordt nooit geïmporteerd, totdat je hem uit de uitzonderingen haalt."
+      },
+      "transfer": "Overboeking",
+      "transferWith": "Overboeking met {account}",
+      "split": "Gesplitst"
+    }
   },
   "table": {
     "downloadTitle": "Tabel downloaden als CSV",

@@ -83,7 +83,8 @@
       "categorize_transaction": "交易分类",
       "manage_payees": "管理收款人",
       "manage_securities": "管理证券",
-      "lookup_securities": "查询证券"
+      "lookup_securities": "查询证券",
+      "bank_sync_matches": "银行同步匹配"
     }
   },
   "confirmAction": {
@@ -486,7 +487,33 @@
     "splitLineTagChangeBoth": "{added}；{removed}",
     "bulkTagsAdded": "添加标签：{tags}",
     "bulkTagsRemoved": "移除标签：{tags}",
-    "marksPaidDue": "{name}（到期日 {date}）"
+    "marksPaidDue": "{name}（到期日 {date}）",
+    "bankRow": {
+      "title": {
+        "merge": "与银行交易合并",
+        "keep": "保留您的交易",
+        "except": "将银行交易添加到例外"
+      },
+      "bank": "来自银行",
+      "entry": "您的交易",
+      "effect": "将执行的操作",
+      "proposedBy": "提议者",
+      "monizeAssistant": "Monize 中的 AI 助手",
+      "done": {
+        "merge": "交易已合并",
+        "keep": "已保留您的交易",
+        "except": "已添加到例外"
+      },
+      "effects": {
+        "merge": "您的交易保留其收款人、类别和备注，并采用银行的日期、参考号和“已结算”状态。",
+        "mergeKeepsDate": "您的交易保留其日期、收款人、类别和备注，并采用银行的参考号和“已结算”状态。",
+        "keep": "您的交易保持不变，银行交易不会导入。",
+        "except": "银行交易永不导入，直到您将其从例外中移除。"
+      },
+      "transfer": "转账",
+      "transferWith": "与 {account} 转账",
+      "split": "拆分"
+    }
   },
   "table": {
     "downloadTitle": "将表格下载为 CSV",
