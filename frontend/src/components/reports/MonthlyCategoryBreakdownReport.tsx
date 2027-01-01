@@ -1126,7 +1126,7 @@ export function MonthlyCategoryBreakdownReport() {
         {
           names: funds.scope.offeredAccounts
             .filter((a) => selectedAccountIds.includes(a.id))
-            .map((a) => mainAccountName(a.name)),
+            .map((a) => mainAccountName(a.name, a.accountSubType)),
           count: selectedAccountIds.length,
           countLabel: ta('list.groupCount', { count: selectedAccountIds.length }),
         },

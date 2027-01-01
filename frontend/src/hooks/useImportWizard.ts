@@ -68,6 +68,7 @@ import {
   matchFilenameToAccount,
   buildCategoryMappings,
   buildAccountMappings,
+  matchAccountByName,
   buildSecurityMappings,
   findMatchingSecurityBySymbol,
   getCategoryPath,
@@ -488,26 +489,8 @@ export function useImportWizard() {
       setAccountMappings(prev => prev.map(mapping => {
         if (mapping.accountId) return mapping;
 
-        const accLower = mapping.originalName.toLowerCase();
-        const accWithSlash = accLower.replace(/-/g, '/');
-        const existingAcc = accounts.find((a) => {
-          const aName = a.name.toLowerCase();
-          return aName === accLower || aName === accWithSlash;
-        });
-        if (existingAcc) {
-          const targetId = existingAcc.accountSubType === 'INVESTMENT_BROKERAGE' && existingAcc.linkedAccountId
-            ? existingAcc.linkedAccountId
-            : existingAcc.id;
-          return { originalName: mapping.originalName, accountId: targetId };
-        }
-        const investmentCashAcc = accounts.find((a) => {
-          const aName = a.name.toLowerCase();
-          return (aName === `${accLower} - cash` || aName === `${accWithSlash} - cash`)
-            && a.accountSubType === 'INVESTMENT_CASH';
-        });
-        if (investmentCashAcc) {
-          return { originalName: mapping.originalName, accountId: investmentCashAcc.id };
-        }
+        const accountId = matchAccountByName(mapping.originalName, accounts);
+        if (accountId) return { originalName: mapping.originalName, accountId };
         return mapping;
       }));
     }

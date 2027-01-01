@@ -1152,7 +1152,7 @@ export class AccountsService {
       (a) =>
         a.accountType === AccountType.INVESTMENT &&
         a.accountSubType === AccountSubType.INVESTMENT_BROKERAGE &&
-        stripBrokerageSuffix(a.name).toLowerCase() === target,
+        stripBrokerageSuffix(a.name, a.accountSubType).toLowerCase() === target,
     );
     if (brokerageMatches.length === 1) {
       const match = brokerageMatches[0];
@@ -1842,7 +1842,10 @@ export class AccountsService {
           account.accountSubType &&
           linkedAccount.accountSubType
         ) {
-          const baseName = stripPairSuffix(account.name);
+          const baseName = stripPairSuffix(account.name, [
+            before.name,
+            linkedAccount.name,
+          ]);
           account.name = pairHalfName(baseName, account.accountSubType);
           linkedAccount.name = pairHalfName(
             baseName,

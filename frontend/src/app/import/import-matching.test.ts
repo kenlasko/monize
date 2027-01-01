@@ -424,6 +424,41 @@ describe('buildAccountMappings', () => {
     expect(result[0].accountId).toBe('cash-1');
   });
 
+  describe('a pair stored under another language', () => {
+    const half = (id: string, name: string, over: Partial<Account> = {}) =>
+      makeAccount({ id, name, accountSubType: 'INVESTMENT_CASH', linkedAccountId: `b-${id}`, ...over });
+    const match = (...accounts: Account[]) =>
+      buildAccountMappings(new Set(['TFSA']), accounts, 'USD')[0].accountId;
+
+    it('is matched by its base name', () => {
+      expect(match(half('pt', 'TFSA - Dinheiro'))).toBe('pt');
+    });
+
+    it('gives way to the English pair of the same base', () => {
+      expect(match(half('pt', 'TFSA - Dinheiro'), half('en', 'TFSA - Cash'))).toBe('en');
+    });
+
+    it('is preferred to a closed pair', () => {
+      expect(
+        match(half('en', 'TFSA - Cash', { isClosed: true }), half('pt', 'TFSA - Dinheiro')),
+      ).toBe('pt');
+    });
+
+    it('goes to the older account when two share the whole name', () => {
+      expect(
+        match(
+          half('new', 'TFSA - Dinheiro', { createdAt: '2026-05-01T00:00:00Z' }),
+          half('old', 'TFSA - Dinheiro', { createdAt: '2025-05-01T00:00:00Z' }),
+        ),
+      ).toBe('old');
+    });
+
+    it('is not matched without its brokerage half, or when it is no pair half', () => {
+      expect(match(half('orphan', 'TFSA - Dinheiro', { linkedAccountId: null }))).toBeUndefined();
+      expect(match(makeAccount({ id: 'plain', name: 'TFSA - Dinheiro' }))).toBeUndefined();
+    });
+  });
+
   it('proposes createNew with suggested type for unmatched accounts', () => {
     const result = buildAccountMappings(new Set(['New Savings']), [], 'CAD');
     expect(result[0].createNew).toBe('New Savings');

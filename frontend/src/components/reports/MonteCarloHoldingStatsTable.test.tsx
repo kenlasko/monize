@@ -33,6 +33,25 @@ describe('HoldingStatsTable', () => {
     expect(screen.getByText(/Select one or more accounts/i)).toBeInTheDocument();
   });
 
+  it('names a pair half stored under another language without its suffix', () => {
+    render(
+      <HoldingStatsTable
+        data={[
+          {
+            accountId: 'a',
+            accountName: 'Comdirect - Depot - Corretagem',
+            accountSubType: 'INVESTMENT_BROKERAGE',
+            currencyCode: 'USD',
+            holdings: [],
+          },
+        ]}
+        loading={false}
+        formatters={fmts}
+      />,
+    );
+    expect(screen.getByText('Comdirect - Depot')).toBeInTheDocument();
+  });
+
   it('renders no-active-holdings message when holdings are empty', () => {
     render(
       <HoldingStatsTable

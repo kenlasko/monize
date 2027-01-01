@@ -1208,14 +1208,20 @@ describe("MonteCarloService", () => {
 
     it("returns empty holdings entries when user has no active holdings", async () => {
       accountsRepository.find.mockResolvedValueOnce([
-        { id: "acct-1", name: "A", currencyCode: "USD" },
+        {
+          id: "acct-1",
+          name: "A - Corretagem",
+          accountSubType: "INVESTMENT_BROKERAGE",
+          currencyCode: "USD",
+        },
       ]);
       holdingsRepository.find.mockResolvedValueOnce([]);
       const result = await service.getHoldingStats(userId, ["acct-1"]);
       expect(result).toEqual([
         {
           accountId: "acct-1",
-          accountName: "A",
+          accountName: "A - Corretagem",
+          accountSubType: "INVESTMENT_BROKERAGE",
           currencyCode: "USD",
           holdings: [],
         },

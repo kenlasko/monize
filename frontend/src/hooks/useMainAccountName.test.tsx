@@ -20,6 +20,13 @@ describe('useMainAccountName', () => {
     expect(result.current('Chequing')).toBe('Chequing');
   });
 
+  it('strips a suffix stored in another language when told the account is a pair half', () => {
+    const { result } = renderHook(() => useMainAccountName());
+
+    expect(result.current('TFSA - Corretagem', 'INVESTMENT_BROKERAGE')).toBe('TFSA');
+    expect(result.current('TFSA - Corretagem', null)).toBe('TFSA - Corretagem');
+  });
+
   // The stripper is a dependency of memos and effects across the reports and
   // the account surfaces. Keyed on `t` it changed identity every render, so
   // every memo built on it recomputed and every effect depending on one re-ran.
@@ -59,6 +66,14 @@ describe('useAccountOptionLabel', () => {
     const { result } = renderHook(() => useAccountOptionLabel());
 
     expect(result.current(cashHalf)).toBe('TFSA (CAD)');
+  });
+
+  it('labels a pair half stored under another language with the entity name', () => {
+    const { result } = renderHook(() => useAccountOptionLabel());
+
+    expect(
+      result.current({ ...cashHalf, name: 'TFSA - Dinheiro', accountSubType: 'INVESTMENT_CASH' }),
+    ).toBe('TFSA (CAD)');
   });
 
   // A rule's account condition offers both halves of an investment pair, and

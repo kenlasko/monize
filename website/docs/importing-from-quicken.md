@@ -292,7 +292,7 @@ When you upload a full-file QIF export, Monize detects it automatically (by the 
 
 ![Multi-Account QIF Import: the review of a full-file export](images/import-multi-account-review.png)
 
-An account in the file that has the same name as one of your accounts is imported into it rather than created again (for an investment account, the "*name* - Cash" account counts too). Every other account is created, an investment account as its linked cash and brokerage pair.
+An account in the file that has the same name as one of your accounts is imported into it rather than created again (for an investment account, the "*name* - Cash" account counts too, whichever language its suffix is in). Every other account is created, an investment account as its linked cash and brokerage pair.
 
 A transfer that left one account and reached the other a few days later is recorded once, and each account keeps the date in its own register. Monize pairs the two sides when both are in the file, have the same amount and currency and are no more than 7 days apart.
 
