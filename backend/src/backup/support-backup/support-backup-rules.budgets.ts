@@ -90,6 +90,9 @@ export const BUDGET_RULES: Record<string, TableRules> = {
     actual_expenses: scale,
     total_budgeted: scale,
     status: keep,
+    // Holds percentages and caps. Without it a period is recalculated as one
+    // closed before settings were saved.
+    close_settings: drop,
     created_at: keep,
     updated_at: keep,
   },
