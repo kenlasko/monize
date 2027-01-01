@@ -1003,7 +1003,7 @@ export function planRuleEffects(
                       ...original,
                       parts: original.parts.map((part) => ({
                         ...part,
-                        tagIds: ids,
+                        tagIds: [...new Set([...(part.tagIds ?? []), ...ids])],
                       })),
                     },
             },

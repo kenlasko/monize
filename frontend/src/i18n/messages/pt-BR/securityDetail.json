@@ -7,12 +7,12 @@
     "retry": "Tentar novamente"
   },
   "header": {
-    "priceAt": "Preço de {date}",
-    "priceAtTime": "Preço em {datetime} {zone}",
+    "priceAt": "Cotação de {date}",
+    "priceAtTime": "Cotação em {datetime} {zone}",
     "marketOpen": "Mercado aberto",
     "marketClosed": "Mercado fechado",
     "marketHours": "Negociado das {open} às {close}, {zone}. Os feriados não são considerados.",
-    "noPrice": "Nenhum preço registrado ainda",
+    "noPrice": "Nenhuma cotação registrada ainda",
     "changeToday": "{change} ({percent}) hoje",
     "changeLast": "{change} ({percent}) última variação",
     "inactiveBadge": "Inativo",
@@ -20,7 +20,7 @@
     "favourites": "Favoritos",
     "switchSecurity": "Mudar para outro ativo",
     "switchPlaceholder": "Filtrar por símbolo ou nome...",
-    "switchNoMatches": "Nenhum título corresponde"
+    "switchNoMatches": "Nenhum ativo encontrado"
   },
   "toasts": {
     "favouriteAdded": "Adicionado aos seus favoritos",
@@ -30,26 +30,26 @@
   "cards": {
     "marketValue": "Valor de mercado",
     "costBasis": "Custo de aquisição",
-    "unrealizedPl": "G/P não realizado",
-    "units": "Cotas",
-    "avgCostPerUnit": "Custo médio / cota",
-    "heldInAccounts": "Detido em contas",
+    "unrealizedPl": "Ganho/perda não realizado",
+    "units": "Unidades",
+    "avgCostPerUnit": "Custo médio por unidade",
+    "heldInAccounts": "Em carteira nas contas",
     "unitsShare": "{units} ({share})",
-    "valueUnknown": "Sem preço",
+    "valueUnknown": "Sem cotação",
     "approx": "~ {amount}"
   },
   "chart": {
-    "title": "Preço de {symbol}",
+    "title": "Cotação de {symbol}",
     "seriesAriaLabel": "Série do gráfico",
     "modes": {
       "price": "Preço",
       "value": "Valor do investimento",
-      "return": "Retorno"
+      "return": "Rentabilidade"
     },
     "titles": {
       "price": "Preço",
       "value": "Valor do investimento",
-      "return": "Retorno"
+      "return": "Rentabilidade"
     },
     "summary": {
       "first": "Primeiro",
@@ -66,46 +66,46 @@
     "isin": "ISIN",
     "securityType": "Tipo de ativo",
     "distributions": "Distribuições",
-    "distributing": "Pagas (observado)",
+    "distributing": "Pagas (observadas)",
     "accumulating": "Nenhuma (de acumulação)",
-    "distributionsTitle": "Lido do histórico de preços: o fechamento ajustado se afasta do fechamento cotado sempre que uma distribuição é paga. Inferido dos dados, não declarado pelo emissor.",
+    "distributionsTitle": "Inferido do histórico de cotações: o fechamento ajustado difere do fechamento de mercado sempre que há distribuição. Observação baseada nos dados, não em informação declarada pelo emissor.",
     "exchange": "Bolsa",
     "currency": "Moeda",
     "sector": "Setor",
-    "industry": "Indústria",
-    "provider": "Fornecedor",
-    "lastPrice": "Último preço",
+    "industry": "Ramo de atividade",
+    "provider": "Provedor de cotações",
+    "lastPrice": "Última cotação",
     "bondDescription": "Descrição do título"
   },
   "tabs": {
     "ariaLabel": "Seções do ativo",
     "overview": "Visão geral",
     "transactions": "Transações",
-    "prices": "Histórico de preços",
+    "prices": "Histórico de cotações",
     "terms": "Histórico de condições",
     "documents": "Documentos",
     "news": "Notícias"
   },
   "bondPrices": {
-    "title": "Histórico de preços"
+    "title": "Histórico de cotações"
   },
   "about": {
     "title": "Sobre",
     "noDescription": "Nenhuma descrição foi salva para este ativo.",
     "sector": "Setor",
-    "industry": "Indústria",
+    "industry": "Ramo de atividade",
     "country": "País",
     "website": "Site",
     "irWebsite": "Site de relações com investidores",
     "tags": "Etiquetas",
     "option": {
-      "underlying": "Subjacente",
+      "underlying": "Ativo subjacente",
       "right": "Tipo",
-      "call": "Call",
-      "put": "Put",
+      "call": "Opção de compra (call)",
+      "put": "Opção de venda (put)",
       "strike": "Preço de exercício",
-      "expiration": "Data de expiração",
-      "contractSize": "Tamanho do contrato",
+      "expiration": "Data de vencimento",
+      "contractSize": "Quantidade por contrato",
       "grantDate": "Data de outorga",
       "taxKind": "Tratamento fiscal",
       "nso": "Não qualificada (NSO)",
@@ -114,20 +114,20 @@
   },
   "performance": {
     "title": "Desempenho do ativo",
-    "subject": "Como o próprio instrumento se movimentou, tenha você o mantido ou não. O que sua posição rendeu está em Retorno total.",
-    "empty": "Histórico de preços ainda insuficiente para medir um retorno.",
-    "unavailable": "n/d",
+    "subject": "Desempenho do ativo, independentemente de você ter mantido uma posição nele. Consulte o resultado da sua posição em Retorno total.",
+    "empty": "O histórico de cotações ainda é insuficiente para calcular o retorno.",
+    "unavailable": "N/D",
     "periods": {
       "1m": "1M",
       "3m": "3M",
-      "ytd": "No ano",
+      "ytd": "YTD",
       "1y": "1A",
       "3y": "3A",
       "5y": "5A"
     },
     "includesDividends": "Inclui dividendos",
     "excludesDividends": "Sem dividendos",
-    "excludesDividendsTitle": "Este fornecedor não oferece série de fechamentos ajustados, então esses retornos são medidos apenas pelo preço. Em um fundo que distribui, eles subestimam o retorno em todo o seu percentual de distribuição."
+    "excludesDividendsTitle": "Este provedor não fornece cotações de fechamento ajustadas. Os retornos consideram apenas a variação das cotações. Em fundos que distribuem rendimentos, isso subestima o retorno na proporção dos rendimentos distribuídos."
   },
   "positionInfo": {
     "title": "Dados da posição",
@@ -137,46 +137,46 @@
     "totalSold": "Total vendido",
     "dividends": "Dividendos",
     "fees": "Taxas e impostos",
-    "realizedPl": "G/P realizado",
-    "realizedMixed": "Realizado em {currencies}, pelo que não é somado",
-    "realizedUnknownReason": "Este ganho não pode ser calculado: a posição contém ações adicionadas sem custo, então o custo das ações vendidas é desconhecido. Abra a transação que as adicionou e informe o preço delas.",
+    "realizedPl": "Ganho/perda realizado",
+    "realizedMixed": "Os valores realizados em {currencies} não foram somados porque estão em moedas diferentes.",
+    "realizedUnknownReason": "Não é possível calcular este ganho. A posição inclui unidades adicionadas sem custo informado, por isso o custo de aquisição das unidades vendidas é desconhecido. Abra a transação de inclusão e informe o preço.",
     "realizedKnownPart": "Parte conhecida: {amount}",
-    "totalReturn": "Retorno total",
+    "totalReturn": "Rentabilidade total",
     "totalReturnValue": "{amount} ({percent})",
     "totalReturnTitle": "O ganho não realizado, mais o que você realizou nas vendas e recebeu em rendimentos, menos as taxas, sobre o capital aplicado. Um retorno simples sobre esse capital: não é anualizado e não pondera os lotes pelo tempo em que você os manteve.",
-    "status": "Estado",
+    "status": "Status",
     "statusOpen": "Aberta",
-    "statusClosed": "Fechada",
-    "statusNone": "Nunca mantido"
+    "statusClosed": "Encerrada",
+    "statusNone": "Nunca em carteira"
   },
   "accounts": {
     "title": "Contas",
-    "closedSuffix": "{name} (fechada)",
+    "closedSuffix": "{name} (encerrada)",
     "total": "Total",
     "columns": {
       "account": "Conta",
       "currency": "Moeda",
-      "units": "Cotas",
-      "avgCost": "Custo médio / cota",
+      "units": "Unidades",
+      "avgCost": "Custo médio por unidade",
       "marketValue": "Valor de mercado",
       "costBasis": "Custo de aquisição",
-      "unrealizedPl": "G/P não realizado"
+      "unrealizedPl": "Ganho/perda não realizado"
     }
   },
   "closed": {
-    "title": "Posição fechada",
+    "title": "Posição encerrada",
     "description": "Você não mantém mais este ativo. O histórico continua disponível abaixo.",
-    "realizedPl": "G/P realizado",
-    "realizedUnknownReason": "Este ganho não pode ser calculado: a posição continha ações adicionadas sem custo, então o custo das ações vendidas é desconhecido. Abra a transação que as adicionou e informe o preço delas.",
+    "realizedPl": "Ganho/perda realizado",
+    "realizedUnknownReason": "Não é possível calcular este ganho. A posição incluía unidades adicionadas sem custo informado, por isso o custo de aquisição das unidades vendidas é desconhecido. Abra a transação de inclusão e informe o preço.",
     "realizedKnownPart": "Parte conhecida: {amount}",
-    "heldFrom": "Mantido desde",
+    "heldFrom": "Em carteira desde",
     "heldRange": "{start} a {end}"
   },
   "empty": {
     "noPosition": "Sem dados de posição",
     "noPositionHint": "Você ainda não registrou nenhuma transação para este ativo.",
-    "noPrices": "Sem histórico de preços disponível",
-    "noAccounts": "Este ativo não está mantido em nenhuma conta."
+    "noPrices": "Sem histórico de cotações disponível",
+    "noAccounts": "Este ativo não está em carteira em nenhuma conta."
   },
   "weightings": {
     "title": "Composição",
@@ -184,7 +184,7 @@
     "sectorTab": "Setor",
     "countryTab": "País",
     "assetClassTab": "Classe de ativos",
-    "sectorEmpty": "Nenhuma composição setorial armazenada. O Monize a preenche pelo fornecedor para fundos e ETFs.",
+    "sectorEmpty": "Nenhuma composição setorial armazenada. O Monize obtém esses dados do provedor para fundos e ETFs.",
     "countryEmpty": "Nenhuma composição por país armazenada. Você pode informá-la ao editar o ativo.",
     "assetClassEmpty": "Nenhuma composição por classe de ativos armazenada ainda.",
     "remainder": "{percent} não classificado",
@@ -200,15 +200,15 @@
       "interestValue": "{capitalization}, período: {period}",
       "rateType": {
         "FIXED": "Fixa",
-        "BENCHMARK_PLUS_SPREAD": "Variável (referência + spread)",
-        "INFLATION_PLUS_MARGIN_AS_RATE": "Indexada à inflação (referência + margem)",
-        "ZERO_COUPON_DISCOUNT": "Cupom zero (desconto)"
+        "BENCHMARK_PLUS_SPREAD": "Pós-fixada (índice de referência + spread)",
+        "INFLATION_PLUS_MARGIN_AS_RATE": "Indexada à inflação (índice de referência + margem)",
+        "ZERO_COUPON_DISCOUNT": "Cupom zero (deságio)"
       }
     }
   },
   "splits": {
     "title": "Histórico de desdobramentos",
-    "description": "Um registro dos desdobramentos de ações deste ativo. O número de ações já os inclui, então adicionar, editar ou excluir um aqui não altera nenhuma posição. Para multiplicar as ações que você tem, registre uma transação \"Desdobramento de Ações\" na página Investimentos.",
+    "description": "Histórico de desdobramentos deste ativo. Como as quantidades já refletem esses eventos, incluir, editar ou excluir um registro aqui não altera a posição. Para multiplicar a quantidade de unidades em carteira, registre uma transação do tipo “Desdobramento de ações” na página Investimentos.",
     "add": "Adicionar desdobramento",
     "loadFailed": "Não foi possível carregar o histórico de desdobramentos deste ativo",
     "empty": "Não há desdobramentos registrados para este ativo.",
@@ -230,8 +230,8 @@
       "addTitle": "Adicionar desdobramento",
       "editTitle": "Editar desdobramento",
       "date": "Data do desdobramento",
-      "newShares": "Novas ações",
-      "oldShares": "Ações antigas",
+      "newShares": "Ações após o desdobramento",
+      "oldShares": "Ações antes do desdobramento",
       "ratioHint": "Insira a proporção conforme anunciada. Para um desdobramento de 2 por 1 use 2 novas e 1 antiga; para um grupamento de 1 por 2 use 1 nova e 2 antigas.",
       "create": "Adicionar desdobramento",
       "save": "Salvar desdobramento"
@@ -243,7 +243,7 @@
     },
     "delete": {
       "title": "Excluir o desdobramento?",
-      "message": "O desdobramento {ratio} de {date} é removido do histórico. Nenhum número de ações muda."
+      "message": "O desdobramento de {date} na proporção {ratio} será removido do histórico. A quantidade de unidades permanecerá inalterada."
     },
     "toasts": {
       "created": "Desdobramento adicionado",
@@ -267,7 +267,7 @@
     },
     "types": {
       "FACTSHEET": "Ficha técnica",
-      "KIID": "Lâmina de informações essenciais",
+      "KIID": "Informações essenciais",
       "PROSPECTUS": "Prospecto",
       "ANNUAL_REPORT": "Relatório anual",
       "SEMI_ANNUAL_REPORT": "Relatório semestral",
@@ -282,8 +282,8 @@
       "delete": "Excluir"
     },
     "empty": {
-      "title": "Ainda sem documentos",
-      "description": "Mantenha a documentação deste ativo em um só lugar: a ficha técnica, a lâmina, um prospecto, um relatório anual, um informe de rendimentos. Cada um é um link que você abre direto daqui.",
+      "title": "Ainda não há documentos",
+      "description": "Reúna aqui os documentos do ativo, como a ficha técnica, o documento de informações essenciais ao investidor, o prospecto, o relatório anual e o informe fiscal. Cada documento fica disponível por um link.",
       "action": "Adicionar o primeiro documento"
     },
     "form": {
@@ -302,7 +302,7 @@
       "urlScheme": "O endereço deve começar com http:// ou https://"
     },
     "delete": {
-      "title": "Eliminar o documento?",
+      "title": "Excluir o documento?",
       "message": "Isso remove o link para “{name}”. O documento em si não é alterado."
     },
     "toasts": {
@@ -325,11 +325,11 @@
   },
   "news": {
     "title": "Notícias que mencionam {symbol}",
-    "subject": "O fornecedor associa cada notícia a todos os símbolos que menciona, então algumas são sobre outra empresa que cita esta.",
+    "subject": "O provedor vincula uma notícia a todos os códigos de negociação que ela menciona, portanto algumas tratam de outra empresa que cita esta.",
     "loadFailed": "Não foi possível carregar as notícias deste ativo",
     "video": "Vídeo",
     "alsoMentions": "Menciona também {tickers}",
-    "unsupportedProvider": "O fornecedor de cotações deste ativo não oferece notícias. Se mudá-lo para Yahoo ao editar o ativo, as manchetes aparecem aqui.",
+    "unsupportedProvider": "O provedor de cotações deste ativo não oferece notícias. Se você selecionar Yahoo ao editar o ativo, as manchetes aparecerão aqui.",
     "empty": {
       "title": "Sem manchetes neste momento",
       "description": "Nada foi publicado sobre este símbolo recentemente. A lista é atualizada quando você voltar."
@@ -347,14 +347,14 @@
       "quantity": "Títulos em carteira",
       "grossValue": "Valor bruto",
       "earlyRedemptionValue": "Valor de resgate antecipado",
-      "accruedInterest": "Juros acumulados",
+      "accruedInterest": "Juros corridos",
       "unknownLot": "Pelo menos um lote não tem valor, por isso nenhum total é informado.",
       "unknownRefusal": "Não é possível apurar os lotes, por isso nenhum total é informado."
     },
     "lots": {
-      "purchaseDate": "Comprado",
+      "purchaseDate": "Data de compra",
       "assumed": "Presumida",
-      "assumedTitle": "A data real de compra é desconhecida: este lote chegou por uma transferência sem o lado remetente vinculado.",
+      "assumedTitle": "A data real de compra é desconhecida: este lote veio de uma transferência sem o lançamento de origem vinculado.",
       "quantity": "Quantidade",
       "maturity": "Vencimento",
       "period": "Período atual",
@@ -362,7 +362,7 @@
       "rate": "Taxa",
       "principal": "Principal por título",
       "principalIssuePrice": "Nenhum custo informado: o preço do leilão é usado",
-      "accruedInterest": "Juros acumulados",
+      "accruedInterest": "Juros corridos",
       "grossValue": "Valor bruto",
       "earlyRedemption": "Resgate antecipado",
       "nextCashFlow": "Próximo fluxo de caixa",
@@ -398,34 +398,34 @@
     "lotsRefusal": {
       "SPLIT": "Não é possível apurar os lotes: um título não é desdobrado.",
       "FRACTIONAL_QUANTITY": "Não é possível apurar os lotes: uma quantidade não é um número inteiro de títulos.",
-      "OVER_REMOVAL": "Não é possível apurar os lotes: foram removidos mais títulos do que os mantidos.",
+      "OVER_REMOVAL": "Não é possível apurar os lotes: foram removidos mais títulos do que havia em carteira.",
       "INVALID_QUANTITY": "Não é possível apurar os lotes: falta uma quantidade, ela é negativa ou grande demais.",
-      "REMOVAL_EXCEEDS_SERIES": "Não é possível determinar os lotes: foram retirados mais títulos de uma série do que os mantidos.",
+      "REMOVAL_EXCEEDS_SERIES": "Não é possível apurar os lotes: foram removidos mais títulos de uma série do que havia em carteira.",
       "SERIES_NOT_DETERMINED": "Não é possível determinar os lotes: a série de uma compra é desconhecida."
     },
     "lotsRefusalDetail": {
       "SPLIT": "Há um desdobramento registrado neste título ({action} em {date}); um título de renda fixa não se desdobra.",
       "FRACTIONAL_QUANTITY": "{action} em {date} movimenta {quantity} títulos, o que não é um número inteiro.",
-      "OVER_REMOVAL": "{action} em {date} retira {quantity} títulos, mais do que os mantidos.",
+      "OVER_REMOVAL": "{action} em {date} remove {quantity} títulos, mais do que havia em carteira.",
       "INVALID_QUANTITY": "A quantidade de {action} em {date} está ausente, é negativa ou grande demais.",
-      "REMOVAL_EXCEEDS_SERIES": "{action} em {date} retira {quantity} títulos da sua série, mais do que os mantidos nessa série.",
+      "REMOVAL_EXCEEDS_SERIES": "{action} em {date} remove {quantity} títulos da série, mais do que havia em carteira nessa série.",
       "SERIES_NOT_DETERMINED": "{action} em {date} não indica série e nesse dia nenhuma série salva do tipo de título estava à venda. Busque a série e escolha-a na transação."
     },
     "assumptions": {
       "title": "Premissas da projeção",
-      "latestObservation": "{benchmark} assumido em {value} para todos os períodos seguintes, o último valor publicado ({observation})",
+      "latestObservation": "{benchmark} estimado em {value} para todos os períodos seguintes, com base no último valor divulgado ({observation})",
       "supplied": "{benchmark} assumido em {value} para todos os períodos seguintes",
       "suppliedSimpleAnnual": "Presume-se que {benchmark} cresça {value} ao ano (crescimento anual simples, sem capitalização) em cada mês seguinte"
     },
     "missing": {
       "title": "Dados ainda necessários",
       "item": "{benchmark} {observation} — publicado por {publisher}",
-      "itemNoPublisher": "{benchmark} {observation} — publicador desconhecido"
+      "itemNoPublisher": "{benchmark} {observation} — fonte de divulgação desconhecida"
     },
     "recompute": {
-      "button": "Recalcular preços",
-      "done": "Preços recalculados: {written} gravados, {deleted} removidos.",
-      "failed": "Não foi possível recalcular os preços."
+      "button": "Recalcular cotações",
+      "done": "Cotações recalculadas: {written} gravadas, {deleted} removidas.",
+      "failed": "Não foi possível recalcular as cotações."
     },
     "rate": {
       "title": "Taxa de juros",
@@ -437,14 +437,14 @@
         "dailyFloor": "A taxa diária (índice mais spread) nunca fica abaixo de {floor}",
         "discount": "Desconto sobre o valor de face",
         "daily": "Todos os dias: {benchmark} + {addend}, somado dia a dia",
-        "lockout": "Um leilão a menos de {days, plural, one {# dia útil} other {# dias úteis}} do fim de um período não é usado nesse período",
-        "fixedFor": "Fixa de {rate} durante {periods, plural, one {o primeiro período} other {os primeiros # períodos}}",
+        "lockout": "Um leilão a menos de {days, plural, one {# dia útil} other {# dias úteis} =0 {# dias úteis}} do fim de um período não é usado nesse período",
+        "fixedFor": "Fixa de {rate} durante {periods, plural, one {o primeiro período} other {os primeiros # períodos} =0 {os primeiros # períodos}}",
         "afterValidPeriods": "A taxa seguinte é definida mais tarde pelo emissor; até ser anunciada, o valor não é conhecido",
         "composite": "Cada período: a taxa fixa {fixedRate} combinada com {benchmark}",
         "compositeFloor": "Uma taxa combinada abaixo de 0 conta como 0"
       },
-      "daily": "Diário, {benchmark}",
-      "dailyNoIndex": "Diário, {benchmark}: ainda não há índice salvo",
+      "daily": "Diária, {benchmark}",
+      "dailyNoIndex": "Diária, {benchmark}: ainda não há índice salvo",
       "dailyRun": "A partir de {from}: {rate}",
       "dailyRunUnknown": "A partir de {from}: sem índice salvo",
       "lotHeading": "Lote comprado em {date}",
@@ -460,7 +460,7 @@
       "how": {
         "stated": "Taxa informada",
         "observed": "{benchmark} {observation}: {value} + {addend}",
-        "floored": "(elevado a {floor})",
+        "floored": "(aplicado o piso de {floor})",
         "missing": "{benchmark} {observation}: ainda não publicado"
       },
       "nextRateReset": "Próximo reajuste da taxa: {date}",
@@ -489,7 +489,7 @@
       "title": "Cenários de inflação",
       "titleBenchmark": "Cenários de taxa de juros",
       "projection": "Projeção",
-      "caption": "Valor no vencimento projetado e juros por valor assumido",
+      "caption": "Valor projetado no vencimento e juros por premissa",
       "intro": "São projeções, não certezas: para cada período que ainda não começou, assume-se o valor de {benchmark} da primeira coluna. Os períodos conhecidos e anunciados não mudam. Selecione uma linha para ver sua tabela de taxas e o gráfico.",
       "custom": "Seu próprio valor de {benchmark} (%)",
       "add": "Adicionar cenário",
@@ -498,24 +498,24 @@
       "loading": "Carregando os cenários...",
       "loadFailed": "Não foi possível carregar os cenários.",
       "columns": {
-        "assumed": "Assumido: {benchmark}",
+        "assumed": "Premissa: {benchmark}",
         "maturityValue": "Valor no vencimento (projeção)",
         "totalInterest": "Juros totais (projeção)"
       },
       "asOfNote": "Avaliado em {date}, a data escolhida acima: os valores se referem aos títulos mantidos nesse dia."
     },
     "benchmarks": {
-      "PL_CPI_GUS_YOY": "IPCA, 12 meses (GUS)",
+      "PL_CPI_GUS_YOY": "IPC polonês, 12 meses (GUS)",
       "PL_NBP_REFERENCE": "Taxa de referência do NBP",
       "US_CPI_U_NSA": "CPI-U, todos os itens, sem ajuste sazonal (BLS)",
-      "US_TBILL_13W_MMY": "Rendimento dos títulos do Tesouro de 13 semanas",
+      "US_TBILL_13W_MMY": "Taxa de retorno dos títulos do Tesouro dos EUA de 13 semanas",
       "US_I_BOND_INFLATION": "Taxa de inflação semestral da Série I (Tesouro)"
     },
     "valuationRefusal": {
       "PURCHASE_OUTSIDE_SALE_WINDOW": "Esta série só pode ser comprada de {from} a {to}. Este lote foi comprado em {purchaseDate}, portanto não é avaliado.",
       "PURCHASE_AFTER_MATURITY": "Esta série venceu em {maturityDate}. Este lote foi comprado em {purchaseDate}, nesse dia ou depois, por isso não é avaliado."
     },
-    "marketPriceRequired": "Este ativo contém uma série negociada em mercado, então o preço dele não decorre das condições. O Monize não grava nenhum preço para ela: informe o preço você mesmo. Os valores dos lotes abaixo são calculados a partir das condições e não são valores de mercado.",
+    "marketPriceRequired": "Este ativo contém uma série negociada no mercado, cuja cotação não decorre das condições de emissão. O Monize não grava uma cotação para ela: informe-a manualmente. Os valores dos lotes abaixo são calculados a partir das condições de emissão, e não são valores de mercado.",
     "partial": {
       "title": "Esta avaliação está incompleta; leia os valores como parciais.",
       "terms": "As condições do título estão incompletas (por exemplo, um calendário não está instalado).",
@@ -526,7 +526,7 @@
     "projectionMissing": {
       "title": "Não é possível projetar os períodos seguintes",
       "item": "{benchmark}: não há nenhum valor publicado nem premissa definida, portanto não é possível projetar os períodos seguintes (publicado por {publisher})",
-      "itemNoPublisher": "{benchmark}: não há nenhum valor publicado nem premissa definida, portanto não é possível projetar os períodos seguintes (publicador desconhecido)"
+      "itemNoPublisher": "{benchmark}: não há nenhum valor divulgado nem premissa definida, portanto não é possível projetar os períodos seguintes (fonte desconhecida)"
     },
     "coverage": {
       "asOf": "Dados de {benchmark} em {date}",
@@ -542,8 +542,8 @@
       "forfeitAccrued": "No resgate antecipado, os juros acumulados no período atual são perdidos.",
       "floorAllPeriods": "A taxa nunca reduz o valor recebido abaixo do valor de face, em nenhum período.",
       "floorFirstPeriod": "Só no primeiro período a taxa não pode reduzir o valor recebido abaixo do valor de face; nos períodos seguintes não existe esse piso.",
-      "earliestMonths": "Pode ser resgatado a partir de {months, plural, one {# mês} other {# meses}} após a data de emissão.",
-      "forfeitLastMonths": "Se resgatado no prazo de {years, plural, one {# ano} other {# anos}} após a data de emissão, perdem-se os juros {months, plural, one {do último mês} other {dos últimos # meses}}."
+      "earliestMonths": "Pode ser resgatado a partir de {months, plural, one {# mês} other {# meses} =0 {# meses}} após a data de emissão.",
+      "forfeitLastMonths": "Se resgatado no prazo de {years, plural, one {# ano} other {# anos} =0 {# anos}} após a data de emissão, perdem-se os juros {months, plural, one {do último mês} other {dos últimos # meses} =0 {dos últimos # meses}}."
     },
     "programs": {
       "OTS": "OTS: títulos de poupança de 3 meses com taxa fixa",
@@ -554,13 +554,13 @@
       "EDO": "EDO: títulos de poupança de 10 anos indexados à inflação",
       "ROS": "ROS: títulos de poupança familiares de 6 anos indexados à inflação",
       "ROD": "ROD: títulos de poupança familiares de 12 anos indexados à inflação",
-      "BILL": "BILL: letras do Tesouro, de 4 a 52 semanas, vendidas com desconto",
-      "NOTE": "NOTE: notas do Tesouro, de 2 a 10 anos, cupom fixo semestral",
-      "BOND": "BOND: títulos do Tesouro, 20 e 30 anos, cupom fixo semestral",
-      "TIPS": "TIPS: títulos do Tesouro protegidos contra a inflação, principal indexado ao CPI-U",
-      "FRN": "FRN: notas do Tesouro de taxa flutuante, 2 anos, juros trimestrais",
+      "BILL": "BILL: títulos de curto prazo do Tesouro dos EUA, de 4 a 52 semanas, vendidos com deságio",
+      "NOTE": "NOTE: títulos do Tesouro dos EUA, de 2 a 10 anos, cupom fixo semestral",
+      "BOND": "BOND: títulos do Tesouro dos EUA, de 20 e 30 anos, cupom fixo semestral",
+      "TIPS": "TIPS: títulos do Tesouro protegidos contra a inflação, com principal indexado ao CPI-U",
+      "FRN": "FRN: títulos do Tesouro dos EUA de taxa variável, 2 anos, juros trimestrais",
       "I": "I: títulos de poupança Série I, 30 anos, taxa fixa mais inflação semestral",
-      "EE": "EE: títulos de poupança Série EE, 30 anos, taxa fixa, dobram aos 20 anos"
+      "EE": "EE: títulos de poupança Série EE, 30 anos, taxa fixa, valor duplicado em 20 anos"
     },
     "series": {
       "title": "Suas séries",

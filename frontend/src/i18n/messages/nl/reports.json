@@ -51,6 +51,7 @@
       "realized-gains": "Gerealiseerde winsten & verliezen",
       "portfolio-value": "Portefeuillewaarde in de tijd",
       "investment-transactions": "Transactiegeschiedenis beleggingen",
+      "asset-allocation": "Activaspreiding",
       "security-type-allocation": "Allocatie per type waardepapier",
       "geographic-allocation": "Geografische/beurs-allocatie",
       "dividend-yield-growth": "Dividendrendement & groei",
@@ -102,6 +103,7 @@
       "realized-gains": "Volg gerealiseerde winsten en verliezen uit verkochte waardepapieren voor belastingplanning en prestatieoverzicht.",
       "portfolio-value": "Visualiseer de totale waarde van jouw beleggingsportefeuille met historische trends en perioderendementen.",
       "investment-transactions": "Volledige geschiedenis van alle beleggingstransacties met filtering op actie, rekening en datum.",
+      "asset-allocation": "Bekijk waaruit elk deel van uw portefeuille bestaat per effect, beleggingscategorie of land, met van elk fonds alleen het deel dat meetelt.",
       "security-type-allocation": "Bekijk portefeuillealllocatie per activatype (aandelen, ETFs, beleggingsfondsen, obligaties) met inzoom op posities.",
       "geographic-allocation": "Analyseer de geografische blootstelling van jouw portefeuille per beurs en regio voor diversificatie-inzichten.",
       "dividend-yield-growth": "Volg dividendrendement, rendement per waardepapier, jaar-op-jaargroei en frequentieanalyse van betalingen.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Azië-Pacific",
       "LATIN_AMERICA": "Latijns-Amerika",
       "AFRICA_MIDDLE_EAST": "Afrika en Midden-Oosten"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Groeperen op",
+    "total": "Totale portefeuille",
+    "noData": "Geen beleggingen of kasgeld om te tonen.",
+    "sliceNotFound": "Dat segment zit voor deze rekeningen niet meer in de portefeuille.",
+    "cashDebt": "Het geld op de rekeningen is per saldo een schuld van {amount} en wordt niet getoond.",
+    "shorts": "Shortposities worden in deze weergave niet getoond: {symbols}.",
+    "noneClassifiedAssetClass": "Geen van deze beleggingen heeft een beleggingscategorie. Voeg een verdeling toe onder 'Verdeling naar beleggingscategorie' op het formulier van het effect.",
+    "noneClassifiedCountry": "Geen van deze beleggingen heeft een land. Voeg een verdeling toe onder 'Geografische allocatie' op het formulier van het fonds, of stel de beurs van het aandeel in.",
+    "smallerSlices": "Kleinere segmenten",
+    "notClassified": "Niet ingedeeld",
+    "colSlice": "Segment",
+    "colSymbol": "Symbool",
+    "colSecurity": "Effect",
+    "colAccount": "Rekening",
+    "colValue": "Waarde",
+    "colPortion": "Deel",
+    "colShareOfSlice": "% van segment",
+    "colShareOfPortfolio": "% van portefeuille",
+    "colFullValue": "Volledige waarde",
+    "colCounted": "% meegeteld",
+    "colCurrency": "Valuta",
+    "colReason": "Reden",
+    "reasons": {
+      "noBreakdown": "Geen verdeling opgeslagen. Voeg er een toe op het formulier van het effect.",
+      "partialBreakdown": "De opgeslagen verdeling telt op tot minder dan 100%.",
+      "typeHasNoClass": "Dit type effect heeft geen beleggingscategorie.",
+      "noCountryForExchange": "Het land van de beurs is niet bekend. Stel de beurs in op het formulier van het effect.",
+      "typeHasNoCountry": "Alleen fondsen kunnen een verdeling per land hebben."
     }
   },
   "securityTypeAllocation": {

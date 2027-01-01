@@ -604,9 +604,9 @@ export class TransactionRulesApplierService {
       else {
         for (const part of structure.parts) {
           if (part.categoryId) categoryIds.add(part.categoryId);
-          for (const id of part.tagIds ?? []) tagIds.add(id);
           if (part.transferAccountId) accountIds.add(part.transferAccountId);
           if (part.payeeId) payeeIds.add(part.payeeId);
+          for (const id of part.tagIds ?? []) tagIds.add(id);
         }
       }
     }

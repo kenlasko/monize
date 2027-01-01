@@ -137,6 +137,7 @@ export interface ConvertToTransferAction {
 
 /** One part of a `split`: `amount` is `"{capture}"`, a fixed amount (`"120.5"`), a percentage (`"25%"`) or `"rest"`. */
 export interface SplitActionPart {
+  readonly tagIds?: readonly string[];
   readonly amount: string;
   readonly categoryId?: string;
   readonly transferAccountId?: string;

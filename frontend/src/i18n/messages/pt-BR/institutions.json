@@ -25,7 +25,7 @@
     "empty": "Ainda não há instituições. Crie uma para começar a agrupar suas contas.",
     "columns": {
       "name": "Nome",
-      "website": "Website",
+      "website": "Site",
       "country": "País",
       "accounts": "Contas",
       "actions": "Ações"
@@ -35,25 +35,25 @@
       "manageAccounts": "Contas"
     },
     "deleteTitle": "Excluir instituição",
-    "deleteMessage": "Excluir \"{name}\"? As contas atribuídas serão desassociadas, mas não excluídas.",
+    "deleteMessage": "Excluir \"{name}\"? As contas vinculadas serão desvinculadas, mas não excluídas.",
     "deleting": "Excluindo...",
     "deleted": "\"{name}\" excluída",
     "deleteFailed": "Falha ao excluir instituição"
   },
   "form": {
     "nameLabel": "Nome",
-    "websiteLabel": "Website",
+    "websiteLabel": "Site",
     "websitePlaceholder": "ex.: td.com",
     "countryLabel": "País (opcional)",
     "countryPlaceholder": "Código de 2 letras, ex.: BR",
-    "logoHint": "O logotipo da marca é obtido automaticamente a partir do website.",
+    "logoHint": "O logotipo da marca é obtido automaticamente pelo site.",
     "submitCreate": "Criar instituição",
     "submitUpdate": "Salvar alterações"
   },
   "validation": {
     "nameRequired": "O nome é obrigatório",
-    "websiteRequired": "O website é obrigatório",
-    "websiteInvalid": "Insira um website válido (ex.: td.com)",
+    "websiteRequired": "O site é obrigatório",
+    "websiteInvalid": "Insira um site válido (ex.: td.com)",
     "countryInvalid": "Utilize um código de país de 2 letras"
   },
   "accountsManager": {

@@ -5,7 +5,7 @@ examples and decisions; this plan holds the order of work and the code it
 touches. The task list is
 [`asset-allocation-report-tasks.md`](./asset-allocation-report-tasks.md).
 
-Status: **approved to build; PR 1 built, PR 2 not started.** Discussion
+Status: **built.** Discussion
 [#3280](https://github.com/kenlasko/monize/discussions/3280). Written against
 `main` at f265571e on 2026-12-27. Re-locate code by symbol, never by line.
 

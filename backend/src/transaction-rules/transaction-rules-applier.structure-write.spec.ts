@@ -396,6 +396,28 @@ describe("TransactionRulesApplierService structure writes", () => {
       ]);
     });
 
+    it("merges shared tags with the individual tags on each line", async () => {
+      const h = harness();
+      h.splits.createSplits.mockResolvedValue([{ id: "s1" }, { id: "s2" }]);
+      await run(
+        h,
+        rule(SPLIT_PATTERN, [
+          { type: "add_tags", tagIds: [uuid(42)], applyToSplits: true },
+          {
+            type: "split",
+            parts: [
+              { amount: "{principal}", categoryId: CAT, tagIds: [uuid(41)] },
+              { amount: "{interest}", categoryId: CAT, tagIds: [uuid(42)] },
+            ],
+          },
+        ]),
+      );
+      expect(h.setSplitTags.mock.calls).toEqual([
+        ["s1", [uuid(41), uuid(42)], USER, undefined],
+        ["s2", [uuid(42)], USER, undefined],
+      ]);
+    });
+
     it("tags every created line and its transfer counterpart", async () => {
       const h = harness();
       h.splits.createSplits.mockResolvedValue([
@@ -419,6 +441,48 @@ describe("TransactionRulesApplierService structure writes", () => {
         USER,
         undefined,
       );
+    });
+
+    it("keeps split tags independent and mirrors only the transfer tags", async () => {
+      const h = harness();
+      const queryRunner = { isTransactionActive: true };
+      Object.assign(h.mock, { queryRunner });
+      h.splits.createSplits.mockResolvedValue([
+        { id: "s1", linkedTransactionId: COUNTERPART },
+        { id: "s2", linkedTransactionId: null },
+      ]);
+      const { applied } = await run(
+        h,
+        rule(SPLIT_PATTERN, [
+          {
+            type: "split",
+            parts: [
+              {
+                amount: "{principal}",
+                transferAccountId: LOAN,
+                tagIds: [uuid(41)],
+              },
+              {
+                amount: "{interest}",
+                categoryId: CAT,
+                tagIds: [uuid(42), uuid(43), uuid(42)],
+              },
+            ],
+          },
+        ]),
+      );
+      h.mock.find.mockImplementation(async (entity: unknown) =>
+        entity === Tag ? [{ id: uuid(42), name: "Family" }] : [],
+      );
+      const labels = await h.service.labelsFor(h.m, USER, applied.effects, []);
+      expect(labels.tags).toEqual({ [uuid(42)]: "Family" });
+      expect(h.setSplitTags.mock.calls).toEqual([
+        ["s1", [uuid(41)], USER, queryRunner],
+        ["s2", [uuid(42), uuid(43)], USER, queryRunner],
+      ]);
+      expect(h.setTransactionTags.mock.calls).toEqual([
+        [COUNTERPART, [uuid(41)], USER, queryRunner],
+      ]);
     });
 
     it("validates and creates the mapped parts, then flags the row", async () => {

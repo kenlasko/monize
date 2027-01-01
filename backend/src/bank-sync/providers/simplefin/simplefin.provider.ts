@@ -24,7 +24,10 @@ import type {
   BankTransaction,
   SimplefinCredentials,
 } from "../bank-sync-provider.interface";
-import { SimplefinReadStoreService } from "../../simplefin-read-store.service";
+import {
+  SimplefinReadStoreService,
+  type StoredReadUse,
+} from "../../simplefin-read-store.service";
 import { SimplefinClient } from "./simplefin.client";
 import {
   simplefinBudgetRefusal,
@@ -102,7 +105,7 @@ export class SimplefinProvider {
   readonly name = "simplefin" as const;
   private readonly scope = new AsyncLocalStorage<ReadScope>();
   /** Set while the operation may be answered from a stored download. */
-  private readonly reuse = new AsyncLocalStorage<true>();
+  private readonly reuse = new AsyncLocalStorage<StoredReadUse>();
 
   constructor(
     private readonly dataSource: DataSource,
@@ -117,8 +120,11 @@ export class SimplefinProvider {
    * confirmation of its plan. Everything else (a manual sync, the daily sync,
    * "Download again") downloads, and stores what it downloaded.
    */
-  withStoredReads<T>(run: () => Promise<T>): Promise<T> {
-    return this.reuse.run(true, run);
+  withStoredReads<T>(
+    run: () => Promise<T>,
+    use: StoredReadUse = "preview",
+  ): Promise<T> {
+    return this.reuse.run(use, run);
   }
 
   /** A connection sync or daily user run shares one complete read across its eligible accounts. */
@@ -247,8 +253,9 @@ export class SimplefinProvider {
       accessUrlHash: hashToken(credentials.accessUrl),
     };
     const storedRange = { ...range, padded: simplefinWindowsPadded() };
-    if (mayReuse && this.reuse.getStore()) {
-      const stored = await this.store.find(key, storedRange);
+    const use = this.reuse.getStore();
+    if (mayReuse && use) {
+      const stored = await this.store.find(key, storedRange, use);
       if (stored) {
         const set = this.accountSet(credentials);
         for (const payload of stored.payloads) set.add(payload);

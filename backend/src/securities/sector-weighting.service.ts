@@ -105,6 +105,8 @@ export interface SectorWeightingResult extends WeightingCompleteness {
 }
 
 export interface CountryWeightingItem {
+  /** Identifies the bucket, whatever its name's spelling. */
+  id: string;
   country: string;
   /** `cash` for uninvested account cash; null for a country or a typed name. */
   countryKey: "cash" | null;
@@ -130,6 +132,8 @@ export interface CountryWeightingResult extends WeightingCompleteness {
 }
 
 export interface AssetClassWeightingItem {
+  /** Identifies the bucket, whatever its name's spelling. */
+  id: string;
   /**
    * The class's display name: the English name of a canonical class, or the
    * user's own spelling of a class that maps to none.
@@ -161,8 +165,48 @@ export interface AssetClassWeightingResult extends WeightingCompleteness {
   unclassifiedPercentage: number;
 }
 
+/** Why part of a security belongs to no class or country. */
+export type UnclassifiedReason =
+  | "noBreakdown"
+  | "partialBreakdown"
+  | "typeHasNoClass"
+  | "noCountryForExchange"
+  | "typeHasNoCountry";
+
+/** What one holding or cash account put into one bucket, before rounding. */
+export interface LookThroughContribution {
+  /** The bucket's id, or null for the unclassified remainder. */
+  bucketId: string | null;
+  source:
+    | { kind: "security"; holding: Holding }
+    | { kind: "cashAccount"; account: Account };
+  value: FxAggregate;
+  /** The whole holding or balance `value` is a part of. */
+  fullValue: FxAggregate;
+  /** The fraction of `fullValue` that counts here. */
+  weight: number;
+  reason?: UnclassifiedReason;
+}
+
+/** The unrounded parts behind a rollup, for a figure built from it. */
+interface LookThroughDetail {
+  /** The exact unclassified value and portfolio total behind the figures. */
+  unclassified: FxAggregate;
+  total: FxAggregate;
+  places: number;
+  currencyCode: string;
+  contributions: LookThroughContribution[];
+  /** The accounts the figures cover, by id. */
+  accounts: ReadonlyMap<string, Account>;
+  /** Net account cash when it is a debt no bucket shows, else null. */
+  undrawnCashDebt: FxAggregate | null;
+  /** Short positions left out of a rollup that omits them. */
+  undrawnSymbols: string[];
+}
+
 /** One bucket of a look-through rollup, before it is named country/assetClass. */
 interface LookThroughItem<K extends string> {
+  id: string;
   name: string;
   /** The canonical bucket this is, when the dimension has a vocabulary. */
   key: K | null;
@@ -181,11 +225,20 @@ interface LookThroughResult<K extends string> extends WeightingCompleteness {
   totalEtfValue: number;
   unclassifiedValue: number;
   unclassifiedPercentage: number;
-  /** The exact unclassified value and portfolio total behind the figures. */
-  exactUnclassified: FxAggregate;
-  exactTotal: FxAggregate;
-  places: number;
+  detail: LookThroughDetail;
 }
+
+/** The three ways the allocation report cuts a portfolio. */
+export const ALLOCATION_VIEWS = ["security", "assetClass", "country"] as const;
+export type AllocationView = (typeof ALLOCATION_VIEWS)[number];
+
+/** How a rollup reads a security: split, placed whole, or not placed and why. */
+type Classification =
+  | {
+      slices: { name: string; weight: number }[];
+    }
+  | { direct: string }
+  | { reason: UnclassifiedReason };
 
 /** One slice of a look-through breakdown as returned to the LLM tools. */
 export interface LlmAllocationSlice {
@@ -227,7 +280,7 @@ function toLlmBreakdown(
   const tail = result.items.slice(MAX_LLM_LOOK_THROUGH_ITEMS);
   // The tail folds as aggregates and the "Other" is read once (INV-REPORT-005).
   const other = FxAggregate.sum([
-    result.exactUnclassified,
+    result.detail.unclassified,
     ...tail.map((i) => i.exact),
   ]);
   return {
@@ -236,8 +289,8 @@ function toLlmBreakdown(
       value: i.totalValue,
       percentage: i.percentage,
     })),
-    unclassifiedValue: other.knownSubtotalAt(result.places),
-    unclassifiedPercentage: percentOf(other, result.exactTotal),
+    unclassifiedValue: other.knownSubtotalAt(result.detail.places),
+    unclassifiedPercentage: percentOf(other, result.detail.total),
   };
 }
 
@@ -650,8 +703,11 @@ export class SectorWeightingService {
     accountIds?: string[],
     securityIds?: string[],
   ): Promise<CountryWeightingResult> {
-    const { exactUnclassified, exactTotal, places, ...result } =
-      await this.countryLookThrough(userId, accountIds, securityIds);
+    const { detail, ...result } = await this.countryLookThrough(
+      userId,
+      accountIds,
+      securityIds,
+    );
     return {
       ...result,
       items: result.items.map(({ name, key, exact, ...rest }) => ({
@@ -669,7 +725,7 @@ export class SectorWeightingService {
     securityIds?: string[],
     liveRates?: LiveRates,
   ): Promise<LookThroughResult<"cash">> {
-    const classify = (sec: Security) => {
+    const classify = (sec: Security): Classification => {
       const isStock =
         sec.securityType === "STOCK" || sec.securityType === "Equity";
       const isFund =
@@ -681,7 +737,8 @@ export class SectorWeightingService {
       if (listingCountry) {
         return { direct: listingCountry };
       }
-      return {};
+      if (isFund) return { reason: "noBreakdown" };
+      return { reason: isStock ? "noCountryForExchange" : "typeHasNoCountry" };
     };
     return this.computeLookThrough(
       userId,
@@ -723,8 +780,11 @@ export class SectorWeightingService {
     accountIds?: string[],
     securityIds?: string[],
   ): Promise<AssetClassWeightingResult> {
-    const { exactUnclassified, exactTotal, places, ...result } =
-      await this.assetClassLookThrough(userId, accountIds, securityIds);
+    const { detail, ...result } = await this.assetClassLookThrough(
+      userId,
+      accountIds,
+      securityIds,
+    );
     return {
       ...result,
       items: result.items.map(({ name, key, exact, ...rest }) => ({
@@ -747,13 +807,13 @@ export class SectorWeightingService {
       accountIds,
       securityIds,
       (sec) => {
-        if (
-          acceptsManualAssetWeightings(sec.securityType) &&
-          sec.assetWeightings?.length
-        ) {
+        const splittable = acceptsManualAssetWeightings(sec.securityType);
+        if (splittable && sec.assetWeightings?.length) {
           return { slices: sec.assetWeightings };
         }
-        return { direct: assetClassForSecurityType(sec.securityType) };
+        const direct = assetClassForSecurityType(sec.securityType);
+        if (direct) return { direct };
+        return { reason: splittable ? "noBreakdown" : "typeHasNoClass" };
       },
       (name) => {
         const key = canonicalAssetClassKey(name);
@@ -781,12 +841,10 @@ export class SectorWeightingService {
     userId: string,
     accountIds: string[] | undefined,
     securityIds: string[] | undefined,
-    classify: (security: Security) => {
-      slices?: { name: string; weight: number }[];
-      direct?: string | null;
-    },
+    classify: (security: Security) => Classification,
     canonical: (name: string) => { key: K; label: string } | null,
     liveRates: LiveRates = (...scope) => this.fetchLiveRates(...scope),
+    omitShorts = false,
   ): Promise<LookThroughResult<K>> {
     let investmentAccounts: Account[];
     if (accountIds && accountIds.length > 0) {
@@ -847,6 +905,14 @@ export class SectorWeightingService {
       ? [...categorised.cashAccounts, ...categorised.standaloneAccounts]
       : [];
 
+    // Totals are shown in the reader's reporting currency, not whichever
+    // account sorts first.
+    const defaultCurrency = await resolveUserDefaultCurrency(
+      this.dataSource,
+      userId,
+    );
+    const accounts = new Map(investmentAccounts.map((a) => [a.id, a]));
+
     if (holdings.length === 0 && cashAccounts.length === 0) {
       return {
         items: [],
@@ -855,9 +921,16 @@ export class SectorWeightingService {
         totalEtfValue: 0,
         unclassifiedValue: 0,
         unclassifiedPercentage: 0,
-        exactUnclassified: new FxAggregate(),
-        exactTotal: new FxAggregate(),
-        places: 2,
+        detail: {
+          unclassified: new FxAggregate(),
+          total: new FxAggregate(),
+          places: 2,
+          currencyCode: defaultCurrency,
+          contributions: [],
+          accounts,
+          undrawnCashDebt: null,
+          undrawnSymbols: [],
+        },
         ...COMPLETE_EMPTY,
       };
     }
@@ -874,12 +947,6 @@ export class SectorWeightingService {
 
     const agg = new FxAggregate();
     const unpriced = new Map<string, string>();
-    // Totals are shown in the reader's reporting currency, not whichever
-    // account sorts first.
-    const defaultCurrency = await resolveUserDefaultCurrency(
-      this.dataSource,
-      userId,
-    );
 
     // The live rates the portfolio summary values with, so a foreign holding is
     // worth the same in every allocation view; the stored rate is the fallback.
@@ -896,12 +963,15 @@ export class SectorWeightingService {
     const directMap = new Map<string, Bucket>();
     const etfMap = new Map<string, Bucket>();
     const unclassified = new FxAggregate();
+    const contributions: LookThroughContribution[] = [];
+    const undrawnShorts = new Set<string>();
 
+    /** Folds `value` into the bucket `name` stands for and returns its id. */
     const add = (
       map: Map<string, Bucket>,
       name: string,
       value: number | FxConversion | FxAggregate,
-    ) => {
+    ): string => {
       const match = canonical(name);
       const mapKey = match
         ? `canonical:${match.key}`
@@ -915,6 +985,7 @@ export class SectorWeightingService {
         key: match?.key ?? null,
         value: folded,
       });
+      return mapKey;
     };
 
     for (const holding of holdings) {
@@ -941,13 +1012,41 @@ export class SectorWeightingService {
           defaultCurrency,
           rateCache,
         );
+      if (omitShorts && converted !== null && converted.value <= 0) {
+        if (converted.value < 0) undrawnShorts.add(holding.security.symbol);
+        continue;
+      }
       agg.add(converted, holding.security.currencyCode, defaultCurrency);
       if (converted === null) continue;
       const marketValue = converted;
 
       const classification = classify(holding.security);
+      const fullValue = FxAggregate.of(marketValue);
+      // Two names of one split can mean one bucket: one part, both weights.
+      const parts = new Map<string, LookThroughContribution>();
+      const contribute = (
+        bucketId: string | null,
+        value: number | FxConversion,
+        weight: number,
+        reason?: UnclassifiedReason,
+      ) => {
+        const known = parts.get(bucketId ?? "");
+        if (known) {
+          known.value.addConverted(value);
+          known.weight += weight;
+          return;
+        }
+        parts.set(bucketId ?? "", {
+          bucketId,
+          source: { kind: "security", holding },
+          value: FxAggregate.of(value),
+          fullValue,
+          weight,
+          reason,
+        });
+      };
 
-      if (classification.slices?.length) {
+      if ("slices" in classification) {
         let allocatedWeight = 0;
         for (const slice of classification.slices) {
           const weight = Number(slice.weight);
@@ -955,21 +1054,31 @@ export class SectorWeightingService {
           // An "Other" slice isn't a real bucket: leave its weight in the
           // remainder so it merges with the computed "Other" (unclassified).
           if (isOtherAllocationName(slice.name)) continue;
-          add(etfMap, slice.name, marketValue.value * weight);
+          const part = marketValue.value * weight;
+          contribute(add(etfMap, slice.name, part), part, weight);
           allocatedWeight += weight;
         }
         // Anything not allocated by the manual weightings is "Other".
         const remainder = Math.max(0, 1 - allocatedWeight);
-        unclassified.addConverted(marketValue.value * remainder);
-      } else if (classification.direct) {
-        add(directMap, classification.direct, marketValue);
+        const rest = marketValue.value * remainder;
+        unclassified.addConverted(rest);
+        contribute(null, rest, remainder, "partialBreakdown");
+      } else if ("direct" in classification) {
+        contribute(
+          add(directMap, classification.direct, marketValue),
+          marketValue,
+          1,
+        );
       } else {
         unclassified.addConverted(marketValue);
+        contribute(null, marketValue, 1, classification.reason);
       }
+      contributions.push(...parts.values());
     }
 
+    let undrawnCashDebt: FxAggregate | null = null;
     if (cashAccounts.length > 0) {
-      const { aggregate } =
+      const { aggregate, balances } =
         await this.portfolioCalculationService.computeTotalCashValue(
           cashAccounts,
           new Map(),
@@ -981,8 +1090,18 @@ export class SectorWeightingService {
       // Overdrafts net against deposits; a slice cannot be negative, so net
       // debt is left out, as the by-security allocation leaves it out.
       if (aggregate.sign > 0) {
-        add(directMap, ACCOUNT_CASH_BUCKET, aggregate);
+        const bucketId = add(directMap, ACCOUNT_CASH_BUCKET, aggregate);
+        for (const { account, value } of balances) {
+          contributions.push({
+            bucketId,
+            source: { kind: "cashAccount", account },
+            value,
+            fullValue: value,
+            weight: 1,
+          });
+        }
       } else {
+        if (aggregate.sign < 0) undrawnCashDebt = aggregate;
         // Its amount comes back out of `knownSubtotal`, the base of the shares;
         // its missing rates stay.
         agg.mergeNegated(aggregate);
@@ -1004,6 +1123,7 @@ export class SectorWeightingService {
       const ev = etf?.value ?? new FxAggregate();
       const bucket = FxAggregate.sum([dv, ev]);
       items.push({
+        id: mapKey,
         // For a typed name, the manual breakdown's spelling wins over an
         // inferred default's; a canonical bucket carries its label either way.
         name: etf?.name ?? direct?.name ?? mapKey,
@@ -1028,11 +1148,47 @@ export class SectorWeightingService {
       totalEtfValue: totalEtf.knownSubtotalAt(places),
       unclassifiedValue: unclassified.knownSubtotalAt(places),
       unclassifiedPercentage: percentOf(unclassified, total),
-      exactUnclassified: unclassified,
-      exactTotal: total,
-      places,
+      detail: {
+        unclassified,
+        total,
+        places,
+        currencyCode: defaultCurrency,
+        contributions,
+        accounts,
+        undrawnCashDebt,
+        undrawnSymbols: [...undrawnShorts].sort(),
+      },
       ...completenessOf(agg, unpriced, places),
     };
+  }
+
+  /**
+   * The rollup behind one view of the allocation report, with the parts each
+   * bucket is made of. The asset class and country views are the calls their
+   * charts make; By security gives each security its own bucket and leaves out
+   * short positions, as `buildAllocation` does.
+   */
+  async getLookThrough(
+    view: AllocationView,
+    userId: string,
+    accountIds?: string[],
+  ): Promise<LookThroughResult<string>> {
+    if (view === "assetClass") {
+      return this.assetClassLookThrough(userId, accountIds);
+    }
+    if (view === "country") return this.countryLookThrough(userId, accountIds);
+    return this.computeLookThrough<string>(
+      userId,
+      accountIds,
+      undefined,
+      (sec) => ({ direct: sec.id }),
+      (name) =>
+        name === ACCOUNT_CASH_BUCKET
+          ? { key: "cash", label: ACCOUNT_CASH_BUCKET }
+          : { key: name, label: name },
+      undefined,
+      true,
+    );
   }
 
   /** `accounts` with each linked pair's other half, where the reader may open it. */

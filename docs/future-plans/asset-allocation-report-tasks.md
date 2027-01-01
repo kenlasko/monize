@@ -35,15 +35,15 @@
 | A2 | Cash in By country, backend | 1 | A1 | [x] |
 | A3 | Readers of the country figures | 1 | A2 | [x] |
 | A4 | User guide, translations, acceptance | 1 | A3 | [x] |
-| B1 | Record contributions in the shared calculation | 2 | PR 1 merged | [ ] |
-| B2 | Breakdown service and endpoint | 2 | B1 | [ ] |
-| B3 | Shared access and integration tests | 2 | B2 | [ ] |
-| B4 | Slice ids on existing responses | 2 | B1 | [ ] |
-| F1 | Client, types and address handling | 2 | B2 | [ ] |
-| F2 | The report | 2 | F1 | [ ] |
-| F3 | CSV and PDF | 2 | F2 | [ ] |
-| F4 | Links from the Investments page | 2 | B4, F2 | [ ] |
-| F5 | Registration, user guide, translations, acceptance | 2 | F3, F4, B3 | [ ] |
+| B1 | Record contributions in the shared calculation | 2 | PR 1 merged | [x] |
+| B2 | Breakdown service and endpoint | 2 | B1 | [x] |
+| B3 | Shared access and integration tests | 2 | B2 | [x] |
+| B4 | Slice ids on existing responses | 2 | B1 | [x] |
+| F1 | Client, types and address handling | 2 | B2 | [x] |
+| F2 | The report | 2 | F1 | [x] |
+| F3 | CSV and PDF | 2 | F2 | [x] |
+| F4 | Links from the Investments page | 2 | B4, F2 | [x] |
+| F5 | Registration, user guide, translations, acceptance | 2 | F3, F4, B3 | [x] |
 
 ## PR 1: existing charts
 

@@ -97,6 +97,7 @@ const ACTION_NAME_KEYS: Readonly<Record<string, readonly ActionNameKey[]>> = {
 
 /** The names of one `split` part: its category, the account it transfers to, its payee. */
 const SPLIT_PART_NAME_KEYS: readonly ActionNameKey[] = [
+  { kind: "tags", nameKey: "tagNames", idKey: "tagIds" },
   { kind: "categories", nameKey: "categoryName", idKey: "categoryId" },
   { kind: "accounts", nameKey: "transferTo", idKey: "transferAccountId" },
   PAYEE_NAME,

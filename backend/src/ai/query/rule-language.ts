@@ -35,7 +35,7 @@ export const RULE_LANGUAGE_GUIDE =
   ". matches is a glob over the WHOLE text (* wildcard, {name} capture); else use eq or contains. No regex: | \\ and [xy] are literal; use any for alternatives. " +
   "actions (1-" +
   MAX_RULE_ACTIONS +
-  ', in order) are {type, ...}: set_category(categoryName, onlyIfEmpty?), set_payee(payeeName, onlyIfEmpty?), add_tags(tagNames:[...], applyToSplits?), remove_tags(tagNames:[...]), request_ai_review(instruction), set_payee_from_text(template, createIfMissing?, onlyIfEmpty?), set_description(template, mode?: replace|append|prepend, onlyIfEmpty?), convert_to_transfer(see actions), split(payeeName?, parts 2-10: {amount:"{capture}"|"9.5"|"5%"|"rest", categoryName|transferTo, payeeName?, description?}), settle_loan_installment(loanAccountName, dueDateWindow? {daysBefore,daysAfter}, excess?, shortfall?, interestCategoryName?). ' +
+  ', in order) are {type, ...}: set_category(categoryName, onlyIfEmpty?), set_payee(payeeName, onlyIfEmpty?), add_tags(tagNames:[...], applyToSplits?), remove_tags(tagNames:[...]), request_ai_review(instruction), set_payee_from_text(template, createIfMissing?, onlyIfEmpty?), set_description(template, mode?: replace|append|prepend, onlyIfEmpty?), convert_to_transfer(see actions), split(payeeName?, parts 2-10: {amount:"{capture}"|"9.5"|"5%"|"rest", categoryName|transferTo, payeeName?, tagNames?, description?}), settle_loan_installment(loanAccountName, dueDateWindow? {daysBefore,daysAfter}, excess?, shortfall?, interestCategoryName?). ' +
   "activeFrom/activeTo: inclusive YYYY-MM-DD. " +
   "Test before create: conditionMatchedCount 0 = condition wrong; matchedCount 0 with conditionMatchedCount > 0 = nothing to change.";
 

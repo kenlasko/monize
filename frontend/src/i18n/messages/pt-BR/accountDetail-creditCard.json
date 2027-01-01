@@ -1,30 +1,30 @@
 {
   "summary": {
-    "currentBalance": "Saldo Atual",
-    "creditLimit": "Limite de Crédito",
-    "availableCredit": "Crédito Disponível",
-    "utilization": "Utilização",
-    "interestRate": "Taxa de Juros",
+    "currentBalance": "Saldo atual",
+    "creditLimit": "Limite de crédito",
+    "availableCredit": "Limite disponível",
+    "utilization": "Utilização do limite",
+    "interestRate": "Taxa de juros",
     "notSet": "Não definido"
   },
   "statement": {
-    "title": "Ciclo de Fatura Atual",
+    "title": "Ciclo atual da fatura",
     "cycleWindow": "Ciclo: de {start} a {end}",
-    "statementBalance": "Saldo da Fatura",
+    "statementBalance": "Saldo da fatura",
     "statementBalanceNote": "Na data de {date}",
     "expensesSinceStatement": "Despesas desde a fatura",
-    "expensesSinceStatementNote": "Novas cobranças, incluindo não conciliadas",
-    "amountPaid": "Pago Desde a Fatura",
-    "paymentDue": "Pagamento a Vencer",
+    "expensesSinceStatementNote": "Novas cobranças, inclusive as não conciliadas",
+    "amountPaid": "Pago desde o fechamento da fatura",
+    "paymentDue": "Pagamento a vencer",
     "settlement": "Fechamento da Fatura",
     "settlesIn": "{days, plural, =0 {Fecha hoje} one {Fecha em # dia} other {Fecha em # dias}}",
     "dueIn": "{days, plural, =0 {Vence hoje} one {# dia restante} other {# dias restantes}}",
     "noDueDate": "Nenhuma data de vencimento definida",
     "unavailable": "Ciclo de fatura indisponível",
-    "unavailableHint": "Defina um dia de liquidação da fatura neste cartão para ver o seu ciclo."
+    "unavailableHint": "Defina o dia de fechamento da fatura do cartão para visualizar o ciclo."
   },
   "chart": {
-    "title": "Histórico de Saldo",
+    "title": "Histórico de saldo",
     "empty": "Ainda não há histórico de saldo"
   },
   "spending": {
@@ -34,18 +34,18 @@
   },
   "interestAndFees": {
     "title": "Juros e Tarifas",
-    "ytd": "Ano até hoje",
-    "charges": "{count, plural, one {# cobrança} other {# cobranças}}",
+    "ytd": "Acumulado no ano",
+    "charges": "{count, plural, one {# cobrança} other {# cobranças} =0 {# cobranças}}",
     "none": "Nenhum juro ou tarifa cobrado este ano"
   },
   "payoff": {
     "title": "Calculadora de Quitação",
     "description": "Estime quanto tempo o saldo atual leva para ser quitado com um pagamento mensal fixo.",
-    "monthlyPayment": "Pagamento Mensal",
+    "monthlyPayment": "Pagamento mensal",
     "payoffTime": "Quitado em",
     "totalInterest": "Total de Juros",
     "payoffDate": "Data de Quitação",
-    "months": "{count, plural, one {# mês} other {# meses}}",
+    "months": "{count, plural, one {# mês} other {# meses} =0 {# meses}}",
     "neverPaysOff": "Com este pagamento o saldo nunca é quitado -- ele não cobre os juros mensais.",
     "noBalance": "Este cartão não tem saldo a quitar."
   },
@@ -56,9 +56,9 @@
     "statementBalance": "Saldo da fatura",
     "fullBalance": "Saldo total",
     "custom": "Personalizado",
-    "fromAccount": "Da conta",
+    "fromAccount": "Conta de origem",
     "selectAccount": "Selecione uma conta",
-    "noFundingAccounts": "Não há conta corrente, poupança ou dinheiro na mesma moeda disponível para pagar.",
+    "noFundingAccounts": "Não há conta corrente, poupança ou conta caixa na mesma moeda para efetuar o pagamento.",
     "date": "Data do pagamento",
     "mode": "Quando",
     "recordNow": "Registrar agora",
@@ -67,7 +67,7 @@
     "submitRecord": "Registrar Pagamento",
     "submitSchedule": "Agendar Pagamento",
     "submitting": "Enviando...",
-    "recordName": "Pagamento para {name}",
+    "recordName": "Pagamento a {name}",
     "toastRecorded": "Pagamento registrado",
     "toastScheduled": "Pagamento mensal agendado",
     "toastFailed": "Falha ao enviar o pagamento",

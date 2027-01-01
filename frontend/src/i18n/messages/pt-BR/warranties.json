@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Garantias",
-    "subtitle": "O que você comprou, quando a cobertura termina e de quem você comprou",
+    "subtitle": "O que você comprou, quando a cobertura termina e quem vendeu",
     "newButton": "Adicionar garantia",
     "exportButton": "Exportar CSV",
     "importButton": "Importar CSV",
@@ -10,8 +10,8 @@
     "retry": "Tentar novamente",
     "summary": {
       "active": "Ativas",
-      "expiring": "Expirando em breve",
-      "expired": "Expiradas",
+      "expiring": "A vencer em breve",
+      "expired": "Vencidas",
       "lifetime": "Vitalícias",
       "unavailable": "Não carregado",
       "expiringHint": "Dentro de {days} dias"
@@ -19,21 +19,21 @@
     "filters": {
       "label": "Filtrar por status",
       "all": "Todas",
-      "expiring": "Expirando",
+      "expiring": "A vencer",
       "active": "Ativas",
-      "expired": "Expiradas",
+      "expired": "Vencidas",
       "lifetime": "Vitalícias",
       "counted": {
         "all": "Todas ({count})",
-        "expiring": "Expirando ({count})",
+        "expiring": "A vencer ({count})",
         "active": "Ativas ({count})",
-        "expired": "Expiradas ({count})",
+        "expired": "Vencidas ({count})",
         "lifetime": "Vitalícias ({count})"
       }
     },
     "search": {
       "label": "Pesquisar garantias",
-      "placeholder": "Pesquisar nome, vendedor, modelo ou número de série"
+      "placeholder": "Pesquisar nome, fornecedor, modelo ou número de série"
     },
     "archivedToggle": "Mostrar arquivadas",
     "transactionChip": {
@@ -42,12 +42,12 @@
     },
     "pager": {
       "itemName": "garantias",
-      "total": "{count, plural, one {{total} garantia} other {{total} garantias}}"
+      "total": "{count, plural, one {{total} garantia} other {{total} garantias} =0 {{total} garantias}}"
     },
     "empty": {
       "title": "Ainda não há garantias",
       "description": "Adicione uma garantia para saber quando termina a cobertura.",
-      "filteredTitle": "Nenhuma garantia corresponde",
+      "filteredTitle": "Nenhuma garantia encontrada",
       "filteredDescription": "Tente outro status ou limpe a pesquisa.",
       "archivedTitle": "Nenhuma garantia arquivada"
     },
@@ -57,7 +57,7 @@
     },
     "delete": {
       "title": "Excluir garantia",
-      "message": "Excluir \"{name}\"? As reclamações e os documentos são excluídos com ela, e esta ação não pode ser desfeita."
+      "message": "Excluir \"{name}\"? Suas solicitações e documentos também serão excluídos. Esta ação não pode ser desfeita."
     },
     "toasts": {
       "created": "Garantia adicionada",
@@ -70,8 +70,8 @@
       "deleteFailed": "Não foi possível excluir a garantia",
       "archiveFailed": "Não foi possível arquivar a garantia",
       "unarchiveFailed": "Não foi possível restaurar a garantia",
-      "prefillFailed": "Não foi possível carregar essa transação, por isso a garantia começa em branco",
-      "exported": "{count, plural, one {{shown} garantia exportada} other {{shown} garantias exportadas}}",
+      "prefillFailed": "Não foi possível carregar essa transação, por isso o formulário de garantia está em branco",
+      "exported": "{count, plural, one {{shown} garantia exportada} other {{shown} garantias exportadas} =0 {{shown} garantias exportadas}}",
       "exportFailed": "Não foi possível exportar as garantias"
     },
     "eyebrow": "Registro de garantias"
@@ -79,15 +79,15 @@
   "status": {
     "lifetime": "Vitalícia",
     "active": "Ativa",
-    "expiring": "Expirando em breve",
-    "expired": "Expirada"
+    "expiring": "A vencer em breve",
+    "expired": "Vencida"
   },
   "daysLeft": {
-    "left": "{count, plural, one {Falta {days} dia} other {Faltam {days} dias}}",
+    "left": "{count, plural, one {Falta {days} dia} other {Faltam {days} dias} =0 {Faltam {days} dias}}",
     "today": "Expira hoje",
-    "ago": "{count, plural, one {Expirou há {days} dia} other {Expirou há {days} dias}}",
-    "leftYears": "Faltam {yearsCount, plural, one {{years} ano} other {{years} anos}}, {daysCount, plural, one {{days} dia} other {{days} dias}}",
-    "agoYears": "Expirou há {yearsCount, plural, one {{years} ano} other {{years} anos}}, {daysCount, plural, one {{days} dia} other {{days} dias}}"
+    "ago": "{count, plural, one {Expirou há {days} dia} other {Expirou há {days} dias} =0 {Expirou há {days} dias}}",
+    "leftYears": "Faltam {yearsCount, plural, one {{years} ano} other {{years} anos} =0 {{years} anos}}, {daysCount, plural, one {{days} dia} other {{days} dias} =0 {{days} dias}}",
+    "agoYears": "Expirou há {yearsCount, plural, one {{years} ano} other {{years} anos} =0 {{years} anos}}, {daysCount, plural, one {{days} dia} other {{days} dias} =0 {{days} dias}}"
   },
   "kind": {
     "manufacturer": "Fabricante",
@@ -103,7 +103,7 @@
       "purchaseDate": "Comprada",
       "price": "Preço",
       "documents": "Documentos",
-      "claims": "Reclamações abertas",
+      "claims": "Solicitações abertas",
       "actions": "Ações"
     },
     "sortLabel": "Ordenar por",
@@ -117,8 +117,8 @@
   "form": {
     "nameLabel": "Nome",
     "namePlaceholder": "O que você comprou",
-    "vendorLabel": "Vendedor",
-    "vendorPlaceholder": "Selecione ou digite um vendedor",
+    "vendorLabel": "Fornecedor",
+    "vendorPlaceholder": "Selecione ou digite um fornecedor",
     "modelLabel": "Número do modelo",
     "serialsLabel": "Números de série",
     "serialLabel": "Número de série {index}",
@@ -138,7 +138,7 @@
       "days": "Dias",
       "computed": "Expira em {date}",
       "needsPurchaseDate": "Insira a data de compra para calcular quando termina",
-      "lifetimeHint": "Uma garantia vitalícia não tem data de fim nem lembrete"
+      "lifetimeHint": "Uma garantia vitalícia não tem data de vencimento nem lembrete"
     },
     "priceLabel": "Preço de compra",
     "productUrlLabel": "Página do produto",
@@ -174,18 +174,18 @@
     "switcher": {
       "trigger": "Trocar garantia",
       "placeholder": "Filtrar garantias...",
-      "noMatches": "Nenhuma garantia corresponde"
+      "noMatches": "Nenhuma garantia encontrada"
     },
     "summary": {
       "expires": "Expira",
       "purchased": "Comprada",
       "price": "Preço de compra",
-      "openClaims": "Reclamações abertas"
+      "openClaims": "Solicitações abertas"
     },
     "card": {
       "title": "Detalhes",
       "kind": "Tipo de garantia",
-      "vendor": "Vendedor",
+      "vendor": "Fornecedor",
       "serialNumbers": "Números de série",
       "model": "Número do modelo",
       "productUrl": "Página do produto",
@@ -200,8 +200,8 @@
       "loadFailed": "Falha ao carregar a compra",
       "dateInAccount": "{date} · {account}",
       "none": "Nenhuma transação vinculada",
-      "unreadable": "A compra está em uma conta que você não pode ler.",
-      "noPayee": "Sem beneficiário",
+      "unreadable": "A compra está em uma conta à qual você não tem acesso de leitura.",
+      "noPayee": "Sem contraparte",
       "link": "Vincular transação",
       "change": "Alterar",
       "unlink": "Desvincular"
@@ -209,20 +209,20 @@
     "link": {
       "title": "Vincular uma transação",
       "changeTitle": "Alterar a transação vinculada",
-      "help": "Escolha a compra de onde vem esta garantia. Os documentos da garantia passam a aparecer entre os anexos dessa transação.",
+      "help": "Escolha a compra à qual esta garantia se refere. Os documentos da garantia passam a aparecer entre os anexos dessa transação.",
       "fromLabel": "De",
       "toLabel": "Até",
-      "searchPlaceholder": "Pesquisar favorecidos, descrições e notas",
+      "searchPlaceholder": "Pesquisar contrapartes, descrições e notas",
       "loading": "Carregando transações",
       "loadFailed": "Não foi possível carregar as transações.",
-      "empty": "Nenhuma transação nessas datas. Amplie o período ou pesquise o favorecido.",
+      "empty": "Nenhuma transação nessas datas. Amplie o período ou pesquise a contraparte.",
       "emptySearch": "Nenhuma transação nessas datas corresponde à pesquisa.",
-      "rangeReversed": "A data De é posterior à data Até.",
+      "rangeReversed": "A data inicial é posterior à data final.",
       "rangeIncomplete": "Informe as duas datas para listar as transações.",
       "row": "{date} · {payee} · {amount}",
       "linkRow": "Vincular a compra de {date}: {payee}, {amount}",
       "linkButton": "Vincular",
-      "hasMore": "Mostrando as primeiras {count}. Restrinja as datas ou pesquise para encontrar a que deseja.",
+      "hasMore": "Mostrando as primeiras {count}. Reduza o período ou pesquise para encontrar a transação desejada.",
       "failed": "Não foi possível vincular a transação.",
       "linked": "Transação vinculada"
     },
@@ -241,13 +241,13 @@
     "fromLinkedPurchase": "Da compra vinculada",
     "pendingHint": "Os documentos serão enviados quando você salvar a garantia.",
     "tooMany": "Máximo de {max} documentos por garantia",
-    "uploadFailedAfterCreate": "Garantia adicionada, mas não foi possível enviar {count, plural, one {este documento} other {estes documentos}}: {names}. {count, plural, one {Adicione-o} other {Adicione-os}} na seção Documentos da garantia.",
+    "uploadFailedAfterCreate": "Garantia adicionada, mas não foi possível enviar {count, plural, one {este documento} other {estes documentos} =0 {estes documentos}}: {names}. {count, plural, one {Adicione-o} other {Adicione-os} =0 {Adicione-os}} na seção Documentos da garantia.",
     "kindFor": "Tipo de documento de {name}",
     "kindUpdateFailed": "Falha ao alterar o tipo de documento",
-    "addExisting": "Adicionar existente",
+    "addExisting": "Adicionar documento existente",
     "addExistingTitle": "Adicionar um documento existente",
     "addExistingHelp": "Escolha um arquivo que você já enviou para uma transação ou para outra garantia e depois escolha Adicionar documento. Uma cópia é adicionada a esta garantia; o original continua onde está. Os anexos da compra vinculada já aparecem nos documentos desta garantia, por isso não são listados aqui.",
-    "addExistingSearch": "Pesquisar por nome do arquivo, favorecido ou garantia",
+    "addExistingSearch": "Pesquisar por nome do arquivo, contraparte ou garantia",
     "addExistingListLabel": "Documentos que você pode adicionar",
     "addExistingFromTransaction": "Transação: {payee}",
     "addExistingFromTransactionUnknown": "Uma transação",
@@ -275,11 +275,11 @@
     }
   },
   "claims": {
-    "title": "Reclamações",
-    "add": "Adicionar reclamação",
-    "empty": "Ainda não há reclamações",
-    "loading": "Carregando reclamações...",
-    "loadFailed": "Não foi possível carregar as reclamações.",
+    "title": "Solicitações de garantia",
+    "add": "Adicionar solicitação de garantia",
+    "empty": "Ainda não há solicitações",
+    "loading": "Carregando solicitações...",
+    "loadFailed": "Não foi possível carregar as solicitações.",
     "retry": "Tentar novamente",
     "statuses": {
       "open": "Aberta",
@@ -287,51 +287,51 @@
       "denied": "Recusada",
       "resolved": "Resolvida"
     },
-    "claimedOn": "Apresentada em {date}",
+    "claimedOn": "Solicitação feita em {date}",
     "resolvedOnLine": "Encerrada em {date}",
     "resolutionLine": "Resolução: {text}",
     "modal": {
-      "newTitle": "Nova reclamação",
-      "editTitle": "Editar reclamação"
+      "newTitle": "Nova solicitação",
+      "editTitle": "Editar solicitação"
     },
     "form": {
-      "claimDateLabel": "Data da reclamação",
+      "claimDateLabel": "Data da solicitação",
       "statusLabel": "Status",
       "descriptionLabel": "Descrição",
       "resolutionLabel": "Resolução",
       "resolvedOnLabel": "Encerrada em",
-      "resolvedOnHint": "Apenas para uma reclamação resolvida ou recusada",
-      "submitCreate": "Adicionar reclamação",
+      "resolvedOnHint": "Apenas para uma solicitação resolvida ou recusada",
+      "submitCreate": "Adicionar solicitação",
       "submitUpdate": "Salvar alterações"
     },
     "validation": {
-      "claimDateRequired": "Insira a data da reclamação",
-      "resolvedOnBeforeClaim": "Uma reclamação não pode ser encerrada antes de ser apresentada",
+      "claimDateRequired": "Informe a data da solicitação",
+      "resolvedOnBeforeClaim": "Uma solicitação não pode ser encerrada antes de ser feita",
       "textTooLong": "Use no máximo 2000 caracteres"
     },
     "delete": {
-      "title": "Excluir reclamação",
-      "message": "Excluir a reclamação apresentada em {date}? Esta ação não pode ser desfeita."
+      "title": "Excluir solicitação",
+      "message": "Excluir a solicitação de garantia feita em {date}? Esta ação não pode ser desfeita."
     },
     "toasts": {
-      "created": "Reclamação adicionada",
-      "updated": "Reclamação atualizada",
-      "deleted": "Reclamação excluída",
-      "createFailed": "Não foi possível adicionar a reclamação",
-      "updateFailed": "Não foi possível atualizar a reclamação",
-      "deleteFailed": "Não foi possível excluir a reclamação"
+      "created": "Solicitação adicionada",
+      "updated": "Solicitação atualizada",
+      "deleted": "Solicitação excluída",
+      "createFailed": "Não foi possível adicionar a solicitação",
+      "updateFailed": "Não foi possível atualizar a solicitação",
+      "deleteFailed": "Não foi possível excluir a solicitação"
     }
   },
   "import": {
     "title": "Importar garantias de CSV",
-    "description": "Um arquivo CSV com as colunas do Warracker, como um exportado do Warracker ou desta página. Você vê cada linha antes de qualquer coisa ser salva.",
+    "description": "Um arquivo CSV no formato de colunas do Warracker, como os exportados pelo Warracker ou por esta página. Você vê cada linha antes de salvar.",
     "fileLabel": "Arquivo CSV",
     "chooseFile": "Escolher arquivo",
     "noFileChosen": "Nenhum arquivo escolhido",
     "checking": "Verificando o arquivo...",
     "previewFailed": "Não foi possível verificar o arquivo",
-    "summary": "{count, plural, one {É possível importar {valid} de {total} linha.} other {É possível importar {valid} de {total} linhas.}}",
-    "invalidSummary": "{count, plural, one {{shown} linha é inválida e não pode ser importada do jeito que está.} other {{shown} linhas são inválidas e não podem ser importadas do jeito que estão.}}",
+    "summary": "{count, plural, one {É possível importar {valid} de {total} linha.} other {É possível importar {valid} de {total} linhas.} =0 {É possível importar {valid} de {total} linhas.}}",
+    "invalidSummary": "{count, plural, one {{shown} linha é inválida e não pode ser importada do jeito que está.} other {{shown} linhas são inválidas e não podem ser importadas do jeito que estão.} =0 {{shown} linhas são inválidas e não podem ser importadas do jeito que estão.}}",
     "skipInvalid": "Ignorar as linhas inválidas e importar as restantes",
     "nothingToImport": "Corrija o arquivo e escolha-o de novo.",
     "skippedColumns": "Colunas não importadas:",
@@ -353,9 +353,9 @@
     "errorItem": "Erro: {message}",
     "warningItem": "Nota: {message}",
     "submit": "Importar",
-    "submitCount": "{count, plural, one {Importar {shown} garantia} other {Importar {shown} garantias}}",
+    "submitCount": "{count, plural, one {Importar {shown} garantia} other {Importar {shown} garantias} =0 {Importar {shown} garantias}}",
     "toasts": {
-      "imported": "{count, plural, one {{shown} garantia importada} other {{shown} garantias importadas}}",
+      "imported": "{count, plural, one {{shown} garantia importada} other {{shown} garantias importadas} =0 {{shown} garantias importadas}}",
       "failed": "Não foi possível importar as garantias"
     }
   }

@@ -291,6 +291,7 @@ describe("BankSyncService", () => {
       kept: 0,
       replaced: 0,
       heldDuplicates: 0,
+      newlyHeldDuplicates: 0,
       touchedSecurityIds: [],
       affectedAccountIds: [],
       settledScheduleIds: [],
@@ -511,7 +512,15 @@ describe("BankSyncService", () => {
           lastImportedCount: 5,
           lastSkippedCount: 2,
           lastRefusedCount: 1,
+          waitingRowCount: 2,
         });
+      /** The bank accounts whose waiting rows were cleared. */
+      const clearedWaitingRows = () =>
+        manager.query.mock.calls
+          .filter((call) =>
+            String(call[0]).includes("DELETE FROM bank_sync_waiting_rows"),
+          )
+          .map((call) => call[1]);
 
       it("forgets the last success when the Monize account changes, so the window starts at the cut-off", async () => {
         const row = synced();
@@ -526,7 +535,9 @@ describe("BankSyncService", () => {
           lastSyncedAt: null,
           lastSyncStatus: null,
           lastImportedCount: 0,
+          waitingRowCount: 0,
         });
+        expect(clearedWaitingRows()).toEqual([[BANK_ACCOUNT_ID, USER_ID]]);
       });
 
       it("forgets it when the cut-off moves, so an earlier date is read", async () => {
@@ -535,6 +546,8 @@ describe("BankSyncService", () => {
         await link({ accountId: ACCOUNT_ID, syncFromDate: "2026-01-01" });
         expect(row.syncFromDate).toBe("2026-01-01");
         expect(row.lastSuccessAt).toBeNull();
+        expect(row.waitingRowCount).toBe(0);
+        expect(clearedWaitingRows()).toHaveLength(1);
       });
 
       it("keeps everything when the same account and the same date are sent again", async () => {
@@ -542,6 +555,8 @@ describe("BankSyncService", () => {
         linkRepo.findOne.mockResolvedValue(row);
         await link({ accountId: ACCOUNT_ID, syncFromDate: row.syncFromDate });
         await link({ accountId: ACCOUNT_ID });
+        expect(row.waitingRowCount).toBe(2);
+        expect(clearedWaitingRows()).toEqual([]);
         expect(row.lastSuccessAt).toEqual(new Date("2026-09-20T00:00:00.000Z"));
         expect(row.lastImportedCount).toBe(5);
         expect(row.syncFromDate).toBe("2026-08-01");
@@ -569,6 +584,7 @@ describe("BankSyncService", () => {
           kept: 0,
           replaced: 0,
           heldDuplicates: 0,
+          newlyHeldDuplicates: 0,
           touchedSecurityIds: [],
           affectedAccountIds: [],
           settledScheduleIds: ["st-loan"],
@@ -605,6 +621,7 @@ describe("BankSyncService", () => {
           kept: 0,
           replaced: 0,
           heldDuplicates: 0,
+          newlyHeldDuplicates: 0,
           touchedSecurityIds: [],
           affectedAccountIds: ["loan-1", ACCOUNT_ID, "loan-1"],
           settledScheduleIds: [],
@@ -645,6 +662,7 @@ describe("BankSyncService", () => {
         kept: 0,
         replaced: 0,
         heldDuplicates: 0,
+        newlyHeldDuplicates: 0,
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
@@ -662,6 +680,7 @@ describe("BankSyncService", () => {
         kept: 0,
         replaced: 0,
         heldDuplicates: 0,
+        newlyHeldDuplicates: 0,
         refused: {
           missing_identity: 0,
           missing_date: 0,
@@ -743,6 +762,7 @@ describe("BankSyncService", () => {
           kept: 0,
           replaced: 0,
           heldDuplicates: 0,
+          newlyHeldDuplicates: 0,
           touchedSecurityIds: [],
           affectedAccountIds: [],
           settledScheduleIds: [],
@@ -804,6 +824,7 @@ describe("BankSyncService", () => {
         kept: 0,
         replaced: 0,
         heldDuplicates: 0,
+        newlyHeldDuplicates: 0,
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
@@ -824,6 +845,7 @@ describe("BankSyncService", () => {
         kept: 0,
         replaced: 0,
         heldDuplicates: 0,
+        newlyHeldDuplicates: 0,
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
@@ -845,6 +867,7 @@ describe("BankSyncService", () => {
           kept: 0,
           replaced: 0,
           heldDuplicates: 0,
+          newlyHeldDuplicates: 0,
           touchedSecurityIds: [],
           affectedAccountIds: ["loan-1", ACCOUNT_ID, "loan-1"],
           settledScheduleIds: [],
@@ -887,6 +910,7 @@ describe("BankSyncService", () => {
         kept: 0,
         replaced: 0,
         heldDuplicates: 0,
+        newlyHeldDuplicates: 0,
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
@@ -1326,6 +1350,95 @@ describe("BankSyncService", () => {
     });
   });
 
+  describe("the dates read while a row waits (spec section 7)", () => {
+    const REFUSED = new BankSyncProviderError("period_unavailable", "too old");
+    const SYNC = { dateFrom: "2026-09-22", dateTo: "2026-09-30" };
+    const asked = () =>
+      provider.fetchTransactions.mock.calls.map((call) => call[2]);
+
+    beforeEach(() => {
+      previewer.build.mockResolvedValue({ planFingerprint: "f" } as never);
+      linkRepo.findOne.mockResolvedValue(
+        bankAccountRow({
+          syncFromDate: "2026-01-01",
+          lastSuccessAt: new Date("2026-09-29T12:00:00.000Z"),
+          waitingRowCount: 1,
+        }),
+      );
+      // Rows that wait were booked 110 and 20 days ago.
+      manager.query.mockImplementation(async (sql: string) =>
+        String(sql).includes("SELECT DISTINCT TO_CHAR(w.booking_date")
+          ? [{ booking_date: "2026-06-12" }, { booking_date: "2026-09-10" }]
+          : [],
+      );
+    });
+
+    it("a sync that decides nothing reads its own window only", async () => {
+      await service.syncAccountEntry(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(asked()).toEqual([SYNC]);
+      expect(writer.write.mock.calls[0][0].window).toEqual(SYNC);
+    });
+
+    it("a preview and the write that confirms it read back to the waiting row", async () => {
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, "a".repeat(64));
+      const review = { dateFrom: "2026-06-05", dateTo: "2026-09-30" };
+      expect(asked()).toEqual([review, review]);
+      expect(writer.write.mock.calls[0][0].window).toEqual(review);
+    });
+
+    it("asks a bank that refuses that period for the widest it serves, and still answers for the whole of it", async () => {
+      // This bank serves 30 days: the row of 20 days ago is still listed.
+      provider.fetchTransactions.mockImplementation(
+        async (_credentials, _account, { dateFrom }) => {
+          if (dateFrom < "2026-08-31") throw REFUSED;
+          return [];
+        },
+      );
+      await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, "a".repeat(64));
+      expect(asked().map(({ dateFrom }) => dateFrom)).toEqual([
+        "2026-06-05",
+        "2026-09-10",
+        "2026-06-12",
+      ]);
+      // The bank refused the older row's own date, so nobody can decide it.
+      expect(writer.write.mock.calls[0][0].window.dateFrom).toBe("2026-06-05");
+    });
+
+    it("plans the widest range the bank served, not the last one asked for", async () => {
+      provider.fetchTransactions.mockImplementation(
+        async (_credentials, _account, { dateFrom }) => {
+          if (dateFrom < "2026-08-31") throw REFUSED;
+          return [
+            bankTransaction({
+              entryReference: "r20",
+              bookingDate: "2026-09-10",
+            }),
+          ];
+        },
+      );
+      await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, "a".repeat(64));
+      expect(writer.write.mock.calls[0][0].plan.planned).toHaveLength(1);
+    });
+
+    it("gives up on any other failure, and on a refusal of the sync's own window", async () => {
+      provider.fetchTransactions.mockRejectedValueOnce(
+        new BankSyncProviderError("unavailable", "down"),
+      );
+      await expect(
+        service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null),
+      ).rejects.toBeInstanceOf(HttpException);
+      expect(asked()).toHaveLength(1);
+
+      provider.fetchTransactions.mockClear();
+      provider.fetchTransactions.mockRejectedValue(REFUSED);
+      await expect(
+        service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(asked()).toHaveLength(3);
+    });
+  });
+
   describe("which reads may reuse a stored download (issue #3134)", () => {
     beforeEach(() => {
       previewer.build.mockResolvedValue({ planFingerprint: "f" } as never);
@@ -1334,6 +1447,7 @@ describe("BankSyncService", () => {
     it("lets a preview reuse one, and hands the previewer when the data was downloaded", async () => {
       await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
       expect(readReuse).toEqual([true]);
+      expect(simplefin.withStoredReads.mock.calls[0][1]).toBe("preview");
       expect(previewer.build.mock.calls[0][0].download).toBeNull();
     });
 
@@ -1346,6 +1460,7 @@ describe("BankSyncService", () => {
     it("lets the confirmation of a preview's plan read what the preview read", async () => {
       await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, "a".repeat(64));
       expect(readReuse).toEqual([true]);
+      expect(simplefin.withStoredReads.mock.calls[0][1]).toBe("confirmation");
     });
 
     it("always downloads for a manual or scheduled sync", async () => {
@@ -1452,6 +1567,7 @@ describe("BankSyncService", () => {
         kept: 0,
         replaced: 0,
         heldDuplicates: 0,
+        newlyHeldDuplicates: 0,
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
@@ -1476,6 +1592,7 @@ describe("BankSyncService", () => {
         kept: 0,
         replaced: 0,
         heldDuplicates: 0,
+        newlyHeldDuplicates: 0,
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
@@ -1704,6 +1821,7 @@ describe("BankSyncService", () => {
         kept: 0,
         replaced: 0,
         heldDuplicates: 0,
+        newlyHeldDuplicates: 0,
         refused: {
           missing_identity: 0,
           missing_date: 0,
@@ -1916,6 +2034,23 @@ describe("BankSyncService", () => {
         expect(provider.fetchTransactions).not.toHaveBeenCalled();
         // Nothing was attempted, so nothing is recorded as a failed sync.
         expect(statements("last_sync_status = 'failed'")).toHaveLength(0);
+      });
+
+      it("is not one with rows waiting for a decision: that one syncs", async () => {
+        linkRepo.find.mockResolvedValue([
+          bankAccountRow({
+            ...linked(ID_A),
+            waitingRowCount: 2,
+            heldDuplicateCount: 1,
+          }),
+        ]);
+        const spy = attempt().mockImplementation(async (_user, id) =>
+          resultOf(id),
+        );
+        await expect(
+          service.syncConnection(USER_ID, CONNECTION_ID, null),
+        ).resolves.toEqual([resultOf(ID_A)]);
+        expect(spy).toHaveBeenCalledTimes(1);
       });
 
       it("reads nothing from the bank when every linked account needs its preview", async () => {

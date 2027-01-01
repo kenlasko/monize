@@ -32,6 +32,7 @@ export const MONEY_RELATED_REPORTS: Readonly<Record<string, readonly string[]>> 
     'dividend-income',
     'realized-gains',
     'sector-weightings',
+    'asset-allocation',
     'security-type-allocation',
   ],
   '/securities': ['security-performance', 'investment-transactions', 'dividend-yield-growth'],

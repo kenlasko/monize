@@ -77,6 +77,12 @@ import {
   type BankSyncSelection,
 } from "./bank-sync-selection";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
+import {
+  loadWaitingRows,
+  unrecordedRowsThrough,
+  updateWaitingRows,
+} from "./bank-sync-waiting-rows";
+import type { DateWindow } from "./bank-sync-window";
 import type {
   BankImportPlan,
   PlannedBankRow,
@@ -120,6 +126,18 @@ export interface BankSyncWriteInput {
   /** The account currency the plan was made against; the write refuses when it moved. */
   plannedCurrencyCode: string;
   plan: BankImportPlan;
+  /**
+   * The dates the plan answers for: what the bank was asked, whether or not it
+   * serves all of it. Only a waiting row dated inside them can be found missing.
+   */
+  window: DateWindow;
+  /** Whether the read was a SimpleFIN history batch (`BankRead.historyBatch`). */
+  historyBatch: boolean;
+  /**
+   * When the plan's data was downloaded (ISO), for a stored download, which can
+   * be older than what a sync recorded since; null for data read just now.
+   */
+  fetchedAt: string | null;
   /** Null when the bank reported none: the stored balance is left alone. */
   balance: NormalizedBankBalance | null;
   /**
@@ -141,10 +159,10 @@ export interface BankSyncWriteInput {
   profile: BankSyncProfile;
   /**
    * The rows the person chose in the preview (spec section 7b). Absent: every
-   * new row is imported, as a sync always did. Given: exactly `importKeys` are
-   * imported, `excludeKeys` are written to the ledger as exceptions, and every
-   * other new row is left for the next sync. The write refuses a key that is not
-   * a new row of the plan it re-makes under the lock.
+   * new row is imported except one that already waits for a decision. Given:
+   * exactly `importKeys` are imported, `excludeKeys` are written to the ledger
+   * as exceptions, and every other new row waits for a decision. The write
+   * refuses a key that is not a new row of the plan it re-makes under the lock.
    */
   selection?: BankSyncSelection;
 }
@@ -164,6 +182,8 @@ export interface BankSyncWriteOutcome {
   replaced: number;
   /** Possible duplicates nobody decided about: not written, and recorded on the link. */
   heldDuplicates: number;
+  /** Of `heldDuplicates`, the rows that did not wait before this write. */
+  newlyHeldDuplicates: number;
   /**
    * Securities a replaced transaction's deletion touched (an embedded
    * investment row of a split); their bond prices are recomputed after the
@@ -223,19 +243,28 @@ export interface BankSyncWriteOutcome {
  * the first insert. An exception is a ledger row with `excluded_at` set and no
  * transaction, claimed with the same `ON CONFLICT DO NOTHING` as an import, so it
  * is in the same transaction and obeys the same unique key. A new row that is in
- * neither list is left alone, and then `last_success_at` does not move: the
- * window of the next sync starts a week before it, and a row skipped now must
- * still be inside that window to be shown again.
+ * neither list waits for the person.
+ *
+ * **A waiting row is imported only by a decision that names it
+ * (INV-BANKSYNC-005).** The keys left undecided are stored
+ * (`bank-sync-waiting-rows.ts`) under the link's row lock, and a write without
+ * a selection, which imports every other new row, leaves them alone: whether the
+ * row was skipped or held, and whether or not it still looks like a duplicate.
+ * The check is here because the account keeps syncing while rows wait.
+ *
+ * **The window moves while rows wait.** `last_success_at` is when the account
+ * was last read up to today, not when nothing was left to decide: a waiting row
+ * is known by its key, and a preview reads back to the oldest one
+ * (`bankReadFor`), so the row need not stay inside the next sync's window.
  *
  * **Possible duplicates (INV-IMPORT-004).** A new row that pairs with a
  * transaction already in the account (`findBankRowDuplicates`, read under the
  * locks this write holds) is written only by a decision: imported beside it,
  * merged into it, linked to it as it is, imported after it is deleted, or
- * added to the exceptions. Without one it is held, counted in
- * `held_duplicate_count`, and `last_success_at` does not move
- * (docs/specs/import-duplicate-review.md section 4). A merge, keep or replace
- * needs the preview's fingerprint, which covers the pairs, so a decision is
- * never applied to a pair other than the one shown.
+ * added to the exceptions. Without one it is held and counted in
+ * `held_duplicate_count` (docs/specs/import-duplicate-review.md section 4). A
+ * merge, keep or replace needs the preview's fingerprint, which covers the
+ * pairs, so a decision is never applied to a pair other than the one shown.
  *
  * **A rejected sync has not already written.** The link and the account are
  * locked and re-checked before the first insert: a re-link, a new cut-off
@@ -248,6 +277,31 @@ interface CreatedOperation {
   operation: BankOperation;
   /** The planned row's direction, which a bare `TRANSFER` is read by. */
   direction: OperationDirection;
+}
+
+/**
+ * Whether the balance a write carries is older than the one the account shows: a
+ * confirmed review can be answered by a download from before the last daily sync
+ * or refresh. The time the bank gives each balance decides; where that does not
+ * tell them apart, whether the account was synced since the download. Data read
+ * just now is never older.
+ */
+function isOlderBalance(
+  { balance, fetchedAt }: Pick<BankSyncWriteInput, "balance" | "fetchedAt">,
+  stored: Pick<
+    BankSyncAccount,
+    "bankBalance" | "bankBalanceAt" | "lastSuccessAt"
+  >,
+): boolean {
+  if (fetchedAt === null || stored.bankBalance === null) return false;
+  if (balance?.reportedAt && stored.bankBalanceAt) {
+    const later =
+      new Date(balance.reportedAt).getTime() - stored.bankBalanceAt.getTime();
+    if (later !== 0) return later < 0;
+  }
+  return (
+    stored.lastSuccessAt !== null && new Date(fetchedAt) < stored.lastSuccessAt
+  );
 }
 
 @Injectable()
@@ -440,6 +494,14 @@ export class BankSyncWriterService {
         this.assertDuplicateDecisions(decisionByKey, duplicates);
       }
 
+      // 3d. The rows left undecided by an earlier write, under the same lock.
+      const waiting = await loadWaitingRows(m, userId, bankAccountId);
+      const unrecordedThrough = unrecordedRowsThrough(link);
+      const waitsAlready = (row: PlannedBankRow) =>
+        waiting.has(row.externalKey) ||
+        (unrecordedThrough !== null &&
+          row.transactionDate <= unrecordedThrough);
+
       // 4. The user's import rules, loaded once for the batch.
       const rules = await this.rulesApplier.loadRulesFor(m, userId, "import");
 
@@ -483,7 +545,8 @@ export class BankSyncWriterService {
         securityIds: new Set<string>(),
       };
       let heldDuplicates = 0;
-      let leftForLater = 0;
+      let newlyHeldDuplicates = 0;
+      const undecided: PlannedBankRow[] = [];
       const mergedDates = new Set<string>();
       for (const row of plan.planned) {
         if (held.has(row.externalKey)) {
@@ -495,15 +558,19 @@ export class BankSyncWriterService {
         const pair = duplicates.get(row.externalKey);
         const decision: DuplicateAction | "except" | null =
           selection === undefined
-            ? pair === undefined
+            ? pair === undefined && !waitsAlready(row)
               ? "import"
               : null
             : (decisionByKey.get(row.externalKey) ?? null);
         if (decision === null) {
-          // Nobody decided: a plain new row left for the next sync, or a
-          // possible duplicate held back for the person.
-          leftForLater += 1;
-          if (pair !== undefined) heldDuplicates += 1;
+          // Nobody decided: a plain new row left for later, or a possible
+          // duplicate held back. Either waits for the person.
+          undecided.push(row);
+          if (pair !== undefined) {
+            heldDuplicates += 1;
+            if (waiting.get(row.externalKey)?.listed !== true)
+              newlyHeldDuplicates += 1;
+          }
           continue;
         }
         if (decision === "except") continue;
@@ -678,18 +745,32 @@ export class BankSyncWriterService {
         await this.accountsService.recalculateCurrentBalance(userId, accountId);
       }
 
-      // 8. The outcome, on the row this transaction holds locked. A new row the
-      //    person neither imported nor excepted moves nothing forward, and a
-      //    possible duplicate held back is recorded so the account needs its
-      //    preview.
-      await this.recordOutcome(
-        m,
-        input,
-        created.length,
+      // 8. The rows still waiting, then the outcome, on the row this
+      //    transaction holds locked.
+      const confirmed = input.expectedFingerprint !== undefined;
+      const waitingRows = await updateWaitingRows(m, {
+        userId,
+        bankAccountId,
+        before: waiting,
+        planned: plan.planned,
+        undecided,
+        confirmedWindow: confirmed ? input.window : null,
+        fetchedAt: input.fetchedAt === null ? null : new Date(input.fetchedAt),
+      });
+      await this.recordOutcome(m, input, link, {
+        imported: created.length,
         skipped,
-        leftForLater === 0,
-        heldDuplicates,
-      );
+        waitingRowCount: waitingRows.waiting,
+        // A newer sync's held rows are missing from an older download, not
+        // decided, so the count that sync recorded for them stands.
+        heldDuplicates:
+          heldDuplicates +
+          Math.min(link.heldDuplicateCount, waitingRows.waitingSinceDownload),
+        // The first import of a link is confirmed by a person. A write nobody
+        // confirmed that left a row waiting does not stand in for that, so the
+        // account stays blocked (INV-BANKSYNC-004).
+        completesFirstImport: confirmed || waitingRows.waiting === 0,
+      });
 
       return {
         imported: created.length,
@@ -699,6 +780,7 @@ export class BankSyncWriterService {
         kept,
         replaced,
         heldDuplicates,
+        newlyHeldDuplicates,
         touchedSecurityIds: [...deferred.securityIds],
         affectedAccountIds: [...affectedAccountIds],
         settledScheduleIds: [...settledScheduleIds],
@@ -952,44 +1034,55 @@ export class BankSyncWriterService {
   private async recordOutcome(
     m: EntityManager,
     input: BankSyncWriteInput,
-    imported: number,
-    skipped: number,
-    advanceWindow: boolean,
-    heldDuplicates: number,
+    link: BankSyncAccount,
+    outcome: {
+      imported: number;
+      skipped: number;
+      waitingRowCount: number;
+      heldDuplicates: number;
+      completesFirstImport: boolean;
+    },
   ): Promise<void> {
     const refused = Object.values(input.plan.refused).reduce(
       (sum, count) => sum + count,
       0,
     );
+    // A read that ended before today (a SimpleFIN batch) is no success to start
+    // the next window from: the days after it were not read.
+    const reachedToday = !(input.plan.review?.remaining ?? false);
     await m.query(
       `UPDATE bank_sync_accounts
           SET last_synced_at = CURRENT_TIMESTAMP,
               last_success_at = CASE WHEN $6::boolean
-                                     THEN CASE WHEN $8::boolean THEN last_success_at ELSE CURRENT_TIMESTAMP END
+                                      AND (last_success_at IS NOT NULL OR $8::boolean)
+                                     THEN CURRENT_TIMESTAMP
                                      ELSE last_success_at END,
-              backfill_through = CASE WHEN $6::boolean THEN $7::date ELSE backfill_through END,
+              backfill_through = $7::date,
               last_sync_status = 'succeeded',
               last_sync_error = NULL,
               last_imported_count = $3,
               last_skipped_count = $4,
               last_refused_count = $5,
-              held_duplicate_count = $9
+              held_duplicate_count = $9,
+              waiting_row_count = $10
         WHERE id = $1 AND user_id = $2`,
       [
         input.bankAccountId,
         input.userId,
-        imported,
-        skipped,
+        outcome.imported,
+        outcome.skipped,
         refused,
-        advanceWindow,
-        input.plan.review?.remaining ? input.plan.review.dateTo : null,
-        input.plan.review?.remaining ?? false,
-        heldDuplicates,
+        reachedToday,
+        input.historyBatch && !reachedToday ? input.window.dateTo : null,
+        outcome.completesFirstImport,
+        outcome.heldDuplicates,
+        outcome.waitingRowCount,
       ],
     );
     // A balance the bank did not report leaves the stored one as it was: null is
-    // "not reported", never a reason to blank what an earlier sync learned.
-    if (input.balance !== null) {
+    // "not reported", never a reason to blank what an earlier sync learned. So
+    // does one a stored download holds from before the stored balance.
+    if (input.balance !== null && !isOlderBalance(input, link)) {
       await m.query(
         `UPDATE bank_sync_accounts
             SET bank_balance = $3,

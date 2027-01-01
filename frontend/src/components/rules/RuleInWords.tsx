@@ -125,7 +125,9 @@ export function useRuleWords(labels: RuleWordsLabels) {
   };
 
   const partText = (part: SplitActionPart): string => {
-    const amount = partAmountText(part.amount);
+    const tags = part.tagIds?.map((id) => named(labels.tags, id));
+    const value = partAmountText(part.amount);
+    const amount = tags?.length ? `${value} (${list(tags)})` : value;
     if (part.transferAccountId !== undefined) {
       return t('words.splitPart.transfer', { amount, account: named(labels.accounts, part.transferAccountId) });
     }

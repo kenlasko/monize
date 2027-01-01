@@ -42,6 +42,7 @@ const result = (bankAccountId: string, imported = 0): BankSyncResult => ({
   kept: 0,
   replaced: 0,
   heldDuplicates: 0,
+  newlyHeldDuplicates: 0,
   refused: {
     missing_identity: 0,
     missing_date: 0,
@@ -69,7 +70,7 @@ interface AccountRow {
   connection_id: string;
   account_id: string;
   last_success_at: Date | null;
-  held_duplicate_count: number;
+  backfill_through: string | null;
   display_name: string | null;
   identifier_masked: string | null;
   institution_name: string;
@@ -85,7 +86,7 @@ const accountRow = (
   connection_id: CONNECTION_1,
   account_id: `m-${id}`,
   last_success_at: CONFIRMED,
-  held_duplicate_count: 0,
+  backfill_through: null,
   display_name: "Main account",
   identifier_masked: "**** 1234",
   institution_name: "Test Bank",
@@ -123,6 +124,8 @@ describe("BankSyncCronService", () => {
   let users: string[];
   /** Each bank account's last success as a re-read finds it. */
   let currentSuccess: Record<string, Date | null>;
+  /** A history cursor set on an account by the time its turn comes. */
+  let currentBackfill: Record<string, string>;
   let userRows: Record<string, Partial<UserRow>>;
   const userRow = (user_id: string): UserRow => ({
     user_id,
@@ -154,6 +157,7 @@ describe("BankSyncCronService", () => {
     jobClaims = createJobClaimMock();
     users = [USER_ID, OTHER_USER_ID];
     userRows = {};
+    currentBackfill = {};
     currentSuccess = {
       [ID_A]: CONFIRMED,
       [ID_B]: CONFIRMED,
@@ -172,7 +176,14 @@ describe("BankSyncCronService", () => {
           return accountsByUser[params![0] as string] ?? [];
         }
         if (String(sql).includes("SELECT last_success_at")) {
-          return [{ last_success_at: currentSuccess[params![0] as string] }];
+          const id = params![0] as string;
+          return [
+            {
+              ...accountRow(id),
+              last_success_at: currentSuccess[id],
+              backfill_through: currentBackfill[id] ?? null,
+            },
+          ];
         }
         return [];
       },
@@ -324,7 +335,7 @@ describe("BankSyncCronService", () => {
           return users.map((user_id) => userRow(user_id));
         }
         if (String(sql).includes("SELECT last_success_at"))
-          return [{ last_success_at: CONFIRMED }];
+          return [accountRow(ID_C, { last_success_at: CONFIRMED })];
         if (params![0] === USER_ID) throw new Error("db hiccup");
         return [accountRow(ID_C, { connection_id: CONNECTION_2 })];
       },
@@ -387,6 +398,17 @@ describe("BankSyncCronService", () => {
       accountsByUser[USER_ID].push(accountRow(ID_B));
       await service.handleDailySync();
       expect(synced()).toEqual([ID_B]);
+    });
+
+    it("does not read an account that was blocked while the run was on another", async () => {
+      jest.setSystemTime(new Date("2026-09-30T13:40:00.000Z"));
+      bankSync.syncAccountEntry.mockImplementation(async (_user, id) => {
+        currentBackfill[ID_B] = "2026-09-14";
+        return result(id);
+      });
+      await service.handleDailySync();
+      expect(synced()).toEqual([ID_A]);
+      expect(reported()[0].failures).toEqual([]);
     });
 
     it("does not read again an account the person synced while the run was on another", async () => {
@@ -573,10 +595,10 @@ describe("BankSyncCronService", () => {
       expect(reported()[0].synced).toHaveLength(1);
     });
 
-    it("skips an account whose possible duplicates wait for a decision", async () => {
+    it("skips an account with a history batch still to confirm", async () => {
       accountsByUser[USER_ID] = [
         accountRow(ID_A),
-        accountRow(ID_B, { held_duplicate_count: 2 }),
+        accountRow(ID_B, { backfill_through: "2026-09-14" }),
       ];
       await service.handleDailySync();
       expect(
@@ -598,15 +620,21 @@ describe("BankSyncCronService", () => {
   });
 
   describe("outcomes (docs/specs/bank-sync-notifications.md section 5)", () => {
-    it("passes on the possible duplicates each account held back", async () => {
+    it("passes on the possible duplicates each account newly held, not those already waiting", async () => {
       accountsByUser[USER_ID] = [accountRow(ID_A)];
       bankSync.syncAccountEntry.mockImplementation(async (_u, id) => ({
         ...result(id, 1),
-        heldDuplicates: 2,
+        heldDuplicates: 5,
+        newlyHeldDuplicates: 2,
       }));
       await service.handleDailySync();
       expect(reported()[0].synced).toEqual([
-        { accountId: `m-${ID_A}`, imported: 1, skipped: 0, heldDuplicates: 2 },
+        {
+          accountId: `m-${ID_A}`,
+          imported: 1,
+          skipped: 0,
+          newlyHeldDuplicates: 2,
+        },
       ]);
     });
 
@@ -641,13 +669,13 @@ describe("BankSyncCronService", () => {
             accountId: `m-${ID_A}`,
             imported: 2,
             skipped: 0,
-            heldDuplicates: 0,
+            newlyHeldDuplicates: 0,
           },
           {
             accountId: `m-${ID_B}`,
             imported: 3,
             skipped: 0,
-            heldDuplicates: 0,
+            newlyHeldDuplicates: 0,
           },
         ],
         failures: [],

@@ -17,7 +17,7 @@
     "assets": "<strong><value></value></strong> em ativos",
     "liabilities": "<strong><value></value></strong> em passivos",
     "invested": "<strong><value></value></strong> investidos",
-    "investedUnpriced": "Sem preço atual para {symbols}, então essas posições não estão incluídas. Atualize os preços na página Investimentos, ou adicione um no histórico de preços do título.",
+    "investedUnpriced": "Sem preço atual para {symbols}, então essas posições não estão incluídas. Atualize os preços na página Investimentos, ou adicione um no histórico de preços do ativo.",
     "portfolioLabel": "Resumo da carteira",
     "portfolioValueFor": "Valor da carteira <names>({accounts})</names>",
     "portfolioEmpty": "Ainda não há contas de investimento. Adicione uma para ver sua carteira aqui.",
@@ -28,7 +28,7 @@
     "cash": "<strong><value></value></strong> em caixa",
     "metricLine": "<strong><value></value></strong> {metric}",
     "metricNames": {
-      "simpleReturn": "Retorno Simples",
+      "simpleReturn": "Retorno simples",
       "twr": "TWR",
       "mwr": "MWR",
       "cagr": "CAGR"
@@ -36,7 +36,7 @@
     "showSet": "Mostrar {name}",
     "cycleControls": "Escolher o que o destaque mostra",
     "cagrUnavailable": "A CAGR precisa de pelo menos um ano de histórico de investimento nestas contas, com mais aportes do que resgates.",
-    "intradayUnavailable": "Algumas destas posições não têm preços intradiários, então não é possível desenhar um gráfico de um dia. Escolha um período mais longo em Personalizar.",
+    "intradayUnavailable": "Algumas dessas posições não têm cotações intradiárias, por isso não é possível exibir um gráfico de um dia. Escolha um período mais longo em Personalizar.",
     "assetsLabel": "Ativos",
     "liabilitiesLabel": "Passivos",
     "investedLabel": "Investido",
@@ -47,9 +47,9 @@
     "historyLabel": "Patrimônio líquido por mês: {high} no ponto mais alto, {low} no mais baixo, {latest} agora",
     "nextUp": {
       "heading": "{when, select, overdue {Atrasado} today {A seguir, hoje} tomorrow {A seguir, amanhã} other {A seguir, {date}}}",
-      "meta": "{manual, select, true {Pago manualmente} other {Lançado automaticamente}}",
-      "metaWithPayee": "{payee} · {manual, select, true {pago manualmente} other {lançado automaticamente}}",
-      "record": "{kind, select, deposit {Registrar depósito} transfer {Registrar transferência} reminder {Registrar} other {Registrar pagamento}}"
+      "meta": "{manual, select, true {Pagamento manual} other {Lançamento automático}}",
+      "metaWithPayee": "{payee} · {manual, select, true {pagamento manual} other {lançamento automático}}",
+      "record": "{kind, select, deposit {Registrar recebimento} transfer {Registrar transferência} reminder {Registrar} other {Registrar pagamento}}"
     },
     "showAmounts": "Mostrar os valores desta seção",
     "hideAmounts": "Ocultar os valores desta seção",
@@ -61,7 +61,7 @@
     "position": "{index} de {total}",
     "previous": "Curiosidade anterior",
     "next": "Próxima curiosidade",
-    "empty": "As curiosidades aparecem aqui quando houver histórico suficiente: dois meses de patrimônio líquido, investimentos com preço, alguns meses de despesas e receitas ou garantias que você acompanha. A lista é refeita toda manhã.",
+    "empty": "As curiosidades aparecem quando houver histórico suficiente: dois meses de patrimônio líquido, investimentos com cotação, alguns meses de despesas e receitas ou garantias que você acompanha. A lista é atualizada todas as manhãs.",
     "off": "As curiosidades de IA estão desativadas. Ative em <link>Configurações de IA</link>.",
     "topics": {
       "netWorth": "Patrimônio líquido",
@@ -73,8 +73,8 @@
     },
     "aiGenerated": "Escrito por IA a partir dos seus números",
     "units": {
-      "days": "{count, plural, one {{value} dia} other {{value} dias}}",
-      "years": "{count, plural, one {{value} ano} other {{value} anos}}"
+      "days": "{count, plural, one {{value} dia} other {{value} dias} =0 {{value} dias}}",
+      "years": "{count, plural, one {{value} ano} other {{value} anos} =0 {{value} anos}}"
     },
     "facts": {
       "netWorthSinceStart": "Seu patrimônio líquido era de {startAmount} em {startMonth}. Desde então ganhou {startGain}, com um múltiplo de crescimento de {startMultiple}.",
@@ -85,21 +85,21 @@
       "netWorthBiggestDipRecovered": "Sua maior queda levou o patrimônio líquido de {dipFromAmount} em {dipFromMonth} para {dipToAmount} em {dipToMonth}. Você já tinha se recuperado em {dipRecoveredMonth}.",
       "netWorthLargestAsset": "{assetName} vale {assetValue}, ou {assetPercent} dos seus ativos.",
       "investmentsShareOfAssets": "Seus investimentos valem {investmentsValue}, o que corresponde a {investmentsPercent} dos seus ativos.",
-      "investmentsGain": "Seus investimentos ganharam {gainAmount} ({gainPercent}) sobre o custo base de {gainCostBasis}.",
-      "investmentsLoss": "Seus investimentos estão {gainAmount} ({gainPercent}) abaixo do custo base de {gainCostBasis}.",
+      "investmentsGain": "Seus investimentos ganharam {gainAmount} ({gainPercent}) sobre o custo de aquisição de {gainCostBasis}.",
+      "investmentsLoss": "Seus investimentos estão {gainAmount} ({gainPercent}) abaixo do custo de aquisição de {gainCostBasis}.",
       "investmentsCagr": "A rentabilidade anualizada dos seus investimentos é de cerca de {cagrPercent} (CAGR).",
       "investmentsBiggestHolding": "Sua maior posição é {holdingSymbol}, com cerca de {holdingPercent} da carteira ({holdingValue} em {holdingAccounts}).",
-      "investmentsBestPerformer": "Seu melhor desempenho é {bestSymbol}, com alta de {bestPercent}. Custou {bestCost} e agora vale {bestValue}.",
-      "investmentsForeignAccount": "Sua conta {foreignName} é mantida em {foreignCurrency}. As posições de {foreignBalance} equivalem a {foreignConverted} a uma taxa de cerca de {foreignRate}.",
+      "investmentsBestPerformer": "Seu ativo de melhor desempenho é {bestSymbol}, com alta de {bestPercent}. Custou {bestCost} e agora vale {bestValue}.",
+      "investmentsForeignAccount": "Sua conta {foreignName} é mantida em {foreignCurrency}. Suas posições, de {foreignBalance}, equivalem a {foreignConverted} à taxa aproximada de {foreignRate}.",
       "investmentsLargestAccount": "Sua maior conta de investimento é {largestName}, com {largestValue}.",
-      "spendingTopCategory": "Nos últimos doze meses, {topCategoryName} ficou com a maior parte das suas despesas: {topCategoryAmount}, ou seja, {topCategoryPercent}.",
+      "spendingTopCategory": "Nos últimos doze meses, a categoria com maior despesa foi {topCategoryName}: {topCategoryAmount}, ou {topCategoryPercent} do total.",
       "spendingTopPayee": "Nos últimos doze meses, você gastou mais em {topPayeeName}: {topPayeeAmount}.",
       "spendingBiggestMonth": "{biggestSpendMonth} foi seu mês de maior despesa dos últimos doze, com {biggestSpendAmount}.",
       "incomeKeptShare": "Nos últimos doze meses você ficou com {keptAmount} do que entrou, o que corresponde a {keptPercent} das suas receitas.",
       "incomeSurplusMonths": "Meses dos últimos {windowMonths} em que entrou mais do que saiu: {surplusMonths}.",
       "incomeTopSource": "{topSourceName} trouxe {topSourcePercent} das suas receitas nos últimos doze meses.",
       "activityTransactions": "Transações nos seus registros: {transactionCount}, desde {firstTransactionMonth}.",
-      "activityPayees": "Beneficiários que você guarda no Monize: {payeeCount}. Categorias: {categoryCount}.",
+      "activityPayees": "Contrapartes que você guarda no Monize: {payeeCount}. Categorias: {categoryCount}.",
       "activityScheduled": "Transações agendadas que o Monize acompanha para você: {scheduledCount}.",
       "warrantiesCovered": "Garantias que você acompanha e que ainda estão em vigor: {warrantyCount}.",
       "warrantiesNextExpiry": "A próxima garantia a vencer é {nextWarrantyName}, em {nextWarrantyMonth}.",
@@ -110,26 +110,26 @@
       "spendingBiggestRecentPurchase": "Sua maior compra dos últimos sete dias foi de {recentPurchaseAmount} em {recentPurchasePayee}, em {recentPurchaseDay}.",
       "spendingNoSpendStreak": "Sem despesas registradas durante {noSpendDays}, desde {lastSpendDay}.",
       "spendingDaysSincePayee": "Há {sincePayeeDays} que você gastou pela última vez em {sincePayeeName}, em {sincePayeeDay}.",
-      "activityBillsDueThisWeek": "Faturas a vencer nos próximos sete dias: {billsDueCount}, num total de {billsDueTotal}.",
-      "activityNextBill": "Sua próxima fatura é {nextBillName}, de {nextBillAmount}, com vencimento em {nextBillDate}.",
+      "activityBillsDueThisWeek": "Pagamentos a vencer nos próximos sete dias: {billsDueCount}, num total de {billsDueTotal}.",
+      "activityNextBill": "Seu próximo pagamento é {nextBillName}, de {nextBillAmount}, com vencimento em {nextBillDate}.",
       "spendingBudgetPace": "{budgetName} — Despesa líquida: {budgetSpent} ({budgetUsedPercent}). Orçamento: {budgetTotal}. {budgetMonthPercent} do mês transcorrido.",
-      "investmentsTopMoverUp": "O maior movimento da sua carteira em {moverSession} foi {moverSymbol}, com uma subida de {moverPercent}, que acrescentou {moverValueChange} à sua posição.",
-      "investmentsTopMoverDown": "O maior movimento da sua carteira em {moverSession} foi {moverSymbol}, com uma descida de {moverPercent}, que retirou {moverValueChange} à sua posição.",
+      "investmentsTopMoverUp": "O ativo de maior variação em sua carteira em {moverSession} foi {moverSymbol}, com alta de {moverPercent}, aumentando o valor da posição em {moverValueChange}.",
+      "investmentsTopMoverDown": "O ativo de maior variação em sua carteira em {moverSession} foi {moverSymbol}, com queda de {moverPercent}, reduzindo o valor da posição em {moverValueChange}.",
       "activityAnniversary": "Esta semana faz {anniversaryYears} que você registrou sua primeira transação no Monize, em {anniversaryFirstDate}.",
       "activityAccountAnniversary": "Sua conta {anniversaryAccountName} faz {anniversaryAccountYears} no Monize esta semana: a primeira transação foi em {anniversaryAccountSince}.",
       "netWorthMilestone": "Em {milestoneMonth}, seu patrimônio líquido ultrapassou {milestoneAmount}.",
       "activityTransactionMilestone": "Nos últimos 30 dias, você registrou a transação número {transactionMilestone}.",
       "warrantiesExpiresSoon": "A garantia de {expiringWarrantyName} termina em {expiringWarrantyDays}, no dia {expiringWarrantyDate}.",
-      "spendingYearAgoMonth": "Há um ano, em {yearAgoMonth}, você gastou {yearAgoSpent}, e {yearAgoTopCategoryName} ficou com a maior parte.",
+      "spendingYearAgoMonth": "Há um ano, em {yearAgoMonth}, você gastou {yearAgoSpent}; {yearAgoTopCategoryName} foi a categoria de maior despesa.",
       "netWorthYearAgoUp": "Há um ano, em {yearAgoNetWorthMonth}, seu patrimônio líquido era de {yearAgoNetWorth}. Agora é {yearAgoNetWorthChange} superior.",
       "netWorthYearAgoDown": "Há um ano, em {yearAgoNetWorthMonth}, seu patrimônio líquido era de {yearAgoNetWorth}. Agora é {yearAgoNetWorthChange} inferior.",
-      "spendingTopCategoryWindow": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {topCategoryName} ficou com a maior parte das suas despesas: {topCategoryAmount}, ou seja, {topCategoryPercent}.",
+      "spendingTopCategoryWindow": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {topCategoryName} foi a categoria com maiores despesas: {topCategoryAmount}, ou {topCategoryPercent} do total.",
       "spendingTopPayeeWindow": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, você gastou mais em {topPayeeName}: {topPayeeAmount}.",
       "incomeTopSourceWindow": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {topSourceName} trouxe {topSourcePercent} das suas receitas.",
       "spendingRankedCategory": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {rankedCategoryName} ficou na posição {rankedCategoryRank} entre suas categorias de despesa, com {rankedCategoryAmount} ({rankedCategoryPercent} do total).",
-      "spendingRankedPayee": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {rankedPayeeName} ficou na posição {rankedPayeeRank} entre os beneficiários em que você mais gastou, com {rankedPayeeAmount}.",
+      "spendingRankedPayee": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {rankedPayeeName} ficou na posição {rankedPayeeRank} entre as contrapartes em que você mais gastou, com {rankedPayeeAmount}.",
       "incomeRankedSource": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {rankedSourceName} ficou na posição {rankedSourceRank} entre suas fontes de receita, trazendo {rankedSourcePercent} delas.",
-      "spendingPayeeInCategoryMonths": "Nos últimos doze meses, você gastou {equivPayeeAmount} em {equivPayeeName}. Meses da sua despesa média em {equivCategoryName}: cerca de {equivCategoryMonths}.",
+      "spendingPayeeInCategoryMonths": "Nos últimos doze meses, você gastou {equivPayeeAmount} com {equivPayeeName}. Isso equivale a cerca de {equivCategoryMonths} meses da sua despesa média com {equivCategoryName}.",
       "spendingDailyAverage": "Nos últimos doze meses, você gastou em média cerca de {dailyAverageSpent} por dia.",
       "incomeKeptCoversDays": "O que você guardou nos últimos doze meses, {keptCoversAmount}, cobriria suas despesas durante cerca de {keptCoversDays}.",
       "investmentsGainInMonthsOfSpending": "O ganho dos seus investimentos, {gainCoversAmount}, em meses da sua despesa média: cerca de {gainCoversMonths}."
@@ -137,7 +137,7 @@
     "variants": {
       "netWorthSinceStart": {
         "b": "Desde {startMonth}, seu patrimônio líquido cresceu {startGain}, a partir de {startAmount}. Múltiplo de crescimento: {startMultiple}.",
-        "c": "Patrimônio líquido face a {startAmount} em {startMonth}: um ganho de {startGain} e um múltiplo de crescimento de {startMultiple}."
+        "c": "Patrimônio líquido em relação aos {startAmount} de {startMonth}: aumento de {startGain} e múltiplo de crescimento de {startMultiple}."
       },
       "netWorthBiggestJump": {
         "b": "O patrimônio líquido passou de {jumpFrom} em {jumpPreviousMonth} para {jumpTo} em {jumpMonth}, uma subida de {jumpAmount} e seu maior salto num único mês.",
@@ -153,11 +153,11 @@
       },
       "netWorthBiggestDip": {
         "b": "O patrimônio líquido caiu {dipPercent} na sua maior queda, de {dipFromAmount} em {dipFromMonth} para {dipToAmount} em {dipToMonth}.",
-        "c": "De {dipFromMonth} a {dipToMonth}, o patrimônio líquido desceu de {dipFromAmount} para {dipToAmount}, uma descida de {dipPercent} e sua maior queda."
+        "c": "De {dipFromMonth} a {dipToMonth}, o patrimônio líquido caiu de {dipFromAmount} para {dipToAmount}, uma queda de {dipPercent}, a maior registrada."
       },
       "netWorthBiggestDipRecovered": {
         "b": "O patrimônio líquido tinha se recuperado em {dipRecoveredMonth} da sua maior queda, que foi de {dipFromAmount} em {dipFromMonth} para {dipToAmount} em {dipToMonth}.",
-        "c": "Em {dipFromMonth}, o patrimônio líquido estava em {dipFromAmount}, e em {dipToMonth} em {dipToAmount}, sua maior queda. Em {dipRecoveredMonth} já se tinha recuperado."
+        "c": "Em {dipFromMonth}, o patrimônio líquido era de {dipFromAmount}; em {dipToMonth}, atingiu {dipToAmount}, a maior queda registrada. Já havia se recuperado em {dipRecoveredMonth}."
       },
       "netWorthLargestAsset": {
         "b": "Com um valor de {assetValue}, {assetName} representa {assetPercent} dos seus ativos.",
@@ -168,12 +168,12 @@
         "c": "Os investimentos representam {investmentsPercent} dos seus ativos, com um valor de {investmentsValue}."
       },
       "investmentsGain": {
-        "b": "Face a um custo base de {gainCostBasis}, seus investimentos subiram {gainAmount}, ou {gainPercent}.",
-        "c": "Seus investimentos estão {gainPercent} acima do custo base de {gainCostBasis}, um ganho de {gainAmount}."
+        "b": "Com um custo de aquisição de {gainCostBasis}, seus investimentos apresentam valorização de {gainAmount}, ou {gainPercent}.",
+        "c": "Seus investimentos estão {gainPercent} acima do custo de aquisição de {gainCostBasis}, um ganho de {gainAmount}."
       },
       "investmentsLoss": {
-        "b": "Face a um custo base de {gainCostBasis}, seus investimentos desceram {gainAmount}, ou {gainPercent}.",
-        "c": "Seus investimentos estão {gainPercent} abaixo do custo base de {gainCostBasis}, uma perda de {gainAmount}."
+        "b": "Em relação ao custo de aquisição de {gainCostBasis}, seus investimentos estão {gainAmount} abaixo, ou {gainPercent}.",
+        "c": "Seus investimentos estão {gainPercent} abaixo do custo de aquisição de {gainCostBasis}, uma perda de {gainAmount}."
       },
       "investmentsCagr": {
         "b": "Medida como CAGR, a rentabilidade dos seus investimentos foi de cerca de {cagrPercent} por ano.",
@@ -184,8 +184,8 @@
         "c": "Cerca de {holdingPercent} da sua carteira, ou {holdingValue} em {holdingAccounts}, está em {holdingSymbol}, sua maior posição."
       },
       "investmentsBestPerformer": {
-        "b": "{bestSymbol} é seu melhor desempenho, com uma subida de {bestPercent}: custou {bestCost} e agora vale {bestValue}.",
-        "c": "Com uma subida de {bestPercent}, {bestSymbol} lidera suas posições. Passou de um custo de {bestCost} para um valor de {bestValue}."
+        "b": "{bestSymbol} é seu ativo de melhor desempenho, com alta de {bestPercent}: custou {bestCost} e agora vale {bestValue}.",
+        "c": "Com alta de {bestPercent}, {bestSymbol} lidera suas posições. Passou de um custo de {bestCost} para um valor de {bestValue}."
       },
       "investmentsForeignAccount": {
         "b": "Sua conta {foreignName} tem {foreignBalance} em {foreignCurrency}, o que equivale a {foreignConverted} a uma taxa de cerca de {foreignRate}.",
@@ -200,11 +200,11 @@
         "c": "A categoria em que você mais gastou nos últimos doze meses foi {topCategoryName}: {topCategoryAmount}, ou seja, {topCategoryPercent}."
       },
       "spendingTopPayee": {
-        "b": "{topPayeeName} recebeu mais do seu dinheiro do que qualquer outro beneficiário nos últimos doze meses: {topPayeeAmount}.",
-        "c": "Seu maior beneficiário dos últimos doze meses foi {topPayeeName}, com {topPayeeAmount} gastos."
+        "b": "{topPayeeName} recebeu mais do seu dinheiro do que qualquer outra contraparte nos últimos doze meses: {topPayeeAmount}.",
+        "c": "A contraparte com a qual você mais gastou nos últimos doze meses foi {topPayeeName}, com {topPayeeAmount}."
       },
       "spendingBiggestMonth": {
-        "b": "Suas despesas atingiram o máximo em {biggestSpendMonth}, com {biggestSpendAmount}, o mês mais alto dos últimos doze.",
+        "b": "Suas despesas atingiram {biggestSpendAmount} em {biggestSpendMonth}, o mês de maior despesa dos últimos doze.",
         "c": "Dos últimos doze meses, {biggestSpendMonth} teve mais despesas, com {biggestSpendAmount}."
       },
       "incomeKeptShare": {
@@ -224,12 +224,12 @@
         "c": "Desde {firstTransactionMonth}, você registrou este número de transações: {transactionCount}."
       },
       "activityPayees": {
-        "b": "No Monize guarda estes números: beneficiários {payeeCount}, categorias {categoryCount}.",
-        "c": "O Monize guarda seus beneficiários ({payeeCount}) e suas categorias ({categoryCount})."
+        "b": "No Monize, você tem {payeeCount} contrapartes e {categoryCount} categorias.",
+        "c": "O Monize guarda suas contrapartes ({payeeCount}) e suas categorias ({categoryCount})."
       },
       "activityScheduled": {
         "b": "O Monize acompanha suas transações agendadas, {scheduledCount} no total.",
-        "c": "Configuradas no Monize e agendadas para si: {scheduledCount}."
+        "c": "Transações configuradas e agendadas no Monize para você: {scheduledCount}."
       },
       "warrantiesCovered": {
         "b": "Ainda em vigor, entre as garantias que acompanha: {warrantyCount}.",
@@ -265,31 +265,31 @@
       },
       "spendingDaysSincePayee": {
         "b": "Você gastou pela última vez em {sincePayeeName} em {sincePayeeDay}, há {sincePayeeDays}.",
-        "c": "Sua última despesa em {sincePayeeName} foi em {sincePayeeDay}, há {sincePayeeDays}."
+        "c": "Sua última despesa com {sincePayeeName} foi em {sincePayeeDay}, há {sincePayeeDays}."
       },
       "activityBillsDueThisWeek": {
-        "b": "A vencer nos próximos sete dias, em número de faturas: {billsDueCount}, somando {billsDueTotal}.",
-        "c": "Faturas que vencem nos próximos sete dias: {billsDueCount}, {billsDueTotal} no total."
+        "b": "A vencer nos próximos sete dias, em número de pagamentos: {billsDueCount}, somando {billsDueTotal}.",
+        "c": "Pagamentos que vencem nos próximos sete dias: {billsDueCount}, {billsDueTotal} no total."
       },
       "activityNextBill": {
-        "b": "{nextBillName} é sua próxima fatura: {nextBillAmount}, com vencimento em {nextBillDate}.",
-        "c": "Com vencimento em {nextBillDate}, sua próxima fatura é {nextBillName}, de {nextBillAmount}."
+        "b": "{nextBillName} é seu próximo pagamento: {nextBillAmount}, com vencimento em {nextBillDate}.",
+        "c": "Com vencimento em {nextBillDate}, seu próximo pagamento é {nextBillName}, de {nextBillAmount}."
       },
       "spendingBudgetPace": {
         "b": "{budgetName} — Orçamento: {budgetTotal}. Despesa líquida: {budgetSpent} ({budgetUsedPercent}). {budgetMonthPercent} do mês transcorrido.",
         "c": "{budgetName} — {budgetMonthPercent} do mês transcorrido. Orçamento: {budgetTotal}. Despesa líquida: {budgetSpent} ({budgetUsedPercent})."
       },
       "investmentsTopMoverUp": {
-        "b": "{moverSymbol} foi o maior movimento da sua carteira em {moverSession}: subiu {moverPercent} e acrescentou {moverValueChange} à sua posição.",
-        "c": "Em {moverSession}, seu maior movimento foi {moverSymbol}, com uma subida de {moverPercent}, um ganho de {moverValueChange} na sua posição."
+        "b": "{moverSymbol} foi o ativo de maior variação da sua carteira em {moverSession}: subiu {moverPercent}, aumentando o valor da posição em {moverValueChange}.",
+        "c": "Em {moverSession}, o ativo de maior variação foi {moverSymbol}, com alta de {moverPercent} e ganho de {moverValueChange} na sua posição."
       },
       "investmentsTopMoverDown": {
-        "b": "{moverSymbol} foi o maior movimento da sua carteira em {moverSession}: desceu {moverPercent} e retirou {moverValueChange} à sua posição.",
-        "c": "Em {moverSession}, seu maior movimento foi {moverSymbol}, com uma descida de {moverPercent}, uma perda de {moverValueChange} na sua posição."
+        "b": "{moverSymbol} foi o ativo de maior variação da sua carteira em {moverSession}: caiu {moverPercent}, reduzindo o valor da posição em {moverValueChange}.",
+        "c": "Em {moverSession}, o ativo de maior variação foi {moverSymbol}, com queda de {moverPercent} e perda de {moverValueChange} na sua posição."
       },
       "activityAnniversary": {
         "b": "Sua primeira transação no Monize foi em {anniversaryFirstDate}, e esta semana faz {anniversaryYears} disso.",
-        "c": "Há {anniversaryYears}, esta semana, você registrou sua primeira transação no Monize, em {anniversaryFirstDate}."
+        "c": "Esta semana faz {anniversaryYears} que você registrou sua primeira transação no Monize, em {anniversaryFirstDate}."
       },
       "activityAccountAnniversary": {
         "b": "Sua conta {anniversaryAccountName} aparece no Monize pela primeira vez em {anniversaryAccountSince}, e esta semana faz {anniversaryAccountYears}.",
@@ -301,30 +301,30 @@
       },
       "activityTransactionMilestone": {
         "b": "A transação número {transactionMilestone} chegou aos seus registros nos últimos 30 dias.",
-        "c": "Nos últimos 30 dias, seu número de transações chegou ao número {transactionMilestone}."
+        "c": "Nos últimos 30 dias, sua contagem de transações chegou a {transactionMilestone}."
       },
       "warrantiesExpiresSoon": {
         "b": "Em {expiringWarrantyDate}, daqui a {expiringWarrantyDays}, termina a garantia de {expiringWarrantyName}.",
         "c": "A garantia de {expiringWarrantyName} termina em {expiringWarrantyDate}, daqui a {expiringWarrantyDays}."
       },
       "spendingYearAgoMonth": {
-        "b": "Em {yearAgoMonth}, há um ano, você gastou {yearAgoSpent}, com {yearAgoTopCategoryName} como a maior parte.",
-        "c": "{yearAgoTopCategoryName} ficou com a maior parte dos {yearAgoSpent} que você gastou há um ano, em {yearAgoMonth}."
+        "b": "Em {yearAgoMonth}, há um ano, você gastou {yearAgoSpent}; a maior categoria de despesa foi {yearAgoTopCategoryName}.",
+        "c": "{yearAgoTopCategoryName} foi a categoria com maior participação nos {yearAgoSpent} que você gastou há um ano, em {yearAgoMonth}."
       },
       "netWorthYearAgoUp": {
-        "b": "Seu patrimônio líquido é {yearAgoNetWorthChange} superior aos {yearAgoNetWorth} de há um ano, em {yearAgoNetWorthMonth}.",
+        "b": "Seu patrimônio líquido está {yearAgoNetWorthChange} acima dos {yearAgoNetWorth} registrados há um ano, em {yearAgoNetWorthMonth}.",
         "c": "{yearAgoNetWorthChange} a mais num ano: de {yearAgoNetWorth} em {yearAgoNetWorthMonth} para onde está agora."
       },
       "netWorthYearAgoDown": {
-        "b": "Seu patrimônio líquido é {yearAgoNetWorthChange} inferior aos {yearAgoNetWorth} de há um ano, em {yearAgoNetWorthMonth}.",
+        "b": "Seu patrimônio líquido está {yearAgoNetWorthChange} abaixo dos {yearAgoNetWorth} registrados há um ano, em {yearAgoNetWorthMonth}.",
         "c": "{yearAgoNetWorthChange} a menos num ano: de {yearAgoNetWorth} em {yearAgoNetWorthMonth} para onde está agora."
       },
       "spendingTopCategoryWindow": {
         "b": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, sua principal categoria de despesa foi {topCategoryName}: {topCategoryAmount}, ou seja, {topCategoryPercent} das suas despesas.",
-        "c": "{topCategoryName} ficou com a maior parte das suas despesas {window, select, d30 {nos últimos 30 dias} d90 {nos últimos 90 dias} ytd {desde o início do ano} m12 {nos últimos doze meses} all {desde o início dos seus registros} other {neste período}}: {topCategoryAmount}, ou seja, {topCategoryPercent}."
+        "c": "{topCategoryName} foi a categoria com maiores despesas {window, select, d30 {nos últimos 30 dias} d90 {nos últimos 90 dias} ytd {desde o início do ano} m12 {nos últimos doze meses} all {desde o início dos seus registros} other {neste período}}: {topCategoryAmount}, ou {topCategoryPercent} do total."
       },
       "spendingTopPayeeWindow": {
-        "b": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {topPayeeName} recebeu mais do seu dinheiro do que qualquer outro beneficiário: {topPayeeAmount}.",
+        "b": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {topPayeeName} recebeu mais do seu dinheiro do que qualquer outra contraparte: {topPayeeAmount}.",
         "c": "Você gastou mais em {topPayeeName} {window, select, d30 {nos últimos 30 dias} d90 {nos últimos 90 dias} ytd {desde o início do ano} m12 {nos últimos doze meses} all {desde o início dos seus registros} other {neste período}}, com {topPayeeAmount}."
       },
       "incomeTopSourceWindow": {
@@ -336,16 +336,16 @@
         "c": "{rankedCategoryName} ocupa a posição {rankedCategoryRank} entre suas categorias de despesa {window, select, d30 {nos últimos 30 dias} d90 {nos últimos 90 dias} ytd {desde o início do ano} m12 {nos últimos doze meses} all {desde o início dos seus registros} other {neste período}}, com {rankedCategoryAmount} ({rankedCategoryPercent} do total)."
       },
       "spendingRankedPayee": {
-        "b": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, você gastou {rankedPayeeAmount} em {rankedPayeeName}, na posição {rankedPayeeRank} entre seus beneficiários por despesa.",
-        "c": "Na posição {rankedPayeeRank} entre os beneficiários em que você mais gastou {window, select, d30 {nos últimos 30 dias} d90 {nos últimos 90 dias} ytd {desde o início do ano} m12 {nos últimos doze meses} all {desde o início dos seus registros} other {neste período}} está {rankedPayeeName}, com {rankedPayeeAmount}."
+        "b": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, você gastou {rankedPayeeAmount} em {rankedPayeeName}, na posição {rankedPayeeRank} entre suas contrapartes por despesa.",
+        "c": "Na posição {rankedPayeeRank} entre as contrapartes em que você mais gastou {window, select, d30 {nos últimos 30 dias} d90 {nos últimos 90 dias} ytd {desde o início do ano} m12 {nos últimos doze meses} all {desde o início dos seus registros} other {neste período}} está {rankedPayeeName}, com {rankedPayeeAmount}."
       },
       "incomeRankedSource": {
         "b": "{window, select, d30 {Nos últimos 30 dias} d90 {Nos últimos 90 dias} ytd {Desde o início do ano} m12 {Nos últimos doze meses} all {Desde o início dos seus registros} other {Neste período}}, {rankedSourceName} trouxe {rankedSourcePercent} das suas receitas, na posição {rankedSourceRank} entre suas fontes.",
-        "c": "Entre suas fontes de receita {window, select, d30 {nos últimos 30 dias} d90 {nos últimos 90 dias} ytd {desde o início do ano} m12 {nos últimos doze meses} all {desde o início dos seus registros} other {neste período}}, na posição {rankedSourceRank} está {rankedSourceName}, com {rankedSourcePercent} delas."
+        "c": "Entre suas fontes de receita {window, select, d30 {nos últimos 30 dias} d90 {nos últimos 90 dias} ytd {desde o início do ano} m12 {nos últimos doze meses} all {desde o início dos seus registros} other {neste período}}, {rankedSourceName} ocupa a posição {rankedSourceRank}, com {rankedSourcePercent} da receita total."
       },
       "spendingPayeeInCategoryMonths": {
-        "b": "Seus {equivPayeeAmount} em {equivPayeeName} nos últimos doze meses, em meses da sua despesa média em {equivCategoryName}: cerca de {equivCategoryMonths}.",
-        "c": "Gasto em {equivPayeeName} nos últimos doze meses: {equivPayeeAmount}, ou cerca de {equivCategoryMonths} em meses da sua despesa média em {equivCategoryName}."
+        "b": "O valor de {equivPayeeAmount} gasto com {equivPayeeName} nos últimos doze meses equivale a cerca de {equivCategoryMonths} meses da sua despesa média em {equivCategoryName}.",
+        "c": "Despesa com {equivPayeeName} nos últimos doze meses: {equivPayeeAmount}, equivalente a cerca de {equivCategoryMonths} meses da sua despesa média com {equivCategoryName}."
       },
       "spendingDailyAverage": {
         "b": "Suas despesas dos últimos doze meses equivalem a cerca de {dailyAverageSpent} por dia.",
@@ -362,7 +362,7 @@
     }
   },
   "favouriteAccounts": {
-    "title": "Contas Favoritas",
+    "title": "Contas favoritas",
     "empty": "Ainda não tem contas favoritas. Marque contas como favoritas para vê-las aqui.",
     "reorder": "Reordenar",
     "dragToReorder": "Arraste as contas para reordená-las, ou use os botões de seta.",
@@ -371,60 +371,60 @@
     "moveDown": "Mover para baixo",
     "marketValue": "Valor de mercado",
     "due": "Vencimento: {ordinal}",
-    "dueTooltip": "O dia de cada mês em que o pagamento do cartão de crédito é devido",
-    "settlement": "Liquidação: {ordinal}",
-    "settlementTooltip": "O último dia do ciclo de faturação. As transações lançadas até este dia (inclusive) aparecem na fatura atual.",
+    "dueTooltip": "Dia de cada mês em que vence a fatura do cartão de crédito",
+    "settlement": "Fechamento: {ordinal}",
+    "settlementTooltip": "O último dia do ciclo de faturamento. As transações lançadas até este dia (inclusive) aparecem na fatura atual.",
     "dueShort": "vence {ordinal}",
     "metaWithDue": "{institution} · {due}",
     "loadFailed": "Não foi possível carregar suas contas. Recarregue o painel para tentar novamente."
   },
   "upcomingBills": {
-    "title": "Faturas e Depósitos Próximos",
-    "empty": "Sem faturas, depósitos ou transferências em atraso ou próximos dentro dos seus períodos de lembrete.",
+    "title": "Próximos agendamentos",
+    "empty": "Nenhum pagamento, recebimento ou transferência em atraso ou com vencimento próximo dentro dos períodos de lembrete.",
     "postTransaction": "Lançar esta transação",
     "manual": "Manual",
     "overdraftOn": "Deixaria {account} com {balance} em {date}",
     "overdraftWhenPosted": "Deixaria {account} com {balance} ao ser lançada",
-    "overdraftUnchecked": "Não foi possível carregar todas as transações já datadas depois de hoje, então uma conta a pagar que deixaria {accounts} com saldo negativo pode não estar sinalizada. Recarregue o painel para tentar novamente.",
-    "moreItems": "+{count} mais",
+    "overdraftUnchecked": "Não foi possível carregar todas as transações com data futura. Por isso, um pagamento que deixaria {accounts} com saldo negativo pode estar sem sinalização. Recarregue o painel para tentar novamente.",
+    "moreItems": "Mais {count}",
     "overdue": "Em atraso",
     "today": "Hoje",
     "tomorrow": "Amanhã",
     "daysUntil": "{count} dias",
     "typeBadge": {
-      "bill": "Fatura",
-      "deposit": "Depósito",
+      "bill": "Pagamento",
+      "deposit": "Recebimento",
       "transfer": "Transferência",
       "reminder": "Lembrete",
       "unknown": "Desconhecido"
     },
     "scope": {
       "dueSoon": "A vencer em breve",
-      "all": "Todos os futuros"
+      "all": "Todos os próximos agendamentos"
     },
     "viewLabel": "Visualização",
     "viewList": "Lista",
     "viewCalendar": "Calendário",
     "previousMonth": "Mês anterior",
     "nextMonth": "Próximo mês",
-    "emptyAll": "Não há contas, depósitos ou transferências ativas agendadas.",
+    "emptyAll": "Não há pagamentos, recebimentos ou transferências agendados.",
     "estimated": "Estimado",
-    "stripLabel": "As próximas duas semanas, dia a dia: os depósitos sobem acima da linha e as contas descem abaixo dela",
-    "dayEmpty": "Não há contas ou depósitos agendados para este dia.",
+    "stripLabel": "Próximas duas semanas, dia a dia: recebimentos acima da linha e pagamentos abaixo.",
+    "dayEmpty": "Não há pagamentos nem recebimentos agendados para este dia.",
     "metaPayee": "· {payee}",
-    "metaManual": "· pago manualmente",
+    "metaManual": "· pagamento manual",
     "metaWhen": "· {when}",
-    "loadFailed": "Não foi possível carregar suas próximas contas a pagar. Recarregue o painel para tentar novamente."
+    "loadFailed": "Não foi possível carregar os próximos agendamentos. Recarregue o painel para tentar novamente."
   },
   "cashFlowForecast": {
     "title": "Previsão de fluxo de caixa",
     "period": "Período de previsão",
-    "loadFailed": "Não foi possível carregar as transações já datadas depois de hoje, então a previsão não pode ser exibida. Recarregue o painel para tentar novamente."
+    "loadFailed": "Não foi possível carregar as transações já registradas com data futura, por isso a previsão não pode ser exibida. Recarregue o painel para tentar novamente."
   },
   "gettingStarted": {
-    "title": "Primeiros Passos",
+    "title": "Primeiros passos",
     "subtitle": "Configure a sua conta em alguns passos rápidos",
-    "dismiss": "Dispensar",
+    "dismiss": "Ocultar",
     "steps": {
       "settings": {
         "title": "Revisar as suas configurações",
@@ -445,25 +445,25 @@
     }
   },
   "budgetStatus": {
-    "title": "Status do Orçamento",
+    "title": "Situação do orçamento",
     "noBudget": "Nenhum orçamento ativo encontrado. Crie um orçamento para acompanhar os seus gastos.",
-    "createBudget": "Criar Orçamento",
+    "createBudget": "Criar orçamento",
     "viewFullBudget": "Ver orçamento completo",
     "daysLeft": "{count} dias restantes",
     "safeToSpend": "Disponível para gastar hoje",
-    "topCategories": "Principais Categorias",
+    "topCategories": "Principais categorias",
     "loadFailed": "Não foi possível carregar o status do seu orçamento. Recarregue o painel para tentar novamente."
   },
   "insights": {
-    "title": "Análise de Despesas",
+    "title": "Análise de despesas",
     "empty": "Sem análises disponíveis. Visite a página de Análises para gerar a sua primeira análise.",
     "goToInsights": "Ir para Análises",
     "activeCount": "{count} ativas"
   },
   "warrantiesExpiring": {
-    "title": "Garantias expirando em breve",
-    "empty": "Nada expira nos próximos 30 dias",
-    "loadFailed": "Não foi possível carregar as garantias que estão expirando. Recarregue o painel para tentar novamente."
+    "title": "Garantias próximas do vencimento",
+    "empty": "Nenhuma garantia vence nos próximos 30 dias",
+    "loadFailed": "Não foi possível carregar as garantias próximas do vencimento. Recarregue o painel para tentar novamente."
   },
   "deliveries": {
     "title": "Entregas",
@@ -477,29 +477,29 @@
     "allPlans": "Todos os planos",
     "planWithHolder": "{name} ({holder})",
     "planYear": "Ano do plano {year}",
-    "endsIn": "Ano do plano {year}: {days, plural, one {falta # dia} other {faltam # dias}} para contribuir",
+    "endsIn": "Ano do plano {year}: {days, plural, one {falta # dia} other {faltam # dias} =0 {faltam # dias}} para contribuir",
     "endsToday": "Ano do plano {year}: último dia para contribuir",
     "warning": "Há algo para revisar no ano do plano {year} de {plan}. Abra Contas de aposentadoria para ver os detalhes.",
     "empty": "Ainda não há planos de aposentadoria. <link>Crie um</link> para acompanhar suas contribuições em relação aos limites.",
     "loadFailed": "Não foi possível carregar seus planos de aposentadoria. Recarregue o painel para tentar novamente."
   },
   "topMovers": {
-    "title": "Maiores Variações",
+    "title": "Maiores variações",
     "empty": {
       "noInvestments": "Adicione contas de investimento para acompanhar as variações diárias.",
-      "noPrices": "Ainda sem variações de preços disponíveis.",
-      "noGainers": "Sem subidas hoje.",
-      "noLosers": "Sem descidas hoje."
+      "noPrices": "Ainda não há variações de cotação disponíveis.",
+      "noGainers": "Nenhum ativo em alta hoje.",
+      "noLosers": "Nenhum ativo em baixa hoje."
     },
     "dailyChange": "Variação diária",
     "dailyChangeOn": "Variação diária · {date}",
-    "openPriceHistory": "Histórico de preços de {symbol}",
+    "openPriceHistory": "Histórico de cotações de {symbol}",
     "refreshPrices": "Atualizar cotações",
-    "viewPortfolio": "Ver portfólio",
+    "viewPortfolio": "Ver carteira",
     "filter": {
       "all": "Todos ({count})",
-      "gainers": "Subidas ({count})",
-      "losers": "Descidas ({count})",
+      "gainers": "Altas ({count})",
+      "losers": "Baixas ({count})",
       "label": "Direção"
     },
     "metric": {
@@ -509,16 +509,16 @@
     }
   },
   "favouriteSecurities": {
-    "title": "Títulos Favoritos",
-    "empty": "Ainda sem títulos favoritos. Visite a <securitiesLink>página de Títulos</securitiesLink> e marque os títulos que deseja acompanhar aqui.",
+    "title": "Ativos favoritos",
+    "empty": "Ainda sem ativos favoritos. Visite a <securitiesLink>página de Ativos</securitiesLink> e marque os ativos que deseja acompanhar aqui.",
     "noPriceYet": "Sem cotação ainda",
     "dailyChange": "Variação diária",
     "dailyChangeOn": "Variação diária · {date}",
-    "openPriceHistory": "Histórico de preços de {symbol}",
+    "openPriceHistory": "Histórico de cotações de {symbol}",
     "refreshPrices": "Atualizar cotações"
   },
   "netWorth": {
-    "title": "Patrimônio Líquido",
+    "title": "Patrimônio líquido",
     "empty": "Ainda não existem dados de patrimônio líquido disponíveis.",
     "barStyle": "Estilo das barras",
     "barStyleNetWorth": "Patrimônio líquido",
@@ -526,10 +526,10 @@
     "loadFailed": "Não foi possível carregar o histórico do seu patrimônio líquido. Recarregue o painel para tentar novamente."
   },
   "assetsVsLiabilities": {
-    "title": "Ativos vs Passivos",
+    "title": "Ativos e passivos",
     "empty": "Ainda não existem dados de patrimônio líquido disponíveis.",
     "current": "Atual",
-    "netWorthLabel": "Patrimônio Líquido",
+    "netWorthLabel": "Patrimônio líquido",
     "assets": "Ativos",
     "liabilities": "Passivos",
     "partialName": "{name} (parcial)",
@@ -537,21 +537,21 @@
     "viewLegend": "Legenda"
   },
   "expensesPieChart": {
-    "title": "Despesas por Categoria",
+    "title": "Despesas por categoria",
     "empty": "Sem dados de despesas para este período.",
     "total": "Total",
     "uncategorized": "Sem categoria",
     "other": "Outros",
-    "insideOther": "{count, plural, one {# categoria em Outros} other {# categorias em Outros}}",
+    "insideOther": "{count, plural, one {# categoria em Outros} other {# categorias em Outros} =0 {# categorias em Outros}}",
     "netRefunds": "Reembolsos líquidos",
     "topLevelOnly": "Categorias principais",
-    "topLevelOnlyHint": "Contar as subcategorias na categoria principal",
+    "topLevelOnlyHint": "Somar as subcategorias à categoria principal",
     "viewCallouts": "Rótulos",
     "viewLegend": "Legenda",
     "loadFailed": "Não foi possível carregar seus gastos por categoria. Recarregue o painel para tentar novamente."
   },
   "incomeExpenses": {
-    "title": "Receitas vs Despesas",
+    "title": "Receitas e despesas",
     "income": "Receitas",
     "expenses": "Despesas",
     "net": "Líquido",
@@ -565,8 +565,8 @@
   },
   "customize": {
     "button": "Personalizar",
-    "moveEarlier": "Mover {name} para a frente",
-    "moveLater": "Mover {name} para trás",
+    "moveEarlier": "Mover {name} para uma posição anterior",
+    "moveLater": "Mover {name} para uma posição posterior",
     "atLeastOne": "Selecione pelo menos um widget para mostrar no painel.",
     "reset": "Restaurar padrão",
     "toasts": {
@@ -576,8 +576,8 @@
       "title": "Destaque do painel",
       "description": "Os números iniciais e o gráfico abaixo da saudação: seu patrimônio líquido, sua carteira ou Auto para alternar entre os dois a cada minuto até você mesmo trocar.",
       "show": "Mostrar o destaque do painel",
-      "maskHeadline": "Ocultar os valores no início de cada visita",
-      "maskHeadlineScope": "Todos os valores do destaque abrem ocultos todas as vezes, mesmo que você os tenha mostrado da última vez: o valor grande, os números ao redor dele e os valores do gráfico. Os widgets abaixo continuam mostrando os seus. O olho ao lado do valor grande os oculta ou mostra a qualquer momento. Vale apenas para este navegador, então um celular pode ocultá-los enquanto um computador os mostra.",
+      "maskHeadline": "Ocultar os valores ao abrir o painel",
+      "maskHeadlineScope": "Todos os valores do destaque ficam ocultos ao abrir a página, mesmo que você os tenha exibido da última vez: o valor principal, os valores ao redor dele e os do gráfico. Os widgets abaixo continuam exibindo seus próprios valores. O ícone de olho ao lado do valor principal permite ocultá-los ou exibi-los a qualquer momento. A configuração vale apenas para este navegador: por exemplo, você pode ocultar os valores no celular e exibi-los no computador.",
       "range": "Gráfico",
       "set": "Mostrar",
       "sets": {
@@ -587,7 +587,7 @@
       },
       "metric": "Indicador",
       "metrics": {
-        "simpleReturn": "Retorno Simples",
+        "simpleReturn": "Retorno simples",
         "twr": "TWR",
         "mwr": "MWR",
         "cagr": "CAGR"
@@ -645,11 +645,11 @@
       "auto": "Altura automática",
       "compact": "Altura compacta",
       "standard": "Altura padrão",
-      "tall": "Altura grande"
+      "tall": "Altura ampliada"
     }
   },
   "favouriteReports": {
-    "title": "Relatórios Favoritos",
+    "title": "Relatórios favoritos",
     "empty": "Ainda sem relatórios favoritos. Marque relatórios com estrela na página de Relatórios para vê-los aqui.",
     "browseReports": "Explorar relatórios"
   },
@@ -669,71 +669,71 @@
     "rangeLabels": {
       "1d": "1D",
       "1w": "1S",
-      "mtd": "MTD",
+      "mtd": "No mês",
       "1m": "1M",
       "3m": "3M",
       "6m": "6M",
-      "1y": "1Y",
-      "2y": "2Y",
-      "5y": "5Y",
-      "10y": "10Y",
+      "1y": "1A",
+      "2y": "2A",
+      "5y": "5A",
+      "10y": "10A",
       "ytd": "YTD",
       "all": "Tudo"
     }
   },
   "portfolioValue": {
-    "title": "Valor do Portfólio",
+    "title": "Evolução do valor da carteira",
     "empty": "Ainda não há histórico de investimentos para mostrar.",
     "refresh": "Atualizar valor atual",
-    "investmentResult": "Resultado do Investimento",
-    "periodBreakdownInvestedTooltip": "O valor dos títulos variou {valueChange} neste período. Desse total, {netInvested} foi aplicado, descontadas as vendas, e os títulos pagaram {income} em dividendos e juros. Uma distribuição reinvestida em ações conta nos dois valores. O valor acima é o que os investimentos renderam por si mesmos, sem contar o dinheiro não investido.",
+    "investmentResult": "Resultado do investimento",
+    "periodBreakdownInvestedTooltip": "O valor dos ativos variou {valueChange} neste período. Desse total, {netInvested} foi aplicado, descontadas as vendas, e os ativos pagaram {income} em dividendos e juros. Uma distribuição reinvestida em ações conta nos dois valores. O valor acima é o que os investimentos renderam por si mesmos, sem contar o caixa não investido.",
     "notAvailable": "N/D"
   },
   "spendingByPayee": {
-    "title": "Despesas por Beneficiário",
+    "title": "Despesas por contraparte",
     "empty": "Sem despesas neste período.",
     "totalLabel": "Total"
   },
   "monthlySpendingTrend": {
-    "title": "Tendência Mensal de Despesas",
+    "title": "Tendência mensal de despesas",
     "empty": "Sem dados para este período.",
     "expenses": "Despesas",
     "income": "Receitas"
   },
   "incomeBySource": {
-    "title": "Receitas por Fonte",
+    "title": "Receitas por fonte",
     "empty": "Sem receitas neste período.",
-    "totalLabel": "Receita Total"
+    "totalLabel": "Total de receitas"
   },
   "creditUtilizationAccounts": {
-    "title": "Utilização por Conta",
+    "title": "Utilização do crédito por conta",
     "empty": "Nenhuma conta de crédito com limite definido.",
     "utilization": "Utilização",
     "used": "Utilizado",
     "noRate": "indisponível (sem taxa de {currency})"
   },
   "creditUtilizationTotal": {
-    "title": "Utilização Total",
+    "title": "Utilização total do crédito",
     "empty": "Nenhuma conta de crédito com limite definido.",
     "used": "Utilizado",
     "available": "Disponível"
   },
   "sectorWeightings": {
-    "title": "Alocação Setorial",
+    "title": "Alocação setorial",
     "empty": "Nenhum dado setorial disponível.",
     "direct": "Direta",
     "etf": "ETF"
   },
   "securityTypeAllocation": {
-    "title": "Alocação por Tipo de Título",
+    "title": "Alocação por tipo de ativo",
     "empty": "Nenhuma posição para mostrar.",
     "types": {
       "STOCK": "Ações",
       "ETF": "ETFs",
-      "MUTUAL_FUND": "Fundos de Investimento",
-      "BOND": "Obrigações",
-      "GIC": "GICs / Depósitos a prazo",
-      "CASH": "Dinheiro"
+      "MUTUAL_FUND": "Fundos de investimento",
+      "BOND": "Títulos de dívida",
+      "GIC": "Depósitos a prazo",
+      "CASH": "Caixa"
     },
     "viewType": "Tipo de ativo",
     "viewAssetClass": "Classe de ativos",
@@ -741,34 +741,34 @@
     "emptyAssetClass": "Ainda não há detalhamento por classe de ativos."
   },
   "geographicAllocation": {
-    "title": "Alocação Geográfica",
+    "title": "Alocação geográfica",
     "empty": "Nenhuma posição para mostrar.",
     "viewRegion": "Região",
     "viewExchange": "Bolsa",
     "viewCountry": "País",
-    "listingBasisNote": "Agrupado pela bolsa onde cada posição é negociada. Mude para País para ver dentro dos fundos."
+    "listingBasisNote": "Agrupa pela bolsa em que cada ativo é negociado. Selecione País para ver a alocação dos ativos dentro dos fundos."
   },
   "recurringExpenses": {
-    "title": "Principais Despesas Recorrentes",
+    "title": "Principais despesas recorrentes",
     "empty": "Nenhuma despesa recorrente encontrada.",
     "minOccurrences": "Ocorrências mínimas",
     "minOccurrencesOption": "{count} ou mais",
     "occurrences": "{count} ocorrências",
-    "monthlyEstimate": "Estimativa Mensal",
+    "monthlyEstimate": "Estimativa mensal",
     "viewCallouts": "Rótulos",
     "viewLegend": "Legenda"
   },
   "weekendVsWeekday": {
-    "title": "Despesas: Fim de Semana vs Dia de Semana",
+    "title": "Despesas: fins de semana e dias de semana",
     "empty": "Sem despesas neste período.",
-    "weekendLabel": "Fim de Semana",
-    "weekdayLabel": "Dia de Semana",
-    "viewOverview": "Visão Geral",
-    "viewByDay": "Por Dia"
+    "weekendLabel": "Fim de semana",
+    "weekdayLabel": "Dia de semana",
+    "viewOverview": "Visão geral",
+    "viewByDay": "Por dia"
   },
   "cashFlowSankey": {
-    "title": "Sankey de fluxo de caixa",
-    "empty": "Nenhuma renda, despesa ou transferência neste período.",
+    "title": "Fluxo de caixa — diagrama de Sankey",
+    "empty": "Nenhuma receita, despesa ou transferência neste período.",
     "depth": "Detalhe",
     "depthCategories": "Categorias",
     "depthSubcategories": "Subcategorias",

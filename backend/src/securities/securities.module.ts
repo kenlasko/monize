@@ -39,6 +39,7 @@ import { SecurityDocumentsService } from "./security-documents.service";
 import { SecuritySplitsService } from "./security-splits.service";
 import { SecurityNewsService } from "./security-news.service";
 import { SectorWeightingService } from "./sector-weighting.service";
+import { AllocationBreakdownService } from "./allocation-breakdown.service";
 import { MarketIndexService } from "./market-index.service";
 import { PerformanceComparisonService } from "./performance-comparison.service";
 import { SecuritiesController } from "./securities.controller";
@@ -114,6 +115,7 @@ import { TermDepositsModule } from "../term-deposits/term-deposits.module";
     SecuritySplitsService,
     SecurityNewsService,
     SectorWeightingService,
+    AllocationBreakdownService,
     MarketIndexService,
     PerformanceComparisonService,
   ],

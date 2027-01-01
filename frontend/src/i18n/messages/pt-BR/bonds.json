@@ -9,9 +9,9 @@
     "empty": "Hoje nenhuma série está à venda.",
     "asOf": "À venda em {date}. Cada valor se refere a um título comprado hoje e mantido até o vencimento.",
     "comparisonNote": "A rentabilidade anualizada é um valor de comparação entre produtos de prazos diferentes, não uma promessa do quanto você vai ganhar.",
-    "couponsNote": "Cupons não reinvestidos: em um título que paga cupons, o valor no vencimento soma todos os cupons pagos.",
+    "couponsNote": "Cupons não reinvestidos: em um título que paga cupons, o valor no vencimento inclui todos os cupons pagos.",
     "projected": "Projetado",
-    "projectedTitle": "Este valor se baseia em um valor de referência presumido, e não apenas em taxas divulgadas.",
+    "projectedTitle": "Este valor se baseia em uma premissa para o índice de referência, não apenas em taxas divulgadas.",
     "assumptions": {
       "title": "Premissas",
       "intro": "Os períodos que ainda não começaram são avaliados com estes valores de referência. Altere um para ver o efeito em cada linha.",
@@ -34,15 +34,15 @@
       "terms": "Condições"
     },
     "saleWindowValue": "De {from} a {to}",
-    "lengthValue": "{months, plural, one {# mês} other {# meses}}",
-    "lengthDaysValue": "{days, plural, one {# dia} other {# dias}}",
+    "lengthValue": "{months, plural, one {# mês} other {# meses} =0 {# meses}}",
+    "lengthDaysValue": "{days, plural, one {# dia} other {# dias} =0 {# dias}}",
     "rule": {
       "fixed": "Fixa de {rate} ao ano",
       "benchmark": "{benchmark} + {addend}",
-      "floor": "Piso da referência {floor}",
+      "floor": "Piso do índice de referência: {floor}",
       "daily": "Diário: {benchmark} + {addend}",
       "discount": "Desconto sobre o valor de face",
-      "fixedFor": "{years, plural, one {Durante o primeiro ano} other {Durante os primeiros # anos}}",
+      "fixedFor": "{years, plural, one {Durante o primeiro ano} other {Durante os primeiros # anos} =0 {Durante os primeiros # anos}}",
       "composite": "Fixa de {fixedRate} combinada com {benchmark}"
     },
     "capitalization": {
@@ -51,15 +51,15 @@
     },
     "redemption": {
       "none": "Somente no vencimento",
-      "onDemand": "Sob demanda",
+      "onDemand": "A qualquer momento, mediante solicitação",
       "fee": "Taxa de {amount} por título",
       "forfeit": "Os juros acumulados no período são perdidos",
-      "afterMonths": "Após {months, plural, one {# mês} other {# meses}}",
-      "forfeitLastMonths": "Perdem-se os juros {months, plural, one {do último mês} other {dos últimos # meses}} no prazo de {years, plural, one {# ano} other {# anos}}"
+      "afterMonths": "Após {months, plural, one {# mês} other {# meses} =0 {# meses}}",
+      "forfeitLastMonths": "Perdem-se os juros {months, plural, one {do último mês} other {dos últimos # meses} =0 {dos últimos # meses}} no prazo de {years, plural, one {# ano} other {# anos} =0 {# anos}}"
     },
     "couponsNotReinvested": "Cupons não reinvestidos",
-    "perReferenceAmount": "Por cada {amount} comprado",
-    "rateNotAnnounced": "A taxa após {years, plural, one {# ano} other {# anos}} ainda não foi anunciada"
+    "perReferenceAmount": "Por {amount} investidos",
+    "rateNotAnnounced": "A taxa após {years, plural, one {# ano} other {# anos} =0 {# anos}} ainda não foi anunciada"
   },
   "history": {
     "loading": "Carregando o histórico...",
@@ -67,8 +67,8 @@
     "retry": "Tentar novamente",
     "empty": "Ainda não há nenhuma série deste produto salva.",
     "coverage": "O catálogo abrange de {from} a {to}.",
-    "rateChartTitle": "Taxa do primeiro período e margem por mês de venda",
-    "feeChartTitle": "Taxa de resgate antecipado por mês de venda",
+    "rateChartTitle": "Taxa do primeiro período e margem por mês de oferta",
+    "feeChartTitle": "Taxa de resgate antecipado por mês de oferta",
     "rate": "Taxa do primeiro período",
     "rateChartNote": "Para títulos prefixados, a linha mostra a taxa anual.",
     "addend": "Margem ou spread",
@@ -85,7 +85,7 @@
       "rate": "Taxa do primeiro período ou taxa anual",
       "addend": "Margem ou spread",
       "fee": "Taxa de resgate antecipado",
-      "floor": "Piso do valor resgatado",
+      "floor": "Valor mínimo de resgate",
       "version": "Versão das condições",
       "source": "Fonte"
     },

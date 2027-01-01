@@ -128,6 +128,7 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   bank_sync_imported_transactions: "cascades from bank_sync_connections",
   bank_sync_provider_requests: "cascades from bank_sync_connections",
   bank_sync_simplefin_reads: "cascades from bank_sync_credentials",
+  bank_sync_waiting_rows: "cascades from bank_sync_connections",
   email_receipt_links: "cascades from email_receipts",
   gem_strategy_accounts: "cascades from gem_strategies",
   gem_strategy_assets: "cascades from gem_strategies",

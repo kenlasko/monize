@@ -15,7 +15,7 @@ import { FIAT_MONEY_DECIMALS, sumMoney } from '@/lib/format';
 
 /** The fields this module reads from any look-through result. */
 export interface LookThroughResult {
-  items: { name: string; totalValue: number; percentage: number }[];
+  items: { id?: string; name: string; totalValue: number; percentage: number }[];
   /** null while the result is partial; `knownSubtotal` is then the base of its percentages. */
   totalPortfolioValue: number | null;
   knownSubtotal?: number;
@@ -33,9 +33,14 @@ export interface LookThroughSlice {
   name: string;
   value: number;
   percentage: number;
-  /** True for the merged remainder, which no drill-down can open. */
+  /** The bucket's id, `OTHER_SLICE_ID` for the remainder; absent if it was sent none. */
+  id?: string;
+  /** True for the merged remainder: the smaller buckets and the unclassified value. */
   isOther: boolean;
 }
+
+/** Names the merged remainder in a link to the Asset Allocation report. */
+export const OTHER_SLICE_ID = 'other';
 
 /** The places a server share is sent at. */
 const PERCENT_DECIMALS = 2;
@@ -62,6 +67,7 @@ export function collapseLookThrough(
   // The backend already sorts by value descending; sort defensively.
   const sorted = [...result.items].sort((a, b) => b.totalValue - a.totalValue);
   const slices: LookThroughSlice[] = sorted.slice(0, topN).map((item) => ({
+    id: item.id,
     name: item.name,
     value: item.totalValue,
     percentage: item.percentage,
@@ -76,6 +82,7 @@ export function collapseLookThrough(
   );
   if (otherValue > 0.0001) {
     slices.push({
+      id: OTHER_SLICE_ID,
       name: otherLabel,
       value: otherValue,
       // The sum of its parts' server shares, each divided from the unrounded

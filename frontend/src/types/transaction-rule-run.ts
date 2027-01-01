@@ -31,13 +31,13 @@ export interface RuleTransferPlan {
 
 /** One part of a planned split; `amount` is signed like the row. */
 export interface RuleSplitPlanPart {
-  tagIds?: string[];
   amount: number;
   categoryId: string | null;
   transferAccountId: string | null;
   /** The payee of the counterpart leg of a transfer part. */
   payeeId: string | null;
   memo: string | null;
+  tagIds?: string[];
 }
 
 export interface RuleSplitPlan {

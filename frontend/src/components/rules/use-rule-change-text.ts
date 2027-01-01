@@ -73,7 +73,9 @@ export function useRuleChangeText(): (
                 : part.categoryId !== null
                   ? t('splitToCategory', { category: one(part.categoryId, known.category) })
                   : t('splitUncategorised');
-            const head = t('splitPart', { number: index + 1, amount: amount(part.amount), target });
+            const line = t('splitPart', { number: index + 1, amount: amount(part.amount), target });
+            const tags = part.tagIds?.map((id) => one(id, known.tag));
+            const head = tags?.length ? `${line} (${format.list(tags)})` : line;
             return part.memo === null || part.memo === '' ? head : `${head}${t('splitPartMemo', { memo: part.memo })}`;
           }),
         ];
@@ -146,11 +148,9 @@ export function useRuleChangeText(): (
         if (added.length > 0) lines.push(t('tagsAdded', { tags: list(added) }));
         if (removed.length > 0) lines.push(t('tagsRemoved', { tags: list(removed) }));
       }
-      const plan = changes.structure?.after;
       const splitTags = new Set([
         ...(changes.plannedSplitTagIds ?? []),
         ...(changes.splitTagAdds ?? []).flatMap((line) => [...line.tagIds, ...(line.leg?.tagIds ?? [])]),
-        ...(plan?.kind === 'split' ? plan.parts.flatMap((part) => part.tagIds ?? []) : []),
       ]);
       if (splitTags.size) {
         const tags = format.list([...splitTags].map((id) => names.tag(id) ?? t('unknown')), { type: 'conjunction' });
