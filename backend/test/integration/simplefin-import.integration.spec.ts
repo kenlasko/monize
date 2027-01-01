@@ -317,10 +317,12 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     const bankHolds = (...rows: ReturnType<typeof posted>[]) =>
       jest
         .mocked(client.accounts)
-        .mockImplementation(async (_url, { startDate, endDate }) => {
+        .mockImplementation(async (_url, range) => {
           const data = payload();
           data.accounts[0].transactions = rows.filter(
-            (row) => row.posted >= startDate && row.posted < endDate,
+            (row) =>
+              range === undefined ||
+              (row.posted >= range.startDate && row.posted < range.endDate),
           );
           return data;
         });

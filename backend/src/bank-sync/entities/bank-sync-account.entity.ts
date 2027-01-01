@@ -190,7 +190,7 @@ export class BankSyncAccount {
   /**
    * Possible duplicates the last write held back for the person to decide
    * (docs/specs/import-duplicate-review.md section 4). Above zero, the account
-   * needs its preview (`bankAccountNeedsPreview`).
+   * has rows to review (`bankAccountRowsToReview`).
    */
   @Column({ type: "integer", name: "held_duplicate_count", default: 0 })
   heldDuplicateCount: number;
@@ -198,8 +198,8 @@ export class BankSyncAccount {
   /**
    * How many rows of this account wait in `bank_sync_waiting_rows` for the
    * person to decide (spec section 7b; `unlisted_at` NULL), set in the
-   * transaction that writes them. Above zero, the account needs its preview
-   * (`bankAccountNeedsPreview`).
+   * transaction that writes them. Above zero, the account has rows to review
+   * (`bankAccountRowsToReview`), and keeps syncing the others.
    */
   @Column({ type: "integer", name: "waiting_row_count", default: 0 })
   waitingRowCount: number;
