@@ -613,6 +613,7 @@ export class TransactionRulesRunService {
           m,
           userId,
           units.filter((u) => u.primary.isSplit).map((u) => u.primary.id),
+          lock,
         )
       : undefined;
     const tagsByRow =
@@ -705,6 +706,17 @@ export class TransactionRulesRunService {
         // A category written onto a split's linked row is written onto its
         // line too (INV-CATEGORY-002): a reconciled parent keeps it.
         const reconciled =
+          entry.changes.splitTagAdds?.some(
+            (line) =>
+              line.leg &&
+              existing
+                ?.get(primary.id)
+                ?.some(
+                  (stored) =>
+                    stored.leg?.id === line.leg?.id &&
+                    stored.legStatus === TransactionStatus.RECONCILED,
+                ),
+          ) ||
           unit.legs.some(
             (leg) => leg.status === TransactionStatus.RECONCILED,
           ) ||

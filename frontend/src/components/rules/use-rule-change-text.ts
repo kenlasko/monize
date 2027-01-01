@@ -148,7 +148,8 @@ export function useRuleChangeText(): (
       }
       const plan = changes.structure?.after;
       const splitTags = new Set([
-        ...(changes.splitTagAdds ?? []).flatMap((line) => line.tagIds),
+        ...(changes.plannedSplitTagIds ?? []),
+        ...(changes.splitTagAdds ?? []).flatMap((line) => [...line.tagIds, ...(line.leg?.tagIds ?? [])]),
         ...(plan?.kind === 'split' ? plan.parts.flatMap((part) => part.tagIds ?? []) : []),
       ]);
       if (splitTags.size) {

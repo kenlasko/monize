@@ -664,6 +664,7 @@ export interface PendingActionRuleEffects {
     createPayee?: string;
     /** The description `set_description` writes. */
     description?: string | null;
+    plannedSplitTagIds?: string[];
     addTagIds: string[];
     removeTagIds: string[];
     /** A structural action's plan: the row becomes a transfer leg or a split. */

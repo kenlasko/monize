@@ -225,6 +225,34 @@ describe("planRuleEffects: settle_loan_installment with the loan's facts", () =>
     }
   });
 
+  it("credits the rule requesting the tags in either order when another rule splits", () => {
+    const tagIds = [INTEREST_CATEGORY];
+    const add = rule([{ type: "add_tags", tagIds, applyToSplits: true }], {
+      id: "tag",
+    });
+    const split = rule([settleAction()], { id: "split" });
+    for (const rules of [
+      [add, split],
+      [split, add],
+    ]) {
+      const effects = planRuleEffects(
+        row({ amount: -1533.33, tagIds }),
+        rules,
+        WITH_FACTS,
+      );
+      expect(
+        effects.trace.find((entry) => entry.ruleId === "tag")?.changes,
+      ).toEqual({ plannedSplitTagIds: tagIds });
+      expect(
+        effects.trace.find((entry) => entry.ruleId === "split")?.changes
+          .structure?.after,
+      ).not.toEqual(effects.changes.structure);
+      expect(effects.changes.structure).toMatchObject({
+        parts: [{ tagIds }, { tagIds }, { tagIds }],
+      });
+    }
+  });
+
   it("adds only missing tags to existing lines and leaves the switch off by default", () => {
     const tagIds = [INTEREST_CATEGORY];
     const add = { type: "add_tags" as const, tagIds };

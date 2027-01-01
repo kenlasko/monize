@@ -7,7 +7,10 @@ import { PayeesService } from "../payees/payees.service";
 import { AccountsService } from "../accounts/accounts.service";
 import { convertRowToTransfer } from "../transactions/convert-to-transfer";
 import { fitCategory, holderOfRow } from "../categories/category-fit";
-import { lockCategoryOwnerShared } from "../common/db/locks";
+import {
+  lockCategoryOwnerShared,
+  lockTransactionRows,
+} from "../common/db/locks";
 import {
   findCategoryPartner,
   writeCategoryPartner,
@@ -36,6 +39,7 @@ import {
   PayeeResolution,
   PayeeResolutions,
   PlannableRule,
+  RuleSplitTags,
   RuleEffects,
   RulePlanContext,
   RuleTraceEntry,
@@ -249,6 +253,7 @@ function storedRowFacts(
 export type PlanRowContext = Pick<
   RulePlanContext,
   | "existingSplitTags"
+  | "previewSplitLines"
   | "crossOwnerTransferLeg"
   | "accounts"
   | "currencyPlaces"
@@ -488,7 +493,10 @@ export class TransactionRulesApplierService {
   ): Promise<RuleEffectsPreview | null> {
     const rules = await this.loadRulesFor(m, userId, trigger);
     if (rules.length === 0) return null;
-    const effects = await this.planForRow(m, userId, input, rules, context);
+    const effects = await this.planForRow(m, userId, input, rules, {
+      ...context,
+      previewSplitLines: input.hasSplits,
+    });
     if (!hasRuleEffects(effects)) return null;
     return {
       ...effects,
@@ -579,7 +587,11 @@ export class TransactionRulesApplierService {
     const accountIds = new Set<string>();
     const tagIds = new Set<string>([
       ...effects.changes.addTagIds,
-      ...(effects.changes.splitTagAdds ?? []).flatMap((line) => line.tagIds),
+      ...(effects.changes.plannedSplitTagIds ?? []),
+      ...(effects.changes.splitTagAdds ?? []).flatMap((line) => [
+        ...line.tagIds,
+        ...(line.leg?.tagIds ?? []),
+      ]),
       ...effects.changes.removeTagIds,
     ]);
     const structures = [
@@ -600,6 +612,11 @@ export class TransactionRulesApplierService {
     }
     for (const entry of effects.trace) {
       const { categoryId, payeeId, tagIds: tags } = entry.changes;
+      for (const id of entry.changes.plannedSplitTagIds ?? []) tagIds.add(id);
+      for (const line of entry.changes.splitTagAdds ?? []) {
+        for (const id of line.tagIds) tagIds.add(id);
+        for (const id of line.leg?.tagIds ?? []) tagIds.add(id);
+      }
       for (const id of [categoryId?.before, categoryId?.after])
         if (id) categoryIds.add(id);
       for (const id of [payeeId?.before, payeeId?.after])
@@ -998,20 +1015,51 @@ export class TransactionRulesApplierService {
     return loadCategoryChains(m, userId, [...wanted]);
   }
 
-  async loadSplitTags(m: EntityManager, userId: string, ids: string[]) {
-    const result = new Map<string, { id: string; tagIds: string[] }[]>();
+  async loadSplitTags(
+    m: EntityManager,
+    userId: string,
+    ids: string[],
+    lock = false,
+  ) {
+    const result = new Map<
+      string,
+      (RuleSplitTags & { legStatus?: string | null })[]
+    >();
     if (!ids.length) return result;
-    const lines: { parent: string; id: string; tags: string[] }[] =
-      await m.query(
-        `SELECT s.transaction_id AS parent, s.id,
-        ARRAY(SELECT tag_id FROM transaction_split_tags WHERE transaction_split_id=s.id ORDER BY tag_id) AS tags
-       FROM transaction_splits s JOIN transactions t ON t.id=s.transaction_id
-       WHERE t.user_id=$1 AND s.transaction_id=ANY($2::uuid[]) ORDER BY s.id`,
-        [userId, ids],
-      );
+    const lines: {
+      parent: string;
+      id: string;
+      tags: string[];
+      legId: string | null;
+      status: string | null;
+    }[] = await m.query(
+      `SELECT s.transaction_id AS parent, s.id, l.id AS "legId", l.status,
+              ARRAY(SELECT tag_id FROM transaction_split_tags WHERE transaction_split_id=s.id ORDER BY tag_id) AS tags
+         FROM transaction_splits s JOIN transactions t ON t.id=s.transaction_id
+         LEFT JOIN transactions l ON l.id=s.linked_transaction_id AND l.user_id=t.user_id
+        WHERE t.user_id=$1 AND s.transaction_id=ANY($2::uuid[]) ORDER BY s.id`,
+      [userId, ids],
+    );
+    const legs = lines.flatMap((line) => (line.legId ? [line.legId] : []));
+    // The run has locked the parents. Lock their owned legs before reading tag membership.
+    const locked =
+      lock && legs.length
+        ? await lockTransactionRows(m, legs, userId)
+        : undefined;
+    const tags = legs.length ? await this.loadTagIds(m, legs) : undefined;
     for (const line of lines) {
       const group = result.get(line.parent) ?? [];
-      group.push({ id: line.id, tagIds: line.tags });
+      const id = line.legId;
+      group.push({
+        id: line.id,
+        tagIds: line.tags,
+        ...(id && (!locked || locked.has(id))
+          ? {
+              leg: { id, tagIds: tags?.get(id) ?? [] },
+              legStatus: locked ? locked.get(id)?.status : line.status,
+            }
+          : {}),
+      });
       result.set(line.parent, group);
     }
     return result;
@@ -1228,12 +1276,20 @@ export class TransactionRulesApplierService {
         )) ?? undefined;
     }
     for (const line of changes.splitTagAdds ?? []) {
-      await this.tagsService.addSplitTags(
-        m,
-        userId,
-        [line.id],
-        [...line.tagIds],
-      );
+      if (line.leg)
+        await this.tagsService.addTransactionTags(
+          m,
+          userId,
+          [line.leg.id],
+          line.leg.tagIds,
+        );
+      if (line.tagIds.length)
+        await this.tagsService.addSplitTags(
+          m,
+          userId,
+          [line.id],
+          [...line.tagIds],
+        );
     }
     if (changes.addTagIds.length > 0) {
       await this.tagsService.addTransactionTags(
@@ -1524,20 +1580,22 @@ function withWrittenStructure(
   effects: RuleEffects,
   written: RuleStructurePlan,
 ): RuleEffects {
-  const planned = effects.changes.structure;
   return {
     ...effects,
     changes: { ...effects.changes, structure: written },
-    trace: effects.trace.map((entry) =>
-      entry.changes.structure?.after === planned
-        ? {
-            ...entry,
-            changes: {
-              ...entry.changes,
-              structure: { before: null, after: written },
-            },
-          }
-        : entry,
-    ),
+    trace: effects.trace.map((entry) => {
+      const own = entry.changes.structure?.after;
+      if (!own) return entry;
+      // Preserve the tags attributed to this rule, even when a later rule
+      // contributed additional tags to the written parts.
+      const after =
+        written.kind === "split" && own.kind === "split"
+          ? { ...written, parts: own.parts }
+          : written;
+      return {
+        ...entry,
+        changes: { ...entry.changes, structure: { before: null, after } },
+      };
+    }),
   };
 }

@@ -84,6 +84,7 @@ function harness(
   rowOver: Partial<Transaction> = {},
   currencyRows: Array<{ code: string; decimalPlaces: number }> = [],
   realValidation = false,
+  parentTags: string[] = [],
 ) {
   const repos = new Map<unknown, unknown>([
     [
@@ -128,7 +129,7 @@ function harness(
         : entity === Payee
           ? [{ id: PAYEE_OVER, name: "Loan overpayment" }]
           : entity === TransactionTag
-            ? []
+            ? parentTags.map((tagId) => ({ transactionId: TX, tagId }))
             : [],
     ),
     findOne: jest.fn(async (entity: unknown) =>
@@ -361,6 +362,38 @@ describe("TransactionRulesApplierService structure writes", () => {
         [h.m, USER, ["s2"], [uuid(42)]],
       ]);
       expect(h.setSplitTags).not.toHaveBeenCalled();
+    });
+
+    it("stores separate history for the split and the rule tagging its new lines", async () => {
+      const h = harness({}, [], false, [uuid(42)]);
+      h.splits.createSplits.mockResolvedValue([
+        { id: "s1", linkedTransactionId: COUNTERPART },
+        { id: "s2", linkedTransactionId: null },
+      ]);
+      const tagIds = [uuid(42)];
+      const tagRule = {
+        ...rule(SPLIT_PATTERN, [
+          { type: "add_tags", tagIds, applyToSplits: true },
+        ]),
+        id: uuid(12),
+      };
+      const [result] = await h.service.applyToNew(h.m, USER, [TX], "create", {
+        rules: [split, tagRule],
+      });
+      expect(result.effects.trace[0].changes.structure?.after).toMatchObject({
+        lineIds: ["s1", "s2"],
+        counterpartIds: [COUNTERPART],
+      });
+      expect(result.effects.trace[0].changes.structure?.after).not.toEqual(
+        result.effects.changes.structure,
+      );
+      expect(h.mock.insert).toHaveBeenCalledWith(expect.anything(), [
+        expect.objectContaining({ ruleId: RULE_ID }),
+        expect.objectContaining({
+          ruleId: tagRule.id,
+          changes: { plannedSplitTagIds: tagIds },
+        }),
+      ]);
     });
 
     it("tags every created line and its transfer counterpart", async () => {

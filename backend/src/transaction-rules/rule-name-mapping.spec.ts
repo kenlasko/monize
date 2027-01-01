@@ -1,3 +1,5 @@
+import { RULE_ACTION_TOOL_KEYS } from "./rule-validation-hints";
+import { RULE_LANGUAGE_GUIDE } from "../ai/query/rule-language";
 import { RuleDefinitionLabels } from "./rule-labels";
 import {
   NameLookup,
@@ -8,6 +10,14 @@ import {
 import { RuleAction } from "./rule-action.types";
 import { RuleConditionNode } from "./rule-condition.types";
 import { MAX_RULE_CONDITION_NODES } from "./rule-validation";
+
+it("advertises split propagation only for add_tags", () => {
+  expect(RULE_ACTION_TOOL_KEYS.add_tags).toContain("applyToSplits");
+  expect(RULE_ACTION_TOOL_KEYS.remove_tags).not.toContain("applyToSplits");
+  expect(RULE_LANGUAGE_GUIDE).toContain(
+    "add_tags(tagNames:[...], applyToSplits?), remove_tags(tagNames:[...])",
+  );
+});
 
 const ACCOUNT = "a0000000-0000-4000-8000-000000000001";
 const PAYEE = "b0000000-0000-4000-8000-000000000002";
