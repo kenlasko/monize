@@ -121,6 +121,7 @@ export const SPLIT_REST_AMOUNT = "rest";
 
 /** One part of a `split`: its amount and where it goes. */
 export interface SplitActionPart {
+  readonly tagIds?: readonly string[];
   /** `"{capture}"` naming a capture of the rule's `matches` patterns, or `"rest"`. */
   readonly amount: string;
   readonly categoryId?: string;

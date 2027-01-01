@@ -57,6 +57,7 @@ export interface SplitStructurePart {
   /** The payee of the counterpart leg of a transfer part. */
   readonly payeeId: string | null;
   readonly memo: string | null;
+  readonly tagIds?: readonly string[];
 }
 
 export interface SplitStructurePlan {
@@ -295,6 +296,7 @@ function planSplit(
       transferAccountId: part.transferAccountId ?? null,
       payeeId: part.payeeId ?? null,
       memo: part.description?.trim() || null,
+      ...(part.tagIds?.length ? { tagIds: [...new Set(part.tagIds)] } : {}),
     });
   });
   if (parts.length < 2) return refused("split_too_few_parts");

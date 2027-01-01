@@ -592,6 +592,7 @@ export class TransactionRulesApplierService {
           if (part.categoryId) categoryIds.add(part.categoryId);
           if (part.transferAccountId) accountIds.add(part.transferAccountId);
           if (part.payeeId) payeeIds.add(part.payeeId);
+          for (const id of part.tagIds ?? []) tagIds.add(id);
         }
       }
     }
@@ -1386,6 +1387,25 @@ export class TransactionRulesApplierService {
           });
     const payeeNames = new Map(payees.map((payee) => [payee.id, payee.name]));
     for (const [i, part] of structure.parts.entries()) {
+      // Mirror manual splits, including the other leg of a transfer.
+      if (part.tagIds?.length) {
+        const saved = created[i];
+        const ids = [...part.tagIds];
+        await this.tagsService.setSplitTags(
+          saved.id,
+          ids,
+          userId,
+          m.queryRunner,
+        );
+        if (saved.linkedTransactionId) {
+          await this.tagsService.setTransactionTags(
+            saved.linkedTransactionId,
+            ids,
+            userId,
+            m.queryRunner,
+          );
+        }
+      }
       if (part.transferAccountId === null) continue;
       const counterpartId = created[i]?.linkedTransactionId;
       if (!counterpartId) continue;

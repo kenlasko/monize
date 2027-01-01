@@ -242,7 +242,14 @@ function rowNamed(name: string): HTMLElement {
 }
 
 describe('TaxSummaryReport', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    // The report fixtures cover the 2026 tax year.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-11T12:00:00Z'));
     vi.clearAllMocks();
     usePreferencesStore.setState({ preferences: null });
   });
@@ -675,13 +682,7 @@ describe('TaxSummaryReport', () => {
         },
       }),
     );
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-11T12:00:00Z'));
-    try {
-      await renderReport();
-    } finally {
-      vi.useRealTimers();
-    }
+    await renderReport();
     expect(mockGetTaxSummary).toHaveBeenCalledWith(2026);
     expect(screen.getByRole('heading', { name: 'Tax year 2026-2027' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: '2026-2027' })).toBeInTheDocument();

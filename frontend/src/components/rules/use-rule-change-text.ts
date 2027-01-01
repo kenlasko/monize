@@ -72,7 +72,9 @@ export function useRuleChangeText(): (
                 : part.categoryId !== null
                   ? t('splitToCategory', { category: one(part.categoryId, known.category) })
                   : t('splitUncategorised');
-            const head = t('splitPart', { number: index + 1, amount: amount(part.amount), target });
+            const line = t('splitPart', { number: index + 1, amount: amount(part.amount), target });
+            const tags = part.tagIds?.map((id) => one(id, known.tag));
+            const head = tags?.length ? `${line} (${format.list(tags)})` : line;
             return part.memo === null || part.memo === '' ? head : `${head}${t('splitPartMemo', { memo: part.memo })}`;
           }),
         ];
