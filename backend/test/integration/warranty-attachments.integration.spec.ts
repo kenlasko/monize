@@ -19,6 +19,7 @@ import { AttachmentStorageRegistry } from "@/attachments/storage/attachment-stor
 import { OidcReauthService } from "@/auth/oidc/oidc-reauth.service";
 import { BackupAttachmentTransferService } from "@/backup/backup-attachment-transfer.service";
 import { BackupBondSeriesRecoveryService } from "@/backup/backup-bond-series-recovery.service";
+import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { BackupExportService } from "@/backup/backup-export.service";
 import { BackupRestoreDatabaseService } from "@/backup/backup-restore-database.service";
 import { BackupRestoreService } from "@/backup/backup-restore.service";
@@ -883,6 +884,7 @@ describe("A warranty survives a backup round trip", () => {
       providers: [
         BackupService,
         BackupExportService,
+        BudgetPeriodRecalcService,
         BackupRestoreService,
         // The restore's bond price recompute is not under test here.
         {

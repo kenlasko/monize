@@ -1,3 +1,4 @@
+import { BudgetPeriodRecalcService } from "./budget-period-recalc.service";
 import { FxAggregate } from "../common/fx-aggregate";
 import { requestContextStorage } from "../common/request-context";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -330,6 +331,10 @@ describe("BudgetsService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BudgetsService,
+        {
+          provide: BudgetPeriodRecalcService,
+          useValue: { settle: jest.fn().mockResolvedValue(false) },
+        },
         // The real effective-amount resolver over a mocked
         // InvestmentTransactionsService (issue #1247): the budget's upcoming-bill
         // figures ARE its output, so a double would test nothing. The default

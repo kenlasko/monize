@@ -1014,6 +1014,11 @@ export class UsersService {
     await manager.query("DELETE FROM budget_wizard_drafts WHERE user_id = $1", [
       userId,
     ]);
+    // And the months waiting for a recalculation of the periods deleted here
+    await manager.query(
+      "DELETE FROM budget_ledger_changes WHERE user_id = $1",
+      [userId],
+    );
 
     // Transaction tags
     await manager.query(

@@ -1,11 +1,12 @@
-import {
-  categoryTypeIs,
-  categoryTypeOfOrUndefined,
-} from "../categories/category-type.util";
+import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { ObjectLiteral, Repository, SelectQueryBuilder } from "typeorm";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { BudgetCategory } from "./entities/budget-category.entity";
+import {
+  BudgetActualsBasis,
+  readBudgetActualsRow,
+} from "./budget-actuals-basis";
 import { readCategoryOwners } from "./budget-category-rollup.util";
 import {
   FLOAT_SPENDING_KEY,
@@ -477,6 +478,7 @@ export async function queryCategorySpending(
   periodEnd: string,
   budgetId?: string,
   paceThrough?: string,
+  basis?: BudgetActualsBasis,
 ): Promise<CategorySpending> {
   const { currency, buckets } = await queryCategorySpendingBuckets(
     transactionsRepository,
@@ -488,6 +490,8 @@ export async function queryCategorySpending(
     () => "",
     budgetId,
     paceThrough,
+    undefined,
+    basis,
   );
   return buckets.get("") ?? emptyCategorySpending(currency);
 }
@@ -550,6 +554,9 @@ const PROVISIONAL_IDS_SQL =
  * line counts, so a transfer a per-account transfer line or the toggle already
  * counts is left out of it. A category with a line of its own keeps the leg
  * (docs/specs/transfer-categories.md section 6.4).
+ *
+ * `basis` reads a closed period with the settings it was closed with instead of
+ * the budget row's of today (`BudgetActualsBasis`, INV-BUDGET-009).
  */
 export async function queryCategorySpendingBuckets(
   transactionsRepository: Repository<Transaction>,
@@ -562,6 +569,7 @@ export async function queryCategorySpendingBuckets(
   budgetId: string | undefined = budgetCategories[0]?.budgetId,
   paceThrough?: string,
   unlinedCategoryIds: ReadonlySet<string> = new Set(),
+  basis?: BudgetActualsBasis,
 ): Promise<{ currency: string; buckets: Map<string, CategorySpending> }> {
   const buckets = new Map<string, CategorySpending>();
 
@@ -572,37 +580,7 @@ export async function queryCategorySpendingBuckets(
   // The budget's own transfer lines come with it: a caller passing a subset
   // of lines (the savings rate leaves out the outgoing ones) must not widen
   // what `config.transfersInAsIncome` sweeps (issue #2141).
-  const budgetRows: Array<{
-    currency_code: string;
-    config: unknown;
-    transfer_account_ids?: string[] | null;
-    transfer_category_ids?: string[] | null;
-    lined_category_ids?: string[] | null;
-    rollup_category_ids?: string[] | null;
-  }> = await manager.query(
-    `SELECT b.currency_code, b.config,
-            ARRAY(
-              SELECT bc.transfer_account_id::text FROM budget_categories bc
-              WHERE bc.budget_id = b.id AND bc.is_transfer = true
-                AND bc.transfer_account_id IS NOT NULL
-            ) AS transfer_account_ids,
-            ARRAY(
-              SELECT DISTINCT bc.category_id::text FROM budget_categories bc
-                JOIN categories c ON c.id = bc.category_id
-              WHERE bc.budget_id = b.id AND ${categoryTypeIs("c", "transfer")}
-            ) AS transfer_category_ids,
-            ARRAY(
-              SELECT DISTINCT bc.category_id::text FROM budget_categories bc
-              WHERE bc.budget_id = b.id AND bc.category_id IS NOT NULL
-            ) AS lined_category_ids,
-            ARRAY(
-              SELECT DISTINCT bc.category_id::text FROM budget_categories bc
-              WHERE bc.budget_id = b.id AND bc.category_id IS NOT NULL
-                AND bc.include_subcategories = true
-            ) AS rollup_category_ids
-       FROM budgets b WHERE b.id = $1`,
-    [budgetId],
-  );
+  const budgetRows = await readBudgetActualsRow(manager, budgetId, basis);
   const currency = budgetRows[0]?.currency_code ?? "";
   // Read from the budget row itself, so no caller can forget to pass them.
   const excludedAccountIds = budgetExcludedAccountIds(budgetRows[0]?.config);

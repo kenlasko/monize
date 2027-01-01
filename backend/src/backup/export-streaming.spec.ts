@@ -1,3 +1,4 @@
+import { BudgetPeriodRecalcService } from "../budgets/budget-period-recalc.service";
 import { Test, TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { PassThrough, Writable } from "stream";
@@ -106,6 +107,10 @@ describe("export streaming", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BackupExportService,
+        {
+          provide: BudgetPeriodRecalcService,
+          useValue: { settle: jest.fn().mockResolvedValue(false) },
+        },
         { provide: DataSource, useValue: scoped.dataSource },
         { provide: ATTACHMENT_STORAGE_PROVIDER, useValue: storage },
         {

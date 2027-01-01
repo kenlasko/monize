@@ -81,6 +81,7 @@ describe("TriviaDailyLoader", () => {
       occurrences as unknown as ScheduledOccurrenceService,
       rates as unknown as ExchangeRateService,
       portfolio as unknown as PortfolioService,
+      { settle: jest.fn().mockResolvedValue(false) } as never,
     );
   });
 

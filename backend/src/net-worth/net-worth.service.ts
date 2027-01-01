@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { AsyncResource } from "async_hooks";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import { BudgetPeriodRecalcService } from "../budgets/budget-period-recalc.service";
 import { DataSource, In, LessThanOrEqual } from "typeorm";
 import { BalanceThresholdAlertService } from "../notification-center/balance-threshold-alert.service";
 import {
@@ -481,6 +482,12 @@ export class NetWorthService {
     @Optional()
     @Inject(forwardRef(() => ExchangeRateService))
     private exchangeRates?: ExchangeRateService,
+    // The same post-commit seam recalculates the closed budget periods of the
+    // months a write touched (INV-BUDGET-009). Optional + forwardRef as above;
+    // what a harness omits here, the next read of a budget settles.
+    @Optional()
+    @Inject(forwardRef(() => BudgetPeriodRecalcService))
+    private budgetPeriodRecalc?: BudgetPeriodRecalcService,
   ) {}
 
   /**
@@ -629,6 +636,21 @@ export class NetWorthService {
           this.logger.warn(
             `Balance-threshold evaluation failed for account ${accountId}: ${err.message}`,
           ),
+        ),
+      );
+    }
+    // A backdated write also moves the closed budget period of its month and
+    // the carries after it. `settle` reads the months the database marked, so it
+    // needs no account, and it logs its own failures. Seeded with the owner: a
+    // cross-owner write names an account of somebody else's.
+    const recalc = this.budgetPeriodRecalc;
+    if (recalc) {
+      void trackAccountRecalc(
+        (async () => withUserContext(userId, () => recalc.settle(userId)))(),
+      ).catch((err) =>
+        // `withUserContext` itself refused the owner id.
+        this.logger.warn(
+          `Closed budget periods not recalculated: ${err.message}`,
         ),
       );
     }

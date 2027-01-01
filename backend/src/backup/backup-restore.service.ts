@@ -95,6 +95,7 @@ import {
   RestoreResult,
 } from "./backup-format";
 import { repairImportedCashLegs } from "./restore-imported-cash-legs";
+import { forgetBudgetLedgerChanges } from "./restore-wipe";
 import { applyLegacyNormalizations } from "./restore-legacy-normalizations";
 import { restoreAiProviderKey } from "./ai-provider-key-transport";
 import { keyBearingExportTables } from "./export-table-queries";
@@ -573,6 +574,11 @@ export class BackupRestoreService {
                   await getEffectiveTimezoneOfUser(manager, userId),
                 );
                 await recalculateUserCurrentBalances(manager, userId, today);
+
+                // Last of the ledger writes: the closed budget periods came
+                // back with their own figures, so what the writes above marked
+                // for a recalculation is not a change (INV-BUDGET-009).
+                await forgetBudgetLedgerChanges(userId, manager);
 
                 // The staged objects now have their metadata rows: drop their
                 // upload intents in the same transaction, so both commit or both

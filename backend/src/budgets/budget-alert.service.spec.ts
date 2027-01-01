@@ -1,3 +1,4 @@
+import { BudgetPeriodRecalcService } from "./budget-period-recalc.service";
 import { DataSource, In } from "typeorm";
 import { FxAggregate } from "../common/fx-aggregate";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -357,6 +358,10 @@ describe("BudgetAlertService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BudgetAlertService,
+        {
+          provide: BudgetPeriodRecalcService,
+          useValue: { settle: jest.fn().mockResolvedValue(false) },
+        },
         // The real write door on the same mocked connection: these tests are
         // about the statement that lands and which alerts email, so a double
         // standing in for the writer would assert the call instead of the row.

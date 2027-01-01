@@ -1,3 +1,4 @@
+import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
@@ -184,6 +185,7 @@ describe("Trivia SQL against PostgreSQL (integration)", () => {
       {} as never,
       {} as never,
       { getTopMovers: async () => [] } as never,
+      new BudgetPeriodRecalcService(app),
     );
     calendar = new TriviaCalendarLoader(app, reports);
     ledger = new TriviaLedgerLoader(app, reports);

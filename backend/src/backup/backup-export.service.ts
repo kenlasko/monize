@@ -5,6 +5,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import { Writable } from "stream";
+import { BudgetPeriodRecalcService } from "../budgets/budget-period-recalc.service";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -91,6 +92,7 @@ export class BackupExportService {
     private readonly attachmentStorage: AttachmentStorageProvider,
     private readonly attachmentStores: AttachmentStorageRegistry,
     private readonly aiEncryption: EncryptionService,
+    private readonly budgetPeriodRecalc: BudgetPeriodRecalcService,
   ) {}
 
   /**
@@ -274,6 +276,9 @@ export class BackupExportService {
 
     let completed = false;
     try {
+      // The marks of months still to recalculate are in no backup, so the
+      // closed budget periods are settled before they are read (INV-BUDGET-009).
+      await this.budgetPeriodRecalc.settle(userId);
       const report = await this.inExportSnapshot(userId, async (reader) => {
         const audit = await this.auditAttachments(userId, reader);
         this.warnIfIncompleteExport(userId, audit.report);
@@ -470,6 +475,7 @@ export class BackupExportService {
     exportedAt: string;
     tables: Record<string, Record<string, unknown>[]>;
   }> {
+    await this.budgetPeriodRecalc.settle(userId);
     const tables = await this.inExportSnapshot(userId, (reader) =>
       collectExportTables(reader, this.getTableQueries(), options.skipTables),
     );

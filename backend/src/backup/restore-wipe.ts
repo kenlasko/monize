@@ -2,6 +2,21 @@ import { EntityManager } from "typeorm";
 import { skipDeleteAudit } from "../common/db/delete-audit";
 
 /**
+ * Forgets the months marked for a recalculation of closed budget periods
+ * (`budget_ledger_changes`, INV-BUDGET-009): at the wipe, whose periods are
+ * gone, and after the insert, whose own rows marked months the restored periods
+ * were already saved with.
+ */
+export async function forgetBudgetLedgerChanges(
+  userId: string,
+  manager: EntityManager,
+): Promise<void> {
+  await manager.query("DELETE FROM budget_ledger_changes WHERE user_id = $1", [
+    userId,
+  ]);
+}
+
+/**
  * The FK-safe teardown of everything a user owns, before a restore inserts
  * the archive's rows. Runs on the caller's manager inside the restore's one
  * `withScopedDb` transaction and opens none of its own, so a failed restore
@@ -238,6 +253,7 @@ export async function deleteAllUserData(
   await manager.query("DELETE FROM budget_wizard_drafts WHERE user_id = $1", [
     userId,
   ]);
+  await forgetBudgetLedgerChanges(userId, manager);
 
   // Transaction tags
   await manager.query(

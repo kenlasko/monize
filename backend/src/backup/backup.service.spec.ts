@@ -1,3 +1,4 @@
+import { BudgetPeriodRecalcService } from "../budgets/budget-period-recalc.service";
 import { Test, TestingModule } from "@nestjs/testing";
 import { gemConfigFingerprint } from "../strategies/gem-signal.service";
 import { BondPriceService } from "../bonds/bond-price.service";
@@ -742,6 +743,10 @@ describe("BackupService", () => {
         // mocked stays what it always was: the DataSource and the object store.
         BackupService,
         BackupExportService,
+        {
+          provide: BudgetPeriodRecalcService,
+          useValue: { settle: jest.fn().mockResolvedValue(false) },
+        },
         BackupRestoreService,
         BackupAttachmentTransferService,
         BackupRestoreDatabaseService,

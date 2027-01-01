@@ -7,6 +7,7 @@ import {
 import { tr } from "../i18n/translate";
 import { DataSource, EntityManager, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
+import { BudgetPeriodRecalcService } from "./budget-period-recalc.service";
 import { Budget, BudgetType } from "./entities/budget.entity";
 import {
   BudgetCategory,
@@ -492,7 +493,20 @@ export class BudgetsService {
     // push endpoint would otherwise hold the bell past the client's timeout.
     // Dedup makes most reads create nothing at all.
     private dispatch: NotificationDispatchService,
+    // Every read of a budget starts from closed periods that hold their
+    // ledger as it is now (INV-BUDGET-009).
+    private periodRecalc: BudgetPeriodRecalcService,
   ) {}
+
+  /**
+   * Settles the closed periods a changed month marked, before a budget is read.
+   * The cached actuals hold the open period's carry, so they go with it.
+   */
+  private async settleClosedPeriods(userId: string): Promise<void> {
+    if (await this.periodRecalc.settle(userId)) {
+      this.categoryActualsCache.clear();
+    }
+  }
 
   async create(
     userId: string,
@@ -569,6 +583,7 @@ export class BudgetsService {
   }
 
   async findOne(userId: string, id: string): Promise<Budget> {
+    await this.settleClosedPeriods(userId);
     const budget = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Budget).findOne({
         where: { id, userId },
@@ -1972,7 +1987,8 @@ export class BudgetsService {
    * active one, with the relations its actuals need. One budget is loaded,
    * not every active budget with its lines.
    */
-  private findNewestActiveBudget(userId: string): Promise<Budget | null> {
+  private async findNewestActiveBudget(userId: string): Promise<Budget | null> {
+    await this.settleClosedPeriods(userId);
     return withScopedDb(this.dataSource, (m) =>
       m.getRepository(Budget).findOne({
         where: { userId, isActive: true },

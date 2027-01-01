@@ -35,6 +35,7 @@ import { BondValuationService } from "@/bonds/bond-valuation.service";
 import { FetchSyncService } from "@/common/jobs/fetch-sync.service";
 import { BondCatalogService } from "@/bonds/bond-catalog.service";
 import { bondInstrumentId, bondProgramId } from "@/bonds/bond-instrument-id";
+import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { BackupExportService } from "@/backup/backup-export.service";
 import { BackupRestoreService } from "@/backup/backup-restore.service";
 import { BackupAttachmentTransferService } from "@/backup/backup-attachment-transfer.service";
@@ -138,6 +139,7 @@ describe("Backup export/restore round-trip (integration)", () => {
         // everything else here: the point of an integration suite is that the
         // wiring is the thing under test.
         BackupExportService,
+        BudgetPeriodRecalcService,
         BackupRestoreService,
         BackupAttachmentTransferService,
         BackupRestoreDatabaseService,

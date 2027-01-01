@@ -21,31 +21,22 @@ import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import {
   effectiveLineBudget,
+  lineCarryOut,
   openingLineBudgeted,
-  rolloverExpiresAtCloseOf,
 } from "./budget-rollover.util";
 import { linePlanForMonth } from "./budget-month-plan.util";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
-import { Transaction } from "../transactions/entities/transaction.entity";
-import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { BudgetsService } from "./budgets.service";
 import {
   getCurrentMonthPeriodDates,
   getFollowingMonthPeriodDates,
   PeriodDateRange,
 } from "./budget-date.utils";
-import {
-  queryCategorySpending,
-  resolveBudgetIncome,
-  resolveBudgetLineBudgeted,
-  resolveCategorySpent,
-  resolveCategorySpentAggregate,
-  resolveOutsideTransferIncome,
-  resolveOutsideTransferIncomeAggregate,
-} from "./budget-spending.util";
-import { lineSpendingKey } from "./budget-float-spending.util";
-import { roundMoney, sumMoney } from "../common/round.util";
+import { resolveBudgetLineBudgeted } from "./budget-spending.util";
+import { PeriodActuals, readPeriodActuals } from "./budget-period-actuals";
+import { closeSettingsOf } from "./budget-close-settings";
+import { sumMoney } from "../common/round.util";
 import {
   loadCurrencyPlaces,
   moneyDecimalsForCode,
@@ -55,23 +46,6 @@ import {
   buildBudgetBucketFiguresInput,
   computeBudgetBucketFigures,
 } from "./budget-bucket-figures.util";
-
-/** The close's actuals: per line, and the income an income-linked line reads. */
-interface PeriodActuals {
-  /** Signed net per budget line id, as `resolveCategorySpent` returns it. */
-  lines: Map<string, number>;
-  /**
-   * The same per line as an aggregate, which the period's totals fold and read
-   * once rather than adding the lines' four-place readings (INV-REPORT-005).
-   */
-  lineAggregates: Map<string, FxAggregate>;
-  /** The income `config.transfersInAsIncome` adds (issue #2141); 0 when off. */
-  outsideTransferIncome: number;
-  /** The same as an aggregate, for the period's income totals. */
-  outsideTransferIncomeAggregate: FxAggregate;
-  /** `resolveBudgetIncome` over the same read (the summary's linked income). */
-  linkedIncome: number;
-}
 
 /**
  * "There is no OPEN period to close."
@@ -173,8 +147,9 @@ export class BudgetPeriodService {
     // The open period, the ledger the actuals come from, and the write that
     // freezes them used to be three separate transactions: a transaction
     // committing into the period's date range between the second and the third
-    // was left out of the closing figures for good, since a closed period is
-    // never recomputed. The period row is locked first so a second close cannot
+    // was left out of the closing figures. Such a transaction now also marks its
+    // month for a recalculation (INV-BUDGET-009), but the close still reads what
+    // has committed by its own lock. The period row is locked first so a second close cannot
     // interleave -- the monthly cron fires on every replica, and both replicas
     // find the same OPEN period.
     const closed = await withScopedDb(this.dataSource, async (manager) => {
@@ -234,13 +209,13 @@ export class BudgetPeriodService {
         },
       );
 
-      const actuals = await this.computePeriodActuals(
-        manager,
+      const actuals = await readPeriodActuals(manager, {
         userId,
-        current,
-        openPeriod.periodStart,
-        openPeriod.periodEnd,
-      );
+        budgetId: current.id,
+        lines: current.categories ?? [],
+        periodStart: openPeriod.periodStart,
+        periodEnd: openPeriod.periodEnd,
+      });
 
       // `config.transfersInAsIncome` is income no line carries (issue #2141).
       const incomeParts: FxAggregate[] = [
@@ -343,6 +318,31 @@ export class BudgetPeriodService {
       openPeriod.transferFunding = FxAggregate.sum(transferParts).knownSubtotal;
       openPeriod.actualExpenses = FxAggregate.sum(expenseParts).knownSubtotal;
       openPeriod.status = PeriodStatus.CLOSED;
+      // What a later recalculation of this period reads (INV-BUDGET-009): each
+      // line's rollover as `computeRollover` just read it, under the lock.
+      const rowLines = new Map(
+        openPeriod.periodCategories.map((pc) => [
+          pc.budgetCategoryId,
+          pc.budgetCategory,
+        ]),
+      );
+      openPeriod.closeSettings = closeSettingsOf(
+        {
+          ...current,
+          categories: (current.categories ?? []).map((line) => {
+            const read = rowLines.get(line.id);
+            return read
+              ? {
+                  ...line,
+                  rolloverType: read.rolloverType,
+                  rolloverCap: read.rolloverCap,
+                }
+              : line;
+          }),
+        },
+        new Set(rowLines.keys()),
+        current.buckets ?? [],
+      );
 
       const closedPeriod = await manager.save(BudgetPeriod, openPeriod);
 
@@ -525,34 +525,21 @@ export class BudgetPeriodService {
     return manager ? write(manager) : withScopedDb(this.dataSource, write);
   }
 
-  /**
-   * The carry a line's close passes to the next month. MONTHLY carries every
-   * month; QUARTERLY carries within a calendar quarter and expires at its
-   * last month's close (March, June, September, December); ANNUAL carries
-   * within a calendar year and expires at December's close (issue #2710,
-   * M-14: before, both carried every month as MONTHLY did).
-   */
+  /** The carry a line's close passes to the next month (`lineCarryOut`). */
   computeRollover(
     periodCategory: BudgetPeriodCategory,
     actualAmount: number,
     periodStart: string,
   ): number {
-    const budgetCategory = periodCategory.budgetCategory;
-    if (!budgetCategory || budgetCategory.rolloverType === RolloverType.NONE) {
-      return 0;
-    }
-    if (rolloverExpiresAtCloseOf(budgetCategory.rolloverType, periodStart)) {
-      return 0;
-    }
-
-    const remaining = Number(periodCategory.effectiveBudget) - actualAmount;
-    // Income lines retain their existing carry rule when receipts exceed the target.
-    const carry = budgetCategory.isIncome ? Math.max(0, remaining) : remaining;
-    return roundMoney(
-      budgetCategory.rolloverCap == null
-        ? carry
-        : Math.min(carry, Number(budgetCategory.rolloverCap)),
-    );
+    const line = periodCategory.budgetCategory;
+    return line
+      ? lineCarryOut(
+          line,
+          Number(periodCategory.effectiveBudget),
+          actualAmount,
+          periodStart,
+        )
+      : 0;
   }
 
   /**
@@ -707,67 +694,15 @@ export class BudgetPeriodService {
       bucketCarry,
     );
   }
-
-  /**
-   * The period's actuals per budget line, through the same query as the live
-   * budget page (`queryCategorySpending`): converted into the budget's
-   * currency, without the accounts the budget excludes, and read on the
-   * close's own transaction so the frozen figures are the ones it locked.
-   *
-   * A line with a row that had no rate freezes its converted part; the
-   * `actual_amount` column has no "unknown" (residual of A26-H12).
-   *
-   * `linkedIncome` is `resolveBudgetIncome` over the same read, the income an
-   * income-linked budget's percentage lines are budgeted against.
-   */
-  private async computePeriodActuals(
-    manager: EntityManager,
-    userId: string,
-    budget: Budget,
-    periodStart: string,
-    periodEnd: string,
-  ): Promise<PeriodActuals> {
-    const budgetCategories = budget.categories || [];
-    const spending = await queryCategorySpending(
-      manager.getRepository(Transaction),
-      manager.getRepository(TransactionSplit),
-      userId,
-      budgetCategories,
-      periodStart,
-      periodEnd,
-      budget.id,
-    );
-
-    const lines = new Map<string, number>();
-    const lineAggregates = new Map<string, FxAggregate>();
-    for (const bc of budgetCategories) {
-      if ((bc.isTransfer && bc.transferAccountId) || lineSpendingKey(bc)) {
-        lines.set(
-          bc.id,
-          resolveCategorySpent(
-            bc,
-            spending.spendingMap,
-            spending.transferSpendingMap,
-            spending.transferIncomeMap,
-          ),
-        );
-        lineAggregates.set(bc.id, resolveCategorySpentAggregate(bc, spending));
-      }
-    }
-    return {
-      lines,
-      lineAggregates,
-      outsideTransferIncome: resolveOutsideTransferIncome(spending),
-      outsideTransferIncomeAggregate:
-        resolveOutsideTransferIncomeAggregate(spending),
-      linkedIncome: resolveBudgetIncome(budgetCategories, spending),
-    };
-  }
 }
 
-/** The period with its Actual Income beside the stored figures. */
+/**
+ * The period with its Actual Income beside the stored figures, and without the
+ * settings a close saves on it: those are for a recalculation, not a reader.
+ */
 function withCategoryIncome(period: BudgetPeriod): BudgetPeriod {
-  return { ...period, categoryIncome: periodCategoryIncome(period) };
+  const { closeSettings: _saved, ...figures } = period;
+  return { ...figures, categoryIncome: periodCategoryIncome(period) };
 }
 
 /**
