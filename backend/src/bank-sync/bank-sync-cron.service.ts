@@ -411,6 +411,7 @@ export class BankSyncCronService
         last_success_at: Date | null;
         backfill_through: string | null;
         held_duplicate_count: number;
+        waiting_row_count: number;
         display_name: string | null;
         identifier_masked: string | null;
         institution_name: string;
@@ -418,7 +419,7 @@ export class BankSyncCronService
         valid_until: Date | null;
       }>(
         await m.query(
-          `SELECT a.id, a.connection_id, a.account_id, a.last_success_at, a.backfill_through, a.held_duplicate_count,
+          `SELECT a.id, a.connection_id, a.account_id, a.last_success_at, a.backfill_through, a.held_duplicate_count, a.waiting_row_count,
                   a.display_name, a.identifier_masked,
                   c.institution_name, c.notify_success, c.valid_until
              FROM bank_sync_accounts a
@@ -438,6 +439,7 @@ export class BankSyncCronService
         lastSuccessAt: row.last_success_at,
         backfillThrough: row.backfill_through,
         heldDuplicateCount: Number(row.held_duplicate_count),
+        waitingRowCount: Number(row.waiting_row_count),
         displayName: row.display_name,
         identifierMasked: row.identifier_masked,
         institutionName: row.institution_name,
@@ -462,6 +464,7 @@ interface LinkedBankAccount {
   lastSuccessAt: Date | null;
   backfillThrough?: string | null;
   heldDuplicateCount: number;
+  waitingRowCount: number;
   displayName: string | null;
   identifierMasked: string | null;
   institutionName: string;

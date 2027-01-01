@@ -115,7 +115,8 @@ export interface BankSyncAccountView {
    * True while the bank account is linked and its link has no successful sync
    * yet: the first sync after a link, or after its account or cut-off date
    * changed, is confirmed from the preview (spec section 7a). Also true while
-   * possible duplicates wait for the person's decision (`heldDuplicateCount`).
+   * possible duplicates (`heldDuplicateCount`) or rows left with "Skip now"
+   * wait for the person's decision.
    */
   needsPreview: boolean;
 }

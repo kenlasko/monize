@@ -511,7 +511,15 @@ describe("BankSyncService", () => {
           lastImportedCount: 5,
           lastSkippedCount: 2,
           lastRefusedCount: 1,
+          waitingRowCount: 2,
         });
+      /** The bank accounts whose waiting rows were cleared. */
+      const clearedWaitingRows = () =>
+        manager.query.mock.calls
+          .filter((call) =>
+            String(call[0]).includes("DELETE FROM bank_sync_waiting_rows"),
+          )
+          .map((call) => call[1]);
 
       it("forgets the last success when the Monize account changes, so the window starts at the cut-off", async () => {
         const row = synced();
@@ -526,7 +534,9 @@ describe("BankSyncService", () => {
           lastSyncedAt: null,
           lastSyncStatus: null,
           lastImportedCount: 0,
+          waitingRowCount: 0,
         });
+        expect(clearedWaitingRows()).toEqual([[BANK_ACCOUNT_ID, USER_ID]]);
       });
 
       it("forgets it when the cut-off moves, so an earlier date is read", async () => {
@@ -535,6 +545,8 @@ describe("BankSyncService", () => {
         await link({ accountId: ACCOUNT_ID, syncFromDate: "2026-01-01" });
         expect(row.syncFromDate).toBe("2026-01-01");
         expect(row.lastSuccessAt).toBeNull();
+        expect(row.waitingRowCount).toBe(0);
+        expect(clearedWaitingRows()).toHaveLength(1);
       });
 
       it("keeps everything when the same account and the same date are sent again", async () => {
@@ -542,6 +554,8 @@ describe("BankSyncService", () => {
         linkRepo.findOne.mockResolvedValue(row);
         await link({ accountId: ACCOUNT_ID, syncFromDate: row.syncFromDate });
         await link({ accountId: ACCOUNT_ID });
+        expect(row.waitingRowCount).toBe(2);
+        expect(clearedWaitingRows()).toEqual([]);
         expect(row.lastSuccessAt).toEqual(new Date("2026-09-20T00:00:00.000Z"));
         expect(row.lastImportedCount).toBe(5);
         expect(row.syncFromDate).toBe("2026-08-01");

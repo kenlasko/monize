@@ -74,6 +74,17 @@ describe("toBankSyncAccountView", () => {
       expect(view.heldDuplicateCount).toBe(2);
     });
 
+    it("is true while a skipped row waits for a decision, with no duplicate held", () => {
+      expect(
+        toBankSyncAccountView(
+          bankAccountRow({
+            lastSuccessAt: new Date("2026-09-20T00:00:00.000Z"),
+            waitingRowCount: 1,
+          }),
+        ).needsPreview,
+      ).toBe(true);
+    });
+
     it("is false for an unlinked bank account: there is nothing to preview", () => {
       expect(
         toBankSyncAccountView(
