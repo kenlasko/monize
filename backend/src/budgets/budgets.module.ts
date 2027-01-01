@@ -7,6 +7,7 @@ import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
 import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
+import { BudgetLedgerChange } from "./entities/budget-ledger-change.entity";
 import { BudgetWizardDraft } from "./entities/budget-wizard-draft.entity";
 import { Notification } from "../notification-center/entities/notification.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -37,6 +38,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 import { ActionHistoryModule } from "../action-history/action-history.module";
 import { ScheduledTransactionsModule } from "../scheduled-transactions/scheduled-transactions.module";
 import { CurrenciesModule } from "../currencies/currencies.module";
+import { BudgetPeriodRecalcModule } from "./budget-period-recalc.module";
 import { NotificationCenterModule } from "../notification-center/notification-center.module";
 
 @Module({
@@ -50,6 +52,7 @@ import { NotificationCenterModule } from "../notification-center/notification-ce
       BudgetPeriodBucket,
       BudgetCategoryMonth,
       BudgetWizardDraft,
+      BudgetLedgerChange,
       Notification,
       Transaction,
       TransactionSplit,
@@ -72,6 +75,8 @@ import { NotificationCenterModule } from "../notification-center/notification-ce
     // through the one write door. Bare, not deferred: the notification centre
     // depends on nothing, so this edge lies on no cycle.
     NotificationCenterModule,
+    // For BudgetPeriodRecalcService. A leaf module, so this edge is on no cycle.
+    BudgetPeriodRecalcModule,
   ],
   providers: [
     BudgetsService,

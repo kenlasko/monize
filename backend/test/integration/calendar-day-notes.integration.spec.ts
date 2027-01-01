@@ -19,6 +19,7 @@ import { AccountDelegateGuard } from "@/delegation/guards/account-delegate.guard
 import { BondPriceService } from "@/bonds/bond-price.service";
 import { RateHistoryCatchUpService } from "@/currencies/rate-history-catch-up.service";
 import { BackupService } from "@/backup/backup.service";
+import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { BackupExportService } from "@/backup/backup-export.service";
 import { BackupRestoreService } from "@/backup/backup-restore.service";
 import { BackupAttachmentTransferService } from "@/backup/backup-attachment-transfer.service";
@@ -412,6 +413,7 @@ describe("Calendar day notes survive a backup round trip", () => {
       providers: [
         BackupService,
         BackupExportService,
+        BudgetPeriodRecalcService,
         BackupRestoreService,
         // The restore's bond price recompute is not under test here.
         {

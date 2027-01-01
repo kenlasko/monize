@@ -105,6 +105,10 @@ const WITH_CONTEXT_ALLOWLIST = [
   "src/payroll-deductions/payroll-deduction-reset-reminder.service.ts",
   "src/budgets/budget-alert.service.ts",
   "src/budgets/budget-period-cron.service.ts",
+  // `settle` recalculates and saves the budget owner's closed periods, whoever
+  // reads the budget: under a delegate's identity a transfer would be saved at
+  // the market rate (INV-BUDGET-009).
+  "src/budgets/budget-period-recalc.service.ts",
   // Daily portfolio-movement cron: a system-context fan-out over users with a
   // threshold, then a per-user body (withUserContext) that prices the portfolio
   // and dispatches. No request behind it

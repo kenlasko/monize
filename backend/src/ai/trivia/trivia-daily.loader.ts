@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { BudgetPeriodRecalcService } from "../../budgets/budget-period-recalc.service";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
 import {
@@ -63,6 +64,7 @@ export class TriviaDailyLoader {
     private readonly occurrences: ScheduledOccurrenceService,
     private readonly exchangeRates: ExchangeRateService,
     private readonly portfolio: PortfolioService,
+    private readonly budgetPeriodRecalc: BudgetPeriodRecalcService,
   ) {}
 
   async load(
@@ -329,10 +331,12 @@ export class TriviaDailyLoader {
    * reader's calendar month. Its period helper reads the server's day in a
    * cron, so the month comes from `today`.
    */
-  private readBudget(
+  private async readBudget(
     userId: string,
     today: string,
   ): Promise<TriviaDailyInput["budget"]> {
+    // The month's carry is the closed month's before it (INV-BUDGET-009).
+    await this.budgetPeriodRecalc.settle(userId);
     const [year, month] = today.split("-").map(Number);
     const { periodStart, periodEnd } = getMonthPeriodDates(year, month - 1);
     return withScopedDb(this.dataSource, async (m) => {
