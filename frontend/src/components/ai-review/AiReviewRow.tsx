@@ -142,7 +142,9 @@ export function AiReviewRow({
           bankMatch.assistantName ? (
             t('row.bankMatch', { decision: tDecision(bankMatch.decision), assistant: bankMatch.assistantName })
           ) : (
-            t('row.bankMatchMonize', { decision: tDecision(bankMatch.decision) })
+            t(bankMatch.assistantSource === 'monize' ? 'row.bankMatchMonize' : 'row.bankMatchUnnamed', {
+              decision: tDecision(bankMatch.decision),
+            })
           )
         ) : parserDraft ? (
           <Link href="/email-receipts?tab=emails" className="text-blue-600 hover:underline dark:text-blue-400">

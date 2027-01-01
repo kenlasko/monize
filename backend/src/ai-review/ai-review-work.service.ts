@@ -31,6 +31,7 @@ import { EmailReceipt } from "../email-receipts/entities/email-receipt.entity";
 import { receiptInstructionKey } from "../email-receipts/pipeline/receipt-instructions";
 import { BankRowProposalsService } from "../bank-sync/bank-row-proposals.service";
 import {
+  bankRowAssistant,
   DEFAULT_BANK_ROW_REASON,
   type StoredBankRowProposal,
 } from "../bank-sync/bank-row-decisions.types";
@@ -128,7 +129,7 @@ function inboxBankMatch(
     ? {
         decision: stored.decision,
         bank: stored.bank,
-        assistantName: stored.assistantName ?? null,
+        ...bankRowAssistant(stored),
         reason:
           request.instruction === DEFAULT_BANK_ROW_REASON
             ? null

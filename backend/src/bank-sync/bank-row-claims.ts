@@ -11,8 +11,9 @@ import type { WaitingBankRow } from "./bank-sync-waiting-rows";
  * (docs/specs/import-duplicate-review.md section 4). A sync's write and an
  * approved proposal both come through here, so the two cannot differ. Every
  * claim is `INSERT ... ON CONFLICT (account_id, external_key) DO NOTHING`
- * (INV-BANKSYNC-001): false means another writer claimed the key first, and
- * nothing else was written.
+ * (INV-BANKSYNC-001): null means another writer claimed the key first, and
+ * nothing else was written. Otherwise the answer is the id of the ledger row,
+ * which is what an undo deletes.
  */
 type ClaimedRow = Pick<
   WaitingBankRow,
@@ -25,7 +26,7 @@ export async function claimException(
   userId: string,
   accountId: string,
   row: Pick<ClaimedRow, "externalKey" | "transactionDate">,
-): Promise<boolean> {
+): Promise<string | null> {
   const claimed = returnedRows<{ id: string }>(
     await m.query(
       `INSERT INTO bank_sync_imported_transactions
@@ -36,7 +37,7 @@ export async function claimException(
       [userId, accountId, row.externalKey, row.transactionDate],
     ),
   );
-  return claimed.length > 0;
+  return claimed[0]?.id ?? null;
 }
 
 /**
@@ -53,7 +54,7 @@ export async function claimForExisting(
   row: ClaimedRow,
   existing: DuplicateCandidate,
   decision: "merge" | "keep",
-): Promise<boolean> {
+): Promise<string | null> {
   const claimed = returnedRows<{ id: string }>(
     await m.query(
       `INSERT INTO bank_sync_imported_transactions
@@ -64,7 +65,7 @@ export async function claimForExisting(
       [userId, accountId, row.externalKey, row.transactionDate, existing.id],
     ),
   );
-  if (claimed.length === 0) return false;
+  if (claimed.length === 0) return null;
   if (decision === "merge") {
     // A bank row has no FITID of its own: the ledger row is its key.
     await mergeIntoExisting(m, userId, existing, {
@@ -73,5 +74,5 @@ export async function claimForExisting(
       externalId: null,
     });
   }
-  return true;
+  return claimed[0].id;
 }

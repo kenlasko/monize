@@ -21,7 +21,11 @@ export class McpCallerNameService {
     private readonly connections: OAuthConnectionsService,
   ) {}
 
-  /** Null when it cannot be told: a missing label never refuses the call. */
+  /**
+   * Null when it cannot be told: a missing label never refuses the call. A caller
+   * that stores it also stores that it was an MCP connection, so that no name is
+   * not read as the assistant inside Monize.
+   */
   async nameOf(user: McpUserContext): Promise<string | null> {
     const credential = user.credentialId ?? "";
     try {

@@ -399,6 +399,7 @@ test.describe("bank sync", () => {
                 bankMatch: {
                   decision: "merge",
                   bank: BANK_ROW,
+                  assistantSource: "mcp",
                   assistantName: "Claude Desktop",
                   reason,
                 },
@@ -427,6 +428,7 @@ test.describe("bank sync", () => {
                         bank: BANK_ROW,
                         entry: ENTRY,
                         movesDate: true,
+                        assistantSource: "mcp",
                         assistantName: "Claude Desktop",
                       },
                     },
@@ -457,6 +459,7 @@ test.describe("bank sync", () => {
       id: "c1f5a0f2-2f6c-4a5e-8d11-7e0b9a3c4d01",
       decision: "merge",
       decidedAt: "2026-09-15T14:20:00.000Z",
+      assistantSource: "mcp",
       assistantName: "Claude Desktop",
       accountId: "5a9e2a4b-8f43-4c1f-9d53-6b7c1e0d2f21",
       accountName: "Chequing",

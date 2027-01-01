@@ -130,7 +130,7 @@ describe("ToolExecutorService bank_sync_matches", () => {
     });
     expect(bankRows.propose).toHaveBeenCalledWith(
       USER,
-      { key: ASSISTANT_CLAIM_KEY, name: null },
+      { key: ASSISTANT_CLAIM_KEY, source: "monize", name: null },
       [{ rowId: ROW, decision: "except", reason: "iTwice/i" }],
     );
     expect(result.summary).toBe(

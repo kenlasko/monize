@@ -499,6 +499,7 @@
       "effect": "Ne olacak",
       "proposedBy": "Öneren",
       "monizeAssistant": "Monize'deki yapay zeka asistanı",
+      "unnamedConnection": "Adsız bir bağlantı",
       "done": {
         "merge": "İşlem birleştirildi",
         "keep": "İşleminiz tutuldu",

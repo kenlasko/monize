@@ -499,6 +499,7 @@
       "effect": "What happens",
       "proposedBy": "Proposed by",
       "monizeAssistant": "The AI assistant in Monize",
+      "unnamedConnection": "An unnamed connection",
       "done": {
         "merge": "Transaction merged",
         "keep": "Your transaction was kept",

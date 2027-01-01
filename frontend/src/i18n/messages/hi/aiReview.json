@@ -65,7 +65,8 @@
     "tradeEmail": "ट्रेड पुष्टि ईमेल",
     "parserDraftIds": "प्रोफाइल ड्राफ़्ट की आईडी: {ids}",
     "bankMatch": "बैंक सिंक: {decision}। {assistant} का प्रस्ताव।",
-    "bankMatchMonize": "बैंक सिंक: {decision}। Monize के AI सहायक का प्रस्ताव।"
+    "bankMatchMonize": "बैंक सिंक: {decision}। Monize के AI सहायक का प्रस्ताव।",
+    "bankMatchUnnamed": "बैंक सिंक: {decision}। एक बेनाम कनेक्शन का प्रस्ताव।"
   },
   "actions": {
     "dismiss": "ख़ारिज करें"

@@ -10,7 +10,10 @@ import {
 import { User } from "../../users/entities/user.entity";
 import { Account } from "../../accounts/entities/account.entity";
 import { Transaction } from "../../transactions/entities/transaction.entity";
-import type { BankRowDecision } from "../bank-row-decisions.types";
+import type {
+  BankRowDecision,
+  BankRowSource,
+} from "../bank-row-decisions.types";
 
 /**
  * One decision a person approved from an assistant's proposal, with the
@@ -44,6 +47,14 @@ export class BankSyncDecisionLog {
   externalKey: string;
 
   /**
+   * The `bank_sync_imported_transactions` row this decision wrote: an undo
+   * deletes that one and no other. Not a foreign key, because the log outlives
+   * it, and an id that is gone is how the undo knows to refuse.
+   */
+  @Column({ type: "uuid", name: "ledger_row_id" })
+  ledgerRowId: string;
+
+  /**
    * The bank's own identity of the account the row came from
    * (`bank_sync_accounts.identification_hash`), which survives a new
    * connection. Never sent to a client.
@@ -59,7 +70,11 @@ export class BankSyncDecisionLog {
   @Column({ type: "varchar", length: 10, default: "keep" })
   decision: BankRowDecision;
 
-  /** The name of the access token or app that proposed it; null for the assistant inside Monize. */
+  /** The assistant inside Monize, or a connection to the MCP server. */
+  @Column({ type: "varchar", name: "assistant_source", length: 10 })
+  assistantSource: BankRowSource;
+
+  /** The name of the access token or app that proposed it; null for the assistant inside Monize, and for a connection that could not be named. */
   @Column({
     type: "varchar",
     name: "assistant_name",

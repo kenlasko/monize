@@ -499,6 +499,7 @@
       "effect": "実行される内容",
       "proposedBy": "提案者",
       "monizeAssistant": "MonizeのAIアシスタント",
+      "unnamedConnection": "名前のない接続",
       "done": {
         "merge": "取引をマージしました",
         "keep": "あなたの取引を残しました",

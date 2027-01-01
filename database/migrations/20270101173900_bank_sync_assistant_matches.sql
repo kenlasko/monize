@@ -12,6 +12,9 @@
 -- before and after, so the person can put it back. transaction_id is SET NULL
 -- on delete: the log outlives the transaction, and the bank connection, whose
 -- account it names by the identity the bank gives it (bank_identification_hash).
+-- ledger_row_id is the bank_sync_imported_transactions row the decision wrote,
+-- so an undo deletes that one and never a newer one with the same key. It is no
+-- foreign key: the log outlives the row, and an id that is gone refuses the undo.
 --
 -- ai_review_requests: kind bank_sync_match, a proposal about one waiting row.
 -- bank_sync_waiting_row_id is SET NULL when the row stops waiting; at most one
@@ -37,8 +40,10 @@ CREATE TABLE IF NOT EXISTS bank_sync_decision_log (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     external_key VARCHAR(255) NOT NULL,
+    ledger_row_id UUID NOT NULL,
     bank_identification_hash VARCHAR(255),
     decision VARCHAR(10) NOT NULL DEFAULT 'keep',
+    assistant_source VARCHAR(10) NOT NULL,
     assistant_name VARCHAR(255),
     transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
     bank_date DATE NOT NULL,
@@ -56,7 +61,9 @@ CREATE TABLE IF NOT EXISTS bank_sync_decision_log (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     undone_at TIMESTAMPTZ,
     CONSTRAINT ck_bank_sync_decision_log_decision
-      CHECK (decision IN ('merge', 'keep', 'except'))
+      CHECK (decision IN ('merge', 'keep', 'except')),
+    CONSTRAINT ck_bank_sync_decision_log_source
+      CHECK (assistant_source IN ('monize', 'mcp'))
 );
 CREATE INDEX IF NOT EXISTS idx_bank_sync_decision_log_user
     ON bank_sync_decision_log(user_id, created_at DESC);

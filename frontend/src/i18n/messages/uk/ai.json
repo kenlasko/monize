@@ -499,6 +499,7 @@
       "effect": "Що станеться",
       "proposedBy": "Пропозиція від",
       "monizeAssistant": "ШІ-асистент у Monize",
+      "unnamedConnection": "Підключення без назви",
       "done": {
         "merge": "Транзакцію об'єднано",
         "keep": "Вашу транзакцію залишено",

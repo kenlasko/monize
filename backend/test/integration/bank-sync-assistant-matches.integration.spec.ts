@@ -56,7 +56,11 @@ describe("Bank sync assistant matches (integration)", () => {
     .toString();
   const today = todayYMD();
   const daysAgo = (days: number) => addDaysYMD(today, -days);
-  const PROPOSER = { key: "pat:token-1", name: "Claude Desktop" };
+  const PROPOSER = {
+    key: "pat:token-1",
+    source: "mcp" as const,
+    name: "Claude Desktop",
+  };
 
   const asAlice = <T>(fn: () => Promise<T>) => withUserContext(aliceId, fn);
   const asBob = <T>(fn: () => Promise<T>) => withUserContext(bobId, fn);
@@ -494,6 +498,7 @@ describe("Bank sync assistant matches (integration)", () => {
       expect((await openRequest()).status).toBe("applied");
       expect(log).toMatchObject({
         decision: "merge",
+        assistantSource: "mcp",
         assistantName: "Claude Desktop",
         transactionId: entryId,
         before: { date: daysAgo(5), reference: null, status: "UNRECONCILED" },
@@ -807,6 +812,53 @@ describe("Bank sync assistant matches (integration)", () => {
         expect(await ledger()).toEqual([]);
         expect(await entry()).toEqual(before);
       }
+    });
+
+    describe("of an exception taken back in the preview", () => {
+      const takeBack = async () => {
+        const [{ external_key }] = await query<{ external_key: string }>(
+          `SELECT external_key FROM bank_sync_imported_transactions`,
+        );
+        expect(
+          await asAlice(() =>
+            bankSync.removeExceptions(aliceId, bankAccountId, [external_key]),
+          ),
+        ).toEqual({ removed: 1 });
+      };
+      /** Everything an undo could write. */
+      const state = async () => ({
+        ledger: await query(`SELECT * FROM bank_sync_imported_transactions`),
+        log: await query(`SELECT * FROM bank_sync_decision_log ORDER BY id`),
+        waiting: await query(`SELECT * FROM bank_sync_waiting_rows`),
+        bank: await query(`SELECT * FROM bank_sync_accounts`),
+        entry: await query(`SELECT * FROM transactions`),
+      });
+
+      it("is refused and writes nothing", async () => {
+        await sync();
+        const log = await approved("except");
+        await takeBack();
+        const before = await state();
+        await expect(undo(log.id)).rejects.toMatchObject({ status: 409 });
+        expect(await state()).toEqual(before);
+      });
+
+      it("does not delete a newer exception for the same bank row", async () => {
+        await sync();
+        const first = await approved("except");
+        await takeBack();
+        await sync();
+        const second = await approved("except");
+        expect(second.id).not.toBe(first.id);
+        const before = await state();
+        expect(before.ledger).toHaveLength(1);
+        await expect(undo(first.id)).rejects.toMatchObject({ status: 409 });
+        expect(await state()).toEqual(before);
+
+        // The newer one still undoes its own.
+        await undo(second.id);
+        expect(await ledger()).toEqual([]);
+      });
     });
 
     it.each([

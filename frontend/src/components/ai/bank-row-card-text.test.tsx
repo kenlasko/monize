@@ -56,10 +56,15 @@ describe('the decide_bank_row card', () => {
   });
 
   it('names the other decisions, and the assistant inside Monize', () => {
-    show({ decision: 'except', assistantName: null });
+    show({ decision: 'except', assistantSource: 'monize', assistantName: null });
     expect(screen.getByText('Add the bank transaction to the exceptions')).toBeInTheDocument();
     expect(valueOf('What happens')).toContain('never imported');
     expect(valueOf('Proposed by')).toBe('The AI assistant in Monize');
+  });
+
+  it('names a connection without a name as one, not as the assistant inside Monize', () => {
+    show({ assistantName: null });
+    expect(valueOf('Proposed by')).toBe('An unnamed connection');
   });
 
   it('links to the transaction once applied', () => {

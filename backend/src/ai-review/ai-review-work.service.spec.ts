@@ -2023,7 +2023,12 @@ describe("AiReviewWorkService bank sync matches (bank_sync_match)", () => {
       status: "proposed",
       kind: "bank_sync_match",
       ruleId: null,
-      proposal: { decision: "merge", bank, assistantName: "Claude Desktop" },
+      proposal: {
+        decision: "merge",
+        bank,
+        assistantSource: "mcp",
+        assistantName: "Claude Desktop",
+      },
       ...over,
     });
 
@@ -2034,6 +2039,7 @@ describe("AiReviewWorkService bank sync matches (bank_sync_match)", () => {
     expect(item.bankMatch).toEqual({
       decision: "merge",
       bank,
+      assistantSource: "mcp",
       assistantName: "Claude Desktop",
       reason: item.instruction,
     });
@@ -2042,6 +2048,33 @@ describe("AiReviewWorkService bank sync matches (bank_sync_match)", () => {
       USER,
       expect.objectContaining({ id: REQ }),
     );
+  });
+
+  it("tells an unnamed connection from the assistant inside Monize", async () => {
+    const { service, requests } = setup();
+    requests.listForUser.mockResolvedValue([
+      proposed({
+        proposal: {
+          decision: "merge",
+          bank,
+          assistantSource: "mcp",
+          assistantName: null,
+        },
+      }),
+      proposed({
+        proposal: {
+          decision: "merge",
+          bank,
+          assistantSource: "monize",
+          assistantName: null,
+        },
+      }),
+    ]);
+    expect(
+      (await service.listInbox(USER)).map(
+        ({ bankMatch }) => bankMatch?.assistantSource,
+      ),
+    ).toEqual(["mcp", "monize"]);
   });
 
   it("shows why it can no longer be approved, and lets our own failure through", async () => {

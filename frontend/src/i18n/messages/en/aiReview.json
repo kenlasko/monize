@@ -65,7 +65,8 @@
     "tradeEmail": "Trade confirmation email",
     "parserDraftIds": "Draft profile IDs: {ids}",
     "bankMatch": "Bank sync: {decision}. Proposed by {assistant}.",
-    "bankMatchMonize": "Bank sync: {decision}. Proposed by the AI assistant in Monize."
+    "bankMatchMonize": "Bank sync: {decision}. Proposed by the AI assistant in Monize.",
+    "bankMatchUnnamed": "Bank sync: {decision}. Proposed by an unnamed connection."
   },
   "actions": {
     "dismiss": "Dismiss"

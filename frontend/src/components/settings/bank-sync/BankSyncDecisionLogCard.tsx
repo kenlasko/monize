@@ -196,7 +196,9 @@ function DecisionRow({ entry, disabled, undoing, onUndo }: DecisionRowProps) {
           </ul>
         )}
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          {entry.assistantName ? t('by', { time, assistant: entry.assistantName }) : t('byMonize', { time })}
+          {entry.assistantName
+            ? t('by', { time, assistant: entry.assistantName })
+            : t(entry.assistantSource === 'monize' ? 'byMonize' : 'byUnnamed', { time })}
         </p>
         {entry.transactionId ? (
           <Link href={`/transactions?targetTransactionId=${entry.transactionId}`} className={LINK_CLASS}>

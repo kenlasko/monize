@@ -65,7 +65,8 @@
     "tradeEmail": "İşlem onayı e-postası",
     "parserDraftIds": "Profil taslağı kimlikleri: {ids}",
     "bankMatch": "Banka senkronizasyonu: {decision}. Öneren: {assistant}.",
-    "bankMatchMonize": "Banka senkronizasyonu: {decision}. Monize'deki yapay zeka asistanı önerdi."
+    "bankMatchMonize": "Banka senkronizasyonu: {decision}. Monize'deki yapay zeka asistanı önerdi.",
+    "bankMatchUnnamed": "Banka senkronizasyonu: {decision}. Adsız bir bağlantı önerdi."
   },
   "actions": {
     "dismiss": "Yoksay"

@@ -31,6 +31,7 @@ import {
   type WaitingPair,
 } from "./bank-row-pairs";
 import {
+  bankRowAssistant,
   DEFAULT_BANK_ROW_REASON,
   MAX_BANK_ROW_PROPOSALS,
   MAX_BANK_ROWS_LISTED,
@@ -239,6 +240,7 @@ export class BankRowProposalsService {
         decision: item.decision,
         expected: expectationOf(pair),
         bank: bankRowView(pair.row, BANK_SYNC_MONEY_DECIMALS),
+        assistantSource: proposer.source,
         assistantName: proposer.name,
         proposedAt: new Date().toISOString(),
       };
@@ -318,7 +320,7 @@ export class BankRowProposalsService {
           bank: bankRowView(pair.row, BANK_SYNC_MONEY_DECIMALS),
           entry: bankRowEntryView(pair.existing),
           movesDate: mergeMovesDate(pair.existing),
-          assistantName: stored?.assistantName ?? null,
+          ...bankRowAssistant(stored),
         },
       });
     });

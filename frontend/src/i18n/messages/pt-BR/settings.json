@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, data do banco {date}",
       "by": "Aprovado {time}, proposto por {assistant}",
       "byMonize": "Aprovado {time}, proposto pelo assistente de IA do Monize",
+      "byUnnamed": "Aprovado {time}, proposto por uma conexão sem nome",
       "changed": {
         "date": "Data: {before} → {after}",
         "reference": "Referência: {before} → {after}",

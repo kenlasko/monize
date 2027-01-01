@@ -79,7 +79,9 @@ export function bankRowCard(
       },
       {
         label: t('confirmAction.bankRow.proposedBy'),
-        value: card.assistantName ?? t('confirmAction.bankRow.monizeAssistant'),
+        value:
+          card.assistantName ??
+          t(`confirmAction.bankRow.${card.assistantSource === 'monize' ? 'monizeAssistant' : 'unnamedConnection'}`),
       },
     ],
     done: t(`confirmAction.bankRow.done.${decision}`),

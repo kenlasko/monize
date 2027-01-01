@@ -82,7 +82,7 @@ export class McpBankSyncMatchesTools {
           }
           const results = await this.proposals.propose(
             user.userId,
-            { key, name: await this.callerNames.nameOf(user) },
+            { key, source: "mcp", name: await this.callerNames.nameOf(user) },
             args.proposals.map((item) => ({
               ...item,
               reason: stripHtml(item.reason),

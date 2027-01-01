@@ -369,6 +369,7 @@ describe('AiReviewRow', () => {
           bankMatch: {
             ...item.bankMatch!,
             decision: 'keep',
+            assistantSource: 'monize',
             assistantName: null,
             reason: null,
             bank: { ...item.bankMatch!.bank, payee: null, description: null },
@@ -380,6 +381,12 @@ describe('AiReviewRow', () => {
         screen.getByText('Bank sync: Keep mine. Proposed by the AI assistant in Monize.'),
       ).toBeInTheDocument();
       expect(screen.getAllByText('No payee').length).toBeGreaterThan(0);
+    });
+
+    it('names a connection without a name as one, not as the assistant inside Monize', () => {
+      const item = makeBankMatchItem();
+      renderRow(makeBankMatchItem({ bankMatch: { ...item.bankMatch!, assistantName: null } }));
+      expect(screen.getByText('Bank sync: Merge. Proposed by an unnamed connection.')).toBeInTheDocument();
     });
 
     it('says why a proposal can no longer be applied', () => {

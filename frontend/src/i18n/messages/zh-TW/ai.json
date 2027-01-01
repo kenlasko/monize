@@ -499,6 +499,7 @@
       "effect": "將執行的動作",
       "proposedBy": "提議者",
       "monizeAssistant": "Monize 中的 AI 助理",
+      "unnamedConnection": "未命名的連線",
       "done": {
         "merge": "交易已合併",
         "keep": "已保留您的交易",

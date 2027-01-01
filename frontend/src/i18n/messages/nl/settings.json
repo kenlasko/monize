@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, bankdatum {date}",
       "by": "Goedgekeurd {time}, voorgesteld door {assistant}",
       "byMonize": "Goedgekeurd {time}, voorgesteld door de AI-assistent in Monize",
+      "byUnnamed": "Goedgekeurd {time}, voorgesteld door een naamloze verbinding",
       "changed": {
         "date": "Datum: {before} → {after}",
         "reference": "Referentie: {before} → {after}",

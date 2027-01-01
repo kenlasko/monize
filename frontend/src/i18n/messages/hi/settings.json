@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, बैंक तिथि {date}",
       "by": "{time} को स्वीकृत, {assistant} का प्रस्ताव",
       "byMonize": "{time} को स्वीकृत, Monize के AI सहायक का प्रस्ताव",
+      "byUnnamed": "{time} को स्वीकृत, एक बेनाम कनेक्शन का प्रस्ताव",
       "changed": {
         "date": "तिथि: {before} → {after}",
         "reference": "संदर्भ: {before} → {after}",

@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, tanggal bank {date}",
       "by": "Disetujui {time}, diusulkan oleh {assistant}",
       "byMonize": "Disetujui {time}, diusulkan oleh asisten AI di Monize",
+      "byUnnamed": "Disetujui {time}, diusulkan oleh koneksi tanpa nama",
       "changed": {
         "date": "Tanggal: {before} → {after}",
         "reference": "Referensi: {before} → {after}",

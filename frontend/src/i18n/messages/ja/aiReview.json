@@ -65,7 +65,8 @@
     "tradeEmail": "取引確認メール",
     "parserDraftIds": "プロフィール下書きのID: {ids}",
     "bankMatch": "銀行同期: {decision}。提案者: {assistant}。",
-    "bankMatchMonize": "銀行同期: {decision}。MonizeのAIアシスタントによる提案。"
+    "bankMatchMonize": "銀行同期: {decision}。MonizeのAIアシスタントによる提案。",
+    "bankMatchUnnamed": "銀行同期: {decision}。名前のない接続による提案。"
   },
   "actions": {
     "dismiss": "却下する"

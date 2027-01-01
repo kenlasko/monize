@@ -65,7 +65,8 @@
     "tradeEmail": "Email xác nhận giao dịch",
     "parserDraftIds": "ID các hồ sơ dự thảo: {ids}",
     "bankMatch": "Đồng bộ ngân hàng: {decision}. Do {assistant} đề xuất.",
-    "bankMatchMonize": "Đồng bộ ngân hàng: {decision}. Do trợ lý AI trong Monize đề xuất."
+    "bankMatchMonize": "Đồng bộ ngân hàng: {decision}. Do trợ lý AI trong Monize đề xuất.",
+    "bankMatchUnnamed": "Đồng bộ ngân hàng: {decision}. Do một kết nối không tên đề xuất."
   },
   "actions": {
     "dismiss": "Bỏ qua"

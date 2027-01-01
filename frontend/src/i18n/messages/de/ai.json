@@ -499,6 +499,7 @@
       "effect": "Was geschieht",
       "proposedBy": "Vorgeschlagen von",
       "monizeAssistant": "KI-Assistent in Monize",
+      "unnamedConnection": "Eine unbenannte Verbindung",
       "done": {
         "merge": "Buchung zusammengeführt",
         "keep": "Ihre Buchung wurde beibehalten",

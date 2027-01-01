@@ -2103,6 +2103,7 @@
       "bankRow": "{account}，银行日期 {date}",
       "by": "{time} 批准，由 {assistant} 提议",
       "byMonize": "{time} 批准，由 Monize 中的 AI 助手提议",
+      "byUnnamed": "{time} 批准，由未命名的连接提议",
       "changed": {
         "date": "日期：{before} → {after}",
         "reference": "参考号：{before} → {after}",

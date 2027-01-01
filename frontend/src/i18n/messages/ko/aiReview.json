@@ -65,7 +65,8 @@
     "tradeEmail": "거래 확인 메일",
     "parserDraftIds": "프로필 초안 ID: {ids}",
     "bankMatch": "은행 동기화: {decision}. 제안자: {assistant}.",
-    "bankMatchMonize": "은행 동기화: {decision}. Monize의 AI 어시스턴트가 제안했습니다."
+    "bankMatchMonize": "은행 동기화: {decision}. Monize의 AI 어시스턴트가 제안했습니다.",
+    "bankMatchUnnamed": "은행 동기화: {decision}. 이름 없는 연결이 제안했습니다."
   },
   "actions": {
     "dismiss": "무시"

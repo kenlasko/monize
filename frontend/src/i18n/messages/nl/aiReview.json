@@ -65,7 +65,8 @@
     "tradeEmail": "E-mail met transactiebevestiging",
     "parserDraftIds": "ID's van de profielconcepten: {ids}",
     "bankMatch": "Banksynchronisatie: {decision}. Voorgesteld door {assistant}.",
-    "bankMatchMonize": "Banksynchronisatie: {decision}. Voorgesteld door de AI-assistent in Monize."
+    "bankMatchMonize": "Banksynchronisatie: {decision}. Voorgesteld door de AI-assistent in Monize.",
+    "bankMatchUnnamed": "Banksynchronisatie: {decision}. Voorgesteld door een naamloze verbinding."
   },
   "actions": {
     "dismiss": "Negeren"

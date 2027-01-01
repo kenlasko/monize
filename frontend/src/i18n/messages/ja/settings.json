@@ -2103,6 +2103,7 @@
       "bankRow": "{account}、銀行の日付 {date}",
       "by": "{time} に承認、提案者: {assistant}",
       "byMonize": "{time} に承認、MonizeのAIアシスタントによる提案",
+      "byUnnamed": "{time} に承認、名前のない接続による提案",
       "changed": {
         "date": "日付: {before} → {after}",
         "reference": "参照番号: {before} → {after}",

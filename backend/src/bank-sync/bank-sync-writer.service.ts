@@ -469,7 +469,9 @@ export class BankSyncWriterService {
       if (excludeKeys !== null) {
         for (const row of plan.planned) {
           if (!excludeKeys.has(row.externalKey)) continue;
-          if (await claimException(m, userId, accountId, row)) excluded += 1;
+          if ((await claimException(m, userId, accountId, row)) !== null) {
+            excluded += 1;
+          }
         }
       }
 
@@ -521,9 +523,15 @@ export class BankSyncWriterService {
           pair !== undefined &&
           (decision === "merge" || decision === "keep")
         ) {
-          if (
-            await claimForExisting(m, userId, accountId, row, pair, decision)
-          ) {
+          const claimed = await claimForExisting(
+            m,
+            userId,
+            accountId,
+            row,
+            pair,
+            decision,
+          );
+          if (claimed !== null) {
             if (decision === "merge") {
               merged += 1;
               mergedDates.add(pair.transactionDate);

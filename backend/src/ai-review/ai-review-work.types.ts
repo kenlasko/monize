@@ -359,7 +359,7 @@ export interface AiReviewInboxParserDraft {
 /** What an inbox row of kind `bank_sync_match` says about its proposal. */
 export type AiReviewInboxBankMatch = Pick<
   StoredBankRowProposal,
-  "decision" | "bank" | "assistantName"
+  "decision" | "bank" | "assistantSource" | "assistantName"
 > & {
   /** Why, in the assistant's own words; null when it gave none. */
   reason: string | null;

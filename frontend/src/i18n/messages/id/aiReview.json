@@ -65,7 +65,8 @@
     "tradeEmail": "Surel konfirmasi perdagangan",
     "parserDraftIds": "ID draf profil: {ids}",
     "bankMatch": "Sinkronisasi bank: {decision}. Diusulkan oleh {assistant}.",
-    "bankMatchMonize": "Sinkronisasi bank: {decision}. Diusulkan oleh asisten AI di Monize."
+    "bankMatchMonize": "Sinkronisasi bank: {decision}. Diusulkan oleh asisten AI di Monize.",
+    "bankMatchUnnamed": "Sinkronisasi bank: {decision}. Diusulkan oleh koneksi tanpa nama."
   },
   "actions": {
     "dismiss": "Abaikan"

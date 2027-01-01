@@ -1989,7 +1989,7 @@ export class ToolExecutorService {
       const items = input.proposals as BankRowProposalInput[];
       const results = await this.bankRows.propose(
         userId,
-        { key: ASSISTANT_CLAIM_KEY, name: null },
+        { key: ASSISTANT_CLAIM_KEY, source: "monize", name: null },
         items.map((item) => ({ ...item, reason: stripHtml(item.reason) })),
       );
       const proposed = results.filter((result) => result.proposed).length;

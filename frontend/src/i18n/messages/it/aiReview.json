@@ -65,7 +65,8 @@
     "tradeEmail": "Email di conferma di operazione",
     "parserDraftIds": "ID delle bozze di profilo: {ids}",
     "bankMatch": "Sincronizzazione bancaria: {decision}. Proposto da {assistant}.",
-    "bankMatchMonize": "Sincronizzazione bancaria: {decision}. Proposto dall'assistente IA di Monize."
+    "bankMatchMonize": "Sincronizzazione bancaria: {decision}. Proposto dall'assistente IA di Monize.",
+    "bankMatchUnnamed": "Sincronizzazione bancaria: {decision}. Proposto da una connessione senza nome."
   },
   "actions": {
     "dismiss": "Ignora"

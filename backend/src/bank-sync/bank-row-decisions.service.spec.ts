@@ -67,7 +67,9 @@ const logRow = (over: Record<string, unknown> = {}) => ({
   account_id: ACCOUNT,
   account_name: "Checking",
   external_key: "ref:1",
+  ledger_row_id: "ledger",
   decision: "merge",
+  assistant_source: "mcp",
   assistant_name: "Claude Desktop",
   transaction_id: TX,
   bank_date: addDaysYMD(todayYMD(), -5),
@@ -137,6 +139,7 @@ describe("BankRowDecisionsService", () => {
         answers.find(([needle]) => String(sql).includes(needle))?.[1] ?? [],
     );
     requests.markBankMatchApplied.mockResolvedValue({
+      assistantSource: "mcp",
       assistantName: "Claude Desktop",
     });
   });
@@ -175,6 +178,8 @@ describe("BankRowDecisionsService", () => {
         "2026-12-10",
         "BANK-1",
         "CLEARED",
+        "ledger",
+        "mcp",
         BANK,
       ]);
       expect(accounts.recalculateCurrentBalance).toHaveBeenCalledWith(
@@ -190,6 +195,22 @@ describe("BankRowDecisionsService", () => {
         ["2026-12-08", "2026-12-10"],
       );
     });
+
+    it.each([
+      [{ assistantSource: "mcp", assistantName: null }, ["mcp", null]],
+      [{ assistantSource: "monize", assistantName: null }, ["monize", null]],
+      [{}, ["mcp", null]],
+    ])(
+      "logs where the proposal %j came from, not only its name",
+      async (proposal, logged) => {
+        requests.markBankMatchApplied.mockResolvedValue(proposal);
+        await service.apply(USER, card());
+        const [, params] = manager.query.mock.calls.find(([sql]) =>
+          String(sql).includes("INSERT INTO bank_sync_decision_log"),
+        )!;
+        expect([params![19], params![4]]).toEqual(logged);
+      },
+    );
 
     it.each(["keep", "except"] as const)(
       "%s leaves the transaction and the balance alone",
@@ -283,13 +304,15 @@ describe("BankRowDecisionsService", () => {
         id: LOG,
         decision: "merge",
         decidedAt: "2026-12-11T10:00:00.000Z",
+        assistantSource: "mcp",
+        assistantName: "Claude Desktop",
         accountName: "Checking",
         bank: { amount: "-50.0000", payee: "SHOP 1" },
         before: { date: "2026-12-08", status: "UNRECONCILED" },
         after: { date: "2026-12-10", status: "CLEARED" },
         undoneAt: null,
       });
-      expect(JSON.stringify(entry)).not.toContain("ref:1");
+      expect(JSON.stringify(entry)).not.toMatch(/ref:1|"ledger"/);
     });
   });
 
@@ -325,7 +348,7 @@ describe("BankRowDecisionsService", () => {
         const release = manager.query.mock.calls.find(([sql]) =>
           String(sql).includes("DELETE FROM bank_sync_imported_transactions"),
         )!;
-        expect((release[1] as unknown[])[3]).toBe(decision === "except");
+        expect(release[1]).toEqual(["ledger", USER, ACCOUNT]);
         expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
       },
     );

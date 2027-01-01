@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, 은행 날짜 {date}",
       "by": "{time} 승인, 제안자: {assistant}",
       "byMonize": "{time} 승인, Monize의 AI 어시스턴트가 제안",
+      "byUnnamed": "{time} 승인, 이름 없는 연결이 제안",
       "changed": {
         "date": "날짜: {before} → {after}",
         "reference": "참조 번호: {before} → {after}",

@@ -65,7 +65,8 @@
     "tradeEmail": "Wiadomość z potwierdzeniem transakcji",
     "parserDraftIds": "Identyfikatory szkiców profili: {ids}",
     "bankMatch": "Synchronizacja bankowa: {decision}. Propozycja: {assistant}.",
-    "bankMatchMonize": "Synchronizacja bankowa: {decision}. Propozycja asystenta AI w Monize."
+    "bankMatchMonize": "Synchronizacja bankowa: {decision}. Propozycja asystenta AI w Monize.",
+    "bankMatchUnnamed": "Synchronizacja bankowa: {decision}. Propozycja połączenia bez nazwy."
   },
   "actions": {
     "dismiss": "Odrzuć"

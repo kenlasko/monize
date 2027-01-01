@@ -65,7 +65,8 @@
     "tradeEmail": "E-mail de confirmation d'opération",
     "parserDraftIds": "ID des brouillons de profil : {ids}",
     "bankMatch": "Synchronisation bancaire : {decision}. Proposé par {assistant}.",
-    "bankMatchMonize": "Synchronisation bancaire : {decision}. Proposé par l'assistant IA de Monize."
+    "bankMatchMonize": "Synchronisation bancaire : {decision}. Proposé par l'assistant IA de Monize.",
+    "bankMatchUnnamed": "Synchronisation bancaire : {decision}. Proposé par une connexion sans nom."
   },
   "actions": {
     "dismiss": "Ignorer"

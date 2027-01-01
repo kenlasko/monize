@@ -65,7 +65,8 @@
     "tradeEmail": "E-Mail mit Handelsbestätigung",
     "parserDraftIds": "IDs der Profil-Entwürfe: {ids}",
     "bankMatch": "Bank-Synchronisierung: {decision}. Vorgeschlagen von {assistant}.",
-    "bankMatchMonize": "Bank-Synchronisierung: {decision}. Vorgeschlagen vom KI-Assistenten in Monize."
+    "bankMatchMonize": "Bank-Synchronisierung: {decision}. Vorgeschlagen vom KI-Assistenten in Monize.",
+    "bankMatchUnnamed": "Bank-Synchronisierung: {decision}. Vorgeschlagen von einer unbenannten Verbindung."
   },
   "actions": {
     "dismiss": "Verwerfen"

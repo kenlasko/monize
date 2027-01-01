@@ -65,7 +65,8 @@
     "tradeEmail": "Лист із підтвердженням угоди",
     "parserDraftIds": "ID чернеток профілів: {ids}",
     "bankMatch": "Банківська синхронізація: {decision}. Пропозиція від {assistant}.",
-    "bankMatchMonize": "Банківська синхронізація: {decision}. Пропозиція ШІ-асистента в Monize."
+    "bankMatchMonize": "Банківська синхронізація: {decision}. Пропозиція ШІ-асистента в Monize.",
+    "bankMatchUnnamed": "Банківська синхронізація: {decision}. Пропозиція від підключення без назви."
   },
   "actions": {
     "dismiss": "Відхилити"

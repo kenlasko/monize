@@ -1,5 +1,5 @@
 import type { PendingAction } from '@/types/ai';
-import type { BankRowDecision, BankRowView } from '@/types/bank-row-decisions';
+import type { BankRowAssistant, BankRowDecision, BankRowView } from '@/types/bank-row-decisions';
 import type { TradeAction } from '@/types/email-receipts';
 
 /**
@@ -49,11 +49,9 @@ export interface AiReviewTrade {
 }
 
 /** What an inbox row of kind `bank_sync_match` says about its proposal (`AiReviewInboxBankMatch`). */
-export interface AiReviewBankMatch {
+export interface AiReviewBankMatch extends BankRowAssistant {
   decision: BankRowDecision;
   bank: BankRowView;
-  /** The connection that proposed it; null for the assistant inside Monize. */
-  assistantName: string | null;
   /** Why, in the assistant's own words; null when it gave none. */
   reason: string | null;
 }

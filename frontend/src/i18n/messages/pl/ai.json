@@ -499,6 +499,7 @@
       "effect": "Co się stanie",
       "proposedBy": "Propozycja",
       "monizeAssistant": "Asystent AI w Monize",
+      "unnamedConnection": "Połączenie bez nazwy",
       "done": {
         "merge": "Scalono transakcję",
         "keep": "Zachowano Twoją transakcję",

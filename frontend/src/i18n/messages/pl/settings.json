@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, data w banku {date}",
       "by": "Zatwierdzono {time}, propozycja: {assistant}",
       "byMonize": "Zatwierdzono {time}, propozycja asystenta AI w Monize",
+      "byUnnamed": "Zatwierdzono {time}, propozycja połączenia bez nazwy",
       "changed": {
         "date": "Data: {before} → {after}",
         "reference": "Numer referencyjny: {before} → {after}",

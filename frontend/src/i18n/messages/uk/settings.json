@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, дата в банку {date}",
       "by": "Підтверджено {time}, пропозиція від {assistant}",
       "byMonize": "Підтверджено {time}, пропозиція ШІ-асистента в Monize",
+      "byUnnamed": "Підтверджено {time}, пропозиція від підключення без назви",
       "changed": {
         "date": "Дата: {before} → {after}",
         "reference": "Референс: {before} → {after}",

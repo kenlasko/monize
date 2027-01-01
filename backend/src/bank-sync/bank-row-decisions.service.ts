@@ -27,9 +27,12 @@ import { BANK_SYNC_MONEY_DECIMALS } from "./bank-sync.constants";
 import { claimException, claimForExisting } from "./bank-row-claims";
 import {
   MAX_BANK_ROW_LOG_ENTRIES,
+  bankRowAssistant,
+  type BankRowAssistant,
   type BankRowDecision,
   type BankRowDecisionView,
   type BankRowEntryState,
+  type BankRowSource,
   type BankRowUndoView,
 } from "./bank-row-decisions.types";
 import {
@@ -56,8 +59,10 @@ interface DecisionLogRow {
   account_id: string;
   account_name: string;
   external_key: string;
+  ledger_row_id: string;
   bank_identification_hash: string | null;
   decision: BankRowDecision;
+  assistant_source: BankRowSource;
   assistant_name: string | null;
   transaction_id: string | null;
   bank_date: string;
@@ -78,7 +83,8 @@ interface DecisionLogRow {
 
 const LOG_COLUMNS = `
   l.id, l.account_id, a.name AS account_name,
-  l.external_key, l.bank_identification_hash, l.decision, l.assistant_name, l.transaction_id,
+  l.external_key, l.ledger_row_id, l.bank_identification_hash, l.decision,
+  l.assistant_source, l.assistant_name, l.transaction_id,
   TO_CHAR(l.bank_date, 'YYYY-MM-DD') AS bank_date,
   l.bank_amount::text AS bank_amount, l.currency_code, l.bank_payee_text,
   l.bank_description, l.bank_reference,
@@ -92,6 +98,7 @@ function toView(row: DecisionLogRow): BankRowDecisionView {
     id: row.id,
     decision: row.decision,
     decidedAt: row.created_at.toISOString(),
+    assistantSource: row.assistant_source,
     assistantName: row.assistant_name,
     accountId: row.account_id,
     accountName: row.account_name,
@@ -183,7 +190,7 @@ export class BankRowDecisionsService {
         transactionId,
       );
 
-      const claimed =
+      const ledgerRowId =
         decision === "except"
           ? await claimException(m, userId, accountId, pair.row)
           : await claimForExisting(
@@ -194,15 +201,15 @@ export class BankRowDecisionsService {
               pair.existing,
               decision,
             );
-      if (!claimed) throw bankRowNotWaiting();
+      if (ledgerRowId === null) throw bankRowNotWaiting();
 
-      const name = proposal?.assistantName;
       const after = await this.writeLog(
         m,
         userId,
         pair,
         decision,
-        typeof name === "string" ? name : null,
+        ledgerRowId,
+        bankRowAssistant(proposal),
       );
       await removeWaitingRows(m, userId, [waitingRowId]);
       await this.recount(m, userId, pair.row.bankAccountId, accountId);
@@ -373,7 +380,8 @@ export class BankRowDecisionsService {
     userId: string,
     { row, existing }: WaitingPair,
     decision: BankRowDecision,
-    assistantName: string | null,
+    ledgerRowId: string,
+    { assistantSource, assistantName }: BankRowAssistant,
   ): Promise<BankRowEntryState> {
     const after = await this.readEntry(m, userId, existing.id);
     if (after === null) throw bankRowChanged();
@@ -383,11 +391,12 @@ export class BankRowDecisionsService {
           assistant_name, transaction_id, bank_date, bank_amount, currency_code,
           bank_payee_text, bank_description, bank_reference,
           before_date, before_reference, before_status,
-          after_date, after_reference, after_status, bank_identification_hash)
+          after_date, after_reference, after_status, ledger_row_id,
+          assistant_source, bank_identification_hash)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-               $15, $16, $17, $18,
+               $15, $16, $17, $18, $19, $20,
                (SELECT identification_hash FROM bank_sync_accounts
-                 WHERE id = $19))`,
+                 WHERE id = $21))`,
       [
         userId,
         row.accountId,
@@ -407,6 +416,8 @@ export class BankRowDecisionsService {
         after.date,
         after.reference,
         after.status,
+        ledgerRowId,
+        assistantSource,
         row.bankAccountId,
       ],
     );
@@ -520,10 +531,9 @@ export class BankRowDecisionsService {
   }
 
   /**
-   * Delete the ledger row this decision wrote, and only that one: an exception
-   * by its flag, a merge or a keep by the transaction it names (null once that
-   * was deleted). Refused when it is not there, because the exception was taken
-   * back in the preview.
+   * Delete the ledger row this decision wrote, and only that one, by its id.
+   * Refused when it is gone, because the exception was taken back in the
+   * preview: a row that holds the same key by now belongs to a newer decision.
    */
   private async releaseKey(
     m: EntityManager,
@@ -533,21 +543,9 @@ export class BankRowDecisionsService {
     const released = returnedRows<{ id: string }>(
       await m.query(
         `DELETE FROM bank_sync_imported_transactions
-          WHERE user_id = $1
-            AND account_id = $2
-            AND external_key = $3
-            AND CASE WHEN $4::boolean
-                     THEN excluded_at IS NOT NULL
-                     ELSE excluded_at IS NULL
-                          AND transaction_id IS NOT DISTINCT FROM $5::uuid END
+          WHERE id = $1 AND user_id = $2 AND account_id = $3
       RETURNING id`,
-        [
-          userId,
-          entry.account_id,
-          entry.external_key,
-          entry.decision === "except",
-          entry.transaction_id,
-        ],
+        [entry.ledger_row_id, userId, entry.account_id],
       ),
     );
     if (released.length === 0) {

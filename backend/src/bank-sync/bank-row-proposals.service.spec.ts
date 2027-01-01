@@ -19,7 +19,11 @@ const ROW = "b0000000-0000-4000-8000-000000000001";
 const ROW_2 = "b0000000-0000-4000-8000-000000000002";
 const TX = "c0000000-0000-4000-8000-000000000001";
 const REQUEST = "d0000000-0000-4000-8000-000000000001";
-const PROPOSER = { key: "pat:1", name: "Claude Desktop" };
+const PROPOSER = {
+  key: "pat:1",
+  source: "mcp" as const,
+  name: "Claude Desktop",
+};
 
 function pair(
   id = ROW,
@@ -189,6 +193,7 @@ describe("BankRowProposalsService", () => {
         claimedBy: "pat:1",
         proposal: expect.objectContaining({
           decision: "merge",
+          assistantSource: "mcp",
           assistantName: "Claude Desktop",
           expected: {
             bankDate: "2026-12-10",
@@ -279,6 +284,7 @@ describe("BankRowProposalsService", () => {
         proposal: {
           decision: "merge",
           expected: pairs.expectationOf(pair()),
+          assistantSource: "mcp",
           assistantName: "Claude Desktop",
         },
         ...over,
@@ -306,9 +312,27 @@ describe("BankRowProposalsService", () => {
         bankRow: {
           decision: "merge",
           movesDate: true,
+          assistantSource: "mcp",
           assistantName: "Claude Desktop",
         },
       });
+    });
+
+    it("does not show a connection without a name as the assistant inside Monize", async () => {
+      const shownFor = async (proposal: Record<string, unknown>) =>
+        (
+          await service.buildCard(
+            USER,
+            request({ proposal: { ...request().proposal, ...proposal } }),
+          )
+        ).preview.bankRow;
+      expect(await shownFor({ assistantName: null })).toMatchObject({
+        assistantSource: "mcp",
+        assistantName: null,
+      });
+      expect(
+        await shownFor({ assistantSource: "monize", assistantName: null }),
+      ).toMatchObject({ assistantSource: "monize", assistantName: null });
     });
 
     it.each<[string, Partial<WaitingPair["existing"]>]>([

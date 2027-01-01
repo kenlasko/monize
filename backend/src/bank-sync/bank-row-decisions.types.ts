@@ -9,6 +9,38 @@ import type { TransactionStatus } from "../transactions/entities/transaction.ent
 export const BANK_ROW_DECISIONS = ["merge", "keep", "except"] as const;
 export type BankRowDecision = (typeof BANK_ROW_DECISIONS)[number];
 
+/**
+ * Where a proposal came from: the assistant inside Monize, or a connection to
+ * the MCP server. Kept beside the name because a name can be missing, and a
+ * connection whose name could not be read must not pass for the one inside.
+ */
+export const BANK_ROW_SOURCES = ["monize", "mcp"] as const;
+export type BankRowSource = (typeof BANK_ROW_SOURCES)[number];
+
+/** Which assistant proposed a decision, as a card, the inbox and the log show it. */
+export interface BankRowAssistant {
+  assistantSource: BankRowSource;
+  /** The connection's name; null for `monize`, and for an `mcp` one that could not be named. */
+  assistantName: string | null;
+}
+
+/**
+ * The assistant a stored proposal names. Anything but an explicit `monize` is a
+ * connection: what cannot be told is shown as unnamed, never as the one inside.
+ */
+export function bankRowAssistant(
+  stored: Partial<BankRowAssistant> | null | undefined,
+): BankRowAssistant {
+  if (stored?.assistantSource === "monize") {
+    return { assistantSource: "monize", assistantName: null };
+  }
+  const name = stored?.assistantName;
+  return {
+    assistantSource: "mcp",
+    assistantName: typeof name === "string" && name !== "" ? name : null,
+  };
+}
+
 /** Proposals one tool call may make. */
 export const MAX_BANK_ROW_PROPOSALS = 25;
 /** Waiting rows one list returns; rows with no open proposal come first. */
@@ -57,22 +89,19 @@ export interface BankRowEntryView {
 }
 
 /** The confirmation card of one decision. */
-export interface BankRowCard {
+export interface BankRowCard extends BankRowAssistant {
   decision: BankRowDecision;
   bank: BankRowView;
   entry: BankRowEntryView;
   /** Whether a merge moves the entry's date: not for a transfer or a split. */
   movesDate: boolean;
-  /** Which assistant proposed it; null for the one inside Monize. */
-  assistantName: string | null;
 }
 
 /** What `ai_review_requests.proposal` holds for kind `bank_sync_match`. */
-export interface StoredBankRowProposal {
+export interface StoredBankRowProposal extends BankRowAssistant {
   decision: BankRowDecision;
   expected: BankRowExpectation;
   bank: BankRowView;
-  assistantName: string | null;
   proposedAt: string;
 }
 
@@ -109,18 +138,18 @@ export interface LlmBankRowProposalResult {
   error?: string;
 }
 
-/** Who proposes: the key a claim would store, and the name the log shows. */
+/** Who proposes: the key a claim would store, where it came from, and the name the log shows. */
 export interface BankRowProposer {
   key: string;
+  source: BankRowSource;
   name: string | null;
 }
 
 /** One entry of the log in Settings > Bank sync. */
-export interface BankRowDecisionView {
+export interface BankRowDecisionView extends BankRowAssistant {
   id: string;
   decision: BankRowDecision;
   decidedAt: string;
-  assistantName: string | null;
   accountId: string;
   accountName: string;
   /** Null once the transaction was deleted. */

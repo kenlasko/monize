@@ -1,6 +1,8 @@
 import { ConflictException } from "@nestjs/common";
 import type { BankRowProposalsService } from "../../bank-sync/bank-row-proposals.service";
-import type { McpCallerNameService } from "../mcp-caller-name.service";
+import type { PatService } from "../../auth/pat.service";
+import type { OAuthConnectionsService } from "../../oauth/oauth-connections.service";
+import { McpCallerNameService } from "../mcp-caller-name.service";
 import { mcpTestCtx } from "../testing/mcp-test-context";
 import { McpBankSyncMatchesTools } from "./bank-sync-matches.tool";
 
@@ -90,11 +92,32 @@ describe("McpBankSyncMatchesTools", () => {
     );
     expect(proposals.propose).toHaveBeenCalledWith(
       "u1",
-      { key: "s1", name: "Claude Desktop" },
+      { key: "s1", source: "mcp", name: "Claude Desktop" },
       [{ rowId: ROW, decision: "merge", reason: "Same bshop/b" }],
     );
     expect(result.message).toContain("Nothing was changed");
     expect(result.message).toContain("inbox");
+  });
+
+  it("still proposes as an MCP connection when its name cannot be read", async () => {
+    const lookup = new McpCallerNameService(
+      {
+        findAllByUser: jest.fn().mockRejectedValue(new Error("down")),
+      } as unknown as PatService,
+      { list: jest.fn() } as unknown as OAuthConnectionsService,
+    );
+    names.nameOf.mockImplementation((user) =>
+      lookup.nameOf({ ...user, credentialId: "pat:t1" }),
+    );
+    await handler(
+      { operation: "propose", proposals: [{ rowId: ROW, decision: "merge" }] },
+      ctx,
+    );
+    expect(proposals.propose).toHaveBeenCalledWith(
+      "u1",
+      { key: "s1", source: "mcp", name: null },
+      expect.anything(),
+    );
   });
 
   it("says so when every proposal was refused", async () => {

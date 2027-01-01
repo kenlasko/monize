@@ -22,8 +22,11 @@ register (a possible duplicate) until the person decides. An assistant, over
 MCP or in the app, can now:
 
 1. **read** the rows that wait, from what Monize stored. It never starts a
-   download and never sees a credential, a bank account number or the bank's
-   own transaction reference;
+   download. It sees what the preview shows the person: the date, amount, payee
+   text, free-text description and displayed reference of the bank row, as the
+   bank wrote them, whatever that text contains. It never sees a credential, the
+   bank account identifiers Monize stores, or the internal ledger key
+   (`external_key`);
 2. **propose** a decision for a row: Merge, Keep mine, or Add to the
    exceptions. The proposal waits in the AI review inbox, where the person
    approves one or all.
@@ -102,8 +105,8 @@ them is an instruction.
 An `ai_review_requests` row of kind `bank_sync_match`, born `proposed`:
 `transaction_id` is the register entry, `bank_sync_waiting_row_id` the waiting
 row, `instruction` the assistant's reason, and `proposal` the decision, the
-bank row and the register entry **as they were when it was proposed**, and the
-name of the assistant.
+bank row and the register entry **as they were when it was proposed**, where it
+came from (`assistantSource`: `monize` or `mcp`) and the name of the assistant.
 
 The inbox rebuilds the card on every read, and an approval rebuilds it again.
 It is refused, with the reason, when the row no longer waits, when the two no
@@ -146,13 +149,16 @@ sync reads the same window.
 
 `bank_sync_decision_log`, one row per approved decision: when, the decision,
 which assistant, the bank row (date, amount, currency, payee text,
-description, reference), the bank's identity of its account (never shown), and
-the register entry's date, reference and status
-before and after.
+description, reference), the bank's identity of its account and the id of the
+ledger row the decision wrote (neither ever shown), and the register entry's
+date, reference and status before and after.
 
 The assistant's name is the name of the personal access token or the connected
 app the proposal came through, as it was then; the in-app assistant has none.
-It says which credential was used, not which model.
+It says which credential was used, not which model. A name that could not be
+read never refuses the proposal, so the source (`monize` or `mcp`) is stored
+beside it: the inbox, the card and the log show such a connection as "An unnamed
+connection", never as the assistant inside Monize.
 
 Settings > Bank sync lists the newest 50, owner only.
 
@@ -170,9 +176,11 @@ access token is refused. In one transaction, under the same locks:
 An undone merge is refused, and writes nothing, when the entry was deleted,
 was reconciled since, was moved to another account, has another date,
 reference or status than the merge gave it, or became a transfer or a split
-after the merge moved its date (its other legs carry that date). Any decision is refused when the ledger no longer holds its key for
-it (the exception was taken back in the preview), when the account is closed,
-or when it was undone already.
+after the merge moved its date (its other legs carry that date). Any decision is
+refused when the ledger row it wrote is gone (the exception was taken back in the
+preview), when the account is closed, or when it was undone already. The undo
+deletes that row by its id (`ledger_row_id` in the log), so a newer decision that
+claimed the same key since is never touched.
 
 **The bank row waits again**, in the bank account linked to that Monize account
 now: the ledger key that was released belongs to the Monize account, so a bank
@@ -235,6 +243,8 @@ same log and undo.
 | Approve after the entry changed, the row went, the request was dismissed: nothing written | integration |
 | Two approvals of one row at once write once | integration |
 | Undo each decision; refusals for reconciled, changed, deleted, twice | integration |
+| Undo an exception that was taken back in the preview, also when the row was added to the exceptions again: refused, nothing written | integration |
+| A proposal over MCP whose connection name cannot be read is stored, logged and shown as an unnamed connection | unit, frontend unit |
 | After an undo the next read starts at the row, and after a new decision at the usual day again; too old does not wait | unit, integration |
 | The SimpleFIN review bounds do not include the widening; a row after the batch does not stop the cursor | unit |
 | An undo after the same bank was connected again makes the row wait there; after another bank was, not | integration |

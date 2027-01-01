@@ -965,14 +965,18 @@ Enforcement         bank_sync_matches (MCP and the built-in assistant) reaches
                     its input has no field for an import, a deletion or an
                     undo. BankRowDecisionsService.apply runs on the signed
                     decide_bank_row card: it takes the bank account, the Monize
-                    account and the transaction locks, pairs the rows again
-                    (loadWaitingPairs), compares the expectation
-                    (meetsExpectation) and refuses before its first write. The
-                    write, the ledger row, the log entry, the removal of the
-                    waiting row and the request's status are one withScopedDb
-                    transaction. uq_bank_sync_waiting_rows_key keeps one row
-                    per bank account and key. Undo is a REST route under
-                    AuthGuard with no tool.
+                    account and the transaction locks, checks again that the
+                    pair the proposal named still fits (loadProposedPair; the
+                    matcher is not asked to choose again), compares the
+                    expectation (meetsExpectation) and refuses before its first
+                    write. The write, the ledger row, the log entry, the
+                    removal of the waiting row and the request's status are one
+                    withScopedDb transaction. uq_bank_sync_waiting_rows_key
+                    keeps one row per bank account and key, and
+                    uq_ai_review_requests_bank_match_open one open proposal per
+                    row. Undo is a REST route under AuthGuard with no tool; it
+                    deletes the ledger row the decision wrote by its id
+                    (ledger_row_id) and refuses when that row is gone.
 Concurrency scope   bank account
 Retry semantics     A second approval finds the row gone and writes nothing
                     (409). A second undo is refused (409).
@@ -983,8 +987,9 @@ Failure response    409 (no longer waiting, changed, already proposed), 400
 Required tests      Unit: bank-row-proposals and bank-row-decisions specs, the
                     tool specs of both surfaces. Integration on two
                     connections: two approvals and two undos of one row write
-                    once; a changed entry refuses with nothing written; another
-                    user decides nothing
+                    once; a changed entry refuses with nothing written; an undo
+                    never deletes a newer exception; another user decides
+                    nothing
                     (bank-sync-assistant-matches.integration.spec.ts).
 Status              enforced
 ```

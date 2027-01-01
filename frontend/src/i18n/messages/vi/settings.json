@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, ngày của ngân hàng {date}",
       "by": "Phê duyệt {time}, do {assistant} đề xuất",
       "byMonize": "Phê duyệt {time}, do trợ lý AI trong Monize đề xuất",
+      "byUnnamed": "Phê duyệt {time}, do một kết nối không tên đề xuất",
       "changed": {
         "date": "Ngày: {before} → {after}",
         "reference": "Tham chiếu: {before} → {after}",

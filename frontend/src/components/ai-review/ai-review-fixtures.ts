@@ -47,6 +47,7 @@ export function makeBankMatchItem(overrides: Partial<AiReviewItem> = {}): AiRevi
     bankMatch: {
       decision: 'merge',
       bank: BANK_ROW_ACTION.preview.bankRow!.bank,
+      assistantSource: 'mcp',
       assistantName: 'Claude Desktop',
       reason: 'Same amount two days apart at the same shop.',
     },
@@ -84,6 +85,7 @@ export const BANK_ROW_ACTION: Omit<PendingAction, 'status'> = {
         transferAccount: null,
       },
       movesDate: true,
+      assistantSource: 'mcp',
       assistantName: 'Claude Desktop',
     },
   },

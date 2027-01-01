@@ -65,7 +65,8 @@
     "tradeEmail": "Письмо с подтверждением сделки",
     "parserDraftIds": "ID черновиков профилей: {ids}",
     "bankMatch": "Банковская синхронизация: {decision}. Предложение от {assistant}.",
-    "bankMatchMonize": "Банковская синхронизация: {decision}. Предложение ИИ-ассистента в Monize."
+    "bankMatchMonize": "Банковская синхронизация: {decision}. Предложение ИИ-ассистента в Monize.",
+    "bankMatchUnnamed": "Банковская синхронизация: {decision}. Предложение от подключения без названия."
   },
   "actions": {
     "dismiss": "Отклонить"

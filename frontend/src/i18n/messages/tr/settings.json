@@ -2103,6 +2103,7 @@
       "bankRow": "{account}, banka tarihi {date}",
       "by": "Onaylandı: {time}, öneren: {assistant}",
       "byMonize": "Onaylandı: {time}, Monize'deki yapay zeka asistanı önerdi",
+      "byUnnamed": "Onaylandı: {time}, adsız bir bağlantı önerdi",
       "changed": {
         "date": "Tarih: {before} → {after}",
         "reference": "Referans: {before} → {after}",

@@ -65,7 +65,8 @@
     "tradeEmail": "交易確認郵件",
     "parserDraftIds": "設定檔草稿 ID：{ids}",
     "bankMatch": "銀行同步：{decision}。由 {assistant} 提議。",
-    "bankMatchMonize": "銀行同步：{decision}。由 Monize 中的 AI 助理提議。"
+    "bankMatchMonize": "銀行同步：{decision}。由 Monize 中的 AI 助理提議。",
+    "bankMatchUnnamed": "銀行同步：{decision}。由未命名的連線提議。"
   },
   "actions": {
     "dismiss": "忽略"

@@ -65,7 +65,8 @@
     "tradeEmail": "E-mail de confirmação de negociação",
     "parserDraftIds": "IDs dos rascunhos de perfil: {ids}",
     "bankMatch": "Sincronização bancária: {decision}. Proposto por {assistant}.",
-    "bankMatchMonize": "Sincronização bancária: {decision}. Proposto pelo assistente de IA do Monize."
+    "bankMatchMonize": "Sincronização bancária: {decision}. Proposto pelo assistente de IA do Monize.",
+    "bankMatchUnnamed": "Sincronização bancária: {decision}. Proposto por uma ligação sem nome."
   },
   "actions": {
     "dismiss": "Dispensar"

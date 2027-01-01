@@ -499,6 +499,7 @@
       "effect": "처리 내용",
       "proposedBy": "제안자",
       "monizeAssistant": "Monize의 AI 어시스턴트",
+      "unnamedConnection": "이름 없는 연결",
       "done": {
         "merge": "거래를 병합했습니다",
         "keep": "내 거래를 유지했습니다",

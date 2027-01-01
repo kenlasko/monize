@@ -32,15 +32,21 @@ export interface BankRowEntry {
   transferAccount: string | null;
 }
 
+/** Which assistant proposed a decision (`BankRowAssistant` on the server). */
+export interface BankRowAssistant {
+  /** The assistant inside Monize, or a connection to the MCP server. */
+  assistantSource: 'monize' | 'mcp';
+  /** The connection's name; null for `monize`, and for an `mcp` one that could not be named. */
+  assistantName: string | null;
+}
+
 /** What the confirmation card of one decision shows. */
-export interface BankRowCard {
+export interface BankRowCard extends BankRowAssistant {
   decision: BankRowDecision;
   bank: BankRowView;
   entry: BankRowEntry;
   /** Whether a merge moves the entry's date: not for a transfer or a split. */
   movesDate: boolean;
-  /** The connection that proposed it; null for the assistant inside Monize. */
-  assistantName: string | null;
 }
 
 /** The fields of a transaction a decision can change. */
@@ -52,12 +58,11 @@ export interface BankRowEntryState {
 }
 
 /** One entry of `GET /bank-sync/decisions`, newest first. */
-export interface BankRowDecisionEntry {
+export interface BankRowDecisionEntry extends BankRowAssistant {
   id: string;
   decision: BankRowDecision;
   /** ISO timestamp. */
   decidedAt: string;
-  assistantName: string | null;
   accountId: string;
   accountName: string;
   /** Null once the transaction was deleted. */

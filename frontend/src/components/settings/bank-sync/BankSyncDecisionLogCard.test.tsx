@@ -21,6 +21,7 @@ const entry = (over: Partial<BankRowDecisionEntry> = {}): BankRowDecisionEntry =
   id: 'd1',
   decision: 'merge',
   decidedAt: '2026-12-15T10:00:00.000Z',
+  assistantSource: 'mcp',
   assistantName: 'Claude Desktop',
   accountId: 'a1',
   accountName: 'Checking',
@@ -80,13 +81,27 @@ describe('BankSyncDecisionLogCard', () => {
   it('shows no change for a decision that made none, and names a deleted transaction', async () => {
     const state = entry().before;
     mockList.mockResolvedValue([
-      entry({ decision: 'except', before: state, after: state, transactionId: null, assistantName: null }),
+      entry({
+        decision: 'except',
+        before: state,
+        after: state,
+        transactionId: null,
+        assistantSource: 'monize',
+        assistantName: null,
+      }),
     ]);
     await show();
     expect(screen.getByText('Add to exceptions')).toBeInTheDocument();
     expect(screen.queryByText(/^Status:/)).not.toBeInTheDocument();
     expect(screen.getByText('The transaction was deleted')).toBeInTheDocument();
     expect(screen.getByText(/the AI assistant in Monize/)).toBeInTheDocument();
+  });
+
+  it('names a connection without a name as one, not as the assistant inside Monize', async () => {
+    mockList.mockResolvedValue([entry({ assistantName: null })]);
+    await show();
+    expect(screen.getByText(/proposed by an unnamed connection/)).toBeInTheDocument();
+    expect(screen.queryByText(/the AI assistant in Monize/)).not.toBeInTheDocument();
   });
 
   it('undoes an entry after asking, and reads the log and the connections again', async () => {
